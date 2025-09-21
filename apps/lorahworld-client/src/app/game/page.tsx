@@ -1,0 +1,39 @@
+"use client";
+
+import { Suspense, useMemo, useState, type ReactElement } from "react";
+import dynamic from "next/dynamic";
+import GameLoadingPage from "./game-loading-page";
+import { GameInitialLoadingState, isGameReady } from "@/lib/GameInitialLoadingState";
+import GameLoadingStateContext, { GameLoadingStateDispatchContext } from "@/contexts/GameLoadingStateContext";
+import GameConnectionSettingsProvider from "./game-connection-settings-provider";
+import GameConnectionManager from "./game-connection-manager";
+
+const Game = dynamic(() => import('./game').then(mod => mod.default), {
+  ssr: false,
+  loading: () => <GameLoadingPage />,
+})
+
+export default function GamePage(): ReactElement {
+  const [loadingState, setLoadingState] = useState<GameInitialLoadingState>({
+    connectionSettings: false,
+    connection: false
+  });
+
+  const ready: boolean = useMemo(() => {
+    return isGameReady(loadingState)
+  }, [loadingState])
+
+  return (
+    <GameLoadingStateDispatchContext.Provider value={setLoadingState}>
+      <GameLoadingStateContext.Provider value={loadingState}>
+        <Suspense fallback={<GameLoadingPage />}>
+          <GameConnectionSettingsProvider>
+            <GameConnectionManager>
+              {ready ? <Game /> : <GameLoadingPage />}
+            </GameConnectionManager>
+          </GameConnectionSettingsProvider>
+        </Suspense>
+      </GameLoadingStateContext.Provider>
+    </GameLoadingStateDispatchContext.Provider>
+  )
+}

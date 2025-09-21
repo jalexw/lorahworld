@@ -1,0 +1,30 @@
+{
+  "name": "@lorahworld/client",
+  "version": "0.0.1",
+  "dependencies": {
+    "next": "15.5.3",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "@schemavaults/ui": "0.11.122",
+    "@schemavaults/theme": "0.22.8",
+    "zod": "3.23.8",
+    "@hookform/resolvers": "3.9.0",
+    "@react-three/fiber": "9.3.0",
+    "@react-three/drei": "10.7.4",
+    "three": "0.177.0",
+    "lucide-react": "0.544.0",
+    "socket.io-client": "4.8.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.177.0",
+    "typescript": "5.9.2",
+    "bun-types": "1.2.22",
+    "postcss": "8.5.3",
+    "tailwindcss": "3.4.17",
+    "autoprefixer": "10.4.21"
+  },
+  "packageManager": "bun@1.2.22",
+  "scripts": {
+    "dev": "NODE_ENV=development PORT=4268 next dev"
+  }
+}

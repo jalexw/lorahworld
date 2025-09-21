@@ -1,0 +1,16 @@
+{
+  "name": "@lorahworld/server",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "NODE_ENV=development PORT=4269 bun run ./src/index.ts"
+  },
+  "dependencies": {
+    "socket.io": "4.8.1",
+    "@socket.io/bun-engine": "0.0.2"
+  },
+  "devDependencies": {
+    "bun-types": "1.2.22",
+    "typescript": "5.9.2"
+  },
+  "packageManager": "bun@1.2.22"
+}

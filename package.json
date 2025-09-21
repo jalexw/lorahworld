@@ -1,0 +1,14 @@
+{
+  "name": "lorahworld",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "turbo": "2.5.6"
+  },
+  "packageManager": "bun@1.2.22",
+  "scripts": {
+    "dev": "turbo dev"
+  }
+}

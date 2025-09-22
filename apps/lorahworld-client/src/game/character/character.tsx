@@ -1,101 +1,40 @@
 "use client"
 
 import { useRef } from "react"
-import { useFrame } from "@react-three/fiber"
 import type { Group } from "three"
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player"
 import Position from "@/lib/Position"
+import { useCharacterAnimations, type AnimationRefs } from "./useCharacterAnimations"
 
-interface CharacterProps {
+export interface CharacterProps {
   config: PlayerAppearanceDefinition;
-  isRotating?: boolean;
-  animation: "idle" | "walking" | "jumping";
+  animation?: string; // Now accepts any string for extensibility
   useCharacterPosition: () => Position;
 }
 
-export function Character({ config, isRotating, animation, useCharacterPosition }: CharacterProps) {
+export function Character({ config, animation, useCharacterPosition }: CharacterProps) {
   const headScale: number = config.headScale ?? 1;
   const bodyScale: number = config.bodyScale ?? 1;
   const eyeSize: number = config.eyeSize ?? 1;
 
-  const groupRef = useRef<Group>(null)
-  const leftArmRef = useRef<Group>(null)
-  const rightArmRef = useRef<Group>(null)
-  const leftLegRef = useRef<Group>(null)
-  const rightLegRef = useRef<Group>(null)
-  const bodyRef = useRef<Group>(null)
+  // Create all the refs needed for animation
+  const refs: AnimationRefs = {
+    groupRef: useRef<Group>(null),
+    leftArmRef: useRef<Group>(null),
+    rightArmRef: useRef<Group>(null),
+    leftLegRef: useRef<Group>(null),
+    rightLegRef: useRef<Group>(null),
+    bodyRef: useRef<Group>(null)
+  }
 
   const position = useCharacterPosition();
 
-  useFrame((state, delta) => {
-    if (groupRef.current && isRotating) {
-      groupRef.current.rotation.y += delta * 0.5
-    }
-
-    const time = state.clock.elapsedTime
-
-    if (animation === "walking") {
-      // Walking animation - swinging arms and legs
-      if (leftArmRef.current) {
-        leftArmRef.current.rotation.x = Math.sin(time * 4) * 0.5
-      }
-      if (rightArmRef.current) {
-        rightArmRef.current.rotation.x = -Math.sin(time * 4) * 0.5
-      }
-      if (leftLegRef.current) {
-        leftLegRef.current.rotation.x = -Math.sin(time * 4) * 0.3
-      }
-      if (rightLegRef.current) {
-        rightLegRef.current.rotation.x = Math.sin(time * 4) * 0.3
-      }
-      if (bodyRef.current) {
-        bodyRef.current.position.y = Math.sin(time * 8) * 0.05
-      }
-    } else if (animation === "jumping") {
-      // Jumping animation - arms up, body bouncing
-      if (leftArmRef.current) {
-        leftArmRef.current.rotation.x = -Math.PI / 3
-        leftArmRef.current.rotation.z = Math.PI / 6
-      }
-      if (rightArmRef.current) {
-        rightArmRef.current.rotation.x = -Math.PI / 3
-        rightArmRef.current.rotation.z = -Math.PI / 6
-      }
-      if (bodyRef.current) {
-        bodyRef.current.position.y = Math.abs(Math.sin(time * 3)) * 0.3
-      }
-      if (leftLegRef.current) {
-        leftLegRef.current.rotation.x = Math.sin(time * 3) * 0.2
-      }
-      if (rightLegRef.current) {
-        rightLegRef.current.rotation.x = Math.sin(time * 3) * 0.2
-      }
-    } else {
-      // Idle animation - reset to neutral positions with subtle breathing
-      if (leftArmRef.current) {
-        leftArmRef.current.rotation.x = 0
-        leftArmRef.current.rotation.z = 0.3
-      }
-      if (rightArmRef.current) {
-        rightArmRef.current.rotation.x = 0
-        rightArmRef.current.rotation.z = -0.3
-      }
-      if (leftLegRef.current) {
-        leftLegRef.current.rotation.x = 0
-      }
-      if (rightLegRef.current) {
-        rightLegRef.current.rotation.x = 0
-      }
-      if (bodyRef.current) {
-        bodyRef.current.position.y = Math.sin(time * 2) * 0.02
-      }
-    }
-  })
+  useCharacterAnimations(refs, animation ?? "idle")
 
   return (
-    <group ref={groupRef} position={[position.x, position.y, position.z]}>
+    <group ref={refs.groupRef} position={[position.x, position.y, position.z]}>
       {/* Body */}
-      <group ref={bodyRef}>
+      <group ref={refs.bodyRef}>
         <mesh position={[0, 0.5, 0]} scale={[bodyScale, bodyScale, bodyScale]}>
           <cylinderGeometry args={[0.6, 0.8, 1.2, 8]} />
           <meshStandardMaterial color={config.shirtColor} />
@@ -169,7 +108,6 @@ export function Character({ config, isRotating, animation, useCharacterPosition 
               <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
               <meshStandardMaterial color={config.hairColor} />
             </mesh>
-            {/* Spikes */}
             <mesh position={[0, 0.8, 0]}>
               <coneGeometry args={[0.1, 0.4, 6]} />
               <meshStandardMaterial color={config.hairColor} />
@@ -191,7 +129,6 @@ export function Character({ config, isRotating, animation, useCharacterPosition 
               <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
               <meshStandardMaterial color={config.hairColor} />
             </mesh>
-            {/* Curls */}
             <mesh position={[-0.4, 0.5, 0.4]}>
               <sphereGeometry args={[0.15, 8, 8]} />
               <meshStandardMaterial color={config.hairColor} />
@@ -208,37 +145,16 @@ export function Character({ config, isRotating, animation, useCharacterPosition 
         )}
       </group>
 
-      {/* Glasses */}
-      {/*{config.hasGlasses && (
-        <group position={[0, 1.5, 0]} scale={[config.headScale, config.headScale, config.headScale]}>
-          <mesh position={[-0.25, 0.1, 0.65]}>
-            <torusGeometry args={[0.18, 0.02, 8, 16]} />
-            <meshStandardMaterial color="#1f2937" />
-          </mesh>
-          <mesh position={[0.25, 0.1, 0.65]}>
-            <torusGeometry args={[0.18, 0.02, 8, 16]} />
-            <meshStandardMaterial color="#1f2937" />
-          </mesh>
-          <mesh position={[0, 0.1, 0.65]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.01, 0.01, 0.5, 8]} />
-            <meshStandardMaterial color="#1f2937" />
-          </mesh>
-        </group>
-      )}*/}
-
       {/* Left Arm */}
-      <group ref={leftArmRef} position={[-0.9, 0.8, 0]}>
-        {/* Upper arm */}
+      <group ref={refs.leftArmRef} position={[-0.9, 0.8, 0]}>
         <mesh position={[0, 0.2, 0]} rotation={[0, 0, Math.PI / 2 + 0.3]}>
           <cylinderGeometry args={[0.15, 0.18, 0.5, 8]} />
           <meshStandardMaterial color={config.skinColor} />
         </mesh>
-        {/* Elbow */}
         <mesh position={[-0.15, -0.1, 0]}>
           <sphereGeometry args={[0.12, 8, 8]} />
           <meshStandardMaterial color={config.skinColor} />
         </mesh>
-        {/* Lower arm */}
         <mesh position={[-0.25, -0.35, 0]} rotation={[0, 0, Math.PI / 2 + 0.2]}>
           <cylinderGeometry args={[0.12, 0.15, 0.4, 8]} />
           <meshStandardMaterial color={config.skinColor} />
@@ -246,18 +162,15 @@ export function Character({ config, isRotating, animation, useCharacterPosition 
       </group>
 
       {/* Right Arm */}
-      <group ref={rightArmRef} position={[0.9, 0.8, 0]}>
-        {/* Upper arm */}
+      <group ref={refs.rightArmRef} position={[0.9, 0.8, 0]}>
         <mesh position={[0, 0.2, 0]} rotation={[0, 0, -Math.PI / 2 - 0.3]}>
           <cylinderGeometry args={[0.15, 0.18, 0.5, 8]} />
           <meshStandardMaterial color={config.skinColor} />
         </mesh>
-        {/* Elbow */}
         <mesh position={[0.15, -0.1, 0]}>
           <sphereGeometry args={[0.12, 8, 8]} />
           <meshStandardMaterial color={config.skinColor} />
         </mesh>
-        {/* Lower arm */}
         <mesh position={[0.25, -0.35, 0]} rotation={[0, 0, -Math.PI / 2 - 0.2]}>
           <cylinderGeometry args={[0.12, 0.15, 0.4, 8]} />
           <meshStandardMaterial color={config.skinColor} />
@@ -265,7 +178,7 @@ export function Character({ config, isRotating, animation, useCharacterPosition 
       </group>
 
       {/* Left Leg */}
-      <group ref={leftLegRef} position={[-0.3, -0.5, 0]}>
+      <group ref={refs.leftLegRef} position={[-0.3, -0.5, 0]}>
         <mesh>
           <cylinderGeometry args={[0.2, 0.25, 1, 8]} />
           <meshStandardMaterial color={config.pantsColor} />
@@ -273,7 +186,7 @@ export function Character({ config, isRotating, animation, useCharacterPosition 
       </group>
 
       {/* Right Leg */}
-      <group ref={rightLegRef} position={[0.3, -0.5, 0]}>
+      <group ref={refs.rightLegRef} position={[0.3, -0.5, 0]}>
         <mesh>
           <cylinderGeometry args={[0.2, 0.25, 1, 8]} />
           <meshStandardMaterial color={config.pantsColor} />

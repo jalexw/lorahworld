@@ -1,0 +1,108 @@
+"use client";
+
+import Character from "@/game/character";
+import Position from "@/lib/Position";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import { Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { cn } from "@schemavaults/ui";
+import { Component, PropsWithChildren, ReactElement, ReactNode, useContext, useRef } from "react";
+import type { Group } from "three";
+import useCharacterEditorConfig from "./useCharacterEditorConfig";
+import useIsPreviewRotating from "./useIsPreviewRotating";
+import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
+
+interface CharacterPreviewProps {
+}
+
+
+function CharacterPreviewComponent({}: CharacterPreviewProps): ReactElement {
+  const characterContainerRef = useRef<Group | null>(null);
+  const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
+  const isRotating: boolean = useIsPreviewRotating()
+  const animation: string | null = useContext(CharacterEditorPreviewAnimationContext);
+
+  useFrame((state, delta: number) => {
+    if (isRotating) {
+      if (characterContainerRef.current) {
+        characterContainerRef.current.rotation.y += delta * 0.5
+      }
+    }
+  })
+
+  return (
+    <group ref={characterContainerRef} position={[0, 0, 0]}>
+      <Character
+        config={config}
+        useCharacterPosition={() => new Position(0, 0, 0)}
+        animation={animation ?? "idle"}
+      />
+    </group>
+  )
+}
+
+function CharacterPreviewCanvas(props: CharacterPreviewProps): ReactElement {
+  return (
+    <Canvas className="w-full h-full" key='canvas'>
+      <PerspectiveCamera position={[0, 0, 10]} fov={50} makeDefault />
+      <ambientLight intensity={0.6} />
+      <directionalLight position={[10, 10, 5]} intensity={1} />
+      <CharacterPreviewComponent
+        {...props}
+      />
+      <OrbitControls enablePan={false} enableZoom={true} />
+      <Environment preset="studio" />
+    </Canvas>
+  );
+}
+
+interface CharacterPreviewErrorBoundaryProps extends PropsWithChildren {}
+
+interface CharacterPreviewErrorBoundaryState {
+  hasError: boolean;
+}
+
+
+class CharacterPreviewErrorBoundary extends Component<CharacterPreviewErrorBoundaryProps, CharacterPreviewErrorBoundaryState> {
+  public constructor(props: CharacterPreviewErrorBoundaryProps) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  public static getDerivedStateFromError(error: unknown) {
+    // Update state so the next render will show the fallback UI.
+    return { hasError: true };
+  }
+
+  public componentDidCatch(error: unknown, errorInfo: unknown) {
+    // You can also log the error to an error reporting service
+    // logErrorToMyService(error, errorInfo);
+    console.error(error);
+  }
+
+  public render(): ReactNode {
+    if (this.state.hasError) {
+      // You can render any custom fallback UI
+      return (
+        <div className={cn("w-full h-full bg-red-400", "flex items-center justify-center")}>
+          <p>Something went wrong rendering the character preview!</p>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+
+
+function CharacterPreview(props: CharacterPreviewProps): ReactElement {
+  return (
+    <CharacterPreviewErrorBoundary>
+      <CharacterPreviewCanvas {...props} key='character-preview-canvas' />
+    </CharacterPreviewErrorBoundary>
+  )
+}
+CharacterPreview.displayName = "CharacterPreview"
+
+export default CharacterPreview

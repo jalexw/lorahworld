@@ -17,8 +17,6 @@ export default function GameControlledPlayerManager({ children }: PropsWithChild
     if (!controlledPlayerRef.current) {
       controlledPlayerRef.current = new ControlledPlayer(username, appearance)
     }
-
-    setLoadingState((state) => ({...state, appearance: true }))
   }, [game_server_url])
 
   return (

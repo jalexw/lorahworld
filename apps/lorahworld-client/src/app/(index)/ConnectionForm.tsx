@@ -19,7 +19,8 @@ function ConnectionForm({}): ReactElement {
   const form = useForm<ConnectionSettingsFormData>({
     resolver: zodResolver(connectionSettingsFormSchema),
     defaultValues: {
-      game_server_url: getDefaultServerAddress()
+      game_server_url: getDefaultServerAddress(),
+      username: ""
     },
   });
 

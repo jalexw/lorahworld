@@ -1,7 +1,7 @@
 "use client";
 
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
-import { createContext, Dispatch, SetStateAction } from "react";
+import { createContext, type Dispatch, type SetStateAction } from "react";
 
 export const GameLoadingStateContext = createContext<GameInitialLoadingState | null>(null);
 

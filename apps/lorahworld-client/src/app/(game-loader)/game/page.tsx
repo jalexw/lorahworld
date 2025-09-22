@@ -7,8 +7,9 @@ import { GameInitialLoadingState, isGameReady } from "@/lib/GameInitialLoadingSt
 import GameLoadingStateContext, { GameLoadingStateDispatchContext } from "@/contexts/GameLoadingStateContext";
 import GameConnectionSettingsProvider from "./game-connection-settings-provider";
 import GameConnectionManager from "./game-connection-manager";
+import GameControlledPlayerManager from "./game-controlled-player-manager";
 
-const Game = dynamic(() => import('./game').then(mod => mod.default), {
+const Game = dynamic(() => import('@/game').then(mod => mod.default), {
   ssr: false,
   loading: () => <GameLoadingPage />,
 })
@@ -29,7 +30,9 @@ export default function GamePage(): ReactElement {
         <Suspense fallback={<GameLoadingPage />}>
           <GameConnectionSettingsProvider>
             <GameConnectionManager>
-              {ready ? <Game /> : <GameLoadingPage />}
+              <GameControlledPlayerManager>
+                {ready ? <Game /> : <GameLoadingPage />}
+              </GameControlledPlayerManager>
             </GameConnectionManager>
           </GameConnectionSettingsProvider>
         </Suspense>

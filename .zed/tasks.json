@@ -1,0 +1,12 @@
+[
+  {
+    "command": "bun install",
+    "label": "Install dependencies",
+    "use_new_terminal": false
+  },
+  {
+    "command": "bun run dev",
+    "label": "Launch lorahworld development environment",
+    "use_new_terminal": false
+  }
+]

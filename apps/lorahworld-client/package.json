@@ -5,7 +5,7 @@
     "next": "15.5.3",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "@schemavaults/ui": "0.11.122",
+    "@schemavaults/ui": "0.11.125",
     "@schemavaults/theme": "0.22.8",
     "zod": "3.23.8",
     "@hookform/resolvers": "3.9.0",
@@ -25,6 +25,7 @@
   },
   "packageManager": "bun@1.2.22",
   "scripts": {
-    "dev": "NODE_ENV=development PORT=4268 next dev"
+    "dev": "NODE_ENV=development PORT=4268 next dev",
+    "build": "next build"
   }
 }

@@ -1,0 +1,6 @@
+[install.scopes]
+"@schemavaults" = {
+  username = "$SCHEMAVAULTS_GITHUB_PACKAGE_REGISTRY_USER",
+  password = "$SCHEMAVAULTS_GITHUB_PACKAGE_REGISTRY_TOKEN",
+  url = "https://npm.pkg.github.com"
+}

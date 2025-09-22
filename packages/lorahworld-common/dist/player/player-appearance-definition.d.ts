@@ -1,0 +1,43 @@
+import type { z } from "zod";
+export declare function createPlayerAppearanceDefinitionSchema(zod: typeof z): z.ZodObject<{
+    skinColor: z.ZodOptional<z.ZodString>;
+    hairColor: z.ZodOptional<z.ZodString>;
+    eyeColor: z.ZodOptional<z.ZodString>;
+    bodyScale: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
+    headScale: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
+    eyeSize: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
+    eyeType: z.ZodOptional<z.ZodEffects<z.ZodString, "round" | "oval" | "star", string>>;
+    hairStyle: z.ZodOptional<z.ZodEffects<z.ZodString, "short" | "long" | "curly" | "spiky" | "bald", string>>;
+    shirtColor: z.ZodOptional<z.ZodString>;
+    pantsColor: z.ZodOptional<z.ZodString>;
+    shoeColor: z.ZodOptional<z.ZodString>;
+    hasGlasses: z.ZodOptional<z.ZodBoolean>;
+}, "strict", z.ZodTypeAny, {
+    skinColor?: string | undefined;
+    hairColor?: string | undefined;
+    eyeColor?: string | undefined;
+    bodyScale?: number | undefined;
+    headScale?: number | undefined;
+    eyeSize?: number | undefined;
+    eyeType?: "round" | "oval" | "star" | undefined;
+    hairStyle?: "short" | "long" | "curly" | "spiky" | "bald" | undefined;
+    shirtColor?: string | undefined;
+    pantsColor?: string | undefined;
+    shoeColor?: string | undefined;
+    hasGlasses?: boolean | undefined;
+}, {
+    skinColor?: string | undefined;
+    hairColor?: string | undefined;
+    eyeColor?: string | undefined;
+    bodyScale?: number | undefined;
+    headScale?: number | undefined;
+    eyeSize?: number | undefined;
+    eyeType?: string | undefined;
+    hairStyle?: string | undefined;
+    shirtColor?: string | undefined;
+    pantsColor?: string | undefined;
+    shoeColor?: string | undefined;
+    hasGlasses?: boolean | undefined;
+}>;
+export default createPlayerAppearanceDefinitionSchema;
+export type PlayerAppearanceDefinition = z.infer<ReturnType<typeof createPlayerAppearanceDefinitionSchema>>;

@@ -9,6 +9,7 @@
   },
   "packageManager": "bun@1.2.22",
   "scripts": {
-    "dev": "turbo dev"
+    "dev": "turbo dev",
+    "build": "turbo build"
   }
 }

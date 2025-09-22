@@ -2,7 +2,10 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "types": ["bun-types"]
+    "types": ["bun-types"],
+    "moduleResolution": "bundler",
+    "target": "ESNext",
+    "lib": ["ESNext"]
   },
   "include": [
     "src"

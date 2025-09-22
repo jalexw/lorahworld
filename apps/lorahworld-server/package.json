@@ -7,7 +7,8 @@
   "dependencies": {
     "socket.io": "4.8.1",
     "@socket.io/bun-engine": "0.0.2",
-    "@lorahworld/common": "workspace:*"
+    "@lorahworld/common": "workspace:*",
+    "zod": "3.23.8"
   },
   "devDependencies": {
     "bun-types": "1.2.22",

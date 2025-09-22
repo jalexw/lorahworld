@@ -8,6 +8,7 @@ import GameLoadingStateContext, { GameLoadingStateDispatchContext } from "@/cont
 import GameConnectionSettingsProvider from "./game-connection-settings-provider";
 import GameConnectionManager from "./game-connection-manager";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
+import SavedCharacterAppearanceManager from "./saved-character-appearance-manager";
 
 const Game = dynamic(() => import('@/game').then(mod => mod.default), {
   ssr: false,
@@ -17,7 +18,8 @@ const Game = dynamic(() => import('@/game').then(mod => mod.default), {
 export default function GamePage(): ReactElement {
   const [loadingState, setLoadingState] = useState<GameInitialLoadingState>({
     connectionSettings: false,
-    connection: false
+    connection: false,
+    appearance: false
   });
 
   const ready: boolean = useMemo(() => {
@@ -29,11 +31,13 @@ export default function GamePage(): ReactElement {
       <GameLoadingStateContext.Provider value={loadingState}>
         <Suspense fallback={<GameLoadingPage />}>
           <GameConnectionSettingsProvider>
-            <GameConnectionManager>
-              <GameControlledPlayerManager>
-                {ready ? <Game /> : <GameLoadingPage />}
-              </GameControlledPlayerManager>
-            </GameConnectionManager>
+            <SavedCharacterAppearanceManager>
+              <GameConnectionManager>
+                <GameControlledPlayerManager>
+                  {ready ? <Game /> : <GameLoadingPage />}
+                </GameControlledPlayerManager>
+              </GameConnectionManager>
+            </SavedCharacterAppearanceManager>
           </GameConnectionSettingsProvider>
         </Suspense>
       </GameLoadingStateContext.Provider>

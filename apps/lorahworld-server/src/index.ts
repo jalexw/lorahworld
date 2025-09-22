@@ -1,8 +1,9 @@
 
 const SERVER_NAME = "@lorahworld/server" as const satisfies string;
 
-import { Server } from "socket.io";
+import { Server, type Socket } from "socket.io";
 import { Server as Engine } from "@socket.io/bun-engine"
+import { ServerConfigLoader, type LorahworldServerConfig } from "./config";
 const io = new Server()
 
 const engine = new Engine({
@@ -14,7 +15,9 @@ const engine = new Engine({
 
 io.bind(engine);
 
-io.on("connection", (socket) => {
+const lorahworldServerConfig: LorahworldServerConfig = ServerConfigLoader.load();
+
+io.on("connection", (socket: Socket) => {
   // ...
   console.log("Connection established!")
 });

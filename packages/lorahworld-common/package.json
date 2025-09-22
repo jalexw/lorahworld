@@ -31,6 +31,11 @@
       "import": "./dist/JoinGameRequest.js",
       "require": "./dist/JoinGameRequest.js"
     },
+    "./LorahworldServerConfig": {
+      "types": "./dist/LorahworldServerConfig/index.d.ts",
+      "import": "./dist/LorahworldServerConfig/index.js",
+      "require": "./dist/LorahworldServerConfig/index.js"
+    },
     "./*": {
       "types": "./dist/*",
       "import": "./dist/*",

@@ -1,9 +1,10 @@
+import { createUsernameSchema } from "@lorahworld/common/player";
 import type { ReadonlyURLSearchParams } from "next/navigation";
 import { z } from "zod";
 
 export const connectionSettingsFormSchema = z.object({
   game_server_url: z.string().url(),
-  username: z.string().min(3, "Username must be at least 3 letters long!")
+  username: createUsernameSchema(z)
 }).required({
   game_server_url: true,
   username: true

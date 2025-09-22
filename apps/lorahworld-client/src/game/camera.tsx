@@ -2,7 +2,7 @@
 
 import useControlledPlayer from "@/hooks/useControlledPlayer";
 import { Degrees } from "@/lib/AngleMeasurements";
-import { CameraSettings } from "@/lib/CameraSettings";
+import { CameraSettings, defaultCameraSettings } from "@/lib/CameraSettings";
 import type ControlledPlayer from "@/lib/ControlledPlayer";
 import Position from "@/lib/Position";
 import { PerspectiveCamera } from "@react-three/drei";
@@ -13,11 +13,6 @@ import type { PerspectiveCamera as PerspectiveCameraThree } from "three";
 function Camera(): ReactElement {
   const cameraRef = useRef<PerspectiveCameraThree>(null);
   const player: ControlledPlayer | null = useControlledPlayer();
-
-  const defaultCameraSettings: CameraSettings = {
-    distance: 5,
-    yAngle: 40
-  }
 
   useFrame(({ clock }) => {
     if (cameraRef.current && player) {

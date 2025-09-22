@@ -1,0 +1,80 @@
+import type { z as zod } from "zod";
+export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObject<{
+    type: zod.ZodEffects<zod.ZodString, "join", string>;
+    username: zod.ZodString;
+    appearance: zod.ZodOptional<zod.ZodObject<{
+        skinColor: zod.ZodOptional<zod.ZodString>;
+        hairColor: zod.ZodOptional<zod.ZodString>;
+        eyeColor: zod.ZodOptional<zod.ZodString>;
+        bodyScale: zod.ZodOptional<zod.ZodDefault<zod.ZodNumber>>;
+        headScale: zod.ZodOptional<zod.ZodDefault<zod.ZodNumber>>;
+        eyeSize: zod.ZodOptional<zod.ZodDefault<zod.ZodNumber>>;
+        eyeType: zod.ZodOptional<zod.ZodEffects<zod.ZodString, "round" | "oval" | "star", string>>;
+        hairStyle: zod.ZodOptional<zod.ZodEffects<zod.ZodString, "short" | "long" | "curly" | "spiky" | "bald", string>>;
+        shirtColor: zod.ZodOptional<zod.ZodString>;
+        pantsColor: zod.ZodOptional<zod.ZodString>;
+        shoeColor: zod.ZodOptional<zod.ZodString>;
+        hasGlasses: zod.ZodOptional<zod.ZodBoolean>;
+    }, "strict", zod.ZodTypeAny, {
+        skinColor?: string | undefined;
+        hairColor?: string | undefined;
+        eyeColor?: string | undefined;
+        bodyScale?: number | undefined;
+        headScale?: number | undefined;
+        eyeSize?: number | undefined;
+        eyeType?: "round" | "oval" | "star" | undefined;
+        hairStyle?: "short" | "long" | "curly" | "spiky" | "bald" | undefined;
+        shirtColor?: string | undefined;
+        pantsColor?: string | undefined;
+        shoeColor?: string | undefined;
+        hasGlasses?: boolean | undefined;
+    }, {
+        skinColor?: string | undefined;
+        hairColor?: string | undefined;
+        eyeColor?: string | undefined;
+        bodyScale?: number | undefined;
+        headScale?: number | undefined;
+        eyeSize?: number | undefined;
+        eyeType?: string | undefined;
+        hairStyle?: string | undefined;
+        shirtColor?: string | undefined;
+        pantsColor?: string | undefined;
+        shoeColor?: string | undefined;
+        hasGlasses?: boolean | undefined;
+    }>>;
+}, "strict", zod.ZodTypeAny, {
+    type: "join";
+    username: string;
+    appearance?: {
+        skinColor?: string | undefined;
+        hairColor?: string | undefined;
+        eyeColor?: string | undefined;
+        bodyScale?: number | undefined;
+        headScale?: number | undefined;
+        eyeSize?: number | undefined;
+        eyeType?: "round" | "oval" | "star" | undefined;
+        hairStyle?: "short" | "long" | "curly" | "spiky" | "bald" | undefined;
+        shirtColor?: string | undefined;
+        pantsColor?: string | undefined;
+        shoeColor?: string | undefined;
+        hasGlasses?: boolean | undefined;
+    } | undefined;
+}, {
+    type: string;
+    username: string;
+    appearance?: {
+        skinColor?: string | undefined;
+        hairColor?: string | undefined;
+        eyeColor?: string | undefined;
+        bodyScale?: number | undefined;
+        headScale?: number | undefined;
+        eyeSize?: number | undefined;
+        eyeType?: string | undefined;
+        hairStyle?: string | undefined;
+        shirtColor?: string | undefined;
+        pantsColor?: string | undefined;
+        shoeColor?: string | undefined;
+        hasGlasses?: boolean | undefined;
+    } | undefined;
+}>;
+export type JoinGameRequest = zod.infer<ReturnType<typeof createJoinGameRequestSchema>>;

@@ -1,18 +1,18 @@
-import type { z } from "zod";
-export declare function createPlayerAppearanceDefinitionSchema(zod: typeof z): z.ZodObject<{
-    skinColor: z.ZodOptional<z.ZodString>;
-    hairColor: z.ZodOptional<z.ZodString>;
-    eyeColor: z.ZodOptional<z.ZodString>;
-    bodyScale: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
-    headScale: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
-    eyeSize: z.ZodOptional<z.ZodDefault<z.ZodNumber>>;
-    eyeType: z.ZodOptional<z.ZodEffects<z.ZodString, "round" | "oval" | "star", string>>;
-    hairStyle: z.ZodOptional<z.ZodEffects<z.ZodString, "short" | "long" | "curly" | "spiky" | "bald", string>>;
-    shirtColor: z.ZodOptional<z.ZodString>;
-    pantsColor: z.ZodOptional<z.ZodString>;
-    shoeColor: z.ZodOptional<z.ZodString>;
-    hasGlasses: z.ZodOptional<z.ZodBoolean>;
-}, "strict", z.ZodTypeAny, {
+import type { z as zod } from "zod";
+export declare function createPlayerAppearanceDefinitionSchema(z: typeof zod): zod.ZodObject<{
+    skinColor: zod.ZodOptional<zod.ZodString>;
+    hairColor: zod.ZodOptional<zod.ZodString>;
+    eyeColor: zod.ZodOptional<zod.ZodString>;
+    bodyScale: zod.ZodOptional<zod.ZodDefault<zod.ZodNumber>>;
+    headScale: zod.ZodOptional<zod.ZodDefault<zod.ZodNumber>>;
+    eyeSize: zod.ZodOptional<zod.ZodDefault<zod.ZodNumber>>;
+    eyeType: zod.ZodOptional<zod.ZodEffects<zod.ZodString, "round" | "oval" | "star", string>>;
+    hairStyle: zod.ZodOptional<zod.ZodEffects<zod.ZodString, "short" | "long" | "curly" | "spiky" | "bald", string>>;
+    shirtColor: zod.ZodOptional<zod.ZodString>;
+    pantsColor: zod.ZodOptional<zod.ZodString>;
+    shoeColor: zod.ZodOptional<zod.ZodString>;
+    hasGlasses: zod.ZodOptional<zod.ZodBoolean>;
+}, "strict", zod.ZodTypeAny, {
     skinColor?: string | undefined;
     hairColor?: string | undefined;
     eyeColor?: string | undefined;
@@ -40,4 +40,4 @@ export declare function createPlayerAppearanceDefinitionSchema(zod: typeof z): z
     hasGlasses?: boolean | undefined;
 }>;
 export default createPlayerAppearanceDefinitionSchema;
-export type PlayerAppearanceDefinition = z.infer<ReturnType<typeof createPlayerAppearanceDefinitionSchema>>;
+export type PlayerAppearanceDefinition = zod.infer<ReturnType<typeof createPlayerAppearanceDefinitionSchema>>;

@@ -26,6 +26,11 @@
       "import": "./dist/player/index.js",
       "require": "./dist/player/index.js"
     },
+    "./JoinGameRequest": {
+      "types": "./dist/JoinGameRequest.d.ts",
+      "import": "./dist/JoinGameRequest.js",
+      "require": "./dist/JoinGameRequest.js"
+    },
     "./*": {
       "types": "./dist/*",
       "import": "./dist/*",

@@ -12,6 +12,7 @@ import { Download, RotateCcw, Palette, Shirt, User, Eye, Play } from "lucide-rea
 import { Character } from "@/game"
 import defaultConfig, { DefaultCharacterAppearance } from "@/lib/DefaultCharacterAppearance"
 import { useRouter } from "next/navigation"
+import Position from "@/lib/Position"
 
 export function CharacterEditor() {
   const router = useRouter();
@@ -128,7 +129,7 @@ export function CharacterEditor() {
                 <Canvas camera={{ position: [0, 0, 5], fov: 50 }}>
                   <ambientLight intensity={0.6} />
                   <directionalLight position={[10, 10, 5]} intensity={1} />
-                  <Character config={config} isRotating={isRotating} animation={animation} />
+                  <Character config={config} isRotating={isRotating} animation={animation} useCharacterPosition={() => new Position(0, 0, -1)} />
                   <OrbitControls enablePan={false} enableZoom={true} />
                   <Environment preset="studio" />
                 </Canvas>

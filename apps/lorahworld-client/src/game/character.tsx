@@ -4,14 +4,16 @@ import { useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import type { Group } from "three"
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player"
+import Position from "@/lib/Position"
 
 interface CharacterProps {
-  config: PlayerAppearanceDefinition
-  isRotating?: boolean
-  animation: "idle" | "walking" | "jumping"
+  config: PlayerAppearanceDefinition;
+  isRotating?: boolean;
+  animation: "idle" | "walking" | "jumping";
+  useCharacterPosition: () => Position;
 }
 
-export function Character({ config, isRotating, animation }: CharacterProps) {
+export function Character({ config, isRotating, animation, useCharacterPosition }: CharacterProps) {
   const headScale: number = config.headScale ?? 1;
   const bodyScale: number = config.bodyScale ?? 1;
   const eyeSize: number = config.eyeSize ?? 1;
@@ -22,6 +24,8 @@ export function Character({ config, isRotating, animation }: CharacterProps) {
   const leftLegRef = useRef<Group>(null)
   const rightLegRef = useRef<Group>(null)
   const bodyRef = useRef<Group>(null)
+
+  const position = useCharacterPosition();
 
   useFrame((state, delta) => {
     if (groupRef.current && isRotating) {
@@ -89,7 +93,7 @@ export function Character({ config, isRotating, animation }: CharacterProps) {
   })
 
   return (
-    <group ref={groupRef} position={[0, -1, 0]}>
+    <group ref={groupRef} position={[position.x, position.y, position.z]}>
       {/* Body */}
       <group ref={bodyRef}>
         <mesh position={[0, 0.5, 0]} scale={[bodyScale, bodyScale, bodyScale]}>

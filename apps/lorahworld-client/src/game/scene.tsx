@@ -8,6 +8,7 @@ import ControlledPlayer from "@/lib/ControlledPlayer";
 import useControlledPlayer from "@/hooks/useControlledPlayer";
 import { AmbientLight } from "three";
 import { extend } from "@react-three/fiber";
+import Position from "@/lib/Position";
 
 extend({ AmbientLight })
 
@@ -32,7 +33,7 @@ function Floor({ cornerOne, cornerTwo }: FloorProps): ReactElement {
       ]}
       rotation={[-Math.PI / 2, 0, 0]}
     >
-      <planeGeometry />
+      <planeGeometry  />
       <meshStandardMaterial color={'green'} opacity={1} />
     </mesh>
   )
@@ -45,7 +46,11 @@ interface MeProps {
 function Me({ character }: MeProps): ReactElement {
   return (
     <>
-      <Character config={character.appearance} animation="walking" />
+      <Character
+        config={character.appearance}
+        animation="walking"
+        useCharacterPosition={() => new Position(0, 0, 0)}
+      />
     </>
   )
 }
@@ -57,8 +62,9 @@ function Scene(): ReactElement {
     <>
       { player && <Me character={player} />}
 
+
       <ambientLight intensity={0.8} />
-      <Floor cornerOne={[-10, -10]} cornerTwo={[10, 10]}/>
+      <Floor cornerOne={[-10, -10]} cornerTwo={[10, 10]} />
     </>
   )
 }

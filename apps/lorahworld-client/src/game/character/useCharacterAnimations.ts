@@ -4,33 +4,8 @@
 import { useRef, useEffect, useMemo, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AnimationAction, AnimationClip, AnimationMixer, Clock, KeyframeTrack, LoopOnce, LoopRepeat, VectorKeyframeTrack, type Group } from 'three'
+import type { AnimationClipConfig } from './AnimationClipConfig';
 
-export interface AnimationRefs {
-  groupRef: RefObject<Group | null>
-  leftArmRef: RefObject<Group | null>
-  rightArmRef: RefObject<Group | null>
-  leftLegRef: RefObject<Group | null>
-  rightLegRef: RefObject<Group | null>
-  bodyRef: RefObject<Group | null>
-}
-
-export interface AnimationKeyframe {
-  time: number
-  transforms: {
-    [k in keyof AnimationRefs]?: {
-      position?: [number, number, number]
-      rotation?: [number, number, number]
-      scale?: [number, number, number]
-    }
-  }
-}
-
-interface AnimationClipConfig {
-  name: string
-  duration: number
-  loop: boolean
-  keyframes: AnimationKeyframe[]
-}
 
 // Animation definitions - easy to add new ones!
 const ANIMATION_CLIPS: Record<string, AnimationClipConfig> = {
@@ -128,13 +103,13 @@ const ANIMATION_CLIPS: Record<string, AnimationClipConfig> = {
 }
 
 export function useCharacterAnimations(
-  refs: AnimationRefs,
+  characterRef: RefObject<Group>,
   currentAnimation: string
 ) {
-  const mixerRef = useRef<AnimationMixer>(null)
-  const clockRef = useRef<Clock>(new Clock())
-  const actionsRef = useRef<Map<string, AnimationAction>>(new Map())
-  const currentActionRef = useRef<AnimationAction | null>(null)
+  const mixerRef = useRef<AnimationMixer>(null);
+  const clockRef = useRef<Clock>(new Clock());
+  const actionsRef = useRef<Map<string, AnimationAction>>(new Map());
+  const currentActionRef = useRef<AnimationAction | null>(null);
 
   // Create Three.js AnimationClips from our config
   const clips = useMemo(() => {
@@ -144,9 +119,7 @@ export function useCharacterAnimations(
       const tracks: KeyframeTrack[] = []
 
       // Create tracks for each animated property
-      Object.keys(config.keyframes[0]?.transforms || {}).forEach(refName => {
-        const refKey = refName as keyof AnimationRefs
-
+      Object.keys(config.keyframes[0]?.transforms || {}).forEach(refKey => {
         // Collect all keyframes for this ref
         const times: number[] = []
         const positionValues: number[] = []
@@ -185,13 +158,13 @@ export function useCharacterAnimations(
           // Create tracks
           if (positionValues.some(v => v !== 0)) {
             tracks.push(new VectorKeyframeTrack(
-              `${refName}.position`, times, positionValues
+              `${refKey}.position`, times, positionValues
             ))
           }
 
           if (rotationValues.some((v, i) => i % 3 === 2 ? v !== 0 : v !== 0)) {
             tracks.push(new VectorKeyframeTrack(
-              `${refName}.rotation`, times, rotationValues
+              `${refKey}.rotation`, times, rotationValues
             ))
           }
         }
@@ -205,9 +178,9 @@ export function useCharacterAnimations(
 
   // Initialize mixer and actions
   useEffect(() => {
-    if (!refs.groupRef.current) return
+    if (!characterRef.current) return
 
-    const mixer = new AnimationMixer(refs.groupRef.current)
+    const mixer = new AnimationMixer(characterRef.current)
     mixerRef.current = mixer
 
     // Create actions for all clips
@@ -224,7 +197,7 @@ export function useCharacterAnimations(
       mixer.stopAllAction()
       actionsRef.current.clear()
     }
-  }, [clips, refs.groupRef])
+  }, [clips, characterRef])
 
   // Handle animation changes
   useEffect(() => {

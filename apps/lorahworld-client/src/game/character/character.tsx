@@ -1,10 +1,14 @@
 "use client"
 
-import { useRef } from "react"
+import { RefObject, useRef } from "react"
 import type { Group } from "three"
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player"
+import type { HairStyle, PlayerAppearanceDefinition } from "@lorahworld/common/player"
 import Position from "@/lib/Position"
-import { useCharacterAnimations, type AnimationRefs } from "./useCharacterAnimations"
+import { useCharacterAnimations } from "./useCharacterAnimations"
+import BodyParts from './CharacterBodyPartEnum';
+import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance"
+import Hair from './hair';
+import useDebug from "@/hooks/useDebug"
 
 export interface CharacterProps {
   config: PlayerAppearanceDefinition;
@@ -13,28 +17,30 @@ export interface CharacterProps {
 }
 
 export function Character({ config, animation, useCharacterPosition }: CharacterProps) {
+  const debug: boolean = useDebug();
+
+  if (debug) {
+    console.log("[Character] render(", config, ")")
+  }
+
+  // Character sizes
   const headScale: number = config.headScale ?? 1;
   const bodyScale: number = config.bodyScale ?? 1;
   const eyeSize: number = config.eyeSize ?? 1;
 
+  // Hair styles
+  const hairStyle: HairStyle = config.hairStyle ?? DefaultCharacterAppearance.hairStyle;
+  const hairColor: string = config.hairColor ?? DefaultCharacterAppearance.hairColor;
+
   // Create all the refs needed for animation
-  const refs: AnimationRefs = {
-    groupRef: useRef<Group>(null),
-    leftArmRef: useRef<Group>(null),
-    rightArmRef: useRef<Group>(null),
-    leftLegRef: useRef<Group>(null),
-    rightLegRef: useRef<Group>(null),
-    bodyRef: useRef<Group>(null)
-  }
+  const characterRef = useRef<Group>(null)
 
   const position = useCharacterPosition();
 
-  useCharacterAnimations(refs, animation ?? "idle")
-
   return (
-    <group ref={refs.groupRef} position={[position.x, position.y, position.z]}>
-      {/* Body */}
-      <group ref={refs.bodyRef}>
+    <group ref={characterRef} position={[position.x, position.y, position.z]}>
+      {/* Torso */}
+      <group name={BodyParts.torso}>
         <mesh position={[0, 0.5, 0]} scale={[bodyScale, bodyScale, bodyScale]}>
           <cylinderGeometry args={[0.6, 0.8, 1.2, 8]} />
           <meshStandardMaterial color={config.shirtColor} />
@@ -42,15 +48,15 @@ export function Character({ config, animation, useCharacterPosition }: Character
       </group>
 
       {/* Head */}
-      <mesh position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]}>
+      <mesh position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]} name={BodyParts.head}>
         <sphereGeometry args={[0.7, 16, 16]} />
         <meshStandardMaterial color={config.skinColor} />
       </mesh>
 
       {/* Eyes */}
-      <group position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]}>
+      <group position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]} name={BodyParts.eyes}>
         {/* Left Eye */}
-        <mesh position={[-0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]}>
+        <mesh position={[-0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]} name={BodyParts.eyeLeft}>
           {config.eyeType === "round" && <sphereGeometry args={[0.15, 8, 8]} />}
           {config.eyeType === "oval" && <sphereGeometry args={[0.12, 8, 6]} />}
           {config.eyeType === "star" && <sphereGeometry args={[0.15, 5, 5]} />}
@@ -58,7 +64,7 @@ export function Character({ config, animation, useCharacterPosition }: Character
         </mesh>
 
         {/* Right Eye */}
-        <mesh position={[0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]}>
+        <mesh position={[0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]} name={BodyParts.eyeRight}>
           {config.eyeType === "round" && <sphereGeometry args={[0.15, 8, 8]} />}
           {config.eyeType === "oval" && <sphereGeometry args={[0.12, 8, 6]} />}
           {config.eyeType === "star" && <sphereGeometry args={[0.15, 5, 5]} />}
@@ -66,87 +72,25 @@ export function Character({ config, animation, useCharacterPosition }: Character
         </mesh>
 
         {/* Eye pupils */}
-        <mesh position={[-0.25, 0.1, 0.65]}>
+        <mesh position={[-0.25, 0.1, 0.65]} name={BodyParts.eyePupilLeft}>
           <sphereGeometry args={[0.08, 8, 8]} />
           <meshStandardMaterial color="#000000" />
         </mesh>
-        <mesh position={[0.25, 0.1, 0.65]}>
+        <mesh position={[0.25, 0.1, 0.65]} name={BodyParts.eyePupilRight}>
           <sphereGeometry args={[0.08, 8, 8]} />
           <meshStandardMaterial color="#000000" />
         </mesh>
       </group>
 
       {/* Hair */}
-      <group position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]}>
-        {config.hairStyle === "short" && (
-          <mesh position={[0, 0.3, 0]}>
-            <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial color={config.hairColor} />
-          </mesh>
-        )}
-
-        {config.hairStyle === "long" && (
-          <>
-            <mesh position={[0, 0.3, 0]}>
-              <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[-0.6, -0.2, 0]}>
-              <cylinderGeometry args={[0.15, 0.2, 1, 8]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[0.6, -0.2, 0]}>
-              <cylinderGeometry args={[0.15, 0.2, 1, 8]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-          </>
-        )}
-
-        {config.hairStyle === "spiky" && (
-          <>
-            <mesh position={[0, 0.3, 0]}>
-              <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[0, 0.8, 0]}>
-              <coneGeometry args={[0.1, 0.4, 6]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[-0.3, 0.7, 0.3]}>
-              <coneGeometry args={[0.08, 0.3, 6]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[0.3, 0.7, 0.3]}>
-              <coneGeometry args={[0.08, 0.3, 6]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-          </>
-        )}
-
-        {config.hairStyle === "curly" && (
-          <>
-            <mesh position={[0, 0.3, 0]}>
-              <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[-0.4, 0.5, 0.4]}>
-              <sphereGeometry args={[0.15, 8, 8]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[0.4, 0.5, 0.4]}>
-              <sphereGeometry args={[0.15, 8, 8]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-            <mesh position={[0, 0.6, 0.5]}>
-              <sphereGeometry args={[0.12, 8, 8]} />
-              <meshStandardMaterial color={config.hairColor} />
-            </mesh>
-          </>
-        )}
-      </group>
+      <Hair
+        hairStyle={hairStyle}
+        hairColor={hairColor}
+        headScale={headScale}
+      />
 
       {/* Left Arm */}
-      <group ref={refs.leftArmRef} position={[-0.9, 0.8, 0]}>
+      <group position={[-0.9, 0.8, 0]}>
         <mesh position={[0, 0.2, 0]} rotation={[0, 0, Math.PI / 2 + 0.3]}>
           <cylinderGeometry args={[0.15, 0.18, 0.5, 8]} />
           <meshStandardMaterial color={config.skinColor} />
@@ -162,7 +106,7 @@ export function Character({ config, animation, useCharacterPosition }: Character
       </group>
 
       {/* Right Arm */}
-      <group ref={refs.rightArmRef} position={[0.9, 0.8, 0]}>
+      <group position={[0.9, 0.8, 0]}>
         <mesh position={[0, 0.2, 0]} rotation={[0, 0, -Math.PI / 2 - 0.3]}>
           <cylinderGeometry args={[0.15, 0.18, 0.5, 8]} />
           <meshStandardMaterial color={config.skinColor} />
@@ -178,7 +122,7 @@ export function Character({ config, animation, useCharacterPosition }: Character
       </group>
 
       {/* Left Leg */}
-      <group ref={refs.leftLegRef} position={[-0.3, -0.5, 0]}>
+      <group position={[-0.3, -0.5, 0]}>
         <mesh>
           <cylinderGeometry args={[0.2, 0.25, 1, 8]} />
           <meshStandardMaterial color={config.pantsColor} />
@@ -186,7 +130,7 @@ export function Character({ config, animation, useCharacterPosition }: Character
       </group>
 
       {/* Right Leg */}
-      <group ref={refs.rightLegRef} position={[0.3, -0.5, 0]}>
+      <group position={[0.3, -0.5, 0]}>
         <mesh>
           <cylinderGeometry args={[0.2, 0.25, 1, 8]} />
           <meshStandardMaterial color={config.pantsColor} />

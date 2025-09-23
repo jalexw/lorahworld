@@ -3,7 +3,9 @@ export { createPlayerAppearanceDefinitionSchema } from './player-appearance-defi
 export type { PlayerAppearanceDefinition } from './player-appearance-definition';
 
 export { validEyeTypes } from './valid-eye-styles';
-export { validHairTypes } from './valid-hair-styles'
+export type { EyeType } from './valid-eye-styles';
+export { validHairTypes } from './valid-hair-styles';
+export type { HairStyle } from './valid-hair-styles';
 
-export { createUsernameSchema} from './username-schema'
-export type { Username } from './username-schema'
+export { createUsernameSchema } from './username-schema';
+export type { Username } from './username-schema';

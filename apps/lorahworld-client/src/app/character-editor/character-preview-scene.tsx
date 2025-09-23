@@ -6,11 +6,12 @@ import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import { Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
-import { Component, PropsWithChildren, ReactElement, ReactNode, useContext, useRef } from "react";
+import { Component, type PropsWithChildren, type ReactElement, type ReactNode, useContext, useRef } from "react";
 import type { Group } from "three";
 import useCharacterEditorConfig from "./useCharacterEditorConfig";
 import useIsPreviewRotating from "./useIsPreviewRotating";
 import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
+import useDebug from "@/hooks/useDebug";
 
 interface CharacterPreviewProps {
 }
@@ -42,8 +43,14 @@ function CharacterPreviewComponent({}: CharacterPreviewProps): ReactElement {
 }
 
 function CharacterPreviewCanvas(props: CharacterPreviewProps): ReactElement {
+  const debug: boolean = useDebug();
+
+  if (debug) {
+    console.log("[CharacterPreviewCanvas] render()")
+  }
+
   return (
-    <Canvas className="w-full h-full" key='canvas'>
+    <Canvas className="w-full h-full">
       <PerspectiveCamera position={[0, 0, 10]} fov={50} makeDefault />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
@@ -99,7 +106,7 @@ class CharacterPreviewErrorBoundary extends Component<CharacterPreviewErrorBound
 function CharacterPreview(props: CharacterPreviewProps): ReactElement {
   return (
     <CharacterPreviewErrorBoundary>
-      <CharacterPreviewCanvas {...props} key='character-preview-canvas' />
+      <CharacterPreviewCanvas {...props} />
     </CharacterPreviewErrorBoundary>
   )
 }

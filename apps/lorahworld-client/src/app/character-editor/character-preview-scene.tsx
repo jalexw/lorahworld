@@ -4,20 +4,27 @@ import Character from "@/game/character";
 import Position from "@/lib/Position";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import { Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, extend, useFrame } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
 import { Component, type PropsWithChildren, type ReactElement, type ReactNode, useContext, useRef } from "react";
-import type { Group } from "three";
+import { AmbientLight, DirectionalLight, type Group } from "three";
 import useCharacterEditorConfig from "./useCharacterEditorConfig";
 import useIsPreviewRotating from "./useIsPreviewRotating";
 import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
 import useDebug from "@/hooks/useDebug";
 
-interface CharacterPreviewProps {
-}
+extend({
+  DirectionalLight,
+  AmbientLight
+})
 
+function CharacterPreviewComponent(): ReactElement {
+  const debug: boolean = useDebug();
 
-function CharacterPreviewComponent({}: CharacterPreviewProps): ReactElement {
+  if (debug) {
+    console.log("[CharacterPreviewComponent] render()")
+  }
+
   const characterContainerRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const isRotating: boolean = useIsPreviewRotating()
@@ -42,7 +49,7 @@ function CharacterPreviewComponent({}: CharacterPreviewProps): ReactElement {
   )
 }
 
-function CharacterPreviewCanvas(props: CharacterPreviewProps): ReactElement {
+function CharacterPreviewCanvas(): ReactElement {
   const debug: boolean = useDebug();
 
   if (debug) {
@@ -54,9 +61,7 @@ function CharacterPreviewCanvas(props: CharacterPreviewProps): ReactElement {
       <PerspectiveCamera position={[0, 0, 10]} fov={50} makeDefault />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
-      <CharacterPreviewComponent
-        {...props}
-      />
+      <CharacterPreviewComponent />
       <OrbitControls enablePan={false} enableZoom={true} />
       <Environment preset="studio" />
     </Canvas>
@@ -103,10 +108,16 @@ class CharacterPreviewErrorBoundary extends Component<CharacterPreviewErrorBound
 
 
 
-function CharacterPreview(props: CharacterPreviewProps): ReactElement {
+function CharacterPreview(): ReactElement {
+  const debug: boolean = useDebug();
+
+  if (debug) {
+    console.log("[CharacterPreview] render()");
+  }
+
   return (
     <CharacterPreviewErrorBoundary>
-      <CharacterPreviewCanvas {...props} />
+      <CharacterPreviewCanvas />
     </CharacterPreviewErrorBoundary>
   )
 }

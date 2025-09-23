@@ -2,12 +2,9 @@
 
 import { type ReactElement, useCallback, useContext, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, cn, useToast } from "@schemavaults/ui"
-import { Button, Slider } from "@schemavaults/ui"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@schemavaults/ui"
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import { ColorPicker } from "./color-picker"
-import { Download, RotateCcw, Palette, Shirt, User, Eye, Play, Loader2 } from "lucide-react"
-import defaultConfig, { DefaultCharacterAppearance } from "@/lib/DefaultCharacterAppearance"
+import { Button } from "@schemavaults/ui"
+import { Download, RotateCcw, User, Play, Loader2 } from "lucide-react"
+import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance"
 import { useRouter } from "next/navigation"
 import dynamic from "next/dynamic"
 import useDebug from "@/hooks/useDebug"
@@ -19,16 +16,19 @@ import useIsPreviewRotating, { useSetIsPreviewRotating } from "./useIsPreviewRot
 import { previewAnimationIds } from "./preview-animation-ids"
 import { CharacterEditorDispatchPreviewAnimationContext, CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext"
 
-const DynamicCharacterPreview = dynamic(() => import("./character-preview-scene").then(mod => mod.default), {
-  ssr: false,
-  loading: (): ReactElement => {
-    return (
-      <div className="w-full h-full flex justify-center items-center">
-        <Loader2 className="w-12 h-12 animate-spin"/>
-      </div>
-    )
+const DynamicCharacterPreview = dynamic(
+  () => import("./character-preview-scene").then(mod => mod.default),
+  {
+    ssr: false,
+    loading: (): ReactElement => {
+      return (
+        <div className="w-full h-full flex justify-center items-center">
+          <Loader2 className="w-12 h-12 animate-spin" />
+        </div>
+      )
+    }
   }
-})
+);
 
 function ToggleRotatingButton(): ReactElement {
   const isRotating = useIsPreviewRotating();
@@ -116,12 +116,37 @@ function SaveAndPlayButton(): ReactElement {
   )
 }
 
-
-export function CharacterEditor(): ReactElement {
-  const debug: boolean = useDebug();
+function PreviewAnimationSelectorButtons(): ReactElement {
   const animation: string | null = useContext(CharacterEditorPreviewAnimationContext);
   const setAnimation = useContext(CharacterEditorDispatchPreviewAnimationContext);
 
+
+  return (
+    <div className="flex gap-2 mt-3">
+      <span className="text-sm font-medium flex items-center gap-2">
+        <Play className="w-4 h-4" />
+        Animations:
+      </span>
+      {previewAnimationIds.map((anim) => (
+        <Button
+          key={anim}
+          variant={animation === anim ? "default" : "outline"}
+          size="sm"
+          onClick={(e) => {
+            e.preventDefault();
+            setAnimation(anim)
+          }}
+          className="capitalize"
+        >
+          {anim}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+export function CharacterEditor(): ReactElement {
+  const debug: boolean = useDebug();
   if (debug) {
     console.log("[CharacterEditor] render()")
   }
@@ -151,26 +176,7 @@ export function CharacterEditor(): ReactElement {
                     <SaveAndPlayButton />
                   </div>
                 </div>
-                <div className="flex gap-2 mt-3">
-                  <span className="text-sm font-medium flex items-center gap-2">
-                    <Play className="w-4 h-4" />
-                    Animations:
-                  </span>
-                  {previewAnimationIds.map((anim) => (
-                    <Button
-                      key={anim}
-                      variant={animation === anim ? "default" : "outline"}
-                      size="sm"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setAnimation(anim)
-                      }}
-                      className="capitalize"
-                    >
-                      {anim}
-                    </Button>
-                  ))}
-                </div>
+                <PreviewAnimationSelectorButtons />
               </CardHeader>
               <CardContent className="h-[500px] p-0 overflow-hidden">
                 <DynamicCharacterPreview />

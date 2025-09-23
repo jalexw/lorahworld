@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import CharacterEditor from "./character-editor-view";
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import CHARACTER_EDITOR_DESCRIPTION from "./description";
 
 export default async function CharacterEditorPage(): Promise<ReactElement> {

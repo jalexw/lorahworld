@@ -2,7 +2,7 @@ import type { z as zod } from "zod";
 export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObject<{
     type: zod.ZodEffects<zod.ZodString, "join", string>;
     username: zod.ZodString;
-    appearance: zod.ZodOptional<zod.ZodObject<{
+    appearance: zod.ZodObject<{
         skinColor: zod.ZodOptional<zod.ZodString>;
         hairColor: zod.ZodOptional<zod.ZodString>;
         eyeColor: zod.ZodOptional<zod.ZodString>;
@@ -41,11 +41,11 @@ export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObjec
         pantsColor?: string | undefined;
         shoeColor?: string | undefined;
         hasGlasses?: boolean | undefined;
-    }>>;
+    }>;
 }, "strict", zod.ZodTypeAny, {
     type: "join";
     username: string;
-    appearance?: {
+    appearance: {
         skinColor?: string | undefined;
         hairColor?: string | undefined;
         eyeColor?: string | undefined;
@@ -58,11 +58,11 @@ export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObjec
         pantsColor?: string | undefined;
         shoeColor?: string | undefined;
         hasGlasses?: boolean | undefined;
-    } | undefined;
+    };
 }, {
     type: string;
     username: string;
-    appearance?: {
+    appearance: {
         skinColor?: string | undefined;
         hairColor?: string | undefined;
         eyeColor?: string | undefined;
@@ -75,6 +75,6 @@ export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObjec
         pantsColor?: string | undefined;
         shoeColor?: string | undefined;
         hasGlasses?: boolean | undefined;
-    } | undefined;
+    };
 }>;
 export type JoinGameRequest = zod.infer<ReturnType<typeof createJoinGameRequestSchema>>;

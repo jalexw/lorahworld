@@ -6,3 +6,5 @@ export { validHairTypes } from './valid-hair-styles';
 export type { HairStyle } from './valid-hair-styles';
 export { createUsernameSchema } from './username-schema';
 export type { Username } from './username-schema';
+export { PlayerModelShape } from './PlayerModelShape';
+export type { IPlayerModelShape } from './IPlayerModelShape';

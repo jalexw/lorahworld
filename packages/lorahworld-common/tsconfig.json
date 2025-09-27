@@ -11,7 +11,10 @@
     "sourceMap": true,
     "target": "ESNext",
     "lib": ["ESNext"],
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": [
     "src"

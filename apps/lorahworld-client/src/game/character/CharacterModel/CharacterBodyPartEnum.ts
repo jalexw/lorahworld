@@ -9,7 +9,11 @@ export const characterBodyParts = [
   'eyePupilRight',
   'hair',
   'armLeft',
-  'armRight'
+  'armRight',
+  "legLeft",
+  "legRight",
+  "footLeft",
+  "footRight"
 ] as const satisfies readonly string[];
 
 export type CharacterBodyPart = (typeof characterBodyParts)[number];
@@ -21,5 +25,7 @@ type ICharacterBodyPartEnum = {
 export const CharacterBodyPartEnum: ICharacterBodyPartEnum = Object.fromEntries(
   characterBodyParts.map(bodyPart => [bodyPart, bodyPart])
 ) satisfies Record<string, CharacterBodyPart> as ICharacterBodyPartEnum;
+
+export { CharacterBodyPartEnum as BodyParts };
 
 export default CharacterBodyPartEnum

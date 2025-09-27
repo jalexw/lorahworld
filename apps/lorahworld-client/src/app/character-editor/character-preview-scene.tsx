@@ -2,16 +2,17 @@
 
 import Character from "@/game/character";
 import Position from "@/lib/Position";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import { type PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import { Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { Canvas, extend, useFrame } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
-import { Component, type PropsWithChildren, type ReactElement, type ReactNode, useContext, useRef } from "react";
+import { Component, type PropsWithChildren, type ReactElement, type ReactNode, useContext, useMemo, useRef } from "react";
 import { AmbientLight, DirectionalLight, type Group } from "three";
 import useCharacterEditorConfig from "./useCharacterEditorConfig";
 import useIsPreviewRotating from "./useIsPreviewRotating";
 import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
 import useDebug from "@/hooks/useDebug";
+import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 
 extend({
   DirectionalLight,
@@ -39,13 +40,15 @@ function CharacterPreviewComponent(): ReactElement {
   })
 
   return (
-    <group ref={characterContainerRef} position={[0, 0, 0]}>
-      <Character
-        config={config}
-        useCharacterPosition={() => new Position(0, 0, 0)}
-        animation={animation ?? "idle"}
-      />
-    </group>
+    <PlayableCharacterBaseModelProvider>
+      <group ref={characterContainerRef} position={[0, 0, 0]}>
+        <Character
+          config={config}
+          useCharacterPosition={() => new Position(0, 0, 0)}
+          animation={animation ?? "idle"}
+        />
+      </group>
+    </PlayableCharacterBaseModelProvider>
   )
 }
 
@@ -58,7 +61,7 @@ function CharacterPreviewCanvas(): ReactElement {
 
   return (
     <Canvas className="w-full h-full">
-      <PerspectiveCamera position={[0, 0, 10]} fov={50} makeDefault />
+      <PerspectiveCamera position={[0, 4, 10]} fov={50} makeDefault />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <CharacterPreviewComponent />

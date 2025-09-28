@@ -1,8 +1,9 @@
 "use client";
 
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import type { IPlayerModelShape, PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { ReactElement } from "react";
 import BodyParts from './CharacterBodyPartEnum';
+import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 export interface HairProps {
   hairStyle: PlayerAppearanceDefinition['hairStyle'];
@@ -11,8 +12,12 @@ export interface HairProps {
 }
 
 function Hair({ hairStyle, headScale, hairColor }: HairProps): ReactElement {
+  const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+
+  const headPosition = jointPositions.head;
+
   return (
-    <group position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]} name={BodyParts.hair}>
+    <group position={[headPosition.x, headPosition.y, headPosition.z]} scale={[headScale, headScale, headScale]} name={BodyParts.hair}>
       {hairStyle === "short" && (
         <mesh position={[0, 0.3, 0]}>
           <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />

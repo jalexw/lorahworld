@@ -2,7 +2,7 @@
 
 import { ReactElement, useRef } from "react"
 import { BoxGeometry, CylinderGeometry, MeshStandardMaterial, SphereGeometry, type Group } from "three"
-import type { HairStyle, IPlayerModelShape, PlayerAppearanceDefinition } from "@lorahworld/common/player"
+import type { EyeType, HairStyle, IPlayerModelShape, PlayerAppearanceDefinition } from "@lorahworld/common/player"
 import type Position from "@/lib/Position"
 // import { useCharacterAnimations } from "./useCharacterAnimations"
 import BodyParts from './CharacterBodyPartEnum';
@@ -41,8 +41,10 @@ function CharacterModel({ config, animation, useCharacterPosition }: CharacterMo
   const bodyScale: number = config.bodyScale ?? 1;
   const eyeSize: number = config.eyeSize ?? 1;
 
-  // Skin
+  // Skin & body
   const skinColor: string = config.skinColor ?? DefaultCharacterAppearance.skinColor;
+  const eyeColor: string = config.eyeColor ?? DefaultCharacterAppearance.eyeColor;
+  const eyeType: EyeType = config.eyeType ?? DefaultCharacterAppearance.eyeType;
 
   // Hair styles
   const hairStyle: HairStyle = config.hairStyle ?? DefaultCharacterAppearance.hairStyle;
@@ -68,44 +70,13 @@ function CharacterModel({ config, animation, useCharacterPosition }: CharacterMo
 
       {/* Head */}
       <Head
-        skinColor={config.skinColor ?? DefaultCharacterAppearance.skinColor}
+        skinColor={skinColor}
         headScale={headScale}
-      />
-
-      {/* Eyes */}
-      <group position={[0, 1.5, 0]} scale={[headScale, headScale, headScale]} name={BodyParts.eyes}>
-        {/* Left Eye */}
-        <mesh position={[-0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]} name={BodyParts.eyeLeft}>
-          {config.eyeType === "round" && <sphereGeometry args={[0.15, 8, 8]} />}
-          {config.eyeType === "oval" && <sphereGeometry args={[0.12, 8, 6]} />}
-          {config.eyeType === "star" && <sphereGeometry args={[0.15, 5, 5]} />}
-          <meshStandardMaterial color={config.eyeColor} />
-        </mesh>
-
-        {/* Right Eye */}
-        <mesh position={[0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]} name={BodyParts.eyeRight}>
-          {config.eyeType === "round" && <sphereGeometry args={[0.15, 8, 8]} />}
-          {config.eyeType === "oval" && <sphereGeometry args={[0.12, 8, 6]} />}
-          {config.eyeType === "star" && <sphereGeometry args={[0.15, 5, 5]} />}
-          <meshStandardMaterial color={config.eyeColor} />
-        </mesh>
-
-        {/* Eye pupils */}
-        <mesh position={[-0.25, 0.1, 0.65]} name={BodyParts.eyePupilLeft}>
-          <sphereGeometry args={[0.08, 8, 8]} />
-          <meshStandardMaterial color="#000000" />
-        </mesh>
-        <mesh position={[0.25, 0.1, 0.65]} name={BodyParts.eyePupilRight}>
-          <sphereGeometry args={[0.08, 8, 8]} />
-          <meshStandardMaterial color="#000000" />
-        </mesh>
-      </group>
-
-      {/* Hair */}
-      <Hair
+        eyeColor={eyeColor}
+        eyeType={eyeType}
+        eyeSize={eyeSize}
         hairStyle={hairStyle}
         hairColor={hairColor}
-        headScale={headScale}
       />
 
       {/* Left Arm */}

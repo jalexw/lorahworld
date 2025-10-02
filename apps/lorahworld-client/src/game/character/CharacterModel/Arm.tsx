@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
-import { IPlayerModelShape } from "@lorahworld/common/player";
+import type { IPlayerModelShape } from "@lorahworld/common/player";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import { extend } from "@react-three/fiber";
@@ -45,13 +45,20 @@ function Arm({ skinColor, name }: LegProps): ReactElement {
   const handSphereRadius: number = 0.15;
 
   return (
-    <group position={[shoulderPosition.x, shoulderPosition.y, shoulderPosition.z]} name={name}>
+    <group
+      position={[shoulderPosition.x, shoulderPosition.y, shoulderPosition.z]}
+      name={name}
+    >
       <mesh position={[upperArmMidpoint.x, upperArmMidpoint.y, upperArmMidpoint.z]}>
-        <cylinderGeometry args={[0.15, 0.18, armLength, armCylinderSegments]} />
+        <cylinderGeometry
+          args={[0.15, 0.18, armLength, armCylinderSegments]}
+        />
         <meshStandardMaterial color={skinColor} />
       </mesh>
       <mesh position={[elbowPosition.x, elbowPosition.y, elbowPosition.z]}>
-        <sphereGeometry args={[elbowSphereRadius, elbowSphereMeshSegments, elbowSphereMeshSegments]} />
+        <sphereGeometry
+          args={[elbowSphereRadius, elbowSphereMeshSegments, elbowSphereMeshSegments]}
+        />
         <meshStandardMaterial color={skinColor} />
       </mesh>
       <mesh position={[forearmMidpoint.x, forearmMidpoint.y, forearmMidpoint.z]} >
@@ -59,7 +66,9 @@ function Arm({ skinColor, name }: LegProps): ReactElement {
         <meshStandardMaterial color={skinColor} />
       </mesh>
       <mesh position={[handPosition.x, handPosition.y, handPosition.z]}>
-        <sphereGeometry args={[handSphereRadius, handSphereMeshSegments, handSphereMeshSegments]} />
+        <sphereGeometry
+          args={[handSphereRadius, handSphereMeshSegments, handSphereMeshSegments]}
+        />
         <meshStandardMaterial color={skinColor} />
       </mesh>
     </group>

@@ -14,7 +14,8 @@
     "three": "0.177.0",
     "lucide-react": "0.544.0",
     "socket.io-client": "4.8.1",
-    "@lorahworld/common": "workspace:*"
+    "@lorahworld/common": "workspace:*",
+    "zustand": "5.0.8"
   },
   "devDependencies": {
     "@types/three": "0.177.0",

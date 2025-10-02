@@ -24,6 +24,7 @@
         "socket.io-client": "4.8.1",
         "three": "0.177.0",
         "zod": "3.23.8",
+        "zustand": "5.0.8",
       },
       "devDependencies": {
         "@types/three": "0.177.0",

@@ -3,41 +3,57 @@
 import Character from "@/game/character";
 import Position from "@/lib/Position";
 import { type PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import { Environment, OrbitControls, PerspectiveCamera, Grid } from "@react-three/drei";
+import {
+  Environment,
+  OrbitControls,
+  PerspectiveCamera,
+  Grid,
+} from "@react-three/drei";
 import { Canvas, extend, useFrame } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
-import { Component, type PropsWithChildren, type ReactElement, type ReactNode, useContext, useMemo, useRef } from "react";
+import {
+  Component,
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useRef,
+} from "react";
 import { AmbientLight, DirectionalLight, type Group } from "three";
 import useCharacterEditorConfig from "./useCharacterEditorConfig";
 import useIsPreviewRotating from "./useIsPreviewRotating";
 import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
 import useDebug from "@/hooks/useDebug";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
+import useShouldDisplayViewportGrid from "./useShouldDisplayViewportGrid";
 
 extend({
   DirectionalLight,
-  AmbientLight
-})
+  AmbientLight,
+});
 
 function CharacterPreviewComponent(): ReactElement {
   const debug: boolean = useDebug();
 
   if (debug) {
-    console.log("[CharacterPreviewComponent] render()")
+    console.log("[CharacterPreviewComponent] render()");
   }
 
   const characterContainerRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
-  const isRotating: boolean = useIsPreviewRotating()
-  const animation: string | null = useContext(CharacterEditorPreviewAnimationContext);
+  const isRotating: boolean = useIsPreviewRotating();
+  const animation: string | null = useContext(
+    CharacterEditorPreviewAnimationContext,
+  );
 
   useFrame((state, delta: number) => {
     if (isRotating) {
       if (characterContainerRef.current) {
-        characterContainerRef.current.rotation.y += delta * 0.5
+        characterContainerRef.current.rotation.y += delta * 0.5;
       }
     }
-  })
+  });
 
   return (
     <PlayableCharacterBaseModelProvider>
@@ -49,25 +65,29 @@ function CharacterPreviewComponent(): ReactElement {
         />
       </group>
     </PlayableCharacterBaseModelProvider>
-  )
+  );
 }
 
-function CharacterPreviewCanvas(): ReactElement {
-  const debug: boolean = useDebug();
-
-  if (debug) {
-    console.log("[CharacterPreviewCanvas] render()")
-  }
+function CharacterPreviewScene(): ReactElement {
+  const grid = useShouldDisplayViewportGrid();
 
   return (
-    <Canvas className="w-full h-full">
+    <>
       <PerspectiveCamera position={[0, 4, 10]} fov={50} makeDefault />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <CharacterPreviewComponent />
       <OrbitControls enablePan={false} enableZoom={true} />
       <Environment preset="studio" />
-      <Grid cellSize={0.1} scale={10} />
+      {grid.showViewportGrid && <Grid cellSize={0.1} scale={10} />}
+    </>
+  );
+}
+
+function CharacterPreviewCanvas(): ReactElement {
+  return (
+    <Canvas className="w-full h-full">
+      <CharacterPreviewScene />
     </Canvas>
   );
 }
@@ -78,11 +98,13 @@ interface CharacterPreviewErrorBoundaryState {
   hasError: boolean;
 }
 
-
-class CharacterPreviewErrorBoundary extends Component<CharacterPreviewErrorBoundaryProps, CharacterPreviewErrorBoundaryState> {
+class CharacterPreviewErrorBoundary extends Component<
+  CharacterPreviewErrorBoundaryProps,
+  CharacterPreviewErrorBoundaryState
+> {
   public constructor(props: CharacterPreviewErrorBoundaryProps) {
-    super(props)
-    this.state = { hasError: false }
+    super(props);
+    this.state = { hasError: false };
   }
 
   public static getDerivedStateFromError(error: unknown) {
@@ -100,7 +122,12 @@ class CharacterPreviewErrorBoundary extends Component<CharacterPreviewErrorBound
     if (this.state.hasError) {
       // You can render any custom fallback UI
       return (
-        <div className={cn("w-full h-full bg-red-400", "flex items-center justify-center")}>
+        <div
+          className={cn(
+            "w-full h-full bg-red-400",
+            "flex items-center justify-center",
+          )}
+        >
           <p>Something went wrong rendering the character preview!</p>
         </div>
       );
@@ -109,8 +136,6 @@ class CharacterPreviewErrorBoundary extends Component<CharacterPreviewErrorBound
     return this.props.children;
   }
 }
-
-
 
 function CharacterPreview(): ReactElement {
   const debug: boolean = useDebug();
@@ -123,8 +148,8 @@ function CharacterPreview(): ReactElement {
     <CharacterPreviewErrorBoundary>
       <CharacterPreviewCanvas />
     </CharacterPreviewErrorBoundary>
-  )
+  );
 }
-CharacterPreview.displayName = "CharacterPreview"
+CharacterPreview.displayName = "CharacterPreview";
 
-export default CharacterPreview
+export default CharacterPreview;

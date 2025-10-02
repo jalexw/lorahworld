@@ -3,7 +3,7 @@
 import Character from "@/game/character";
 import Position from "@/lib/Position";
 import { type PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import { Environment, OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import { Environment, OrbitControls, PerspectiveCamera, Grid } from "@react-three/drei";
 import { Canvas, extend, useFrame } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
 import { Component, type PropsWithChildren, type ReactElement, type ReactNode, useContext, useMemo, useRef } from "react";
@@ -67,6 +67,7 @@ function CharacterPreviewCanvas(): ReactElement {
       <CharacterPreviewComponent />
       <OrbitControls enablePan={false} enableZoom={true} />
       <Environment preset="studio" />
+      <Grid cellSize={0.1} scale={10} />
     </Canvas>
   );
 }

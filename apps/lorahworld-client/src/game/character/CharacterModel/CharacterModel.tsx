@@ -1,39 +1,33 @@
-"use client"
+"use client";
 
-import { ReactElement, useRef } from "react"
-import { BoxGeometry, CylinderGeometry, MeshStandardMaterial, SphereGeometry, type Group } from "three"
-import type { EyeType, HairStyle, IPlayerModelShape, PlayerAppearanceDefinition } from "@lorahworld/common/player"
-import type Position from "@/lib/Position"
-// import { useCharacterAnimations } from "./useCharacterAnimations"
-import BodyParts from './CharacterBodyPartEnum';
-import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance"
-import Hair from './Hair';
-import useDebug from "@/hooks/useDebug"
-import { extend } from "@react-three/fiber"
-import Torso from "./Torso"
-import Head from "./Head"
-import Shoe from "./Shoe"
-import Leg from "./Leg"
-import Arm from "./Arm"
+import { type RefObject, useRef } from "react";
+import type { Group } from "three";
+import type {
+  EyeType,
+  HairStyle,
+  PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
+import BodyParts from "./CharacterBodyPartEnum";
+import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import useDebug from "@/hooks/useDebug";
+
+import Torso from "./Torso";
+import Head from "./Head";
+import Shoe from "./Shoe";
+import Leg from "./Leg";
+import Arm from "./Arm";
 
 export interface CharacterModelProps {
+  ref: RefObject<Group | null>;
   config: PlayerAppearanceDefinition;
   animation?: string; // Now accepts any string for extensibility
-  useCharacterPosition: () => Position;
 }
 
-extend({
-  CylinderGeometry,
-  SphereGeometry,
-  BoxGeometry,
-  MeshStandardMaterial
-})
-
-function CharacterModel({ config, animation, useCharacterPosition }: CharacterModelProps) {
+function CharacterModel({ config, animation }: CharacterModelProps) {
   const debug: boolean = useDebug();
 
   if (debug) {
-    console.log("[Character] render(", config, ")")
+    console.log("[Character] render(", config, ")");
   }
 
   // Character sizes
@@ -42,31 +36,33 @@ function CharacterModel({ config, animation, useCharacterPosition }: CharacterMo
   const eyeSize: number = config.eyeSize ?? 1;
 
   // Skin & body
-  const skinColor: string = config.skinColor ?? DefaultCharacterAppearance.skinColor;
-  const eyeColor: string = config.eyeColor ?? DefaultCharacterAppearance.eyeColor;
+  const skinColor: string =
+    config.skinColor ?? DefaultCharacterAppearance.skinColor;
+  const eyeColor: string =
+    config.eyeColor ?? DefaultCharacterAppearance.eyeColor;
   const eyeType: EyeType = config.eyeType ?? DefaultCharacterAppearance.eyeType;
 
   // Hair styles
-  const hairStyle: HairStyle = config.hairStyle ?? DefaultCharacterAppearance.hairStyle;
-  const hairColor: string = config.hairColor ?? DefaultCharacterAppearance.hairColor;
+  const hairStyle: HairStyle =
+    config.hairStyle ?? DefaultCharacterAppearance.hairStyle;
+  const hairColor: string =
+    config.hairColor ?? DefaultCharacterAppearance.hairColor;
 
   // Outfit Styles
-  const pantsColor: string = config.pantsColor ?? DefaultCharacterAppearance.pantsColor;
-  const shoeColor: string = config.shoeColor ?? DefaultCharacterAppearance.shoeColor;
-  const shirtColor: string = config.shirtColor ?? DefaultCharacterAppearance.shirtColor
+  const pantsColor: string =
+    config.pantsColor ?? DefaultCharacterAppearance.pantsColor;
+  const shoeColor: string =
+    config.shoeColor ?? DefaultCharacterAppearance.shoeColor;
+  const shirtColor: string =
+    config.shirtColor ?? DefaultCharacterAppearance.shirtColor;
 
   // Create all the refs needed for animation
-  const characterRef = useRef<Group>(null)
-
-  const position = useCharacterPosition();
+  const characterRef = useRef<Group>(null);
 
   return (
-    <group ref={characterRef} position={[position.x, position.y, position.z]}>
+    <group ref={characterRef}>
       {/* Torso */}
-      <Torso
-        shirtColor={shirtColor}
-        bodyScale={bodyScale}
-      />
+      <Torso shirtColor={shirtColor} bodyScale={bodyScale} />
 
       {/* Head */}
       <Head
@@ -94,7 +90,7 @@ function CharacterModel({ config, animation, useCharacterPosition }: CharacterMo
       <Shoe shoeColor={shoeColor} name={BodyParts.footLeft} />
       <Shoe shoeColor={shoeColor} name={BodyParts.footRight} />
     </group>
-  )
+  );
 }
 
 export default CharacterModel;

@@ -1,4 +1,4 @@
-import CharacterModel from './CharacterModel';
+import CharacterModel from "./CharacterModel";
 
 export { CharacterModel, CharacterModel as default };
-export type { CharacterModelProps } from './CharacterModel';
+export type { CharacterModelProps } from "./CharacterModel";

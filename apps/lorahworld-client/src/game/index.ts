@@ -1,3 +1,3 @@
-export { Game, Game as default } from './game';
+export { Game, Game as default } from "./game";
 
-export { Character } from './character';
+export { CharacterModel } from "./character";

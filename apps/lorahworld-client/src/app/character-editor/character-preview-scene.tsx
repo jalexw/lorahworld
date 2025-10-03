@@ -41,6 +41,7 @@ function CharacterPreviewComponent(): ReactElement {
   }
 
   const characterContainerRef = useRef<Group | null>(null);
+  const characterModelRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const isRotating: boolean = useIsPreviewRotating();
   const animation: string | null = useContext(
@@ -60,8 +61,8 @@ function CharacterPreviewComponent(): ReactElement {
       <group ref={characterContainerRef} position={[0, 0, 0]}>
         <Character
           config={config}
-          useCharacterPosition={() => new Position(0, 0, 0)}
           animation={animation ?? "idle"}
+          ref={characterModelRef}
         />
       </group>
     </PlayableCharacterBaseModelProvider>

@@ -7,9 +7,7 @@ import Camera from "./camera";
 import GameGlobalProviders from "./game-global-providers";
 
 function Game(): ReactElement {
-
   return (
-
     <main className="w-screen h-screen fixed left-0 right-0">
       <Canvas className="w-screen h-screen inset-0">
         <GameGlobalProviders>
@@ -18,9 +16,8 @@ function Game(): ReactElement {
         </GameGlobalProviders>
       </Canvas>
     </main>
-  )
+  );
 }
 
-
 export { Game };
-export default Game
+export default Game;

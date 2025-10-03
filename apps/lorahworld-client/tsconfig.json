@@ -2,15 +2,27 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "types": ["bun-types"],
+    "types": [
+      "bun-types"
+    ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@/world": ["./src/game/world"],
-      "@/world/*": ["./src/game/world/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@/world": [
+        "./src/game/world"
+      ],
+      "@/world/*": [
+        "./src/game/world/*"
+      ]
     },
     "incremental": true,
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "noEmit": true,
@@ -26,6 +38,11 @@
       }
     ]
   },
-  "include": ["src", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "src",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

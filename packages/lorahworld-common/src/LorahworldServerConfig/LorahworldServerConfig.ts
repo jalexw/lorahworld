@@ -1,16 +1,34 @@
-
 import type { z as zod } from "zod";
 
-const MIN_TICKRATE = 20 as const satisfies number;
+export const MIN_TICKRATE = 20 as const satisfies number;
+export const IN_GAME_DAY_TICKS = 24000 as const satisfies number;
 
 export function createLorahworldServerConfigSchema(z: typeof zod) {
-  return z.object({
-    tickrate: z.number().min(MIN_TICKRATE).describe("Number of game ticks per real-life second")
-  }).required({
-    tickrate: true
-  }).strict();
+  return z
+    .object({
+      tickrate: z
+        .number()
+        .min(MIN_TICKRATE)
+        .describe("Number of game ticks per real-life second"),
+      ticks_per_game_day: z
+        .number()
+        .refine(
+          (val) => val === IN_GAME_DAY_TICKS,
+          `Number of ticks per in-game day should be fixed at '${IN_GAME_DAY_TICKS}'`,
+        )
+        .describe(
+          "The number of game ticks to pass for one in-game day to pass.",
+        ),
+    })
+    .required({
+      tickrate: true,
+      ticks_per_game_day: true,
+    })
+    .strict();
 }
 
 export default createLorahworldServerConfigSchema;
 
-export type LorahworldServerConfig = zod.infer<ReturnType<typeof createLorahworldServerConfigSchema>>
+export type LorahworldServerConfig = zod.infer<
+  ReturnType<typeof createLorahworldServerConfigSchema>
+>;

@@ -1,3 +1,7 @@
-export { createLorahworldServerConfigSchema, createLorahworldServerConfigSchema as default } from './LorahworldServerConfig';
+export {
+  createLorahworldServerConfigSchema,
+  createLorahworldServerConfigSchema as default,
+  IN_GAME_DAY_TICKS,
+} from "./LorahworldServerConfig";
 
-export type { LorahworldServerConfig } from './LorahworldServerConfig';
+export type { LorahworldServerConfig } from "./LorahworldServerConfig";

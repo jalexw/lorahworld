@@ -31,6 +31,7 @@ import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import { useAvailableCharacterPreviewAnimations, useSetAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
+import useApplyCharacterPreviewAnimation from "./useApplyCharacterPreviewAnimation";
 
 extend({
   DirectionalLight,
@@ -52,7 +53,7 @@ function CharacterPreviewComponent(): ReactElement {
     CharacterEditorPreviewAnimationContext,
   );
 
-  const { mixer, actions } = useCharacterAnimations(characterModelRef)
+  useApplyCharacterPreviewAnimation(characterModelRef);
 
   useFrame((state, delta: number) => {
     if (isRotating) {

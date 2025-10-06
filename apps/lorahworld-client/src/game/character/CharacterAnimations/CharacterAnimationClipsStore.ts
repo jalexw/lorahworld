@@ -54,6 +54,10 @@ export class CharacterAnimationClipsStore<TClipNames extends string> implements 
   public map<T>(transform: (config: AnimationClipConfig<TClipNames>) => T): readonly T[] {
     return [...this.store.values().map(transform)];
   }
+
+  public hasClip(clip_id: TClipNames): boolean {
+    return this.store.has(clip_id);
+  }
 }
 
 export default CharacterAnimationClipsStore;

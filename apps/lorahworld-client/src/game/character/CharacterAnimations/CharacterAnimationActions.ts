@@ -36,6 +36,14 @@ export class CharacterAnimationActions<TClipNames extends string> {
   public [Symbol.iterator](): Iterator<AnimationAction> {
     return this.listActions()[Symbol.iterator]()
   }
+
+  public hasAction(action_id: TClipNames): boolean {
+    return this.actions.has(action_id);
+  }
+
+  public entries(): MapIterator<[TClipNames, AnimationAction]> {
+    return this.actions.entries();
+  }
 }
 
 export default CharacterAnimationActions;

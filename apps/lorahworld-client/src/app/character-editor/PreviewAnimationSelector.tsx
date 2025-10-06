@@ -2,13 +2,15 @@
 
 import { type ReactElement, useContext } from "react";
 import { useAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
-import { CharacterEditorDispatchPreviewAnimationContext, CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
+import { CharacterEditorDispatchPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
 import { Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@schemavaults/ui";
+import useActivePreviewAnimation from "./useActivePreviewAnimation";
+import type { CharacterAnimationClipId } from "@/game/character";
 
 function PreviewAnimationSelector(): ReactElement {
   const availableAnimations = useAvailableCharacterPreviewAnimations();
-  const activePreviewAnimation: string | null = useContext(CharacterEditorPreviewAnimationContext);
+  const activePreviewAnimation = useActivePreviewAnimation();
   const setActivePreviewAnimation = useContext(CharacterEditorDispatchPreviewAnimationContext);
 
   if (!availableAnimations || availableAnimations.size === 0) {
@@ -21,7 +23,14 @@ function PreviewAnimationSelector(): ReactElement {
 
   return (
     <Select value={activePreviewAnimation ?? ""} onValueChange={(value: string): void => {
-      setActivePreviewAnimation(value);
+      function isClipId(clip_id: string): clip_id is CharacterAnimationClipId {
+        if (!availableAnimations) return false;
+        return availableAnimations?.hasClip(clip_id satisfies string as any)
+      }
+
+      if (isClipId(value)) {
+        setActivePreviewAnimation(value);
+      }
       return;
     }}>
       <SelectTrigger>

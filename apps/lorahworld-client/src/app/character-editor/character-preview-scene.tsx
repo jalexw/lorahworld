@@ -71,8 +71,7 @@ function CharacterPreviewComponent(): ReactElement {
     <PlayableCharacterBaseModelProvider>
       <group ref={characterContainerRef} position={[0, 0, 0]}>
         <Character
-          config={config}
-          animation={animation ?? "idle"}
+          appearance={config}
           ref={characterModelRef}
         />
       </group>

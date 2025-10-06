@@ -3,11 +3,13 @@ export function createJoinGameRequestSchema(z) {
     return z.object({
         type: z.string().refine((s) => s === 'join'),
         username: createUsernameSchema(z),
-        appearance: createPlayerAppearanceDefinitionSchema(z)
+        appearance: createPlayerAppearanceDefinitionSchema(z),
+        game_server_url: z.string().url().max(255)
     }).required({
         type: true,
         username: true,
-        appearance: true
+        appearance: true,
+        game_server_url: true
     }).strict();
 }
 //# sourceMappingURL=JoinGameRequest.js.map

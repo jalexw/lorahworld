@@ -2,19 +2,22 @@ import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
-export interface IGameServerConnectionSetupOpts {
-  game_server_url: string
-}
-
 class GameServerConnection {
-  private server: Socket;
+  private readonly server: Socket;
+  private readonly joinRequest: JoinGameRequest;
 
-  public constructor({ game_server_url }: IGameServerConnectionSetupOpts) {
+  public constructor(req: JoinGameRequest) {
+    this.joinRequest = req;
+    const { game_server_url } = this.joinRequest;
     this.server = io(game_server_url, {
       path: "/lorahworld.socket/",
       autoConnect: false
     })
     this.server.connect();
+  }
+
+  public get username(): string {
+    return this.joinRequest.username;
   }
 
   public get io(): Socket {

@@ -42,6 +42,7 @@ export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObjec
         shoeColor?: string | undefined;
         hasGlasses?: boolean | undefined;
     }>;
+    game_server_url: zod.ZodString;
 }, "strict", zod.ZodTypeAny, {
     type: "join";
     username: string;
@@ -59,6 +60,7 @@ export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObjec
         shoeColor?: string | undefined;
         hasGlasses?: boolean | undefined;
     };
+    game_server_url: string;
 }, {
     type: string;
     username: string;
@@ -76,5 +78,6 @@ export declare function createJoinGameRequestSchema(z: typeof zod): zod.ZodObjec
         shoeColor?: string | undefined;
         hasGlasses?: boolean | undefined;
     };
+    game_server_url: string;
 }>;
 export type JoinGameRequest = zod.infer<ReturnType<typeof createJoinGameRequestSchema>>;

@@ -19,43 +19,42 @@ import Arm from "./Arm";
 
 export interface CharacterModelProps {
   ref: RefObject<Group | null>;
-  config: PlayerAppearanceDefinition;
-  animation?: string; // Now accepts any string for extensibility
+  appearance: PlayerAppearanceDefinition;
 }
 
-function CharacterModel({ config, animation, ref }: CharacterModelProps) {
+function CharacterModel({ appearance, ref }: CharacterModelProps) {
   const debug: boolean = useDebug();
   const characterRef = ref;
 
   if (debug) {
-    console.log("[Character] render(", config, ")");
+    console.log("[Character] render(", appearance, ")");
   }
 
   // Character sizes
-  const headScale: number = config.headScale ?? 1;
-  const bodyScale: number = config.bodyScale ?? 1;
-  const eyeSize: number = config.eyeSize ?? 1;
+  const headScale: number = appearance.headScale ?? 1;
+  const bodyScale: number = appearance.bodyScale ?? 1;
+  const eyeSize: number = appearance.eyeSize ?? 1;
 
   // Skin & body
   const skinColor: string =
-    config.skinColor ?? DefaultCharacterAppearance.skinColor;
+    appearance.skinColor ?? DefaultCharacterAppearance.skinColor;
   const eyeColor: string =
-    config.eyeColor ?? DefaultCharacterAppearance.eyeColor;
-  const eyeType: EyeType = config.eyeType ?? DefaultCharacterAppearance.eyeType;
+    appearance.eyeColor ?? DefaultCharacterAppearance.eyeColor;
+  const eyeType: EyeType = appearance.eyeType ?? DefaultCharacterAppearance.eyeType;
 
   // Hair styles
   const hairStyle: HairStyle =
-    config.hairStyle ?? DefaultCharacterAppearance.hairStyle;
+    appearance.hairStyle ?? DefaultCharacterAppearance.hairStyle;
   const hairColor: string =
-    config.hairColor ?? DefaultCharacterAppearance.hairColor;
+    appearance.hairColor ?? DefaultCharacterAppearance.hairColor;
 
   // Outfit Styles
   const pantsColor: string =
-    config.pantsColor ?? DefaultCharacterAppearance.pantsColor;
+    appearance.pantsColor ?? DefaultCharacterAppearance.pantsColor;
   const shoeColor: string =
-    config.shoeColor ?? DefaultCharacterAppearance.shoeColor;
+    appearance.shoeColor ?? DefaultCharacterAppearance.shoeColor;
   const shirtColor: string =
-    config.shirtColor ?? DefaultCharacterAppearance.shirtColor;
+    appearance.shirtColor ?? DefaultCharacterAppearance.shirtColor;
 
   return (
     <group ref={characterRef}>

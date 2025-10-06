@@ -12,6 +12,8 @@ export const characterBodyParts = [
   'armRight',
   "legLeft",
   "legRight",
+  "lowerLegLeft",
+  "lowerLegRight",
   "footLeft",
   "footRight"
 ] as const satisfies readonly string[];

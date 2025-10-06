@@ -80,13 +80,10 @@ function CharacterModel({ config, animation, ref }: CharacterModelProps) {
       <Arm skinColor={skinColor} name={BodyParts.armRight} />
 
       {/* Left Leg */}
-      <Leg pantsColor={pantsColor} name={BodyParts.legLeft} />
+      <Leg pantsColor={pantsColor} shoeColor={shoeColor} name={BodyParts.legLeft} />
 
       {/* Right Leg */}
-      <Leg pantsColor={pantsColor} name={BodyParts.legRight} />
-
-      <Shoe shoeColor={shoeColor} name={BodyParts.footLeft} />
-      <Shoe shoeColor={shoeColor} name={BodyParts.footRight} />
+      <Leg pantsColor={pantsColor} shoeColor={shoeColor} name={BodyParts.legRight} />
     </group>
   );
 }

@@ -14,6 +14,7 @@ import {
   Euler,
   Quaternion,
 } from "three";
+import Shoe from "./Shoe";
 
 extend({
   CylinderGeometry,
@@ -23,6 +24,7 @@ extend({
 
 export interface LegProps {
   pantsColor: string;
+  shoeColor: string;
   name: typeof BodyParts.legLeft | typeof BodyParts.legRight;
 }
 
@@ -40,7 +42,7 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
   return new Euler().setFromQuaternion(quaternion);
 }
 
-function Leg({ pantsColor, name }: LegProps): ReactElement {
+function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
   if (name !== BodyParts.legLeft && name !== BodyParts.legRight) {
@@ -92,9 +94,9 @@ function Leg({ pantsColor, name }: LegProps): ReactElement {
   return (
     <group
       position={[footPosition.x, footPosition.y, footPosition.z]}
-      name={name}
+      name={name satisfies 'legLeft' | 'legRight'}
     >
-      {/** Thigh */}
+      {/** Thigh / Upper Leg */}
       <mesh
         position={[relativeThighMid.x, relativeThighMid.y, relativeThighMid.z]}
         rotation={[thighRotation.x, thighRotation.y, thighRotation.z]}
@@ -103,20 +105,29 @@ function Leg({ pantsColor, name }: LegProps): ReactElement {
         <meshStandardMaterial color={pantsColor} />
       </mesh>
 
-      {/** Shin */}
-      <mesh
-        position={[relativeShinMid.x, relativeShinMid.y, relativeShinMid.z]}
-        rotation={[shinRotation.x, shinRotation.y, shinRotation.z]}
-      >
-        <cylinderGeometry args={[0.2, 0.25, shinLength, radialSegments]} />
-        <meshStandardMaterial color={pantsColor} />
-      </mesh>
-
       {/** Knee joint visualization (optional) */}
       <mesh position={[relativeKnee.x, relativeKnee.y, relativeKnee.z]}>
         <sphereGeometry args={[0.15, 8, 8]} />
         <meshStandardMaterial color={pantsColor} />
       </mesh>
+
+      {/** Shin / Calf / Lower Leg */}
+      <group name={name === BodyParts.legLeft ? BodyParts.lowerLegLeft : BodyParts.lowerLegRight}>
+        {/** Shin */}
+        <mesh
+          position={[relativeShinMid.x, relativeShinMid.y, relativeShinMid.z]}
+          rotation={[shinRotation.x, shinRotation.y, shinRotation.z]}
+        >
+          <cylinderGeometry args={[0.2, 0.25, shinLength, radialSegments]} />
+          <meshStandardMaterial color={pantsColor} />
+        </mesh>
+
+        {/** Foot / Shoe */}
+        <Shoe
+          shoeColor={shoeColor}
+          name={name === BodyParts.legLeft ? BodyParts.footLeft : BodyParts.footRight}
+        />
+      </group>
     </group>
   );
 }

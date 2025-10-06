@@ -27,12 +27,9 @@ function Shoe({ shoeColor, name }: ShoeProps): ReactElement {
     );
   }
 
-  const position =
-    name === "footLeft" ? jointPositions.footLeft : jointPositions.footRight;
-
   return (
     <mesh
-      position={[position.x, position.y - 0.1, position.z + 0.1]}
+      position={[0, -0.1, 0.1]}
       name={name}
     >
       <boxGeometry args={[0.4, 0.2, 0.6]} />

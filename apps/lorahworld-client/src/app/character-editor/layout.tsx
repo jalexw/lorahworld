@@ -6,11 +6,12 @@ import { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import { CharacterEditorDispatchIsRotatingContext, CharacterEditorIsRotatingContext } from "./CharacterEditorIsRotatingContext";
 import { CharacterEditorDispatchPreviewAnimationContext, CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
+import type { CharacterAnimationClipId } from "@/game/character";
 
 export default function Layout({ children }: PropsWithChildren): ReactElement {
   const [isRotating, setRotating] = useState<boolean>(true);
   const [config, setConfig] = useState<PlayerAppearanceDefinition>(DefaultCharacterAppearance)
-  const [animation, setAnimation] = useState<string>("idle");
+  const [animation, setAnimation] = useState<CharacterAnimationClipId>("idle");
 
   useEffect(() => {
 

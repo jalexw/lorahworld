@@ -23,8 +23,9 @@ export interface CharacterModelProps {
   animation?: string; // Now accepts any string for extensibility
 }
 
-function CharacterModel({ config, animation }: CharacterModelProps) {
+function CharacterModel({ config, animation, ref }: CharacterModelProps) {
   const debug: boolean = useDebug();
+  const characterRef = ref;
 
   if (debug) {
     console.log("[Character] render(", config, ")");
@@ -55,9 +56,6 @@ function CharacterModel({ config, animation }: CharacterModelProps) {
     config.shoeColor ?? DefaultCharacterAppearance.shoeColor;
   const shirtColor: string =
     config.shirtColor ?? DefaultCharacterAppearance.shirtColor;
-
-  // Create all the refs needed for animation
-  const characterRef = useRef<Group>(null);
 
   return (
     <group ref={characterRef}>

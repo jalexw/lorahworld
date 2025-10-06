@@ -9,8 +9,8 @@ const idle: AnimationClipConfig<"idle"> = {
     {
       time: 0,
       transforms: {
-        leftArmRef: { rotation: [0, 0, 0.3] },
-        rightArmRef: { rotation: [0, 0, -0.3] },
+        armLeft: { rotation: [0, 0, 0.3] },
+        armRight: { rotation: [0, 0, -0.3] },
         torso: { position: [0, 0, 0] }
       }
     },

@@ -103,11 +103,13 @@ function SaveAndPlayButton(): ReactElement {
       title: "Successfully saved character!",
       description: "Your appearance should change next time you join a game!"
     })
+    return;
   }
 
   const saveAndPlay = (): void => {
     saveCharacter((blob: string) => window.localStorage.setItem('character-appearance', blob))
     router.push("/")
+    return;
   }
 
   return (

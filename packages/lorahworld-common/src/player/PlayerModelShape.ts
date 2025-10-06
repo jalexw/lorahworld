@@ -6,10 +6,11 @@ export class PlayerModelShape implements IPlayerModelShape {
   private static readonly shinLength: number = 0.3;
   private static readonly femurLength: number = 0.3;
   private static readonly torsoLength: number = 1.2;
-  private static readonly shoulderDistanceFromCenter: number = 0.65;
+  private static readonly shoulderDistanceFromCenter: number = 0.52;
+  private static readonly shoulderDistanceBelowTorsoTop: number = 0.265;
   private static readonly armLength: number = 0.47;
   private static readonly forearmLength: number = 0.45;
-  private static readonly tPoseShoulderAngle = 45;
+  private static readonly tPoseShoulderAngle = 25;
 
   private static get hipHeight(): number {
     return PlayerModelShape.shinLength + PlayerModelShape.femurLength;
@@ -66,14 +67,14 @@ export class PlayerModelShape implements IPlayerModelShape {
     const torsoTop: IVector3 = this.torsoTop;
     const shoulderDistance: number =
       PlayerModelShape.shoulderDistanceFromCenter;
-    return new Vector3(0 - shoulderDistance, torsoTop.y, torsoTop.z);
+    return new Vector3(0 - shoulderDistance, torsoTop.y - PlayerModelShape.shoulderDistanceBelowTorsoTop, torsoTop.z);
   }
 
   public get shoulderRight(): IVector3 {
     const torsoTop: IVector3 = this.torsoTop;
     const shoulderDistance: number =
       PlayerModelShape.shoulderDistanceFromCenter;
-    return new Vector3(shoulderDistance, torsoTop.y, torsoTop.z);
+    return new Vector3(shoulderDistance, torsoTop.y - PlayerModelShape.shoulderDistanceBelowTorsoTop, torsoTop.z);
   }
 
   private get elbowXOffset(): number {

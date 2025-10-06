@@ -12,11 +12,6 @@ export default function Layout({ children }: PropsWithChildren): ReactElement {
   const [isRotating, setRotating] = useState<boolean>(true);
   const [config, setConfig] = useState<PlayerAppearanceDefinition>(DefaultCharacterAppearance)
   const [animation, setAnimation] = useState<CharacterAnimationClipId>("idle");
-
-  useEffect(() => {
-
-  }, [])
-
   return (
     <CharacterEditorDispatchPreviewAnimationContext.Provider value={setAnimation}>
       <CharacterEditorPreviewAnimationContext value={animation}>

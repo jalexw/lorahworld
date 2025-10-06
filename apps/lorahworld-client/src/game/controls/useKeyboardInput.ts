@@ -1,5 +1,6 @@
 "use client";
 
+import useDebug from "@/hooks/useDebug";
 import { useEffect, useRef, useCallback } from "react";
 
 export interface KeyboardState {
@@ -7,15 +8,22 @@ export interface KeyboardState {
 }
 
 export function useKeyboardInput() {
+  const debug: boolean = useDebug();
   const keysRef = useRef<KeyboardState>({});
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (debug) {
+        console.log(`Key pressed: ${event.key}`);
+      }
       keysRef.current[event.key.toLowerCase()] = true;
       keysRef.current[event.code] = true;
     }
 
     function handleKeyUp(event: KeyboardEvent) {
+      if (debug) {
+        console.log(`Key released: ${event.key}`);
+      }
       keysRef.current[event.key.toLowerCase()] = false;
       keysRef.current[event.code] = false;
     }
@@ -27,7 +35,7 @@ export function useKeyboardInput() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, []);
+  }, [debug]);
 
   const isKeyPressed = useCallback((key: string): boolean => {
     return keysRef.current[key.toLowerCase()] || false;

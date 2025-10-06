@@ -10,9 +10,12 @@ export interface AnimationKeyframe {
   }
 }
 
-export interface AnimationClipConfig {
-  name: string
-  duration: number
-  loop: boolean
+export interface AnimationClipConfig<TName extends string = string> {
+  id: TName;
+  label: string;
+  duration: number;
+  loop: boolean;
   keyframes: AnimationKeyframe[]
 }
+
+export type AnimationClipConfigLoader<TName extends string = string> = () => Promise<AnimationClipConfig<TName>>;

@@ -1,7 +1,6 @@
 "use client";
 
 import Character from "@/game/character";
-import Position from "@/lib/Position";
 import { type PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import {
   Environment,
@@ -17,6 +16,7 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useRef,
 } from "react";
@@ -27,6 +27,10 @@ import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreview
 import useDebug from "@/hooks/useDebug";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import useShouldDisplayViewportGrid from "./useShouldDisplayViewportGrid";
+import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
+import { useAvailableCharacterPreviewAnimations, useSetAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
+import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
+import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
 
 extend({
   DirectionalLight,
@@ -48,6 +52,8 @@ function CharacterPreviewComponent(): ReactElement {
     CharacterEditorPreviewAnimationContext,
   );
 
+  const { mixer, actions } = useCharacterAnimations(characterModelRef)
+
   useFrame((state, delta: number) => {
     if (isRotating) {
       if (characterContainerRef.current) {
@@ -55,6 +61,10 @@ function CharacterPreviewComponent(): ReactElement {
       }
     }
   });
+
+  useEffect(() => {
+
+  })
 
   return (
     <PlayableCharacterBaseModelProvider>
@@ -145,9 +155,19 @@ function CharacterPreview(): ReactElement {
     console.log("[CharacterPreview] render()");
   }
 
+  const animations = useAvailableCharacterPreviewAnimations();
+
+  if (!animations) {
+    return (
+      <CharacterPreviewLoadingFallback message="Loading character animations..." />
+    );
+  }
+
   return (
     <CharacterPreviewErrorBoundary>
-      <CharacterPreviewCanvas />
+      <CharacterAnimationClipsStoreContext.Provider value={animations}>
+        <CharacterPreviewCanvas />
+      </CharacterAnimationClipsStoreContext.Provider>
     </CharacterPreviewErrorBoundary>
   );
 }

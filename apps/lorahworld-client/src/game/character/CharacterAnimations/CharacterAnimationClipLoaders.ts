@@ -1,0 +1,17 @@
+import type { AnimationClipConfig } from './AnimationClipConfig'
+
+const CHARACTER_ANIMATION_CLIP_LOADERS = {
+  idle: async (): Promise<AnimationClipConfig<"idle">> => {
+    return await import('./clips/idle').then(mod => mod.default)
+  },
+  jumping: async (): Promise<AnimationClipConfig<"jumping">> => {
+    return await import('./clips/jumping').then(mod => mod.default)
+  },
+  walking: async (): Promise<AnimationClipConfig<"walking">> => {
+    return await import('./clips/walking').then(mod => mod.default)
+  }
+};
+
+export type CharacterAnimationClipId = (keyof typeof CHARACTER_ANIMATION_CLIP_LOADERS)
+
+export { CHARACTER_ANIMATION_CLIP_LOADERS, CHARACTER_ANIMATION_CLIP_LOADERS as default };

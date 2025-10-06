@@ -29,6 +29,7 @@ export default function useApplyCharacterPreviewAnimation(character: RefObject<G
       if (debug) {
         console.log("[useApplyCharacterPreviewAnimation] Playing animation: ", action_id);
       }
+      action.reset();
       action.play();
     }
 

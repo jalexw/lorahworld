@@ -9,15 +9,13 @@ const idle: AnimationClipConfig<"idle"> = {
     {
       time: 0,
       transforms: {
-        armLeft: { rotation: [0, 0, 0.3] },
-        armRight: { rotation: [0, 0, -0.3] },
         torso: { position: [0, 0, 0] }
       }
     },
     {
       time: 1.5,
       transforms: {
-        torso: { position: [0, 0.02, 0] }
+        torso: { position: [0, 0, 0] }
       }
     },
     {

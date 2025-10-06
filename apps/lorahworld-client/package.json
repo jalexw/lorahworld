@@ -28,6 +28,8 @@
   "packageManager": "bun@1.2.22",
   "scripts": {
     "dev": "NODE_ENV=development PORT=4268 next dev",
-    "build": "next build"
+    "build": "next build",
+    "test:unit": "bun test",
+    "test:unit:watch": "bun test --watch"
   }
 }

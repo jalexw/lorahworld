@@ -15,6 +15,7 @@ import { useAvailableCharacterPreviewAnimations, useSetAvailableCharacterPreview
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllPreviewAnimations } from "./useLoadAllPreviewAnimations";
+import useDebug from "@/hooks/useDebug";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then(mod => mod.default),
@@ -65,7 +66,6 @@ function ResetCharacterButton(): ReactElement {
 
 function ExportCharacterButton(): ReactElement {
   const config = useCharacterEditorConfig();
-
   const exportCharacter = useCallback(() => {
     const jsonData = JSON.stringify(config, null, 2)
     const blob = new Blob([jsonData], { type: "application/json" })
@@ -91,10 +91,14 @@ function SaveAndPlayButton(): ReactElement {
   const { toast } = useToast();
   const config = useCharacterEditorConfig();
   const router = useRouter();
+  const debug: boolean = useDebug();
 
   const saveCharacter = (save: (blob: string) => void): void => {
     const jsonData: string = JSON.stringify(config)
     save(jsonData);
+    if (debug) {
+      console.log("Saved character config:", jsonData);
+    }
     toast({
       title: "Successfully saved character!",
       description: "Your appearance should change next time you join a game!"

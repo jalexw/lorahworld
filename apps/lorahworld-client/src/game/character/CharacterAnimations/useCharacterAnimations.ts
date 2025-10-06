@@ -8,6 +8,7 @@ import type { Group } from 'three'
 import useCharacterClipsStore from './useCharacterClipsStore';
 import CharacterAnimationMixer from './CharacterAnimationMixer';
 import CharacterAnimationActions from './CharacterAnimationActions';
+import useDebug from '@/hooks/useDebug';
 
 export interface IUseCharacterAnimationsOutput<TClipNames extends string> {
   mixer: RefObject<CharacterAnimationMixer | null>;
@@ -17,6 +18,8 @@ export interface IUseCharacterAnimationsOutput<TClipNames extends string> {
 export function useCharacterAnimations<TClipNames extends string>(
   characterRef: RefObject<Group | null>
 ): IUseCharacterAnimationsOutput<TClipNames> {
+  const debug: boolean = useDebug();
+
   const mixerRef = useRef<CharacterAnimationMixer>(null);
   const actionsRef = useRef<CharacterAnimationActions<TClipNames>>(null);
 
@@ -26,6 +29,9 @@ export function useCharacterAnimations<TClipNames extends string>(
   // Initialize mixer and actions
   useEffect(() => {
     if (!characterRef.current) {
+      if (debug) {
+        console.warn("[useCharacterAnimations] Character model ref not ready / is null!");
+      }
       return;
     }
 
@@ -36,12 +42,19 @@ export function useCharacterAnimations<TClipNames extends string>(
     const actions = new CharacterAnimationActions<TClipNames>(mixerRef.current, clips);
     actionsRef.current = actions;
 
+    if (debug) {
+      console.groupCollapsed("[useCharacterAnimations] Animation handlers initialized!");
+      console.log(mixer);
+      console.log(actions);
+      console.groupEnd();
+    }
+
     return (): void => {
       mixerRef.current?.stopAllAction();
       actionsRef.current = null;
       mixerRef.current = null;
     }
-  }, [clips, characterRef])
+  }, [clips, characterRef, debug])
 
   // Update animations
   useFrame((state, delta) => {

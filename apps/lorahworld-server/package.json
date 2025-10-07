@@ -2,7 +2,7 @@
   "name": "@lorahworld/server",
   "version": "0.0.1",
   "scripts": {
-    "dev": "NODE_ENV=development PORT=4269 bun run ./src/index.ts"
+    "dev": "VERBOSE=true NODE_ENV=development PORT=4269 bun run ./src/index.ts"
   },
   "dependencies": {
     "socket.io": "4.8.1",

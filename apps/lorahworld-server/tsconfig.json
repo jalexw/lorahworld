@@ -5,7 +5,10 @@
     "types": ["bun-types"],
     "moduleResolution": "bundler",
     "target": "ESNext",
-    "lib": ["ESNext"]
+    "lib": ["ESNext"],
+    "paths": {
+      "@/*": ["./src/*"],
+    },
   },
   "include": ["src"],
   "exclude": ["node_modules"]

@@ -1,10 +1,14 @@
-import { createLogger, format, transports } from "winston";
+import { createLogger, config, format, transports } from "winston";
+import ServerConfigLoader, { type LorahworldServerConfig } from "@/utils/config";
+
+const { server_name }: LorahworldServerConfig =
+  ServerConfigLoader.load();
 
 const logger = createLogger({
-
+  levels: config.npm.levels,
   level: 'info',
   format: format.json(),
-  defaultMeta: { service: 'lorahworld-server' },
+  defaultMeta: { server_name: server_name },
   transports: [
     //
     // - Write all logs with importance level of `error` or higher to `error.log`
@@ -25,7 +29,14 @@ const logger = createLogger({
 //
 if (process.env.NODE_ENV !== 'production') {
   logger.add(new transports.Console({
+    format: format.simple()
+  }));
+}
+
+if (typeof process.env.VERBOSE === 'string' && process.env.VERBOSE.includes('true')) {
+  logger.add(new transports.Console({
     format: format.simple(),
+    level: 'verbose'
   }));
 }
 
@@ -33,9 +44,10 @@ export default logger;
 
 export function log(message: string): void {
   logger.log({
-    level: "INFO",
+    level: "info",
     message
-  })
+  });
+  return;
 }
 
 export function verbose(message: string): void {

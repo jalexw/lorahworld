@@ -5,11 +5,25 @@ import {
 } from "@lorahworld/common/LorahworldServerConfig";
 import { z } from "zod";
 
+const SERVER_NAME = "lorahworld-server" as const satisfies string;
+
 export const serverConfigSchema = createLorahworldServerConfigSchema(z);
 
 export type { LorahworldServerConfig };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
+
+function parsePort(): number {
+  const PORT_ENV_VAR = process.env.PORT;
+  if (!PORT_ENV_VAR) {
+    throw new Error(`${SERVER_NAME} did not receive port number to listen on! Ensure environment variable 'PORT' is set!`)
+  }
+  const parsed = Number.parseInt(PORT_ENV_VAR);
+  if (isNaN(parsed)) {
+    throw new TypeError(`${SERVER_NAME} received invalid port number to listen on!`)
+  }
+  return parsed satisfies number;
+ }
 
 function parseServerConfig(): LorahworldServerConfig {
   let tickrate: number = DEFAULT_SERVER_TICKRATE;
@@ -27,6 +41,8 @@ function parseServerConfig(): LorahworldServerConfig {
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug: process.env.DEBUG === "true",
+    game_server_port: parsePort(),
+    server_name: SERVER_NAME
   };
 }
 

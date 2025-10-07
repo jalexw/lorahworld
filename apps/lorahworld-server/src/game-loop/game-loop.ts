@@ -1,12 +1,14 @@
-import ServerConfigLoader, { type LorahworldServerConfig } from "./config";
+import ServerConfigLoader, { type LorahworldServerConfig } from "@/utils/config";
 import type { PlayerAppearanceDefinition, PlayerMovementEvent } from "@lorahworld/common/player";
 import type { Socket } from "socket.io";
-import type { Server } from "./create-server";
-import { log, warn, error, verbose } from './logger';
+import type { LorahworldServer } from "@/lorahworld-server";
+import { log, warn, error, verbose } from '@/utils/logger';
+import setupGameLoopEventListeners from "./setup-game-loop-event-listeners";
+import { scheduleNextTick } from "./schedule-next-tick";
+import gameTick from "./game-tick";
 
-const lorahworldServerConfig: LorahworldServerConfig =
+const { tickrate, ticks_per_game_day, debug }: LorahworldServerConfig =
   ServerConfigLoader.load();
-const { tickrate, ticks_per_game_day, debug } = lorahworldServerConfig;
 
 const milliseconds_per_tick: number = 1000 / tickrate;
 
@@ -64,7 +66,7 @@ function spawnPlayer(socket: Socket, username: string, appearance: PlayerAppeara
   return player;
 }
 
-function updatePlayerMovement(io: Server, playerId: string, position: [number, number, number], velocity: [number, number, number], animation: string) {
+function updatePlayerMovement(io: LorahworldServer, playerId: string, position: [number, number, number], velocity: [number, number, number], animation: string) {
   const player = players.get(playerId);
   if (!player) return;
 
@@ -83,48 +85,40 @@ function updatePlayerMovement(io: Server, playerId: string, position: [number, n
   } satisfies PlayerMovementEvent);
 }
 
-function removePlayer(io: Server, playerId: string) {
+function removePlayer(io: LorahworldServer, playerId: string) {
   players.delete(playerId);
   io.emit("playerLeft", playerId);
 }
 
-function gameTick(server_time: number): void {
-  const startTickRealWorldTime: number = Date.now();
 
-  if (debug && server_time % ticks_per_game_day === 0) {
-    if (server_time === 0) {
-      verbose("Start of game history! Game Tick = 0")
-    }
-    const fullDaysPassed = server_time / ticks_per_game_day;
-    if (fullDaysPassed > 0) {
-      verbose(`${fullDaysPassed} days have passed!`)
-    }
-    verbose(`Start of day ${fullDaysPassed}`)
-  }
-
-  if (debug && server_time % Math.round(ticks_per_game_day / 24) === 0) {
-    verbose(`One game hour has passed! Game Tick = ${server_time}`)
-  }
-
-  const endTickRealWorldTime: number = Date.now();
-  const tickProcessingTime: number = endTickRealWorldTime - startTickRealWorldTime;
+export interface IStartGameLoopOpts {
+  initial_tick: number;
 }
 
-export class GameLoop {
-  private io: Server;
-  private running: boolean = true;
+export interface IGameLoop {
+  start(t: IStartGameLoopOpts): void;
+}
 
-  public constructor(io: Server) {
-    this.io = io;
+export class GameLoop implements IGameLoop {
+  private readonly server: LorahworldServer;
+
+  public constructor(server: LorahworldServer) {
+    this.server = server;
   }
 
-  public start(initialTick: number = 0) {
-    let tick: number = initialTick;
-    while (this.running) {
-      gameTick(tick);
-      tick += 1;
-    }
-    log("Closed game loop")
+  public start({ initial_tick = 0 }: IStartGameLoopOpts): void {
+    verbose(`Scheduling initial game tick at server time: '${initial_tick}'`)
+    scheduleNextTick({
+      server_time: initial_tick,
+      process_tick: gameTick,
+      server_config: this.server.config,
+      lastTickProcessingTime: 0
+    })
+  }
+
+  public setupEventListeners(): void {
+    setupGameLoopEventListeners({ server: this.server })
+    return;
   }
 }
 

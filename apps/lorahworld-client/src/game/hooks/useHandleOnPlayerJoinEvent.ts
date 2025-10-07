@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect } from "react";
 import useGameConnection from "@/game/hooks/useGameConnection";
 import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";

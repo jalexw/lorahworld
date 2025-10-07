@@ -3,7 +3,8 @@ const loadingStateKeys = [
   "connection",
   "appearance",
   'characterAnimations',
-  'spawn'
+  'spawn',
+  'characterController'
 ] as const satisfies readonly string[];
 
 export type GameInitialLoadingStateKey = (typeof loadingStateKeys)[number];
@@ -15,7 +16,8 @@ export const gameInitialLoadingItemLabels = {
   'connection': "Game Server Connection",
   "appearance": "Character Appearance",
   "characterAnimations": "Character Animations",
-  "spawn": "Spawn Position"
+  "spawn": "Spawn Position",
+  'characterController': "Character Controller"
 } as const satisfies Record<GameInitialLoadingStateKey, string>
 
 function isValidLoadingStateKey(val: unknown): val is GameInitialLoadingStateKey {

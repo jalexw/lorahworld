@@ -12,6 +12,7 @@ import SavedCharacterAppearanceManager from "./saved-character-appearance-manage
 import GameAssetsLoadManager from "./game-assets-load-manager";
 import { CharacterAnimationClipId, CharacterAnimationClipsStore, loadAllCharacterAnimationClips } from "@/game/character";
 import AllCharacterAnimationsProvider from "./AllCharacterAnimationsProvider";
+import { GameLogicProvider } from "@/game";
 
 const Game = dynamic(() => import('@/game').then(mod => mod.default), {
   ssr: false,
@@ -24,7 +25,8 @@ export default function GamePage(): ReactElement {
     connection: false,
     appearance: false,
     characterAnimations: false,
-    spawn: false
+    spawn: false,
+    characterController: false
   });
 
   const ready: boolean = useMemo(() => {
@@ -44,7 +46,9 @@ export default function GamePage(): ReactElement {
               <AllCharacterAnimationsProvider allAnimationsPromise={allAnimations}>
               <GameConnectionManager>
                 <GameControlledPlayerManager>
-                  {ready ? <Game /> : <GameLoadingPage />}
+                  <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                    {ready ? <Game /> : <GameLoadingPage />}
+                  </GameLogicProvider>
                 </GameControlledPlayerManager>
               </GameConnectionManager>
               </AllCharacterAnimationsProvider>

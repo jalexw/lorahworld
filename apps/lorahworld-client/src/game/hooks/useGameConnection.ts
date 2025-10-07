@@ -1,15 +1,23 @@
 "use client";
 
 import GameServerConnectionContext from "@/contexts/GameServerConnectionContext";
-import GameServerConnection from "@/lib/GameServerConnection"
-import { useContext } from "react";
-function useGameConnection(): GameServerConnection {
-  const connectionRef = useContext(GameServerConnectionContext);
-  const connection: GameServerConnection | null | undefined = connectionRef?.current;
-  if (!connection) {
-    throw new Error("Game connection not found in context!");
+import type GameServerConnection from "@/lib/GameServerConnection"
+import { RefObject, useContext } from "react";
+
+function useGameConnectionRef(): RefObject<GameServerConnection | null> {
+  const ref = useContext(GameServerConnectionContext)
+  if (!ref) {
+    throw new Error("Failed to load ref to connection handler! Is this within a GameServerConnectionContext.Provider render tree?");
   }
-  return connection;
+  return ref;
 }
 
-export { useGameConnection, useGameConnection as default };
+function useGameConnection(): GameServerConnection {
+  const connectionRef = useGameConnectionRef();
+  if (!connectionRef.current) {
+    throw new Error("Game connection not found in context!");
+  }
+  return connectionRef.current;
+}
+
+export { useGameConnectionRef, useGameConnection, useGameConnection as default };

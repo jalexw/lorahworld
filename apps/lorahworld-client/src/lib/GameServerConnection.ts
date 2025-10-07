@@ -7,21 +7,30 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 
 class GameServerConnection {
-  private readonly server: Socket;
+  private readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
   private readonly joinRequest: JoinGameRequest;
+  private readonly game_server_url: string;
 
   public constructor(req: JoinGameRequest) {
+    if (req.type !== "join") {
+      throw new TypeError("Invalid object to initialize request to join game!");
+    }
+
     this.joinRequest = req;
-    const { game_server_url } = this.joinRequest;
-    this.server = io(game_server_url, {
+    this.game_server_url = this.joinRequest.game_server_url;
+    this.server = io(this.game_server_url, {
       path: "/lorahworld.socket/",
       autoConnect: false,
     });
-    this.server.connect();
+    this.connect();
   }
 
-  public get username(): string {
+  private get username(): string {
     return this.joinRequest.username;
+  }
+
+  private get appearance(): PlayerAppearanceDefinition {
+    return this.joinRequest.appearance;
   }
 
   public get io(): Socket<ServerToClientEvents, ClientToServerEvents> {
@@ -32,11 +41,13 @@ class GameServerConnection {
     this.io.connect();
   }
 
-  public joinGame(details: JoinGameRequest): void {
-    if (details.type !== "join") {
-      throw new TypeError("Invalid object to initialize request to join game!");
-    }
-    this.io.send("message", JSON.stringify(details));
+  public joinGame(): void {
+    this.io.emit('playerJoin', {
+      appearance: this.appearance,
+      type: "join",
+      username: this.username,
+      game_server_url: this.game_server_url
+    })
   }
 
   public leaveGame(): void {

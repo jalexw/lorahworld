@@ -3,6 +3,8 @@ import Player from "@/lib/Player";
 import Position from "@/lib/Position";
 import type { CameraSettings } from "@/lib/CameraSettings";
 import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
+import { Socket } from "./Socket";
+import type GameServerConnection from "./GameServerConnection";
 
 function calculateCameraPosition(
   playerPosition: Position,
@@ -20,9 +22,18 @@ function calculateCameraPosition(
   return new Position(x, y + cameraHeightAboveFloor, z + cameraUnitsYDistance);
 }
 
+export interface IControlledPlayerSetupOpts {
+  username: string;
+  appearance: PlayerAppearanceDefinition
+  connection: GameServerConnection;
+}
+
 export class ControlledPlayer extends Player {
-  public constructor(username: string, appearance: PlayerAppearanceDefinition) {
+  private connection: GameServerConnection;
+
+  public constructor({ username, appearance, connection }: IControlledPlayerSetupOpts) {
     super(username, appearance);
+    this.connection = connection;
   }
 
   public static calculateCameraPositionFromPlayerPosition(
@@ -41,6 +52,10 @@ export class ControlledPlayer extends Player {
       return calculateCameraPosition(playerPosition, cameraConfig);
     }
     return null;
+  }
+
+  public async joinGame(): Promise<void> {
+    this.connection.joinGame()
   }
 }
 

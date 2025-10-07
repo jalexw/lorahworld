@@ -1,11 +1,14 @@
 const SERVER_NAME = "@lorahworld/server" as const satisfies string;
 
-import { Server, type Socket } from "socket.io";
 import { Server as Engine } from "@socket.io/bun-engine"
 import { ServerConfigLoader, type LorahworldServerConfig } from "./config";
 import GameLoop, { spawnPlayer, updatePlayerMovement, removePlayer } from "./game-loop";
+import type { ClientToServerEvents, ServerToClientEvents } from "@lorahworld/common/SocketEvents"
+import createServer, { type Server } from "./create-server";
+import { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 
-const io = new Server()
+const io: Server = createServer();
 
 const engine = new Engine({
   path: "/lorahworld.socket/",
@@ -21,25 +24,28 @@ const { debug }: LorahworldServerConfig = ServerConfigLoader.load();
 // Initialize game loop runnner
 const gameLoop = new GameLoop(io);
 
-io.on("connection", (socket: Socket) => {
+io.on("connection", (socket) => {
   console.log(`Player connected: ${socket.id}`);
 
-  socket.on("playerJoin", (data) => {
+  socket.on('playerJoin', ({ username, appearance }: JoinGameRequest) => {
     try {
-      const { username, appearance } = data;
       spawnPlayer(socket, username, appearance);
       console.log(`Player ${username} joined the game`);
     } catch (error) {
       console.error("Error handling playerJoin:", error);
     }
-  });
+  })
 
-  socket.on("playerMove", (data) => {
+
+  socket.on("playerMove", (input: ClientControlsInput) => {
     if (debug) {
-      console.log(`Player ${socket.id} moved to ${data.position}`);
+      console.log(`Received inputs packet from user ${socket.id}`);
     }
+    if (input.playerId !== socket.id) {
+      throw new Error("Mismatch! Attempting to supply input for different user?")
+    }
+
     try {
-      const { playerId, position, velocity, animation, timestamp } = data;
       updatePlayerMovement(io, playerId, position, velocity, animation);
     } catch (error) {
       console.error("Error handling playerMove:", error);

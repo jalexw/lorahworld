@@ -12,3 +12,6 @@ export type { Username } from './username-schema';
 
 export { PlayerModelShape } from './PlayerModelShape';
 export type { IPlayerModelShape } from './IPlayerModelShape';
+
+export { createPlayerMovementEventSchema } from './PlayerMovementEvent';
+export type { PlayerMovementEvent } from './PlayerMovementEvent';

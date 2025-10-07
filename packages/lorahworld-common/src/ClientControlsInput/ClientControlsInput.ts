@@ -16,7 +16,7 @@ export function createClientControlsInputSchema(z: typeof zod) {
     mouseY: z.number().optional(),
 
     // Timestamp for synchronization
-    timestamp: z.number(),
+    timestamp: z.number().nonnegative(),
 
     // Player ID
     playerId: z.string(),

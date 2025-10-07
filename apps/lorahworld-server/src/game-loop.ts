@@ -1,6 +1,7 @@
 import ServerConfigLoader, { type LorahworldServerConfig } from "./config";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import type { Server, Socket } from "socket.io";
+import type { PlayerAppearanceDefinition, PlayerMovementEvent } from "@lorahworld/common/player";
+import type { Socket } from "socket.io";
+import type { Server } from "./create-server";
 import { log, warn, error, verbose } from './logger';
 
 const lorahworldServerConfig: LorahworldServerConfig =
@@ -79,12 +80,12 @@ function updatePlayerMovement(io: Server, playerId: string, position: [number, n
     velocity,
     animation,
     timestamp: player.lastUpdate,
-  });
+  } satisfies PlayerMovementEvent);
 }
 
 function removePlayer(io: Server, playerId: string) {
   players.delete(playerId);
-  io.emit("playerLeft", { playerId });
+  io.emit("playerLeft", playerId);
 }
 
 function gameTick(server_time: number): void {

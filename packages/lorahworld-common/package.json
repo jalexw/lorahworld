@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json"
   },
@@ -31,10 +31,20 @@
       "import": "./dist/JoinGameRequest.js",
       "require": "./dist/JoinGameRequest.js"
     },
+    "./ClientControlsInput": {
+      "types": "./dist/ClientControlsInput/index.d.ts",
+      "import": "./dist/ClientControlsInput/index.js",
+      "require": "./dist/ClientControlsInput/index.js"
+    },
     "./LorahworldServerConfig": {
       "types": "./dist/LorahworldServerConfig/index.d.ts",
       "import": "./dist/LorahworldServerConfig/index.js",
       "require": "./dist/LorahworldServerConfig/index.js"
+    },
+    "./SocketEvents": {
+      "types": "./dist/SocketEvents/index.d.ts",
+      "import": "./dist/SocketEvents/index.js",
+      "require": "./dist/SocketEvents/index.js"
     },
     "./*": {
       "types": "./dist/*",

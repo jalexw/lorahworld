@@ -1,0 +1,9 @@
+import type { ClientControlsInput } from "@/ClientControlsInput";
+import type { JoinGameRequest } from "@/JoinGameRequest";
+import type { z as zod } from "zod";
+
+export interface ClientToServerEvents {
+  playerJoin: (joinGameRequest: JoinGameRequest) => void;
+  playerMove: (input: ClientControlsInput) => void;
+  playerLeave: () => void;
+}

@@ -9,7 +9,7 @@ import type {
 class GameServerConnection {
   private readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
   private readonly joinRequest: JoinGameRequest;
-  private readonly game_server_url: string;
+  public readonly game_server_url: string;
 
   public constructor(req: JoinGameRequest) {
     if (req.type !== "join") {

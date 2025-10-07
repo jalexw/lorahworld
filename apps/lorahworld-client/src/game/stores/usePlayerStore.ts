@@ -4,7 +4,6 @@ import { create } from "zustand";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
 export interface PlayerState {
-  id: string;
   position: [number, number, number];
   velocity: [number, number, number];
   isMoving: boolean;
@@ -27,8 +26,8 @@ export interface PlayerStoreState {
   setLocalPlayerMoving: (isMoving: boolean) => void;
 
   // Remote players
-  updateRemotePlayer: (playerId: string, playerState: Partial<PlayerState>) => void;
-  removeRemotePlayer: (playerId: string) => void;
+  updateRemotePlayer: (username: string, playerState: Partial<PlayerState>) => void;
+  removeRemotePlayer: (username: string) => void;
   addRemotePlayer: (player: PlayerState) => void;
 }
 
@@ -60,12 +59,12 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => ({
         : null
     })),
 
-  updateRemotePlayer: (playerId: string, playerState: Partial<PlayerState>) =>
+  updateRemotePlayer: (username: string, playerState: Partial<PlayerState>) =>
     set((state) => {
       const newRemotePlayers = new Map(state.remotePlayers);
-      const existingPlayer = newRemotePlayers.get(playerId);
+      const existingPlayer = newRemotePlayers.get(username);
       if (existingPlayer) {
-        newRemotePlayers.set(playerId, { ...existingPlayer, ...playerState });
+        newRemotePlayers.set(username, { ...existingPlayer, ...playerState });
       }
       return { remotePlayers: newRemotePlayers };
     }),
@@ -73,14 +72,14 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => ({
   addRemotePlayer: (player: PlayerState) =>
     set((state) => {
       const newRemotePlayers = new Map(state.remotePlayers);
-      newRemotePlayers.set(player.id, player);
+      newRemotePlayers.set(player.username, player);
       return { remotePlayers: newRemotePlayers };
     }),
 
-  removeRemotePlayer: (playerId: string) =>
+  removeRemotePlayer: (username: string) =>
     set((state) => {
       const newRemotePlayers = new Map(state.remotePlayers);
-      newRemotePlayers.delete(playerId);
+      newRemotePlayers.delete(username);
       return { remotePlayers: newRemotePlayers };
     }),
 }));

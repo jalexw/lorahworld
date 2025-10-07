@@ -4,11 +4,14 @@ import { useEffect, useCallback } from "react";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import { useSocket } from "@/game/hooks/useSocket";
 import useDebug from "@/hooks/useDebug";
+import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import useUsername from "@/hooks/useUsername";
 
 const MOVEMENT_SPEED = 5; // units per second
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
+  const username = useUsername();
 
   const {
     localPlayer,
@@ -17,7 +20,7 @@ export function useMovementControls() {
     setLocalPlayerMoving
   } = usePlayerStore();
 
-  const { sendMovement } = useSocket();
+  const { sendMovement, socket_id } = useSocket();
 
   const handleMovement = useCallback((keys: { [key: string]: boolean }, deltaTime: number) => {
     if (!localPlayer) {
@@ -27,47 +30,68 @@ export function useMovementControls() {
       return;
     }
 
-    let velocity: [number, number, number] = [0, 0, 0];
+    if (!socket_id) {
+      if (debug) {
+        console.log("No socket connected to send inputs on");
+      }
+      return;
+    }
+
     let isMoving = false;
+    let MoveUp: boolean = false;
+    let MoveLeft: boolean = false;
+    let MoveRight: boolean = false;
+    let MoveDown: boolean = false;
 
     // Calculate movement based on keys
     if (keys['w'] || keys['ArrowUp']) {
-      velocity[2] -= MOVEMENT_SPEED;
+      MoveUp = true;
       isMoving = true;
     }
     if (keys['s'] || keys['ArrowDown']) {
-      velocity[2] += MOVEMENT_SPEED;
+      MoveDown = true;
       isMoving = true;
     }
     if (keys['a'] || keys['ArrowLeft']) {
-      velocity[0] -= MOVEMENT_SPEED;
+      MoveLeft = true;
       isMoving = true;
     }
     if (keys['d'] || keys['ArrowRight']) {
-      velocity[0] += MOVEMENT_SPEED;
       isMoving = true;
+      MoveRight = true;
     }
 
-    // Update position
-    const newPosition: [number, number, number] = [
-      localPlayer.position[0] + velocity[0] * deltaTime,
-      localPlayer.position[1] + velocity[1] * deltaTime,
-      localPlayer.position[2] + velocity[2] * deltaTime,
-    ];
+    const inputs: ClientControlsInput = {
+      username,
+      timestamp: Date.now(),
+      moveBackward: MoveDown,
+      moveLeft: MoveLeft,
+      moveRight: MoveRight,
+      moveForward: MoveUp,
+      socket_id,
+      jump: false
+    }
+
+    // // Update position
+    // const newPosition: [number, number, number] = [
+    //   localPlayer.position[0] + velocity[0] * deltaTime,
+    //   localPlayer.position[1] + velocity[1] * deltaTime,
+    //   localPlayer.position[2] + velocity[2] * deltaTime,
+    // ];
 
     // Determine animation
     const animation = isMoving ? "walking" : "idle";
 
     // Update local state
-    updateLocalPlayerPosition(newPosition);
+    // updateLocalPlayerPosition(newPosition);
     updateLocalPlayerAnimation(animation);
     setLocalPlayerMoving(isMoving);
 
     // Send to server
     if (debug) {
-      console.log('Sending movement:', newPosition, velocity, animation);
+      console.log('Sending movement:', inputs);
     }
-    sendMovement(newPosition, velocity, animation);
+    sendMovement(inputs);
   }, [localPlayer, updateLocalPlayerPosition, updateLocalPlayerAnimation, setLocalPlayerMoving, sendMovement, debug]);
 
   return { handleMovement };

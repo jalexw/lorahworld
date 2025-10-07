@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import useGameConnection from "@/game/hooks/useGameConnection";
 import useDebug from "@/hooks/useDebug";
+import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 
 export function useSocket() {
   const debug = useDebug();
@@ -27,10 +28,9 @@ export function useSocket() {
 
     // Handle player joined
     socket.on("playerJoined", (data) => {
-      const { playerId, username, position, appearance } = data;
+      const { username, appearance, spawn_location } = data;
       addRemotePlayer({
-        id: playerId,
-        position,
+        position: spawn_location,
         velocity: [0, 0, 0],
         isMoving: false,
         currentAnimation: "idle",
@@ -44,8 +44,8 @@ export function useSocket() {
       if (debug) {
         console.log("Player moved:", data);
       }
-      const { playerId, position, velocity, animation } = data;
-      updateRemotePlayer(playerId, {
+      const { username, position, velocity, animation } = data;
+      updateRemotePlayer(username, {
         position,
         velocity,
         currentAnimation: animation,
@@ -54,27 +54,30 @@ export function useSocket() {
     });
 
     // Handle player left
-    socket.on("playerLeft", (data) => {
-      if (debug) {
-        console.log("Player left:", data);
+    socket.on("playerLeft", (username: string) => {
+      if (typeof username !== 'string') {
+        throw new TypeError("Expected 'username' to be a string!")
       }
-      removeRemotePlayer(data.playerId);
+      if (debug) {
+        console.log("Player left:", username);
+      }
+      removeRemotePlayer(username);
     });
 
     // Handle initial game state
-    socket.on("gameState", (data) => {
-      data.players.forEach((player: any) => {
-        addRemotePlayer({
-          id: player.id,
-          position: player.position,
-          velocity: [0, 0, 0],
-          isMoving: false,
-          currentAnimation: player.animation,
-          appearance: player.appearance,
-          username: player.username,
-        });
-      });
-    });
+    // socket.on("gameState", (data) => {
+    //   data.players.forEach((player: any) => {
+    //     addRemotePlayer({
+    //       id: player.id,
+    //       position: player.position,
+    //       velocity: [0, 0, 0],
+    //       isMoving: false,
+    //       currentAnimation: player.animation,
+    //       appearance: player.appearance,
+    //       username: player.username,
+    //     });
+    //   });
+    // });
 
     // Cleanup
     return () => {
@@ -88,32 +91,23 @@ export function useSocket() {
       if (debug) {
         console.log("Joining game with username:", username);
       }
-      socketRef.io.emit("playerJoin", { username, appearance });
+      const game_server_url = socketRef.game_server_url;
+      socketRef.io.emit("playerJoin", { username, appearance, type: "join", game_server_url });
       // Set local player
       setLocalPlayer({
-        id: socket_id,
+        username,
         position: [0, 0, 0],
         velocity: [0, 0, 0],
         isMoving: false,
         currentAnimation: "idle",
         appearance,
-        username,
       });
     }
   };
 
-  const sendMovement = (position: [number, number, number], velocity: [number, number, number], animation: string) => {
-    if (debug) {
-      console.log("Sending movement:", position, velocity, animation);
-    }
+  const sendMovement = (inputs: ClientControlsInput) => {
     if (socketRef && localPlayer) {
-      socketRef.io.emit("playerMove", {
-        playerId: localPlayer.id,
-        position,
-        velocity,
-        animation,
-        timestamp: Date.now(),
-      });
+      socketRef.io.emit("playerMove", inputs);
       return;
     } else {
       if (debug) {
@@ -122,5 +116,5 @@ export function useSocket() {
     }
   };
 
-  return { joinGame, sendMovement };
+  return { joinGame, sendMovement, socket_id: socketRef.io.id };
 }

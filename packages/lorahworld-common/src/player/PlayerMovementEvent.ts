@@ -4,13 +4,13 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
   const positionSchema = z.tuple([z.number(), z.number(), z.number()]);
 
   return z.object({
-    playerId: z.string(),
+    username: z.string(),
     position: positionSchema,
     velocity: positionSchema,
     animation: z.string(),
     timestamp: z.number(),
   }).required({
-    playerId: true,
+    username: true,
     position: true,
     velocity: true,
     timestamp: true

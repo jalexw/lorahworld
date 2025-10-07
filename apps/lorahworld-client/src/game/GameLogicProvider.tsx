@@ -3,6 +3,7 @@
 import { FC, PropsWithChildren, ReactElement } from "react";
 import useWillToLive from "@/game/hooks/useWillToLive";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
+import useHandleOnPlayerJoinEvent from "./hooks/useHandleOnPlayerJoinEvent";
 
 
 export interface GameLogicProviderProps extends PropsWithChildren {
@@ -12,6 +13,8 @@ export interface GameLogicProviderProps extends PropsWithChildren {
 function GameLogicAfterControllerConnected({ children }: GameLogicProviderProps): ReactElement {
   useWillToLive();
   
+  useHandleOnPlayerJoinEvent();
+
   return (
     <> { children }</>
   )

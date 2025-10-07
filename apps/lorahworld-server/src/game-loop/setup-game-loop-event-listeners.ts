@@ -1,7 +1,10 @@
 import type LorahworldServer from "@/lorahworld-server";
-import { log, warn, error, verbose } from '@/utils/logger';
+import { log, warn, error, verbose } from "@/utils/logger";
 import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { createJoinGameRequestSchema, type JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import {
+  createJoinGameRequestSchema,
+  type JoinGameRequest,
+} from "@lorahworld/common/JoinGameRequest";
 import { z } from "zod";
 
 export interface ISetupGameLoopEventListeners {
@@ -12,16 +15,22 @@ export interface ISetupGameLoopEventListeners {
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
 
-export default function setupGameLoopEventListeners({ server, addToJoinQueue, setLastPlayerInputs }: ISetupGameLoopEventListeners): void {
+export default function setupGameLoopEventListeners({
+  server,
+  addToJoinQueue,
+  setLastPlayerInputs,
+}: ISetupGameLoopEventListeners): void {
   verbose("Setting up server event listeners...");
-  
+
   server.on("connection", (socket) => {
     log(`Player connected: ${socket.id}`);
 
-    socket.on('playerJoin', (joinReq: JoinGameRequest) => {
+    socket.on("playerJoin", (joinReq: JoinGameRequest) => {
       const parsed = joinGameRequestSchema.safeParse(joinReq);
       if (!parsed.success) {
-        error(`Received invalid request to join game from socket '${socket.id}'`)
+        error(
+          `Received invalid request to join game from socket '${socket.id}'`,
+        );
         return;
       }
       const username: string = parsed.data.username;
@@ -32,21 +41,16 @@ export default function setupGameLoopEventListeners({ server, addToJoinQueue, se
         // spawnPlayer(socket, username, appearance);
         // log(`Player '${username}' joined the game`);
       } catch (e: unknown) {
-        let errorMsg: string = ""
+        let errorMsg: string = "";
         if (e instanceof Error) {
           errorMsg = e.message;
         }
 
         error(`Error handling playerJoin: ${errorMsg}`);
       }
-    })
-
+    });
 
     socket.on("playerMove", (input: ClientControlsInput) => {
-      if (input.socket_id !== socket.id) {
-        throw new Error("Mismatch in socket ID! Attempting to supply input for different user?")
-      }
-
       try {
         setLastPlayerInputs(input);
       } catch (error) {
@@ -62,5 +66,5 @@ export default function setupGameLoopEventListeners({ server, addToJoinQueue, se
     // socket.on("error", (error) => {
     //   console.error("Socket error:", error);
     // });
-});
+  });
 }

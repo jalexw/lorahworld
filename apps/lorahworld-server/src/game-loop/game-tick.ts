@@ -1,15 +1,32 @@
 import { warn, log, verbose, error } from "@/utils/logger";
 import type { LorahworldServerConfig } from "@/utils/config";
-import type { IGameTickOutput, IGameTickRunOptions, TGameTickEvaluator, TGameTickInput } from "./TGameTickEvaluator";
-import { AnnouncePlayerJoinedEvent, JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
-import type { ILorahworldServerGameState, LorahworldServerGameState } from "./game-state";
+import type {
+  IGameTickOutput,
+  IGameTickRunOptions,
+  TGameTickEvaluator,
+  TGameTickInput,
+} from "./TGameTickEvaluator";
+import {
+  AnnouncePlayerJoinedEvent,
+  JoinGameRequest,
+} from "@lorahworld/common/JoinGameRequest";
+import {
+  ILorahworldServerGameState,
+  LorahworldServerGameState,
+} from "./game-state";
 import type LorahworldServer from "@/lorahworld-server";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import { PlayerMovementEvent } from "@lorahworld/common/player/PlayerMovementEvent";
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 
-function gameTick({ inputs, server_time, server_config, debug = false, ...opts }: IGameTickRunOptions): IGameTickOutput {  
+function gameTick({
+  inputs,
+  server_time,
+  server_config,
+  debug = false,
+  ...opts
+}: IGameTickRunOptions): IGameTickOutput {
   const startTickRealWorldTime: number = Date.now();
 
   let state: LorahworldServerGameState = opts.state();
@@ -17,17 +34,17 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
 
   if (debug && server_time % ticks_per_game_day === 0) {
     if (server_time === 0) {
-      verbose("Start of game history! Game Tick = 0")
+      verbose("Start of game history! Game Tick = 0");
     }
     const fullDaysPassed = server_time / ticks_per_game_day;
     if (fullDaysPassed > 0) {
-      verbose(`${fullDaysPassed} days have passed!`)
+      verbose(`${fullDaysPassed} days have passed!`);
     }
-    verbose(`Start of day ${fullDaysPassed}`)
+    verbose(`Start of day ${fullDaysPassed}`);
   }
 
   if (debug && server_time % Math.round(ticks_per_game_day / 24) === 0) {
-    verbose(`One game hour has passed! Game Tick = ${server_time}`)
+    verbose(`One game hour has passed! Game Tick = ${server_time}`);
   }
 
   const newPlayersThisTick = new Set<string>();
@@ -41,25 +58,30 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
   const latestNewInputByPlayer = new Map<string, ClientControlsInput>();
   function saveNewInputByPlayerIfLatest(input: ClientControlsInput) {
     if (!latestNewInputByPlayer.has(input.username)) {
-      latestNewInputByPlayer.set(input.username, input)
+      latestNewInputByPlayer.set(input.username, input);
     } else {
-      const latestInputSeen = latestNewInputByPlayer.get(input.username)!
+      const latestInputSeen = latestNewInputByPlayer.get(input.username)!;
       if (input.timestamp > latestInputSeen.timestamp) {
-        latestNewInputByPlayer.set(input.username, input)
+        latestNewInputByPlayer.set(input.username, input);
       }
     }
   }
   function overrideLatestInputsState(inputs: Map<string, ClientControlsInput>) {
-    const state = opts.state();
-    opts.setState(state.setLatestPlayerInputs(inputs))
+    state = LorahworldServerGameState.fromGameState(
+      state.setLatestPlayerInputs(inputs),
+    );
   }
-
-
 
   function processInputs(inputs: readonly TGameTickInput[]) {
     for (const input of inputs) {
-      if (typeof input !== 'object' || !("type" in input) || typeof input.type !== 'string') {
-        throw new TypeError("Invalid shape for game input! Expected an object with a 'type' field!")
+      if (
+        typeof input !== "object" ||
+        !("type" in input) ||
+        typeof input.type !== "string"
+      ) {
+        throw new TypeError(
+          "Invalid shape for game input! Expected an object with a 'type' field!",
+        );
       }
 
       switch (input.type) {
@@ -68,12 +90,12 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
           continue;
 
         case "input":
-          saveNewInputByPlayerIfLatest(input)
+          saveNewInputByPlayerIfLatest(input);
           continue;
 
         default:
-          error(`Unhandled game input event!`)
-          throw new Error("Unhandled game input event!")
+          error(`Unhandled game input event!`);
+          throw new Error("Unhandled game input event!");
       }
     }
     overrideLatestInputsState(latestNewInputByPlayer);
@@ -85,7 +107,7 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
    * All inputs / modifications from clients should have now been applied. Simulating one tick...
    */
 
-  opts.setState(simulate(opts.state()))
+  const nextState = simulate(state);
 
   const server: LorahworldServer = opts.server;
   /**
@@ -93,23 +115,24 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
    */
   postTickBroadcast({
     server,
-    state,
+    state: LorahworldServerGameState.fromGameState(nextState),
     timestamp: startTickRealWorldTime,
-    newPlayers: newPlayersThisTick
-  })
+    newPlayers: newPlayersThisTick,
+  });
 
   /**
    * End of game tick processing
    */
-  opts.setState(state);
+  opts.setState(nextState);
   const endTickRealWorldTime: number = Date.now();
-  const tickProcessingTime: number = endTickRealWorldTime - startTickRealWorldTime;
+  const tickProcessingTime: number =
+    endTickRealWorldTime - startTickRealWorldTime;
 
   return {
     processing_duration: tickProcessingTime,
     stop: false,
-  }
+  };
 }
 
 export default gameTick satisfies TGameTickEvaluator;
-export { gameTick }
+export { gameTick };

@@ -1,12 +1,20 @@
-import ServerConfigLoader, { type LorahworldServerConfig } from "@/utils/config";
-import type { PlayerAppearanceDefinition, PlayerMovementEvent } from "@lorahworld/common/player";
+import ServerConfigLoader, {
+  type LorahworldServerConfig,
+} from "@/utils/config";
+import type {
+  PlayerAppearanceDefinition,
+  PlayerMovementEvent,
+} from "@lorahworld/common/player";
 import type { Socket } from "socket.io";
 import type { LorahworldServer } from "@/lorahworld-server";
-import { log, warn, error, verbose } from '@/utils/logger';
+import { log, warn, error, verbose } from "@/utils/logger";
 import setupGameLoopEventListeners from "./setup-game-loop-event-listeners";
 import { scheduleNextTick } from "./schedule-next-tick";
 import gameTick from "./game-tick";
-import LorahworldServerGameState, { ILorahworldServerGameState, LorahworldServerGameStateController } from "./game-state";
+import LorahworldServerGameState, {
+  ILorahworldServerGameState,
+  LorahworldServerGameStateController,
+} from "./game-state";
 import { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameLoop, IStartGameLoopOpts } from "./IGameLoop";
 import { TGameTickInput } from "./TGameTickEvaluator";
@@ -16,7 +24,6 @@ const { tickrate, ticks_per_game_day, debug }: LorahworldServerConfig =
   ServerConfigLoader.load();
 
 const milliseconds_per_tick: number = 1000 / tickrate;
-
 
 // function spawnPlayer(socket: Socket, username: string, appearance: PlayerAppearanceDefinition): ServerPlayerState {
 //   const playerId = socket.id; // or generate UUID
@@ -89,22 +96,25 @@ export class GameLoop implements IGameLoop {
   private joinGameQueue: JoinGameRequest[];
   private playerInputsStack: ClientControlsInput[];
 
-  public constructor(server: LorahworldServer, store: LorahworldServerGameStateController) {
+  public constructor(
+    server: LorahworldServer,
+    store: LorahworldServerGameStateController,
+  ) {
     this.server = server;
     this._store = store;
-    this.joinGameQueue = []
+    this.joinGameQueue = [];
     this.playerInputsStack = [];
   }
 
   public start({ initial_tick = 0 }: IStartGameLoopOpts): void {
-    verbose(`Scheduling initial game tick at server time: '${initial_tick}'`)
+    verbose(`Scheduling initial game tick at server time: '${initial_tick}'`);
     const store: LorahworldServerGameStateController = this._store;
     function state(): LorahworldServerGameState {
       return store.state;
     }
 
     function setState(state: ILorahworldServerGameState): void {
-      store.state = state
+      store.state = state;
     }
 
     const gatherInputs = ((): readonly TGameTickInput[] => {
@@ -124,23 +134,23 @@ export class GameLoop implements IGameLoop {
       lastTickProcessingTime: 0,
       state,
       setState,
-      server: this.server
-    })
+      server: this.server,
+    });
   }
 
   public setupEventListeners(): void {
     setupGameLoopEventListeners({
       server: this.server,
       addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
-        this.joinGameQueue.push(joinGameRequest)
+        this.joinGameQueue.push(joinGameRequest);
         return;
       },
       setLastPlayerInputs: (input: ClientControlsInput): void => {
         this.playerInputsStack.push(input);
         return;
-      }
-    })
+      },
+    });
   }
 }
 
-export default GameLoop
+export default GameLoop;

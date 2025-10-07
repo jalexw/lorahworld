@@ -1,14 +1,14 @@
 "use client";
 
-import PlayableCharacterBaseModelProvider from '@/providers/PlayableCharacterBaseModelProvider';
-import type { PropsWithChildren, ReactElement } from 'react';
+import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
+import type { PropsWithChildren, ReactElement } from "react";
 
 function GameGlobalProviders({ children }: PropsWithChildren): ReactElement {
   return (
     <PlayableCharacterBaseModelProvider>
-      { children }
+      {children}
     </PlayableCharacterBaseModelProvider>
-  )
+  );
 }
 
 export default GameGlobalProviders;

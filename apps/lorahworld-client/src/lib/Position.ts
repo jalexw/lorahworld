@@ -14,4 +14,4 @@ export class Position extends Vector3 {
   }
 }
 
-export default Position
+export default Position;

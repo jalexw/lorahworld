@@ -7,6 +7,7 @@ import type LorahworldServer from "@/lorahworld-server";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import { PlayerMovementEvent } from "@lorahworld/common/player/PlayerMovementEvent";
 import simulate from "./simulate";
+import postTickBroadcast from "./post-tick-broadcast";
 
 function gameTick({ inputs, server_time, server_config, debug = false, ...opts }: IGameTickRunOptions): IGameTickOutput {  
   const startTickRealWorldTime: number = Date.now();
@@ -90,36 +91,12 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
   /**
    * Broadcast state
    */
-
-  function broadcastNewPlayerJoinedEvent(username: string): void {
-    verbose(`Emitting event for new player joining the server: '${username}'`)
-    server.emit('playerJoined', {
-      appearance: state.appearances[username]!,
-      spawn_location: state.spawn_locations[username]!,
-      username
-    } satisfies AnnouncePlayerJoinedEvent)
-  }
-
-  function broadcastPlayerPosition(username: string): void {
-    if (!username || !state.players[username]) {
-      return;
-    }
-    const position = state.players[username].position;
-    const velocity = state.players[username].velocity;
-    server.emit('playerMoved', {
-      animation: 'walking',
-      position,
-      velocity,
-      username,
-      timestamp: startTickRealWorldTime
-    } satisfies PlayerMovementEvent)
-  }
-
-  for (const newPlayerUsername of newPlayersThisTick.values()) {
-    broadcastNewPlayerJoinedEvent(newPlayerUsername);
-  }
-
-  for (const )
+  postTickBroadcast({
+    server,
+    state,
+    timestamp: startTickRealWorldTime,
+    newPlayers: newPlayersThisTick
+  })
 
   /**
    * End of game tick processing

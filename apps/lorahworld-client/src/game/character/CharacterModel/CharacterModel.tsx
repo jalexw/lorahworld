@@ -13,7 +13,7 @@ import useDebug from "@/hooks/useDebug";
 
 import Torso from "./Torso";
 import Head from "./Head";
-import Shoe from "./Shoe";
+// import Shoe from "./Shoe";
 import Leg from "./Leg";
 import Arm from "./Arm";
 
@@ -40,7 +40,8 @@ function CharacterModel({ appearance, ref }: CharacterModelProps) {
     appearance.skinColor ?? DefaultCharacterAppearance.skinColor;
   const eyeColor: string =
     appearance.eyeColor ?? DefaultCharacterAppearance.eyeColor;
-  const eyeType: EyeType = appearance.eyeType ?? DefaultCharacterAppearance.eyeType;
+  const eyeType: EyeType =
+    appearance.eyeType ?? DefaultCharacterAppearance.eyeType;
 
   // Hair styles
   const hairStyle: HairStyle =
@@ -79,10 +80,18 @@ function CharacterModel({ appearance, ref }: CharacterModelProps) {
       <Arm skinColor={skinColor} name={BodyParts.armRight} />
 
       {/* Left Leg */}
-      <Leg pantsColor={pantsColor} shoeColor={shoeColor} name={BodyParts.legLeft} />
+      <Leg
+        pantsColor={pantsColor}
+        shoeColor={shoeColor}
+        name={BodyParts.legLeft}
+      />
 
       {/* Right Leg */}
-      <Leg pantsColor={pantsColor} shoeColor={shoeColor} name={BodyParts.legRight} />
+      <Leg
+        pantsColor={pantsColor}
+        shoeColor={shoeColor}
+        name={BodyParts.legRight}
+      />
     </group>
   );
 }

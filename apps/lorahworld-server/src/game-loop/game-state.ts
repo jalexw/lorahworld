@@ -9,6 +9,7 @@ export interface ILorahworldServerGameState {
   spawn_locations: Record<string, [number, number, number]>;
   server_time: number;
   latest_player_inputs: Record<string, ClientControlsInput>;
+  users: readonly string[];
 }
 
 export class LorahworldServerGameState implements ILorahworldServerGameState {
@@ -40,6 +41,10 @@ export class LorahworldServerGameState implements ILorahworldServerGameState {
     return this._state.latest_player_inputs;
   }
 
+  public get users(): readonly string[] {
+    return this._state.users;
+  }
+
   public get state(): ILorahworldServerGameState {
     return this._state;
   }
@@ -54,6 +59,7 @@ export class LorahworldServerGameState implements ILorahworldServerGameState {
       players: initialState.players ?? {},
       spawn_locations: initialState.spawn_locations ?? {},
       latest_player_inputs: initialState.latest_player_inputs ?? {},
+      users: [],
     };
   }
 
@@ -86,8 +92,10 @@ export class LorahworldServerGameState implements ILorahworldServerGameState {
           velocity: [0, 0, 0],
           animation: "idle",
           lastUpdate: Date.now(),
+          alive: true,
         },
       },
+      users: [...state.users, username],
     };
   }
 

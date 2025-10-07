@@ -107,7 +107,7 @@ function gameTick({
    * All inputs / modifications from clients should have now been applied. Simulating one tick...
    */
 
-  const nextState = simulate(state);
+  const nextState = simulate(state, startTickRealWorldTime);
 
   const server: LorahworldServer = opts.server;
   /**

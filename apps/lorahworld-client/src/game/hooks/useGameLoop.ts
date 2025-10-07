@@ -13,12 +13,11 @@ export function useGameLoop(): void {
   const { handleMovement } = useMovementControls();
 
   useEffect(() => {
-    if (debug) {
-      console.log("Game loop started");
-    }
     const gameLoop = (currentTime: number) => {
       // Calculate delta time in seconds
-      const deltaTime = lastTimeRef.current ? (currentTime - lastTimeRef.current) / 1000 : 0;
+      const deltaTime = lastTimeRef.current
+        ? (currentTime - lastTimeRef.current) / 1000
+        : 0;
       lastTimeRef.current = currentTime;
 
       // Limit delta time to prevent large jumps

@@ -8,7 +8,7 @@ import usePlayerStore from "@/stores/usePlayerStore";
 import useUsername from "@/hooks/useUsername";
 import useGameLoadingState, { useGameLoadingStateDispatch } from "@/hooks/useGameLoadingState";
 
-function useHandleOnPlayerJoinEvent() {
+function useHandleOnPlayerJoinEvent(): void {
   const debug = useDebug();
   const connection = useGameConnection();
   const loading = useGameLoadingState();

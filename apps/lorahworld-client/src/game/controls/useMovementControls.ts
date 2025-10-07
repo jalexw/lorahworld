@@ -62,6 +62,7 @@ export function useMovementControls() {
     }
 
     const inputs: ClientControlsInput = {
+      type: 'input',
       username,
       timestamp: Date.now(),
       moveBackward: MoveDown,

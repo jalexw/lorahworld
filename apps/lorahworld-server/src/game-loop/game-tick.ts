@@ -2,14 +2,16 @@ import { warn, log, verbose, error } from "@/utils/logger";
 import type { LorahworldServerConfig } from "@/utils/config";
 import type { IGameTickOutput, IGameTickRunOptions, TGameTickEvaluator, TGameTickInput } from "./TGameTickEvaluator";
 import { AnnouncePlayerJoinedEvent, JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
-import type { LorahworldServerGameState } from "./game-state";
+import type { ILorahworldServerGameState, LorahworldServerGameState } from "./game-state";
 import type LorahworldServer from "@/lorahworld-server";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import { PlayerMovementEvent } from "@lorahworld/common/player/PlayerMovementEvent";
+import simulate from "./simulate";
 
 function gameTick({ inputs, server_time, server_config, debug = false, ...opts }: IGameTickRunOptions): IGameTickOutput {  
   const startTickRealWorldTime: number = Date.now();
 
-  const state: LorahworldServerGameState = opts.state();
+  let state: LorahworldServerGameState = opts.state();
   const { ticks_per_game_day }: LorahworldServerConfig = server_config;
 
   if (debug && server_time % ticks_per_game_day === 0) {
@@ -62,11 +64,11 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
       switch (input.type) {
         case "join":
           spawnPlayer(input);
-          break;
+          continue;
 
         case "input":
           saveNewInputByPlayerIfLatest(input)
-          break;
+          continue;
 
         default:
           error(`Unhandled game input event!`)
@@ -78,13 +80,18 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
 
   processInputs(inputs);
 
+  /**
+   * All inputs / modifications from clients should have now been applied. Simulating one tick...
+   */
+
+  opts.setState(simulate(opts.state()))
 
   const server: LorahworldServer = opts.server;
   /**
    * Broadcast state
    */
 
-  function broadcastNewPlayerJoinedEvent(username: string) {
+  function broadcastNewPlayerJoinedEvent(username: string): void {
     verbose(`Emitting event for new player joining the server: '${username}'`)
     server.emit('playerJoined', {
       appearance: state.appearances[username]!,
@@ -93,9 +100,26 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
     } satisfies AnnouncePlayerJoinedEvent)
   }
 
+  function broadcastPlayerPosition(username: string): void {
+    if (!username || !state.players[username]) {
+      return;
+    }
+    const position = state.players[username].position;
+    const velocity = state.players[username].velocity;
+    server.emit('playerMoved', {
+      animation: 'walking',
+      position,
+      velocity,
+      username,
+      timestamp: startTickRealWorldTime
+    } satisfies PlayerMovementEvent)
+  }
+
   for (const newPlayerUsername of newPlayersThisTick.values()) {
     broadcastNewPlayerJoinedEvent(newPlayerUsername);
   }
+
+  for (const )
 
   /**
    * End of game tick processing

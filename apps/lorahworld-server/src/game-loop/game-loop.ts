@@ -10,6 +10,7 @@ import LorahworldServerGameState, { ILorahworldServerGameState, LorahworldServer
 import { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameLoop, IStartGameLoopOpts } from "./IGameLoop";
 import { TGameTickInput } from "./TGameTickEvaluator";
+import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 
 const { tickrate, ticks_per_game_day, debug }: LorahworldServerConfig =
   ServerConfigLoader.load();
@@ -86,11 +87,13 @@ export class GameLoop implements IGameLoop {
   private readonly server: LorahworldServer;
   private readonly _store: LorahworldServerGameStateController;
   private joinGameQueue: JoinGameRequest[];
+  private playerInputsStack: ClientControlsInput[];
 
   public constructor(server: LorahworldServer, store: LorahworldServerGameStateController) {
     this.server = server;
     this._store = store;
     this.joinGameQueue = []
+    this.playerInputsStack = [];
   }
 
   public start({ initial_tick = 0 }: IStartGameLoopOpts): void {
@@ -108,7 +111,8 @@ export class GameLoop implements IGameLoop {
       const output: TGameTickInput[] = [];
       output.push(...this.joinGameQueue);
       this.joinGameQueue = [];
-
+      output.push(...this.playerInputsStack);
+      this.playerInputsStack = [];
       return output;
     }).bind(this);
 
@@ -125,11 +129,17 @@ export class GameLoop implements IGameLoop {
   }
 
   public setupEventListeners(): void {
-    setupGameLoopEventListeners({ server: this.server, addToJoinQueue: (joinGameRequest: JoinGameRequest) => {
-      this.joinGameQueue.push(joinGameRequest)
-      return;
-    }})
-    return;
+    setupGameLoopEventListeners({
+      server: this.server,
+      addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
+        this.joinGameQueue.push(joinGameRequest)
+        return;
+      },
+      setLastPlayerInputs: (input: ClientControlsInput): void => {
+        this.playerInputsStack.push(input);
+        return;
+      }
+    })
   }
 }
 

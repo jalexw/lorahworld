@@ -2,6 +2,8 @@ import type { z as zod } from "zod";
 
 export function createClientControlsInputSchema(z: typeof zod) {
   return z.object({
+    type: z.literal("input"),
+
     // Movement controls
     moveForward: z.boolean().default(false),
     moveBackward: z.boolean().default(false),
@@ -22,6 +24,7 @@ export function createClientControlsInputSchema(z: typeof zod) {
     username: z.string(),
     socket_id: z.string()
   }).required({
+    type: true,
     timestamp: true,
     username: true,
     socket_id: true

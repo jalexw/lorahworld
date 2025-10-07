@@ -1,3 +1,4 @@
+import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
@@ -15,6 +16,7 @@ export interface ILorahworldServerGameState {
   players: Record<string, ServerPlayerState>;
   spawn_locations: Record<string, [number, number, number]>;
   server_time: number;
+  latest_player_inputs: Record<string, ClientControlsInput>;
 }
 
 export class LorahworldServerGameState implements ILorahworldServerGameState {
@@ -40,6 +42,10 @@ export class LorahworldServerGameState implements ILorahworldServerGameState {
     return this._state.spawn_locations;
   }
 
+  public get latest_player_inputs(): Record<string, ClientControlsInput> {
+    return this._state.latest_player_inputs;
+  }
+
   protected get state(): ILorahworldServerGameState {
     return this._state;
   }
@@ -50,7 +56,8 @@ export class LorahworldServerGameState implements ILorahworldServerGameState {
       server_time: initialState.server_time,
       appearances: initialState.appearances ?? {},
       players: initialState.players ?? {},
-      spawn_locations: initialState.spawn_locations ?? {}
+      spawn_locations: initialState.spawn_locations ?? {},
+      latest_player_inputs: initialState.latest_player_inputs ?? {}
     }
   }
 
@@ -79,6 +86,20 @@ export class LorahworldServerGameState implements ILorahworldServerGameState {
           lastUpdate: Date.now(),
         }
       },
+    }
+  }
+
+  public setLatestPlayerInputs(latest_updates: Map<string, ClientControlsInput>): ILorahworldServerGameState {
+    const state = this.state;
+
+    const latest_player_inputs = state.latest_player_inputs;
+    for (const update of latest_updates.values()) {
+      const username = update.username;
+      latest_player_inputs[username] = update;
+    }
+    return {
+      ...state,
+      latest_player_inputs
     }
   }
 }

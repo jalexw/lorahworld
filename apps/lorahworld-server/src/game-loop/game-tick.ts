@@ -4,6 +4,7 @@ import type { IGameTickOutput, IGameTickRunOptions, TGameTickEvaluator, TGameTic
 import { AnnouncePlayerJoinedEvent, JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { LorahworldServerGameState } from "./game-state";
 import type LorahworldServer from "@/lorahworld-server";
+import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 
 function gameTick({ inputs, server_time, server_config, debug = false, ...opts }: IGameTickRunOptions): IGameTickOutput {  
   const startTickRealWorldTime: number = Date.now();
@@ -34,6 +35,24 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
     return;
   }
 
+  const latestNewInputByPlayer = new Map<string, ClientControlsInput>();
+  function saveNewInputByPlayerIfLatest(input: ClientControlsInput) {
+    if (!latestNewInputByPlayer.has(input.username)) {
+      latestNewInputByPlayer.set(input.username, input)
+    } else {
+      const latestInputSeen = latestNewInputByPlayer.get(input.username)!
+      if (input.timestamp > latestInputSeen.timestamp) {
+        latestNewInputByPlayer.set(input.username, input)
+      }
+    }
+  }
+  function overrideLatestInputsState(inputs: Map<string, ClientControlsInput>) {
+    const state = opts.state();
+    opts.setState(state.setLatestPlayerInputs(inputs))
+  }
+
+
+
   function processInputs(inputs: readonly TGameTickInput[]) {
     for (const input of inputs) {
       if (typeof input !== 'object' || !("type" in input) || typeof input.type !== 'string') {
@@ -45,11 +64,16 @@ function gameTick({ inputs, server_time, server_config, debug = false, ...opts }
           spawnPlayer(input);
           break;
 
+        case "input":
+          saveNewInputByPlayerIfLatest(input)
+          break;
+
         default:
-          error(`Unhandled game input event: '${input.type}'`)
+          error(`Unhandled game input event!`)
           throw new Error("Unhandled game input event!")
       }
     }
+    overrideLatestInputsState(latestNewInputByPlayer);
   }
 
   processInputs(inputs);

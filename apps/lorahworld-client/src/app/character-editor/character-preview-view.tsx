@@ -1,46 +1,65 @@
 "use client";
 
-
 import dynamic from "next/dynamic";
 import { type ReactElement, useCallback, useContext } from "react";
-import useCharacterEditorConfig from "./useCharacterEditorConfig"
-import useUpdateCharacterEditorConfig from "./useUpdateCharacterEditorConfig"
-import useIsPreviewRotating, { useSetIsPreviewRotating } from "./useIsPreviewRotating"
-import { CharacterEditorDispatchPreviewAnimationContext, CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext"
-import { Card, CardContent, CardHeader, CardTitle, cn, useToast, Button } from "@schemavaults/ui"
-import { Download, RotateCcw, User, Play } from "lucide-react"
-import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance"
+import useCharacterEditorConfig from "./useCharacterEditorConfig";
+import useUpdateCharacterEditorConfig from "./useUpdateCharacterEditorConfig";
+import useIsPreviewRotating, {
+  useSetIsPreviewRotating,
+} from "./useIsPreviewRotating";
+import {
+  CharacterEditorDispatchPreviewAnimationContext,
+  CharacterEditorPreviewAnimationContext,
+} from "./CharacterEditorPreviewAnimationContext";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  cn,
+  useToast,
+  Button,
+} from "@schemavaults/ui";
+import { Download, RotateCcw, User, Play } from "lucide-react";
+import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import { useRouter } from "next/navigation";
-import { useAvailableCharacterPreviewAnimations, useSetAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
+import {
+  useAvailableCharacterPreviewAnimations,
+  useSetAvailableCharacterPreviewAnimations,
+} from "./useAvailableCharacterPreviewAnimationsStore";
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
-import { useLoadAllPreviewAnimations } from "./useLoadAllPreviewAnimations";
+import { useLoadAllPreviewAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
 
 const DynamicCharacterPreview = dynamic(
-  () => import("./character-preview-scene").then(mod => mod.default),
+  () => import("./character-preview-scene").then((mod) => mod.default),
   {
     ssr: false,
     loading: (): ReactElement => {
       return (
         <CharacterPreviewLoadingFallback message="Loading JavaScript for character preview..." />
-      )
-    }
-  }
+      );
+    },
+  },
 );
 
 function ToggleRotatingButton(): ReactElement {
   const isRotating = useIsPreviewRotating();
   const setIsRotating = useSetIsPreviewRotating();
   return (
-    <Button variant="outline" size="sm" onClick={(e): void => {
-      e.preventDefault();
-      setIsRotating(r => !r)
-    }}>
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={(e): void => {
+        e.preventDefault();
+        setIsRotating((r) => !r);
+      }}
+    >
       <RotateCcw className="w-4 h-4 mr-2" />
       {isRotating ? "Stop" : "Rotate"}
     </Button>
-  )
+  );
 }
 
 function ResetCharacterButton(): ReactElement {
@@ -50,41 +69,45 @@ function ResetCharacterButton(): ReactElement {
   const resetCharacter = useCallback((): void => {
     setConfig(DefaultCharacterAppearance);
     toast({
-      title: "Reset character to default appearance"
+      title: "Reset character to default appearance",
     });
-  }, [setConfig])
+  }, [setConfig]);
 
   return (
-    <Button variant="outline" size="sm" onClick={(e) => {
-      e.preventDefault();
-      resetCharacter();
-    }}>
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={(e) => {
+        e.preventDefault();
+        resetCharacter();
+      }}
+    >
       Reset
     </Button>
-  )
+  );
 }
 
 function ExportCharacterButton(): ReactElement {
   const config = useCharacterEditorConfig();
   const exportCharacter = useCallback(() => {
-    const jsonData = JSON.stringify(config, null, 2)
-    const blob = new Blob([jsonData], { type: "application/json" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "character-config.json"
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-  }, [config])
+    const jsonData = JSON.stringify(config, null, 2);
+    const blob = new Blob([jsonData], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "character-config.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [config]);
 
   return (
     <Button size="sm" onClick={exportCharacter}>
       <Download className="w-4 h-4 mr-2" />
       Export JSON
     </Button>
-  )
+  );
 }
 
 function SaveAndPlayButton(): ReactElement {
@@ -94,30 +117,32 @@ function SaveAndPlayButton(): ReactElement {
   const debug: boolean = useDebug();
 
   const saveCharacter = (save: (blob: string) => void): void => {
-    const jsonData: string = JSON.stringify(config)
+    const jsonData: string = JSON.stringify(config);
     save(jsonData);
     if (debug) {
       console.log("Saved character config:", jsonData);
     }
     toast({
       title: "Successfully saved character!",
-      description: "Your appearance should change next time you join a game!"
-    })
+      description: "Your appearance should change next time you join a game!",
+    });
     return;
-  }
+  };
 
   const saveAndPlay = (): void => {
-    saveCharacter((blob: string) => window.localStorage.setItem('character-appearance', blob))
-    router.push("/")
+    saveCharacter((blob: string) =>
+      window.localStorage.setItem("character-appearance", blob),
+    );
+    router.push("/");
     return;
-  }
+  };
 
   return (
     <Button size="sm" onClick={saveAndPlay}>
       <Play className="w-4 h-4 mr-2" />
       Save and play
     </Button>
-  )
+  );
 }
 
 function PreviewAnimationSelectorButtons(): ReactElement {
@@ -129,7 +154,7 @@ function PreviewAnimationSelectorButtons(): ReactElement {
       </span>
       <PreviewAnimationSelector />
     </div>
-  )
+  );
 }
 
 function CharacterPreviewView(): ReactElement {
@@ -161,7 +186,7 @@ function CharacterPreviewView(): ReactElement {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
 
 export default CharacterPreviewView;

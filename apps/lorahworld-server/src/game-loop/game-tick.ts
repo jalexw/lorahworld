@@ -1,24 +1,15 @@
-import { warn, log, verbose } from "@/utils/logger";
+import { warn, log, verbose, error } from "@/utils/logger";
 import type { LorahworldServerConfig } from "@/utils/config";
+import type { IGameTickOutput, IGameTickRunOptions, TGameTickEvaluator, TGameTickInput } from "./TGameTickEvaluator";
+import { AnnouncePlayerJoinedEvent, JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { LorahworldServerGameState } from "./game-state";
+import type LorahworldServer from "@/lorahworld-server";
 
-
-export interface IGameTickRunOptions {
-  server_time: number;
-  server_config: LorahworldServerConfig;
-  debug?: boolean;
-}
-
-export interface IGameTickOutput {
-  processing_duration: number;
-  stop: boolean;
-}
-
-export type TGameTickEvaluator = (opts: IGameTickRunOptions) => IGameTickOutput;
-
-function gameTick({ server_time, server_config, debug = false }: IGameTickRunOptions): IGameTickOutput {
-  const { ticks_per_game_day } = server_config;
-  
+function gameTick({ inputs, server_time, server_config, debug = false, ...opts }: IGameTickRunOptions): IGameTickOutput {  
   const startTickRealWorldTime: number = Date.now();
+
+  const state: LorahworldServerGameState = opts.state();
+  const { ticks_per_game_day }: LorahworldServerConfig = server_config;
 
   if (debug && server_time % ticks_per_game_day === 0) {
     if (server_time === 0) {
@@ -35,12 +26,63 @@ function gameTick({ server_time, server_config, debug = false }: IGameTickRunOpt
     verbose(`One game hour has passed! Game Tick = ${server_time}`)
   }
 
+  const newPlayersThisTick = new Set<string>();
+  function spawnPlayer(joinEvent: JoinGameRequest): void {
+    verbose(`Modifying game state to add user '${joinEvent.username}'`);
+    state.spawnPlayer(joinEvent);
+    newPlayersThisTick.add(joinEvent.username);
+    return;
+  }
+
+  function processInputs(inputs: readonly TGameTickInput[]) {
+    for (const input of inputs) {
+      if (typeof input !== 'object' || !("type" in input) || typeof input.type !== 'string') {
+        throw new TypeError("Invalid shape for game input! Expected an object with a 'type' field!")
+      }
+
+      switch (input.type) {
+        case "join":
+          spawnPlayer(input);
+          break;
+
+        default:
+          error(`Unhandled game input event: '${input.type}'`)
+          throw new Error("Unhandled game input event!")
+      }
+    }
+  }
+
+  processInputs(inputs);
+
+
+  const server: LorahworldServer = opts.server;
+  /**
+   * Broadcast state
+   */
+
+  function broadcastNewPlayerJoinedEvent(username: string) {
+    verbose(`Emitting event for new player joining the server: '${username}'`)
+    server.emit('playerJoined', {
+      appearance: state.appearances[username]!,
+      spawn_location: state.spawn_locations[username]!,
+      username
+    } satisfies AnnouncePlayerJoinedEvent)
+  }
+
+  for (const newPlayerUsername of newPlayersThisTick.values()) {
+    broadcastNewPlayerJoinedEvent(newPlayerUsername);
+  }
+
+  /**
+   * End of game tick processing
+   */
+  opts.setState(state);
   const endTickRealWorldTime: number = Date.now();
   const tickProcessingTime: number = endTickRealWorldTime - startTickRealWorldTime;
-  
+
   return {
     processing_duration: tickProcessingTime,
-    stop: false
+    stop: false,
   }
 }
 

@@ -1,21 +1,32 @@
 import type LorahworldServer from "@/lorahworld-server";
 import { log, warn, error, verbose } from '@/utils/logger';
-import { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import { createJoinGameRequestSchema, type JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import { z } from "zod";
 
 export interface ISetupGameLoopEventListeners {
   server: LorahworldServer;
+  addToJoinQueue: (joinGameRequest: JoinGameRequest) => void;
 }
 
-export default function setupGameLoopEventListeners({ server }: ISetupGameLoopEventListeners): void {
+const joinGameRequestSchema = createJoinGameRequestSchema(z);
+
+export default function setupGameLoopEventListeners({ server, addToJoinQueue }: ISetupGameLoopEventListeners): void {
   verbose("Setting up server event listeners...");
   
   server.on("connection", (socket) => {
     log(`Player connected: ${socket.id}`);
 
-    socket.on('playerJoin', ({ username, appearance }: JoinGameRequest) => {
+    socket.on('playerJoin', (joinReq: JoinGameRequest) => {
+      const parsed = joinGameRequestSchema.safeParse(joinReq);
+      if (!parsed.success) {
+        error(`Received invalid request to join game from socket '${socket.id}'`)
+        return;
+      }
+      const username: string = parsed.data.username;
       verbose(`Player '${username}' is attempting to join the game`);
 
       try {
+        addToJoinQueue(parsed.data);
         // spawnPlayer(socket, username, appearance);
         // log(`Player '${username}' joined the game`);
       } catch (e: unknown) {

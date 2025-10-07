@@ -1,7 +1,7 @@
 
 import { Server as Engine } from "@socket.io/bun-engine"
 import { ServerConfigLoader, type LorahworldServerConfig } from "@/utils/config";
-import GameLoop from "./game-loop";
+import GameLoop, { LorahworldServerGameStateController } from "./game-loop";
 import LorahworldServer from "@/lorahworld-server";
 import { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import { log, verbose, error } from "@/utils/logger";
@@ -26,9 +26,12 @@ server.bind(engine);
 
 verbose("Engine ready. Setting up game loop...")
 
-
 // Initialize game loop runnner
-const gameLoop = new GameLoop(server);
+const gameLoop = new GameLoop(
+  server, 
+  // Game state management
+  new LorahworldServerGameStateController()
+);
 
 gameLoop.setupEventListeners();
 

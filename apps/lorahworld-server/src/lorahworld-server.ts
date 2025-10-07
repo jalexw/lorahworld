@@ -1,5 +1,5 @@
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
-import { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { ClientToServerEvents, ServerToClientEvents } from "@lorahworld/common/SocketEvents"
 import { Server as SocketIOServer } from "socket.io";
 import ServerConfigLoader from "@/utils/config";

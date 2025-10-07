@@ -16,3 +16,19 @@ export function createJoinGameRequestSchema(z: typeof zod) {
 }
 
 export type JoinGameRequest = zod.infer<ReturnType<typeof createJoinGameRequestSchema>>
+
+export function createAnnouncePlayerJoinedEvent(z: typeof zod) {
+  const positionSchema = z.tuple([z.number(), z.number(), z.number()]);
+
+  return z.object({
+      username: z.string(),
+      spawn_location: positionSchema,
+      appearance: createPlayerAppearanceDefinitionSchema(z),
+    }).required({
+      spawn_location: true,
+      username: true,
+      appearance: true
+    }).strict()
+}
+
+export type AnnouncePlayerJoinedEvent = zod.infer<ReturnType<typeof createAnnouncePlayerJoinedEvent>>;

@@ -19,10 +19,12 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .describe(
           "The number of game ticks to pass for one in-game day to pass.",
         ),
+      debug: z.boolean().describe("Enable debug mode"),
     })
     .required({
       tickrate: true,
       ticks_per_game_day: true,
+      debug: true,
     })
     .strict();
 }

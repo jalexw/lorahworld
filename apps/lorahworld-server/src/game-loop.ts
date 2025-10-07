@@ -1,10 +1,11 @@
 import ServerConfigLoader, { type LorahworldServerConfig } from "./config";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { Server, Socket } from "socket.io";
+import { log, warn, error, verbose } from './logger';
 
 const lorahworldServerConfig: LorahworldServerConfig =
   ServerConfigLoader.load();
-const { tickrate, ticks_per_game_day } = lorahworldServerConfig;
+const { tickrate, ticks_per_game_day, debug } = lorahworldServerConfig;
 
 const milliseconds_per_tick: number = 1000 / tickrate;
 
@@ -21,18 +22,11 @@ interface ServerPlayerState {
 
 const players = new Map<string, ServerPlayerState>();
 
-let io: Server;
-
-export function initializeGameLoop(socketServer: Server) {
-  io = socketServer;
-  startGameLoop();
-}
-
 function spawnPlayer(socket: Socket, username: string, appearance: PlayerAppearanceDefinition): ServerPlayerState {
   const playerId = socket.id; // or generate UUID
   const player: ServerPlayerState = {
     id: playerId,
-    socketId: socket.id,
+    socketId: playerId,
     username,
     position: [0, 0, 0], // spawn position
     velocity: [0, 0, 0],
@@ -40,6 +34,8 @@ function spawnPlayer(socket: Socket, username: string, appearance: PlayerAppeara
     appearance,
     lastUpdate: Date.now(),
   };
+
+  log(`Spawning player '${username}' (websocket id: ${playerId})`)
 
   players.set(playerId, player);
 
@@ -67,7 +63,7 @@ function spawnPlayer(socket: Socket, username: string, appearance: PlayerAppeara
   return player;
 }
 
-function updatePlayerMovement(playerId: string, position: [number, number, number], velocity: [number, number, number], animation: string) {
+function updatePlayerMovement(io: Server, playerId: string, position: [number, number, number], velocity: [number, number, number], animation: string) {
   const player = players.get(playerId);
   if (!player) return;
 
@@ -86,21 +82,50 @@ function updatePlayerMovement(playerId: string, position: [number, number, numbe
   });
 }
 
-function removePlayer(playerId: string) {
+function removePlayer(io: Server, playerId: string) {
   players.delete(playerId);
   io.emit("playerLeft", { playerId });
 }
 
-function gameTick(): void {
-  // Server-side game logic can go here
-  // For example, physics validation, collision detection, etc.
+function gameTick(server_time: number): void {
+  const startTickRealWorldTime: number = Date.now();
+
+  if (debug && server_time % ticks_per_game_day === 0) {
+    if (server_time === 0) {
+      verbose("Start of game history! Game Tick = 0")
+    }
+    const fullDaysPassed = server_time / ticks_per_game_day;
+    if (fullDaysPassed > 0) {
+      verbose(`${fullDaysPassed} days have passed!`)
+    }
+    verbose(`Start of day ${fullDaysPassed}`)
+  }
+
+  if (debug && server_time % Math.round(ticks_per_game_day / 24) === 0) {
+    verbose(`One game hour has passed! Game Tick = ${server_time}`)
+  }
+
+  const endTickRealWorldTime: number = Date.now();
+  const tickProcessingTime: number = endTickRealWorldTime - startTickRealWorldTime;
 }
 
-function startGameLoop(): void {
-  setInterval(() => {
-    gameTick();
-  }, milliseconds_per_tick);
+export class GameLoop {
+  private io: Server;
+  private running: boolean = true;
+
+  public constructor(io: Server) {
+    this.io = io;
+  }
+
+  public start(initialTick: number = 0) {
+    let tick: number = initialTick;
+    while (this.running) {
+      gameTick(tick);
+      tick += 1;
+    }
+    log("Closed game loop")
+  }
 }
 
 export { spawnPlayer, updatePlayerMovement, removePlayer };
-export default startGameLoop;
+export default GameLoop

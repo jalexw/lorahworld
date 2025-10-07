@@ -1,6 +1,6 @@
 import useUsername from "@/hooks/useUsername";
 import { usePlayerStore } from "@/stores/usePlayerStore";
-import { ReactElement } from "react";
+import type { ReactElement } from "react";
 
 export function HeadsUpDisplay(): ReactElement {
   const username = useUsername();
@@ -11,11 +11,10 @@ export function HeadsUpDisplay(): ReactElement {
       <div className="absolute top-4 left-4 bg-black bg-opacity-50 text-white p-4 rounded">
         <h3 className="text-lg font-bold">Multiplayer Game</h3>
         <p>Username: {username}</p>
-        <p>Players online: {remotePlayers.size + (localPlayer ? 1 : 0)}</p>
+        <p>Players online: {remotePlayers.size + 1}</p>
         <div className="mt-2">
           <p className="text-sm">Controls:</p>
           <p className="text-xs">WASD or Arrow Keys - Move</p>
-          <p className="text-xs">Mouse + Drag - Look around</p>
         </div>
       </div>
       {/* Debug info */}

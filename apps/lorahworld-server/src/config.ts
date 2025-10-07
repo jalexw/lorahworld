@@ -26,6 +26,7 @@ function parseServerConfig(): LorahworldServerConfig {
   return {
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
+    debug: process.env.DEBUG === "true",
   };
 }
 

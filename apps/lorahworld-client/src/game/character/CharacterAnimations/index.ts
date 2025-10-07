@@ -8,6 +8,7 @@ export type { AnimationKeyframe, AnimationClipConfig, AnimationClipConfigLoader 
 export { useInitializeCharacterClipsStore } from './useInitializeCharacterClipsStore';
 export { useCharacterClipsStore } from './useCharacterClipsStore';
 export { useCharacterAnimations } from './useCharacterAnimations';
+export { useLoadAllAnimations } from './useLoadAllAnimations';
 export { loadAllCharacterAnimationClips } from './loadAllCharacterAnimationClips';
 
 export { CHARACTER_ANIMATION_CLIP_LOADERS } from "./CharacterAnimationClipLoaders";

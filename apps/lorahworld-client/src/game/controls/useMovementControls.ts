@@ -20,7 +20,12 @@ export function useMovementControls() {
   const { sendMovement } = useSocket();
 
   const handleMovement = useCallback((keys: { [key: string]: boolean }, deltaTime: number) => {
-    if (!localPlayer) return;
+    if (!localPlayer) {
+      if (debug) {
+        console.log("No local player");
+      }
+      return;
+    }
 
     let velocity: [number, number, number] = [0, 0, 0];
     let isMoving = false;
@@ -63,7 +68,7 @@ export function useMovementControls() {
       console.log('Sending movement:', newPosition, velocity, animation);
     }
     sendMovement(newPosition, velocity, animation);
-  }, [localPlayer, updateLocalPlayerPosition, updateLocalPlayerAnimation, setLocalPlayerMoving, sendMovement]);
+  }, [localPlayer, updateLocalPlayerPosition, updateLocalPlayerAnimation, setLocalPlayerMoving, sendMovement, debug]);
 
   return { handleMovement };
 }

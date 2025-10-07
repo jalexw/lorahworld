@@ -3,8 +3,11 @@
 import { useEffect, useRef } from "react";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import useGameConnection from "@/game/hooks/useGameConnection";
+import useDebug from "@/hooks/useDebug";
 
 export function useSocket() {
+  const debug = useDebug();
+
   const socketRef = useGameConnection();
   const {
     setLocalPlayer,
@@ -38,6 +41,9 @@ export function useSocket() {
 
     // Handle player moved
     socket.on("playerMoved", (data) => {
+      if (debug) {
+        console.log("Player moved:", data);
+      }
       const { playerId, position, velocity, animation } = data;
       updateRemotePlayer(playerId, {
         position,
@@ -49,6 +55,9 @@ export function useSocket() {
 
     // Handle player left
     socket.on("playerLeft", (data) => {
+      if (debug) {
+        console.log("Player left:", data);
+      }
       removeRemotePlayer(data.playerId);
     });
 
@@ -76,6 +85,9 @@ export function useSocket() {
   const joinGame = (username: string, appearance: any) => {
     const socket_id: string | undefined = socketRef?.io.id;
     if (socketRef && socket_id) {
+      if (debug) {
+        console.log("Joining game with username:", username);
+      }
       socketRef.io.emit("playerJoin", { username, appearance });
       // Set local player
       setLocalPlayer({
@@ -91,6 +103,9 @@ export function useSocket() {
   };
 
   const sendMovement = (position: [number, number, number], velocity: [number, number, number], animation: string) => {
+    if (debug) {
+      console.log("Sending movement:", position, velocity, animation);
+    }
     if (socketRef && localPlayer) {
       socketRef.io.emit("playerMove", {
         playerId: localPlayer.id,
@@ -99,6 +114,11 @@ export function useSocket() {
         animation,
         timestamp: Date.now(),
       });
+      return;
+    } else {
+      if (debug) {
+        console.log("No socket or local player");
+      }
     }
   };
 

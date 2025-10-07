@@ -1,16 +1,25 @@
+"use client";
+
 import { type CharacterAnimationClipId, type CharacterAnimationClipsStore, loadAllCharacterAnimationClips } from "@/game/character"
 import { useEffect, useMemo } from "react"
-import { useAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore"
 import { useToast } from "@schemavaults/ui";
 import useDebug from "@/hooks/useDebug";
 
-export interface IUseLoadAllPreviewAnimationsSideEffectInputs {
+export interface IUseLoadAllAnimationsSideEffectInputs {
+  useSavedAnimationClipsState: () => CharacterAnimationClipsStore<CharacterAnimationClipId> | null;
+  loadAllAnimations?: () => Promise<CharacterAnimationClipsStore<CharacterAnimationClipId>>;
   onLoadAnimations: (clips: CharacterAnimationClipsStore<CharacterAnimationClipId>) => void;
   showToastOnSuccess?: boolean;
 }
 
-function useLoadAllPreviewAnimationsSideEffect({ onLoadAnimations, showToastOnSuccess = process.env.NODE_ENV === 'development' }: IUseLoadAllPreviewAnimationsSideEffectInputs): void {
-  const animations = useAvailableCharacterPreviewAnimations();
+function useLoadAllAnimationsSideEffect(
+  {
+    useSavedAnimationClipsState,
+    loadAllAnimations = loadAllCharacterAnimationClips,
+    onLoadAnimations,
+    showToastOnSuccess = process.env.NODE_ENV === 'development' }: IUseLoadAllAnimationsSideEffectInputs
+  ): void {
+  const animations = useSavedAnimationClipsState();
   const animationsNotLoaded = useMemo(() => !animations, [animations]);
   const { toast } = useToast();
   const debug: boolean = useDebug();
@@ -51,7 +60,7 @@ function useLoadAllPreviewAnimationsSideEffect({ onLoadAnimations, showToastOnSu
         console.log("Attempting to load all character animation clips...")
       }
 
-      loadAllCharacterAnimationClips().then(onLoadAnimationsHandler).catch(onLoadAnimationsFailure);
+      loadAllAnimations().then(onLoadAnimationsHandler).catch(onLoadAnimationsFailure);
 
       return () => {
         cancelEffect = true;
@@ -60,4 +69,4 @@ function useLoadAllPreviewAnimationsSideEffect({ onLoadAnimations, showToastOnSu
   }, [animationsNotLoaded, toast, debug, onLoadAnimations])
 }
 
-export { useLoadAllPreviewAnimationsSideEffect as useLoadAllPreviewAnimations, useLoadAllPreviewAnimationsSideEffect as default }
+export { useLoadAllAnimationsSideEffect, useLoadAllAnimationsSideEffect as useLoadAllAnimations, useLoadAllAnimationsSideEffect as default }

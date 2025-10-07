@@ -9,6 +9,9 @@ import GameConnectionSettingsProvider from "./game-connection-settings-provider"
 import GameConnectionManager from "./game-connection-manager";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
 import SavedCharacterAppearanceManager from "./saved-character-appearance-manager";
+import GameAssetsLoadManager from "./game-assets-load-manager";
+import { CharacterAnimationClipId, CharacterAnimationClipsStore, loadAllCharacterAnimationClips } from "@/game/character";
+import AllCharacterAnimationsProvider from "./AllCharacterAnimationsProvider";
 
 const Game = dynamic(() => import('@/game').then(mod => mod.default), {
   ssr: false,
@@ -19,12 +22,18 @@ export default function GamePage(): ReactElement {
   const [loadingState, setLoadingState] = useState<GameInitialLoadingState>({
     connectionSettings: false,
     connection: false,
-    appearance: false
+    appearance: false,
+    characterAnimations: false,
+    spawn: false
   });
 
   const ready: boolean = useMemo(() => {
     return isGameReady(loadingState)
   }, [loadingState])
+
+  const allAnimations: Promise<CharacterAnimationClipsStore<CharacterAnimationClipId>> = useMemo(async () => {
+    return await loadAllCharacterAnimationClips()
+  }, [])
 
   return (
     <GameLoadingStateDispatchContext.Provider value={setLoadingState}>
@@ -32,13 +41,16 @@ export default function GamePage(): ReactElement {
         <Suspense fallback={<GameLoadingPage />}>
           <GameConnectionSettingsProvider>
             <SavedCharacterAppearanceManager>
+              <AllCharacterAnimationsProvider allAnimationsPromise={allAnimations}>
               <GameConnectionManager>
                 <GameControlledPlayerManager>
                   {ready ? <Game /> : <GameLoadingPage />}
                 </GameControlledPlayerManager>
               </GameConnectionManager>
+              </AllCharacterAnimationsProvider>
             </SavedCharacterAppearanceManager>
           </GameConnectionSettingsProvider>
+          <GameAssetsLoadManager />
         </Suspense>
       </GameLoadingStateContext.Provider>
     </GameLoadingStateDispatchContext.Provider>

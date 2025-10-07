@@ -23,12 +23,10 @@ import {
 import { AmbientLight, DirectionalLight, type Group } from "three";
 import useCharacterEditorConfig from "./useCharacterEditorConfig";
 import useIsPreviewRotating from "./useIsPreviewRotating";
-import { CharacterEditorPreviewAnimationContext } from "./CharacterEditorPreviewAnimationContext";
 import useDebug from "@/hooks/useDebug";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import useShouldDisplayViewportGrid from "./useShouldDisplayViewportGrid";
-import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
-import { useAvailableCharacterPreviewAnimations, useSetAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
+import { useAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
 import useApplyCharacterPreviewAnimation from "./useApplyCharacterPreviewAnimation";
@@ -49,9 +47,6 @@ function CharacterPreviewComponent(): ReactElement {
   const characterModelRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const isRotating: boolean = useIsPreviewRotating();
-  const animation: string | null = useContext(
-    CharacterEditorPreviewAnimationContext,
-  );
 
   useApplyCharacterPreviewAnimation(characterModelRef);
 

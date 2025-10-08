@@ -6,7 +6,9 @@ import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameReque
 import useDebug from "@/hooks/useDebug";
 import usePlayerStore from "@/stores/usePlayerStore";
 import useUsername from "@/hooks/useUsername";
-import useGameLoadingState, { useGameLoadingStateDispatch } from "@/hooks/useGameLoadingState";
+import useGameLoadingState, {
+  useGameLoadingStateDispatch,
+} from "@/hooks/useGameLoadingState";
 import { PlayerMovementEvent } from "@lorahworld/common/player";
 
 function useHandleOnPlayerMovedEvent(): void {
@@ -15,36 +17,44 @@ function useHandleOnPlayerMovedEvent(): void {
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
   const username = useUsername();
-  const { updateLocalPlayerPosition, updateRemotePlayer } = usePlayerStore()
+  const {
+    updateLocalPlayerPosition,
+    updateLocalPlayerAnimation,
+    updateRemotePlayer,
+  } = usePlayerStore();
   useEffect(() => {
     let cancel: boolean = false;
 
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
       if (cancel) return;
       if (playerMoveEvent.username === username) {
-        updateLocalPlayerPosition(playerMoveEvent.position)
+        updateLocalPlayerPosition(playerMoveEvent.position);
+        updateLocalPlayerAnimation(playerMoveEvent.animation);
         return;
       } else {
         if (debug) {
-          console.log("[onPlayerMove] Another player has joined: ", playerMoveEvent.username)
+          console.log(
+            "[onPlayerMove] Another player has moved: ",
+            playerMoveEvent.username,
+          );
         }
         updateRemotePlayer(playerMoveEvent.username, {
           position: playerMoveEvent.position,
           velocity: playerMoveEvent.velocity,
           isMoving: false,
-          currentAnimation: 'idle'
-        })
+          currentAnimation: "idle",
+        });
       }
     }
 
-    connection.io.on('playerMoved', onPlayerMove)
+    connection.io.on("playerMoved", onPlayerMove);
 
     const unsubscribe = () => {
       cancel = true;
-      connection.io.off('playerMoved', onPlayerMove);
-    }
+      connection.io.off("playerMoved", onPlayerMove);
+    };
     return unsubscribe;
-  }, [connection, debug, username, loading.spawn, setLoading])
+  }, [connection, debug, username, loading.spawn, setLoading]);
 }
 
 export { useHandleOnPlayerMovedEvent, useHandleOnPlayerMovedEvent as default };

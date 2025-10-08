@@ -24,14 +24,18 @@ function calculateCameraPosition(
 
 export interface IControlledPlayerSetupOpts {
   username: string;
-  appearance: PlayerAppearanceDefinition
+  appearance: PlayerAppearanceDefinition;
   connection: GameServerConnection;
 }
 
 export class ControlledPlayer extends Player {
   private connection: GameServerConnection;
 
-  public constructor({ username, appearance, connection }: IControlledPlayerSetupOpts) {
+  public constructor({
+    username,
+    appearance,
+    connection,
+  }: IControlledPlayerSetupOpts) {
     super(username, appearance);
     this.connection = connection;
   }
@@ -55,7 +59,8 @@ export class ControlledPlayer extends Player {
   }
 
   public async joinGame(): Promise<void> {
-    this.connection.joinGame()
+    this.connection.joinGame();
+    return;
   }
 }
 

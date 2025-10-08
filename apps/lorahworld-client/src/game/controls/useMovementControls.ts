@@ -2,10 +2,11 @@
 
 import { useEffect, useCallback } from "react";
 import { usePlayerStore } from "@/stores/usePlayerStore";
-import { useSocket } from "@/game/hooks/useSocket";
 import useDebug from "@/hooks/useDebug";
-import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import useUsername from "@/hooks/useUsername";
+import useSendPlayerInputs, {
+  type SimplifiedControlInputs,
+} from "@/game/hooks/useSendPlayerInputs";
 
 const MOVEMENT_SPEED = 5; // units per second
 
@@ -20,20 +21,13 @@ export function useMovementControls() {
     setLocalPlayerMoving,
   } = usePlayerStore();
 
-  const { sendMovement, socket_id } = useSocket();
+  const sendMovement = useSendPlayerInputs();
 
   const handleMovement = useCallback(
     (keys: { [key: string]: boolean }, deltaTime: number) => {
       if (!localPlayer) {
         if (debug) {
           console.log("No local player");
-        }
-        return;
-      }
-
-      if (!socket_id) {
-        if (debug) {
-          console.log("No socket connected to send inputs on");
         }
         return;
       }
@@ -62,19 +56,22 @@ export function useMovementControls() {
         MoveRight = true;
       }
 
-      const inputs: ClientControlsInput = {
-        type: "input",
-        username,
-        timestamp: Date.now(),
+      const inputs: SimplifiedControlInputs = {
         moveBackward: MoveDown,
         moveLeft: MoveLeft,
         moveRight: MoveRight,
         moveForward: MoveUp,
-        socket_id,
         jump: false,
       };
 
-      // // Update position
+      // Calculate velocity based on movement
+      // const velocity: [number, number, number] = localPlayer.velocity;
+      // if (MoveLeft) velocity[0] -= MOVEMENT_SPEED;
+      // if (MoveRight) velocity[0] += MOVEMENT_SPEED;
+      // if (MoveUp) velocity[2] -= MOVEMENT_SPEED;
+      // if (MoveDown) velocity[2] += MOVEMENT_SPEED;
+
+      // // Update position for client-side prediction
       // const newPosition: [number, number, number] = [
       //   localPlayer.position[0] + velocity[0] * deltaTime,
       //   localPlayer.position[1] + velocity[1] * deltaTime,
@@ -84,7 +81,7 @@ export function useMovementControls() {
       // Determine animation
       const animation = isMoving ? "walking" : "idle";
 
-      // Update local state
+      // Update local state with client-side prediction
       // updateLocalPlayerPosition(newPosition);
       updateLocalPlayerAnimation(animation);
       setLocalPlayerMoving(isMoving);
@@ -102,6 +99,7 @@ export function useMovementControls() {
       setLocalPlayerMoving,
       sendMovement,
       debug,
+      username,
     ],
   );
 

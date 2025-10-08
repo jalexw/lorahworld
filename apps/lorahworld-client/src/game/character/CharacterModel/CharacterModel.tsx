@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useRef } from "react";
+import type { RefObject } from "react";
 import type { Group } from "three";
 import type {
   EyeType,
@@ -9,7 +9,6 @@ import type {
 } from "@lorahworld/common/player";
 import BodyParts from "./CharacterBodyPartEnum";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
-import useDebug from "@/hooks/useDebug";
 
 import Torso from "./Torso";
 import Head from "./Head";
@@ -23,13 +22,6 @@ export interface CharacterModelProps {
 }
 
 function CharacterModel({ appearance, ref }: CharacterModelProps) {
-  const debug: boolean = useDebug();
-  const characterRef = ref;
-
-  if (debug) {
-    console.log("[Character] render(", appearance, ")");
-  }
-
   // Character sizes
   const headScale: number = appearance.headScale ?? 1;
   const bodyScale: number = appearance.bodyScale ?? 1;
@@ -58,7 +50,7 @@ function CharacterModel({ appearance, ref }: CharacterModelProps) {
     appearance.shirtColor ?? DefaultCharacterAppearance.shirtColor;
 
   return (
-    <group ref={characterRef}>
+    <group ref={ref}>
       {/* Torso */}
       <Torso shirtColor={shirtColor} bodyScale={bodyScale} />
 

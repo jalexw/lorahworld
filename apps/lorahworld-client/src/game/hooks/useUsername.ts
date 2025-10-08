@@ -1,9 +1,3 @@
-import useConnectionSettings from "@/hooks/useConnectionSettings";
-import useGameConnection from "./useGameConnection";
-
-function useUsername(): string {
-  const { username } = useConnectionSettings();
-  return username;
-}
-
+"use client";
+import useUsername from "@/hooks/useUsername";
 export { useUsername, useUsername as default };

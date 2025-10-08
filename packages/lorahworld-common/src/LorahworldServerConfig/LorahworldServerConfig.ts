@@ -21,14 +21,16 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         ),
       debug: z.boolean().describe("Enable debug mode"),
       game_server_port: z.number().nonnegative().int(),
-      server_name: z.string().min(1)
+      server_name: z.string().min(1),
+      max_players: z.number().nonnegative().int(),
     })
     .required({
       tickrate: true,
       ticks_per_game_day: true,
       debug: true,
       game_server_port: true,
-      server_name: true
+      server_name: true,
+      max_players: true,
     })
     .strict();
 }

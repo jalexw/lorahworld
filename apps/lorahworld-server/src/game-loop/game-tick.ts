@@ -6,30 +6,24 @@ import type {
   TGameTickEvaluator,
   TGameTickInput,
 } from "./TGameTickEvaluator";
-import {
-  AnnouncePlayerJoinedEvent,
-  JoinGameRequest,
-} from "@lorahworld/common/JoinGameRequest";
-import {
-  ILorahworldServerGameState,
-  LorahworldServerGameState,
-} from "./game-state";
+import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import StateBuilder, { type ILorahworldServerGameState } from "@/game-state";
 import type LorahworldServer from "@/lorahworld-server";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { PlayerMovementEvent } from "@lorahworld/common/player/PlayerMovementEvent";
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 
 function gameTick({
   inputs,
-  server_time,
   server_config,
   debug = false,
   ...opts
 }: IGameTickRunOptions): IGameTickOutput {
   const startTickRealWorldTime: number = Date.now();
+  const server_time: number = opts.state.server_time;
+  const initialState: ILorahworldServerGameState = opts.state;
+  const stateBuilder = StateBuilder.fromGameState(initialState);
 
-  let state: LorahworldServerGameState = opts.state();
   const { ticks_per_game_day }: LorahworldServerConfig = server_config;
 
   if (debug && server_time % ticks_per_game_day === 0) {
@@ -43,15 +37,20 @@ function gameTick({
     verbose(`Start of day ${fullDaysPassed}`);
   }
 
-  if (debug && server_time % Math.round(ticks_per_game_day / 24) === 0) {
+  if (
+    debug &&
+    server_time % Math.round(ticks_per_game_day / 24) === 0 &&
+    server_time > 0
+  ) {
     verbose(`One game hour has passed! Game Tick = ${server_time}`);
   }
 
   const newPlayersThisTick = new Set<string>();
   function spawnPlayer(joinEvent: JoinGameRequest): void {
-    verbose(`Modifying game state to add user '${joinEvent.username}'`);
-    state.spawnPlayer(joinEvent);
-    newPlayersThisTick.add(joinEvent.username);
+    const username: string = joinEvent.username;
+    verbose(`Modifying game state to add user '${username}'`);
+    stateBuilder.spawnPlayer(joinEvent);
+    newPlayersThisTick.add(username);
     return;
   }
 
@@ -67,12 +66,10 @@ function gameTick({
     }
   }
   function overrideLatestInputsState(inputs: Map<string, ClientControlsInput>) {
-    state = LorahworldServerGameState.fromGameState(
-      state.setLatestPlayerInputs(inputs),
-    );
+    stateBuilder.setLatestPlayerInputs(inputs);
   }
 
-  function processInputs(inputs: readonly TGameTickInput[]) {
+  function processInputs(inputs: readonly TGameTickInput[]): void {
     for (const input of inputs) {
       if (
         typeof input !== "object" ||
@@ -106,24 +103,51 @@ function gameTick({
   /**
    * All inputs / modifications from clients should have now been applied. Simulating one tick...
    */
+  const finalStateToSimulate: ILorahworldServerGameState =
+    stateBuilder.exportState();
+  const nextState: ILorahworldServerGameState = simulate(finalStateToSimulate);
+  if (server_time + 1 !== nextState.server_time) {
+    throw new Error(
+      "Expected game simulation step to have increased server time by 1!",
+    );
+  }
 
-  const nextState = simulate(state, startTickRealWorldTime);
+  if (newPlayersThisTick.size > 0) {
+    if (
+      initialState.users.length + newPlayersThisTick.size !==
+      nextState.users.length
+    ) {
+      throw new Error("Game simulation did not spawn in new players!");
+    }
+  }
 
-  const server: LorahworldServer = opts.server;
+  /**
+   * All physics, AI, etc. should have been calculated and updated
+   */
+
+  if (typeof opts.hooks?.onFinishSimulate === "function") {
+    opts.hooks.onFinishSimulate(nextState);
+  }
+
   /**
    * Broadcast state
    */
   postTickBroadcast({
-    server,
-    state: LorahworldServerGameState.fromGameState(nextState),
+    server: opts.server satisfies LorahworldServer,
+    state: nextState,
     timestamp: startTickRealWorldTime,
     newPlayers: newPlayersThisTick,
   });
 
+  /** onFinishTick Hook */
+  if (typeof opts.hooks?.onFinishTick === "function") {
+    opts.hooks.onFinishTick(nextState);
+  }
+
   /**
    * End of game tick processing
+   * Calculate how long this tick took based on system clock
    */
-  opts.setState(nextState);
   const endTickRealWorldTime: number = Date.now();
   const tickProcessingTime: number =
     endTickRealWorldTime - startTickRealWorldTime;
@@ -131,6 +155,7 @@ function gameTick({
   return {
     processing_duration: tickProcessingTime,
     stop: false,
+    state: nextState,
   };
 }
 

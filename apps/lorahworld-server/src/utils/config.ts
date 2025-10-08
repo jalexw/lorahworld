@@ -12,13 +12,18 @@ export const serverConfigSchema = createLorahworldServerConfigSchema(z);
 export type { LorahworldServerConfig };
 
 const DEFAULT_SERVER_TICKRATE = 25 as const satisfies number;
+const DEFAULT_MAX_PLAYERS = 8 as const satisfies number;
 
 function parsePort(): number {
-  const PORT_ENV_VAR = process.env.PORT;
+  let PORT_ENV_VAR = process.env.PORT;
   if (!PORT_ENV_VAR) {
-    throw new Error(
-      `${SERVER_NAME} did not receive port number to listen on! Ensure environment variable 'PORT' is set!`,
-    );
+    if (process.env.NODE_ENV !== "test") {
+      throw new Error(
+        `${SERVER_NAME} did not receive port number to listen on! Ensure environment variable 'PORT' is set!`,
+      );
+    } else {
+      PORT_ENV_VAR = "4269";
+    }
   }
   const parsed = Number.parseInt(PORT_ENV_VAR);
   if (isNaN(parsed)) {
@@ -41,12 +46,16 @@ function parseServerConfig(): LorahworldServerConfig {
     tickrate = parsed_tickrate;
   }
 
+  const debug: boolean =
+    typeof process.env.DEBUG === "string" && process.env.DEBUG.includes("true");
+
   return {
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
-    debug: process.env.DEBUG === "true",
+    debug,
     game_server_port: parsePort(),
     server_name: SERVER_NAME,
+    max_players: DEFAULT_MAX_PLAYERS,
   };
 }
 

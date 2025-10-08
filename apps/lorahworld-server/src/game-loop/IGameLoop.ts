@@ -1,7 +1,5 @@
-export interface IStartGameLoopOpts {
-  initial_tick: number;
-}
+import type { ILorahworldServerGameState } from "@/game-state";
 
 export interface IGameLoop {
-  start(t: IStartGameLoopOpts): void;
+  start(state: ILorahworldServerGameState): void;
 }

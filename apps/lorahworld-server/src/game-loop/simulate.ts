@@ -1,8 +1,8 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import LorahworldServerGameState, {
+import {
   type ILorahworldServerGameState,
-} from "./game-state";
-import { ServerPlayerState } from "./ServerPlayerState";
+  type ServerPlayerState,
+} from "@/game-state";
 import { verbose } from "@/utils/logger";
 import printVector from "@/utils/printCoordinates";
 
@@ -100,10 +100,10 @@ function differentPositions(
 }
 
 export default function simulate(
-  state: LorahworldServerGameState,
-  tick_reallife_time: number,
+  state: ILorahworldServerGameState,
 ): ILorahworldServerGameState {
-  const inputs = state.latest_player_inputs;
+  const server_time = state.server_time;
+  const inputs = state.latest_player_inputs ?? {};
 
   const usernames: Set<string> = new Set(state.users);
 
@@ -142,7 +142,6 @@ export default function simulate(
         velocity: [0, 0, 0],
         username,
         animation: "idle",
-        lastUpdate: tick_reallife_time,
       };
 
       verbose(
@@ -155,7 +154,8 @@ export default function simulate(
   }
 
   return {
-    ...state.state,
+    ...state,
     players: Object.fromEntries(updated_players.map((p) => [p.username, p])),
+    server_time: server_time + 1,
   };
 }

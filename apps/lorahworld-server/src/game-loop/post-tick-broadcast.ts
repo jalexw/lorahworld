@@ -1,40 +1,44 @@
 import type LorahworldServer from "@/lorahworld-server";
-import LorahworldServerGameState from "./game-state";
+import type { ILorahworldServerGameState } from "@/game-state";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
 import { verbose } from "@/utils/logger";
 
 export interface IPostTickBroadcastOptions {
   server: LorahworldServer;
-  state: LorahworldServerGameState;
+  state: ILorahworldServerGameState;
   timestamp: number;
   newPlayers: Set<string>; // set of usernames of players spawned this tick
 }
 
-export default function postTickBroadcast({ server, state, timestamp, ...opts }: IPostTickBroadcastOptions): void {
-  
+export default function postTickBroadcast({
+  server,
+  state,
+  timestamp,
+  ...opts
+}: IPostTickBroadcastOptions): void {
   function broadcastNewPlayerJoinedEvent(username: string): void {
-    verbose(`Emitting event for new player joining the server: '${username}'`)
-    server.emit('playerJoined', {
+    verbose(`Emitting event for new player joining the server: '${username}'`);
+    server.emit("playerJoined", {
       appearance: state.appearances[username]!,
       spawn_location: state.spawn_locations[username]!,
-      username
-    } satisfies AnnouncePlayerJoinedEvent)
+      username,
+    } satisfies AnnouncePlayerJoinedEvent);
   }
-  
+
   function broadcastPlayerPosition(username: string): void {
     if (!username || !state.players[username]) {
       return;
     }
     const position = state.players[username].position;
     const velocity = state.players[username].velocity;
-    server.emit('playerMoved', {
-      animation: 'walking',
+    server.emit("playerMoved", {
+      animation: "walking",
       position,
       velocity,
       username,
-      timestamp
-    } satisfies PlayerMovementEvent)
+      timestamp,
+    } satisfies PlayerMovementEvent);
   }
 
   for (const newPlayerUsername of opts.newPlayers.values()) {

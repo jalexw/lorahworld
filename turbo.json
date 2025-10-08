@@ -4,6 +4,11 @@
     "build": {
       "dependsOn": ["^build"]
     },
+    "test": {
+      "dependsOn": [],
+      "persistent": false,
+      "cache": false
+    },
     "dev": {
       "persistent": true,
       "cache": false,

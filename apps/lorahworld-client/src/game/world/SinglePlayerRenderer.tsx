@@ -1,27 +1,13 @@
-import { CharacterModel } from "@/game/character";
-import useControlledPlayer from "@/hooks/useControlledPlayer";
-import ControlledPlayer from "@/lib/ControlledPlayer";
-import { ReactElement, ReactNode } from "react";
+"use client";
+import { ReactElement } from "react";
+import Me from "./Me";
 
-interface MeProps {
-}
 
-function SinglePlayerRenderer({ }: MeProps): ReactNode {
 
-  const character = useControlledPlayer();
-
-  if (!character) {
-    return null;
-  }
-
+export default function SinglePlayerRenderer(): ReactElement {
   return (
-    <>
-      <CharacterModel
-        ref={character.modelRef}
-        appearance={character.appearance}
-      />
-    </>
+    <Me />
   );
 }
 
-export default SinglePlayerRenderer;
+ SinglePlayerRenderer;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactElement, useEffect } from "react";
+import { ReactElement, useEffect, useRef } from "react";
 import CharacterModel from "@/game/character/CharacterModel";
 import useControlledPlayer from "../hooks/useControlledPlayer";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
@@ -16,9 +16,11 @@ export default function Me({}: MeProps): ReactElement {
   const { localPlayer } = usePlayerStore();
 
   const { actions } = useCharacterAnimations(character.modelRef);
+  const activeAnimation = useRef<string>(localPlayer?.currentAnimation || "idle")
 
   useEffect(() => {
     if (actions.current && localPlayer?.currentAnimation) {
+      if (activeAnimation.current === localPlayer.currentAnimation) return;
       actions.current.getAction(localPlayer?.currentAnimation).reset()
       actions.current.getAction(localPlayer?.currentAnimation).play()
       actions.current.entries().forEach(([action_id, action]) => {

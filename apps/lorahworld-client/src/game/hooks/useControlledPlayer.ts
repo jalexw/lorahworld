@@ -4,7 +4,7 @@ import ControlledPlayerContext from "@/contexts/ControlledPlayerContext";
 import ControlledPlayer from "@/lib/ControlledPlayer";
 import { type RefObject, useContext } from "react";
 
-function useControlledPlayerContext(): RefObject<ControlledPlayer | null> {
+export function useControlledPlayerContext(): RefObject<ControlledPlayer | null> {
   const player = useContext(ControlledPlayerContext)
   if (!player) {
     throw new Error("Failed to load ref to controlled player instance!")

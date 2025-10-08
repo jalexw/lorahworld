@@ -15,9 +15,6 @@ import {
   type PropsWithChildren,
   type ReactElement,
   type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
   useRef,
 } from "react";
 import { AmbientLight, DirectionalLight, type Group } from "three";
@@ -57,18 +54,10 @@ function CharacterPreviewComponent(): ReactElement {
       }
     }
   });
-
-  useEffect(() => {
-
-  })
-
   return (
     <PlayableCharacterBaseModelProvider>
       <group ref={characterContainerRef} position={[0, 0, 0]}>
-        <Character
-          appearance={config}
-          ref={characterModelRef}
-        />
+        <Character appearance={config} ref={characterModelRef} />
       </group>
     </PlayableCharacterBaseModelProvider>
   );

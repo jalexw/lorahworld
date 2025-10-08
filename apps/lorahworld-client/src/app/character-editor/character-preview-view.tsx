@@ -1,16 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ReactElement, useCallback, useContext } from "react";
+import { type ReactElement, useCallback } from "react";
 import useCharacterEditorConfig from "./useCharacterEditorConfig";
 import useUpdateCharacterEditorConfig from "./useUpdateCharacterEditorConfig";
 import useIsPreviewRotating, {
   useSetIsPreviewRotating,
 } from "./useIsPreviewRotating";
-import {
-  CharacterEditorDispatchPreviewAnimationContext,
-  CharacterEditorPreviewAnimationContext,
-} from "./CharacterEditorPreviewAnimationContext";
 import {
   Card,
   CardContent,
@@ -29,7 +25,7 @@ import {
 } from "./useAvailableCharacterPreviewAnimationsStore";
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
-import { useLoadAllPreviewAnimations } from "@/game/character/CharacterAnimations";
+import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
 
 const DynamicCharacterPreview = dynamic(
@@ -161,7 +157,11 @@ function CharacterPreviewView(): ReactElement {
   const setClips = useSetAvailableCharacterPreviewAnimations();
 
   // Side effect to load clips to animate character
-  useLoadAllPreviewAnimations({ onLoadAnimations: setClips });
+  useLoadAllAnimations({
+    onLoadAnimations: setClips,
+    useSavedAnimationClipsState: useAvailableCharacterPreviewAnimations,
+    showToastOnSuccess: process.env.NODE_ENV === "development",
+  });
 
   return (
     <div className="lg:col-span-2">

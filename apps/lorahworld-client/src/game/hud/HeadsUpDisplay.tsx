@@ -1,9 +1,11 @@
+"use client";
+
 import useUsername from "@/hooks/useUsername";
 import { usePlayerStore } from "@/stores/usePlayerStore";
 import type { ReactElement } from "react";
 
 export function HeadsUpDisplay(): ReactElement {
-  const username = useUsername();
+  const username: string = useUsername();
   const { remotePlayers, localPlayer } = usePlayerStore();
 
   return (
@@ -22,14 +24,19 @@ export function HeadsUpDisplay(): ReactElement {
         <div className="absolute top-4 right-4 bg-black bg-opacity-50 text-white p-4 rounded">
           <h4 className="text-sm font-bold">Debug Info</h4>
           <p className="text-xs">
-            Position: { localPlayer.position ? `(${localPlayer.position[0].toFixed(2)}, ${localPlayer.position[1].toFixed(2)}, ${localPlayer.position[2].toFixed(2)})` : ''}
+            Position:{" "}
+            {localPlayer.position
+              ? `(${localPlayer.position[0].toFixed(2)}, ${localPlayer.position[1].toFixed(2)}, ${localPlayer.position[2].toFixed(2)})`
+              : ""}
           </p>
           <p className="text-xs">Animation: {localPlayer.currentAnimation}</p>
-          <p className="text-xs">Moving: {localPlayer.isMoving ? "Yes" : "No"}</p>
+          <p className="text-xs">
+            Moving: {localPlayer.isMoving ? "Yes" : "No"}
+          </p>
         </div>
       )}
     </>
-  )
+  );
 }
 
 export default HeadsUpDisplay;

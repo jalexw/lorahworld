@@ -1,12 +1,8 @@
-import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import {
-  type ILorahworldServerGameState,
-  type ServerPlayerState,
-} from "@/game-state";
 import { verbose } from "@/utils/logger";
 import printVector from "@/utils/printCoordinates";
+import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 
-function updatePlayerPosition(
+export default function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
   velocity: [number, number, number],
@@ -90,72 +86,4 @@ function updatePlayerPosition(
     [x, y, z] as [number, number, number],
     [vx, vy, vz] as [number, number, number],
   ];
-}
-
-function differentPositions(
-  v1: [number, number, number],
-  v2: [number, number, number],
-) {
-  return v1[0] !== v2[0] || v1[1] !== v2[1] || v1[2] !== v2[2];
-}
-
-export default function simulate(
-  state: ILorahworldServerGameState,
-): ILorahworldServerGameState {
-  const server_time = state.server_time;
-  const inputs = state.latest_player_inputs ?? {};
-
-  const usernames: Set<string> = new Set(state.users);
-
-  const updated_players: ServerPlayerState[] = [];
-  for (const username of usernames.values()) {
-    const player: ServerPlayerState | undefined = state.players[username];
-    if (player && player.alive) {
-      const position: [number, number, number] = player.position;
-      const velocity: [number, number, number] = player.velocity;
-      const lastInput: ClientControlsInput | undefined = inputs[username];
-
-      // Update player position
-      const [newPosition, newVelocity] = updatePlayerPosition(
-        lastInput ?? null,
-        position,
-        velocity,
-      );
-      updated_players.push({
-        ...player,
-        position: newPosition,
-        velocity: newVelocity,
-      });
-
-      if (differentPositions(newPosition, position)) {
-        verbose(`Position changed for player '${username}'`);
-      }
-    } else {
-      const spawn_location = state.spawn_locations[username];
-      if (!spawn_location) {
-        throw new Error(`No spawn location is set for user '${username}'`);
-      }
-
-      const newPlayerRef: ServerPlayerState = {
-        position: spawn_location,
-        alive: true,
-        velocity: [0, 0, 0],
-        username,
-        animation: "idle",
-      };
-
-      verbose(
-        `Created position reference at spawn location ${printVector(spawn_location)} for user '${username}'`,
-      );
-
-      // player not spawned or not alive
-      updated_players.push(newPlayerRef);
-    }
-  }
-
-  return {
-    ...state,
-    players: Object.fromEntries(updated_players.map((p) => [p.username, p])),
-    server_time: server_time + 1,
-  };
 }

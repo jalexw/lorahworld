@@ -23,6 +23,14 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       game_server_port: z.number().nonnegative().int(),
       server_name: z.string().min(1),
       max_players: z.number().nonnegative().int(),
+      respawn_time: z
+        .number()
+        .nonnegative()
+        .int()
+        .describe(
+          "Number of game ticks ahead to schedule a spawn event after a player joins or dies",
+        ),
+      max_health: z.number().nonnegative().describe("What's the maximum amount of health that a character can have?")
     })
     .required({
       tickrate: true,
@@ -31,6 +39,8 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       game_server_port: true,
       server_name: true,
       max_players: true,
+      respawn_time: true,
+      max_health: true 
     })
     .strict();
 }

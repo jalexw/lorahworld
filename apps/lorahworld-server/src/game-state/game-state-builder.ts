@@ -8,6 +8,7 @@ import type { ServerPlayerState } from "./ServerPlayerState";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
+import { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 
 /**
  * @name LorahworldServerGameStateBuilder
@@ -19,11 +20,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public static get defaultGameState(): ILorahworldServerGameState {
     return {
       server_time: 0,
-      players: {},
+      player_positions: {},
       users: [],
       latest_player_inputs: {},
-      spawn_locations: {},
-      appearances: {},
+      player_spawn_locations: {},
+      player_scheduled_spawns: {},
+      player_appearances: {},
+      player_states: {},
+      player_last_death: {}
     } as const satisfies ILorahworldServerGameState;
   }
 
@@ -39,20 +43,30 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return new LorahworldServerGameStateBuilder(serializedGameState);
   }
 
-  protected get appearances(): Record<string, PlayerAppearanceDefinition> {
-    return this._state.appearances ?? {};
+  protected get player_appearances(): Record<
+    string,
+    PlayerAppearanceDefinition
+  > {
+    return this._state.player_appearances;
   }
 
-  protected get players(): Record<string, ServerPlayerState> {
-    return this._state.players ?? {};
+  protected get player_positions(): Record<string, ServerPlayerMovementData> {
+    return this._state.player_positions;
   }
 
   protected get server_time(): number {
     return this._state.server_time;
   }
 
-  protected get spawn_locations(): Record<string, [number, number, number]> {
-    return this._state.spawn_locations ?? {};
+  protected get player_spawn_locations(): Record<
+    string,
+    [number, number, number]
+  > {
+    return this._state.player_spawn_locations;
+  }
+
+  protected get player_scheduled_spawns(): Record<string, number> {
+    return this._state.player_scheduled_spawns;
   }
 
   protected get latest_player_inputs(): Record<string, ClientControlsInput> {
@@ -60,7 +74,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   protected get users(): readonly string[] {
-    return this._state.users ?? [];
+    return this._state.users;
   }
 
   protected get state(): ILorahworldServerGameState {
@@ -75,18 +89,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return this.state;
   }
 
-  protected constructor(
-    initialState: Partial<ILorahworldServerGameState> & { server_time: number },
-  ) {
-    this._state = {
-      ...initialState,
-      server_time: initialState.server_time,
-      appearances: initialState.appearances ?? {},
-      players: initialState.players ?? {},
-      spawn_locations: initialState.spawn_locations ?? {},
-      latest_player_inputs: initialState.latest_player_inputs ?? {},
-      users: [],
-    };
+  protected constructor(initialState: ILorahworldServerGameState) {
+    this._state = initialState;
   }
 
   public spawnPlayer(joinGameRequest: JoinGameRequest): void {
@@ -104,22 +108,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     this.state = {
       ...state,
-      appearances: {
-        ...state.appearances,
+      player_appearances: {
+        ...state.player_appearances,
         [username]: appearance,
       },
-      spawn_locations: {
-        ...state.spawn_locations,
+      player_spawn_locations: {
+        ...state.player_spawn_locations,
         [username]: spawn_location,
       },
-      players: {
-        ...state.players,
+      player_positions: {
+        ...state.player_positions,
         [username]: {
           username,
           position: spawn_location, // spawn position
           velocity: [0, 0, 0],
-          animation: "idle",
-          alive: true,
         },
       },
       users: [...users.values()],

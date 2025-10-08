@@ -20,18 +20,18 @@ export default function postTickBroadcast({
   function broadcastNewPlayerJoinedEvent(username: string): void {
     verbose(`Emitting event for new player joining the server: '${username}'`);
     server.emit("playerJoined", {
-      appearance: state.appearances[username]!,
-      spawn_location: state.spawn_locations[username]!,
+      appearance: state.player_appearances[username]!,
+      spawn_location: state.player_spawn_locations[username]!,
       username,
     } satisfies AnnouncePlayerJoinedEvent);
   }
 
   function broadcastPlayerPosition(username: string): void {
-    if (!username || !state.players[username]) {
+    if (!username || !state.player_positions[username]) {
       return;
     }
-    const position = state.players[username].position;
-    const velocity = state.players[username].velocity;
+    const position = state.player_positions[username].position;
+    const velocity = state.player_positions[username].velocity;
     server.emit("playerMoved", {
       animation: "walking",
       position,
@@ -45,7 +45,7 @@ export default function postTickBroadcast({
     broadcastNewPlayerJoinedEvent(newPlayerUsername);
   }
 
-  for (const player of Object.values(state.players)) {
+  for (const player of Object.values(state.player_positions)) {
     broadcastPlayerPosition(player.username);
   }
 }

@@ -56,6 +56,8 @@ function parseServerConfig(): LorahworldServerConfig {
     game_server_port: parsePort(),
     server_name: SERVER_NAME,
     max_players: DEFAULT_MAX_PLAYERS,
+    respawn_time: tickrate * 2,
+    max_health: 100
   };
 }
 

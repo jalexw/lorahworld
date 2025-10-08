@@ -105,7 +105,10 @@ function gameTick({
    */
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
-  const nextState: ILorahworldServerGameState = simulate(finalStateToSimulate);
+  const nextState: ILorahworldServerGameState = simulate(
+    finalStateToSimulate,
+    server_config,
+  );
   if (server_time + 1 !== nextState.server_time) {
     throw new Error(
       "Expected game simulation step to have increased server time by 1!",

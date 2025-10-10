@@ -10,7 +10,9 @@ export class PlayerModelShape implements IPlayerModelShape {
   private static readonly shoulderDistanceBelowTorsoTop: number = 0.265;
   private static readonly armLength: number = 0.47;
   private static readonly forearmLength: number = 0.45;
-  private static readonly tPoseShoulderAngle = 25;
+  private static readonly tPoseShoulderAngle: number = 25;
+  private static readonly footHeightAboveGround: number = 0.0;
+  private static readonly ankleHeightAboveGround: number = 0.2;
 
   private static get hipHeight(): number {
     return PlayerModelShape.shinLength + PlayerModelShape.femurLength;
@@ -24,14 +26,24 @@ export class PlayerModelShape implements IPlayerModelShape {
     return new Vector3(PlayerModelShape.footDistanceFromCenter, 0, 0);
   }
 
+  public get ankleLeft(): IVector3 {
+    const footLeft = this.footLeft;
+    return new Vector3(footLeft.x, footLeft.y + PlayerModelShape.ankleHeightAboveGround, footLeft.z);
+  }
+
+  public get ankleRight(): IVector3 {
+    const footRight = this.footRight;
+    return new Vector3(footRight.x, footRight.y + PlayerModelShape.ankleHeightAboveGround, footRight.z);
+  }
+
   public get kneeLeft(): IVector3 {
-    const footLeft: IVector3 = this.footLeft;
-    return new Vector3(footLeft.x, PlayerModelShape.shinLength, 0.0);
+    const ankleLeft: IVector3 = this.ankleLeft;
+    return new Vector3(ankleLeft.x, ankleLeft.y + PlayerModelShape.shinLength, 0.0);
   }
 
   public get kneeRight(): IVector3 {
-    const footRight: IVector3 = this.footRight;
-    return new Vector3(footRight.x, PlayerModelShape.shinLength, 0.0);
+    const ankleRight: IVector3 = this.ankleRight;
+    return new Vector3(ankleRight.x, ankleRight.y + PlayerModelShape.shinLength, 0.0);
   }
 
   public get hipLeft(): IVector3 {

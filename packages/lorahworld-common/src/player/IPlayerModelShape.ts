@@ -4,6 +4,8 @@ export interface IPlayerModelShape {
   head: IVector3;
   footLeft: IVector3;
   footRight: IVector3;
+  ankleLeft: IVector3;
+  ankleRight: IVector3;
   kneeLeft: IVector3;
   kneeRight: IVector3;
   hipLeft: IVector3;

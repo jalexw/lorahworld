@@ -18,6 +18,9 @@ export interface ShoeProps {
   name: typeof BodyParts.footLeft | typeof BodyParts.footRight;
 }
 
+const shoeLength: number = 0.6;
+const shoeWidth: number = 0.4;
+
 function Shoe({ shoeColor, name }: ShoeProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
@@ -27,12 +30,17 @@ function Shoe({ shoeColor, name }: ShoeProps): ReactElement {
     );
   }
 
+  const footPosition = name === BodyParts.footLeft ? jointPositions.footLeft : jointPositions.footRight;
+  const anklePosition = name === BodyParts.footLeft ? jointPositions.ankleLeft : jointPositions.ankleRight;
+  // Shoe height is the distance from the foot to the ankle
+  const shoeHeight: number = anklePosition.y - footPosition.y;
+
   return (
     <mesh
-      position={[0, -0.1, 0.1]}
+      position={[0, 0.0, 0.1]}
       name={name}
     >
-      <boxGeometry args={[0.4, 0.2, 0.6]} />
+      <boxGeometry args={[shoeWidth, shoeHeight, shoeLength]} />
       <meshStandardMaterial color={shoeColor} />
     </mesh>
   );

@@ -51,10 +51,14 @@ function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
     );
   }
 
+  // bottom of foot
   const footPosition =
     name === BodyParts.legLeft
       ? jointPositions.footLeft
       : jointPositions.footRight;
+  // top of foot / bottom of shin
+  const anklePosition = name === BodyParts.legLeft ? jointPositions.ankleLeft : jointPositions.ankleRight;
+  // middle of leg
   const kneePosition =
     name === BodyParts.legLeft
       ? jointPositions.kneeLeft
@@ -66,12 +70,13 @@ function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
 
   // Convert positions to Three.js Vector3 objects
   const footVec3 = new Vector3(footPosition.x, footPosition.y, footPosition.z);
+  const ankleVec3 = new Vector3(anklePosition.x, anklePosition.y, anklePosition.z);
   const kneeVec3 = new Vector3(kneePosition.x, kneePosition.y, kneePosition.z);
   const hipVec3 = new Vector3(hipPosition.x, hipPosition.y, hipPosition.z);
 
   // Calculate midpoints for cylinder positioning
   const shinMidpoint = new Vector3()
-    .addVectors(footVec3, kneeVec3)
+    .addVectors(ankleVec3, kneeVec3)
     .multiplyScalar(0.5);
   const thighMidpoint = new Vector3()
     .addVectors(kneeVec3, hipVec3)

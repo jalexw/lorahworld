@@ -5,7 +5,8 @@ import CharacterModel from "@/game/character/CharacterModel";
 import useControlledPlayer from "../hooks/useControlledPlayer";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import { useFrame } from "@react-three/fiber";
-import usePlayerStore from "@/stores/usePlayerStore";
+import usePlayerStore, { type PlayerState } from "@/stores/usePlayerStore";
+import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimationsController";
 
 interface MeProps {
 }
@@ -16,21 +17,11 @@ export default function Me({}: MeProps): ReactElement {
   const { localPlayer } = usePlayerStore();
 
   const { actions } = useCharacterAnimations(character.modelRef);
-  const activeAnimation = useRef<string>(localPlayer?.currentAnimation || "idle")
 
-  useEffect(() => {
-    if (actions.current && localPlayer?.currentAnimation) {
-      if (activeAnimation.current === localPlayer.currentAnimation) return;
-      actions.current.getAction(localPlayer?.currentAnimation).reset()
-      actions.current.getAction(localPlayer?.currentAnimation).play()
-      actions.current.entries().forEach(([action_id, action]) => {
-        if (action_id !== localPlayer?.currentAnimation) {
-          action.fadeOut(0.15)
-        }
-      })
-    }
-    
-  }, [localPlayer?.currentAnimation])
+  useCharacterAnimationsController({
+    actions,
+    usePlayerState: (): PlayerState | null => localPlayer
+  });
 
   useFrame(() => {
     if (localPlayer && character.modelRef && character.modelRef.current) {

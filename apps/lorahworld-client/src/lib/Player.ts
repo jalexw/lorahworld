@@ -16,10 +16,6 @@ export class Player {
     this._model_ref = { current: null };
   }
 
-  public get position(): Position | undefined | null {
-    return World.origin;
-  }
-
   public get modelRef(): RefObject<Group | null> {
     return this._model_ref;
   }

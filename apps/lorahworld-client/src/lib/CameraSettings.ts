@@ -14,6 +14,6 @@ export const cameraSettingsSchema = z
 export type CameraSettings = z.infer<typeof cameraSettingsSchema>;
 
 export const defaultCameraSettings: CameraSettings = {
-  distance: 15,
-  yAngle: 25,
+  distance: 17,
+  yAngle: 28,
 };

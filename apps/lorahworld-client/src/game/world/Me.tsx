@@ -7,6 +7,8 @@ import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import { useFrame } from "@react-three/fiber";
 import usePlayerStore, { type PlayerState } from "@/stores/usePlayerStore";
 import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimationsController";
+import useCharacterRotationController from "@/game/hooks/useCharacterRotationController";
+import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
 
 interface MeProps {
 }
@@ -23,20 +25,14 @@ export default function Me({}: MeProps): ReactElement {
     usePlayerState: (): PlayerState | null => localPlayer
   });
 
-  useFrame(() => {
-    if (localPlayer && character.modelRef && character.modelRef.current) {
-      const { position, velocity } = localPlayer;
-      
-      // Update position of player model
-      character.modelRef.current.position.set(position[0], position[1], position[2]);
+  useCharacterRotationController({
+    modelRef: character.modelRef,
+    usePlayerState: (): PlayerState | null => localPlayer
+  });
 
-      // If velocity is non-zero, rotate the model to face the direction of movement
-      const speed = Math.sqrt(velocity[0] ** 2 + velocity[2] ** 2);
-      if (speed > 0.01) {
-        const angle = Math.atan2(velocity[0], velocity[2]);
-        character.modelRef.current.rotation.y = angle;
-      }
-    }
+  useCharacterPositionController({
+    modelRef: character.modelRef,
+    usePlayerState: (): PlayerState | null => localPlayer
   })
 
   return (

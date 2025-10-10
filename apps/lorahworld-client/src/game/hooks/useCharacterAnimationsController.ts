@@ -1,12 +1,14 @@
 "use client";
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useState } from "react";
 import type { CharacterAnimationActions } from "@/game/character";
 import type { PlayerState } from "@/stores/usePlayerStore";
 import useDebug from "@/hooks/useDebug";
 
 export interface IUseCharacterAnimationsControllerInputs {
+  // Actions interface that allows control over character animations
   actions: RefObject<CharacterAnimationActions<string> | null>;
+  // Function to retrieve the current player state, to determine appropriate animation
   usePlayerState: () => PlayerState | null
 }
 
@@ -17,7 +19,7 @@ export function useCharacterAnimationsController(opts: IUseCharacterAnimationsCo
 
   const getDesiredAnimation = useCallback((player: PlayerState | null) => {
     if (!player) return "idle";
-    if (player.isMoving || player.velocity[0] !== 0 || player.velocity[2] !== 0) {
+    if (player.isMoving || player.velocity[0] > 0.01 || player.velocity[2] > 0.01) {
       return "walking";
     }
     return "idle";

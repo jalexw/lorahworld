@@ -18,7 +18,7 @@ function useHandleOnPlayerMovedEvent(): void {
   const setLoading = useGameLoadingStateDispatch();
   const username = useUsername();
   const {
-    updateLocalPlayerPosition,
+    updateLocalPlayerMovement,
     updateLocalPlayerAnimation,
     updateRemotePlayer,
   } = usePlayerStore();
@@ -28,7 +28,7 @@ function useHandleOnPlayerMovedEvent(): void {
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
       if (cancel) return;
       if (playerMoveEvent.username === username) {
-        updateLocalPlayerPosition(playerMoveEvent.position);
+        updateLocalPlayerMovement(playerMoveEvent.position, playerMoveEvent.velocity);
         updateLocalPlayerAnimation(playerMoveEvent.animation);
         return;
       } else {

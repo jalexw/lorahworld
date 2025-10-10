@@ -21,7 +21,7 @@ export interface PlayerStoreState {
 
   // Actions
   setLocalPlayer: (player: PlayerState) => void;
-  updateLocalPlayerPosition: (position: [number, number, number]) => void;
+  updateLocalPlayerMovement: (position: [number, number, number], velocity: [number, number, number]) => void;
   updateLocalPlayerAnimation: (animation: string) => void;
   setLocalPlayerMoving: (isMoving: boolean) => void;
 
@@ -38,10 +38,10 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => ({
   setLocalPlayer: (player: PlayerState) =>
     set({ localPlayer: player }),
 
-  updateLocalPlayerPosition: (position: [number, number, number]) =>
+  updateLocalPlayerMovement: (position: [number, number, number], velocity: [number, number, number]) =>
     set((state) => ({
       localPlayer: state.localPlayer
-        ? { ...state.localPlayer, position, velocity: [0, 0, 0] }
+        ? { ...state.localPlayer, position, velocity }
         : null
     })),
 

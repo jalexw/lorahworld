@@ -29,6 +29,12 @@ export function HeadsUpDisplay(): ReactElement {
               ? `(${localPlayer.position[0].toFixed(2)}, ${localPlayer.position[1].toFixed(2)}, ${localPlayer.position[2].toFixed(2)})`
               : ""}
           </p>
+          <p className="text-xs">
+            Velocity:{" "}
+            {localPlayer.velocity
+              ? `(${localPlayer.velocity[0].toFixed(2)}, ${localPlayer.velocity[1].toFixed(2)}, ${localPlayer.velocity[2].toFixed(2)})`
+              : ""}
+          </p>
           <p className="text-xs">Animation: {localPlayer.currentAnimation}</p>
           <p className="text-xs">
             Moving: {localPlayer.isMoving ? "Yes" : "No"}

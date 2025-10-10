@@ -8,7 +8,7 @@ export default function updatePlayerPosition(
   velocity: [number, number, number],
 ): [position: [number, number, number], velocity: [number, number, number]] {
   // Physics constants
-  const MOVEMENT_SPEED = 15.0; // Increased for more responsive movement
+  const MOVEMENT_SPEED = 50.0; // Increased for more responsive movement
   const JUMP_FORCE = 8.0; // Slightly higher jump
   const GRAVITY = -25.0; // Slightly stronger gravity
   const GROUND_FRICTION = 0.9; // Less aggressive friction

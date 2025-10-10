@@ -18,9 +18,6 @@ export function useCharacterAnimationsController(opts: IUseCharacterAnimationsCo
   const getDesiredAnimation = useCallback((player: PlayerState | null) => {
     if (!player) return "idle";
     if (player.isMoving || player.velocity[0] !== 0 || player.velocity[2] !== 0) {
-      if (debug) {
-        console.log("Player is moving, desired animation: 'walking'");
-      }
       return "walking";
     }
     return "idle";
@@ -36,9 +33,6 @@ export function useCharacterAnimationsController(opts: IUseCharacterAnimationsCo
     const actions = actionsRef.current;
     const desiredAnimation: string = getDesiredAnimation(playerState);
     if (desiredAnimation === activeAnimation) {
-      if (debug) {
-        console.log(`Desired animation '${desiredAnimation}' is already active!`);
-      }
       // No change needed
       return;
     } else {

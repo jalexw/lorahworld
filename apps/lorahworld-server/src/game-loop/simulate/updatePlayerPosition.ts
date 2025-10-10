@@ -61,27 +61,6 @@ export default function updatePlayerPosition(
     vy = 0; // Stop downward velocity when hitting ground
   }
 
-  const hasPositionChanged =
-    x !== initialPosition[0] ||
-    y !== initialPosition[1] ||
-    z !== initialPosition[2];
-  const hasVelocityChanged =
-    vx !== initialVelocity[0] ||
-    vy !== initialVelocity[1] ||
-    vz !== initialVelocity[2];
-
-  if (hasPositionChanged || hasVelocityChanged) {
-    verbose(
-      `Position changed: ${hasPositionChanged}, Velocity changed: ${hasVelocityChanged}`,
-    );
-    verbose(
-      `Old pos: ${printVector(initialPosition)}, New pos: ${printVector([x, y, z])}`,
-    );
-    verbose(
-      `Old vel: ${printVector(initialVelocity)}, New vel: ${printVector([vx, vy, vz])}`,
-    );
-  }
-
   return [
     [x, y, z] as [number, number, number],
     [vx, vy, vz] as [number, number, number],

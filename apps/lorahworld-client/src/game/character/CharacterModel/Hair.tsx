@@ -12,6 +12,7 @@ import { extend } from "@react-three/fiber";
 import {
   ConeGeometry,
   CylinderGeometry,
+  DoubleSide,
   Mesh,
   MeshStandardMaterial,
   SphereGeometry,
@@ -110,7 +111,7 @@ function LongHair({ hairColor }: HairProps): ReactElement {
             hairAngle,
           ]}
         />
-        <meshStandardMaterial color={hairColor} />
+        <meshStandardMaterial color={hairColor} side={DoubleSide} />
       </mesh>
     </>
   );

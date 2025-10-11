@@ -1,56 +1,46 @@
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import useDebug from "@/hooks/useDebug";
 import { useGameLoadingStateDispatch } from "@/hooks/useGameLoadingState";
+import useSavedCharacterAppearance from "@/hooks/useSavedCharacterAppearance";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
-import playerAppearanceDefinitionSchema, {type PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
-import { useCallback, useEffect, useMemo, useState, type PropsWithChildren, type ReactElement } from "react";
+import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
+import {
+  useEffect,
+  useState,
+  type PropsWithChildren,
+  type ReactElement,
+} from "react";
 
-function SavedCharacterAppearanceManager({ children }: PropsWithChildren): ReactElement {
+function SavedCharacterAppearanceManager({
+  children,
+}: PropsWithChildren): ReactElement {
   const debug: boolean = useDebug();
 
   const setLoadingState = useGameLoadingStateDispatch();
 
-  const [playerAppearance, setPlayerAppearance] = useState<PlayerAppearanceDefinition>(DefaultCharacterAppearance)
+  const [playerAppearance, setPlayerAppearance] =
+    useState<PlayerAppearanceDefinition>(DefaultCharacterAppearance);
 
-  const loadSavedAppearance = useCallback((): PlayerAppearanceDefinition | null => {
-    let savedAppearance: string | null | undefined = undefined;
-    try {
-      savedAppearance = window.localStorage.getItem('character-appearance');
-    } catch (e: unknown) {
-      /** no-op */
-    }
-    if (savedAppearance) {
-       const parsed = playerAppearanceDefinitionSchema.safeParse(JSON.parse(savedAppearance))
-       if (parsed.success) {
-         if (debug) {
-           if (typeof console.table === 'function') {
-             console.log("[loadSavedAppearance] Loaded appearance: ");
-             console.table(parsed.data);
-           } else {
-             console.log("[loadSavedAppearance] Loaded appearance: ", parsed.data);
-           }
-         } // end debug logging of saved appearance
-         return parsed.data
-       } else {
-         throw new Error("Failed to parse character appearance!")
-       }
-    } else {
-      return null;
-    }
-  }, [debug])
+  const savedAppearance: PlayerAppearanceDefinition | null =
+    useSavedCharacterAppearance();
 
   useEffect((): void => {
-    const saved = loadSavedAppearance();
-    if (saved) {
-      setPlayerAppearance(saved);
+    if (savedAppearance) {
+      if (debug) {
+        console.log("Saved appearance found: ", savedAppearance);
+      }
+      setPlayerAppearance(savedAppearance);
     } else {
       if (debug) {
-        console.log("No saved appearance found, using default appearance...")
+        console.log(
+          "No saved appearance found, using default appearance: ",
+          DefaultCharacterAppearance,
+        );
       }
-      setPlayerAppearance(DefaultCharacterAppearance)
+      setPlayerAppearance(DefaultCharacterAppearance);
     }
-    setLoadingState((state) => ({...state, appearance: true }))
-  }, [debug, loadSavedAppearance])
+    setLoadingState((state) => ({ ...state, appearance: true }));
+  }, [debug, savedAppearance, setPlayerAppearance]);
 
   return (
     <SavedCharacterAppearanceContext.Provider value={playerAppearance}>

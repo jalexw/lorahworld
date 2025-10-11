@@ -1,4 +1,6 @@
-import { ReactElement } from "react";
+"use client";
+
+import type { ReactElement } from "react";
 
 import {
   Card,
@@ -8,9 +10,9 @@ import {
   Slider,
   TabsContent,
 } from "@schemavaults/ui";
-import ColorPicker from "../color-picker";
-import useCharacterEditorConfig from "../useCharacterEditorConfig";
-import useUpdateCharacterEditorConfig from "../useUpdateCharacterEditorConfig";
+import ColorPicker from "@/app/character-editor/color-picker";
+import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
+import useUpdateCharacterEditorConfig from "@/app/character-editor/hooks/useUpdateCharacterEditorConfig";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 
 export default function ClothingTab(): ReactElement {

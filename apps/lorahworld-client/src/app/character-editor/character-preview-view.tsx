@@ -2,17 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { type ReactElement, useCallback } from "react";
-import useCharacterEditorConfig from "./useCharacterEditorConfig";
-import useUpdateCharacterEditorConfig from "./useUpdateCharacterEditorConfig";
+import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
 import useIsPreviewRotating, {
   useSetIsPreviewRotating,
-} from "./useIsPreviewRotating";
+} from "@/app/character-editor/hooks/useIsPreviewRotating";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  cn,
   useToast,
   Button,
 } from "@schemavaults/ui";
@@ -22,11 +20,14 @@ import { useRouter } from "next/navigation";
 import {
   useAvailableCharacterPreviewAnimations,
   useSetAvailableCharacterPreviewAnimations,
-} from "./useAvailableCharacterPreviewAnimationsStore";
+} from "@/app/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
+import useResetCharacterAppearance from "@/app/character-editor/hooks/useResetCharacterAppearance";
+import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanceStore";
+import { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then((mod) => mod.default),
@@ -59,15 +60,7 @@ function ToggleRotatingButton(): ReactElement {
 }
 
 function ResetCharacterButton(): ReactElement {
-  const { toast } = useToast();
-  const setConfig = useUpdateCharacterEditorConfig();
-
-  const resetCharacter = useCallback((): void => {
-    setConfig(DefaultCharacterAppearance);
-    toast({
-      title: "Reset character to default appearance",
-    });
-  }, [setConfig]);
+  const resetCharacter = useResetCharacterAppearance();
 
   return (
     <Button
@@ -111,12 +104,14 @@ function SaveAndPlayButton(): ReactElement {
   const config = useCharacterEditorConfig();
   const router = useRouter();
   const debug: boolean = useDebug();
+  const { saveAppearance } = useSavedCharacterAppearanceStore();
 
-  const saveCharacter = (save: (blob: string) => void): void => {
-    const jsonData: string = JSON.stringify(config);
-    save(jsonData);
+  const saveCharacter = (
+    save: (blob: PlayerAppearanceDefinition) => void,
+  ): void => {
+    save(config);
     if (debug) {
-      console.log("Saved character config:", jsonData);
+      console.log("Saved character config:", config);
     }
     toast({
       title: "Successfully saved character!",
@@ -126,9 +121,7 @@ function SaveAndPlayButton(): ReactElement {
   };
 
   const saveAndPlay = (): void => {
-    saveCharacter((blob: string) =>
-      window.localStorage.setItem("character-appearance", blob),
-    );
+    saveCharacter(saveAppearance);
     router.push("/");
     return;
   };

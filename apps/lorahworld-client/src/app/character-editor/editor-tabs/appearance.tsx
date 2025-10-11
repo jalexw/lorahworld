@@ -1,6 +1,8 @@
-import { ReactElement } from "react";
-import useCharacterEditorConfig from "../useCharacterEditorConfig";
-import useUpdateCharacterEditorConfig from "../useUpdateCharacterEditorConfig";
+"use client";
+
+import type { ReactElement } from "react";
+import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
+import useUpdateCharacterEditorConfig from "@/app/character-editor/hooks/useUpdateCharacterEditorConfig";
 import {
   Button,
   Card,

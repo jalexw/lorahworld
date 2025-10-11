@@ -1,11 +1,12 @@
-
 "use client";
 
 import { type Dispatch, type SetStateAction, useContext } from "react";
-import { CharacterEditorDispatchNewConfigContext } from "./CharacterEditorCurrentConfigContext";
+import { CharacterEditorDispatchNewConfigContext } from "@/app/character-editor/contexts/CharacterEditorCurrentConfigContext";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
-function useUpdateCharacterEditorConfig(): Dispatch<SetStateAction<PlayerAppearanceDefinition>> {
+function useUpdateCharacterEditorConfig(): Dispatch<
+  SetStateAction<PlayerAppearanceDefinition>
+> {
   const setConfig = useContext(CharacterEditorDispatchNewConfigContext);
   return setConfig;
 }

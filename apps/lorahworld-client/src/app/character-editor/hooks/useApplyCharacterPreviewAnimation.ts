@@ -1,0 +1,76 @@
+"use client";
+
+import {
+  type CharacterAnimationActions,
+  type CharacterAnimationClipId,
+  useCharacterAnimations,
+} from "@/game/character";
+import { type RefObject, useDeferredValue, useEffect } from "react";
+import type { Group } from "three";
+import useActivePreviewAnimation from "./useActivePreviewAnimation";
+import useDebug from "@/hooks/useDebug";
+
+export default function useApplyCharacterPreviewAnimation(
+  character: RefObject<Group | null>,
+): void {
+  const characterAnimations =
+    useCharacterAnimations<CharacterAnimationClipId>(character);
+  const actionsRef = characterAnimations.actions;
+  const activePreviewAnimation = useActivePreviewAnimation();
+  const action_id: CharacterAnimationClipId | null = useDeferredValue(
+    activePreviewAnimation,
+  );
+  const debug: boolean = useDebug();
+
+  useEffect(() => {
+    const actions: CharacterAnimationActions<CharacterAnimationClipId> | null =
+      actionsRef.current;
+
+    if (debug) {
+      if (actions) {
+        console.log(
+          "[useApplyCharacterPreviewAnimation] Playing animation: ",
+          action_id,
+        );
+      } else {
+        console.warn(
+          "[useApplyCharacterPreviewAnimation] Animation actions not ready...",
+        );
+      }
+    }
+
+    if (
+      actions &&
+      typeof action_id === "string" &&
+      actions.hasAction(action_id)
+    ) {
+      const action = actions.getAction(action_id);
+      if (debug) {
+        console.log(
+          "[useApplyCharacterPreviewAnimation] Playing animation: ",
+          action_id,
+        );
+      }
+      action.reset();
+      action.play();
+    }
+
+    // fade out any other playing actions
+    if (actions) {
+      for (const [id, action] of actions.entries()) {
+        if (!id || typeof id !== "string") {
+          throw new TypeError(
+            "Failed to load action ID to disable clip animation for!",
+          );
+        }
+        if (id === action_id) {
+          // this action should not be disabled, it's supposed to be running!
+          continue;
+        }
+        if (action.isRunning() || action.isScheduled()) {
+          action.fadeOut(0.2);
+        }
+      }
+    }
+  }, [action_id, actionsRef, debug]);
+}

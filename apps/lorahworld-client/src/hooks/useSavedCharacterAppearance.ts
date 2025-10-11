@@ -1,15 +1,11 @@
 "use client";
 
-import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
-import { useContext } from "react";
+import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanceStore";
 
-function useSavedCharacterAppearance(): PlayerAppearanceDefinition {
-  const character = useContext(SavedCharacterAppearanceContext);
-  if (!character) {
-    throw new Error("Not within SavedCharacterAppearanceContext!")
-  }
-  return character;
+function useSavedCharacterAppearance(): PlayerAppearanceDefinition | null {
+  const { appearance } = useSavedCharacterAppearanceStore();
+  return appearance ?? null;
 }
 
 export default useSavedCharacterAppearance;

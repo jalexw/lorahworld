@@ -15,23 +15,35 @@ import {
   type PropsWithChildren,
   type ReactElement,
   type ReactNode,
+  RefObject,
   useRef,
 } from "react";
 import { AmbientLight, DirectionalLight, type Group } from "three";
-import useCharacterEditorConfig from "./useCharacterEditorConfig";
-import useIsPreviewRotating from "./useIsPreviewRotating";
+import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
+import useIsPreviewRotating from "@/app/character-editor/hooks/useIsPreviewRotating";
 import useDebug from "@/hooks/useDebug";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
-import useShouldDisplayViewportGrid from "./useShouldDisplayViewportGrid";
-import { useAvailableCharacterPreviewAnimations } from "./useAvailableCharacterPreviewAnimationsStore";
+import useShouldDisplayViewportGrid from "@/app/character-editor/hooks/useShouldDisplayViewportGrid";
+import { useAvailableCharacterPreviewAnimations } from "@/app/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
-import useApplyCharacterPreviewAnimation from "./useApplyCharacterPreviewAnimation";
+import useApplyCharacterPreviewAnimation from "@/app/character-editor/hooks/useApplyCharacterPreviewAnimation";
 
 extend({
   DirectionalLight,
   AmbientLight,
 });
+
+function useApplyCharacterRotationEffect(ref: RefObject<Group | null>): void {
+  const isRotating: boolean = useIsPreviewRotating();
+  useFrame((_, delta: number) => {
+    if (isRotating) {
+      if (ref.current) {
+        ref.current.rotation.y += delta * 0.5;
+      }
+    }
+  });
+}
 
 function CharacterPreviewComponent(): ReactElement {
   const debug: boolean = useDebug();
@@ -43,17 +55,9 @@ function CharacterPreviewComponent(): ReactElement {
   const characterContainerRef = useRef<Group | null>(null);
   const characterModelRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
-  const isRotating: boolean = useIsPreviewRotating();
-
+  useApplyCharacterRotationEffect(characterContainerRef);
   useApplyCharacterPreviewAnimation(characterModelRef);
 
-  useFrame((state, delta: number) => {
-    if (isRotating) {
-      if (characterContainerRef.current) {
-        characterContainerRef.current.rotation.y += delta * 0.5;
-      }
-    }
-  });
   return (
     <PlayableCharacterBaseModelProvider>
       <group ref={characterContainerRef} position={[0, 0, 0]}>

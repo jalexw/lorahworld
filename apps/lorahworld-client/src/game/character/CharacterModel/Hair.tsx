@@ -72,18 +72,44 @@ function ShortHair({ hairColor }: HairProps): ReactElement {
 }
 
 function LongHair({ hairColor }: HairProps): ReactElement {
+  const hairRadius: number = 0.75;
+  const widthSegments: number = 16;
+  const heightSegments: number = 8;
+  const hairLength: number = 0.8;
+  const openEndedCylinder: boolean = true;
+
+  const hairAngle: number = Math.PI * 1.4;
+  const hairStartAngle: number = Math.PI / 2 - 0.2 * Math.PI;
+
   return (
     <>
       <mesh position={[0, 0.3, 0]}>
-        <sphereGeometry args={[0.75, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <sphereGeometry
+          args={[
+            hairRadius,
+            widthSegments,
+            heightSegments,
+            0,
+            Math.PI * 2,
+            0,
+            Math.PI / 2,
+          ]}
+        />
         <meshStandardMaterial color={hairColor} />
       </mesh>
-      <mesh position={[-0.6, -0.2, 0]}>
-        <cylinderGeometry args={[0.15, 0.2, 1, 8]} />
-        <meshStandardMaterial color={hairColor} />
-      </mesh>
-      <mesh position={[0.6, -0.2, 0]}>
-        <cylinderGeometry args={[0.15, 0.2, 1, 8]} />
+      <mesh position={[0, 0.3 - hairLength / 2, 0]}>
+        <cylinderGeometry
+          args={[
+            hairRadius,
+            hairRadius,
+            hairLength,
+            widthSegments,
+            heightSegments,
+            openEndedCylinder,
+            hairStartAngle,
+            hairAngle,
+          ]}
+        />
         <meshStandardMaterial color={hairColor} />
       </mesh>
     </>

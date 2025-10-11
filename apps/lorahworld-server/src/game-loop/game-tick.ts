@@ -21,29 +21,13 @@ function gameTick({
 }: IGameTickRunOptions): IGameTickOutput {
   const startTickRealWorldTime: number = Date.now();
   const server_time: number = opts.state.server_time;
+
+  /** Initialize/load state to be modified by this game tick */
   const initialState: ILorahworldServerGameState = opts.state;
+  if (typeof opts.hooks?.onStartTick === "function") {
+    opts.hooks.onStartTick(initialState);
+  }
   const stateBuilder = StateBuilder.fromGameState(initialState);
-
-  const { ticks_per_game_day }: LorahworldServerConfig = server_config;
-
-  if (debug && server_time % ticks_per_game_day === 0) {
-    if (server_time === 0) {
-      verbose("Start of game history! Game Tick = 0");
-    }
-    const fullDaysPassed = server_time / ticks_per_game_day;
-    if (fullDaysPassed > 0) {
-      verbose(`${fullDaysPassed} days have passed!`);
-    }
-    verbose(`Start of day ${fullDaysPassed}`);
-  }
-
-  if (
-    debug &&
-    server_time % Math.round(ticks_per_game_day / 24) === 0 &&
-    server_time > 0
-  ) {
-    verbose(`One game hour has passed! Game Tick = ${server_time}`);
-  }
 
   const newPlayersThisTick = new Set<string>();
   function spawnPlayer(joinEvent: JoinGameRequest): void {
@@ -98,13 +82,20 @@ function gameTick({
     overrideLatestInputsState(latestNewInputByPlayer);
   }
 
+  /**
+   * Process inputs/events from players to modify how they will act this tick
+   */
   processInputs(inputs);
+  const finalStateToSimulate: ILorahworldServerGameState =
+    stateBuilder.exportState();
+
+  if (typeof opts.hooks?.onFinishProcessInputs === "function") {
+    opts.hooks.onFinishProcessInputs(finalStateToSimulate);
+  }
 
   /**
    * All inputs / modifications from clients should have now been applied. Simulating one tick...
    */
-  const finalStateToSimulate: ILorahworldServerGameState =
-    stateBuilder.exportState();
   const nextState: ILorahworldServerGameState = simulate(
     finalStateToSimulate,
     server_config,

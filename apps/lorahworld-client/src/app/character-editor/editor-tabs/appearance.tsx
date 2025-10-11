@@ -12,7 +12,10 @@ import {
 } from "@schemavaults/ui";
 import ColorPicker from "../color-picker";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import {
+  validHairTypes,
+  type PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
 
 export default function AppearanceTab(): ReactElement {
   const config = useCharacterEditorConfig();
@@ -124,7 +127,7 @@ export default function AppearanceTab(): ReactElement {
           <div>
             <label className="text-sm font-medium mb-2 block">Hair Style</label>
             <div className="grid grid-cols-2 gap-2">
-              {(["short", "long", "spiky", "curly"] as const).map((style) => (
+              {validHairTypes.map((style) => (
                 <Button
                   key={style}
                   variant={config.hairStyle === style ? "default" : "outline"}

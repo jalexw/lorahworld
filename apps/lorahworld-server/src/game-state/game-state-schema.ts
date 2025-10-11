@@ -3,11 +3,7 @@ import { createClientControlsInputSchema } from "@lorahworld/common/ClientContro
 import { createPlayerAppearanceDefinitionSchema } from "@lorahworld/common/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
-
-const usernameSchema = z
-  .string()
-  .min(1, "Username may not be empty")
-  .describe("A valid UTF-8 username");
+import usernameSchema from "./username-schema";
 
 const validServerTickSchema = z.number().nonnegative().int();
 
@@ -29,7 +25,7 @@ export const lorahworldServerGameStateSchema = z
     player_positions: z.record(usernameSchema, serverPlayerMovementDataSchema),
     player_scheduled_spawns: z.record(usernameSchema, validServerTickSchema),
     player_states: z.record(usernameSchema, serverPlayerStateSchema),
-    player_last_death: z.record(usernameSchema, validServerTickSchema)
+    player_last_death: z.record(usernameSchema, validServerTickSchema),
   })
   .required({
     server_time: true,

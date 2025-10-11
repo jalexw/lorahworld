@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import LorahworldServerGameStateBuilder from "@/game-state";
+import LorahworldServerGameStateBuilder, {
+  ILorahworldServerGameState,
+  isValidGameState,
+} from "@/game-state";
 import simulate from "./simulate";
 import ServerConfigLoader from "@/utils/config";
 
@@ -9,8 +12,10 @@ describe("Simulate Game", () => {
   test("no error is thrown simulating the default game state", () => {
     const state = LorahworldServerGameStateBuilder.defaultGameState;
     let errorThrown: boolean = false;
+    let newState: ILorahworldServerGameState;
     try {
-      simulate(state, config);
+      newState = simulate(state, config);
+      expect(isValidGameState(newState)).toBeTruthy();
     } catch (e: unknown) {
       errorThrown = true;
     }
@@ -22,15 +27,20 @@ describe("Simulate Game", () => {
 
     expect(state.server_time).toBeNumber();
     expect(state.server_time).toBe(0);
-    const first = simulate(state, config);
+    const first: ILorahworldServerGameState = simulate(state, config);
     expect(first.server_time).toBe(1);
-    const second = simulate(first, config);
+    expect(isValidGameState(first)).toBeTrue();
+    const second: ILorahworldServerGameState = simulate(first, config);
     expect(second.server_time).toBe(2);
-    const third = simulate(second, config);
+    expect(isValidGameState(second)).toBeTrue();
+    const third: ILorahworldServerGameState = simulate(second, config);
     expect(third.server_time).toBe(3);
-    const fourth = simulate(third, config);
+    expect(isValidGameState(third)).toBeTrue();
+    const fourth: ILorahworldServerGameState = simulate(third, config);
     expect(fourth.server_time).toBe(4);
-    const fifth = simulate(fourth, config);
+    expect(isValidGameState(fourth)).toBeTrue();
+    const fifth: ILorahworldServerGameState = simulate(fourth, config);
     expect(fifth.server_time).toBe(5);
+    expect(isValidGameState(fifth)).toBeTrue();
   });
 });

@@ -4,11 +4,11 @@
 
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { ILorahworldServerGameState } from "./game-state-schema";
-import type { ServerPlayerState } from "./ServerPlayerState";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
-import { ServerPlayerMovementData } from "./ServerPlayerMovementData";
+import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
+import DefaultGameState from "./DefaultGameState";
 
 /**
  * @name LorahworldServerGameStateBuilder
@@ -18,17 +18,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private _state: ILorahworldServerGameState;
 
   public static get defaultGameState(): ILorahworldServerGameState {
-    return {
-      server_time: 0,
-      player_positions: {},
-      users: [],
-      latest_player_inputs: {},
-      player_spawn_locations: {},
-      player_scheduled_spawns: {},
-      player_appearances: {},
-      player_states: {},
-      player_last_death: {}
-    } as const satisfies ILorahworldServerGameState;
+    return DefaultGameState;
   }
 
   public static defaultGameStateBuilder(): IGameStateBuilder {

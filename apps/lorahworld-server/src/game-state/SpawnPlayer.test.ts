@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
-import { ILorahworldServerGameState } from "./game-state-schema";
+import type { ILorahworldServerGameState } from "./game-state-schema";
+import isValidGameState from "./is-valid-game-state";
 
 function expectIsTruthyObject(val: unknown): val is NonNullable<object> {
   expect(val).toBeObject();
@@ -17,6 +18,7 @@ describe("Spawn Player", () => {
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
+    expect(isValidGameState(beforeChangesState)).toBeTrue();
     expectIsTruthyObject(beforeChangesState);
     expect(beforeChangesState.users).toBeArrayOfSize(0);
     builder.spawnPlayer({
@@ -28,6 +30,7 @@ describe("Spawn Player", () => {
     const afterChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
+    expect(isValidGameState(afterChangesState)).toBeTrue();
     expectIsTruthyObject(afterChangesState);
     expect(afterChangesState.users).toBeArrayOfSize(1);
   });
@@ -37,6 +40,7 @@ describe("Spawn Player", () => {
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
+    expect(isValidGameState(beforeChangesState)).toBeTrue();
     expectIsTruthyObject(beforeChangesState);
     expect(beforeChangesState.users).toBeArrayOfSize(0);
     builder.spawnPlayer({
@@ -60,6 +64,7 @@ describe("Spawn Player", () => {
     const afterChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
+    expect(isValidGameState(afterChangesState)).toBeTrue();
     expectIsTruthyObject(afterChangesState);
     expect(afterChangesState.users).toBeArrayOfSize(3);
   });

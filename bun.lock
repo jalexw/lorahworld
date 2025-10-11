@@ -40,7 +40,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@lorahworld/common": "workspace:*",
-        "@socket.io/bun-engine": "0.0.2",
+        "@socket.io/bun-engine": "0.0.3",
         "socket.io": "4.8.1",
         "winston": "3.18.3",
         "zod": "3.23.8",
@@ -52,7 +52,7 @@
     },
     "packages/lorahworld-common": {
       "name": "@lorahworld/common",
-      "version": "0.0.1",
+      "version": "0.0.3",
       "devDependencies": {
         "bun-types": "1.2.22",
         "tsc-alias": "1.8.16",
@@ -298,7 +298,7 @@
 
     "@so-ric/colorspace": ["@so-ric/colorspace@1.1.6", "", { "dependencies": { "color": "^5.0.2", "text-hex": "1.0.x" } }, "sha512-/KiKkpHNOBgkFJwu9sh48LkHSMYGyuTcSFK/qMBdnOAlrRJzRSXAOFB5qwzaVQuDl8wAvHVMkaASQDReTahxuw=="],
 
-    "@socket.io/bun-engine": ["@socket.io/bun-engine@0.0.2", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-ouJSmGXlkoIjKYrI0Sj30ZbXHtPs7pP0SJqJmrtsiGOl0F3RmD9gOcftxOlvs3kukfeuXfiq7UiKrdGF1DO8QQ=="],
+    "@socket.io/bun-engine": ["@socket.io/bun-engine@0.0.3", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-OK2ZObq9hKsxyAcV7xDTcWGubBmfEY3Lt4nb04K+HlYl9G5PDgrY9hxJm9uV+B0xo3MhKFrgdg9VQsVZ3pbT/g=="],
 
     "@socket.io/component-emitter": ["@socket.io/component-emitter@3.1.2", "", {}, "sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA=="],
 

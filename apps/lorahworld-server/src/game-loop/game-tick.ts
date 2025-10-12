@@ -1,5 +1,4 @@
 import { warn, log, verbose, error } from "@/utils/logger";
-import type { LorahworldServerConfig } from "@/utils/config";
 import type {
   IGameTickOutput,
   IGameTickRunOptions,
@@ -8,7 +7,6 @@ import type {
 } from "./TGameTickEvaluator";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import StateBuilder, { type ILorahworldServerGameState } from "@/game-state";
-import type LorahworldServer from "@/lorahworld-server";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
@@ -127,7 +125,7 @@ function gameTick({
    * Broadcast state
    */
   postTickBroadcast({
-    server: opts.server satisfies LorahworldServer,
+    broadcaster: opts.broadcaster,
     state: nextState,
     timestamp: startTickRealWorldTime,
     newPlayers: newPlayersThisTick,

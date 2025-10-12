@@ -1,28 +1,43 @@
+// post-tick-broadcast.ts
+
 import type LorahworldServer from "@/lorahworld-server";
 import type { ILorahworldServerGameState } from "@/game-state";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
 import { verbose } from "@/utils/logger";
+import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 
 export interface IPostTickBroadcastOptions {
-  server: LorahworldServer;
+  broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   timestamp: number;
   newPlayers: Set<string>; // set of usernames of players spawned this tick
 }
 
 export default function postTickBroadcast({
-  server,
+  broadcaster,
   state,
   timestamp,
   ...opts
 }: IPostTickBroadcastOptions): void {
   function broadcastNewPlayerJoinedEvent(username: string): void {
     verbose(`Emitting event for new player joining the server: '${username}'`);
-    server.emit("playerJoined", {
-      appearance: state.player_appearances[username]!,
-      spawn_location: state.player_spawn_locations[username]!,
+    const appearance = state.player_appearances[username];
+    if (!appearance) {
+      throw new Error(
+        `Failed to load player appearance definition for player: '${username}'`,
+      );
+    }
+    const spawn_location = state.player_spawn_locations[username];
+    if (!spawn_location) {
+      throw new Error(
+        `Failed to load spawn location for player: '${username}'`,
+      );
+    }
+    broadcaster.playerJoined({
       username,
+      appearance,
+      spawn_location,
     } satisfies AnnouncePlayerJoinedEvent);
   }
 
@@ -32,13 +47,14 @@ export default function postTickBroadcast({
     }
     const position = state.player_positions[username].position;
     const velocity = state.player_positions[username].velocity;
-    server.emit("playerMoved", {
+    const event: PlayerMovementEvent = {
       animation: "walking",
       position,
       velocity,
       username,
       timestamp,
-    } satisfies PlayerMovementEvent);
+    };
+    broadcaster.playerMoved(event);
   }
 
   for (const newPlayerUsername of opts.newPlayers.values()) {

@@ -1,6 +1,4 @@
-import type { LorahworldServer } from "@/lorahworld-server";
 import { log, warn, error, verbose } from "@/utils/logger";
-import setupGameLoopEventListeners from "./setup-game-loop-event-listeners";
 import { scheduleNextTick } from "./schedule-next-tick";
 import gameTick from "./game-tick";
 import type { ILorahworldServerGameState } from "@/game-state";
@@ -8,18 +6,46 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameLoop } from "./IGameLoop";
 import type { TGameTickInput, IGameTickHooks } from "./TGameTickEvaluator";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListeners";
+
+export interface IGameLoopConstructorOpts {
+  config: LorahworldServerConfig;
+  broadcaster: IGameTickStateBroadcaster;
+  hooks?: IGameTickHooks;
+  setupListeners: (listeners: ISetupGameLoopEventListeners) => void;
+}
 
 export class GameLoop implements IGameLoop {
-  private readonly server: LorahworldServer;
+  private readonly broadcaster: IGameTickStateBroadcaster;
+  private readonly config: LorahworldServerConfig;
   private joinGameQueue: JoinGameRequest[];
   private playerInputsStack: ClientControlsInput[];
-  private gameLoopLifecycleHooks: IGameTickHooks | undefined = undefined;
+  private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
 
-  public constructor(server: LorahworldServer, hooks?: IGameTickHooks) {
-    this.server = server;
+  public constructor({
+    broadcaster,
+    hooks,
+    config,
+    setupListeners,
+  }: IGameLoopConstructorOpts) {
+    this.broadcaster = broadcaster;
+    this.config = config;
     this.gameLoopLifecycleHooks = hooks ?? undefined;
     this.joinGameQueue = [];
     this.playerInputsStack = [];
+    const listeners: ISetupGameLoopEventListeners = {
+      addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
+        this.joinGameQueue.push(joinGameRequest);
+        return;
+      },
+      setLastPlayerInputs: (input: ClientControlsInput): void => {
+        this.playerInputsStack.push(input);
+        return;
+      },
+    };
+    setupListeners(listeners);
   }
 
   public start(state: ILorahworldServerGameState): void {
@@ -39,25 +65,11 @@ export class GameLoop implements IGameLoop {
     scheduleNextTick({
       getInputs: gatherInputs,
       process_tick: gameTick,
-      server_config: this.server.config,
+      server_config: this.config,
       lastTickProcessingTime: 0,
       state,
-      server: this.server,
+      broadcaster: this.broadcaster,
       hooks: this.gameLoopLifecycleHooks,
-    });
-  }
-
-  public setupEventListeners(): void {
-    setupGameLoopEventListeners({
-      server: this.server,
-      addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
-        this.joinGameQueue.push(joinGameRequest);
-        return;
-      },
-      setLastPlayerInputs: (input: ClientControlsInput): void => {
-        this.playerInputsStack.push(input);
-        return;
-      },
     });
   }
 }

@@ -3,16 +3,19 @@ import {
   ServerConfigLoader,
   type LorahworldServerConfig,
 } from "@/utils/config";
-import GameLoop from "./game-loop";
+import GameLoop, { IGameTickHooks } from "./game-loop";
 import LorahworldServer from "@/lorahworld-server";
 import { log, verbose, error } from "@/utils/logger";
 import LorahworldServerGameStateBuilder, {
   type ILorahworldServerGameState,
 } from "./game-state";
 import debugLogGameState from "@/utils/debug-log-game-state";
+import setupListeners from "./setup-socketio-game-loop-event-listeners";
+import SocketIoGameTickStateBroadcaster from "./SocketIoGameTickStateBroadcaster";
 
-const { debug, game_server_port, ticks_per_game_day }: LorahworldServerConfig =
-  ServerConfigLoader.load();
+const config: LorahworldServerConfig = ServerConfigLoader.load();
+
+const { debug, game_server_port, ticks_per_game_day } = config;
 
 verbose("Setting up Lorahworld server...");
 
@@ -33,8 +36,9 @@ server.bind(engine);
 
 verbose("Engine ready. Setting up game loop...");
 
-// Initialize game loop runnner
-const gameLoop = new GameLoop(server, {
+const broadcaster = new SocketIoGameTickStateBroadcaster(server);
+
+const gameTickHooks: IGameTickHooks = {
   onStartTick: (state: ILorahworldServerGameState): void => {
     const server_time: number = state.server_time;
     if (debug && server_time % ticks_per_game_day === 0) {
@@ -61,9 +65,15 @@ const gameLoop = new GameLoop(server, {
       debugLogGameState(state, "tick_end");
     }
   },
-});
+};
 
-gameLoop.setupEventListeners();
+// Initialize game loop runnner
+const gameLoop = new GameLoop({
+  config,
+  hooks: gameTickHooks,
+  setupListeners: setupListeners(server),
+  broadcaster,
+});
 
 function startGame(): void {
   verbose("startGame()");

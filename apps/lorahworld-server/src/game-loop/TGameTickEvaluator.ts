@@ -1,16 +1,18 @@
 import type { LorahworldServerConfig } from "@/utils/config";
 import type { ILorahworldServerGameState } from "@/game-state";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
-import type LorahworldServer from "@/lorahworld-server";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { IGameTickHooks } from "./IGameTickHooks";
+import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+
+export type { IGameTickHooks } from "./IGameTickHooks";
 
 export type TGameTickInput = JoinGameRequest | ClientControlsInput;
 
 export interface IGameTickRunOptions {
   inputs: readonly TGameTickInput[];
   server_config: LorahworldServerConfig;
-  server: LorahworldServer;
+  broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   // Pass hooks that can run at specific points in the tick cycle
   hooks?: IGameTickHooks;

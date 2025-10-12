@@ -10,6 +10,7 @@ import StateBuilder, { type ILorahworldServerGameState } from "@/game-state";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
+import processInputs from "./process-inputs";
 
 function gameTick({
   inputs,
@@ -25,65 +26,12 @@ function gameTick({
   if (typeof opts.hooks?.onStartTick === "function") {
     opts.hooks.onStartTick(initialState);
   }
-  const stateBuilder = StateBuilder.fromGameState(initialState);
-
-  const newPlayersThisTick = new Set<string>();
-  function spawnPlayer(joinEvent: JoinGameRequest): void {
-    const username: string = joinEvent.username;
-    verbose(`Modifying game state to add user '${username}'`);
-    stateBuilder.spawnPlayer(joinEvent);
-    newPlayersThisTick.add(username);
-    return;
-  }
-
-  const latestNewInputByPlayer = new Map<string, ClientControlsInput>();
-  function saveNewInputByPlayerIfLatest(input: ClientControlsInput) {
-    if (!latestNewInputByPlayer.has(input.username)) {
-      latestNewInputByPlayer.set(input.username, input);
-    } else {
-      const latestInputSeen = latestNewInputByPlayer.get(input.username)!;
-      if (input.timestamp > latestInputSeen.timestamp) {
-        latestNewInputByPlayer.set(input.username, input);
-      }
-    }
-  }
-  function overrideLatestInputsState(inputs: Map<string, ClientControlsInput>) {
-    stateBuilder.setLatestPlayerInputs(inputs);
-  }
-
-  function processInputs(inputs: readonly TGameTickInput[]): void {
-    for (const input of inputs) {
-      if (
-        typeof input !== "object" ||
-        !("type" in input) ||
-        typeof input.type !== "string"
-      ) {
-        throw new TypeError(
-          "Invalid shape for game input! Expected an object with a 'type' field!",
-        );
-      }
-
-      switch (input.type) {
-        case "join":
-          spawnPlayer(input);
-          continue;
-
-        case "input":
-          saveNewInputByPlayerIfLatest(input);
-          continue;
-
-        default:
-          error(`Unhandled game input event!`);
-          throw new Error("Unhandled game input event!");
-      }
-    }
-    overrideLatestInputsState(latestNewInputByPlayer);
-  }
+  const stateBuilder: StateBuilder = StateBuilder.fromGameState(initialState);
 
   /**
    * Process inputs/events from players to modify how they will act this tick
    */
-  processInputs(inputs);
+  const { newPlayersThisTick } = processInputs({ inputs, state: stateBuilder });
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
 

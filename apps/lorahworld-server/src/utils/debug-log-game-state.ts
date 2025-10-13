@@ -1,5 +1,5 @@
 import prettyPrintStringList from "@/utils/prettyPrintStringList";
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import { verbose, log } from "@/utils/logger";
 
 export function debugLogGameState(

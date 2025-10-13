@@ -2,7 +2,8 @@
   "name": "@lorahworld/common",
   "version": "0.0.3",
   "scripts": {
-    "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json"
+    "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
+    "test": "bun test"
   },
   "devDependencies": {
     "bun-types": "1.2.22",
@@ -50,6 +51,16 @@
       "types": "./dist/SocketEvents/index.d.ts",
       "import": "./dist/SocketEvents/index.js",
       "require": "./dist/SocketEvents/index.js"
+    },
+    "./Physics": {
+      "types": "./dist/Physics/index.d.ts",
+      "import": "./dist/Physics/index.js",
+      "require": "./dist/Physics/index.js"
+    },
+    "./GameState": {
+      "types": "./dist/GameState/index.d.ts",
+      "import": "./dist/GameState/index.js",
+      "require": "./dist/GameState/index.js"
     },
     "./*": {
       "types": "./dist/*",

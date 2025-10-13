@@ -1,7 +1,7 @@
 // post-tick-broadcast.ts
 
 import type LorahworldServer from "@/lorahworld-server";
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
 import { verbose } from "@/utils/logger";
@@ -61,7 +61,9 @@ export default function postTickBroadcast({
     broadcastNewPlayerJoinedEvent(newPlayerUsername);
   }
 
-  for (const player of Object.values(state.player_positions)) {
-    broadcastPlayerPosition(player.username);
+  if (typeof state.player_positions === "object" && !!state.player_positions) {
+    for (const player of Object.values(state.player_positions)) {
+      broadcastPlayerPosition(player.username);
+    }
   }
 }

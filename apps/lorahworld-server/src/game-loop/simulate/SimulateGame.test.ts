@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import LorahworldServerGameStateBuilder, {
-  ILorahworldServerGameState,
+  type ILorahworldServerGameState,
   isValidGameState,
-} from "@/game-state";
+} from "@lorahworld/common/GameState";
 import simulate from "./simulate";
 import ServerConfigLoader from "@/utils/config";
 

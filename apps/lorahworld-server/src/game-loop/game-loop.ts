@@ -1,7 +1,7 @@
 import { log, warn, error, verbose } from "@/utils/logger";
 import { scheduleNextTick } from "./schedule-next-tick";
 import gameTick from "./game-tick";
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameLoop } from "./IGameLoop";
 import type { TGameTickInput, IGameTickHooks } from "./TGameTickEvaluator";

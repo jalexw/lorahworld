@@ -1,4 +1,4 @@
-import type { IGameStateBuilder } from "@/game-state";
+import type { IGameStateBuilder } from "@lorahworld/common/GameState";
 import type { TGameTickInput } from "./TGameTickEvaluator";
 import { error, verbose } from "@/utils/logger";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -27,14 +27,14 @@ function saveNewInputByPlayerIfLatest(
   }
 }
 
-function spawnPlayer(
+function schedulePlayerSpawn(
   joinEvent: JoinGameRequest,
   state: IGameStateBuilder,
   newPlayersThisTick: Set<string>,
 ): void {
   const username: string = joinEvent.username;
   verbose(`Modifying game state to add user '${username}'`);
-  state.spawnPlayer(joinEvent);
+  state.schedulePlayerSpawn(joinEvent, state.respawn_time);
   newPlayersThisTick.add(username);
   return;
 }
@@ -59,7 +59,7 @@ export default function processInputs({
 
     switch (input.type) {
       case "join":
-        spawnPlayer(input, state, newPlayersThisTick);
+        state.schedulePlayerSpawn(input, state.respawn_time);
         continue;
 
       case "input":

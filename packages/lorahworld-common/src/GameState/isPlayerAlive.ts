@@ -1,12 +1,12 @@
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "./game-state-schema";
 
 function isPlayerAlive(state: ILorahworldServerGameState, username: string) {
   if (!state.users.includes(username)) {
     return false;
   }
 
-  const scheduled_spawn: number | undefined = state.player_scheduled_spawns[username];
-
+  const scheduled_spawn: number | undefined =
+    state.player_scheduled_spawns[username];
 
   if (
     username in state.player_positions &&

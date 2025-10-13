@@ -6,7 +6,9 @@ import type {
   TGameTickInput,
 } from "./TGameTickEvaluator";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
-import StateBuilder, { type ILorahworldServerGameState } from "@/game-state";
+import StateBuilder, {
+  type ILorahworldServerGameState,
+} from "@lorahworld/common/GameState";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
@@ -26,7 +28,10 @@ function gameTick({
   if (typeof opts.hooks?.onStartTick === "function") {
     opts.hooks.onStartTick(initialState);
   }
-  const stateBuilder: StateBuilder = StateBuilder.fromGameState(initialState);
+  const stateBuilder: StateBuilder = StateBuilder.fromGameState(
+    initialState,
+    server_config,
+  );
 
   /**
    * Process inputs/events from players to modify how they will act this tick

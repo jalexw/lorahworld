@@ -4,6 +4,11 @@
     "build": {
       "outputs": ["dist/**"],
       "inputs": ["src/**", "package.json", "tsconfig.json"]
+    },
+    "test": {
+      "dependsOn": [],
+      "persistent": false,
+      "cache": false
     }
   }
 }

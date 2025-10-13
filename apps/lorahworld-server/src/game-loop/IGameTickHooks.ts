@@ -2,7 +2,7 @@
 //
 // Hooks can be defined that are run on each game tick iteration
 
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 
 export interface IGameTickHooks {
   onStartTick?: (state: ILorahworldServerGameState) => void;

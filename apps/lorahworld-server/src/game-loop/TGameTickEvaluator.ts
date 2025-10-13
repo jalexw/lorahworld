@@ -1,5 +1,5 @@
 import type { LorahworldServerConfig } from "@/utils/config";
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { IGameTickHooks } from "./IGameTickHooks";

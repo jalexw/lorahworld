@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { IGameTickHooks } from "./IGameTickHooks";
-import { ILorahworldServerGameState, isValidGameState } from "@/game-state";
+import {
+  DefaultGameState,
+  type ILorahworldServerGameState,
+  isValidGameState,
+} from "@lorahworld/common/GameState";
 import gameTick from "./game-tick";
 import ServerConfigLoader from "@/utils/config";
-import DefaultGameState from "@/game-state/DefaultGameState";
 
 const server_config = ServerConfigLoader.load();
 

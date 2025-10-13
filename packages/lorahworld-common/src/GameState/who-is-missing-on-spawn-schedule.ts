@@ -1,9 +1,7 @@
-import { verbose } from "@/utils/logger";
-
 function shouldScheduleSpawningForDeadPlayer(
   server_time: number,
   player_scheduled_spawns: Record<string, number>,
-  username: string
+  username: string,
 ): boolean {
   if (
     username in player_scheduled_spawns &&
@@ -15,10 +13,7 @@ function shouldScheduleSpawningForDeadPlayer(
       return false;
     }
 
-
-
     if (scheduled_spawn_time < server_time) {
-      verbose(`Declaring that player '${username}' needs a spawn scheduled because their last one was in the past!`)
       // they're currently dead but their scheduled spawn time is in the past-- move into the future!
       return true;
     }

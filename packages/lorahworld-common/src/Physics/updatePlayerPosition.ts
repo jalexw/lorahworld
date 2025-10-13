@@ -1,8 +1,6 @@
-import { verbose } from "@/utils/logger";
-import printVector from "@/utils/printCoordinates";
-import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import type { ClientControlsInput } from "@/ClientControlsInput";
 
-export default function updatePlayerPosition(
+function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
   velocity: [number, number, number],
@@ -66,3 +64,5 @@ export default function updatePlayerPosition(
     [vx, vy, vz] as [number, number, number],
   ];
 }
+
+export { updatePlayerPosition, updatePlayerPosition as default };

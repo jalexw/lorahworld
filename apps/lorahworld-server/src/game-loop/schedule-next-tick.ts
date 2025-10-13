@@ -5,7 +5,7 @@ import type {
   TGameTickInput,
   IGameTickHooks,
 } from "./TGameTickEvaluator";
-import type { ILorahworldServerGameState } from "@/game-state";
+import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 
 export interface IScheduleNextTick {

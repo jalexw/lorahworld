@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { createClientControlsInputSchema } from "@lorahworld/common/ClientControlsInput";
-import { createPlayerAppearanceDefinitionSchema } from "@lorahworld/common/player";
+import { createClientControlsInputSchema } from "@/ClientControlsInput";
+import { createPlayerAppearanceDefinitionSchema } from "@/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
 import usernameSchema from "./username-schema";

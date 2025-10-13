@@ -1,0 +1,342 @@
+// game-state-builder.ts
+// Defines LorahworldServerGameStateBuilder
+// Takes an input game state, allows chaining modifications to it, and then exporting it
+
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import type { ILorahworldServerGameState } from "./game-state-schema";
+import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { IGameStateBuilder } from "./IGameStateBuilder";
+import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
+import DefaultGameState from "./DefaultGameState";
+import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
+import getPlayersWhoNeedSpawnScheduled from "./who-is-missing-on-spawn-schedule";
+import isPlayerAlive, {
+  gatherLivingAndDeadPlayers,
+  type IGatherLivingAndDeadPlayersResult,
+} from "./isPlayerAlive";
+import { updatePlayerPosition } from "@/Physics";
+
+/**
+ * @name LorahworldServerGameStateBuilder
+ * @see ILorahworldServerGameState
+ */
+export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
+  private _state: ILorahworldServerGameState;
+  protected readonly config: LorahworldServerConfig;
+
+  public static get defaultGameState(): ILorahworldServerGameState {
+    return DefaultGameState;
+  }
+
+  public static defaultGameStateBuilder(
+    config: LorahworldServerConfig,
+  ): IGameStateBuilder {
+    const builder = new LorahworldServerGameStateBuilder(
+      LorahworldServerGameStateBuilder.defaultGameState,
+      config,
+    );
+    return builder;
+  }
+
+  public static fromGameState(
+    serializedGameState: ILorahworldServerGameState,
+    config: LorahworldServerConfig,
+  ): LorahworldServerGameStateBuilder {
+    return new LorahworldServerGameStateBuilder(serializedGameState, config);
+  }
+
+  protected get player_appearances(): Record<
+    string,
+    PlayerAppearanceDefinition
+  > {
+    return this._state.player_appearances;
+  }
+
+  protected get player_positions(): Record<string, ServerPlayerMovementData> {
+    return this._state.player_positions;
+  }
+
+  protected get server_time(): number {
+    return this._state.server_time;
+  }
+
+  protected get player_spawn_locations(): Record<
+    string,
+    [number, number, number]
+  > {
+    return this._state.player_spawn_locations;
+  }
+
+  protected get player_scheduled_spawns(): Record<string, number> {
+    return this._state.player_scheduled_spawns;
+  }
+
+  protected get latest_player_inputs(): Record<string, ClientControlsInput> {
+    return this._state.latest_player_inputs ?? {};
+  }
+
+  protected get users(): readonly string[] {
+    return this._state.users;
+  }
+
+  protected get state(): ILorahworldServerGameState {
+    return this._state;
+  }
+
+  protected set state(newState: ILorahworldServerGameState) {
+    this._state = newState;
+  }
+
+  public exportState(): ILorahworldServerGameState {
+    return this.state;
+  }
+
+  protected constructor(
+    initialState: ILorahworldServerGameState,
+    config: LorahworldServerConfig,
+  ) {
+    this._state = initialState;
+    this.config = config;
+  }
+
+  public spawnPlayerFromSchedule(username: string): void {
+    const state = this.state;
+    const users = new Set<string>(this.state.users);
+
+    if (!users.has(username)) {
+      throw new Error(
+        `Player '${username}' not found in players list! Can't spawn them!`,
+      );
+    }
+
+    if (
+      !(username in state.player_scheduled_spawns) ||
+      typeof state.player_scheduled_spawns[username] !== "number"
+    ) {
+      throw new Error(`Player '${username}' not found in spawn schedule!`);
+    }
+    const spawn_time: number = state.player_scheduled_spawns[username];
+    if (spawn_time !== state.server_time) {
+      throw new Error(
+        "Wrong time to spawn player! Current time does not match specified spawn time!",
+      );
+    }
+    const spawn_location: [number, number, number] | undefined =
+      state.player_spawn_locations[username];
+    if (!spawn_location) {
+      throw new Error(`Failed to load spawn location for player '${username}'`);
+    }
+    const max_health: number = this.config.max_health;
+    const spawn_health: number = max_health;
+
+    this.state = {
+      ...this.state,
+      player_positions: {
+        ...this.state.player_positions,
+        [username]: {
+          username,
+          position: spawn_location, // spawn position
+          velocity: [0, 0, 0],
+        },
+      },
+      player_states: {
+        ...this.state.player_states,
+        [username]: {
+          username,
+          health: spawn_health,
+          max_health,
+        },
+      },
+    };
+    return;
+  }
+
+  public get respawn_time(): number {
+    return this.config.respawn_time;
+  }
+
+  public schedulePlayerSpawn(
+    joinReq: JoinGameRequest,
+    time_ahead?: number | undefined,
+  ): void {
+    const state: ILorahworldServerGameState = this.state;
+    const { username, appearance, type } = joinReq;
+    if (type !== "join") {
+      throw new TypeError("Expected 'type' to be 'join'!");
+    }
+
+    const users: Set<string> = new Set(state.users);
+    if (!users.has(joinReq.username)) {
+      users.add(joinReq.username);
+    }
+
+    const spawn_location: [number, number, number] = [
+      Math.random() * 8 - 4,
+      0,
+      Math.random() * 8,
+    ];
+
+    const TIME_AHEAD: number =
+      typeof time_ahead === "number" ? time_ahead : this.config.respawn_time;
+
+    if (
+      typeof TIME_AHEAD !== "number" ||
+      isNaN(TIME_AHEAD) ||
+      !Number.isInteger(TIME_AHEAD) ||
+      TIME_AHEAD < 0
+    ) {
+      throw new TypeError(
+        "Expected 'TIME_AHEAD' to be a non-negative integer!",
+      );
+    }
+
+    const spawn_time: number = this.server_time + TIME_AHEAD;
+    this.state = {
+      ...state,
+      player_appearances: {
+        ...state.player_appearances,
+        [username]: appearance,
+      },
+      player_spawn_locations: {
+        ...state.player_spawn_locations,
+        [username]: spawn_location,
+      },
+      player_scheduled_spawns: {
+        ...state.player_scheduled_spawns,
+        [username]: spawn_time,
+      },
+      users: [...users.values()],
+    };
+  }
+
+  public spawnPlayerImmediate(joinReq: JoinGameRequest): void {
+    const username: string = joinReq.username;
+    this.schedulePlayerSpawn(joinReq, 0);
+    this.spawnPlayerFromSchedule(username);
+  }
+
+  public setLatestPlayerInputs(
+    latest_updates: Map<string, ClientControlsInput>,
+  ): void {
+    const state = this.state;
+
+    const latest_player_inputs = state.latest_player_inputs ?? {};
+    for (const update of latest_updates.values()) {
+      const username = update.username;
+      latest_player_inputs[username] = update;
+    }
+    this.state = {
+      ...state,
+      latest_player_inputs,
+    };
+  }
+
+  public clearPlayerInputs(players: string | readonly string[]): void {
+    if (!this._state.latest_player_inputs) {
+      return;
+    }
+    const playersToClear: readonly string[] = Array.isArray(players)
+      ? players
+      : [players];
+    for (const playerToClear of playersToClear) {
+      if (typeof playerToClear !== "string") {
+        throw new TypeError(
+          "Expected a string representing player username, but received non-string!",
+        );
+      }
+      if (playerToClear in this._state.latest_player_inputs) {
+        delete this._state.latest_player_inputs[playerToClear];
+      }
+    }
+  }
+
+  protected get deadPlayers(): Set<string> {
+    return new Set<string>(
+      this.users.filter(
+        (username: string) => !isPlayerAlive(this._state, username),
+      ),
+    );
+  }
+
+  protected get livingPlayers(): Set<string> {
+    return new Set<string>(
+      this.users.filter((username: string) =>
+        isPlayerAlive(this._state, username),
+      ),
+    );
+  }
+
+  public scheduleDeadPlayerSpawns(): void {
+    const server_time: number = this.server_time;
+    getPlayersWhoNeedSpawnScheduled(
+      server_time,
+      this._state.player_scheduled_spawns,
+      this.deadPlayers,
+    ).forEach((deadPlayerNeedingSpawn: string) => {
+      const schedule_spawn_for_time: number =
+        server_time + this.config.respawn_time;
+      this._state.player_scheduled_spawns[deadPlayerNeedingSpawn] =
+        schedule_spawn_for_time;
+    });
+  }
+
+  public applyScheduledPlayerSpawns(): void {
+    const freshSpawnedPlayers: Set<string> = new Set<string>();
+    for (const deadPlayer of this.deadPlayers) {
+      if (
+        deadPlayer in this._state.player_scheduled_spawns &&
+        typeof this._state.player_scheduled_spawns[deadPlayer] === "number"
+      ) {
+        if (
+          this.server_time === this._state.player_scheduled_spawns[deadPlayer]
+        ) {
+          freshSpawnedPlayers.add(deadPlayer);
+        }
+      }
+    }
+    for (const newPlayer of freshSpawnedPlayers) {
+      console.assert(
+        this.server_time === this._state.player_scheduled_spawns[newPlayer],
+        "Expected this to be the users set spawn time if this was reached!",
+      );
+      this.spawnPlayerFromSchedule(newPlayer);
+    }
+  }
+
+  public gatherLivingAndDeadPlayers(): IGatherLivingAndDeadPlayersResult {
+    return gatherLivingAndDeadPlayers(this._state);
+  }
+
+  public updatePlayerPostions(): void {
+    for (const livingPlayer of this.livingPlayers) {
+      const username: string = livingPlayer;
+      const movementData = this._state.player_positions[username];
+      if (!movementData) {
+        throw new Error(
+          `Failed to resolve movement data for player '${username}'`,
+        );
+      }
+      const position: [number, number, number] = movementData.position;
+      const velocity: [number, number, number] = movementData.velocity;
+      const lastInput: ClientControlsInput | undefined =
+        this.latest_player_inputs[username];
+
+      // Update player position
+      const [newPosition, newVelocity] = updatePlayerPosition(
+        lastInput ?? null,
+        position,
+        velocity,
+      );
+      this._state.player_positions[username] = {
+        username,
+        position: newPosition,
+        velocity: newVelocity,
+      };
+    }
+  }
+}
+
+export default LorahworldServerGameStateBuilder;
+
+export type { IGameStateBuilder } from "./IGameStateBuilder";

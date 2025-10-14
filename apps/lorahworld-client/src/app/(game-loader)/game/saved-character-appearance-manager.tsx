@@ -1,3 +1,5 @@
+"use client";
+
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import useDebug from "@/hooks/useDebug";
 import { useGameLoadingStateDispatch } from "@/hooks/useGameLoadingState";
@@ -40,7 +42,7 @@ function SavedCharacterAppearanceManager({
       setPlayerAppearance(DefaultCharacterAppearance);
     }
     setLoadingState((state) => ({ ...state, appearance: true }));
-  }, [debug, savedAppearance, setPlayerAppearance]);
+  }, [debug, savedAppearance, setPlayerAppearance, setLoadingState]);
 
   return (
     <SavedCharacterAppearanceContext.Provider value={playerAppearance}>

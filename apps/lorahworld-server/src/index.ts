@@ -8,7 +8,7 @@ import LorahworldServer from "@/lorahworld-server";
 import { log, verbose, error } from "@/utils/logger";
 import LorahworldServerGameStateBuilder, {
   type ILorahworldServerGameState,
-} from "./game-state";
+} from "@lorahworld/common/GameState";
 import debugLogGameState from "@/utils/debug-log-game-state";
 import setupListeners from "./setup-socketio-game-loop-event-listeners";
 import SocketIoGameTickStateBroadcaster from "./SocketIoGameTickStateBroadcaster";

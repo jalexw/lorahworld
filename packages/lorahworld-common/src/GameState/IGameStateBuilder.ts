@@ -5,12 +5,10 @@ import type { IGatherLivingAndDeadPlayersResult } from "./isPlayerAlive";
 
 export interface IGameStateBuilder {
   exportState(): ILorahworldServerGameState;
-  schedulePlayerSpawn(
-    joinReq: JoinGameRequest,
-    time_ahead: number | undefined,
-  ): void;
+  joinGame(joinReq: JoinGameRequest): void;
+  schedulePlayerSpawn(username: string, time_ahead: number | undefined): void;
   spawnPlayerFromSchedule(username: string): void;
-  spawnPlayerImmediate(joinReq: JoinGameRequest): void;
+  spawnPlayerImmediate(username: string): void;
   setLatestPlayerInputs(latest_updates: Map<string, ClientControlsInput>): void;
   clearPlayerInputs(players: string | readonly string[]): void;
   scheduleDeadPlayerSpawns(): void;

@@ -100,6 +100,33 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     this.config = config;
   }
 
+  public joinGame(joinReq: JoinGameRequest): void {
+    if (joinReq.type !== "join") {
+      throw new TypeError(
+        "Invalid request instance to join game! type !== 'join'",
+      );
+    }
+    const state = this.state;
+
+    const users: Set<string> = new Set(state.users);
+    const username: string = joinReq.username;
+    if (users.has(username)) {
+      throw new Error(`Player '${username}' is already in the game!`);
+    }
+    users.add(username);
+
+    const appearance: PlayerAppearanceDefinition = joinReq.appearance;
+
+    this.state = {
+      ...state,
+      users: [...users.values()],
+      player_appearances: {
+        ...state.player_appearances,
+        [username]: appearance,
+      },
+    };
+  }
+
   public spawnPlayerFromSchedule(username: string): void {
     const state = this.state;
     const users = new Set<string>(this.state.users);
@@ -157,18 +184,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public schedulePlayerSpawn(
-    joinReq: JoinGameRequest,
+    username: string,
     time_ahead?: number | undefined,
   ): void {
-    const state: ILorahworldServerGameState = this.state;
-    const { username, appearance, type } = joinReq;
-    if (type !== "join") {
-      throw new TypeError("Expected 'type' to be 'join'!");
+    if (typeof username !== "string" || !username) {
+      throw new TypeError(
+        "Expected first argument to be a username (as a string!)",
+      );
     }
 
+    const state: ILorahworldServerGameState = this.state;
+
     const users: Set<string> = new Set(state.users);
-    if (!users.has(joinReq.username)) {
-      users.add(joinReq.username);
+    if (!users.has(username)) {
+      throw new Error(
+        `Player '${username}' not found in users list! Cannot schedule them to be spawned!`,
+      );
     }
 
     const spawn_location: [number, number, number] = [
@@ -194,10 +225,6 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const spawn_time: number = this.server_time + TIME_AHEAD;
     this.state = {
       ...state,
-      player_appearances: {
-        ...state.player_appearances,
-        [username]: appearance,
-      },
       player_spawn_locations: {
         ...state.player_spawn_locations,
         [username]: spawn_location,
@@ -210,9 +237,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     };
   }
 
-  public spawnPlayerImmediate(joinReq: JoinGameRequest): void {
-    const username: string = joinReq.username;
-    this.schedulePlayerSpawn(joinReq, 0);
+  public spawnPlayerImmediate(username: string): void {
+    this.schedulePlayerSpawn(username, 0);
     this.spawnPlayerFromSchedule(username);
   }
 

@@ -1,9 +1,13 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
-    "test": "bun test"
+    "postbuild": "bun run cleanup",
+    "test": "bun test",
+    "cleanup:compiled_tests_in_dist_directory": "find ./dist -type f \\( -name \"*.test.js\" -o -name \"*.test.js.map\" -o -name \"*.test.d.ts\" \\) -delete",
+    "cleanup:delete_compiled_tests_asset_directory": "rm -rf ./dist/tests",
+    "cleanup": "bun run cleanup:compiled_tests_in_dist_directory && bun run cleanup:delete_compiled_tests_asset_directory"
   },
   "devDependencies": {
     "bun-types": "1.2.22",

@@ -1,10 +1,10 @@
-import { createPlayerMovementEventSchema, PlayerMovementEvent } from "@/player";
-import { createPlayerAppearanceDefinitionSchema, type PlayerAppearanceDefinition } from "@/player/player-appearance-definition";
-import type { z as zod } from "zod";
-import { AnnouncePlayerJoinedEvent } from "@/JoinGameRequest";
+import type { PlayerMovementEvent } from "@/player";
+import type { AnnouncePlayerJoinedEvent } from "@/JoinGameRequest";
+import type { TimeSyncEvent } from "./TimeSyncEvent";
 
 export interface ServerToClientEvents {
   playerJoined: (event: AnnouncePlayerJoinedEvent) => void;
   playerLeft: (playerId: string) => void;
   playerMoved: (movement: PlayerMovementEvent) => void;
+  timeSync: (sync: TimeSyncEvent) => void;
 }

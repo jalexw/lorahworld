@@ -6,6 +6,7 @@ import isValidGameState from "./is-valid-game-state";
 import MockServerConfig from "@/tests/MockServerConfig";
 import type { JoinGameRequest } from "@/JoinGameRequest";
 import TestsLogger from "@/tests/TestsLogger";
+import isPlayerAlive from "./isPlayerAlive";
 
 const config = MockServerConfig;
 
@@ -51,6 +52,7 @@ describe("Spawn Player", () => {
     expect(afterChangesState.player_positions[username]).toBeTruthy();
     expect(afterChangesState.player_spawn_locations[username]).toBeTruthy();
     expect(afterChangesState.player_appearances[username]).toBeTruthy();
+    expect(isPlayerAlive(afterChangesState, "jalexw")).toBeTrue();
   });
 
   test("spawning 3 players increases length of users field by 3", () => {
@@ -94,6 +96,9 @@ describe("Spawn Player", () => {
     expect(afterChangesState.player_positions["jalexw"]).toBeTruthy();
     expect(afterChangesState.player_positions["olaura"]).toBeTruthy();
     expect(afterChangesState.player_positions["haleyw"]).toBeTruthy();
+    expect(isPlayerAlive(afterChangesState, "jalexw")).toBeTrue();
+    expect(isPlayerAlive(afterChangesState, "olaura")).toBeTrue();
+    expect(isPlayerAlive(afterChangesState, "haleyw")).toBeTrue();
   });
 
   test("joining a game does not immediately spawn a player", () => {
@@ -113,8 +118,10 @@ describe("Spawn Player", () => {
     expect(state.users[0]).toBe(username);
     expect(state.player_positions[username]).toBeFalsy();
     expect(state.player_scheduled_spawns[username]).toBeFalsy();
+    expect(state.player_spawn_locations[username]).toBeFalsy();
     expect(state.latest_player_inputs?.[username]).toBeFalsy();
     expect(state.player_appearances[username]).toBeTruthy();
+    expect(isPlayerAlive(state, username)).toBeFalse();
   });
 
   test("scheduling a player to be spawned will not work if they are not in the game", () => {
@@ -156,12 +163,18 @@ describe("Spawn Player", () => {
 
     builder.joinGame(examplePlayerJoinRequest);
     const username: string = examplePlayerJoinRequest.username;
+    expect(isPlayerAlive(builder.exportState(), username)).toBeFalse();
     builder.schedulePlayerSpawn(username);
+    expect(isPlayerAlive(builder.exportState(), username)).toBeFalse();
     const afterChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
     expect(afterChangesState.player_spawn_locations[username]).toBeTruthy();
+    expect(afterChangesState.player_spawn_locations[username]![0]).toBeNumber();
+    expect(afterChangesState.player_spawn_locations[username]![1]).toBeNumber();
+    expect(afterChangesState.player_spawn_locations[username]![2]).toBeNumber();
     expect(afterChangesState.player_scheduled_spawns[username]).toBeTruthy();
+    expect(afterChangesState.player_scheduled_spawns[username]).toBeNumber();
     expect(afterChangesState.player_scheduled_spawns[username]).toBeGreaterThan(
       afterChangesState.server_time,
     );

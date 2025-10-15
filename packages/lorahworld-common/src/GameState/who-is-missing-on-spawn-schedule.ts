@@ -25,20 +25,26 @@ function shouldScheduleSpawningForDeadPlayer(
   return false;
 }
 
-export default function getPlayersWhoNeedSpawnScheduled(
-  server_time: number,
-  player_scheduled_spawns: Record<string, number>,
-  deadPlayers: Set<string>,
-): readonly string[] {
+export interface IGetPlayersWhoNeedSpawnScheduledInputs {
+  server_time: number;
+  player_scheduled_spawns: Record<string, number>;
+  deadPlayers: Set<string>;
+}
+
+export default function getPlayersWhoNeedSpawnScheduled({
+  server_time,
+  player_scheduled_spawns,
+  deadPlayers,
+}: IGetPlayersWhoNeedSpawnScheduledInputs): readonly string[] {
   const playersNeedingSpawn: string[] = [];
   for (const deadPlayer of deadPlayers) {
-    if (
-      shouldScheduleSpawningForDeadPlayer(
-        server_time,
-        player_scheduled_spawns,
-        deadPlayer,
-      )
-    ) {
+    const needsScheduling: boolean = shouldScheduleSpawningForDeadPlayer(
+      server_time,
+      player_scheduled_spawns,
+      deadPlayer,
+    );
+
+    if (needsScheduling) {
       playersNeedingSpawn.push(deadPlayer);
     }
   }

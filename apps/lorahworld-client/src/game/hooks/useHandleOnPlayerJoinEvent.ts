@@ -34,6 +34,9 @@ function useHandleOnPlayerJoinEvent(): void {
         playerJoinEvent.username,
         playerJoinEvent.appearance satisfies PlayerAppearanceDefinition,
       );
+      if (!loading.join) {
+        setLoading((loadState) => ({ ...loadState, join: true }));
+      }
     }
 
     connection.io.on("playerJoined", onPlayerJoin);
@@ -43,7 +46,7 @@ function useHandleOnPlayerJoinEvent(): void {
       connection.io.off("playerJoined", onPlayerJoin);
     };
     return unsubscribe;
-  }, [connection, debug, username, loading.spawn, setLoading]);
+  }, [connection, debug, username, loading.spawn, loading.join, setLoading]);
 }
 
 export { useHandleOnPlayerJoinEvent, useHandleOnPlayerJoinEvent as default };

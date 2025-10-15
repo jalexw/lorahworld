@@ -62,10 +62,19 @@ export default function postTickBroadcast({
   }
 
   function broadcastPlayerSpawnScheduledEvent(username: string): void {
+    // Load time user is scheduled to spawn at
+    const spawn_time = state.player_scheduled_spawns[username];
+    if (!spawn_time) {
+      throw new Error(`Failed to load spawn time for player: '${username}'`);
+    }
+
     verbose(
-      `Emitting event for a spawn time being scheduled for player '${username}'...`,
+      `Emitting event for a spawn time for player '${username}' being scheduled for server tick '${spawn_time}' (current tick: '${state.server_time}')...`,
     );
-    const spawn_location = state.player_spawn_locations[username];
+
+    // Load location to spawn user at
+    const spawn_location: [number, number, number] | undefined =
+      state.player_spawn_locations[username];
     if (!spawn_location) {
       error(
         `Failed to load spawn location for player '${username}'-- despite them allegedly just having a spawn scheduled!?`,
@@ -75,10 +84,6 @@ export default function postTickBroadcast({
       );
     }
 
-    const spawn_time = state.player_scheduled_spawns[username];
-    if (!spawn_time) {
-      throw new Error(`Failed to load spawn time for player: '${username}'`);
-    }
     broadcaster.playerSpawnScheduled({
       username,
       type: "playerSpawnScheduled",
@@ -123,6 +128,14 @@ export default function postTickBroadcast({
   }
 
   for (const playerSpawnedThisTick of opts.freshlySpawnedPlayers.values()) {
+    console.assert(
+      state.player_spawn_locations[playerSpawnedThisTick],
+      "Expected a spawn location to be set if player was spawned this tick!",
+    );
+    console.assert(
+      state.player_scheduled_spawns[playerSpawnedThisTick],
+      "Expected a spawn time to be set if player was spawned this tick!",
+    );
     broadcastPlayerSpawnedEvent(playerSpawnedThisTick);
   }
 

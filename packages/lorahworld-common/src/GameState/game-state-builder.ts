@@ -236,11 +236,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const spawn_location: [number, number, number] =
       generateRandomSpawnLocation();
 
-    if (this.config.debug) {
-      this.logger.verbose(
-        `Generated spawn location for player '${username}': (${spawn_location[0]},${spawn_location[1]},${spawn_location[2]})`,
-      );
-    }
+    this.logger.verbose(
+      `Generated spawn location for player '${username}':` +
+        `(${spawn_location[0].toFixed(2)},${spawn_location[1].toFixed(2)},${spawn_location[2].toFixed(2)})`,
+    );
 
     const TIME_AHEAD: number =
       typeof time_ahead === "number" ? time_ahead : this.config.respawn_time;
@@ -269,9 +268,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       },
       users: [...users.values()],
     };
+
+    if (this.config.debug) {
+      this.logger.verbose(
+        `Scheduled player '${username}' for spawn at ` +
+          `(${spawn_location[0].toFixed(2)},${spawn_location[1].toFixed(2)},${spawn_location[2].toFixed(2)})` +
+          `(scheduled at: '${spawn_time}') (current time: '${state.server_time}')`,
+      );
+    }
   }
 
   public spawnPlayerImmediate(username: string): void {
+    this.logger.verbose(
+      `Scheduling player '${username}' for immediate spawning!`,
+    );
     this.schedulePlayerSpawn(username, 0);
     this.spawnPlayerFromSchedule(username);
   }
@@ -329,48 +339,69 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public scheduleDeadPlayerSpawns(): void {
     const server_time: number = this.server_time;
+    const player_scheduled_spawns = this._state.player_scheduled_spawns;
+    const deadPlayers: Set<string> = this.deadPlayers;
     const playersNeedingSpawnScheduled: readonly string[] =
-      getPlayersWhoNeedSpawnScheduled(
+      getPlayersWhoNeedSpawnScheduled({
         server_time,
-        this._state.player_scheduled_spawns,
-        this.deadPlayers,
-      );
+        player_scheduled_spawns,
+        deadPlayers,
+      });
+    if (playersNeedingSpawnScheduled.length === 0) {
+      return;
+    }
+    this.logger.verbose(
+      `Scheduling spawn${
+        playersNeedingSpawnScheduled.length === 1 ? "" : "s"
+      } for ${playersNeedingSpawnScheduled.length} dead player${
+        playersNeedingSpawnScheduled.length === 1 ? "" : "s"
+      }`,
+    );
+
     playersNeedingSpawnScheduled.forEach(
       (deadPlayerNeedingSpawn: string): void => {
-        const schedule_spawn_for_time: number =
-          server_time + this.config.respawn_time;
-        this._state.player_scheduled_spawns[deadPlayerNeedingSpawn] =
-          schedule_spawn_for_time;
+        this.schedulePlayerSpawn(
+          deadPlayerNeedingSpawn,
+          this.config.respawn_time,
+        );
+        return;
       },
     );
-  }
+  } // end of scheduleDeadPlayerSpawns()
 
   public applyScheduledPlayerSpawns(): void {
+    const state: ILorahworldServerGameState = this._state;
     const freshSpawnedPlayers: Set<string> = new Set<string>();
     for (const deadPlayer of this.deadPlayers) {
       if (
-        deadPlayer in this._state.player_scheduled_spawns &&
-        typeof this._state.player_scheduled_spawns[deadPlayer] === "number"
+        deadPlayer in state.player_scheduled_spawns &&
+        typeof state.player_scheduled_spawns[deadPlayer] === "number"
       ) {
-        const spawn_time: number =
-          this._state.player_scheduled_spawns[deadPlayer];
+        const spawn_time: number = state.player_scheduled_spawns[deadPlayer];
         if (this.server_time === spawn_time) {
           freshSpawnedPlayers.add(deadPlayer);
         }
       }
     }
+
+    // Validation
     for (const newPlayer of freshSpawnedPlayers) {
-      console.assert(
-        this.server_time === this._state.player_scheduled_spawns[newPlayer],
-        "Expected this to be the users set spawn time if this was reached!",
-      );
-      console.assert(
-        this._state.player_spawn_locations[newPlayer],
-        "Expected a spawn location to be set if a new player is being spawned on this tick!",
-      );
+      if (this.server_time !== state.player_scheduled_spawns[newPlayer]) {
+        throw new Error(
+          "Expected spawn time to match the current time if user included in the 'fresh spawned players' set!",
+        );
+      }
+      if (!state.player_spawn_locations[newPlayer]) {
+        throw new Error(
+          "Expected a spawn location to be set if this point was reached!",
+        );
+      }
+    }
+
+    for (const newPlayer of freshSpawnedPlayers) {
       this.spawnPlayerFromSchedule(newPlayer);
     }
-  }
+  } // end of applyScheduledPlayerSpawns()
 
   public gatherLivingAndDeadPlayers(): IGatherLivingAndDeadPlayersResult {
     return gatherLivingAndDeadPlayers(this._state);

@@ -8,6 +8,9 @@ export default function gatherFreshlySpawnedPlayers(
   for (const [username, spawn_time] of Object.entries(
     state.player_scheduled_spawns,
   )) {
+    if (!(username in state.player_spawn_locations)) {
+      continue;
+    }
     if (spawn_time === server_time) {
       freshPlayers.add(username);
     }

@@ -2,42 +2,61 @@ const loadingStateKeys = [
   "connectionSettings",
   "connection",
   "appearance",
-  'characterAnimations',
-  'spawn',
-  'characterController'
+  "characterAnimations",
+  "spawn",
+  "characterController",
+  "timeSync",
+  "join",
 ] as const satisfies readonly string[];
 
 export type GameInitialLoadingStateKey = (typeof loadingStateKeys)[number];
 
-export type GameInitialLoadingState = Record<GameInitialLoadingStateKey, boolean>;
+export type GameInitialLoadingState = Record<
+  GameInitialLoadingStateKey,
+  boolean
+>;
 
 export const gameInitialLoadingItemLabels = {
-  'connectionSettings': "Connection Settings",
-  'connection': "Game Server Connection",
-  "appearance": "Character Appearance",
-  "characterAnimations": "Character Animations",
-  "spawn": "Spawn Position",
-  'characterController': "Character Controller"
-} as const satisfies Record<GameInitialLoadingStateKey, string>
+  connectionSettings: "Connection Settings",
+  connection: "Game Server Connection",
+  appearance: "Character Appearance",
+  characterAnimations: "Character Animations",
+  spawn: "Spawn Position",
+  characterController: "Character Controller",
+  timeSync: "Server Time Synchronization",
+  join: "Join Game Server",
+} as const satisfies Record<GameInitialLoadingStateKey, string>;
 
-function isValidLoadingStateKey(val: unknown): val is GameInitialLoadingStateKey {
-  if (typeof val === 'string') {
-    if ((loadingStateKeys satisfies readonly string[] as readonly string[]).includes(val)) {
+function isValidLoadingStateKey(
+  val: unknown,
+): val is GameInitialLoadingStateKey {
+  if (typeof val === "string") {
+    if (
+      (
+        loadingStateKeys satisfies readonly string[] as readonly string[]
+      ).includes(val)
+    ) {
       return true;
     }
   }
   return false;
 }
 
-export function iterateLoadingStates<MapType extends any = void>(loadingState: GameInitialLoadingState, forEach: ([key, state]: [key: GameInitialLoadingStateKey, state: boolean]) => MapType): readonly MapType[] {
+export function iterateLoadingStates<MapType extends any = void>(
+  loadingState: GameInitialLoadingState,
+  forEach: ([key, state]: [
+    key: GameInitialLoadingStateKey,
+    state: boolean,
+  ]) => MapType,
+): readonly MapType[] {
   return Object.entries(loadingState).map(([key, value]): MapType => {
     if (!isValidLoadingStateKey(key)) {
-      throw new TypeError("Invalid key for loading state tracking object!")
+      throw new TypeError("Invalid key for loading state tracking object!");
     }
-    return forEach([key, value])
-  }) satisfies readonly MapType[]
+    return forEach([key, value]);
+  }) satisfies readonly MapType[];
 }
 
 export function isGameReady(loadingState: GameInitialLoadingState): boolean {
-  return Object.values(loadingState).every(v => !!v)
+  return Object.values(loadingState).every((v) => !!v);
 }

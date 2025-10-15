@@ -1,9 +1,9 @@
 import { z } from "zod";
-import usernameSchema from "./username-schema";
+import createUsernameSchema from "./username-schema";
 
 export const serverPlayerStateSchema = z
   .object({
-    username: usernameSchema,
+    username: createUsernameSchema(z),
     health: z.number().nonnegative(),
     max_health: z.number(),
   })

@@ -9,15 +9,25 @@ export class Player {
 
   public readonly username: string;
   public readonly appearance: PlayerAppearanceDefinition;
+  private readonly _debug: boolean;
 
-  public constructor(username: string, appearance: PlayerAppearanceDefinition) {
+  public constructor(
+    username: string,
+    appearance: PlayerAppearanceDefinition,
+    debug: boolean = false,
+  ) {
     this.username = username;
     this.appearance = appearance;
     this._model_ref = { current: null };
+    this._debug = debug;
   }
 
   public get modelRef(): RefObject<Group | null> {
     return this._model_ref;
+  }
+
+  protected get debug(): boolean {
+    return this._debug;
   }
 }
 

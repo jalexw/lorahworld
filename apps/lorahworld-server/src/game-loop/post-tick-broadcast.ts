@@ -1,17 +1,24 @@
 // post-tick-broadcast.ts
 
-import type LorahworldServer from "@/lorahworld-server";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
-import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
-import { verbose } from "@/utils/logger";
+import type {
+  AnnouncePlayerJoinedEvent,
+  AnnouncePlayerSpawnedEvent,
+  AnnouncePlayerSpawnScheduledEvent,
+} from "@lorahworld/common/JoinGameRequest";
+import { error, verbose } from "@/utils/logger";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   timestamp: number;
-  newPlayers: Set<string>; // set of usernames of players spawned this tick
+  // set of usernames of players that joined the game this tick
+  newPlayers: Set<string>;
+  // set of usernames of players that were spawned into the game this tick
+  freshlySpawnedPlayers: Set<string>;
 }
 
 export default function postTickBroadcast({
@@ -20,6 +27,8 @@ export default function postTickBroadcast({
   timestamp,
   ...opts
 }: IPostTickBroadcastOptions): void {
+  const server_time: number = state.server_time;
+
   function broadcastNewPlayerJoinedEvent(username: string): void {
     verbose(`Emitting event for new player joining the server: '${username}'`);
     const appearance = state.player_appearances[username];
@@ -28,17 +37,54 @@ export default function postTickBroadcast({
         `Failed to load player appearance definition for player: '${username}'`,
       );
     }
+    broadcaster.playerJoined({
+      username,
+      appearance,
+      type: "playerJoined",
+    } satisfies AnnouncePlayerJoinedEvent);
+  }
+
+  function broadcastPlayerSpawnedEvent(username: string): void {
+    verbose(`Emitting event for player '${username}' spawning into game...`);
     const spawn_location = state.player_spawn_locations[username];
     if (!spawn_location) {
       throw new Error(
         `Failed to load spawn location for player: '${username}'`,
       );
     }
-    broadcaster.playerJoined({
+
+    broadcaster.playerSpawned({
       username,
-      appearance,
+      type: "playerSpawned",
       spawn_location,
-    } satisfies AnnouncePlayerJoinedEvent);
+      spawn_time: state.server_time,
+    } satisfies AnnouncePlayerSpawnedEvent);
+  }
+
+  function broadcastPlayerSpawnScheduledEvent(username: string): void {
+    verbose(
+      `Emitting event for a spawn time being scheduled for player '${username}'...`,
+    );
+    const spawn_location = state.player_spawn_locations[username];
+    if (!spawn_location) {
+      error(
+        `Failed to load spawn location for player '${username}'-- despite them allegedly just having a spawn scheduled!?`,
+      );
+      throw new Error(
+        `Failed to load spawn location for player with scheduled spawn!`,
+      );
+    }
+
+    const spawn_time = state.player_scheduled_spawns[username];
+    if (!spawn_time) {
+      throw new Error(`Failed to load spawn time for player: '${username}'`);
+    }
+    broadcaster.playerSpawnScheduled({
+      username,
+      type: "playerSpawnScheduled",
+      spawn_location,
+      spawn_time,
+    } satisfies AnnouncePlayerSpawnScheduledEvent);
   }
 
   function broadcastPlayerPosition(username: string): void {
@@ -48,14 +94,23 @@ export default function postTickBroadcast({
     const position = state.player_positions[username].position;
     const velocity = state.player_positions[username].velocity;
     const event: PlayerMovementEvent = {
-      animation: "walking",
+      type: "playerMoved",
       position,
       velocity,
       username,
-      timestamp,
+      server_tick: state.server_time,
     };
     broadcaster.playerMoved(event);
   }
+
+  function broadcastTime(): void {
+    broadcaster.timeSync({
+      type: "timeSync",
+      serverTick: state.server_time,
+      serverTime: timestamp,
+    });
+  }
+  broadcastTime();
 
   for (const newPlayerUsername of opts.newPlayers.values()) {
     broadcastNewPlayerJoinedEvent(newPlayerUsername);
@@ -65,5 +120,14 @@ export default function postTickBroadcast({
     for (const player of Object.values(state.player_positions)) {
       broadcastPlayerPosition(player.username);
     }
+  }
+
+  for (const playerSpawnedThisTick of opts.freshlySpawnedPlayers.values()) {
+    broadcastPlayerSpawnedEvent(playerSpawnedThisTick);
+  }
+
+  const upcomingSpawns: Set<string> = gatherUpcomingSpawns(state);
+  for (const upcomingSpawn of upcomingSpawns.values()) {
+    broadcastPlayerSpawnScheduledEvent(upcomingSpawn);
   }
 }

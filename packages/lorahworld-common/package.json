@@ -66,6 +66,11 @@
       "import": "./dist/GameState/index.js",
       "require": "./dist/GameState/index.js"
     },
+    "./ILogger": {
+      "types": "./dist/ILogger.d.ts",
+      "import": "./dist/ILogger.js",
+      "require": "./dist/ILogger.js"
+    },
     "./*": {
       "types": "./dist/*",
       "import": "./dist/*",

@@ -45,6 +45,9 @@ describe("Game Tick Hooks", () => {
         playerJoined: () => {},
         playerLeft: () => {},
         playerMoved: () => {},
+        timeSync: () => {},
+        playerSpawned: () => {},
+        playerSpawnScheduled: () => {},
       },
       hooks,
     });

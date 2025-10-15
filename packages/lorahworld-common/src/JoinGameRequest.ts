@@ -1,34 +1,91 @@
 import type { z as zod } from "zod";
-import { createPlayerAppearanceDefinitionSchema, createUsernameSchema } from "./player";
+import {
+  createPlayerAppearanceDefinitionSchema,
+  createUsernameSchema,
+} from "./player";
+import usernameSchema from "@/GameState/username-schema";
 
 export function createJoinGameRequestSchema(z: typeof zod) {
-  return z.object({
-    type: z.string().refine((s): s is 'join' => s === 'join'),
-    username: createUsernameSchema(z),
-    appearance: createPlayerAppearanceDefinitionSchema(z),
-    game_server_url: z.string().url().max(255)
-  }).required({
-    type: true,
-    username: true,
-    appearance: true,
-    game_server_url: true
-  }).strict()
+  return z
+    .object({
+      type: z.literal("join"),
+      username: createUsernameSchema(z),
+      appearance: createPlayerAppearanceDefinitionSchema(z),
+      game_server_url: z.string().url().max(255),
+    })
+    .required({
+      type: true,
+      username: true,
+      appearance: true,
+      game_server_url: true,
+    })
+    .strict();
 }
 
-export type JoinGameRequest = zod.infer<ReturnType<typeof createJoinGameRequestSchema>>
+export type JoinGameRequest = zod.infer<
+  ReturnType<typeof createJoinGameRequestSchema>
+>;
 
 export function createAnnouncePlayerJoinedEvent(z: typeof zod) {
-  const positionSchema = z.tuple([z.number(), z.number(), z.number()]);
-
-  return z.object({
+  return z
+    .object({
+      type: z.literal("playerJoined"),
       username: z.string(),
-      spawn_location: positionSchema,
       appearance: createPlayerAppearanceDefinitionSchema(z),
-    }).required({
-      spawn_location: true,
+    })
+    .required({
+      type: true,
       username: true,
-      appearance: true
-    }).strict()
+      appearance: true,
+    })
+    .strict();
 }
 
-export type AnnouncePlayerJoinedEvent = zod.infer<ReturnType<typeof createAnnouncePlayerJoinedEvent>>;
+export type AnnouncePlayerJoinedEvent = zod.infer<
+  ReturnType<typeof createAnnouncePlayerJoinedEvent>
+>;
+
+export function createAnnouncePlayerSpawnScheduledEvent(z: typeof zod) {
+  const positionSchema = z.tuple([z.number(), z.number(), z.number()]);
+  const usernameSchema = createUsernameSchema(z);
+
+  return z
+    .object({
+      type: z.literal("playerSpawnScheduled"),
+      username: usernameSchema,
+      spawn_location: positionSchema,
+      spawn_time: z.number().nonnegative().int(),
+    })
+    .required({
+      type: true,
+      username: true,
+      spawn_location: true,
+      spawn_time: true,
+    })
+    .strict();
+}
+
+export type AnnouncePlayerSpawnScheduledEvent = zod.infer<
+  ReturnType<typeof createAnnouncePlayerSpawnScheduledEvent>
+>;
+
+export function createAnnouncePlayerSpawnedEvent(z: typeof zod) {
+  return z
+    .object({
+      type: z.literal("playerSpawned"),
+      username: createUsernameSchema(z),
+      spawn_location: z.tuple([z.number(), z.number(), z.number()]),
+      spawn_time: z.number().nonnegative().int(),
+    })
+    .required({
+      type: true,
+      username: true,
+      spawn_location: true,
+      spawn_time: true,
+    })
+    .strict();
+}
+
+export type AnnouncePlayerSpawnedEvent = zod.infer<
+  ReturnType<typeof createAnnouncePlayerSpawnedEvent>
+>;

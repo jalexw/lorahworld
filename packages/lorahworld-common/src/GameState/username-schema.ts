@@ -1,8 +1,11 @@
-import { z } from "zod";
+import { z as zod } from "zod";
 
-export const usernameSchema = z
-  .string()
-  .min(1, "Username may not be empty")
-  .describe("A valid UTF-8 username");
+export function createUsernameSchema(z: typeof zod) {
+  const usernameSchema = z
+    .string()
+    .min(1, "Username may not be empty")
+    .describe("A valid UTF-8 username");
+  return usernameSchema;
+}
 
-export default usernameSchema;
+export default createUsernameSchema;

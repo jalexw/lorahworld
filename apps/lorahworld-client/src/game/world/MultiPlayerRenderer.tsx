@@ -5,20 +5,26 @@ import { CharacterModel } from "@/game/character";
 import { type ReactElement, type RefObject, useRef } from "react";
 import type { Group } from "three";
 
-interface MultiplayerGameSceneProps {
-}
+interface MultiplayerGameSceneProps {}
 
-type RemotePlayerModelRefs = Record<string, RefObject<Group>>
+type RemotePlayerModelRefs = Record<string, RefObject<Group>>;
 
 function RemotePlayer({ player }: { player: PlayerState }): ReactElement {
-  const remoteCharacterModelRef = useRef<Group>(null)
+  const remoteCharacterModelRef = useRef<Group>(null);
 
-  return <CharacterModel key={player.id} appearance={player.appearance} ref={remoteCharacterModelRef} />
+  return (
+    <CharacterModel
+      key={player.username}
+      appearance={player.appearance}
+      ref={remoteCharacterModelRef}
+    />
+  );
 }
 
-export function MultiPlayerRenderer({  }: MultiplayerGameSceneProps) {
+export function MultiPlayerRenderer({}: MultiplayerGameSceneProps) {
   const { remotePlayers } = usePlayerStore();
-  const remotePlayerModelRefs: RefObject<RemotePlayerModelRefs | null> = useRef<RemotePlayerModelRefs | null>(null)
+  const remotePlayerModelRefs: RefObject<RemotePlayerModelRefs | null> =
+    useRef<RemotePlayerModelRefs | null>(null);
 
   if (!remotePlayerModelRefs.current) {
     remotePlayerModelRefs.current = {};
@@ -28,10 +34,10 @@ export function MultiPlayerRenderer({  }: MultiplayerGameSceneProps) {
     <>
       {/* Remote players */}
       {Array.from(remotePlayers.values()).map((player) => (
-        <RemotePlayer key={player.id}  player={player} />
+        <RemotePlayer key={player.username} player={player} />
       ))}
     </>
   );
 }
 
-export default MultiPlayerRenderer
+export default MultiPlayerRenderer;

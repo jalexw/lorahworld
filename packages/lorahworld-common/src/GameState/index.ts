@@ -2,7 +2,7 @@ export {
   LorahworldServerGameStateBuilder,
   LorahworldServerGameStateBuilder as default,
 } from "./game-state-builder";
-export { lorahworldServerGameStateSchema } from "./game-state-schema";
+export { createLorahworldGameStateSchema } from "./game-state-schema";
 
 export { isValidGameState } from "./is-valid-game-state";
 

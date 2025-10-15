@@ -1,9 +1,9 @@
 import { z } from "zod";
-import usernameSchema from "./username-schema";
+import createUsernameSchema from "./username-schema";
 
 export const serverPlayerMovementDataSchema = z
   .object({
-    username: usernameSchema,
+    username: createUsernameSchema(z),
     position: z.tuple([z.number(), z.number(), z.number()]),
     velocity: z.tuple([z.number(), z.number(), z.number()]),
   })

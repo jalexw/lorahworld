@@ -8,19 +8,31 @@ import type { Group } from "three";
 export interface IUseCharacterPositionControllerInputs {
   modelRef: RefObject<Group | null>;
   // Function to retrieve the current player state, to determine appropriate animation
-  usePlayerState: () => PlayerState | null
+  usePlayerState: () => PlayerState | null;
 }
 
-export default function useCharacterPositionController(opts: IUseCharacterPositionControllerInputs) {
+export default function useCharacterPositionController(
+  opts: IUseCharacterPositionControllerInputs,
+) {
   const { modelRef, usePlayerState } = opts;
   const playerState = usePlayerState();
-  
-  useFrame(() => {
+
+  useFrame((state, delta: number) => {
     if (playerState && modelRef && modelRef.current) {
       const { position, velocity } = playerState;
-      
+
+      const positionThisFrame: [number, number, number] = [
+        position[0],
+        position[1],
+        position[2],
+      ];
+
       // Update position of player model
-      modelRef.current.position.set(position[0], position[1], position[2]);
+      modelRef.current.position.set(
+        positionThisFrame[0],
+        positionThisFrame[1],
+        positionThisFrame[2],
+      );
     }
-  })
+  });
 }

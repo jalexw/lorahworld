@@ -1,10 +1,11 @@
+import { z } from "zod";
 import {
-  ILorahworldServerGameState,
-  lorahworldServerGameStateSchema,
+  type ILorahworldServerGameState,
+  createLorahworldGameStateSchema,
 } from "./game-state-schema";
 
 function isValidGameState(state: unknown): state is ILorahworldServerGameState {
-  const parsed = lorahworldServerGameStateSchema.safeParse(state);
+  const parsed = createLorahworldGameStateSchema(z).safeParse(state);
   return parsed.success;
 }
 

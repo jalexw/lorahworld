@@ -1,4 +1,4 @@
-import { warn, log, verbose, error } from "@/utils/logger";
+import LOGGER from "@/utils/logger";
 import type {
   IGameTickOutput,
   IGameTickRunOptions,
@@ -13,6 +13,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
+import gatherFreshlySpawnedPlayers from "./gather-freshly-spawned-players";
 
 function gameTick({
   inputs,
@@ -31,6 +32,7 @@ function gameTick({
   const stateBuilder: StateBuilder = StateBuilder.fromGameState(
     initialState,
     server_config,
+    LOGGER,
   );
 
   /**
@@ -57,15 +59,6 @@ function gameTick({
     );
   }
 
-  if (newPlayersThisTick.size > 0) {
-    if (
-      initialState.users.length + newPlayersThisTick.size !==
-      nextState.users.length
-    ) {
-      throw new Error("Game simulation did not spawn in new players!");
-    }
-  }
-
   /**
    * All physics, AI, etc. should have been calculated and updated
    */
@@ -82,6 +75,7 @@ function gameTick({
     state: nextState,
     timestamp: startTickRealWorldTime,
     newPlayers: newPlayersThisTick,
+    freshlySpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),
   });
 
   /** onFinishTick Hook */

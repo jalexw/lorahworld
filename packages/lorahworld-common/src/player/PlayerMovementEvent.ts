@@ -1,20 +1,24 @@
 import type { z as zod } from "zod";
 
 export function createPlayerMovementEventSchema(z: typeof zod) {
-  const positionSchema = z.tuple([z.number(), z.number(), z.number()]);
-
-  return z.object({
-    username: z.string(),
-    position: positionSchema,
-    velocity: positionSchema,
-    animation: z.string(),
-    timestamp: z.number(),
-  }).required({
-    username: true,
-    position: true,
-    velocity: true,
-    timestamp: true
-  }).strict();
+  return z
+    .object({
+      type: z.literal("playerMoved"),
+      username: z.string(),
+      position: z.tuple([z.number(), z.number(), z.number()]),
+      velocity: z.tuple([z.number(), z.number(), z.number()]),
+      server_tick: z.number().nonnegative().int(),
+    })
+    .required({
+      type: true,
+      username: true,
+      position: true,
+      velocity: true,
+      server_tick: true,
+    })
+    .strict();
 }
 
-export type PlayerMovementEvent = zod.infer<ReturnType<typeof createPlayerMovementEventSchema>>;
+export type PlayerMovementEvent = zod.infer<
+  ReturnType<typeof createPlayerMovementEventSchema>
+>;

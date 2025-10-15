@@ -1,3 +1,4 @@
+import LOGGER from "@/utils/logger";
 import LorahworldServerGameStateBuilder, {
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
@@ -10,7 +11,7 @@ function simulate(
   const server_time: number = state.server_time;
 
   const newState: LorahworldServerGameStateBuilder =
-    LorahworldServerGameStateBuilder.fromGameState(state, config);
+    LorahworldServerGameStateBuilder.fromGameState(state, config, LOGGER);
 
   const { aliveStatus, livingPlayers, deadPlayers } =
     newState.gatherLivingAndDeadPlayers();
@@ -33,7 +34,7 @@ function simulate(
   /**
    * Compute new positions for living players
    */
-  // newState.
+  newState.updatePlayerPositions();
 
   return {
     ...newState.exportState(),

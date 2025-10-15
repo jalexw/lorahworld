@@ -16,6 +16,8 @@ import isPlayerAlive, {
   type IGatherLivingAndDeadPlayersResult,
 } from "./isPlayerAlive";
 import { updatePlayerPosition } from "@/Physics";
+import { ILogger } from "@/ILogger";
+import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 
 /**
  * @name LorahworldServerGameStateBuilder
@@ -24,6 +26,7 @@ import { updatePlayerPosition } from "@/Physics";
 export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private _state: ILorahworldServerGameState;
   protected readonly config: LorahworldServerConfig;
+  private readonly logger: ILogger;
 
   public static get defaultGameState(): ILorahworldServerGameState {
     return DefaultGameState;
@@ -31,10 +34,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public static defaultGameStateBuilder(
     config: LorahworldServerConfig,
+    logger: ILogger,
   ): IGameStateBuilder {
     const builder = new LorahworldServerGameStateBuilder(
       LorahworldServerGameStateBuilder.defaultGameState,
       config,
+      logger,
     );
     return builder;
   }
@@ -42,8 +47,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public static fromGameState(
     serializedGameState: ILorahworldServerGameState,
     config: LorahworldServerConfig,
+    logger: ILogger,
   ): LorahworldServerGameStateBuilder {
-    return new LorahworldServerGameStateBuilder(serializedGameState, config);
+    return new LorahworldServerGameStateBuilder(
+      serializedGameState,
+      config,
+      logger,
+    );
   }
 
   protected get player_appearances(): Record<
@@ -95,9 +105,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   protected constructor(
     initialState: ILorahworldServerGameState,
     config: LorahworldServerConfig,
+    logger: ILogger,
   ) {
     this._state = initialState;
     this.config = config;
+    this.logger = logger;
   }
 
   public joinGame(joinReq: JoinGameRequest): void {
@@ -137,6 +149,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       );
     }
 
+    // Validate spawn time
     if (
       !(username in state.player_scheduled_spawns) ||
       typeof state.player_scheduled_spawns[username] !== "number"
@@ -149,11 +162,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         "Wrong time to spawn player! Current time does not match specified spawn time!",
       );
     }
+
+    // Validate spawn location
     const spawn_location: [number, number, number] | undefined =
       state.player_spawn_locations[username];
     if (!spawn_location) {
       throw new Error(`Failed to load spawn location for player '${username}'`);
     }
+
+    // Player state options
     const max_health: number = this.config.max_health;
     const spawn_health: number = max_health;
 
@@ -202,11 +219,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       );
     }
 
-    const spawn_location: [number, number, number] = [
-      Math.random() * 8 - 4,
-      0,
-      Math.random() * 8,
-    ];
+    const spawn_location: [number, number, number] =
+      generateRandomSpawnLocation();
+
+    if (this.config.debug) {
+      this.logger.verbose(
+        `Generated spawn location for player '${username}': (${spawn_location[0]},${spawn_location[1]},${spawn_location[2]})`,
+      );
+    }
 
     const TIME_AHEAD: number =
       typeof time_ahead === "number" ? time_ahead : this.config.respawn_time;
@@ -295,16 +315,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public scheduleDeadPlayerSpawns(): void {
     const server_time: number = this.server_time;
-    getPlayersWhoNeedSpawnScheduled(
-      server_time,
-      this._state.player_scheduled_spawns,
-      this.deadPlayers,
-    ).forEach((deadPlayerNeedingSpawn: string) => {
-      const schedule_spawn_for_time: number =
-        server_time + this.config.respawn_time;
-      this._state.player_scheduled_spawns[deadPlayerNeedingSpawn] =
-        schedule_spawn_for_time;
-    });
+    const playersNeedingSpawnScheduled: readonly string[] =
+      getPlayersWhoNeedSpawnScheduled(
+        server_time,
+        this._state.player_scheduled_spawns,
+        this.deadPlayers,
+      );
+    playersNeedingSpawnScheduled.forEach(
+      (deadPlayerNeedingSpawn: string): void => {
+        const schedule_spawn_for_time: number =
+          server_time + this.config.respawn_time;
+        this._state.player_scheduled_spawns[deadPlayerNeedingSpawn] =
+          schedule_spawn_for_time;
+      },
+    );
   }
 
   public applyScheduledPlayerSpawns(): void {
@@ -314,9 +338,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         deadPlayer in this._state.player_scheduled_spawns &&
         typeof this._state.player_scheduled_spawns[deadPlayer] === "number"
       ) {
-        if (
-          this.server_time === this._state.player_scheduled_spawns[deadPlayer]
-        ) {
+        const spawn_time: number =
+          this._state.player_scheduled_spawns[deadPlayer];
+        if (this.server_time === spawn_time) {
           freshSpawnedPlayers.add(deadPlayer);
         }
       }
@@ -326,6 +350,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         this.server_time === this._state.player_scheduled_spawns[newPlayer],
         "Expected this to be the users set spawn time if this was reached!",
       );
+      console.assert(
+        this._state.player_spawn_locations[newPlayer],
+        "Expected a spawn location to be set if a new player is being spawned on this tick!",
+      );
       this.spawnPlayerFromSchedule(newPlayer);
     }
   }
@@ -334,7 +362,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return gatherLivingAndDeadPlayers(this._state);
   }
 
-  public updatePlayerPostions(): void {
+  public updatePlayerPositions(): void {
     for (const livingPlayer of this.livingPlayers) {
       const username: string = livingPlayer;
       const movementData = this._state.player_positions[username];

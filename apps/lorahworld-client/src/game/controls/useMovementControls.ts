@@ -14,12 +14,8 @@ export function useMovementControls() {
   const debug: boolean = useDebug();
   const username = useUsername();
 
-  const {
-    localPlayer,
-    updateLocalPlayerPosition,
-    updateLocalPlayerAnimation,
-    setLocalPlayerMoving,
-  } = usePlayerStore();
+  const { localPlayer, updateLocalPlayerAnimation, setLocalPlayerMoving } =
+    usePlayerStore();
 
   const sendMovement = useSendPlayerInputs();
 
@@ -94,7 +90,6 @@ export function useMovementControls() {
     },
     [
       localPlayer,
-      updateLocalPlayerPosition,
       updateLocalPlayerAnimation,
       setLocalPlayerMoving,
       sendMovement,

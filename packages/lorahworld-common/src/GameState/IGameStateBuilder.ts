@@ -6,7 +6,7 @@ import type { IGatherLivingAndDeadPlayersResult } from "./isPlayerAlive";
 export interface IGameStateBuilder {
   exportState(): ILorahworldServerGameState;
   joinGame(joinReq: JoinGameRequest): void;
-  schedulePlayerSpawn(username: string, time_ahead: number | undefined): void;
+  schedulePlayerSpawn(username: string, time_ahead?: number | undefined): void;
   spawnPlayerFromSchedule(username: string): void;
   spawnPlayerImmediate(username: string): void;
   setLatestPlayerInputs(latest_updates: Map<string, ClientControlsInput>): void;
@@ -15,4 +15,5 @@ export interface IGameStateBuilder {
   applyScheduledPlayerSpawns(): void;
   gatherLivingAndDeadPlayers(): IGatherLivingAndDeadPlayersResult;
   respawn_time: number;
+  updatePlayerPositions(): void;
 }

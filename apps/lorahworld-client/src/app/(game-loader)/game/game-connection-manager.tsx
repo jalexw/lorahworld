@@ -16,10 +16,14 @@ import useGameLoadingState, {
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
+import useDebug from "@/hooks/useDebug";
+import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
+import GameLoadingPage from "./game-loading-page";
 
 export default function GameConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
+  const debug: boolean = useDebug();
   const { username, game_server_url } = useConnectionSettings();
   const loading = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
@@ -28,11 +32,13 @@ export default function GameConnectionManager({
     SavedCharacterAppearanceContext,
   );
 
-  useEffect(() => {
-    if (!appearance || !loading.appearance) {
-      return;
-    }
+  if (!appearance) {
+    throw new Error(
+      "Expected player appearance to be stored in context by this point in render pipeline",
+    );
+  }
 
+  useEffect(() => {
     if (!gameServerConnectionRef.current) {
       const joinOptions: JoinGameRequest = {
         game_server_url,
@@ -42,7 +48,17 @@ export default function GameConnectionManager({
       };
 
       gameServerConnectionRef.current = new GameServerConnection(joinOptions);
-      setLoadingState((state) => ({ ...state, connection: true }));
+      if (debug) {
+        console.log(
+          "[GameConnectionManager] Initialized connection: ",
+          gameServerConnectionRef.current,
+        );
+      }
+
+      setLoadingState((state: GameInitialLoadingState) => ({
+        ...state,
+        connection: true,
+      }));
       return;
     }
   }, [
@@ -52,6 +68,10 @@ export default function GameConnectionManager({
     setLoadingState,
     loading.appearance,
   ]);
+
+  if (!loading.connection) {
+    return <GameLoadingPage />;
+  }
 
   return (
     <GameServerConnectionContext.Provider value={gameServerConnectionRef}>

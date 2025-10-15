@@ -1,45 +1,53 @@
-import { z } from "zod";
+import type { z as zod } from "zod";
 import { createClientControlsInputSchema } from "@/ClientControlsInput";
 import { createPlayerAppearanceDefinitionSchema } from "@/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
-import usernameSchema from "./username-schema";
+import createUsernameSchema from "./username-schema";
 
-const validServerTickSchema = z.number().nonnegative().int();
+export function createLorahworldGameStateSchema(z: typeof zod) {
+  const validServerTickSchema = z.number().nonnegative().int();
 
-export const lorahworldServerGameStateSchema = z
-  .object({
-    server_time: validServerTickSchema,
-    users: usernameSchema.array().readonly(),
-    latest_player_inputs: z
-      .record(usernameSchema, createClientControlsInputSchema(z))
-      .optional(),
-    player_spawn_locations: z.record(
-      usernameSchema,
-      z.tuple([z.number(), z.number(), z.number()]),
-    ),
-    player_appearances: z.record(
-      usernameSchema,
-      createPlayerAppearanceDefinitionSchema(z),
-    ),
-    player_positions: z.record(usernameSchema, serverPlayerMovementDataSchema),
-    player_scheduled_spawns: z.record(usernameSchema, validServerTickSchema),
-    player_states: z.record(usernameSchema, serverPlayerStateSchema),
-    player_last_death: z.record(usernameSchema, validServerTickSchema),
-  })
-  .required({
-    server_time: true,
-    users: true,
-    player_appearances: true,
-    player_positions: true,
-    player_spawn_locations: true,
-    player_scheduled_spawns: true,
-    player_states: true,
-  })
-  .strict();
+  const usernameSchema = createUsernameSchema(z);
 
-export default lorahworldServerGameStateSchema;
+  const lorahworldServerGameStateSchema = z
+    .object({
+      server_time: validServerTickSchema,
+      users: usernameSchema.array().readonly(),
+      latest_player_inputs: z
+        .record(usernameSchema, createClientControlsInputSchema(z))
+        .optional(),
+      player_spawn_locations: z.record(
+        usernameSchema,
+        z.tuple([z.number(), z.number(), z.number()]),
+      ),
+      player_appearances: z.record(
+        usernameSchema,
+        createPlayerAppearanceDefinitionSchema(z),
+      ),
+      player_positions: z.record(
+        usernameSchema,
+        serverPlayerMovementDataSchema,
+      ),
+      player_scheduled_spawns: z.record(usernameSchema, validServerTickSchema),
+      player_states: z.record(usernameSchema, serverPlayerStateSchema),
+      player_last_death: z.record(usernameSchema, validServerTickSchema),
+    })
+    .required({
+      server_time: true,
+      users: true,
+      player_appearances: true,
+      player_positions: true,
+      player_spawn_locations: true,
+      player_scheduled_spawns: true,
+      player_states: true,
+    })
+    .strict();
+  return lorahworldServerGameStateSchema;
+}
 
-export type ILorahworldServerGameState = z.infer<
-  typeof lorahworldServerGameStateSchema
+export default createLorahworldGameStateSchema;
+
+export type ILorahworldServerGameState = zod.infer<
+  ReturnType<typeof createLorahworldGameStateSchema>
 >;

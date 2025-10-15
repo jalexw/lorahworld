@@ -28,8 +28,11 @@ function useHandleOnPlayerMovedEvent(): void {
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
       if (cancel) return;
       if (playerMoveEvent.username === username) {
-        updateLocalPlayerMovement(playerMoveEvent.position, playerMoveEvent.velocity);
-        updateLocalPlayerAnimation(playerMoveEvent.animation);
+        updateLocalPlayerMovement(
+          playerMoveEvent.position,
+          playerMoveEvent.velocity,
+        );
+        // updateLocalPlayerAnimation(playerMoveEvent.animation);
         return;
       } else {
         if (debug) {

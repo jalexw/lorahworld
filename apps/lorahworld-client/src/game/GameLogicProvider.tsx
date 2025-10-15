@@ -6,6 +6,7 @@ import useGameLoadingState from "@/hooks/useGameLoadingState";
 import useHandleOnPlayerJoinEvent from "@/game/hooks/useHandleOnPlayerJoinEvent";
 import useHandleOnPlayerMovedEvent from "@/game/hooks/useHandlePlayerMovedEvent";
 import useHandlePlayerLeftEvent from "@/game/hooks/useHandlePlayerLeftEvent";
+import TimeSyncProvider from "@/providers/TimeSyncProvider";
 
 export interface GameLogicProviderProps extends PropsWithChildren {
   fallback: FC;
@@ -19,7 +20,7 @@ function GameLogicAfterControllerConnected({
   useHandleOnPlayerMovedEvent();
   useHandlePlayerLeftEvent();
 
-  return <> {children}</>;
+  return <TimeSyncProvider>{children}</TimeSyncProvider>;
 }
 
 function GameLogicProvider({

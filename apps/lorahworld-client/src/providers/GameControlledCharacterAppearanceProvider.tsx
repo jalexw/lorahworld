@@ -2,22 +2,31 @@
 
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import useDebug from "@/hooks/useDebug";
-import { useGameLoadingStateDispatch } from "@/hooks/useGameLoadingState";
+import useGameLoadingState, {
+  useGameLoadingStateDispatch,
+} from "@/hooks/useGameLoadingState";
 import useSavedCharacterAppearance from "@/hooks/useSavedCharacterAppearance";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
 import {
+  FC,
   useEffect,
   useState,
   type PropsWithChildren,
   type ReactElement,
 } from "react";
 
-function SavedCharacterAppearanceManager({
-  children,
-}: PropsWithChildren): ReactElement {
-  const debug: boolean = useDebug();
+export interface GameControlledCharacterAppearanceProviderProps
+  extends PropsWithChildren {
+  fallback: FC;
+}
 
+function GameControlledCharacterAppearanceProvider({
+  children,
+  fallback,
+}: GameControlledCharacterAppearanceProviderProps): ReactElement {
+  const debug: boolean = useDebug();
+  const loading = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
 
   const [playerAppearance, setPlayerAppearance] =
@@ -44,6 +53,11 @@ function SavedCharacterAppearanceManager({
     setLoadingState((state) => ({ ...state, appearance: true }));
   }, [debug, savedAppearance, setPlayerAppearance, setLoadingState]);
 
+  if (!loading.appearance) {
+    const Fallback = fallback;
+    return <Fallback />;
+  }
+
   return (
     <SavedCharacterAppearanceContext.Provider value={playerAppearance}>
       {children}
@@ -51,4 +65,4 @@ function SavedCharacterAppearanceManager({
   );
 }
 
-export default SavedCharacterAppearanceManager;
+export default GameControlledCharacterAppearanceProvider;

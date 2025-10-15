@@ -6,6 +6,7 @@ import type { IGatherLivingAndDeadPlayersResult } from "./isPlayerAlive";
 export interface IGameStateBuilder {
   exportState(): ILorahworldServerGameState;
   joinGame(joinReq: JoinGameRequest): void;
+  leaveGame(username: string): void;
   schedulePlayerSpawn(username: string, time_ahead?: number | undefined): void;
   spawnPlayerFromSchedule(username: string): void;
   spawnPlayerImmediate(username: string): void;

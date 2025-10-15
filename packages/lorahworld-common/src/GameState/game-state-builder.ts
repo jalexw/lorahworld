@@ -139,6 +139,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     };
   }
 
+  public leaveGame(username: string): void {
+    if (this._state.latest_player_inputs) {
+      delete this._state.latest_player_inputs[username];
+    }
+    delete this._state.player_appearances[username];
+    delete this._state.player_positions[username];
+    delete this._state.player_spawn_locations[username];
+    delete this._state.player_scheduled_spawns[username];
+    delete this._state.player_states[username];
+    delete this._state.player_last_death[username];
+    this._state.users = this._state.users.filter((u) => u !== username);
+    this.logger.verbose(`Removed player '${username}' from game state!`);
+  }
+
   public spawnPlayerFromSchedule(username: string): void {
     const state = this.state;
     const users = new Set<string>(this.state.users);

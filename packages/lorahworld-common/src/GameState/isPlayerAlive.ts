@@ -4,19 +4,28 @@ function isPlayerAlive(state: ILorahworldServerGameState, username: string) {
   if (!state.users.includes(username)) {
     return false;
   }
+  const server_time: number = state.server_time;
 
   const scheduled_spawn: number | undefined =
     state.player_scheduled_spawns[username];
 
+  if (typeof scheduled_spawn !== "number") {
+    return false;
+  }
+
+  if (server_time < scheduled_spawn) {
+    return false;
+  }
+
   if (
     username in state.player_positions &&
     state.player_positions[username] &&
-    typeof scheduled_spawn === "number" &&
     username in state.player_states &&
     state.player_states[username]
   ) {
     const player_state = state.player_states[username];
-    if (scheduled_spawn >= state.server_time && player_state.health > 0) {
+
+    if (player_state.health > 0) {
       return true;
     }
   }

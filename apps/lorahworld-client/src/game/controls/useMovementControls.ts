@@ -7,24 +7,22 @@ import useUsername from "@/hooks/useUsername";
 import useSendPlayerInputs, {
   type SimplifiedControlInputs,
 } from "@/game/hooks/useSendPlayerInputs";
+import useGameLoadingState from "@/hooks/useGameLoadingState";
 
 const MOVEMENT_SPEED = 5; // units per second
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
   const username = useUsername();
+  const loading = useGameLoadingState();
 
-  const { localPlayer, updateLocalPlayerAnimation, setLocalPlayerMoving } =
-    usePlayerStore();
+  const { updateLocalPlayerAnimation, setLocalPlayerMoving } = usePlayerStore();
 
   const sendMovement = useSendPlayerInputs();
 
   const handleMovement = useCallback(
     (keys: { [key: string]: boolean }, deltaTime: number) => {
-      if (!localPlayer) {
-        if (debug) {
-          console.log("No local player");
-        }
+      if (!loading.join || !loading.spawn || !loading.characterController) {
         return;
       }
 
@@ -83,18 +81,15 @@ export function useMovementControls() {
       setLocalPlayerMoving(isMoving);
 
       // Send to server
-      // if (debug) {
-      //   console.log('Sending movement:', inputs);
-      // }
       sendMovement(inputs);
     },
     [
-      localPlayer,
       updateLocalPlayerAnimation,
       setLocalPlayerMoving,
       sendMovement,
       debug,
       username,
+      loading,
     ],
   );
 

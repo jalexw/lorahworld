@@ -48,6 +48,7 @@ describe("Game Tick Hooks", () => {
         timeSync: () => {},
         playerSpawned: () => {},
         playerSpawnScheduled: () => {},
+        playerStateUpdated: () => {},
       },
       hooks,
     });

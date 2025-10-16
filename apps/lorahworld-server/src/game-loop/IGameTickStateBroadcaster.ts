@@ -5,7 +5,10 @@ import type {
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
 } from "@lorahworld/common/JoinGameRequest";
-import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import type {
+  PlayerMovementEvent,
+  PlayerStateUpdatedEvent,
+} from "@lorahworld/common/player";
 import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
 
 export interface IGameTickStateBroadcaster {
@@ -15,4 +18,5 @@ export interface IGameTickStateBroadcaster {
   timeSync(e: TimeSyncEvent): void;
   playerSpawned(e: AnnouncePlayerSpawnedEvent): void;
   playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void;
+  playerStateUpdated(e: PlayerStateUpdatedEvent): void;
 }

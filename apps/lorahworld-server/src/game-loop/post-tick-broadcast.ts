@@ -1,7 +1,10 @@
 // post-tick-broadcast.ts
 
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
-import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import type {
+  PlayerMovementEvent,
+  PlayerStateUpdatedEvent,
+} from "@lorahworld/common/player";
 import type {
   AnnouncePlayerJoinedEvent,
   AnnouncePlayerSpawnedEvent,
@@ -116,6 +119,19 @@ export default function postTickBroadcast({
     broadcaster.playerMoved(event);
   }
 
+  function broadcastPlayerHealthState(username: string): void {
+    const player_state = state.player_states[username];
+    if (player_state) {
+      const event: PlayerStateUpdatedEvent = {
+        type: "playerStateUpdated",
+        username,
+        server_tick: server_time,
+        health: player_state.health,
+      };
+      broadcaster.playerStateUpdated(event);
+    }
+  }
+
   function broadcastTime(): void {
     broadcaster.timeSync({
       type: "timeSync",
@@ -132,6 +148,12 @@ export default function postTickBroadcast({
   if (typeof state.player_positions === "object" && !!state.player_positions) {
     for (const player of Object.values(state.player_positions)) {
       broadcastPlayerPosition(player.username);
+    }
+  }
+
+  if (typeof state.player_states === "object" && !!state.player_states) {
+    for (const player of Object.values(state.player_states)) {
+      broadcastPlayerHealthState(player.username);
     }
   }
 

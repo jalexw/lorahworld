@@ -5,7 +5,10 @@ import type {
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
 } from "@lorahworld/common/JoinGameRequest";
-import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import type {
+  PlayerMovementEvent,
+  PlayerStateUpdatedEvent,
+} from "@lorahworld/common/player";
 import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import { createTimeSyncEventSchema } from "@lorahworld/common/SocketEvents/TimeSyncEvent.js";
 import { z } from "zod";
@@ -61,6 +64,11 @@ class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void {
     this.server.emit("playerSpawnScheduled", e);
+    return;
+  }
+
+  public playerStateUpdated(e: PlayerStateUpdatedEvent): void {
+    this.server.emit("playerStateUpdated", e);
     return;
   }
 

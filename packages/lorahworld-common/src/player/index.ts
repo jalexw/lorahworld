@@ -15,3 +15,6 @@ export type { IPlayerModelShape } from "./IPlayerModelShape";
 
 export { createPlayerMovementEventSchema } from "./PlayerMovementEvent";
 export type { PlayerMovementEvent } from "./PlayerMovementEvent";
+
+export { createPlayerStateUpdatedEventSchema } from "./PlayerStateUpdatedEvent";
+export type { PlayerStateUpdatedEvent } from "./PlayerStateUpdatedEvent";

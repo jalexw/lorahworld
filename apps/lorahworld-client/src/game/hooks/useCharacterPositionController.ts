@@ -3,44 +3,30 @@
 import { useFrame } from "@react-three/fiber";
 import { type RefObject } from "react";
 import type { Group } from "three";
-import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
 import useServerTimeSync from "@/game/hooks/useServerTimeSync";
 import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 
 export interface IUseCharacterPositionControllerInputs {
   modelRef: RefObject<Group | null>;
-  username: string;
-}
-
-function timePassed(
-  lastMovement: PlayerMovementsStoreItem,
-  latestSync: TimeSyncEvent,
-) {
-  const lastTick: number = lastMovement.server_tick;
-  const latestSyncTick = lastMovement.server_tick;
-  if (lastMovement.server_tick === latestSync.serverTick) {
-    return;
-  }
+  movementRef: RefObject<PlayerMovementsStoreItem | null>;
 }
 
 export default function useCharacterPositionController(
   opts: IUseCharacterPositionControllerInputs,
 ) {
-  const { modelRef } = opts;
-
-  const movement = useCharacterMovementReference(opts.username);
+  const { modelRef, movementRef } = opts;
 
   const timeSync = useServerTimeSync();
 
   useFrame((state, delta: number) => {
     if (!modelRef || !modelRef.current) return;
-    if (!movement.current) return;
+    if (!movementRef.current) return;
 
     const latestSync: TimeSyncEvent | null =
       timeSync.current?.getLatestEvent() ?? null;
 
-    const { position, velocity, server_tick } = movement.current;
+    const { position, velocity, server_tick } = movementRef.current;
 
     let positionThisFrame: [number, number, number];
     if (!latestSync) {

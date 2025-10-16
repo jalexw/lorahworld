@@ -1,7 +1,10 @@
 "use client";
 import type { ReactElement } from "react";
-import Me from "./Me";
+import useControlledPlayer from "@/game/hooks/useControlledPlayer";
+import PlayerRenderer from "./PlayerRenderer";
 
 export default function SinglePlayerRenderer(): ReactElement {
-  return <Me />;
+  const player = useControlledPlayer();
+
+  return <PlayerRenderer player={player} />;
 }

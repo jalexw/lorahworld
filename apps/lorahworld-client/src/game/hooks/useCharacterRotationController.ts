@@ -5,11 +5,10 @@ import type { Group } from "three";
 import { useFrame } from "@react-three/fiber";
 import useDebug from "@/hooks/useDebug";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
-import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
 
 export interface IUseCharacterRotationControllerInputs {
   modelRef: RefObject<Group | null>;
-  username: string;
+  movementRef: RefObject<PlayerMovementsStoreItem | null>;
 }
 
 export default function useCharacterRotationController(
@@ -32,12 +31,10 @@ export default function useCharacterRotationController(
     [],
   );
 
-  const movement = useCharacterMovementReference(opts.username);
-
   useFrame(() => {
-    if (!movement.current || !opts.modelRef.current) return;
+    if (!opts.movementRef.current || !opts.modelRef.current) return;
 
-    const direction = calculateForwardDirection(movement.current);
+    const direction = calculateForwardDirection(opts.movementRef.current);
     if (typeof direction === "number") {
       // Smoothly interpolate to the new direction
       const currentY = opts.modelRef.current.rotation.y;

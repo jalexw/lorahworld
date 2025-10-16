@@ -13,16 +13,29 @@ export interface IProcessInputsResult {
   newPlayersThisTick: Set<string>;
 }
 
+const DEBUG_SAVING_CLIENT_CONTROLS_INPUT = false as const satisfies boolean;
+
 function saveNewInputByPlayerIfLatest(
   input: ClientControlsInput,
   latestNewInputByPlayer: Map<string, ClientControlsInput>,
 ) {
-  if (!latestNewInputByPlayer.has(input.username)) {
-    latestNewInputByPlayer.set(input.username, input);
+  function setInput() {
+    const username: string = input.username;
+    if (DEBUG_SAVING_CLIENT_CONTROLS_INPUT) {
+      verbose(
+        `[processInputs] Updating client controls input for player '${username}'...`,
+      );
+    }
+    latestNewInputByPlayer.set(username, input);
+  }
+
+  const latestInputSeen: ClientControlsInput | undefined =
+    latestNewInputByPlayer.get(input.username);
+  if (!latestInputSeen) {
+    setInput();
   } else {
-    const latestInputSeen = latestNewInputByPlayer.get(input.username)!;
     if (input.timestamp > latestInputSeen.timestamp) {
-      latestNewInputByPlayer.set(input.username, input);
+      setInput();
     }
   }
 }
@@ -33,7 +46,7 @@ function joinGame(
   newPlayersThisTick: Set<string>,
 ): void {
   const username: string = joinEvent.username;
-  verbose(`Modifying game state to add user '${username}'`);
+  verbose(`[processInputs] Modifying game state to add user '${username}'`);
   state.joinGame(joinEvent);
   newPlayersThisTick.add(username);
   return;

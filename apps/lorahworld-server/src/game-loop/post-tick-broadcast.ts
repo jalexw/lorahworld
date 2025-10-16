@@ -10,6 +10,7 @@ import type {
 import { error, verbose } from "@/utils/logger";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
+import printVector from "@/utils/printCoordinates";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
@@ -20,6 +21,8 @@ export interface IPostTickBroadcastOptions {
   // set of usernames of players that were spawned into the game this tick
   freshlySpawnedPlayers: Set<string>;
 }
+
+const DEBUG_BROADCAST_PLAYER_POSITION = false as const satisfies boolean;
 
 export default function postTickBroadcast({
   broadcaster,
@@ -103,15 +106,20 @@ export default function postTickBroadcast({
       position,
       velocity,
       username,
-      server_tick: state.server_time,
+      server_tick: server_time,
     };
+    if (DEBUG_BROADCAST_PLAYER_POSITION) {
+      verbose(
+        `Broadcasting player '${username}' position at time '${server_time}': ${printVector(position)}`,
+      );
+    }
     broadcaster.playerMoved(event);
   }
 
   function broadcastTime(): void {
     broadcaster.timeSync({
       type: "timeSync",
-      serverTick: state.server_time,
+      serverTick: server_time,
       serverTime: timestamp,
     });
   }

@@ -10,6 +10,8 @@ import useGameLoadingState, {
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 
+const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
+
 function useHandleOnPlayerMovedEvent(): void {
   const debug = useDebug();
   const connection = useGameConnection();
@@ -22,6 +24,11 @@ function useHandleOnPlayerMovedEvent(): void {
 
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
       if (cancel) return;
+
+      if (debug && DEBUG_HANDLE_PLAYER_MOVE_EVENT) {
+        console.log("Received player movement event: ", playerMoveEvent);
+      }
+
       setPlayerMovement(
         playerMoveEvent.username,
         playerMoveEvent.server_tick,

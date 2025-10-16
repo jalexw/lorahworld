@@ -2,14 +2,16 @@
 
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import { create } from "zustand";
+import { subscribeWithSelector } from "zustand/middleware";
 
 export interface PlayerMovementsStoreItem
   extends Omit<PlayerMovementEvent, "type" | "username"> {}
 
 export interface PlayerMovementsStoreState {
   player_positions: Record<string, PlayerMovementsStoreItem>;
+}
 
-  // Actions
+export interface PlayerMovementsStoreActions {
   setPlayerMovement: (
     username: string,
     server_tick: number,
@@ -20,8 +22,12 @@ export interface PlayerMovementsStoreState {
   clearPlayerMovement: (username: string) => void;
 }
 
-export const usePlayerMovementsStore = create<PlayerMovementsStoreState>(
-  (set, get) => ({
+export interface PlayerMovementsStore
+  extends PlayerMovementsStoreState,
+    PlayerMovementsStoreActions {}
+
+export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
+  subscribeWithSelector((set) => ({
     player_positions: {},
 
     setPlayerMovement: (
@@ -30,20 +36,23 @@ export const usePlayerMovementsStore = create<PlayerMovementsStoreState>(
       position: [number, number, number],
       velocity: [number, number, number],
     ) =>
-      set((state) => {
-        state.player_positions[username] = {
-          server_tick,
-          position,
-          velocity,
-        } satisfies PlayerMovementsStoreItem;
-        return state;
-      }),
+      set((state: PlayerMovementsStoreState) => ({
+        player_positions: {
+          ...state.player_positions,
+          [username]: {
+            server_tick,
+            position,
+            velocity,
+          },
+        },
+      })),
+
     clearPlayerMovement: (username: string) =>
-      set((state) => {
+      set((state: PlayerMovementsStoreState) => {
         delete state.player_positions[username];
         return state;
       }),
-  }),
+  })),
 );
 
 export default usePlayerMovementsStore;

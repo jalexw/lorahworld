@@ -1,11 +1,9 @@
 "use client";
 
-import { ReactElement, useEffect, useRef } from "react";
+import type { ReactElement } from "react";
 import CharacterModel from "@/game/character/CharacterModel";
 import useControlledPlayer from "../hooks/useControlledPlayer";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
-import { useFrame } from "@react-three/fiber";
-// import usePlayerStore, { type PlayerState } from "@/stores/usePlayerStore";
 import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimationsController";
 import useCharacterRotationController from "@/game/hooks/useCharacterRotationController";
 import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
@@ -20,17 +18,19 @@ export default function Me({}: MeProps): ReactElement {
 
   useCharacterAnimationsController({
     actions,
-    usePlayerMovementState: useLocalPlayerPosition,
+    usePlayerMovementState() {
+      return useLocalPlayerPosition();
+    },
   });
 
   useCharacterRotationController({
     modelRef: character.modelRef,
-    usePlayerMovementState: useLocalPlayerPosition,
+    username: character.username,
   });
 
   useCharacterPositionController({
     modelRef: character.modelRef,
-    usePlayerMovementState: useLocalPlayerPosition,
+    username: character.username,
   });
 
   return (

@@ -1,25 +1,29 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import type { RefObject } from "react";
+import { useCallback, type RefObject } from "react";
 import type { Group } from "three";
-import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
+import {
+  usePlayerMovementsStore,
+  type PlayerMovementsStoreItem,
+} from "@/stores/usePlayerMovementsStore";
+import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
 
 export interface IUseCharacterPositionControllerInputs {
   modelRef: RefObject<Group | null>;
-  // Function to retrieve the current player state, to determine appropriate animation
-  usePlayerMovementState: () => PlayerMovementsStoreItem | null;
+  username: string;
 }
 
 export default function useCharacterPositionController(
   opts: IUseCharacterPositionControllerInputs,
 ) {
   const { modelRef } = opts;
-  const playerState = opts.usePlayerMovementState();
+
+  const movement = useCharacterMovementReference(opts.username);
 
   useFrame((state, delta: number) => {
-    if (playerState && modelRef && modelRef.current) {
-      const { position, velocity } = playerState;
+    if (movement.current && modelRef && modelRef.current) {
+      const { position, velocity, server_tick } = movement.current;
 
       const positionThisFrame: [number, number, number] = [
         position[0],

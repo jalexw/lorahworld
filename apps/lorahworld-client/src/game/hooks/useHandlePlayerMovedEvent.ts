@@ -2,14 +2,13 @@
 
 import { useEffect } from "react";
 import useGameConnection from "@/game/hooks/useGameConnection";
-import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
 import useDebug from "@/hooks/useDebug";
-import usePlayerStore from "@/stores/usePlayerStore";
 import useUsername from "@/hooks/useUsername";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
-import { PlayerMovementEvent } from "@lorahworld/common/player";
+import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 
 function useHandleOnPlayerMovedEvent(): void {
   const debug = useDebug();
@@ -17,37 +16,18 @@ function useHandleOnPlayerMovedEvent(): void {
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
   const username = useUsername();
-  const {
-    updateLocalPlayerMovement,
-    updateLocalPlayerAnimation,
-    updateRemotePlayer,
-  } = usePlayerStore();
+  const { setPlayerMovement } = usePlayerMovementsStore();
   useEffect(() => {
     let cancel: boolean = false;
 
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
       if (cancel) return;
-      if (playerMoveEvent.username === username) {
-        updateLocalPlayerMovement(
-          playerMoveEvent.position,
-          playerMoveEvent.velocity,
-        );
-        // updateLocalPlayerAnimation(playerMoveEvent.animation);
-        return;
-      } else {
-        if (debug) {
-          console.log(
-            "[onPlayerMove] Another player has moved: ",
-            playerMoveEvent.username,
-          );
-        }
-        updateRemotePlayer(playerMoveEvent.username, {
-          position: playerMoveEvent.position,
-          velocity: playerMoveEvent.velocity,
-          isMoving: false,
-          currentAnimation: "idle",
-        });
-      }
+      setPlayerMovement(
+        playerMoveEvent.username,
+        playerMoveEvent.server_tick,
+        playerMoveEvent.position,
+        playerMoveEvent.velocity,
+      );
     }
 
     connection.io.on("playerMoved", onPlayerMove);
@@ -57,7 +37,14 @@ function useHandleOnPlayerMovedEvent(): void {
       connection.io.off("playerMoved", onPlayerMove);
     };
     return unsubscribe;
-  }, [connection, debug, username, loading.spawn, setLoading]);
+  }, [
+    connection,
+    debug,
+    username,
+    loading.spawn,
+    setLoading,
+    setPlayerMovement,
+  ]);
 }
 
 export { useHandleOnPlayerMovedEvent, useHandleOnPlayerMovedEvent as default };

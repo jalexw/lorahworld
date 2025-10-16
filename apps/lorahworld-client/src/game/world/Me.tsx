@@ -5,40 +5,38 @@ import CharacterModel from "@/game/character/CharacterModel";
 import useControlledPlayer from "../hooks/useControlledPlayer";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import { useFrame } from "@react-three/fiber";
-import usePlayerStore, { type PlayerState } from "@/stores/usePlayerStore";
+// import usePlayerStore, { type PlayerState } from "@/stores/usePlayerStore";
 import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimationsController";
 import useCharacterRotationController from "@/game/hooks/useCharacterRotationController";
 import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
+import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 
-interface MeProps {
-}
+interface MeProps {}
 
 export default function Me({}: MeProps): ReactElement {
   const character = useControlledPlayer();
-
-  const { localPlayer } = usePlayerStore();
 
   const { actions } = useCharacterAnimations(character.modelRef);
 
   useCharacterAnimationsController({
     actions,
-    usePlayerState: (): PlayerState | null => localPlayer
+    usePlayerMovementState: useLocalPlayerPosition,
   });
 
   useCharacterRotationController({
     modelRef: character.modelRef,
-    usePlayerState: (): PlayerState | null => localPlayer
+    usePlayerMovementState: useLocalPlayerPosition,
   });
 
   useCharacterPositionController({
     modelRef: character.modelRef,
-    usePlayerState: (): PlayerState | null => localPlayer
-  })
+    usePlayerMovementState: useLocalPlayerPosition,
+  });
 
   return (
     <CharacterModel
       ref={character.modelRef}
       appearance={character.appearance}
     />
-  )
+  );
 }

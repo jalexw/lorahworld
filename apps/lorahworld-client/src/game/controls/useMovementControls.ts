@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useCallback } from "react";
-import { usePlayerStore } from "@/stores/usePlayerStore";
 import useDebug from "@/hooks/useDebug";
 import useUsername from "@/hooks/useUsername";
 import useSendPlayerInputs, {
@@ -16,7 +15,7 @@ export function useMovementControls() {
   const username = useUsername();
   const loading = useGameLoadingState();
 
-  const { updateLocalPlayerAnimation, setLocalPlayerMoving } = usePlayerStore();
+  // const { updateLocalPlayerAnimation, setLocalPlayerMoving } = usePlayerStore();
 
   const sendMovement = useSendPlayerInputs();
 
@@ -77,20 +76,11 @@ export function useMovementControls() {
 
       // Update local state with client-side prediction
       // updateLocalPlayerPosition(newPosition);
-      updateLocalPlayerAnimation(animation);
-      setLocalPlayerMoving(isMoving);
 
       // Send to server
       sendMovement(inputs);
     },
-    [
-      updateLocalPlayerAnimation,
-      setLocalPlayerMoving,
-      sendMovement,
-      debug,
-      username,
-      loading,
-    ],
+    [sendMovement, debug, username, loading],
   );
 
   return { handleMovement };

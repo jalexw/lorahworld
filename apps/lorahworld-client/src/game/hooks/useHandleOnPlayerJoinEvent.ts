@@ -4,12 +4,10 @@ import { useEffect } from "react";
 import useGameConnection from "@/game/hooks/useGameConnection";
 import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
 import useDebug from "@/hooks/useDebug";
-import usePlayerStore from "@/stores/usePlayerStore";
 import useUsername from "@/hooks/useUsername";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
-import usePlayerSpawnLocationsStore from "@/stores/usePlayerSpawnLocationsStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 

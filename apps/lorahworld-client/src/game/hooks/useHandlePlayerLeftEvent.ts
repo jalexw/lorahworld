@@ -1,12 +1,12 @@
+"use client";
+
 import useDebug from "@/hooks/useDebug";
 import { useEffect } from "react";
 import useGameConnection from "@/game/hooks/useGameConnection";
-import usePlayerStore from "@/stores/usePlayerStore";
 
 function useHandlePlayerLeftEvent() {
   const debug = useDebug();
   const connection = useGameConnection();
-  const { removeRemotePlayer } = usePlayerStore();
 
   useEffect(() => {
     let cancel: boolean = false;
@@ -19,7 +19,8 @@ function useHandlePlayerLeftEvent() {
       if (debug) {
         console.log("Player left:", username);
       }
-      removeRemotePlayer(username);
+      console.warn("Todo: cleanup logic when player leaves the game");
+      // removeRemotePlayer(username);
     }
 
     connection.io.on("playerLeft", onPlayerLeft);
@@ -29,7 +30,7 @@ function useHandlePlayerLeftEvent() {
       connection.io.off("playerLeft", onPlayerLeft);
     };
     return unsubscribe;
-  }, [connection, removeRemotePlayer]);
+  }, [connection]);
 }
 
 export { useHandlePlayerLeftEvent, useHandlePlayerLeftEvent as default };

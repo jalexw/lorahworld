@@ -3,11 +3,11 @@
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import { create } from "zustand";
 
+export interface PlayerMovementsStoreItem
+  extends Omit<PlayerMovementEvent, "type" | "username"> {}
+
 export interface PlayerMovementsStoreState {
-  player_positions: Record<
-    string,
-    Omit<PlayerMovementEvent, "type" | "username">
-  >;
+  player_positions: Record<string, PlayerMovementsStoreItem>;
 
   // Actions
   setPlayerMovement: (
@@ -16,9 +16,11 @@ export interface PlayerMovementsStoreState {
     position: [number, number, number],
     velocity: [number, number, number],
   ) => void;
+
+  clearPlayerMovement: (username: string) => void;
 }
 
-export const usePlayerSpawnLocationsStore = create<PlayerMovementsStoreState>(
+export const usePlayerMovementsStore = create<PlayerMovementsStoreState>(
   (set, get) => ({
     player_positions: {},
 
@@ -33,10 +35,15 @@ export const usePlayerSpawnLocationsStore = create<PlayerMovementsStoreState>(
           server_tick,
           position,
           velocity,
-        };
+        } satisfies PlayerMovementsStoreItem;
+        return state;
+      }),
+    clearPlayerMovement: (username: string) =>
+      set((state) => {
+        delete state.player_positions[username];
         return state;
       }),
   }),
 );
 
-export default usePlayerSpawnLocationsStore;
+export default usePlayerMovementsStore;

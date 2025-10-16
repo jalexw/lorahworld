@@ -10,16 +10,23 @@ import {
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
 } from "@lorahworld/common/JoinGameRequest";
-import usePlayerSpawnLocationsStore from "@/stores/usePlayerSpawnLocationsStore";
+import usePlayerSpawnDetailsStore, {
+  compareSpawnDetails,
+  PlayerSpawnDetails,
+} from "@/stores/usePlayerSpawnDetailsStore";
 import useUsername from "@/hooks/useUsername";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 
 function useHandlePlayerSpawnEvents(): void {
   const debug = useDebug();
   const connection = useGameConnection();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const { spawn_locations, setSpawnLocation } = usePlayerSpawnLocationsStore();
+  const { player_spawn_details, setSpawnDetails } =
+    usePlayerSpawnDetailsStore();
   const myUsername: string = useUsername();
+  const { setPlayerMovement } = usePlayerMovementsStore();
+  const spawns = useMemo(() => player_spawn_details, [player_spawn_details]);
 
   const setSpawn = useCallback(
     (
@@ -27,7 +34,22 @@ function useHandlePlayerSpawnEvents(): void {
       spawn_location: [number, number, number],
       spawn_time: number,
     ) => {
-      setSpawnLocation(username, spawn_location);
+      function updateUserSpawnDetails() {
+        setSpawnDetails(username, spawn_location, spawn_time);
+      }
+
+      if (!spawns[username]) {
+        // no spawn yet, definitely needs an update
+        updateUserSpawnDetails();
+      } else {
+        // a spawn has already been set-- does this need to update?
+        const existing: PlayerSpawnDetails = spawns[username];
+        if (!compareSpawnDetails(existing, { spawn_location, spawn_time })) {
+          // an update is required
+          updateUserSpawnDetails();
+        }
+      }
+
       if (
         username === myUsername &&
         typeof myUsername === "string" &&
@@ -39,7 +61,7 @@ function useHandlePlayerSpawnEvents(): void {
         }
       }
     },
-    [setSpawnLocation, spawn_locations, loading, setLoading, myUsername],
+    [loading, setLoading, myUsername, setSpawnDetails, spawns],
   );
 
   useEffect(() => {
@@ -53,6 +75,7 @@ function useHandlePlayerSpawnEvents(): void {
         );
       }
       setSpawn(e.username, e.spawn_location, e.spawn_time);
+      setPlayerMovement(e.username, e.spawn_time, e.spawn_location, [0, 0, 0]);
       return;
     }
 
@@ -78,7 +101,7 @@ function useHandlePlayerSpawnEvents(): void {
       connection.io.off("playerSpawnScheduled", onHandlePlayerSpawnScheduled);
     };
     return unsubscribe;
-  }, [connection, debug, setSpawn]);
+  }, [connection, debug, setSpawn, setPlayerMovement]);
 }
 
 export { useHandlePlayerSpawnEvents, useHandlePlayerSpawnEvents as default };

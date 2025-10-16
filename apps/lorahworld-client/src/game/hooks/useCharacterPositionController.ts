@@ -1,21 +1,21 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import type { PlayerState } from "@/stores/usePlayerStore";
 import type { RefObject } from "react";
 import type { Group } from "three";
+import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 
 export interface IUseCharacterPositionControllerInputs {
   modelRef: RefObject<Group | null>;
   // Function to retrieve the current player state, to determine appropriate animation
-  usePlayerState: () => PlayerState | null;
+  usePlayerMovementState: () => PlayerMovementsStoreItem | null;
 }
 
 export default function useCharacterPositionController(
   opts: IUseCharacterPositionControllerInputs,
 ) {
-  const { modelRef, usePlayerState } = opts;
-  const playerState = usePlayerState();
+  const { modelRef } = opts;
+  const playerState = opts.usePlayerMovementState();
 
   useFrame((state, delta: number) => {
     if (playerState && modelRef && modelRef.current) {

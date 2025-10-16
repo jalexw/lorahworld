@@ -22,7 +22,7 @@ function getMovementData(username: string): PlayerMovementsStoreItem | null {
   return null;
 }
 
-const VERBOSE_DEBUG: boolean = true;
+const VERBOSE_DEBUG: boolean = false;
 
 export default function useCharacterMovementReference(username: string) {
   const debug: boolean = useDebug();

@@ -23,6 +23,10 @@ function getDefaultServerAddress(): string {
     /** no-op */
   }
 
+  if (process.env.NODE_ENV === "production") {
+    return "https://lorahworld-gameserver.jalexw.ca";
+  }
+
   if (process.env.NODE_ENV === "development") {
     if (isServer) {
       return `http://localhost:${DEFAULT_GAME_SERVER_PORT}`;

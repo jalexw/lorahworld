@@ -7,10 +7,16 @@ import type {
   OnLoadTerrainEvent,
   TerrainDefinition,
 } from "@lorahworld/common/world/Terrain";
+import {
+  useGameLoadingState,
+  useGameLoadingStateDispatch,
+} from "@/hooks/useGameLoadingState";
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
   const connection = useGameConnection();
+  const loading = useGameLoadingState();
+  const dispatchLoading = useGameLoadingStateDispatch();
   useEffect(() => {
     let cancel: boolean = false;
 
@@ -46,6 +52,9 @@ export default function useHandleTerrainLoadedEvent(): void {
             terrain,
           );
         }
+        if (!loading.terrain) {
+          dispatchLoading((loadState) => ({ ...loadState, terrain: true }));
+        }
       }
     }
 
@@ -56,5 +65,5 @@ export default function useHandleTerrainLoadedEvent(): void {
       connection.io.off("terrainLoaded", onTerrainLoaded);
     };
     return unsubscribe;
-  }, [connection, debug]);
+  }, [connection, debug, loading.terrain, dispatchLoading]);
 }

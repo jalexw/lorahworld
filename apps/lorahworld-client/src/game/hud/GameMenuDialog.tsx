@@ -1,0 +1,62 @@
+"use client";
+
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Label,
+} from "@schemavaults/ui";
+import type { ReactElement } from "react";
+import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import Link from "next/link";
+import { LogOut } from "lucide-react";
+import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
+
+function GameMenuDialog(): ReactElement {
+  const { open, setOpen } = useGameMenuOpenStore();
+  const { grid, setGridVisible } = useShouldRenderGridLinesStore();
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Game menu</DialogTitle>
+          <DialogDescription>Edit your game settings here!</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 items-stretch justify-start">
+          <div className="flex flex-row justify-between items-center">
+            <Label htmlFor="render-grid">Render Grid</Label>
+            <Checkbox
+              id="render-grid"
+              name="render-grid"
+              checked={grid}
+              onCheckedChange={setGridVisible}
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button
+              variant="outline"
+              className="hover:cursor-pointer pointer-events-auto"
+            >
+              Close Menu
+            </Button>
+          </DialogClose>
+          <Link href="/">
+            <Button className="flex flex-row flex-nowrap gap-2 hover:cursor-pointer pointer-events-auto">
+              <LogOut className="h-4 w-4" /> Leave Game
+            </Button>
+          </Link>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export { GameMenuDialog, GameMenuDialog as default };

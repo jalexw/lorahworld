@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import Scene from "./scene";
 import Camera from "./camera";
 import GameGlobalProviders from "./game-global-providers";
-import HeadsUpDisplay from "./hud";
+import HeadsUpDisplay, { GameMenuDialog } from "./hud";
 
 function Game(): ReactElement {
   return (
@@ -17,6 +17,7 @@ function Game(): ReactElement {
         </GameGlobalProviders>
       </Canvas>
       <HeadsUpDisplay />
+      <GameMenuDialog />
     </main>
   );
 }

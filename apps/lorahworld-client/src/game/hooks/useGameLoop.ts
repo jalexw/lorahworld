@@ -1,9 +1,21 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import useKeyboardInput from "@/game/controls/useKeyboardInput";
+import useKeyboardInput, {
+  type KeyboardState,
+} from "@/game/controls/useKeyboardInput";
 import useMovementControls from "@/game/controls/useMovementControls";
 import useDebug from "@/hooks/useDebug";
+import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+
+function isEscapeKeyPressed(keys: KeyboardState): boolean {
+  if (keys["Escape"] || keys["escape"]) {
+    return true;
+  }
+  return false;
+}
+
+const MENU_BUTTON_PRESS_COOLDOWN_MS: number = 275;
 
 export function useGameLoop(): void {
   const debug: boolean = useDebug();
@@ -11,6 +23,7 @@ export function useGameLoop(): void {
   const animationFrameRef = useRef<number>(0);
   const { getKeys } = useKeyboardInput();
   const { handleMovement } = useMovementControls();
+  const gameMenu = useGameMenuOpenStore();
 
   useEffect(() => {
     const gameLoop = (currentTime: number) => {
@@ -21,13 +34,34 @@ export function useGameLoop(): void {
       lastTimeRef.current = currentTime;
 
       // Limit delta time to prevent large jumps
-      const clampedDeltaTime = Math.min(deltaTime, 1 / 30); // Max 30 FPS minimum
+      const clampedDeltaTime = Math.min(deltaTime, 1 / 30);
 
       // Get current keyboard state
-      const keys = getKeys();
+      const keys: KeyboardState = getKeys();
+
+      const escape: boolean = isEscapeKeyPressed(keys);
+
+      const wasMenuStateModifiedRecently: boolean =
+        Math.abs(Date.now() - gameMenu.lastStateModification) <
+        MENU_BUTTON_PRESS_COOLDOWN_MS;
+      if (!gameMenu.open && escape && !wasMenuStateModifiedRecently) {
+        if (debug) {
+          console.log("[useGameLoop] Opening game menu");
+        }
+        gameMenu.openMenu();
+      } else if (gameMenu.open && escape && !wasMenuStateModifiedRecently) {
+        if (debug) {
+          console.log("[useGameLoop] Closing game menu");
+        }
+        gameMenu.closeMenu();
+      }
+
+      const shouldSendMovementInputs: boolean = !gameMenu.open;
 
       // Handle movement
-      handleMovement(keys, clampedDeltaTime);
+      if (shouldSendMovementInputs) {
+        handleMovement(keys, clampedDeltaTime);
+      }
 
       // Schedule next frame
       animationFrameRef.current = requestAnimationFrame(gameLoop);
@@ -42,5 +76,5 @@ export function useGameLoop(): void {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [getKeys, handleMovement]);
+  }, [getKeys, handleMovement, debug, gameMenu.openMenu, gameMenu.open]);
 }

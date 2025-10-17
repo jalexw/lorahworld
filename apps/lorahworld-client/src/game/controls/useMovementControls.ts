@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useCallback } from "react";
 import useDebug from "@/hooks/useDebug";
 import useUsername from "@/hooks/useUsername";
 import useSendPlayerInputs, {
   type SimplifiedControlInputs,
 } from "@/game/hooks/useSendPlayerInputs";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
-
-const MOVEMENT_SPEED = 5; // units per second
+import type { KeyboardState } from "@/game/controls/useKeyboardInput";
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
@@ -20,7 +19,7 @@ export function useMovementControls() {
   const sendMovement = useSendPlayerInputs();
 
   const handleMovement = useCallback(
-    (keys: { [key: string]: boolean }, deltaTime: number) => {
+    (keys: KeyboardState, deltaTime: number) => {
       if (!loading.join || !loading.spawn || !loading.characterController) {
         return;
       }
@@ -56,26 +55,6 @@ export function useMovementControls() {
         moveForward: MoveUp,
         jump: false,
       };
-
-      // Calculate velocity based on movement
-      // const velocity: [number, number, number] = localPlayer.velocity;
-      // if (MoveLeft) velocity[0] -= MOVEMENT_SPEED;
-      // if (MoveRight) velocity[0] += MOVEMENT_SPEED;
-      // if (MoveUp) velocity[2] -= MOVEMENT_SPEED;
-      // if (MoveDown) velocity[2] += MOVEMENT_SPEED;
-
-      // // Update position for client-side prediction
-      // const newPosition: [number, number, number] = [
-      //   localPlayer.position[0] + velocity[0] * deltaTime,
-      //   localPlayer.position[1] + velocity[1] * deltaTime,
-      //   localPlayer.position[2] + velocity[2] * deltaTime,
-      // ];
-
-      // Determine animation
-      const animation = isMoving ? "walking" : "idle";
-
-      // Update local state with client-side prediction
-      // updateLocalPlayerPosition(newPosition);
 
       // Send to server
       sendMovement(inputs);

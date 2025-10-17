@@ -3,7 +3,6 @@
 //
 // Renders a red point to indicate where the world origin is
 
-import { Sphere } from "@react-three/drei";
 import { ReactElement } from "react";
 import World from "./world";
 import { extend } from "@react-three/fiber";

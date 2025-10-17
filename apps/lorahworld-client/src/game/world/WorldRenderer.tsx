@@ -1,4 +1,5 @@
 "use client";
+// WorldRenderer.tsx
 
 import type { ReactElement } from "react";
 import Grass from "./terrain/grass";

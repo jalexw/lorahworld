@@ -1,4 +1,5 @@
 import {
+  DefaultChunkRenderDistance,
   DefaultChunkSize,
   IN_GAME_DAY_TICKS,
   type LorahworldServerConfig,
@@ -14,6 +15,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   server_name: "@lorahworld/server",
   game_server_port: 4869,
   chunk_size: DefaultChunkSize,
+  chunk_render_distance: DefaultChunkRenderDistance,
 };
 
 export default MockServerConfig;

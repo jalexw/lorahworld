@@ -14,10 +14,13 @@ import { error, verbose } from "@/utils/logger";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
+import { broadcastPlayerSurroundingsTerrainData } from "./broadcast-terrain-data";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
+  config: LorahworldServerConfig;
   timestamp: number;
 
   // set of usernames of players that joined the game server this tick
@@ -46,6 +49,7 @@ const DEBUG_BROADCAST_PLAYER_POSITION = false as const satisfies boolean;
 export default function postTickBroadcast({
   broadcaster,
   state,
+  config,
   timestamp,
   ...opts
 }: IPostTickBroadcastOptions): void {
@@ -192,7 +196,7 @@ export default function postTickBroadcast({
     }
   }
 
-  for (const playerSpawnedThisTick of opts.justJoinedPlayers.values()) {
+  for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {
     console.assert(
       state.player_spawn_locations[playerSpawnedThisTick],
       "Expected a spawn location to be set if player was spawned this tick!",
@@ -207,5 +211,14 @@ export default function postTickBroadcast({
   const upcomingSpawns: Set<string> = gatherUpcomingSpawns(state);
   for (const upcomingSpawn of upcomingSpawns.values()) {
     broadcastPlayerSpawnScheduledEvent(upcomingSpawn);
+  }
+
+  for (const playerJoinThisTick of opts.justJoinedPlayers.values()) {
+    broadcastPlayerSurroundingsTerrainData({
+      broadcaster,
+      state,
+      config,
+      username: playerJoinThisTick,
+    });
   }
 }

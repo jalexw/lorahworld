@@ -28,7 +28,6 @@ export function createFlatTerrainDefinitionSchema(z: typeof zod) {
       width: z.number().nonnegative(),
       length: z.number().nonnegative(),
       origin: positionSchema,
-      initial: z.boolean().describe(""),
     })
     .required({
       type: true,

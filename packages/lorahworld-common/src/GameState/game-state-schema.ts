@@ -6,6 +6,7 @@ import {
 } from "@/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
+import TerrainMap from "@/world/TerrainMap";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -34,6 +35,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_scheduled_spawns: z.record(usernameSchema, validServerTickSchema),
       player_states: z.record(usernameSchema, serverPlayerStateSchema),
       player_last_death: z.record(usernameSchema, validServerTickSchema),
+      terrain: TerrainMap.schema(z),
     })
     .required({
       server_time: true,
@@ -43,6 +45,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_spawn_locations: true,
       player_scheduled_spawns: true,
       player_states: true,
+      terrain: true,
     })
     .strict();
   return lorahworldServerGameStateSchema;

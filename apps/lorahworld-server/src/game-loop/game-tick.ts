@@ -76,6 +76,7 @@ function gameTick({
   postTickBroadcast({
     broadcaster: opts.broadcaster,
     state: nextState,
+    config: server_config,
     timestamp: startTickRealWorldTime,
     justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),
     justJoinedPlayers: newPlayersThisTick,

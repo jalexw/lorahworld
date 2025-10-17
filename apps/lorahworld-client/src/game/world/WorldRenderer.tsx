@@ -2,16 +2,16 @@
 // WorldRenderer.tsx
 
 import type { ReactElement } from "react";
-import Grass from "./terrain/grass";
 import WorldOriginPositionHelper from "./WorldOriginPositionHelper";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
+import TerrainRenderer from "./terrain";
 
 function WorldRenderer(): ReactElement {
   const { grid } = useShouldRenderGridLinesStore();
 
   return (
     <>
-      <Grass cornerOne={[-10, 0, -10]} cornerTwo={[10, 0, 10]} />
+      <TerrainRenderer />
       {grid && <WorldOriginPositionHelper />}
     </>
   );

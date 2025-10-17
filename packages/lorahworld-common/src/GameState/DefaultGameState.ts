@@ -10,6 +10,10 @@ const DefaultGameState = {
   player_appearances: {},
   player_states: {},
   player_last_death: {},
+  terrain: {
+    terrains: {},
+    chunks: {},
+  },
 } as const satisfies ILorahworldServerGameState;
 
 export { DefaultGameState, DefaultGameState as default };

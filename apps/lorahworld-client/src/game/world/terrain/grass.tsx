@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactElement } from "react";
+import type { ReactElement } from "react";
 import Floor, { FloorProps } from "./floor";
 
 export const DEFAULT_GRASS_COLOR = "#00A619";

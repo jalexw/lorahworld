@@ -3,7 +3,8 @@
   "version": "0.0.5",
   "scripts": {
     "dev": "VERBOSE=true DEBUG=true NODE_ENV=development PORT=4269 bun run ./src/index.ts",
-    "test": "NODE_ENV=test bun test"
+    "test": "NODE_ENV=test bun test",
+    "build": "NODE_ENV=production bun build ./src/index.ts --outdir ./dist --format esm --target bun"
   },
   "dependencies": {
     "socket.io": "4.8.1",

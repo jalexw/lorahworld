@@ -44,6 +44,10 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .nonnegative()
         .default(DefaultChunkSize)
         .describe("What is the width and length of each world chunk?"),
+      chunk_render_distance: z
+        .number()
+        .nonnegative()
+        .describe("How many chunks away from the user should be rendered?"),
     })
     .required({
       tickrate: true,
@@ -55,6 +59,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       respawn_time: true,
       max_health: true,
       chunk_size: true,
+      chunk_render_distance: true,
     })
     .strict();
 }

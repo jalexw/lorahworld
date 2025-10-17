@@ -40,9 +40,9 @@ function withSocketIoServer(
           return;
         }
         const username: string = parsed.data.username;
-        verbose(`Player '${username}' is attempting to join the game`);
-
-        socketUserMap.setAssociatedUser(socket.id, username);
+        log(
+          `Player '${username}' is attempting to join the game! (socket ID: ${socket.id})`,
+        );
 
         try {
           addToJoinQueue(parsed.data);
@@ -53,7 +53,9 @@ function withSocketIoServer(
           }
 
           error(`Error handling playerJoin: ${errorMsg}`);
+          return;
         }
+        socketUserMap.setAssociatedUser(socket.id, username);
       });
 
       socket.on("playerMove", (input: ClientControlsInput) => {

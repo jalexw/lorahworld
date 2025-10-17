@@ -18,6 +18,9 @@ import isPlayerAlive, {
 import { updatePlayerPosition } from "@/Physics";
 import { ILogger } from "@/ILogger";
 import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
+import TerrainMap from "@/world/TerrainMap";
+import ChunkCoordinates from "@/world/ChunkCoordinates";
+import { TerrainDefinition } from "@/world/Terrain";
 
 /**
  * @name LorahworldServerGameStateBuilder
@@ -25,7 +28,7 @@ import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
  */
 export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private _state: ILorahworldServerGameState;
-  protected readonly config: LorahworldServerConfig;
+  public readonly config: LorahworldServerConfig;
   private readonly logger: ILogger;
 
   public static get defaultGameState(): ILorahworldServerGameState {
@@ -437,6 +440,25 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public get currentPlayers(): Set<string> {
     return new Set(this._state.users);
+  }
+
+  public get terrain(): TerrainMap {
+    return new TerrainMap(this._state.terrain, this.config);
+  }
+
+  public set terrain(terrain: TerrainMap) {
+    this._state.terrain = terrain.data;
+  }
+
+  protected loadChunk(chunk: ChunkCoordinates): readonly TerrainDefinition[] {
+    const terrain = new TerrainMap(this._state.terrain, this.config);
+    const terrains = terrain.loadChunkTerrains(chunk);
+    this.terrain = terrain;
+    return terrains;
+  }
+
+  public get chunk_size(): number {
+    return this.config.chunk_size;
   }
 }
 

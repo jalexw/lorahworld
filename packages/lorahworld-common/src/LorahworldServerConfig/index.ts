@@ -7,3 +7,5 @@ export {
 export type { LorahworldServerConfig } from "./LorahworldServerConfig";
 
 export { DefaultChunkSize } from "./DefaultChunkSize";
+
+export { DefaultChunkRenderDistance } from "./DefaultChunkRenderDistance";

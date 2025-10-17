@@ -49,6 +49,8 @@ describe("Game Tick Hooks", () => {
         playerSpawned: () => {},
         playerSpawnScheduled: () => {},
         playerStateUpdated: () => {},
+        playerList: () => {},
+        terrainLoaded: () => {},
       },
       hooks,
     });

@@ -41,4 +41,38 @@ describe("Chunk Coordinates", () => {
     expectCorrectChunk([CHUNK_SIZE * -2, 0, 0], [-2, 0]);
     expectCorrectChunk([CHUNK_SIZE * -3, 0, 0], [-3, 0]);
   });
+
+  test("error will be thrown attempting to pass decimal chunk coordinates", () => {
+    let errorCaught = false;
+    try {
+      new ChunkCoordinates({
+        chunk_x: 0.5,
+        chunk_y: 4.24,
+        chunk_size: CHUNK_SIZE,
+      });
+    } catch (e: unknown) {
+      errorCaught = true;
+    }
+    expect(errorCaught).toBeTrue();
+  });
+});
+
+describe("Chunk ID", () => {
+  test("chunk at x=0, y=0 is (0,0)", () => {
+    const chunk = new ChunkCoordinates({
+      chunk_x: 0.0,
+      chunk_y: 0.0,
+      chunk_size: CHUNK_SIZE,
+    });
+    expect(chunk.chunk_id).toBe("(0,0)");
+  });
+
+  test("chunk at x=-4, y=-2 is (-4,-2)", () => {
+    const chunk = new ChunkCoordinates({
+      chunk_x: -4.0,
+      chunk_y: -2.0,
+      chunk_size: CHUNK_SIZE,
+    });
+    expect(chunk.chunk_id).toBe("(-4,-2)");
+  });
 });

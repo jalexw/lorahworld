@@ -23,5 +23,10 @@
     "command": "bun run build --filter @lorahworld/client",
     "label": "Build @lorahworld/client game application",
     "use_new_terminal": false
+  },
+  {
+    "command": "bun run build --filter @lorahworld/server",
+    "label": "Build @lorahworld/server game server",
+    "use_new_terminal": false
   }
 ]

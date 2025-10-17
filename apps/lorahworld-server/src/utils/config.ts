@@ -2,6 +2,8 @@ import {
   createLorahworldServerConfigSchema,
   type LorahworldServerConfig,
   IN_GAME_DAY_TICKS,
+  DefaultChunkSize,
+  DefaultChunkRenderDistance,
 } from "@lorahworld/common/LorahworldServerConfig";
 import { z } from "zod";
 
@@ -57,8 +59,10 @@ function parseServerConfig(): LorahworldServerConfig {
     server_name: SERVER_NAME,
     max_players: DEFAULT_MAX_PLAYERS,
     respawn_time: tickrate * 2,
-    max_health: 100
-  };
+    max_health: 100,
+    chunk_size: DefaultChunkSize,
+    chunk_render_distance: DefaultChunkRenderDistance,
+  } as const satisfies LorahworldServerConfig;
 }
 
 export class ServerConfigLoader {

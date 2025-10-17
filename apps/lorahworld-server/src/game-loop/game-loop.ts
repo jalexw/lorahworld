@@ -9,6 +9,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListeners";
+import { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -20,6 +21,7 @@ export interface IGameLoopConstructorOpts {
 export class GameLoop implements IGameLoop {
   private readonly broadcaster: IGameTickStateBroadcaster;
   private readonly config: LorahworldServerConfig;
+  private leaveGameQueue: string[];
   private joinGameQueue: JoinGameRequest[];
   private playerInputsStack: ClientControlsInput[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
@@ -34,6 +36,7 @@ export class GameLoop implements IGameLoop {
     this.config = config;
     this.gameLoopLifecycleHooks = hooks ?? undefined;
     this.joinGameQueue = [];
+    this.leaveGameQueue = [];
     this.playerInputsStack = [];
     const listeners: ISetupGameLoopEventListeners = {
       addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
@@ -42,6 +45,10 @@ export class GameLoop implements IGameLoop {
       },
       setLastPlayerInputs: (input: ClientControlsInput): void => {
         this.playerInputsStack.push(input);
+        return;
+      },
+      kickPlayer: (username: string): void => {
+        this.leaveGameQueue.push(username);
         return;
       },
     };

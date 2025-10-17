@@ -17,4 +17,5 @@ export interface IGameStateBuilder {
   gatherLivingAndDeadPlayers(): IGatherLivingAndDeadPlayersResult;
   respawn_time: number;
   updatePlayerPositions(): void;
+  currentPlayers: Set<string>;
 }

@@ -7,10 +7,11 @@ import type {
 import type { TimeSyncEvent } from "./TimeSyncEvent";
 import type { OnLoadTerrainEvent } from "@/world/Terrain";
 import type { AnnouncePlayerListEvent } from "./AnnouncePlayerListEvent";
+import type { PlayerLeftEvent } from "./LeaveGameEvent";
 
 export interface ServerToClientEvents {
   playerJoined: (event: AnnouncePlayerJoinedEvent) => void;
-  playerLeft: (playerId: string) => void;
+  playerLeft: (event: PlayerLeftEvent) => void;
   playerMoved: (movement: PlayerMovementEvent) => void;
   playerSpawnScheduled: (event: AnnouncePlayerSpawnScheduledEvent) => void;
   playerSpawned: (event: AnnouncePlayerSpawnedEvent) => void;

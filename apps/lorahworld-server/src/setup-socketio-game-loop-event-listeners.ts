@@ -7,21 +7,29 @@ import {
 import { z } from "zod";
 import type { ISetupGameLoopEventListeners } from "./game-loop";
 import type LorahworldServer from "./lorahworld-server";
+import type SocketUserMap from "./SocketUserMap";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
 
 type TListenerSetupFn = (listeners: ISetupGameLoopEventListeners) => void;
-type TListenerSetupFnFactory = (server: LorahworldServer) => TListenerSetupFn;
+type TListenerSetupFnFactory = (
+  server: LorahworldServer,
+  socketUserMap: SocketUserMap,
+) => TListenerSetupFn;
 
-function withSocketIoServer(server: LorahworldServer): TListenerSetupFn {
+function withSocketIoServer(
+  server: LorahworldServer,
+  socketUserMap: SocketUserMap,
+): TListenerSetupFn {
   return function setupSocketIOGameLoopEventListeners({
     addToJoinQueue,
     setLastPlayerInputs,
+    kickPlayer,
   }: ISetupGameLoopEventListeners): void {
     verbose("Setting up server event listeners...");
 
     server.on("connection", (socket) => {
-      log(`Game socket connected: ${socket.id}`);
+      log(`Game socket connected: '${socket.id}'`);
 
       socket.on("playerJoin", (joinReq: JoinGameRequest) => {
         const parsed = joinGameRequestSchema.safeParse(joinReq);
@@ -33,6 +41,8 @@ function withSocketIoServer(server: LorahworldServer): TListenerSetupFn {
         }
         const username: string = parsed.data.username;
         verbose(`Player '${username}' is attempting to join the game`);
+
+        socketUserMap.setAssociatedUser(socket.id, username);
 
         try {
           addToJoinQueue(parsed.data);
@@ -54,10 +64,20 @@ function withSocketIoServer(server: LorahworldServer): TListenerSetupFn {
         }
       });
 
-      // socket.on("disconnect", () => {
-      //   log(`Player disconnected: ${socket.id}`);
-      //   removePlayer(server, socket.id);
-      // });
+      socket.on("disconnect", (): void => {
+        log(`Game socket disconnected: '${socket.id}'`);
+        let username: string;
+        try {
+          username = socketUserMap.getAssociatedUser(socket.id);
+        } catch (e: unknown) {
+          error(
+            `Failed to load username associated with socket ID '${socket.id}'!`,
+          );
+          return;
+        }
+        kickPlayer(username);
+        return;
+      });
 
       // socket.on("error", (error) => {
       //   console.error("Socket error:", error);

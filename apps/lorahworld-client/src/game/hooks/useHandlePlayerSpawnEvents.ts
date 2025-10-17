@@ -74,8 +74,23 @@ function useHandlePlayerSpawnEvents(): void {
           "Handler triggered despite type mismatch! Expected 'playerSpawned' event type!",
         );
       }
+      if (
+        typeof e.spawn_time !== "number" ||
+        typeof e.spawn_timestamp !== "number"
+      ) {
+        throw new TypeError(
+          "Expected 'spawn_time' and 'spawn_timestamp' to be numbers!",
+        );
+      }
+
       setSpawn(e.username, e.spawn_location, e.spawn_time);
-      setPlayerMovement(e.username, e.spawn_time, e.spawn_location, [0, 0, 0]);
+      setPlayerMovement(
+        e.username,
+        e.spawn_time, // spawn tick
+        e.spawn_timestamp, // spawn timestamp
+        e.spawn_location,
+        [0, 0, 0],
+      );
       return;
     }
 

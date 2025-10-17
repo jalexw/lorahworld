@@ -75,12 +75,14 @@ export function createAnnouncePlayerSpawnedEvent(z: typeof zod) {
       username: createUsernameSchema(z),
       spawn_location: z.tuple([z.number(), z.number(), z.number()]),
       spawn_time: z.number().nonnegative().int(),
+      spawn_timestamp: z.number().nonnegative(),
     })
     .required({
       type: true,
       username: true,
       spawn_location: true,
       spawn_time: true,
+      spawn_timestamp: true,
     })
     .strict();
 }

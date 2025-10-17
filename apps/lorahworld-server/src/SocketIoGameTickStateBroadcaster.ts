@@ -44,8 +44,17 @@ class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     } satisfies PlayerMovementEvent);
   }
 
-  public playerLeft(username: string): void {
-    this.server.emit("playerLeft", username);
+  public playerLeft(username: string, server_tick: number): void {
+    if (typeof username !== "string") {
+      throw new TypeError("Expected 'username' to be a string!");
+    } else if (typeof server_tick !== "number") {
+      throw new TypeError("Expected 'server_tick' to be a number!");
+    }
+    this.server.emit("playerLeft", {
+      type: "playerLeft",
+      server_tick,
+      username,
+    });
     return;
   }
 

@@ -434,6 +434,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       };
     }
   }
+
+  public get currentPlayers(): Set<string> {
+    return new Set(this._state.users);
+  }
 }
 
 export default LorahworldServerGameStateBuilder;

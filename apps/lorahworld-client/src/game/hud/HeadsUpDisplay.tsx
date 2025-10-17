@@ -17,18 +17,18 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
   return (
     <div className="absolute top-4 right-4 bg-black bg-opacity-50 text-white p-4 rounded">
       <h4 className="text-sm font-bold">Debug Info</h4>
-      <p className="text-xs">
-        Position:{" "}
-        {`(${position[0].toFixed(2)}, ${position[1].toFixed(2)}, ${position[2].toFixed(2)})`}
-      </p>
-      <p className="text-xs">
-        Velocity:{" "}
-        {`(${velocity[0].toFixed(2)}, ${velocity[1].toFixed(2)}, ${velocity[2].toFixed(2)})`}
-      </p>
-      {/*<p className="text-xs">Animation: {localPlayer.currentAnimation}</p>*/}
-      {/*<p className="text-xs">
-        Moving: {localPlayer.isMoving ? "Yes" : "No"}
-      </p>*/}
+      {position && (
+        <p className="text-xs">
+          Position:{" "}
+          {`(${position[0].toFixed(2)}, ${position[1].toFixed(2)}, ${position[2].toFixed(2)})`}
+        </p>
+      )}
+      {velocity && (
+        <p className="text-xs">
+          Velocity:{" "}
+          {`(${velocity[0].toFixed(2)}, ${velocity[1].toFixed(2)}, ${velocity[2].toFixed(2)})`}
+        </p>
+      )}
     </div>
   );
 }

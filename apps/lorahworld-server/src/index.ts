@@ -3,7 +3,7 @@ import {
   ServerConfigLoader,
   type LorahworldServerConfig,
 } from "@/utils/config";
-import GameLoop, { IGameTickHooks } from "./game-loop";
+import GameLoop, { type IGameTickHooks } from "./game-loop";
 import LorahworldServer from "@/lorahworld-server";
 import { log, verbose, error } from "@/utils/logger";
 import LorahworldServerGameStateBuilder, {
@@ -12,6 +12,7 @@ import LorahworldServerGameStateBuilder, {
 import debugLogGameState from "@/utils/debug-log-game-state";
 import setupListeners from "./setup-socketio-game-loop-event-listeners";
 import SocketIoGameTickStateBroadcaster from "./SocketIoGameTickStateBroadcaster";
+import SocketUserMap from "./SocketUserMap";
 
 const config: LorahworldServerConfig = ServerConfigLoader.load();
 
@@ -67,17 +68,20 @@ const gameTickHooks: IGameTickHooks = {
   },
 };
 
+const socketUserMap = new SocketUserMap();
+
 // Initialize game loop runnner
 const gameLoop = new GameLoop({
   config,
   hooks: gameTickHooks,
-  setupListeners: setupListeners(server),
+  setupListeners: setupListeners(server, socketUserMap),
   broadcaster,
 });
 
 function startGame(): void {
-  verbose("startGame()");
-  gameLoop.start(LorahworldServerGameStateBuilder.defaultGameState);
+  const state: ILorahworldServerGameState =
+    LorahworldServerGameStateBuilder.defaultGameState;
+  gameLoop.start(state);
   return;
 }
 

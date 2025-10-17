@@ -6,3 +6,6 @@ export { createTimeSyncEventSchema } from "./TimeSyncEvent";
 
 export { createAnnouncePlayerListEventSchema } from "./AnnouncePlayerListEvent";
 export type { AnnouncePlayerListEvent } from "./AnnouncePlayerListEvent";
+
+export { createAnnouncePlayerLeftEventSchema } from "./LeaveGameEvent";
+export type { PlayerLeftEvent } from "./LeaveGameEvent";

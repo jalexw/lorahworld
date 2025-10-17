@@ -38,7 +38,10 @@ function gameTick({
   /**
    * Process inputs/events from players to modify how they will act this tick
    */
-  const { newPlayersThisTick } = processInputs({ inputs, state: stateBuilder });
+  const { newPlayersThisTick, playersLeavingThisTick } = processInputs({
+    inputs,
+    state: stateBuilder,
+  });
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
 
@@ -74,8 +77,9 @@ function gameTick({
     broadcaster: opts.broadcaster,
     state: nextState,
     timestamp: startTickRealWorldTime,
-    newPlayers: newPlayersThisTick,
-    freshlySpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),
+    justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),
+    justJoinedPlayers: newPlayersThisTick,
+    justRemovedPlayers: playersLeavingThisTick,
   });
 
   /** onFinishTick Hook */

@@ -4,10 +4,14 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { IGameTickHooks } from "./IGameTickHooks";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
 
 export type { IGameTickHooks } from "./IGameTickHooks";
 
-export type TGameTickInput = JoinGameRequest | ClientControlsInput;
+export type TGameTickInput =
+  | JoinGameRequest
+  | ClientControlsInput
+  | PlayerLeftEvent;
 
 export interface IGameTickRunOptions {
   inputs: readonly TGameTickInput[];

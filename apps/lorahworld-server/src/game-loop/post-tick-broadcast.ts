@@ -19,10 +19,26 @@ export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   timestamp: number;
-  // set of usernames of players that joined the game this tick
-  newPlayers: Set<string>;
+
+  // set of usernames of players that joined the game server this tick
+  justJoinedPlayers: Set<string>;
   // set of usernames of players that were spawned into the game this tick
-  freshlySpawnedPlayers: Set<string>;
+  justSpawnedPlayers: Set<string>;
+  // set of usernames of players that were removed from the game this tick
+  justRemovedPlayers: Set<string>;
+}
+
+function didPlayerCountChangeThisTick({
+  justJoinedPlayers,
+  justRemovedPlayers,
+}: Pick<
+  IPostTickBroadcastOptions,
+  "justJoinedPlayers" | "justRemovedPlayers"
+>): boolean {
+  if (justJoinedPlayers.size !== 0 || justRemovedPlayers.size !== 0) {
+    return true;
+  }
+  return false;
 }
 
 const DEBUG_BROADCAST_PLAYER_POSITION = false as const satisfies boolean;
@@ -64,6 +80,7 @@ export default function postTickBroadcast({
       type: "playerSpawned",
       spawn_location,
       spawn_time: state.server_time,
+      spawn_timestamp: timestamp,
     } satisfies AnnouncePlayerSpawnedEvent);
   }
 
@@ -133,6 +150,23 @@ export default function postTickBroadcast({
     }
   }
 
+  function broadcastPlayersList(): void {
+    broadcaster.playerList({
+      type: "playerList",
+      server_tick: server_time,
+      players: state.users,
+    });
+    return;
+  }
+  if (
+    didPlayerCountChangeThisTick({
+      justRemovedPlayers: opts.justRemovedPlayers,
+      justJoinedPlayers: opts.justJoinedPlayers,
+    }) satisfies boolean
+  ) {
+    broadcastPlayersList();
+  }
+
   function broadcastTime(): void {
     broadcaster.timeSync({
       type: "timeSync",
@@ -142,7 +176,7 @@ export default function postTickBroadcast({
   }
   broadcastTime();
 
-  for (const newPlayerUsername of opts.newPlayers.values()) {
+  for (const newPlayerUsername of opts.justJoinedPlayers.values()) {
     broadcastNewPlayerJoinedEvent(newPlayerUsername);
   }
 
@@ -158,7 +192,7 @@ export default function postTickBroadcast({
     }
   }
 
-  for (const playerSpawnedThisTick of opts.freshlySpawnedPlayers.values()) {
+  for (const playerSpawnedThisTick of opts.justJoinedPlayers.values()) {
     console.assert(
       state.player_spawn_locations[playerSpawnedThisTick],
       "Expected a spawn location to be set if player was spawned this tick!",

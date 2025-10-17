@@ -32,6 +32,7 @@ function useHandleOnPlayerMovedEvent(): void {
       setPlayerMovement(
         playerMoveEvent.username,
         playerMoveEvent.server_tick,
+        playerMoveEvent.server_timestamp,
         playerMoveEvent.position,
         playerMoveEvent.velocity,
       );

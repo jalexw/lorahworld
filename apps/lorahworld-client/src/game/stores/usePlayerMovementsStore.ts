@@ -15,6 +15,7 @@ export interface PlayerMovementsStoreActions {
   setPlayerMovement: (
     username: string,
     server_tick: number,
+    server_timestamp: number,
     position: [number, number, number],
     velocity: [number, number, number],
   ) => void;
@@ -33,6 +34,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
     setPlayerMovement: (
       username: string,
       server_tick: number,
+      server_timestamp: number,
       position: [number, number, number],
       velocity: [number, number, number],
     ) =>
@@ -41,6 +43,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
           ...state.player_positions,
           [username]: {
             server_tick,
+            server_timestamp,
             position,
             velocity,
           },

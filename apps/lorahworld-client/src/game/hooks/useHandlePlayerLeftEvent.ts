@@ -3,6 +3,7 @@
 import useDebug from "@/hooks/useDebug";
 import { useEffect } from "react";
 import useGameConnection from "@/game/hooks/useGameConnection";
+import { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
 
 function useHandlePlayerLeftEvent() {
   const debug = useDebug();
@@ -11,8 +12,15 @@ function useHandlePlayerLeftEvent() {
   useEffect(() => {
     let cancel: boolean = false;
 
-    function onPlayerLeft(username: string): void {
+    function onPlayerLeft(event: PlayerLeftEvent): void {
       if (cancel) return;
+
+      const { type, username } = event;
+      if (type !== "playerLeft") {
+        throw new TypeError(
+          "onPlayerLeft handler triggered without event 'type' set to 'playerLeft'!",
+        );
+      }
       if (typeof username !== "string") {
         throw new TypeError("Expected 'username' to be a string!");
       }

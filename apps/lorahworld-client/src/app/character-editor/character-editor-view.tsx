@@ -5,6 +5,20 @@ import useDebug from "@/hooks/useDebug";
 import CHARACTER_EDITOR_DESCRIPTION from "./description";
 import CharacterEditorControlTabs from "./character-editor-control-tabs";
 import CharacterPreviewView from "./character-preview-view";
+import { Button, VisuallyHidden } from "@schemavaults/ui";
+import { DoorOpen } from "lucide-react";
+import Link from "next/link";
+
+function ExitButton({ className }: { className?: string }): ReactElement {
+  return (
+    <Link href="/" className={className}>
+      <Button className="flex items-center justify-center">
+        <DoorOpen className="w-4 h-4 md:w-6 md:h-6" />
+        <VisuallyHidden>Exit character editor</VisuallyHidden>
+      </Button>
+    </Link>
+  );
+}
 
 export function CharacterEditor(): ReactElement {
   const debug: boolean = useDebug();
@@ -12,27 +26,31 @@ export function CharacterEditor(): ReactElement {
     console.log("[CharacterEditor] render()");
   }
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6 text-center">
-          <h1 className="text-4xl font-bold text-foreground mb-2 text-balance">
-            Lorahworld Character Editor
-          </h1>
-          <p className="text-muted-foreground text-lg">
-            {CHARACTER_EDITOR_DESCRIPTION}
-          </p>
-        </div>
+    <>
+      <div className="min-h-screen bg-background p-4">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-6 text-center">
+            <h1 className="text-4xl font-bold text-foreground mb-2 text-balance">
+              <span className="hidden md:inline">Lorahworld </span>Character
+              Editor
+            </h1>
+            <p className="text-muted-foreground text-lg">
+              {CHARACTER_EDITOR_DESCRIPTION}
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* 3D Preview */}
-          <CharacterPreviewView />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* 3D Preview */}
+            <CharacterPreviewView />
 
-          {/* Controls */}
-          <CharacterEditorControlTabs />
+            {/* Controls */}
+            <CharacterEditorControlTabs />
+          </div>
         </div>
       </div>
-    </div>
+      <ExitButton className="absolute right-4 top-4" />
+    </>
   );
 }
 

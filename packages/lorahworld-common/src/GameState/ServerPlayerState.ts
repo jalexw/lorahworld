@@ -1,5 +1,5 @@
 import { z } from "zod";
-import createUsernameSchema from "./username-schema";
+import createUsernameSchema from "@/player/username-schema";
 
 export const serverPlayerStateSchema = z
   .object({

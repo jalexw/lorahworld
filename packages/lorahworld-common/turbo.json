@@ -3,7 +3,9 @@
   "tasks": {
     "build": {
       "outputs": ["dist/**"],
-      "inputs": ["src/**", "package.json", "tsconfig.json"]
+      "inputs": ["src/**", "package.json", "tsconfig.json"],
+      "persistent": false,
+      "cache": true
     },
     "test": {
       "dependsOn": [],

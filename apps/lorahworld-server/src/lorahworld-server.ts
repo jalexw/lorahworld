@@ -1,6 +1,9 @@
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import type { ClientToServerEvents, ServerToClientEvents } from "@lorahworld/common/SocketEvents"
+import type {
+  ClientToServerEvents,
+  ServerToClientEvents,
+} from "@lorahworld/common/SocketEvents";
 import { Server as SocketIOServer } from "socket.io";
 import ServerConfigLoader from "@/utils/config";
 
@@ -11,15 +14,22 @@ interface SocketData {
   appearance: PlayerAppearanceDefinition;
 }
 
-export type Server = SocketIOServer<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>
+export type Server = SocketIOServer<
+  ClientToServerEvents,
+  ServerToClientEvents,
+  InterServerEvents,
+  SocketData
+>;
 
-
-export default class LorahworldServer extends SocketIOServer<ClientToServerEvents, ServerToClientEvents> {
+export default class LorahworldServer extends SocketIOServer<
+  ClientToServerEvents,
+  ServerToClientEvents
+> {
   private static instance: LorahworldServer | null = null;
   public readonly config: LorahworldServerConfig;
 
   private constructor(config: LorahworldServerConfig) {
-    super()
+    super();
     this.config = config;
   }
 
@@ -33,7 +43,7 @@ export default class LorahworldServer extends SocketIOServer<ClientToServerEvent
 
   public static getServerReference(): LorahworldServer {
     if (!LorahworldServer.instance) {
-      throw new Error("Failed to get reference! Server is not initialized!")
+      throw new Error("Failed to get reference! Server is not initialized!");
     }
     return LorahworldServer.instance;
   }

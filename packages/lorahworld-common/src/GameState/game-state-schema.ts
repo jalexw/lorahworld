@@ -1,9 +1,11 @@
 import type { z as zod } from "zod";
 import { createClientControlsInputSchema } from "@/ClientControlsInput";
-import { createPlayerAppearanceDefinitionSchema } from "@/player";
+import {
+  createPlayerAppearanceDefinitionSchema,
+  createUsernameSchema,
+} from "@/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
-import createUsernameSchema from "./username-schema";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();

@@ -21,7 +21,7 @@ function withSocketIoServer(server: LorahworldServer): TListenerSetupFn {
     verbose("Setting up server event listeners...");
 
     server.on("connection", (socket) => {
-      log(`Player connected: ${socket.id}`);
+      log(`Game socket connected: ${socket.id}`);
 
       socket.on("playerJoin", (joinReq: JoinGameRequest) => {
         const parsed = joinGameRequestSchema.safeParse(joinReq);

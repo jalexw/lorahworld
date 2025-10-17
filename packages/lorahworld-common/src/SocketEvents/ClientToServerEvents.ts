@@ -1,11 +1,11 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { JoinGameRequest } from "@/JoinGameRequest";
+import type { QueryTerrainRequest } from "@/world/Terrain";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
   playerMove: (input: ClientControlsInput) => void;
   playerLeave: () => void;
-
-  // Pass your coordinates and we'll tell you what's around you!
-  loadTerrain: (playerCoords: [x: number, y: number]) => void;
+  queryUsers: () => void;
+  queryTerrain: (query: QueryTerrainRequest) => void;
 }

@@ -9,14 +9,20 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
+import type {
+  TimeSyncEvent,
+  AnnouncePlayerListEvent,
+} from "@lorahworld/common/SocketEvents";
+import type { OnLoadTerrainEvent } from "@lorahworld/common/world/Terrain";
 
 export interface IGameTickStateBroadcaster {
+  timeSync(e: TimeSyncEvent): void;
   playerJoined(e: AnnouncePlayerJoinedEvent): void;
   playerMoved(e: PlayerMovementEvent): void;
   playerLeft(username: string): void;
-  timeSync(e: TimeSyncEvent): void;
+  playerList(e: AnnouncePlayerListEvent): void;
   playerSpawned(e: AnnouncePlayerSpawnedEvent): void;
   playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void;
   playerStateUpdated(e: PlayerStateUpdatedEvent): void;
+  terrainLoaded(e: OnLoadTerrainEvent): void;
 }

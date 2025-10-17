@@ -3,7 +3,6 @@ import {
   createPlayerAppearanceDefinitionSchema,
   createUsernameSchema,
 } from "./player";
-import usernameSchema from "@/GameState/username-schema";
 
 export function createJoinGameRequestSchema(z: typeof zod) {
   return z

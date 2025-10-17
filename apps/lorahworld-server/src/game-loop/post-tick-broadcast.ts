@@ -110,6 +110,7 @@ export default function postTickBroadcast({
       velocity,
       username,
       server_tick: server_time,
+      server_timestamp: timestamp,
     };
     if (DEBUG_BROADCAST_PLAYER_POSITION) {
       verbose(

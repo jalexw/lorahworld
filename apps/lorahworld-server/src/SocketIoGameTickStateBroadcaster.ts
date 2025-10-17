@@ -9,9 +9,13 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
+import type {
+  TimeSyncEvent,
+  AnnouncePlayerListEvent,
+} from "@lorahworld/common/SocketEvents";
 import { createTimeSyncEventSchema } from "@lorahworld/common/SocketEvents/TimeSyncEvent.js";
 import { z } from "zod";
+import type { OnLoadTerrainEvent } from "@lorahworld/common/world/Terrain";
 
 class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   private server: LorahworldServer;
@@ -29,13 +33,14 @@ class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   }
 
   public playerMoved(e: PlayerMovementEvent): void {
-    const { position, velocity, username, server_tick } = e;
+    const { position, velocity, username, server_tick, server_timestamp } = e;
     this.server.emit("playerMoved", {
       type: "playerMoved",
       position,
       velocity,
       username,
       server_tick,
+      server_timestamp,
     } satisfies PlayerMovementEvent);
   }
 
@@ -69,6 +74,16 @@ class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public playerStateUpdated(e: PlayerStateUpdatedEvent): void {
     this.server.emit("playerStateUpdated", e);
+    return;
+  }
+
+  public terrainLoaded(e: OnLoadTerrainEvent): void {
+    this.server.emit("terrainLoaded", e);
+    return;
+  }
+
+  public playerList(e: AnnouncePlayerListEvent): void {
+    this.server.emit("playerList", e);
     return;
   }
 

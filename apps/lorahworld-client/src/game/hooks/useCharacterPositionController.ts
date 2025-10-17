@@ -3,8 +3,6 @@
 import { useFrame } from "@react-three/fiber";
 import { type RefObject } from "react";
 import type { Group } from "three";
-import useServerTimeSync from "@/game/hooks/useServerTimeSync";
-import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 
 export interface IUseCharacterPositionControllerInputs {
@@ -16,8 +14,6 @@ export default function useCharacterPositionController(
   opts: IUseCharacterPositionControllerInputs,
 ) {
   const { modelRef, movementRef } = opts;
-
-  const timeSync = useServerTimeSync();
 
   useFrame((state, delta: number) => {
     if (!modelRef || !modelRef.current) return;

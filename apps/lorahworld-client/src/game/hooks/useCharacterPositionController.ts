@@ -23,27 +23,16 @@ export default function useCharacterPositionController(
     if (!modelRef || !modelRef.current) return;
     if (!movementRef.current) return;
 
-    const latestSync: TimeSyncEvent | null =
-      timeSync.current?.getLatestEvent() ?? null;
+    const { position, velocity, server_tick, server_timestamp } =
+      movementRef.current;
 
-    const { position, velocity, server_tick } = movementRef.current;
-
-    let positionThisFrame: [number, number, number];
-    if (!latestSync) {
-      positionThisFrame = [position[0], position[1], position[2]];
-    } else {
-      if (latestSync.serverTick === server_tick) {
-        const timeElapsedMs: number = Date.now() - latestSync.serverTime;
-        const timeElapsedSecs: number = timeElapsedMs / 1000;
-        positionThisFrame = [
-          position[0] + velocity[0] * timeElapsedSecs,
-          position[1] + velocity[1] * timeElapsedSecs,
-          position[2] + velocity[2] * timeElapsedSecs,
-        ];
-      } else {
-        positionThisFrame = [position[0], position[1], position[2]];
-      }
-    }
+    const timeElapsedMs: number = Date.now() - server_timestamp;
+    const timeElapsedSecs: number = timeElapsedMs / 1000;
+    const positionThisFrame: [number, number, number] = [
+      position[0] + velocity[0] * timeElapsedSecs,
+      position[1] + velocity[1] * timeElapsedSecs,
+      position[2] + velocity[2] * timeElapsedSecs,
+    ];
 
     // Update position of player model
     modelRef.current.position.set(

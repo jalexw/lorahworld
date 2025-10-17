@@ -5,6 +5,8 @@ import type {
   ClientToServerEvents,
   ServerToClientEvents,
 } from "@lorahworld/common/SocketEvents";
+import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import { QueryTerrainRequest } from "@lorahworld/common/world/Terrain";
 
 class GameServerConnection {
   private readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -42,24 +44,26 @@ class GameServerConnection {
   }
 
   public joinGame(): void {
-    this.io.emit('playerJoin', {
+    this.io.emit("playerJoin", {
       appearance: this.appearance,
       type: "join",
       username: this.username,
-      game_server_url: this.game_server_url
-    })
+      game_server_url: this.game_server_url,
+    });
   }
 
   public leaveGame(): void {
-    const leaveMessage = { type: "leave" };
-    this.io.send("message", JSON.stringify(leaveMessage));
+    this.io.emit("playerLeave");
+    return;
   }
 
-  public sendInputs(): void {
-    const inputsMessage = {
-      type: "input",
-    };
-    this.io.send("message", JSON.stringify(inputsMessage));
+  public sendInputs(playerMoveInputEvent: ClientControlsInput): void {
+    this.io.emit("playerMove", playerMoveInputEvent);
+    return;
+  }
+
+  public queryTerrain(query: QueryTerrainRequest) {
+    this.io.emit("queryTerrain", query);
   }
 }
 

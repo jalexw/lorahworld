@@ -7,6 +7,7 @@ const loadingStateKeys = [
   "characterController",
   "timeSync",
   "join",
+  "terrain",
 ] as const satisfies readonly string[];
 
 export type GameInitialLoadingStateKey = (typeof loadingStateKeys)[number];
@@ -18,13 +19,14 @@ export type GameInitialLoadingState = Record<
 
 export const gameInitialLoadingItemLabels = {
   connectionSettings: "Connection Settings",
-  connection: "Game Server Connection",
+  connection: "Server Connection Manager",
   appearance: "Character Appearance",
   characterAnimations: "Character Animations",
   spawn: "Spawn Position",
   characterController: "Character Controller",
   timeSync: "Server Time Synchronization",
   join: "Join Game Server",
+  terrain: "Terrain Renderer",
 } as const satisfies Record<GameInitialLoadingStateKey, string>;
 
 function isValidLoadingStateKey(
@@ -60,3 +62,15 @@ export function iterateLoadingStates<MapType extends any = void>(
 export function isGameReady(loadingState: GameInitialLoadingState): boolean {
   return Object.values(loadingState).every((v) => !!v);
 }
+
+export const DefaultInitialGameLoadingState: GameInitialLoadingState = {
+  connectionSettings: false,
+  connection: false,
+  join: false,
+  appearance: false,
+  characterAnimations: false,
+  spawn: false,
+  characterController: false,
+  timeSync: false,
+  terrain: false,
+};

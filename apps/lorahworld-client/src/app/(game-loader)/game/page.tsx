@@ -4,7 +4,8 @@ import { Suspense, useMemo, useState, type ReactElement } from "react";
 import dynamic from "next/dynamic";
 import GameLoadingPage from "./game-loading-page";
 import {
-  GameInitialLoadingState,
+  DefaultInitialGameLoadingState,
+  type GameInitialLoadingState,
   isGameReady,
 } from "@/lib/GameInitialLoadingState";
 import GameLoadingStateContext, {
@@ -15,13 +16,14 @@ import GameConnectionManager from "./game-connection-manager";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
 import GameAssetsLoadManager from "./game-assets-load-manager";
 import {
-  CharacterAnimationClipId,
-  CharacterAnimationClipsStore,
+  type CharacterAnimationClipId,
+  type CharacterAnimationClipsStore,
   loadAllCharacterAnimationClips,
 } from "@/game/character";
 import AllCharacterAnimationsProvider from "./AllCharacterAnimationsProvider";
 import { GameLogicProvider } from "@/game";
 import GameControlledCharacterAppearanceProvider from "@/providers/GameControlledCharacterAppearanceProvider";
+import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
   ssr: false,
@@ -29,16 +31,9 @@ const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
 });
 
 export default function GamePage(): ReactElement {
-  const [loadingState, setLoadingState] = useState<GameInitialLoadingState>({
-    connectionSettings: false,
-    connection: false,
-    join: false,
-    appearance: false,
-    characterAnimations: false,
-    spawn: false,
-    characterController: false,
-    timeSync: false,
-  });
+  const [loadingState, setLoadingState] = useState<GameInitialLoadingState>(
+    DefaultInitialGameLoadingState,
+  );
 
   const ready: boolean = useMemo(() => {
     return isGameReady(loadingState);
@@ -55,21 +50,23 @@ export default function GamePage(): ReactElement {
       <GameLoadingStateContext.Provider value={loadingState}>
         <Suspense fallback={<GameLoadingPage />}>
           <GameConnectionSettingsProvider>
-            <GameControlledCharacterAppearanceProvider
-              fallback={GameLoadingPage}
-            >
-              <AllCharacterAnimationsProvider
-                allAnimationsPromise={allAnimations}
+            <PlayableCharacterBaseModelProvider>
+              <GameControlledCharacterAppearanceProvider
+                fallback={GameLoadingPage}
               >
-                <GameConnectionManager>
-                  <GameControlledPlayerManager>
-                    <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                      {ready ? <Game /> : <GameLoadingPage />}
-                    </GameLogicProvider>
-                  </GameControlledPlayerManager>
-                </GameConnectionManager>
-              </AllCharacterAnimationsProvider>
-            </GameControlledCharacterAppearanceProvider>
+                <AllCharacterAnimationsProvider
+                  allAnimationsPromise={allAnimations}
+                >
+                  <GameConnectionManager>
+                    <GameControlledPlayerManager>
+                      <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                        {ready ? <Game /> : <GameLoadingPage />}
+                      </GameLogicProvider>
+                    </GameControlledPlayerManager>
+                  </GameConnectionManager>
+                </AllCharacterAnimationsProvider>
+              </GameControlledCharacterAppearanceProvider>
+            </PlayableCharacterBaseModelProvider>
           </GameConnectionSettingsProvider>
           <GameAssetsLoadManager />
         </Suspense>

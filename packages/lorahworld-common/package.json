@@ -66,6 +66,11 @@
       "import": "./dist/world/*.js",
       "require": "./dist/world/*.js"
     },
+    "./world/ChunkCoordinates": {
+      "types": "./dist/world/ChunkCoordinates/index.d.ts",
+      "import": "./dist/world/ChunkCoordinates/index.js",
+      "require": "./dist/world/ChunkCoordinates/index.js"
+    },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",
       "import": "./dist/GameState/index.js",

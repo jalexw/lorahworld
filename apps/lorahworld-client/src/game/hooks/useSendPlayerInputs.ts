@@ -38,7 +38,7 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
             );
           }
 
-          connection.io.emit("playerMove", playerMoveInputEvent);
+          connection.sendInputs(playerMoveInputEvent);
         } catch (e: unknown) {
           console.error("Error sending player inputs to game server: ", e);
         }

@@ -5,8 +5,23 @@
     "use_new_terminal": false
   },
   {
-    "command": "bun run dev",
-    "label": "Launch lorahworld development environment",
+    "command": "bun run dev --filter @lorahworld/client",
+    "label": "Launch development @lorahworld/client game application",
+    "use_new_terminal": false
+  },
+  {
+    "command": "bun run dev --filter @lorahworld/server",
+    "label": "Launch development @lorahworld/server game server",
+    "use_new_terminal": false
+  },
+  {
+    "command": "bun run build --filter @lorahworld/common",
+    "label": "Build @lorahworld/common shared package",
+    "use_new_terminal": false
+  },
+  {
+    "command": "bun run build --filter @lorahworld/client",
+    "label": "Build @lorahworld/client game application",
     "use_new_terminal": false
   }
 ]

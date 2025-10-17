@@ -40,18 +40,6 @@ export function HeadsUpDisplay(): ReactElement {
 
   return (
     <>
-      <div
-        className="absolute top-4 left-4 bg-black bg-opacity-50 text-white p-4 rounded"
-        suppressHydrationWarning
-      >
-        <h3 className="text-lg font-bold">Multiplayer Game</h3>
-        <p>Username: {username}</p>
-        {/*<p>Players online: {remotePlayers.size + 1}</p>*/}
-        <div className="mt-2">
-          <p className="text-sm">Controls:</p>
-          <p className="text-xs">WASD or Arrow Keys - Move</p>
-        </div>
-      </div>
       {/* Debug info */}
       {debug && <LocalPlayerMovementDebugPanel />}
     </>

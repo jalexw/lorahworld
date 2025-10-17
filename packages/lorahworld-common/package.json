@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",
@@ -60,6 +60,11 @@
       "types": "./dist/Physics/index.d.ts",
       "import": "./dist/Physics/index.js",
       "require": "./dist/Physics/index.js"
+    },
+    "./world/*": {
+      "types": "./dist/world/*.d.ts",
+      "import": "./dist/world/*.js",
+      "require": "./dist/world/*.js"
     },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",

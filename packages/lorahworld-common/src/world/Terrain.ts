@@ -1,0 +1,65 @@
+export const TERRAIN_TYPES = [
+  "GRASS",
+  "OCEAN",
+] as const satisfies readonly string[];
+import type { z as zod } from "zod";
+
+export type TerrainType = (typeof TERRAIN_TYPES)[number];
+
+export function isValidTerrainTypeId(val: string): val is TerrainType {
+  if (typeof val !== "string") return false;
+  return (
+    TERRAIN_TYPES satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createTerrainTypeIdSchema(z: typeof zod) {
+  return z.string().refine(isValidTerrainTypeId);
+}
+
+export function createFlatTerrainDefinitionSchema(z: typeof zod) {
+  const positionSchema = z.tuple([z.number(), z.number(), z.number()]);
+  return z
+    .object({
+      type: z.literal("terrain"),
+      geometry_id: z.literal("flat"),
+      terrain_type_id: createTerrainTypeIdSchema(z),
+      width: z.number().nonnegative(),
+      length: z.number().nonnegative(),
+      origin: positionSchema,
+    })
+    .required({
+      type: true,
+      geometry_id: true,
+      terrain_type_id: true,
+      width: true,
+      length: true,
+      origin: true,
+    })
+    .strict();
+}
+
+export function createTerrainDefinitionSchema(z: typeof zod) {
+  return createFlatTerrainDefinitionSchema(z);
+}
+
+export type TerrainDefinition = zod.infer<
+  ReturnType<typeof createTerrainDefinitionSchema>
+>;
+
+export function createOnLoadTerrainEventSchema(z: typeof zod) {
+  return z
+    .object({
+      type: z.literal("onLoadTerrain"),
+      terrain: createTerrainDefinitionSchema(z).array().readonly(),
+    })
+    .required({
+      type: true,
+      terrain: true,
+    })
+    .strict();
+}
+
+export type OnLoadTerrainEvent = zod.infer<
+  ReturnType<typeof createOnLoadTerrainEventSchema>
+>;

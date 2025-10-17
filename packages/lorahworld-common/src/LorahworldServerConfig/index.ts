@@ -5,3 +5,5 @@ export {
 } from "./LorahworldServerConfig";
 
 export type { LorahworldServerConfig } from "./LorahworldServerConfig";
+
+export { DefaultChunkSize } from "./DefaultChunkSize";

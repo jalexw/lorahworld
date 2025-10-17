@@ -17,10 +17,12 @@ import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
+import useUsername from "@/hooks/useUsername";
 
 function GameMenuDialog(): ReactElement {
   const { open, setOpen } = useGameMenuOpenStore();
   const { grid, setGridVisible } = useShouldRenderGridLinesStore();
+  const username = useUsername();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-[425px]">
@@ -29,6 +31,10 @@ function GameMenuDialog(): ReactElement {
           <DialogDescription>Edit your game settings here!</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 items-stretch justify-start">
+          <div className="flex flex-row justify-between items-center">
+            <Label htmlFor="display-username-field">Username</Label>
+            <code id="display-username-field">{username}</code>
+          </div>
           <div className="flex flex-row justify-between items-center">
             <Label htmlFor="render-grid">Render Grid</Label>
             <Checkbox

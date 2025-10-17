@@ -5,6 +5,7 @@ import type {
   AnnouncePlayerSpawnScheduledEvent,
 } from "@/JoinGameRequest";
 import type { TimeSyncEvent } from "./TimeSyncEvent";
+import type { OnLoadTerrainEvent } from "@/world/Terrain";
 
 export interface ServerToClientEvents {
   playerJoined: (event: AnnouncePlayerJoinedEvent) => void;
@@ -14,4 +15,5 @@ export interface ServerToClientEvents {
   playerSpawned: (event: AnnouncePlayerSpawnedEvent) => void;
   playerStateUpdated: (event: PlayerStateUpdatedEvent) => void;
   timeSync: (sync: TimeSyncEvent) => void;
+  terrainLoaded: (event: OnLoadTerrainEvent) => void;
 }

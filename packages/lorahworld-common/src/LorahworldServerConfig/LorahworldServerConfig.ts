@@ -1,4 +1,7 @@
+// LorahworldServerConfig.ts
+
 import type { z as zod } from "zod";
+import DefaultChunkSize from "./DefaultChunkSize";
 
 export const MIN_TICKRATE = 20 as const satisfies number;
 export const IN_GAME_DAY_TICKS = 24000 as const satisfies number;
@@ -30,7 +33,17 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .describe(
           "Number of game ticks ahead to schedule a spawn event after a player joins or dies",
         ),
-      max_health: z.number().nonnegative().describe("What's the maximum amount of health that a character can have?")
+      max_health: z
+        .number()
+        .nonnegative()
+        .describe(
+          "What's the maximum amount of health that a character can have?",
+        ),
+      chunk_size: z
+        .number()
+        .nonnegative()
+        .default(DefaultChunkSize)
+        .describe("What is the width and length of each world chunk?"),
     })
     .required({
       tickrate: true,
@@ -40,7 +53,8 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       server_name: true,
       max_players: true,
       respawn_time: true,
-      max_health: true 
+      max_health: true,
+      chunk_size: true,
     })
     .strict();
 }

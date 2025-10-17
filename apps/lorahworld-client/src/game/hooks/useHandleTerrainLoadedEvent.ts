@@ -11,12 +11,14 @@ import {
   useGameLoadingState,
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
+import useTerrainStore from "@/stores/useTerrainStore";
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
   const connection = useGameConnection();
   const loading = useGameLoadingState();
   const dispatchLoading = useGameLoadingStateDispatch();
+  const { saveTerrainDefinitions } = useTerrainStore();
   useEffect(() => {
     let cancel: boolean = false;
 
@@ -52,6 +54,7 @@ export default function useHandleTerrainLoadedEvent(): void {
             terrain,
           );
         }
+        saveTerrainDefinitions(terrain_definitions);
         if (!loading.terrain) {
           dispatchLoading((loadState) => ({ ...loadState, terrain: true }));
         }

@@ -22,16 +22,19 @@ export function createFlatTerrainDefinitionSchema(z: typeof zod) {
   return z
     .object({
       type: z.literal("terrain"),
-      geometry_id: z.literal("flat"),
-      terrain_type_id: createTerrainTypeIdSchema(z),
+      geometry_type: z.literal("flat"),
+      terrain_type: createTerrainTypeIdSchema(z),
+      id: z.string().uuid(),
       width: z.number().nonnegative(),
       length: z.number().nonnegative(),
       origin: positionSchema,
+      initial: z.boolean().describe(""),
     })
     .required({
       type: true,
-      geometry_id: true,
-      terrain_type_id: true,
+      geometry_type: true,
+      terrain_type: true,
+      id: true,
       width: true,
       length: true,
       origin: true,

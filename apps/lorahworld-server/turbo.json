@@ -9,6 +9,12 @@
       "dependsOn": ["^build"],
       "persistent": false,
       "cache": false
+    },
+    "start": {
+      "dependsOn": ["build"],
+      "persistent": true,
+      "cache": false,
+      "inputs": ["dist/**", "package.json"]
     }
   }
 }

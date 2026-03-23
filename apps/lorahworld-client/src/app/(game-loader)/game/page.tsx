@@ -24,6 +24,8 @@ import AllCharacterAnimationsProvider from "./AllCharacterAnimationsProvider";
 import { GameLogicProvider } from "@/game";
 import GameControlledCharacterAppearanceProvider from "@/providers/GameControlledCharacterAppearanceProvider";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
+import type { IPhysicsEngine } from "@lorahworld/common/physics";
+import { PhysicsEngineProvider } from "@/game/physics";
 
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
   ssr: false,
@@ -45,6 +47,10 @@ export default function GamePage(): ReactElement {
     return await loadAllCharacterAnimationClips();
   }, []);
 
+  const physicsEngine: Promise<IPhysicsEngine> = useMemo(async () => {
+    throw new Error("Unimplemented")
+  }, []);
+
   return (
     <GameLoadingStateDispatchContext.Provider value={setLoadingState}>
       <GameLoadingStateContext.Provider value={loadingState}>
@@ -54,17 +60,19 @@ export default function GamePage(): ReactElement {
               <GameControlledCharacterAppearanceProvider
                 fallback={GameLoadingPage}
               >
-                <AllCharacterAnimationsProvider
-                  allAnimationsPromise={allAnimations}
-                >
-                  <GameConnectionManager>
-                    <GameControlledPlayerManager>
-                      <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                        {ready ? <Game /> : <GameLoadingPage />}
-                      </GameLogicProvider>
-                    </GameControlledPlayerManager>
-                  </GameConnectionManager>
-                </AllCharacterAnimationsProvider>
+                <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
+                  <AllCharacterAnimationsProvider
+                    allAnimationsPromise={allAnimations}
+                  >
+                    <GameConnectionManager>
+                      <GameControlledPlayerManager>
+                        <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                          {ready ? <Game /> : <GameLoadingPage />}
+                        </GameLogicProvider>
+                      </GameControlledPlayerManager>
+                    </GameConnectionManager>
+                  </AllCharacterAnimationsProvider>
+                </PhysicsEngineProvider>
               </GameControlledCharacterAppearanceProvider>
             </PlayableCharacterBaseModelProvider>
           </GameConnectionSettingsProvider>

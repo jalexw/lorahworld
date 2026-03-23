@@ -2,19 +2,39 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "types": ["bun-types"],
+    "types": [
+      "bun-types"
+    ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@/lib/*": ["./src/lib/*"],
-      "@/game": ["./src/game/index.ts"],
-      "@/game/*": ["./src/game/*"],
-      "@/world": ["./src/game/world"],
-      "@/world/*": ["./src/game/world/*"],
-      "@/stores/*": ["./src/game/stores/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@/lib/*": [
+        "./src/lib/*"
+      ],
+      "@/game": [
+        "./src/game/index.ts"
+      ],
+      "@/game/*": [
+        "./src/game/*"
+      ],
+      "@/world": [
+        "./src/game/world"
+      ],
+      "@/world/*": [
+        "./src/game/world/*"
+      ],
+      "@/stores/*": [
+        "./src/game/stores/*"
+      ]
     },
     "incremental": true,
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "noEmit": true,
@@ -23,13 +43,19 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "plugins": [
       {
         "name": "next"
       }
     ]
   },
-  "include": ["src", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "src",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

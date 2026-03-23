@@ -1,13 +1,13 @@
 {
   "name": "@lorahworld/client",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "dependencies": {
-    "next": "15.5.4",
+    "next": "16.1.6",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "@schemavaults/ui": "0.11.128",
-    "@schemavaults/theme": "0.22.18",
-    "zod": "3.23.8",
+    "@schemavaults/ui": "0.14.5",
+    "@schemavaults/theme": "0.25.5",
+    "zod": "3.25.8",
     "@hookform/resolvers": "3.9.0",
     "@react-three/fiber": "9.3.0",
     "@react-three/drei": "10.7.4",
@@ -15,7 +15,8 @@
     "lucide-react": "0.544.0",
     "socket.io-client": "4.8.1",
     "@lorahworld/common": "workspace:*",
-    "zustand": "5.0.8"
+    "zustand": "5.0.8",
+    "@dimforge/rapier3d": "0.19.3"
   },
   "devDependencies": {
     "@types/three": "0.180.0",

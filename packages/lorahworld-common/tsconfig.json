@@ -12,7 +12,8 @@
     "lib": ["ESNext"],
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@/Physics": ["./src/physics"]
     },
     "rootDir": "src"
   },

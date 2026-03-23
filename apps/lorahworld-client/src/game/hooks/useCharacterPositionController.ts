@@ -16,25 +16,23 @@ export default function useCharacterPositionController(
   const { modelRef, movementRef } = opts;
 
   useFrame((state, delta: number) => {
-    if (!modelRef || !modelRef.current) return;
-    if (!movementRef.current) return;
+    if (!modelRef?.current || !movementRef.current) return;
 
-    const { position, velocity, server_tick, server_timestamp } =
-      movementRef.current;
+    const { position, velocity, server_timestamp } = movementRef.current;
 
-    const timeElapsedMs: number = Date.now() - server_timestamp;
-    const timeElapsedSecs: number = timeElapsedMs / 1000;
-    const positionThisFrame: [number, number, number] = [
-      position[0] + velocity[0] * timeElapsedSecs,
-      position[1] + velocity[1] * timeElapsedSecs,
-      position[2] + velocity[2] * timeElapsedSecs,
-    ];
+    // Calculate predicted target position based on velocity extrapolation
+    const timeElapsedSecs = (Date.now() - server_timestamp) / 1000;
+    const targetX = position[0] + velocity[0] * timeElapsedSecs;
+    const targetY = position[1] + velocity[1] * timeElapsedSecs;
+    const targetZ = position[2] + velocity[2] * timeElapsedSecs;
 
-    // Update position of player model
-    modelRef.current.position.set(
-      positionThisFrame[0],
-      positionThisFrame[1],
-      positionThisFrame[2],
-    );
+    // Lerp current position toward target for smooth movement
+    // Using exponential smoothing for frame-rate independence
+    const lerpFactor = 1 - Math.pow(0.001, delta);
+    const current = modelRef.current.position;
+
+    current.x += (targetX - current.x) * lerpFactor;
+    current.y += (targetY - current.y) * lerpFactor;
+    current.z += (targetZ - current.z) * lerpFactor;
   });
 }

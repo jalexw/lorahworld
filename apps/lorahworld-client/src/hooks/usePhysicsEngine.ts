@@ -1,6 +1,6 @@
 "use client";
 
-import type { IPhysicsEngine } from "@/lib/PhysicsEngine";
+import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import PhysicsEngineContext from "@/contexts/PhysicsEngineContext";
 import { useContext } from "react";
 

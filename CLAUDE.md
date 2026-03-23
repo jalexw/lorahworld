@@ -22,15 +22,12 @@ bun run build
 bun run test
 
 # Run tests for a specific workspace
-bun test --cwd apps/lorahworld-server
-bun test --cwd apps/lorahworld-client
-bun test --cwd packages/lorahworld-common
+bun run test --filter apps/lorahworld-server
+bun run test --filter apps/lorahworld-client
+bun run test --filter packages/lorahworld-common
 
 # Run a single test file
 bun test path/to/file.test.ts
-
-# Watch mode for tests
-bun test --watch --cwd apps/lorahworld-client
 ```
 
 ## Architecture
@@ -60,7 +57,7 @@ The server runs a tick-based authoritative game loop (default 25 ticks/sec):
 - `GameState/` - Server game state schema and builder (Zod validated)
 - `SocketEvents/` - TypeScript interfaces for Socket.IO events (ClientToServer, ServerToClient)
 - `player/` - Player types, appearance, movement data
-- `Physics/` - Shared physics calculations
+- `physics/` - Shared physics calculations
 - `world/` - Terrain and chunk coordinate systems
 
 ### Socket.IO Events

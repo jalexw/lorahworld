@@ -1,14 +1,15 @@
 "use client";
 
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import useGameConnection from "@/game/hooks/useGameConnection";
 import useUsername from "@/game/hooks/useUsername";
 import useDebug from "@/hooks/useDebug";
+import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 
 export type SimplifiedControlInputs = Omit<
   ClientControlsInput,
-  "username" | "socket_id" | "type" | "timestamp"
+  "username" | "socket_id" | "type" | "timestamp" | "sequence"
 >;
 type PlayerInputsTransmitterFn = (inputs: SimplifiedControlInputs) => void;
 
@@ -16,6 +17,8 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
   const debug: boolean = useDebug();
   const connection = useGameConnection();
   const username = useUsername();
+  const physicsEngine = usePhysicsEngine();
+  const sequenceRef = useRef<number>(0);
 
   const verbose: boolean = useMemo(() => false, []);
 
@@ -23,12 +26,14 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
     (inputs: SimplifiedControlInputs) => {
       if (connection.io.connected && connection.io.id) {
         try {
+          const sequence = sequenceRef.current++;
           const playerMoveInputEvent: ClientControlsInput = {
             ...inputs,
             type: "input",
             username,
             timestamp: Date.now(),
             socket_id: connection.io.id,
+            sequence,
           };
 
           if (debug && verbose) {
@@ -39,6 +44,12 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
           }
 
           connection.sendInputs(playerMoveInputEvent);
+
+          // Client-side prediction: buffer input and step locally
+          if (physicsEngine.hasPlayer(username)) {
+            physicsEngine.bufferInput(username, playerMoveInputEvent);
+            physicsEngine.step(1 / 60);
+          }
         } catch (e: unknown) {
           console.error("Error sending player inputs to game server: ", e);
         }
@@ -48,7 +59,7 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
         );
       }
     },
-    [connection, username, debug, verbose],
+    [connection, username, debug, verbose, physicsEngine],
   );
 
   return sendInputs;

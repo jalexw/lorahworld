@@ -1,0 +1,123 @@
+import type { ClientControlsInput } from "@/ClientControlsInput";
+import type { IPhysicsEngine } from "./IPhysicsEngine";
+import { updatePlayerPosition } from "./updatePlayerPosition";
+
+interface PlayerPhysicsState {
+  position: [number, number, number];
+  velocity: [number, number, number];
+  input: ClientControlsInput | null;
+  inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
+}
+
+const FIXED_TIMESTEP = 1 / 60;
+
+export class PhysicsEngine implements IPhysicsEngine {
+  private players: Map<string, PlayerPhysicsState> = new Map();
+  private accumulator: number = 0;
+
+  addPlayer(id: string, position: [number, number, number], velocity: [number, number, number]): void {
+    this.players.set(id, {
+      position: [...position],
+      velocity: [...velocity],
+      input: null,
+      inputBuffer: [],
+    });
+  }
+
+  removePlayer(id: string): void {
+    this.players.delete(id);
+  }
+
+  hasPlayer(id: string): boolean {
+    return this.players.has(id);
+  }
+
+  setPlayerInput(id: string, input: ClientControlsInput | null): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.input = input;
+  }
+
+  bufferInput(id: string, input: ClientControlsInput): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.inputBuffer.push({ input, sequence: input.sequence });
+    player.input = input;
+  }
+
+  reconcile(
+    id: string,
+    serverPosition: [number, number, number],
+    serverVelocity: [number, number, number],
+    lastProcessedSequence: number,
+  ): void {
+    const player = this.players.get(id);
+    if (!player) return;
+
+    // Set to server's authoritative state
+    player.position = [...serverPosition];
+    player.velocity = [...serverVelocity];
+
+    // Discard acknowledged inputs
+    player.inputBuffer = player.inputBuffer.filter(
+      (entry) => entry.sequence > lastProcessedSequence,
+    );
+
+    // Replay unacknowledged inputs
+    for (const entry of player.inputBuffer) {
+      const [newPos, newVel] = updatePlayerPosition(
+        entry.input,
+        player.position,
+        player.velocity,
+      );
+      player.position = newPos;
+      player.velocity = newVel;
+    }
+  }
+
+  step(deltaTimeSeconds: number): void {
+    this.accumulator += deltaTimeSeconds;
+
+    while (this.accumulator >= FIXED_TIMESTEP) {
+      this.accumulator -= FIXED_TIMESTEP;
+
+      for (const player of this.players.values()) {
+        const [newPos, newVel] = updatePlayerPosition(
+          player.input,
+          player.position,
+          player.velocity,
+        );
+        player.position = newPos;
+        player.velocity = newVel;
+      }
+    }
+  }
+
+  getPosition(id: string): [number, number, number] {
+    const player = this.players.get(id);
+    if (!player) throw new Error(`Player '${id}' not found in physics engine`);
+    return [...player.position];
+  }
+
+  getVelocity(id: string): [number, number, number] {
+    const player = this.players.get(id);
+    if (!player) throw new Error(`Player '${id}' not found in physics engine`);
+    return [...player.velocity];
+  }
+
+  setGravity(_gravity_m_per_s: number): void {
+    // Gravity is currently hardcoded in updatePlayerPosition
+    // This is a placeholder for future configurability
+  }
+
+  setPlayerState(id: string, position: [number, number, number], velocity: [number, number, number]): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.position = [...position];
+    player.velocity = [...velocity];
+  }
+
+  getPlayerIds(): string[] {
+    return [...this.players.keys()];
+  }
+}

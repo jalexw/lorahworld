@@ -17,6 +17,9 @@ export function createClientControlsInputSchema(z: typeof zod) {
     mouseX: z.number().optional(),
     mouseY: z.number().optional(),
 
+    // Input sequence number for client-side prediction
+    sequence: z.number().nonnegative().int(),
+
     // Timestamp for synchronization
     timestamp: z.number().nonnegative(),
 

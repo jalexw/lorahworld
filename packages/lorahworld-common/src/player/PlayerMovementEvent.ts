@@ -9,6 +9,7 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
       velocity: z.tuple([z.number(), z.number(), z.number()]),
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
+      last_input_sequence: z.number().nonnegative().int(),
     })
     .required({
       type: true,
@@ -17,6 +18,7 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
       velocity: true,
       server_tick: true,
       server_timestamp: true,
+      last_input_sequence: true,
     })
     .strict();
 }

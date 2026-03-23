@@ -434,6 +434,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         username,
         position: newPosition,
         velocity: newVelocity,
+        last_input_sequence: lastInput?.sequence,
       };
     }
   }

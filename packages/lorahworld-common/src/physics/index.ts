@@ -1,5 +1,4 @@
-export * from "./Physics";
-export type * from "./Physics";
+export { PhysicsEngine } from "./PhysicsEngine";
 
 export { updatePlayerPosition } from "./updatePlayerPosition";
 

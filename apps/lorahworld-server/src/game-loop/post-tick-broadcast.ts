@@ -123,8 +123,9 @@ export default function postTickBroadcast({
     if (!username || !state.player_positions[username]) {
       return;
     }
-    const position = state.player_positions[username].position;
-    const velocity = state.player_positions[username].velocity;
+    const movementData = state.player_positions[username];
+    const position = movementData.position;
+    const velocity = movementData.velocity;
     const event: PlayerMovementEvent = {
       type: "playerMoved",
       position,
@@ -132,6 +133,7 @@ export default function postTickBroadcast({
       username,
       server_tick: server_time,
       server_timestamp: timestamp,
+      last_input_sequence: movementData.last_input_sequence ?? 0,
     };
     if (DEBUG_BROADCAST_PLAYER_POSITION) {
       verbose(

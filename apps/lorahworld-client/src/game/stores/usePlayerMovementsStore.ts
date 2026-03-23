@@ -18,6 +18,7 @@ export interface PlayerMovementsStoreActions {
     server_timestamp: number,
     position: [number, number, number],
     velocity: [number, number, number],
+    last_input_sequence?: number,
   ) => void;
 
   clearPlayerMovement: (username: string) => void;
@@ -37,6 +38,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
       server_timestamp: number,
       position: [number, number, number],
       velocity: [number, number, number],
+      last_input_sequence?: number,
     ) =>
       set((state: PlayerMovementsStoreState) => ({
         player_positions: {
@@ -46,6 +48,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
             server_timestamp,
             position,
             velocity,
+            last_input_sequence: last_input_sequence ?? 0,
           },
         },
       })),

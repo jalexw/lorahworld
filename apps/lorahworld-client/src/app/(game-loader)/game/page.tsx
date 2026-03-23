@@ -48,7 +48,8 @@ export default function GamePage(): ReactElement {
   }, []);
 
   const physicsEngine: Promise<IPhysicsEngine> = useMemo(async () => {
-    throw new Error("Unimplemented")
+    const { PhysicsEngine } = await import("@lorahworld/common/physics");
+    return new PhysicsEngine();
   }, []);
 
   return (

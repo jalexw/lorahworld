@@ -18,6 +18,9 @@ bun run dev
 # Build all packages
 bun run build
 
+# Typechecks all packages
+bun run typecheck
+
 # Run all tests
 bun run test
 

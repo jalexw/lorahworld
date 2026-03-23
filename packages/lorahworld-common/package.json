@@ -7,7 +7,8 @@
     "test": "bun test",
     "cleanup:compiled_tests_in_dist_directory": "find ./dist -type f \\( -name \"*.test.js\" -o -name \"*.test.js.map\" -o -name \"*.test.d.ts\" \\) -delete",
     "cleanup:delete_compiled_tests_asset_directory": "rm -rf ./dist/tests",
-    "cleanup": "bun run cleanup:compiled_tests_in_dist_directory && bun run cleanup:delete_compiled_tests_asset_directory"
+    "cleanup": "bun run cleanup:compiled_tests_in_dist_directory && bun run cleanup:delete_compiled_tests_asset_directory",
+    "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "devDependencies": {
     "bun-types": "1.3.6",

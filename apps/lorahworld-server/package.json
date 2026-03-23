@@ -5,7 +5,8 @@
     "dev": "VERBOSE=true DEBUG=true NODE_ENV=development PORT=4269 bun run ./src/index.ts",
     "test": "NODE_ENV=test bun test",
     "build": "NODE_ENV=production bun build ./src/index.ts --outdir ./dist --format esm --target bun",
-    "start": "NODE_ENV=production PORT=4269 bun run ./src/index.js"
+    "start": "NODE_ENV=production PORT=4269 bun run ./src/index.js",
+    "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "dependencies": {
     "socket.io": "4.8.1",

@@ -28,7 +28,7 @@ export default function useCharacterPositionController(
       const current = modelRef.current.position;
 
       // Smoothly lerp to predicted position
-      const lerpFactor = 1 - Math.pow(0.001, delta);
+      const lerpFactor = 1 - Math.pow(0.0001, delta);
       current.x += (predicted[0] - current.x) * lerpFactor;
       current.y += (predicted[1] - current.y) * lerpFactor;
       current.z += (predicted[2] - current.z) * lerpFactor;
@@ -43,7 +43,7 @@ export default function useCharacterPositionController(
     const targetY = position[1] + velocity[1] * timeElapsedSecs;
     const targetZ = position[2] + velocity[2] * timeElapsedSecs;
 
-    const lerpFactor = 1 - Math.pow(0.001, delta);
+    const lerpFactor = 1 - Math.pow(0.01, delta);
     const current = modelRef.current.position;
 
     current.x += (targetX - current.x) * lerpFactor;

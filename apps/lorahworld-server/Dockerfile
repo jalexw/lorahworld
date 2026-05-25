@@ -10,7 +10,7 @@ COPY apps/lorahworld-server/package.json apps/lorahworld-server/
 COPY packages/lorahworld-common/package.json packages/lorahworld-common/
 
 # Frozen install at the monorepo root, hydrating all workspaces.
-RUN bun install --frozen-lockfile
+RUN bun install --filter "./packages/*" --filter "./apps/lorahworld-server"
 
 # Now bring in the sources and tsconfigs for the two workspaces we need.
 COPY packages/lorahworld-common packages/lorahworld-common

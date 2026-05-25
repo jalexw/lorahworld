@@ -10,18 +10,19 @@ import type {
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
 } from "@lorahworld/common/JoinGameRequest";
-import { error, verbose } from "@/utils/logger";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
 import { broadcastPlayerSurroundingsTerrainData } from "./broadcast-terrain-data";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { ILogger } from "@lorahworld/common/ILogger";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
   timestamp: number;
+  logger: ILogger;
 
   // set of usernames of players that joined the game server this tick
   justJoinedPlayers: Set<string>;
@@ -54,9 +55,10 @@ export default function postTickBroadcast({
   ...opts
 }: IPostTickBroadcastOptions): void {
   const server_time: number = state.server_time;
+  const logger: ILogger = opts.logger;
 
   function broadcastNewPlayerJoinedEvent(username: string): void {
-    verbose(`Emitting event for new player joining the server: '${username}'`);
+    logger.verbose(`Emitting event for new player joining the server: '${username}'`);
     const appearance = state.player_appearances[username];
     if (!appearance) {
       throw new Error(
@@ -71,7 +73,7 @@ export default function postTickBroadcast({
   }
 
   function broadcastPlayerSpawnedEvent(username: string): void {
-    verbose(`Emitting event for player '${username}' spawning into game...`);
+    logger.verbose(`Emitting event for player '${username}' spawning into game...`);
     const spawn_location = state.player_spawn_locations[username];
     if (!spawn_location) {
       throw new Error(
@@ -95,7 +97,7 @@ export default function postTickBroadcast({
       throw new Error(`Failed to load spawn time for player: '${username}'`);
     }
 
-    verbose(
+    logger.verbose(
       `Emitting event for a spawn time for player '${username}' being scheduled for server tick '${spawn_time}' (current tick: '${state.server_time}')...`,
     );
 
@@ -103,7 +105,7 @@ export default function postTickBroadcast({
     const spawn_location: [number, number, number] | undefined =
       state.player_spawn_locations[username];
     if (!spawn_location) {
-      error(
+      logger.error(
         `Failed to load spawn location for player '${username}'-- despite them allegedly just having a spawn scheduled!?`,
       );
       throw new Error(
@@ -136,7 +138,7 @@ export default function postTickBroadcast({
       last_input_sequence: movementData.last_input_sequence ?? 0,
     };
     if (DEBUG_BROADCAST_PLAYER_POSITION) {
-      verbose(
+      logger.verbose(
         `Broadcasting player '${username}' position at time '${server_time}': ${printVector(position)}`,
       );
     }

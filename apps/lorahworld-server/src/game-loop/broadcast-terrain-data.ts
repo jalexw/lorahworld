@@ -3,11 +3,10 @@ import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import ChunkCoordinates from "@lorahworld/common/world/ChunkCoordinates";
 import type {
   ILorahworldServerGameState,
-  LorahworldServerGameStateBuilder,
 } from "@lorahworld/common/GameState";
 import TerrainMap from "@lorahworld/common/world/TerrainMap";
 import loadUserChunk from "./load-user-chunk";
-import { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 
 export interface IBroadcastTerrainDataInputs {
   broadcaster: IGameTickStateBroadcaster;

@@ -1,4 +1,3 @@
-import { log, warn, error, verbose } from "@/utils/logger";
 import { scheduleNextTick } from "./schedule-next-tick";
 import gameTick from "./game-tick";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
@@ -9,13 +8,14 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListeners";
-import { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
+import type { ILogger } from "@lorahworld/common/ILogger";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
   broadcaster: IGameTickStateBroadcaster;
   hooks?: IGameTickHooks;
   setupListeners: (listeners: ISetupGameLoopEventListeners) => void;
+  logger: ILogger;
 }
 
 export class GameLoop implements IGameLoop {
@@ -25,12 +25,14 @@ export class GameLoop implements IGameLoop {
   private joinGameQueue: JoinGameRequest[];
   private playerInputsStack: ClientControlsInput[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
+  private readonly logger: ILogger;
 
   public constructor({
     broadcaster,
     hooks,
     config,
     setupListeners,
+    logger
   }: IGameLoopConstructorOpts) {
     this.broadcaster = broadcaster;
     this.config = config;
@@ -38,6 +40,7 @@ export class GameLoop implements IGameLoop {
     this.joinGameQueue = [];
     this.leaveGameQueue = [];
     this.playerInputsStack = [];
+    this.logger = logger;
     const listeners: ISetupGameLoopEventListeners = {
       addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
         this.joinGameQueue.push(joinGameRequest);
@@ -56,7 +59,7 @@ export class GameLoop implements IGameLoop {
   }
 
   public start(state: ILorahworldServerGameState): void {
-    verbose(
+    this.logger.verbose(
       `Scheduling initial game tick at server time: '${state.server_time}'`,
     );
 

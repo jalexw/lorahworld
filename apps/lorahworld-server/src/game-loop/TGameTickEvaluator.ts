@@ -5,6 +5,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { IGameTickHooks } from "./IGameTickHooks";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
+import type { ILogger } from "@lorahworld/common/ILogger";
 
 export type { IGameTickHooks } from "./IGameTickHooks";
 
@@ -18,6 +19,7 @@ export interface IGameTickRunOptions {
   server_config: LorahworldServerConfig;
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
+  logger: ILogger
   // Pass hooks that can run at specific points in the tick cycle
   hooks?: IGameTickHooks;
   // Enable additional debug logging or behaviour

@@ -3,13 +3,10 @@ import type {
   IGameTickOutput,
   IGameTickRunOptions,
   TGameTickEvaluator,
-  TGameTickInput,
 } from "./TGameTickEvaluator";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import StateBuilder, {
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
-import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
@@ -18,6 +15,7 @@ import gatherFreshlySpawnedPlayers from "./gather-freshly-spawned-players";
 function gameTick({
   inputs,
   server_config,
+  logger,
   debug = false,
   ...opts
 }: IGameTickRunOptions): IGameTickOutput {
@@ -78,6 +76,7 @@ function gameTick({
     state: nextState,
     config: server_config,
     timestamp: startTickRealWorldTime,
+    logger,
     justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),
     justJoinedPlayers: newPlayersThisTick,
     justRemovedPlayers: playersLeavingThisTick,

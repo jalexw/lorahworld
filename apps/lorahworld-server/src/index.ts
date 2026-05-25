@@ -5,7 +5,6 @@ import {
 } from "@/utils/config";
 import GameLoop, { type IGameTickHooks } from "./game-loop";
 import LorahworldServer from "@/lorahworld-server";
-import { log, verbose, error } from "@/utils/logger";
 import LorahworldServerGameStateBuilder, {
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
@@ -13,17 +12,18 @@ import debugLogGameState from "@/utils/debug-log-game-state";
 import setupListeners from "./setup-socketio-game-loop-event-listeners";
 import SocketIoGameTickStateBroadcaster from "./SocketIoGameTickStateBroadcaster";
 import SocketUserMap from "./SocketUserMap";
+import LOGGER from "@/utils/logger";
 
 const config: LorahworldServerConfig = ServerConfigLoader.load();
 
 const { debug, game_server_port, ticks_per_game_day } = config;
 
-verbose("Setting up Lorahworld server...");
+LOGGER.verbose("Setting up Lorahworld server...");
 
 const server = LorahworldServer.setupServer();
 
 if (debug) {
-  verbose("Connecting Lorahworld server to Socket.IO Bun Engine...");
+  LOGGER.verbose("Connecting Lorahworld server to Socket.IO Bun Engine...");
 }
 
 const engine = new Engine({
@@ -35,7 +35,7 @@ const engine = new Engine({
 
 server.bind(engine);
 
-verbose("Engine ready. Setting up game loop...");
+LOGGER.verbose("Engine ready. Setting up game loop...");
 
 const broadcaster = new SocketIoGameTickStateBroadcaster(server);
 
@@ -44,13 +44,13 @@ const gameTickHooks: IGameTickHooks = {
     const server_time: number = state.server_time;
     if (debug && server_time % ticks_per_game_day === 0) {
       if (server_time === 0) {
-        verbose("Start of game history! Game Tick = 0");
+        LOGGER.verbose("Start of game history! Game Tick = 0");
       }
       const fullDaysPassed: number = server_time / ticks_per_game_day;
       if (fullDaysPassed > 0) {
-        verbose(`${fullDaysPassed} days have passed!`);
+        LOGGER.verbose(`${fullDaysPassed} days have passed!`);
       }
-      verbose(`Start of day ${fullDaysPassed}`);
+      LOGGER.verbose(`Start of day ${fullDaysPassed}`);
     }
 
     if (
@@ -58,7 +58,7 @@ const gameTickHooks: IGameTickHooks = {
       server_time % Math.round(ticks_per_game_day / 24) === 0 &&
       server_time > 0
     ) {
-      verbose(`One game hour has passed! Game Tick = ${server_time}`);
+      LOGGER.verbose(`One game hour has passed! Game Tick = ${server_time}`);
     }
   },
   onFinishTick: (state: ILorahworldServerGameState): void => {
@@ -76,6 +76,7 @@ const gameLoop = new GameLoop({
   hooks: gameTickHooks,
   setupListeners: setupListeners(server, socketUserMap),
   broadcaster,
+  logger: LOGGER
 });
 
 function startGame(): void {

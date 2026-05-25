@@ -1,0 +1,84 @@
+name: Publish lorahworld-server image
+
+# Builds apps/lorahworld-server/Dockerfile and publishes the image to
+# ghcr.io/<owner>/lorahworld-server.
+#
+# NOTE: GHCR packages default to PRIVATE on first publish, even when the
+# source repo is public. After the first successful run on main, go to:
+#   Repo → Packages → lorahworld-server → Package settings
+# and (a) change visibility to Public, and (b) enable
+# "Inherit access from source repository" so future visibility changes
+# propagate automatically.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/lorahworld-server/**
+      - packages/lorahworld-common/**
+      - package.json
+      - bun.lock
+      - turbo.json
+      - .github/workflows/publish-server-image.yml
+  pull_request:
+    paths:
+      - apps/lorahworld-server/**
+      - packages/lorahworld-common/**
+      - package.json
+      - bun.lock
+      - turbo.json
+      - .github/workflows/publish-server-image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: publish-server-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/lorahworld-server
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute image tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/lorahworld-server/Dockerfile
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false

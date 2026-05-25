@@ -7,12 +7,20 @@ import {
 } from "@lorahworld/common/GameState";
 import gameTick from "./game-tick";
 import ServerConfigLoader from "@/utils/config";
+import { ILogger } from "@lorahworld/common/ILogger";
 
 const server_config = ServerConfigLoader.load();
 
 function isNumber(val: unknown): val is number {
   expect(val).toBeNumber();
   return typeof val === "number" && !isNaN(val);
+}
+
+const logger: ILogger = {
+  log: console.log,
+  verbose: console.log,
+  warn: console.warn,
+  error: console.error
 }
 
 describe("Game Tick Hooks", () => {
@@ -53,6 +61,7 @@ describe("Game Tick Hooks", () => {
         terrainLoaded: () => {},
       },
       hooks,
+      logger
     });
     expect(result).toBeObject();
     expect(result.stop).toBeFalse();

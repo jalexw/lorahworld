@@ -33,7 +33,7 @@ class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   }
 
   public playerMoved(e: PlayerMovementEvent): void {
-    const { position, velocity, username, server_tick, server_timestamp } = e;
+    const { position, velocity, username, server_tick, server_timestamp, last_input_sequence } = e;
     this.server.emit("playerMoved", {
       type: "playerMoved",
       position,
@@ -41,6 +41,7 @@ class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
       username,
       server_tick,
       server_timestamp,
+      last_input_sequence
     } satisfies PlayerMovementEvent);
   }
 

@@ -80,6 +80,7 @@ export class GameLoop implements IGameLoop {
       state,
       broadcaster: this.broadcaster,
       hooks: this.gameLoopLifecycleHooks,
+      logger: this.logger
     });
   }
 }

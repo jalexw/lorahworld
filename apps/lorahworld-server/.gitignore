@@ -10,3 +10,5 @@ out/
 
 error.log
 lorahworld-server.log
+
+tsconfig.tsbuildinfo

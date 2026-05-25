@@ -7,6 +7,7 @@ import type {
 } from "./TGameTickEvaluator";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type { ILogger } from "@lorahworld/common/ILogger";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -14,6 +15,7 @@ export interface IScheduleNextTick {
   broadcaster: IGameTickStateBroadcaster;
   lastTickProcessingTime: number;
   state: ILorahworldServerGameState;
+  logger: ILogger;
   getInputs: () => readonly TGameTickInput[];
   hooks?: IGameTickHooks | undefined;
 }
@@ -26,6 +28,7 @@ export function scheduleNextTick({
   state,
   getInputs,
   hooks,
+  logger
 }: IScheduleNextTick): void {
   const { tickrate, debug }: LorahworldServerConfig = server_config;
   const milliseconds_per_tick: number = 1000 / tickrate;
@@ -40,6 +43,7 @@ export function scheduleNextTick({
       debug,
       state,
       hooks,
+      logger
     });
 
     if (tickResult.stop) {
@@ -56,6 +60,7 @@ export function scheduleNextTick({
       lastTickProcessingTime: tickResult.processing_duration,
       state: newState,
       hooks,
+      logger
     });
     return;
   }

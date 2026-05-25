@@ -1,5 +1,5 @@
 {
-  "name": "lorahworld",
+  "name": "@lorahworld/monorepo",
   "workspaces": [
     "apps/*",
     "packages/*"

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ---- builder ----
-FROM oven/bun:1.3.11-alpine AS builder
+FROM oven/bun:1.3.14-alpine AS builder
 WORKDIR /repo
 
 # Copy only manifests + lockfile first so the install layer caches well.
@@ -20,7 +20,7 @@ COPY apps/lorahworld-server apps/lorahworld-server
 RUN bun run build --filter @lorahworld/server
 
 # ---- runtime ----
-FROM oven/bun:1.3.11-alpine AS runtime
+FROM oven/bun:1.3.14-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=4269

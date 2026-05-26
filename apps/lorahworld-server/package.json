@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/server",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "scripts": {
     "dev": "VERBOSE=true DEBUG=true NODE_ENV=development PORT=4269 bun run ./src/index.ts",
     "test": "NODE_ENV=test bun test",
@@ -16,7 +16,7 @@
     "winston": "3.18.3"
   },
   "devDependencies": {
-    "bun-types": "1.3.11",
+    "bun-types": "1.3.14",
     "typescript": "5.9.2"
   }
 }

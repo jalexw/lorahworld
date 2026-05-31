@@ -1,6 +1,6 @@
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
-import type ChunkCoordinates from "./ChunkCoordinates";
-import type { TerrainDefinition, TerrainType } from "./Terrain";
+import type {ChunkCoordinates} from "@/ChunkCoordinates";
+import type { TerrainDefinition, TerrainType } from "@/Terrain";
 
 export interface IGenerateChunkTerrainInputs {
   chunkCoords: ChunkCoordinates;

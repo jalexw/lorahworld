@@ -3,7 +3,7 @@
 import useGameConnection from "@/game/hooks/useGameConnection";
 import useHandleTerrainLoadedEvent from "@/game/hooks/useHandleTerrainLoadedEvent";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
-import type { QueryTerrainRequest } from "@lorahworld/common/world/Terrain";
+import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import {
   type PropsWithChildren,
   type ReactElement,

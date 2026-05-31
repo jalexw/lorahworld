@@ -2,7 +2,7 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { IGatherLivingAndDeadPlayersResult } from "./isPlayerAlive";
-import type TerrainMap from "@/world/TerrainMap";
+import type TerrainMap from "@/TerrainMap";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 
 export interface IGameStateBuilder {

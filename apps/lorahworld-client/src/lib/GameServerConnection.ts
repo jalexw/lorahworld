@@ -6,7 +6,7 @@ import type {
   ServerToClientEvents,
 } from "@lorahworld/common/SocketEvents";
 import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { QueryTerrainRequest } from "@lorahworld/common/world/Terrain";
+import { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 
 class GameServerConnection {
   private readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;

@@ -1,6 +1,6 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { JoinGameRequest } from "@/JoinGameRequest";
-import type { QueryTerrainRequest } from "@/world/Terrain";
+import type { QueryTerrainRequest } from "@/Terrain";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;

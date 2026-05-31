@@ -1,7 +1,7 @@
 "use client";
 
 import useTerrainStore from "@/game/stores/useTerrainStore";
-import { TerrainDefinition } from "@lorahworld/common/world/Terrain";
+import { TerrainDefinition } from "@lorahworld/common/Terrain";
 import { ReactElement } from "react";
 import Grass from "./grass";
 import Ocean from "./ocean";

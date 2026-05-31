@@ -15,7 +15,7 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import { createTimeSyncEventSchema } from "@lorahworld/common/SocketEvents/TimeSyncEvent.js";
 import { z } from "zod";
-import type { OnLoadTerrainEvent } from "@lorahworld/common/world/Terrain";
+import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
 class SocketIoGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   private server: LorahworldServer;

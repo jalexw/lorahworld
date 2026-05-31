@@ -18,9 +18,9 @@ import isPlayerAlive, {
 import { updatePlayerPosition } from "@/Physics";
 import { ILogger } from "@/ILogger";
 import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
-import TerrainMap from "@/world/TerrainMap";
-import ChunkCoordinates from "@/world/ChunkCoordinates";
-import { TerrainDefinition } from "@/world/Terrain";
+import TerrainMap from "@/TerrainMap";
+import ChunkCoordinates from "@/ChunkCoordinates";
+import { TerrainDefinition } from "@/Terrain";
 
 /**
  * @name LorahworldServerGameStateBuilder

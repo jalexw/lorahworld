@@ -1,6 +1,6 @@
 "use client";
 
-import type { TerrainDefinition } from "@lorahworld/common/world/Terrain";
+import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 

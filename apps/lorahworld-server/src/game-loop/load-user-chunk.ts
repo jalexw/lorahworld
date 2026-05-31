@@ -1,6 +1,6 @@
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
-import ChunkCoordinates from "@lorahworld/common/world/ChunkCoordinates";
+import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 
 export interface ILoadUserChunkOpts {
   state: ILorahworldServerGameState;

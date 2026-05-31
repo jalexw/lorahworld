@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",
@@ -25,6 +25,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*",
+      "import": "./dist/*",
+      "require": "./dist/*"
     },
     "./player": {
       "types": "./dist/player/index.d.ts",
@@ -66,15 +71,20 @@
       "import": "./dist/physics/*.js",
       "require": "./dist/physics/*.js"
     },
-    "./world/*": {
-      "types": "./dist/world/*.d.ts",
-      "import": "./dist/world/*.js",
-      "require": "./dist/world/*.js"
+    "./ChunkCoordinates": {
+      "types": "./dist/ChunkCoordinates/index.d.ts",
+      "import": "./dist/ChunkCoordinates/index.js",
+      "require": "./dist/ChunkCoordinates/index.js"
     },
-    "./world/ChunkCoordinates": {
-      "types": "./dist/world/ChunkCoordinates/index.d.ts",
-      "import": "./dist/world/ChunkCoordinates/index.js",
-      "require": "./dist/world/ChunkCoordinates/index.js"
+    "./Terrain": {
+      "types": "./dist/Terrain.d.ts",
+      "import": "./dist/Terrain.js",
+      "require": "./dist/Terrain.js"
+    },
+    "./TerrainMap": {
+      "types": "./dist/TerrainMap.d.ts",
+      "import": "./dist/TerrainMap.js",
+      "require": "./dist/TerrainMap.js"
     },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",
@@ -85,11 +95,6 @@
       "types": "./dist/ILogger.d.ts",
       "import": "./dist/ILogger.js",
       "require": "./dist/ILogger.js"
-    },
-    "./*": {
-      "types": "./dist/*",
-      "import": "./dist/*",
-      "require": "./dist/*"
     }
   }
 }

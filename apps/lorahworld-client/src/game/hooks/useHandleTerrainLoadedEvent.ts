@@ -6,7 +6,7 @@ import useGameConnection from "@/game/hooks/useGameConnection";
 import type {
   OnLoadTerrainEvent,
   TerrainDefinition,
-} from "@lorahworld/common/world/Terrain";
+} from "@lorahworld/common/Terrain";
 import {
   useGameLoadingState,
   useGameLoadingStateDispatch,

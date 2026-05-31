@@ -5,7 +5,7 @@ import type {
   AnnouncePlayerSpawnScheduledEvent,
 } from "@/JoinGameRequest";
 import type { TimeSyncEvent } from "./TimeSyncEvent";
-import type { OnLoadTerrainEvent } from "@/world/Terrain";
+import type { OnLoadTerrainEvent } from "@/Terrain";
 import type { AnnouncePlayerListEvent } from "./AnnouncePlayerListEvent";
 import type { PlayerLeftEvent } from "./LeaveGameEvent";
 

@@ -6,7 +6,7 @@ import {
 } from "@/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
-import TerrainMap from "@/world/TerrainMap";
+import TerrainMap from "@/TerrainMap";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();

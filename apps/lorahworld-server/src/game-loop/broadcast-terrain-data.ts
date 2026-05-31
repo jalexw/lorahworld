@@ -1,10 +1,10 @@
-import type { TerrainDefinition } from "@lorahworld/common/world/Terrain";
+import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
-import ChunkCoordinates from "@lorahworld/common/world/ChunkCoordinates";
+import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import type {
   ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
-import TerrainMap from "@lorahworld/common/world/TerrainMap";
+import TerrainMap from "@lorahworld/common/TerrainMap";
 import loadUserChunk from "./load-user-chunk";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 

@@ -13,7 +13,7 @@ import type {
   TimeSyncEvent,
   AnnouncePlayerListEvent,
 } from "@lorahworld/common/SocketEvents";
-import type { OnLoadTerrainEvent } from "@lorahworld/common/world/Terrain";
+import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
 export interface IGameTickStateBroadcaster {
   timeSync(e: TimeSyncEvent): void;

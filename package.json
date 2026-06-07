@@ -5,7 +5,8 @@
     "packages/*"
   ],
   "devDependencies": {
-    "turbo": "2.9.14"
+    "turbo": "2.9.14",
+    "skills": "1.5.10"
   },
   "packageManager": "bun@1.3.14",
   "scripts": {
@@ -14,6 +15,7 @@
     "build:packages": "turbo build --filter=./packages/*",
     "test": "turbo test",
     "start": "turbo start",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck",
+    "install:skills": "skills add schemavaults/dbh --agent claude-code --copy --yes"
   }
 }

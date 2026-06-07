@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "database-migrations": {
+      "source": "schemavaults/dbh",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/database-migrations/SKILL.md",
+      "computedHash": "dd4a8bbc6132cca129da8bb2eaa5fa0b4b8804783413f14360cd5101cfc653b3"
+    }
+  }
+}

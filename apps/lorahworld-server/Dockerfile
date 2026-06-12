@@ -19,6 +19,9 @@ COPY apps/lorahworld-server apps/lorahworld-server
 # Turborepo runs `^build` first, so @lorahworld/common is built before the server.
 RUN bun run build --filter @lorahworld/server
 
+# Compile the database migrations bundle (migrations/*.js + supporting sql.js).
+RUN bun run --filter @lorahworld/server build:migrations
+
 # ---- runtime ----
 FROM oven/bun:1.3.14-alpine AS runtime
 WORKDIR /app
@@ -27,6 +30,11 @@ ENV NODE_ENV=production \
 
 # The bun-built artifact bundles all dependencies — no node_modules needed.
 COPY --from=builder /repo/apps/lorahworld-server/dist/index.js /app/index.js
+
+# Ship the compiled migrations and their supporting sql module alongside the
+# entrypoint so the server can run them at startup (MIGRATIONS_DIRECTORY).
+COPY --from=builder /repo/apps/lorahworld-server/dist-migrations/migrations /app/migrations
+COPY --from=builder /repo/apps/lorahworld-server/dist-migrations/sql.js /app/sql.js
 
 # Drop root.
 USER bun

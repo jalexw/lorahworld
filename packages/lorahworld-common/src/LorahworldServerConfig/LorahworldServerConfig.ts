@@ -9,6 +9,13 @@ export const IN_GAME_DAY_TICKS = 24000 as const satisfies number;
 export function createLorahworldServerConfigSchema(z: typeof zod) {
   return z
     .object({
+      environment: z.enum([
+        'development',
+        'test',
+        'staging',
+        'production'
+      ]),
+      api_server_id: z.string().uuid(),
       tickrate: z
         .number()
         .min(MIN_TICKRATE)
@@ -50,6 +57,8 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .describe("How many chunks away from the user should be rendered?"),
     })
     .required({
+      environment: true,
+      api_server_id: true,
       tickrate: true,
       ticks_per_game_day: true,
       debug: true,

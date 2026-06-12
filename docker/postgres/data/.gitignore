@@ -1,0 +1,4 @@
+# Postgres data directory (bind-mounted by docker-compose). Ignore everything
+# here except this file so the directory exists but its contents are untracked.
+*
+!.gitignore

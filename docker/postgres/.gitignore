@@ -1,0 +1,3 @@
+# Postgres data directory, bind-mounted by docker-compose. Docker creates it on
+# first boot; its contents must never be committed.
+data/

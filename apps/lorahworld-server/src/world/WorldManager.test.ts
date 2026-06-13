@@ -117,10 +117,9 @@ function setup(opts?: { idleShutdownMs?: number }) {
   return { manager, workers, saved, broadcasts };
 }
 
-function fakeSocket(id: string, query: Record<string, string> = {}): Socket {
+function fakeSocket(id: string): Socket {
   return {
     id,
-    handshake: { query },
     join: async (): Promise<void> => {},
     leave: async (): Promise<void> => {},
   } as unknown as Socket;
@@ -274,16 +273,5 @@ describe("WorldManager", () => {
       event: "playerMoved",
       payload: movement,
     });
-  });
-
-  test("runs separate workers for separate worlds (handshake world_id)", async () => {
-    const { manager, workers } = setup();
-    await manager.join(fakeSocket("s1", { world_id: "alpha" }), joinReq("alice"));
-    await flush();
-    await manager.join(fakeSocket("s2", { world_id: "beta" }), joinReq("bob"));
-    await flush();
-
-    expect(workers.length).toBe(2);
-    expect(new Set(manager.activeWorldIds)).toEqual(new Set(["alpha", "beta"]));
   });
 });

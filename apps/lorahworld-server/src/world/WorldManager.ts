@@ -14,7 +14,6 @@ import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServer } from "@/lorahworld-server";
 import SocketUserMap from "@/SocketUserMap";
 import WorldHandle from "./WorldHandle";
-import resolveWorldId from "./resolve-world-id";
 import type { IWorldRuntime } from "./world-runtime";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
@@ -22,7 +21,7 @@ export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
 export interface IWorldManagerOpts {
   server: LorahworldServer;
   baseConfig: LorahworldServerConfig;
-  // The world a socket joins when it does not request a specific one.
+  // The single world every socket joins (there is currently no way to choose).
   defaultWorldId: string;
   runtime: IWorldRuntime;
   logger: ILogger;
@@ -72,13 +71,9 @@ export class WorldManager {
     return handle;
   }
 
-  /** Handle a validated playerJoin: resolve the world, spawn it if needed. */
+  /** Handle a validated playerJoin: place the socket into the default world. */
   public async join(socket: Socket, req: JoinGameRequest): Promise<void> {
-    const worldId: string = resolveWorldId(
-      socket.handshake.query?.["world_id"],
-      this.opts.defaultWorldId,
-      this.opts.logger,
-    );
+    const worldId: string = this.opts.defaultWorldId;
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
     this.sockets.associate(socket.id, { world_id: worldId, username: req.username });

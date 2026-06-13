@@ -1,0 +1,131 @@
+// world-runtime.ts
+//
+// The side-effectful dependencies a WorldHandle needs to run a world: spawning
+// the worker thread, loading the world's persisted terrain, and persisting
+// freshly generated chunks. Bundling them behind an interface keeps WorldHandle
+// / WorldManager unit-testable (tests inject fakes; production wires the real
+// Worker + database).
+
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { Kysely } from "@schemavaults/dbh";
+import type { LorahworldServerDatabaseTables } from "@/db";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { IWorldTerrainData } from "@lorahworld/common/TerrainMap";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
+import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
+import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";
+import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
+import type {
+  TMainToWorkerMessage,
+  TWorkerToMainMessage,
+} from "./world-messages";
+
+/**
+ * Locate the world worker module. In development Bun runs the TypeScript source
+ * directly, so the `.ts` sibling exists; the production build (see
+ * `build:bundle`) emits a bundled `.js` chunk next to the entrypoint instead.
+ * The path is built from a variable extension so Bun's bundler does not try to
+ * statically resolve it (it cannot rewrite `new Worker(new URL(...))` here).
+ */
+export function resolveWorkerUrl(base: string = import.meta.url): URL {
+  for (const ext of ["ts", "js"] as const) {
+    const candidate = new URL(`./world.worker.${ext}`, base);
+    try {
+      if (existsSync(fileURLToPath(candidate))) {
+        return candidate;
+      }
+    } catch {
+      // ignore and try the next extension
+    }
+  }
+  // Default to the bundled chunk name when neither could be stat-checked.
+  const fallbackExt = "js";
+  return new URL(`./world.worker.${fallbackExt}`, base);
+}
+
+/** The minimal worker surface WorldHandle depends on (real Worker or a fake). */
+export interface IWorldWorker {
+  postMessage(message: TMainToWorkerMessage): void;
+  terminate(): void;
+  addEventListener(
+    type: "message",
+    listener: (event: { data: TWorkerToMainMessage }) => void,
+  ): void;
+}
+
+export interface ILoadedWorldTerrain {
+  terrain: IWorldTerrainData;
+  // The terrain generator the world is stored with (DB row is authoritative).
+  terrain_generator: string;
+}
+
+export interface IWorldRuntime {
+  createWorker(): IWorldWorker;
+  loadTerrain(worldId: string): Promise<ILoadedWorldTerrain>;
+  createPersister(worldId: string): TerrainChunkPersister;
+}
+
+export interface ICreateWorldRuntimeOpts {
+  db: Kysely<LorahworldServerDatabaseTables>;
+  baseConfig: LorahworldServerConfig;
+  logger: ILogger;
+}
+
+/**
+ * Production runtime: spawns the real Bun worker thread, loads terrain from
+ * Postgres, and persists chunks back to it.
+ */
+export function createWorldRuntime({
+  db,
+  baseConfig,
+  logger,
+}: ICreateWorldRuntimeOpts): IWorldRuntime {
+  return {
+    createWorker(): IWorldWorker {
+      const worker = new Worker(resolveWorkerUrl(), { type: "module" });
+      return {
+        postMessage: (message: TMainToWorkerMessage): void => {
+          worker.postMessage(message);
+        },
+        terminate: (): void => {
+          worker.terminate();
+        },
+        addEventListener: (
+          type: "message",
+          listener: (event: { data: TWorkerToMainMessage }) => void,
+        ): void => {
+          worker.addEventListener(type, (event: MessageEvent): void => {
+            listener({ data: event.data as TWorkerToMainMessage });
+          });
+        },
+      };
+    },
+
+    async loadTerrain(worldId: string): Promise<ILoadedWorldTerrain> {
+      // Auto-create the row if a brand new world is being booted (the default
+      // world is also ensured at startup). The stored generator wins.
+      const world = await ensureWorldExists(db, {
+        id: worldId,
+        name: worldId,
+        terrain_generator: baseConfig.terrain_generator,
+      });
+      const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
+      return { terrain, terrain_generator: world.terrain_generator };
+    },
+
+    createPersister(worldId: string): TerrainChunkPersister {
+      return new TerrainChunkPersister(
+        (chunk, terrains) =>
+          saveChunkTerrain(db, {
+            world_id: worldId,
+            chunk_x: chunk.x,
+            chunk_y: chunk.y,
+            terrains,
+          }),
+        logger,
+      );
+    },
+  };
+}

@@ -28,8 +28,10 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=4269
 
-# The bun-built artifact bundles all dependencies — no node_modules needed.
-COPY --from=builder /repo/apps/lorahworld-server/dist/index.js /app/index.js
+# The bun-built artifacts bundle all dependencies — no node_modules needed.
+# Copy the whole dist dir so the per-world worker chunk (world.worker.js) ships
+# alongside the entrypoint that spawns it.
+COPY --from=builder /repo/apps/lorahworld-server/dist /app
 
 # Ship the compiled migrations and their supporting sql module alongside the
 # entrypoint so the server can run them at startup (MIGRATIONS_DIRECTORY).

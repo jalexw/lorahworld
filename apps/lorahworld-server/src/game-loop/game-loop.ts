@@ -18,6 +18,8 @@ export interface IGameLoopConstructorOpts {
   hooks?: IGameTickHooks;
   setupListeners: (listeners: ISetupGameLoopEventListeners) => void;
   logger: ILogger;
+  // Invoked once the loop has actually stopped scheduling ticks after stop().
+  onStopped?: () => void;
 }
 
 export class GameLoop implements IGameLoop {
@@ -29,13 +31,16 @@ export class GameLoop implements IGameLoop {
   private terrainQueryQueue: QueryTerrainRequest[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
+  private readonly onStopped: (() => void) | undefined;
+  private stopped: boolean = false;
 
   public constructor({
     broadcaster,
     hooks,
     config,
     setupListeners,
-    logger
+    logger,
+    onStopped,
   }: IGameLoopConstructorOpts) {
     this.broadcaster = broadcaster;
     this.config = config;
@@ -45,6 +50,7 @@ export class GameLoop implements IGameLoop {
     this.playerInputsStack = [];
     this.terrainQueryQueue = [];
     this.logger = logger;
+    this.onStopped = onStopped ?? undefined;
     const listeners: ISetupGameLoopEventListeners = {
       addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
         this.joinGameQueue.push(joinGameRequest);
@@ -107,8 +113,18 @@ export class GameLoop implements IGameLoop {
       state,
       broadcaster: this.broadcaster,
       hooks: this.gameLoopLifecycleHooks,
-      logger: this.logger
+      logger: this.logger,
+      shouldStop: (): boolean => this.stopped,
+      onStopped: this.onStopped,
     });
+  }
+
+  /**
+   * Request the loop to stop. The currently scheduled tick will bail before
+   * processing rather than rescheduling, and `onStopped` (if provided) fires.
+   */
+  public stop(): void {
+    this.stopped = true;
   }
 }
 

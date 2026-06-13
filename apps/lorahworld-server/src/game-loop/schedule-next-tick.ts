@@ -20,6 +20,11 @@ export interface IScheduleNextTick {
   getInputs: () => readonly TGameTickInput[];
   getTerrainQueries?: () => readonly QueryTerrainRequest[];
   hooks?: IGameTickHooks | undefined;
+  // Checked before every tick; when it returns true the loop stops scheduling.
+  // Used to halt a worker's loop on graceful shutdown.
+  shouldStop?: () => boolean;
+  // Invoked once when the loop stops because shouldStop() returned true.
+  onStopped?: () => void;
 }
 
 export function scheduleNextTick({
@@ -31,12 +36,22 @@ export function scheduleNextTick({
   getInputs,
   getTerrainQueries,
   hooks,
-  logger
+  logger,
+  shouldStop,
+  onStopped,
 }: IScheduleNextTick): void {
   const { tickrate, debug }: LorahworldServerConfig = server_config;
   const milliseconds_per_tick: number = 1000 / tickrate;
 
   function tick() {
+    if (shouldStop && shouldStop()) {
+      verbose("Stop requested; halting game loop scheduling.");
+      if (onStopped) {
+        onStopped();
+      }
+      return;
+    }
+
     const inputs = getInputs();
     const terrain_queries = getTerrainQueries ? getTerrainQueries() : [];
 
@@ -66,7 +81,9 @@ export function scheduleNextTick({
       lastTickProcessingTime: tickResult.processing_duration,
       state: newState,
       hooks,
-      logger
+      logger,
+      shouldStop,
+      onStopped,
     });
     return;
   }

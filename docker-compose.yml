@@ -99,6 +99,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      server:
+        condition: service_started
     ports:
       - "4268:4268"
     environment:

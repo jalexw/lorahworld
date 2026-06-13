@@ -6,7 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/install-deps-in-fresh-environment.sh"
+            "command": ".claude/hooks/install-deps.sh"
+          },
+          {
+            "type": "command",
+            "command": ".claude/hooks/install-skills.sh"
           }
         ]
       }

@@ -8,6 +8,7 @@ import type {
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -17,6 +18,7 @@ export interface IScheduleNextTick {
   state: ILorahworldServerGameState;
   logger: ILogger;
   getInputs: () => readonly TGameTickInput[];
+  getTerrainQueries?: () => readonly QueryTerrainRequest[];
   hooks?: IGameTickHooks | undefined;
 }
 
@@ -27,6 +29,7 @@ export function scheduleNextTick({
   lastTickProcessingTime,
   state,
   getInputs,
+  getTerrainQueries,
   hooks,
   logger
 }: IScheduleNextTick): void {
@@ -35,9 +38,11 @@ export function scheduleNextTick({
 
   function tick() {
     const inputs = getInputs();
+    const terrain_queries = getTerrainQueries ? getTerrainQueries() : [];
 
     const tickResult = process_tick({
       inputs,
+      terrain_queries,
       server_config,
       broadcaster,
       debug,
@@ -54,6 +59,7 @@ export function scheduleNextTick({
 
     scheduleNextTick({
       getInputs,
+      getTerrainQueries,
       process_tick,
       broadcaster,
       server_config,

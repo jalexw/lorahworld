@@ -42,11 +42,24 @@ bun test path/to/file.test.ts
 
 ### Server Game Loop (`apps/lorahworld-server/src/game-loop/`)
 The server runs a tick-based authoritative game loop (default 25 ticks/sec):
-1. `game-loop.ts` - Main loop orchestration, manages input queues (join, leave, player inputs)
-2. `game-tick.ts` - Single tick execution: process inputs → simulate → broadcast
+1. `game-loop.ts` - Main loop orchestration, manages input queues (join, leave, player inputs, terrain queries)
+2. `game-tick.ts` - Single tick execution: process inputs → simulate → broadcast (also detects players crossing chunk borders)
 3. `process-inputs.ts` - Handles player join/leave/movement inputs
-4. `simulate/` - Physics and game state simulation
-5. `post-tick-broadcast.ts` - Sends state updates to clients via Socket.IO
+4. `simulate/` - Physics and game state simulation (terrain-aware ground heights)
+5. `post-tick-broadcast.ts` - Sends state updates to clients via Socket.IO; streams terrain chunks to players that joined or roamed into a new chunk
+
+### Database (`apps/lorahworld-server/src/db/`)
+Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
+(compiled with `build:migrations`; migrations import `sql` via the `@/sql`
+alias). Tables:
+- `worlds` - world id/name plus the terrain generator the world was created with
+- `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
+
+On startup the server ensures its world row exists (`WORLD_ID` env, default
+"lorahworld"), loads all persisted terrain into the game state, and then saves
+newly generated chunks in the background (`terrain/TerrainChunkPersister.ts`)
+as players roam. The world id seeds deterministic terrain generation, so a
+chunk only ever needs to be generated once.
 
 ### Client Architecture (`apps/lorahworld-client/src/`)
 - `app/` - Next.js App Router pages
@@ -60,8 +73,12 @@ The server runs a tick-based authoritative game loop (default 25 ticks/sec):
 - `GameState/` - Server game state schema and builder (Zod validated)
 - `SocketEvents/` - TypeScript interfaces for Socket.IO events (ClientToServer, ServerToClient)
 - `player/` - Player types, appearance, movement data
-- `physics/` - Shared physics calculations
-- `world/` - Terrain and chunk coordinate systems
+- `physics/` - Shared physics calculations (server simulation and client prediction); ground height comes from a terrain sampler so ramps are walkable and cliffs act as walls
+- `Terrain.ts` - Terrain definition schemas: geometry types `flat`, `shallow_ramp`, `steep_ramp`, and `cliff` (vertical trapezoid faces), with terrain types `GRASS`, `OCEAN`, `STONE`
+- `TerrainGeometry.ts` - Shared surface-height/corner math and the ground height sampler
+- `ChunkTerrainGenerator/` - Terrain generator registry (`flat_v1` legacy flat world; `hills_v1` seeded value-noise hills with ramps and cliff faces sealing every chunk seam)
+- `TerrainMap.ts` - In-memory chunk → terrain map; lazily generates missing chunks and reports them via `onChunkGenerated` (used for DB persistence)
+- `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
 - **Client→Server**: `playerJoin`, `playerMove`, `playerLeave`, `queryUsers`, `queryTerrain`

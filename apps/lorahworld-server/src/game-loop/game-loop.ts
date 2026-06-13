@@ -9,6 +9,8 @@ import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListeners";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -24,6 +26,7 @@ export class GameLoop implements IGameLoop {
   private leaveGameQueue: string[];
   private joinGameQueue: JoinGameRequest[];
   private playerInputsStack: ClientControlsInput[];
+  private terrainQueryQueue: QueryTerrainRequest[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
 
@@ -40,6 +43,7 @@ export class GameLoop implements IGameLoop {
     this.joinGameQueue = [];
     this.leaveGameQueue = [];
     this.playerInputsStack = [];
+    this.terrainQueryQueue = [];
     this.logger = logger;
     const listeners: ISetupGameLoopEventListeners = {
       addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
@@ -52,6 +56,10 @@ export class GameLoop implements IGameLoop {
       },
       kickPlayer: (username: string): void => {
         this.leaveGameQueue.push(username);
+        return;
+      },
+      queryTerrain: (query: QueryTerrainRequest): void => {
+        this.terrainQueryQueue.push(query);
         return;
       },
     };
@@ -67,13 +75,32 @@ export class GameLoop implements IGameLoop {
       const output: TGameTickInput[] = [];
       output.push(...this.joinGameQueue);
       this.joinGameQueue = [];
+      output.push(
+        ...this.leaveGameQueue.map(
+          (username: string): PlayerLeftEvent => ({
+            type: "playerLeft",
+            username,
+            // The authoritative tick number is assigned when the departure is
+            // processed; queue entries only carry who is leaving.
+            server_tick: 0,
+          }),
+        ),
+      );
+      this.leaveGameQueue = [];
       output.push(...this.playerInputsStack);
       this.playerInputsStack = [];
       return output;
     }).bind(this);
 
+    const gatherTerrainQueries = ((): readonly QueryTerrainRequest[] => {
+      const queries = this.terrainQueryQueue;
+      this.terrainQueryQueue = [];
+      return queries;
+    }).bind(this);
+
     scheduleNextTick({
       getInputs: gatherInputs,
+      getTerrainQueries: gatherTerrainQueries,
       process_tick: gameTick,
       server_config: this.config,
       lastTickProcessingTime: 0,

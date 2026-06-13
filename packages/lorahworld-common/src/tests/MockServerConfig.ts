@@ -4,6 +4,7 @@ import {
   IN_GAME_DAY_TICKS,
   type LorahworldServerConfig,
 } from "@/LorahworldServerConfig";
+import { DEFAULT_TERRAIN_GENERATOR_ID } from "@/ChunkTerrainGenerator";
 
 export const MockServerConfig: LorahworldServerConfig = {
   environment: 'test',
@@ -18,6 +19,8 @@ export const MockServerConfig: LorahworldServerConfig = {
   game_server_port: 4869,
   chunk_size: DefaultChunkSize,
   chunk_render_distance: DefaultChunkRenderDistance,
+  world_id: "test-world",
+  terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
 };
 
 export default MockServerConfig;

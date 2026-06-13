@@ -86,6 +86,16 @@
       "import": "./dist/TerrainMap.js",
       "require": "./dist/TerrainMap.js"
     },
+    "./TerrainGeometry": {
+      "types": "./dist/TerrainGeometry.d.ts",
+      "import": "./dist/TerrainGeometry.js",
+      "require": "./dist/TerrainGeometry.js"
+    },
+    "./ChunkTerrainGenerator": {
+      "types": "./dist/ChunkTerrainGenerator/index.d.ts",
+      "import": "./dist/ChunkTerrainGenerator/index.js",
+      "require": "./dist/ChunkTerrainGenerator/index.js"
+    },
     "./ITerrainGenerator": {
       "types": "./dist/ITerrainGenerator.d.ts",
       "import": "./dist/ITerrainGenerator.js",

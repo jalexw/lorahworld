@@ -1,9 +1,21 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
+import {
+  DEFAULT_GROUND_HEIGHT,
+  MAX_PLAYER_STEP_UP_HEIGHT,
+  type TGroundHeightSampler,
+} from "@/TerrainGeometry";
+
+const FLAT_WORLD_GROUND_SAMPLER: TGroundHeightSampler = () =>
+  DEFAULT_GROUND_HEIGHT;
+
+/** Tolerance when deciding whether the player is standing on the ground */
+const ON_GROUND_EPSILON = 1e-3;
 
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
   velocity: [number, number, number],
+  sampleGroundHeight?: TGroundHeightSampler,
 ): [position: [number, number, number], velocity: [number, number, number]] {
   // Physics constants
   const MOVEMENT_SPEED = 50.0; // Increased for more responsive movement
@@ -11,14 +23,13 @@ function updatePlayerPosition(
   const GRAVITY = -25.0; // Slightly stronger gravity
   const GROUND_FRICTION = 0.9; // Less aggressive friction
   const AIR_FRICTION = 0.98; // Much less air resistance
-  const GROUND_Y = 0; // Assume ground is at Y=0
   const DELTA_TIME = 1 / 60; // Assume 60fps simulation
+
+  const sampleGround: TGroundHeightSampler =
+    sampleGroundHeight ?? FLAT_WORLD_GROUND_SAMPLER;
 
   let [x, y, z] = position;
   let [vx, vy, vz] = velocity;
-
-  const initialPosition: [number, number, number] = [x, y, z];
-  const initialVelocity: [number, number, number] = [vx, vy, vz];
 
   // Apply movement forces based on input
   if (inputs?.moveLeft) {
@@ -35,7 +46,8 @@ function updatePlayerPosition(
   }
 
   // Apply jump force if on ground
-  const onGround = y <= GROUND_Y;
+  const groundY = sampleGround(x, z);
+  const onGround = y <= groundY + ON_GROUND_EPSILON;
   if (inputs?.jump && onGround) {
     vy = JUMP_FORCE;
   }
@@ -48,14 +60,39 @@ function updatePlayerPosition(
   vx *= friction;
   vz *= friction;
 
-  // Update position based on velocity
-  x += vx * DELTA_TIME;
+  // Resolve horizontal movement against the terrain. Rises steeper than
+  // MAX_PLAYER_STEP_UP_HEIGHT relative to the player's current height (cliff
+  // faces, tall ledges) act as walls; the player slides along the unblocked
+  // axis instead. Ramps change height gradually per step, so they stay
+  // walkable.
+  let nextX = x + vx * DELTA_TIME;
+  let nextZ = z + vz * DELTA_TIME;
+  const isBlocked = (atX: number, atZ: number): boolean =>
+    sampleGround(atX, atZ) - y > MAX_PLAYER_STEP_UP_HEIGHT;
+  if (isBlocked(nextX, nextZ)) {
+    if (!isBlocked(nextX, z)) {
+      nextZ = z; // slide along the x axis
+      vz = 0;
+    } else if (!isBlocked(x, nextZ)) {
+      nextX = x; // slide along the z axis
+      vx = 0;
+    } else {
+      nextX = x;
+      nextZ = z;
+      vx = 0;
+      vz = 0;
+    }
+  }
+  x = nextX;
+  z = nextZ;
+
+  // Update vertical position based on velocity
   y += vy * DELTA_TIME;
-  z += vz * DELTA_TIME;
 
   // Keep player above ground
-  if (y < GROUND_Y) {
-    y = GROUND_Y;
+  const groundBelow = sampleGround(x, z);
+  if (y < groundBelow) {
+    y = groundBelow;
     vy = 0; // Stop downward velocity when hitting ground
   }
 

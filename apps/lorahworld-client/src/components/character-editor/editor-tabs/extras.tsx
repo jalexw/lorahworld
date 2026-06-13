@@ -10,9 +10,9 @@ import {
   CardDescription,
   TabsContent,
 } from "@schemavaults/ui";
-import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
-import useUpdateCharacterEditorConfig from "@/app/character-editor/hooks/useUpdateCharacterEditorConfig";
-import useShouldDisplayViewportGrid from "@/app/character-editor/hooks/useShouldDisplayViewportGrid";
+import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
+import useUpdateCharacterEditorConfig from "@/components/character-editor/hooks/useUpdateCharacterEditorConfig";
+import useShouldDisplayViewportGrid from "@/components/character-editor/hooks/useShouldDisplayViewportGrid";
 
 export default function ExtrasTab(): ReactElement {
   const config = useCharacterEditorConfig();

@@ -10,9 +10,9 @@ import {
   Slider,
   TabsContent,
 } from "@schemavaults/ui";
-import ColorPicker from "@/app/character-editor/color-picker";
-import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
-import useUpdateCharacterEditorConfig from "@/app/character-editor/hooks/useUpdateCharacterEditorConfig";
+import ColorPicker from "@/components/character-editor/color-picker";
+import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
+import useUpdateCharacterEditorConfig from "@/components/character-editor/hooks/useUpdateCharacterEditorConfig";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 
 export default function ClothingTab(): ReactElement {

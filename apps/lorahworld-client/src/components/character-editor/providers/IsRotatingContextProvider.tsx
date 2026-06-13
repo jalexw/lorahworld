@@ -4,7 +4,7 @@ import { type PropsWithChildren, type ReactElement, useState } from "react";
 import {
   CharacterEditorDispatchIsRotatingContext,
   CharacterEditorIsRotatingContext,
-} from "@/app/character-editor/contexts/CharacterEditorIsRotatingContext";
+} from "@/components/character-editor/contexts/CharacterEditorIsRotatingContext";
 
 export default function IsRotatingContextProvider({
   children,

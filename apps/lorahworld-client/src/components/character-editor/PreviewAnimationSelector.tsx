@@ -1,8 +1,8 @@
 "use client";
 
 import { type ReactElement, useContext } from "react";
-import { useAvailableCharacterPreviewAnimations } from "@/app/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
-import { CharacterEditorDispatchPreviewAnimationContext } from "@/app/character-editor/contexts/CharacterEditorPreviewAnimationContext";
+import { useAvailableCharacterPreviewAnimations } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
+import { CharacterEditorDispatchPreviewAnimationContext } from "@/components/character-editor/contexts/CharacterEditorPreviewAnimationContext";
 import { Loader2 } from "lucide-react";
 import {
   Select,
@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@schemavaults/ui";
-import useActivePreviewAnimation from "@/app/character-editor/hooks/useActivePreviewAnimation";
+import useActivePreviewAnimation from "@/components/character-editor/hooks/useActivePreviewAnimation";
 import type { CharacterAnimationClipId } from "@/game/character";
 
 function PreviewAnimationSelector(): ReactElement {

@@ -1,14 +1,12 @@
 import type { ReactElement } from "react";
-import CharacterEditor from "./character-editor-view";
+import {CharacterEditorView, CharacterEditorProviders, CHARACTER_EDITOR_DESCRIPTION} from "@/components/character-editor";
 import type { Metadata } from "next";
-import CHARACTER_EDITOR_DESCRIPTION from "./description";
-import CharacterEditorProviders from "./character-editor-providers";
 
 export default async function CharacterEditorPage(): Promise<ReactElement> {
   return (
     <CharacterEditorProviders>
       <div className="w-screen h-screen inset-0 overflow-y-scroll">
-        <CharacterEditor />
+        <CharacterEditorView />
       </div>
     </CharacterEditorProviders>
   );

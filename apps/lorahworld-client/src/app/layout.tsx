@@ -12,8 +12,10 @@ export default function RootLayout({
   children: ReactNode
 }): ReactElement {
   return (
-    <html lang="en">
-      <body className="w-screen h-screen fixed inset-0"><ClientGlobalProviders>{children}</ClientGlobalProviders></body>
+    <html lang="en" className="w-screen h-screen">
+      <body className="w-screen h-screen">
+        <ClientGlobalProviders>{children}</ClientGlobalProviders>
+      </body>
     </html>
   )
 }

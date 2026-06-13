@@ -1,4 +1,4 @@
-
+import "server-only";
 import type { ReactElement } from "react";
 import IndexPageView from "./IndexPageView";
 

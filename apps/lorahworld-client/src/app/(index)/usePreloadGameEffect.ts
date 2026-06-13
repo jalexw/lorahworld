@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-export default function usePreloadGameEffect() {
+export default function usePreloadGameEffect(): void {
   const router = useRouter();
 
   useEffect(() => {
@@ -13,4 +13,6 @@ export default function usePreloadGameEffect() {
       console.error("Error prefetching game: ", error);
     }
   }, [router])
+
+  return;
 }

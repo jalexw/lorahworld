@@ -10,7 +10,7 @@ import {
 import {
   CharacterEditorCurrentConfigContext,
   CharacterEditorDispatchNewConfigContext,
-} from "@/app/character-editor/contexts/CharacterEditorCurrentConfigContext";
+} from "@/components/character-editor/contexts/CharacterEditorCurrentConfigContext";
 import {
   DefaultCharacterAppearance,
   type PlayerAppearanceDefinition,

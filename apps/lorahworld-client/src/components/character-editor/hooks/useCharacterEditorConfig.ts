@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext } from "react";
-import { CharacterEditorCurrentConfigContext } from "@/app/character-editor/contexts/CharacterEditorCurrentConfigContext";
+import { CharacterEditorCurrentConfigContext } from "@/components/character-editor/contexts/CharacterEditorCurrentConfigContext";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
 function useCharacterEditorConfig(): PlayerAppearanceDefinition {

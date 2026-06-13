@@ -4,7 +4,7 @@ import { type Dispatch, type SetStateAction, useContext } from "react";
 import {
   CharacterEditorDispatchIsRotatingContext,
   CharacterEditorIsRotatingContext,
-} from "@/app/character-editor/contexts/CharacterEditorIsRotatingContext";
+} from "@/components/character-editor/contexts/CharacterEditorIsRotatingContext";
 
 export function useIsPreviewRotating(): boolean {
   const rotating = useContext(CharacterEditorIsRotatingContext);

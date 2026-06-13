@@ -2,10 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { type ReactElement, useCallback } from "react";
-import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
+import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
 import useIsPreviewRotating, {
   useSetIsPreviewRotating,
-} from "@/app/character-editor/hooks/useIsPreviewRotating";
+} from "@/components/character-editor/hooks/useIsPreviewRotating";
 import {
   Card,
   CardContent,
@@ -20,12 +20,12 @@ import { useRouter } from "next/navigation";
 import {
   useAvailableCharacterPreviewAnimations,
   useSetAvailableCharacterPreviewAnimations,
-} from "@/app/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
+} from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
-import useResetCharacterAppearance from "@/app/character-editor/hooks/useResetCharacterAppearance";
+import useResetCharacterAppearance from "@/components/character-editor/hooks/useResetCharacterAppearance";
 import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanceStore";
 import { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 

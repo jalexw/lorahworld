@@ -4,7 +4,7 @@ import { type PropsWithChildren, type ReactElement, useState } from "react";
 import {
   CharacterEditorDispatchPreviewAnimationContext,
   CharacterEditorPreviewAnimationContext,
-} from "@/app/character-editor/contexts/CharacterEditorPreviewAnimationContext";
+} from "@/components/character-editor/contexts/CharacterEditorPreviewAnimationContext";
 import type { CharacterAnimationClipId } from "@/game/character";
 
 export default function ActivePreviewAnimationContext({

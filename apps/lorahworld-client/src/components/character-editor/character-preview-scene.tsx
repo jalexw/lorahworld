@@ -19,15 +19,15 @@ import {
   useRef,
 } from "react";
 import { AmbientLight, DirectionalLight, type Group } from "three";
-import useCharacterEditorConfig from "@/app/character-editor/hooks/useCharacterEditorConfig";
-import useIsPreviewRotating from "@/app/character-editor/hooks/useIsPreviewRotating";
+import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
+import useIsPreviewRotating from "@/components/character-editor/hooks/useIsPreviewRotating";
 import useDebug from "@/hooks/useDebug";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
-import useShouldDisplayViewportGrid from "@/app/character-editor/hooks/useShouldDisplayViewportGrid";
-import { useAvailableCharacterPreviewAnimations } from "@/app/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
+import useShouldDisplayViewportGrid from "@/components/character-editor/hooks/useShouldDisplayViewportGrid";
+import { useAvailableCharacterPreviewAnimations } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
-import useApplyCharacterPreviewAnimation from "@/app/character-editor/hooks/useApplyCharacterPreviewAnimation";
+import useApplyCharacterPreviewAnimation from "@/components/character-editor/hooks/useApplyCharacterPreviewAnimation";
 
 extend({
   DirectionalLight,

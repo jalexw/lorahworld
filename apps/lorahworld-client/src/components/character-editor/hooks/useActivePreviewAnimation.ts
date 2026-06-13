@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext } from "react";
-import { CharacterEditorPreviewAnimationContext } from "@/app/character-editor/contexts/CharacterEditorPreviewAnimationContext";
+import { CharacterEditorPreviewAnimationContext } from "@/components/character-editor/contexts/CharacterEditorPreviewAnimationContext";
 import { CharacterAnimationClipId } from "@/game/character";
 
 export default function useActivePreviewAnimation(): CharacterAnimationClipId | null {

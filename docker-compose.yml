@@ -43,7 +43,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Authoritative game server, built from the monorepo. Only comes up under the
+  # Game server, built from the monorepo. Only comes up under the
   # "production" profile, once Postgres reports healthy.
   server:
     build:
@@ -84,3 +84,25 @@ services:
       POSTGRES_PASSWORD: lorahworld
       POSTGRES_DATABASE: lorahworld
       POSTGRES_URL: postgresql://lorahworld:lorahworld@postgres:5432/lorahworld
+
+  # Game client, built from the monorepo. Only comes up under the
+  # "production" profile, once Postgres reports healthy.
+  client:
+    build:
+      # Repo root: the Dockerfile copies the monorepo manifests and both the
+      # server and common workspaces, so the build context cannot be the app dir.
+      context: .
+      dockerfile: apps/lorahworld-client/Dockerfile
+    container_name: lorahworld-client
+    profiles: ["production"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4268:4268"
+    environment:
+      NODE_ENV: production
+      PORT: "4268"
+      SCHEMAVAULTS_APP_ENVIRONMENT: production
+      SCHEMAVAULTS_CLIENT_APP_ID: "00000000-0000-0000-0000-000000000000"

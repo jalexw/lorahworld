@@ -4,12 +4,17 @@ import {
   createJoinGameRequestSchema,
   type JoinGameRequest,
 } from "@lorahworld/common/JoinGameRequest";
+import {
+  createQueryTerrainRequestSchema,
+  type QueryTerrainRequest,
+} from "@lorahworld/common/Terrain";
 import { z } from "zod";
 import type { ISetupGameLoopEventListeners } from "./game-loop";
 import type LorahworldServer from "./lorahworld-server";
 import type SocketUserMap from "./SocketUserMap";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
+const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 
 type TListenerSetupFn = (listeners: ISetupGameLoopEventListeners) => void;
 type TListenerSetupFnFactory = (
@@ -25,6 +30,7 @@ function withSocketIoServer(
     addToJoinQueue,
     setLastPlayerInputs,
     kickPlayer,
+    queryTerrain,
   }: ISetupGameLoopEventListeners): void {
     verbose("Setting up server event listeners...");
 
@@ -64,6 +70,37 @@ function withSocketIoServer(
         } catch (error) {
           console.error("Error handling playerMove:", error);
         }
+      });
+
+      socket.on("queryTerrain", (query: QueryTerrainRequest): void => {
+        const parsed = queryTerrainRequestSchema.safeParse(query);
+        if (!parsed.success) {
+          error(
+            `Received invalid terrain query from socket '${socket.id}'`,
+          );
+          return;
+        }
+        try {
+          queryTerrain(parsed.data);
+        } catch (e: unknown) {
+          error(
+            `Error handling queryTerrain: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      });
+
+      socket.on("playerLeave", (): void => {
+        let username: string;
+        try {
+          username = socketUserMap.getAssociatedUser(socket.id);
+        } catch (e: unknown) {
+          warn(
+            `Received playerLeave from socket '${socket.id}' with no associated player.`,
+          );
+          return;
+        }
+        log(`Player '${username}' is leaving the game.`);
+        kickPlayer(username);
       });
 
       socket.on("disconnect", (): void => {

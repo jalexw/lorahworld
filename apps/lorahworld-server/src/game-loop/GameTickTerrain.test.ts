@@ -1,0 +1,219 @@
+import { describe, expect, test } from "bun:test";
+import gameTick from "./game-tick";
+import ServerConfigLoader from "@/utils/config";
+import {
+  DefaultGameState,
+  type ILorahworldServerGameState,
+} from "@lorahworld/common/GameState";
+import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
+import type {
+  OnLoadTerrainEvent,
+  TerrainDefinition,
+} from "@lorahworld/common/Terrain";
+import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
+import type { IGameTickHooks } from "./IGameTickHooks";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import type { TGameTickInput } from "./TGameTickEvaluator";
+import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+
+const server_config = ServerConfigLoader.load();
+
+const silentLogger: ILogger = {
+  log: () => {},
+  verbose: () => {},
+  warn: () => {},
+  error: () => {},
+};
+
+interface ITerrainTickHarness {
+  state: ILorahworldServerGameState;
+  terrainEvents: OnLoadTerrainEvent[];
+  generatedChunks: ChunkCoordinates[];
+  runTick: (opts?: {
+    inputs?: readonly TGameTickInput[];
+    terrain_queries?: NonNullable<
+      Parameters<typeof gameTick>[0]["terrain_queries"]
+    >;
+  }) => void;
+}
+
+function makeHarness(): ITerrainTickHarness {
+  const terrainEvents: OnLoadTerrainEvent[] = [];
+  const generatedChunks: ChunkCoordinates[] = [];
+  const broadcaster: IGameTickStateBroadcaster = {
+    playerJoined: () => {},
+    playerLeft: () => {},
+    playerMoved: () => {},
+    timeSync: () => {},
+    playerSpawned: () => {},
+    playerSpawnScheduled: () => {},
+    playerStateUpdated: () => {},
+    playerList: () => {},
+    terrainLoaded: (event) => {
+      terrainEvents.push(event);
+    },
+  };
+  const hooks: IGameTickHooks = {
+    onChunkTerrainGenerated: (chunk) => {
+      generatedChunks.push(chunk);
+    },
+  };
+
+  const harness: ITerrainTickHarness = {
+    state: structuredClone(DefaultGameState),
+    terrainEvents,
+    generatedChunks,
+    runTick: ({ inputs = [], terrain_queries = [] } = {}) => {
+      const result = gameTick({
+        state: harness.state,
+        inputs,
+        terrain_queries,
+        server_config,
+        broadcaster,
+        hooks,
+        logger: silentLogger,
+      });
+      harness.state = result.state;
+    },
+  };
+  return harness;
+}
+
+const JOIN_REQUEST: JoinGameRequest = {
+  type: "join",
+  username: "terrainwalker",
+  appearance: DefaultCharacterAppearance,
+  game_server_url: "http://localhost:4269",
+};
+
+describe("game tick terrain broadcasting", () => {
+  test("joining broadcasts surrounding terrain and persists generated chunks", () => {
+    const harness = makeHarness();
+    harness.runTick({ inputs: [JOIN_REQUEST] });
+
+    expect(harness.terrainEvents.length).toBeGreaterThan(0);
+    const firstEvent = harness.terrainEvents[0]!;
+    expect(firstEvent.terrain.length).toBeGreaterThan(0);
+    // Every generated chunk was reported for persistence
+    expect(harness.generatedChunks.length).toBeGreaterThan(0);
+    // ...and every broadcast terrain definition is now part of the state
+    for (const terrain of firstEvent.terrain) {
+      expect(harness.state.terrain.terrains[terrain.id]).toEqual(
+        terrain as TerrainDefinition,
+      );
+    }
+  });
+
+  test("idle ticks do not rebroadcast terrain", () => {
+    const harness = makeHarness();
+    harness.runTick({ inputs: [JOIN_REQUEST] });
+
+    // Run ticks until the player has spawned with a position
+    let spawnTicks = 0;
+    while (
+      !harness.state.player_positions[JOIN_REQUEST.username] &&
+      spawnTicks < 5 * server_config.respawn_time
+    ) {
+      harness.runTick();
+      spawnTicks++;
+    }
+    expect(harness.state.player_positions[JOIN_REQUEST.username]).toBeDefined();
+
+    const eventsAfterSpawn = harness.terrainEvents.length;
+    // Standing still inside one chunk must not stream more terrain
+    for (let i = 0; i < 10; i++) {
+      harness.runTick();
+    }
+    expect(harness.terrainEvents.length).toBe(eventsAfterSpawn);
+  });
+
+  test("crossing into a new chunk streams the new surroundings", () => {
+    const harness = makeHarness();
+    harness.runTick({ inputs: [JOIN_REQUEST] });
+    let spawnTicks = 0;
+    while (
+      !harness.state.player_positions[JOIN_REQUEST.username] &&
+      spawnTicks < 5 * server_config.respawn_time
+    ) {
+      harness.runTick();
+      spawnTicks++;
+    }
+    const movement = harness.state.player_positions[JOIN_REQUEST.username];
+    expect(movement).toBeDefined();
+
+    // Stand just west of the spawn chunk's eastern border (flat plaza ground)
+    const chunk_size = server_config.chunk_size;
+    movement!.position = [chunk_size - 0.5, 0, 5];
+    movement!.velocity = [0, 0, 0];
+    harness.runTick();
+
+    const eventsBeforeRoam = harness.terrainEvents.length;
+    const chunksBeforeRoam = harness.generatedChunks.length;
+
+    // Walk east through real inputs until the player crosses into chunk (1,0)
+    const walkEast: ClientControlsInput = {
+      type: "input",
+      username: JOIN_REQUEST.username,
+      socket_id: "test-socket",
+      sequence: 1,
+      timestamp: Date.now(),
+      moveForward: false,
+      moveBackward: false,
+      moveLeft: false,
+      moveRight: true,
+      jump: false,
+    };
+    harness.runTick({ inputs: [walkEast] });
+    let walkTicks = 0;
+    while (
+      harness.state.player_positions[JOIN_REQUEST.username]!.position[0] <
+        chunk_size &&
+      walkTicks < 100
+    ) {
+      harness.runTick();
+      walkTicks++;
+    }
+    expect(
+      harness.state.player_positions[JOIN_REQUEST.username]!.position[0],
+    ).toBeGreaterThanOrEqual(chunk_size);
+
+    expect(harness.terrainEvents.length).toBeGreaterThan(eventsBeforeRoam);
+    expect(harness.generatedChunks.length).toBeGreaterThan(chunksBeforeRoam);
+    // The freshly streamed terrain reaches render distance east of the new chunk
+    const easternChunkId =
+      `(${1 + server_config.chunk_render_distance},${0})` as const;
+    const easternChunkTerrainIds = harness.state.terrain.chunks[easternChunkId];
+    expect(easternChunkTerrainIds).toBeDefined();
+    expect(easternChunkTerrainIds!.length).toBeGreaterThan(0);
+  });
+
+  test("client terrain queries are answered with generated chunks", () => {
+    const harness = makeHarness();
+    harness.runTick({
+      terrain_queries: [
+        {
+          type: "queryTerrain",
+          ranges: [{ min: [20, 20], max: [21, 21] }],
+        },
+      ],
+    });
+
+    expect(harness.terrainEvents.length).toBe(1);
+    const generatedChunkIds = harness.generatedChunks.map(
+      (chunk) => chunk.chunk_id,
+    );
+    expect(generatedChunkIds.sort()).toEqual([
+      "(20,20)",
+      "(20,21)",
+      "(21,20)",
+      "(21,21)",
+    ]);
+    for (const chunkId of ["(20,20)", "(20,21)", "(21,20)", "(21,21)"]) {
+      expect(
+        harness.state.terrain.chunks[chunkId as `(${number},${number})`],
+      ).toBeDefined();
+    }
+  });
+});

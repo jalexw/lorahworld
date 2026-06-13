@@ -21,6 +21,35 @@ import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import { TerrainDefinition } from "@/Terrain";
+import {
+  createTerrainHeightSampler,
+  type TGroundHeightSampler,
+} from "@/TerrainGeometry";
+
+// Ground height samplers are cached per terrains-record instance and rebuilt
+// whenever new terrain definitions have been generated into it.
+const groundSamplerCache = new WeakMap<
+  object,
+  { terrain_count: number; sampler: TGroundHeightSampler }
+>();
+
+function groundSamplerForGameState(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+): TGroundHeightSampler {
+  const terrains = state.terrain.terrains;
+  const terrain_count = Object.keys(terrains).length;
+  const cached = groundSamplerCache.get(terrains);
+  if (cached && cached.terrain_count === terrain_count) {
+    return cached.sampler;
+  }
+  const sampler = createTerrainHeightSampler(
+    Object.values(terrains),
+    chunk_size,
+  );
+  groundSamplerCache.set(terrains, { terrain_count, sampler });
+  return sampler;
+}
 
 /**
  * @name LorahworldServerGameStateBuilder
@@ -411,6 +440,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public updatePlayerPositions(): void {
+    const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
+      this._state,
+      this.config.chunk_size,
+    );
     for (const livingPlayer of this.livingPlayers) {
       const username: string = livingPlayer;
       const movementData = this._state.player_positions[username];
@@ -429,6 +462,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         lastInput ?? null,
         position,
         velocity,
+        sampleGroundHeight,
       );
       this._state.player_positions[username] = {
         username,

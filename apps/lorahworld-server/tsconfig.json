@@ -8,6 +8,7 @@
     "lib": ["ESNext"],
     "paths": {
       "@/*": ["./src/*"],
+      "@/sql": ["./src/db/sql.ts"],
     },
     "skipLibCheck": true
   },

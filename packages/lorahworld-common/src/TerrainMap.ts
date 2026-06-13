@@ -1,6 +1,11 @@
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import ChunkCoordinates, { type ChunkId } from "@/ChunkCoordinates";
-import { generateChunkTerrain } from "@/ChunkTerrainGenerator";
+import {
+  hashStringToSeed,
+  resolveTerrainGenerator,
+  type IChunkTerrainGenerator,
+  type IGenerateChunkTerrainContext,
+} from "@/ChunkTerrainGenerator";
 import {
   createTerrainDefinitionSchema,
   type TerrainDefinition,
@@ -14,9 +19,24 @@ type TerrainDefinitionMap = Record<Terrain_UUID, TerrainDefinition>;
 /** Chunk ID => Terrain Definition Object */
 type ChunkTerrainMap = Record<`(${number},${number})`, Terrain_UUID[]>;
 
-interface IWorldTerrainData {
+export interface IWorldTerrainData {
   terrains: TerrainDefinitionMap;
   chunks: ChunkTerrainMap;
+}
+
+export type TOnChunkTerrainGenerated = (
+  chunkCoords: ChunkCoordinates,
+  terrains: readonly TerrainDefinition[],
+) => void;
+
+export interface ITerrainMapOptions {
+  /** Override the generator resolved from config.terrain_generator */
+  generator?: IChunkTerrainGenerator;
+  /**
+   * Invoked whenever terrain for a chunk is generated for the first time
+   * (e.g. so the server can persist the new chunk to the database).
+   */
+  onChunkGenerated?: TOnChunkTerrainGenerated;
 }
 
 class TerrainMap {
@@ -35,6 +55,9 @@ class TerrainMap {
 
   private worldTerrain: IWorldTerrainData;
   private readonly config: LorahworldServerConfig;
+  private readonly generator: IChunkTerrainGenerator;
+  private readonly seed: number;
+  private readonly onChunkGenerated: TOnChunkTerrainGenerated | undefined;
 
   public get data(): IWorldTerrainData {
     return this.worldTerrain;
@@ -42,22 +65,27 @@ class TerrainMap {
 
   protected generateChunk(
     chunkCoords: ChunkCoordinates,
-    config: LorahworldServerConfig,
-  ): TerrainDefinition {
-    return generateChunkTerrain({
-      chunkCoords,
-      config,
+  ): readonly TerrainDefinition[] {
+    const context: IGenerateChunkTerrainContext = {
+      config: this.config,
+      seed: this.seed,
       isTerrainIdTaken: (terrain_id: string) =>
         !!this.worldTerrain.terrains[terrain_id],
-    });
+    };
+    return this.generator.generateChunkTerrain(chunkCoords, context);
   }
 
   public constructor(
     terrain: IWorldTerrainData,
     config: LorahworldServerConfig,
+    opts: ITerrainMapOptions = {},
   ) {
     this.worldTerrain = terrain;
     this.config = config;
+    this.generator =
+      opts.generator ?? resolveTerrainGenerator(config.terrain_generator);
+    this.seed = hashStringToSeed(config.world_id);
+    this.onChunkGenerated = opts.onChunkGenerated;
   }
 
   public loadChunkTerrains(
@@ -68,10 +96,17 @@ class TerrainMap {
       this.worldTerrain.chunks[chunk_id] ?? [];
     if (terrain_ids.length === 0) {
       // no terrains exist! generate for this chunk!
-      const newTerrain = this.generateChunk(chunkCoords, this.config);
-      this.worldTerrain.terrains[newTerrain.id] = newTerrain;
-      this.worldTerrain.chunks[chunk_id] = [newTerrain.id];
-      return [newTerrain];
+      const newTerrains = this.generateChunk(chunkCoords);
+      for (const newTerrain of newTerrains) {
+        this.worldTerrain.terrains[newTerrain.id] = newTerrain;
+      }
+      this.worldTerrain.chunks[chunk_id] = newTerrains.map(
+        (terrain) => terrain.id,
+      );
+      if (this.onChunkGenerated) {
+        this.onChunkGenerated(chunkCoords, newTerrains);
+      }
+      return newTerrains;
     }
     const terrains: readonly TerrainDefinition[] = [
       ...terrain_ids

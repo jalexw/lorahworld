@@ -4,7 +4,7 @@ import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
-export interface TerrainStoreItem extends TerrainDefinition {}
+export type TerrainStoreItem = TerrainDefinition;
 
 export interface TerrainStoreState {
   // Terrain ID => Terrain Definition
@@ -31,7 +31,9 @@ export const useTerrainStore = create<TerrainStore>()(
       })),
     saveTerrainDefinitions: (terrains: readonly TerrainDefinition[]) =>
       set((state): TerrainStoreState => {
-        const newTerrainMap = state.terrain_map;
+        // Copy so subscribers (terrain rendering, physics ground sampling)
+        // observe the change; in-place mutation would not notify them.
+        const newTerrainMap = { ...state.terrain_map };
         for (const terrain of terrains) {
           newTerrainMap[terrain.id] = terrain;
         }

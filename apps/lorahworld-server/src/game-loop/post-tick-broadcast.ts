@@ -13,9 +13,16 @@ import type {
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
-import { broadcastPlayerSurroundingsTerrainData } from "./broadcast-terrain-data";
+import {
+  broadcastChunksTerrainData,
+  gatherChunksAroundPlayer,
+  gatherChunksForTerrainQuery,
+} from "./broadcast-terrain-data";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { ChunkCoordinates, ChunkId } from "@lorahworld/common/ChunkCoordinates";
+import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
@@ -30,6 +37,13 @@ export interface IPostTickBroadcastOptions {
   justSpawnedPlayers: Set<string>;
   // set of usernames of players that were removed from the game this tick
   justRemovedPlayers: Set<string>;
+  // set of usernames of players whose position crossed into a new chunk this
+  // tick (includes players whose position appeared for the first time)
+  playersWhoChangedChunks: Set<string>;
+  // terrain queries received from clients since the last tick
+  terrainQueries: readonly QueryTerrainRequest[];
+  // invoked whenever broadcasting requires generating a brand new chunk
+  onChunkGenerated?: TOnChunkTerrainGenerated;
 }
 
 function didPlayerCountChangeThisTick({
@@ -217,12 +231,35 @@ export default function postTickBroadcast({
     broadcastPlayerSpawnScheduledEvent(upcomingSpawn);
   }
 
-  for (const playerJoinThisTick of opts.justJoinedPlayers.values()) {
-    broadcastPlayerSurroundingsTerrainData({
+  // Terrain: players that joined or roamed into a new chunk need the chunks
+  // around them; client terrain queries are answered in the same broadcast.
+  // Chunks are deduplicated so each terrain definition is sent once per tick.
+  const playersNeedingTerrain = new Set<string>([
+    ...opts.justJoinedPlayers,
+    ...opts.playersWhoChangedChunks,
+  ]);
+  const chunksToBroadcast = new Map<ChunkId, ChunkCoordinates>();
+  for (const username of playersNeedingTerrain) {
+    for (const chunk of gatherChunksAroundPlayer({ state, config, username })) {
+      chunksToBroadcast.set(chunk.chunk_id, chunk);
+    }
+  }
+  for (const query of opts.terrainQueries) {
+    for (const chunk of gatherChunksForTerrainQuery({
+      query,
+      config,
+      logger,
+    })) {
+      chunksToBroadcast.set(chunk.chunk_id, chunk);
+    }
+  }
+  if (chunksToBroadcast.size > 0) {
+    broadcastChunksTerrainData({
       broadcaster,
+      chunks: chunksToBroadcast.values(),
       state,
       config,
-      username: playerJoinThisTick,
+      onChunkGenerated: opts.onChunkGenerated,
     });
   }
 }

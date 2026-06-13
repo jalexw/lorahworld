@@ -11,6 +11,9 @@ import simulate from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
 import gatherFreshlySpawnedPlayers from "./gather-freshly-spawned-players";
+import gatherPlayersWhoChangedChunks, {
+  mapPlayerChunkIds,
+} from "./gather-players-who-changed-chunks";
 
 function gameTick({
   inputs,
@@ -27,6 +30,12 @@ function gameTick({
   if (typeof opts.hooks?.onStartTick === "function") {
     opts.hooks.onStartTick(initialState);
   }
+  // Capture which chunk every player occupied before this tick so that chunk
+  // border crossings can be detected after simulation.
+  const chunkIdsBeforeTick = mapPlayerChunkIds(
+    initialState,
+    server_config.chunk_size,
+  );
   const stateBuilder: StateBuilder = StateBuilder.fromGameState(
     initialState,
     server_config,
@@ -80,6 +89,13 @@ function gameTick({
     justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),
     justJoinedPlayers: newPlayersThisTick,
     justRemovedPlayers: playersLeavingThisTick,
+    playersWhoChangedChunks: gatherPlayersWhoChangedChunks({
+      previousChunkIds: chunkIdsBeforeTick,
+      state: nextState,
+      chunk_size: server_config.chunk_size,
+    }),
+    terrainQueries: opts.terrain_queries ?? [],
+    onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
   });
 
   /** onFinishTick Hook */

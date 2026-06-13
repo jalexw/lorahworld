@@ -19,26 +19,77 @@ import { type ApiServerId, RouteGuardFactory, type SchemaVaultsAppEnvironment } 
 import DBH from "@/db";
 import allowWebsocketUpgradeRequest from "./utils/allowWebsocketUpgradeRequest";
 import migrateToLatest from "@/db/migrate-to-latest";
+import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
+import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";
+import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
+import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
+import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import type { IWorldTerrainData } from "@lorahworld/common/TerrainMap";
 
 export default async function main(): Promise<void> {
   const START_SERVER_SETUP_TIME: number = Date.now();
 
   LOGGER.verbose("Attempting to load Lorahworld server configuration...");
 
-  const config: LorahworldServerConfig = ServerConfigLoader.load();
+  const loadedConfig: LorahworldServerConfig = ServerConfigLoader.load();
 
-  const debug: boolean = config.debug;
-  const environment: SchemaVaultsAppEnvironment = config.environment;
-  const game_server_port: number = config.game_server_port;
-  const api_server_id: ApiServerId = config.api_server_id;
+  const debug: boolean = loadedConfig.debug;
+  const environment: SchemaVaultsAppEnvironment = loadedConfig.environment;
+  const game_server_port: number = loadedConfig.game_server_port;
+  const api_server_id: ApiServerId = loadedConfig.api_server_id;
 
   LOGGER.verbose("Attempting to initialize database handle...");
 
-  await using dbh = new DBH({ environment });
+  // The handle must stay alive for the lifetime of the process: the game loop
+  // keeps persisting freshly generated terrain chunks long after main()
+  // returns, so this is intentionally not `await using`.
+  const dbh = new DBH({ environment });
 
   LOGGER.verbose("Attempting to ensure latest database migrations have been applied...");
 
   await migrateToLatest(dbh.db);
+
+  LOGGER.verbose(`Attempting to ensure world '${loadedConfig.world_id}' exists...`);
+
+  const world: WorldDefinition = await ensureWorldExists(dbh.db, {
+    id: loadedConfig.world_id,
+    name: loadedConfig.world_id,
+    terrain_generator: loadedConfig.terrain_generator,
+  });
+  if (world.terrain_generator !== loadedConfig.terrain_generator) {
+    LOGGER.log(
+      `World '${world.id}' already uses terrain generator '${world.terrain_generator}'; ignoring configured '${loadedConfig.terrain_generator}'.`,
+    );
+  }
+
+  // The stored world row is authoritative for terrain generation settings
+  const config: LorahworldServerConfig = {
+    ...loadedConfig,
+    world_id: world.id,
+    terrain_generator: world.terrain_generator,
+  };
+
+  LOGGER.verbose(`Attempting to load persisted terrain for world '${world.id}'...`);
+
+  const initialTerrain: IWorldTerrainData = await loadWorldTerrain(
+    dbh.db,
+    world.id,
+    LOGGER,
+  );
+  LOGGER.log(
+    `Loaded ${Object.keys(initialTerrain.terrains).length} terrain definitions across ${Object.keys(initialTerrain.chunks).length} chunks for world '${world.id}'.`,
+  );
+
+  const terrainPersister = new TerrainChunkPersister(
+    (chunk, terrains) =>
+      saveChunkTerrain(dbh.db, {
+        world_id: world.id,
+        chunk_x: chunk.x,
+        chunk_y: chunk.y,
+        terrains,
+      }),
+    LOGGER,
+  );
 
   LOGGER.verbose(`Attempting to setup Lorahworld server on port '${game_server_port satisfies number}'...`);
 
@@ -99,6 +150,14 @@ export default async function main(): Promise<void> {
         debugLogGameState(state, "tick_end");
       }
     },
+    onChunkTerrainGenerated: (chunk, terrains): void => {
+      if (debug) {
+        LOGGER.verbose(
+          `Generated terrain for chunk '${chunk.chunk_id}' (${terrains.length} definitions); persisting...`,
+        );
+      }
+      terrainPersister.enqueue(chunk, terrains);
+    },
   };
 
   const socketUserMap = new SocketUserMap();
@@ -113,8 +172,12 @@ export default async function main(): Promise<void> {
   });
 
   function startGame(): void {
-    const state: ILorahworldServerGameState =
-      LorahworldServerGameStateBuilder.defaultGameState;
+    // Deep-copy the default state so the shared template object is never
+    // mutated, then start the world from the terrain loaded out of Postgres.
+    const state: ILorahworldServerGameState = {
+      ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState),
+      terrain: initialTerrain,
+    };
 
     gameLoop.start(state);
     return;

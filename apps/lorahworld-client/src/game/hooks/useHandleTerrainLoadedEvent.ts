@@ -54,10 +54,10 @@ export default function useHandleTerrainLoadedEvent(): void {
             terrain,
           );
         }
-        saveTerrainDefinitions(terrain_definitions);
-        if (!loading.terrain) {
-          dispatchLoading((loadState) => ({ ...loadState, terrain: true }));
-        }
+      }
+      saveTerrainDefinitions(terrain_definitions);
+      if (!loading.terrain) {
+        dispatchLoading((loadState) => ({ ...loadState, terrain: true }));
       }
     }
 

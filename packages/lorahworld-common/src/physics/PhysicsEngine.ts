@@ -1,6 +1,7 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { IPhysicsEngine } from "./IPhysicsEngine";
 import { updatePlayerPosition } from "./updatePlayerPosition";
+import type { TGroundHeightSampler } from "@/TerrainGeometry";
 
 interface PlayerPhysicsState {
   position: [number, number, number];
@@ -14,6 +15,11 @@ const FIXED_TIMESTEP = 1 / 60;
 export class PhysicsEngine implements IPhysicsEngine {
   private players: Map<string, PlayerPhysicsState> = new Map();
   private accumulator: number = 0;
+  private groundHeightSampler: TGroundHeightSampler | undefined = undefined;
+
+  setGroundHeightSampler(sampler: TGroundHeightSampler | null): void {
+    this.groundHeightSampler = sampler ?? undefined;
+  }
 
   addPlayer(id: string, position: [number, number, number], velocity: [number, number, number]): void {
     this.players.set(id, {
@@ -69,6 +75,7 @@ export class PhysicsEngine implements IPhysicsEngine {
         entry.input,
         player.position,
         player.velocity,
+        this.groundHeightSampler,
       );
       player.position = newPos;
       player.velocity = newVel;
@@ -86,6 +93,7 @@ export class PhysicsEngine implements IPhysicsEngine {
           player.input,
           player.position,
           player.velocity,
+          this.groundHeightSampler,
         );
         player.position = newPos;
         player.velocity = newVel;

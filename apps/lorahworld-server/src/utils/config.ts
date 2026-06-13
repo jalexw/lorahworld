@@ -5,8 +5,9 @@ import {
   DefaultChunkSize,
   DefaultChunkRenderDistance,
 } from "@lorahworld/common/LorahworldServerConfig";
-import { getAppEnvironment, getSchemavaultsApiServerId } from "@schemavaults/auth-server-sdk";
+import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
+import BLANK_EXAMPLE_UUID from "./blank-example-uuid";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;
 
@@ -51,10 +52,22 @@ function parseServerConfig(): LorahworldServerConfig {
 
   const debug: boolean =
     typeof process.env.DEBUG === "string" && process.env.DEBUG.includes("true");
+  const environment = getAppEnvironment();
+
+  let api_server_id: ApiServerId;
+  try {
+    api_server_id = getSchemavaultsApiServerId();
+  } catch (e: unknown) {
+    if (environment === 'test') {
+      api_server_id = BLANK_EXAMPLE_UUID
+    } else {
+      throw e;
+    }
+  }
 
   return {
-    environment: getAppEnvironment(),
-    api_server_id: getSchemavaultsApiServerId(),
+    environment,
+    api_server_id,
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,

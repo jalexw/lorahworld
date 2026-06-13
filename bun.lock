@@ -43,10 +43,10 @@
     },
     "apps/lorahworld-server": {
       "name": "@lorahworld/server",
-      "version": "0.0.14",
+      "version": "0.0.16",
       "dependencies": {
         "@lorahworld/common": "workspace:*",
-        "@schemavaults/auth-server-sdk": "0.22.81",
+        "@schemavaults/auth-server-sdk": "0.22.82",
         "@schemavaults/dbh": "0.11.1",
         "@socket.io/bun-engine": "0.1.1",
         "socket.io": "4.8.3",
@@ -298,11 +298,11 @@
 
     "@schemavaults/auth-common": ["@schemavaults/auth-common@0.13.1", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "crypto-js": "4.2.0", "zod": "3.25.8" } }, "sha512-QO6RprUepU+lIIGl0XYXrVP7P6FuzVYKvyFRCU6oeq6flIQhkqKYVMoTZlvy0iF5b5k5YXvjwk2/m/u+I8TNBQ=="],
 
-    "@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.22.81", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.1", "@schemavaults/jwt": "0.7.32", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-+grCI1MDLXOFDm+qbW6rm5W6FrB54K0EnBO09MIH0Y58FS7TFyulO1HV51ZR4fvUM9LoAXgtaGhlXDT1cA/p9Q=="],
+    "@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.22.82", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.1", "@schemavaults/jwt": "0.7.33", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-SKCerwTAcOCp7x86rf5qyeIoWW/W2oYX/wArsI5TMoDmr6YGGeEpvg6gMaRiDKh0vc/1j3QkvRQ/tz4Y8Uzq2Q=="],
 
     "@schemavaults/dbh": ["@schemavaults/dbh@0.11.1", "", { "dependencies": { "@neondatabase/serverless": "1.0.1", "kysely": "0.29.2", "kysely-neon": "1.3.0", "pg": "8.21.0" }, "bin": { "dbh": "dist-cli/cli.js" } }, "sha512-5/AbF/caGa074iNlO2KFrSXyHvFy7g7jNb/7A16uiM2anqwtZHsQTyK8/pXbqSHF7Oqy0abGrNf36Z9qE1Gf/g=="],
 
-    "@schemavaults/jwt": ["@schemavaults/jwt@0.7.32", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.1", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-1URllVCWNXhMICCQb9MPhj5bRFMxdQrPY7tbuyfD9XmA4YmwsJjDqXe1EL7qqMpuQuPhUBmpWY0uCJ9M5pUMRg=="],
+    "@schemavaults/jwt": ["@schemavaults/jwt@0.7.33", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.1", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-5flsdETuBicuQVp8NbcCJhW5VHCtmM38XgW49N9Cms40CZBtVOszv4+W2B0gFClc2rJlNtIZscwKB1mT67oKpw=="],
 
     "@schemavaults/theme": ["@schemavaults/theme@0.26.0", "", { "dependencies": { "resolve": "1.22.11", "tailwindcss-animate": "1.0.7" } }, "sha512-kVberhSFI5pm7XZPUUVjy4ro9gdpxseVmb6lG0A1cfLACwiGxHItppD1Bsvb0gujkU17zTu60saySdJCOCrxVw=="],
 

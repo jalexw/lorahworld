@@ -86,6 +86,11 @@
       "import": "./dist/TerrainMap.js",
       "require": "./dist/TerrainMap.js"
     },
+    "./ITerrainGenerator": {
+      "types": "./dist/ITerrainGenerator.d.ts",
+      "import": "./dist/ITerrainGenerator.js",
+      "require": "./dist/ITerrainGenerator.js"
+    },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",
       "import": "./dist/GameState/index.js",

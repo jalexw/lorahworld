@@ -1,4 +1,5 @@
 import type { z as zod } from "zod";
+import { createTerrainGeneratorIdSchema, MAX_TERRAIN_GENERATOR_ID_LENGTH } from "@/ITerrainGenerator";
 
 export const MAX_WORLD_ID_LENGTH: number = 32 as const;
 export const MAX_WORLD_NAME_LENGTH: number = 32 as const;
@@ -20,7 +21,8 @@ export function createWorldDefinitionSchema(z: typeof zod) {
     .object({
       type: z.literal("world-definition"),
       id: createWorldIdSchema(z),
-      name: createWorldNameSchema(z)
+      name: createWorldNameSchema(z),
+      terrain_generator: createTerrainGeneratorIdSchema(z)
     })
     .required({
       type: true,

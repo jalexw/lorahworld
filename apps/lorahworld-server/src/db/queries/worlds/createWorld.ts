@@ -1,13 +1,30 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
-import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import { createWorldDefinitionSchema, type WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import type { NewWorldsTableRow } from "@/db/tables/worlds";
+import z from "zod";
+
+const worldDefinitionSchema = createWorldDefinitionSchema(z)
 
 export default async function createWorld(
   db: Kysely<LorahworldServerDatabaseTables> | Transaction<LorahworldServerDatabaseTables>,
   newWorld: WorldDefinition
 ): Promise<void> {
-  await db.insertInto('worlds').values({
+  const parsed = await worldDefinitionSchema.safeParseAsync(newWorld);
+  if (!parsed.success) {
+    throw new TypeError(
+      "Invalid world definition to create new world from!",
+      {
+        cause: parsed.error
+      }
+    )
+  }
+
+  const newWorldRow: NewWorldsTableRow = {
     id: newWorld.id,
-    name: newWorld.name
-  }).execute()
+    name: newWorld.name,
+    terrain_generator: "default"
+  };
+
+  await db.insertInto('worlds').values(newWorldRow).execute()
 }

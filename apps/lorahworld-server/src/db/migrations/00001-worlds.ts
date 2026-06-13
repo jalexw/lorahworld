@@ -7,7 +7,8 @@ export async function up(
   await db.schema
     .createTable('worlds')
     .addColumn('id', 'text', col => col.primaryKey())
-    .addColumn('name', 'text')
+    .addColumn('name', 'text', col => col.notNull().unique())
+    .addColumn('terrain_generator', 'text', col => col.notNull())
     .execute()
 }
 

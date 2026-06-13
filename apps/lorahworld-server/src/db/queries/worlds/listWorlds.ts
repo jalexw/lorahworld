@@ -8,7 +8,10 @@ const worldRowsSchema = createWorldDefinitionSchema(z).array();
 export default async function listWorlds(
   db: Kysely<LorahworldServerDatabaseTables> | Transaction<LorahworldServerDatabaseTables>
 ): Promise<readonly WorldDefinition[]> {
-  const rows = await db.selectFrom('worlds').selectAll().execute();
+  const rows = await db
+    .selectFrom('worlds')
+    .select(['id', 'name'])
+    .execute();
   const parsed = await worldRowsSchema.safeParseAsync(rows.map((row): WorldDefinition => ({
     ...row,
     type: "world-definition"

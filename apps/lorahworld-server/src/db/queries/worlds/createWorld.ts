@@ -23,7 +23,7 @@ export default async function createWorld(
   const newWorldRow: NewWorldsTableRow = {
     id: newWorld.id,
     name: newWorld.name,
-    terrain_generator: "default"
+    terrain_generator: newWorld.terrain_generator
   };
 
   await db.insertInto('worlds').values(newWorldRow).execute()

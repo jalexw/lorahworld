@@ -2,6 +2,7 @@ import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import { createWorldDefinitionSchema, type WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import { z } from "zod";
+import type { LorahworldWorldsTable } from "@/db/tables/worlds";
 
 const worldRowsSchema = createWorldDefinitionSchema(z).array();
 
@@ -10,9 +11,9 @@ export default async function listWorlds(
 ): Promise<readonly WorldDefinition[]> {
   const rows = await db
     .selectFrom('worlds')
-    .select(['id', 'name'])
+    .select(['id', 'name', 'terrain_generator'])
     .execute();
-  const parsed = await worldRowsSchema.safeParseAsync(rows.map((row): WorldDefinition => ({
+  const parsed = await worldRowsSchema.safeParseAsync(rows.map((row: LorahworldWorldsTable): WorldDefinition => ({
     ...row,
     type: "world-definition"
   })));

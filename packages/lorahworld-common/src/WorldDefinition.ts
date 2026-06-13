@@ -27,7 +27,8 @@ export function createWorldDefinitionSchema(z: typeof zod) {
     .required({
       type: true,
       id: true,
-      name: true
+      name: true,
+      terrain_generator: true
     })
     .strict();
 }

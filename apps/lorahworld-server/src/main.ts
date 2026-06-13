@@ -15,9 +15,10 @@ import SocketIoGameTickStateBroadcaster from "./SocketIoGameTickStateBroadcaster
 import SocketUserMap from "./SocketUserMap";
 import LOGGER from "@/utils/logger";
 import type { Server as BunHttpServer } from "bun";
-import { type ApiServerId, RouteGuardFactory, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
+import type { ApiServerId, SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
+import { RouteGuardFactory } from "@schemavaults/auth-server-sdk/route_guards";
 import DBH from "@/db";
-import allowWebsocketUpgradeRequest from "./utils/allowWebsocketUpgradeRequest";
+import allowWebsocketUpgradeRequest from "@/utils/allowWebsocketUpgradeRequest";
 import migrateToLatest from "@/db/migrate-to-latest";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";

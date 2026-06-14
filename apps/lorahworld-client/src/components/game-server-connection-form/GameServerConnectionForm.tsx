@@ -5,17 +5,20 @@ import type { ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Play } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
+import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
+import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 
 export interface GameServerConnectionFormProps {
   default_game_server_url: string;
+  play_game_route: string;
 }
 
-function GameServerConnectionForm({ default_game_server_url }: GameServerConnectionFormProps): ReactElement {
+function GameServerConnectionForm({ play_game_route, default_game_server_url }: GameServerConnectionFormProps): ReactElement {
   const router = useRouter();
   const { toast } = useToast();
+  const { saveSettings } = useGameServerConnectionSettingsStore();
 
-  const form = useForm<ConnectionSettingsFormData>({
+  const form = useForm<GameServerConnectionSettingsFormData>({
     resolver: zodResolver(gameServerConnectionSettingsFormSchema),
     defaultValues: {
       game_server_url: default_game_server_url,
@@ -23,27 +26,14 @@ function GameServerConnectionForm({ default_game_server_url }: GameServerConnect
     },
   });
 
-  function buildClientGameUrl(settings: ConnectionSettingsFormData): `/game?${string}` {
-    const { game_server_url, game_server_password } = settings;
-
-    const searchParams = new URLSearchParams({
-      game_server_url
-    });
-
-    if (typeof game_server_password === 'string' && game_server_password.length > 0) {
-      searchParams.set('game_server_password', game_server_password);
-    }
-
-    return `/game?${searchParams.toString()}`
-  }
-
-  function onSubmit(values: ConnectionSettingsFormData): void {
-    const game_server_url = values.game_server_url;
+  function onSubmit(values: GameServerConnectionSettingsFormData): void {
     toast({
       title: `Connecting to game server...`,
-      description: `URL: '${game_server_url}'`
+      description: `URL: '${values.game_server_url}'`
     });
-    router.push(buildClientGameUrl(values))
+    saveSettings(values);
+    router.push(play_game_route)
+    return;
   }
 
   function onSubmitFailure(e: unknown): void {
@@ -53,6 +43,7 @@ function GameServerConnectionForm({ default_game_server_url }: GameServerConnect
       title: "Failed to submit connection form!",
       description: "See console for more details!"
     })
+    return;
   }
 
   return (

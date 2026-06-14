@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState, type ReactElement } from "react";
+import { PropsWithChildren, Suspense, useMemo, useState, type ReactElement } from "react";
 import dynamic from "next/dynamic";
 import GameLoadingPage from "./game-loading-page";
 import {
@@ -11,7 +11,6 @@ import {
 import GameLoadingStateContext, {
   GameLoadingStateDispatchContext,
 } from "@/contexts/GameLoadingStateContext";
-import GameConnectionSettingsProvider from "./game-connection-settings-provider";
 import GameConnectionManager from "./game-connection-manager";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
 import GameAssetsLoadManager from "./game-assets-load-manager";
@@ -26,21 +25,30 @@ import GameControlledCharacterAppearanceProvider from "@/providers/GameControlle
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { PhysicsEngineProvider } from "@/game/physics";
+import useGameLoadingState from "@/hooks/useGameLoadingState";
 
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
   ssr: false,
   loading: () => <GameLoadingPage />,
 });
 
-export default function GamePage(): ReactElement {
-  const [loadingState, setLoadingState] = useState<GameInitialLoadingState>(
-    DefaultInitialGameLoadingState,
-  );
+function GameReadyGate({ children }: PropsWithChildren): ReactElement {
+  const loadingState = useGameLoadingState();
 
   const ready: boolean = useMemo(() => {
     return isGameReady(loadingState);
   }, [loadingState]);
 
+  if (!ready) {
+    return (
+      <GameLoadingPage />
+    )
+  }
+
+  return <>children</>;
+}
+
+export default function GamePage(): ReactElement {
   const allAnimations: Promise<
     CharacterAnimationClipsStore<CharacterAnimationClipId>
   > = useMemo(async () => {
@@ -53,33 +61,29 @@ export default function GamePage(): ReactElement {
   }, []);
 
   return (
-    <GameLoadingStateDispatchContext.Provider value={setLoadingState}>
-      <GameLoadingStateContext.Provider value={loadingState}>
-        <Suspense fallback={<GameLoadingPage />}>
-          <GameConnectionSettingsProvider>
-            <PlayableCharacterBaseModelProvider>
-              <GameControlledCharacterAppearanceProvider
-                fallback={GameLoadingPage}
-              >
-                <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
-                  <AllCharacterAnimationsProvider
-                    allAnimationsPromise={allAnimations}
-                  >
-                    <GameConnectionManager>
-                      <GameControlledPlayerManager>
-                        <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                          {ready ? <Game /> : <GameLoadingPage />}
-                        </GameLogicProvider>
-                      </GameControlledPlayerManager>
-                    </GameConnectionManager>
-                  </AllCharacterAnimationsProvider>
-                </PhysicsEngineProvider>
-              </GameControlledCharacterAppearanceProvider>
-            </PlayableCharacterBaseModelProvider>
-          </GameConnectionSettingsProvider>
-          <GameAssetsLoadManager />
-        </Suspense>
-      </GameLoadingStateContext.Provider>
-    </GameLoadingStateDispatchContext.Provider>
+    <Suspense fallback={<GameLoadingPage />}>
+      <PlayableCharacterBaseModelProvider>
+        <GameControlledCharacterAppearanceProvider
+          fallback={GameLoadingPage}
+        >
+          <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
+            <AllCharacterAnimationsProvider
+              allAnimationsPromise={allAnimations}
+            >
+              <GameConnectionManager>
+                <GameControlledPlayerManager>
+                  <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                    <GameReadyGate>
+                      <Game />
+                    </GameReadyGate>
+                  </GameLogicProvider>
+                </GameControlledPlayerManager>
+              </GameConnectionManager>
+            </AllCharacterAnimationsProvider>
+          </PhysicsEngineProvider>
+        </GameControlledCharacterAppearanceProvider>
+      </PlayableCharacterBaseModelProvider>
+      <GameAssetsLoadManager />
+    </Suspense>
   );
 }

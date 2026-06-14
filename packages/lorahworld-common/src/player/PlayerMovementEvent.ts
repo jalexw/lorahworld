@@ -1,10 +1,12 @@
+import { createWorldIdSchema } from "@/WorldDefinition";
 import type { z as zod } from "zod";
 
 export function createPlayerMovementEventSchema(z: typeof zod) {
   return z
     .object({
       type: z.literal("playerMoved"),
-      username: z.string(),
+      uid: z.string().uuid(),
+      world: createWorldIdSchema(z),
       position: z.tuple([z.number(), z.number(), z.number()]),
       velocity: z.tuple([z.number(), z.number(), z.number()]),
       server_tick: z.number().nonnegative().int(),
@@ -13,7 +15,8 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
     })
     .required({
       type: true,
-      username: true,
+      uid: true,
+      world: true,
       position: true,
       velocity: true,
       server_tick: true,

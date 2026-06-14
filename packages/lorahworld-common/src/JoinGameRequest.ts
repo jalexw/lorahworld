@@ -3,6 +3,7 @@ import {
   createPlayerAppearanceDefinitionSchema,
   createUsernameSchema,
 } from "./player";
+import { createWorldIdSchema } from "./WorldDefinition";
 
 export function createJoinGameRequestSchema(z: typeof zod) {
   return z
@@ -52,12 +53,14 @@ export function createAnnouncePlayerSpawnScheduledEvent(z: typeof zod) {
     .object({
       type: z.literal("playerSpawnScheduled"),
       username: usernameSchema,
+      world: createWorldIdSchema(z),
       spawn_location: positionSchema,
       spawn_time: z.number().nonnegative().int(),
     })
     .required({
       type: true,
       username: true,
+      world: true,
       spawn_location: true,
       spawn_time: true,
     })
@@ -73,6 +76,7 @@ export function createAnnouncePlayerSpawnedEvent(z: typeof zod) {
     .object({
       type: z.literal("playerSpawned"),
       username: createUsernameSchema(z),
+      world: createWorldIdSchema(z),
       spawn_location: z.tuple([z.number(), z.number(), z.number()]),
       spawn_time: z.number().nonnegative().int(),
       spawn_timestamp: z.number().nonnegative(),
@@ -80,6 +84,7 @@ export function createAnnouncePlayerSpawnedEvent(z: typeof zod) {
     .required({
       type: true,
       username: true,
+      world: true,
       spawn_location: true,
       spawn_time: true,
       spawn_timestamp: true,

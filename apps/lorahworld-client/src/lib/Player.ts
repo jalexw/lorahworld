@@ -1,5 +1,3 @@
-import World from "@/game/world";
-import type Position from "@/lib/Position";
 import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
 import type { RefObject } from "react";
 import type { Group } from "three";
@@ -7,15 +5,18 @@ import type { Group } from "three";
 export class Player {
   private _model_ref: RefObject<Group | null>;
 
+  public readonly uid: string;
   public readonly username: string;
   public readonly appearance: PlayerAppearanceDefinition;
   private readonly _debug: boolean;
 
   public constructor(
+    uid: string,
     username: string,
     appearance: PlayerAppearanceDefinition,
     debug: boolean = false,
   ) {
+    this.uid = uid;
     this.username = username;
     this.appearance = appearance;
     this._model_ref = { current: null };

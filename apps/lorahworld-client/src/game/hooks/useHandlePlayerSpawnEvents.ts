@@ -88,6 +88,7 @@ function useHandlePlayerSpawnEvents(): void {
         e.username,
         e.spawn_time, // spawn tick
         e.spawn_timestamp, // spawn timestamp
+        e.world,
         e.spawn_location,
         [0, 0, 0],
       );

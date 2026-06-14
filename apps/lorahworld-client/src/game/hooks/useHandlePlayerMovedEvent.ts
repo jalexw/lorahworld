@@ -10,6 +10,7 @@ import useGameLoadingState, {
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
+import useUserId from "@/game/hooks/useUserId";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
@@ -18,7 +19,7 @@ function useHandleOnPlayerMovedEvent(): void {
   const connection = useGameConnection();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const username = useUsername();
+  const uid = useUserId()
   const { setPlayerMovement } = usePlayerMovementsStore();
   const physicsEngine = usePhysicsEngine();
 
@@ -32,17 +33,17 @@ function useHandleOnPlayerMovedEvent(): void {
         console.log("Received player movement event: ", playerMoveEvent);
       }
 
-      if (playerMoveEvent.username === username) {
+      if (playerMoveEvent.uid === uid) {
         // Local player: reconcile with server state
-        if (!physicsEngine.hasPlayer(username)) {
+        if (!physicsEngine.hasPlayer(uid)) {
           physicsEngine.addPlayer(
-            username,
+            uid,
             playerMoveEvent.position,
             playerMoveEvent.velocity,
           );
         }
         physicsEngine.reconcile(
-          username,
+          uid,
           playerMoveEvent.position,
           playerMoveEvent.velocity,
           playerMoveEvent.last_input_sequence,
@@ -51,9 +52,10 @@ function useHandleOnPlayerMovedEvent(): void {
 
       // Always update the store (used for remote player rendering and as fallback)
       setPlayerMovement(
-        playerMoveEvent.username,
+        playerMoveEvent.uid,
         playerMoveEvent.server_tick,
         playerMoveEvent.server_timestamp,
+        playerMoveEvent.world,
         playerMoveEvent.position,
         playerMoveEvent.velocity,
         playerMoveEvent.last_input_sequence,
@@ -70,7 +72,7 @@ function useHandleOnPlayerMovedEvent(): void {
   }, [
     connection,
     debug,
-    username,
+    uid,
     loading.spawn,
     setLoading,
     setPlayerMovement,

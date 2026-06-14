@@ -18,6 +18,7 @@ import { useGameConnectionRef } from "@/game/hooks/useGameConnection";
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
+import ControlledPlayerUserIdContext from "@/contexts/ControlledPlayerUserIdContext";
 
 export default function GameControlledPlayerManager({
   children,
@@ -83,8 +84,10 @@ export default function GameControlledPlayerManager({
   ]);
 
   return (
-    <ControlledPlayerContext.Provider value={controlledPlayerRef}>
-      {children}
-    </ControlledPlayerContext.Provider>
+    <ControlledPlayerUserIdContext.Provider value={uid}>
+      <ControlledPlayerContext.Provider value={controlledPlayerRef}>
+        {children}
+      </ControlledPlayerContext.Provider>
+    </ControlledPlayerUserIdContext.Provider>
   );
 }

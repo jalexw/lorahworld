@@ -1,10 +1,10 @@
 "use client";
 
 import { ServerTimeSyncStoreContext } from "@/contexts/ServerTimeSyncStoreContext";
-import useHandleTimeSyncEvent from "@/game/hooks/useHandleTimeSyncEvent";
+import useHandleWorldTimeSyncEvent from "@/game/hooks/useHandleWorldTimeSyncEvent";
 import useDebug from "@/hooks/useDebug";
 import TimeSyncEventsStore from "@/lib/TimeSyncEventsStore";
-import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
+import type { WorldTimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import {
   useCallback,
   useRef,
@@ -20,7 +20,7 @@ export default function TimeSyncProvider({
   const debug: boolean = useDebug();
   const storeRef = useRef<TimeSyncEventsStore | null>(null);
 
-  const onTimeSyncEvent = useCallback((e: TimeSyncEvent): void => {
+  const onTimeSyncEvent = useCallback((e: WorldTimeSyncEvent): void => {
     if (!storeRef.current) {
       storeRef.current = new TimeSyncEventsStore();
     }
@@ -34,7 +34,7 @@ export default function TimeSyncProvider({
     return;
   }, []);
 
-  useHandleTimeSyncEvent(onTimeSyncEvent);
+  useHandleWorldTimeSyncEvent(onTimeSyncEvent);
 
   return (
     <ServerTimeSyncStoreContext.Provider value={storeRef}>

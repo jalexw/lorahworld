@@ -7,22 +7,22 @@ import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import {
-  createTimeSyncEventSchema,
-  type TimeSyncEvent,
+  createWorldTimeSyncEventSchema,
+  type WorldTimeSyncEvent,
 } from "@lorahworld/common/SocketEvents";
 import { z } from "zod";
 
-function useHandleTimeSyncEvent(handler: (e: TimeSyncEvent) => void): void {
+function useHandleWorldTimeSyncEvent(handler: (e: WorldTimeSyncEvent) => void): void {
   const debug = useDebug();
   const connection = useGameConnection();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const timeSyncEventSchema = useMemo(() => createTimeSyncEventSchema(z), []);
+  const timeSyncEventSchema = useMemo(() => createWorldTimeSyncEventSchema(z), []);
 
   useEffect(() => {
     let cancel: boolean = false;
 
-    function onTimeSync(e: TimeSyncEvent): void {
+    function onTimeSync(e: WorldTimeSyncEvent): void {
       if (cancel) return;
       const parsed = timeSyncEventSchema.safeParse(e);
       if (!parsed.success) {
@@ -46,4 +46,4 @@ function useHandleTimeSyncEvent(handler: (e: TimeSyncEvent) => void): void {
   }, [connection, debug, loading.timeSync, setLoading]);
 }
 
-export { useHandleTimeSyncEvent, useHandleTimeSyncEvent as default };
+export { useHandleWorldTimeSyncEvent, useHandleWorldTimeSyncEvent as default };

@@ -7,7 +7,7 @@ import {
 } from "@/stores/usePlayerMovementsStore";
 
 export default function useWatchPlayerMovement(
-  username: string,
+  uid: string,
   onNewMovementCallback: (e: PlayerMovementsStoreItem | null) => void,
 ) {
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function useWatchPlayerMovement(
 
     const unsubscribeMovementListener: () => void =
       usePlayerMovementsStore.subscribe(
-        (state) => state.player_positions[username],
+        (state) => state.player_positions[uid],
         onNewMovement,
         { fireImmediately: true },
       );
@@ -31,5 +31,5 @@ export default function useWatchPlayerMovement(
       cancel = true;
       unsubscribeMovementListener();
     };
-  }, [username]);
+  }, [uid]);
 }

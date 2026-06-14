@@ -10,25 +10,25 @@ import usePlayerMovementsStore, {
 } from "@/stores/usePlayerMovementsStore";
 import useWatchPlayerMovement from "./useWatchPlayerMovement";
 
-function getMovementData(username: string): PlayerMovementsStoreItem | null {
+function getMovementData(uid: string): PlayerMovementsStoreItem | null {
   const store = usePlayerMovementsStore.getState();
   if (
     store.player_positions &&
-    username in store.player_positions &&
-    store.player_positions[username]
+    uid in store.player_positions &&
+    store.player_positions[uid]
   ) {
-    return store.player_positions[username];
+    return store.player_positions[uid];
   }
   return null;
 }
 
-export default function useCharacterMovementReference(username: string) {
+export default function useCharacterMovementReference(uid: string) {
   const ref = useRef<PlayerMovementsStoreItem | null>(
-    getMovementData(username),
+    getMovementData(uid),
   );
 
   useWatchPlayerMovement(
-    username,
+    uid,
     (e: PlayerMovementsStoreItem | null): void => {
       ref.current = e;
     },

@@ -3,6 +3,7 @@ import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinitio
 import type GameServerConnection from "./GameServerConnection";
 
 export interface IControlledPlayerSetupOpts {
+  uid: string;
   username: string;
   appearance: PlayerAppearanceDefinition;
   connection: GameServerConnection;
@@ -13,12 +14,13 @@ export class ControlledPlayer extends Player {
   private readonly connection: GameServerConnection;
 
   public constructor({
+    uid,
     username,
     appearance,
     connection,
     debug,
   }: IControlledPlayerSetupOpts) {
-    super(username, appearance, debug);
+    super(uid, username, appearance, debug);
     this.connection = connection;
   }
 

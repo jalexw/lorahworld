@@ -10,6 +10,8 @@ export function createWorldIdSchema(z: typeof zod) {
     .max(MAX_WORLD_ID_LENGTH, `World ID must not exceed ${MAX_WORLD_ID_LENGTH} characters.`);
 }
 
+export type WorldId = zod.infer<ReturnType<typeof createWorldIdSchema>>;
+
 export function createWorldNameSchema(z: typeof zod) {
   return z.string()
     .min(1, "World name must be at least 1 character long.")

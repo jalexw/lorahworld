@@ -3,43 +3,47 @@
 import { Button, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
 import type { ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
-import getDefaultServerAddress from "@/lib/DefaultGameServerAddress";
 import { Play } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ConnectionSettingsFormData, connectionSettingsFormSchema } from "@/lib/ConnectionSettings";
+import { type ConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 
-export interface ConnectionFormProps {
+export interface GameServerConnectionFormProps {
   default_game_server_url: string;
 }
 
-function ConnectionForm({}): ReactElement {
+function GameServerConnectionForm({ default_game_server_url }: GameServerConnectionFormProps): ReactElement {
   const router = useRouter();
   const { toast } = useToast();
 
   const form = useForm<ConnectionSettingsFormData>({
-    resolver: zodResolver(connectionSettingsFormSchema),
+    resolver: zodResolver(gameServerConnectionSettingsFormSchema),
     defaultValues: {
-      game_server_url: getDefaultServerAddress(),
-      username: ""
+      game_server_url: default_game_server_url,
+      game_server_password: ""
     },
   });
 
   function buildClientGameUrl(settings: ConnectionSettingsFormData): `/game?${string}` {
-    const { game_server_url, username } = settings;
+    const { game_server_url, game_server_password } = settings;
 
-    return `/game?${new URLSearchParams({
-      game_server_url,
-      username
-    }).toString()}`
+    const searchParams = new URLSearchParams({
+      game_server_url
+    });
+
+    if (typeof game_server_password === 'string' && game_server_password.length > 0) {
+      searchParams.set('game_server_password', game_server_password);
+    }
+
+    return `/game?${searchParams.toString()}`
   }
 
   function onSubmit(values: ConnectionSettingsFormData): void {
     const game_server_url = values.game_server_url;
-    router.push(buildClientGameUrl(values))
     toast({
-      title: `Connecting to game server as '${values.username}'`,
-      description: `Server Address: '${game_server_url}'`
-    })
+      title: `Connecting to game server...`,
+      description: `URL: '${game_server_url}'`
+    });
+    router.push(buildClientGameUrl(values))
   }
 
   function onSubmitFailure(e: unknown): void {
@@ -53,7 +57,6 @@ function ConnectionForm({}): ReactElement {
 
   return (
     <Form {...form}>
-
       <form
         onSubmit={form.handleSubmit(onSubmit, onSubmitFailure)}
         className="w-full md:max-w-[28rem] lg:max-w-[32rem] p-2 sm:p-4 md:p-6 lg:p-8"
@@ -79,15 +82,15 @@ function ConnectionForm({}): ReactElement {
 
         <FormField
           control={form.control}
-          name="username"
+          name="game_server_password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Username</FormLabel>
+              <FormLabel>Game Server Password</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input {...field} suppressHydrationWarning />
               </FormControl>
               <FormDescription>
-                How should you appear to other players?
+                (Optional) Specify the password of the game server you would like to join, if required!
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -100,10 +103,9 @@ function ConnectionForm({}): ReactElement {
             Connect
           </Button>
         </div>
-
       </form>
     </Form>
   );
 }
 
-export default ConnectionForm;
+export default GameServerConnectionForm;

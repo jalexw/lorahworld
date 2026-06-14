@@ -1,31 +1,50 @@
-import type { TimeSyncEvent } from "@lorahworld/common/SocketEvents";
+import type { WorldTimeSyncEvent } from "@lorahworld/common/SocketEvents";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
+
+export interface ITimeSyncEventsStore {
+  storeEvent(e: WorldTimeSyncEvent): void;
+  getLatestEvent(world_id: WorldId): WorldTimeSyncEvent | null;
+}
 
 export class TimeSyncEventsStore {
-  // private max_events: number = 32;
-  private events: TimeSyncEvent[] = [];
-  private latestEvent: TimeSyncEvent | undefined = undefined;
+  private readonly latestSyncEventForWorldMap: Map<WorldId, WorldTimeSyncEvent | undefined> = new Map();
 
-  public storeEvent(e: TimeSyncEvent): void {
-    if (typeof this.latestEvent === "undefined") {
-      this.latestEvent = e;
+  public storeEvent(e: WorldTimeSyncEvent): void {
+    const world: WorldId = e.world;
+    const latestSyncEventForWorld: WorldTimeSyncEvent | undefined = this.latestSyncEventForWorldMap.get(world) ?? undefined;
+
+    const upsetLatestSyncEventForWorld = (): void => {
+      this.latestSyncEventForWorldMap.set(world, e);
+      return;
+    }
+
+    if (typeof latestSyncEventForWorld === "undefined" || !latestSyncEventForWorld) {
+      // No sync event has been stored yet, store this one.
+      upsetLatestSyncEventForWorld();
     } else {
-      if (e.serverTick > this.latestEvent.serverTick) {
-        this.latestEvent = e;
+      if (e.server_tick > latestSyncEventForWorld.server_tick) {
+        upsetLatestSyncEventForWorld();
       }
     }
-    // this.events.push(e);
-    // if (this.events.length > this.max_events) {
-    //   this.events.shift();
-    // }
   }
 
-  public getLatestEvent(): TimeSyncEvent | null {
-    if (this.events.length === 0) {
+  public getLatestEvent(world_id: WorldId): WorldTimeSyncEvent | null {
+    if (typeof world_id !== 'string' || !world_id) {
+      throw new TypeError(
+        "Missing world_id to retrieve latest time sync event for!"
+        + " "
+        + "Usage: getLatestEvent(world_id)"
+      );
+    }
+
+    if (!this.latestSyncEventForWorldMap.has(world_id)) {
       return null;
     }
-    const lastEvent = this.latestEvent;
-    if (!lastEvent) return null;
-    return lastEvent;
+    const lastEvent: WorldTimeSyncEvent | undefined = this.latestSyncEventForWorldMap.get(world_id);
+    if (!lastEvent) {
+      return null;
+    }
+    return lastEvent satisfies WorldTimeSyncEvent;
   }
 }
 

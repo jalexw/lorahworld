@@ -13,18 +13,17 @@ import useConnectionSettings from "@/hooks/useConnectionSettings";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import useDebug from "@/hooks/useDebug";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
-import GameLoadingPage from "./game-loading-page";
+import { LoadingPage } from "@schemavaults/ui";
 
-export default function GameConnectionManager({
+export default function GameServerConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
   const debug: boolean = useDebug();
-  const { username, game_server_url } = useConnectionSettings();
+  const connectionSettings = useConnectionSettings();
   const loading = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
   const gameServerConnectionRef = useRef<GameServerConnection>(null);
@@ -40,14 +39,10 @@ export default function GameConnectionManager({
 
   useEffect(() => {
     if (!gameServerConnectionRef.current) {
-      const joinOptions: JoinGameRequest = {
-        game_server_url,
-        username,
-        appearance,
-        type: "join",
-      };
 
-      gameServerConnectionRef.current = new GameServerConnection(joinOptions);
+      gameServerConnectionRef.current = new GameServerConnection(
+        connectionSettings
+      );
       if (debug) {
         console.log(
           "[GameConnectionManager] Initialized connection: ",
@@ -62,15 +57,16 @@ export default function GameConnectionManager({
       return;
     }
   }, [
-    game_server_url,
-    username,
-    appearance,
+    connectionSettings,
     setLoadingState,
-    loading.appearance,
   ]);
 
   if (!loading.connection) {
-    return <GameLoadingPage />;
+    return (
+      <LoadingPage
+        message={`Initializing connection to game server '${connectionSettings.game_server_url}'...`}
+      />
+    )
   }
 
   return (

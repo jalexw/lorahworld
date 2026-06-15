@@ -10,7 +10,7 @@ import useGameLoadingState, {
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
-import useUserId from "@/game/hooks/useUserId";
+import useUserId from "@/hooks/useActiveUserUid";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
@@ -19,7 +19,7 @@ function useHandleOnPlayerMovedEvent(): void {
   const connection = useGameConnection();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const uid = useUserId()
+  const uid: string = useUserId()
   const { setPlayerMovement } = usePlayerMovementsStore();
   const physicsEngine = usePhysicsEngine();
 

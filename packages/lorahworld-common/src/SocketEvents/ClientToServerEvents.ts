@@ -8,4 +8,5 @@ export interface ClientToServerEvents {
   playerLeave: () => void;
   queryUsers: () => void;
   queryTerrain: (query: QueryTerrainRequest) => void;
+  queryPlayer: (uid: string) => void;
 }

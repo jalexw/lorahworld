@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.13",
+  "version": "0.0.14",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",

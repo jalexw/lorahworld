@@ -3,15 +3,21 @@
 import type { PropsWithChildren, ReactElement } from "react";
 import GameConnectionSettingsProvider from "./game-connection-settings-provider";
 import GameLoadingStateProvider from "./game-loading-state-provider";
+import ActiveUserUidProvider from "./active-user-uid-provider";
+import GameServerConnectionManager from "./game-server-connection-manager";
 
 export default function GameServerConnectionProviders(
   { children }: PropsWithChildren
 ): ReactElement {
   return (
     <GameLoadingStateProvider>
-      <GameConnectionSettingsProvider>
-        {children}
-      </GameConnectionSettingsProvider>
+      <ActiveUserUidProvider>
+        <GameConnectionSettingsProvider>
+          <GameServerConnectionManager>
+            {children}
+          </GameServerConnectionManager>
+        </GameConnectionSettingsProvider>
+      </ActiveUserUidProvider>
     </GameLoadingStateProvider>
   )
 }

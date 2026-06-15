@@ -1,17 +1,11 @@
 "use client";
 
-import { PropsWithChildren, Suspense, useMemo, useState, type ReactElement } from "react";
+import { type PropsWithChildren, Suspense, useMemo, type ReactElement } from "react";
 import dynamic from "next/dynamic";
 import GameLoadingPage from "./game-loading-page";
 import {
-  DefaultInitialGameLoadingState,
-  type GameInitialLoadingState,
   isGameReady,
 } from "@/lib/GameInitialLoadingState";
-import GameLoadingStateContext, {
-  GameLoadingStateDispatchContext,
-} from "@/contexts/GameLoadingStateContext";
-import GameConnectionManager from "./game-connection-manager";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
 import GameAssetsLoadManager from "./game-assets-load-manager";
 import {
@@ -32,7 +26,9 @@ const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
   loading: () => <GameLoadingPage />,
 });
 
-function GameReadyGate({ children }: PropsWithChildren): ReactElement {
+function GameReadyGate(
+  { children }: PropsWithChildren
+): ReactElement {
   const loadingState = useGameLoadingState();
 
   const ready: boolean = useMemo(() => {
@@ -45,7 +41,7 @@ function GameReadyGate({ children }: PropsWithChildren): ReactElement {
     )
   }
 
-  return <>children</>;
+  return <>{children}</>;
 }
 
 export default function GamePage(): ReactElement {
@@ -70,15 +66,13 @@ export default function GamePage(): ReactElement {
             <AllCharacterAnimationsProvider
               allAnimationsPromise={allAnimations}
             >
-              <GameConnectionManager>
-                <GameControlledPlayerManager>
-                  <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                    <GameReadyGate>
-                      <Game />
-                    </GameReadyGate>
-                  </GameLogicProvider>
-                </GameControlledPlayerManager>
-              </GameConnectionManager>
+              <GameControlledPlayerManager>
+                <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                  <GameReadyGate>
+                    <Game />
+                  </GameReadyGate>
+                </GameLogicProvider>
+              </GameControlledPlayerManager>
             </AllCharacterAnimationsProvider>
           </PhysicsEngineProvider>
         </GameControlledCharacterAppearanceProvider>

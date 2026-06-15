@@ -11,6 +11,7 @@ export default function ConnectToGameServerView(): ReactElement {
 
       <GameServerConnectionForm
         default_game_server_url={getDefaultServerAddress()}
+        play_game_route="/game/play"
       />
     </main>
   )

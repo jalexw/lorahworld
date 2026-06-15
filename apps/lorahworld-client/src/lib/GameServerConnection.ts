@@ -1,38 +1,28 @@
 import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type {
   ClientToServerEvents,
   ServerToClientEvents,
 } from "@lorahworld/common/SocketEvents";
-import { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 
 class GameServerConnection {
-  private readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
-  private readonly joinRequest: JoinGameRequest;
-  public readonly game_server_url: string;
+  protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
+  protected readonly game_server_url: string;
+  protected readonly game_server_password: string | undefined;
 
-  public constructor(req: JoinGameRequest) {
-    if (req.type !== "join") {
-      throw new TypeError("Invalid object to initialize request to join game!");
-    }
-
-    this.joinRequest = req;
-    this.game_server_url = this.joinRequest.game_server_url;
+  public constructor(
+    settings: GameServerConnectionSettingsFormData
+  ) {
+    this.game_server_url = settings.game_server_url;
+    this.game_server_password = settings.game_server_password;
     this.server = io(this.game_server_url, {
       path: "/lorahworld.socket/",
-      autoConnect: false,
+      autoConnect: false
     });
     this.connect();
-  }
-
-  private get username(): string {
-    return this.joinRequest.username;
-  }
-
-  private get appearance(): PlayerAppearanceDefinition {
-    return this.joinRequest.appearance;
   }
 
   public get io(): Socket<ServerToClientEvents, ClientToServerEvents> {
@@ -43,13 +33,8 @@ class GameServerConnection {
     this.io.connect();
   }
 
-  public joinGame(): void {
-    this.io.emit("playerJoin", {
-      appearance: this.appearance,
-      type: "join",
-      username: this.username,
-      game_server_url: this.game_server_url,
-    });
+  public joinGame(joinGame: JoinGameRequest): void {
+    this.io.emit("playerJoin", joinGame);
   }
 
   public leaveGame(): void {
@@ -64,6 +49,10 @@ class GameServerConnection {
 
   public queryTerrain(query: QueryTerrainRequest) {
     this.io.emit("queryTerrain", query);
+  }
+
+  public queryPlayer(uid: string) {
+    this.io.emit('queryPlayer', uid);
   }
 }
 

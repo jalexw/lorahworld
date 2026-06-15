@@ -1,4 +1,4 @@
-import type { PlayerMovementEvent, PlayerStateUpdatedEvent } from "@/player";
+import type { PlayerMovementEvent, PlayerStateUpdatedEvent, ReportPlayerDetailsEvent } from "@/player";
 import type {
   AnnouncePlayerJoinedEvent,
   AnnouncePlayerSpawnedEvent,
@@ -17,6 +17,7 @@ export interface ServerToClientEvents {
   playerSpawnScheduled: (event: AnnouncePlayerSpawnScheduledEvent) => void;
   playerSpawned: (event: AnnouncePlayerSpawnedEvent) => void;
   playerStateUpdated: (event: PlayerStateUpdatedEvent) => void;
+  playerDetails: (event: ReportPlayerDetailsEvent) => void;
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;

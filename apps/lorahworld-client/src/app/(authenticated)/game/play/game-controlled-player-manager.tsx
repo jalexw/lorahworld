@@ -19,12 +19,14 @@ import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearance
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import ControlledPlayerUserIdContext from "@/contexts/ControlledPlayerUserIdContext";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 export default function GameControlledPlayerManager({
   children,
 }: PropsWithChildren): ReactElement {
   const debug: boolean = useDebug();
-  const { game_server_url, username } = useConnectionSettings();
+  const { game_server_url } = useConnectionSettings();
+  const uid = useActiveUserUid();
   const loading: GameInitialLoadingState = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
   const controlledPlayerRef = useRef<ControlledPlayer>(null);
@@ -59,14 +61,8 @@ export default function GameControlledPlayerManager({
     }
 
     if (!controlledPlayerRef.current) {
-      if (debug) {
-        console.log(
-          "[GameControlledPlayerManager]",
-          "Creating instance of ControlledPlayer for user: ",
-          username,
-        );
-      }
       controlledPlayerRef.current = new ControlledPlayer({
+        uid,
         username,
         appearance,
         connection: connection.current,
@@ -75,6 +71,7 @@ export default function GameControlledPlayerManager({
     }
   }, [
     game_server_url,
+    uid,
     username,
     appearance,
     debug,

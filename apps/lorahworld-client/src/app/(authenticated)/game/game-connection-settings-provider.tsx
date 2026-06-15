@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useState, type PropsWithChildren, type ReactElement } from "react";
+import { useEffect, useEffectEvent, useState, type PropsWithChildren, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { useGameLoadingStateDispatch } from "@/hooks/useGameLoadingState";
-import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
+import {
+  type GameServerConnectionSettingsFormData,
+  gameServerConnectionSettingsFormSchema
+} from "@/lib/GameServerConnectionSettings";
 import ConnectionSettingsContext from "@/contexts/ConnectionSettingsContext";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 import { LoadingPage, useToast } from "@schemavaults/ui";
 
-
-
-function GameConnectionSettingsProvider({ children }: PropsWithChildren): ReactElement {
+function GameConnectionSettingsProvider(
+  { children }: PropsWithChildren
+): ReactElement {
   const router = useRouter();
   const setLoadingState = useGameLoadingStateDispatch();
   const { toast } = useToast();

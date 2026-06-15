@@ -28,7 +28,10 @@ export class ControlledPlayer extends Player {
     if (this.debug) {
       console.log("[ControlledPlayer] Attempting to join game...");
     }
-    this.connection.joinGame();
+    this.connection.joinGame({
+      type: "join",
+      uid: this.uid
+    });
     return;
   }
 }

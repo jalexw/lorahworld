@@ -19,6 +19,7 @@
         "@react-three/drei": "10.7.4",
         "@react-three/fiber": "9.3.0",
         "@schemavaults/auth-react-provider": "0.13.1",
+        "@schemavaults/auth-server-sdk": "0.22.82",
         "@schemavaults/theme": "0.26.0",
         "@schemavaults/ui": "0.72.3",
         "lucide-react": "0.544.0",
@@ -32,7 +33,6 @@
         "zustand": "5.0.8",
       },
       "devDependencies": {
-        "@schemavaults/auth-server-sdk": "0.22.82",
         "@types/node": "^24",
         "@types/react": "19.2.14",
         "@types/react-dom": "19.2.3",

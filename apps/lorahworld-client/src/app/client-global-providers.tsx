@@ -4,14 +4,34 @@ import "@schemavaults/theme/globals.css"
 
 import type { PropsWithChildren } from "react";
 import { LazyFramerMotionProvider, Toaster, TooltipProvider } from '@schemavaults/ui'
+import AuthProvider from "./auth/auth-provider";
+import type { AppId, SchemaVaultsAppEnvironment } from "@schemavaults/auth-react-provider";
 
-export default function ClientGlobalProviders({ children }: PropsWithChildren) {
+export interface ClientGlobalProvidersProps extends PropsWithChildren {
+  environment: SchemaVaultsAppEnvironment;
+  app_id: AppId;
+}
+
+export default function ClientGlobalProviders(
+  { children, environment, app_id }: ClientGlobalProvidersProps
+) {
   return (
-    <LazyFramerMotionProvider>
-      <TooltipProvider>
-        {children}
-        <Toaster />
-      </TooltipProvider>
-    </LazyFramerMotionProvider>
+    <AuthProvider
+      app_id={app_id}
+      environment={environment}
+      authed_on_unauthed_redirect_uri="/connect"
+      authorize_uri="/auth/authorize"
+      successful_authentication_redirect_uri="/connect"
+      successful_logout_redirect_uri="/"
+      unauthed_on_authed_redirect_uri="/"
+      default_audiences={[]}
+    >
+      <LazyFramerMotionProvider>
+        <TooltipProvider>
+          {children}
+          <Toaster />
+        </TooltipProvider>
+      </LazyFramerMotionProvider>
+    </AuthProvider>
   )
 }

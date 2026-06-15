@@ -9,15 +9,11 @@ export function createJoinGameRequestSchema(z: typeof zod) {
   return z
     .object({
       type: z.literal("join"),
-      username: createUsernameSchema(z),
-      appearance: createPlayerAppearanceDefinitionSchema(z),
-      game_server_url: z.string().url().max(255),
+      uid: z.string().uuid()
     })
     .required({
       type: true,
-      username: true,
-      appearance: true,
-      game_server_url: true,
+      uid: true
     })
     .strict();
 }

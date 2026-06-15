@@ -1,20 +1,30 @@
+import "server-only";
 import type { ReactElement, ReactNode } from "react"
 import ClientGlobalProviders from './client-global-providers';
+import { type AppId, getAppEnvironment, getSchemavaultsClientApplicationId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 
 export const metadata = {
   title: `${process.env.NODE_ENV === 'development' ? "[DEV] " : ""}Lorahworld`,
   description: 'A game built for Lorah with love',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: ReactNode
-}): ReactElement {
+  }): Promise<ReactElement> {
+  const client_app_id: AppId = getSchemavaultsClientApplicationId();
+  const environment: SchemaVaultsAppEnvironment = getAppEnvironment()
+
   return (
     <html lang="en" className="w-screen h-screen">
       <body className="w-screen h-screen">
-        <ClientGlobalProviders>{children}</ClientGlobalProviders>
+        <ClientGlobalProviders
+          environment={environment}
+          app_id={client_app_id}
+        >
+          {children}
+        </ClientGlobalProviders>
       </body>
     </html>
   )

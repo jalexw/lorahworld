@@ -7,6 +7,7 @@ import type {
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
+import { PlayerAppearanceDefinition } from "./PlayerAppearanceDefinition";
 
 class GameServerConnection {
   protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -49,10 +50,22 @@ class GameServerConnection {
 
   public queryTerrain(query: QueryTerrainRequest) {
     this.io.emit("queryTerrain", query);
+    return;
   }
 
   public queryPlayer(uid: string) {
     this.io.emit('queryPlayer', uid);
+    return;
+  }
+
+  public setUsername(username: string) {
+    this.io.emit('setUsername', username);
+    return;
+  }
+
+  public setAppearance(appearance: PlayerAppearanceDefinition) {
+    this.io.emit('setAppearance', appearance);
+    return;
   }
 }
 

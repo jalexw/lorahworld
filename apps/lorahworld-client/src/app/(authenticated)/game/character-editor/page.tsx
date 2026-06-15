@@ -1,3 +1,4 @@
+import "server-only";
 import type { ReactElement } from "react";
 import {
   CharacterEditorView,
@@ -5,7 +6,6 @@ import {
   CHARACTER_EDITOR_DESCRIPTION
 } from "@/components/character-editor";
 import type { Metadata } from "next";
-import "server-only";
 
 export default async function CharacterEditorPage(): Promise<ReactElement> {
   return (

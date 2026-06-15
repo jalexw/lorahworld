@@ -7,7 +7,6 @@ import {
   isGameReady,
 } from "@/lib/GameInitialLoadingState";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
-import GameAssetsLoadManager from "./game-assets-load-manager";
 import {
   type CharacterAnimationClipId,
   type CharacterAnimationClipsStore,
@@ -77,7 +76,6 @@ export default function GamePage(): ReactElement {
           </PhysicsEngineProvider>
         </GameControlledCharacterAppearanceProvider>
       </PlayableCharacterBaseModelProvider>
-      <GameAssetsLoadManager />
     </Suspense>
   );
 }

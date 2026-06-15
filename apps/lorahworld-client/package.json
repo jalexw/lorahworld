@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/client",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "dependencies": {
     "next": "16.2.6",
     "react": "19.2.6",
@@ -9,6 +9,7 @@
     "@schemavaults/theme": "0.26.0",
     "@schemavaults/auth-react-provider": "0.13.1",
     "@schemavaults/auth-server-sdk": "0.22.82",
+    "@schemavaults/auth-ui": "0.10.3",
     "zod": "3.25.8",
     "@hookform/resolvers": "3.9.0",
     "@react-three/fiber": "9.3.0",

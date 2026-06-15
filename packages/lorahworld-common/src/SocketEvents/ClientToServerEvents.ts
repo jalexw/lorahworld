@@ -1,7 +1,8 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { JoinGameRequest } from "@/JoinGameRequest";
-import { PlayerAppearanceDefinition } from "@/player";
+import type { PlayerAppearanceDefinition } from "@/player";
 import type { QueryTerrainRequest } from "@/Terrain";
+import type { WorldId } from "@/WorldDefinition";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -9,7 +10,8 @@ export interface ClientToServerEvents {
   playerLeave: () => void;
   setUsername: (username: string) => void;
   setAppearance: (appearance: PlayerAppearanceDefinition) => void;
-  queryUsers: () => void;
+  queryServerPlayerList: () => void;
+  queryWorldPlayerList: (world: WorldId) => void;
   queryTerrain: (query: QueryTerrainRequest) => void;
   queryPlayer: (uid: string) => void;
 }

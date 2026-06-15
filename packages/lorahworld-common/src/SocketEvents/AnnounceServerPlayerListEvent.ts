@@ -4,10 +4,10 @@ import type { z as zod } from "zod";
 export function createAnnounceServerPlayerListEventSchema(z: typeof zod) {
   const playerListReferenceSchema = z.object({
     uid: z.string().uuid(),
-    name: createUsernameSchema(z)
+    // (Optional) User may have joined the server but not configured their username yet
+    username: createUsernameSchema(z).optional()
   }).required({
     uid: true,
-    name: true
   }).strict();
 
   const playerListSchema = playerListReferenceSchema.array().readonly()

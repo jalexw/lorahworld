@@ -1,9 +1,13 @@
 import type { PlayerMovementEvent, PlayerStateUpdatedEvent, ReportPlayerDetailsEvent } from "@/player";
 import type {
-  AnnouncePlayerJoinedEvent,
   AnnouncePlayerSpawnedEvent,
+} from "./AnnouncePlayerSpawnedEvent";
+import type {
   AnnouncePlayerSpawnScheduledEvent,
-} from "@/JoinGameRequest";
+} from "./AnnouncePlayerSpawnScheduledEvent";
+import type {
+  AnnouncePlayerJoinedServerEvent,
+} from "./AnnouncePlayerJoinedServerEvent";
 import type { WorldTimeSyncEvent } from "./WorldTimeSyncEvent";
 import type { OnLoadTerrainEvent } from "@/Terrain";
 import type { AnnounceServerPlayerListEvent } from "./AnnounceServerPlayerListEvent";
@@ -11,7 +15,7 @@ import type { PlayerLeftEvent } from "./LeaveGameEvent";
 import type { AnnounceWorldPlayerListEvent } from "./AnnounceWorldPlayerListEvent";
 
 export interface ServerToClientEvents {
-  playerJoined: (event: AnnouncePlayerJoinedEvent) => void;
+  playerJoined: (event: AnnouncePlayerJoinedServerEvent) => void;
   playerLeft: (event: PlayerLeftEvent) => void;
   playerMoved: (movement: PlayerMovementEvent) => void;
   playerSpawnScheduled: (event: AnnouncePlayerSpawnScheduledEvent) => void;

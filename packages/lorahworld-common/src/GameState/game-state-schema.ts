@@ -1,46 +1,40 @@
 import type { z as zod } from "zod";
 import { createClientControlsInputSchema } from "@/ClientControlsInput";
-import {
-  createPlayerAppearanceDefinitionSchema,
-  createUsernameSchema,
-} from "@/player";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
-import TerrainMap from "@/TerrainMap";
+import TerrainMap from "@/Terrain/TerrainMap";
+import { createWorldIdSchema } from "@/WorldDefinition";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
 
-  const usernameSchema = createUsernameSchema(z);
+  const uuidSchema = z.string().uuid();
 
   const lorahworldServerGameStateSchema = z
     .object({
+      world: createWorldIdSchema(z),
       server_time: validServerTickSchema,
-      users: usernameSchema.array().readonly(),
+      users: uuidSchema.array().readonly(),
       latest_player_inputs: z
-        .record(usernameSchema, createClientControlsInputSchema(z))
+        .record(uuidSchema, createClientControlsInputSchema(z))
         .optional(),
       player_spawn_locations: z.record(
-        usernameSchema,
+        uuidSchema,
         z.tuple([z.number(), z.number(), z.number()]),
       ),
-      player_appearances: z.record(
-        usernameSchema,
-        createPlayerAppearanceDefinitionSchema(z),
-      ),
       player_positions: z.record(
-        usernameSchema,
+        uuidSchema,
         serverPlayerMovementDataSchema,
       ),
-      player_scheduled_spawns: z.record(usernameSchema, validServerTickSchema),
-      player_states: z.record(usernameSchema, serverPlayerStateSchema),
-      player_last_death: z.record(usernameSchema, validServerTickSchema),
+      player_scheduled_spawns: z.record(uuidSchema, validServerTickSchema),
+      player_states: z.record(uuidSchema, serverPlayerStateSchema),
+      player_last_death: z.record(uuidSchema, validServerTickSchema),
       terrain: TerrainMap.schema(z),
     })
     .required({
+      world: true,
       server_time: true,
       users: true,
-      player_appearances: true,
       player_positions: true,
       player_spawn_locations: true,
       player_scheduled_spawns: true,

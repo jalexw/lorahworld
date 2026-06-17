@@ -5,12 +5,13 @@ import {
   resolveTerrainGenerator,
   type IChunkTerrainGenerator,
   type IGenerateChunkTerrainContext,
-} from "@/ChunkTerrainGenerator";
+} from "@/Terrain/ChunkTerrainGenerator";
 import {
   createTerrainDefinitionSchema,
   type TerrainDefinition,
 } from "./Terrain";
 import type { z as zod } from "zod";
+import { WorldId } from "@/WorldDefinition";
 
 type Terrain_UUID = string;
 
@@ -54,6 +55,7 @@ class TerrainMap {
   }
 
   private worldTerrain: IWorldTerrainData;
+  private readonly world_id: WorldId;
   private readonly config: LorahworldServerConfig;
   private readonly generator: IChunkTerrainGenerator;
   private readonly seed: number;
@@ -76,15 +78,17 @@ class TerrainMap {
   }
 
   public constructor(
+    world_id: WorldId,
     terrain: IWorldTerrainData,
     config: LorahworldServerConfig,
     opts: ITerrainMapOptions = {},
   ) {
+    this.world_id = world_id;
     this.worldTerrain = terrain;
     this.config = config;
     this.generator =
-      opts.generator ?? resolveTerrainGenerator(config.terrain_generator);
-    this.seed = hashStringToSeed(config.world_id);
+      opts.generator ?? resolveTerrainGenerator(config.default_terrain_generator);
+    this.seed = hashStringToSeed(this.world_id);
     this.onChunkGenerated = opts.onChunkGenerated;
   }
 

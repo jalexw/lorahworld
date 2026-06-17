@@ -3,6 +3,7 @@ export const TERRAIN_TYPES = [
   "OCEAN",
   "STONE",
 ] as const satisfies readonly string[];
+import { createWorldIdSchema } from "@/WorldDefinition";
 import type { z as zod } from "zod";
 
 export type TerrainType = (typeof TERRAIN_TYPES)[number];
@@ -191,52 +192,3 @@ export function isSurfaceTerrainDefinition(
 ): terrain is SurfaceTerrainDefinition {
   return terrain.geometry_type !== "cliff";
 }
-
-export function createOnLoadTerrainEventSchema(z: typeof zod) {
-  return z
-    .object({
-      type: z.literal("onLoadTerrain"),
-      terrain: createTerrainDefinitionSchema(z).array().readonly(),
-    })
-    .required({
-      type: true,
-      terrain: true,
-    })
-    .strict();
-}
-
-export type OnLoadTerrainEvent = zod.infer<
-  ReturnType<typeof createOnLoadTerrainEventSchema>
->;
-
-export function createQueryTerrainRequestSchema(z: typeof zod) {
-  const chunkCoords = z.tuple([z.number().int(), z.number().int()]);
-  return z
-    .object({
-      type: z.literal("queryTerrain"),
-      ranges: z
-        .object({
-          min: chunkCoords,
-          max: chunkCoords,
-        })
-        .required({ min: true, max: true })
-        .strict()
-        .refine(
-          (range) =>
-            range.min[0] <= range.max[0] && range.min[1] <= range.max[1],
-          "Coordinates for minimum of range must be lower than coordinates for max of range!",
-        )
-        .array()
-        .nonempty()
-        .readonly(),
-    })
-    .required({
-      type: true,
-      ranges: true,
-    })
-    .strict();
-}
-
-export type QueryTerrainRequest = zod.infer<
-  ReturnType<typeof createQueryTerrainRequestSchema>
->;

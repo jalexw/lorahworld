@@ -6,7 +6,7 @@ import { persist } from "zustand/middleware";
 
 export interface ISavedCharacterAppearanceStore {
   appearance: PlayerAppearanceDefinition | undefined;
-  saveAppearance: (appearance: PlayerAppearanceDefinition) => void;
+  saveAppearanceToLocalStorage: (appearance: PlayerAppearanceDefinition) => void;
 }
 
 const savedCharacterAppearanceLocalStorageKey =
@@ -17,12 +17,13 @@ const useSavedCharacterAppearanceStore =
     persist(
       (set, get) => ({
         appearance: undefined,
-        saveAppearance: (appearance: PlayerAppearanceDefinition): void => {
+        saveAppearanceToLocalStorage: (appearance: PlayerAppearanceDefinition): void => {
           set({ appearance });
         },
       }),
       {
         name: savedCharacterAppearanceLocalStorageKey,
+        version: 1
       },
     ),
   );

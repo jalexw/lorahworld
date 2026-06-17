@@ -7,7 +7,8 @@ import type {
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
-import { PlayerAppearanceDefinition } from "./PlayerAppearanceDefinition";
+import type { PlayerAppearanceDefinition } from "./PlayerAppearanceDefinition";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 class GameServerConnection {
   protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -32,6 +33,7 @@ class GameServerConnection {
 
   public connect() {
     this.io.connect();
+    return;
   }
 
   public joinGame(joinGame: JoinGameRequest): void {
@@ -48,22 +50,32 @@ class GameServerConnection {
     return;
   }
 
-  public queryTerrain(query: QueryTerrainRequest) {
+  public queryTerrain(query: QueryTerrainRequest): void {
     this.io.emit("queryTerrain", query);
     return;
   }
 
-  public queryPlayer(uid: string) {
+  public queryPlayer(uid: string): void {
     this.io.emit('queryPlayer', uid);
     return;
   }
 
-  public setUsername(username: string) {
+  public queryServerPlayerList(): void {
+    this.io.emit('queryServerPlayerList');
+    return;
+  }
+
+  public queryWorldPlayerList(world_id: WorldId): void {
+    this.io.emit('queryWorldPlayerList', world_id);
+    return;
+  }
+
+  public setUsername(username: string): void {
     this.io.emit('setUsername', username);
     return;
   }
 
-  public setAppearance(appearance: PlayerAppearanceDefinition) {
+  public setAppearance(appearance: PlayerAppearanceDefinition): void {
     this.io.emit('setAppearance', appearance);
     return;
   }

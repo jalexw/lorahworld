@@ -1,5 +1,5 @@
 import type { z as zod } from "zod";
-import { createTerrainGeneratorIdSchema, MAX_TERRAIN_GENERATOR_ID_LENGTH } from "@/ITerrainGenerator";
+import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 
 export const MAX_WORLD_ID_LENGTH: number = 32 as const;
 export const MAX_WORLD_NAME_LENGTH: number = 32 as const;

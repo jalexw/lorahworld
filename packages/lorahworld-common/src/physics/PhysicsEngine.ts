@@ -1,7 +1,7 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { IPhysicsEngine } from "./IPhysicsEngine";
 import { updatePlayerPosition } from "./updatePlayerPosition";
-import type { TGroundHeightSampler } from "@/TerrainGeometry";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 
 interface PlayerPhysicsState {
   position: [number, number, number];

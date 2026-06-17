@@ -1,4 +1,4 @@
-import type { TerrainGeneratorId } from "@/ITerrainGenerator";
+import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import FlatTerrainGenerator from "./flat-terrain-generator";
 import HillsTerrainGenerator, {

@@ -1,17 +1,17 @@
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import type { IGatherLivingAndDeadPlayersResult } from "./isPlayerAlive";
-import type TerrainMap from "@/TerrainMap";
+import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
+import type TerrainMap from "@/Terrain/TerrainMap";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 
 export interface IGameStateBuilder {
   exportState(): ILorahworldServerGameState;
   joinGame(joinReq: JoinGameRequest): void;
-  leaveGame(username: string): void;
-  schedulePlayerSpawn(username: string, time_ahead?: number | undefined): void;
-  spawnPlayerFromSchedule(username: string): void;
-  spawnPlayerImmediate(username: string): void;
+  leaveGame(uid: string): void;
+  schedulePlayerSpawn(uid: string, time_ahead?: number | undefined): void;
+  spawnPlayerFromSchedule(uid: string): void;
+  spawnPlayerImmediate(uid: string): void;
   setLatestPlayerInputs(latest_updates: Map<string, ClientControlsInput>): void;
   clearPlayerInputs(players: string | readonly string[]): void;
   scheduleDeadPlayerSpawns(): void;

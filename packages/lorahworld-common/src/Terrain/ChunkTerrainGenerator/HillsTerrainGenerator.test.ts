@@ -12,7 +12,7 @@ import {
 import {
   TERRAIN_HEIGHT_STEP,
   terrainSurfaceHeightAt,
-} from "@/TerrainGeometry";
+} from "@/Terrain/TerrainGeometry";
 import { hashStringToSeed } from "./noise";
 import HillsTerrainGenerator, {
   chunkHeightLevel,
@@ -24,7 +24,8 @@ import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
 
 const terrainDefinitionSchema = createTerrainDefinitionSchema(z);
 
-const SEED = hashStringToSeed(MockServerConfig.world_id);
+const world_id = "example" as const;
+const SEED = hashStringToSeed(world_id);
 const CHUNK_SIZE = MockServerConfig.chunk_size;
 
 function makeContext(): IGenerateChunkTerrainContext {

@@ -20,7 +20,7 @@ import {
 import {
   TERRAIN_HEIGHT_STEP,
   terrainSurfaceHeightAt,
-} from "@/TerrainGeometry";
+} from "@/Terrain/TerrainGeometry";
 import { fractalValueNoise2d, type INoiseOctave } from "./noise";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import generateUniqueTerrainId from "./generateUniqueTerrainId";

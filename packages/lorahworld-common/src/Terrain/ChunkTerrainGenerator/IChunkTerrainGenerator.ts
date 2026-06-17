@@ -1,7 +1,7 @@
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ChunkCoordinates } from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
-import type { TerrainGeneratorId } from "@/ITerrainGenerator";
+import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 
 export interface IGenerateChunkTerrainContext {
   config: LorahworldServerConfig;

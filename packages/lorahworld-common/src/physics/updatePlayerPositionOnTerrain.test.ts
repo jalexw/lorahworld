@@ -4,7 +4,7 @@ import type { ClientControlsInput } from "@/ClientControlsInput";
 import {
   createTerrainHeightSampler,
   MAX_PLAYER_STEP_UP_HEIGHT,
-} from "@/TerrainGeometry";
+} from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
 
 function makeInput(

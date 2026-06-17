@@ -3,7 +3,7 @@ import {
   DEFAULT_GROUND_HEIGHT,
   MAX_PLAYER_STEP_UP_HEIGHT,
   type TGroundHeightSampler,
-} from "@/TerrainGeometry";
+} from "@/Terrain/TerrainGeometry";
 
 const FLAT_WORLD_GROUND_SAMPLER: TGroundHeightSampler = () =>
   DEFAULT_GROUND_HEIGHT;

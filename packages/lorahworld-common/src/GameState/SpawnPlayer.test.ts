@@ -5,8 +5,13 @@ import type { ILorahworldServerGameState } from "./game-state-schema";
 import isValidGameState from "./is-valid-game-state";
 import MockServerConfig from "@/tests/MockServerConfig";
 import type { JoinGameRequest } from "@/JoinGameRequest";
-import TestsLogger from "@/tests/TestsLogger";
+import logger from "@/tests/TestsLogger";
 import isPlayerAlive from "./isPlayerAlive";
+import { z } from "zod";
+
+function isValidUuid(val: unknown): val is string {
+  return z.string().uuid().safeParse(val).success;
+}
 
 const config = MockServerConfig;
 
@@ -18,20 +23,19 @@ function expectIsTruthyObject(val: unknown): val is NonNullable<object> {
   return false;
 }
 
-const username = "jalexw" as const satisfies string;
+const uid = crypto.randomUUID();
 const examplePlayerJoinRequest: JoinGameRequest = {
-  appearance: DefaultCharacterAppearance,
-  game_server_url: "http://localhost:4269",
   type: "join",
-  username,
+  uid
 } as const;
 
 describe("Spawn Player", () => {
   test("spawning a player increases length of users field by 1", () => {
-    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder(
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
       config,
-      TestsLogger,
-    );
+      logger
+    });
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
@@ -40,95 +44,95 @@ describe("Spawn Player", () => {
     expect(beforeChangesState.users).toBeArrayOfSize(0);
     builder.joinGame(examplePlayerJoinRequest);
     expect(builder.exportState().users).toBeArrayOfSize(1);
-    builder.spawnPlayerImmediate(examplePlayerJoinRequest.username);
+    const uid = examplePlayerJoinRequest.uid;
+    expect(isValidUuid(uid)).toBeTrue();
+    builder.spawnPlayerImmediate(uid);
     const afterChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
     expect(isValidGameState(afterChangesState)).toBeTrue();
     expectIsTruthyObject(afterChangesState);
     expect(afterChangesState.users).toBeArrayOfSize(1);
-    const username = examplePlayerJoinRequest.username;
-    expect(afterChangesState.users[0]).toBe(username);
-    expect(afterChangesState.player_positions[username]).toBeTruthy();
-    expect(afterChangesState.player_spawn_locations[username]).toBeTruthy();
-    expect(afterChangesState.player_appearances[username]).toBeTruthy();
+
+    expect(afterChangesState.users[0]).toBe(uid);
+    expect(afterChangesState.player_positions[uid]).toBeTruthy();
+    expect(afterChangesState.player_spawn_locations[uid]).toBeTruthy();
     expect(isPlayerAlive(afterChangesState, "jalexw")).toBeTrue();
   });
 
   test("spawning 3 players increases length of users field by 3", () => {
-    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder(
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      logger,
       config,
-      TestsLogger,
-    );
+    });
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
     expect(isValidGameState(beforeChangesState)).toBeTrue();
     expectIsTruthyObject(beforeChangesState);
     expect(beforeChangesState.users).toBeArrayOfSize(0);
+    const uid1: string = crypto.randomUUID();
     builder.joinGame({
-      appearance: DefaultCharacterAppearance,
-      game_server_url: "http://localhost:4269",
       type: "join",
-      username: "jalexw",
+      uid: uid1
     });
-    builder.spawnPlayerImmediate("jalexw");
+    builder.spawnPlayerImmediate(uid1);
+    const uid2: string = crypto.randomUUID()
     builder.joinGame({
-      appearance: DefaultCharacterAppearance,
-      game_server_url: "http://localhost:4269",
       type: "join",
-      username: "olaura",
+      uid: uid2
     });
-    builder.spawnPlayerImmediate("olaura");
+    builder.spawnPlayerImmediate(uid2);
+    const uid3: string = crypto.randomUUID()
     builder.joinGame({
-      appearance: DefaultCharacterAppearance,
-      game_server_url: "http://localhost:4269",
       type: "join",
-      username: "haleyw",
+      uid: uid3
     });
-    builder.spawnPlayerImmediate("haleyw");
+    builder.spawnPlayerImmediate(uid3);
     const afterChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
     expect(isValidGameState(afterChangesState)).toBeTrue();
     expectIsTruthyObject(afterChangesState);
     expect(afterChangesState.users).toBeArrayOfSize(3);
-    expect(afterChangesState.player_positions["jalexw"]).toBeTruthy();
-    expect(afterChangesState.player_positions["olaura"]).toBeTruthy();
-    expect(afterChangesState.player_positions["haleyw"]).toBeTruthy();
-    expect(isPlayerAlive(afterChangesState, "jalexw")).toBeTrue();
-    expect(isPlayerAlive(afterChangesState, "olaura")).toBeTrue();
-    expect(isPlayerAlive(afterChangesState, "haleyw")).toBeTrue();
+    expect(afterChangesState.player_positions[uid1]).toBeTruthy();
+    expect(afterChangesState.player_positions[uid2]).toBeTruthy();
+    expect(afterChangesState.player_positions[uid3]).toBeTruthy();
+    expect(isPlayerAlive(afterChangesState, uid1)).toBeTrue();
+    expect(isPlayerAlive(afterChangesState, uid2)).toBeTrue();
+    expect(isPlayerAlive(afterChangesState, uid3)).toBeTrue();
   });
 
   test("joining a game does not immediately spawn a player", () => {
-    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder(
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
       config,
-      TestsLogger,
-    );
+      logger
+    });
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
     expect(isValidGameState(beforeChangesState)).toBeTrue();
     expectIsTruthyObject(beforeChangesState);
     builder.joinGame(examplePlayerJoinRequest);
-    const username: string = examplePlayerJoinRequest.username;
+    const uid: string = examplePlayerJoinRequest.uid;
     const state: ILorahworldServerGameState = builder.exportState();
     expect(state.users).toBeArrayOfSize(1);
-    expect(state.users[0]).toBe(username);
-    expect(state.player_positions[username]).toBeFalsy();
-    expect(state.player_scheduled_spawns[username]).toBeFalsy();
-    expect(state.player_spawn_locations[username]).toBeFalsy();
-    expect(state.latest_player_inputs?.[username]).toBeFalsy();
-    expect(state.player_appearances[username]).toBeTruthy();
-    expect(isPlayerAlive(state, username)).toBeFalse();
+    expect(state.users[0]).toBe(uid);
+    expect(state.player_positions[uid]).toBeFalsy();
+    expect(state.player_scheduled_spawns[uid]).toBeFalsy();
+    expect(state.player_spawn_locations[uid]).toBeFalsy();
+    expect(state.latest_player_inputs?.[uid]).toBeFalsy();
+    expect(isPlayerAlive(state, uid)).toBeFalse();
   });
 
   test("scheduling a player to be spawned will not work if they are not in the game", () => {
-    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder(
-      config,
-      TestsLogger,
-    );
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      logger,
+      config
+    });
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
@@ -139,7 +143,7 @@ describe("Spawn Player", () => {
 
     let errorThrown: boolean = false;
     try {
-      builder.schedulePlayerSpawn("jalexw", TIME_AHEAD);
+      builder.schedulePlayerSpawn(crypto.randomUUID(), TIME_AHEAD);
     } catch (e: unknown) {
       errorThrown = true;
     }
@@ -151,10 +155,11 @@ describe("Spawn Player", () => {
   });
 
   test("scheduling a player to be spawned will set a spawn location but not modify position", () => {
-    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder(
-      config,
-      TestsLogger,
-    );
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      logger,
+      config
+    });
     const beforeChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
@@ -162,23 +167,23 @@ describe("Spawn Player", () => {
     expectIsTruthyObject(beforeChangesState);
 
     builder.joinGame(examplePlayerJoinRequest);
-    const username: string = examplePlayerJoinRequest.username;
-    expect(isPlayerAlive(builder.exportState(), username)).toBeFalse();
-    builder.schedulePlayerSpawn(username);
-    expect(isPlayerAlive(builder.exportState(), username)).toBeFalse();
+    const uid: string = examplePlayerJoinRequest.uid;
+    expect(isPlayerAlive(builder.exportState(), uid)).toBeFalse();
+    builder.schedulePlayerSpawn(uid);
+    expect(isPlayerAlive(builder.exportState(), uid)).toBeFalse();
     const afterChangesState: ILorahworldServerGameState = {
       ...builder.exportState(),
     };
-    expect(afterChangesState.player_spawn_locations[username]).toBeTruthy();
-    expect(afterChangesState.player_spawn_locations[username]![0]).toBeNumber();
-    expect(afterChangesState.player_spawn_locations[username]![1]).toBeNumber();
-    expect(afterChangesState.player_spawn_locations[username]![2]).toBeNumber();
-    expect(afterChangesState.player_scheduled_spawns[username]).toBeTruthy();
-    expect(afterChangesState.player_scheduled_spawns[username]).toBeNumber();
-    expect(afterChangesState.player_scheduled_spawns[username]).toBeGreaterThan(
+    expect(afterChangesState.player_spawn_locations[uid]).toBeTruthy();
+    expect(afterChangesState.player_spawn_locations[uid]![0]).toBeNumber();
+    expect(afterChangesState.player_spawn_locations[uid]![1]).toBeNumber();
+    expect(afterChangesState.player_spawn_locations[uid]![2]).toBeNumber();
+    expect(afterChangesState.player_scheduled_spawns[uid]).toBeTruthy();
+    expect(afterChangesState.player_scheduled_spawns[uid]).toBeNumber();
+    expect(afterChangesState.player_scheduled_spawns[uid]).toBeGreaterThan(
       afterChangesState.server_time,
     );
-    expect(afterChangesState.player_positions[username]).toBeFalsy();
-    expect(afterChangesState.users).toContain(username);
+    expect(afterChangesState.player_positions[uid]).toBeFalsy();
+    expect(afterChangesState.users).toContain(uid);
   });
 });

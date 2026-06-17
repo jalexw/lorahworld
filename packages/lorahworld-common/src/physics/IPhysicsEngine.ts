@@ -1,5 +1,5 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
-import type { TGroundHeightSampler } from "@/TerrainGeometry";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 
 export interface IPhysicsEngine {
   // Player lifecycle

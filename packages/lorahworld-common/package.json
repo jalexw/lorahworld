@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",
@@ -77,29 +77,29 @@
       "require": "./dist/ChunkCoordinates/index.js"
     },
     "./Terrain": {
-      "types": "./dist/Terrain.d.ts",
-      "import": "./dist/Terrain.js",
-      "require": "./dist/Terrain.js"
+      "types": "./dist/Terrain/index.d.ts",
+      "import": "./dist/Terrain/index.js",
+      "require": "./dist/Terrain/index.js"
+    },
+    "./Terrain/*": {
+      "types": "./dist/Terrain/*.d.ts",
+      "import": "./dist/Terrain/*.js",
+      "require": "./dist/Terrain/*.js"
     },
     "./TerrainMap": {
-      "types": "./dist/TerrainMap.d.ts",
-      "import": "./dist/TerrainMap.js",
-      "require": "./dist/TerrainMap.js"
+      "types": "./dist/Terrain/TerrainMap.d.ts",
+      "import": "./dist/Terrain/TerrainMap.js",
+      "require": "./dist/Terrain/TerrainMap.js"
     },
     "./TerrainGeometry": {
-      "types": "./dist/TerrainGeometry.d.ts",
-      "import": "./dist/TerrainGeometry.js",
-      "require": "./dist/TerrainGeometry.js"
+      "types": "./dist/Terrain/TerrainGeometry.d.ts",
+      "import": "./dist/Terrain/TerrainGeometry.js",
+      "require": "./dist/Terrain/TerrainGeometry.js"
     },
     "./ChunkTerrainGenerator": {
-      "types": "./dist/ChunkTerrainGenerator/index.d.ts",
-      "import": "./dist/ChunkTerrainGenerator/index.js",
-      "require": "./dist/ChunkTerrainGenerator/index.js"
-    },
-    "./ITerrainGenerator": {
-      "types": "./dist/ITerrainGenerator.d.ts",
-      "import": "./dist/ITerrainGenerator.js",
-      "require": "./dist/ITerrainGenerator.js"
+      "types": "./dist/Terrain/ChunkTerrainGenerator/index.d.ts",
+      "import": "./dist/Terrain/ChunkTerrainGenerator/index.js",
+      "require": "./dist/Terrain/ChunkTerrainGenerator/index.js"
     },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",

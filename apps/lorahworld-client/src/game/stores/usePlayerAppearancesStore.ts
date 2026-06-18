@@ -4,7 +4,7 @@ import { create } from "zustand";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import isValidUuid from "@/lib/isValidUuid";
 
-export interface PlayerSpawnLocationsStoreState {
+export interface PlayerAppearancesStoreState {
   // User ID => Appearance
   appearances: Record<string, PlayerAppearanceDefinition>;
 
@@ -15,7 +15,7 @@ export interface PlayerSpawnLocationsStoreState {
   ) => void;
 }
 
-export const usePlayerAppearancesStore = create<PlayerSpawnLocationsStoreState>(
+export const usePlayerAppearancesStore = create<PlayerAppearancesStoreState>(
   (set, get) => ({
     appearances: {},
 

@@ -5,7 +5,7 @@ import GameConnectionSettingsProvider from "./game-connection-settings-provider"
 import GameLoadingStateProvider from "./game-loading-state-provider";
 import ActiveUserUidProvider from "./active-user-uid-provider";
 import GameServerConnectionManager from "./game-server-connection-manager";
-import SavedUsernameWatcher from "./SavedUsernameWatcher";
+import GameServerSavedUsernameWatcher from "./GameServerSavedUsernameWatcher";
 
 export default function GameServerConnectionProviders(
   { children }: PropsWithChildren
@@ -16,7 +16,7 @@ export default function GameServerConnectionProviders(
         <GameConnectionSettingsProvider>
           <GameServerConnectionManager>
             {children}
-            <SavedUsernameWatcher />
+            <GameServerSavedUsernameWatcher />
           </GameServerConnectionManager>
         </GameConnectionSettingsProvider>
       </ActiveUserUidProvider>

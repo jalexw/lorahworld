@@ -1,11 +1,11 @@
 {
   "name": "@lorahworld/client",
-  "version": "0.0.17",
+  "version": "0.0.18",
   "dependencies": {
     "next": "16.2.6",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "@schemavaults/ui": "0.72.3",
+    "@schemavaults/ui": "0.77.0",
     "@schemavaults/theme": "0.26.0",
     "@schemavaults/auth-react-provider": "0.13.1",
     "@schemavaults/auth-server-sdk": "0.22.82",
@@ -35,7 +35,7 @@
   },
   "scripts": {
     "dev": "bun run auth-codegen && NODE_ENV=development PORT=4268 next dev",
-    "build": "bun run auth-codegen && next build",
+    "build": "bun run auth-codegen && SCHEMAVAULTS_APP_ENVIRONMENT=production next build",
     "test:unit": "bun test",
     "test:unit:watch": "bun test --watch",
     "typecheck": "bun run auth-codegen && next typegen && tsc --project tsconfig.json --noEmit",

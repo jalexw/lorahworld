@@ -1,6 +1,9 @@
 export type { ServerToClientEvents } from "./ServerToClientEvents";
 export type { ClientToServerEvents } from "./ClientToServerEvents";
 
+export { createJoinGameRequestSchema } from './JoinGameRequest';
+export type { JoinGameRequest } from './JoinGameRequest';
+
 export { createWorldTimeSyncEventSchema } from "./WorldTimeSyncEvent";
 export type { WorldTimeSyncEvent } from "./WorldTimeSyncEvent";
 
@@ -21,3 +24,6 @@ export type { AnnouncePlayerSpawnScheduledEvent } from './AnnouncePlayerSpawnSch
 
 export { createAnnouncePlayerSpawnedEventSchema } from './AnnouncePlayerSpawnedEvent';
 export type { AnnouncePlayerSpawnedEvent } from './AnnouncePlayerSpawnedEvent';
+
+export { createAnnounceServerConfigEventSchema } from './AnnounceServerConfigEvent'
+export type { AnnounceServerConfigEvent } from './AnnounceServerConfigEvent'

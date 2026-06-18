@@ -14,12 +14,13 @@ import useGameLoadingState, {
 import ControlledPlayerContext from "@/contexts/ControlledPlayerContext";
 import ControlledPlayer from "@/lib/ControlledPlayer";
 import useDebug from "@/hooks/useDebug";
-import { useGameConnectionRef } from "@/game/hooks/useGameConnection";
+import { useGameServerConnectionRef } from "@/hooks/useGameServerConnectionRef";
 import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import ControlledPlayerUserIdContext from "@/contexts/ControlledPlayerUserIdContext";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import useUsername from "@/game/hooks/useUsername";
 
 export default function GameControlledPlayerManager({
   children,
@@ -27,13 +28,14 @@ export default function GameControlledPlayerManager({
   const debug: boolean = useDebug();
   const { game_server_url } = useConnectionSettings();
   const uid = useActiveUserUid();
+  const username = useUsername();
   const loading: GameInitialLoadingState = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
   const controlledPlayerRef = useRef<ControlledPlayer>(null);
   const appearance: PlayerAppearanceDefinition | null = useContext(
     SavedCharacterAppearanceContext,
   );
-  const connection = useGameConnectionRef();
+  const connectionRef = useGameServerConnectionRef();
 
   useEffect(() => {
     if (debug) {
@@ -50,7 +52,7 @@ export default function GameControlledPlayerManager({
       return;
     }
 
-    if (!loading.connection || !connection.current) {
+    if (!loading.connection || !connectionRef.current) {
       if (debug) {
         console.log(
           "[GameControlledPlayerManager]",
@@ -59,13 +61,14 @@ export default function GameControlledPlayerManager({
       }
       return;
     }
+    const connection = connectionRef.current;
 
     if (!controlledPlayerRef.current) {
       controlledPlayerRef.current = new ControlledPlayer({
         uid,
         username,
         appearance,
-        connection: connection.current,
+        connection,
       });
       setLoadingState((l) => ({ ...l, characterController: true }));
     }
@@ -75,7 +78,6 @@ export default function GameControlledPlayerManager({
     username,
     appearance,
     debug,
-    connection,
     loading.connection,
     loading.appearance,
   ]);

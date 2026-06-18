@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import useDebug from "@/hooks/useDebug";
-import useUsername from "@/hooks/useUsername";
+import useUsername from "@/game/hooks/useUsername";
 import useSendPlayerInputs, {
   type SimplifiedControlInputs,
 } from "@/game/hooks/useSendPlayerInputs";

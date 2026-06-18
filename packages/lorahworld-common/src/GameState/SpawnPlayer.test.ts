@@ -4,7 +4,7 @@ import { DefaultCharacterAppearance } from "@/player";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import isValidGameState from "./is-valid-game-state";
 import MockServerConfig from "@/tests/MockServerConfig";
-import type { JoinGameRequest } from "@/JoinGameRequest";
+import type { JoinGameRequest } from "@/SocketEvents/JoinGameRequest";
 import logger from "@/tests/TestsLogger";
 import isPlayerAlive from "./isPlayerAlive";
 import { z } from "zod";

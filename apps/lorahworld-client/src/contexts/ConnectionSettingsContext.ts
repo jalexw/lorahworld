@@ -1,8 +1,8 @@
 "use client";
 
-import type { ConnectionSettingsFormData } from "@/lib/ConnectionSettings";
+import type { GameServerConnectionSettingsFormData } from "@/lib/GameServerConnectionSettings";
 import { createContext } from "react";
 
-export const ConnectionSettingsContext = createContext<ConnectionSettingsFormData | null>(null);
+export const ConnectionSettingsContext = createContext<GameServerConnectionSettingsFormData | null>(null);
 
 export default ConnectionSettingsContext;

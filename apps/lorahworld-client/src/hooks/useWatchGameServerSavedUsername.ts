@@ -1,13 +1,13 @@
 "use client";
 
-import { useGameConnectionRef } from "@/game/hooks/useGameConnection";
+import { useGameServerConnectionRef } from "@/hooks/useGameServerConnectionRef";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useMyUsernameStore from "@/hooks/useMyUsernameStore";
 import type { ReportPlayerDetailsEvent } from "@lorahworld/common/player";
-import { type ReactNode, useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent } from "react";
 
-export default function SavedUsernameWatcher(): ReactNode {
-  const connectionRef = useGameConnectionRef();
+export default function useWatchGameServerSavedUsername(): void {
+  const connectionRef = useGameServerConnectionRef();
   const myUid: string = useActiveUserUid();
   const { setUsername, username: locallySavedUsername } = useMyUsernameStore();
 
@@ -16,7 +16,7 @@ export default function SavedUsernameWatcher(): ReactNode {
       setUsername(updatedUsername);
     }
     return;
-  })
+  });
 
   useEffect(() => {
     if (!connectionRef.current) {
@@ -25,7 +25,12 @@ export default function SavedUsernameWatcher(): ReactNode {
 
     let cancel: boolean = false;
 
-    function onPlayerDetailsReportEvent(event: ReportPlayerDetailsEvent) {
+    function onPlayerDetailsReportEvent(event: ReportPlayerDetailsEvent): void {
+      if (event.type !== 'playerDetails') {
+        throw new TypeError("Expected event type to be 'playerDetails' for this handler!", {
+          cause: event.type
+        });
+      }
       if (cancel) {
         return;
       }
@@ -53,6 +58,4 @@ export default function SavedUsernameWatcher(): ReactNode {
       return;
     }
   }, [myUid])
-
-  return null;
 }

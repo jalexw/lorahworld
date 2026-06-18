@@ -3,16 +3,18 @@
 import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import { useEffect } from "react";
-import useUsername from "@/hooks/useUsername";
 import useDebug from "@/hooks/useDebug";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 
 export default function useHandlePlayerStateUpdatedEvent() {
   const debug = useDebug();
-  const connection = useGameConnection();
-  const username = useUsername();
+  const connectionRef = useGameServerConnectionRef();
   const { setPlayerState } = usePlayerStatesStore();
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
     function onPlayerStateUpdated(
@@ -22,11 +24,12 @@ export default function useHandlePlayerStateUpdatedEvent() {
       if (playerStateUpdatedEvent.type !== "playerStateUpdated") {
         throw new TypeError(
           "onPlayerStateUpdate handler triggered with 'type' not equal to 'playerStateUpdated'!",
+          { cause: playerStateUpdatedEvent.type }
         );
       }
 
       setPlayerState(
-        playerStateUpdatedEvent.username,
+        playerStateUpdatedEvent.uid,
         playerStateUpdatedEvent.server_tick,
         playerStateUpdatedEvent.health,
       );
@@ -39,5 +42,5 @@ export default function useHandlePlayerStateUpdatedEvent() {
       connection.io.off("playerStateUpdated", onPlayerStateUpdated);
     };
     return unsubscribe;
-  }, [connection, debug, username, setPlayerState]);
+  }, [debug, setPlayerState]);
 }

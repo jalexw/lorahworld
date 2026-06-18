@@ -4,7 +4,6 @@ import {
   type RefObject,
   useCallback,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 import type { CharacterAnimationActions } from "@/game/character";

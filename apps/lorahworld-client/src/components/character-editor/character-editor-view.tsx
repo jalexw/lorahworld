@@ -20,7 +20,13 @@ function ExitButton({ className }: { className?: string }): ReactElement {
   );
 }
 
-export function CharacterEditor(): ReactElement {
+export interface CharacterEditorProps {
+  resumeHref: string;
+}
+
+export function CharacterEditor({
+  resumeHref
+}: CharacterEditorProps): ReactElement {
   const debug: boolean = useDebug();
   if (debug) {
     console.log("[CharacterEditor] render()");
@@ -42,7 +48,7 @@ export function CharacterEditor(): ReactElement {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* 3D Preview */}
-            <CharacterPreviewView />
+            <CharacterPreviewView resumeHref={resumeHref} />
 
             {/* Controls */}
             <CharacterEditorControlTabs />

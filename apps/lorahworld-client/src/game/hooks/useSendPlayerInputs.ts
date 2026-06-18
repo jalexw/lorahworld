@@ -2,7 +2,7 @@
 
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import { useCallback, useMemo, useRef } from "react";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useUsername from "@/game/hooks/useUsername";
 import useDebug from "@/hooks/useDebug";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
@@ -15,7 +15,7 @@ type PlayerInputsTransmitterFn = (inputs: SimplifiedControlInputs) => void;
 
 function useSendPlayerInputs(): PlayerInputsTransmitterFn {
   const debug: boolean = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const username = useUsername();
   const physicsEngine = usePhysicsEngine();
   const sequenceRef = useRef<number>(0);
@@ -24,6 +24,11 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
 
   const sendInputs: PlayerInputsTransmitterFn = useCallback(
     (inputs: SimplifiedControlInputs) => {
+      if (!connectionRef.current) {
+        return;
+      }
+      const connection = connectionRef.current;
+
       if (connection.io.connected && connection.io.id) {
         try {
           const sequence = sequenceRef.current++;
@@ -59,7 +64,7 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
         );
       }
     },
-    [connection, username, debug, verbose, physicsEngine],
+    [username, debug, verbose, physicsEngine],
   );
 
   return sendInputs;

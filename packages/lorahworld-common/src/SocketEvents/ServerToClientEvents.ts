@@ -13,6 +13,7 @@ import type { OnLoadTerrainEvent } from "@/Terrain";
 import type { AnnounceServerPlayerListEvent } from "./AnnounceServerPlayerListEvent";
 import type { PlayerLeftEvent } from "./LeaveGameEvent";
 import type { AnnounceWorldPlayerListEvent } from "./AnnounceWorldPlayerListEvent";
+import type { AnnounceServerConfigEvent } from "./AnnounceServerConfigEvent";
 
 export interface ServerToClientEvents {
   playerJoined: (event: AnnouncePlayerJoinedServerEvent) => void;
@@ -26,4 +27,5 @@ export interface ServerToClientEvents {
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;
   terrainLoaded: (event: OnLoadTerrainEvent) => void;
+  serverConfig: (event: AnnounceServerConfigEvent) => void;
 }

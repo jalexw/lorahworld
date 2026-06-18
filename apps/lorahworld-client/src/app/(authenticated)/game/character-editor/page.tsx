@@ -11,7 +11,7 @@ export default async function CharacterEditorPage(): Promise<ReactElement> {
   return (
     <CharacterEditorProviders>
       <div className="w-screen h-screen inset-0 overflow-y-scroll">
-        <CharacterEditorView />
+        <CharacterEditorView resumeHref="/game/lobby" />
       </div>
     </CharacterEditorProviders>
   );

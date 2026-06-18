@@ -1,37 +1,52 @@
 "use client";
 
 import { useEffect } from "react";
-import useGameConnection from "@/game/hooks/useGameConnection";
-import type { AnnouncePlayerJoinedEvent } from "@lorahworld/common/JoinGameRequest";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
+import type { AnnouncePlayerJoinedServerEvent } from "@lorahworld/common/SocketEvents";
 import useDebug from "@/hooks/useDebug";
-import useUsername from "@/hooks/useUsername";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import usePlayerUsernamesStore from "@/stores/usePlayerUsernamesStore";
 
 function useHandleOnPlayerJoinEvent(): void {
   const debug = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const username: string = useUsername();
   const { setPlayerAppearance } = usePlayerAppearancesStore();
+  const { setPlayerUsername } = usePlayerUsernamesStore();
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
-    function onPlayerJoin(playerJoinEvent: AnnouncePlayerJoinedEvent) {
-      if (cancel) return;
+    function onPlayerJoin(playerJoinEvent: AnnouncePlayerJoinedServerEvent) {
       if (playerJoinEvent.type !== "playerJoined") {
         throw new TypeError(
           "Expected event 'type' to be 'playerJoined' for this handler!",
         );
       }
-      setPlayerAppearance(
-        playerJoinEvent.username,
-        playerJoinEvent.appearance satisfies PlayerAppearanceDefinition,
-      );
+      if (cancel) return;
+
+      if (playerJoinEvent.username) {
+        setPlayerUsername(
+          playerJoinEvent.uid,
+          playerJoinEvent.username
+        );
+      }
+
+      if (playerJoinEvent.appearance) {
+        setPlayerAppearance(
+          playerJoinEvent.uid,
+          playerJoinEvent.appearance satisfies PlayerAppearanceDefinition,
+        );
+      }
+
       if (!loading.join) {
         setLoading((loadState) => ({ ...loadState, join: true }));
       }
@@ -44,7 +59,7 @@ function useHandleOnPlayerJoinEvent(): void {
       connection.io.off("playerJoined", onPlayerJoin);
     };
     return unsubscribe;
-  }, [connection, debug, username, loading.spawn, loading.join, setLoading]);
+  }, [debug, loading.spawn, loading.join, setLoading]);
 }
 
 export { useHandleOnPlayerJoinEvent, useHandleOnPlayerJoinEvent as default };

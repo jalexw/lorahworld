@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.17",
+  "version": "0.0.18",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",
@@ -42,9 +42,9 @@
       "require": "./dist/player/*.js"
     },
     "./JoinGameRequest": {
-      "types": "./dist/JoinGameRequest.d.ts",
-      "import": "./dist/JoinGameRequest.js",
-      "require": "./dist/JoinGameRequest.js"
+      "types": "./dist/SocketEvents/JoinGameRequest.d.ts",
+      "import": "./dist/SocketEvents/JoinGameRequest.js",
+      "require": "./dist/SocketEvents/JoinGameRequest.js"
     },
     "./ClientControlsInput": {
       "types": "./dist/ClientControlsInput/index.d.ts",
@@ -60,6 +60,11 @@
       "types": "./dist/SocketEvents/index.d.ts",
       "import": "./dist/SocketEvents/index.js",
       "require": "./dist/SocketEvents/index.js"
+    },
+    "./SocketEvents/*": {
+      "types": "./dist/SocketEvents/*.d.ts",
+      "import": "./dist/SocketEvents/*.js",
+      "require": "./dist/SocketEvents/*.js"
     },
     "./physics": {
       "types": "./dist/physics/index.d.ts",

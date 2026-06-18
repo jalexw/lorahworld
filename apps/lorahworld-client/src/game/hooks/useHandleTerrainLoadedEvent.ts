@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import useDebug from "@/hooks/useDebug";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import type {
   OnLoadTerrainEvent,
   TerrainDefinition,
@@ -15,11 +15,15 @@ import useTerrainStore from "@/stores/useTerrainStore";
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const dispatchLoading = useGameLoadingStateDispatch();
   const { saveTerrainDefinitions } = useTerrainStore();
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
     function onTerrainLoaded(terrainLoadedEvent: OnLoadTerrainEvent): void {
@@ -68,5 +72,5 @@ export default function useHandleTerrainLoadedEvent(): void {
       connection.io.off("terrainLoaded", onTerrainLoaded);
     };
     return unsubscribe;
-  }, [connection, debug, loading.terrain, dispatchLoading]);
+  }, [debug, loading.terrain, dispatchLoading]);
 }

@@ -3,13 +3,13 @@
 import usePlayerMovementsStore, {
   type PlayerMovementsStoreItem,
 } from "@/stores/usePlayerMovementsStore";
-import useUsername from "@/game/hooks/useUsername";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 export default function useLocalPlayerPosition(): PlayerMovementsStoreItem | null {
   const { player_positions } = usePlayerMovementsStore();
-  const username = useUsername();
-  if (!player_positions || !(username in player_positions)) {
+  const myUid = useActiveUserUid();
+  if (!player_positions || !(myUid in player_positions)) {
     return null;
   }
-  return player_positions[username] ?? null;
+  return player_positions[myUid] ?? null;
 }

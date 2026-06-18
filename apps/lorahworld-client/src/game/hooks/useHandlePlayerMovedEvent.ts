@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useDebug from "@/hooks/useDebug";
-import useUsername from "@/hooks/useUsername";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
@@ -16,7 +15,7 @@ const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
 function useHandleOnPlayerMovedEvent(): void {
   const debug = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
   const uid: string = useUserId()
@@ -24,6 +23,10 @@ function useHandleOnPlayerMovedEvent(): void {
   const physicsEngine = usePhysicsEngine();
 
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
@@ -70,7 +73,6 @@ function useHandleOnPlayerMovedEvent(): void {
     };
     return unsubscribe;
   }, [
-    connection,
     debug,
     uid,
     loading.spawn,

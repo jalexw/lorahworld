@@ -65,6 +65,11 @@ class GameServerConnection {
     return;
   }
 
+  public queryServerConfig(): void {
+    this.io.emit('queryServerConfig');
+    return;
+  }
+
   public queryWorldPlayerList(world_id: WorldId): void {
     this.io.emit('queryWorldPlayerList', world_id);
     return;

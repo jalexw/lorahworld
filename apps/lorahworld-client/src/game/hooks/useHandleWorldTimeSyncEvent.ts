@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useDebug from "@/hooks/useDebug";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
@@ -14,12 +14,16 @@ import { z } from "zod";
 
 function useHandleWorldTimeSyncEvent(handler: (e: WorldTimeSyncEvent) => void): void {
   const debug = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
   const timeSyncEventSchema = useMemo(() => createWorldTimeSyncEventSchema(z), []);
 
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
     function onTimeSync(e: WorldTimeSyncEvent): void {
@@ -43,7 +47,7 @@ function useHandleWorldTimeSyncEvent(handler: (e: WorldTimeSyncEvent) => void): 
       connection.io.off("timeSync", onTimeSync);
     };
     return unsubscribe;
-  }, [connection, debug, loading.timeSync, setLoading]);
+  }, [debug, loading.timeSync, setLoading]);
 }
 
 export { useHandleWorldTimeSyncEvent, useHandleWorldTimeSyncEvent as default };

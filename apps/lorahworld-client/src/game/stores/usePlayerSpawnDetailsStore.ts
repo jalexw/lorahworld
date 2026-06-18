@@ -1,16 +1,23 @@
 "use client";
 
 import { create } from "zustand";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import isValidUuid from "@/lib/isValidUuid";
 
 export interface PlayerSpawnDetails {
   spawn_location: [number, number, number];
   spawn_time: number;
+  world: WorldId
 }
 
 export function compareSpawnDetails(
   p1: PlayerSpawnDetails,
   p2: PlayerSpawnDetails,
 ): boolean {
+  if (p1.world !== p2.world) {
+    return false;
+  }
+
   if (p1.spawn_time !== p2.spawn_time) {
     return false;
   }
@@ -29,7 +36,8 @@ export interface PlayerSpawnLocationsStoreState {
 
   // Actions
   setSpawnDetails: (
-    username: string,
+    uid: string,
+    world: WorldId,
     spawn_location: [number, number, number],
     spawn_time: number,
   ) => void;
@@ -40,17 +48,30 @@ export const usePlayerSpawnDetailsStore =
     player_spawn_details: {},
 
     setSpawnDetails: (
-      username: string,
+      uid: string,
+      world: WorldId,
       spawn_location: [number, number, number],
       spawn_time: number,
-    ) =>
-      set((state) => {
-        state.player_spawn_details[username] = {
+    ) => {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to setSpawnDetails to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+      if (typeof world !== 'string') {
+        throw new TypeError("Expected 'world' to be a string!");
+      }
+
+      return set((state) => {
+        state.player_spawn_details[uid] = {
+          world,
           spawn_location,
           spawn_time,
         };
         return state;
-      }),
+      })
+    },
   }));
 
 export default usePlayerSpawnDetailsStore;

@@ -1,8 +1,4 @@
 import type { z as zod } from "zod";
-import {
-  createUsernameSchema,
-} from "./player";
-import { createWorldIdSchema } from "./WorldDefinition";
 
 export function createJoinGameRequestSchema(z: typeof zod) {
   return z

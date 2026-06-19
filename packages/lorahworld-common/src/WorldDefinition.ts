@@ -36,3 +36,5 @@ export function createWorldDefinitionSchema(z: typeof zod) {
 }
 
 export type WorldDefinition = zod.infer<ReturnType<typeof createWorldDefinitionSchema>>;
+
+export const DEFAULT_WORLD_ID = "lorahworld" as const;

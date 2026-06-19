@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import gameTick from "./game-tick";
 import ServerConfigLoader from "@/utils/config";
 import {
-  DefaultGameState,
+  createDefaultGameState,
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
@@ -39,6 +39,8 @@ interface ITerrainTickHarness {
   }) => void;
 }
 
+const exampleWorld = 'example' as const;
+
 function makeHarness(): ITerrainTickHarness {
   const terrainEvents: OnLoadTerrainEvent[] = [];
   const generatedChunks: ChunkCoordinates[] = [];
@@ -62,7 +64,7 @@ function makeHarness(): ITerrainTickHarness {
   };
 
   const harness: ITerrainTickHarness = {
-    state: structuredClone(DefaultGameState),
+    state: structuredClone(createDefaultGameState(exampleWorld)),
     terrainEvents,
     generatedChunks,
     runTick: ({ inputs = [], terrain_queries = [] } = {}) => {
@@ -83,9 +85,7 @@ function makeHarness(): ITerrainTickHarness {
 
 const JOIN_REQUEST: JoinGameRequest = {
   type: "join",
-  username: "terrainwalker",
-  appearance: DefaultCharacterAppearance,
-  game_server_url: "http://localhost:4269",
+  uid: crypto.randomUUID()
 };
 
 describe("game tick terrain broadcasting", () => {
@@ -113,13 +113,13 @@ describe("game tick terrain broadcasting", () => {
     // Run ticks until the player has spawned with a position
     let spawnTicks = 0;
     while (
-      !harness.state.player_positions[JOIN_REQUEST.username] &&
+      !harness.state.player_positions[JOIN_REQUEST.uid] &&
       spawnTicks < 5 * server_config.respawn_time
     ) {
       harness.runTick();
       spawnTicks++;
     }
-    expect(harness.state.player_positions[JOIN_REQUEST.username]).toBeDefined();
+    expect(harness.state.player_positions[JOIN_REQUEST.uid]).toBeDefined();
 
     const eventsAfterSpawn = harness.terrainEvents.length;
     // Standing still inside one chunk must not stream more terrain
@@ -134,13 +134,13 @@ describe("game tick terrain broadcasting", () => {
     harness.runTick({ inputs: [JOIN_REQUEST] });
     let spawnTicks = 0;
     while (
-      !harness.state.player_positions[JOIN_REQUEST.username] &&
+      !harness.state.player_positions[JOIN_REQUEST.uid] &&
       spawnTicks < 5 * server_config.respawn_time
     ) {
       harness.runTick();
       spawnTicks++;
     }
-    const movement = harness.state.player_positions[JOIN_REQUEST.username];
+    const movement = harness.state.player_positions[JOIN_REQUEST.uid];
     expect(movement).toBeDefined();
 
     // Stand just west of the spawn chunk's eastern border (flat plaza ground)
@@ -155,7 +155,7 @@ describe("game tick terrain broadcasting", () => {
     // Walk east through real inputs until the player crosses into chunk (1,0)
     const walkEast: ClientControlsInput = {
       type: "input",
-      username: JOIN_REQUEST.username,
+      username: JOIN_REQUEST.uid,
       socket_id: "test-socket",
       sequence: 1,
       timestamp: Date.now(),
@@ -168,7 +168,7 @@ describe("game tick terrain broadcasting", () => {
     harness.runTick({ inputs: [walkEast] });
     let walkTicks = 0;
     while (
-      harness.state.player_positions[JOIN_REQUEST.username]!.position[0] <
+      harness.state.player_positions[JOIN_REQUEST.uid]!.position[0] <
         chunk_size &&
       walkTicks < 100
     ) {
@@ -176,7 +176,7 @@ describe("game tick terrain broadcasting", () => {
       walkTicks++;
     }
     expect(
-      harness.state.player_positions[JOIN_REQUEST.username]!.position[0],
+      harness.state.player_positions[JOIN_REQUEST.uid]!.position[0],
     ).toBeGreaterThanOrEqual(chunk_size);
 
     expect(harness.terrainEvents.length).toBeGreaterThan(eventsBeforeRoam);
@@ -196,6 +196,7 @@ describe("game tick terrain broadcasting", () => {
         {
           type: "queryTerrain",
           ranges: [{ min: [20, 20], max: [21, 21] }],
+          world: exampleWorld
         },
       ],
     });

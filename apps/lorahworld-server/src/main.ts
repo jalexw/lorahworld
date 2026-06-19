@@ -40,12 +40,12 @@ export default async function main(): Promise<void> {
 
   LOGGER.verbose("Attempting to load Lorahworld server configuration...");
 
-  const loadedConfig: LorahworldServerConfig = ServerConfigLoader.load();
+  const config: LorahworldServerConfig = ServerConfigLoader.load();
 
-  const debug: boolean = loadedConfig.debug;
-  const environment: SchemaVaultsAppEnvironment = loadedConfig.environment;
-  const game_server_port: number = loadedConfig.game_server_port;
-  const api_server_id: ApiServerId = loadedConfig.api_server_id;
+  const debug: boolean = config.debug;
+  const environment: SchemaVaultsAppEnvironment = config.environment;
+  const game_server_port: number = config.game_server_port;
+  const api_server_id: ApiServerId = config.api_server_id;
 
   LOGGER.verbose("Attempting to initialize database handle...");
 
@@ -60,16 +60,16 @@ export default async function main(): Promise<void> {
 
   // Ensure the default world row exists so sockets that do not request a
   // specific world (i.e. the unmodified client) always have a world to land in.
-  LOGGER.verbose(`Attempting to ensure default world '${loadedConfig.world_id}' exists...`);
+  LOGGER.verbose(`Attempting to ensure default world '${config.default_world_id}' exists...`);
 
   const defaultWorld: WorldDefinition = await ensureWorldExists(dbh.db, {
-    id: loadedConfig.world_id,
-    name: loadedConfig.world_id,
-    terrain_generator: loadedConfig.terrain_generator,
+    id: config.default_world_id,
+    name: config.default_world_id,
+    terrain_generator: config.default_terrain_generator,
   });
-  if (defaultWorld.terrain_generator !== loadedConfig.terrain_generator) {
+  if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(
-      `World '${defaultWorld.id}' already uses terrain generator '${defaultWorld.terrain_generator}'; ignoring configured '${loadedConfig.terrain_generator}'.`,
+      `World '${defaultWorld.id}' already uses terrain generator '${defaultWorld.terrain_generator}'; ignoring configured '${config.default_terrain_generator}'.`,
     );
   }
 
@@ -107,13 +107,13 @@ export default async function main(): Promise<void> {
   // spawns a worker on the first join to a world and tears it down once empty.
   const runtime = createWorldRuntime({
     db: dbh.db,
-    baseConfig: loadedConfig,
+    config,
     logger: LOGGER,
   });
 
   const worldManager = new WorldManager({
     server,
-    baseConfig: loadedConfig,
+    config,
     defaultWorldId: defaultWorld.id,
     runtime,
     logger: LOGGER,

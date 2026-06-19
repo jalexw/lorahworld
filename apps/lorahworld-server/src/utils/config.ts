@@ -37,7 +37,7 @@ function parseWorldId(): string {
 
 function parseTerrainGeneratorId(): string {
   const terrain_generator =
-    process.env.TERRAIN_GENERATOR?.trim() || DEFAULT_TERRAIN_GENERATOR_ID;
+    process.env.DEFAULT_TERRAIN_GENERATOR?.trim() || DEFAULT_TERRAIN_GENERATOR_ID;
   if (!isKnownTerrainGeneratorId(terrain_generator)) {
     throw new TypeError(
       `Environment variable 'TERRAIN_GENERATOR' references unknown terrain generator '${terrain_generator}'! Known generators: ${listTerrainGeneratorIds().join(", ")}`,

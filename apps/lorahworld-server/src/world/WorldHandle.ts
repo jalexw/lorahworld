@@ -28,7 +28,7 @@ export interface IWorldHandleOpts {
   server: LorahworldServer;
   roomName: string;
   runtime: IWorldRuntime;
-  baseConfig: LorahworldServerConfig;
+  config: LorahworldServerConfig;
   logger: ILogger;
   // Grace period after the last player leaves before the worker is torn down.
   idleShutdownMs: number;
@@ -90,11 +90,7 @@ export class WorldHandle {
       return;
     }
 
-    const config: LorahworldServerConfig = {
-      ...this.opts.baseConfig,
-      world_id: this.opts.worldId,
-      terrain_generator: loaded.terrain_generator,
-    };
+    const config: LorahworldServerConfig = this.opts.config;
     worker.postMessage({ type: "init", config, terrain: loaded.terrain });
     this.state = "ready";
 
@@ -238,7 +234,7 @@ export class WorldHandle {
         room.emit("playerLeft", message.payload);
         return;
       case "playerList":
-        room.emit("playerList", message.payload);
+        room.emit("serverPlayerList", message.payload);
         return;
       case "playerSpawned":
         room.emit("playerSpawned", message.payload);

@@ -69,7 +69,7 @@ export interface IWorldRuntime {
 
 export interface ICreateWorldRuntimeOpts {
   db: Kysely<LorahworldServerDatabaseTables>;
-  baseConfig: LorahworldServerConfig;
+  config: LorahworldServerConfig;
   logger: ILogger;
 }
 
@@ -79,7 +79,7 @@ export interface ICreateWorldRuntimeOpts {
  */
 export function createWorldRuntime({
   db,
-  baseConfig,
+  config,
   logger,
 }: ICreateWorldRuntimeOpts): IWorldRuntime {
   return {
@@ -109,7 +109,7 @@ export function createWorldRuntime({
       const world = await ensureWorldExists(db, {
         id: worldId,
         name: worldId,
-        terrain_generator: baseConfig.terrain_generator,
+        terrain_generator: config.default_terrain_generator,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       return { terrain, terrain_generator: world.terrain_generator };

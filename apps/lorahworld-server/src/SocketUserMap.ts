@@ -6,7 +6,7 @@
 
 export interface ISocketAssociation {
   world_id: string;
-  username: string;
+  uid: string;
 }
 
 export class SocketUserMap {
@@ -27,8 +27,8 @@ export class SocketUserMap {
 
   public getAssociatedUser(socket_id: string): string {
     const association = this.socketAssociations.get(socket_id);
-    if (association && typeof association.username === "string") {
-      return association.username;
+    if (association && typeof association.uid === "string") {
+      return association.uid;
     }
     throw new Error("Failed to load user associated with given socket ID!");
   }

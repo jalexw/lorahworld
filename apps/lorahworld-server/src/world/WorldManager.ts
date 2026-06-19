@@ -20,7 +20,7 @@ export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
 
 export interface IWorldManagerOpts {
   server: LorahworldServer;
-  baseConfig: LorahworldServerConfig;
+  config: LorahworldServerConfig;
   // The single world every socket joins (there is currently no way to choose).
   defaultWorldId: string;
   runtime: IWorldRuntime;
@@ -54,7 +54,7 @@ export class WorldManager {
       server: this.opts.server,
       roomName: this.roomName(worldId),
       runtime: this.opts.runtime,
-      baseConfig: this.opts.baseConfig,
+      config: this.opts.config,
       logger: this.opts.logger,
       idleShutdownMs: this.idleShutdownMs,
       onTerminated: (): void => {
@@ -76,13 +76,13 @@ export class WorldManager {
     const worldId: string = this.opts.defaultWorldId;
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
-    this.sockets.associate(socket.id, { world_id: worldId, username: req.username });
+    this.sockets.associate(socket.id, { world_id: worldId, uid: req.uid });
     // Enqueue the join before awaiting room membership so it is ordered ahead
     // of any later inputs from this socket.
     handle.sendInput({ type: "input", kind: "join", req });
     await socket.join(this.roomName(worldId));
     this.opts.logger.log(
-      `Player '${req.username}' joined world '${worldId}' (socket '${socket.id}').`,
+      `Player '${req.uid}' joined world '${worldId}' (socket '${socket.id}').`,
     );
   }
 
@@ -120,11 +120,11 @@ export class WorldManager {
     handle.sendInput({
       type: "input",
       kind: "leave",
-      username: association.username,
+      username: association.uid,
     });
     handle.removePlayer();
     this.opts.logger.log(
-      `Player '${association.username}' left world '${association.world_id}' (socket '${socket.id}').`,
+      `Player '${association.uid}' left world '${association.world_id}' (socket '${socket.id}').`,
     );
   }
 

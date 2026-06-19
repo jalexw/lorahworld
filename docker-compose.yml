@@ -64,8 +64,8 @@ services:
       PORT: "4269"
 
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
-      WORLD_ID: lorahworld
-      TERRAIN_GENERATOR: hills_v1
+      DFEFAULT_WORLD_ID: lorahworld
+      DEFAULT_TERRAIN_GENERATOR: hills_v1
       TICKRATE: "40"
       DEBUG: "true"
 

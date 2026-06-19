@@ -25,7 +25,7 @@ import {
   createTerrainHeightSampler,
   type TGroundHeightSampler,
 } from "@/Terrain/TerrainGeometry";
-import { WorldId } from "@/WorldDefinition";
+import type { WorldId } from "@/WorldDefinition";
 import z from "zod";
 
 // Ground height samplers are cached per terrains-record instance and rebuilt
@@ -82,7 +82,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return uuidSchema.safeParse(val).success;
   }
 
-  protected static defaultGameState(world: WorldId): ILorahworldServerGameState {
+  public static defaultGameState(world: WorldId): ILorahworldServerGameState {
+    if (typeof world !== 'string') {
+      throw new TypeError("Expected 'world' to be a string!");
+    }
     return createDefaultGameState(world);
   }
 
@@ -119,8 +122,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return this._state.player_positions;
   }
 
-  protected get server_time(): number {
-    return this._state.server_time;
+  protected get server_tick(): number {
+    return this._state.server_tick;
   }
 
   protected get player_spawn_locations(): Record<
@@ -233,7 +236,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       throw new Error(`Player '${uid}' not found in spawn schedule!`);
     }
     const spawn_time: number = state.player_scheduled_spawns[uid];
-    if (spawn_time !== state.server_time) {
+    if (spawn_time !== state.server_tick) {
       throw new Error(
         "Wrong time to spawn player! Current time does not match specified spawn time!",
       );
@@ -317,7 +320,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       );
     }
 
-    const spawn_time: number = this.server_time + TIME_AHEAD;
+    const spawn_time: number = this.server_tick + TIME_AHEAD;
     this.state = {
       ...state,
       player_spawn_locations: {
@@ -335,7 +338,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       this.logger.verbose(
         `Scheduled player '${uid}' for spawn at ` +
           `(${spawn_location[0].toFixed(2)},${spawn_location[1].toFixed(2)},${spawn_location[2].toFixed(2)})` +
-          `(scheduled at: '${spawn_time}') (current time: '${state.server_time}')`,
+          `(scheduled at: '${spawn_time}') (current time: '${state.server_tick}')`,
       );
     }
   }
@@ -359,8 +362,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     const latest_player_inputs = state.latest_player_inputs ?? {};
     for (const update of latest_updates.values()) {
-      const username = update.username;
-      latest_player_inputs[username] = update;
+      const uid = update.uid;
+      latest_player_inputs[uid] = update;
     }
     this.state = {
       ...state,
@@ -405,12 +408,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public scheduleDeadPlayerSpawns(): void {
-    const server_time: number = this.server_time;
+    const server_tick: number = this.server_tick;
     const player_scheduled_spawns = this._state.player_scheduled_spawns;
     const deadPlayers: Set<string> = this.deadPlayers;
     const playersNeedingSpawnScheduled: readonly string[] =
       getPlayersWhoNeedSpawnScheduled({
-        server_time,
+        server_tick,
         player_scheduled_spawns,
         deadPlayers,
       });
@@ -445,7 +448,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         typeof state.player_scheduled_spawns[deadPlayer] === "number"
       ) {
         const spawn_time: number = state.player_scheduled_spawns[deadPlayer];
-        if (this.server_time === spawn_time) {
+        if (this.server_tick === spawn_time) {
           freshSpawnedPlayers.add(deadPlayer);
         }
       }
@@ -453,7 +456,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     // Validation
     for (const newPlayer of freshSpawnedPlayers) {
-      if (this.server_time !== state.player_scheduled_spawns[newPlayer]) {
+      if (this.server_tick !== state.player_scheduled_spawns[newPlayer]) {
         throw new Error(
           "Expected spawn time to match the current time if user included in the 'fresh spawned players' set!",
         );

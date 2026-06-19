@@ -22,17 +22,17 @@ function saveNewInputByPlayerIfLatest(
   latestNewInputByPlayer: Map<string, ClientControlsInput>,
 ) {
   function setInput() {
-    const username: string = input.username;
+    const uid: string = input.uid;
     if (DEBUG_SAVING_CLIENT_CONTROLS_INPUT) {
       verbose(
-        `[processInputs] Updating client controls input for player '${username}'...`,
+        `[processInputs] Updating client controls input for player '${uid}'...`,
       );
     }
-    latestNewInputByPlayer.set(username, input);
+    latestNewInputByPlayer.set(uid, input);
   }
 
   const latestInputSeen: ClientControlsInput | undefined =
-    latestNewInputByPlayer.get(input.username);
+    latestNewInputByPlayer.get(input.uid);
   if (!latestInputSeen) {
     setInput();
   } else {
@@ -47,14 +47,14 @@ function joinGame(
   state: IGameStateBuilder,
   newPlayersThisTick: Set<string>,
 ): void {
-  const username: string = joinEvent.username;
-  if (state.currentPlayers.has(username)) {
-    warn(`Player '${username}' is already in the game! Cannot join again!`);
+  const uid: string = joinEvent.uid;
+  if (state.currentPlayers.has(uid)) {
+    warn(`Player '${uid}' is already in the game! Cannot join again!`);
     return;
   }
-  verbose(`[processInputs] Modifying game state to add user '${username}'`);
+  verbose(`[processInputs] Modifying game state to add user '${uid}'`);
   state.joinGame(joinEvent);
-  newPlayersThisTick.add(username);
+  newPlayersThisTick.add(uid);
   return;
 }
 
@@ -63,10 +63,10 @@ function leaveGame(
   state: IGameStateBuilder,
   playersLeavingThisTick: Set<string>,
 ): void {
-  const username: string = leaveEvent.username;
-  verbose(`[processInputs] Modifying game state to remove user '${username}'`);
-  state.leaveGame(username);
-  playersLeavingThisTick.add(username);
+  const uid: string = leaveEvent.uid;
+  verbose(`[processInputs] Modifying game state to remove user '${uid}'`);
+  state.leaveGame(uid);
+  playersLeavingThisTick.add(uid);
   return;
 }
 
@@ -78,13 +78,13 @@ function filterWastefulInputs(
   const playersLeaving: Set<string> = new Set(
     inputs
       .filter((i) => i.type === "playerLeft")
-      .map((e): string => e.username),
+      .map((e): string => e.uid),
   );
 
-  return inputs.filter((input): boolean => {
+  return inputs.filter((input: TGameTickInput): boolean => {
     if (input.type !== "playerLeft") {
-      const username: string = input.username;
-      if (playersLeaving.has(username)) {
+      const uid: string = input.uid;
+      if (playersLeaving.has(uid)) {
         // don't include movement/join inputs if they're leaving this tick
         return false;
       }

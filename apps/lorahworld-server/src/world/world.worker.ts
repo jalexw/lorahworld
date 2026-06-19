@@ -22,38 +22,45 @@ import type {
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 // Captured from GameLoop's setupListeners callback when the loop is built.
 let listeners: ISetupGameLoopEventListeners | null = null;
 let gameLoop: GameLoop | null = null;
 
-function buildHooks(config: LorahworldServerConfig): IGameTickHooks {
+function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTickHooks {
+  if (typeof world_id !== 'string') {
+    throw new TypeError("buildHooks expected 'world_id' to be a string!", {
+      cause: `Received type '${typeof world_id}' instead of string!`
+    })
+  }
+
   const debug: boolean = config.debug;
   return {
     onStartTick: (state: ILorahworldServerGameState): void => {
-      const server_time: number = state.server_time;
-      if (debug && server_time % config.ticks_per_game_day === 0) {
-        if (server_time === 0) {
+      const server_tick: number = state.server_tick;
+      if (debug && server_tick % config.ticks_per_game_day === 0) {
+        if (server_tick === 0) {
           LOGGER.verbose(
-            `[${config.world_id}] Start of game history! Game Tick = 0`,
+            `[${world_id}] Start of game history! Game Tick = 0`,
           );
         }
-        const fullDaysPassed: number = server_time / config.ticks_per_game_day;
+        const fullDaysPassed: number = server_tick / config.ticks_per_game_day;
         if (fullDaysPassed > 0) {
-          LOGGER.verbose(`[${config.world_id}] ${fullDaysPassed} days have passed!`);
+          LOGGER.verbose(`[${world_id}] ${fullDaysPassed} days have passed!`);
         }
-        LOGGER.verbose(`[${config.world_id}] Start of day ${fullDaysPassed}`);
+        LOGGER.verbose(`[${world_id}] Start of day ${fullDaysPassed}`);
       }
     },
     onFinishTick: (state: ILorahworldServerGameState): void => {
-      if (debug && state.server_time % 250 === 0) {
+      if (debug && state.server_tick % 250 === 0) {
         debugLogGameState(state, "tick_end");
       }
     },
     onChunkTerrainGenerated: (chunk, terrains): void => {
       if (debug) {
         LOGGER.verbose(
-          `[${config.world_id}] Generated terrain for chunk '${chunk.chunk_id}' (${terrains.length} definitions); requesting persistence...`,
+          `[${world_id}] Generated terrain for chunk '${chunk.chunk_id}' (${terrains.length} definitions); requesting persistence...`,
         );
       }
       postMessage({
@@ -70,19 +77,27 @@ function buildHooks(config: LorahworldServerConfig): IGameTickHooks {
 }
 
 function handleInit(msg: IWorldInitMessage): void {
+  const world_id: WorldId = msg.world_id;
+  if (typeof world_id !== 'string') {
+    throw new TypeError("handleInit expected 'world_id' to be a string!", {
+      cause: `Received type '${typeof world_id}' instead of string!`
+    })
+  }
+
   if (gameLoop) {
     LOGGER.warn(
-      `World worker for '${msg.config.world_id}' received a duplicate init message; ignoring.`,
+      `World worker for '${msg.world_id}' received a duplicate init message; ignoring.`,
     );
     return;
   }
 
   const config: LorahworldServerConfig = msg.config;
-  LOGGER.verbose(`Starting game loop for world '${config.world_id}' in worker thread.`);
+  LOGGER.verbose(`Starting game loop for world '${msg.world_id}' in worker thread.`);
 
   gameLoop = new GameLoop({
     config,
-    hooks: buildHooks(config),
+    world_id,
+    hooks: buildHooks(config, world_id),
     broadcaster: new PostMessageGameTickStateBroadcaster(),
     // The loop calls this synchronously in its constructor, so `listeners` is
     // populated before any input message is processed.
@@ -97,7 +112,7 @@ function handleInit(msg: IWorldInitMessage): void {
 
   // Start the world from the terrain loaded out of Postgres on the main thread.
   const state: ILorahworldServerGameState = {
-    ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState),
+    ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState(world_id)),
     terrain: msg.terrain,
   };
   gameLoop.start(state);

@@ -1,7 +1,7 @@
 // IGameTickStateBroadcaster.ts
 
 import type {
-  AnnouncePlayerJoinedServerEvent,
+  AnnouncePlayerJoinedWorldEvent,
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -17,10 +17,10 @@ import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
 export interface IGameTickStateBroadcaster {
   timeSync(e: WorldTimeSyncEvent): void;
-  playerJoined(e: AnnouncePlayerJoinedServerEvent): void;
+  playerJoinedWorld(e: AnnouncePlayerJoinedWorldEvent): void;
   playerMoved(e: PlayerMovementEvent): void;
   playerLeft(username: string, server_tick: number): void;
-  playerList(e: AnnounceWorldPlayerListEvent): void;
+  worldPlayerList(e: AnnounceWorldPlayerListEvent): void;
   playerSpawned(e: AnnouncePlayerSpawnedEvent): void;
   playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void;
   playerStateUpdated(e: PlayerStateUpdatedEvent): void;

@@ -4,7 +4,7 @@ function isPlayerAlive(state: ILorahworldServerGameState, uid: string) {
   if (!state.users.includes(uid)) {
     return false;
   }
-  const server_time: number = state.server_time;
+  const server_tick: number = state.server_tick;
 
   const scheduled_spawn: number | undefined =
     state.player_scheduled_spawns[uid];
@@ -13,7 +13,7 @@ function isPlayerAlive(state: ILorahworldServerGameState, uid: string) {
     return false;
   }
 
-  if (server_time < scheduled_spawn) {
+  if (server_tick < scheduled_spawn) {
     return false;
   }
 

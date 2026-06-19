@@ -11,7 +11,7 @@ import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import usePlayerUsernamesStore from "@/stores/usePlayerUsernamesStore";
 
-function useHandleOnPlayerJoinEvent(): void {
+function useHandleOnPlayerJoinServerEvent(): void {
   const debug = useDebug();
   const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
@@ -26,7 +26,7 @@ function useHandleOnPlayerJoinEvent(): void {
     let cancel: boolean = false;
 
     function onPlayerJoin(playerJoinEvent: AnnouncePlayerJoinedServerEvent) {
-      if (playerJoinEvent.type !== "playerJoined") {
+      if (playerJoinEvent.type !== "playerJoinedServer") {
         throw new TypeError(
           "Expected event 'type' to be 'playerJoined' for this handler!",
         );
@@ -52,14 +52,14 @@ function useHandleOnPlayerJoinEvent(): void {
       }
     }
 
-    connection.io.on("playerJoined", onPlayerJoin);
+    connection.io.on("playerJoinedServer", onPlayerJoin);
 
     const unsubscribe = () => {
       cancel = true;
-      connection.io.off("playerJoined", onPlayerJoin);
+      connection.io.off("playerJoinedServer", onPlayerJoin);
     };
     return unsubscribe;
   }, [debug, loading.spawn, loading.join, setLoading]);
 }
 
-export { useHandleOnPlayerJoinEvent, useHandleOnPlayerJoinEvent as default };
+export { useHandleOnPlayerJoinServerEvent, useHandleOnPlayerJoinServerEvent as default };

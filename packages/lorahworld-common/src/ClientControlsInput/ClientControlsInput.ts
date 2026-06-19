@@ -24,12 +24,12 @@ export function createClientControlsInputSchema(z: typeof zod) {
     timestamp: z.number().nonnegative(),
 
     // Player ID
-    username: z.string(),
+    uid: z.string().uuid(),
     socket_id: z.string()
   }).required({
     type: true,
     timestamp: true,
-    username: true,
+    uid: true,
     socket_id: true
   }).strict();
 }

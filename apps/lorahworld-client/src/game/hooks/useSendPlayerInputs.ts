@@ -3,9 +3,9 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import { useCallback, useMemo, useRef } from "react";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
-import useUsername from "@/game/hooks/useUsername";
 import useDebug from "@/hooks/useDebug";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 export type SimplifiedControlInputs = Omit<
   ClientControlsInput,
@@ -16,7 +16,7 @@ type PlayerInputsTransmitterFn = (inputs: SimplifiedControlInputs) => void;
 function useSendPlayerInputs(): PlayerInputsTransmitterFn {
   const debug: boolean = useDebug();
   const connectionRef = useGameServerConnectionRef();
-  const username = useUsername();
+  const uid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
   const sequenceRef = useRef<number>(0);
 
@@ -35,7 +35,7 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
           const playerMoveInputEvent: ClientControlsInput = {
             ...inputs,
             type: "input",
-            username,
+            uid,
             timestamp: Date.now(),
             socket_id: connection.io.id,
             sequence,
@@ -51,8 +51,8 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
           connection.sendInputs(playerMoveInputEvent);
 
           // Client-side prediction: buffer input and step locally
-          if (physicsEngine.hasPlayer(username)) {
-            physicsEngine.bufferInput(username, playerMoveInputEvent);
+          if (physicsEngine.hasPlayer(uid)) {
+            physicsEngine.bufferInput(uid, playerMoveInputEvent);
             physicsEngine.step(1 / 60);
           }
         } catch (e: unknown) {
@@ -64,7 +64,7 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
         );
       }
     },
-    [username, debug, verbose, physicsEngine],
+    [debug, verbose, physicsEngine],
   );
 
   return sendInputs;

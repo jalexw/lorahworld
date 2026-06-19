@@ -9,10 +9,13 @@ import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServer
 import type { IWorldTerrainData } from "@lorahworld/common/TerrainMap";
 import type {
   JoinGameRequest,
-  AnnouncePlayerJoinedEvent,
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
-} from "@lorahworld/common/JoinGameRequest";
+  WorldTimeSyncEvent,
+  PlayerLeftEvent,
+  AnnouncePlayerJoinedWorldEvent,
+  AnnounceWorldPlayerListEvent,
+} from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
   QueryTerrainRequest,
@@ -23,11 +26,7 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type {
-  TimeSyncEvent,
-  AnnouncePlayerListEvent,
-  PlayerLeftEvent,
-} from "@lorahworld/common/SocketEvents";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 // ---------------------------------------------------------------------------
 // Main thread -> Worker
@@ -37,6 +36,7 @@ import type {
 export interface IWorldInitMessage {
   type: "init";
   config: LorahworldServerConfig;
+  world_id: WorldId;
   terrain: IWorldTerrainData;
 }
 
@@ -68,11 +68,11 @@ export type TMainToWorkerMessage =
  * type-safe.
  */
 export type TWorldBroadcastMessage =
-  | { type: "broadcast"; event: "timeSync"; payload: TimeSyncEvent }
-  | { type: "broadcast"; event: "playerJoined"; payload: AnnouncePlayerJoinedEvent }
+  | { type: "broadcast"; event: "timeSync"; payload: WorldTimeSyncEvent }
+  | { type: "broadcast"; event: "playerJoinedWorld"; payload: AnnouncePlayerJoinedWorldEvent }
   | { type: "broadcast"; event: "playerMoved"; payload: PlayerMovementEvent }
   | { type: "broadcast"; event: "playerLeft"; payload: PlayerLeftEvent }
-  | { type: "broadcast"; event: "playerList"; payload: AnnouncePlayerListEvent }
+  | { type: "broadcast"; event: "worldPlayerList"; payload: AnnounceWorldPlayerListEvent }
   | { type: "broadcast"; event: "playerSpawned"; payload: AnnouncePlayerSpawnedEvent }
   | {
       type: "broadcast";

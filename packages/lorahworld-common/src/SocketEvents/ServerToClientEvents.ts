@@ -14,9 +14,11 @@ import type { AnnounceServerPlayerListEvent } from "./AnnounceServerPlayerListEv
 import type { PlayerLeftEvent } from "./LeaveGameEvent";
 import type { AnnounceWorldPlayerListEvent } from "./AnnounceWorldPlayerListEvent";
 import type { AnnounceServerConfigEvent } from "./AnnounceServerConfigEvent";
+import type { AnnouncePlayerJoinedWorldEvent } from "./AnnouncePlayerJoinedWorldEvent";
 
 export interface ServerToClientEvents {
-  playerJoined: (event: AnnouncePlayerJoinedServerEvent) => void;
+  playerJoinedServer: (event: AnnouncePlayerJoinedServerEvent) => void;
+  playerJoinedWorld: (event: AnnouncePlayerJoinedWorldEvent) => void;
   playerLeft: (event: PlayerLeftEvent) => void;
   playerMoved: (movement: PlayerMovementEvent) => void;
   playerSpawnScheduled: (event: AnnouncePlayerSpawnScheduledEvent) => void;

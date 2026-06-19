@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
-import { DefaultCharacterAppearance } from "@/player";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import isValidGameState from "./is-valid-game-state";
 import MockServerConfig from "@/tests/MockServerConfig";
@@ -181,7 +180,7 @@ describe("Spawn Player", () => {
     expect(afterChangesState.player_scheduled_spawns[uid]).toBeTruthy();
     expect(afterChangesState.player_scheduled_spawns[uid]).toBeNumber();
     expect(afterChangesState.player_scheduled_spawns[uid]).toBeGreaterThan(
-      afterChangesState.server_time,
+      afterChangesState.server_tick,
     );
     expect(afterChangesState.player_positions[uid]).toBeFalsy();
     expect(afterChangesState.users).toContain(uid);

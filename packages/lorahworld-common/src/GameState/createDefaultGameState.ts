@@ -7,7 +7,7 @@ export function createDefaultGameState(world: WorldId) {
   }
   const defaultGameState: ILorahworldServerGameState = {
     world,
-    server_time: 0,
+    server_tick: 0,
     player_positions: {},
     users: [],
     latest_player_inputs: {},

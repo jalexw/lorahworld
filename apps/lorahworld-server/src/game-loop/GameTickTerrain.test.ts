@@ -14,9 +14,10 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { IGameTickHooks } from "./IGameTickHooks";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import type { TGameTickInput } from "./TGameTickEvaluator";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 
 const server_config = ServerConfigLoader.load();
 
@@ -44,19 +45,11 @@ const exampleWorld = 'example' as const;
 function makeHarness(): ITerrainTickHarness {
   const terrainEvents: OnLoadTerrainEvent[] = [];
   const generatedChunks: ChunkCoordinates[] = [];
-  const broadcaster: IGameTickStateBroadcaster = {
-    playerJoined: () => {},
-    playerLeft: () => {},
-    playerMoved: () => {},
-    timeSync: () => {},
-    playerSpawned: () => {},
-    playerSpawnScheduled: () => {},
-    playerStateUpdated: () => {},
-    playerList: () => {},
+  const broadcaster: IGameTickStateBroadcaster = createNoOpGameTickStateBroadcaster({
     terrainLoaded: (event) => {
       terrainEvents.push(event);
     },
-  };
+  })
   const hooks: IGameTickHooks = {
     onChunkTerrainGenerated: (chunk) => {
       generatedChunks.push(chunk);
@@ -73,9 +66,12 @@ function makeHarness(): ITerrainTickHarness {
         inputs,
         terrain_queries,
         server_config,
+        world_id: DEFAULT_WORLD_ID,
         broadcaster,
         hooks,
         logger: silentLogger,
+        player_appearances: {},
+        player_usernames: {}
       });
       harness.state = result.state;
     },
@@ -155,7 +151,7 @@ describe("game tick terrain broadcasting", () => {
     // Walk east through real inputs until the player crosses into chunk (1,0)
     const walkEast: ClientControlsInput = {
       type: "input",
-      username: JOIN_REQUEST.uid,
+      uid: JOIN_REQUEST.uid,
       socket_id: "test-socket",
       sequence: 1,
       timestamp: Date.now(),

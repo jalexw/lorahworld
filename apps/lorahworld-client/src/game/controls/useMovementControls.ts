@@ -2,16 +2,16 @@
 
 import { useCallback } from "react";
 import useDebug from "@/hooks/useDebug";
-import useUsername from "@/game/hooks/useUsername";
 import useSendPlayerInputs, {
   type SimplifiedControlInputs,
 } from "@/game/hooks/useSendPlayerInputs";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import type { KeyboardState } from "@/game/controls/useKeyboardInput";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
-  const username = useUsername();
+  const uid = useActiveUserUid();
   const loading = useGameLoadingState();
 
   // const { updateLocalPlayerAnimation, setLocalPlayerMoving } = usePlayerStore();
@@ -49,6 +49,7 @@ export function useMovementControls() {
       }
 
       const inputs: SimplifiedControlInputs = {
+        uid,
         moveBackward: MoveDown,
         moveLeft: MoveLeft,
         moveRight: MoveRight,
@@ -59,7 +60,7 @@ export function useMovementControls() {
       // Send to server
       sendMovement(inputs);
     },
-    [sendMovement, debug, username, loading],
+    [sendMovement, debug, loading],
   );
 
   return { handleMovement };

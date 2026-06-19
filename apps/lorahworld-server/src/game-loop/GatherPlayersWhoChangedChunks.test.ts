@@ -5,6 +5,7 @@ import LorahworldServerGameStateBuilder, {
 import gatherPlayersWhoChangedChunks, {
   mapPlayerChunkIds,
 } from "./gather-players-who-changed-chunks";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 
 const CHUNK_SIZE = 10;
 
@@ -12,11 +13,11 @@ function makeStateWithPositions(
   positions: Record<string, [number, number, number]>,
 ): ILorahworldServerGameState {
   const state = structuredClone(
-    LorahworldServerGameStateBuilder.defaultGameState,
+    LorahworldServerGameStateBuilder.defaultGameState(DEFAULT_WORLD_ID),
   );
-  for (const [username, position] of Object.entries(positions)) {
-    state.player_positions[username] = {
-      username,
+  for (const [uid, position] of Object.entries(positions)) {
+    state.player_positions[uid] = {
+      uid,
       position,
       velocity: [0, 0, 0],
     };

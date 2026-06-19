@@ -13,7 +13,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
   const lorahworldServerGameStateSchema = z
     .object({
       world: createWorldIdSchema(z),
-      server_time: validServerTickSchema,
+      server_tick: validServerTickSchema,
       users: uuidSchema.array().readonly(),
       latest_player_inputs: z
         .record(uuidSchema, createClientControlsInputSchema(z))
@@ -33,7 +33,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
     })
     .required({
       world: true,
-      server_time: true,
+      server_tick: true,
       users: true,
       player_positions: true,
       player_spawn_locations: true,

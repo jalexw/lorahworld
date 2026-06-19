@@ -11,9 +11,11 @@ import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListener
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
+  world_id: WorldId;
   broadcaster: IGameTickStateBroadcaster;
   hooks?: IGameTickHooks;
   setupListeners: (listeners: ISetupGameLoopEventListeners) => void;
@@ -25,6 +27,7 @@ export interface IGameLoopConstructorOpts {
 export class GameLoop implements IGameLoop {
   private readonly broadcaster: IGameTickStateBroadcaster;
   private readonly config: LorahworldServerConfig;
+  private readonly world_id: WorldId;
   private leaveGameQueue: string[];
   private joinGameQueue: JoinGameRequest[];
   private playerInputsStack: ClientControlsInput[];
@@ -38,12 +41,14 @@ export class GameLoop implements IGameLoop {
     broadcaster,
     hooks,
     config,
+    world_id,
     setupListeners,
     logger,
     onStopped,
   }: IGameLoopConstructorOpts) {
     this.broadcaster = broadcaster;
     this.config = config;
+    this.world_id = world_id;
     this.gameLoopLifecycleHooks = hooks ?? undefined;
     this.joinGameQueue = [];
     this.leaveGameQueue = [];
@@ -74,8 +79,10 @@ export class GameLoop implements IGameLoop {
 
   public start(state: ILorahworldServerGameState): void {
     this.logger.verbose(
-      `Scheduling initial game tick at server time: '${state.server_time}'`,
+      `Scheduling initial game tick at server tick time: '${state.server_tick}'`,
     );
+
+    const world_id: WorldId = this.world_id;
 
     const gatherInputs = ((): readonly TGameTickInput[] => {
       const output: TGameTickInput[] = [];
@@ -83,9 +90,9 @@ export class GameLoop implements IGameLoop {
       this.joinGameQueue = [];
       output.push(
         ...this.leaveGameQueue.map(
-          (username: string): PlayerLeftEvent => ({
+          (uid: string): PlayerLeftEvent => ({
             type: "playerLeft",
-            username,
+            uid,
             // The authoritative tick number is assigned when the departure is
             // processed; queue entries only carry who is leaving.
             server_tick: 0,
@@ -111,11 +118,14 @@ export class GameLoop implements IGameLoop {
       server_config: this.config,
       lastTickProcessingTime: 0,
       state,
+      world_id,
       broadcaster: this.broadcaster,
       hooks: this.gameLoopLifecycleHooks,
       logger: this.logger,
       shouldStop: (): boolean => this.stopped,
       onStopped: this.onStopped,
+      player_appearances: {},
+      player_usernames: {}
     });
   }
 

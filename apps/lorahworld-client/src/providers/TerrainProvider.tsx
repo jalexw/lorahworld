@@ -12,11 +12,10 @@ import {
   DefaultChunkSize,
 } from "@lorahworld/common/LorahworldServerConfig";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import { DEFAULT_WORLD_ID, type WorldId } from "@lorahworld/common/WorldDefinition";
 import {
   type PropsWithChildren,
   type ReactElement,
-  useCallback,
   useEffect,
 } from "react";
 import type GameServerConnection from "@/lib/GameServerConnection";
@@ -48,15 +47,18 @@ function queryRangeAroundPosition(
   } satisfies QueryTerrainRequest;
 }
 
+export interface TerrainProviderProps extends PropsWithChildren {
+  world_id: WorldId;
+}
+
 export default function TerrainProvider({
+  world_id,
   children,
-}: PropsWithChildren): ReactElement {
+}: TerrainProviderProps): ReactElement {
   useHandleTerrainLoadedEvent();
   const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const uid = useActiveUserUid();
-  const world_id: WorldId = "lorahworld" as const;
-
 
   // Initial load: once connected and a spawn location is known, ask for the
   // chunks surrounding the spawn (the server also pushes these on join; this

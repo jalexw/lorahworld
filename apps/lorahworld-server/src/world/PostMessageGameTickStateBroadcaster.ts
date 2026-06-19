@@ -7,18 +7,17 @@
 
 import type { IGameTickStateBroadcaster } from "@/game-loop";
 import type {
-  AnnouncePlayerJoinedEvent,
+  AnnouncePlayerJoinedServerEvent,
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
-} from "@lorahworld/common/JoinGameRequest";
+  WorldTimeSyncEvent,
+  AnnounceWorldPlayerListEvent,
+  AnnouncePlayerJoinedWorldEvent,
+} from "@lorahworld/common/SocketEvents";
 import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type {
-  TimeSyncEvent,
-  AnnouncePlayerListEvent,
-} from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 import type { TWorldBroadcastMessage } from "./world-messages";
 
@@ -29,19 +28,15 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     postMessage(message);
   }
 
-  public timeSync(e: TimeSyncEvent): void {
+  public timeSync(e: WorldTimeSyncEvent): void {
     this.post({ type: "broadcast", event: "timeSync", payload: e });
   }
 
-  public playerJoined(e: AnnouncePlayerJoinedEvent): void {
+  public playerJoinedWorld(e: AnnouncePlayerJoinedWorldEvent): void {
     this.post({
       type: "broadcast",
-      event: "playerJoined",
-      payload: {
-        type: "playerJoined",
-        username: e.username,
-        appearance: e.appearance,
-      },
+      event: "playerJoinedWorld",
+      payload: e
     });
   }
 
@@ -49,32 +44,37 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     this.post({ type: "broadcast", event: "playerMoved", payload: e });
   }
 
-  public playerLeft(username: string, server_tick: number): void {
+  public playerLeft(uid: string, server_tick: number): void {
     this.post({
       type: "broadcast",
       event: "playerLeft",
-      payload: { type: "playerLeft", server_tick, username },
+      payload: { type: "playerLeft", server_tick, uid },
     });
   }
 
-  public playerList(e: AnnouncePlayerListEvent): void {
-    this.post({ type: "broadcast", event: "playerList", payload: e });
+  public worldPlayerList(e: AnnounceWorldPlayerListEvent): void {
+    this.post({ type: "broadcast", event: "worldPlayerList", payload: e });
+    return;
   }
 
   public playerSpawned(e: AnnouncePlayerSpawnedEvent): void {
     this.post({ type: "broadcast", event: "playerSpawned", payload: e });
+    return;
   }
 
   public playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void {
     this.post({ type: "broadcast", event: "playerSpawnScheduled", payload: e });
+    return;
   }
 
   public playerStateUpdated(e: PlayerStateUpdatedEvent): void {
     this.post({ type: "broadcast", event: "playerStateUpdated", payload: e });
+    return;
   }
 
   public terrainLoaded(e: OnLoadTerrainEvent): void {
     this.post({ type: "broadcast", event: "terrainLoaded", payload: e });
+    return;
   }
 }
 

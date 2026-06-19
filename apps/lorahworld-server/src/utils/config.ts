@@ -10,7 +10,7 @@ import {
   isKnownTerrainGeneratorId,
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
-import { MAX_WORLD_ID_LENGTH } from "@lorahworld/common/WorldDefinition";
+import { DEFAULT_WORLD_ID, MAX_WORLD_ID_LENGTH } from "@lorahworld/common/WorldDefinition";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
 import BLANK_EXAMPLE_UUID from "./blank-example-uuid";
@@ -23,7 +23,6 @@ export type { LorahworldServerConfig };
 
 const DEFAULT_SERVER_TICKRATE = 25 as const satisfies number;
 const DEFAULT_MAX_PLAYERS = 8 as const satisfies number;
-const DEFAULT_WORLD_ID = "lorahworld" as const satisfies string;
 
 function parseDefaultWorldId(): string {
   const world_id = process.env.DEFAULT_WORLD_ID?.trim() || DEFAULT_WORLD_ID;

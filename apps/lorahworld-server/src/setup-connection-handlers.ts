@@ -38,9 +38,9 @@ export default function setupConnectionHandlers(
         );
         return;
       }
-      const username: string = parsed.data.username;
+      const uid: string = parsed.data.uid;
       log(
-        `Player '${username}' is attempting to join the game! (socket ID: ${socket.id})`,
+        `Player '${uid}' is attempting to join the game! (socket ID: ${socket.id})`,
       );
       worlds.join(socket, parsed.data).catch((e: unknown) => {
         error(

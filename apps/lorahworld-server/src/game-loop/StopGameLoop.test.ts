@@ -6,6 +6,8 @@ import LorahworldServerGameStateBuilder, {
 } from "@lorahworld/common/GameState";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 
 const delay = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
@@ -17,17 +19,7 @@ const noopLogger: ILogger = {
   verbose: () => {},
 };
 
-const noopBroadcaster: IGameTickStateBroadcaster = {
-  timeSync: () => {},
-  playerJoined: () => {},
-  playerMoved: () => {},
-  playerLeft: () => {},
-  playerList: () => {},
-  playerSpawned: () => {},
-  playerSpawnScheduled: () => {},
-  playerStateUpdated: () => {},
-  terrainLoaded: () => {},
-};
+const noopBroadcaster: IGameTickStateBroadcaster = createNoOpGameTickStateBroadcaster();
 
 describe("game loop stop signal", () => {
   test("scheduleNextTick stops ticking and fires onStopped once shouldStop is true", async () => {
@@ -37,8 +29,8 @@ describe("game loop stop signal", () => {
     let stoppedCount = 0;
 
     const initialState: ILorahworldServerGameState = {
-      ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState),
-      server_time: 0,
+      ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState(DEFAULT_WORLD_ID)),
+      server_tick: 0,
     };
 
     scheduleNextTick({
@@ -46,13 +38,14 @@ describe("game loop stop signal", () => {
       broadcaster: noopBroadcaster,
       lastTickProcessingTime: 0,
       state: initialState,
+      world_id: DEFAULT_WORLD_ID,
       logger: noopLogger,
       getInputs: () => [],
       getTerrainQueries: () => [],
       process_tick: (opts) => {
         calls++;
         return {
-          state: { ...opts.state, server_time: opts.state.server_time + 1 },
+          state: { ...opts.state, server_tick: opts.state.server_tick + 1 },
           processing_duration: 0,
           stop: false,
         };
@@ -61,6 +54,8 @@ describe("game loop stop signal", () => {
       onStopped: () => {
         stoppedCount++;
       },
+      player_appearances: {},
+      player_usernames: {}
     });
 
     await delay(25);

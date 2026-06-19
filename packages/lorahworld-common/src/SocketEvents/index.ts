@@ -19,6 +19,9 @@ export type { PlayerLeftEvent } from "./LeaveGameEvent";
 export { createAnnouncePlayerJoinedServerEventSchema } from './AnnouncePlayerJoinedServerEvent';
 export type { AnnouncePlayerJoinedServerEvent } from './AnnouncePlayerJoinedServerEvent';
 
+export { createAnnouncePlayerJoinedWorldEventSchema } from './AnnouncePlayerJoinedWorldEvent';
+export type { AnnouncePlayerJoinedWorldEvent } from './AnnouncePlayerJoinedWorldEvent';
+
 export { createAnnouncePlayerSpawnScheduledEventSchema } from './AnnouncePlayerSpawnScheduledEvent';
 export type { AnnouncePlayerSpawnScheduledEvent } from './AnnouncePlayerSpawnScheduledEvent';
 

@@ -5,10 +5,10 @@ import type { z as zod } from "zod";
 export function createAnnounceWorldPlayerListEventSchema(z: typeof zod) {
   const playerListReferenceSchema = z.object({
     uid: z.string().uuid(),
-    name: createUsernameSchema(z)
+    username: createUsernameSchema(z)
   }).required({
     uid: true,
-    name: true
+    username: true
   }).strict();
 
   const playerListSchema = playerListReferenceSchema.array().readonly()
@@ -19,12 +19,14 @@ export function createAnnounceWorldPlayerListEventSchema(z: typeof zod) {
       type: z.literal("worldPlayerList"),
       world: createWorldIdSchema(z),
       server_timestamp: z.number().nonnegative(),
+      server_tick: z.number().nonnegative().int(),
       players: playerListSchema
     })
     .required({
       type: true,
       world: true,
       server_timestamp: true,
+      server_tick: true,
       players: true,
     })
     .strict();

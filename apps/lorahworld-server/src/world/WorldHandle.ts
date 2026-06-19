@@ -17,6 +17,7 @@ import type {
   TWorkerToMainMessage,
   TWorldBroadcastMessage,
 } from "./world-messages";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 // How long to wait for a worker's graceful "stopped" ack before terminating it.
 const GRACEFUL_STOP_TIMEOUT_MS = 2_000 as const satisfies number;
@@ -91,7 +92,8 @@ export class WorldHandle {
     }
 
     const config: LorahworldServerConfig = this.opts.config;
-    worker.postMessage({ type: "init", config, terrain: loaded.terrain });
+    const world_id: WorldId = this.opts.worldId;
+    worker.postMessage({ type: "init", world_id, config, terrain: loaded.terrain });
     this.state = "ready";
 
     // Flush inputs that arrived during spawn, preserving order.
@@ -224,8 +226,8 @@ export class WorldHandle {
       case "timeSync":
         room.emit("timeSync", message.payload);
         return;
-      case "playerJoined":
-        room.emit("playerJoined", message.payload);
+      case "playerJoinedWorld":
+        room.emit("playerJoinedWorld", message.payload);
         return;
       case "playerMoved":
         room.emit("playerMoved", message.payload);
@@ -233,8 +235,8 @@ export class WorldHandle {
       case "playerLeft":
         room.emit("playerLeft", message.payload);
         return;
-      case "playerList":
-        room.emit("serverPlayerList", message.payload);
+      case "worldPlayerList":
+        room.emit("worldPlayerList", message.payload);
         return;
       case "playerSpawned":
         room.emit("playerSpawned", message.payload);

@@ -4,7 +4,7 @@ import type { z as zod } from "zod";
 export function createAnnouncePlayerJoinedServerEventSchema(z: typeof zod) {
   return z
     .object({
-      type: z.literal("playerJoined"),
+      type: z.literal("playerJoinedServer"),
       uid: z.string().uuid(),
       username: createUsernameSchema(z).optional(),
       appearance: createPlayerAppearanceDefinitionSchema(z).optional(),

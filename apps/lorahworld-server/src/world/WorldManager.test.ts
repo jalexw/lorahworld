@@ -17,6 +17,7 @@ import type { ILogger } from "@lorahworld/common/ILogger";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -107,8 +108,8 @@ function setup(opts?: { idleShutdownMs?: number }) {
 
   const manager = new WorldManager({
     server,
-    baseConfig: ServerConfigLoader.load(),
-    defaultWorldId: "lorahworld",
+    config: ServerConfigLoader.load(),
+    defaultWorldId: DEFAULT_WORLD_ID,
     runtime,
     logger: noopLogger,
     idleShutdownMs: opts?.idleShutdownMs ?? 15_000,
@@ -154,7 +155,7 @@ describe("WorldManager", () => {
     const worker = workers[0]!;
     expect(worker.posted[0]?.type).toBe("init");
     expect(worker.inputKinds()).toContain("join");
-    expect(manager.getWorld("lorahworld")?.playerCount).toBe(1);
+    expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
   });
 
   test("reuses the same worker for a second joiner in the same world", async () => {
@@ -165,7 +166,7 @@ describe("WorldManager", () => {
     await flush();
 
     expect(workers.length).toBe(1);
-    expect(manager.getWorld("lorahworld")?.playerCount).toBe(2);
+    expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(2);
   });
 
   test("routes move and terrain-query inputs to the joined world's worker", async () => {
@@ -206,7 +207,7 @@ describe("WorldManager", () => {
 
     manager.leave(fakeSocket("s1"));
     expect(workers[0]!.terminated).toBe(false);
-    expect(manager.getWorld("lorahworld")?.playerCount).toBe(1);
+    expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
     expect(workers[0]!.posted.some((m) => m.type === "shutdown")).toBe(false);
   });
 
@@ -225,7 +226,7 @@ describe("WorldManager", () => {
 
     expect(workers.length).toBe(1);
     expect(workers[0]!.terminated).toBe(false);
-    expect(manager.getWorld("lorahworld")?.playerCount).toBe(1);
+    expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
   });
 
   test("enqueues a worker's persistChunk message to the world's persister", async () => {
@@ -239,13 +240,13 @@ describe("WorldManager", () => {
       terrains: [{ id: "t1" }] as never,
     });
 
-    const world = manager.getWorld("lorahworld");
+    const world = manager.getWorld(DEFAULT_WORLD_ID);
     expect(world).toBeDefined();
     // Persistence is async; the persister flush settles the write.
     // (We assert via the captured saved-chunk list after a microtask.)
     await flush();
     expect(saved).toContainEqual({
-      world_id: "lorahworld",
+      world_id: DEFAULT_WORLD_ID,
       chunk_x: 3,
       chunk_y: -2,
       count: 1,
@@ -261,7 +262,8 @@ describe("WorldManager", () => {
       type: "playerMoved",
       position: [1, 2, 3],
       velocity: [0, 0, 0],
-      username: "alice",
+      uid: crypto.randomUUID(),
+      world: DEFAULT_WORLD_ID,
       server_tick: 5,
       server_timestamp: 123,
       last_input_sequence: 0,

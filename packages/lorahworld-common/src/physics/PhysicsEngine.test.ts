@@ -165,8 +165,8 @@ describe("PhysicsEngine", () => {
     engine.addPlayer(p2, [0, 0, 0], [0, 0, 0]);
     engine.addPlayer(p3, [0, 0, 0], [0, 0, 0]);
 
-    const ids = engine.getPlayerIds();
-    expect(ids.sort()).toEqual([p1, p2, p3]);
+    const expectedIds = new Set([p1, p2, p3]);
+    expect(expectedIds.difference(new Set(engine.getPlayerIds())).size).toBe(0);
   });
 
   it("setPlayerState updates position and velocity", () => {

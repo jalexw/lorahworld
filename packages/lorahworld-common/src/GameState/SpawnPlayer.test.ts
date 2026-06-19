@@ -56,7 +56,7 @@ describe("Spawn Player", () => {
     expect(afterChangesState.users[0]).toBe(uid);
     expect(afterChangesState.player_positions[uid]).toBeTruthy();
     expect(afterChangesState.player_spawn_locations[uid]).toBeTruthy();
-    expect(isPlayerAlive(afterChangesState, "jalexw")).toBeTrue();
+    expect(isPlayerAlive(afterChangesState, uid)).toBeTrue();
   });
 
   test("spawning 3 players increases length of users field by 3", () => {

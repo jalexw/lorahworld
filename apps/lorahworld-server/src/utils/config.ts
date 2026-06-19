@@ -25,8 +25,8 @@ const DEFAULT_SERVER_TICKRATE = 25 as const satisfies number;
 const DEFAULT_MAX_PLAYERS = 8 as const satisfies number;
 const DEFAULT_WORLD_ID = "lorahworld" as const satisfies string;
 
-function parseWorldId(): string {
-  const world_id = process.env.WORLD_ID?.trim() || DEFAULT_WORLD_ID;
+function parseDefaultWorldId(): string {
+  const world_id = process.env.DEFAULT_WORLD_ID?.trim() || DEFAULT_WORLD_ID;
   if (world_id.length > MAX_WORLD_ID_LENGTH) {
     throw new TypeError(
       `Environment variable 'WORLD_ID' must not exceed ${MAX_WORLD_ID_LENGTH} characters!`,
@@ -106,8 +106,8 @@ function parseServerConfig(): LorahworldServerConfig {
     max_health: 100,
     chunk_size: DefaultChunkSize,
     chunk_render_distance: DefaultChunkRenderDistance,
-    world_id: parseWorldId(),
-    terrain_generator: parseTerrainGeneratorId(),
+    default_world_id: parseDefaultWorldId(),
+    default_terrain_generator: parseTerrainGeneratorId(),
   } as const satisfies LorahworldServerConfig;
 }
 

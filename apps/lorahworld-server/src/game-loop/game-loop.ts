@@ -124,8 +124,6 @@ export class GameLoop implements IGameLoop {
       logger: this.logger,
       shouldStop: (): boolean => this.stopped,
       onStopped: this.onStopped,
-      player_appearances: {},
-      player_usernames: {}
     });
   }
 

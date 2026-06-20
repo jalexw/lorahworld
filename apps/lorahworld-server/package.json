@@ -1,12 +1,12 @@
 {
   "name": "@lorahworld/server",
-  "version": "0.0.22",
+  "version": "0.0.23",
   "scripts": {
     "dev": "VERBOSE=true DEBUG=true NODE_ENV=development PORT=4269 bun run ./src/index.ts",
     "test": "NODE_ENV=test bun test",
     "build:migrations": "bunx @schemavaults/dbh build-db-migrations ./src/db/migrations --outdir ./dist-migrations/migrations --sql-module ./src/db/sql.ts --sql-outdir ./dist-migrations",
     "build:bundle": "SCHEMAVAULTS_APP_ENVIRONMENT=production NODE_ENV=production bun build ./src/index.ts --outdir ./dist --format esm --target bun --external next && SCHEMAVAULTS_APP_ENVIRONMENT=production NODE_ENV=production bun build ./src/world/world.worker.ts --outdir ./dist --format esm --target bun --external next",
-    "build": "bun run build:bundle && bun run build:migrations",
+    "build": "bun run typecheck && bun run build:bundle && bun run build:migrations",
     "start": "NODE_ENV=production PORT=4269 bun run ./dist/index.js",
     "typecheck": "tsc --project tsconfig.json --noEmit"
   },

@@ -54,8 +54,6 @@ describe("game loop stop signal", () => {
       onStopped: () => {
         stoppedCount++;
       },
-      player_appearances: {},
-      player_usernames: {}
     });
 
     await delay(25);

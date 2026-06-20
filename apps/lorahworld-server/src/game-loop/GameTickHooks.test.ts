@@ -55,8 +55,6 @@ describe("Game Tick Hooks", () => {
       broadcaster: createNoOpGameTickStateBroadcaster(),
       hooks,
       logger,
-      player_appearances: {},
-      player_usernames: {}
     });
     expect(result).toBeObject();
     expect(result.stop).toBeFalse();

@@ -47,12 +47,6 @@ export interface IPostTickBroadcastOptions {
   terrainQueries: readonly QueryTerrainRequest[];
   // invoked whenever broadcasting requires generating a brand new chunk
   onChunkGenerated?: TOnChunkTerrainGenerated;
-
-  // UID => Appearance
-  playerAppearances: Record<string, PlayerAppearanceDefinition>;
-
-  // UID => Username
-  playerUsernames: Record<string, string>;
 }
 
 function didPlayerCountChangeThisTick({
@@ -85,14 +79,14 @@ export default function postTickBroadcast({
   function broadcastNewPlayerJoinedWorldEvent(uid: string): void {
     logger.verbose(`Emitting event for new player joining the server: '${uid}'`);
 
-    const username: string | null | undefined = opts.playerUsernames[uid];
+    const username: string | null | undefined = state.player_usernames[uid];
     if (!username) {
       throw new Error(
         `Failed to load username for player: '${uid}'`,
       );
     }
 
-    const appearance: PlayerAppearanceDefinition | null | undefined = opts.playerAppearances[uid];
+    const appearance: PlayerAppearanceDefinition | null | undefined = state.player_appearances[uid];
     if (!appearance) {
       throw new Error(
         `Failed to load player appearance definition for player: '${uid}'`,

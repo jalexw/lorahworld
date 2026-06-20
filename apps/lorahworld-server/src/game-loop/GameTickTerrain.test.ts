@@ -70,8 +70,6 @@ function makeHarness(): ITerrainTickHarness {
         broadcaster,
         hooks,
         logger: silentLogger,
-        player_appearances: {},
-        player_usernames: {}
       });
       harness.state = result.state;
     },

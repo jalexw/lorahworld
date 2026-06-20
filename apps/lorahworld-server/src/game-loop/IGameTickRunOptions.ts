@@ -16,8 +16,6 @@ export interface IGameTickRunOptions {
   world_id: WorldId;
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
-  player_appearances: Record<string, PlayerAppearanceDefinition>;
-  player_usernames: Record<string, string>;
   logger: ILogger
   // Pass hooks that can run at specific points in the tick cycle
   hooks?: IGameTickHooks;

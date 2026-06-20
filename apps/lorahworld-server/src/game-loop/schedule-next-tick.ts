@@ -9,7 +9,6 @@ import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -18,8 +17,6 @@ export interface IScheduleNextTick {
   broadcaster: IGameTickStateBroadcaster;
   lastTickProcessingTime: number;
   state: ILorahworldServerGameState;
-  player_appearances: Record<string, PlayerAppearanceDefinition>;
-  player_usernames: Record<string, string>;
   logger: ILogger;
   getInputs: () => readonly TGameTickInput[];
   getTerrainQueries?: () => readonly QueryTerrainRequest[];
@@ -36,8 +33,6 @@ export function scheduleNextTick({
   process_tick,
   server_config,
   world_id,
-  player_appearances,
-  player_usernames,
   lastTickProcessingTime,
   state,
   getInputs,
@@ -67,8 +62,6 @@ export function scheduleNextTick({
       terrain_queries,
       server_config,
       world_id,
-      player_appearances,
-      player_usernames,
       broadcaster,
       debug,
       state,
@@ -88,8 +81,6 @@ export function scheduleNextTick({
       process_tick,
       broadcaster,
       server_config,
-      player_appearances,
-      player_usernames,
       lastTickProcessingTime: tickResult.processing_duration,
       state: newState,
       world_id,

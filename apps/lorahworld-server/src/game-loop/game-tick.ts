@@ -19,8 +19,6 @@ function gameTick({
   server_config,
   world_id,
   logger,
-  player_appearances,
-  player_usernames,
   debug = false,
   ...opts
 }: IGameTickRunOptions): IGameTickOutput {
@@ -88,8 +86,6 @@ function gameTick({
     state: nextState,
     config: server_config,
     world_id,
-    playerUsernames: player_usernames,
-    playerAppearances: player_appearances,
     timestamp: startTickRealWorldTime,
     logger,
     justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),

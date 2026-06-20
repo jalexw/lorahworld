@@ -10,6 +10,7 @@ import ServerConfigLoader from "@/utils/config";
 interface InterServerEvents {}
 
 interface SocketData {
+  uid: string;
   username: string;
   appearance: PlayerAppearanceDefinition;
 }

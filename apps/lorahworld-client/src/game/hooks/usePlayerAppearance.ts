@@ -7,11 +7,11 @@ import {
 } from "@lorahworld/common/player";
 
 export function usePlayerAppearance(
-  username: string,
+  uid: string,
 ): PlayerAppearanceDefinition {
   const { appearances } = usePlayerAppearancesStore();
-  if (username in appearances && appearances[username]) {
-    return appearances[username];
+  if (uid in appearances && appearances[uid]) {
+    return appearances[uid];
   }
   return DefaultCharacterAppearance;
 }

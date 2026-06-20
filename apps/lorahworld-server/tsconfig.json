@@ -4,6 +4,7 @@
     "noUncheckedIndexedAccess": true,
     "types": ["bun-types"],
     "moduleResolution": "bundler",
+    "module": "esnext",
     "target": "ESNext",
     "lib": ["ESNext"],
     "paths": {

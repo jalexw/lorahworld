@@ -1,11 +1,12 @@
 "use client";
 
+import isValidUuid from "@/lib/isValidUuid";
 import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 export interface PlayerStatesStoreItem
-  extends Omit<PlayerStateUpdatedEvent, "type" | "username"> {}
+  extends Omit<PlayerStateUpdatedEvent, "type" | "username" | "uid" | "uid"> {}
 
 export interface PlayerStatesStoreState {
   player_states: Record<string, PlayerStatesStoreItem>;
@@ -13,7 +14,7 @@ export interface PlayerStatesStoreState {
 
 export interface PlayerMovementsStoreActions {
   setPlayerState: (
-    username: string,
+    uid: string,
     server_tick: number,
     health: number,
   ) => void;
@@ -26,16 +27,23 @@ export interface PlayerStatesStore
 export const usePlayerStatesStore = create<PlayerStatesStore>()(
   subscribeWithSelector((set) => ({
     player_states: {},
-    setPlayerState: (username: string, server_tick: number, health: number) =>
-      set((state: PlayerStatesStoreState) => ({
+    setPlayerState: (uid: string, server_tick: number, health: number) => {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to setPlayerState to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+      return set((state: PlayerStatesStoreState) => ({
         player_states: {
           ...state.player_states,
-          [username]: {
+          [uid]: {
             health,
             server_tick,
           },
         },
-      })),
+      }))
+    }
   })),
 );
 

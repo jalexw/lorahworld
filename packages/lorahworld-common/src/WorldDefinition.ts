@@ -1,5 +1,5 @@
 import type { z as zod } from "zod";
-import { createTerrainGeneratorIdSchema, MAX_TERRAIN_GENERATOR_ID_LENGTH } from "@/ITerrainGenerator";
+import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 
 export const MAX_WORLD_ID_LENGTH: number = 32 as const;
 export const MAX_WORLD_NAME_LENGTH: number = 32 as const;
@@ -9,6 +9,8 @@ export function createWorldIdSchema(z: typeof zod) {
     .min(1, "World ID must be at least 1 character long.")
     .max(MAX_WORLD_ID_LENGTH, `World ID must not exceed ${MAX_WORLD_ID_LENGTH} characters.`);
 }
+
+export type WorldId = zod.infer<ReturnType<typeof createWorldIdSchema>>;
 
 export function createWorldNameSchema(z: typeof zod) {
   return z.string()
@@ -34,3 +36,5 @@ export function createWorldDefinitionSchema(z: typeof zod) {
 }
 
 export type WorldDefinition = zod.infer<ReturnType<typeof createWorldDefinitionSchema>>;
+
+export const DEFAULT_WORLD_ID = "lorahworld" as const;

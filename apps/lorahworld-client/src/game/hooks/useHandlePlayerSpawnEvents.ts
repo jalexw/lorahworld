@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import { useCallback, useEffect, useEffectEvent, useMemo } from "react";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useDebug from "@/hooks/useDebug";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
@@ -9,62 +9,67 @@ import useGameLoadingState, {
 import {
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
-} from "@lorahworld/common/JoinGameRequest";
+} from "@lorahworld/common/SocketEvents";
 import usePlayerSpawnDetailsStore, {
   compareSpawnDetails,
-  PlayerSpawnDetails,
+  type PlayerSpawnDetails,
 } from "@/stores/usePlayerSpawnDetailsStore";
-import useUsername from "@/hooks/useUsername";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 function useHandlePlayerSpawnEvents(): void {
   const debug = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
+  const myUid: string = useActiveUserUid();
   const { player_spawn_details, setSpawnDetails } =
     usePlayerSpawnDetailsStore();
-  const myUsername: string = useUsername();
   const { setPlayerMovement } = usePlayerMovementsStore();
   const spawns = useMemo(() => player_spawn_details, [player_spawn_details]);
 
-  const setSpawn = useCallback(
+  const setSpawn = useEffectEvent(
     (
-      username: string,
+      uid: string,
+      world: WorldId,
       spawn_location: [number, number, number],
       spawn_time: number,
     ) => {
       function updateUserSpawnDetails() {
-        setSpawnDetails(username, spawn_location, spawn_time);
+        setSpawnDetails(uid, world, spawn_location, spawn_time);
       }
 
-      if (!spawns[username]) {
+      if (!spawns[uid]) {
         // no spawn yet, definitely needs an update
         updateUserSpawnDetails();
       } else {
         // a spawn has already been set-- does this need to update?
-        const existing: PlayerSpawnDetails = spawns[username];
-        if (!compareSpawnDetails(existing, { spawn_location, spawn_time })) {
+        const existing: PlayerSpawnDetails = spawns[uid];
+        if (!compareSpawnDetails(existing, { world, spawn_location, spawn_time })) {
           // an update is required
           updateUserSpawnDetails();
         }
       }
 
       if (
-        username === myUsername &&
-        typeof myUsername === "string" &&
-        myUsername.length > 0
+        uid === myUid &&
+        typeof uid === "string" &&
+        uid.length > 0
       ) {
         // we are updating the local players spawn position
         if (!loading.spawn) {
           setLoading((loadState) => ({ ...loadState, spawn: true }));
         }
       }
-    },
-    [loading, setLoading, myUsername, setSpawnDetails, spawns],
+    }
   );
 
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
     function onHandlePlayerSpawned(e: AnnouncePlayerSpawnedEvent): void {
@@ -83,11 +88,12 @@ function useHandlePlayerSpawnEvents(): void {
         );
       }
 
-      setSpawn(e.username, e.spawn_location, e.spawn_time);
+      setSpawn(e.username, e.world, e.spawn_location, e.spawn_time);
       setPlayerMovement(
         e.username,
         e.spawn_time, // spawn tick
         e.spawn_timestamp, // spawn timestamp
+        e.world,
         e.spawn_location,
         [0, 0, 0],
       );
@@ -103,7 +109,7 @@ function useHandlePlayerSpawnEvents(): void {
           "Handler triggered despite type mismatch! Expected 'playerSpawnScheduled' event type!",
         );
       }
-      setSpawn(e.username, e.spawn_location, e.spawn_time);
+      setSpawn(e.username, e.world, e.spawn_location, e.spawn_time);
       return;
     }
 
@@ -116,7 +122,7 @@ function useHandlePlayerSpawnEvents(): void {
       connection.io.off("playerSpawnScheduled", onHandlePlayerSpawnScheduled);
     };
     return unsubscribe;
-  }, [connection, debug, setSpawn, setPlayerMovement]);
+  }, [debug, setPlayerMovement]);
 }
 
 export { useHandlePlayerSpawnEvents, useHandlePlayerSpawnEvents as default };

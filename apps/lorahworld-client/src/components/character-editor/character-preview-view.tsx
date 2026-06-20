@@ -27,7 +27,8 @@ import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
 import useResetCharacterAppearance from "@/components/character-editor/hooks/useResetCharacterAppearance";
 import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanceStore";
-import { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then((mod) => mod.default),
@@ -77,7 +78,7 @@ function ResetCharacterButton(): ReactElement {
 }
 
 function ExportCharacterButton(): ReactElement {
-  const config = useCharacterEditorConfig();
+  const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const exportCharacter = useCallback(() => {
     const jsonData = JSON.stringify(config, null, 2);
     const blob = new Blob([jsonData], { type: "application/json" });
@@ -99,17 +100,29 @@ function ExportCharacterButton(): ReactElement {
   );
 }
 
-function SaveAndPlayButton(): ReactElement {
+export interface SaveAndPlayButtoProps {
+  resumeHref: string;
+}
+
+function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtoProps): ReactElement {
   const { toast } = useToast();
-  const config = useCharacterEditorConfig();
+  const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const router = useRouter();
   const debug: boolean = useDebug();
-  const { saveAppearance } = useSavedCharacterAppearanceStore();
+  const { saveAppearanceToLocalStorage } = useSavedCharacterAppearanceStore();
+  const connectionRef = useGameServerConnectionRef();
 
-  const saveCharacter = (
-    save: (blob: PlayerAppearanceDefinition) => void,
-  ): void => {
-    save(config);
+  const saveAndPlay = (): void => {
+    if (!connectionRef.current) {
+      toast({
+        title: "Game server connection not ready!",
+        variant: "destructive"
+      });
+      return;
+    }
+    const connection = connectionRef.current;
+    connection.setAppearance(config)
+    saveAppearanceToLocalStorage(config);
     if (debug) {
       console.log("Saved character config:", config);
     }
@@ -117,12 +130,7 @@ function SaveAndPlayButton(): ReactElement {
       title: "Successfully saved character!",
       description: "Your appearance should change next time you join a game!",
     });
-    return;
-  };
-
-  const saveAndPlay = (): void => {
-    saveCharacter(saveAppearance);
-    router.push("/");
+    router.push(resumeHref);
     return;
   };
 
@@ -146,7 +154,11 @@ function PreviewAnimationSelectorButtons(): ReactElement {
   );
 }
 
-function CharacterPreviewView(): ReactElement {
+export interface CharacterPreviewViewProps {
+  resumeHref: string;
+}
+
+function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactElement {
   const setClips = useSetAvailableCharacterPreviewAnimations();
 
   // Side effect to load clips to animate character
@@ -169,7 +181,7 @@ function CharacterPreviewView(): ReactElement {
               <ToggleRotatingButton />
               <ResetCharacterButton />
               <ExportCharacterButton />
-              <SaveAndPlayButton />
+              <SaveAndPlayButton resumeHref={resumeHref} />
             </div>
           </div>
           <PreviewAnimationSelectorButtons />

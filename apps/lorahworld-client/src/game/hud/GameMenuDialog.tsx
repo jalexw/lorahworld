@@ -17,7 +17,7 @@ import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
-import useUsername from "@/hooks/useUsername";
+import useUsername from "@/game/hooks/useUsername";
 
 function GameMenuDialog(): ReactElement {
   const { open, setOpen } = useGameMenuOpenStore();

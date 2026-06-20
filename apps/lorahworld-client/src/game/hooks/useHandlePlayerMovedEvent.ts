@@ -1,28 +1,32 @@
 "use client";
 
 import { useEffect } from "react";
-import useGameConnection from "@/game/hooks/useGameConnection";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useDebug from "@/hooks/useDebug";
-import useUsername from "@/hooks/useUsername";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
+import useUserId from "@/hooks/useActiveUserUid";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
 function useHandleOnPlayerMovedEvent(): void {
   const debug = useDebug();
-  const connection = useGameConnection();
+  const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const username = useUsername();
+  const uid: string = useUserId()
   const { setPlayerMovement } = usePlayerMovementsStore();
   const physicsEngine = usePhysicsEngine();
 
   useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
     let cancel: boolean = false;
 
     function onPlayerMove(playerMoveEvent: PlayerMovementEvent) {
@@ -32,17 +36,17 @@ function useHandleOnPlayerMovedEvent(): void {
         console.log("Received player movement event: ", playerMoveEvent);
       }
 
-      if (playerMoveEvent.username === username) {
+      if (playerMoveEvent.uid === uid) {
         // Local player: reconcile with server state
-        if (!physicsEngine.hasPlayer(username)) {
+        if (!physicsEngine.hasPlayer(uid)) {
           physicsEngine.addPlayer(
-            username,
+            uid,
             playerMoveEvent.position,
             playerMoveEvent.velocity,
           );
         }
         physicsEngine.reconcile(
-          username,
+          uid,
           playerMoveEvent.position,
           playerMoveEvent.velocity,
           playerMoveEvent.last_input_sequence,
@@ -51,9 +55,10 @@ function useHandleOnPlayerMovedEvent(): void {
 
       // Always update the store (used for remote player rendering and as fallback)
       setPlayerMovement(
-        playerMoveEvent.username,
+        playerMoveEvent.uid,
         playerMoveEvent.server_tick,
         playerMoveEvent.server_timestamp,
+        playerMoveEvent.world,
         playerMoveEvent.position,
         playerMoveEvent.velocity,
         playerMoveEvent.last_input_sequence,
@@ -68,9 +73,8 @@ function useHandleOnPlayerMovedEvent(): void {
     };
     return unsubscribe;
   }, [
-    connection,
     debug,
-    username,
+    uid,
     loading.spawn,
     setLoading,
     setPlayerMovement,

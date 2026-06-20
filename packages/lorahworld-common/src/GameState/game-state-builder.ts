@@ -2,29 +2,31 @@
 // Defines LorahworldServerGameStateBuilder
 // Takes an input game state, allows chaining modifications to it, and then exporting it
 
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
-import DefaultGameState from "./DefaultGameState";
+import createDefaultGameState from "./createDefaultGameState";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import getPlayersWhoNeedSpawnScheduled from "./who-is-missing-on-spawn-schedule";
-import isPlayerAlive, {
+import isPlayerAlive from "./isPlayerAlive";
+import {
   gatherLivingAndDeadPlayers,
   type IGatherLivingAndDeadPlayersResult,
-} from "./isPlayerAlive";
+} from "./gatherLivingAndDeadPlayers";
 import { updatePlayerPosition } from "@/Physics";
-import { ILogger } from "@/ILogger";
+import type { ILogger } from "@/ILogger";
 import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
-import TerrainMap from "@/TerrainMap";
+import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
-import { TerrainDefinition } from "@/Terrain";
+import type { TerrainDefinition } from "@/Terrain";
 import {
   createTerrainHeightSampler,
   type TGroundHeightSampler,
-} from "@/TerrainGeometry";
+} from "@/Terrain/TerrainGeometry";
+import type { WorldId } from "@/WorldDefinition";
+import z from "zod";
 
 // Ground height samplers are cached per terrains-record instance and rebuilt
 // whenever new terrain definitions have been generated into it.
@@ -51,56 +53,77 @@ function groundSamplerForGameState(
   return sampler;
 }
 
+interface IBaseStateBuilderOpts {
+  logger: ILogger;
+  config: LorahworldServerConfig;
+}
+
+export interface IServerDefaultGameStateBuilderConstructorOpts extends IBaseStateBuilderOpts {
+  world_id: WorldId;
+}
+
+export interface IServerGameStateBuilderConstructorOpts extends IBaseStateBuilderOpts {
+  state: ILorahworldServerGameState;
+}
+
+const uuidSchema = z.string().uuid();
+
 /**
  * @name LorahworldServerGameStateBuilder
  * @see ILorahworldServerGameState
+ * @constructor IServerGameStateBuilderConstructorOpts
  */
 export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private _state: ILorahworldServerGameState;
   public readonly config: LorahworldServerConfig;
-  private readonly logger: ILogger;
+  protected readonly logger: ILogger;
 
-  public static get defaultGameState(): ILorahworldServerGameState {
-    return DefaultGameState;
+  protected isValidUuid(val: unknown): val is string {
+    return uuidSchema.safeParse(val).success;
   }
 
-  public static defaultGameStateBuilder(
-    config: LorahworldServerConfig,
-    logger: ILogger,
-  ): IGameStateBuilder {
-    const builder = new LorahworldServerGameStateBuilder(
-      LorahworldServerGameStateBuilder.defaultGameState,
+  public static defaultGameState(world: WorldId): ILorahworldServerGameState {
+    if (typeof world !== 'string') {
+      throw new TypeError("Expected 'world' to be a string!");
+    }
+    return createDefaultGameState(world);
+  }
+
+  public static defaultGameStateBuilder({
+    world_id,
+    config,
+    logger
+  }: IServerDefaultGameStateBuilderConstructorOpts): IGameStateBuilder {
+    if (typeof world_id !== 'string') {
+      throw new TypeError("Expected 'world_id' to be a string!");
+    }
+    const state: ILorahworldServerGameState = LorahworldServerGameStateBuilder.defaultGameState(world_id)
+    const builder = new LorahworldServerGameStateBuilder({
+      state,
       config,
-      logger,
-    );
+      logger
+    });
     return builder;
   }
 
-  public static fromGameState(
-    serializedGameState: ILorahworldServerGameState,
-    config: LorahworldServerConfig,
-    logger: ILogger,
-  ): LorahworldServerGameStateBuilder {
-    return new LorahworldServerGameStateBuilder(
-      serializedGameState,
+  public static fromGameState({
+    state,
+    config,
+    logger
+  }: IServerGameStateBuilderConstructorOpts): LorahworldServerGameStateBuilder {
+    return new LorahworldServerGameStateBuilder({
       config,
       logger,
-    );
-  }
-
-  protected get player_appearances(): Record<
-    string,
-    PlayerAppearanceDefinition
-  > {
-    return this._state.player_appearances;
+      state
+    });
   }
 
   protected get player_positions(): Record<string, ServerPlayerMovementData> {
     return this._state.player_positions;
   }
 
-  protected get server_time(): number {
-    return this._state.server_time;
+  protected get server_tick(): number {
+    return this._state.server_tick;
   }
 
   protected get player_spawn_locations(): Record<
@@ -134,12 +157,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return this.state;
   }
 
-  protected constructor(
-    initialState: ILorahworldServerGameState,
-    config: LorahworldServerConfig,
-    logger: ILogger,
-  ) {
-    this._state = initialState;
+  protected constructor({
+    state,
+    config,
+    logger
+  }: IServerGameStateBuilderConstructorOpts) {
+    this._state = state;
     this.config = config;
     this.logger = logger;
   }
@@ -149,61 +172,71 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       throw new TypeError(
         "Invalid request instance to join game! type !== 'join'",
       );
+    } else if (typeof joinReq.uid !== 'string' || !this.isValidUuid(joinReq.uid)) {
+      throw new TypeError(
+        "Invalid user ID to join game with!",
+      );
     }
+    const uid: string = joinReq.uid;
+
     const state = this.state;
 
     const users: Set<string> = new Set(state.users);
-    const username: string = joinReq.username;
-    if (users.has(username)) {
-      throw new Error(`Player '${username}' is already in the game!`);
-    }
-    users.add(username);
 
-    const appearance: PlayerAppearanceDefinition = joinReq.appearance;
+    if (users.has(uid)) {
+      throw new Error(`Player '${uid}' is already in the game!`);
+    }
+    users.add(uid);
 
     this.state = {
       ...state,
       users: [...users.values()],
-      player_appearances: {
-        ...state.player_appearances,
-        [username]: appearance,
-      },
     };
   }
 
-  public leaveGame(username: string): void {
-    if (this._state.latest_player_inputs) {
-      delete this._state.latest_player_inputs[username];
+  public leaveGame(uid: string): void {
+    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+      throw new TypeError(
+        "Invalid user ID to remove from game!",
+      );
     }
-    delete this._state.player_appearances[username];
-    delete this._state.player_positions[username];
-    delete this._state.player_spawn_locations[username];
-    delete this._state.player_scheduled_spawns[username];
-    delete this._state.player_states[username];
-    delete this._state.player_last_death[username];
-    this._state.users = this._state.users.filter((u) => u !== username);
-    this.logger.verbose(`Removed player '${username}' from game state!`);
+    if (this._state.latest_player_inputs) {
+      delete this._state.latest_player_inputs[uid];
+    }
+    delete this._state.player_positions[uid];
+    delete this._state.player_spawn_locations[uid];
+    delete this._state.player_scheduled_spawns[uid];
+    delete this._state.player_states[uid];
+    delete this._state.player_last_death[uid];
+    this._state.users = this._state.users.filter((u) => u !== uid);
+    this.logger.verbose(`Removed player '${uid}' from game state!`);
   }
 
-  public spawnPlayerFromSchedule(username: string): void {
+  public spawnPlayerFromSchedule(uid: string): void {
+    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+      throw new TypeError(
+        "Invalid user ID to spawn into game!",
+      );
+    }
+
     const state = this.state;
     const users = new Set<string>(this.state.users);
 
-    if (!users.has(username)) {
+    if (!users.has(uid)) {
       throw new Error(
-        `Player '${username}' not found in players list! Can't spawn them!`,
+        `Player '${uid}' not found in players list! Can't spawn them!`,
       );
     }
 
     // Validate spawn time
     if (
-      !(username in state.player_scheduled_spawns) ||
-      typeof state.player_scheduled_spawns[username] !== "number"
+      !(uid in state.player_scheduled_spawns) ||
+      typeof state.player_scheduled_spawns[uid] !== "number"
     ) {
-      throw new Error(`Player '${username}' not found in spawn schedule!`);
+      throw new Error(`Player '${uid}' not found in spawn schedule!`);
     }
-    const spawn_time: number = state.player_scheduled_spawns[username];
-    if (spawn_time !== state.server_time) {
+    const spawn_time: number = state.player_scheduled_spawns[uid];
+    if (spawn_time !== state.server_tick) {
       throw new Error(
         "Wrong time to spawn player! Current time does not match specified spawn time!",
       );
@@ -211,9 +244,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     // Validate spawn location
     const spawn_location: [number, number, number] | undefined =
-      state.player_spawn_locations[username];
+      state.player_spawn_locations[uid];
     if (!spawn_location) {
-      throw new Error(`Failed to load spawn location for player '${username}'`);
+      throw new Error(`Failed to load spawn location for player '${uid}'`);
     }
 
     // Player state options
@@ -224,16 +257,16 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       ...this.state,
       player_positions: {
         ...this.state.player_positions,
-        [username]: {
-          username,
+        [uid]: {
+          uid,
           position: spawn_location, // spawn position
           velocity: [0, 0, 0],
         },
       },
       player_states: {
         ...this.state.player_states,
-        [username]: {
-          username,
+        [uid]: {
+          uid,
           health: spawn_health,
           max_health,
         },
@@ -247,21 +280,21 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public schedulePlayerSpawn(
-    username: string,
+    uid: string,
     time_ahead?: number | undefined,
   ): void {
-    if (typeof username !== "string" || !username) {
+    if (typeof uid !== "string" || !uid) {
       throw new TypeError(
-        "Expected first argument to be a username (as a string!)",
+        "Expected first argument to be a uid (as a string!)",
       );
     }
 
     const state: ILorahworldServerGameState = this.state;
 
     const users: Set<string> = new Set(state.users);
-    if (!users.has(username)) {
+    if (!users.has(uid)) {
       throw new Error(
-        `Player '${username}' not found in users list! Cannot schedule them to be spawned!`,
+        `Player '${uid}' not found in users list! Cannot schedule them to be spawned!`,
       );
     }
 
@@ -269,7 +302,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       generateRandomSpawnLocation();
 
     this.logger.verbose(
-      `Generated spawn location for player '${username}':` +
+      `Generated spawn location for player '${uid}':` +
         `(${spawn_location[0].toFixed(2)},${spawn_location[1].toFixed(2)},${spawn_location[2].toFixed(2)})`,
     );
 
@@ -287,35 +320,39 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       );
     }
 
-    const spawn_time: number = this.server_time + TIME_AHEAD;
+    const spawn_time: number = this.server_tick + TIME_AHEAD;
     this.state = {
       ...state,
       player_spawn_locations: {
         ...state.player_spawn_locations,
-        [username]: spawn_location,
+        [uid]: spawn_location,
       },
       player_scheduled_spawns: {
         ...state.player_scheduled_spawns,
-        [username]: spawn_time,
+        [uid]: spawn_time,
       },
       users: [...users.values()],
     };
 
     if (this.config.debug) {
       this.logger.verbose(
-        `Scheduled player '${username}' for spawn at ` +
+        `Scheduled player '${uid}' for spawn at ` +
           `(${spawn_location[0].toFixed(2)},${spawn_location[1].toFixed(2)},${spawn_location[2].toFixed(2)})` +
-          `(scheduled at: '${spawn_time}') (current time: '${state.server_time}')`,
+          `(scheduled at: '${spawn_time}') (current time: '${state.server_tick}')`,
       );
     }
   }
 
-  public spawnPlayerImmediate(username: string): void {
+  public spawnPlayerImmediate(uid: string): void {
+    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+      throw new TypeError("Expected first argument to be the uid of player to spawn!")
+    }
     this.logger.verbose(
-      `Scheduling player '${username}' for immediate spawning!`,
+      `Scheduling player '${uid}' for immediate spawning!`,
     );
-    this.schedulePlayerSpawn(username, 0);
-    this.spawnPlayerFromSchedule(username);
+    this.schedulePlayerSpawn(uid, 0);
+    this.spawnPlayerFromSchedule(uid);
+    return;
   }
 
   public setLatestPlayerInputs(
@@ -325,13 +362,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     const latest_player_inputs = state.latest_player_inputs ?? {};
     for (const update of latest_updates.values()) {
-      const username = update.username;
-      latest_player_inputs[username] = update;
+      const uid = update.uid;
+      latest_player_inputs[uid] = update;
     }
     this.state = {
       ...state,
       latest_player_inputs,
     };
+    return;
   }
 
   public clearPlayerInputs(players: string | readonly string[]): void {
@@ -363,19 +401,19 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   protected get livingPlayers(): Set<string> {
     return new Set<string>(
-      this.users.filter((username: string) =>
-        isPlayerAlive(this._state, username),
+      this.users.filter((uid: string) =>
+        isPlayerAlive(this._state, uid),
       ),
     );
   }
 
   public scheduleDeadPlayerSpawns(): void {
-    const server_time: number = this.server_time;
+    const server_tick: number = this.server_tick;
     const player_scheduled_spawns = this._state.player_scheduled_spawns;
     const deadPlayers: Set<string> = this.deadPlayers;
     const playersNeedingSpawnScheduled: readonly string[] =
       getPlayersWhoNeedSpawnScheduled({
-        server_time,
+        server_tick,
         player_scheduled_spawns,
         deadPlayers,
       });
@@ -410,7 +448,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         typeof state.player_scheduled_spawns[deadPlayer] === "number"
       ) {
         const spawn_time: number = state.player_scheduled_spawns[deadPlayer];
-        if (this.server_time === spawn_time) {
+        if (this.server_tick === spawn_time) {
           freshSpawnedPlayers.add(deadPlayer);
         }
       }
@@ -418,7 +456,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     // Validation
     for (const newPlayer of freshSpawnedPlayers) {
-      if (this.server_time !== state.player_scheduled_spawns[newPlayer]) {
+      if (this.server_tick !== state.player_scheduled_spawns[newPlayer]) {
         throw new Error(
           "Expected spawn time to match the current time if user included in the 'fresh spawned players' set!",
         );
@@ -445,17 +483,17 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       this.config.chunk_size,
     );
     for (const livingPlayer of this.livingPlayers) {
-      const username: string = livingPlayer;
-      const movementData = this._state.player_positions[username];
+      const uid: string = livingPlayer;
+      const movementData = this._state.player_positions[uid];
       if (!movementData) {
         throw new Error(
-          `Failed to resolve movement data for player '${username}'`,
+          `Failed to resolve movement data for player '${uid}'`,
         );
       }
       const position: [number, number, number] = movementData.position;
       const velocity: [number, number, number] = movementData.velocity;
       const lastInput: ClientControlsInput | undefined =
-        this.latest_player_inputs[username];
+        this.latest_player_inputs[uid];
 
       // Update player position
       const [newPosition, newVelocity] = updatePlayerPosition(
@@ -464,8 +502,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         velocity,
         sampleGroundHeight,
       );
-      this._state.player_positions[username] = {
-        username,
+      this._state.player_positions[uid] = {
+        uid,
         position: newPosition,
         velocity: newVelocity,
         last_input_sequence: lastInput?.sequence,
@@ -478,7 +516,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public get terrain(): TerrainMap {
-    return new TerrainMap(this._state.terrain, this.config);
+    return new TerrainMap(this.world_id, this._state.terrain, this.config);
   }
 
   public set terrain(terrain: TerrainMap) {
@@ -486,7 +524,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   protected loadChunk(chunk: ChunkCoordinates): readonly TerrainDefinition[] {
-    const terrain = new TerrainMap(this._state.terrain, this.config);
+    const terrain = new TerrainMap(this.world_id, this._state.terrain, this.config);
     const terrains = terrain.loadChunkTerrains(chunk);
     this.terrain = terrain;
     return terrains;
@@ -494,6 +532,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public get chunk_size(): number {
     return this.config.chunk_size;
+  }
+
+  public get world_id(): WorldId {
+    return this.state.world satisfies WorldId;
   }
 }
 

@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import type { IGameTickHooks } from "./IGameTickHooks";
 import {
-  DefaultGameState,
+  createDefaultGameState,
   type ILorahworldServerGameState,
   isValidGameState,
 } from "@lorahworld/common/GameState";
 import gameTick from "./game-tick";
 import ServerConfigLoader from "@/utils/config";
-import { ILogger } from "@lorahworld/common/ILogger";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 
 const server_config = ServerConfigLoader.load();
 
@@ -46,22 +48,15 @@ describe("Game Tick Hooks", () => {
     };
 
     const result = gameTick({
-      state: DefaultGameState,
+      state: createDefaultGameState(DEFAULT_WORLD_ID),
       inputs: [],
       server_config,
-      broadcaster: {
-        playerJoined: () => {},
-        playerLeft: () => {},
-        playerMoved: () => {},
-        timeSync: () => {},
-        playerSpawned: () => {},
-        playerSpawnScheduled: () => {},
-        playerStateUpdated: () => {},
-        playerList: () => {},
-        terrainLoaded: () => {},
-      },
+      world_id: DEFAULT_WORLD_ID,
+      broadcaster: createNoOpGameTickStateBroadcaster(),
       hooks,
-      logger
+      logger,
+      player_appearances: {},
+      player_usernames: {}
     });
     expect(result).toBeObject();
     expect(result.stop).toBeFalse();

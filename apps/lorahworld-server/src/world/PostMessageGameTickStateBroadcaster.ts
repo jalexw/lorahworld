@@ -1,0 +1,84 @@
+// PostMessageGameTickStateBroadcaster.ts
+//
+// The IGameTickStateBroadcaster used inside a world worker. The worker has no
+// access to Socket.IO, so instead of emitting directly, each event is posted to
+// the main thread, which relays it to the world's room (see WorldHandle). The
+// payloads are exactly what the main thread passes to `emit`.
+
+import type { IGameTickStateBroadcaster } from "@/game-loop";
+import type {
+  AnnouncePlayerJoinedServerEvent,
+  AnnouncePlayerSpawnedEvent,
+  AnnouncePlayerSpawnScheduledEvent,
+  WorldTimeSyncEvent,
+  AnnounceWorldPlayerListEvent,
+  AnnouncePlayerJoinedWorldEvent,
+} from "@lorahworld/common/SocketEvents";
+import type {
+  PlayerMovementEvent,
+  PlayerStateUpdatedEvent,
+} from "@lorahworld/common/player";
+import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
+import type { TWorldBroadcastMessage } from "./world-messages";
+
+class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
+  private post(message: TWorldBroadcastMessage): void {
+    // Global `postMessage` sends to the parent thread (no-op on the main
+    // thread, but this class only ever runs inside a worker).
+    postMessage(message);
+  }
+
+  public timeSync(e: WorldTimeSyncEvent): void {
+    this.post({ type: "broadcast", event: "timeSync", payload: e });
+  }
+
+  public playerJoinedWorld(e: AnnouncePlayerJoinedWorldEvent): void {
+    this.post({
+      type: "broadcast",
+      event: "playerJoinedWorld",
+      payload: e
+    });
+  }
+
+  public playerMoved(e: PlayerMovementEvent): void {
+    this.post({ type: "broadcast", event: "playerMoved", payload: e });
+  }
+
+  public playerLeft(uid: string, server_tick: number): void {
+    this.post({
+      type: "broadcast",
+      event: "playerLeft",
+      payload: { type: "playerLeft", server_tick, uid },
+    });
+  }
+
+  public worldPlayerList(e: AnnounceWorldPlayerListEvent): void {
+    this.post({ type: "broadcast", event: "worldPlayerList", payload: e });
+    return;
+  }
+
+  public playerSpawned(e: AnnouncePlayerSpawnedEvent): void {
+    this.post({ type: "broadcast", event: "playerSpawned", payload: e });
+    return;
+  }
+
+  public playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void {
+    this.post({ type: "broadcast", event: "playerSpawnScheduled", payload: e });
+    return;
+  }
+
+  public playerStateUpdated(e: PlayerStateUpdatedEvent): void {
+    this.post({ type: "broadcast", event: "playerStateUpdated", payload: e });
+    return;
+  }
+
+  public terrainLoaded(e: OnLoadTerrainEvent): void {
+    this.post({ type: "broadcast", event: "terrainLoaded", payload: e });
+    return;
+  }
+}
+
+export {
+  PostMessageGameTickStateBroadcaster,
+  PostMessageGameTickStateBroadcaster as default,
+};

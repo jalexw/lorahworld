@@ -4,8 +4,10 @@ import type { ClientControlsInput } from "@/ClientControlsInput";
 import {
   createTerrainHeightSampler,
   MAX_PLAYER_STEP_UP_HEIGHT,
-} from "@/TerrainGeometry";
+} from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
+
+const uid: string = crypto.randomUUID();
 
 function makeInput(
   overrides: Partial<ClientControlsInput> = {},
@@ -18,7 +20,7 @@ function makeInput(
     moveRight: false,
     jump: false,
     timestamp: Date.now(),
-    username: "testuser",
+    uid,
     socket_id: "sock1",
     sequence: 0,
     ...overrides,

@@ -1,6 +1,5 @@
 "use client";
 
-import useUsername from "@/hooks/useUsername";
 import type { ReactElement, ReactNode } from "react";
 import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
@@ -35,8 +34,6 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
 
 export function HeadsUpDisplay(): ReactElement {
   const debug: boolean = useDebug();
-  const username: string = useUsername();
-  // const { remotePlayers, localPlayer } = usePlayerStore();
 
   return (
     <>

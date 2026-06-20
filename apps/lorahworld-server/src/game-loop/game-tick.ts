@@ -1,4 +1,3 @@
-import LOGGER from "@/utils/logger";
 import type {
   IGameTickOutput,
   IGameTickRunOptions,
@@ -18,12 +17,15 @@ import gatherPlayersWhoChangedChunks, {
 function gameTick({
   inputs,
   server_config,
+  world_id,
   logger,
+  player_appearances,
+  player_usernames,
   debug = false,
   ...opts
 }: IGameTickRunOptions): IGameTickOutput {
   const startTickRealWorldTime: number = Date.now();
-  const server_time: number = opts.state.server_time;
+  const server_tick: number = opts.state.server_tick;
 
   /** Initialize/load state to be modified by this game tick */
   const initialState: ILorahworldServerGameState = opts.state;
@@ -36,11 +38,11 @@ function gameTick({
     initialState,
     server_config.chunk_size,
   );
-  const stateBuilder: StateBuilder = StateBuilder.fromGameState(
-    initialState,
-    server_config,
-    LOGGER,
-  );
+  const stateBuilder: StateBuilder = StateBuilder.fromGameState({
+    state: initialState,
+    config: server_config,
+    logger,
+  });
 
   /**
    * Process inputs/events from players to modify how they will act this tick
@@ -62,8 +64,9 @@ function gameTick({
   const nextState: ILorahworldServerGameState = simulate(
     finalStateToSimulate,
     server_config,
+    logger
   );
-  if (server_time + 1 !== nextState.server_time) {
+  if (server_tick + 1 !== nextState.server_tick) {
     throw new Error(
       "Expected game simulation step to have increased server time by 1!",
     );
@@ -84,6 +87,9 @@ function gameTick({
     broadcaster: opts.broadcaster,
     state: nextState,
     config: server_config,
+    world_id,
+    playerUsernames: player_usernames,
+    playerAppearances: player_appearances,
     timestamp: startTickRealWorldTime,
     logger,
     justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),

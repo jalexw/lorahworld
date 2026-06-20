@@ -1,27 +1,27 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
-import type { TGroundHeightSampler } from "@/TerrainGeometry";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 
 export interface IPhysicsEngine {
   // Player lifecycle
-  addPlayer(id: string, position: [number, number, number], velocity: [number, number, number]): void;
-  removePlayer(id: string): void;
-  hasPlayer(id: string): boolean;
+  addPlayer(uid: string, position: [number, number, number], velocity: [number, number, number]): void;
+  removePlayer(uid: string): void;
+  hasPlayer(uid: string): boolean;
 
   // Input (server-style: set current input, no buffering)
-  setPlayerInput(id: string, input: ClientControlsInput | null): void;
+  setPlayerInput(uid: string, input: ClientControlsInput | null): void;
 
   // Prediction (client-style: buffer inputs with sequence numbers)
-  bufferInput(id: string, input: ClientControlsInput): void;
+  bufferInput(uid: string, input: ClientControlsInput): void;
 
   // Server reconciliation
-  reconcile(id: string, serverPosition: [number, number, number], serverVelocity: [number, number, number], lastProcessedSequence: number): void;
+  reconcile(uid: string, serverPosition: [number, number, number], serverVelocity: [number, number, number], lastProcessedSequence: number): void;
 
   // Simulation
   step(deltaTimeSeconds: number): void;
 
   // State queries
-  getPosition(id: string): [number, number, number];
-  getVelocity(id: string): [number, number, number];
+  getPosition(uid: string): [number, number, number];
+  getVelocity(uid: string): [number, number, number];
 
   // Configuration
   setGravity(gravity_m_per_s: number): void;
@@ -30,6 +30,6 @@ export interface IPhysicsEngine {
   setGroundHeightSampler(sampler: TGroundHeightSampler | null): void;
 
   // Bulk state management
-  setPlayerState(id: string, position: [number, number, number], velocity: [number, number, number]): void;
+  setPlayerState(uid: string, position: [number, number, number], velocity: [number, number, number]): void;
   getPlayerIds(): string[];
 }

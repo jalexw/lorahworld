@@ -3,13 +3,14 @@
 import type { FC, PropsWithChildren, ReactElement } from "react";
 import useWillToLive from "@/game/hooks/useWillToLive";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
-import useHandleOnPlayerJoinEvent from "@/game/hooks/useHandleOnPlayerJoinEvent";
+import useHandleOnPlayerJoinServerEvent from "@/game/hooks/useHandleOnPlayerJoinServerEvent";
 import useHandleOnPlayerMovedEvent from "@/game/hooks/useHandlePlayerMovedEvent";
 import useHandlePlayerLeftEvent from "@/game/hooks/useHandlePlayerLeftEvent";
 import TimeSyncProvider from "@/providers/TimeSyncProvider";
 import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents";
 import useHandlePlayerStateUpdatedEvent from "@/game/hooks/useHandlePlayerStateUpdatedEvent";
 import TerrainProvider from "@/providers/TerrainProvider";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 
 export interface GameLogicProviderProps extends PropsWithChildren {
   fallback: FC;
@@ -19,14 +20,14 @@ function GameLogicAfterControllerConnected({
   children,
 }: GameLogicProviderProps): ReactElement {
   useWillToLive();
-  useHandleOnPlayerJoinEvent();
+  useHandleOnPlayerJoinServerEvent();
   useHandleOnPlayerMovedEvent();
   useHandlePlayerLeftEvent();
   useHandlePlayerSpawnEvents();
   useHandlePlayerStateUpdatedEvent();
 
   return (
-    <TerrainProvider>
+    <TerrainProvider world_id={DEFAULT_WORLD_ID}>
       <TimeSyncProvider>{children}</TimeSyncProvider>
     </TerrainProvider>
   );

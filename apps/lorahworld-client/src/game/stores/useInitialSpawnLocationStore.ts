@@ -1,7 +1,6 @@
 "use client";
 
 import { create } from "zustand";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type Position from "@/lib/Position";
 
 export interface PositionStoreState {

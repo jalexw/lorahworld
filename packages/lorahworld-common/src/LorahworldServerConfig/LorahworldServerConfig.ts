@@ -2,8 +2,8 @@
 
 import type { z as zod } from "zod";
 import DefaultChunkSize from "./DefaultChunkSize";
+import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 import { createWorldIdSchema } from "@/WorldDefinition";
-import { createTerrainGeneratorIdSchema } from "@/ITerrainGenerator";
 
 export const MIN_TICKRATE = 20 as const satisfies number;
 export const IN_GAME_DAY_TICKS = 24000 as const satisfies number;
@@ -57,12 +57,11 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .number()
         .nonnegative()
         .describe("How many chunks away from the user should be rendered?"),
-      world_id: createWorldIdSchema(z).describe(
-        "Identifier of the world this server hosts (also seeds terrain generation)",
+      default_world_id: createWorldIdSchema(z),
+      default_terrain_generator: createTerrainGeneratorIdSchema(z).describe(
+        "Identifier of the registered terrain generator used for the default world and new worlds without a generator specified.",
       ),
-      terrain_generator: createTerrainGeneratorIdSchema(z).describe(
-        "Identifier of the registered terrain generator used for new chunks",
-      ),
+
     })
     .required({
       environment: true,
@@ -77,8 +76,8 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       max_health: true,
       chunk_size: true,
       chunk_render_distance: true,
-      world_id: true,
-      terrain_generator: true,
+      default_world_id: true,
+      default_terrain_generator: true,
     })
     .strict();
 }

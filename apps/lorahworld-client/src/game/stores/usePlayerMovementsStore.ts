@@ -1,11 +1,13 @@
 "use client";
 
+import isValidUuid from "@/lib/isValidUuid";
 import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 export interface PlayerMovementsStoreItem
-  extends Omit<PlayerMovementEvent, "type" | "username"> {}
+  extends Omit<PlayerMovementEvent, "type" | "username" | "uid"> {}
 
 export interface PlayerMovementsStoreState {
   player_positions: Record<string, PlayerMovementsStoreItem>;
@@ -13,15 +15,16 @@ export interface PlayerMovementsStoreState {
 
 export interface PlayerMovementsStoreActions {
   setPlayerMovement: (
-    username: string,
+    uid: string,
     server_tick: number,
     server_timestamp: number,
+    world: WorldId,
     position: [number, number, number],
     velocity: [number, number, number],
     last_input_sequence?: number,
   ) => void;
 
-  clearPlayerMovement: (username: string) => void;
+  clearPlayerMovement: (uid: string) => void;
 }
 
 export interface PlayerMovementsStore
@@ -33,31 +36,51 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
     player_positions: {},
 
     setPlayerMovement: (
-      username: string,
+      uid: string,
       server_tick: number,
       server_timestamp: number,
+      world: WorldId,
       position: [number, number, number],
       velocity: [number, number, number],
       last_input_sequence?: number,
-    ) =>
-      set((state: PlayerMovementsStoreState) => ({
+    ) => {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to setPlayerMovement to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+
+      return set((state: PlayerMovementsStoreState) => ({
         player_positions: {
           ...state.player_positions,
-          [username]: {
+          [uid]: {
+            uid,
             server_tick,
             server_timestamp,
+            world,
             position,
             velocity,
             last_input_sequence: last_input_sequence ?? 0,
           },
         },
-      })),
+      }));
+      },
 
-    clearPlayerMovement: (username: string) =>
-      set((state: PlayerMovementsStoreState) => {
-        delete state.player_positions[username];
+    clearPlayerMovement: (uid: string) =>
+    {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to setPlayerMovement to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+
+      return set((state: PlayerMovementsStoreState) => {
+        delete state.player_positions[uid];
         return state;
-      }),
+      });
+      },
   })),
 );
 

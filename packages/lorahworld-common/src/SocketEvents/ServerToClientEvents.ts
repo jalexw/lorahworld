@@ -1,22 +1,33 @@
-import type { PlayerMovementEvent, PlayerStateUpdatedEvent } from "@/player";
+import type { PlayerMovementEvent, PlayerStateUpdatedEvent, ReportPlayerDetailsEvent } from "@/player";
 import type {
-  AnnouncePlayerJoinedEvent,
   AnnouncePlayerSpawnedEvent,
+} from "./AnnouncePlayerSpawnedEvent";
+import type {
   AnnouncePlayerSpawnScheduledEvent,
-} from "@/JoinGameRequest";
-import type { TimeSyncEvent } from "./TimeSyncEvent";
+} from "./AnnouncePlayerSpawnScheduledEvent";
+import type {
+  AnnouncePlayerJoinedServerEvent,
+} from "./AnnouncePlayerJoinedServerEvent";
+import type { WorldTimeSyncEvent } from "./WorldTimeSyncEvent";
 import type { OnLoadTerrainEvent } from "@/Terrain";
-import type { AnnouncePlayerListEvent } from "./AnnouncePlayerListEvent";
+import type { AnnounceServerPlayerListEvent } from "./AnnounceServerPlayerListEvent";
 import type { PlayerLeftEvent } from "./LeaveGameEvent";
+import type { AnnounceWorldPlayerListEvent } from "./AnnounceWorldPlayerListEvent";
+import type { AnnounceServerConfigEvent } from "./AnnounceServerConfigEvent";
+import type { AnnouncePlayerJoinedWorldEvent } from "./AnnouncePlayerJoinedWorldEvent";
 
 export interface ServerToClientEvents {
-  playerJoined: (event: AnnouncePlayerJoinedEvent) => void;
+  playerJoinedServer: (event: AnnouncePlayerJoinedServerEvent) => void;
+  playerJoinedWorld: (event: AnnouncePlayerJoinedWorldEvent) => void;
   playerLeft: (event: PlayerLeftEvent) => void;
   playerMoved: (movement: PlayerMovementEvent) => void;
   playerSpawnScheduled: (event: AnnouncePlayerSpawnScheduledEvent) => void;
   playerSpawned: (event: AnnouncePlayerSpawnedEvent) => void;
   playerStateUpdated: (event: PlayerStateUpdatedEvent) => void;
-  playerList: (event: AnnouncePlayerListEvent) => void;
-  timeSync: (sync: TimeSyncEvent) => void;
+  playerDetails: (event: ReportPlayerDetailsEvent) => void;
+  serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
+  worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
+  timeSync: (sync: WorldTimeSyncEvent) => void;
   terrainLoaded: (event: OnLoadTerrainEvent) => void;
+  serverConfig: (event: AnnounceServerConfigEvent) => void;
 }

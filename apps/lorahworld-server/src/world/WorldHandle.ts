@@ -1,0 +1,261 @@
+// WorldHandle.ts
+//
+// Wraps a single world's worker thread and its lifecycle. Spawns the worker
+// lazily, buffers inputs until it is ready, relays the worker's broadcast
+// events to the world's Socket.IO room, persists the chunks it generates, and
+// tears the worker down once the world has been empty for the idle grace
+// period.
+
+import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import type TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
+import type { LorahworldServer } from "@/lorahworld-server";
+import type { IWorldRuntime, IWorldWorker } from "./world-runtime";
+import type {
+  TMainToWorkerMessage,
+  TWorkerToMainMessage,
+  TWorldBroadcastMessage,
+} from "./world-messages";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
+
+// How long to wait for a worker's graceful "stopped" ack before terminating it.
+const GRACEFUL_STOP_TIMEOUT_MS = 2_000 as const satisfies number;
+
+type TWorldHandleState = "spawning" | "ready" | "terminating" | "terminated";
+
+export interface IWorldHandleOpts {
+  worldId: string;
+  server: LorahworldServer;
+  roomName: string;
+  runtime: IWorldRuntime;
+  config: LorahworldServerConfig;
+  logger: ILogger;
+  // Grace period after the last player leaves before the worker is torn down.
+  idleShutdownMs: number;
+  // Invoked when this handle begins terminating so the manager can drop it.
+  onTerminated: () => void;
+}
+
+export class WorldHandle {
+  private readonly opts: IWorldHandleOpts;
+  private readonly persister: TerrainChunkPersister;
+  private worker: IWorldWorker | null = null;
+  private state: TWorldHandleState = "spawning";
+  // Inputs that arrive while the worker is still spawning (terrain loading).
+  private readonly inputBuffer: TMainToWorkerMessage[] = [];
+  private players: number = 0;
+  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private stopTimer: ReturnType<typeof setTimeout> | null = null;
+
+  public constructor(opts: IWorldHandleOpts) {
+    this.opts = opts;
+    this.persister = opts.runtime.createPersister(opts.worldId);
+  }
+
+  public get worldId(): string {
+    return this.opts.worldId;
+  }
+
+  public get playerCount(): number {
+    return this.players;
+  }
+
+  /** True while the worker is spawning or running (i.e. usable for new joins). */
+  public get isActive(): boolean {
+    return this.state === "spawning" || this.state === "ready";
+  }
+
+  /** Create the worker, load terrain, and start the loop. */
+  public async spawn(): Promise<void> {
+    const worker: IWorldWorker = this.opts.runtime.createWorker();
+    this.worker = worker;
+    worker.addEventListener("message", (event): void => {
+      this.onWorkerMessage(event.data);
+    });
+
+    let loaded;
+    try {
+      loaded = await this.opts.runtime.loadTerrain(this.opts.worldId);
+    } catch (e: unknown) {
+      const message: string = e instanceof Error ? e.message : String(e);
+      this.opts.logger.error(
+        `Failed to load terrain for world '${this.opts.worldId}': ${message}`,
+      );
+      this.finishTeardown();
+      return;
+    }
+
+    // A teardown may have been requested while terrain was loading.
+    if (this.state !== "spawning") {
+      return;
+    }
+
+    const config: LorahworldServerConfig = this.opts.config;
+    const world_id: WorldId = this.opts.worldId;
+    worker.postMessage({ type: "init", world_id, config, terrain: loaded.terrain });
+    this.state = "ready";
+
+    // Flush inputs that arrived during spawn, preserving order.
+    for (const buffered of this.inputBuffer) {
+      worker.postMessage(buffered);
+    }
+    this.inputBuffer.length = 0;
+  }
+
+  /** Forward a client input to the worker (buffered while still spawning). */
+  public sendInput(message: TMainToWorkerMessage): void {
+    if (this.state === "ready" && this.worker) {
+      this.worker.postMessage(message);
+    } else if (this.state === "spawning") {
+      this.inputBuffer.push(message);
+    }
+    // If terminating/terminated, drop: a new join will create a fresh handle.
+  }
+
+  /** A player joined this world. Cancels any pending idle teardown. */
+  public addPlayer(): void {
+    this.players++;
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
+  /** A player left this world. Schedules teardown when the world empties. */
+  public removePlayer(): void {
+    this.players = Math.max(0, this.players - 1);
+    if (this.players === 0 && this.isActive) {
+      this.scheduleTeardown();
+    }
+  }
+
+  private scheduleTeardown(): void {
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+    if (this.opts.idleShutdownMs <= 0) {
+      this.beginTeardown();
+      return;
+    }
+    this.idleTimer = setTimeout((): void => {
+      this.idleTimer = null;
+      this.beginTeardown();
+    }, this.opts.idleShutdownMs);
+  }
+
+  private beginTeardown(): void {
+    if (this.state === "terminating" || this.state === "terminated") {
+      return;
+    }
+    const wasReady: boolean = this.state === "ready";
+    this.state = "terminating";
+    // Drop ourselves from the manager immediately so any new join spins up a
+    // fresh worker rather than reusing this one.
+    this.opts.onTerminated();
+
+    if (wasReady && this.worker) {
+      // Ask the loop to stop and flush; fall back to a hard terminate if the
+      // worker never acknowledges.
+      this.stopTimer = setTimeout((): void => {
+        this.opts.logger.warn(
+          `World '${this.opts.worldId}' worker did not acknowledge shutdown in time; terminating.`,
+        );
+        this.finishTeardown();
+      }, GRACEFUL_STOP_TIMEOUT_MS);
+      this.worker.postMessage({ type: "shutdown" });
+    } else {
+      // Still spawning (no init sent yet) or no worker: terminate directly.
+      this.finishTeardown();
+    }
+  }
+
+  private finishTeardown(): void {
+    if (this.state === "terminated") {
+      return;
+    }
+    this.state = "terminated";
+    if (this.stopTimer) {
+      clearTimeout(this.stopTimer);
+      this.stopTimer = null;
+    }
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch (e: unknown) {
+        const message: string = e instanceof Error ? e.message : String(e);
+        this.opts.logger.warn(
+          `Error terminating worker for world '${this.opts.worldId}': ${message}`,
+        );
+      }
+      this.worker = null;
+    }
+    // Flush any terrain writes still queued; failures are logged by the persister.
+    void this.persister.flush();
+    this.opts.logger.log(`World '${this.opts.worldId}' worker torn down.`);
+  }
+
+  private onWorkerMessage(message: TWorkerToMainMessage): void {
+    switch (message.type) {
+      case "broadcast":
+        this.relayBroadcast(message);
+        return;
+      case "persistChunk": {
+        const chunk = new ChunkCoordinates({
+          chunk_x: message.chunk.chunk_x,
+          chunk_y: message.chunk.chunk_y,
+          chunk_size: message.chunk.chunk_size,
+        });
+        this.persister.enqueue(chunk, message.terrains);
+        return;
+      }
+      case "stopped":
+        this.finishTeardown();
+        return;
+    }
+  }
+
+  private relayBroadcast(message: TWorldBroadcastMessage): void {
+    const room = this.opts.server.to(this.opts.roomName);
+    switch (message.event) {
+      case "timeSync":
+        room.emit("timeSync", message.payload);
+        return;
+      case "playerJoinedWorld":
+        room.emit("playerJoinedWorld", message.payload);
+        return;
+      case "playerMoved":
+        room.emit("playerMoved", message.payload);
+        return;
+      case "playerLeft":
+        room.emit("playerLeft", message.payload);
+        return;
+      case "worldPlayerList":
+        room.emit("worldPlayerList", message.payload);
+        return;
+      case "playerSpawned":
+        room.emit("playerSpawned", message.payload);
+        return;
+      case "playerSpawnScheduled":
+        room.emit("playerSpawnScheduled", message.payload);
+        return;
+      case "playerStateUpdated":
+        room.emit("playerStateUpdated", message.payload);
+        return;
+      case "terrainLoaded":
+        room.emit("terrainLoaded", message.payload);
+        return;
+      default: {
+        const _exhaustive: never = message;
+        void _exhaustive;
+      }
+    }
+  }
+}
+
+export default WorldHandle;

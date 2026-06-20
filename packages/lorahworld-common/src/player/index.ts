@@ -18,3 +18,6 @@ export type { PlayerMovementEvent } from "./PlayerMovementEvent";
 
 export { createPlayerStateUpdatedEventSchema } from "./PlayerStateUpdatedEvent";
 export type { PlayerStateUpdatedEvent } from "./PlayerStateUpdatedEvent";
+
+export { createReportPlayerDetailsEventSchema } from './ReportPlayerDetailsEvent';
+export type { ReportPlayerDetailsEvent } from './ReportPlayerDetailsEvent';

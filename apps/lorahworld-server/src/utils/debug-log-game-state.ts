@@ -1,6 +1,6 @@
 import prettyPrintStringList from "@/utils/prettyPrintStringList";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
-import { verbose, log } from "@/utils/logger";
+import { verbose } from "@/utils/logger";
 import printVector from "./printCoordinates";
 
 function logPlayerPositions(state: ILorahworldServerGameState): string {
@@ -9,7 +9,7 @@ function logPlayerPositions(state: ILorahworldServerGameState): string {
   for (let i = 0; i < movements.length; i++) {
     const playerMovementData = movements[i];
     if (!playerMovementData) continue;
-    output += `\t${playerMovementData.username} - ${printVector(playerMovementData.position)}`;
+    output += `\t${playerMovementData.uid} - ${printVector(playerMovementData.position)}`;
     if (i < movements.length - 1) {
       output += "\n";
     }
@@ -21,21 +21,21 @@ export function debugLogGameState(
   state: ILorahworldServerGameState,
   positionWithinTick: "tick_start" | "tick_end",
 ): void {
-  const server_time: number = state.server_time;
+  const server_tick: number = state.server_tick;
   if (positionWithinTick === "tick_end") {
-    verbose(`Finished processing server tick: '${state.server_time - 1}'`);
+    verbose(`Finished processing server tick: '${state.server_tick - 1}'`);
   } else if (positionWithinTick === "tick_start") {
-    verbose(`Starting to process server tick: '${state.server_time}'`);
+    verbose(`Starting to process server tick: '${state.server_tick}'`);
   }
 
   const users = new Set<string>(state.users);
   if (users.size > 0) {
     verbose(
-      `Connected users at time '${server_time}': ${prettyPrintStringList([...users.values()])}`,
+      `Connected users at time '${server_tick}': ${prettyPrintStringList([...users.values()])}`,
     );
     verbose(logPlayerPositions(state));
   } else {
-    verbose(`No connected users at time '${server_time}'`);
+    verbose(`No connected users at time '${server_tick}'`);
   }
 }
 

@@ -11,6 +11,7 @@ import TerrainMap, {
 import loadUserChunk from "./load-user-chunk";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 export interface IBroadcastTerrainDataInputs {
   broadcaster: IGameTickStateBroadcaster;
@@ -36,6 +37,7 @@ export interface IBroadcastChunkTerrainsDataInputs {
   chunks: Iterable<ChunkCoordinates>;
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
+  world_id: WorldId;
   // Invoked for chunks generated for the first time by this broadcast
   onChunkGenerated?: TOnChunkTerrainGenerated;
 }
@@ -45,9 +47,10 @@ function broadcastChunksTerrainData({
   chunks,
   state,
   config,
+  world_id,
   onChunkGenerated,
 }: IBroadcastChunkTerrainsDataInputs): void {
-  const terrainMap = new TerrainMap(state.terrain, config, {
+  const terrainMap = new TerrainMap(world_id, state.terrain, config, {
     onChunkGenerated,
   });
   const terrains = new Map<string, TerrainDefinition>();

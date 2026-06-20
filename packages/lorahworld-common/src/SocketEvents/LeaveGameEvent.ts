@@ -6,12 +6,12 @@ export function createAnnouncePlayerLeftEventSchema(z: typeof zod) {
     .object({
       type: z.literal("playerLeft"),
       server_tick: z.number().nonnegative().int(),
-      username: createUsernameSchema(z),
+      uid: z.string().uuid()
     })
     .required({
       server_tick: true,
       type: true,
-      username: true,
+      uid: true
     })
     .strict();
 }

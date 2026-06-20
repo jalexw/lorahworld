@@ -2,29 +2,40 @@
 
 import { create } from "zustand";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import isValidUuid from "@/lib/isValidUuid";
 
-export interface PlayerSpawnLocationsStoreState {
+export interface PlayerAppearancesStoreState {
+  // User ID => Appearance
   appearances: Record<string, PlayerAppearanceDefinition>;
 
   // Actions
   setPlayerAppearance: (
-    username: string,
+    uid: string,
     appearance: PlayerAppearanceDefinition,
   ) => void;
 }
 
-export const usePlayerAppearancesStore = create<PlayerSpawnLocationsStoreState>(
+export const usePlayerAppearancesStore = create<PlayerAppearancesStoreState>(
   (set, get) => ({
     appearances: {},
 
     setPlayerAppearance: (
-      username: string,
+      uid: string,
       appearance: PlayerAppearanceDefinition,
     ) =>
-      set((state) => {
-        state.appearances[username] = appearance;
+    {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to setPlayerAppearance to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+
+      return set((state) => {
+        state.appearances[uid] = appearance;
         return state;
-      }),
+      });
+    }
   }),
 );
 

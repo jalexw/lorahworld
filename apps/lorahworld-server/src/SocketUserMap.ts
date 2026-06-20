@@ -1,23 +1,43 @@
 // SocketUserMap.ts
+//
+// Tracks which world (and player) each connected socket belongs to, so the
+// main thread can route a socket's inputs to the right world worker and scope
+// teardown to the correct world.
+
+export interface ISocketAssociation {
+  world_id: string;
+  uid: string;
+}
 
 export class SocketUserMap {
-  private socketIdsToUsernameMap: Map<string, string>;
+  private socketAssociations: Map<string, ISocketAssociation>;
 
   public constructor() {
-    this.socketIdsToUsernameMap = new Map();
+    this.socketAssociations = new Map();
   }
 
-  public setAssociatedUser(socket_id: string, username: string): void {
-    this.socketIdsToUsernameMap.set(socket_id, username);
+  public associate(socket_id: string, association: ISocketAssociation): void {
+    this.socketAssociations.set(socket_id, association);
     return;
   }
 
+  public getAssociation(socket_id: string): ISocketAssociation | undefined {
+    return this.socketAssociations.get(socket_id);
+  }
+
   public getAssociatedUser(socket_id: string): string {
-    const user: string | undefined = this.socketIdsToUsernameMap.get(socket_id);
-    if (user && typeof user === "string") {
-      return user;
+    const association = this.socketAssociations.get(socket_id);
+    if (association && typeof association.uid === "string") {
+      return association.uid;
     }
     throw new Error("Failed to load user associated with given socket ID!");
+  }
+
+  /** Remove and return a socket's association (if any). */
+  public remove(socket_id: string): ISocketAssociation | undefined {
+    const association = this.socketAssociations.get(socket_id);
+    this.socketAssociations.delete(socket_id);
+    return association;
   }
 }
 

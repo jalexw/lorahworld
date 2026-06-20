@@ -6,6 +6,10 @@ import MockServerConfig from "@/tests/MockServerConfig";
 import type { JoinGameRequest } from "@/SocketEvents/JoinGameRequest";
 import logger from "@/tests/TestsLogger";
 import isPlayerAlive from "./isPlayerAlive";
+import {
+  DefaultCharacterAppearance,
+  type PlayerAppearanceDefinition,
+} from "@/player";
 import { z } from "zod";
 
 function isValidUuid(val: unknown): val is string {
@@ -73,7 +77,11 @@ describe("Spawn Player", () => {
     expectIsTruthyObject(beforeChangesState);
     expect(beforeChangesState.users).toBeArrayOfSize(0);
     const uid1: string = crypto.randomUUID();
-    builder.joinGame(examplePlayerJoinRequest);
+    builder.joinGame({
+      type: "join",
+      uid: uid1,
+      username: "jalexw"
+    });
     builder.spawnPlayerImmediate(uid1);
     const uid2: string = crypto.randomUUID()
     builder.joinGame({
@@ -184,5 +192,69 @@ describe("Spawn Player", () => {
     );
     expect(afterChangesState.player_positions[uid]).toBeFalsy();
     expect(afterChangesState.users).toContain(uid);
+  });
+});
+
+describe("Player identity in game state", () => {
+  test("joinGame stores the player's username", () => {
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      config,
+      logger,
+    });
+    const uid: string = crypto.randomUUID();
+    builder.joinGame({ type: "join", uid, username: "jalexw" });
+    const state: ILorahworldServerGameState = builder.exportState();
+    expect(state.player_usernames[uid]).toBe("jalexw");
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("joinGame falls back to the default appearance when none is provided", () => {
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      config,
+      logger,
+    });
+    const uid: string = crypto.randomUUID();
+    builder.joinGame({ type: "join", uid, username: "lorah" });
+    const state: ILorahworldServerGameState = builder.exportState();
+    expect(state.player_appearances[uid]).toEqual(DefaultCharacterAppearance);
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("joinGame stores a provided appearance", () => {
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      config,
+      logger,
+    });
+    const uid: string = crypto.randomUUID();
+    const appearance: PlayerAppearanceDefinition = {
+      ...DefaultCharacterAppearance,
+      shirtColor: "#00ff00",
+    };
+    builder.joinGame({ type: "join", uid, username: "haleyw", appearance });
+    const state: ILorahworldServerGameState = builder.exportState();
+    expect(state.player_appearances[uid]).toEqual(appearance);
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("leaveGame removes the player's username and appearance", () => {
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      config,
+      logger,
+    });
+    const uid: string = crypto.randomUUID();
+    builder.joinGame({ type: "join", uid, username: "jalexw" });
+    expect(builder.exportState().player_usernames[uid]).toBe("jalexw");
+    expect(builder.exportState().player_appearances[uid]).toBeTruthy();
+
+    builder.leaveGame(uid);
+    const state: ILorahworldServerGameState = builder.exportState();
+    expect(state.player_usernames[uid]).toBeUndefined();
+    expect(state.player_appearances[uid]).toBeUndefined();
+    expect(state.users).not.toContain(uid);
+    expect(isValidGameState(state)).toBeTrue();
   });
 });

@@ -197,7 +197,7 @@ export default function postTickBroadcast({
       world: world_id,
       players: state.users.map(uid => ({
         uid,
-        username: ""
+        username: state.player_usernames[uid] ?? ""
       })),
     });
     return;

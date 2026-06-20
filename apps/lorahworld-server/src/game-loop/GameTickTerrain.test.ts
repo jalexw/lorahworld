@@ -81,7 +81,8 @@ function makeHarness(): ITerrainTickHarness {
 
 const JOIN_REQUEST: JoinGameRequest = {
   type: "join",
-  uid: crypto.randomUUID()
+  uid: crypto.randomUUID(),
+  username: "example"
 };
 
 describe("game tick terrain broadcasting", () => {

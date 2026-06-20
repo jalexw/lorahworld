@@ -30,7 +30,9 @@ export class ControlledPlayer extends Player {
     }
     this.connection.joinGame({
       type: "join",
-      uid: this.uid
+      uid: this.uid,
+      username: this.username,
+      appearance: this.appearance
     });
     return;
   }

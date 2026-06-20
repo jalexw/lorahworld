@@ -25,7 +25,8 @@ function expectIsTruthyObject(val: unknown): val is NonNullable<object> {
 const uid = crypto.randomUUID();
 const examplePlayerJoinRequest: JoinGameRequest = {
   type: "join",
-  uid
+  uid,
+  username: "jalexw"
 } as const;
 
 describe("Spawn Player", () => {
@@ -72,21 +73,20 @@ describe("Spawn Player", () => {
     expectIsTruthyObject(beforeChangesState);
     expect(beforeChangesState.users).toBeArrayOfSize(0);
     const uid1: string = crypto.randomUUID();
-    builder.joinGame({
-      type: "join",
-      uid: uid1
-    });
+    builder.joinGame(examplePlayerJoinRequest);
     builder.spawnPlayerImmediate(uid1);
     const uid2: string = crypto.randomUUID()
     builder.joinGame({
       type: "join",
-      uid: uid2
+      uid: uid2,
+      username: "lorah"
     });
     builder.spawnPlayerImmediate(uid2);
     const uid3: string = crypto.randomUUID()
     builder.joinGame({
       type: "join",
-      uid: uid3
+      uid: uid3,
+      username: "haleyw"
     });
     builder.spawnPlayerImmediate(uid3);
     const afterChangesState: ILorahworldServerGameState = {

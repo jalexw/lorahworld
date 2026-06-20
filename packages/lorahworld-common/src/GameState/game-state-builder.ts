@@ -26,6 +26,7 @@ import {
   type TGroundHeightSampler,
 } from "@/Terrain/TerrainGeometry";
 import type { WorldId } from "@/WorldDefinition";
+import { DefaultCharacterAppearance } from "@/player";
 import z from "zod";
 
 // Ground height samplers are cached per terrains-record instance and rebuilt
@@ -191,6 +192,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     this.state = {
       ...state,
       users: [...users.values()],
+      player_usernames: {
+        ...state.player_usernames,
+        [uid]: joinReq.username,
+      },
+      player_appearances: {
+        ...state.player_appearances,
+        [uid]: joinReq.appearance ?? DefaultCharacterAppearance,
+      },
     };
   }
 
@@ -208,6 +217,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_scheduled_spawns[uid];
     delete this._state.player_states[uid];
     delete this._state.player_last_death[uid];
+    delete this._state.player_usernames[uid];
+    delete this._state.player_appearances[uid];
     this._state.users = this._state.users.filter((u) => u !== uid);
     this.logger.verbose(`Removed player '${uid}' from game state!`);
   }

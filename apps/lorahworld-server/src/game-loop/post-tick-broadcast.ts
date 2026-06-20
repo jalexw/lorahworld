@@ -195,10 +195,13 @@ export default function postTickBroadcast({
       server_tick,
       server_timestamp,
       world: world_id,
-      players: state.users.map(uid => ({
-        uid,
-        username: state.player_usernames[uid] ?? ""
-      })),
+      players: state.users.map(uid => {
+        const username: string | null | undefined = state.player_usernames[uid];
+        if (!username) {
+          throw new Error(`Failed to load username for player: '${uid}'`);
+        }
+        return { uid, username };
+      }),
     });
     return;
   }

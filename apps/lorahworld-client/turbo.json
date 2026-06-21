@@ -1,0 +1,19 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "outputs": [".next/**"],
+      "inputs": [
+        "src/**",
+        "package.json",
+        "tsconfig.json",
+        "next.config.ts",
+        "postcss.config.cjs",
+        "tailwind.config.ts"
+      ],
+      "persistent": false,
+      "cache": true,
+      "env": ["SCHEMAVAULTS_CLIENT_APP_ID"]
+    }
+  }
+}

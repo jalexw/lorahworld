@@ -39,6 +39,20 @@ export default function setupConnectionHandlers(
         return;
       }
       const uid: string = parsed.data.uid;
+
+      // The auth middleware bound the authenticated uid to socket.data.uid.
+      // Refuse the join if the client claims a different identity.
+      const authenticatedUid: string | undefined = socket.data.uid;
+      if (!authenticatedUid || authenticatedUid !== uid) {
+        error(
+          `Rejecting playerJoin from socket '${socket.id}': requested uid '${uid}' does not match authenticated uid '${authenticatedUid ?? "<none>"}'.`,
+        );
+        socket.emit("joinRejected", {
+          reason: "Requested uid does not match the authenticated user.",
+        });
+        return;
+      }
+
       log(
         `Player '${uid}' is attempting to join the game! (socket ID: ${socket.id})`,
       );

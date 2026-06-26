@@ -17,6 +17,11 @@ import type { AnnounceServerConfigEvent } from "./AnnounceServerConfigEvent";
 import type { AnnouncePlayerJoinedWorldEvent } from "./AnnouncePlayerJoinedWorldEvent";
 
 export interface ServerToClientEvents {
+  /**
+   * Sent when a `playerJoin` request is refused by the server (e.g. the uid in
+   * the request does not match the authenticated user bound to the socket).
+   */
+  joinRejected: (event: { reason: string }) => void;
   playerJoinedServer: (event: AnnouncePlayerJoinedServerEvent) => void;
   playerJoinedWorld: (event: AnnouncePlayerJoinedWorldEvent) => void;
   playerLeft: (event: PlayerLeftEvent) => void;

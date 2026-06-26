@@ -10,19 +10,41 @@ import type { GameServerConnectionSettingsFormData } from "./GameServerConnectio
 import type { PlayerAppearanceDefinition } from "./PlayerAppearanceDefinition";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
+/**
+ * Resolves a fresh access token (JWT string) scoped to the game server's
+ * audience. Invoked by Socket.IO on every (re)connection so an expired token is
+ * never reused.
+ */
+export type AccessTokenProvider = () => Promise<string>;
+
 class GameServerConnection {
   protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
   protected readonly game_server_url: string;
   protected readonly game_server_password: string | undefined;
 
   public constructor(
-    settings: GameServerConnectionSettingsFormData
+    settings: GameServerConnectionSettingsFormData,
+    tokenProvider: AccessTokenProvider,
   ) {
     this.game_server_url = settings.game_server_url;
     this.game_server_password = settings.game_server_password;
     this.server = io(this.game_server_url, {
       path: "/lorahworld.socket/",
-      autoConnect: false
+      autoConnect: false,
+      // Re-evaluated on every (re)connection: acquire a fresh access token and
+      // hand it to the server, which validates it during the handshake.
+      auth: (cb: (data: { token: string }) => void): void => {
+        tokenProvider()
+          .then((token: string): void => cb({ token }))
+          .catch((e: unknown): void => {
+            console.error(
+              "[GameServerConnection] Failed to acquire access token for connection:",
+              e,
+            );
+            // Still complete the handshake so the server can reject it cleanly.
+            cb({ token: "" });
+          });
+      },
     });
     this.connect();
   }

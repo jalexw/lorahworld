@@ -6,11 +6,10 @@ import {
 } from "@/utils/config";
 import LorahworldServer from "@/lorahworld-server";
 import LOGGER from "@/utils/logger";
-import type { Server as BunHttpServer } from "bun";
 import type { ApiServerId, SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { RouteGuardFactory } from "@schemavaults/auth-server-sdk/route_guards";
 import DBH from "@/db";
-import allowWebsocketUpgradeRequest from "@/utils/allowWebsocketUpgradeRequest";
+import setupAuthMiddleware from "@/setup-auth-middleware";
 import migrateToLatest from "@/db/migrate-to-latest";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
@@ -19,6 +18,7 @@ import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
 } from "@/world/WorldManager";
 import setupConnectionHandlers from "@/setup-connection-handlers";
+import { GAME_SERVER_API_SERVER_ID_ROUTE } from "@lorahworld/common/GameServerHttpRoutes";
 
 function parseIdleShutdownMs(): number {
   const raw = process.env.WORLD_IDLE_SHUTDOWN_MS;
@@ -85,21 +85,22 @@ export default async function main(): Promise<void> {
     environment,
   })
 
+  // Authentication happens in the Socket.IO `server.use` middleware below: the
+  // access token rides the handshake `auth` payload, which is invisible at this
+  // engine layer, so `allowRequest` only handles transport concerns (CORS is
+  // configured above). The middleware refuses unauthenticated sockets before
+  // any `connection` handler runs.
   const engine = new BunSocketIoEngine({
     path: "/lorahworld.socket/",
     cors: {
       origin: "*",
     },
-    allowRequest: async (req: Request, server: BunHttpServer<unknown>): Promise<void> => await allowWebsocketUpgradeRequest({
-      req,
-      server,
-      api_server_id,
-      logger: LOGGER,
-      route_guard_factory
-    })
   });
 
   server.bind(engine);
+
+  // Authenticate every socket and bind its authenticated uid to socket.data.
+  setupAuthMiddleware({ server, route_guard_factory, api_server_id });
 
   LOGGER.verbose("Server engine ready. Setting up world manager...");
 
@@ -127,8 +128,29 @@ export default async function main(): Promise<void> {
     `World manager ready after spending ${SETUP_DURATION_MS}ms on setup; world workers spawn on demand.`,
   );
 
+  const handler = engine.handler();
+
+  // CORS headers for the unauthenticated discovery endpoint: the client (a
+  // different origin) fetches it before connecting to learn which audience to
+  // scope its access token to.
+  const discoveryCorsHeaders: Record<string, string> = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "*",
+  };
+
   Bun.serve({
-    ...engine.handler(),
+    ...handler,
+    fetch(req, httpServer): Response | Promise<Response> {
+      const url = new URL(req.url);
+      if (url.pathname === GAME_SERVER_API_SERVER_ID_ROUTE) {
+        if (req.method === "OPTIONS") {
+          return new Response(null, { status: 204, headers: discoveryCorsHeaders });
+        }
+        return Response.json({ api_server_id }, { headers: discoveryCorsHeaders });
+      }
+      return handler.fetch(req, httpServer);
+    },
     port: game_server_port,
   })
 }

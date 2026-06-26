@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/client",
-  "version": "0.0.20",
+  "version": "0.0.21",
   "dependencies": {
     "next": "16.2.6",
     "react": "19.2.6",

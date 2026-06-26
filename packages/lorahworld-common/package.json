@@ -120,6 +120,11 @@
       "types": "./dist/WorldDefinition.d.ts",
       "import": "./dist/WorldDefinition.js",
       "require": "./dist/WorldDefinition.js"
+    },
+    "./GameServerHttpRoutes": {
+      "types": "./dist/GameServerHttpRoutes.d.ts",
+      "import": "./dist/GameServerHttpRoutes.js",
+      "require": "./dist/GameServerHttpRoutes.js"
     }
   }
 }

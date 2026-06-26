@@ -14,6 +14,8 @@ import GameServerApiServerIdContext from "@/contexts/GameServerApiServerIdContex
 import useConnectionSettings from "@/hooks/useConnectionSettings";
 import fetchGameServerApiServerId from "@/lib/fetchGameServerApiServerId";
 
+type UnsubscribeFn = () => void;
+
 /**
  * Discovers the game server's SchemaVaults API server id (the audience that
  * access tokens must be scoped to) and exposes it via context, so descendants
@@ -31,6 +33,7 @@ export default function GameServerApiServerIdProvider({
 
   const onDiscovered = useEffectEvent((id: string): void => {
     setApiServerId(id);
+    fetchingRef.current = false;
     return;
   });
 
@@ -41,22 +44,38 @@ export default function GameServerApiServerIdProvider({
       title: "Could not reach the game server",
       description: message,
     });
+    fetchingRef.current = false;
     router.push("/connect");
     return;
   });
 
-  useEffect((): void => {
-    if (fetchingRef.current || apiServerId) {
+  useEffect((): void | UnsubscribeFn => {
+    if (apiServerId) {
+      // api server id already found
       return;
     }
     fetchingRef.current = true;
+    let cancel: boolean = false;
 
     fetchGameServerApiServerId(game_server_url)
-      .then((id: string): void => onDiscovered(id))
+      .then((id: string): void => {
+        if (cancel) {
+          return;
+        }
+        onDiscovered(id);
+        return;
+      })
       .catch((e: unknown): void => {
-        fetchingRef.current = false;
+        if (cancel) {
+          return;
+        }
         onDiscoveryFailed(e instanceof Error ? e.message : String(e));
       });
+
+    return function cleanupFetchApiServerIdEffect(): void {
+      cancel = true;
+      return;
+    }
   }, [game_server_url, apiServerId]);
 
   if (!apiServerId) {

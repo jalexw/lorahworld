@@ -93,6 +93,9 @@ services:
       # server and common workspaces, so the build context cannot be the app dir.
       context: .
       dockerfile: apps/lorahworld-server/Dockerfile
+      # Build the dev-server stage, not the production runtime (which is the
+      # Dockerfile's last/default stage).
+      target: development
     container_name: lorahworld-server-development
     profiles: ["development"]
     restart: unless-stopped
@@ -101,6 +104,12 @@ services:
         condition: service_healthy
     ports:
       - "4269:4269"
+    volumes:
+      # Bind-mount the server source over the baked-in copy so edits on the host
+      # are picked up by the dev server live. node_modules and dist are siblings
+      # of src/ (not children), so they keep the image's baked-in install and
+      # build artifacts untouched.
+      - ./apps/lorahworld-server/src:/repo/apps/lorahworld-server/src
     environment:
       NODE_ENV: development
       PORT: "4269"

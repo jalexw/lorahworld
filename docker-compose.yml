@@ -144,10 +144,10 @@ services:
       lorahworld-server-development:
         condition: service_started
     ports:
-      - "4269:4269"
+      - "4268:4268"
     environment:
       NODE_ENV: development
-      PORT: "4269"
+      PORT: "4268"
       SCHEMAVAULTS_APP_ENVIRONMENT: development
       SCHEMAVAULTS_CLIENT_APP_ID: "00000000-0000-0000-0000-000000000000"
       DEFAULT_GAME_SERVER_URL: http://lorahworld-server-development:4269

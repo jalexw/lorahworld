@@ -1,9 +1,24 @@
 import "server-only";
 import type { ReactElement } from "react";
 import ConnectToGameServerView from "./ConnectToGameServerView";
+import DefaultGameServerUrl from "@/lib/config/DefaultGameServerUrl";
+import assertHttpsInProduction from "@/lib/assertHttpsInProduction";
 
 export default async function ConnectToGameServerPage(): Promise<ReactElement> {
+  const default_game_server_url: string = DefaultGameServerUrl({
+    log: console.log,
+    warn: console.warn,
+    error: console.error,
+    verbose: console.warn
+  });
+
+  if (!assertHttpsInProduction(default_game_server_url)) {
+    throw new Error("Default game server URL must use HTTPS in production", {
+      cause: default_game_server_url
+    });
+  }
+
   return (
-    <ConnectToGameServerView />
+    <ConnectToGameServerView default_game_server_url={default_game_server_url} />
   )
 }

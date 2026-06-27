@@ -19,7 +19,7 @@ services:
   postgres:
     image: postgres:17.7-alpine
     container_name: lorahworld-postgres
-    profiles: ["db", "production"]
+    profiles: ["db", "production", "development"]
     restart: unless-stopped
     environment:
       # Bootstrap superuser the official entrypoint creates and runs the
@@ -45,13 +45,13 @@ services:
 
   # Game server, built from the monorepo. Only comes up under the
   # "production" profile, once Postgres reports healthy.
-  server:
+  lorahworld-server-production:
     build:
       # Repo root: the Dockerfile copies the monorepo manifests and both the
       # server and common workspaces, so the build context cannot be the app dir.
       context: .
       dockerfile: apps/lorahworld-server/Dockerfile
-    container_name: lorahworld-server
+    container_name: lorahworld-server-production
     profiles: ["production"]
     restart: unless-stopped
     depends_on:
@@ -85,26 +85,69 @@ services:
       POSTGRES_DATABASE: lorahworld
       POSTGRES_URL: postgresql://lorahworld:lorahworld@postgres:5432/lorahworld
 
+  # Development game server, built from the monorepo. Only comes up under the
+  # "development" profile, once Postgres reports healthy.
+  lorahworld-server-development:
+    build:
+      # Repo root: the Dockerfile copies the monorepo manifests and both the
+      # server and common workspaces, so the build context cannot be the app dir.
+      context: .
+      dockerfile: apps/lorahworld-server/Dockerfile
+    container_name: lorahworld-server-development
+    profiles: ["development"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4269:4269"
+    environment:
+      NODE_ENV: development
+      PORT: "4269"
+
+      # World + terrain (defaults match apps/lorahworld-server/.env.example).
+      DFEFAULT_WORLD_ID: lorahworld
+      DEFAULT_TERRAIN_GENERATOR: hills_v1
+      TICKRATE: "40"
+      DEBUG: "true"
+
+      # Compiled migrations baked into the image by the Dockerfile runtime stage.
+      MIGRATIONS_DIRECTORY: /app/migrations
+
+      # Auth SDK — the blank UUID lets the server boot without real secrets.
+      SCHEMAVAULTS_APP_ENVIRONMENT: development
+      SCHEMAVAULTS_API_SERVER_ID: "00000000-0000-0000-0000-000000000000"
+      SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ""
+
+      # Reach Postgres over the compose network by service name, not localhost.
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: lorahworld
+      POSTGRES_PASSWORD: lorahworld
+      POSTGRES_DATABASE: lorahworld
+      POSTGRES_URL: postgresql://lorahworld:lorahworld@postgres:5432/lorahworld
+
   # Game client, built from the monorepo. Only comes up under the
-  # "production" profile, once Postgres reports healthy.
-  client:
+  # "development" profile, once Postgres reports healthy.
+  lorahworld-client-development:
     build:
       # Repo root: the Dockerfile copies the monorepo manifests and both the
       # server and common workspaces, so the build context cannot be the app dir.
       context: .
       dockerfile: apps/lorahworld-client/Dockerfile
-    container_name: lorahworld-client
-    profiles: ["production"]
+    container_name: lorahworld-client-development
+    profiles: ["development"]
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
-      server:
+      lorahworld-server-development:
         condition: service_started
     ports:
-      - "4268:4268"
+      - "4269:4269"
     environment:
-      NODE_ENV: production
-      PORT: "4268"
-      SCHEMAVAULTS_APP_ENVIRONMENT: production
+      NODE_ENV: development
+      PORT: "4269"
+      SCHEMAVAULTS_APP_ENVIRONMENT: development
       SCHEMAVAULTS_CLIENT_APP_ID: "00000000-0000-0000-0000-000000000000"
+      DEFAULT_GAME_SERVER_URL: http://lorahworld-server-development:4269

@@ -5,7 +5,6 @@ import {
   gameInitialLoadingItemLabels,
   iterateLoadingStates,
   type GameInitialLoadingState,
-  type GameInitialLoadingStateKey,
 } from "@/lib/GameInitialLoadingState";
 import { Button, cn, VisuallyHidden } from "@schemavaults/ui";
 import { CheckCircle, Loader2, LogOut, X } from "lucide-react";

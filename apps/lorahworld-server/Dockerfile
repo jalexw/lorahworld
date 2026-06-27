@@ -22,6 +22,34 @@ RUN bun run build --filter @lorahworld/server
 # Compile the database migrations bundle (migrations/*.js + supporting sql.js).
 RUN bun run --filter @lorahworld/server build:migrations
 
+# ---- development ----
+# Dev server. Brought up by docker-compose's "development" profile
+# (target: development). Compose bind-mounts the source dirs over /repo for live
+# edits while shadowing node_modules and @lorahworld/common's dist/ with volumes
+# so the baked-in install survives. @lorahworld/common is consumed from dist/, so
+# build it here so a bare `docker run` (no mounts) still boots.
+FROM oven/bun:1.3.14-alpine AS development
+WORKDIR /repo
+ENV NODE_ENV=development \
+    PORT=4269
+
+# Manifests + lockfile first so the install layer caches well.
+COPY package.json bun.lock turbo.json ./
+COPY apps/lorahworld-server/package.json apps/lorahworld-server/
+COPY packages/lorahworld-common/package.json packages/lorahworld-common/
+
+RUN bun install
+
+# Sources for the two workspaces we need.
+COPY packages/lorahworld-common packages/lorahworld-common
+COPY apps/lorahworld-server apps/lorahworld-server
+
+# Build the shared package so the server can import it from dist/ at startup.
+RUN bun run build --filter @lorahworld/common
+
+EXPOSE 4269
+CMD ["bun", "run", "--filter", "@lorahworld/server", "dev"]
+
 # ---- runtime ----
 FROM oven/bun:1.3.14-alpine AS runtime
 WORKDIR /app

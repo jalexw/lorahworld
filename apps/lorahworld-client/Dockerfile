@@ -22,6 +22,36 @@ COPY apps/lorahworld-client apps/lorahworld-client
 ENV NEXT_STANDALONE_DOCKER_BUILD=true
 RUN bun run build --filter @lorahworld/client
 
+# ---- development ----
+# Hot-reloading `next dev` server. Brought up by docker-compose's "development"
+# profile (target: development). Compose bind-mounts the source dirs over /repo
+# for HMR while shadowing node_modules, .next and @lorahworld/common's dist/ with
+# volumes so the baked-in install survives. @lorahworld/common is consumed from
+# dist/, so build it here so a bare `docker run` (no mounts) still boots. The dev
+# script forces PORT=4268 (see apps/lorahworld-client/package.json).
+FROM oven/bun:1.3.14-alpine AS development
+WORKDIR /repo
+ENV NODE_ENV=development \
+    PORT=4268 \
+    HOSTNAME=0.0.0.0
+
+# Manifests + lockfile first so the install layer caches well.
+COPY package.json bun.lock turbo.json ./
+COPY apps/lorahworld-client/package.json apps/lorahworld-client/
+COPY packages/lorahworld-common/package.json packages/lorahworld-common/
+
+RUN bun install
+
+# Sources for the two workspaces we need.
+COPY packages/lorahworld-common packages/lorahworld-common
+COPY apps/lorahworld-client apps/lorahworld-client
+
+# Build the shared package so the client can import it from dist/ at startup.
+RUN bun run build --filter @lorahworld/common
+
+EXPOSE 4268
+CMD ["bun", "run", "--filter", "@lorahworld/client", "dev"]
+
 # ---- runtime ----
 FROM oven/bun:1.3.14-alpine AS runtime
 WORKDIR /app

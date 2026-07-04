@@ -17,6 +17,19 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
  */
 export type AccessTokenProvider = () => Promise<string>;
 
+/**
+ * DEV ONLY: self-declared uid sent raw in the handshake instead of an access
+ * token. Only useful against a game server running with
+ * DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true.
+ */
+export interface InsecureDevUidHandshake {
+  insecure_dev_uid: string;
+}
+
+export type GameServerConnectionAuth =
+  | AccessTokenProvider
+  | InsecureDevUidHandshake;
+
 class GameServerConnection {
   protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
   protected readonly game_server_url: string;
@@ -24,7 +37,7 @@ class GameServerConnection {
 
   public constructor(
     settings: GameServerConnectionSettingsFormData,
-    tokenProvider: AccessTokenProvider,
+    auth: GameServerConnectionAuth,
   ) {
     this.game_server_url = settings.game_server_url;
     this.game_server_password = settings.game_server_password;
@@ -32,9 +45,17 @@ class GameServerConnection {
       path: "/lorahworld.socket/",
       autoConnect: false,
       // Re-evaluated on every (re)connection: acquire a fresh access token and
-      // hand it to the server, which validates it during the handshake.
-      auth: (cb: (data: { token: string }) => void): void => {
-        tokenProvider()
+      // hand it to the server, which validates it during the handshake (or, in
+      // insecure dev mode, hand over the self-declared uid).
+      auth: (cb: (data: { token: string } | { uid: string }) => void): void => {
+        if (typeof auth !== "function") {
+          console.warn(
+            "[GameServerConnection] INSECURE DEV UID AUTH: sending self-declared uid in handshake.",
+          );
+          cb({ uid: auth.insecure_dev_uid });
+          return;
+        }
+        auth()
           .then((token: string): void => cb({ token }))
           .catch((e: unknown): void => {
             console.error(

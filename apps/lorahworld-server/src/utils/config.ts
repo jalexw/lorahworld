@@ -11,7 +11,7 @@ import {
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import { DEFAULT_WORLD_ID, MAX_WORLD_ID_LENGTH } from "@lorahworld/common/WorldDefinition";
-import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId } from "@schemavaults/auth-server-sdk";
+import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
 import BLANK_EXAMPLE_UUID from "./blank-example-uuid";
 
@@ -20,6 +20,20 @@ const SERVER_NAME = "lorahworld-server" as const satisfies string;
 export const serverConfigSchema = createLorahworldServerConfigSchema(z);
 
 export type { LorahworldServerConfig };
+
+/**
+ * Server-local runtime config: the shared {@link LorahworldServerConfig} plus
+ * flags that must never leave this server (the shared schema is strict and
+ * doubles as a wire type, so the insecure-dev flag is deliberately not part of
+ * it).
+ */
+export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
+  /**
+   * DEV ONLY: accept a self-declared uid from the socket handshake instead of
+   * validating an access token. See {@link parseInsecureUidAuthFlag}.
+   */
+  dangerously_allow_insecure_uid_auth: boolean;
+};
 
 const DEFAULT_SERVER_TICKRATE = 25 as const satisfies number;
 const DEFAULT_MAX_PLAYERS = 8 as const satisfies number;
@@ -45,6 +59,55 @@ function parseTerrainGeneratorId(): string {
   return terrain_generator;
 }
 
+/**
+ * Decide whether the DANGEROUSLY_ALLOW_INSECURE_UID_AUTH flag is honored.
+ *
+ * Pure so it can be unit tested. Uses `console.warn` (never the winston
+ * logger — logger.ts loads this module at import time, so importing it here
+ * would create a cycle).
+ *
+ * - unset / anything but "true" → disabled
+ * - "true" in the 'test' environment → ignored with a warning (bun auto-loads
+ *   the app .env during `bun test`; a dev's local flag must not break tests)
+ * - "true" with NODE_ENV=production or a non-development environment → throws
+ *   (refuse to boot rather than run without authentication)
+ * - "true" in the 'development' environment → enabled
+ */
+export function parseInsecureUidAuthFlag(opts: {
+  environment: SchemaVaultsAppEnvironment;
+  raw_flag_value: string | undefined;
+  node_env: string | undefined;
+}): boolean {
+  const { environment, raw_flag_value, node_env } = opts;
+
+  if (raw_flag_value?.trim() !== "true") {
+    return false;
+  }
+
+  if (environment === "test") {
+    console.warn(
+      "[config] Ignoring DANGEROUSLY_ALLOW_INSECURE_UID_AUTH in 'test' environment.",
+    );
+    return false;
+  }
+
+  if (node_env === "production") {
+    throw new Error(
+      "Refusing to boot: DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true with NODE_ENV=production. " +
+        "This flag disables authentication and is only allowed in local development.",
+    );
+  }
+
+  if (environment !== "development") {
+    throw new Error(
+      `Refusing to boot: DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true in the '${environment}' environment. ` +
+        "This flag disables authentication and is only allowed in local development.",
+    );
+  }
+
+  return true;
+}
+
 function parsePort(): number {
   let PORT_ENV_VAR = process.env.PORT;
   if (!PORT_ENV_VAR) {
@@ -65,7 +128,7 @@ function parsePort(): number {
   return parsed satisfies number;
 }
 
-function parseServerConfig(): LorahworldServerConfig {
+function parseServerConfig(): LorahworldServerRuntimeConfig {
   let tickrate: number = DEFAULT_SERVER_TICKRATE;
   if (process.env.TICKRATE && typeof process.env.TICKRATE === "string") {
     const parsed_tickrate = Number.parseInt(process.env.TICKRATE);
@@ -81,11 +144,19 @@ function parseServerConfig(): LorahworldServerConfig {
     typeof process.env.DEBUG === "string" && process.env.DEBUG.includes("true");
   const environment = getAppEnvironment();
 
+  const dangerously_allow_insecure_uid_auth: boolean = parseInsecureUidAuthFlag({
+    environment,
+    raw_flag_value: process.env.DANGEROUSLY_ALLOW_INSECURE_UID_AUTH,
+    node_env: process.env.NODE_ENV,
+  });
+
   let api_server_id: ApiServerId;
   try {
     api_server_id = getSchemavaultsApiServerId();
   } catch (e: unknown) {
-    if (environment === 'test') {
+    // Insecure dev mode has no auth server to scope tokens to, so the blank
+    // placeholder id is fine there too.
+    if (environment === 'test' || dangerously_allow_insecure_uid_auth) {
       api_server_id = BLANK_EXAMPLE_UUID
     } else {
       throw e;
@@ -95,6 +166,7 @@ function parseServerConfig(): LorahworldServerConfig {
   return {
     environment,
     api_server_id,
+    dangerously_allow_insecure_uid_auth,
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -107,18 +179,18 @@ function parseServerConfig(): LorahworldServerConfig {
     chunk_render_distance: DefaultChunkRenderDistance,
     default_world_id: parseDefaultWorldId(),
     default_terrain_generator: parseTerrainGeneratorId(),
-  } as const satisfies LorahworldServerConfig;
+  } as const satisfies LorahworldServerRuntimeConfig;
 }
 
 export class ServerConfigLoader {
-  private config: LorahworldServerConfig;
+  private config: LorahworldServerRuntimeConfig;
   private static instance: ServerConfigLoader;
 
   private constructor() {
     this.config = parseServerConfig();
   }
 
-  public static load(): LorahworldServerConfig {
+  public static load(): LorahworldServerRuntimeConfig {
     if (!ServerConfigLoader.instance) {
       ServerConfigLoader.instance = new ServerConfigLoader();
     }

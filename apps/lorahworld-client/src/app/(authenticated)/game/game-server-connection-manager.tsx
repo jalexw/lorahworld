@@ -4,19 +4,17 @@ import GameServerConnectionContext from "@/contexts/GameServerConnectionContext"
 import {
   type PropsWithChildren,
   type ReactElement,
-  useContext,
   useEffect,
   useRef,
 } from "react";
 import GameServerConnection from "@/lib/GameServerConnection";
 import { useAuth } from "@schemavaults/auth-react-provider";
 import useConnectionSettings from "@/hooks/useConnectionSettings";
+import useInsecureDevIdentity from "@/hooks/useInsecureDevIdentity";
 import useGameServerApiServerId from "@/hooks/useGameServerApiServerId";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
 import useDebug from "@/hooks/useDebug";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import { LoadingPage } from "@schemavaults/ui";
@@ -28,24 +26,34 @@ export default function GameServerConnectionManager({
   const connectionSettings = useConnectionSettings();
   const api_server_id = useGameServerApiServerId();
   const authContext = useAuth();
+  const devIdentity = useInsecureDevIdentity();
   const loading = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
   const gameServerConnectionRef = useRef<GameServerConnection>(null);
-  const appearance: PlayerAppearanceDefinition | null = useContext(
-    SavedCharacterAppearanceContext,
-  );
-
-  if (!appearance) {
-    throw new Error(
-      "Expected player appearance to be stored in context by this point in render pipeline",
-    );
-  }
 
   useEffect(() => {
-    if (!authContext.ready) {
+    if (gameServerConnectionRef.current) {
       return;
     }
-    if (gameServerConnectionRef.current) {
+
+    // Insecure dev mode: hand the server the self-declared uid directly; the
+    // auth context is never consulted (no reachable auth server in local dev).
+    if (devIdentity) {
+      console.warn(
+        "[GameServerConnectionManager] INSECURE DEV UID AUTH: connecting with raw uid instead of an access token.",
+      );
+      gameServerConnectionRef.current = new GameServerConnection(
+        connectionSettings,
+        { insecure_dev_uid: devIdentity.uid },
+      );
+      setLoadingState((state: GameInitialLoadingState) => ({
+        ...state,
+        connection: true,
+      }));
+      return;
+    }
+
+    if (!authContext.ready) {
       return;
     }
 
@@ -87,6 +95,7 @@ export default function GameServerConnectionManager({
     api_server_id,
     setLoadingState,
     debug,
+    devIdentity,
   ]);
 
   if (!loading.connection) {

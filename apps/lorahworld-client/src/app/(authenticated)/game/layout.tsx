@@ -13,16 +13,18 @@ export default function GameServerConnectionProviders(
 ): ReactElement {
   return (
     <GameLoadingStateProvider>
-      <ActiveUserUidProvider>
-        <GameConnectionSettingsProvider>
+      {/* Connection settings must load before the uid provider so insecure
+          dev mode can source the manually-set uid from them. */}
+      <GameConnectionSettingsProvider>
+        <ActiveUserUidProvider>
           <GameServerApiServerIdProvider>
             <GameServerConnectionManager>
               {children}
               <GameServerSavedUsernameWatcher />
             </GameServerConnectionManager>
           </GameServerApiServerIdProvider>
-        </GameConnectionSettingsProvider>
-      </ActiveUserUidProvider>
+        </ActiveUserUidProvider>
+      </GameConnectionSettingsProvider>
     </GameLoadingStateProvider>
   )
 }

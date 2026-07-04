@@ -2,6 +2,7 @@ import "server-only";
 import type { ReactElement } from "react";
 import ConnectToGameServerView from "./ConnectToGameServerView";
 import DefaultGameServerUrl from "@/lib/config/DefaultGameServerUrl";
+import isInsecureDevUidAuthAllowed from "@/lib/config/InsecureDevUidAuth";
 import assertHttpsInProduction from "@/lib/assertHttpsInProduction";
 
 export default async function ConnectToGameServerPage(): Promise<ReactElement> {
@@ -18,7 +19,12 @@ export default async function ConnectToGameServerPage(): Promise<ReactElement> {
     });
   }
 
+  const allow_insecure_dev_uid: boolean = isInsecureDevUidAuthAllowed();
+
   return (
-    <ConnectToGameServerView default_game_server_url={default_game_server_url} />
+    <ConnectToGameServerView
+      default_game_server_url={default_game_server_url}
+      allow_insecure_dev_uid={allow_insecure_dev_uid}
+    />
   )
 }

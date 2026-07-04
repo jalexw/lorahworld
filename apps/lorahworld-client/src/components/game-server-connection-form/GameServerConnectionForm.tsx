@@ -3,17 +3,18 @@
 import { Button, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
 import type { ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Play } from "lucide-react";
+import { Dices, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 
 export interface GameServerConnectionFormProps {
   default_game_server_url: string;
+  allow_insecure_dev_uid: boolean;
   play_game_route: string;
 }
 
-function GameServerConnectionForm({ play_game_route, default_game_server_url }: GameServerConnectionFormProps): ReactElement {
+function GameServerConnectionForm({ play_game_route, default_game_server_url, allow_insecure_dev_uid }: GameServerConnectionFormProps): ReactElement {
   const router = useRouter();
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
@@ -22,7 +23,9 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url }: 
     resolver: zodResolver(gameServerConnectionSettingsFormSchema),
     defaultValues: {
       game_server_url: default_game_server_url,
-      game_server_password: ""
+      game_server_password: "",
+      dev_uid: "",
+      dev_username: ""
     },
   });
 
@@ -31,7 +34,14 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url }: 
       title: `Connecting to game server...`,
       description: `URL: '${values.game_server_url}'`
     });
-    saveSettings(values);
+    // Normalize the dev-only identity fields: empty string means unset, and a
+    // username only makes sense alongside a dev uid.
+    const dev_uid: string | undefined = values.dev_uid ? values.dev_uid : undefined;
+    saveSettings({
+      ...values,
+      dev_uid,
+      dev_username: dev_uid ? (values.dev_username || "DevPlayer") : undefined,
+    });
     router.push(play_game_route)
     return;
   }
@@ -87,6 +97,68 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url }: 
             </FormItem>
           )}
         />
+
+        {allow_insecure_dev_uid && (
+          <fieldset className="mt-6 rounded-md border border-destructive p-4">
+            <legend className="px-2 text-sm font-semibold text-destructive">
+              Insecure dev identity (no authentication)
+            </legend>
+
+            <FormField
+              control={form.control}
+              name="dev_uid"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Player UID</FormLabel>
+                  <div className="flex flex-row flex-nowrap gap-2">
+                    <FormControl>
+                      <Input {...field} suppressHydrationWarning />
+                    </FormControl>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex flex-row flex-nowrap gap-2 shrink-0"
+                      onClick={(): void => {
+                        form.setValue("dev_uid", crypto.randomUUID(), {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        });
+                      }}
+                    >
+                      <Dices className="h-4 w-4" />
+                      Generate
+                    </Button>
+                  </div>
+                  <FormDescription>
+                    DEV ONLY: connect as this UUID without authentication. The
+                    game server must be running with
+                    DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true. Leave empty to use
+                    normal authentication.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dev_username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Username</FormLabel>
+                  <FormControl>
+                    <Input {...field} suppressHydrationWarning />
+                  </FormControl>
+                  <FormDescription>
+                    Display name shown to other players (defaults to
+                    &quot;DevPlayer&quot;).
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </fieldset>
+        )}
 
         <div className="w-full flex items-center justify-center mt-10">
           <Button className="flex flex-row flex-nowrap gap-4" type='submit'>

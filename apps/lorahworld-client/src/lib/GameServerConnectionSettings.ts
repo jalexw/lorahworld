@@ -1,9 +1,15 @@
 import type { ReadonlyURLSearchParams } from "next/navigation";
+import { createUsernameSchema } from "@lorahworld/common/player";
 import { z } from "zod";
 
 export const gameServerConnectionSettingsFormSchema = z.object({
   game_server_url: z.string().url(),
-  game_server_password: z.string().optional()
+  game_server_password: z.string().optional(),
+  // DEV ONLY: self-declared identity for game servers running with
+  // DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true. Empty string means "unset"
+  // (react-hook-form defaults); it is normalized to undefined before saving.
+  dev_uid: z.string().uuid("Player UID must be a valid UUID").or(z.literal("")).optional(),
+  dev_username: createUsernameSchema(z).or(z.literal("")).optional(),
 }).required({
   game_server_url: true,
 }).strict();

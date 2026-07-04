@@ -128,6 +128,11 @@ services:
       SCHEMAVAULTS_API_SERVER_ID: "00000000-0000-0000-0000-000000000000"
       SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ""
 
+      # DEV ONLY: no auth server is reachable in this stack, so let sockets
+      # self-declare their uid (set manually on the client's /connect screen).
+      # The server refuses this flag outside the development environment.
+      DANGEROUSLY_ALLOW_INSECURE_UID_AUTH: "true"
+
       # Reach Postgres over the compose network by service name, not localhost.
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
@@ -169,4 +174,10 @@ services:
       PORT: "4268"
       SCHEMAVAULTS_APP_ENVIRONMENT: development
       SCHEMAVAULTS_CLIENT_APP_ID: "00000000-0000-0000-0000-000000000000"
-      DEFAULT_GAME_SERVER_URL: http://lorahworld-server-development:4269
+      # The discovery fetch and socket connection happen in the *browser* (on
+      # the host), which cannot resolve compose service hostnames — so point
+      # the default at the server's host-published port.
+      DEFAULT_GAME_SERVER_URL: http://localhost:4269
+      # DEV ONLY: shows the insecure dev identity fields (Player UID +
+      # username) on the /connect screen. Pairs with the server-side flag.
+      DANGEROUSLY_ALLOW_INSECURE_UID_AUTH: "true"

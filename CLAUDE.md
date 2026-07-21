@@ -49,9 +49,11 @@ local dev can't mint. To play locally, enable the opt-in insecure dev mode:
    and username, and connect — the uid is sent raw in the Socket.IO handshake
    and the server trusts it without token validation.
 
-The server only honors the flag in the `development` environment and refuses to
-boot with it in staging/production or with `NODE_ENV=production`. Two clients
-sharing a UID are the same player as far as the server is concerned.
+The server only honors the flag in the `development` and `test` environments
+and refuses to boot with it in staging/production (or with
+`NODE_ENV=production` in the `development` environment — compiled test
+deployments may use it). Two clients sharing a UID are the same player as far
+as the server is concerned.
 
 ## Architecture
 

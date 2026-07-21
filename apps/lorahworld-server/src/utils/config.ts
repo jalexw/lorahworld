@@ -62,16 +62,19 @@ function parseTerrainGeneratorId(): string {
 /**
  * Decide whether the DANGEROUSLY_ALLOW_INSECURE_UID_AUTH flag is honored.
  *
- * Pure so it can be unit tested. Uses `console.warn` (never the winston
+ * Pure so it can be unit tested. Throws plain Errors (never via the winston
  * logger — logger.ts loads this module at import time, so importing it here
  * would create a cycle).
  *
+ * The app environment is authoritative:
  * - unset / anything but "true" → disabled
- * - "true" in the 'test' environment → ignored with a warning (bun auto-loads
- *   the app .env during `bun test`; a dev's local flag must not break tests)
- * - "true" with NODE_ENV=production or a non-development environment → throws
- *   (refuse to boot rather than run without authentication)
- * - "true" in the 'development' environment → enabled
+ * - "true" in the 'staging' or 'production' environment → throws (refuse to
+ *   boot rather than run without authentication)
+ * - "true" in the 'development' environment with NODE_ENV=production → throws
+ *   (a production build claiming the development environment is a misconfig)
+ * - "true" in the 'development' or 'test' environment → enabled. Test
+ *   deployments may legitimately run the compiled production binary, so
+ *   NODE_ENV is not consulted for 'test'.
  */
 export function parseInsecureUidAuthFlag(opts: {
   environment: SchemaVaultsAppEnvironment;
@@ -84,24 +87,17 @@ export function parseInsecureUidAuthFlag(opts: {
     return false;
   }
 
-  if (environment === "test") {
-    console.warn(
-      "[config] Ignoring DANGEROUSLY_ALLOW_INSECURE_UID_AUTH in 'test' environment.",
-    );
-    return false;
-  }
-
-  if (node_env === "production") {
-    throw new Error(
-      "Refusing to boot: DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true with NODE_ENV=production. " +
-        "This flag disables authentication and is only allowed in local development.",
-    );
-  }
-
-  if (environment !== "development") {
+  if (environment === "staging" || environment === "production") {
     throw new Error(
       `Refusing to boot: DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true in the '${environment}' environment. ` +
-        "This flag disables authentication and is only allowed in local development.",
+        "This flag disables authentication and is only allowed in the development and test environments.",
+    );
+  }
+
+  if (environment === "development" && node_env === "production") {
+    throw new Error(
+      "Refusing to boot: DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true with NODE_ENV=production in the 'development' environment. " +
+        "A production build claiming the development environment is a misconfiguration.",
     );
   }
 

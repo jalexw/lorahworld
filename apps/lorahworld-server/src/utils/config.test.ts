@@ -35,14 +35,24 @@ describe("parseInsecureUidAuthFlag", () => {
     ).toBe(true);
   });
 
-  test("is ignored (no throw) in the test environment", () => {
+  test("returns true in the test environment", () => {
     expect(
       parseInsecureUidAuthFlag({
         environment: "test",
         raw_flag_value: "true",
         node_env: "test",
       }),
-    ).toBe(false);
+    ).toBe(true);
+  });
+
+  test("the test environment is authoritative even with NODE_ENV=production (compiled test deployments)", () => {
+    expect(
+      parseInsecureUidAuthFlag({
+        environment: "test",
+        raw_flag_value: "true",
+        node_env: "production",
+      }),
+    ).toBe(true);
   });
 
   test.each(["staging", "production"] as const)(
@@ -58,7 +68,7 @@ describe("parseInsecureUidAuthFlag", () => {
     },
   );
 
-  test("throws when NODE_ENV is production even in the development environment", () => {
+  test("throws when NODE_ENV is production in the development environment", () => {
     expect(() =>
       parseInsecureUidAuthFlag({
         environment: "development",

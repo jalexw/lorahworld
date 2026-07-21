@@ -90,7 +90,18 @@ describe("setupInsecureDevAuthMiddleware", () => {
     expect(socket.data.uid).toBeUndefined();
   });
 
-  test.each(["production", "staging", "test"] as const)(
+  test("also registers and binds uids in the 'test' environment", () => {
+    const mw = captureMiddleware("test");
+    const socket = fakeSocket({ auth: { uid: VALID_UUID } });
+    let err: Error | undefined = new Error("not called");
+    mw(socket, (e) => {
+      err = e;
+    });
+    expect(err).toBeUndefined();
+    expect(socket.data.uid).toBe(VALID_UUID);
+  });
+
+  test.each(["production", "staging"] as const)(
     "throws (and never registers) in the '%s' environment",
     (environment) => {
       let used = false;
@@ -106,7 +117,7 @@ describe("setupInsecureDevAuthMiddleware", () => {
     },
   );
 
-  test("throws when NODE_ENV is production even in the development environment", () => {
+  test("throws when NODE_ENV is production in the development environment", () => {
     const originalNodeEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
     try {
@@ -120,6 +131,23 @@ describe("setupInsecureDevAuthMiddleware", () => {
         setupInsecureDevAuthMiddleware({ server, environment: "development" }),
       ).toThrow();
       expect(used).toBe(false);
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
+
+  test("does not throw with NODE_ENV=production in the 'test' environment (compiled test deployments)", () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const mw = captureMiddleware("test");
+      const socket = fakeSocket({ auth: { uid: VALID_UUID } });
+      let err: Error | undefined = new Error("not called");
+      mw(socket, (e) => {
+        err = e;
+      });
+      expect(err).toBeUndefined();
+      expect(socket.data.uid).toBe(VALID_UUID);
     } finally {
       process.env.NODE_ENV = originalNodeEnv;
     }

@@ -33,6 +33,28 @@ bun run test --filter packages/lorahworld-common
 bun test path/to/file.test.ts
 ```
 
+### Local dev without the auth server
+
+Normal gameplay authenticates sockets with a SchemaVaults access token, which
+local dev can't mint. To play locally, enable the opt-in insecure dev mode:
+
+1. Set `DANGEROUSLY_ALLOW_INSECURE_UID_AUTH="true"` in both
+   `apps/lorahworld-server/.env` (with `SCHEMAVAULTS_APP_ENVIRONMENT="development"`)
+   and `apps/lorahworld-client/.env` (with
+   `DEFAULT_GAME_SERVER_URL="http://localhost:4269"`) — see the `.env.example`
+   files. Alternatively `./dev.sh` (docker compose `development` profile) has
+   the flag pre-set.
+2. Start Postgres (`docker compose --profile db up -d`) and run `bun run dev`.
+3. Open `http://localhost:4268/connect`, generate/enter a Player UID (any UUID)
+   and username, and connect — the uid is sent raw in the Socket.IO handshake
+   and the server trusts it without token validation.
+
+The server only honors the flag in the `development` and `test` environments
+and refuses to boot with it in staging/production (or with
+`NODE_ENV=production` in the `development` environment — compiled test
+deployments may use it). Two clients sharing a UID are the same player as far
+as the server is concerned.
+
 ## Architecture
 
 ### Monorepo Structure

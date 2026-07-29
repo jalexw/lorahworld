@@ -3,9 +3,11 @@ import { z } from "zod";
 
 export const gameServerConnectionSettingsFormSchema = z.object({
   game_server_url: z.string().url(),
-  game_server_password: z.string().optional()
+  game_server_password: z.string().optional(),
+  uid: z.string().uuid("Player UID must be a valid UUID"),
 }).required({
   game_server_url: true,
+  uid: true,
 }).strict();
 
 export type GameServerConnectionSettingsFormData = z.infer<typeof gameServerConnectionSettingsFormSchema>;

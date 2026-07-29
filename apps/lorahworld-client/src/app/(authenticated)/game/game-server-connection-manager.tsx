@@ -1,105 +1,64 @@
 "use client";
 
-import GameServerConnectionContext from "@/contexts/GameServerConnectionContext";
-import {
-  type PropsWithChildren,
-  type ReactElement,
-  useContext,
-  useEffect,
-  useRef,
-} from "react";
-import GameServerConnection from "@/lib/GameServerConnection";
-import { useAuth } from "@schemavaults/auth-react-provider";
-import useConnectionSettings from "@/hooks/useConnectionSettings";
-import useGameServerApiServerId from "@/hooks/useGameServerApiServerId";
-import useGameLoadingState, {
-  useGameLoadingStateDispatch,
-} from "@/hooks/useGameLoadingState";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
-import useDebug from "@/hooks/useDebug";
-import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
+// Dispatcher: picks how the game-server socket authenticates and dynamically
+// loads only that variant, so the SchemaVaults auth hooks and the insecure dev
+// identity hooks never live in the same component (or chunk).
+
+import dynamic from "next/dynamic";
 import { LoadingPage } from "@schemavaults/ui";
+import useConnectionSettings from "@/hooks/useConnectionSettings";
+import type { ComponentType, PropsWithChildren, ReactElement } from "react";
+import useInsecureDevUidAuthIsAllowed from "@/hooks/useInsecureDevUidAuthIsAllowed";
+
+// Matches the variants' own gate message, so the chunk-load state is visually
+// identical to their pre-ready state.
+function ConnectionManagerLoadingFallback(): ReactElement {
+  const connectionSettings = useConnectionSettings();
+  return (
+    <LoadingPage
+      message={`Initializing connection to game server '${connectionSettings.game_server_url}'...`}
+    />
+  );
+}
+
+const AuthGameServerConnectionManager = dynamic(
+  () => import("./game-server-connection-manager.auth"),
+  { ssr: false, loading: ConnectionManagerLoadingFallback },
+);
+
+// Build-time inlined NODE_ENV: on production builds the ternary constant-folds
+// to the stub and the import() below is dead code, so the dev chunk is never
+// referenced, let alone fetched.
+const DevGameServerConnectionManager: ComponentType<PropsWithChildren> =
+  (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test")
+    ? dynamic(() => import("./game-server-connection-manager.dev"), {
+        ssr: false,
+        loading: ConnectionManagerLoadingFallback,
+      })
+    : function DevVariantUnavailable(): never {
+        // Unreachable: useInsecureDevIdentity() always returns null on
+        // production builds (same inlined NODE_ENV check).
+        throw new Error(
+          "Insecure dev connection variant is not available in production builds.",
+        );
+      };
 
 export default function GameServerConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
-  const debug: boolean = useDebug();
-  const connectionSettings = useConnectionSettings();
-  const api_server_id = useGameServerApiServerId();
-  const authContext = useAuth();
-  const loading = useGameLoadingState();
-  const setLoadingState = useGameLoadingStateDispatch();
-  const gameServerConnectionRef = useRef<GameServerConnection>(null);
-  const appearance: PlayerAppearanceDefinition | null = useContext(
-    SavedCharacterAppearanceContext,
-  );
+  const insecureDevUidAuthEnabled: boolean = useInsecureDevUidAuthIsAllowed();
 
-  if (!appearance) {
-    throw new Error(
-      "Expected player appearance to be stored in context by this point in render pipeline",
-    );
-  }
-
-  useEffect(() => {
-    if (!authContext.ready) {
-      return;
-    }
-    if (gameServerConnectionRef.current) {
-      return;
-    }
-
-    const authClientRef = authContext.client;
-
-    // The audience is already resolved (GameServerApiServerIdProvider); hand the
-    // connection a provider that mints a fresh access token scoped to it on
-    // every (re)connection.
-    const connection = new GameServerConnection(
-      connectionSettings,
-      async (): Promise<string> => {
-        const authClient = authClientRef.current;
-        if (!authClient) {
-          throw new Error("Auth client is not available to acquire an access token.");
-        }
-        const accessToken = await authClient.acquireAccessToken({
-          audience: api_server_id,
-          ensure_fresh: true,
-        });
-        return accessToken.token;
-      },
-    );
-    gameServerConnectionRef.current = connection;
-
-    if (debug) {
-      console.log(
-        "[GameConnectionManager] Initialized connection: ",
-        connection,
-      );
-    }
-
-    setLoadingState((state: GameInitialLoadingState) => ({
-      ...state,
-      connection: true,
-    }));
-  }, [
-    authContext,
-    connectionSettings,
-    api_server_id,
-    setLoadingState,
-    debug,
-  ]);
-
-  if (!loading.connection) {
+  if (insecureDevUidAuthEnabled) {
     return (
-      <LoadingPage
-        message={`Initializing connection to game server '${connectionSettings.game_server_url}'...`}
-      />
-    )
+      <DevGameServerConnectionManager>
+        {children}
+      </DevGameServerConnectionManager>
+    );
   }
 
   return (
-    <GameServerConnectionContext.Provider value={gameServerConnectionRef}>
+    <AuthGameServerConnectionManager>
       {children}
-    </GameServerConnectionContext.Provider>
+    </AuthGameServerConnectionManager>
   );
 }

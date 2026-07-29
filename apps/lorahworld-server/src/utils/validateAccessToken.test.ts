@@ -39,6 +39,7 @@ describe("validateAccessToken", () => {
     const { factory, calls } = fakeFactory({
       isAccessAllowed: () => true,
       user: USER,
+      scope: "openid profile"
     });
     expect(await validateAccessToken(factory, null, API_SERVER_ID)).toBeNull();
     expect(calls).toHaveLength(0);
@@ -48,6 +49,7 @@ describe("validateAccessToken", () => {
     const { factory, calls } = fakeFactory({
       isAccessAllowed: () => true,
       user: USER,
+      scope: "openid profile"
     });
     expect(
       await validateAccessToken(factory, "Basic abc123", API_SERVER_ID),
@@ -56,14 +58,14 @@ describe("validateAccessToken", () => {
   });
 
   test("returns null when the guard disallows access", async () => {
-    const { factory } = fakeFactory({ isAccessAllowed: () => false, user: USER });
+    const { factory } = fakeFactory({ isAccessAllowed: () => false, user: USER, scope: "openid profile" });
     expect(
       await validateAccessToken(factory, "Bearer good.jwt", API_SERVER_ID),
     ).toBeNull();
   });
 
   test("returns null when the guard yields no user", async () => {
-    const { factory } = fakeFactory({ isAccessAllowed: () => true, user: null });
+    const { factory } = fakeFactory({ isAccessAllowed: () => true, user: null, scope: "openid profile" });
     expect(
       await validateAccessToken(factory, "Bearer good.jwt", API_SERVER_ID),
     ).toBeNull();
@@ -73,6 +75,7 @@ describe("validateAccessToken", () => {
     const { factory, calls } = fakeFactory({
       isAccessAllowed: () => true,
       user: USER,
+      scope: "openid profile"
     });
     const user = await validateAccessToken(
       factory,

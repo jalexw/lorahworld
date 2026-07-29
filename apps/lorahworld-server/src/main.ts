@@ -2,7 +2,7 @@
 import { Server as BunSocketIoEngine } from "@socket.io/bun-engine";
 import {
   ServerConfigLoader,
-  type LorahworldServerConfig,
+  type LorahworldServerRuntimeConfig,
 } from "@/utils/config";
 import LorahworldServer from "@/lorahworld-server";
 import LOGGER from "@/utils/logger";
@@ -10,6 +10,7 @@ import type { ApiServerId, SchemaVaultsAppEnvironment } from "@schemavaults/auth
 import { RouteGuardFactory } from "@schemavaults/auth-server-sdk/route_guards";
 import DBH from "@/db";
 import setupAuthMiddleware from "@/setup-auth-middleware";
+import setupInsecureDevAuthMiddleware from "@/setup-insecure-dev-auth-middleware";
 import migrateToLatest from "@/db/migrate-to-latest";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
@@ -40,7 +41,7 @@ export default async function main(): Promise<void> {
 
   LOGGER.verbose("Attempting to load Lorahworld server configuration...");
 
-  const config: LorahworldServerConfig = ServerConfigLoader.load();
+  const config: LorahworldServerRuntimeConfig = ServerConfigLoader.load();
 
   const debug: boolean = config.debug;
   const environment: SchemaVaultsAppEnvironment = config.environment;
@@ -100,7 +101,13 @@ export default async function main(): Promise<void> {
   server.bind(engine);
 
   // Authenticate every socket and bind its authenticated uid to socket.data.
-  setupAuthMiddleware({ server, route_guard_factory, api_server_id });
+  // In insecure dev mode (opt-in, development-only) the socket self-declares
+  // its uid in the handshake instead of presenting an access token.
+  if (config.dangerously_allow_insecure_uid_auth) {
+    setupInsecureDevAuthMiddleware({ server, environment });
+  } else {
+    setupAuthMiddleware({ server, route_guard_factory, api_server_id });
+  }
 
   LOGGER.verbose("Server engine ready. Setting up world manager...");
 

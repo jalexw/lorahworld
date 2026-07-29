@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/server",
-  "version": "0.0.23",
+  "version": "0.0.24",
   "scripts": {
     "dev": "VERBOSE=true DEBUG=true NODE_ENV=development PORT=4269 bun run ./src/index.ts",
     "test": "NODE_ENV=test bun test",
@@ -13,15 +13,15 @@
   "dependencies": {
     "socket.io": "4.8.3",
     "@socket.io/bun-engine": "0.1.1",
-    "@schemavaults/dbh": "0.11.1",
-    "@schemavaults/auth-server-sdk": "0.22.82",
+    "@schemavaults/dbh": "0.13.0",
+    "@schemavaults/auth-server-sdk": "0.28.17",
     "@lorahworld/common": "workspace:*",
     "zod": "3.25.8",
     "winston": "3.18.3"
   },
   "devDependencies": {
     "bun-types": "1.3.14",
-    "typescript": "5.9.2"
+    "typescript": "5.9.3"
   },
   "type": "module"
 }

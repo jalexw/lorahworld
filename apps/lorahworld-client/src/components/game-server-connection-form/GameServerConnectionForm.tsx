@@ -3,17 +3,18 @@
 import { Button, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
 import type { ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Play } from "lucide-react";
+import { Dices, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 
 export interface GameServerConnectionFormProps {
   default_game_server_url: string;
+  allow_insecure_dev_uid: boolean;
   play_game_route: string;
 }
 
-function GameServerConnectionForm({ play_game_route, default_game_server_url }: GameServerConnectionFormProps): ReactElement {
+function GameServerConnectionForm({ play_game_route, default_game_server_url, allow_insecure_dev_uid }: GameServerConnectionFormProps): ReactElement {
   const router = useRouter();
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
@@ -22,7 +23,7 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url }: 
     resolver: zodResolver(gameServerConnectionSettingsFormSchema),
     defaultValues: {
       game_server_url: default_game_server_url,
-      game_server_password: ""
+      game_server_password: "",
     },
   });
 
@@ -31,6 +32,7 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url }: 
       title: `Connecting to game server...`,
       description: `URL: '${values.game_server_url}'`
     });
+
     saveSettings(values);
     router.push(play_game_route)
     return;
@@ -82,6 +84,52 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url }: 
               </FormControl>
               <FormDescription>
                 (Optional) Specify the password of the game server you would like to join, if required!
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="uid"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Player UID</FormLabel>
+              <div className="flex flex-row flex-nowrap gap-2">
+                <FormControl>
+                  <Input
+                    {...field}
+                    suppressHydrationWarning
+                    disabled={field.disabled || !allow_insecure_dev_uid}
+                  />
+                </FormControl>
+                {
+                  // Show randomize button (but only when UID is not determined by auth client)
+                  allow_insecure_dev_uid && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex flex-row flex-nowrap gap-2 shrink-0"
+                      onClick={(): void => {
+                        form.setValue("uid", crypto.randomUUID(), {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        });
+                      }}
+                    >
+                      <Dices className="h-4 w-4" />
+                      Randomize
+                    </Button>
+                  )
+                }
+
+              </div>
+              <FormDescription>
+                DEV ONLY: connect as this UUID without authentication. The
+                game server must be running with
+                DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true. Leave empty to use
+                normal authentication.
               </FormDescription>
               <FormMessage />
             </FormItem>

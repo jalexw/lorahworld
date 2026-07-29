@@ -6,9 +6,8 @@
 
 import dynamic from "next/dynamic";
 import { LoadingPage } from "@schemavaults/ui";
-import useInsecureDevIdentity, { type InsecureDevIdentity } from "@/hooks/useInsecureDevIdentity";
 import type { ComponentType, PropsWithChildren, ReactElement } from "react";
-import type { DevActiveUserUidProviderProps } from "./active-user-uid-provider.dev";
+import useInsecureDevUidAuthIsAllowed from "@/hooks/useInsecureDevUidAuthIsAllowed";
 
 // Matches the variants' own gate message, so the chunk-load state is visually
 // identical to their pre-ready state.
@@ -24,8 +23,8 @@ const AuthActiveUserUidProvider = dynamic(
 // Build-time inlined NODE_ENV: on production builds the ternary constant-folds
 // to the stub and the import() below is dead code, so the dev chunk is never
 // referenced, let alone fetched.
-const DevActiveUserUidProvider: ComponentType<DevActiveUserUidProviderProps> =
-  process.env.NODE_ENV === "development"
+const DevActiveUserUidProvider: ComponentType<PropsWithChildren> =
+  (process.env.NODE_ENV === "development" || process.env.NODE_ENV === 'test')
     ? dynamic(() => import("./active-user-uid-provider.dev"), {
         ssr: false,
         loading: UidProviderLoadingFallback,
@@ -39,14 +38,11 @@ const DevActiveUserUidProvider: ComponentType<DevActiveUserUidProviderProps> =
       };
 
 export default function ActiveUserUidProvider({ children }: PropsWithChildren): ReactElement {
-  // Stable per mount: connection settings are hydrated once by
-  // GameConnectionSettingsProvider before children render and cannot change
-  // while the game layout stays mounted.
-  const devIdentity: InsecureDevIdentity | null = useInsecureDevIdentity();
+  const insecureDevUidAuthEnabled: boolean = useInsecureDevUidAuthIsAllowed();
 
-  if (devIdentity) {
+  if (insecureDevUidAuthEnabled) {
     return (
-      <DevActiveUserUidProvider identity={devIdentity}>
+      <DevActiveUserUidProvider>
         {children}
       </DevActiveUserUidProvider>
     );

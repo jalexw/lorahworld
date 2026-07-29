@@ -1,5 +1,9 @@
 import "server-only";
 
+function isValidEnvironmentForInsecureDevUid(): boolean {
+  return process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+}
+
 /**
  * Whether the connect screen may offer insecure dev identity entry (manual
  * Player UID + username, no auth server). Requires both a development build
@@ -8,7 +12,7 @@ import "server-only";
  */
 export default function isInsecureDevUidAuthAllowed(): boolean {
   return (
-    process.env.NODE_ENV === "development" &&
+    isValidEnvironmentForInsecureDevUid() ||
     process.env.DANGEROUSLY_ALLOW_INSECURE_UID_AUTH === "true"
   );
 }

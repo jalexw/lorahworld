@@ -15,22 +15,17 @@ import {
 } from "react";
 import GameServerConnection from "@/lib/GameServerConnection";
 import useConnectionSettings from "@/hooks/useConnectionSettings";
-import type { InsecureDevIdentity } from "@/hooks/useInsecureDevIdentity";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import { LoadingPage } from "@schemavaults/ui";
 
-export interface DevGameServerConnectionManagerProps extends PropsWithChildren {
-  identity: InsecureDevIdentity;
-}
-
 export default function DevGameServerConnectionManager({
-  identity,
   children,
-}: DevGameServerConnectionManagerProps): ReactElement {
+}: PropsWithChildren): ReactElement {
   const connectionSettings = useConnectionSettings();
+  const uid: string = connectionSettings.uid;
   const loading = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
   const gameServerConnectionRef = useRef<GameServerConnection>(null);
@@ -47,13 +42,13 @@ export default function DevGameServerConnectionManager({
     );
     gameServerConnectionRef.current = new GameServerConnection(
       connectionSettings,
-      { insecure_dev_uid: identity.uid },
+      { insecure_dev_uid: uid },
     );
     setLoadingState((state: GameInitialLoadingState) => ({
       ...state,
       connection: true,
     }));
-  }, [connectionSettings, identity, setLoadingState]);
+  }, [connectionSettings, uid, setLoadingState]);
 
   if (!loading.connection) {
     return (

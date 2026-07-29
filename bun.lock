@@ -11,22 +11,22 @@
     },
     "apps/lorahworld-client": {
       "name": "@lorahworld/client",
-      "version": "0.0.22",
+      "version": "0.0.24",
       "dependencies": {
         "@dimforge/rapier3d": "0.19.3",
         "@hookform/resolvers": "3.9.0",
         "@lorahworld/common": "workspace:*",
         "@react-three/drei": "10.7.4",
         "@react-three/fiber": "9.3.0",
-        "@schemavaults/auth-react-provider": "0.13.2",
-        "@schemavaults/auth-server-sdk": "0.22.84",
-        "@schemavaults/auth-ui": "0.10.5",
+        "@schemavaults/auth-react-provider": "0.16.10",
+        "@schemavaults/auth-server-sdk": "0.28.17",
+        "@schemavaults/auth-ui": "0.12.22",
         "@schemavaults/theme": "0.26.1",
-        "@schemavaults/ui": "0.79.1",
+        "@schemavaults/ui": "0.94.0",
         "lucide-react": "0.544.0",
-        "next": "16.2.6",
-        "react": "19.2.6",
-        "react-dom": "19.2.6",
+        "next": "16.2.11",
+        "react": "19.2.8",
+        "react-dom": "19.2.8",
         "server-only": "0.0.1",
         "socket.io-client": "4.8.3",
         "three": "0.180.0",
@@ -35,7 +35,7 @@
       },
       "devDependencies": {
         "@types/node": "^24",
-        "@types/react": "19.2.14",
+        "@types/react": "19.2.17",
         "@types/react-dom": "19.2.3",
         "@types/three": "0.180.0",
         "autoprefixer": "10.4.21",
@@ -47,11 +47,11 @@
     },
     "apps/lorahworld-server": {
       "name": "@lorahworld/server",
-      "version": "0.0.23",
+      "version": "0.0.24",
       "dependencies": {
         "@lorahworld/common": "workspace:*",
-        "@schemavaults/auth-server-sdk": "0.22.82",
-        "@schemavaults/dbh": "0.11.1",
+        "@schemavaults/auth-server-sdk": "0.28.17",
+        "@schemavaults/dbh": "0.13.0",
         "@socket.io/bun-engine": "0.1.1",
         "socket.io": "4.8.3",
         "winston": "3.18.3",
@@ -59,7 +59,7 @@
       },
       "devDependencies": {
         "bun-types": "1.3.14",
-        "typescript": "5.9.2",
+        "typescript": "5.9.3",
       },
     },
     "packages/lorahworld-common": {
@@ -172,23 +172,23 @@
 
     "@neondatabase/serverless": ["@neondatabase/serverless@1.0.1", "", { "dependencies": { "@types/node": "^22.15.30", "@types/pg": "^8.8.0" } }, "sha512-O6yC5TT0jbw86VZVkmnzCZJB0hfxBl0JJz6f+3KHoZabjb/X08r9eFA+vuY06z1/qaovykvdkrXYq3SPUuvogA=="],
 
-    "@next/env": ["@next/env@16.2.6", "", {}, "sha512-gd8HoHN4ufj73WmR3JmVolrpJR47ILK6LouP5xElPglaVxir6e1a7VzvTvDWkOoPXT9rkkTzyCxBu4yeZfZwcw=="],
+    "@next/env": ["@next/env@16.2.11", "", {}, "sha512-0do5A3BJ2gxWr0ZCMcD6BhW+e595jyxdTl3rXTS6lOtD8ektMiW6CO+EPwt1Eca1DBnm90r/7GdiKWBKxH++DA=="],
 
-    "@next/swc-darwin-arm64": ["@next/swc-darwin-arm64@16.2.6", "", { "os": "darwin", "cpu": "arm64" }, "sha512-ZJGkkcNfYgrrMkqOdZ7zoLa1TOy0qpcMfk/z4Mh/FKUz40gVO+HNQWqmLxf67Z5WB64DRp0dhEbyHfel+6sJUg=="],
+    "@next/swc-darwin-arm64": ["@next/swc-darwin-arm64@16.2.11", "", { "os": "darwin", "cpu": "arm64" }, "sha512-wryL4pjKmDwGv2ox6+GZDFxvmtSRLqApBR8kL1j4+vhB7Z5vJC/zAnXpiR9Xkfzl0AS8WLMnsuGV/UKI67/rrw=="],
 
-    "@next/swc-darwin-x64": ["@next/swc-darwin-x64@16.2.6", "", { "os": "darwin", "cpu": "x64" }, "sha512-v/YLBHIY132Ced3puBJ7YJKw1lqsCrgcNo2aRJlCEyQrrCeRJlvGlnmxhPxNQI3KE3N1DN5r9TPNPvka3nq5RQ=="],
+    "@next/swc-darwin-x64": ["@next/swc-darwin-x64@16.2.11", "", { "os": "darwin", "cpu": "x64" }, "sha512-aZl2j4f/fLyjQvOhv0Oe9UaMAQHolYpKhctsoYzplSumKJKPUmgjcf6545aBtysLTcu994TREd0+pSgNE4ohmg=="],
 
-    "@next/swc-linux-arm64-gnu": ["@next/swc-linux-arm64-gnu@16.2.6", "", { "os": "linux", "cpu": "arm64" }, "sha512-RPOvqlYBbcQjkz9VQQDZ2T2bARIjXZV1KFlt+V2Mr6SW/e4I9fcKsaA0hdyf2FHoTlsV2xnBd5Y912rP/1Ce6w=="],
+    "@next/swc-linux-arm64-gnu": ["@next/swc-linux-arm64-gnu@16.2.11", "", { "os": "linux", "cpu": "arm64" }, "sha512-5jEriyEnH/LWFy27L2ZG0XaLlyEJIjhsImEsiS9P563PKEVp2BVups/xfOucIrsvVntp11oNcZwjHvaDPYVB5g=="],
 
-    "@next/swc-linux-arm64-musl": ["@next/swc-linux-arm64-musl@16.2.6", "", { "os": "linux", "cpu": "arm64" }, "sha512-URUTu1+dMkxJsPFgm+OeEvq9wf5sujw0EvgYy80TDGHTSLTnIHeqb0Eu8A3sC95IRgjejQL+kC4mw+4yPxiAXA=="],
+    "@next/swc-linux-arm64-musl": ["@next/swc-linux-arm64-musl@16.2.11", "", { "os": "linux", "cpu": "arm64" }, "sha512-eIjcpx2fnnFSSkZDbTxy74KnokUXDjfoLClpWelfgHLf621aTqswhwXQ7GkD5K5rplrS6LZ/Bj+mVuvzluBOEg=="],
 
-    "@next/swc-linux-x64-gnu": ["@next/swc-linux-x64-gnu@16.2.6", "", { "os": "linux", "cpu": "x64" }, "sha512-DOj182mPV8G3UkrayLoREM5YEYI+Dk5wv7Ox9xl1fFibAELEsFD0lDPfHIeILlutMMfdyhlzYPELG3peuKaurw=="],
+    "@next/swc-linux-x64-gnu": ["@next/swc-linux-x64-gnu@16.2.11", "", { "os": "linux", "cpu": "x64" }, "sha512-8WgzpaWMs46qJT9kiV47cje86L0x/Mu9t8/Gwj+pnbgW3rETVfCnaScPjlYUwNScpOozdcIMHWmAvuZJUonR2w=="],
 
-    "@next/swc-linux-x64-musl": ["@next/swc-linux-x64-musl@16.2.6", "", { "os": "linux", "cpu": "x64" }, "sha512-HKQ5SP/V/ub73UvF7n/zeJlxk2kLmtL7Wzrg4WfmkjmNos5onJ2tKu7yZOPdL18A6Svfn3max29ym+ry7NkK4g=="],
+    "@next/swc-linux-x64-musl": ["@next/swc-linux-x64-musl@16.2.11", "", { "os": "linux", "cpu": "x64" }, "sha512-I3UgPds7G4ZYnTb/H+5GBGuUT2DhAk6j0mL6A4s63RjFs74wB2hOWP0vaxsK+3NJraExt3eYEPQ/UtT0x/64Nw=="],
 
-    "@next/swc-win32-arm64-msvc": ["@next/swc-win32-arm64-msvc@16.2.6", "", { "os": "win32", "cpu": "arm64" }, "sha512-LZXpTlPyS5v7HhSmnvsLGP3iIYgYOBnc8r8ArlT55sGHV89bR2HlDdBjWQ+PY6SJMmk8TuVGFuxalnP3k/0Dwg=="],
+    "@next/swc-win32-arm64-msvc": ["@next/swc-win32-arm64-msvc@16.2.11", "", { "os": "win32", "cpu": "arm64" }, "sha512-n89CjtcThnjrwgJMAiI5xbqwLY51zvwC9tSlArmVndAJLYVl9T9UAdlkXTmZvE++idoXe8KdglQlhNRdUp1c6g=="],
 
-    "@next/swc-win32-x64-msvc": ["@next/swc-win32-x64-msvc@16.2.6", "", { "os": "win32", "cpu": "x64" }, "sha512-F0+4i0h9J6C4eE3EAPWsoCk7UW/dbzOjyzxY0qnDUOYFu6FFmdZ6l97/XdV3/Nz3VYyO7UWjyEJUXkGqcoXfMA=="],
+    "@next/swc-win32-x64-msvc": ["@next/swc-win32-x64-msvc@16.2.11", "", { "os": "win32", "cpu": "x64" }, "sha512-md8CLNggS1Dx9pUgApzps5uAf+N8GN9xywzmNx9vHAWo94HtBwCCqkSnhIrdfQe83Dhz8Lfo/20Nb1Zxal092w=="],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
@@ -298,25 +298,25 @@
 
     "@react-three/fiber": ["@react-three/fiber@9.3.0", "", { "dependencies": { "@babel/runtime": "^7.17.8", "@types/react-reconciler": "^0.32.0", "@types/webxr": "*", "base64-js": "^1.5.1", "buffer": "^6.0.3", "its-fine": "^2.0.0", "react-reconciler": "^0.31.0", "react-use-measure": "^2.1.7", "scheduler": "^0.25.0", "suspend-react": "^0.1.3", "use-sync-external-store": "^1.4.0", "zustand": "^5.0.3" }, "peerDependencies": { "expo": ">=43.0", "expo-asset": ">=8.4", "expo-file-system": ">=11.0", "expo-gl": ">=11.0", "react": "^19.0.0", "react-dom": "^19.0.0", "react-native": ">=0.78", "three": ">=0.156" }, "optionalPeers": ["expo", "expo-asset", "expo-file-system", "expo-gl", "react-dom", "react-native"] }, "sha512-myPe3YL/C8+Eq939/4qIVEPBW/uxV0iiUbmjfwrs9sGKYDG8ib8Dz3Okq7BQt8P+0k4igedONbjXMQy84aDFmQ=="],
 
-    "@schemavaults/app-definitions": ["@schemavaults/app-definitions@0.7.1", "", { "dependencies": { "zod": "3.25.8" } }, "sha512-FDAPSD56TI+Z194W1X43NOQDVM2IDSACC3iKtR0RasgVgB3PeVAZL0/pFy/AATNUXwMxfglbaL2YbeUCRfT5Lg=="],
+    "@schemavaults/app-definitions": ["@schemavaults/app-definitions@0.11.4", "", { "dependencies": { "zod": "3.25.8" } }, "sha512-Q1nYe62rQ8F+k8C/qDAk7iCPsTVn4Xm92JRgOlyOhmyvrARDKJT5STe9q0u2inina4UgUQbE0hPIAe12ePzAug=="],
 
-    "@schemavaults/auth-client-sdk": ["@schemavaults/auth-client-sdk@0.11.2", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.2", "zod": "3.25.8" } }, "sha512-fr9PKBwp8ZSAZOhrfE6TfhA3PGRpEq3+ScbxaHsS8AelRLy2Q9+I0WEQaQBUzINJhKGft5xm3o1ThTQSxdrwfA=="],
+    "@schemavaults/auth-client-sdk": ["@schemavaults/auth-client-sdk@0.16.7", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "zod": "3.25.8" } }, "sha512-HrO80ZHK9eQ3M96sE5YE26zlGH4X/s1FSp8thYa2+QLdDbvuwvlhsUY/sDDQZfCGG3+j04pwmxTe5cbm5dWz0Q=="],
 
-    "@schemavaults/auth-common": ["@schemavaults/auth-common@0.13.2", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "crypto-js": "4.2.0", "zod": "3.25.8" } }, "sha512-JiDrmo3ooFiJY00yh7Lx35kKQVxZWCrYR2TCoVyxvP7Uoiox/kl2MdOeNzw/ARvm2rRMNA4hxS631edoljNxPw=="],
+    "@schemavaults/auth-common": ["@schemavaults/auth-common@0.22.5", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "crypto-js": "4.2.0", "zod": "3.25.8" } }, "sha512-YQzOIcvF+EBGCMNyR67OaMxDEXrWmeR+llaKSkALHIctW3/GIWgxHNnzF5Tu2iPcc5QNW2JX3vh1mis39stDqw=="],
 
-    "@schemavaults/auth-react-provider": ["@schemavaults/auth-react-provider@0.13.2", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-client-sdk": "0.11.2", "@schemavaults/auth-common": "0.13.2", "cookies-next": "6.1.1", "swr": "2.3.4", "uuid": "11.0.3", "zod": "3.25.8" }, "peerDependencies": { "next": "^16.2.6", "react": "^19.2.6", "react-dom": "^19.2.6" } }, "sha512-LfcIij3jtkcp3rWyHl1FQ1oq7E0xhq2zcRscPGcCQgxuaFmS9jrNNl28Bt4mwnULbHyz6OQf5nYKUJTazSLwHg=="],
+    "@schemavaults/auth-react-provider": ["@schemavaults/auth-react-provider@0.16.10", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-client-sdk": "0.16.7", "@schemavaults/auth-common": "0.22.5", "cookies-next": "6.1.1", "swr": "2.3.4", "uuid": "11.0.3", "zod": "3.25.8" }, "peerDependencies": { "next": "^16.2.11", "react": "^19.2.8", "react-dom": "^19.2.8" } }, "sha512-nKxDSmjG+nF4VlKdmSCvvlbJDGbEHdO08clOS50XAf38eGLUEXqpMWskjU/lQISxBxAIFqjBGpRnp9uMJ/mGMA=="],
 
-    "@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.22.84", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.2", "@schemavaults/jwt": "0.7.34", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-1mF4pldWipFK5tg6hMu+isA/7zvZBzWv6l7ZIocxe9Z7Lnm6ikBrsS6F2qYyjgA7eHr2+3hi35r/e/z5YOa+GA=="],
+    "@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.28.17", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "@schemavaults/jwt": "0.11.5", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-GYm3oRXv7KltT+r4EzBVN3+Uj5Fp4q1pYsfk/hIz5kXlLX49fHQOLwCWKL2XYM9M/OWgknNNx6gAxD+wgPsM4g=="],
 
-    "@schemavaults/auth-ui": ["@schemavaults/auth-ui@0.10.5", "", { "dependencies": { "@hookform/resolvers": "3.9.0" }, "peerDependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.2", "@schemavaults/auth-react-provider": "0.13.2", "@schemavaults/ui": "^0.79.1", "lucide-react": "0.575.0", "next": "^16.2.6", "postcss": "8.5.3", "react": "^19.2.6", "react-dom": "^19.2.6", "swr": "2.3.4", "tailwindcss": "3.4.17" } }, "sha512-UeVyxhl8Nxob2iyGh9sZmtB02u8N67Z0mFaOUi23dxLijSQaWE2PzEqEe/tDTfad2Yc4Nl8ZfA3qY7Oilpw1rw=="],
+    "@schemavaults/auth-ui": ["@schemavaults/auth-ui@0.12.22", "", { "dependencies": { "@hookform/resolvers": "3.9.0" }, "peerDependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "@schemavaults/auth-react-provider": "0.16.10", "@schemavaults/ui": "^0.93.0", "lucide-react": "0.575.0", "next": "^16.2.11", "postcss": "8.5.3", "react": "^19.2.8", "react-dom": "^19.2.8", "swr": "2.3.4", "tailwindcss": "3.4.17" } }, "sha512-gCYbBgeJZulh2JzLO4fRoB7x/2S+lxkUP6Ns23+WYPksmbZ9/v+LRnmFEQAqYuZvgFoGXW7ceIJII60xqKPXjA=="],
 
-    "@schemavaults/dbh": ["@schemavaults/dbh@0.11.1", "", { "dependencies": { "@neondatabase/serverless": "1.0.1", "kysely": "0.29.2", "kysely-neon": "1.3.0", "pg": "8.21.0" }, "bin": { "dbh": "dist-cli/cli.js" } }, "sha512-5/AbF/caGa074iNlO2KFrSXyHvFy7g7jNb/7A16uiM2anqwtZHsQTyK8/pXbqSHF7Oqy0abGrNf36Z9qE1Gf/g=="],
+    "@schemavaults/dbh": ["@schemavaults/dbh@0.13.0", "", { "dependencies": { "@neondatabase/serverless": "1.0.1", "kysely": "0.29.2", "kysely-neon": "1.3.0", "pg": "8.21.0" }, "bin": { "dbh": "dist-cli/cli.js" } }, "sha512-fo6kslWXyReJl2S2tQ8DO1AZ946xzNdqCic2JM9vdd8QCAvAPuTBqf+nVbF4Mc/CPqJ3ga01NFERbvoTVR7h5g=="],
 
-    "@schemavaults/jwt": ["@schemavaults/jwt@0.7.34", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.2", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-y8HdNd67Z8H/6di81JMWVByI31bstsKGsLniByD+OxMH2kzinIr/YV/QJH4k6WMxSvn7GzuxvvfEGv10NR4oLA=="],
+    "@schemavaults/jwt": ["@schemavaults/jwt@0.11.5", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-0MHj9b3f7JuAUlrjpz06S0JqZ0Htj6kDcPhi3zLbhutYqxpO4HvEAkJ+P9g00Xv+pq11iTfHO4t6oyNJKm1QNw=="],
 
     "@schemavaults/theme": ["@schemavaults/theme@0.26.1", "", { "dependencies": { "resolve": "1.22.11", "tailwindcss-animate": "1.0.7" } }, "sha512-jVVa0eRMV9i+xu8wuzJaui57W/37Pd0zBFqVa7PTmtq//1xuZ91c3tm8FNA80DAgKbrmfs4gH74UW0c/QSuEtA=="],
 
-    "@schemavaults/ui": ["@schemavaults/ui@0.79.1", "", { "dependencies": { "@emotion/is-prop-valid": "1.4.0", "@hookform/resolvers": "3.9.0", "@radix-ui/react-accordion": "1.2.12", "@radix-ui/react-avatar": "^1.1.11", "@radix-ui/react-checkbox": "1.3.2", "@radix-ui/react-context-menu": "2.2.15", "@radix-ui/react-dialog": "1.1.14", "@radix-ui/react-dropdown-menu": "2.1.15", "@radix-ui/react-hover-card": "1.1.14", "@radix-ui/react-label": "2.1.7", "@radix-ui/react-navigation-menu": "1.2.13", "@radix-ui/react-popover": "1.1.14", "@radix-ui/react-radio-group": "1.3.7", "@radix-ui/react-scroll-area": "1.2.9", "@radix-ui/react-select": "2.2.5", "@radix-ui/react-separator": "1.1.7", "@radix-ui/react-slider": "1.3.6", "@radix-ui/react-slot": "1.2.4", "@radix-ui/react-switch": "1.2.6", "@radix-ui/react-tabs": "1.1.13", "@radix-ui/react-toast": "1.2.14", "@radix-ui/react-tooltip": "1.2.7", "@radix-ui/react-visually-hidden": "1.2.3", "@schemavaults/theme": "0.26.1", "@tanstack/react-table": "8.20.1", "class-variance-authority": "0.7.1", "clsx": "2.1.1", "cmdk": "1.1.1", "framer-motion": "12.23.24", "lucide-react": "0.575.0", "next-themes": "0.4.6", "react-hook-form": "7.76.1", "tailwind-merge": "3.0.2" }, "peerDependencies": { "react": "19.2.6", "react-dom": "19.2.6" } }, "sha512-/0K82N3cj9wwg77RjbTKDIKgT/m9tqVHSGFr4SnxkFEiCYA9sB39DhrUX56Z9c+8fCo7kDq1GxFa1PBkC1HUZw=="],
+    "@schemavaults/ui": ["@schemavaults/ui@0.94.0", "", { "dependencies": { "@emotion/is-prop-valid": "1.4.0", "@hookform/resolvers": "3.9.0", "@radix-ui/react-accordion": "1.2.12", "@radix-ui/react-avatar": "^1.1.11", "@radix-ui/react-checkbox": "1.3.2", "@radix-ui/react-context-menu": "2.2.15", "@radix-ui/react-dialog": "1.1.14", "@radix-ui/react-dropdown-menu": "2.1.15", "@radix-ui/react-hover-card": "1.1.14", "@radix-ui/react-label": "2.1.7", "@radix-ui/react-navigation-menu": "1.2.13", "@radix-ui/react-popover": "1.1.14", "@radix-ui/react-radio-group": "1.3.7", "@radix-ui/react-scroll-area": "1.2.9", "@radix-ui/react-select": "2.2.5", "@radix-ui/react-separator": "1.1.7", "@radix-ui/react-slider": "1.3.6", "@radix-ui/react-slot": "1.2.4", "@radix-ui/react-switch": "1.2.6", "@radix-ui/react-tabs": "1.1.13", "@radix-ui/react-toast": "1.2.14", "@radix-ui/react-tooltip": "1.2.7", "@radix-ui/react-visually-hidden": "1.2.3", "@schemavaults/theme": "0.26.1", "@tanstack/react-table": "8.20.1", "class-variance-authority": "0.7.1", "clsx": "2.1.1", "cmdk": "1.1.1", "framer-motion": "12.23.24", "lucide-react": "0.575.0", "next-themes": "0.4.6", "react-hook-form": "7.76.1", "tailwind-merge": "3.0.2" }, "peerDependencies": { "react": "19.2.8", "react-dom": "19.2.8" } }, "sha512-bIOGSlHWagBgSWQoUyOJUw21SGiTuBhcuLgAkUpoj1WYiSS1kaZMKf9U+6EFkqst1ebVEWwpcchrFVnUmypfEg=="],
 
     "@so-ric/colorspace": ["@so-ric/colorspace@1.1.6", "", { "dependencies": { "color": "^5.0.2", "text-hex": "1.0.x" } }, "sha512-/KiKkpHNOBgkFJwu9sh48LkHSMYGyuTcSFK/qMBdnOAlrRJzRSXAOFB5qwzaVQuDl8wAvHVMkaASQDReTahxuw=="],
 
@@ -354,7 +354,7 @@
 
     "@types/pg": ["@types/pg@8.20.0", "", { "dependencies": { "@types/node": "*", "pg-protocol": "*", "pg-types": "^2.2.0" } }, "sha512-bEPFOaMAHTEP1EzpvHTbmwR8UsFyHSKsRisLIHVMXnpNefSbGA1bD6CVy+qKjGSqmZqNqBDV2azOBo8TgkcVow=="],
 
-    "@types/react": ["@types/react@19.2.14", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w=="],
+    "@types/react": ["@types/react@19.2.17", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-MXfmqaVPEVgkBT/aY0aGCkRWWtByiYQXo3xdQ8r5RzuFrPiRn8Gar2tQdXSUQ2GKV3bkXckek89V8wQBY2Q/Aw=="],
 
     "@types/react-dom": ["@types/react-dom@19.2.3", "", { "peerDependencies": { "@types/react": "^19.2.0" } }, "sha512-jp2L/eY6fn+KgVVQAOqYItbF0VY/YApe5Mz2F0aykSO8gx31bYCZyvSeYxCHKvzHG5eZjc+zyaS5BrBWya2+kQ=="],
 
@@ -594,7 +594,7 @@
 
     "negotiator": ["negotiator@0.6.3", "", {}, "sha512-+EUsqGPLsM+j/zdChZjsnX51g4XrHFOIXwfnCVPGlQk/k5giakcKsuxCObBRu6DSm9opw/O6slWbJdghQM4bBg=="],
 
-    "next": ["next@16.2.6", "", { "dependencies": { "@next/env": "16.2.6", "@swc/helpers": "0.5.15", "baseline-browser-mapping": "^2.9.19", "caniuse-lite": "^1.0.30001579", "postcss": "8.4.31", "styled-jsx": "5.1.6" }, "optionalDependencies": { "@next/swc-darwin-arm64": "16.2.6", "@next/swc-darwin-x64": "16.2.6", "@next/swc-linux-arm64-gnu": "16.2.6", "@next/swc-linux-arm64-musl": "16.2.6", "@next/swc-linux-x64-gnu": "16.2.6", "@next/swc-linux-x64-musl": "16.2.6", "@next/swc-win32-arm64-msvc": "16.2.6", "@next/swc-win32-x64-msvc": "16.2.6", "sharp": "^0.34.5" }, "peerDependencies": { "@opentelemetry/api": "^1.1.0", "@playwright/test": "^1.51.1", "babel-plugin-react-compiler": "*", "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "sass": "^1.3.0" }, "optionalPeers": ["@opentelemetry/api", "@playwright/test", "babel-plugin-react-compiler", "sass"], "bin": { "next": "dist/bin/next" } }, "sha512-qOVgKJg1+At15NpeUP+eJgCHvTCgXsogweq87Ri/Ix7PkqQHg4sdaXmSFqKlgaIXE4kW0g25LE68W87UANlHtw=="],
+    "next": ["next@16.2.11", "", { "dependencies": { "@next/env": "16.2.11", "@swc/helpers": "0.5.15", "baseline-browser-mapping": "^2.9.19", "caniuse-lite": "^1.0.30001579", "postcss": "8.4.31", "styled-jsx": "5.1.6" }, "optionalDependencies": { "@next/swc-darwin-arm64": "16.2.11", "@next/swc-darwin-x64": "16.2.11", "@next/swc-linux-arm64-gnu": "16.2.11", "@next/swc-linux-arm64-musl": "16.2.11", "@next/swc-linux-x64-gnu": "16.2.11", "@next/swc-linux-x64-musl": "16.2.11", "@next/swc-win32-arm64-msvc": "16.2.11", "@next/swc-win32-x64-msvc": "16.2.11", "sharp": "^0.34.5" }, "peerDependencies": { "@opentelemetry/api": "^1.1.0", "@playwright/test": "^1.51.1", "babel-plugin-react-compiler": "*", "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0", "sass": "^1.3.0" }, "optionalPeers": ["@opentelemetry/api", "@playwright/test", "babel-plugin-react-compiler", "sass"], "bin": { "next": "dist/bin/next" } }, "sha512-B339zaqbyK8cmxhoAvLrcwoabwCP1wz21zSzfqxqXAemTu2BXnH7tQnfcglKv1vnMUIDBc+Hth7XODQriTZiRQ=="],
 
     "next-themes": ["next-themes@0.4.6", "", { "peerDependencies": { "react": "^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc", "react-dom": "^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc" } }, "sha512-pZvgD5L0IEvX5/9GWyHMf3m8BKiVQwsCMHfoFosXtXBMnaS0ZnIJ9ST4b4NqLVKDEm8QBxoNNGNaBv2JNF6XNA=="],
 
@@ -672,9 +672,9 @@
 
     "queue-microtask": ["queue-microtask@1.2.3", "", {}, "sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A=="],
 
-    "react": ["react@19.2.6", "", {}, "sha512-sfWGGfavi0xr8Pg0sVsyHMAOziVYKgPLNrS7ig+ivMNb3wbCBw3KxtflsGBAwD3gYQlE/AEZsTLgToRrSCjb0Q=="],
+    "react": ["react@19.2.8", "", {}, "sha512-PWaYA1L/q9u2u7xYQi+Y3L3Yfnie7XyLeaJICV1MGD6LprsBxcAqGjYyr0eY3p+QdsA+x/Irkt4Qif8D63+Sbw=="],
 
-    "react-dom": ["react-dom@19.2.6", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.6" } }, "sha512-0prMI+hvBbPjsWnxDLxlCGyM8PN6UuWjEUCYmZhO67xIV9Xasa/r/vDnq+Xyq4Lo27g8QSbO5YzARu0D1Sps3g=="],
+    "react-dom": ["react-dom@19.2.8", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.8" } }, "sha512-rVprimfGBG3DR+Tq0IQG2DT5PxKth1WIGDmj5yPmlzr4YBe7uyE+Du4oVqTDXZSHGGGXRtTJEGSSePyQCMBglQ=="],
 
     "react-hook-form": ["react-hook-form@7.76.1", "", { "peerDependencies": { "react": "^16.8.0 || ^17 || ^18 || ^19" } }, "sha512-rYM7tPiWlu3nZchkR/ex7piyzui2vFPyaLnXnI/RnblB/L4qfMmyses8llJVtF1NpE9WBBsJlGtcSZzPCXW1qQ=="],
 
@@ -838,10 +838,6 @@
 
     "@lorahworld/common/typescript": ["typescript@5.9.2", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-CWBzXQrc/qOkhidw1OzBTQuYRbfyxDXJMVJ1XNwUHGROVmuaeiEm3OslpZ1RV96d7SKKjZKrSJu3+t/xlw3R9A=="],
 
-    "@lorahworld/server/@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.22.82", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.1", "@schemavaults/jwt": "0.7.33", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-SKCerwTAcOCp7x86rf5qyeIoWW/W2oYX/wArsI5TMoDmr6YGGeEpvg6gMaRiDKh0vc/1j3QkvRQ/tz4Y8Uzq2Q=="],
-
-    "@lorahworld/server/typescript": ["typescript@5.9.2", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-CWBzXQrc/qOkhidw1OzBTQuYRbfyxDXJMVJ1XNwUHGROVmuaeiEm3OslpZ1RV96d7SKKjZKrSJu3+t/xlw3R9A=="],
-
     "@neondatabase/serverless/@types/node": ["@types/node@22.19.21", "", { "dependencies": { "undici-types": "~6.21.0" } }, "sha512-VMeFBSCKQKmm2swI2kW51SFusDqekC6q9trBCvJ/JliDchFSuoYYKN7yVNjPthP1HKZcx3U1gI/wTcEBjEFKTA=="],
 
     "@radix-ui/react-avatar/@radix-ui/react-context": ["@radix-ui/react-context@1.1.4", "", { "peerDependencies": { "@types/react": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react"] }, "sha512-QwH4PO5urrbO+FaGd5Aglg+YJgWTyyuZ3g/6mKvsqraLkglDdckw9JafgL5McL5VEJ6EPNduPaT3ZE9BttDAqg=="],
@@ -979,10 +975,6 @@
     "tinyglobby/picomatch": ["picomatch@4.0.4", "", {}, "sha512-QP88BAKvMam/3NxH6vj2o21R6MjxZUAd6nlwAS/pnGvN9IVLocLHxGYIzFhg6fUQ+5th6P4dv4eW9jX3DSIj7A=="],
 
     "tunnel-rat/zustand": ["zustand@4.5.7", "", { "dependencies": { "use-sync-external-store": "^1.2.2" }, "peerDependencies": { "@types/react": ">=16.8", "immer": ">=9.0.6", "react": ">=16.8" }, "optionalPeers": ["@types/react", "immer", "react"] }, "sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw=="],
-
-    "@lorahworld/server/@schemavaults/auth-server-sdk/@schemavaults/auth-common": ["@schemavaults/auth-common@0.13.1", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "crypto-js": "4.2.0", "zod": "3.25.8" } }, "sha512-QO6RprUepU+lIIGl0XYXrVP7P6FuzVYKvyFRCU6oeq6flIQhkqKYVMoTZlvy0iF5b5k5YXvjwk2/m/u+I8TNBQ=="],
-
-    "@lorahworld/server/@schemavaults/auth-server-sdk/@schemavaults/jwt": ["@schemavaults/jwt@0.7.33", "", { "dependencies": { "@schemavaults/app-definitions": "0.7.1", "@schemavaults/auth-common": "0.13.1", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-5flsdETuBicuQVp8NbcCJhW5VHCtmM38XgW49N9Cms40CZBtVOszv4+W2B0gFClc2rJlNtIZscwKB1mT67oKpw=="],
 
     "@neondatabase/serverless/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
 

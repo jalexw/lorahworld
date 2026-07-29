@@ -57,7 +57,7 @@ function fakeSocket(opts: {
 
 describe("setupAuthMiddleware", () => {
   test("rejects a socket with no token", async () => {
-    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => true, user: USER }));
+    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => true, user: USER, scope: "openid profile" }));
     const socket = fakeSocket({});
     let err: Error | undefined;
     mw(socket, (e) => {
@@ -69,7 +69,7 @@ describe("setupAuthMiddleware", () => {
   });
 
   test("rejects a socket whose token fails validation", async () => {
-    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => false, user: null }));
+    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => false, user: null, scope: "openid profile" }));
     const socket = fakeSocket({ auth: { token: "bad.jwt" } });
     let err: Error | undefined;
     let called = false;
@@ -96,7 +96,7 @@ describe("setupAuthMiddleware", () => {
   });
 
   test("binds the authenticated uid to socket.data on success", async () => {
-    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => true, user: USER }));
+    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => true, user: USER, scope: "openid profile" }));
     const socket = fakeSocket({ auth: { token: "good.jwt" } });
     let err: Error | undefined = new Error("not called");
     mw(socket, (e) => {
@@ -108,7 +108,7 @@ describe("setupAuthMiddleware", () => {
   });
 
   test("accepts a token supplied via the Authorization handshake header", async () => {
-    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => true, user: USER }));
+    const mw = captureMiddleware(fakeFactory({ isAccessAllowed: () => true, user: USER, scope: "openid profile" }));
     const socket = fakeSocket({ headers: { authorization: "Bearer good.jwt" } });
     let err: Error | undefined = new Error("not called");
     mw(socket, (e) => {

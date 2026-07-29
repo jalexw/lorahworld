@@ -29,9 +29,9 @@ services:
       POSTGRES_DB: postgres
       # Application database + login role created by ./docker/postgres/init-db.sh.
       # Keep these in sync with apps/lorahworld-server/.env.example.
-      APP_DB_USER: lorahworld
-      APP_DB_PASSWORD: lorahworld
-      APP_DB_NAME: lorahworld
+      APP_DB_USER: ${POSTGRES_USER:-lorahworld}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:-lorahworld}
+      APP_DB_NAME: ${POSTGRES_DATABASE:-lorahworld}
     ports:
       - "5432:5432"
     volumes:
@@ -64,8 +64,8 @@ services:
       PORT: "4269"
 
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
-      DFEFAULT_WORLD_ID: lorahworld
-      DEFAULT_TERRAIN_GENERATOR: hills_v1
+      DFEFAULT_WORLD_ID: ${DFEFAULT_WORLD_ID:-lorahworld}
+      DEFAULT_TERRAIN_GENERATOR: ${DEFAULT_TERRAIN_GENERATOR:-hills_v1}
       TICKRATE: "40"
       DEBUG: "true"
 
@@ -73,17 +73,16 @@ services:
       MIGRATIONS_DIRECTORY: /app/migrations
 
       # Auth SDK — the blank UUID lets the server boot without real secrets.
-      SCHEMAVAULTS_APP_ENVIRONMENT: production
-      SCHEMAVAULTS_API_SERVER_ID: "00000000-0000-0000-0000-000000000000"
-      SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ""
+      SCHEMAVAULTS_APP_ENVIRONMENT: ${SCHEMAVAULTS_APP_ENVIRONMENT:-production}
+      SCHEMAVAULTS_API_SERVER_ID: ${SCHEMAVAULTS_API_SERVER_ID:-lorahworld-server}
+      SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ${SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY}
 
       # Reach Postgres over the compose network by service name, not localhost.
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: "5432"
-      POSTGRES_USER: lorahworld
-      POSTGRES_PASSWORD: lorahworld
-      POSTGRES_DATABASE: lorahworld
-      POSTGRES_URL: postgresql://lorahworld:lorahworld@postgres:5432/lorahworld
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-lorahworld}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lorahworld}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE:-lorahworld}
 
   # Development game server, built from the monorepo. Only comes up under the
   # "development" profile, once Postgres reports healthy.
@@ -125,7 +124,7 @@ services:
 
       # Auth SDK — the blank UUID lets the server boot without real secrets.
       SCHEMAVAULTS_APP_ENVIRONMENT: development
-      SCHEMAVAULTS_API_SERVER_ID: "00000000-0000-0000-0000-000000000000"
+      SCHEMAVAULTS_API_SERVER_ID: lorahworld-server
       SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ""
 
       # DEV ONLY: no auth server is reachable in this stack, so let sockets
@@ -173,7 +172,7 @@ services:
       NODE_ENV: development
       PORT: "4268"
       SCHEMAVAULTS_APP_ENVIRONMENT: development
-      SCHEMAVAULTS_CLIENT_APP_ID: "00000000-0000-0000-0000-000000000000"
+      SCHEMAVAULTS_CLIENT_APP_ID: lorahworld-client
       # The discovery fetch and socket connection happen in the *browser* (on
       # the host), which cannot resolve compose service hostnames — so point
       # the default at the server's host-published port.

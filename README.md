@@ -8,6 +8,180 @@ The 3D magic fantasy RPG
 
 [https://lorahworld.jalexw.ca](https://lorahworld.jalexw.ca)
 
+## Production deployment
+
+The game server runs in production as a docker compose stack (Postgres + the
+authoritative game server) on a single VM, supervised by systemd and fronted
+by an nginx reverse proxy that terminates TLS with Let's Encrypt (certbot)
+credentials:
+
+```
+players ──HTTPS/WSS──▶ nginx (:443, certbot TLS) ──▶ 127.0.0.1:4269 game server ──▶ postgres
+                                                     └── docker compose --profile production ──┘
+```
+
+Both containers publish their ports on `127.0.0.1` only, so nginx is the sole
+public entrypoint. The stack runs as a dedicated `lorahworld` user, and the
+deployment templates live in [`deploy/`](./deploy):
+
+| File | Purpose |
+| --- | --- |
+| `deploy/systemd/lorahworld-server.service.template` | systemd unit that runs the compose stack as the `lorahworld` user |
+| `deploy/nginx/lorahworld.conf.template` | nginx reverse proxy with TLS from certbot credentials |
+| `deploy/nginx/lorahworld-http.conf.template` | HTTP-only bootstrap config used to obtain the first certificate |
+| `prod-setup.sh` | installs all of the above (user, docker group, systemd, nginx, certbot) |
+| `.env.example` | template for the production `.env` read by docker-compose.yml |
+
+### Prerequisites
+
+On a fresh VM (instructions assume Debian/Ubuntu):
+
+```bash
+# Docker Engine + the compose plugin: https://docs.docker.com/engine/install/
+# nginx + certbot (with the nginx authenticator plugin):
+sudo apt update
+sudo apt install -y nginx certbot python3-certbot-nginx git
+```
+
+Point a DNS A/AAAA record for your domain (e.g. `game.example.com`) at the
+VM's public IP, and open ports 80 and 443 in whatever firewall fronts the VM.
+Port 4269 should **not** be opened — game traffic enters through nginx.
+
+### 1. Create the `lorahworld` user and grant it Docker access
+
+The stack runs as a dedicated `lorahworld` service account rather than root.
+Add it to the `docker` group so it can manage the app + db containers with
+docker compose:
+
+```bash
+sudo useradd --create-home --shell /bin/bash lorahworld
+sudo usermod -aG docker lorahworld
+```
+
+> **Note:** membership in the `docker` group is root-equivalent on the host
+> (any member can start privileged containers), which is exactly why the game
+> runs as a dedicated account — use `lorahworld` for nothing but this stack.
+> Group membership takes effect on next login (`sudo -iu lorahworld` starts a
+> fresh login shell, so it picks the group up immediately).
+
+`prod-setup.sh` performs both steps automatically if the user is missing.
+
+### 2. Clone the repo and configure `.env`
+
+Deploy the repo into the service user's home directory so it owns the
+checkout (the Postgres data directory is created inside it at
+`./docker/postgres/data`):
+
+```bash
+sudo -iu lorahworld
+git clone https://github.com/jalexw/lorahworld.git ~/lorahworld
+cd ~/lorahworld
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+docker-compose.yml reads `.env` automatically. At minimum, set real values
+for:
+
+- `POSTGRES_SUPERUSER_PASSWORD` / `POSTGRES_PASSWORD` — database credentials
+  (applied on the first boot, while `./docker/postgres/data` is still empty)
+- `SCHEMAVAULTS_API_SERVER_ID` / `SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY` — this
+  server's registered SchemaVaults API server id and the JWKS access key used
+  to validate player access tokens
+
+Everything else has sensible production defaults (see the comments in
+[.env.example](./.env.example)).
+
+### 3. Build the images and smoke-test the stack
+
+Still as the `lorahworld` user:
+
+```bash
+docker compose --profile production build
+docker compose --profile production up -d
+docker compose --profile production logs -f   # watch it boot; Ctrl-C to detach
+curl -fsS http://127.0.0.1:4269/lorahworld.api-server-id
+# → {"api_server_id":"..."}
+docker compose --profile production down
+```
+
+### 4. Run `prod-setup.sh`
+
+Back as a sudoer, install the systemd unit and the nginx site (and obtain the
+Let's Encrypt certificate) in one shot:
+
+```bash
+sudo /home/lorahworld/lorahworld/prod-setup.sh \
+  --domain game.example.com \
+  --email you@example.com
+```
+
+The script is idempotent (safe to re-run) and:
+
+1. creates the `lorahworld` user and adds it to the `docker` group, if needed;
+2. renders + installs `/etc/systemd/system/lorahworld-server.service` and
+   enables it;
+3. if no certificate exists yet, installs the HTTP-only bootstrap nginx
+   config, obtains one via `certbot certonly --nginx`, then installs the TLS
+   reverse-proxy config pointing at the certbot credentials in
+   `/etc/letsencrypt/live/<domain>/`.
+
+Use `--skip-nginx`, `--skip-certbot`, or `--skip-systemd` to opt out of
+individual steps, `--user`/`--repo-dir` to override the defaults, and
+`--help` for details. Certbot's packaged systemd timer renews the certificate
+automatically; the `--deploy-hook` passed by the script reloads nginx when it
+does.
+
+Then start the service:
+
+```bash
+sudo systemctl start lorahworld-server
+curl -fsS https://game.example.com/lorahworld.api-server-id
+```
+
+Finally, point the game client deployment's `DEFAULT_GAME_SERVER_URL` at
+`https://game.example.com` (the client fetches `/lorahworld.api-server-id` for
+auth discovery and speaks Socket.IO over `/lorahworld.socket/`; nginx proxies
+both, including the WebSocket upgrade).
+
+### Installing the services manually
+
+`prod-setup.sh` is only a template renderer + installer; each template's
+header comment documents the equivalent manual `sed | tee` commands if you
+prefer to install (or customize) the systemd unit and nginx site by hand.
+
+### Operations
+
+```bash
+# Service lifecycle (the unit runs `docker compose --profile production up -d`)
+sudo systemctl status|start|stop|restart lorahworld-server
+
+# Logs
+docker compose --profile production logs -f            # as lorahworld, in ~/lorahworld
+journalctl -u lorahworld-server                         # compose up/down output
+
+# Deploy an update
+sudo -iu lorahworld
+cd ~/lorahworld && git pull && docker compose --profile production build
+exit
+sudo systemctl restart lorahworld-server
+```
+
+- **Database data** persists on the host in `~/lorahworld/docker/postgres/data`
+  (bind mount) — include it in VM backups. The app role/database are only
+  provisioned on first boot while that directory is empty.
+- **Direct exposure without nginx** (e.g. a staging box): set
+  `LORAHWORLD_SERVER_BIND_HOST=0.0.0.0` in `.env` and open port 4269. The same
+  applies to Postgres via `POSTGRES_BIND_HOST`, though exposing it publicly is
+  not recommended.
+
+## Development
+
+See [CLAUDE.md](./CLAUDE.md) for the development setup (local dev without the
+auth server, commands, and architecture notes), or run `./dev.sh` for the
+dockerized development stack.
+
 ## Attributions
 
 Made with love for Laura ❤️

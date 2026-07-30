@@ -1,0 +1,46 @@
+# Bootstrap HTTP-only nginx config for the Lorahworld game server.
+#
+# Used before the first Let's Encrypt certificate exists: the TLS config
+# (deploy/nginx/lorahworld.conf.template) references
+# /etc/letsencrypt/live/__DOMAIN__/, so nginx refuses to load it until certbot
+# has issued the certificate. Install this config first, obtain the
+# certificate, then replace it with the TLS config:
+#
+#   sed 's|__DOMAIN__|game.example.com|g' deploy/nginx/lorahworld-http.conf.template \
+#     | sudo tee /etc/nginx/sites-available/lorahworld.conf
+#   sudo ln -sf /etc/nginx/sites-available/lorahworld.conf /etc/nginx/sites-enabled/
+#   sudo nginx -t && sudo systemctl reload nginx
+#   sudo certbot certonly --nginx -d game.example.com \
+#     --deploy-hook 'systemctl reload nginx'
+#   # ...then install lorahworld.conf.template over this file (see its header).
+#
+# Template placeholder (substituted by ./prod-setup.sh, or by hand):
+#   __DOMAIN__  public hostname of the game server (e.g. game.example.com)
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ""      close;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__;
+
+    location / {
+        proxy_pass http://127.0.0.1:4269;
+        proxy_http_version 1.1;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+}

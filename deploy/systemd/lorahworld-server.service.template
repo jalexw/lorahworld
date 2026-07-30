@@ -1,0 +1,43 @@
+# Systemd unit for the Lorahworld game server (docker compose production stack).
+#
+# Template placeholders (substituted by ./prod-setup.sh, or by hand):
+#   __RUN_USER__  service account that runs docker compose (default: lorahworld;
+#                 must be in the `docker` group)
+#   __REPO_DIR__  absolute path to the lorahworld repo checkout containing
+#                 docker-compose.yml and the production `.env`
+#
+# Manual install:
+#   sed -e 's|__RUN_USER__|lorahworld|g' \
+#       -e 's|__REPO_DIR__|/home/lorahworld/lorahworld|g' \
+#       deploy/systemd/lorahworld-server.service.template \
+#     | sudo tee /etc/systemd/system/lorahworld-server.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now lorahworld-server
+#
+# The containers themselves carry `restart: unless-stopped`, so the docker
+# daemon supervises them; this oneshot unit just brings the compose project up
+# on boot and tears it down on stop.
+
+[Unit]
+Description=Lorahworld game server (docker compose --profile production)
+Documentation=https://github.com/jalexw/lorahworld
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=__RUN_USER__
+Group=__RUN_USER__
+WorkingDirectory=__REPO_DIR__
+
+# Bring the stack up. Images are built out-of-band during deploys
+# (`docker compose --profile production build`) so starts stay fast, but the
+# first-ever start may still build/pull, hence the generous timeout.
+ExecStart=/usr/bin/docker compose --profile production up -d --remove-orphans
+ExecStop=/usr/bin/docker compose --profile production down
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

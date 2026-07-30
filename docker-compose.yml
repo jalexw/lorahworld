@@ -9,11 +9,16 @@
 #   # Just the database (e.g. for local `bun run dev` against it):
 #   docker compose --profile db up -d
 #
-#   # The full test/staging stack (database + game server):
+#   # The full production stack (database + game server):
 #   docker compose --profile production up --build
 #
 # (A bare `docker compose up` starts nothing now that every service has a
 # profile; name a service explicitly to override, e.g. `up -d postgres`.)
+#
+# Production deployments configure secrets/overrides via a `.env` file next to
+# this compose file (see .env.example and the "Production deployment" section
+# of the README). By default both published ports bind to 127.0.0.1 so the only
+# public entrypoint is the nginx reverse proxy in front of the game server.
 #
 services:
   postgres:
@@ -23,9 +28,9 @@ services:
     restart: unless-stopped
     environment:
       # Bootstrap superuser the official entrypoint creates and runs the
-      # init script as.
+      # init script as. Override the password in production via .env.
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres}
       POSTGRES_DB: postgres
       # Application database + login role created by ./docker/postgres/init-db.sh.
       # Keep these in sync with apps/lorahworld-server/.env.example.
@@ -33,7 +38,10 @@ services:
       APP_DB_PASSWORD: ${POSTGRES_PASSWORD:-lorahworld}
       APP_DB_NAME: ${POSTGRES_DATABASE:-lorahworld}
     ports:
-      - "5432:5432"
+      # Loopback-only by default: local tooling (`bun run dev`, psql) can still
+      # reach localhost:5432, but the database is never exposed to the network.
+      # Set POSTGRES_BIND_HOST=0.0.0.0 in .env if you really need remote access.
+      - "${POSTGRES_BIND_HOST:-127.0.0.1}:5432:5432"
     volumes:
       - ./docker/postgres/data:/var/lib/postgresql/data
       - ./docker/postgres/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
@@ -58,16 +66,20 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "4269:4269"
+      # Loopback-only by default: production traffic terminates at the nginx
+      # reverse proxy on the host (see deploy/nginx), which forwards to
+      # 127.0.0.1:4269. Set LORAHWORLD_SERVER_BIND_HOST=0.0.0.0 in .env to
+      # expose the game server directly (e.g. a staging box without nginx).
+      - "${LORAHWORLD_SERVER_BIND_HOST:-127.0.0.1}:4269:4269"
     environment:
       NODE_ENV: production
       PORT: "4269"
 
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
-      DFEFAULT_WORLD_ID: ${DFEFAULT_WORLD_ID:-lorahworld}
+      DEFAULT_WORLD_ID: ${DEFAULT_WORLD_ID:-lorahworld}
       DEFAULT_TERRAIN_GENERATOR: ${DEFAULT_TERRAIN_GENERATOR:-hills_v1}
-      TICKRATE: "40"
-      DEBUG: "true"
+      TICKRATE: ${TICKRATE:-40}
+      DEBUG: ${DEBUG:-false}
 
       # Compiled migrations baked into the image by the Dockerfile runtime stage.
       MIGRATIONS_DIRECTORY: /app/migrations
@@ -114,7 +126,7 @@ services:
       PORT: "4269"
 
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
-      DFEFAULT_WORLD_ID: lorahworld
+      DEFAULT_WORLD_ID: lorahworld
       DEFAULT_TERRAIN_GENERATOR: hills_v1
       TICKRATE: "40"
       DEBUG: "true"

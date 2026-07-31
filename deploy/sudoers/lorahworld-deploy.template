@@ -1,6 +1,6 @@
 # Sudoers drop-in for Lorahworld deploys.
 #
-# The deploy script (apps/lorahworld-deploy-webhook/scripts/deploy.sh) runs as
+# The deploy script (apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh) runs as
 # the unprivileged service user but routes the game-server lifecycle through
 # systemd, so the unit state stays accurate and systemd keeps owning start-up
 # and supervision. This grant covers exactly the lorahworld-server unit's

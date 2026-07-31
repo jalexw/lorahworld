@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createDeployManager, type DeployRunResult } from "./deploy-manager";
-import { DEPLOY_PATH, HEALTH_PATH, createRequestHandler } from "./handle-request";
+import { HEALTH_PATH, UPDATE_PATH, createRequestHandler } from "./handle-request";
 
 const SECRET = "s".repeat(32);
 const BASE = "http://127.0.0.1:4270";
@@ -15,7 +15,7 @@ function makeHandler(runDeploy?: () => Promise<DeployRunResult>) {
 function deployRequest(options: { method?: string; secret?: string } = {}): Request {
   const headers: Record<string, string> = {};
   if (options.secret !== undefined) headers.authorization = `Bearer ${options.secret}`;
-  return new Request(`${BASE}${DEPLOY_PATH}`, { method: options.method ?? "POST", headers });
+  return new Request(`${BASE}${UPDATE_PATH}`, { method: options.method ?? "POST", headers });
 }
 
 describe("createRequestHandler", () => {

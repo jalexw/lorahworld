@@ -2,8 +2,8 @@
 # (apps/lorahworld-deploy-webhook).
 #
 # The sidecar listens on 127.0.0.1:4270 (nginx forwards
-# https://<domain>/lorahworld.deploy to it) and, when GitHub Actions presents
-# the shared secret, runs apps/lorahworld-deploy-webhook/scripts/deploy.sh:
+# https://<domain>/lorahworld.update to it) and, when GitHub Actions presents
+# the shared secret, runs apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh:
 # stop the lorahworld-server systemd service, hard-reset the checkout to
 # origin/main, rebuild the images, and start the service again. That script
 # relies on the sudoers drop-in installed by prod-setup.sh
@@ -49,7 +49,7 @@ ExecStart=__BUN_BIN__ run apps/lorahworld-deploy-webhook/src/index.ts
 Restart=always
 RestartSec=2
 
-# No NoNewPrivileges here: deploy.sh elevates via sudo for the scoped
+# No NoNewPrivileges here: update-and-restart.sh elevates via sudo for the scoped
 # `systemctl start/stop lorahworld-server` commands, and the flag would
 # silently break sudo for this unit's whole process tree.
 

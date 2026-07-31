@@ -1,8 +1,8 @@
 import { isAuthorized } from "./auth";
 import type { DeployManager } from "./deploy-manager";
 
-/** Path nginx forwards to the sidecar (`location = /lorahworld.deploy`). */
-export const DEPLOY_PATH = "/lorahworld.deploy";
+/** Path nginx forwards to the sidecar (`location = /lorahworld.update`). */
+export const UPDATE_PATH = "/lorahworld.update";
 export const HEALTH_PATH = "/healthz";
 
 export interface RequestHandlerOptions {
@@ -20,8 +20,8 @@ function json(status: number, body: unknown, headers?: Record<string, string>): 
 
 /**
  * Routes:
- *   POST /lorahworld.deploy   (Bearer secret) → 202 started|queued
- *   GET  /lorahworld.deploy   (Bearer secret) → 200 deploy status
+ *   POST /lorahworld.update   (Bearer secret) → 202 started|queued
+ *   GET  /lorahworld.update   (Bearer secret) → 200 deploy status
  *   GET  /healthz                             → 200, no auth (loopback only)
  */
 export function createRequestHandler(options: RequestHandlerOptions): (request: Request) => Response {
@@ -35,7 +35,7 @@ export function createRequestHandler(options: RequestHandlerOptions): (request: 
       return json(200, { status: "ok" });
     }
 
-    if (pathname !== DEPLOY_PATH) {
+    if (pathname !== UPDATE_PATH) {
       return json(404, { error: "not_found" });
     }
 

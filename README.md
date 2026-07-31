@@ -158,7 +158,7 @@ stops the `lorahworld-server` systemd service, hard-resets the checkout to
 and supervision stay with systemd, enabled by a sudoers drop-in (installed by
 `prod-setup.sh`) that grants the service user exactly
 `systemctl start/stop/restart lorahworld-server`. nginx forwards only the
-exact path `https://<domain>/lorahworld.deploy` to the sidecar on
+exact path `https://<domain>/lorahworld.update` to the sidecar on
 `127.0.0.1:4270`.
 
 To enable it:
@@ -185,13 +185,13 @@ To enable it:
    ```
 
 4. On GitHub, add the repository Actions secrets `DEPLOY_WEBHOOK_URL`
-   (`https://<your-domain>/lorahworld.deploy`) and `DEPLOY_WEBHOOK_SECRET`
+   (`https://<your-domain>/lorahworld.update`) and `DEPLOY_WEBHOOK_SECRET`
    (the value from step 2).
 
 The next push to `main` deploys itself once CI is green (the workflow can
 also be run manually via `workflow_dispatch`). Deploy progress lands in
 `journalctl -u lorahworld-deploy-webhook`, and an authenticated
-`GET /lorahworld.deploy` returns the last deploy's status and log tail. See
+`GET /lorahworld.update` returns the last deploy's status and log tail. See
 the [sidecar README](./apps/lorahworld-deploy-webhook/README.md) for details.
 
 ### Installing the services manually
@@ -213,7 +213,7 @@ journalctl -u lorahworld-server                         # compose up/down output
 # Deploy an update by hand (pushes to main deploy automatically via the
 # webhook sidecar — see "Automatic deploys" above)
 sudo -iu lorahworld
-cd ~/lorahworld && ./apps/lorahworld-deploy-webhook/scripts/deploy.sh ~/lorahworld main
+cd ~/lorahworld && ./apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh ~/lorahworld main
 exit
 ```
 

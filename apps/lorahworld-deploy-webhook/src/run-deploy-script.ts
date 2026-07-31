@@ -6,7 +6,7 @@ import type { DeployRunResult } from "./deploy-manager";
 
 /** Path of the deploy script inside the repo checkout. */
 export function deployScriptPath(repoDir: string): string {
-  return resolve(repoDir, "apps/lorahworld-deploy-webhook/scripts/deploy.sh");
+  return resolve(repoDir, "apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh");
 }
 
 const LOG_TAIL_MAX_CHARS = 16_000;
@@ -17,7 +17,7 @@ const LOG_TAIL_MAX_CHARS = 16_000;
 const STREAM_DRAIN_GRACE_MS = 1_000;
 
 /**
- * Builds the production deploy runner: executes scripts/deploy.sh against the
+ * Builds the production deploy runner: executes scripts/update-and-restart.sh against the
  * configured repo checkout, mirroring its output to `log` (journald) and
  * keeping a bounded tail for the status endpoint.
  *
@@ -37,7 +37,7 @@ export function createDeployScriptRunner(
 
     const scratchDir = await mkdtemp(join(tmpdir(), "lorahworld-deploy-"));
     try {
-      const scriptCopy = join(scratchDir, "deploy.sh");
+      const scriptCopy = join(scratchDir, "update-and-restart.sh");
       await copyFile(deployScriptPath(config.repoDir), scriptCopy);
 
       const proc = Bun.spawn(["bash", scriptCopy, config.repoDir, config.branch], {

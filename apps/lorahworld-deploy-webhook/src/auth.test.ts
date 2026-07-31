@@ -4,7 +4,7 @@ import { isAuthorized, secretsMatch } from "./auth";
 const SECRET = "correct-horse-battery-staple";
 
 function request(headers?: Record<string, string>): Request {
-  return new Request("http://localhost/lorahworld.deploy", { method: "POST", headers });
+  return new Request("http://localhost/lorahworld.update", { method: "POST", headers });
 }
 
 describe("secretsMatch", () => {

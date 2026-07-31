@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# deploy.sh — update the production checkout and restart the game-server stack.
+# update-and-restart.sh — update the production checkout and restart the
+# game-server stack.
 #
 # Run by the deploy-webhook sidecar (apps/lorahworld-deploy-webhook) when the
 # GitHub Actions "Deploy" workflow reports a new push to main, or by hand as
 # the service user:
 #
-#   ./apps/lorahworld-deploy-webhook/scripts/deploy.sh ~/lorahworld main
+#   ./apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh ~/lorahworld main
 #
 # Start-up and supervision stay with systemd: the stack is stopped/started
 # through the lorahworld-server unit (never raw `docker compose down/up`), and
@@ -30,7 +31,7 @@
 # safely replace this file mid-run.
 set -euo pipefail
 
-REPO_DIR="${1:?usage: deploy.sh <repo-dir> [branch] [service]}"
+REPO_DIR="${1:?usage: update-and-restart.sh <repo-dir> [branch] [service]}"
 BRANCH="${2:-main}"
 SERVICE="${3:-lorahworld-server}"
 

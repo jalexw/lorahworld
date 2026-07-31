@@ -1,6 +1,6 @@
 import { loadConfigFromEnv } from "./config";
 import { createDeployManager } from "./deploy-manager";
-import { DEPLOY_PATH, createRequestHandler } from "./handle-request";
+import { UPDATE_PATH, createRequestHandler } from "./handle-request";
 import { createDeployScriptRunner } from "./run-deploy-script";
 
 const log = (message: string): void => {
@@ -41,5 +41,5 @@ const server = Bun.serve({
   },
 });
 
-log(`listening on http://${server.hostname}:${server.port}${DEPLOY_PATH}`);
+log(`listening on http://${server.hostname}:${server.port}${UPDATE_PATH}`);
 log(`deploying branch "${config.branch}" of ${config.repoDir}`);

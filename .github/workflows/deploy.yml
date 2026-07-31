@@ -8,7 +8,7 @@ name: Deploy
 # rebuilds the images, and starts the service again.
 #
 # Requires two repository secrets (Settings → Secrets and variables → Actions):
-#   DEPLOY_WEBHOOK_URL     e.g. https://game.example.com/lorahworld.deploy
+#   DEPLOY_WEBHOOK_URL     e.g. https://game.example.com/lorahworld.update
 #   DEPLOY_WEBHOOK_SECRET  must match DEPLOY_WEBHOOK_SECRET in the VM's .env
 
 on:

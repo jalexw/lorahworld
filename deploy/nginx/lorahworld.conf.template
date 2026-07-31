@@ -52,7 +52,7 @@ server {
     # Deploy webhook sidecar (apps/lorahworld-deploy-webhook): GitHub Actions
     # POSTs here, with the shared secret, on push to main. Only this exact
     # path reaches the sidecar, which itself listens on loopback only.
-    location = /lorahworld.deploy {
+    location = /lorahworld.update {
         proxy_pass http://127.0.0.1:4270;
         proxy_http_version 1.1;
 

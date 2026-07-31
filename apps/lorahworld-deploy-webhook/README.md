@@ -9,10 +9,10 @@ starts the service again. Start-up and supervision stay with systemd — docker
 compose is only invoked to build images.
 
 ```
-push to main ─▶ CI (tests) ─▶ Deploy workflow ─▶ POST https://<domain>/lorahworld.deploy
+push to main ─▶ CI (tests) ─▶ Deploy workflow ─▶ POST https://<domain>/lorahworld.update
                                                           │ (nginx)
                                                           ▼
-                                        sidecar on 127.0.0.1:4270 ─▶ scripts/deploy.sh
+                                        sidecar on 127.0.0.1:4270 ─▶ scripts/update-and-restart.sh
                                                                        1. git fetch origin main
                                                                        2. sudo systemctl stop lorahworld-server
                                                                        3. git reset --hard origin/main
@@ -27,8 +27,8 @@ from the checkout, so the VM never needs a `bun install`.
 
 | Route | Auth | Behavior |
 | --- | --- | --- |
-| `POST /lorahworld.deploy` | `Authorization: Bearer <secret>` | `202 {"status":"started"}`, or `{"status":"queued"}` when a deploy is already running (at most one follow-up run is queued, so a push that lands mid-deploy still gets deployed) |
-| `GET /lorahworld.deploy` | `Authorization: Bearer <secret>` | Current state plus the last deploy's result and a bounded log tail |
+| `POST /lorahworld.update` | `Authorization: Bearer <secret>` | `202 {"status":"started"}`, or `{"status":"queued"}` when a deploy is already running (at most one follow-up run is queued, so a push that lands mid-deploy still gets deployed) |
+| `GET /lorahworld.update` | `Authorization: Bearer <secret>` | Current state plus the last deploy's result and a bounded log tail |
 | `GET /healthz` | none | `200 {"status":"ok"}` (loopback only; not exposed via nginx) |
 
 Secrets are compared in constant time; anything else is `404`/`405`.
@@ -58,12 +58,12 @@ systemd unit's `EnvironmentFile`):
   sudoers drop-in ([`deploy/sudoers/lorahworld-deploy.template`](../../deploy/sudoers/lorahworld-deploy.template))
   granting exactly `systemctl start|stop|restart lorahworld-server` — that is
   how the deploy routes the stack lifecycle through systemd without root.
-- nginx only forwards the exact path `/lorahworld.deploy`
+- nginx only forwards the exact path `/lorahworld.update`
   (see [`deploy/nginx/lorahworld.conf.template`](../../deploy/nginx/lorahworld.conf.template)),
   so the secret always rides TLS.
 - `git reset --hard` only touches tracked files — the VM's `.env` and the
   Postgres data directory survive deploys.
-- `scripts/deploy.sh` is executed from a temp copy so the reset can safely
+- `scripts/update-and-restart.sh` is executed from a temp copy so the reset can safely
   replace the script itself mid-run, and if anything fails after the service
   is stopped, an `ERR` trap starts it again rather than leaving it down.
 - Run it by hand with `bun run apps/lorahworld-deploy-webhook/src/index.ts`,
@@ -71,5 +71,5 @@ systemd unit's `EnvironmentFile`):
 
   ```bash
   curl -X POST -H "Authorization: Bearer $DEPLOY_WEBHOOK_SECRET" \
-    https://<domain>/lorahworld.deploy
+    https://<domain>/lorahworld.update
   ```

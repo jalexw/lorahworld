@@ -25,7 +25,7 @@ export interface DeployManagerStatus {
 export type RequestDeployOutcome = "started" | "queued";
 
 export interface DeployManagerOptions {
-  /** Executes one deploy (in production: the deploy.sh script). */
+  /** Executes one deploy (in production: the update-and-restart.sh script). */
   readonly runDeploy: () => Promise<DeployRunResult>;
   /**
    * Called once the deploy queue drains with the final run having succeeded.

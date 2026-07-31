@@ -5,7 +5,10 @@
 #   1. Creates the `lorahworld` service user (if missing) and adds it to the
 #      `docker` group so it can run the app + db via docker compose.
 #   2. Renders deploy/systemd/lorahworld-server.service.template, installs it
-#      as /etc/systemd/system/lorahworld-server.service and enables it.
+#      as /etc/systemd/system/lorahworld-server.service and enables it, and
+#      installs a sudoers drop-in (deploy/sudoers/lorahworld-deploy.template)
+#      so the service user can stop/start/restart exactly that unit — deploys
+#      route the stack lifecycle through systemd.
 #   3. Renders deploy/systemd/lorahworld-deploy-webhook.service.template and
 #      installs/enables the deploy webhook sidecar the same way, so GitHub
 #      Actions can auto-deploy pushes to main (skipped with a warning if bun
@@ -54,6 +57,10 @@ NGINX_SITE_NAME="lorahworld"
 # detected in the systemd step and substituted for __BUN_BIN__.
 BUN_BIN=""
 
+# Absolute path to systemctl for the sudoers drop-in; detected in the systemd
+# step and substituted for __SYSTEMCTL_BIN__.
+SYSTEMCTL_BIN=""
+
 log()  { echo "[prod-setup] $*"; }
 warn() { echo "[prod-setup] WARNING: $*" >&2; }
 die()  { echo "[prod-setup] ERROR: $*" >&2; exit 1; }
@@ -100,6 +107,7 @@ render() {
       -e "s|__REPO_DIR__|$REPO_DIR|g" \
       -e "s|__DOMAIN__|$DOMAIN|g" \
       -e "s|__BUN_BIN__|$BUN_BIN|g" \
+      -e "s|__SYSTEMCTL_BIN__|$SYSTEMCTL_BIN|g" \
       "$1"
 }
 
@@ -146,6 +154,25 @@ else
   systemctl daemon-reload
   systemctl enable "$SERVICE_NAME"
   log "enabled ${SERVICE_NAME}.service (start it with: systemctl start $SERVICE_NAME)"
+
+  # Sudoers drop-in: deploys run as the service user but stop/start the stack
+  # through the systemd unit above, so grant exactly those systemctl commands.
+  SYSTEMCTL_BIN="$(command -v systemctl)"
+  [[ "$SYSTEMCTL_BIN" != *"|"* ]] || die "'|' is not supported in the systemctl path"
+  sudoers_src="$REPO_DIR/deploy/sudoers/lorahworld-deploy.template"
+  sudoers_dst="/etc/sudoers.d/lorahworld-deploy"
+  [[ -f "$sudoers_src" ]] || die "missing template: $sudoers_src"
+
+  sudoers_tmp="$(mktemp)"
+  render "$sudoers_src" > "$sudoers_tmp"
+  if visudo -cf "$sudoers_tmp" >/dev/null; then
+    install -m 0440 -o root -g root "$sudoers_tmp" "$sudoers_dst"
+    log "installed $sudoers_dst ($RUN_USER may systemctl start/stop/restart $SERVICE_NAME)"
+  else
+    rm -f "$sudoers_tmp"
+    die "rendered sudoers file failed visudo validation — not installing it"
+  fi
+  rm -f "$sudoers_tmp"
 
   # Deploy webhook sidecar: runs directly from the checkout via bun, so bun
   # must be installed for the service user (or system-wide).

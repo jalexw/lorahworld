@@ -3,9 +3,10 @@
 Deploy webhook sidecar for the production VM. It lets the GitHub Actions
 [`Deploy` workflow](../../.github/workflows/deploy.yml) auto-update the game
 server on every push to `main`: the workflow POSTs to this sidecar with a
-shared secret, and the sidecar stops the production docker compose stack,
+shared secret, and the sidecar stops the `lorahworld-server` systemd service,
 pulls the latest `main` into the repo checkout, rebuilds the images, and
-starts the stack again.
+starts the service again. Start-up and supervision stay with systemd — docker
+compose is only invoked to build images.
 
 ```
 push to main ─▶ CI (tests) ─▶ Deploy workflow ─▶ POST https://<domain>/lorahworld.deploy
@@ -13,10 +14,10 @@ push to main ─▶ CI (tests) ─▶ Deploy workflow ─▶ POST https://<domai
                                                           ▼
                                         sidecar on 127.0.0.1:4270 ─▶ scripts/deploy.sh
                                                                        1. git fetch origin main
-                                                                       2. docker compose --profile production down
+                                                                       2. sudo systemctl stop lorahworld-server
                                                                        3. git reset --hard origin/main
                                                                        4. docker compose --profile production build
-                                                                       5. docker compose --profile production up -d
+                                                                       5. sudo systemctl start lorahworld-server
 ```
 
 The sidecar has **zero npm dependencies** — bun runs `src/index.ts` straight
@@ -53,14 +54,18 @@ systemd unit's `EnvironmentFile`):
   `lorahworld-deploy-webhook` systemd service (template in
   [`deploy/systemd/`](../../deploy/systemd)); requires bun installed for the
   service user.
+- The service user is unprivileged, so `prod-setup.sh` also installs a
+  sudoers drop-in ([`deploy/sudoers/lorahworld-deploy.template`](../../deploy/sudoers/lorahworld-deploy.template))
+  granting exactly `systemctl start|stop|restart lorahworld-server` — that is
+  how the deploy routes the stack lifecycle through systemd without root.
 - nginx only forwards the exact path `/lorahworld.deploy`
   (see [`deploy/nginx/lorahworld.conf.template`](../../deploy/nginx/lorahworld.conf.template)),
   so the secret always rides TLS.
 - `git reset --hard` only touches tracked files — the VM's `.env` and the
   Postgres data directory survive deploys.
 - `scripts/deploy.sh` is executed from a temp copy so the reset can safely
-  replace the script itself mid-run, and if anything fails after the stack is
-  stopped, an `ERR` trap restarts the stack rather than leaving it down.
+  replace the script itself mid-run, and if anything fails after the service
+  is stopped, an `ERR` trap starts it again rather than leaving it down.
 - Run it by hand with `bun run apps/lorahworld-deploy-webhook/src/index.ts`,
   or trigger a manual deploy with:
 

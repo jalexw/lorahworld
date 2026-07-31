@@ -28,6 +28,7 @@ deployment templates live in [`deploy/`](./deploy):
 | --- | --- |
 | `deploy/systemd/lorahworld-server.service.template` | systemd unit that runs the compose stack as the `lorahworld` user |
 | `deploy/systemd/lorahworld-deploy-webhook.service.template` | systemd unit for the deploy webhook sidecar (auto-deploys on push to main) |
+| `deploy/sudoers/lorahworld-deploy.template` | sudoers drop-in letting the service user `systemctl start/stop/restart` only the game-server unit (used by deploys) |
 | `deploy/nginx/lorahworld.conf.template` | nginx reverse proxy with TLS from certbot credentials |
 | `deploy/nginx/lorahworld-http.conf.template` | HTTP-only bootstrap config used to obtain the first certificate |
 | `prod-setup.sh` | installs all of the above (user, docker group, systemd, nginx, certbot) |
@@ -152,8 +153,11 @@ Pushes to `main` can auto-deploy to the VM: after the CI workflow passes, the
 [`Deploy` workflow](./.github/workflows/deploy.yml) POSTs (with a shared
 secret) to the deploy webhook sidecar
 ([`apps/lorahworld-deploy-webhook`](./apps/lorahworld-deploy-webhook)), which
-stops the production stack, hard-resets the checkout to `origin/main`,
-rebuilds the images, and starts the stack again. nginx forwards only the
+stops the `lorahworld-server` systemd service, hard-resets the checkout to
+`origin/main`, rebuilds the images, and starts the service again — start-up
+and supervision stay with systemd, enabled by a sudoers drop-in (installed by
+`prod-setup.sh`) that grants the service user exactly
+`systemctl start/stop/restart lorahworld-server`. nginx forwards only the
 exact path `https://<domain>/lorahworld.deploy` to the sidecar on
 `127.0.0.1:4270`.
 

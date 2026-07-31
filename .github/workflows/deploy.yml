@@ -4,8 +4,8 @@ name: Deploy
 # (typecheck + tests + image publish) completes successfully for a main-branch
 # push, this workflow POSTs to the deploy webhook sidecar
 # (apps/lorahworld-deploy-webhook) running on the VM. The sidecar stops the
-# production compose stack, resets the checkout to origin/main, rebuilds the
-# images, and starts the stack again.
+# lorahworld-server systemd service, resets the checkout to origin/main,
+# rebuilds the images, and starts the service again.
 #
 # Requires two repository secrets (Settings → Secrets and variables → Actions):
 #   DEPLOY_WEBHOOK_URL     e.g. https://game.example.com/lorahworld.deploy

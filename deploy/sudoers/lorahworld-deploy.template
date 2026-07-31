@@ -1,0 +1,26 @@
+# Sudoers drop-in for Lorahworld deploys.
+#
+# The deploy script (apps/lorahworld-deploy-webhook/scripts/deploy.sh) runs as
+# the unprivileged service user but routes the game-server lifecycle through
+# systemd, so the unit state stays accurate and systemd keeps owning start-up
+# and supervision. This grant covers exactly the lorahworld-server unit's
+# start/stop/restart — nothing else, and no shell.
+#
+# Template placeholders (substituted by ./prod-setup.sh, or by hand):
+#   __RUN_USER__       service account that runs deploys (default: lorahworld)
+#   __SYSTEMCTL_BIN__  absolute path to systemctl (usually /usr/bin/systemctl)
+#
+# Manual install (always validate with visudo before installing):
+#   sed -e 's|__RUN_USER__|lorahworld|g' \
+#       -e 's|__SYSTEMCTL_BIN__|/usr/bin/systemctl|g' \
+#       deploy/sudoers/lorahworld-deploy.template > /tmp/lorahworld-deploy
+#   visudo -cf /tmp/lorahworld-deploy
+#   sudo install -m 0440 -o root -g root /tmp/lorahworld-deploy /etc/sudoers.d/lorahworld-deploy
+
+__RUN_USER__ ALL=(root) NOPASSWD: \
+    __SYSTEMCTL_BIN__ start lorahworld-server, \
+    __SYSTEMCTL_BIN__ stop lorahworld-server, \
+    __SYSTEMCTL_BIN__ restart lorahworld-server, \
+    __SYSTEMCTL_BIN__ start lorahworld-server.service, \
+    __SYSTEMCTL_BIN__ stop lorahworld-server.service, \
+    __SYSTEMCTL_BIN__ restart lorahworld-server.service

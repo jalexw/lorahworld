@@ -4,8 +4,11 @@
 # The sidecar listens on 127.0.0.1:4270 (nginx forwards
 # https://<domain>/lorahworld.deploy to it) and, when GitHub Actions presents
 # the shared secret, runs apps/lorahworld-deploy-webhook/scripts/deploy.sh:
-# stop the production compose stack, hard-reset the checkout to origin/main,
-# rebuild the images, and start the stack again.
+# stop the lorahworld-server systemd service, hard-reset the checkout to
+# origin/main, rebuild the images, and start the service again. That script
+# relies on the sudoers drop-in installed by prod-setup.sh
+# (deploy/sudoers/lorahworld-deploy.template) to run those scoped systemctl
+# commands as the unprivileged service user.
 #
 # Template placeholders (substituted by ./prod-setup.sh, or by hand):
 #   __RUN_USER__  service account that runs docker compose (default: lorahworld;
@@ -46,7 +49,9 @@ ExecStart=__BUN_BIN__ run apps/lorahworld-deploy-webhook/src/index.ts
 Restart=always
 RestartSec=2
 
-NoNewPrivileges=true
+# No NoNewPrivileges here: deploy.sh elevates via sudo for the scoped
+# `systemctl start/stop lorahworld-server` commands, and the flag would
+# silently break sudo for this unit's whole process tree.
 
 [Install]
 WantedBy=multi-user.target

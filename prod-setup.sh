@@ -6,7 +6,11 @@
 #      `docker` group so it can run the app + db via docker compose.
 #   2. Renders deploy/systemd/lorahworld-server.service.template, installs it
 #      as /etc/systemd/system/lorahworld-server.service and enables it.
-#   3. Renders the nginx reverse-proxy config for --domain. If no Let's
+#   3. Renders deploy/systemd/lorahworld-deploy-webhook.service.template and
+#      installs/enables the deploy webhook sidecar the same way, so GitHub
+#      Actions can auto-deploy pushes to main (skipped with a warning if bun
+#      is not installed for the service user).
+#   4. Renders the nginx reverse-proxy config for --domain. If no Let's
 #      Encrypt certificate exists yet it installs the HTTP-only bootstrap
 #      config, obtains one with `certbot certonly --nginx`, then installs the
 #      TLS config referencing the certbot credentials.
@@ -21,7 +25,8 @@
 #   --user <name>      Service account to run docker compose (default: lorahworld)
 #   --repo-dir <path>  Repo checkout the systemd unit runs from
 #                      (default: the directory containing this script)
-#   --skip-systemd     Do not install/enable the systemd unit
+#   --skip-systemd     Do not install/enable the systemd units
+#   --skip-webhook     Do not install/enable the deploy webhook sidecar unit
 #   --skip-nginx       Do not install the nginx config (implies --skip-certbot)
 #   --skip-certbot     Do not run certbot (installs the HTTP bootstrap config
 #                      if no certificate exists yet)
@@ -37,11 +42,17 @@ REPO_DIR="$SCRIPT_DIR"
 DOMAIN=""
 CERTBOT_EMAIL=""
 SKIP_SYSTEMD=0
+SKIP_WEBHOOK=0
 SKIP_NGINX=0
 SKIP_CERTBOT=0
 
 SERVICE_NAME="lorahworld-server"
+WEBHOOK_SERVICE_NAME="lorahworld-deploy-webhook"
 NGINX_SITE_NAME="lorahworld"
+
+# Absolute path to the bun binary running the deploy webhook sidecar;
+# detected in the systemd step and substituted for __BUN_BIN__.
+BUN_BIN=""
 
 log()  { echo "[prod-setup] $*"; }
 warn() { echo "[prod-setup] WARNING: $*" >&2; }
@@ -60,6 +71,7 @@ while [[ $# -gt 0 ]]; do
     --user)        RUN_USER="${2:?--user needs a value}"; shift 2 ;;
     --repo-dir)    REPO_DIR="$(cd "${2:?--repo-dir needs a value}" && pwd)"; shift 2 ;;
     --skip-systemd) SKIP_SYSTEMD=1; shift ;;
+    --skip-webhook) SKIP_WEBHOOK=1; shift ;;
     --skip-nginx)  SKIP_NGINX=1; shift ;;
     --skip-certbot) SKIP_CERTBOT=1; shift ;;
     -h|--help)     usage; exit 0 ;;
@@ -87,6 +99,7 @@ render() {
   sed -e "s|__RUN_USER__|$RUN_USER|g" \
       -e "s|__REPO_DIR__|$REPO_DIR|g" \
       -e "s|__DOMAIN__|$DOMAIN|g" \
+      -e "s|__BUN_BIN__|$BUN_BIN|g" \
       "$1"
 }
 
@@ -122,7 +135,7 @@ fi
 # --- 2. systemd unit ---------------------------------------------------------
 
 if [[ $SKIP_SYSTEMD -eq 1 ]]; then
-  log "skipping systemd unit (--skip-systemd)"
+  log "skipping systemd units (--skip-systemd)"
 else
   unit_src="$REPO_DIR/deploy/systemd/lorahworld-server.service.template"
   unit_dst="/etc/systemd/system/${SERVICE_NAME}.service"
@@ -133,6 +146,42 @@ else
   systemctl daemon-reload
   systemctl enable "$SERVICE_NAME"
   log "enabled ${SERVICE_NAME}.service (start it with: systemctl start $SERVICE_NAME)"
+
+  # Deploy webhook sidecar: runs directly from the checkout via bun, so bun
+  # must be installed for the service user (or system-wide).
+  if [[ $SKIP_WEBHOOK -eq 1 ]]; then
+    log "skipping deploy webhook unit (--skip-webhook)"
+  else
+    run_user_home="$(getent passwd "$RUN_USER" | cut -d: -f6)"
+    if [[ -n "$run_user_home" && -x "$run_user_home/.bun/bin/bun" ]]; then
+      BUN_BIN="$run_user_home/.bun/bin/bun"
+    elif command -v bun >/dev/null 2>&1; then
+      BUN_BIN="$(command -v bun)"
+    fi
+
+    if [[ -z "$BUN_BIN" ]]; then
+      warn "bun not found for '$RUN_USER' — skipping the deploy webhook unit."
+      warn "install it as the service user:"
+      warn "  sudo -iu $RUN_USER bash -c 'curl -fsSL https://bun.sh/install | bash'"
+      warn "then re-run this script to enable webhook auto-deploys"
+    else
+      [[ "$BUN_BIN" != *"|"* ]] || die "'|' is not supported in the bun path"
+      webhook_src="$REPO_DIR/deploy/systemd/${WEBHOOK_SERVICE_NAME}.service.template"
+      webhook_dst="/etc/systemd/system/${WEBHOOK_SERVICE_NAME}.service"
+      [[ -f "$webhook_src" ]] || die "missing template: $webhook_src"
+
+      log "installing $webhook_dst (bun=$BUN_BIN)"
+      render "$webhook_src" > "$webhook_dst"
+      systemctl daemon-reload
+      systemctl enable "$WEBHOOK_SERVICE_NAME"
+      log "enabled ${WEBHOOK_SERVICE_NAME}.service (start it with: systemctl start $WEBHOOK_SERVICE_NAME)"
+
+      if ! grep -qE '^DEPLOY_WEBHOOK_SECRET=.*[A-Za-z0-9]' "$REPO_DIR/.env" 2>/dev/null; then
+        warn "DEPLOY_WEBHOOK_SECRET is not set in $REPO_DIR/.env — the webhook"
+        warn "sidecar will refuse to start until it is (openssl rand -hex 32)"
+      fi
+    fi
+  fi
 fi
 
 # --- 3. nginx + certbot -------------------------------------------------------
@@ -209,4 +258,5 @@ log "  2. cd $REPO_DIR && cp -n .env.example .env && \${EDITOR:-nano} .env"
 log "  3. docker compose --profile production build"
 log "  4. exit                             # back to the sudoer"
 log "  5. sudo systemctl start $SERVICE_NAME"
-log "  6. curl -fsS https://${DOMAIN:-<your-domain>}/lorahworld.api-server-id"
+log "  6. sudo systemctl start $WEBHOOK_SERVICE_NAME   # webhook auto-deploys"
+log "  7. curl -fsS https://${DOMAIN:-<your-domain>}/lorahworld.api-server-id"

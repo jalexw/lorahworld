@@ -45,6 +45,14 @@
         "typescript": "5.9.3",
       },
     },
+    "apps/lorahworld-deploy-webhook": {
+      "name": "@lorahworld/deploy-webhook",
+      "version": "0.0.1",
+      "devDependencies": {
+        "bun-types": "1.3.14",
+        "typescript": "5.9.3",
+      },
+    },
     "apps/lorahworld-server": {
       "name": "@lorahworld/server",
       "version": "0.0.24",
@@ -163,6 +171,8 @@
     "@lorahworld/client": ["@lorahworld/client@workspace:apps/lorahworld-client"],
 
     "@lorahworld/common": ["@lorahworld/common@workspace:packages/lorahworld-common"],
+
+    "@lorahworld/deploy-webhook": ["@lorahworld/deploy-webhook@workspace:apps/lorahworld-deploy-webhook"],
 
     "@lorahworld/server": ["@lorahworld/server@workspace:apps/lorahworld-server"],
 

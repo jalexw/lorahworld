@@ -27,6 +27,7 @@ deployment templates live in [`deploy/`](./deploy):
 | File | Purpose |
 | --- | --- |
 | `deploy/systemd/lorahworld-server.service.template` | systemd unit that runs the compose stack as the `lorahworld` user |
+| `deploy/systemd/lorahworld-deploy-webhook.service.template` | systemd unit for the deploy webhook sidecar (auto-deploys on push to main) |
 | `deploy/nginx/lorahworld.conf.template` | nginx reverse proxy with TLS from certbot credentials |
 | `deploy/nginx/lorahworld-http.conf.template` | HTTP-only bootstrap config used to obtain the first certificate |
 | `prod-setup.sh` | installs all of the above (user, docker group, systemd, nginx, certbot) |
@@ -145,6 +146,50 @@ Finally, point the game client deployment's `DEFAULT_GAME_SERVER_URL` at
 auth discovery and speaks Socket.IO over `/lorahworld.socket/`; nginx proxies
 both, including the WebSocket upgrade).
 
+### Automatic deploys (webhook sidecar)
+
+Pushes to `main` can auto-deploy to the VM: after the CI workflow passes, the
+[`Deploy` workflow](./.github/workflows/deploy.yml) POSTs (with a shared
+secret) to the deploy webhook sidecar
+([`apps/lorahworld-deploy-webhook`](./apps/lorahworld-deploy-webhook)), which
+stops the production stack, hard-resets the checkout to `origin/main`,
+rebuilds the images, and starts the stack again. nginx forwards only the
+exact path `https://<domain>/lorahworld.deploy` to the sidecar on
+`127.0.0.1:4270`.
+
+To enable it:
+
+1. Install bun for the service user (the sidecar runs from the checkout with
+   zero dependencies, so no `bun install` is needed):
+
+   ```bash
+   sudo -iu lorahworld bash -c 'curl -fsSL https://bun.sh/install | bash'
+   ```
+
+2. Generate a secret and set `DEPLOY_WEBHOOK_SECRET` in `~/lorahworld/.env`:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+3. Re-run `prod-setup.sh` (it renders + enables
+   `lorahworld-deploy-webhook.service` and the nginx location; use
+   `--skip-webhook` to opt out), then:
+
+   ```bash
+   sudo systemctl start lorahworld-deploy-webhook
+   ```
+
+4. On GitHub, add the repository Actions secrets `DEPLOY_WEBHOOK_URL`
+   (`https://<your-domain>/lorahworld.deploy`) and `DEPLOY_WEBHOOK_SECRET`
+   (the value from step 2).
+
+The next push to `main` deploys itself once CI is green (the workflow can
+also be run manually via `workflow_dispatch`). Deploy progress lands in
+`journalctl -u lorahworld-deploy-webhook`, and an authenticated
+`GET /lorahworld.deploy` returns the last deploy's status and log tail. See
+the [sidecar README](./apps/lorahworld-deploy-webhook/README.md) for details.
+
 ### Installing the services manually
 
 `prod-setup.sh` is only a template renderer + installer; each template's
@@ -161,11 +206,11 @@ sudo systemctl status|start|stop|restart lorahworld-server
 docker compose --profile production logs -f            # as lorahworld, in ~/lorahworld
 journalctl -u lorahworld-server                         # compose up/down output
 
-# Deploy an update
+# Deploy an update by hand (pushes to main deploy automatically via the
+# webhook sidecar — see "Automatic deploys" above)
 sudo -iu lorahworld
-cd ~/lorahworld && git pull && docker compose --profile production build
+cd ~/lorahworld && ./apps/lorahworld-deploy-webhook/scripts/deploy.sh ~/lorahworld main
 exit
-sudo systemctl restart lorahworld-server
 ```
 
 - **Database data** persists on the host in `~/lorahworld/docker/postgres/data`

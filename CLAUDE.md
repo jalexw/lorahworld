@@ -60,6 +60,7 @@ as the server is concerned.
 ### Monorepo Structure
 - **apps/lorahworld-client**: Next.js 15 + React 19 + React Three Fiber client (port 4268)
 - **apps/lorahworld-server**: Bun + Socket.IO authoritative game server (port 4269)
+- **apps/lorahworld-deploy-webhook**: Zero-dependency Bun sidecar on the production VM (port 4270, loopback); GitHub Actions POSTs to it with a shared secret on push to main and it stops the compose stack, resets the checkout to origin/main, rebuilds, and restarts
 - **packages/lorahworld-common**: Shared types, schemas, and game logic
 
 ### Server Game Loop (`apps/lorahworld-server/src/game-loop/`)

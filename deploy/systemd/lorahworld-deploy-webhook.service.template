@@ -5,26 +5,35 @@
 # https://<domain>/lorahworld.update to it) and, when GitHub Actions presents
 # the shared secret, runs apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh:
 # stop the lorahworld-server systemd service, hard-reset the checkout to
-# origin/main, rebuild the images, and start the service again. That script
-# relies on the sudoers drop-in installed by prod-setup.sh
-# (deploy/sudoers/lorahworld-deploy.template) to run those scoped systemctl
-# commands as the unprivileged service user.
+# origin/main, and start the service again (the server unit rebuilds the
+# images on start).
+#
+# It runs as the dedicated __UPDATER_USER__ user — not the __RUN_USER__ user
+# that owns the checkout and the docker stack. The updater's only privileges
+# are the scoped sudo grants installed by prod-setup.sh
+# (deploy/sudoers/lorahworld-deploy.template): systemctl start/stop/restart of
+# the game-server unit, and a fixed set of git commands run as __RUN_USER__.
+# It reads the checkout via membership in the __RUN_USER__ group and is never
+# in the docker group.
 #
 # Template placeholders (substituted by ./prod-setup.sh, or by hand):
-#   __RUN_USER__  service account that runs docker compose (default: lorahworld;
-#                 must be in the `docker` group and own the repo checkout)
-#   __REPO_DIR__  absolute path to the lorahworld repo checkout containing
-#                 docker-compose.yml and the production `.env`
-#   __BUN_BIN__   absolute path to the bun binary for the service user
-#                 (typically /home/lorahworld/.bun/bin/bun)
+#   __UPDATER_USER__  account running the sidecar (default: lorahworld-updater;
+#                     must be in the __RUN_USER__ group to read the checkout)
+#   __RUN_USER__      account owning the checkout (default: lorahworld)
+#   __REPO_DIR__      absolute path to the lorahworld repo checkout containing
+#                     docker-compose.yml and the production `.env`
+#   __BUN_BIN__       absolute path to the bun binary for the updater user
+#                     (typically /home/lorahworld-updater/.bun/bin/bun)
 #
 # Requires DEPLOY_WEBHOOK_SECRET to be set in __REPO_DIR__/.env (see
-# .env.example) — the sidecar refuses to boot without it.
+# .env.example) — the sidecar refuses to boot without it. systemd reads that
+# file as root, so the updater user needs no direct read access to it.
 #
 # Manual install:
-#   sed -e 's|__RUN_USER__|lorahworld|g' \
+#   sed -e 's|__UPDATER_USER__|lorahworld-updater|g' \
+#       -e 's|__RUN_USER__|lorahworld|g' \
 #       -e 's|__REPO_DIR__|/home/lorahworld/lorahworld|g' \
-#       -e 's|__BUN_BIN__|/home/lorahworld/.bun/bin/bun|g' \
+#       -e 's|__BUN_BIN__|/home/lorahworld-updater/.bun/bin/bun|g' \
 #       deploy/systemd/lorahworld-deploy-webhook.service.template \
 #     | sudo tee /etc/systemd/system/lorahworld-deploy-webhook.service
 #   sudo systemctl daemon-reload
@@ -38,8 +47,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=__RUN_USER__
-Group=__RUN_USER__
+User=__UPDATER_USER__
+Group=__UPDATER_USER__
 WorkingDirectory=__REPO_DIR__
 EnvironmentFile=__REPO_DIR__/.env
 ExecStart=__BUN_BIN__ run apps/lorahworld-deploy-webhook/src/index.ts
@@ -49,8 +58,8 @@ ExecStart=__BUN_BIN__ run apps/lorahworld-deploy-webhook/src/index.ts
 Restart=always
 RestartSec=2
 
-# No NoNewPrivileges here: update-and-restart.sh elevates via sudo for the scoped
-# `systemctl start/stop lorahworld-server` commands, and the flag would
+# No NoNewPrivileges here: update-and-restart.sh elevates via sudo for the
+# scoped systemctl and git-as-__RUN_USER__ commands, and the flag would
 # silently break sudo for this unit's whole process tree.
 
 [Install]

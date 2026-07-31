@@ -27,7 +27,8 @@
 #                      non-interactive certbot; omit to answer prompts)
 #   --user <name>      Service account to run docker compose (default: lorahworld)
 #   --repo-dir <path>  Repo checkout the systemd unit runs from
-#                      (default: the directory containing this script)
+#                      (default: /home/<user>/lorahworld — the canonical
+#                      checkout in the service user's home directory)
 #   --skip-systemd     Do not install/enable the systemd units
 #   --skip-webhook     Do not install/enable the deploy webhook sidecar unit
 #   --skip-nginx       Do not install the nginx config (implies --skip-certbot)
@@ -38,10 +39,10 @@
 # See the "Production deployment" section of the README for the full runbook.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
 RUN_USER="lorahworld"
-REPO_DIR="$SCRIPT_DIR"
+# Default repo checkout: /home/<user>/lorahworld, computed after arg parsing
+# so --user is taken into account. --repo-dir overrides.
+REPO_DIR=""
 DOMAIN=""
 CERTBOT_EMAIL=""
 SKIP_SYSTEMD=0
@@ -86,9 +87,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+[[ -n "$REPO_DIR" ]] || REPO_DIR="/home/${RUN_USER}/lorahworld"
+
 [[ $EUID -eq 0 ]] || die "must run as root (sudo ./prod-setup.sh ...)"
 [[ -f "$REPO_DIR/docker-compose.yml" ]] \
-  || die "no docker-compose.yml in '$REPO_DIR' — pass the repo checkout via --repo-dir"
+  || die "no docker-compose.yml in '$REPO_DIR' — clone the repo there or pass --repo-dir"
 [[ $SKIP_NGINX -eq 1 || -n "$DOMAIN" ]] \
   || die "--domain is required unless --skip-nginx is given"
 

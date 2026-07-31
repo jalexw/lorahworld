@@ -70,14 +70,18 @@ sudo usermod -aG docker lorahworld
 
 ### 2. Clone the repo and configure `.env`
 
-Deploy the repo into the service user's home directory so it owns the
-checkout (the Postgres data directory is created inside it at
-`./docker/postgres/data`):
+The monorepo's canonical location on the VM is
+**`/home/lorahworld/lorahworld`** — the repo checkout in the service user's
+home directory. `prod-setup.sh`, the systemd/sudoers templates, and the
+deploy webhook all default to this path (everything accepts an override, but
+the commands below assume it). Cloning as the service user also means it owns
+the checkout, including the Postgres data directory created inside it at
+`./docker/postgres/data`:
 
 ```bash
 sudo -iu lorahworld
-git clone https://github.com/jalexw/lorahworld.git ~/lorahworld
-cd ~/lorahworld
+git clone https://github.com/jalexw/lorahworld.git /home/lorahworld/lorahworld
+cd /home/lorahworld/lorahworld
 cp .env.example .env
 chmod 600 .env
 nano .env
@@ -100,6 +104,7 @@ Everything else has sensible production defaults (see the comments in
 Still as the `lorahworld` user:
 
 ```bash
+cd /home/lorahworld/lorahworld
 docker compose --profile production build
 docker compose --profile production up -d
 docker compose --profile production logs -f   # watch it boot; Ctrl-C to detach
@@ -123,14 +128,17 @@ The script is idempotent (safe to re-run) and:
 
 1. creates the `lorahworld` user and adds it to the `docker` group, if needed;
 2. renders + installs `/etc/systemd/system/lorahworld-server.service` and
-   enables it;
+   enables it, along with the sudoers drop-in for deploys and (if bun is
+   installed for the service user) the `lorahworld-deploy-webhook` unit —
+   see "Automatic deploys" below;
 3. if no certificate exists yet, installs the HTTP-only bootstrap nginx
    config, obtains one via `certbot certonly --nginx`, then installs the TLS
    reverse-proxy config pointing at the certbot credentials in
    `/etc/letsencrypt/live/<domain>/`.
 
 Use `--skip-nginx`, `--skip-certbot`, or `--skip-systemd` to opt out of
-individual steps, `--user`/`--repo-dir` to override the defaults, and
+individual steps, `--user`/`--repo-dir` to override the defaults (the repo
+checkout is assumed to be at `/home/lorahworld/lorahworld`), and
 `--help` for details. Certbot's packaged systemd timer renews the certificate
 automatically; the `--deploy-hook` passed by the script reloads nginx when it
 does.
@@ -170,7 +178,8 @@ To enable it:
    sudo -iu lorahworld bash -c 'curl -fsSL https://bun.sh/install | bash'
    ```
 
-2. Generate a secret and set `DEPLOY_WEBHOOK_SECRET` in `~/lorahworld/.env`:
+2. Generate a secret and set `DEPLOY_WEBHOOK_SECRET` in
+   `/home/lorahworld/lorahworld/.env`:
 
    ```bash
    openssl rand -hex 32
@@ -207,18 +216,19 @@ prefer to install (or customize) the systemd unit and nginx site by hand.
 sudo systemctl status|start|stop|restart lorahworld-server
 
 # Logs
-docker compose --profile production logs -f            # as lorahworld, in ~/lorahworld
+docker compose --profile production logs -f            # as lorahworld, in /home/lorahworld/lorahworld
 journalctl -u lorahworld-server                         # compose up/down output
 
 # Deploy an update by hand (pushes to main deploy automatically via the
 # webhook sidecar — see "Automatic deploys" above)
 sudo -iu lorahworld
-cd ~/lorahworld && ./apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh ~/lorahworld main
+/home/lorahworld/lorahworld/apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh /home/lorahworld/lorahworld main
 exit
 ```
 
-- **Database data** persists on the host in `~/lorahworld/docker/postgres/data`
-  (bind mount) — include it in VM backups. The app role/database are only
+- **Database data** persists on the host in
+  `/home/lorahworld/lorahworld/docker/postgres/data` (bind mount) — include
+  it in VM backups. The app role/database are only
   provisioned on first boot while that directory is empty.
 - **Direct exposure without nginx** (e.g. a staging box): set
   `LORAHWORLD_SERVER_BIND_HOST=0.0.0.0` in `.env` and open port 4269. The same

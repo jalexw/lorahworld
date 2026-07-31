@@ -6,7 +6,7 @@
 # GitHub Actions "Deploy" workflow reports a new push to main, or by hand as
 # the service user:
 #
-#   ./apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh ~/lorahworld main
+#   ./apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh /home/lorahworld/lorahworld main
 #
 # Start-up and supervision stay with systemd: the stack is stopped/started
 # through the lorahworld-server unit (never raw `docker compose down/up`), and

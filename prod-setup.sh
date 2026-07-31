@@ -3,16 +3,19 @@
 #
 # What it does (each step is idempotent; re-running is safe):
 #   1. Creates the `lorahworld` service user (if missing) and adds it to the
-#      `docker` group so it can run the app + db via docker compose.
+#      `docker` group so it can run the app + db via docker compose. Also
+#      creates the `lorahworld-updater` user that runs the deploy webhook
+#      sidecar — in the `lorahworld` group so it can read the checkout, but
+#      never in `docker` (docker-group membership is root-equivalent).
 #   2. Renders deploy/systemd/lorahworld-server.service.template, installs it
 #      as /etc/systemd/system/lorahworld-server.service and enables it, and
 #      installs a sudoers drop-in (deploy/sudoers/lorahworld-deploy.template)
-#      so the service user can stop/start/restart exactly that unit — deploys
-#      route the stack lifecycle through systemd.
+#      granting the updater user exactly: systemctl start/stop/restart of that
+#      unit, and a fixed set of git commands run as the `lorahworld` user.
 #   3. Renders deploy/systemd/lorahworld-deploy-webhook.service.template and
-#      installs/enables the deploy webhook sidecar the same way, so GitHub
-#      Actions can auto-deploy pushes to main (skipped with a warning if bun
-#      is not installed for the service user).
+#      installs/enables the deploy webhook sidecar (running as the updater
+#      user), so GitHub Actions can auto-deploy pushes to main (skipped with
+#      a warning if bun is not installed for the updater user).
 #   4. Renders the nginx reverse-proxy config for --domain. If no Let's
 #      Encrypt certificate exists yet it installs the HTTP-only bootstrap
 #      config, obtains one with `certbot certonly --nginx`, then installs the
@@ -26,6 +29,8 @@
 #   --email <email>    Email registered with Let's Encrypt (enables fully
 #                      non-interactive certbot; omit to answer prompts)
 #   --user <name>      Service account to run docker compose (default: lorahworld)
+#   --updater-user <name>  Account that runs the deploy webhook sidecar
+#                      (default: lorahworld-updater)
 #   --repo-dir <path>  Repo checkout the systemd unit runs from
 #                      (default: /home/<user>/lorahworld — the canonical
 #                      checkout in the service user's home directory)
@@ -40,6 +45,7 @@
 set -euo pipefail
 
 RUN_USER="lorahworld"
+UPDATER_USER="lorahworld-updater"
 # Default repo checkout: /home/<user>/lorahworld, computed after arg parsing
 # so --user is taken into account. --repo-dir overrides.
 REPO_DIR=""
@@ -58,9 +64,10 @@ NGINX_SITE_NAME="lorahworld"
 # detected in the systemd step and substituted for __BUN_BIN__.
 BUN_BIN=""
 
-# Absolute path to systemctl for the sudoers drop-in; detected in the systemd
-# step and substituted for __SYSTEMCTL_BIN__.
+# Absolute paths to systemctl and git for the sudoers drop-in; detected in
+# the systemd step and substituted for __SYSTEMCTL_BIN__ / __GIT_BIN__.
 SYSTEMCTL_BIN=""
+GIT_BIN=""
 
 log()  { echo "[prod-setup] $*"; }
 warn() { echo "[prod-setup] WARNING: $*" >&2; }
@@ -77,6 +84,7 @@ while [[ $# -gt 0 ]]; do
     --domain)      DOMAIN="${2:?--domain needs a value}"; shift 2 ;;
     --email)       CERTBOT_EMAIL="${2:?--email needs a value}"; shift 2 ;;
     --user)        RUN_USER="${2:?--user needs a value}"; shift 2 ;;
+    --updater-user) UPDATER_USER="${2:?--updater-user needs a value}"; shift 2 ;;
     --repo-dir)    REPO_DIR="$(cd "${2:?--repo-dir needs a value}" && pwd)"; shift 2 ;;
     --skip-systemd) SKIP_SYSTEMD=1; shift ;;
     --skip-webhook) SKIP_WEBHOOK=1; shift ;;
@@ -102,15 +110,17 @@ docker compose version >/dev/null 2>&1 \
 
 # Substitute the template placeholders. Values land inside sed replacement
 # strings, so reject the delimiter rather than corrupting the output.
-for v in "$RUN_USER" "$REPO_DIR" "$DOMAIN"; do
+for v in "$RUN_USER" "$UPDATER_USER" "$REPO_DIR" "$DOMAIN"; do
   [[ "$v" != *"|"* ]] || die "'|' is not supported in user/path/domain values"
 done
 render() {
   sed -e "s|__RUN_USER__|$RUN_USER|g" \
+      -e "s|__UPDATER_USER__|$UPDATER_USER|g" \
       -e "s|__REPO_DIR__|$REPO_DIR|g" \
       -e "s|__DOMAIN__|$DOMAIN|g" \
       -e "s|__BUN_BIN__|$BUN_BIN|g" \
       -e "s|__SYSTEMCTL_BIN__|$SYSTEMCTL_BIN|g" \
+      -e "s|__GIT_BIN__|$GIT_BIN|g" \
       "$1"
 }
 
@@ -143,6 +153,31 @@ if [[ ! -f "$REPO_DIR/.env" ]]; then
   warn "secrets before starting the service"
 fi
 
+# Updater account: runs the deploy webhook sidecar. It reads the checkout via
+# the run user's group and holds only the scoped sudo grants installed below —
+# never docker-group membership (which is root-equivalent).
+if id -u "$UPDATER_USER" >/dev/null 2>&1; then
+  log "user '$UPDATER_USER' already exists"
+else
+  log "creating user '$UPDATER_USER'"
+  useradd --create-home --shell /bin/bash "$UPDATER_USER"
+fi
+
+getent group "$RUN_USER" >/dev/null \
+  || die "group '$RUN_USER' does not exist — cannot grant '$UPDATER_USER' read access to the checkout"
+if id -nG "$UPDATER_USER" | tr ' ' '\n' | grep -qx "$RUN_USER"; then
+  log "user '$UPDATER_USER' is already in the '$RUN_USER' group"
+else
+  log "adding user '$UPDATER_USER' to the '$RUN_USER' group (read access to the checkout)"
+  usermod -aG "$RUN_USER" "$UPDATER_USER"
+fi
+
+if ! su -s /bin/sh -c "test -r '$REPO_DIR/docker-compose.yml'" "$UPDATER_USER"; then
+  warn "'$UPDATER_USER' cannot read $REPO_DIR/docker-compose.yml — grant the"
+  warn "'$RUN_USER' group read/traverse access (e.g. chmod g+rX /home/$RUN_USER)"
+  warn "so the deploy webhook sidecar can run from the checkout"
+fi
+
 # --- 2. systemd unit ---------------------------------------------------------
 
 if [[ $SKIP_SYSTEMD -eq 1 ]]; then
@@ -158,10 +193,13 @@ else
   systemctl enable "$SERVICE_NAME"
   log "enabled ${SERVICE_NAME}.service (start it with: systemctl start $SERVICE_NAME)"
 
-  # Sudoers drop-in: deploys run as the service user but stop/start the stack
-  # through the systemd unit above, so grant exactly those systemctl commands.
+  # Sudoers drop-in: deploys run as the updater user but stop/start the stack
+  # through the systemd unit above and update the checkout as the run user,
+  # so grant exactly those systemctl and git commands.
   SYSTEMCTL_BIN="$(command -v systemctl)"
-  [[ "$SYSTEMCTL_BIN" != *"|"* ]] || die "'|' is not supported in the systemctl path"
+  GIT_BIN="$(command -v git)" || die "git is not installed"
+  [[ "$SYSTEMCTL_BIN" != *"|"* && "$GIT_BIN" != *"|"* ]] \
+    || die "'|' is not supported in the systemctl/git paths"
   sudoers_src="$REPO_DIR/deploy/sudoers/lorahworld-deploy.template"
   sudoers_dst="/etc/sudoers.d/lorahworld-deploy"
   [[ -f "$sudoers_src" ]] || die "missing template: $sudoers_src"
@@ -170,7 +208,8 @@ else
   render "$sudoers_src" > "$sudoers_tmp"
   if visudo -cf "$sudoers_tmp" >/dev/null; then
     install -m 0440 -o root -g root "$sudoers_tmp" "$sudoers_dst"
-    log "installed $sudoers_dst ($RUN_USER may systemctl start/stop/restart $SERVICE_NAME)"
+    log "installed $sudoers_dst ($UPDATER_USER may systemctl start/stop/restart"
+    log "$SERVICE_NAME and run scoped git commands as $RUN_USER)"
   else
     rm -f "$sudoers_tmp"
     die "rendered sudoers file failed visudo validation — not installing it"
@@ -178,21 +217,21 @@ else
   rm -f "$sudoers_tmp"
 
   # Deploy webhook sidecar: runs directly from the checkout via bun, so bun
-  # must be installed for the service user (or system-wide).
+  # must be installed for the updater user (or system-wide).
   if [[ $SKIP_WEBHOOK -eq 1 ]]; then
     log "skipping deploy webhook unit (--skip-webhook)"
   else
-    run_user_home="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-    if [[ -n "$run_user_home" && -x "$run_user_home/.bun/bin/bun" ]]; then
-      BUN_BIN="$run_user_home/.bun/bin/bun"
+    updater_home="$(getent passwd "$UPDATER_USER" | cut -d: -f6)"
+    if [[ -n "$updater_home" && -x "$updater_home/.bun/bin/bun" ]]; then
+      BUN_BIN="$updater_home/.bun/bin/bun"
     elif command -v bun >/dev/null 2>&1; then
       BUN_BIN="$(command -v bun)"
     fi
 
     if [[ -z "$BUN_BIN" ]]; then
-      warn "bun not found for '$RUN_USER' — skipping the deploy webhook unit."
-      warn "install it as the service user:"
-      warn "  sudo -iu $RUN_USER bash -c 'curl -fsSL https://bun.sh/install | bash'"
+      warn "bun not found for '$UPDATER_USER' — skipping the deploy webhook unit."
+      warn "install it as the updater user:"
+      warn "  sudo -iu $UPDATER_USER bash -c 'curl -fsSL https://bun.sh/install | bash'"
       warn "then re-run this script to enable webhook auto-deploys"
     else
       [[ "$BUN_BIN" != *"|"* ]] || die "'|' is not supported in the bun path"
@@ -200,7 +239,7 @@ else
       webhook_dst="/etc/systemd/system/${WEBHOOK_SERVICE_NAME}.service"
       [[ -f "$webhook_src" ]] || die "missing template: $webhook_src"
 
-      log "installing $webhook_dst (bun=$BUN_BIN)"
+      log "installing $webhook_dst (user=$UPDATER_USER, bun=$BUN_BIN)"
       render "$webhook_src" > "$webhook_dst"
       systemctl daemon-reload
       systemctl enable "$WEBHOOK_SERVICE_NAME"

@@ -32,12 +32,16 @@ User=__RUN_USER__
 Group=__RUN_USER__
 WorkingDirectory=__REPO_DIR__
 
-# Bring the stack up. Images are built out-of-band during deploys
-# (`docker compose --profile production build`) so starts stay fast, but the
-# first-ever start may still build/pull, hence the generous timeout.
+# Rebuild the images from the current checkout, then bring the stack up.
+# Deploys (apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh) just
+# stop this unit, update the checkout, and start it again — the build lives
+# here so the unprivileged updater user never needs docker access. Docker's
+# layer cache makes the build a near-no-op when nothing changed; a cold
+# rebuild is what the generous timeout is for.
+ExecStartPre=/usr/bin/docker compose --profile production build
 ExecStart=/usr/bin/docker compose --profile production up -d --remove-orphans
 ExecStop=/usr/bin/docker compose --profile production down
-TimeoutStartSec=900
+TimeoutStartSec=1800
 
 [Install]
 WantedBy=multi-user.target

@@ -27,6 +27,8 @@ deployment templates live in [`deploy/`](./deploy):
 | File | Purpose |
 | --- | --- |
 | `deploy/systemd/lorahworld-server.service.template` | systemd unit that runs the compose stack as the `lorahworld` user |
+| `deploy/systemd/lorahworld-deploy-webhook.service.template` | systemd unit for the deploy webhook sidecar (auto-deploys on push to main) |
+| `deploy/sudoers/lorahworld-deploy.template` | sudoers drop-in granting the `lorahworld-updater` user scoped `systemctl` commands on the game-server unit plus pinned `git` commands run as `lorahworld` |
 | `deploy/nginx/lorahworld.conf.template` | nginx reverse proxy with TLS from certbot credentials |
 | `deploy/nginx/lorahworld-http.conf.template` | HTTP-only bootstrap config used to obtain the first certificate |
 | `prod-setup.sh` | installs all of the above (user, docker group, systemd, nginx, certbot) |
@@ -47,35 +49,49 @@ Point a DNS A/AAAA record for your domain (e.g. `game.example.com`) at the
 VM's public IP, and open ports 80 and 443 in whatever firewall fronts the VM.
 Port 4269 should **not** be opened — game traffic enters through nginx.
 
-### 1. Create the `lorahworld` user and grant it Docker access
+### 1. Create the service accounts
 
-The stack runs as a dedicated `lorahworld` service account rather than root.
-Add it to the `docker` group so it can manage the app + db containers with
-docker compose:
+Two dedicated accounts run the stack rather than root:
+
+- **`lorahworld`** owns the repo checkout and runs the app + db containers,
+  so it joins the `docker` group;
+- **`lorahworld-updater`** runs the deploy webhook sidecar (see "Automatic
+  deploys" below). It joins the `lorahworld` group so it can read the
+  checkout, and is deliberately **not** in the `docker` group — its only
+  privileges are scoped sudo grants for `systemctl` on the game-server unit
+  and a fixed set of `git` commands run as `lorahworld`.
 
 ```bash
 sudo useradd --create-home --shell /bin/bash lorahworld
 sudo usermod -aG docker lorahworld
+sudo useradd --create-home --shell /bin/bash lorahworld-updater
+sudo usermod -aG lorahworld lorahworld-updater
 ```
 
 > **Note:** membership in the `docker` group is root-equivalent on the host
 > (any member can start privileged containers), which is exactly why the game
-> runs as a dedicated account — use `lorahworld` for nothing but this stack.
+> runs as a dedicated account — use `lorahworld` for nothing but this stack,
+> and keep the updater account out of the group entirely.
 > Group membership takes effect on next login (`sudo -iu lorahworld` starts a
 > fresh login shell, so it picks the group up immediately).
 
-`prod-setup.sh` performs both steps automatically if the user is missing.
+`prod-setup.sh` performs all of these steps automatically if the users are
+missing.
 
 ### 2. Clone the repo and configure `.env`
 
-Deploy the repo into the service user's home directory so it owns the
-checkout (the Postgres data directory is created inside it at
-`./docker/postgres/data`):
+The monorepo's canonical location on the VM is
+**`/home/lorahworld/lorahworld`** — the repo checkout in the service user's
+home directory. `prod-setup.sh`, the systemd/sudoers templates, and the
+deploy webhook all default to this path (everything accepts an override, but
+the commands below assume it). Cloning as the service user also means it owns
+the checkout, including the Postgres data directory created inside it at
+`./docker/postgres/data`:
 
 ```bash
 sudo -iu lorahworld
-git clone https://github.com/jalexw/lorahworld.git ~/lorahworld
-cd ~/lorahworld
+git clone https://github.com/jalexw/lorahworld.git /home/lorahworld/lorahworld
+cd /home/lorahworld/lorahworld
 cp .env.example .env
 chmod 600 .env
 nano .env
@@ -98,6 +114,7 @@ Everything else has sensible production defaults (see the comments in
 Still as the `lorahworld` user:
 
 ```bash
+cd /home/lorahworld/lorahworld
 docker compose --profile production build
 docker compose --profile production up -d
 docker compose --profile production logs -f   # watch it boot; Ctrl-C to detach
@@ -119,16 +136,21 @@ sudo /home/lorahworld/lorahworld/prod-setup.sh \
 
 The script is idempotent (safe to re-run) and:
 
-1. creates the `lorahworld` user and adds it to the `docker` group, if needed;
+1. creates the `lorahworld` and `lorahworld-updater` users with their group
+   memberships (`docker` for the former, `lorahworld` for the latter), if
+   needed;
 2. renders + installs `/etc/systemd/system/lorahworld-server.service` and
-   enables it;
+   enables it, along with the sudoers drop-in for deploys and (if bun is
+   installed for the updater user) the `lorahworld-deploy-webhook` unit —
+   see "Automatic deploys" below;
 3. if no certificate exists yet, installs the HTTP-only bootstrap nginx
    config, obtains one via `certbot certonly --nginx`, then installs the TLS
    reverse-proxy config pointing at the certbot credentials in
    `/etc/letsencrypt/live/<domain>/`.
 
 Use `--skip-nginx`, `--skip-certbot`, or `--skip-systemd` to opt out of
-individual steps, `--user`/`--repo-dir` to override the defaults, and
+individual steps, `--user`/`--repo-dir` to override the defaults (the repo
+checkout is assumed to be at `/home/lorahworld/lorahworld`), and
 `--help` for details. Certbot's packaged systemd timer renews the certificate
 automatically; the `--deploy-hook` passed by the script reloads nginx when it
 does.
@@ -145,6 +167,56 @@ Finally, point the game client deployment's `DEFAULT_GAME_SERVER_URL` at
 auth discovery and speaks Socket.IO over `/lorahworld.socket/`; nginx proxies
 both, including the WebSocket upgrade).
 
+### Automatic deploys (webhook sidecar)
+
+Pushes to `main` can auto-deploy to the VM: after the CI workflow passes, the
+[`Deploy` workflow](./.github/workflows/deploy.yml) POSTs (with a shared
+secret) to the deploy webhook sidecar
+([`apps/lorahworld-deploy-webhook`](./apps/lorahworld-deploy-webhook)), which
+stops the `lorahworld-server` systemd service, hard-resets the checkout to
+`origin/main`, and starts the service again (the unit rebuilds the images
+from the checkout on start). The sidecar runs as the dedicated
+`lorahworld-updater` user: a sudoers drop-in (installed by `prod-setup.sh`)
+grants it exactly `systemctl start/stop/restart lorahworld-server` plus a
+pinned set of `git` commands run as `lorahworld` — start-up and supervision
+stay with systemd, and the updater never gets docker access. nginx forwards
+only the exact path `https://<domain>/lorahworld.update` to the sidecar on
+`127.0.0.1:4270`.
+
+To enable it:
+
+1. Install bun for the updater user (the sidecar runs from the checkout with
+   zero dependencies, so no `bun install` is needed):
+
+   ```bash
+   sudo -iu lorahworld-updater bash -c 'curl -fsSL https://bun.sh/install | bash'
+   ```
+
+2. Generate a secret and set `DEPLOY_WEBHOOK_SECRET` in
+   `/home/lorahworld/lorahworld/.env`:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+3. Re-run `prod-setup.sh` (it renders + enables
+   `lorahworld-deploy-webhook.service` and the nginx location; use
+   `--skip-webhook` to opt out), then:
+
+   ```bash
+   sudo systemctl start lorahworld-deploy-webhook
+   ```
+
+4. On GitHub, add the repository Actions secrets `DEPLOY_WEBHOOK_URL`
+   (`https://<your-domain>/lorahworld.update`) and `DEPLOY_WEBHOOK_SECRET`
+   (the value from step 2).
+
+The next push to `main` deploys itself once CI is green (the workflow can
+also be run manually via `workflow_dispatch`). Deploy progress lands in
+`journalctl -u lorahworld-deploy-webhook`, and an authenticated
+`GET /lorahworld.update` returns the last deploy's status and log tail. See
+the [sidecar README](./apps/lorahworld-deploy-webhook/README.md) for details.
+
 ### Installing the services manually
 
 `prod-setup.sh` is only a template renderer + installer; each template's
@@ -158,18 +230,19 @@ prefer to install (or customize) the systemd unit and nginx site by hand.
 sudo systemctl status|start|stop|restart lorahworld-server
 
 # Logs
-docker compose --profile production logs -f            # as lorahworld, in ~/lorahworld
+docker compose --profile production logs -f            # as lorahworld, in /home/lorahworld/lorahworld
 journalctl -u lorahworld-server                         # compose up/down output
 
-# Deploy an update
-sudo -iu lorahworld
-cd ~/lorahworld && git pull && docker compose --profile production build
+# Deploy an update by hand (pushes to main deploy automatically via the
+# webhook sidecar — see "Automatic deploys" above)
+sudo -iu lorahworld-updater
+/home/lorahworld/lorahworld/apps/lorahworld-deploy-webhook/scripts/update-and-restart.sh /home/lorahworld/lorahworld main
 exit
-sudo systemctl restart lorahworld-server
 ```
 
-- **Database data** persists on the host in `~/lorahworld/docker/postgres/data`
-  (bind mount) — include it in VM backups. The app role/database are only
+- **Database data** persists on the host in
+  `/home/lorahworld/lorahworld/docker/postgres/data` (bind mount) — include
+  it in VM backups. The app role/database are only
   provisioned on first boot while that directory is empty.
 - **Direct exposure without nginx** (e.g. a staging box): set
   `LORAHWORLD_SERVER_BIND_HOST=0.0.0.0` in `.env` and open port 4269. The same

@@ -49,6 +49,23 @@ server {
     ssl_session_cache shared:lorahworld_ssl:10m;
     ssl_session_timeout 1d;
 
+    # Deploy webhook sidecar (apps/lorahworld-deploy-webhook): GitHub Actions
+    # POSTs here, with the shared secret, on push to main. Only this exact
+    # path reaches the sidecar, which itself listens on loopback only.
+    location = /lorahworld.update {
+        proxy_pass http://127.0.0.1:4270;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # The sidecar answers immediately (202) and deploys in the background.
+        client_max_body_size 16k;
+        proxy_read_timeout 60s;
+    }
+
     # The game server speaks Socket.IO on /lorahworld.socket/ and serves the
     # unauthenticated discovery endpoint /lorahworld.api-server-id; a catch-all
     # proxy covers both.

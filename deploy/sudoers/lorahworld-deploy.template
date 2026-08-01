@@ -1,0 +1,53 @@
+# Sudoers drop-in for Lorahworld deploys.
+#
+# The deploy webhook sidecar and its update-and-restart.sh script run as the
+# dedicated, unprivileged __UPDATER_USER__ user — a separate account from the
+# __RUN_USER__ user that owns the checkout and runs the docker compose stack.
+# This drop-in grants the updater exactly two capabilities:
+#
+#   1. systemctl start/stop/restart of the lorahworld-server unit (as root),
+#      so systemd keeps owning start-up and supervision;
+#   2. a fixed set of git commands against the checkout, run as __RUN_USER__
+#      (never as root): fetch/reset pinned to origin/main, the ORIG_HEAD
+#      rollback used when a deploy fails after the reset, and two read-only
+#      commands for logging. Deploying a branch other than main requires
+#      editing this file.
+#
+# Nothing else — no shell, no docker (docker-group membership is
+# root-equivalent, which is exactly what this split avoids). Image builds
+# happen inside the lorahworld-server unit itself (ExecStartPre).
+#
+# Template placeholders (substituted by ./prod-setup.sh, or by hand):
+#   __UPDATER_USER__   account running the deploy webhook sidecar
+#                      (default: lorahworld-updater)
+#   __RUN_USER__       account owning the checkout + compose stack
+#                      (default: lorahworld)
+#   __REPO_DIR__       absolute path to the repo checkout
+#                      (default: /home/lorahworld/lorahworld)
+#   __SYSTEMCTL_BIN__  absolute path to systemctl (usually /usr/bin/systemctl)
+#   __GIT_BIN__        absolute path to git (usually /usr/bin/git)
+#
+# Manual install (always validate with visudo before installing):
+#   sed -e 's|__UPDATER_USER__|lorahworld-updater|g' \
+#       -e 's|__RUN_USER__|lorahworld|g' \
+#       -e 's|__REPO_DIR__|/home/lorahworld/lorahworld|g' \
+#       -e 's|__SYSTEMCTL_BIN__|/usr/bin/systemctl|g' \
+#       -e 's|__GIT_BIN__|/usr/bin/git|g' \
+#       deploy/sudoers/lorahworld-deploy.template > /tmp/lorahworld-deploy
+#   visudo -cf /tmp/lorahworld-deploy
+#   sudo install -m 0440 -o root -g root /tmp/lorahworld-deploy /etc/sudoers.d/lorahworld-deploy
+
+__UPDATER_USER__ ALL=(root) NOPASSWD: \
+    __SYSTEMCTL_BIN__ start lorahworld-server, \
+    __SYSTEMCTL_BIN__ stop lorahworld-server, \
+    __SYSTEMCTL_BIN__ restart lorahworld-server, \
+    __SYSTEMCTL_BIN__ start lorahworld-server.service, \
+    __SYSTEMCTL_BIN__ stop lorahworld-server.service, \
+    __SYSTEMCTL_BIN__ restart lorahworld-server.service
+
+__UPDATER_USER__ ALL=(__RUN_USER__) NOPASSWD: \
+    __GIT_BIN__ -C __REPO_DIR__ fetch origin main, \
+    __GIT_BIN__ -C __REPO_DIR__ reset --hard origin/main, \
+    __GIT_BIN__ -C __REPO_DIR__ reset --hard ORIG_HEAD, \
+    __GIT_BIN__ -C __REPO_DIR__ rev-parse --short HEAD, \
+    __GIT_BIN__ -C __REPO_DIR__ log -1 --oneline

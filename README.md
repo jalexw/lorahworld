@@ -97,6 +97,33 @@ chmod 600 .env
 vim .env
 ```
 
+> **Note — pulling over SSH with a read-only deploy key:** the HTTPS URL
+> above is fine for cloning a public repo, but if the repo is private — or
+> you just don't want credentials on the VM — give the checkout its own
+> repo-scoped **read-only deploy key** and fetch over SSH instead. The key
+> must belong to the `lorahworld` user, since the deploy webhook runs
+> `git fetch origin main` as that user (see "Automatic deploys" below). As
+> `lorahworld`, generate a dedicated keypair and point `~/.ssh/config` at it:
+>
+> ```bash
+> ssh-keygen -t ed25519 -N "" -f ~/.ssh/lorahworld-deploy -C "lorahworld-deploy"
+> cat >> ~/.ssh/config <<'EOF'
+> Host github.com
+>   User git
+>   IdentityFile ~/.ssh/lorahworld-deploy
+>   IdentitiesOnly yes
+> EOF
+> chmod 600 ~/.ssh/config
+> ```
+>
+> Then add the contents of `~/.ssh/lorahworld-deploy.pub` on GitHub under the
+> repository's **Settings → Deploy keys → Add deploy key**, leaving "Allow
+> write access" **unchecked** — the VM only ever pulls. Finally, use the SSH
+> remote: clone with `git clone git@github.com:jalexw/lorahworld.git` instead
+> of the HTTPS URL above, or switch an existing checkout with
+> `git remote set-url origin git@github.com:jalexw/lorahworld.git` (verify
+> with `git fetch origin main`).
+
 docker-compose.yml reads `.env` automatically. At minimum, set real values
 for:
 

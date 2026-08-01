@@ -87,7 +87,7 @@ services:
       # Auth SDK — the blank UUID lets the server boot without real secrets.
       SCHEMAVAULTS_APP_ENVIRONMENT: ${SCHEMAVAULTS_APP_ENVIRONMENT:-production}
       SCHEMAVAULTS_API_SERVER_ID: ${SCHEMAVAULTS_API_SERVER_ID:-lorahworld-server}
-      SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ${SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY}
+      SCHEMAVAULTS_AUTH_JWKS_ACCESS_PRIVATE_KEY: ${SCHEMAVAULTS_AUTH_JWKS_ACCESS_PRIVATE_KEY:-}
 
       # Reach Postgres over the compose network by service name, not localhost.
       POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
@@ -137,7 +137,7 @@ services:
       # Auth SDK — the blank UUID lets the server boot without real secrets.
       SCHEMAVAULTS_APP_ENVIRONMENT: development
       SCHEMAVAULTS_API_SERVER_ID: lorahworld-server
-      SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY: ""
+      SCHEMAVAULTS_AUTH_JWKS_ACCESS_PRIVATE_KEY: ""
 
       # DEV ONLY: no auth server is reachable in this stack, so let sockets
       # self-declare their uid (set manually on the client's /connect screen).

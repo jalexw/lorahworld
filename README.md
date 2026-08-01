@@ -134,9 +134,9 @@ for:
 
 - `POSTGRES_SUPERUSER_PASSWORD` / `POSTGRES_PASSWORD` — database credentials
   (applied on the first boot, while `./docker/postgres/data` is still empty)
-- `SCHEMAVAULTS_API_SERVER_ID` / `SCHEMAVAULTS_AUTH_JWKS_ACCESS_KEY` — this
-  server's registered SchemaVaults API server id and the JWKS access key used
-  to validate player access tokens
+- `SCHEMAVAULTS_API_SERVER_ID` / `SCHEMAVAULTS_AUTH_JWKS_ACCESS_PRIVATE_KEY` —
+  this server's registered SchemaVaults API server id and the JWKS access
+  private key used to fetch the keyset that validates player access tokens
 
 Everything else has sensible production defaults (see the comments in
 [.env.example](./.env.example)).

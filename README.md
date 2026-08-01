@@ -94,7 +94,7 @@ git clone https://github.com/jalexw/lorahworld.git /home/lorahworld/lorahworld
 cd /home/lorahworld/lorahworld
 cp .env.example .env
 chmod 600 .env
-nano .env
+vim .env
 ```
 
 docker-compose.yml reads `.env` automatically. At minimum, set real values

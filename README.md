@@ -119,8 +119,13 @@ vim .env
 > Then add the contents of `~/.ssh/lorahworld-deploy.pub` on GitHub under the
 > repository's **Settings → Deploy keys → Add deploy key**, leaving "Allow
 > write access" **unchecked** — the VM only ever pulls. Finally, use the SSH
-> remote: clone with `git clone git@github.com:jalexw/lorahworld.git` instead
-> of the HTTPS URL above, or switch an existing checkout with
+> remote instead of the HTTPS URL above:
+>
+> ```bash
+> git clone git@github.com:jalexw/lorahworld.git /home/lorahworld/lorahworld
+> ```
+>
+> or switch an existing checkout with
 > `git remote set-url origin git@github.com:jalexw/lorahworld.git` (verify
 > with `git fetch origin main`).
 

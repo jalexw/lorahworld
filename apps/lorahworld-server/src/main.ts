@@ -20,6 +20,7 @@ import WorldManager, {
 } from "@/world/WorldManager";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import { GAME_SERVER_API_SERVER_ID_ROUTE } from "@lorahworld/common/GameServerHttpRoutes";
+import DefaultGameClientUrl from "./utils/DefaultGameClientUrl";
 
 function parseIdleShutdownMs(): number {
   const raw = process.env.WORLD_IDLE_SHUTDOWN_MS;
@@ -150,6 +151,13 @@ export default async function main(): Promise<void> {
     ...handler,
     fetch(req, httpServer): Response | Promise<Response> {
       const url = new URL(req.url);
+      if (req.method === 'GET' && (url.pathname === "/" || url.pathname === "")) {
+        // Redirect to the game client for connecting to this server
+        return Response.redirect(
+          DefaultGameClientUrl() satisfies string,
+          303
+        );
+      }
       if (url.pathname === GAME_SERVER_API_SERVER_ID_ROUTE) {
         if (req.method === "OPTIONS") {
           return new Response(null, { status: 204, headers: discoveryCorsHeaders });

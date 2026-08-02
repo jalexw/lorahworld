@@ -45,9 +45,10 @@ local dev can't mint. To play locally, enable the opt-in insecure dev mode:
    files. Alternatively `./dev.sh` (docker compose `development` profile) has
    the flag pre-set.
 2. Start Postgres (`docker compose --profile db up -d`) and run `bun run dev`.
-3. Open `http://localhost:4268/connect`, generate/enter a Player UID (any UUID)
-   and username, and connect — the uid is sent raw in the Socket.IO handshake
-   and the server trusts it without token validation.
+3. Open `http://localhost:4268/connect`, generate/enter a Player UID (any
+   UUID), and connect — the uid is sent raw in the Socket.IO handshake and the
+   server trusts it without token validation. Then create or select a
+   character in the lobby to join the game.
 
 The server only honors the flag in the `development` and `test` environments
 and refuses to boot with it in staging/production (or with
@@ -77,6 +78,7 @@ Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 alias). Tables:
 - `worlds` - world id/name plus the terrain generator the world was created with
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
+- `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
 
 On startup the server ensures its world row exists (`WORLD_ID` env, default
 "lorahworld"), loads all persisted terrain into the game state, and then saves
@@ -95,7 +97,7 @@ chunk only ever needs to be generated once.
 ### Shared Package (`packages/lorahworld-common/src/`)
 - `GameState/` - Server game state schema and builder (Zod validated)
 - `SocketEvents/` - TypeScript interfaces for Socket.IO events (ClientToServer, ServerToClient)
-- `player/` - Player types, appearance, movement data
+- `player/` - Player types, character schema (unique id + unique name + per-character appearance), appearance, movement data
 - `physics/` - Shared physics calculations (server simulation and client prediction); ground height comes from a terrain sampler so ramps are walkable and cliffs act as walls
 - `Terrain.ts` - Terrain definition schemas: geometry types `flat`, `shallow_ramp`, `steep_ramp`, and `cliff` (vertical trapezoid faces), with terrain types `GRASS`, `OCEAN`, `STONE`
 - `TerrainGeometry.ts` - Shared surface-height/corner math and the ground height sampler
@@ -104,8 +106,19 @@ chunk only ever needs to be generated once.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin`, `playerMove`, `playerLeave`, `queryUsers`, `queryTerrain`
-- **Server→Client**: `playerJoined`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `queryTerrain`
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
+
+### Characters
+Users (auth uid) own multiple characters (`characters` table). The lobby page
+(`/game/lobby`) lists the user's characters and lets them create new ones
+(globally unique character name) or select one to play; the selection persists
+in localStorage. `playerJoin` only sends the `character_id` — the server loads
+the character from Postgres, enforces ownership, and forwards the resolved
+character (name + appearance) into the world worker. The character editor
+saves appearance changes to the selected character via
+`updateCharacterAppearance` (and keeps a local draft used to seed new
+characters).
 
 ### Path Aliases
 Both client and server use `@/*` to map to `./src/*`. The common package exports are accessed via `@lorahworld/common/*`.

@@ -2,13 +2,11 @@
 
 import ConnectionSettingsContext from "@/contexts/ConnectionSettingsContext";
 // DEV ONLY variant of ActiveUserUidProvider: supplies the manually-set uid
-// from the connect form instead of an authenticated session, and seeds the
-// username store. Loaded dynamically (development builds only) by the
-// dispatcher in ./active-user-uid-provider.tsx; contains no SchemaVaults auth
-// imports.
+// from the connect form instead of an authenticated session. Loaded
+// dynamically (development builds only) by the dispatcher in
+// ./active-user-uid-provider.tsx; contains no SchemaVaults auth imports.
 
 import ControlledPlayerUserIdContext from "@/contexts/ControlledPlayerUserIdContext";
-import useMyUsernameStore from "@/hooks/useMyUsernameStore";
 import type { GameServerConnectionSettingsFormData } from "@/lib/GameServerConnectionSettings";
 import { LoadingPage } from "@schemavaults/ui";
 import { useContext, useEffect, useEffectEvent, useState, type PropsWithChildren, type ReactElement } from "react";

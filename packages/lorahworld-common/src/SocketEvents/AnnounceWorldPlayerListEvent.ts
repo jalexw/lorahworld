@@ -1,14 +1,16 @@
-import { createUsernameSchema } from "@/player";
+import { createCharacterNameSchema } from "@/player";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import type { z as zod } from "zod";
 
 export function createAnnounceWorldPlayerListEventSchema(z: typeof zod) {
   const playerListReferenceSchema = z.object({
     uid: z.string().uuid(),
-    username: createUsernameSchema(z)
+    character_id: z.string().uuid(),
+    character_name: createCharacterNameSchema(z)
   }).required({
     uid: true,
-    username: true
+    character_id: true,
+    character_name: true
   }).strict();
 
   const playerListSchema = playerListReferenceSchema.array().readonly()

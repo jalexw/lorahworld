@@ -1,7 +1,7 @@
 import { scheduleNextTick } from "./schedule-next-tick";
 import gameTick from "./game-tick";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameLoop } from "./IGameLoop";
 import type { TGameTickInput, IGameTickHooks } from "./TGameTickEvaluator";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -29,7 +29,7 @@ export class GameLoop implements IGameLoop {
   private readonly config: LorahworldServerConfig;
   private readonly world_id: WorldId;
   private leaveGameQueue: string[];
-  private joinGameQueue: JoinGameRequest[];
+  private joinGameQueue: WorldJoinRequest[];
   private playerInputsStack: ClientControlsInput[];
   private terrainQueryQueue: QueryTerrainRequest[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
@@ -57,7 +57,7 @@ export class GameLoop implements IGameLoop {
     this.logger = logger;
     this.onStopped = onStopped ?? undefined;
     const listeners: ISetupGameLoopEventListeners = {
-      addToJoinQueue: (joinGameRequest: JoinGameRequest): void => {
+      addToJoinQueue: (joinGameRequest: WorldJoinRequest): void => {
         this.joinGameQueue.push(joinGameRequest);
         return;
       },
@@ -65,8 +65,8 @@ export class GameLoop implements IGameLoop {
         this.playerInputsStack.push(input);
         return;
       },
-      kickPlayer: (username: string): void => {
-        this.leaveGameQueue.push(username);
+      kickPlayer: (uid: string): void => {
+        this.leaveGameQueue.push(uid);
         return;
       },
       queryTerrain: (query: QueryTerrainRequest): void => {

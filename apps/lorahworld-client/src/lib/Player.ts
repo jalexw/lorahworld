@@ -6,18 +6,21 @@ export class Player {
   private _model_ref: RefObject<Group | null>;
 
   public readonly uid: string;
-  public readonly username: string;
+  public readonly character_id: string;
+  public readonly character_name: string;
   public readonly appearance: PlayerAppearanceDefinition;
   private readonly _debug: boolean;
 
   public constructor(
     uid: string,
-    username: string,
+    character_id: string,
+    character_name: string,
     appearance: PlayerAppearanceDefinition,
     debug: boolean = false,
   ) {
     this.uid = uid;
-    this.username = username;
+    this.character_id = character_id;
+    this.character_name = character_name;
     this.appearance = appearance;
     this._model_ref = { current: null };
     this._debug = debug;

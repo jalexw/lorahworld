@@ -1,8 +1,26 @@
 export type { ServerToClientEvents } from "./ServerToClientEvents";
 export type { ClientToServerEvents } from "./ClientToServerEvents";
 
-export { createJoinGameRequestSchema } from './JoinGameRequest';
-export type { JoinGameRequest } from './JoinGameRequest';
+export { createJoinGameRequestSchema, createWorldJoinRequestSchema } from './JoinGameRequest';
+export type { JoinGameRequest, WorldJoinRequest } from './JoinGameRequest';
+
+export { createCreateCharacterRequestSchema } from './CreateCharacterRequest';
+export type { CreateCharacterRequest } from './CreateCharacterRequest';
+
+export { createUpdateCharacterAppearanceRequestSchema } from './UpdateCharacterAppearanceRequest';
+export type { UpdateCharacterAppearanceRequest } from './UpdateCharacterAppearanceRequest';
+
+export { createAnnounceMyCharactersEventSchema } from './AnnounceMyCharactersEvent';
+export type { AnnounceMyCharactersEvent } from './AnnounceMyCharactersEvent';
+
+export { createAnnounceCharacterCreatedEventSchema } from './AnnounceCharacterCreatedEvent';
+export type { AnnounceCharacterCreatedEvent } from './AnnounceCharacterCreatedEvent';
+
+export { createAnnounceCharacterUpdatedEventSchema } from './AnnounceCharacterUpdatedEvent';
+export type { AnnounceCharacterUpdatedEvent } from './AnnounceCharacterUpdatedEvent';
+
+export { createAnnounceCharacterActionRejectedEventSchema } from './AnnounceCharacterActionRejectedEvent';
+export type { AnnounceCharacterActionRejectedEvent } from './AnnounceCharacterActionRejectedEvent';
 
 export { createWorldTimeSyncEventSchema } from "./WorldTimeSyncEvent";
 export type { WorldTimeSyncEvent } from "./WorldTimeSyncEvent";

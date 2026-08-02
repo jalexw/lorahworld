@@ -5,13 +5,12 @@ import useDebug from "@/hooks/useDebug";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
-import useSavedCharacterAppearance from "@/hooks/useSavedCharacterAppearance";
-import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
-import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
+import type { Character } from "@/lib/Character";
+import { useRouter } from "next/navigation";
 import {
   FC,
   useEffect,
-  useState,
   type PropsWithChildren,
   type ReactElement,
 } from "react";
@@ -21,45 +20,52 @@ export interface GameControlledCharacterAppearanceProviderProps
   fallback: FC;
 }
 
+/**
+ * Provides the appearance of the character the user selected in the lobby.
+ * When no character is selected yet (e.g. the user navigated straight to the
+ * play page), they are sent back to the lobby to create/select one.
+ */
 function GameControlledCharacterAppearanceProvider({
   children,
   fallback,
 }: GameControlledCharacterAppearanceProviderProps): ReactElement {
   const debug: boolean = useDebug();
+  const router = useRouter();
   const loading = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
 
-  const [playerAppearance, setPlayerAppearance] =
-    useState<PlayerAppearanceDefinition>(DefaultCharacterAppearance);
-
-  const savedAppearance: PlayerAppearanceDefinition | null =
-    useSavedCharacterAppearance();
+  const selectedCharacter: Character | null = useSelectedCharacterStore(
+    (store) => store.character,
+  );
 
   useEffect((): void => {
-    if (savedAppearance) {
-      if (debug) {
-        console.log("Saved appearance found: ", savedAppearance);
-      }
-      setPlayerAppearance(savedAppearance);
-    } else {
+    if (!selectedCharacter) {
       if (debug) {
         console.log(
-          "No saved appearance found, using default appearance: ",
-          DefaultCharacterAppearance,
+          "No character selected; redirecting to the lobby to pick one.",
         );
       }
-      setPlayerAppearance(DefaultCharacterAppearance);
+      router.replace("/game/lobby");
+      return;
+    }
+    if (debug) {
+      console.log(
+        `Playing as character '${selectedCharacter.name}' with appearance: `,
+        selectedCharacter.appearance,
+      );
     }
     setLoadingState((state) => ({ ...state, appearance: true }));
-  }, [debug, savedAppearance, setPlayerAppearance, setLoadingState]);
+  }, [debug, selectedCharacter, setLoadingState, router]);
 
-  if (!loading.appearance) {
+  if (!loading.appearance || !selectedCharacter) {
     const Fallback = fallback;
     return <Fallback />;
   }
 
   return (
-    <SavedCharacterAppearanceContext.Provider value={playerAppearance}>
+    <SavedCharacterAppearanceContext.Provider
+      value={selectedCharacter.appearance}
+    >
       {children}
     </SavedCharacterAppearanceContext.Provider>
   );

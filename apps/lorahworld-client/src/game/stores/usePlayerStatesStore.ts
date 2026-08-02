@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 export interface PlayerStatesStoreItem
-  extends Omit<PlayerStateUpdatedEvent, "type" | "username" | "uid" | "uid"> {}
+  extends Omit<PlayerStateUpdatedEvent, "type" | "uid"> {}
 
 export interface PlayerStatesStoreState {
   player_states: Record<string, PlayerStatesStoreItem>;

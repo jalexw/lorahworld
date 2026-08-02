@@ -4,7 +4,7 @@
 
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 import createDefaultGameState from "./createDefaultGameState";
@@ -168,7 +168,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     this.logger = logger;
   }
 
-  public joinGame(joinReq: JoinGameRequest): void {
+  public joinGame(joinReq: WorldJoinRequest): void {
     if (joinReq.type !== "join") {
       throw new TypeError(
         "Invalid request instance to join game! type !== 'join'",
@@ -176,6 +176,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     } else if (typeof joinReq.uid !== 'string' || !this.isValidUuid(joinReq.uid)) {
       throw new TypeError(
         "Invalid user ID to join game with!",
+      );
+    } else if (
+      typeof joinReq.character !== 'object' ||
+      !joinReq.character ||
+      !this.isValidUuid(joinReq.character.character_id)
+    ) {
+      throw new TypeError(
+        "Invalid character to join game with!",
       );
     }
     const uid: string = joinReq.uid;
@@ -192,13 +200,17 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     this.state = {
       ...state,
       users: [...users.values()],
-      player_usernames: {
-        ...state.player_usernames,
-        [uid]: joinReq.username,
+      player_character_ids: {
+        ...state.player_character_ids,
+        [uid]: joinReq.character.character_id,
+      },
+      player_character_names: {
+        ...state.player_character_names,
+        [uid]: joinReq.character.name,
       },
       player_appearances: {
         ...state.player_appearances,
-        [uid]: joinReq.appearance ?? DefaultCharacterAppearance,
+        [uid]: joinReq.character.appearance ?? DefaultCharacterAppearance,
       },
     };
   }
@@ -217,7 +229,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_scheduled_spawns[uid];
     delete this._state.player_states[uid];
     delete this._state.player_last_death[uid];
-    delete this._state.player_usernames[uid];
+    delete this._state.player_character_ids[uid];
+    delete this._state.player_character_names[uid];
     delete this._state.player_appearances[uid];
     this._state.users = this._state.users.filter((u) => u !== uid);
     this.logger.verbose(`Removed player '${uid}' from game state!`);
@@ -393,7 +406,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     for (const playerToClear of playersToClear) {
       if (typeof playerToClear !== "string") {
         throw new TypeError(
-          "Expected a string representing player username, but received non-string!",
+          "Expected a string representing a player uid, but received non-string!",
         );
       }
       if (playerToClear in this._state.latest_player_inputs) {
@@ -405,7 +418,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   protected get deadPlayers(): Set<string> {
     return new Set<string>(
       this.users.filter(
-        (username: string) => !isPlayerAlive(this._state, username),
+        (uid: string) => !isPlayerAlive(this._state, uid),
       ),
     );
   }

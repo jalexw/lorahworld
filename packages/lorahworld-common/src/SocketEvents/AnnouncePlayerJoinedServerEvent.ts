@@ -1,4 +1,4 @@
-import { createPlayerAppearanceDefinitionSchema, createUsernameSchema } from "@/player";
+import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
 import type { z as zod } from "zod";
 
 export function createAnnouncePlayerJoinedServerEventSchema(z: typeof zod) {
@@ -6,7 +6,9 @@ export function createAnnouncePlayerJoinedServerEventSchema(z: typeof zod) {
     .object({
       type: z.literal("playerJoinedServer"),
       uid: z.string().uuid(),
-      username: createUsernameSchema(z).optional(),
+      // (Optional) The user may be connected without having picked a character yet
+      character_id: z.string().uuid().optional(),
+      character_name: createCharacterNameSchema(z).optional(),
       appearance: createPlayerAppearanceDefinitionSchema(z).optional(),
     })
     .required({

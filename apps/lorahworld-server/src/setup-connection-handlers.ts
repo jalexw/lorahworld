@@ -3,6 +3,10 @@
 // Wires Socket.IO connections to the WorldManager. Each socket's events are
 // validated and then routed to the worker for the world it belongs to. (This
 // replaces the old single in-process game loop wiring.)
+//
+// Character management (list/create/update appearance) is handled here on the
+// main thread because it needs database access, which world workers never
+// have.
 
 import { log, error, verbose } from "@/utils/logger";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -11,19 +15,32 @@ import {
   type JoinGameRequest,
 } from "@lorahworld/common/JoinGameRequest";
 import {
+  createCreateCharacterRequestSchema,
+  createUpdateCharacterAppearanceRequestSchema,
+  type CreateCharacterRequest,
+  type UpdateCharacterAppearanceRequest,
+} from "@lorahworld/common/SocketEvents";
+import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
+import {
   createQueryTerrainRequestSchema,
   type QueryTerrainRequest,
 } from "@lorahworld/common/Terrain";
 import { z } from "zod";
 import type LorahworldServer from "./lorahworld-server";
 import type { WorldManager } from "./world/WorldManager";
+import type { ICharacterStore } from "./characters/ICharacterStore";
+import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
+const createCharacterRequestSchema = createCreateCharacterRequestSchema(z);
+const updateCharacterAppearanceRequestSchema =
+  createUpdateCharacterAppearanceRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 
 export default function setupConnectionHandlers(
   server: LorahworldServer,
   worlds: WorldManager,
+  characters: ICharacterStore,
 ): void {
   verbose("Setting up server connection handlers...");
 
@@ -54,7 +71,7 @@ export default function setupConnectionHandlers(
       }
 
       log(
-        `Player '${uid}' is attempting to join the game! (socket ID: ${socket.id})`,
+        `Player '${uid}' is attempting to join the game with character '${parsed.data.character_id}'! (socket ID: ${socket.id})`,
       );
       worlds.join(socket, parsed.data).catch((e: unknown) => {
         error(
@@ -62,6 +79,140 @@ export default function setupConnectionHandlers(
         );
       });
     });
+
+    socket.on("queryMyCharacters", (): void => {
+      const uid: string | undefined = socket.data.uid;
+      if (!uid) {
+        error(
+          `Ignoring queryMyCharacters from socket '${socket.id}': no authenticated uid.`,
+        );
+        return;
+      }
+      characters
+        .listForUser(uid)
+        .then((myCharacters: readonly Character[]): void => {
+          socket.emit("myCharacters", {
+            type: "myCharacters",
+            characters: myCharacters,
+          });
+        })
+        .catch((e: unknown) => {
+          error(
+            `Error handling queryMyCharacters: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    });
+
+    socket.on("createCharacter", (request: CreateCharacterRequest): void => {
+      const uid: string | undefined = socket.data.uid;
+      if (!uid) {
+        error(
+          `Ignoring createCharacter from socket '${socket.id}': no authenticated uid.`,
+        );
+        return;
+      }
+      const parsed = createCharacterRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(
+          `Received invalid createCharacter request from socket '${socket.id}'`,
+        );
+        socket.emit("characterActionRejected", {
+          type: "characterActionRejected",
+          action: "createCharacter",
+          reason: "Invalid character creation request.",
+        });
+        return;
+      }
+      characters
+        .create({
+          owner_uid: uid,
+          name: parsed.data.name,
+          appearance: parsed.data.appearance ?? DefaultCharacterAppearance,
+        })
+        .then((character: Character): void => {
+          log(
+            `Player '${uid}' created character '${character.name}' ('${character.character_id}').`,
+          );
+          socket.emit("characterCreated", {
+            type: "characterCreated",
+            character,
+          });
+        })
+        .catch((e: unknown): void => {
+          if (e instanceof CharacterNameTakenError) {
+            socket.emit("characterActionRejected", {
+              type: "characterActionRejected",
+              action: "createCharacter",
+              reason: `Character name '${parsed.data.name}' is already taken!`,
+            });
+            return;
+          }
+          error(
+            `Error handling createCharacter: ${e instanceof Error ? e.message : String(e)}`,
+          );
+          socket.emit("characterActionRejected", {
+            type: "characterActionRejected",
+            action: "createCharacter",
+            reason: "Failed to create character.",
+          });
+        });
+    });
+
+    socket.on(
+      "updateCharacterAppearance",
+      (request: UpdateCharacterAppearanceRequest): void => {
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring updateCharacterAppearance from socket '${socket.id}': no authenticated uid.`,
+          );
+          return;
+        }
+        const parsed = updateCharacterAppearanceRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid updateCharacterAppearance request from socket '${socket.id}'`,
+          );
+          socket.emit("characterActionRejected", {
+            type: "characterActionRejected",
+            action: "updateCharacterAppearance",
+            reason: "Invalid appearance update request.",
+          });
+          return;
+        }
+        characters
+          .updateAppearance({
+            character_id: parsed.data.character_id,
+            owner_uid: uid,
+            appearance: parsed.data.appearance,
+          })
+          .then((character: Character | null): void => {
+            if (!character) {
+              socket.emit("characterActionRejected", {
+                type: "characterActionRejected",
+                action: "updateCharacterAppearance",
+                reason:
+                  "Character does not exist or does not belong to the authenticated user.",
+              });
+              return;
+            }
+            socket.emit("characterUpdated", {
+              type: "characterUpdated",
+              character,
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling updateCharacterAppearance: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            socket.emit("characterActionRejected", {
+              type: "characterActionRejected",
+              action: "updateCharacterAppearance",
+              reason: "Failed to update character appearance.",
+            });
+          });
+      },
+    );
 
     socket.on("playerMove", (input: ClientControlsInput) => {
       try {

@@ -18,11 +18,11 @@
         "@lorahworld/common": "workspace:*",
         "@react-three/drei": "10.7.4",
         "@react-three/fiber": "9.3.0",
-        "@schemavaults/auth-react-provider": "0.16.10",
-        "@schemavaults/auth-server-sdk": "0.28.17",
-        "@schemavaults/auth-ui": "0.12.22",
+        "@schemavaults/auth-react-provider": "0.16.13",
+        "@schemavaults/auth-server-sdk": "0.28.22",
+        "@schemavaults/auth-ui": "0.12.27",
         "@schemavaults/theme": "0.26.1",
-        "@schemavaults/ui": "0.94.0",
+        "@schemavaults/ui": "0.95.1",
         "lucide-react": "0.544.0",
         "next": "16.2.11",
         "react": "19.2.8",
@@ -55,10 +55,10 @@
     },
     "apps/lorahworld-server": {
       "name": "@lorahworld/server",
-      "version": "0.0.24",
+      "version": "0.0.26",
       "dependencies": {
         "@lorahworld/common": "workspace:*",
-        "@schemavaults/auth-server-sdk": "0.28.17",
+        "@schemavaults/auth-server-sdk": "0.28.22",
         "@schemavaults/dbh": "0.13.0",
         "@socket.io/bun-engine": "0.1.1",
         "socket.io": "4.8.3",
@@ -310,23 +310,23 @@
 
     "@schemavaults/app-definitions": ["@schemavaults/app-definitions@0.11.4", "", { "dependencies": { "zod": "3.25.8" } }, "sha512-Q1nYe62rQ8F+k8C/qDAk7iCPsTVn4Xm92JRgOlyOhmyvrARDKJT5STe9q0u2inina4UgUQbE0hPIAe12ePzAug=="],
 
-    "@schemavaults/auth-client-sdk": ["@schemavaults/auth-client-sdk@0.16.7", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "zod": "3.25.8" } }, "sha512-HrO80ZHK9eQ3M96sE5YE26zlGH4X/s1FSp8thYa2+QLdDbvuwvlhsUY/sDDQZfCGG3+j04pwmxTe5cbm5dWz0Q=="],
+    "@schemavaults/auth-client-sdk": ["@schemavaults/auth-client-sdk@0.16.10", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.8", "zod": "3.25.8" } }, "sha512-AYPL8Zc/M8aUbst8DQe+ASvxRGr26+89d+TufpRAK2cWIjUVIPbQiZP+9Zo3XQ5m1Ffj/9NvVxJKajsBUkqJcw=="],
 
-    "@schemavaults/auth-common": ["@schemavaults/auth-common@0.22.5", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "crypto-js": "4.2.0", "zod": "3.25.8" } }, "sha512-YQzOIcvF+EBGCMNyR67OaMxDEXrWmeR+llaKSkALHIctW3/GIWgxHNnzF5Tu2iPcc5QNW2JX3vh1mis39stDqw=="],
+    "@schemavaults/auth-common": ["@schemavaults/auth-common@0.22.8", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "crypto-js": "4.2.0", "zod": "3.25.8" } }, "sha512-nPkzu3kJtw/nh1xKNNR9f3/xH7BN+ntqe4vbJYpSSCXBvhMrfyzoQ7idyybsVZDM2WawyfOUPPGFKGDPk8XhrQ=="],
 
-    "@schemavaults/auth-react-provider": ["@schemavaults/auth-react-provider@0.16.10", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-client-sdk": "0.16.7", "@schemavaults/auth-common": "0.22.5", "cookies-next": "6.1.1", "swr": "2.3.4", "uuid": "11.0.3", "zod": "3.25.8" }, "peerDependencies": { "next": "^16.2.11", "react": "^19.2.8", "react-dom": "^19.2.8" } }, "sha512-nKxDSmjG+nF4VlKdmSCvvlbJDGbEHdO08clOS50XAf38eGLUEXqpMWskjU/lQISxBxAIFqjBGpRnp9uMJ/mGMA=="],
+    "@schemavaults/auth-react-provider": ["@schemavaults/auth-react-provider@0.16.13", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-client-sdk": "0.16.10", "@schemavaults/auth-common": "0.22.8", "cookies-next": "6.1.1", "swr": "2.3.4", "uuid": "11.0.3", "zod": "3.25.8" }, "peerDependencies": { "next": "^16.2.11", "react": "^19.2.8", "react-dom": "^19.2.8" } }, "sha512-rRLw+ubhqyi4ANUXhWYLS5G968u5a3w3QIC166NUY94NNmZJ2ndaMuUdEGjnBPr6TwNKTNrdF1XfEpbDzvItxw=="],
 
-    "@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.28.17", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "@schemavaults/jwt": "0.11.5", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-GYm3oRXv7KltT+r4EzBVN3+Uj5Fp4q1pYsfk/hIz5kXlLX49fHQOLwCWKL2XYM9M/OWgknNNx6gAxD+wgPsM4g=="],
+    "@schemavaults/auth-server-sdk": ["@schemavaults/auth-server-sdk@0.28.22", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.8", "@schemavaults/jwt": "0.11.8", "zod": "3.25.8" }, "bin": { "auth-server-sdk": "dist/cli.cjs" } }, "sha512-kwzGHIT/GXkXgaC8wQfciP+7jE6FlibwfaZkSRsVvgOPJRRC/gOG/7rkBIRBJOVSqJJvphkZD+rDCaoM7Rx/xg=="],
 
-    "@schemavaults/auth-ui": ["@schemavaults/auth-ui@0.12.22", "", { "dependencies": { "@hookform/resolvers": "3.9.0" }, "peerDependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "@schemavaults/auth-react-provider": "0.16.10", "@schemavaults/ui": "^0.93.0", "lucide-react": "0.575.0", "next": "^16.2.11", "postcss": "8.5.3", "react": "^19.2.8", "react-dom": "^19.2.8", "swr": "2.3.4", "tailwindcss": "3.4.17" } }, "sha512-gCYbBgeJZulh2JzLO4fRoB7x/2S+lxkUP6Ns23+WYPksmbZ9/v+LRnmFEQAqYuZvgFoGXW7ceIJII60xqKPXjA=="],
+    "@schemavaults/auth-ui": ["@schemavaults/auth-ui@0.12.27", "", { "dependencies": { "@hookform/resolvers": "3.9.0" }, "peerDependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.8", "@schemavaults/auth-react-provider": "0.16.13", "@schemavaults/ui": "^0.93.0", "lucide-react": "0.575.0", "next": "^16.2.11", "postcss": "8.5.3", "react": "^19.2.8", "react-dom": "^19.2.8", "swr": "2.3.4", "tailwindcss": "3.4.17" } }, "sha512-Q3ovXsLMSDmB9i7KL4Dk6eeg+dtsLOaV5hADJ43VAWxpCzh5jB84xUwdd8D7J1CYqvyh8xFrD40AyS0pCrrl5g=="],
 
     "@schemavaults/dbh": ["@schemavaults/dbh@0.13.0", "", { "dependencies": { "@neondatabase/serverless": "1.0.1", "kysely": "0.29.2", "kysely-neon": "1.3.0", "pg": "8.21.0" }, "bin": { "dbh": "dist-cli/cli.js" } }, "sha512-fo6kslWXyReJl2S2tQ8DO1AZ946xzNdqCic2JM9vdd8QCAvAPuTBqf+nVbF4Mc/CPqJ3ga01NFERbvoTVR7h5g=="],
 
-    "@schemavaults/jwt": ["@schemavaults/jwt@0.11.5", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.5", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-0MHj9b3f7JuAUlrjpz06S0JqZ0Htj6kDcPhi3zLbhutYqxpO4HvEAkJ+P9g00Xv+pq11iTfHO4t6oyNJKm1QNw=="],
+    "@schemavaults/jwt": ["@schemavaults/jwt@0.11.8", "", { "dependencies": { "@schemavaults/app-definitions": "0.11.4", "@schemavaults/auth-common": "0.22.8", "jose": "6.1.3", "zod": "3.25.8" } }, "sha512-VxcCcmTMAhzJ8zo8HlzaO1IDzSiO8ZxjRKBFMNH9R34PajcNR+Slt/HyfQ2hSrnh8n6hpU9x1L281JzxHQS4Gw=="],
 
     "@schemavaults/theme": ["@schemavaults/theme@0.26.1", "", { "dependencies": { "resolve": "1.22.11", "tailwindcss-animate": "1.0.7" } }, "sha512-jVVa0eRMV9i+xu8wuzJaui57W/37Pd0zBFqVa7PTmtq//1xuZ91c3tm8FNA80DAgKbrmfs4gH74UW0c/QSuEtA=="],
 
-    "@schemavaults/ui": ["@schemavaults/ui@0.94.0", "", { "dependencies": { "@emotion/is-prop-valid": "1.4.0", "@hookform/resolvers": "3.9.0", "@radix-ui/react-accordion": "1.2.12", "@radix-ui/react-avatar": "^1.1.11", "@radix-ui/react-checkbox": "1.3.2", "@radix-ui/react-context-menu": "2.2.15", "@radix-ui/react-dialog": "1.1.14", "@radix-ui/react-dropdown-menu": "2.1.15", "@radix-ui/react-hover-card": "1.1.14", "@radix-ui/react-label": "2.1.7", "@radix-ui/react-navigation-menu": "1.2.13", "@radix-ui/react-popover": "1.1.14", "@radix-ui/react-radio-group": "1.3.7", "@radix-ui/react-scroll-area": "1.2.9", "@radix-ui/react-select": "2.2.5", "@radix-ui/react-separator": "1.1.7", "@radix-ui/react-slider": "1.3.6", "@radix-ui/react-slot": "1.2.4", "@radix-ui/react-switch": "1.2.6", "@radix-ui/react-tabs": "1.1.13", "@radix-ui/react-toast": "1.2.14", "@radix-ui/react-tooltip": "1.2.7", "@radix-ui/react-visually-hidden": "1.2.3", "@schemavaults/theme": "0.26.1", "@tanstack/react-table": "8.20.1", "class-variance-authority": "0.7.1", "clsx": "2.1.1", "cmdk": "1.1.1", "framer-motion": "12.23.24", "lucide-react": "0.575.0", "next-themes": "0.4.6", "react-hook-form": "7.76.1", "tailwind-merge": "3.0.2" }, "peerDependencies": { "react": "19.2.8", "react-dom": "19.2.8" } }, "sha512-bIOGSlHWagBgSWQoUyOJUw21SGiTuBhcuLgAkUpoj1WYiSS1kaZMKf9U+6EFkqst1ebVEWwpcchrFVnUmypfEg=="],
+    "@schemavaults/ui": ["@schemavaults/ui@0.95.1", "", { "dependencies": { "@emotion/is-prop-valid": "1.4.0", "@hookform/resolvers": "3.9.0", "@radix-ui/react-accordion": "1.2.12", "@radix-ui/react-avatar": "^1.1.11", "@radix-ui/react-checkbox": "1.3.2", "@radix-ui/react-context-menu": "2.2.15", "@radix-ui/react-dialog": "1.1.14", "@radix-ui/react-dropdown-menu": "2.1.15", "@radix-ui/react-hover-card": "1.1.14", "@radix-ui/react-label": "2.1.7", "@radix-ui/react-navigation-menu": "1.2.13", "@radix-ui/react-popover": "1.1.14", "@radix-ui/react-radio-group": "1.3.7", "@radix-ui/react-scroll-area": "1.2.9", "@radix-ui/react-select": "2.2.5", "@radix-ui/react-separator": "1.1.7", "@radix-ui/react-slider": "1.3.6", "@radix-ui/react-slot": "1.2.4", "@radix-ui/react-switch": "1.2.6", "@radix-ui/react-tabs": "1.1.13", "@radix-ui/react-toast": "1.2.14", "@radix-ui/react-tooltip": "1.2.7", "@radix-ui/react-visually-hidden": "1.2.3", "@schemavaults/theme": "0.26.1", "@tanstack/react-table": "8.20.1", "class-variance-authority": "0.7.1", "clsx": "2.1.1", "cmdk": "1.1.1", "framer-motion": "12.23.24", "lucide-react": "0.575.0", "next-themes": "0.4.6", "react-hook-form": "7.76.1", "tailwind-merge": "3.0.2" }, "peerDependencies": { "react": "19.2.8", "react-dom": "19.2.8" } }, "sha512-eokkLfCRMUOCrvaHp922qSPZEPiue214o/jcHXCYmpIkNQxMud7iSHWhkstqdCTlWV0GNFMGLYXWyyWE16WEig=="],
 
     "@so-ric/colorspace": ["@so-ric/colorspace@1.1.6", "", { "dependencies": { "color": "^5.0.2", "text-hex": "1.0.x" } }, "sha512-/KiKkpHNOBgkFJwu9sh48LkHSMYGyuTcSFK/qMBdnOAlrRJzRSXAOFB5qwzaVQuDl8wAvHVMkaASQDReTahxuw=="],
 

@@ -1,12 +1,14 @@
 "use client";
 
 import { Button, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
-import type { ReactElement } from "react";
+import { useEffect, useEffectEvent, type ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Dices, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
+import { useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
 
 export interface GameServerConnectionFormProps {
   default_game_server_url: string;
@@ -27,14 +29,44 @@ function GameServerConnectionForm(
   const router = useRouter();
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
+  const prodAuthCurrentUser: UserData | null = useCurrentUser();
 
   const form = useForm<GameServerConnectionSettingsFormData>({
     resolver: zodResolver(gameServerConnectionSettingsFormSchema),
     defaultValues: {
       game_server_url: default_game_server_url,
       game_server_password: "",
+      uid: allow_insecure_dev_uid ? "" : (
+        prodAuthCurrentUser ? prodAuthCurrentUser.uid : ""
+      )
     },
   });
+
+  const updateUidFieldFromProdAuthCurrentUser = useEffectEvent((user: UserData | null): void => {
+    if (prodAuthCurrentUser) {
+      const uid = prodAuthCurrentUser.uid;
+      const currentFormUid: string = form.getValues('uid');
+      if (currentFormUid !== uid) {
+        form.setValue('uid', uid);
+      }
+      return;
+    } else {
+      // They should be logged in on this page
+      router.push("/")
+      return;
+    }
+  })
+
+  // Effect to load the current user ID into connection settings
+  useEffect(() => {
+    if (allow_insecure_dev_uid) {
+      // dont run this effect in insecure dev mode
+      return;
+    } else {
+      // This client is using the real production auth system
+      updateUidFieldFromProdAuthCurrentUser(prodAuthCurrentUser)
+    }
+  }, [allow_insecure_dev_uid, prodAuthCurrentUser]);
 
   function onSubmit(values: GameServerConnectionSettingsFormData): void {
     toast({

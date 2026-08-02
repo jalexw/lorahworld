@@ -1,11 +1,11 @@
 "use client";
 
 import type { ReactElement } from "react";
-import usePreloadGameEffect from "./usePreloadGameEffect";
+import usePreloadConnectPageEffect from "./usePreloadConnectPageEffect";
 import { AuthActionButtons } from "@schemavaults/auth-ui";
 
 export default function IndexPageView(): ReactElement {
-  usePreloadGameEffect();
+  usePreloadConnectPageEffect();
 
   return (
     <main className="flex flex-col items-center justify-start gap-4 md:gap-6 lg:gap-8">

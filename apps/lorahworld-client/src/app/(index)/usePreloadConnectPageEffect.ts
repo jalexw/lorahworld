@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-export default function usePreloadGameEffect(): void {
+export default function usePreloadConnectPageEffect(): void {
   const router = useRouter();
 
   useEffect(() => {
     try {
-      router.prefetch("/game")
+      router.prefetch("/connect")
     } catch (error) {
       console.error("Error prefetching game: ", error);
     }

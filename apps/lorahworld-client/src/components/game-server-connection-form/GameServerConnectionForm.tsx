@@ -14,7 +14,16 @@ export interface GameServerConnectionFormProps {
   play_game_route: string;
 }
 
-function GameServerConnectionForm({ play_game_route, default_game_server_url, allow_insecure_dev_uid }: GameServerConnectionFormProps): ReactElement {
+const devUidFieldDescription: string = "DEV ONLY: connect as this UUID without authentication. The game server must be running with DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true. Leave empty to use normal authentication."
+const prodUidFieldDescription: string = "The user ID associated with the account you are logged in as. This should be prepopulated."
+
+function GameServerConnectionForm(
+  {
+    play_game_route,
+    default_game_server_url,
+    allow_insecure_dev_uid
+  }: GameServerConnectionFormProps
+): ReactElement {
   const router = useRouter();
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
@@ -126,10 +135,7 @@ function GameServerConnectionForm({ play_game_route, default_game_server_url, al
 
               </div>
               <FormDescription>
-                DEV ONLY: connect as this UUID without authentication. The
-                game server must be running with
-                DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true. Leave empty to use
-                normal authentication.
+                { allow_insecure_dev_uid ? devUidFieldDescription : prodUidFieldDescription }
               </FormDescription>
               <FormMessage />
             </FormItem>

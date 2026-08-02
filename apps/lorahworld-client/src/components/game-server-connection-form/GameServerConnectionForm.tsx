@@ -13,7 +13,7 @@ import { useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
 export interface GameServerConnectionFormProps {
   default_game_server_url: string;
   allow_insecure_dev_uid: boolean;
-  play_game_route: string;
+  connect_submit_route: string;
 }
 
 const devUidFieldDescription: string = "DEV ONLY: connect as this UUID without authentication. The game server must be running with DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true. Leave empty to use normal authentication."
@@ -21,7 +21,7 @@ const prodUidFieldDescription: string = "The user ID associated with the account
 
 function GameServerConnectionForm(
   {
-    play_game_route,
+    connect_submit_route,
     default_game_server_url,
     allow_insecure_dev_uid
   }: GameServerConnectionFormProps
@@ -68,14 +68,18 @@ function GameServerConnectionForm(
     }
   }, [allow_insecure_dev_uid, prodAuthCurrentUser]);
 
-  function onSubmit(values: GameServerConnectionSettingsFormData): void {
+  function onSubmit(settingsSubmitValues: GameServerConnectionSettingsFormData): void {
     toast({
       title: `Connecting to game server...`,
-      description: `URL: '${values.game_server_url}'`
+      description: `URL: '${settingsSubmitValues.game_server_url}'`
     });
 
-    saveSettings(values);
-    router.push(play_game_route)
+    saveSettings(settingsSubmitValues);
+    console.log(
+      `[GameServerConnectionForm] Navigating to connection route '${connect_submit_route}' with settings:`,
+      settingsSubmitValues
+    )
+    router.push(connect_submit_route)
     return;
   }
 

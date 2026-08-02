@@ -14,12 +14,64 @@ import {
   createQueryTerrainRequestSchema,
   type QueryTerrainRequest,
 } from "@lorahworld/common/Terrain";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type {
+  AnnouncePlayerJoinedServerEvent,
+  AnnounceServerPlayerListEvent,
+} from "@lorahworld/common/SocketEvents";
 import { z } from "zod";
 import type LorahworldServer from "./lorahworld-server";
+import type { LorahworldServerRuntimeConfig } from "@/utils/config";
 import type { WorldManager } from "./world/WorldManager";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
+
+/**
+ * The server's runtime config is the shared wire schema plus server-private
+ * flags (see {@link LorahworldServerRuntimeConfig}); rebuild the wire shape
+ * explicitly so those flags can never ride along in a `serverConfig`
+ * announcement (the shared schema is strict, so an extra key would also fail
+ * client-side validation).
+ */
+function toWireConfig(
+  config: LorahworldServerConfig | LorahworldServerRuntimeConfig,
+): LorahworldServerConfig {
+  const {
+    dangerously_allow_insecure_uid_auth: _dangerously_allow_insecure_uid_auth,
+    ...wire_config
+  } = config as LorahworldServerRuntimeConfig;
+  return wire_config;
+}
+
+/**
+ * Snapshot the players currently connected to this server (deduplicated by
+ * uid — two sockets sharing a uid are the same player). Usernames are only
+ * known for sockets that have joined a world (playerJoin carries them).
+ */
+function listConnectedPlayers(
+  server: LorahworldServer,
+): AnnounceServerPlayerListEvent["players"] {
+  const playersByUid = new Map<string, { uid: string; username?: string }>();
+  for (const socket of server.sockets.sockets.values()) {
+    const uid: unknown = socket.data.uid;
+    if (typeof uid !== "string") {
+      continue;
+    }
+    const username: unknown = socket.data.username;
+    const existing = playersByUid.get(uid);
+    if (existing && typeof existing.username === "string") {
+      continue;
+    }
+    playersByUid.set(uid, {
+      uid,
+      ...(typeof username === "string" && username.length > 0
+        ? { username }
+        : {}),
+    });
+  }
+  return Array.from(playersByUid.values());
+}
 
 export default function setupConnectionHandlers(
   server: LorahworldServer,
@@ -56,10 +108,47 @@ export default function setupConnectionHandlers(
       log(
         `Player '${uid}' is attempting to join the game! (socket ID: ${socket.id})`,
       );
-      worlds.join(socket, parsed.data).catch((e: unknown) => {
-        error(
-          `Error handling playerJoin: ${e instanceof Error ? e.message : String(e)}`,
-        );
+      worlds
+        .join(socket, parsed.data)
+        .then((): void => {
+          // Remember the identity the player joined with so the server player
+          // list can report it, then announce the join server-wide: clients
+          // key their username/appearance registries off this event, and the
+          // joining client's own loading gate waits for it.
+          socket.data.username = parsed.data.username;
+          if (parsed.data.appearance) {
+            socket.data.appearance = parsed.data.appearance;
+          }
+          const announcement: AnnouncePlayerJoinedServerEvent = {
+            type: "playerJoinedServer",
+            uid,
+            username: parsed.data.username,
+            ...(parsed.data.appearance
+              ? { appearance: parsed.data.appearance }
+              : {}),
+          };
+          server.emit("playerJoinedServer", announcement);
+        })
+        .catch((e: unknown) => {
+          error(
+            `Error handling playerJoin: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    });
+
+    socket.on("queryServerConfig", (): void => {
+      socket.emit("serverConfig", {
+        type: "serverConfig",
+        server_timestamp: Date.now(),
+        config: toWireConfig(server.config),
+      });
+    });
+
+    socket.on("queryServerPlayerList", (): void => {
+      socket.emit("serverPlayerList", {
+        type: "serverPlayerList",
+        server_timestamp: Date.now(),
+        players: listConnectedPlayers(server),
       });
     });
 

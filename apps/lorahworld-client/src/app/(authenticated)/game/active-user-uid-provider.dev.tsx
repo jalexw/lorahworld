@@ -23,6 +23,13 @@ export default function DevActiveUserUidProvider(
     console.warn(
       `[ActiveUserUidProvider] INSECURE DEV UID AUTH: using manually-set uid '${settings.uid}' — skipping login.`,
     );
+    // Seed the username store too: nothing else in the insecure dev
+    // connect -> play flow populates it, and useUsername() throws when it is
+    // empty.
+    const { username, setUsername } = useMyUsernameStore.getState();
+    if (typeof username !== 'string' || username.length === 0) {
+      setUsername(`player-${settings.uid.slice(0, 8)}`);
+    }
     setUid(settings.uid);
     return;
   })

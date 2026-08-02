@@ -1,0 +1,35 @@
+// The set of game screens the bot captures. Shared by the capture script
+// (which produces the PNGs) and the comment script (which embeds them in the
+// pull request comment), so the two can never drift apart.
+
+export interface ScreenDefinition {
+  /** Output PNG basename (no extension). */
+  id: string;
+  /** Human-readable heading used in the PR comment. */
+  title: string;
+  /** One-line caption rendered under the heading in the PR comment. */
+  description: string;
+}
+
+export const SCREENS = [
+  {
+    id: "game-lobby",
+    title: "Game Lobby",
+    description:
+      "`/game/lobby` — server info announced over the socket, connected player list, and username selection.",
+  },
+  {
+    id: "spawn-area",
+    title: "Spawn Area",
+    description:
+      "`/game/play` — the player spawned into the world, with terrain streamed from the game server.",
+  },
+  {
+    id: "character-editor",
+    title: "Character Editor",
+    description:
+      "`/game/character-editor` — appearance controls with the real-time 3D character preview.",
+  },
+] as const satisfies readonly ScreenDefinition[];
+
+export type ScreenId = (typeof SCREENS)[number]["id"];

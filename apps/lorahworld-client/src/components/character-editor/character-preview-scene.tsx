@@ -77,7 +77,12 @@ function CharacterPreviewScene(): ReactElement {
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <CharacterPreviewComponent />
       <OrbitControls enablePan={false} enableZoom={true} />
-      <Environment preset="studio" />
+      {/* Self-hosted copy of drei's "studio" preset HDR
+          (pmndrs/drei-assets studio_small_03_1k.hdr): the preset variant
+          streams it from an external CDN at runtime, which breaks the editor
+          in offline/CI environments and adds a third-party dependency in
+          production. */}
+      <Environment files="/hdri/studio_small_03_1k.hdr" />
       {grid.showViewportGrid && <Grid cellSize={0.1} scale={10} />}
     </>
   );

@@ -1,1 +1,7 @@
 screenshots/
+logs/
+client.log
+server.log
+error.log
+node_modules/
+.turbo/

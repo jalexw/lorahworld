@@ -1,0 +1,181 @@
+name: PR Screenshots
+
+# Boots the full Lorahworld stack (Postgres + game server + client) in insecure
+# dev mode, captures screenshots of the game lobby, spawn area, and character
+# editor with the @lorahworld/pr-screenshot-bot workspace, publishes the PNGs
+# to the `pr-screenshots` branch, and upserts a single PR comment.
+#
+# On a public repository the comment embeds the images inline
+# (raw.githubusercontent.com URLs pinned to the published commit); on a
+# private repository — where those URLs 404 for GitHub's anonymous image
+# proxy — it links each PNG's github.com blob page instead, which renders for
+# anyone with repository access. Visibility is auto-detected per run.
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BUN_VERSION: 1.3.14
+
+jobs:
+  screenshots:
+    # The GITHUB_TOKEN on fork PRs is read-only: it can neither push to the
+    # screenshots branch nor comment, so only run for same-repo branches.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # push screenshots to the pr-screenshots branch
+      pull-requests: write # upsert the screenshots comment
+
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: lorahworld
+          POSTGRES_PASSWORD: lorahworld
+          POSTGRES_DB: lorahworld
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lorahworld -d lorahworld"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build shared packages
+        run: bun run build:packages
+
+      - name: Build database migrations
+        working-directory: apps/lorahworld-server
+        run: bun run build:migrations
+
+      - name: Install Playwright Chromium
+        working-directory: apps/lorahworld-pr-screenshot-bot
+        run: bunx playwright install --with-deps chromium
+
+      - name: Start game server and client
+        run: |
+          mkdir -p logs
+
+          (
+            cd apps/lorahworld-server &&
+            env \
+              SCHEMAVAULTS_APP_ENVIRONMENT=development \
+              SCHEMAVAULTS_API_SERVER_ID=00000000-0000-0000-0000-000000000000 \
+              DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true \
+              TICKRATE=25 \
+              DEFAULT_WORLD_ID=lorahworld \
+              DEFAULT_TERRAIN_GENERATOR=hills_v1 \
+              MIGRATIONS_DIRECTORY="$GITHUB_WORKSPACE/apps/lorahworld-server/dist-migrations/migrations" \
+              POSTGRES_HOST=127.0.0.1 \
+              POSTGRES_PORT=5432 \
+              POSTGRES_USER=lorahworld \
+              POSTGRES_PASSWORD=lorahworld \
+              POSTGRES_DATABASE=lorahworld \
+              POSTGRES_URL=postgresql://lorahworld:lorahworld@127.0.0.1:5432/lorahworld \
+              DEFAULT_GAME_CLIENT_URL=http://localhost:4268 \
+              bun run dev
+          ) > logs/server.log 2>&1 &
+
+          (
+            cd apps/lorahworld-client &&
+            env \
+              NEXT_TELEMETRY_DISABLED=1 \
+              SCHEMAVAULTS_CLIENT_APP_ID=00000000-0000-0000-0000-000000000000 \
+              DEFAULT_GAME_SERVER_URL=http://localhost:4269 \
+              DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true \
+              bun run dev
+          ) > logs/client.log 2>&1 &
+
+          echo "Game server and client starting in the background."
+
+      - name: Capture screenshots
+        working-directory: apps/lorahworld-pr-screenshot-bot
+        env:
+          SCREENSHOTS_OUT_DIR: ${{ github.workspace }}/screenshots
+        run: bun run capture
+
+      - name: Publish screenshots to the pr-screenshots branch
+        id: publish
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          BRANCH=pr-screenshots
+          DEST_DIR="pr-${PR_NUMBER}"
+          WORKTREE="$(mktemp -d)"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git fetch origin "$BRANCH"; then
+            # Resolve the fetched tip to a concrete sha in the main repo:
+            # FETCH_HEAD is a per-worktree ref, so commands run inside the new
+            # worktree cannot see it.
+            FETCHED_SHA="$(git rev-parse FETCH_HEAD)"
+            git worktree add -B "$BRANCH" "$WORKTREE" "$FETCHED_SHA"
+          else
+            # First run ever: create the branch with no history from main.
+            git worktree add --detach "$WORKTREE"
+            git -C "$WORKTREE" switch --orphan "$BRANCH"
+          fi
+
+          rm -rf "${WORKTREE:?}/${DEST_DIR}"
+          mkdir -p "$WORKTREE/$DEST_DIR"
+          cp screenshots/*.png "$WORKTREE/$DEST_DIR/"
+
+          git -C "$WORKTREE" add -A
+          if git -C "$WORKTREE" commit -m "PR #${PR_NUMBER} screenshots @ ${PR_HEAD_SHA}"; then
+            # Retry with a rebase in case another PR's run pushed concurrently.
+            for attempt in 1 2 3; do
+              if git -C "$WORKTREE" push origin "$BRANCH"; then
+                break
+              fi
+              git -C "$WORKTREE" pull --rebase origin "$BRANCH"
+              sleep 2
+            done
+          else
+            echo "Screenshots identical to the previous run; nothing to commit."
+          fi
+
+          echo "commit_sha=$(git -C "$WORKTREE" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Upsert PR comment
+        working-directory: apps/lorahworld-pr-screenshot-bot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SCREENSHOTS_COMMIT_SHA: ${{ steps.publish.outputs.commit_sha }}
+          SCREENSHOTS_PATH: pr-${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bun run comment
+
+      - name: Upload screenshots + stack logs (debugging aid)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots
+          path: |
+            screenshots/
+            logs/
+          if-no-files-found: ignore
+          retention-days: 14

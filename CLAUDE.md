@@ -62,6 +62,7 @@ as the server is concerned.
 - **apps/lorahworld-client**: Next.js 15 + React 19 + React Three Fiber client (port 4268)
 - **apps/lorahworld-server**: Bun + Socket.IO authoritative game server (port 4269)
 - **apps/lorahworld-deploy-webhook**: Zero-dependency Bun sidecar on the production VM (port 4270, loopback) running as a dedicated `lorahworld-updater` user; GitHub Actions POSTs to it with a shared secret on push to main and it stops the lorahworld-server systemd service, resets the checkout to origin/main (via scoped sudo git-as-`lorahworld` commands), and starts the service again, which rebuilds the images (sudoers grants installed by prod-setup.sh)
+- **apps/lorahworld-pr-screenshot-bot**: Playwright-based bot behind the `pr-screenshots.yml` workflow; boots the stack in insecure dev mode on PR builds, screenshots the game lobby, spawn area, and character editor, pushes the PNGs to the `pr-screenshots` branch, and upserts a single PR comment embedding them
 - **packages/lorahworld-common**: Shared types, schemas, and game logic
 
 ### Server Game Loop (`apps/lorahworld-server/src/game-loop/`)

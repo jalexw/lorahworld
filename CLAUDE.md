@@ -127,9 +127,26 @@ confirmation dialog; the server refuses to delete a character that is
 currently in a world); the selection persists in localStorage. `playerJoin` only sends the `character_id` — the server loads
 the character from Postgres, enforces ownership, and forwards the resolved
 character (name + appearance) into the world worker. The character editor
-saves appearance changes to the selected character via
+(`/game/character-editor`) names the character it is editing and saves
+appearance changes to the selected character via
 `updateCharacterAppearance` (and keeps a local draft used to seed new
 characters).
+
+### Character editor (`components/character-editor/`)
+The editor renders the 3D preview and the customization tabs side by side,
+with two full-width rows below them: "Preview Settings" (viewport grid,
+auto-rotate) and "Character Data" (the appearance JSON, plus its export/import
+buttons — imports are validated with the shared appearance schema and rejected
+with a toast when invalid).
+
+`CharacterEditorProviders` takes a `mode` (`components/character-editor/CharacterEditorMode.ts`):
+- `online` — `/game/character-editor`: edits the selected character (falling
+  back to the saved local draft) and shows "Save and play".
+- `offline` — `/offline-character-appearance-editor`: a standalone sandbox
+  linked from the index page. It needs no auth and no game server, always
+  starts from the default appearance, never touches the saved character
+  stores, and has no "Save and play" button — appearances leave it as
+  exported JSON.
 
 ### Path Aliases
 Both client and server use `@/*` to map to `./src/*`. The common package exports are accessed via `@lorahworld/common/*`.

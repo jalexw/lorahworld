@@ -1,11 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ReactElement, useCallback } from "react";
+import type { ReactElement } from "react";
 import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
-import useIsPreviewRotating, {
-  useSetIsPreviewRotating,
-} from "@/components/character-editor/hooks/useIsPreviewRotating";
 import {
   Card,
   CardContent,
@@ -14,8 +11,7 @@ import {
   useToast,
   Button,
 } from "@schemavaults/ui";
-import { Download, RotateCcw, User, Play } from "lucide-react";
-import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import { User, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useAvailableCharacterPreviewAnimations,
@@ -30,6 +26,8 @@ import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanc
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
+import useCharacterEditorMode from "@/components/character-editor/hooks/useCharacterEditorMode";
+import type { CharacterEditorMode } from "@/components/character-editor/CharacterEditorMode";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then((mod) => mod.default),
@@ -42,24 +40,6 @@ const DynamicCharacterPreview = dynamic(
     },
   },
 );
-
-function ToggleRotatingButton(): ReactElement {
-  const isRotating = useIsPreviewRotating();
-  const setIsRotating = useSetIsPreviewRotating();
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={(e): void => {
-        e.preventDefault();
-        setIsRotating((r) => !r);
-      }}
-    >
-      <RotateCcw className="w-4 h-4 mr-2" />
-      {isRotating ? "Stop" : "Rotate"}
-    </Button>
-  );
-}
 
 function ResetCharacterButton(): ReactElement {
   const resetCharacter = useResetCharacterAppearance();
@@ -74,29 +54,6 @@ function ResetCharacterButton(): ReactElement {
       }}
     >
       Reset
-    </Button>
-  );
-}
-
-function ExportCharacterButton(): ReactElement {
-  const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
-  const exportCharacter = useCallback(() => {
-    const jsonData = JSON.stringify(config, null, 2);
-    const blob = new Blob([jsonData], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "character-config.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, [config]);
-
-  return (
-    <Button size="sm" onClick={exportCharacter}>
-      <Download className="w-4 h-4 mr-2" />
-      Export JSON
     </Button>
   );
 }
@@ -178,6 +135,7 @@ export interface CharacterPreviewViewProps {
 
 function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactElement {
   const setClips = useSetAvailableCharacterPreviewAnimations();
+  const mode: CharacterEditorMode = useCharacterEditorMode();
 
   // Side effect to load clips to animate character
   useLoadAllAnimations({
@@ -196,10 +154,12 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
               Character Preview
             </CardTitle>
             <div className="flex gap-2">
-              <ToggleRotatingButton />
               <ResetCharacterButton />
-              <ExportCharacterButton />
-              <SaveAndPlayButton resumeHref={resumeHref} />
+              {/* Saving needs a game server connection, which the offline
+                  editor deliberately does not have. */}
+              {mode === "online" && (
+                <SaveAndPlayButton resumeHref={resumeHref} />
+              )}
             </div>
           </div>
           <PreviewAnimationSelectorButtons />

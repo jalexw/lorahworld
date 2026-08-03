@@ -10,7 +10,8 @@ import TreeStickModel from "./TreeStickModel";
  *
  * Convention for held-item models: the grip point (where the character's
  * hand wraps around the item) is at the origin, and the item's length runs
- * along the +Y axis. The hand socket in the character rig orients the item.
+ * along the +Y axis. The hand socket in the character rig orients the item,
+ * tilting it forward by the item type's angle (see {@link HeldItemGrip}).
  */
 const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   tree_stick: TreeStickModel,

@@ -157,7 +157,9 @@ selected slot; not yet synced to the server). The hotbar
 equipped item is rendered into the character's right hand — each item type
 registers its own R3F model in `game/items/` (grip at origin, length along
 +Y), attached to the hand joint inside the animated arm rig so swings carry
-it. The character editor's "Held item" selector previews any item in-hand
+it. `game/items/HeldItemGrip.ts` holds the forward tilt each item is carried
+at — a shared default plus per-item-type overrides (`tree_stick` is held
+closer to perpendicular with the arm). The character editor's "Held item" selector previews any item in-hand
 without touching the inventory.
 
 ### Character editor (`components/character-editor/`)

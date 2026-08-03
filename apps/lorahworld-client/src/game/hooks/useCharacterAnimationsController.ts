@@ -3,6 +3,7 @@
 import { type RefObject, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { CharacterAnimationActions } from "@/game/character";
+import { getDesiredMovementAnimation } from "@/game/character/CharacterAnimations/getDesiredMovementAnimation";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 
@@ -21,23 +22,6 @@ export interface IUseCharacterAnimationsControllerInputs {
 
 /** Seconds to crossfade between animation clips */
 const ANIMATION_FADE_SECONDS = 0.15;
-
-function getDesiredAnimation(
-  velocity: readonly [number, number, number] | null,
-): string {
-  if (!velocity) return "idle";
-  const [vx, vy, vz] = velocity;
-  // Airborne (jumping or falling). Grounded players report ~0 vertical
-  // velocity, so a threshold well above the per-step gravity step avoids
-  // false positives while walking down slopes.
-  if (Math.abs(vy) > 1.0) {
-    return "jumping";
-  }
-  if (Math.hypot(vx, vz) > 0.1) {
-    return "walking";
-  }
-  return "idle";
-}
 
 export function useCharacterAnimationsController(
   opts: IUseCharacterAnimationsControllerInputs,
@@ -67,8 +51,8 @@ export function useCharacterAnimationsController(
       velocity = opts.physicsEngine.getVelocity(opts.uid);
     }
 
-    const desired = getDesiredAnimation(velocity);
     const last = lastAppliedRef.current;
+    const desired = getDesiredMovementAnimation(velocity, last?.animation);
     const freshActions = !last || last.actions !== actions;
     if (!freshActions && last.animation === desired) {
       return;

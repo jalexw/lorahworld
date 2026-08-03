@@ -11,5 +11,8 @@ export { useCharacterAnimations } from './useCharacterAnimations';
 export { useLoadAllAnimations } from './useLoadAllAnimations';
 export { loadAllCharacterAnimationClips } from './loadAllCharacterAnimationClips';
 
+export { getDesiredMovementAnimation } from './getDesiredMovementAnimation';
+export type { MovementAnimationClipId } from './getDesiredMovementAnimation';
+
 export { CHARACTER_ANIMATION_CLIP_LOADERS } from "./CharacterAnimationClipLoaders";
 export type { CharacterAnimationClipId } from "./CharacterAnimationClipLoaders";

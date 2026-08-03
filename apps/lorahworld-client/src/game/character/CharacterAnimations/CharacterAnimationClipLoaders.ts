@@ -9,6 +9,9 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   },
   walking: async (): Promise<AnimationClipConfig<"walking">> => {
     return await import('./clips/walking').then(mod => mod.default)
+  },
+  running: async (): Promise<AnimationClipConfig<"running">> => {
+    return await import('./clips/running').then(mod => mod.default)
   }
 };
 

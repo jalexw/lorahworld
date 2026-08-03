@@ -126,8 +126,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           if git fetch origin "$BRANCH"; then
-            git worktree add "$WORKTREE" FETCH_HEAD
-            git -C "$WORKTREE" switch -C "$BRANCH" FETCH_HEAD
+            # Resolve the fetched tip to a concrete sha in the main repo:
+            # FETCH_HEAD is a per-worktree ref, so commands run inside the new
+            # worktree cannot see it.
+            FETCHED_SHA="$(git rev-parse FETCH_HEAD)"
+            git worktree add -B "$BRANCH" "$WORKTREE" "$FETCHED_SHA"
           else
             # First run ever: create the branch with no history from main.
             git worktree add --detach "$WORKTREE"

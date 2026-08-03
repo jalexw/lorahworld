@@ -106,7 +106,12 @@ export class WorldManager {
     const worldId: string = this.opts.defaultWorldId;
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
-    this.sockets.associate(socket.id, { world_id: worldId, uid: req.uid });
+    this.sockets.associate(socket.id, {
+      world_id: worldId,
+      uid: req.uid,
+      character_id: character.character_id,
+      character_name: character.name,
+    });
     // Enqueue the join before awaiting room membership so it is ordered ahead
     // of any later inputs from this socket.
     const resolved: WorldJoinRequest = {
@@ -161,6 +166,23 @@ export class WorldManager {
     this.opts.logger.log(
       `Player '${association.uid}' left world '${association.world_id}' (socket '${socket.id}').`,
     );
+  }
+
+  /**
+   * Character the socket joined its world with, or null if the socket has not
+   * joined a world (e.g. it is still sitting in the lobby).
+   */
+  public getSocketCharacter(
+    socketId: string,
+  ): { character_id: string; character_name: string } | null {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association?.character_id || !association.character_name) {
+      return null;
+    }
+    return {
+      character_id: association.character_id,
+      character_name: association.character_name,
+    };
   }
 
   /** Ids of worlds with a live (spawning or running) worker. */

@@ -25,6 +25,8 @@ import {
   createQueryTerrainRequestSchema,
   type QueryTerrainRequest,
 } from "@lorahworld/common/Terrain";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEvents";
 import { z } from "zod";
 import type LorahworldServer from "./lorahworld-server";
 import type { WorldManager } from "./world/WorldManager";
@@ -37,15 +39,64 @@ const updateCharacterAppearanceRequestSchema =
   createUpdateCharacterAppearanceRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 
+/**
+ * One entry per authenticated user currently connected to the server; a
+ * socket that joined a world contributes its character, a socket still in the
+ * lobby contributes a bare uid.
+ */
+function buildServerPlayerList(
+  server: LorahworldServer,
+  worlds: WorldManager,
+): AnnounceServerPlayerListEvent {
+  type PlayerEntry = AnnounceServerPlayerListEvent["players"][number];
+  const players = new Map<string, PlayerEntry>();
+  for (const connected of server.of("/").sockets.values()) {
+    const uid: string | undefined = connected.data.uid;
+    if (!uid) {
+      continue;
+    }
+    const character = worlds.getSocketCharacter(connected.id);
+    if (character) {
+      players.set(uid, {
+        uid,
+        character_id: character.character_id,
+        character_name: character.character_name,
+      });
+    } else if (!players.has(uid)) {
+      players.set(uid, { uid });
+    }
+  }
+  return {
+    type: "serverPlayerList",
+    server_timestamp: Date.now(),
+    players: [...players.values()],
+  };
+}
+
 export default function setupConnectionHandlers(
   server: LorahworldServer,
   worlds: WorldManager,
   characters: ICharacterStore,
+  // Public (wire-safe) config, already stripped of server-only flags — see
+  // toPublicServerConfig in utils/config.ts.
+  config: LorahworldServerConfig,
 ): void {
   verbose("Setting up server connection handlers...");
 
   server.on("connection", (socket) => {
     log(`Game socket connected: '${socket.id}'`);
+
+    socket.on("queryServerConfig", (): void => {
+      socket.emit("serverConfig", {
+        type: "serverConfig",
+        server_timestamp: Date.now(),
+        config,
+      });
+    });
+
+    socket.on("queryServerPlayerList", (): void => {
+      socket.emit("serverPlayerList", buildServerPlayerList(server, worlds));
+    });
 
     socket.on("playerJoin", (joinReq: JoinGameRequest) => {
       const parsed = joinGameRequestSchema.safeParse(joinReq);

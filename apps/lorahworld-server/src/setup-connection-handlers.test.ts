@@ -6,12 +6,41 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { Character } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
+import {
+  DefaultChunkRenderDistance,
+  DefaultChunkSize,
+  IN_GAME_DAY_TICKS,
+  type LorahworldServerConfig,
+} from "@lorahworld/common/LorahworldServerConfig";
+import { DEFAULT_TERRAIN_GENERATOR_ID } from "@lorahworld/common/ChunkTerrainGenerator";
+import {
+  createAnnounceServerConfigEventSchema,
+  createAnnounceServerPlayerListEventSchema,
+} from "@lorahworld/common/SocketEvents";
+import { z } from "zod";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 const AUTHED_UID = "22222222-2222-2222-2222-222222222222";
 const OTHER_UID = "33333333-3333-3333-3333-333333333333";
 const CHARACTER_ID = "44444444-4444-4444-4444-444444444444";
+
+const TEST_SERVER_CONFIG: LorahworldServerConfig = {
+  environment: "test",
+  api_server_id: "00000000-0000-0000-0000-000000000000",
+  tickrate: 25,
+  ticks_per_game_day: IN_GAME_DAY_TICKS,
+  debug: false,
+  game_server_port: 4269,
+  server_name: "lorahworld-server",
+  max_players: 8,
+  respawn_time: 50,
+  max_health: 100,
+  chunk_size: DefaultChunkSize,
+  chunk_render_distance: DefaultChunkRenderDistance,
+  default_world_id: "lorahworld",
+  default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+};
 
 const joinRequest = (uid: string): JoinGameRequest => ({
   type: "join",
@@ -78,9 +107,12 @@ interface FakeSocket {
   emit(event: string, payload: unknown): void;
 }
 
-function fakeSocket(authedUid: string | undefined): FakeSocket {
+function fakeSocket(
+  authedUid: string | undefined,
+  id: string = "socket-1",
+): FakeSocket {
   return {
-    id: "socket-1",
+    id,
     data: { uid: authedUid },
     handlers: new Map(),
     emitted: [],
@@ -100,16 +132,29 @@ function setup(
 ): {
   socket: FakeSocket;
   joinCalls: JoinGameRequest[];
+  /** Seed this to make the fake WorldManager report a joined character. */
+  joinedCharacters: Map<string, { character_id: string; character_name: string }>;
   trigger: (event: string, arg?: unknown) => void;
+  /** Connect an additional fake socket to the server's main namespace. */
+  connectSocket: (authedUid: string | undefined, id: string) => FakeSocket;
 } {
   const joinCalls: JoinGameRequest[] = [];
+  const joinedCharacters = new Map<
+    string,
+    { character_id: string; character_name: string }
+  >();
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
       return Promise.resolve();
     },
+    getSocketCharacter: (
+      socketId: string,
+    ): { character_id: string; character_name: string } | null =>
+      joinedCharacters.get(socketId) ?? null,
   } as unknown as WorldManager;
 
+  const namespaceSockets = new Map<string, FakeSocket>();
   let connectionHandler: ((socket: unknown) => void) | undefined;
   const server = {
     on: (event: string, handler: (socket: unknown) => void): void => {
@@ -117,19 +162,29 @@ function setup(
         connectionHandler = handler;
       }
     },
+    of: (_namespace: string): { sockets: Map<string, FakeSocket> } => ({
+      sockets: namespaceSockets,
+    }),
   } as unknown as LorahworldServer;
 
-  setupConnectionHandlers(server, worlds, store);
+  setupConnectionHandlers(server, worlds, store, TEST_SERVER_CONFIG);
   if (!connectionHandler) {
     throw new Error("connection handler was not registered");
   }
 
-  const socket = fakeSocket(authedUid);
-  connectionHandler(socket);
+  const connectSocket = (uid: string | undefined, id: string): FakeSocket => {
+    const connected = fakeSocket(uid, id);
+    namespaceSockets.set(connected.id, connected);
+    connectionHandler!(connected);
+    return connected;
+  };
+
+  const socket = connectSocket(authedUid, "socket-1");
 
   return {
     socket,
     joinCalls,
+    joinedCharacters,
     trigger: (event, arg) => {
       const handler = socket.handlers.get(event);
       if (!handler) {
@@ -137,6 +192,7 @@ function setup(
       }
       handler(arg);
     },
+    connectSocket,
   };
 }
 
@@ -235,5 +291,82 @@ describe("setupConnectionHandlers character management", () => {
     );
     expect(rejection).toBeDefined();
     expect(socket.emitted.find((e) => e.event === "characterUpdated")).toBeUndefined();
+  });
+});
+
+describe("setupConnectionHandlers queryServerConfig", () => {
+  test("responds with a schema-valid serverConfig announcement", () => {
+    const { socket, trigger } = setup(AUTHED_UID);
+    trigger("queryServerConfig");
+    const response = socket.emitted.find((e) => e.event === "serverConfig");
+    expect(response).toBeDefined();
+    const event = createAnnounceServerConfigEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.config).toEqual(TEST_SERVER_CONFIG);
+    expect(event.server_timestamp).toBeGreaterThan(0);
+  });
+});
+
+describe("setupConnectionHandlers queryServerPlayerList", () => {
+  test("lists every authenticated user, with the character they joined with", () => {
+    const { socket, trigger, connectSocket, joinedCharacters } =
+      setup(AUTHED_UID);
+    connectSocket(OTHER_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+
+    trigger("queryServerPlayerList");
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    expect(response).toBeDefined();
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players).toHaveLength(2);
+    const inLobby = event.players.find((p) => p.uid === AUTHED_UID);
+    expect(inLobby).toEqual({ uid: AUTHED_UID });
+    const inWorld = event.players.find((p) => p.uid === OTHER_UID);
+    expect(inWorld).toEqual({
+      uid: OTHER_UID,
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+  });
+
+  test("collapses multiple sockets from the same user into one entry", () => {
+    const { socket, trigger, connectSocket, joinedCharacters } =
+      setup(AUTHED_UID);
+    connectSocket(AUTHED_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+
+    trigger("queryServerPlayerList");
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players).toHaveLength(1);
+    expect(event.players[0]).toEqual({
+      uid: AUTHED_UID,
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+  });
+
+  test("omits sockets without an authenticated uid", () => {
+    const { socket, trigger, connectSocket } = setup(AUTHED_UID);
+    connectSocket(undefined, "socket-2");
+
+    trigger("queryServerPlayerList");
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players).toHaveLength(1);
+    expect(event.players[0]!.uid).toBe(AUTHED_UID);
   });
 });

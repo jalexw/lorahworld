@@ -2,6 +2,7 @@
 import { Server as BunSocketIoEngine } from "@socket.io/bun-engine";
 import {
   ServerConfigLoader,
+  toPublicServerConfig,
   type LorahworldServerRuntimeConfig,
 } from "@/utils/config";
 import LorahworldServer from "@/lorahworld-server";
@@ -136,7 +137,14 @@ export default async function main(): Promise<void> {
     idleShutdownMs: parseIdleShutdownMs(),
   });
 
-  setupConnectionHandlers(server, worldManager, characterStore);
+  // Hand the connection handlers the wire-safe public config (server-only
+  // flags stripped) so they can answer queryServerConfig.
+  setupConnectionHandlers(
+    server,
+    worldManager,
+    characterStore,
+    toPublicServerConfig(config),
+  );
 
   const SETUP_DURATION_MS: number = Date.now() - START_SERVER_SETUP_TIME;
   LOGGER.verbose(

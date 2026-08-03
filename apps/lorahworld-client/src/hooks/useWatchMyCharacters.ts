@@ -5,6 +5,7 @@ import useMyCharactersStore from "@/hooks/useMyCharactersStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import type {
   AnnounceCharacterCreatedEvent,
+  AnnounceCharacterDeletedEvent,
   AnnounceCharacterUpdatedEvent,
   AnnounceMyCharactersEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -18,8 +19,9 @@ import { useEffect } from "react";
  */
 export default function useWatchMyCharacters(): void {
   const connectionRef = useGameServerConnectionRef();
-  const { setCharacters, upsertCharacter } = useMyCharactersStore();
-  const { syncCharacter } = useSelectedCharacterStore();
+  const { setCharacters, upsertCharacter, removeCharacter } =
+    useMyCharactersStore();
+  const { syncCharacter, forgetCharacter } = useSelectedCharacterStore();
 
   useEffect(() => {
     if (!connectionRef.current) {
@@ -48,9 +50,16 @@ export default function useWatchMyCharacters(): void {
       syncCharacter(event.character);
     }
 
+    function onCharacterDeleted(event: AnnounceCharacterDeletedEvent): void {
+      if (cancel) return;
+      removeCharacter(event.character.character_id);
+      forgetCharacter(event.character.character_id);
+    }
+
     connection.io.on("myCharacters", onMyCharacters);
     connection.io.on("characterCreated", onCharacterCreated);
     connection.io.on("characterUpdated", onCharacterUpdated);
+    connection.io.on("characterDeleted", onCharacterDeleted);
 
     connection.queryMyCharacters();
 
@@ -59,6 +68,7 @@ export default function useWatchMyCharacters(): void {
       connection.io.off("myCharacters", onMyCharacters);
       connection.io.off("characterCreated", onCharacterCreated);
       connection.io.off("characterUpdated", onCharacterUpdated);
+      connection.io.off("characterDeleted", onCharacterDeleted);
       return;
     };
   }, []);

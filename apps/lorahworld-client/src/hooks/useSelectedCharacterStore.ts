@@ -12,6 +12,8 @@ export interface ISelectedCharacterStore {
   clearSelectedCharacter: () => void;
   /** Keep the selection in sync when the server reports an updated character. */
   syncCharacter: (character: Character) => void;
+  /** Drop the selection when the server reports the character was deleted. */
+  forgetCharacter: (character_id: string) => void;
 }
 
 const selectedCharacterLocalStorageKey =
@@ -31,6 +33,12 @@ const useSelectedCharacterStore = create<ISelectedCharacterStore>()(
         const selected = get().character;
         if (selected && selected.character_id === character.character_id) {
           set({ character });
+        }
+      },
+      forgetCharacter: (character_id: string): void => {
+        const selected = get().character;
+        if (selected && selected.character_id === character_id) {
+          set({ character: null });
         }
       },
     }),

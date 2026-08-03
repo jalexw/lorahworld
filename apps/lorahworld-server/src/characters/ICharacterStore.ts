@@ -18,6 +18,11 @@ export interface IUpdateCharacterAppearanceInput {
   appearance: PlayerAppearanceDefinition;
 }
 
+export interface IDeleteCharacterInput {
+  character_id: string;
+  owner_uid: string;
+}
+
 export interface ICharacterStore {
   /** All characters owned by the given user. */
   listForUser(owner_uid: string): Promise<readonly Character[]>;
@@ -32,4 +37,10 @@ export interface ICharacterStore {
   updateAppearance(
     input: IUpdateCharacterAppearanceInput,
   ): Promise<Character | null>;
+  /**
+   * Permanently delete a character. Returns the deleted character's last
+   * stored state, or null when the character does not exist or is not owned by
+   * `owner_uid`.
+   */
+  delete(input: IDeleteCharacterInput): Promise<Character | null>;
 }

@@ -16,8 +16,10 @@ import {
 } from "@lorahworld/common/JoinGameRequest";
 import {
   createCreateCharacterRequestSchema,
+  createDeleteCharacterRequestSchema,
   createUpdateCharacterAppearanceRequestSchema,
   type CreateCharacterRequest,
+  type DeleteCharacterRequest,
   type UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
@@ -37,6 +39,7 @@ const joinGameRequestSchema = createJoinGameRequestSchema(z);
 const createCharacterRequestSchema = createCreateCharacterRequestSchema(z);
 const updateCharacterAppearanceRequestSchema =
   createUpdateCharacterAppearanceRequestSchema(z);
+const deleteCharacterRequestSchema = createDeleteCharacterRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 
 /**
@@ -264,6 +267,74 @@ export default function setupConnectionHandlers(
           });
       },
     );
+
+    socket.on("deleteCharacter", (request: DeleteCharacterRequest): void => {
+      const uid: string | undefined = socket.data.uid;
+      if (!uid) {
+        error(
+          `Ignoring deleteCharacter from socket '${socket.id}': no authenticated uid.`,
+        );
+        return;
+      }
+      const parsed = deleteCharacterRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(
+          `Received invalid deleteCharacter request from socket '${socket.id}'`,
+        );
+        socket.emit("characterActionRejected", {
+          type: "characterActionRejected",
+          action: "deleteCharacter",
+          reason: "Invalid character deletion request.",
+        });
+        return;
+      }
+      const character_id: string = parsed.data.character_id;
+
+      // Refuse to delete a character that is currently playing in a world
+      // (from this socket or any other connected one).
+      for (const connected of server.of("/").sockets.values()) {
+        const joined = worlds.getSocketCharacter(connected.id);
+        if (joined?.character_id === character_id) {
+          socket.emit("characterActionRejected", {
+            type: "characterActionRejected",
+            action: "deleteCharacter",
+            reason: "Character is currently in game. Leave the game first.",
+          });
+          return;
+        }
+      }
+
+      characters
+        .delete({ character_id, owner_uid: uid })
+        .then((character: Character | null): void => {
+          if (!character) {
+            socket.emit("characterActionRejected", {
+              type: "characterActionRejected",
+              action: "deleteCharacter",
+              reason:
+                "Character does not exist or does not belong to the authenticated user.",
+            });
+            return;
+          }
+          log(
+            `Player '${uid}' deleted character '${character.name}' ('${character.character_id}').`,
+          );
+          socket.emit("characterDeleted", {
+            type: "characterDeleted",
+            character,
+          });
+        })
+        .catch((e: unknown): void => {
+          error(
+            `Error handling deleteCharacter: ${e instanceof Error ? e.message : String(e)}`,
+          );
+          socket.emit("characterActionRejected", {
+            type: "characterActionRejected",
+            action: "deleteCharacter",
+            reason: "Failed to delete character.",
+          });
+        });
+    });
 
     socket.on("playerMove", (input: ClientControlsInput) => {
       try {

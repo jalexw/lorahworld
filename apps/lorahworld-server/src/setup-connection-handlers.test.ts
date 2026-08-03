@@ -95,6 +95,18 @@ function fakeCharacterStore(seed: readonly Character[] = []): ICharacterStore & 
       character.appearance = input.appearance;
       return Promise.resolve(character);
     },
+    delete: (input): Promise<Character | null> => {
+      const index = characters.findIndex(
+        (c) =>
+          c.character_id === input.character_id &&
+          c.owner_uid === input.owner_uid,
+      );
+      if (index === -1) {
+        return Promise.resolve(null);
+      }
+      const [deleted] = characters.splice(index, 1);
+      return Promise.resolve(deleted ?? null);
+    },
   };
 }
 
@@ -291,6 +303,79 @@ describe("setupConnectionHandlers character management", () => {
     );
     expect(rejection).toBeDefined();
     expect(socket.emitted.find((e) => e.event === "characterUpdated")).toBeUndefined();
+  });
+
+  test("deleteCharacter deletes a character owned by the user", async () => {
+    const store = fakeCharacterStore([characterFor(AUTHED_UID)]);
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("deleteCharacter", {
+      type: "deleteCharacter",
+      character_id: CHARACTER_ID,
+    });
+    await flush();
+    const response = socket.emitted.find((e) => e.event === "characterDeleted");
+    expect(response).toBeDefined();
+    const payload = response!.payload as { character: Character };
+    expect(payload.character.character_id).toBe(CHARACTER_ID);
+    expect(store.characters).toHaveLength(0);
+  });
+
+  test("deleteCharacter rejects a character owned by someone else", async () => {
+    const store = fakeCharacterStore([characterFor(OTHER_UID)]);
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("deleteCharacter", {
+      type: "deleteCharacter",
+      character_id: CHARACTER_ID,
+    });
+    await flush();
+    const rejection = socket.emitted.find(
+      (e) => e.event === "characterActionRejected",
+    );
+    expect(rejection).toBeDefined();
+    expect(socket.emitted.find((e) => e.event === "characterDeleted")).toBeUndefined();
+    expect(store.characters).toHaveLength(1);
+  });
+
+  test("deleteCharacter rejects a character that is currently in game", async () => {
+    const store = fakeCharacterStore([characterFor(AUTHED_UID)]);
+    const { socket, trigger, connectSocket, joinedCharacters } = setup(
+      AUTHED_UID,
+      store,
+    );
+    connectSocket(AUTHED_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+    trigger("deleteCharacter", {
+      type: "deleteCharacter",
+      character_id: CHARACTER_ID,
+    });
+    await flush();
+    const rejection = socket.emitted.find(
+      (e) => e.event === "characterActionRejected",
+    );
+    expect(rejection).toBeDefined();
+    expect((rejection!.payload as { reason: string }).reason).toContain(
+      "currently in game",
+    );
+    expect(socket.emitted.find((e) => e.event === "characterDeleted")).toBeUndefined();
+    expect(store.characters).toHaveLength(1);
+  });
+
+  test("deleteCharacter rejects an invalid request", async () => {
+    const store = fakeCharacterStore([characterFor(AUTHED_UID)]);
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("deleteCharacter", {
+      type: "deleteCharacter",
+      character_id: "not-a-uuid",
+    });
+    await flush();
+    const rejection = socket.emitted.find(
+      (e) => e.event === "characterActionRejected",
+    );
+    expect(rejection).toBeDefined();
+    expect(store.characters).toHaveLength(1);
   });
 });
 

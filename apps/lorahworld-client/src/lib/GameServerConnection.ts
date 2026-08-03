@@ -3,6 +3,7 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   ClientToServerEvents,
   CreateCharacterRequest,
+  DeleteCharacterRequest,
   ServerToClientEvents,
   UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
@@ -158,6 +159,11 @@ class GameServerConnection {
     request: UpdateCharacterAppearanceRequest,
   ): void {
     this.io.emit('updateCharacterAppearance', request);
+    return;
+  }
+
+  public deleteCharacter(request: DeleteCharacterRequest): void {
+    this.io.emit('deleteCharacter', request);
     return;
   }
 }

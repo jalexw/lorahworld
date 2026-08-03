@@ -11,6 +11,7 @@ interface IMyCharactersStoreState {
 interface IMyCharactersStoreActions {
   setCharacters(characters: readonly Character[]): void;
   upsertCharacter(character: Character): void;
+  removeCharacter(character_id: string): void;
 }
 
 interface IMyCharactersStore
@@ -30,6 +31,18 @@ const useMyCharactersStore = create<IMyCharactersStore>()((set) => ({
         (c) => c.character_id !== character.character_id,
       );
       return { characters: [...withoutCharacter, character] };
+    });
+  },
+  removeCharacter: (character_id: string): void => {
+    set((state) => {
+      if (state.characters === null) {
+        return state;
+      }
+      return {
+        characters: state.characters.filter(
+          (c) => c.character_id !== character_id,
+        ),
+      };
     });
   },
 }));

@@ -107,8 +107,8 @@ chunk only ever needs to be generated once.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `queryTerrain`
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
 
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.
@@ -122,8 +122,9 @@ is online, mid-update, down (VM reachable), or unreachable.
 ### Characters
 Users (auth uid) own multiple characters (`characters` table). The lobby page
 (`/game/lobby`) lists the user's characters and lets them create new ones
-(globally unique character name) or select one to play; the selection persists
-in localStorage. `playerJoin` only sends the `character_id` — the server loads
+(globally unique character name), select one to play, or delete one (behind a
+confirmation dialog; the server refuses to delete a character that is
+currently in a world); the selection persists in localStorage. `playerJoin` only sends the `character_id` — the server loads
 the character from Postgres, enforces ownership, and forwards the resolved
 character (name + appearance) into the world worker. The character editor
 saves appearance changes to the selected character via

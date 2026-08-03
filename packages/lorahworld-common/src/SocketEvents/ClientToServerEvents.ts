@@ -2,6 +2,7 @@ import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { JoinGameRequest } from "./JoinGameRequest";
 import type { CreateCharacterRequest } from "./CreateCharacterRequest";
 import type { UpdateCharacterAppearanceRequest } from "./UpdateCharacterAppearanceRequest";
+import type { DeleteCharacterRequest } from "./DeleteCharacterRequest";
 import type { QueryTerrainRequest } from "@/Terrain";
 import type { WorldId } from "@/WorldDefinition";
 
@@ -11,6 +12,7 @@ export interface ClientToServerEvents {
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;
+  deleteCharacter: (request: DeleteCharacterRequest) => void;
   queryMyCharacters: () => void;
   queryServerPlayerList: () => void;
   queryServerConfig: () => void;

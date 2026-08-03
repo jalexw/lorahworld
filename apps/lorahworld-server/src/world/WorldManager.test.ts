@@ -150,6 +150,8 @@ const characterStore: ICharacterStore = {
   create: (): Promise<Character> => Promise.reject(new Error("not implemented")),
   updateAppearance: (): Promise<Character | null> =>
     Promise.reject(new Error("not implemented")),
+  delete: (): Promise<Character | null> =>
+    Promise.reject(new Error("not implemented")),
 };
 
 function joinReq(name: string): JoinGameRequest {

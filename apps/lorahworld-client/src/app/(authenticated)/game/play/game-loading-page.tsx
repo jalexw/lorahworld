@@ -10,11 +10,16 @@ import { Button, cn, VisuallyHidden } from "@schemavaults/ui";
 import { CheckCircle, Loader2, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
+import { useCancelLoadingGameHref } from "./CancelLoadingGameHrefContext";
 
-function ExitToHomepage(): ReactElement {
+interface CancelJoiningGameButtonProps {
+  cancelLoadingHref: string;
+}
+
+function ExitToHomepage({ cancelLoadingHref }: CancelJoiningGameButtonProps): ReactElement {
   return (
     <div className="absolute top-4 right-4">
-      <Link href="/">
+      <Link href={cancelLoadingHref}>
         <Button className="flex items-center justify-center hover:cursor-pointer p-2">
           <LogOut className="w-4 md:w-6 h-4 md:h-6" />
           <VisuallyHidden>Cancel joining game</VisuallyHidden>
@@ -26,6 +31,7 @@ function ExitToHomepage(): ReactElement {
 
 function GameLoadingPage(): ReactElement {
   const loadingStates: GameInitialLoadingState = useGameLoadingState();
+  const cancelLoadingHref = useCancelLoadingGameHref();
 
   return (
     <>
@@ -70,7 +76,7 @@ function GameLoadingPage(): ReactElement {
           </ul>
         </div>
       </main>
-      <ExitToHomepage />
+      <ExitToHomepage cancelLoadingHref={cancelLoadingHref} />
     </>
   );
 }

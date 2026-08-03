@@ -19,6 +19,7 @@ import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBas
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { PhysicsEngineProvider } from "@/game/physics";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
+import { CancelLoadingGameHrefContext } from "./CancelLoadingGameHrefContext";
 
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
   ssr: false,
@@ -56,26 +57,28 @@ export default function GamePage(): ReactElement {
   }, []);
 
   return (
-    <Suspense fallback={<GameLoadingPage />}>
-      <PlayableCharacterBaseModelProvider>
-        <GameControlledCharacterAppearanceProvider
-          fallback={GameLoadingPage}
-        >
-          <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
-            <AllCharacterAnimationsProvider
-              allAnimationsPromise={allAnimations}
-            >
-              <GameControlledPlayerManager>
-                <GameLogicProvider fallback={() => <GameLoadingPage />}>
-                  <GameReadyGate>
-                    <Game />
-                  </GameReadyGate>
-                </GameLogicProvider>
-              </GameControlledPlayerManager>
-            </AllCharacterAnimationsProvider>
-          </PhysicsEngineProvider>
-        </GameControlledCharacterAppearanceProvider>
-      </PlayableCharacterBaseModelProvider>
-    </Suspense>
+    <CancelLoadingGameHrefContext value="/game/lobby">
+      <Suspense fallback={<GameLoadingPage />}>
+        <PlayableCharacterBaseModelProvider>
+          <GameControlledCharacterAppearanceProvider
+            fallback={GameLoadingPage}
+          >
+            <PhysicsEngineProvider physicsEnginePromise={physicsEngine}>
+              <AllCharacterAnimationsProvider
+                allAnimationsPromise={allAnimations}
+              >
+                <GameControlledPlayerManager>
+                  <GameLogicProvider fallback={() => <GameLoadingPage />}>
+                    <GameReadyGate>
+                      <Game />
+                    </GameReadyGate>
+                  </GameLogicProvider>
+                </GameControlledPlayerManager>
+              </AllCharacterAnimationsProvider>
+            </PhysicsEngineProvider>
+          </GameControlledCharacterAppearanceProvider>
+        </PlayableCharacterBaseModelProvider>
+      </Suspense>
+    </CancelLoadingGameHrefContext>
   );
 }

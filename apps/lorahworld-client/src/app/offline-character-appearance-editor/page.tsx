@@ -25,6 +25,6 @@ export default async function OfflineCharacterAppearanceEditorPage(): Promise<Re
 }
 
 export const metadata: Metadata = {
-  title: "Offline Character Appearance Editor",
+  title: "Lorahworld | Offline Character Appearance Editor",
   description: OFFLINE_CHARACTER_EDITOR_DESCRIPTION,
 };

@@ -18,12 +18,14 @@ import useConnectionSettings from "@/hooks/useConnectionSettings";
 import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
+import useDebug from "@/hooks/useDebug";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import { LoadingPage } from "@schemavaults/ui";
 
 export default function DevGameServerConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
+  const debug: boolean = useDebug();
   const connectionSettings = useConnectionSettings();
   const uid: string = connectionSettings.uid;
   const loading = useGameLoadingState();
@@ -40,15 +42,24 @@ export default function DevGameServerConnectionManager({
     console.warn(
       "[GameServerConnectionManager] INSECURE DEV UID AUTH: connecting with raw uid instead of an access token.",
     );
-    gameServerConnectionRef.current = new GameServerConnection(
+    const connection = new GameServerConnection(
       connectionSettings,
       { insecure_dev_uid: uid },
     );
+    gameServerConnectionRef.current = connection;
+
+    if (debug) {
+      console.log(
+        "[GameServerConnectionManager] Initialized connection: ",
+        connection,
+      );
+    }
+
     setLoadingState((state: GameInitialLoadingState) => ({
       ...state,
       connection: true,
     }));
-  }, [connectionSettings, uid, setLoadingState]);
+  }, [connectionSettings, uid, setLoadingState, debug]);
 
   if (!loading.connection) {
     return (

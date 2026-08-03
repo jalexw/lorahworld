@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
+import { Button, Checkbox, Collapsible, CollapsibleContent, CollapsibleTrigger, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
 import { useEffect, useEffectEvent, type ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Dices, Play } from "lucide-react";
@@ -38,7 +38,8 @@ function GameServerConnectionForm(
       game_server_password: "",
       uid: allow_insecure_dev_uid ? "" : (
         prodAuthCurrentUser ? prodAuthCurrentUser.uid : ""
-      )
+      ),
+      debug: false
     },
   });
 
@@ -135,48 +136,80 @@ function GameServerConnectionForm(
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="uid"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Player UID</FormLabel>
-              <div className="flex flex-row flex-nowrap gap-2">
-                <FormControl>
-                  <Input
-                    {...field}
-                    suppressHydrationWarning
-                    disabled={field.disabled || !allow_insecure_dev_uid}
-                  />
-                </FormControl>
-                {
-                  // Show randomize button (but only when UID is not determined by auth client)
-                  allow_insecure_dev_uid && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="flex flex-row flex-nowrap gap-2 shrink-0"
-                      onClick={(): void => {
-                        form.setValue("uid", crypto.randomUUID(), {
-                          shouldValidate: true,
-                          shouldDirty: true,
-                        });
-                      }}
-                    >
-                      <Dices className="h-4 w-4" />
-                      Randomize
-                    </Button>
-                  )
-                }
+        <Collapsible
+          variant="outline"
+          className="mt-4"
+          defaultOpen={allow_insecure_dev_uid}
+        >
+          <CollapsibleTrigger>Advanced Settings</CollapsibleTrigger>
+          {/* forceMount keeps the fields registered with react-hook-form while collapsed */}
+          <CollapsibleContent forceMount>
+            <FormField
+              control={form.control}
+              name="uid"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Player UID</FormLabel>
+                  <div className="flex flex-row flex-nowrap gap-2">
+                    <FormControl>
+                      <Input
+                        {...field}
+                        suppressHydrationWarning
+                        disabled={field.disabled || !allow_insecure_dev_uid}
+                      />
+                    </FormControl>
+                    {
+                      // Show randomize button (but only when UID is not determined by auth client)
+                      allow_insecure_dev_uid && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="flex flex-row flex-nowrap gap-2 shrink-0"
+                          onClick={(): void => {
+                            form.setValue("uid", crypto.randomUUID(), {
+                              shouldValidate: true,
+                              shouldDirty: true,
+                            });
+                          }}
+                        >
+                          <Dices className="h-4 w-4" />
+                          Randomize
+                        </Button>
+                      )
+                    }
 
-              </div>
-              <FormDescription>
-                { allow_insecure_dev_uid ? devUidFieldDescription : prodUidFieldDescription }
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                  </div>
+                  <FormDescription>
+                    { allow_insecure_dev_uid ? devUidFieldDescription : prodUidFieldDescription }
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="debug"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start gap-3 space-y-0 mt-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked): void => field.onChange(checked === true)}
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel>Debug Mode</FormLabel>
+                    <FormDescription>
+                      Log verbose connection/game details to the console and render world grid lines.
+                    </FormDescription>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CollapsibleContent>
+        </Collapsible>
 
         <div className="w-full flex items-center justify-center mt-10">
           <Button className="flex flex-row flex-nowrap gap-4" type='submit'>

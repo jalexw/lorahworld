@@ -11,6 +11,10 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import {
+  withGameServerPassword,
+  type GameServerHandshakeAuthPayload,
+} from "./GameServerHandshakeAuth";
 
 /**
  * Resolves a fresh access token (JWT string) scoped to the game server's
@@ -32,6 +36,16 @@ export type GameServerConnectionAuth =
   | AccessTokenProvider
   | InsecureDevUidHandshake;
 
+export interface GameServerConnectionHandlers {
+  /**
+   * Called when the server refuses the connection — most often a missing or
+   * incorrect game server password, or a rejected access token. Socket.IO does
+   * not retry after a handshake middleware rejection, so the connection is
+   * dead once this fires.
+   */
+  onConnectError?: (error: Error) => void;
+}
+
 class GameServerConnection {
   protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
   protected readonly game_server_url: string;
@@ -41,6 +55,7 @@ class GameServerConnection {
   public constructor(
     settings: GameServerConnectionSettingsFormData,
     auth: GameServerConnectionAuth,
+    handlers?: GameServerConnectionHandlers,
   ) {
     this.game_server_url = settings.game_server_url;
     this.game_server_password = settings.game_server_password;
@@ -50,13 +65,16 @@ class GameServerConnection {
       autoConnect: false,
       // Re-evaluated on every (re)connection: acquire a fresh access token and
       // hand it to the server, which validates it during the handshake (or, in
-      // insecure dev mode, hand over the self-declared uid).
-      auth: (cb: (data: { token: string } | { uid: string }) => void): void => {
+      // insecure dev mode, hand over the self-declared uid). The optional game
+      // server password rides along with either identity — servers configured
+      // with GAME_SERVER_PASSWORD refuse the handshake without it.
+      auth: (cb: (data: GameServerHandshakeAuthPayload) => void): void => {
+        const password: string | undefined = this.game_server_password;
         if (typeof auth !== "function") {
           console.warn(
             "[GameServerConnection] INSECURE DEV UID AUTH: sending self-declared uid in handshake.",
           );
-          cb({ uid: auth.insecure_dev_uid });
+          cb(withGameServerPassword({ uid: auth.insecure_dev_uid }, password));
           return;
         }
         if (this.debug) {
@@ -65,14 +83,16 @@ class GameServerConnection {
           );
         }
         auth()
-          .then((token: string): void => cb({ token }))
+          .then((token: string): void =>
+            cb(withGameServerPassword({ token }, password)),
+          )
           .catch((e: unknown): void => {
             console.error(
               "[GameServerConnection] Failed to acquire access token for connection:",
               e,
             );
             // Still complete the handshake so the server can reject it cleanly.
-            cb({ token: "" });
+            cb(withGameServerPassword({ token: "" }, password));
           });
       },
     });
@@ -87,13 +107,17 @@ class GameServerConnection {
           `[GameServerConnection] Disconnected from '${this.game_server_url}': ${reason}`,
         );
       });
-      this.server.on("connect_error", (e: Error): void => {
-        console.error(
-          `[GameServerConnection] Connection error for '${this.game_server_url}':`,
-          e,
-        );
-      });
     }
+    // Always reported (not just in debug mode): a rejected handshake — wrong
+    // game server password, bad access token — is otherwise invisible, and the
+    // client would sit on the loading screen forever.
+    this.server.on("connect_error", (e: Error): void => {
+      console.error(
+        `[GameServerConnection] Connection error for '${this.game_server_url}':`,
+        e,
+      );
+      handlers?.onConnectError?.(e);
+    });
     this.connect();
   }
 

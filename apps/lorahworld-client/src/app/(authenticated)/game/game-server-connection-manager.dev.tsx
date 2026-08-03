@@ -20,12 +20,15 @@ import useGameLoadingState, {
 } from "@/hooks/useGameLoadingState";
 import useDebug from "@/hooks/useDebug";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
-import { LoadingPage } from "@schemavaults/ui";
+import { LoadingPage, useToast } from "@schemavaults/ui";
+import { useRouter } from "next/navigation";
 
 export default function DevGameServerConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
   const debug: boolean = useDebug();
+  const router = useRouter();
+  const { toast } = useToast();
   const connectionSettings = useConnectionSettings();
   const uid: string = connectionSettings.uid;
   const loading = useGameLoadingState();
@@ -45,6 +48,19 @@ export default function DevGameServerConnectionManager({
     const connection = new GameServerConnection(
       connectionSettings,
       { insecure_dev_uid: uid },
+      {
+        // A refused handshake (wrong/missing game server password, or a server
+        // that is not running with insecure dev uid auth) is terminal —
+        // Socket.IO does not retry — so send the player back to /connect.
+        onConnectError: (e: Error): void => {
+          toast({
+            variant: "destructive",
+            title: "Game server refused the connection!",
+            description: e.message,
+          });
+          router.push("/connect");
+        },
+      },
     );
     gameServerConnectionRef.current = connection;
 
@@ -59,7 +75,7 @@ export default function DevGameServerConnectionManager({
       ...state,
       connection: true,
     }));
-  }, [connectionSettings, uid, setLoadingState, debug]);
+  }, [connectionSettings, uid, setLoadingState, debug, router, toast]);
 
   if (!loading.connection) {
     return (

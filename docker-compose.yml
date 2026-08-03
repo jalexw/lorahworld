@@ -81,6 +81,11 @@ services:
       TICKRATE: ${TICKRATE:-40}
       DEBUG: ${DEBUG:-false}
 
+      # Optional shared password every player must enter on the client's
+      # /connect screen before the server accepts their socket. Unset/blank
+      # (the default) leaves the server open to any authenticated player.
+      GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
+
       # Compiled migrations baked into the image by the Dockerfile runtime stage.
       MIGRATIONS_DIRECTORY: /app/migrations
 
@@ -130,6 +135,11 @@ services:
       DEFAULT_TERRAIN_GENERATOR: hills_v1
       TICKRATE: "40"
       DEBUG: "true"
+
+      # Same optional shared password gate as the production service, so the
+      # feature can be exercised locally: set GAME_SERVER_PASSWORD in .env and
+      # type it into the /connect form. Blank by default.
+      GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
 
       # Compiled migrations baked into the image by the Dockerfile runtime stage.
       MIGRATIONS_DIRECTORY: /app/migrations

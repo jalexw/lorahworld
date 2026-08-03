@@ -132,7 +132,12 @@ function GameServerConnectionForm(
             <FormItem>
               <FormLabel>Game Server Password</FormLabel>
               <FormControl>
-                <Input {...field} suppressHydrationWarning />
+                <Input
+                  {...field}
+                  type="password"
+                  autoComplete="off"
+                  suppressHydrationWarning
+                />
               </FormControl>
               <FormDescription>
                 (Optional) Specify the password of the game server you would like to join, if required!

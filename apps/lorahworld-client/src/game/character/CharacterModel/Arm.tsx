@@ -5,6 +5,7 @@ import BodyParts from "./CharacterBodyPartEnum";
 import type { IPlayerModelShape } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import HeldItemModel from "@/game/items/HeldItemModel";
+import { getHeldItemForwardTiltRadians } from "@/game/items/HeldItemGrip";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import { extend } from "@react-three/fiber";
@@ -32,13 +33,6 @@ export interface ArmProps {
   /** Item held in this arm's hand, if any. */
   heldItemTypeId?: ItemTypeId | null;
 }
-
-/**
- * How far a held item tilts forward (toward +Z, the direction the character
- * faces) from the arm's resting "straight down" orientation, so the item is
- * carried at a natural diagonal instead of pointing straight up.
- */
-const HELD_ITEM_FORWARD_TILT_RADIANS: number = 0.5;
 
 // Helper function to calculate rotation to align cylinder with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
@@ -205,7 +199,7 @@ function Arm({
             {heldItemTypeId && (
               <group
                 position={[relativeHand.x, relativeHand.y, relativeHand.z]}
-                rotation={[HELD_ITEM_FORWARD_TILT_RADIANS, 0, 0]}
+                rotation={[getHeldItemForwardTiltRadians(heldItemTypeId), 0, 0]}
               >
                 <HeldItemModel item_type_id={heldItemTypeId} />
               </group>

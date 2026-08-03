@@ -1,5 +1,4 @@
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type {
   ClientToServerEvents,
   ServerToClientEvents,
@@ -11,8 +10,6 @@ interface InterServerEvents {}
 
 interface SocketData {
   uid: string;
-  username: string;
-  appearance: PlayerAppearanceDefinition;
 }
 
 export type Server = SocketIOServer<

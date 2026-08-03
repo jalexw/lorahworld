@@ -1,7 +1,7 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import type { PlayerLeftEvent, JoinGameRequest } from "@lorahworld/common/SocketEvents";
+import type { PlayerLeftEvent, WorldJoinRequest } from "@lorahworld/common/SocketEvents";
 
 export type TGameTickInput =
-  | JoinGameRequest
+  | WorldJoinRequest
   | ClientControlsInput
   | PlayerLeftEvent;

@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { parseInsecureUidAuthFlag } from "./config";
+import {
+  parseInsecureUidAuthFlag,
+  toPublicServerConfig,
+  type LorahworldServerRuntimeConfig,
+} from "./config";
+import {
+  DefaultChunkRenderDistance,
+  DefaultChunkSize,
+  IN_GAME_DAY_TICKS,
+} from "@lorahworld/common/LorahworldServerConfig";
+import { DEFAULT_TERRAIN_GENERATOR_ID } from "@lorahworld/common/ChunkTerrainGenerator";
 
 describe("parseInsecureUidAuthFlag", () => {
   test.each([undefined, "", "false", "TRUE", "1", "yes", "garbage"])(
@@ -76,5 +86,33 @@ describe("parseInsecureUidAuthFlag", () => {
         node_env: "production",
       }),
     ).toThrow(/NODE_ENV=production/);
+  });
+});
+
+describe("toPublicServerConfig", () => {
+  const runtimeConfig: LorahworldServerRuntimeConfig = {
+    environment: "test",
+    api_server_id: "00000000-0000-0000-0000-000000000000",
+    dangerously_allow_insecure_uid_auth: true,
+    tickrate: 25,
+    ticks_per_game_day: IN_GAME_DAY_TICKS,
+    debug: false,
+    game_server_port: 4269,
+    server_name: "lorahworld-server",
+    max_players: 8,
+    respawn_time: 50,
+    max_health: 100,
+    chunk_size: DefaultChunkSize,
+    chunk_render_distance: DefaultChunkRenderDistance,
+    default_world_id: "lorahworld",
+    default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+  };
+
+  test("strips the insecure-uid-auth flag and keeps everything else", () => {
+    const publicConfig = toPublicServerConfig(runtimeConfig);
+    expect("dangerously_allow_insecure_uid_auth" in publicConfig).toBe(false);
+    const { dangerously_allow_insecure_uid_auth: _flag, ...expected } =
+      runtimeConfig;
+    expect(publicConfig).toEqual(expected);
   });
 });

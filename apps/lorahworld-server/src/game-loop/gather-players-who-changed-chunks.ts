@@ -7,12 +7,12 @@ export function mapPlayerChunkIds(
   chunk_size: number,
 ): Map<string, ChunkId> {
   const chunkIds = new Map<string, ChunkId>();
-  for (const [username, movementData] of Object.entries(
+  for (const [uid, movementData] of Object.entries(
     state.player_positions,
   )) {
     if (!movementData) continue;
     chunkIds.set(
-      username,
+      uid,
       ChunkCoordinates.fromWorldPositionTuple(
         movementData.position,
         chunk_size,
@@ -41,13 +41,13 @@ export default function gatherPlayersWhoChangedChunks({
   chunk_size,
 }: IGatherPlayersWhoChangedChunksInputs): Set<string> {
   const playersWhoChangedChunks = new Set<string>();
-  for (const [username, currentChunkId] of mapPlayerChunkIds(
+  for (const [uid, currentChunkId] of mapPlayerChunkIds(
     state,
     chunk_size,
   )) {
-    const previousChunkId = previousChunkIds.get(username);
+    const previousChunkId = previousChunkIds.get(uid);
     if (!previousChunkId || previousChunkId !== currentChunkId) {
-      playersWhoChangedChunks.add(username);
+      playersWhoChangedChunks.add(uid);
     }
   }
   return playersWhoChangedChunks;

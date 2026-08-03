@@ -8,7 +8,7 @@
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { IWorldTerrainData } from "@lorahworld/common/TerrainMap";
 import type {
-  JoinGameRequest,
+  WorldJoinRequest,
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
   WorldTimeSyncEvent,
@@ -40,11 +40,15 @@ export interface IWorldInitMessage {
   terrain: IWorldTerrainData;
 }
 
-/** A single client input forwarded to the world's game loop queues. */
+/**
+ * A single client input forwarded to the world's game loop queues. The join
+ * carries the resolved character (loaded from the database on the main
+ * thread) because the worker never touches the database itself.
+ */
 export type TWorldInputMessage =
-  | { type: "input"; kind: "join"; req: JoinGameRequest }
+  | { type: "input"; kind: "join"; req: WorldJoinRequest }
   | { type: "input"; kind: "move"; input: ClientControlsInput }
-  | { type: "input"; kind: "leave"; username: string }
+  | { type: "input"; kind: "leave"; uid: string }
   | { type: "input"; kind: "queryTerrain"; query: QueryTerrainRequest };
 
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */

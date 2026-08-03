@@ -15,13 +15,22 @@ import type { PlayerLeftEvent } from "./LeaveGameEvent";
 import type { AnnounceWorldPlayerListEvent } from "./AnnounceWorldPlayerListEvent";
 import type { AnnounceServerConfigEvent } from "./AnnounceServerConfigEvent";
 import type { AnnouncePlayerJoinedWorldEvent } from "./AnnouncePlayerJoinedWorldEvent";
+import type { AnnounceMyCharactersEvent } from "./AnnounceMyCharactersEvent";
+import type { AnnounceCharacterCreatedEvent } from "./AnnounceCharacterCreatedEvent";
+import type { AnnounceCharacterUpdatedEvent } from "./AnnounceCharacterUpdatedEvent";
+import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
 
 export interface ServerToClientEvents {
   /**
    * Sent when a `playerJoin` request is refused by the server (e.g. the uid in
-   * the request does not match the authenticated user bound to the socket).
+   * the request does not match the authenticated user bound to the socket, or
+   * the requested character does not belong to that user).
    */
   joinRejected: (event: { reason: string }) => void;
+  myCharacters: (event: AnnounceMyCharactersEvent) => void;
+  characterCreated: (event: AnnounceCharacterCreatedEvent) => void;
+  characterUpdated: (event: AnnounceCharacterUpdatedEvent) => void;
+  characterActionRejected: (event: AnnounceCharacterActionRejectedEvent) => void;
   playerJoinedServer: (event: AnnouncePlayerJoinedServerEvent) => void;
   playerJoinedWorld: (event: AnnouncePlayerJoinedWorldEvent) => void;
   playerLeft: (event: PlayerLeftEvent) => void;

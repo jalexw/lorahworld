@@ -32,7 +32,7 @@ function useHandlePlayerLeftEvent() {
         console.log("Player left with uid:", uid);
       }
       console.warn("Todo: cleanup logic when player leaves the game");
-      // removeRemotePlayer(username);
+      // removeRemotePlayer(uid);
     }
 
     connection.io.on("playerLeft", onPlayerLeft);

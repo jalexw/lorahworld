@@ -5,14 +5,14 @@ export default function gatherFreshlySpawnedPlayers(
 ): Set<string> {
   const freshPlayers = new Set<string>();
   const server_tick: number = state.server_tick;
-  for (const [username, spawn_time] of Object.entries(
+  for (const [uid, spawn_time] of Object.entries(
     state.player_scheduled_spawns,
   )) {
-    if (!(username in state.player_spawn_locations)) {
+    if (!(uid in state.player_spawn_locations)) {
       continue;
     }
     if (spawn_time === server_tick) {
-      freshPlayers.add(username);
+      freshPlayers.add(uid);
     }
   }
   return freshPlayers;

@@ -1,12 +1,11 @@
 import type { z as zod } from "zod";
-import { createUsernameSchema } from "@/player";
 import { createWorldIdSchema } from "@/WorldDefinition";
 
 export function createAnnouncePlayerSpawnedEventSchema(z: typeof zod) {
   return z
     .object({
       type: z.literal("playerSpawned"),
-      username: createUsernameSchema(z),
+      uid: z.string().uuid(),
       world: createWorldIdSchema(z),
       spawn_location: z.tuple([z.number(), z.number(), z.number()]),
       spawn_time: z.number().nonnegative().int(),
@@ -14,7 +13,7 @@ export function createAnnouncePlayerSpawnedEventSchema(z: typeof zod) {
     })
     .required({
       type: true,
-      username: true,
+      uid: true,
       world: true,
       spawn_location: true,
       spawn_time: true,

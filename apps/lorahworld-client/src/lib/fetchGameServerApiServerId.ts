@@ -1,9 +1,5 @@
-import { z } from "zod";
 import { GAME_SERVER_API_SERVER_ID_ROUTE } from "@lorahworld/common/GameServerHttpRoutes";
-
-const apiServerIdResponseSchema = z.object({
-  api_server_id: z.string().uuid(),
-});
+import { type ApiServerId, apiServerIdSchema } from "@schemavaults/auth-server-sdk";
 
 /**
  * Query a game server for its SchemaVaults API server id. The client needs this
@@ -23,12 +19,27 @@ export default async function fetchGameServerApiServerId(
       `Failed to fetch game server API server id (HTTP ${response.status}) from '${url.toString()}'`,
     );
   }
-  const parsed = apiServerIdResponseSchema.safeParse(await response.json());
+  const response_body = await response.json();
+  if (typeof response_body !== 'object' || response_body === null) {
+    throw new TypeError(
+      `Expected 'response_body' from endpoint '${url.toString()}' to be an object!`,
+      { cause: `Received type ${typeof response_body}` }
+    );
+  }
+
+  if (!("api_server_id" in response_body) || typeof response_body.api_server_id !== 'string') {
+    throw new TypeError(
+      `Expected 'response_body.api_server_id' to be a string!`,
+      { cause: `Received type ${typeof response_body}` }
+    );
+  }
+
+  const parsed = await apiServerIdSchema.safeParseAsync(response_body.api_server_id);
   if (!parsed.success) {
-    throw new Error(
+    throw new TypeError(
       "Game server returned an unexpected API server id response.",
       { cause: parsed.error },
     );
   }
-  return parsed.data.api_server_id;
+  return parsed.data satisfies ApiServerId;
 }

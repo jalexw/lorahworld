@@ -11,19 +11,19 @@ interface MultiplayerGameSceneProps {}
 type RemotePlayerModelRefs = Record<string, RefObject<Group>>;
 
 export interface RemotePlayerProps {
-  username: string;
+  uid: string;
   appearance: PlayerAppearanceDefinition;
 }
 
 function RemotePlayer({
-  username,
+  uid,
   appearance,
 }: RemotePlayerProps): ReactElement {
   const remoteCharacterModelRef = useRef<Group>(null);
 
   return (
     <CharacterModel
-      key={username}
+      key={uid}
       appearance={appearance}
       ref={remoteCharacterModelRef}
     />
@@ -43,7 +43,7 @@ export function MultiPlayerRenderer({}: MultiplayerGameSceneProps) {
     <>
       {/* Remote players */}
       {/*{Array.from(remotePlayers.values()).map((player) => (
-        <RemotePlayer key={player.username} player={player} />
+        <RemotePlayer key={player.uid} player={player} />
       ))}*/}
     </>
   );

@@ -16,7 +16,7 @@ export default function ConnectToGameServerView({ default_game_server_url, allow
       <GameServerConnectionForm
         default_game_server_url={default_game_server_url}
         allow_insecure_dev_uid={allow_insecure_dev_uid}
-        play_game_route="/game/play"
+        connect_submit_route="/game/lobby"
       />
     </main>
   )

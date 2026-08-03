@@ -7,6 +7,9 @@
 export interface ISocketAssociation {
   world_id: string;
   uid: string;
+  // Character the socket joined its world with (id and name set together).
+  character_id?: string;
+  character_name?: string;
 }
 
 export class SocketUserMap {

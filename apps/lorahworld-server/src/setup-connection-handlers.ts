@@ -3,6 +3,10 @@
 // Wires Socket.IO connections to the WorldManager. Each socket's events are
 // validated and then routed to the worker for the world it belongs to. (This
 // replaces the old single in-process game loop wiring.)
+//
+// Character management (list/create/update appearance) is handled here on the
+// main thread because it needs database access, which world workers never
+// have.
 
 import { log, error, verbose } from "@/utils/logger";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -11,76 +15,88 @@ import {
   type JoinGameRequest,
 } from "@lorahworld/common/JoinGameRequest";
 import {
+  createCreateCharacterRequestSchema,
+  createUpdateCharacterAppearanceRequestSchema,
+  type CreateCharacterRequest,
+  type UpdateCharacterAppearanceRequest,
+} from "@lorahworld/common/SocketEvents";
+import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
+import {
   createQueryTerrainRequestSchema,
   type QueryTerrainRequest,
 } from "@lorahworld/common/Terrain";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
-import type {
-  AnnouncePlayerJoinedServerEvent,
-  AnnounceServerPlayerListEvent,
-} from "@lorahworld/common/SocketEvents";
+import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEvents";
 import { z } from "zod";
 import type LorahworldServer from "./lorahworld-server";
-import type { LorahworldServerRuntimeConfig } from "@/utils/config";
 import type { WorldManager } from "./world/WorldManager";
+import type { ICharacterStore } from "./characters/ICharacterStore";
+import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
+const createCharacterRequestSchema = createCreateCharacterRequestSchema(z);
+const updateCharacterAppearanceRequestSchema =
+  createUpdateCharacterAppearanceRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 
 /**
- * The server's runtime config is the shared wire schema plus server-private
- * flags (see {@link LorahworldServerRuntimeConfig}); rebuild the wire shape
- * explicitly so those flags can never ride along in a `serverConfig`
- * announcement (the shared schema is strict, so an extra key would also fail
- * client-side validation).
+ * One entry per authenticated user currently connected to the server; a
+ * socket that joined a world contributes its character, a socket still in the
+ * lobby contributes a bare uid.
  */
-function toWireConfig(
-  config: LorahworldServerConfig | LorahworldServerRuntimeConfig,
-): LorahworldServerConfig {
-  const {
-    dangerously_allow_insecure_uid_auth: _dangerously_allow_insecure_uid_auth,
-    ...wire_config
-  } = config as LorahworldServerRuntimeConfig;
-  return wire_config;
-}
-
-/**
- * Snapshot the players currently connected to this server (deduplicated by
- * uid — two sockets sharing a uid are the same player). Usernames are only
- * known for sockets that have joined a world (playerJoin carries them).
- */
-function listConnectedPlayers(
+function buildServerPlayerList(
   server: LorahworldServer,
-): AnnounceServerPlayerListEvent["players"] {
-  const playersByUid = new Map<string, { uid: string; username?: string }>();
-  for (const socket of server.sockets.sockets.values()) {
-    const uid: unknown = socket.data.uid;
-    if (typeof uid !== "string") {
+  worlds: WorldManager,
+): AnnounceServerPlayerListEvent {
+  type PlayerEntry = AnnounceServerPlayerListEvent["players"][number];
+  const players = new Map<string, PlayerEntry>();
+  for (const connected of server.of("/").sockets.values()) {
+    const uid: string | undefined = connected.data.uid;
+    if (!uid) {
       continue;
     }
-    const username: unknown = socket.data.username;
-    const existing = playersByUid.get(uid);
-    if (existing && typeof existing.username === "string") {
-      continue;
+    const character = worlds.getSocketCharacter(connected.id);
+    if (character) {
+      players.set(uid, {
+        uid,
+        character_id: character.character_id,
+        character_name: character.character_name,
+      });
+    } else if (!players.has(uid)) {
+      players.set(uid, { uid });
     }
-    playersByUid.set(uid, {
-      uid,
-      ...(typeof username === "string" && username.length > 0
-        ? { username }
-        : {}),
-    });
   }
-  return Array.from(playersByUid.values());
+  return {
+    type: "serverPlayerList",
+    server_timestamp: Date.now(),
+    players: [...players.values()],
+  };
 }
 
 export default function setupConnectionHandlers(
   server: LorahworldServer,
   worlds: WorldManager,
+  characters: ICharacterStore,
+  // Public (wire-safe) config, already stripped of server-only flags — see
+  // toPublicServerConfig in utils/config.ts.
+  config: LorahworldServerConfig,
 ): void {
   verbose("Setting up server connection handlers...");
 
   server.on("connection", (socket) => {
     log(`Game socket connected: '${socket.id}'`);
+
+    socket.on("queryServerConfig", (): void => {
+      socket.emit("serverConfig", {
+        type: "serverConfig",
+        server_timestamp: Date.now(),
+        config,
+      });
+    });
+
+    socket.on("queryServerPlayerList", (): void => {
+      socket.emit("serverPlayerList", buildServerPlayerList(server, worlds));
+    });
 
     socket.on("playerJoin", (joinReq: JoinGameRequest) => {
       const parsed = joinGameRequestSchema.safeParse(joinReq);
@@ -106,51 +122,148 @@ export default function setupConnectionHandlers(
       }
 
       log(
-        `Player '${uid}' is attempting to join the game! (socket ID: ${socket.id})`,
+        `Player '${uid}' is attempting to join the game with character '${parsed.data.character_id}'! (socket ID: ${socket.id})`,
       );
-      worlds
-        .join(socket, parsed.data)
-        .then((): void => {
-          // Remember the identity the player joined with so the server player
-          // list can report it, then announce the join server-wide: clients
-          // key their username/appearance registries off this event, and the
-          // joining client's own loading gate waits for it.
-          socket.data.username = parsed.data.username;
-          if (parsed.data.appearance) {
-            socket.data.appearance = parsed.data.appearance;
-          }
-          const announcement: AnnouncePlayerJoinedServerEvent = {
-            type: "playerJoinedServer",
-            uid,
-            username: parsed.data.username,
-            ...(parsed.data.appearance
-              ? { appearance: parsed.data.appearance }
-              : {}),
-          };
-          server.emit("playerJoinedServer", announcement);
+      worlds.join(socket, parsed.data).catch((e: unknown) => {
+        error(
+          `Error handling playerJoin: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      });
+    });
+
+    socket.on("queryMyCharacters", (): void => {
+      const uid: string | undefined = socket.data.uid;
+      if (!uid) {
+        error(
+          `Ignoring queryMyCharacters from socket '${socket.id}': no authenticated uid.`,
+        );
+        return;
+      }
+      characters
+        .listForUser(uid)
+        .then((myCharacters: readonly Character[]): void => {
+          socket.emit("myCharacters", {
+            type: "myCharacters",
+            characters: myCharacters,
+          });
         })
         .catch((e: unknown) => {
           error(
-            `Error handling playerJoin: ${e instanceof Error ? e.message : String(e)}`,
+            `Error handling queryMyCharacters: ${e instanceof Error ? e.message : String(e)}`,
           );
         });
     });
 
-    socket.on("queryServerConfig", (): void => {
-      socket.emit("serverConfig", {
-        type: "serverConfig",
-        server_timestamp: Date.now(),
-        config: toWireConfig(server.config),
-      });
+    socket.on("createCharacter", (request: CreateCharacterRequest): void => {
+      const uid: string | undefined = socket.data.uid;
+      if (!uid) {
+        error(
+          `Ignoring createCharacter from socket '${socket.id}': no authenticated uid.`,
+        );
+        return;
+      }
+      const parsed = createCharacterRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(
+          `Received invalid createCharacter request from socket '${socket.id}'`,
+        );
+        socket.emit("characterActionRejected", {
+          type: "characterActionRejected",
+          action: "createCharacter",
+          reason: "Invalid character creation request.",
+        });
+        return;
+      }
+      characters
+        .create({
+          owner_uid: uid,
+          name: parsed.data.name,
+          appearance: parsed.data.appearance ?? DefaultCharacterAppearance,
+        })
+        .then((character: Character): void => {
+          log(
+            `Player '${uid}' created character '${character.name}' ('${character.character_id}').`,
+          );
+          socket.emit("characterCreated", {
+            type: "characterCreated",
+            character,
+          });
+        })
+        .catch((e: unknown): void => {
+          if (e instanceof CharacterNameTakenError) {
+            socket.emit("characterActionRejected", {
+              type: "characterActionRejected",
+              action: "createCharacter",
+              reason: `Character name '${parsed.data.name}' is already taken!`,
+            });
+            return;
+          }
+          error(
+            `Error handling createCharacter: ${e instanceof Error ? e.message : String(e)}`,
+          );
+          socket.emit("characterActionRejected", {
+            type: "characterActionRejected",
+            action: "createCharacter",
+            reason: "Failed to create character.",
+          });
+        });
     });
 
-    socket.on("queryServerPlayerList", (): void => {
-      socket.emit("serverPlayerList", {
-        type: "serverPlayerList",
-        server_timestamp: Date.now(),
-        players: listConnectedPlayers(server),
-      });
-    });
+    socket.on(
+      "updateCharacterAppearance",
+      (request: UpdateCharacterAppearanceRequest): void => {
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring updateCharacterAppearance from socket '${socket.id}': no authenticated uid.`,
+          );
+          return;
+        }
+        const parsed = updateCharacterAppearanceRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid updateCharacterAppearance request from socket '${socket.id}'`,
+          );
+          socket.emit("characterActionRejected", {
+            type: "characterActionRejected",
+            action: "updateCharacterAppearance",
+            reason: "Invalid appearance update request.",
+          });
+          return;
+        }
+        characters
+          .updateAppearance({
+            character_id: parsed.data.character_id,
+            owner_uid: uid,
+            appearance: parsed.data.appearance,
+          })
+          .then((character: Character | null): void => {
+            if (!character) {
+              socket.emit("characterActionRejected", {
+                type: "characterActionRejected",
+                action: "updateCharacterAppearance",
+                reason:
+                  "Character does not exist or does not belong to the authenticated user.",
+              });
+              return;
+            }
+            socket.emit("characterUpdated", {
+              type: "characterUpdated",
+              character,
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling updateCharacterAppearance: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            socket.emit("characterActionRejected", {
+              type: "characterActionRejected",
+              action: "updateCharacterAppearance",
+              reason: "Failed to update character appearance.",
+            });
+          });
+      },
+    );
 
     socket.on("playerMove", (input: ClientControlsInput) => {
       try {

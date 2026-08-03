@@ -1,16 +1,40 @@
 "use client";
 
 import { Button, cn, LoadingPage } from "@schemavaults/ui";
-import { Caravan, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { Character } from "@/lib/Character";
 import GameServerPlayerList from "./GameServerPlayerList";
 import useGameServerConfig from "@/hooks/useGameServerConfig";
-import SelectUsernameInput from "./SelectUsernameInput";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
+import CharacterSelect from "./CharacterSelect";
 
 export interface GameLobbyProps {
   config: LorahworldServerConfig
+}
+
+function JoinGameButton(): ReactElement {
+  const selectedCharacter: Character | null = useSelectedCharacterStore(
+    (store) => store.character,
+  );
+
+  if (!selectedCharacter) {
+    return (
+      <Button disabled>
+        <Play className="h-4 w-4" /> Select a character to join
+      </Button>
+    );
+  }
+
+  return (
+    <Link href="/game/play" className="flex flex-col items-stretch">
+      <Button className="w-full hover:cursor-pointer">
+        <Play className="h-4 w-4" /> Join Game as {selectedCharacter.name}
+      </Button>
+    </Link>
+  );
 }
 
 function GameLobby(
@@ -29,17 +53,12 @@ function GameLobby(
           <h2 className="font-light">{config.api_server_id}</h2>
         </div>
         <GameServerPlayerList containerClassName="grow" />
-        <Button>
-          <Play className="h-4 w-4" /> Join Game
-        </Button>
+        <JoinGameButton />
       </section>
-      <section id="player-info-section" className={cn(
-        "flex flex-col justify-start"
+      <section id="character-select-section" className={cn(
+        "flex flex-col justify-start gap-2 p-2"
       )}>
-        <SelectUsernameInput />
-        <Link href="/game/character-editor">
-          <Button className="flex flex-row gap-2 items-center"><Caravan /> Character Editor</Button>
-        </Link>
+        <CharacterSelect />
       </section>
 
     </main>

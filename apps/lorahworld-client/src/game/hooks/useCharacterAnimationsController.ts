@@ -15,7 +15,7 @@ export interface IUseCharacterAnimationsControllerInputs {
   // Actions interface that allows control over character animations
   actions: RefObject<CharacterAnimationActions<string> | null>;
   movementRef: RefObject<PlayerMovementsStoreItem | null>;
-  username: string;
+  uid: string;
 }
 
 export function useCharacterAnimationsController(
@@ -94,7 +94,7 @@ export function useCharacterAnimationsController(
     [getDesiredAnimation, setDesiredAnimation],
   );
 
-  useWatchPlayerMovement(opts.username, updateDesiredAnimation);
+  useWatchPlayerMovement(opts.uid, updateDesiredAnimation);
 
   return;
 }

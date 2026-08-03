@@ -1,6 +1,9 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { IPhysicsEngine } from "./IPhysicsEngine";
-import { updatePlayerPosition } from "./updatePlayerPosition";
+import {
+  updatePlayerPosition,
+  PHYSICS_FIXED_TIMESTEP,
+} from "./updatePlayerPosition";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 
 interface PlayerPhysicsState {
@@ -10,7 +13,7 @@ interface PlayerPhysicsState {
   inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
 }
 
-const FIXED_TIMESTEP = 1 / 60;
+const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
 
 export class PhysicsEngine implements IPhysicsEngine {
   private players: Map<string, PlayerPhysicsState> = new Map();

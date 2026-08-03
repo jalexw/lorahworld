@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   usePlayerMovementsStore,
   type PlayerMovementsStoreItem,
@@ -10,6 +10,12 @@ export default function useWatchPlayerMovement(
   uid: string,
   onNewMovementCallback: (e: PlayerMovementsStoreItem | null) => void,
 ) {
+  // The subscription below only re-registers when the uid changes, so route
+  // calls through a ref to always invoke the latest callback rather than a
+  // stale closure from the render the subscription was created on.
+  const callbackRef = useRef(onNewMovementCallback);
+  callbackRef.current = onNewMovementCallback;
+
   useEffect(() => {
     let cancel: boolean = false;
 
@@ -17,7 +23,7 @@ export default function useWatchPlayerMovement(
       e: PlayerMovementsStoreItem | null | undefined,
     ): void {
       if (cancel) return;
-      onNewMovementCallback(e ?? null);
+      callbackRef.current(e ?? null);
       return;
     }
 

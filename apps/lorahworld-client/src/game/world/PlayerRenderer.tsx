@@ -21,6 +21,7 @@ export default function PlayerRenderer({
   const { modelRef, uid, appearance } = player;
   const localPlayerUid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
+  const isLocalPlayer = uid === localPlayerUid;
 
   const { actions } = useCharacterAnimations(modelRef);
 
@@ -30,18 +31,23 @@ export default function PlayerRenderer({
     actions,
     movementRef,
     uid,
+    isLocalPlayer,
+    physicsEngine,
   });
 
   useCharacterRotationController({
     modelRef,
     movementRef,
+    playerId: uid,
+    isLocalPlayer,
+    physicsEngine,
   });
 
   useCharacterPositionController({
     modelRef,
     movementRef,
     playerId: uid,
-    isLocalPlayer: uid === localPlayerUid,
+    isLocalPlayer,
     physicsEngine,
   });
 

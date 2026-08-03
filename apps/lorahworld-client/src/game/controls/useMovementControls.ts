@@ -63,9 +63,9 @@ export function useMovementControls() {
       };
 
       // Send to server
-      sendMovement(inputs);
+      sendMovement(inputs, deltaTime);
     },
-    [sendMovement, debug, loading],
+    [sendMovement, debug, loading, uid],
   );
 
   return { handleMovement };

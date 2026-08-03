@@ -36,6 +36,7 @@
   "scripts": {
     "dev": "bun run auth-codegen && NODE_ENV=development PORT=4268 next dev",
     "build": "bun run auth-codegen && SCHEMAVAULTS_APP_ENVIRONMENT=production next build",
+    "test": "bun run test:unit",
     "test:unit": "bun test",
     "test:unit:watch": "bun test --watch",
     "typecheck": "bun run auth-codegen && next typegen && tsc --project tsconfig.json --noEmit",

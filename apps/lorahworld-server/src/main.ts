@@ -21,7 +21,10 @@ import WorldManager, {
 } from "@/world/WorldManager";
 import DbCharacterStore from "@/characters/DbCharacterStore";
 import setupConnectionHandlers from "@/setup-connection-handlers";
-import { GAME_SERVER_API_SERVER_ID_ROUTE } from "@lorahworld/common/GameServerHttpRoutes";
+import {
+  GAME_SERVER_API_SERVER_ID_ROUTE,
+  GAME_SERVER_HEALTHCHECK_ROUTE,
+} from "@lorahworld/common/GameServerHttpRoutes";
 import DefaultGameClientUrl from "./utils/DefaultGameClientUrl";
 
 function parseIdleShutdownMs(): number {
@@ -153,10 +156,10 @@ export default async function main(): Promise<void> {
 
   const handler = engine.handler();
 
-  // CORS headers for the unauthenticated discovery endpoint: the client (a
-  // different origin) fetches it before connecting to learn which audience to
-  // scope its access token to.
-  const discoveryCorsHeaders: Record<string, string> = {
+  // CORS headers for the unauthenticated public endpoints (discovery and
+  // healthcheck): the client (a different origin) fetches them before
+  // connecting.
+  const publicEndpointCorsHeaders: Record<string, string> = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "*",
@@ -175,9 +178,17 @@ export default async function main(): Promise<void> {
       }
       if (url.pathname === GAME_SERVER_API_SERVER_ID_ROUTE) {
         if (req.method === "OPTIONS") {
-          return new Response(null, { status: 204, headers: discoveryCorsHeaders });
+          return new Response(null, { status: 204, headers: publicEndpointCorsHeaders });
         }
-        return Response.json({ api_server_id }, { headers: discoveryCorsHeaders });
+        return Response.json({ api_server_id }, { headers: publicEndpointCorsHeaders });
+      }
+      // Healthcheck: reachable only once setup (migrations, default world,
+      // world manager) has completed, so a 200 means "ready", not just "up".
+      if (url.pathname === GAME_SERVER_HEALTHCHECK_ROUTE) {
+        if (req.method === "OPTIONS") {
+          return new Response(null, { status: 204, headers: publicEndpointCorsHeaders });
+        }
+        return Response.json({ status: "ok" }, { headers: publicEndpointCorsHeaders });
       }
       return handler.fetch(req, httpServer);
     },

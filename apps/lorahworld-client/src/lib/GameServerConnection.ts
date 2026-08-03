@@ -35,6 +35,7 @@ class GameServerConnection {
   protected readonly server: Socket<ServerToClientEvents, ClientToServerEvents>;
   protected readonly game_server_url: string;
   protected readonly game_server_password: string | undefined;
+  protected readonly debug: boolean;
 
   public constructor(
     settings: GameServerConnectionSettingsFormData,
@@ -42,6 +43,7 @@ class GameServerConnection {
   ) {
     this.game_server_url = settings.game_server_url;
     this.game_server_password = settings.game_server_password;
+    this.debug = settings.debug;
     this.server = io(this.game_server_url, {
       path: "/lorahworld.socket/",
       autoConnect: false,
@@ -56,6 +58,11 @@ class GameServerConnection {
           cb({ uid: auth.insecure_dev_uid });
           return;
         }
+        if (this.debug) {
+          console.log(
+            "[GameServerConnection] Acquiring access token for handshake...",
+          );
+        }
         auth()
           .then((token: string): void => cb({ token }))
           .catch((e: unknown): void => {
@@ -68,6 +75,24 @@ class GameServerConnection {
           });
       },
     });
+    if (this.debug) {
+      this.server.on("connect", (): void => {
+        console.log(
+          `[GameServerConnection] Connected to '${this.game_server_url}' (socket id: '${this.server.id}')`,
+        );
+      });
+      this.server.on("disconnect", (reason: string): void => {
+        console.log(
+          `[GameServerConnection] Disconnected from '${this.game_server_url}': ${reason}`,
+        );
+      });
+      this.server.on("connect_error", (e: Error): void => {
+        console.error(
+          `[GameServerConnection] Connection error for '${this.game_server_url}':`,
+          e,
+        );
+      });
+    }
     this.connect();
   }
 

@@ -14,6 +14,11 @@
       "persistent": false,
       "cache": true,
       "env": ["SCHEMAVAULTS_CLIENT_APP_ID"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "persistent": false,
+      "cache": false
     }
   }
 }

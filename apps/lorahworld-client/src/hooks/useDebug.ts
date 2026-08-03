@@ -1,7 +1,16 @@
-import { useMemo } from "react";
+"use client";
 
+import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
+
+/**
+ * Whether debug mode is enabled, as chosen via the "Debug Mode" checkbox in the
+ * connection form's Advanced Settings (persisted with the rest of the
+ * connection settings).
+ */
 function useDebug(): boolean {
-  return useMemo(() => process.env.NODE_ENV === 'development', []);
+  return useGameServerConnectionSettingsStore(
+    (store) => store.settings?.debug ?? false,
+  );
 }
 
 export default useDebug;

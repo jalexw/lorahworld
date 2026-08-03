@@ -36,7 +36,8 @@ from the checkout, so the VM never needs a `bun install`.
 | --- | --- | --- |
 | `POST /lorahworld.update` | `Authorization: Bearer <secret>` | `202 {"status":"started"}`, or `{"status":"queued"}` when a deploy is already running (at most one follow-up run is queued, so a push that lands mid-deploy still gets deployed) |
 | `GET /lorahworld.update` | `Authorization: Bearer <secret>` | Current state plus the last deploy's result and a bounded log tail |
-| `GET /healthz` | none | `200 {"status":"ok"}` (loopback only; not exposed via nginx) |
+| `GET /healthz` | none | `200 {"status":"ok","deploy":{"state":"idle"\|"running","queued":bool}}` (loopback only; not exposed via nginx) |
+| `GET /lorahworld.updater-healthz` | none | Same body as `/healthz`, with CORS headers; nginx proxies exactly this path so the game client's `/connect` page can tell an in-progress deploy (`state:"running"`, game server intentionally down) apart from an outage. No log tails — those stay behind the authenticated `GET /lorahworld.update`. |
 
 Secrets are compared in constant time; anything else is `404`/`405`.
 

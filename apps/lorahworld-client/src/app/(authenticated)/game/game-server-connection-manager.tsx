@@ -7,8 +7,10 @@
 import dynamic from "next/dynamic";
 import { LoadingPage } from "@schemavaults/ui";
 import useConnectionSettings from "@/hooks/useConnectionSettings";
-import type { ComponentType, PropsWithChildren, ReactElement } from "react";
+import { useEffect, type ComponentType, type PropsWithChildren, type ReactElement } from "react";
 import useInsecureDevUidAuthIsAllowed from "@/hooks/useInsecureDevUidAuthIsAllowed";
+import useDebug from "@/hooks/useDebug";
+import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
 
 // Matches the variants' own gate message, so the chunk-load state is visually
 // identical to their pre-ready state.
@@ -47,6 +49,16 @@ export default function GameServerConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
   const insecureDevUidAuthEnabled: boolean = useInsecureDevUidAuthIsAllowed();
+  const debug: boolean = useDebug();
+  const showGrid = useShouldRenderGridLinesStore((store) => store.showGrid);
+
+  // Debug mode (from the connect form's Advanced Settings) starts the world
+  // with grid lines visible; the in-game menu can still toggle them off.
+  useEffect(() => {
+    if (debug) {
+      showGrid();
+    }
+  }, [debug, showGrid]);
 
   if (insecureDevUidAuthEnabled) {
     return (

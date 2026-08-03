@@ -110,6 +110,15 @@ chunk only ever needs to be generated once.
 - **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `queryTerrain`
 - **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
 
+### HTTP Routes & Healthchecks
+Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.
+The game server serves `/lorahworld.api-server-id` (auth audience discovery)
+and `/lorahworld.healthz`; the deploy webhook serves
+`/lorahworld.updater-healthz` (deploy state, proxied by nginx); nginx answers
+`/lorahworld.nginx-healthz` itself. The `/connect` form probes all three
+(`lib/GameServerStatus.ts` + `useGameServerStatus`) to show whether the server
+is online, mid-update, down (VM reachable), or unreachable.
+
 ### Characters
 Users (auth uid) own multiple characters (`characters` table). The lobby page
 (`/game/lobby`) lists the user's characters and lets them create new ones

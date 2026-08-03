@@ -9,7 +9,13 @@ out/
 .env.test
 .env.production
 
+logs/
+client.log
 error.log
+server.log
 lorahworld-server.log
 
 tsconfig.tsbuildinfo
+
+
+screenshots/

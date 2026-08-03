@@ -5,6 +5,8 @@ export const gameServerConnectionSettingsFormSchema = z.object({
   game_server_url: z.string().url(),
   game_server_password: z.string().optional(),
   uid: z.string().uuid("Player UID must be a valid UUID"),
+  // Defaulted so settings persisted before this field existed still parse
+  debug: z.boolean().default(false),
 }).required({
   game_server_url: true,
   uid: true,

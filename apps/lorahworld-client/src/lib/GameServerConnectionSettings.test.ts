@@ -45,6 +45,34 @@ describe("gameServerConnectionSettingsFormSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
+  test("defaults debug to false when absent (pre-existing persisted settings)", () => {
+    const parsed = gameServerConnectionSettingsFormSchema.safeParse({
+      game_server_url: "http://localhost:4269",
+      uid: VALID_UUID,
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.debug).toBe(false);
+  });
+
+  test("accepts an explicit debug flag", () => {
+    const parsed = gameServerConnectionSettingsFormSchema.safeParse({
+      game_server_url: "http://localhost:4269",
+      uid: VALID_UUID,
+      debug: true,
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.debug).toBe(true);
+  });
+
+  test("rejects a non-boolean debug flag", () => {
+    const parsed = gameServerConnectionSettingsFormSchema.safeParse({
+      game_server_url: "http://localhost:4269",
+      uid: VALID_UUID,
+      debug: "yes",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
   test("still rejects unknown keys (strict schema)", () => {
     const parsed = gameServerConnectionSettingsFormSchema.safeParse({
       game_server_url: "http://localhost:4269",

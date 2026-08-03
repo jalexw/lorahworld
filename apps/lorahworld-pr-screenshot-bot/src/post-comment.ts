@@ -71,14 +71,37 @@ function rawImageUrl(screenId: string): string {
   return `https://raw.githubusercontent.com/${repository}/${screenshotsCommitSha}/${screenshotsPath}/${screenId}.png`;
 }
 
-function buildCommentBody(): string {
+/**
+ * github.com blob URL: unlike raw.githubusercontent.com it is served behind
+ * the viewer's session, so it renders the PNG in GitHub's file viewer for
+ * anyone with repository access — including on private repositories.
+ */
+function blobImageUrl(screenId: string): string {
+  return `https://github.com/${repository}/blob/${screenshotsCommitSha}/${screenshotsPath}/${screenId}.png`;
+}
+
+/**
+ * Whether this repository is private. Inline comment images are fetched by
+ * GitHub's Camo proxy anonymously, and raw.githubusercontent.com answers 404
+ * for private repositories without auth — so on private repositories the
+ * comment must fall back to view-links instead of inline embeds.
+ */
+async function isRepositoryPrivate(): Promise<boolean> {
+  const res = await github("GET", `/repos/${repository}`);
+  const repo = (await res.json()) as { private?: boolean };
+  return repo.private === true;
+}
+
+function buildCommentBody(repositoryIsPrivate: boolean): string {
   const sections: string[] = SCREENS.map((screen): string =>
     [
       `### ${screen.title}`,
       "",
       screen.description,
       "",
-      `![${screen.title}](${rawImageUrl(screen.id)})`,
+      repositoryIsPrivate
+        ? `🖼️ [View the ${screen.title} screenshot](${blobImageUrl(screen.id)})`
+        : `![${screen.title}](${rawImageUrl(screen.id)})`,
       "",
     ].join("\n"),
   );
@@ -94,6 +117,18 @@ function buildCommentBody(): string {
     "",
     ...sections,
     "",
+    ...(repositoryIsPrivate
+      ? [
+          "> [!NOTE]",
+          "> Screenshots are linked rather than embedded because this " +
+            "repository is private: GitHub's image proxy fetches comment " +
+            "images anonymously, which a private repository refuses. The " +
+            "links open each PNG in GitHub's file viewer. If the repository " +
+            "becomes public, this comment automatically switches to inline " +
+            "images on the next run.",
+          "",
+        ]
+      : []),
     "---",
     workflowRunUrl
       ? `_Automated comment — [workflow run](${workflowRunUrl})._`
@@ -127,7 +162,12 @@ async function findExistingCommentId(): Promise<number | null> {
 }
 
 async function main(): Promise<void> {
-  const body: string = buildCommentBody();
+  // DRY_RUN has no token to query visibility with; DRY_RUN_PRIVATE=true
+  // previews the private-repository (view-links) variant.
+  const repositoryIsPrivate: boolean = DRY_RUN
+    ? process.env.DRY_RUN_PRIVATE === "true"
+    : await isRepositoryPrivate();
+  const body: string = buildCommentBody(repositoryIsPrivate);
 
   if (DRY_RUN) {
     console.log("[post-comment] DRY_RUN — comment body follows:\n");
@@ -135,6 +175,9 @@ async function main(): Promise<void> {
     return;
   }
 
+  console.log(
+    `[post-comment] repository is ${repositoryIsPrivate ? "private (using view-links)" : "public (using inline images)"}`,
+  );
   const existingId: number | null = await findExistingCommentId();
 
   if (existingId !== null) {

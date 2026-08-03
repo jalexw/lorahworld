@@ -28,12 +28,15 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    `pr-<number>/`, appending a commit per run (no force pushes, so older
    commits stay resolvable).
 4. `src/post-comment.ts` upserts one marker-tagged PR comment
-   (`<!-- lorahworld-pr-screenshot-bot -->`) embedding the images via
-   `raw.githubusercontent.com/<repo>/<commit-sha>/…` URLs pinned to the
-   just-pushed commit, and edits the same comment in place on later pushes.
-
-> **Note:** inline images require the repository to be public; raw URLs on
-> private repos need authentication and will not render for viewers.
+   (`<!-- lorahworld-pr-screenshot-bot -->`) and edits the same comment in
+   place on later pushes. On a **public** repository it embeds the images
+   inline via `raw.githubusercontent.com/<repo>/<commit-sha>/…` URLs pinned
+   to the just-pushed commit. On a **private** repository those URLs 404 for
+   GitHub's anonymous Camo image proxy, so the comment instead links each
+   PNG's `github.com/…/blob/<sha>/…` page, which renders the image for
+   anyone with repository access. Visibility is detected automatically each
+   run, so making the repo public upgrades the comment to inline images on
+   the next push.
 
 ## Screens captured
 

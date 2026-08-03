@@ -3,12 +3,13 @@ name: PR Screenshots
 # Boots the full Lorahworld stack (Postgres + game server + client) in insecure
 # dev mode, captures screenshots of the game lobby, spawn area, and character
 # editor with the @lorahworld/pr-screenshot-bot workspace, publishes the PNGs
-# to the `pr-screenshots` branch, and upserts a single PR comment embedding
-# them (raw.githubusercontent.com URLs pinned to the published commit).
+# to the `pr-screenshots` branch, and upserts a single PR comment.
 #
-# NOTE: inline images in the comment require the repository to be public —
-# raw.githubusercontent.com URLs for private repos need authentication and
-# will not render for viewers.
+# On a public repository the comment embeds the images inline
+# (raw.githubusercontent.com URLs pinned to the published commit); on a
+# private repository — where those URLs 404 for GitHub's anonymous image
+# proxy — it links each PNG's github.com blob page instead, which renders for
+# anyone with repository access. Visibility is auto-detected per run.
 
 on:
   pull_request:

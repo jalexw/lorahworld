@@ -12,6 +12,7 @@ import { RouteGuardFactory } from "@schemavaults/auth-server-sdk/route_guards";
 import DBH from "@/db";
 import setupAuthMiddleware from "@/setup-auth-middleware";
 import setupInsecureDevAuthMiddleware from "@/setup-insecure-dev-auth-middleware";
+import setupGameServerPasswordMiddleware from "@/setup-game-server-password-middleware";
 import migrateToLatest from "@/db/migrate-to-latest";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
@@ -105,6 +106,15 @@ export default async function main(): Promise<void> {
   });
 
   server.bind(engine);
+
+  // Optional shared-password gate in front of authentication: when
+  // GAME_SERVER_PASSWORD is set, a socket that does not present it is refused
+  // before its access token is ever looked at. Registered first so it runs
+  // before the auth middleware below.
+  setupGameServerPasswordMiddleware({
+    server,
+    game_server_password: config.game_server_password,
+  });
 
   // Authenticate every socket and bind its authenticated uid to socket.data.
   // In insecure dev mode (opt-in, development-only) the socket self-declares

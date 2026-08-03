@@ -138,6 +138,9 @@ for:
   this server's registered SchemaVaults API server id and the JWKS access
   private key used to fetch the keyset that validates player access tokens
 
+Optionally, set `GAME_SERVER_PASSWORD` to gate the server behind a shared
+password (see [Game server password](#game-server-password) below).
+
 Everything else has sensible production defaults (see the comments in
 [.env.example](./.env.example)).
 
@@ -198,6 +201,32 @@ Finally, point the game client deployment's `DEFAULT_GAME_SERVER_URL` at
 `https://game.example.com` (the client fetches `/lorahworld.api-server-id` for
 auth discovery and speaks Socket.IO over `/lorahworld.socket/`; nginx proxies
 both, including the WebSocket upgrade).
+
+### Game server password
+
+`GAME_SERVER_PASSWORD` turns the deployment into a private server: players must
+type the password into the **Game Server Password** field on the client's
+`/connect` screen, and the client sends it in the Socket.IO handshake. The
+server compares it with a constant-time (timing-safe) comparison and refuses
+the connection when it does not match — before the player's access token is
+even looked at, and regardless of which auth mode the server runs in. It is an
+extra gate in front of player authentication, not a replacement for it.
+
+Leaving it blank or unset (the default) means no password is required. The
+value is read only by the game server process; it is never included in the
+public server config announced to clients.
+
+```bash
+# .env, next to docker-compose.yml
+GAME_SERVER_PASSWORD="$(openssl rand -base64 24)"
+```
+
+`docker-compose.yml` passes it through to the `lorahworld-server-production`
+service, so applying a change is just:
+
+```bash
+sudo systemctl restart lorahworld-server
+```
 
 ### Healthcheck endpoints
 

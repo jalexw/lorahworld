@@ -5,20 +5,7 @@ import useDebug from "@/hooks/useDebug";
 import CHARACTER_EDITOR_DESCRIPTION from "./description";
 import CharacterEditorControlTabs from "./character-editor-control-tabs";
 import CharacterPreviewView from "./character-preview-view";
-import { Button, VisuallyHidden } from "@schemavaults/ui";
-import { DoorOpen } from "lucide-react";
-import Link from "next/link";
-
-function ExitButton({ className }: { className?: string }): ReactElement {
-  return (
-    <Link href="/" className={className}>
-      <Button className="flex items-center justify-center">
-        <DoorOpen className="w-4 h-4 md:w-6 md:h-6" />
-        <VisuallyHidden>Exit character editor</VisuallyHidden>
-      </Button>
-    </Link>
-  );
-}
+import ExitCharacterEditorWithoutSavingButton from "./exit-character-editor-without-saving";
 
 export interface CharacterEditorProps {
   resumeHref: string;
@@ -55,7 +42,10 @@ export function CharacterEditor({
           </div>
         </div>
       </div>
-      <ExitButton className="absolute right-4 top-4" />
+      <ExitCharacterEditorWithoutSavingButton
+        href={resumeHref}
+        className="absolute right-4 top-4"
+      />
     </>
   );
 }

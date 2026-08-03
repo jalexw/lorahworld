@@ -16,7 +16,10 @@ export default function OfflineCharacterAppearanceEditorLink(): ReactElement {
         href="/offline-character-appearance-editor"
         className="flex flex-col items-stretch"
       >
-        <Button variant="outline" className="w-full hover:cursor-pointer">
+        <Button
+          variant="outline"
+          className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
+        >
           <Palette className="h-4 w-4" /> Character appearance editor
         </Button>
       </Link>

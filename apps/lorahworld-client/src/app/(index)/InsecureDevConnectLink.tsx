@@ -22,7 +22,10 @@ export default function InsecureDevConnectLink(): ReactElement | null {
   return (
     <div className="flex flex-col items-center gap-1">
       <Link href="/connect" className="flex flex-col items-stretch">
-        <Button variant="outline" className="w-full hover:cursor-pointer">
+        <Button
+          variant="outline"
+          className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
+        >
           <TriangleAlert className="h-4 w-4" /> Connect without signing in
         </Button>
       </Link>

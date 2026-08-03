@@ -10,12 +10,16 @@ export class PlayerModelShape implements IPlayerModelShape {
   private static readonly shoulderDistanceBelowTorsoTop: number = 0.265;
   private static readonly armLength: number = 0.47;
   private static readonly forearmLength: number = 0.45;
-  private static readonly tPoseShoulderAngle: number = 25;
+  private static readonly tPoseShoulderAngle: number = 65;
   private static readonly footHeightAboveGround: number = 0.0;
   private static readonly ankleHeightAboveGround: number = 0.2;
 
   private static get hipHeight(): number {
-    return PlayerModelShape.shinLength + PlayerModelShape.femurLength;
+    return (
+      PlayerModelShape.ankleHeightAboveGround +
+      PlayerModelShape.shinLength +
+      PlayerModelShape.femurLength
+    );
   }
 
   public get footLeft(): IVector3 {

@@ -10,6 +10,8 @@ export const characterBodyParts = [
   'hair',
   'armLeft',
   'armRight',
+  'lowerArmLeft',
+  'lowerArmRight',
   "legLeft",
   "legRight",
   "lowerLegLeft",

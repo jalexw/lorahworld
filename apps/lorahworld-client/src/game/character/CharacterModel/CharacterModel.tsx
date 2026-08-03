@@ -5,14 +5,15 @@ import type { Group } from "three";
 import type {
   EyeType,
   HairStyle,
+  IPlayerModelShape,
   PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import BodyParts from "./CharacterBodyPartEnum";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import Torso from "./Torso";
 import Head from "./Head";
-// import Shoe from "./Shoe";
 import Leg from "./Leg";
 import Arm from "./Arm";
 
@@ -21,7 +22,23 @@ export interface CharacterModelProps {
   appearance: PlayerAppearanceDefinition;
 }
 
+/**
+ * The playable character model, built as a parented rig:
+ *
+ * - The `torso` group pivots at the hip center and carries the head and both
+ *   arms, so torso bobs/leans move the whole upper body together.
+ * - Each arm pivots at its shoulder, with a nested lower arm pivoting at the
+ *   elbow.
+ * - Each leg pivots at its hip (so it stays attached to the torso while
+ *   swinging), with a nested lower leg pivoting at the knee.
+ *
+ * Animation keyframe tracks target the named groups (see
+ * {@link BodyParts}), each of which rests at the identity transform inside an
+ * unanimated "socket" group holding the joint offset.
+ */
 function CharacterModel({ appearance, ref }: CharacterModelProps) {
+  const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+
   // Character sizes
   const headScale: number = appearance.headScale ?? 1;
   const bodyScale: number = appearance.bodyScale ?? 1;
@@ -49,36 +66,44 @@ function CharacterModel({ appearance, ref }: CharacterModelProps) {
   const shirtColor: string =
     appearance.shirtColor ?? DefaultCharacterAppearance.shirtColor;
 
+  const torsoBottom = jointPositions.torsoBottom;
+
   return (
     <group ref={ref}>
-      {/* Torso */}
-      <Torso shirtColor={shirtColor} bodyScale={bodyScale} />
+      {/* Upper body: torso pivots at the hip center and carries head + arms */}
+      <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
+        <group name={BodyParts.torso}>
+          <Torso shirtColor={shirtColor} bodyScale={bodyScale} />
 
-      {/* Head */}
-      <Head
-        skinColor={skinColor}
-        headScale={headScale}
-        eyeColor={eyeColor}
-        eyeType={eyeType}
-        eyeSize={eyeSize}
-        hairStyle={hairStyle}
-        hairColor={hairColor}
-      />
+          <Head
+            skinColor={skinColor}
+            headScale={headScale}
+            eyeColor={eyeColor}
+            eyeType={eyeType}
+            eyeSize={eyeSize}
+            hairStyle={hairStyle}
+            hairColor={hairColor}
+          />
 
-      {/* Left Arm */}
-      <Arm skinColor={skinColor} name={BodyParts.armLeft} />
+          <Arm
+            skinColor={skinColor}
+            shirtColor={shirtColor}
+            name={BodyParts.armLeft}
+          />
+          <Arm
+            skinColor={skinColor}
+            shirtColor={shirtColor}
+            name={BodyParts.armRight}
+          />
+        </group>
+      </group>
 
-      {/* Right Arm */}
-      <Arm skinColor={skinColor} name={BodyParts.armRight} />
-
-      {/* Left Leg */}
+      {/* Legs pivot at the hips */}
       <Leg
         pantsColor={pantsColor}
         shoeColor={shoeColor}
         name={BodyParts.legLeft}
       />
-
-      {/* Right Leg */}
       <Leg
         pantsColor={pantsColor}
         shoeColor={shoeColor}

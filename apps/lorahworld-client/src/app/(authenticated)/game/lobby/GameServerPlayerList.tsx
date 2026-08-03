@@ -4,6 +4,8 @@ import useGameServerPlayerList, { type IConnectedPlayer } from "@/hooks/useGameS
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import type { Character } from "@/lib/Character";
+import CharacterHeadshot from "@/components/character-headshot";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import { Badge, cn, Spinner } from "@schemavaults/ui";
 import type { ReactElement } from "react";
 
@@ -15,22 +17,24 @@ function PlayerListItem({
   player,
   isActiveUser,
   /**
-   * Name to show when the server does not know of a character for this player
-   * yet. Only set for the active user, whose lobby selection we know locally
-   * before they have joined the world with it.
+   * Character to fall back on when the server does not know of one for this
+   * player yet. Only set for the active user, whose lobby selection we know
+   * locally before they have joined the world with it.
    */
-  fallbackCharacterName,
+  fallbackCharacter,
 }: {
   player: IConnectedPlayer;
   isActiveUser: boolean;
-  fallbackCharacterName?: string | undefined;
+  fallbackCharacter?: Character | null;
 }): ReactElement {
   const characterName: string | undefined =
     typeof player.character_name === "string" && player.character_name.length > 0
       ? player.character_name
-      : fallbackCharacterName;
+      : (fallbackCharacter?.name ?? undefined);
   const hasCharacterSelected: boolean =
     typeof characterName === "string" && characterName.length > 0;
+  const appearance: PlayerAppearanceDefinition | null =
+    player.character_appearance ?? fallbackCharacter?.appearance ?? null;
 
   return (
     <li
@@ -41,11 +45,17 @@ function PlayerListItem({
         isActiveUser ? "border-primary bg-accent" : "border-border bg-card",
       )}
     >
-      <div className="flex min-w-0 flex-col">
-        <p className="font-medium">
-          {hasCharacterSelected ? characterName : "<no character selected>"}
-        </p>
-        <p className="truncate text-sm font-light">{player.uid}</p>
+      <div className="flex min-w-0 flex-row items-center gap-2">
+        <CharacterHeadshot
+          appearance={hasCharacterSelected ? appearance : null}
+          characterName={characterName ?? null}
+        />
+        <div className="flex min-w-0 flex-col">
+          <p className="font-medium">
+            {hasCharacterSelected ? characterName : "<no character selected>"}
+          </p>
+          <p className="truncate text-sm font-light">{player.uid}</p>
+        </div>
       </div>
       {isActiveUser && <Badge className="shrink-0">YOU</Badge>}
     </li>
@@ -84,9 +94,7 @@ export default function GameServerPlayerList({ containerClassName }: GameServerP
                   key={player.uid}
                   player={player}
                   isActiveUser={isActiveUser}
-                  fallbackCharacterName={
-                    isActiveUser ? selectedCharacter?.name : undefined
-                  }
+                  fallbackCharacter={isActiveUser ? selectedCharacter : null}
                 />
               );
             })}

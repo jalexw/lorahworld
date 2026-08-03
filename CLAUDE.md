@@ -160,6 +160,29 @@ appearance changes to the selected character via
 `updateCharacterAppearance` (and keeps a local draft used to seed new
 characters).
 
+### Character headshots
+`lib/character-headshot/` draws a small pixel-art head-and-shoulders portrait
+from a `PlayerAppearanceDefinition`, entirely on the client — there are no
+headshot assets and the server never renders one.
+`buildCharacterHeadshotPixels.ts` is a pure, DOM-free rasterizer (a grid of
+`#rrggbb`/null pixels, 32x32 by default) painted layer by layer: neck, shirt,
+hair that hangs behind the head, head, mouth, eyes and pupils, hair on top of
+the head, then glasses. `resolveHeadshotAppearance.ts` resolves and clamps the
+fields a headshot can show (everything below the shoulders is dropped, so it
+doubles as the cache key) and falls back to the default appearance for
+anything malformed, since appearances arrive over the socket.
+`createCharacterHeadshotDataUrl.ts` turns a grid into a cached PNG data URL via
+a canvas, and `components/character-headshot/` renders it with
+`image-rendering: pixelated` (or a "?" when the player has no character).
+
+The `serverPlayerList` event carries `character_appearance` alongside
+`character_id`/`character_name` (all three set together, enforced by the
+refinements in `SocketEvents/character-identity-pairing.ts`), which is what
+lets the lobby's "Players online" list draw a headshot per player. The server
+only knows a character once its player joins a world, so lobby-only players
+show the "?" placeholder — except the active user, whose locally selected
+character is used as a fallback.
+
 ### Inventory & Items
 Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
 (currently only `tree_stick`), a metadata registry (`ITEM_TYPES`: display

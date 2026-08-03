@@ -4,12 +4,16 @@
 // main thread can route a socket's inputs to the right world worker and scope
 // teardown to the correct world.
 
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+
 export interface ISocketAssociation {
   world_id: string;
   uid: string;
-  // Character the socket joined its world with (id and name set together).
+  // Character the socket joined its world with (id, name and appearance are
+  // all set together).
   character_id?: string;
   character_name?: string;
+  character_appearance?: PlayerAppearanceDefinition;
 }
 
 export class SocketUserMap {

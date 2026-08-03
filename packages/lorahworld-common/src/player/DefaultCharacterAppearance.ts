@@ -1,6 +1,8 @@
+import CurrentCharacterAppearanceConfigVersion from "./CurrentCharacterAppearanceConfigVersion";
 import type { PlayerAppearanceDefinition } from "./player-appearance-definition";
 
 export const DefaultCharacterAppearance = {
+  version: CurrentCharacterAppearanceConfigVersion,
   skinColor: "#fdbcb4",
   bodyScale: 1,
   headScale: 1,

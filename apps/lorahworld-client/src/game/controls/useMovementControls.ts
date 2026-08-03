@@ -29,6 +29,7 @@ export function useMovementControls() {
       let MoveLeft: boolean = false;
       let MoveRight: boolean = false;
       let MoveDown: boolean = false;
+      let Jump: boolean = false;
 
       // Calculate movement based on keys
       if (keys["w"] || keys["ArrowUp"]) {
@@ -47,6 +48,10 @@ export function useMovementControls() {
         isMoving = true;
         MoveRight = true;
       }
+      if (keys[" "] || keys["Space"]) {
+        isMoving = true;
+        Jump = true;
+      }
 
       const inputs: SimplifiedControlInputs = {
         uid,
@@ -54,7 +59,7 @@ export function useMovementControls() {
         moveLeft: MoveLeft,
         moveRight: MoveRight,
         moveForward: MoveUp,
-        jump: false,
+        jump: Jump,
       };
 
       // Send to server

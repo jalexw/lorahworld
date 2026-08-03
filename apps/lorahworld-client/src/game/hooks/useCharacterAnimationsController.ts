@@ -26,7 +26,14 @@ export function useCharacterAnimationsController(
   const getDesiredAnimation = useCallback(
     (movement: PlayerMovementsStoreItem | null) => {
       if (!movement) return "idle";
-      if (movement.velocity[0] > 0.1 || movement.velocity[2] > 0.1) {
+      const [vx, vy, vz] = movement.velocity;
+      // Airborne (jumping or falling). Grounded players report ~0 vertical
+      // velocity, so a threshold well above the per-tick gravity step avoids
+      // false positives while walking down slopes.
+      if (Math.abs(vy) > 1.0) {
+        return "jumping";
+      }
+      if (Math.hypot(vx, vz) > 0.1) {
         return "walking";
       }
       return "idle";

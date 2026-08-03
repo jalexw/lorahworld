@@ -23,8 +23,9 @@ extend({
   MeshStandardMaterial,
 });
 
-export interface LegProps {
+export interface ArmProps {
   skinColor: string;
+  shirtColor: string;
   name: typeof BodyParts.armLeft | typeof BodyParts.armRight;
 }
 
@@ -42,7 +43,16 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
   return new Euler().setFromQuaternion(quaternion);
 }
 
-function Arm({ skinColor, name }: LegProps): ReactElement {
+/**
+ * One arm of the character, parented inside the animated `torso` group.
+ *
+ * The outer group is an unanimated "socket" placed at the shoulder joint
+ * (relative to the torso bottom); the named group inside rests at the origin
+ * so animation rotation tracks pivot the whole arm around the shoulder.
+ * The forearm + hand live in a nested `lowerArm` group that pivots at the
+ * elbow the same way.
+ */
+function Arm({ skinColor, shirtColor, name }: ArmProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
   if (name !== BodyParts.armLeft && name !== BodyParts.armRight) {
@@ -51,125 +61,132 @@ function Arm({ skinColor, name }: LegProps): ReactElement {
     );
   }
 
-  const shoulderPosition =
-    name === BodyParts.armLeft
-      ? jointPositions.shoulderLeft
-      : jointPositions.shoulderRight;
+  const isLeft: boolean = name === BodyParts.armLeft;
 
-  // FIX: Correct the elbow position mapping (was swapped)
-  const elbowPosition =
-    name === BodyParts.armLeft
-      ? jointPositions.elbowLeft
-      : jointPositions.elbowRight;
+  const shoulderPosition = isLeft
+    ? jointPositions.shoulderLeft
+    : jointPositions.shoulderRight;
+  const elbowPosition = isLeft
+    ? jointPositions.elbowLeft
+    : jointPositions.elbowRight;
+  const handPosition = isLeft
+    ? jointPositions.handLeft
+    : jointPositions.handRight;
 
-  const handPosition =
-    name === BodyParts.armLeft
-      ? jointPositions.handLeft
-      : jointPositions.handRight;
-
-  // Convert positions to Three.js Vector3 objects
-  const shoulderVec3 = new Vector3(
-    shoulderPosition.x,
-    shoulderPosition.y,
-    shoulderPosition.z,
-  );
-  const elbowVec3 = new Vector3(
-    elbowPosition.x,
-    elbowPosition.y,
-    elbowPosition.z,
-  );
-  const handVec3 = new Vector3(handPosition.x, handPosition.y, handPosition.z);
-
-  const armLength: number = shoulderVec3.distanceTo(elbowVec3);
-  const forearmLength: number = elbowVec3.distanceTo(handVec3);
-
-  // Calculate midpoints for cylinder positioning (relative to shoulder)
-  const upperArmMidpoint = new Vector3()
-    .addVectors(shoulderVec3, elbowVec3)
-    .multiplyScalar(0.5);
-  const forearmMidpoint = new Vector3()
-    .addVectors(elbowVec3, handVec3)
-    .multiplyScalar(0.5);
-
-  // Calculate rotations to align cylinders with arm segments
-  const upperArmRotation = calculateCylinderRotation(shoulderVec3, elbowVec3);
-  const forearmRotation = calculateCylinderRotation(elbowVec3, handVec3);
-
-  // Convert to relative positions within the shoulder-positioned group
-  const relativeElbow = new Vector3().subVectors(elbowVec3, shoulderVec3);
-  const relativeHand = new Vector3().subVectors(handVec3, shoulderVec3);
-  const relativeUpperArmMid = new Vector3().subVectors(
-    upperArmMidpoint,
-    shoulderVec3,
-  );
-  const relativeForearmMid = new Vector3().subVectors(
-    forearmMidpoint,
-    shoulderVec3,
+  // The arm is parented inside the torso group, whose origin is the torso
+  // bottom (hip center); the socket offset is relative to that origin.
+  const torsoOrigin = jointPositions.torsoBottom;
+  const socketOffset = new Vector3(
+    shoulderPosition.x - torsoOrigin.x,
+    shoulderPosition.y - torsoOrigin.y,
+    shoulderPosition.z - torsoOrigin.z,
   );
 
-  const armCylinderSegments: number = 8;
-  const armCylinderRadius: number = 0.12;
-  const elbowSphereRadius: number = armCylinderRadius;
-  const elbowSphereMeshSegments: number = 6;
-  const handSphereMeshSegments: number = 8;
+  // Positions relative to the shoulder joint (the animated group's origin)
+  const relativeElbow = new Vector3(
+    elbowPosition.x - shoulderPosition.x,
+    elbowPosition.y - shoulderPosition.y,
+    elbowPosition.z - shoulderPosition.z,
+  );
+  // Position of the hand relative to the elbow joint (the lower arm's origin)
+  const relativeHand = new Vector3(
+    handPosition.x - elbowPosition.x,
+    handPosition.y - elbowPosition.y,
+    handPosition.z - elbowPosition.z,
+  );
+
+  const upperArmLength: number = relativeElbow.length();
+  const forearmLength: number = relativeHand.length();
+
+  const upperArmMidpoint = relativeElbow.clone().multiplyScalar(0.5);
+  const forearmMidpoint = relativeHand.clone().multiplyScalar(0.5);
+
+  const zero = new Vector3(0, 0, 0);
+  const upperArmRotation = calculateCylinderRotation(zero, relativeElbow);
+  const forearmRotation = calculateCylinderRotation(zero, relativeHand);
+
+  const armCylinderSegments: number = 12;
+  const shoulderSphereRadius: number = 0.24;
+  const elbowSphereRadius: number = 0.13;
   const handSphereRadius: number = 0.15;
+  const jointSphereSegments: number = 12;
+
+  const lowerArmName = isLeft ? BodyParts.lowerArmLeft : BodyParts.lowerArmRight;
 
   return (
-    <group
-      position={[shoulderPosition.x, shoulderPosition.y, shoulderPosition.z]}
-      name={name}
-    >
-      {/** Upper Arm */}
-      <mesh
-        position={[
-          relativeUpperArmMid.x,
-          relativeUpperArmMid.y,
-          relativeUpperArmMid.z,
-        ]}
-        rotation={[upperArmRotation.x, upperArmRotation.y, upperArmRotation.z]}
-      >
-        <cylinderGeometry args={[0.15, 0.18, armLength, armCylinderSegments]} />
-        <meshStandardMaterial color={skinColor} />
-      </mesh>
+    <group position={[socketOffset.x, socketOffset.y, socketOffset.z]}>
+      <group name={name}>
+        {/** Shoulder joint: shirt-colored ball blending the arm into the torso */}
+        <mesh>
+          <sphereGeometry
+            args={[
+              shoulderSphereRadius,
+              jointSphereSegments,
+              jointSphereSegments,
+            ]}
+          />
+          <meshStandardMaterial color={shirtColor} />
+        </mesh>
 
-      {/** Elbow */}
-      <mesh position={[relativeElbow.x, relativeElbow.y, relativeElbow.z]}>
-        <sphereGeometry
-          args={[
-            elbowSphereRadius,
-            elbowSphereMeshSegments,
-            elbowSphereMeshSegments,
-          ]}
-        />
-        <meshStandardMaterial color={skinColor} />
-      </mesh>
+        {/** Upper Arm (shirt sleeve) */}
+        <mesh
+          position={[upperArmMidpoint.x, upperArmMidpoint.y, upperArmMidpoint.z]}
+          rotation={[upperArmRotation.x, upperArmRotation.y, upperArmRotation.z]}
+        >
+          <cylinderGeometry
+            args={[0.16, 0.13, upperArmLength, armCylinderSegments]}
+          />
+          <meshStandardMaterial color={shirtColor} />
+        </mesh>
 
-      {/** Forearm */}
-      <mesh
-        position={[
-          relativeForearmMid.x,
-          relativeForearmMid.y,
-          relativeForearmMid.z,
-        ]}
-        rotation={[forearmRotation.x, forearmRotation.y, forearmRotation.z]}
-      >
-        <cylinderGeometry
-          args={[0.12, 0.15, forearmLength, armCylinderSegments]}
-        />
-        <meshStandardMaterial color={skinColor} />
-      </mesh>
+        {/** Lower arm pivots at the elbow */}
+        <group position={[relativeElbow.x, relativeElbow.y, relativeElbow.z]}>
+          <group name={lowerArmName}>
+            {/** Elbow */}
+            <mesh>
+              <sphereGeometry
+                args={[
+                  elbowSphereRadius,
+                  jointSphereSegments,
+                  jointSphereSegments,
+                ]}
+              />
+              <meshStandardMaterial color={skinColor} />
+            </mesh>
 
-      {/** Hand */}
-      <mesh position={[relativeHand.x, relativeHand.y, relativeHand.z]}>
-        <sphereGeometry
-          args={[
-            handSphereRadius,
-            handSphereMeshSegments,
-            handSphereMeshSegments,
-          ]}
-        />
-        <meshStandardMaterial color={skinColor} />
-      </mesh>
+            {/** Forearm */}
+            <mesh
+              position={[
+                forearmMidpoint.x,
+                forearmMidpoint.y,
+                forearmMidpoint.z,
+              ]}
+              rotation={[
+                forearmRotation.x,
+                forearmRotation.y,
+                forearmRotation.z,
+              ]}
+            >
+              <cylinderGeometry
+                args={[0.12, 0.1, forearmLength, armCylinderSegments]}
+              />
+              <meshStandardMaterial color={skinColor} />
+            </mesh>
+
+            {/** Hand */}
+            <mesh position={[relativeHand.x, relativeHand.y, relativeHand.z]}>
+              <sphereGeometry
+                args={[
+                  handSphereRadius,
+                  jointSphereSegments,
+                  jointSphereSegments,
+                ]}
+              />
+              <meshStandardMaterial color={skinColor} />
+            </mesh>
+          </group>
+        </group>
+      </group>
     </group>
   );
 }

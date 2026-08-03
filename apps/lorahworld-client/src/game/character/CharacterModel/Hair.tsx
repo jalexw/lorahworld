@@ -1,12 +1,8 @@
 "use client";
 
-import type {
-  IPlayerModelShape,
-  PlayerAppearanceDefinition,
-} from "@lorahworld/common/player";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
-import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 import { extend } from "@react-three/fiber";
 
 import {
@@ -20,7 +16,6 @@ import {
 
 export interface HairProps {
   hairStyle: PlayerAppearanceDefinition["hairStyle"];
-  headScale: number;
   hairColor: string;
 }
 
@@ -163,19 +158,14 @@ function CurlyHair({ hairColor }: HairProps): ReactElement {
   );
 }
 
+// Hair is rendered inside the head group, which already applies the head's
+// position and scale — so hair meshes are positioned relative to the head
+// center and follow head/torso animation automatically.
 function Hair(props: HairProps): ReactElement {
-  const { hairStyle, headScale } = props;
-
-  const jointPositions: IPlayerModelShape = useCharacterModelJoints();
-
-  const headPosition = jointPositions.head;
+  const { hairStyle } = props;
 
   return (
-    <group
-      position={[headPosition.x, headPosition.y, headPosition.z]}
-      scale={[headScale, headScale, headScale]}
-      name={BodyParts.hair}
-    >
+    <group name={BodyParts.hair}>
       {hairStyle === "short" && <ShortHair {...props} />}
 
       {hairStyle === "dreads" && <Dreadlocks {...props} />}

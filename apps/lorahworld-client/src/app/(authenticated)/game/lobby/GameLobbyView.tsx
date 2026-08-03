@@ -32,8 +32,8 @@ function JoinGameButton(): ReactElement {
 
   return (
     <Link href="/game/play" className="flex flex-col items-stretch">
-      <Button className="w-full hover:cursor-pointer">
-        <Play className="h-4 w-4" /> Join Game as {selectedCharacter.name}
+      <Button className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap">
+        <Play className="h-4 w-4" /> Join game as {selectedCharacter.name}
       </Button>
     </Link>
   );
@@ -54,7 +54,7 @@ function DisconnectFromServerButton(): ReactElement {
   return (
     <Button
       variant="outline"
-      className="w-full hover:cursor-pointer"
+      className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
       onClick={onDisconnect}
     >
       <Unplug className="h-4 w-4" /> Disconnect from Server

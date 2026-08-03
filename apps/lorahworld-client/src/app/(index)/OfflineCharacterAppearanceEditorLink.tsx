@@ -20,7 +20,7 @@ export default function OfflineCharacterAppearanceEditorLink(): ReactElement {
           variant="outline"
           className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
         >
-          <Palette className="h-4 w-4" /> Character appearance editor
+          <Palette className="h-4 w-4" /> Offline Character Editor
         </Button>
       </Link>
       <p className="text-xs text-muted-foreground">

@@ -130,7 +130,7 @@ async function captureGameLobby(page: Page): Promise<void> {
 
   // Selecting (or creating, which auto-selects) enables the join button.
   await page
-    .getByRole("link", { name: `Join Game as ${CHARACTER_NAME}` })
+    .getByRole("link", { name: `Join game as ${CHARACTER_NAME}` })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page.waitForTimeout(UI_SETTLE_MS);
   await screenshot(page, "game-lobby");

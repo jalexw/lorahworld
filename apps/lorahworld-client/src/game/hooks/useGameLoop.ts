@@ -58,10 +58,10 @@ export function useGameLoop(): void {
 
       const shouldSendMovementInputs: boolean = !gameMenu.open;
 
-      // Handle movement
-      if (shouldSendMovementInputs) {
-        handleMovement(keys, clampedDeltaTime);
-      }
+      // Handle movement. While the menu is open, keep the loop running with
+      // no keys held: the server would otherwise keep applying the last
+      // input it received (e.g. a held movement key) forever.
+      handleMovement(shouldSendMovementInputs ? keys : {}, clampedDeltaTime);
 
       // Schedule next frame
       animationFrameRef.current = requestAnimationFrame(gameLoop);

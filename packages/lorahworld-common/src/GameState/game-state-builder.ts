@@ -15,7 +15,7 @@ import {
   gatherLivingAndDeadPlayers,
   type IGatherLivingAndDeadPlayersResult,
 } from "./gatherLivingAndDeadPlayers";
-import { updatePlayerPosition } from "@/Physics";
+import { updatePlayerPosition, PHYSICS_FIXED_TIMESTEP } from "@/Physics";
 import type { ILogger } from "@/ILogger";
 import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/Terrain/TerrainMap";
@@ -506,32 +506,46 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       this._state,
       this.config.chunk_size,
     );
-    for (const livingPlayer of this.livingPlayers) {
-      const uid: string = livingPlayer;
-      const movementData = this._state.player_positions[uid];
-      if (!movementData) {
-        throw new Error(
-          `Failed to resolve movement data for player '${uid}'`,
-        );
-      }
-      const position: [number, number, number] = movementData.position;
-      const velocity: [number, number, number] = movementData.velocity;
-      const lastInput: ClientControlsInput | undefined =
-        this.latest_player_inputs[uid];
+    // The physics step is a fixed 1/60s slice, but the server ticks at
+    // config.tickrate. Run however many fixed sub-steps this tick needs for
+    // simulated time to keep tracking real time (e.g. 40 ticks/s alternates
+    // between 1 and 2 sub-steps). Deriving the count from the tick counter
+    // keeps the cadence deterministic, and matches client-side prediction,
+    // which advances one fixed step per 1/60s of real time.
+    const substepsPerTick: number =
+      1 / (this.config.tickrate * PHYSICS_FIXED_TIMESTEP);
+    const server_tick: number = this.server_tick;
+    const substeps: number =
+      Math.round((server_tick + 1) * substepsPerTick) -
+      Math.round(server_tick * substepsPerTick);
+    for (let substep = 0; substep < substeps; substep++) {
+      for (const livingPlayer of this.livingPlayers) {
+        const uid: string = livingPlayer;
+        const movementData = this._state.player_positions[uid];
+        if (!movementData) {
+          throw new Error(
+            `Failed to resolve movement data for player '${uid}'`,
+          );
+        }
+        const position: [number, number, number] = movementData.position;
+        const velocity: [number, number, number] = movementData.velocity;
+        const lastInput: ClientControlsInput | undefined =
+          this.latest_player_inputs[uid];
 
-      // Update player position
-      const [newPosition, newVelocity] = updatePlayerPosition(
-        lastInput ?? null,
-        position,
-        velocity,
-        sampleGroundHeight,
-      );
-      this._state.player_positions[uid] = {
-        uid,
-        position: newPosition,
-        velocity: newVelocity,
-        last_input_sequence: lastInput?.sequence,
-      };
+        // Update player position
+        const [newPosition, newVelocity] = updatePlayerPosition(
+          lastInput ?? null,
+          position,
+          velocity,
+          sampleGroundHeight,
+        );
+        this._state.player_positions[uid] = {
+          uid,
+          position: newPosition,
+          velocity: newVelocity,
+          last_input_sequence: lastInput?.sequence,
+        };
+      }
     }
   }
 

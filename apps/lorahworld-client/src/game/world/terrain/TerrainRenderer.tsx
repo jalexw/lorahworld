@@ -13,7 +13,7 @@ import {
   terrainSurfaceCornerHeights,
 } from "@lorahworld/common/TerrainGeometry";
 import { Grid } from "@react-three/drei";
-import { ReactElement } from "react";
+import { memo, ReactElement } from "react";
 import TerrainQuadMesh from "./TerrainQuadMesh";
 import { CLIFF_FACE_COLOR, TERRAIN_TYPE_COLORS } from "./terrain-colors";
 
@@ -77,7 +77,10 @@ function TerrainCliffFace({
   );
 }
 
-function TerrainPiece({
+// Terrain definitions are immutable and keep their identity in the terrain
+// store, so already-rendered pieces can skip re-rendering when new chunks
+// stream in mid-walk.
+const TerrainPiece = memo(function TerrainPiece({
   terrain,
 }: {
   terrain: TerrainDefinition;
@@ -86,7 +89,7 @@ function TerrainPiece({
     return <TerrainSurfaceTile terrain={terrain} />;
   }
   return <TerrainCliffFace terrain={terrain} />;
-}
+});
 
 function TerrainRenderer(): ReactElement {
   const { terrain_map } = useTerrainStore();

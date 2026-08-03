@@ -28,6 +28,7 @@ import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useCharacterEditorMode from "@/components/character-editor/hooks/useCharacterEditorMode";
 import type { CharacterEditorMode } from "@/components/character-editor/CharacterEditorMode";
+import ResetCharacterAppearanceToDefaultButton from "./ResetCharacterAppearanceToDefaultButton";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then((mod) => mod.default),
@@ -40,23 +41,6 @@ const DynamicCharacterPreview = dynamic(
     },
   },
 );
-
-function ResetCharacterButton(): ReactElement {
-  const resetCharacter = useResetCharacterAppearance();
-
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={(e) => {
-        e.preventDefault();
-        resetCharacter();
-      }}
-    >
-      Reset
-    </Button>
-  );
-}
 
 export interface SaveAndPlayButtoProps {
   resumeHref: string;
@@ -154,7 +138,7 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
               Character Preview
             </CardTitle>
             <div className="flex gap-2">
-              <ResetCharacterButton />
+              <ResetCharacterAppearanceToDefaultButton />
               {/* Saving needs a game server connection, which the offline
                   editor deliberately does not have. */}
               {mode === "online" && (

@@ -10,6 +10,7 @@ import type Player from "@/lib/Player";
 import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
+import { useEquippedItem } from "@/stores/useInventoryStore";
 
 interface PlayerRendererProps {
   player: Player;
@@ -21,7 +22,11 @@ export default function PlayerRenderer({
   const { modelRef, uid, appearance } = player;
   const localPlayerUid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
-  const isLocalPlayer = uid === localPlayerUid;
+  const isLocalPlayer: boolean = uid === localPlayerUid;
+
+  // The equipped hotbar item only tracks the local player's inventory; other
+  // players' held items are not synced to this client (yet).
+  const equippedItem = useEquippedItem();
 
   const { actions } = useCharacterAnimations(modelRef);
 
@@ -51,5 +56,11 @@ export default function PlayerRenderer({
     physicsEngine,
   });
 
-  return <CharacterModel ref={modelRef} appearance={appearance} />;
+  return (
+    <CharacterModel
+      ref={modelRef}
+      appearance={appearance}
+      heldItemTypeId={isLocalPlayer ? (equippedItem?.item_type_id ?? null) : null}
+    />
+  );
 }

@@ -106,6 +106,16 @@
       "import": "./dist/Terrain/ChunkTerrainGenerator/index.js",
       "require": "./dist/Terrain/ChunkTerrainGenerator/index.js"
     },
+    "./Inventory": {
+      "types": "./dist/Inventory/index.d.ts",
+      "import": "./dist/Inventory/index.js",
+      "require": "./dist/Inventory/index.js"
+    },
+    "./Inventory/*": {
+      "types": "./dist/Inventory/*.d.ts",
+      "import": "./dist/Inventory/*.js",
+      "require": "./dist/Inventory/*.js"
+    },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",
       "import": "./dist/GameState/index.js",

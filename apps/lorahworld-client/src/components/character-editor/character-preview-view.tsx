@@ -11,13 +11,14 @@ import {
   useToast,
   Button,
 } from "@schemavaults/ui";
-import { User, Play } from "lucide-react";
+import { User, Play, Hand } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useAvailableCharacterPreviewAnimations,
   useSetAvailableCharacterPreviewAnimations,
 } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
+import PreviewItemSelector from "./PreviewItemSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
@@ -103,12 +104,17 @@ function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtoProps): ReactElement 
 
 function PreviewAnimationSelectorButtons(): ReactElement {
   return (
-    <div className="flex gap-2 mt-3">
+    <div className="flex flex-wrap gap-2 mt-3">
       <span className="text-sm font-medium flex items-center gap-2">
         <Play className="w-4 h-4" />
         Animations:
       </span>
       <PreviewAnimationSelector />
+      <span className="text-sm font-medium flex items-center gap-2">
+        <Hand className="w-4 h-4" />
+        Held item:
+      </span>
+      <PreviewItemSelector />
     </div>
   );
 }

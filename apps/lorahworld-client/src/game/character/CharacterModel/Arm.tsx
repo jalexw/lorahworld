@@ -3,6 +3,8 @@
 import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { IPlayerModelShape } from "@lorahworld/common/player";
+import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import HeldItemModel from "@/game/items/HeldItemModel";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import { extend } from "@react-three/fiber";
@@ -27,7 +29,16 @@ export interface ArmProps {
   skinColor: string;
   shirtColor: string;
   name: typeof BodyParts.armLeft | typeof BodyParts.armRight;
+  /** Item held in this arm's hand, if any. */
+  heldItemTypeId?: ItemTypeId | null;
 }
+
+/**
+ * How far a held item tilts forward (toward +Z, the direction the character
+ * faces) from the arm's resting "straight down" orientation, so the item is
+ * carried at a natural diagonal instead of pointing straight up.
+ */
+const HELD_ITEM_FORWARD_TILT_RADIANS: number = 0.5;
 
 // Helper function to calculate rotation to align cylinder with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
@@ -52,7 +63,12 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
  * The forearm + hand live in a nested `lowerArm` group that pivots at the
  * elbow the same way.
  */
-function Arm({ skinColor, shirtColor, name }: ArmProps): ReactElement {
+function Arm({
+  skinColor,
+  shirtColor,
+  name,
+  heldItemTypeId = null,
+}: ArmProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
   if (name !== BodyParts.armLeft && name !== BodyParts.armRight) {
@@ -184,6 +200,16 @@ function Arm({ skinColor, shirtColor, name }: ArmProps): ReactElement {
               />
               <meshStandardMaterial color={skinColor} />
             </mesh>
+
+            {/** Held item, gripped at the hand so arm swings carry it */}
+            {heldItemTypeId && (
+              <group
+                position={[relativeHand.x, relativeHand.y, relativeHand.z]}
+                rotation={[HELD_ITEM_FORWARD_TILT_RADIANS, 0, 0]}
+              >
+                <HeldItemModel item_type_id={heldItemTypeId} />
+              </group>
+            )}
           </group>
         </group>
       </group>

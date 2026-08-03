@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import {
+  INVENTORY_CAPACITY,
+  createInventoryItem,
+} from "@lorahworld/common/Inventory";
+import useInventoryStore from "./useInventoryStore";
+
+const initialState = useInventoryStore.getState();
+
+beforeEach(() => {
+  useInventoryStore.setState(initialState, true);
+});
+
+describe("useInventoryStore", () => {
+  test("starts with a full-size hotbar holding a tree stick in slot 1", () => {
+    const { slots, selectedSlotIndex } = useInventoryStore.getState();
+    expect(slots).toHaveLength(INVENTORY_CAPACITY);
+    expect(slots[0]?.item_type_id).toBe("tree_stick");
+    expect(slots.slice(1).every((slot) => slot === null)).toBe(true);
+    expect(selectedSlotIndex).toBe(0);
+  });
+
+  test("selectSlot equips valid slots and ignores out-of-range indices", () => {
+    const { selectSlot } = useInventoryStore.getState();
+
+    selectSlot(4);
+    expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
+
+    selectSlot(INVENTORY_CAPACITY);
+    expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
+
+    selectSlot(-1);
+    expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
+
+    selectSlot(2.5);
+    expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
+  });
+
+  test("setSlotItem places and clears items", () => {
+    const { setSlotItem } = useInventoryStore.getState();
+    const stick = createInventoryItem("tree_stick");
+
+    setSlotItem(3, stick);
+    expect(useInventoryStore.getState().slots[3]?.item_id).toBe(stick.item_id);
+
+    setSlotItem(3, null);
+    expect(useInventoryStore.getState().slots[3]).toBeNull();
+
+    setSlotItem(INVENTORY_CAPACITY, stick);
+    expect(useInventoryStore.getState().slots).toHaveLength(
+      INVENTORY_CAPACITY,
+    );
+  });
+
+  test("the equipped item follows the selected slot", () => {
+    const { selectSlot } = useInventoryStore.getState();
+
+    const equippedAt = (): string | null => {
+      const state = useInventoryStore.getState();
+      return state.slots[state.selectedSlotIndex]?.item_type_id ?? null;
+    };
+
+    expect(equippedAt()).toBe("tree_stick");
+    selectSlot(1);
+    expect(equippedAt()).toBeNull();
+    selectSlot(0);
+    expect(equippedAt()).toBe("tree_stick");
+  });
+});

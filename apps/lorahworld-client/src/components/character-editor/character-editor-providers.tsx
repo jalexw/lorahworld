@@ -2,6 +2,7 @@
 
 import type { PropsWithChildren, ReactElement } from "react";
 import ActivePreviewAnimationContext from "./providers/ActivePreviewAnimationContext";
+import ActivePreviewItemContextProvider from "./providers/ActivePreviewItemContextProvider";
 import IsRotatingContextProvider from "./providers/IsRotatingContextProvider";
 import CurrentAppearanceConfigContextProvider from "./providers/CurrentAppearanceConfigContextProvider";
 import CharacterEditorModeContext from "./contexts/CharacterEditorModeContext";
@@ -19,11 +20,13 @@ export default function CharacterEditorProviders({
   return (
     <CharacterEditorModeContext.Provider value={mode}>
       <ActivePreviewAnimationContext>
-        <IsRotatingContextProvider>
-          <CurrentAppearanceConfigContextProvider>
-            {children}
-          </CurrentAppearanceConfigContextProvider>
-        </IsRotatingContextProvider>
+        <ActivePreviewItemContextProvider>
+          <IsRotatingContextProvider>
+            <CurrentAppearanceConfigContextProvider>
+              {children}
+            </CurrentAppearanceConfigContextProvider>
+          </IsRotatingContextProvider>
+        </ActivePreviewItemContextProvider>
       </ActivePreviewAnimationContext>
     </CharacterEditorModeContext.Provider>
   );

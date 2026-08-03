@@ -92,7 +92,7 @@ describe("parseInsecureUidAuthFlag", () => {
 describe("toPublicServerConfig", () => {
   const runtimeConfig: LorahworldServerRuntimeConfig = {
     environment: "test",
-    api_server_id: "00000000-0000-0000-0000-000000000000",
+    api_server_id: "lorahworld-server",
     dangerously_allow_insecure_uid_auth: true,
     tickrate: 25,
     ticks_per_game_day: IN_GAME_DAY_TICKS,

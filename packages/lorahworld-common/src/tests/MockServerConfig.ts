@@ -8,7 +8,7 @@ import { DEFAULT_TERRAIN_GENERATOR_ID } from "@/Terrain/ChunkTerrainGenerator";
 
 export const MockServerConfig: LorahworldServerConfig = {
   environment: 'test',
-  api_server_id: "00000000-0000-0000-0000-000000000000",
+  api_server_id: "lorahworld-server",
   max_health: 100,
   debug: false,
   tickrate: 25,

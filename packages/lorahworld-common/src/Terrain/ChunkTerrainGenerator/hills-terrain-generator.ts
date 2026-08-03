@@ -24,6 +24,7 @@ import {
 import { fractalValueNoise2d, type INoiseOctave } from "./noise";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import generateUniqueTerrainId from "./generateUniqueTerrainId";
+import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
 
 export const HILLS_TERRAIN_GENERATOR_ID = "hills_v1" as const;
 
@@ -89,7 +90,7 @@ export function chunkHeightLevel(
 
 // Surface descriptors carry a placeholder id so they can be evaluated
 // geometrically before a real unique id is assigned.
-const PLACEHOLDER_TERRAIN_ID = "00000000-0000-0000-0000-000000000000";
+const PLACEHOLDER_TERRAIN_ID = BLANK_EXAMPLE_UUID;
 
 /**
  * The walkable surface (flat or ramp) of a chunk, with a placeholder id.

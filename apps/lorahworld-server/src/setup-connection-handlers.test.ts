@@ -27,7 +27,7 @@ const CHARACTER_ID = "44444444-4444-4444-4444-444444444444";
 
 const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   environment: "test",
-  api_server_id: "00000000-0000-0000-0000-000000000000",
+  api_server_id: "lorahworld-server",
   tickrate: 25,
   ticks_per_game_day: IN_GAME_DAY_TICKS,
   debug: false,

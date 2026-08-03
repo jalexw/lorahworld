@@ -17,7 +17,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         'staging',
         'production'
       ]),
-      api_server_id: z.string().uuid(),
+      api_server_id: z.string().min(1, "API server ID must be non-empty!"),
       tickrate: z
         .number()
         .min(MIN_TICKRATE)

@@ -1,6 +1,6 @@
 {
   "name": "@lorahworld/common",
-  "version": "0.0.24",
+  "version": "0.0.25",
   "scripts": {
     "build": "tsc --project tsconfig.json && tsc-alias --project tsconfig.json",
     "postbuild": "bun run cleanup",
@@ -125,6 +125,11 @@
       "types": "./dist/GameServerHttpRoutes.d.ts",
       "import": "./dist/GameServerHttpRoutes.js",
       "require": "./dist/GameServerHttpRoutes.js"
+    },
+    "./blank-example-uuid": {
+      "types": "./dist/blank-example-uuid.d.ts",
+      "import": "./dist/blank-example-uuid.js",
+      "require": "./dist/blank-example-uuid.js"
     }
   }
 }

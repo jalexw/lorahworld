@@ -13,7 +13,6 @@ import {
 import { DEFAULT_WORLD_ID, MAX_WORLD_ID_LENGTH } from "@lorahworld/common/WorldDefinition";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
-import BLANK_EXAMPLE_UUID from "./blank-example-uuid";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;
 
@@ -153,7 +152,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     // Insecure dev mode has no auth server to scope tokens to, so the blank
     // placeholder id is fine there too.
     if (environment === 'test' || dangerously_allow_insecure_uid_auth) {
-      api_server_id = BLANK_EXAMPLE_UUID
+      api_server_id = "lorahworld-server";
     } else {
       throw e;
     }

@@ -3,6 +3,7 @@
 import type { ReactElement } from "react";
 import usePreloadConnectPageEffect from "./usePreloadConnectPageEffect";
 import { AuthActionButtons } from "@schemavaults/auth-ui";
+import InsecureDevConnectLink from "./InsecureDevConnectLink";
 
 export default function IndexPageView(): ReactElement {
   usePreloadConnectPageEffect();
@@ -12,6 +13,8 @@ export default function IndexPageView(): ReactElement {
       <h1 className="text-4xl font-bold py-8">@lorahworld/client</h1>
 
       <AuthActionButtons authenticatedLinkLabel="Connect to a game server" />
+
+      <InsecureDevConnectLink />
     </main>
   )
 }

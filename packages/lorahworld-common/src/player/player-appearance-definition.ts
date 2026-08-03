@@ -2,6 +2,7 @@
 import type { z as zod } from "zod";
 import validHairTypes, { type HairStyle } from "./valid-hair-styles";
 import validEyeTypes, { type EyeType } from "./valid-eye-styles";
+import CurrentCharacterAppearanceConfigVersion from "./CurrentCharacterAppearanceConfigVersion";
 
 export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
   const hexColorSchema = z.string()
@@ -17,6 +18,7 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
   })
 
   return z.object({
+    version: z.number().finite().int().positive().default(CurrentCharacterAppearanceConfigVersion),
     skinColor: hexColorSchema.optional(),
     hairColor: hexColorSchema.optional(),
     eyeColor: hexColorSchema.optional(),
@@ -29,6 +31,8 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     pantsColor: hexColorSchema.optional(),
     shoeColor: hexColorSchema.optional(),
     hasGlasses: z.boolean().optional()
+  }).required({
+    version: true
   }).strict()
 }
 

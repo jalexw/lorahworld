@@ -18,6 +18,7 @@ import {
   createAnnounceServerPlayerListEventSchema,
 } from "@lorahworld/common/SocketEvents";
 import { z } from "zod";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -53,7 +54,7 @@ function characterFor(owner_uid: string, name: string = "player_one"): Character
     character_id: CHARACTER_ID,
     owner_uid,
     name,
-    appearance: {},
+    appearance: DefaultCharacterAppearance,
   };
 }
 

@@ -19,6 +19,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { Character, PlayerMovementEvent } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -159,7 +160,7 @@ function joinReq(name: string): JoinGameRequest {
     character_id: crypto.randomUUID(),
     owner_uid: crypto.randomUUID(),
     name,
-    appearance: {},
+    appearance: DefaultCharacterAppearance,
   };
   REGISTERED_CHARACTERS.set(character.character_id, character);
   return {

@@ -18,6 +18,7 @@ import type { TGameTickInput } from "./TGameTickEvaluator";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 
 const server_config = ServerConfigLoader.load();
 
@@ -85,7 +86,7 @@ const JOIN_REQUEST: WorldJoinRequest = {
     character_id: crypto.randomUUID(),
     owner_uid: JOIN_UID,
     name: "example",
-    appearance: {},
+    appearance: DefaultCharacterAppearance,
   },
 };
 

@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 export interface PlayerMovementsStoreItem
-  extends Omit<PlayerMovementEvent, "type" | "username" | "uid"> {}
+  extends Omit<PlayerMovementEvent, "type" | "uid"> {}
 
 export interface PlayerMovementsStoreState {
   player_positions: Record<string, PlayerMovementsStoreItem>;

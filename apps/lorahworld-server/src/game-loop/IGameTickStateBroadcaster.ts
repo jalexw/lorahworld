@@ -19,7 +19,7 @@ export interface IGameTickStateBroadcaster {
   timeSync(e: WorldTimeSyncEvent): void;
   playerJoinedWorld(e: AnnouncePlayerJoinedWorldEvent): void;
   playerMoved(e: PlayerMovementEvent): void;
-  playerLeft(username: string, server_tick: number): void;
+  playerLeft(uid: string, server_tick: number): void;
   worldPlayerList(e: AnnounceWorldPlayerListEvent): void;
   playerSpawned(e: AnnouncePlayerSpawnedEvent): void;
   playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void;

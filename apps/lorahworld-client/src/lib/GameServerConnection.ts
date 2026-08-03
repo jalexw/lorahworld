@@ -2,12 +2,13 @@ import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   ClientToServerEvents,
+  CreateCharacterRequest,
   ServerToClientEvents,
+  UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
-import type { PlayerAppearanceDefinition } from "./PlayerAppearanceDefinition";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 /**
@@ -118,13 +119,20 @@ class GameServerConnection {
     return;
   }
 
-  public setUsername(username: string): void {
-    this.io.emit('setUsername', username);
+  public queryMyCharacters(): void {
+    this.io.emit('queryMyCharacters');
     return;
   }
 
-  public setAppearance(appearance: PlayerAppearanceDefinition): void {
-    this.io.emit('setAppearance', appearance);
+  public createCharacter(request: CreateCharacterRequest): void {
+    this.io.emit('createCharacter', request);
+    return;
+  }
+
+  public updateCharacterAppearance(
+    request: UpdateCharacterAppearanceRequest,
+  ): void {
+    this.io.emit('updateCharacterAppearance', request);
     return;
   }
 }

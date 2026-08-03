@@ -88,9 +88,9 @@ function useHandlePlayerSpawnEvents(): void {
         );
       }
 
-      setSpawn(e.username, e.world, e.spawn_location, e.spawn_time);
+      setSpawn(e.uid, e.world, e.spawn_location, e.spawn_time);
       setPlayerMovement(
-        e.username,
+        e.uid,
         e.spawn_time, // spawn tick
         e.spawn_timestamp, // spawn timestamp
         e.world,
@@ -109,7 +109,7 @@ function useHandlePlayerSpawnEvents(): void {
           "Handler triggered despite type mismatch! Expected 'playerSpawnScheduled' event type!",
         );
       }
-      setSpawn(e.username, e.world, e.spawn_location, e.spawn_time);
+      setSpawn(e.uid, e.world, e.spawn_location, e.spawn_time);
       return;
     }
 

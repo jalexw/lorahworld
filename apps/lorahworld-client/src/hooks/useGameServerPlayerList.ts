@@ -6,7 +6,8 @@ import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEve
 
 export interface IConnectedPlayer {
   uid: string;
-  username?: string | undefined;
+  character_id?: string | undefined;
+  character_name?: string | undefined;
 }
 
 type UnsubscribeFn = () => void;

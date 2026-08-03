@@ -1,12 +1,13 @@
 import type { z as zod } from "zod";
-import createUsernameSchema from "./username-schema";
+import createCharacterNameSchema from "./character-name-schema";
 import createPlayerAppearanceDefinitionSchema from "./player-appearance-definition";
 
 export function createReportPlayerDetailsEventSchema(z: typeof zod) {
   return z.object({
     type: z.literal("playerDetails"),
     uid: z.string().uuid(),
-    username: createUsernameSchema(z).optional(),
+    character_id: z.string().uuid().optional(),
+    character_name: createCharacterNameSchema(z).optional(),
     appearance: createPlayerAppearanceDefinitionSchema(z).optional()
   }).required({
     type: true,

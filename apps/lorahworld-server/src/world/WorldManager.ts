@@ -3,15 +3,17 @@
 // Owns the set of live worlds on the main thread. Worlds are spawned lazily on
 // the first join and torn down once empty (see WorldHandle). The manager routes
 // each socket's inputs to the worker for the world it joined, keyed by a
-// socket -> { world_id, username } association.
+// socket -> { world_id, uid } association.
 
 import type { Socket } from "socket.io";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { Character } from "@lorahworld/common/player";
 import type { LorahworldServer } from "@/lorahworld-server";
+import type { ICharacterStore } from "@/characters/ICharacterStore";
 import SocketUserMap from "@/SocketUserMap";
 import WorldHandle from "./WorldHandle";
 import type { IWorldRuntime } from "./world-runtime";
@@ -24,6 +26,8 @@ export interface IWorldManagerOpts {
   // The single world every socket joins (there is currently no way to choose).
   defaultWorldId: string;
   runtime: IWorldRuntime;
+  // Resolves the character a join request names (and enforces ownership).
+  characters: ICharacterStore;
   logger: ILogger;
   // Grace period after the last player leaves before the worker is torn down.
   idleShutdownMs?: number;
@@ -71,18 +75,49 @@ export class WorldManager {
     return handle;
   }
 
-  /** Handle a validated playerJoin: place the socket into the default world. */
+  /**
+   * Handle a validated playerJoin: resolve the requested character, verify it
+   * belongs to the joining user, and place the socket into the default world.
+   */
   public async join(socket: Socket, req: JoinGameRequest): Promise<void> {
+    let character: Character | null;
+    try {
+      character = await this.opts.characters.get(req.character_id);
+    } catch (e: unknown) {
+      const message: string = e instanceof Error ? e.message : String(e);
+      this.opts.logger.error(
+        `Failed to load character '${req.character_id}' for player '${req.uid}': ${message}`,
+      );
+      socket.emit("joinRejected", {
+        reason: "Failed to load the requested character.",
+      });
+      return;
+    }
+    if (!character || character.owner_uid !== req.uid) {
+      this.opts.logger.error(
+        `Rejecting join from player '${req.uid}': character '${req.character_id}' ${character ? "belongs to a different user" : "does not exist"}.`,
+      );
+      socket.emit("joinRejected", {
+        reason: "Requested character does not belong to the authenticated user.",
+      });
+      return;
+    }
+
     const worldId: string = this.opts.defaultWorldId;
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
     this.sockets.associate(socket.id, { world_id: worldId, uid: req.uid });
     // Enqueue the join before awaiting room membership so it is ordered ahead
     // of any later inputs from this socket.
-    handle.sendInput({ type: "input", kind: "join", req });
+    const resolved: WorldJoinRequest = {
+      type: "join",
+      uid: req.uid,
+      character,
+    };
+    handle.sendInput({ type: "input", kind: "join", req: resolved });
     await socket.join(this.roomName(worldId));
     this.opts.logger.log(
-      `Player '${req.uid}' joined world '${worldId}' (socket '${socket.id}').`,
+      `Player '${req.uid}' joined world '${worldId}' as character '${character.name}' (socket '${socket.id}').`,
     );
   }
 
@@ -120,7 +155,7 @@ export class WorldManager {
     handle.sendInput({
       type: "input",
       kind: "leave",
-      username: association.uid,
+      uid: association.uid,
     });
     handle.removePlayer();
     this.opts.logger.log(

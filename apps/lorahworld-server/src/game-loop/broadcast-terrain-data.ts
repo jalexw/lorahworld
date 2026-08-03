@@ -71,13 +71,13 @@ function broadcastChunksTerrainData({
 export interface IGatherChunksAroundPlayerInputs {
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
-  username: string;
+  uid: string;
 }
 
 /** All chunks within the configured render distance of a player */
 function gatherChunksAroundPlayer({
   state,
-  username,
+  uid,
   config,
 }: IGatherChunksAroundPlayerInputs): ChunkCoordinates[] {
   const chunk_render_distance = config.chunk_render_distance;
@@ -97,7 +97,7 @@ function gatherChunksAroundPlayer({
   const chunk = loadUserChunk({
     state,
     config,
-    username,
+    uid,
   });
   const chunks: ChunkCoordinates[] = [];
   for (

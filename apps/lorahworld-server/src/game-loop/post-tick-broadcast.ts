@@ -34,13 +34,13 @@ export interface IPostTickBroadcastOptions {
   timestamp: number;
   logger: ILogger;
 
-  // set of usernames of players that joined the game server this tick
+  // set of uids of players that joined the game server this tick
   justJoinedPlayers: Set<string>;
-  // set of usernames of players that were spawned into the game this tick
+  // set of uids of players that were spawned into the game this tick
   justSpawnedPlayers: Set<string>;
-  // set of usernames of players that were removed from the game this tick
+  // set of uids of players that were removed from the game this tick
   justRemovedPlayers: Set<string>;
-  // set of usernames of players whose position crossed into a new chunk this
+  // set of uids of players whose position crossed into a new chunk this
   // tick (includes players whose position appeared for the first time)
   playersWhoChangedChunks: Set<string>;
   // terrain queries received from clients since the last tick
@@ -79,10 +79,17 @@ export default function postTickBroadcast({
   function broadcastNewPlayerJoinedWorldEvent(uid: string): void {
     logger.verbose(`Emitting event for new player joining the server: '${uid}'`);
 
-    const username: string | null | undefined = state.player_usernames[uid];
-    if (!username) {
+    const character_id: string | null | undefined = state.player_character_ids[uid];
+    if (!character_id) {
       throw new Error(
-        `Failed to load username for player: '${uid}'`,
+        `Failed to load character id for player: '${uid}'`,
+      );
+    }
+
+    const character_name: string | null | undefined = state.player_character_names[uid];
+    if (!character_name) {
+      throw new Error(
+        `Failed to load character name for player: '${uid}'`,
       );
     }
 
@@ -93,24 +100,25 @@ export default function postTickBroadcast({
       );
     }
     broadcaster.playerJoinedWorld({
-      username,
+      character_id,
+      character_name,
       appearance,
       uid,
       type: "playerJoinedWorld",
     } satisfies AnnouncePlayerJoinedWorldEvent);
   }
 
-  function broadcastPlayerSpawnedEvent(username: string): void {
-    logger.verbose(`Emitting event for player '${username}' spawning into game...`);
-    const spawn_location = state.player_spawn_locations[username];
+  function broadcastPlayerSpawnedEvent(uid: string): void {
+    logger.verbose(`Emitting event for player '${uid}' spawning into game...`);
+    const spawn_location = state.player_spawn_locations[uid];
     if (!spawn_location) {
       throw new Error(
-        `Failed to load spawn location for player: '${username}'`,
+        `Failed to load spawn location for player: '${uid}'`,
       );
     }
 
     broadcaster.playerSpawned({
-      username,
+      uid,
       type: "playerSpawned",
       spawn_location,
       world: world_id,
@@ -119,23 +127,23 @@ export default function postTickBroadcast({
     } satisfies AnnouncePlayerSpawnedEvent);
   }
 
-  function broadcastPlayerSpawnScheduledEvent(username: string): void {
+  function broadcastPlayerSpawnScheduledEvent(uid: string): void {
     // Load time user is scheduled to spawn at
-    const spawn_time = state.player_scheduled_spawns[username];
+    const spawn_time = state.player_scheduled_spawns[uid];
     if (!spawn_time) {
-      throw new Error(`Failed to load spawn time for player: '${username}'`);
+      throw new Error(`Failed to load spawn time for player: '${uid}'`);
     }
 
     logger.verbose(
-      `Emitting event for a spawn time for player '${username}' being scheduled for server tick '${spawn_time}' (current tick: '${state.server_tick}')...`,
+      `Emitting event for a spawn time for player '${uid}' being scheduled for server tick '${spawn_time}' (current tick: '${state.server_tick}')...`,
     );
 
     // Load location to spawn user at
     const spawn_location: [number, number, number] | undefined =
-      state.player_spawn_locations[username];
+      state.player_spawn_locations[uid];
     if (!spawn_location) {
       logger.error(
-        `Failed to load spawn location for player '${username}'-- despite them allegedly just having a spawn scheduled!?`,
+        `Failed to load spawn location for player '${uid}'-- despite them allegedly just having a spawn scheduled!?`,
       );
       throw new Error(
         `Failed to load spawn location for player with scheduled spawn!`,
@@ -143,7 +151,7 @@ export default function postTickBroadcast({
     }
 
     broadcaster.playerSpawnScheduled({
-      username,
+      uid,
       type: "playerSpawnScheduled",
       world: world_id,
       spawn_location,
@@ -196,11 +204,15 @@ export default function postTickBroadcast({
       server_timestamp,
       world: world_id,
       players: state.users.map(uid => {
-        const username: string | null | undefined = state.player_usernames[uid];
-        if (!username) {
-          throw new Error(`Failed to load username for player: '${uid}'`);
+        const character_id: string | null | undefined = state.player_character_ids[uid];
+        if (!character_id) {
+          throw new Error(`Failed to load character id for player: '${uid}'`);
         }
-        return { uid, username };
+        const character_name: string | null | undefined = state.player_character_names[uid];
+        if (!character_name) {
+          throw new Error(`Failed to load character name for player: '${uid}'`);
+        }
+        return { uid, character_id, character_name };
       }),
     });
     return;
@@ -224,8 +236,8 @@ export default function postTickBroadcast({
   }
   broadcastTime();
 
-  for (const newPlayerUsername of opts.justJoinedPlayers.values()) {
-    broadcastNewPlayerJoinedWorldEvent(newPlayerUsername);
+  for (const newPlayerUid of opts.justJoinedPlayers.values()) {
+    broadcastNewPlayerJoinedWorldEvent(newPlayerUid);
   }
 
   if (typeof state.player_positions === "object" && !!state.player_positions) {
@@ -265,8 +277,8 @@ export default function postTickBroadcast({
     ...opts.playersWhoChangedChunks,
   ]);
   const chunksToBroadcast = new Map<ChunkId, ChunkCoordinates>();
-  for (const username of playersNeedingTerrain) {
-    for (const chunk of gatherChunksAroundPlayer({ state, config, username })) {
+  for (const uid of playersNeedingTerrain) {
+    for (const chunk of gatherChunksAroundPlayer({ state, config, uid })) {
       chunksToBroadcast.set(chunk.chunk_id, chunk);
     }
   }

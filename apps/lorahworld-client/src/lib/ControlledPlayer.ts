@@ -1,11 +1,10 @@
 import Player from "@/lib/Player";
-import type { PlayerAppearanceDefinition } from "@/lib/PlayerAppearanceDefinition";
+import type { Character } from "@/lib/Character";
 import type GameServerConnection from "./GameServerConnection";
 
 export interface IControlledPlayerSetupOpts {
   uid: string;
-  username: string;
-  appearance: PlayerAppearanceDefinition;
+  character: Character;
   connection: GameServerConnection;
   debug?: boolean;
 }
@@ -15,12 +14,11 @@ export class ControlledPlayer extends Player {
 
   public constructor({
     uid,
-    username,
-    appearance,
+    character,
     connection,
     debug,
   }: IControlledPlayerSetupOpts) {
-    super(uid, username, appearance, debug);
+    super(uid, character.character_id, character.name, character.appearance, debug);
     this.connection = connection;
   }
 
@@ -28,11 +26,12 @@ export class ControlledPlayer extends Player {
     if (this.debug) {
       console.log("[ControlledPlayer] Attempting to join game...");
     }
+    // The server resolves the character's name + appearance from the database;
+    // only the character id crosses the wire.
     this.connection.joinGame({
       type: "join",
       uid: this.uid,
-      username: this.username,
-      appearance: this.appearance
+      character_id: this.character_id,
     });
     return;
   }

@@ -16,7 +16,8 @@ import type { LorahworldServer } from "@/lorahworld-server";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import type { PlayerMovementEvent } from "@lorahworld/common/player";
+import type { Character, PlayerMovementEvent } from "@lorahworld/common/player";
+import type { ICharacterStore } from "@/characters/ICharacterStore";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -111,6 +112,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
     config: ServerConfigLoader.load(),
     defaultWorldId: DEFAULT_WORLD_ID,
     runtime,
+    characters: characterStore,
     logger: noopLogger,
     idleShutdownMs: opts?.idleShutdownMs ?? 15_000,
   });
@@ -118,27 +120,57 @@ function setup(opts?: { idleShutdownMs?: number }) {
   return { manager, workers, saved, broadcasts };
 }
 
-function fakeSocket(id: string): Socket {
+interface IFakeSocket extends Socket {
+  emitted: { event: string; payload: unknown }[];
+}
+
+function fakeSocket(id: string): IFakeSocket {
+  const emitted: { event: string; payload: unknown }[] = [];
   return {
     id,
+    emitted,
     join: async (): Promise<void> => {},
     leave: async (): Promise<void> => {},
-  } as unknown as Socket;
+    emit: (event: string, payload: unknown): void => {
+      emitted.push({ event, payload });
+    },
+  } as unknown as IFakeSocket;
 }
 
-function joinReq(username: string): JoinGameRequest {
+// Characters resolvable by the manager's character store, registered by joinReq.
+const REGISTERED_CHARACTERS = new Map<string, Character>();
+
+const characterStore: ICharacterStore = {
+  listForUser: (owner_uid: string): Promise<readonly Character[]> =>
+    Promise.resolve(
+      [...REGISTERED_CHARACTERS.values()].filter((c) => c.owner_uid === owner_uid),
+    ),
+  get: (character_id: string): Promise<Character | null> =>
+    Promise.resolve(REGISTERED_CHARACTERS.get(character_id) ?? null),
+  create: (): Promise<Character> => Promise.reject(new Error("not implemented")),
+  updateAppearance: (): Promise<Character | null> =>
+    Promise.reject(new Error("not implemented")),
+};
+
+function joinReq(name: string): JoinGameRequest {
+  const character: Character = {
+    character_id: crypto.randomUUID(),
+    owner_uid: crypto.randomUUID(),
+    name,
+    appearance: {},
+  };
+  REGISTERED_CHARACTERS.set(character.character_id, character);
   return {
     type: "join",
-    username,
-    appearance: {},
-    game_server_url: "http://localhost:4269",
-  } as unknown as JoinGameRequest;
+    uid: character.owner_uid,
+    character_id: character.character_id,
+  };
 }
 
-function moveInput(username: string): ClientControlsInput {
+function moveInput(uid: string): ClientControlsInput {
   return {
     type: "input",
-    username,
+    uid,
     socket_id: "socket",
     sequence: 1,
     timestamp: 1,
@@ -155,7 +187,42 @@ describe("WorldManager", () => {
     const worker = workers[0]!;
     expect(worker.posted[0]?.type).toBe("init");
     expect(worker.inputKinds()).toContain("join");
+    // The join forwarded to the worker carries the resolved character.
+    const joinMessage = worker.posted.find(
+      (m): m is Extract<TMainToWorkerMessage, { type: "input"; kind: "join" }> =>
+        m.type === "input" && m.kind === "join",
+    );
+    expect(joinMessage?.req.character.name).toBe("alice");
     expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
+  });
+
+  test("rejects a join that names an unknown character", async () => {
+    const { manager, workers } = setup();
+    const socket = fakeSocket("s1");
+    await manager.join(socket, {
+      type: "join",
+      uid: crypto.randomUUID(),
+      character_id: crypto.randomUUID(),
+    });
+    await flush();
+
+    expect(workers.length).toBe(0);
+    expect(socket.emitted.find((e) => e.event === "joinRejected")).toBeDefined();
+  });
+
+  test("rejects a join that names a character owned by another user", async () => {
+    const { manager, workers } = setup();
+    const someoneElsesJoin = joinReq("mallory_target");
+    const socket = fakeSocket("s1");
+    await manager.join(socket, {
+      type: "join",
+      uid: crypto.randomUUID(),
+      character_id: someoneElsesJoin.character_id,
+    });
+    await flush();
+
+    expect(workers.length).toBe(0);
+    expect(socket.emitted.find((e) => e.event === "joinRejected")).toBeDefined();
   });
 
   test("reuses the same worker for a second joiner in the same world", async () => {

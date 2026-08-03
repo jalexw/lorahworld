@@ -5,22 +5,22 @@ import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 export interface ILoadUserChunkOpts {
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
-  username: string;
+  uid: string;
 }
 
 export default function loadUserChunk({
   state,
   config,
-  username,
+  uid,
 }: ILoadUserChunkOpts): ChunkCoordinates {
   let position: [number, number, number];
-  if (username in state.player_positions && state.player_positions[username]) {
-    position = state.player_positions[username].position;
+  if (uid in state.player_positions && state.player_positions[uid]) {
+    position = state.player_positions[uid].position;
   } else if (
-    username in state.player_spawn_locations &&
-    state.player_spawn_locations[username]
+    uid in state.player_spawn_locations &&
+    state.player_spawn_locations[uid]
   ) {
-    position = state.player_spawn_locations[username];
+    position = state.player_spawn_locations[uid];
   } else {
     position = [0, 0, 0] as const;
   }

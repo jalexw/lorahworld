@@ -27,6 +27,7 @@ import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
 import useResetCharacterAppearance from "@/components/character-editor/hooks/useResetCharacterAppearance";
 import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanceStore";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 
@@ -110,6 +111,8 @@ function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtoProps): ReactElement 
   const router = useRouter();
   const debug: boolean = useDebug();
   const { saveAppearanceToLocalStorage } = useSavedCharacterAppearanceStore();
+  const { character: selectedCharacter, selectCharacter } =
+    useSelectedCharacterStore();
   const connectionRef = useGameServerConnectionRef();
 
   const saveAndPlay = (): void => {
@@ -121,14 +124,29 @@ function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtoProps): ReactElement 
       return;
     }
     const connection = connectionRef.current;
-    connection.setAppearance(config)
+    if (selectedCharacter) {
+      // Persist the appearance to the selected character server-side, and
+      // update the local selection optimistically (the characterUpdated ack
+      // re-syncs it from the server).
+      connection.updateCharacterAppearance({
+        type: "updateCharacterAppearance",
+        character_id: selectedCharacter.character_id,
+        appearance: config,
+      });
+      selectCharacter({ ...selectedCharacter, appearance: config });
+    }
+    // Always keep the local draft: it seeds the appearance of new characters.
     saveAppearanceToLocalStorage(config);
     if (debug) {
       console.log("Saved character config:", config);
     }
     toast({
-      title: "Successfully saved character!",
-      description: "Your appearance should change next time you join a game!",
+      title: selectedCharacter
+        ? `Saved appearance for '${selectedCharacter.name}'!`
+        : "Saved appearance draft!",
+      description: selectedCharacter
+        ? "Your appearance should change next time you join a game!"
+        : "New characters you create will start with this appearance!",
     });
     router.push(resumeHref);
     return;

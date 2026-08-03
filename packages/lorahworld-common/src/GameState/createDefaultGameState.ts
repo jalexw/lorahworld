@@ -20,7 +20,8 @@ export function createDefaultGameState(world: WorldId) {
       chunks: {},
     },
     player_appearances: {},
-    player_usernames: {}
+    player_character_ids: {},
+    player_character_names: {}
   };
   return defaultGameState;
 }

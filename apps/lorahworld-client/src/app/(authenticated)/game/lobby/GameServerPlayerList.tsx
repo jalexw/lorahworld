@@ -33,13 +33,13 @@ export default function GameServerPlayerList({ containerClassName }: GameServerP
     )}>
       {
         players.map((player: IConnectedPlayer): ReactElement => {
-          const hasUsernameSet: boolean = typeof player.username === 'string' && player.username.length > 0;
+          const hasCharacterSelected: boolean = typeof player.character_name === 'string' && player.character_name.length > 0;
           return (
-            <li className={cn("w-full", "rounded-md", "bg-card", "border-border")}>
+            <li key={player.uid} className={cn("w-full", "rounded-md", "bg-card", "border-border")}>
               <p className={cn(
                 "font-medium"
               )}>
-                {hasUsernameSet ? player.username : "<no username set>"}
+                {hasCharacterSelected ? player.character_name : "<no character selected>"}
               </p>
               <p className="text-sm font-light">{player.uid}</p>
             </li>

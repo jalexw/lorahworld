@@ -8,6 +8,7 @@ import type {
   IPlayerModelShape,
   PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
+import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import BodyParts from "./CharacterBodyPartEnum";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
@@ -20,6 +21,8 @@ import Arm from "./Arm";
 export interface CharacterModelProps {
   ref: RefObject<Group | null>;
   appearance: PlayerAppearanceDefinition;
+  /** Item the character is holding in their right hand, if any. */
+  heldItemTypeId?: ItemTypeId | null;
 }
 
 /**
@@ -36,7 +39,11 @@ export interface CharacterModelProps {
  * {@link BodyParts}), each of which rests at the identity transform inside an
  * unanimated "socket" group holding the joint offset.
  */
-function CharacterModel({ appearance, ref }: CharacterModelProps) {
+function CharacterModel({
+  appearance,
+  ref,
+  heldItemTypeId = null,
+}: CharacterModelProps) {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
   // Character sizes
@@ -94,6 +101,7 @@ function CharacterModel({ appearance, ref }: CharacterModelProps) {
             skinColor={skinColor}
             shirtColor={shirtColor}
             name={BodyParts.armRight}
+            heldItemTypeId={heldItemTypeId}
           />
         </group>
       </group>

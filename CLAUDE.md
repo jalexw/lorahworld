@@ -145,6 +145,21 @@ appearance changes to the selected character via
 `updateCharacterAppearance` (and keeps a local draft used to seed new
 characters).
 
+### Inventory & Items
+Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
+(currently only `tree_stick`), a metadata registry (`ITEM_TYPES`: display
+name, description, pixel art `icon_path` under the client's `public/`), and
+`INVENTORY_CAPACITY` (10 — the whole inventory fits in the hotbar for now).
+The inventory is client-local (`@/stores/useInventoryStore`: 10 slots + the
+selected slot; not yet synced to the server). The hotbar
+(`game/hud/Hotbar.tsx`) renders the slots with their icons; number keys 1-9/0
+(`game/controls/useHotbarKeyBindings.ts`) or clicking equip a slot, and the
+equipped item is rendered into the character's right hand — each item type
+registers its own R3F model in `game/items/` (grip at origin, length along
++Y), attached to the hand joint inside the animated arm rig so swings carry
+it. The character editor's "Held item" selector previews any item in-hand
+without touching the inventory.
+
 ### Character editor (`components/character-editor/`)
 The editor renders the 3D preview and the customization tabs side by side,
 with two full-width rows below them: "Preview Settings" (viewport grid,

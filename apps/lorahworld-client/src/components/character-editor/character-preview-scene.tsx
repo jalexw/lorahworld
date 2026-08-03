@@ -34,6 +34,7 @@ import { useAvailableCharacterPreviewAnimations } from "@/components/character-e
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
 import useApplyCharacterPreviewAnimation from "@/components/character-editor/hooks/useApplyCharacterPreviewAnimation";
+import useActivePreviewItem from "@/components/character-editor/hooks/useActivePreviewItem";
 
 extend({
   DirectionalLight,
@@ -61,13 +62,18 @@ function CharacterPreviewComponent(): ReactElement {
   const characterContainerRef = useRef<Group | null>(null);
   const characterModelRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
+  const heldItemTypeId = useActivePreviewItem();
   useApplyCharacterRotationEffect(characterContainerRef);
   useApplyCharacterPreviewAnimation(characterModelRef);
 
   return (
     <PlayableCharacterBaseModelProvider>
       <group ref={characterContainerRef} position={[0, 0, 0]}>
-        <Character appearance={config} ref={characterModelRef} />
+        <Character
+          appearance={config}
+          ref={characterModelRef}
+          heldItemTypeId={heldItemTypeId}
+        />
       </group>
     </PlayableCharacterBaseModelProvider>
   );

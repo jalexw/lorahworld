@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import idle from "@/game/character/CharacterAnimations/clips/idle";
 import walking from "@/game/character/CharacterAnimations/clips/walking";
+import running from "@/game/character/CharacterAnimations/clips/running";
 import jumping from "@/game/character/CharacterAnimations/clips/jumping";
 import type { AnimationClipConfig } from "@/game/character/CharacterAnimations/AnimationClipConfig";
 
@@ -35,6 +36,44 @@ describe("ClipFactory", () => {
       expect(trackNames).toContain(`${part}.quaternion`);
     }
     expect(trackNames).toContain("torso.position");
+  });
+
+  test("'running' clip animates the whole body and lifts off at mid-stride", () => {
+    const runningClip = CharacterClipFactory.createClip(running);
+    const trackNames = runningClip.tracks.map((track) => track.name);
+    for (const part of [
+      "legLeft",
+      "legRight",
+      "lowerLegLeft",
+      "lowerLegRight",
+      "armLeft",
+      "armRight",
+      "lowerArmLeft",
+      "lowerArmRight",
+      "torso",
+      "head",
+    ]) {
+      expect(trackNames).toContain(`${part}.quaternion`);
+    }
+    // The flight phase raises the torso and both legs together
+    for (const part of ["torso", "legLeft", "legRight"]) {
+      expect(trackNames).toContain(`${part}.position`);
+    }
+    // Every track carries every keyframe of the clip
+    for (const track of runningClip.tracks) {
+      expect(track.times.length).toBe(running.keyframes.length);
+    }
+  });
+
+  test("'running' clip cycles faster than 'walking'", () => {
+    expect(running.duration).toBeLessThan(walking.duration);
+  });
+
+  test("'running' clip loops seamlessly", () => {
+    const first = running.keyframes[0]!;
+    const last = running.keyframes[running.keyframes.length - 1]!;
+    expect(last.time).toBe(running.duration);
+    expect(last.transforms).toEqual(first.transforms);
   });
 
   test("'jumping' clip animates the whole body, not just the torso", () => {

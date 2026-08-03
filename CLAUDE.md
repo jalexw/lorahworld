@@ -95,6 +95,21 @@ chunk only ever needs to be generated once.
 - `hooks/` - Custom React hooks
 - `lib/` - Types, utility functions and helpers used across the entire client
 
+### Character animations
+Clips are hand-authored keyframe configs in
+`game/character/CharacterAnimations/clips/` (`idle`, `walking`, `running`,
+`jumping`), registered in `CharacterAnimationClipLoaders.ts` (which also types
+`CharacterAnimationClipId`) and turned into Three.js `AnimationClip`s by
+`CharacterClipFactory`. Keyframe transforms target the named rig groups from
+`CharacterModel/CharacterBodyPartEnum.ts`. Registering a clip is enough for it
+to appear in the character editor's preview animation selector.
+
+`getDesiredMovementAnimation.ts` picks the clip from a player's velocity —
+airborne → `jumping`, otherwise idle / walking / running by horizontal speed,
+with hysteresis around the walk↔run boundary — and
+`hooks/useCharacterAnimationsController.ts` crossfades to it every frame
+(following the locally predicted velocity for the controlled player).
+
 ### Shared Package (`packages/lorahworld-common/src/`)
 - `GameState/` - Server game state schema and builder (Zod validated)
 - `SocketEvents/` - TypeScript interfaces for Socket.IO events (ClientToServer, ServerToClient)

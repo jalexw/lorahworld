@@ -77,6 +77,9 @@ export function CharacterHeadshot({
       )}
     >
       {dataUrl ? (
+        // The headshot is a data URL generated in the browser, so there is
+        // nothing for next/image to optimize or preload.
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={dataUrl}
           alt={label}

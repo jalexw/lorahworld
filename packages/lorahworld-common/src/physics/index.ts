@@ -1,5 +1,8 @@
 export { PhysicsEngine } from "./PhysicsEngine";
 
-export { updatePlayerPosition } from "./updatePlayerPosition";
+export {
+  updatePlayerPosition,
+  PHYSICS_FIXED_TIMESTEP,
+} from "./updatePlayerPosition";
 
 export type { IPhysicsEngine } from './IPhysicsEngine';

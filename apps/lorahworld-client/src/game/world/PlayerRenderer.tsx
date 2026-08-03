@@ -22,11 +22,11 @@ export default function PlayerRenderer({
   const { modelRef, uid, appearance } = player;
   const localPlayerUid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
+  const isLocalPlayer: boolean = uid === localPlayerUid;
 
   // The equipped hotbar item only tracks the local player's inventory; other
   // players' held items are not synced to this client (yet).
   const equippedItem = useEquippedItem();
-  const isLocalPlayer: boolean = uid === localPlayerUid;
 
   const { actions } = useCharacterAnimations(modelRef);
 
@@ -36,11 +36,16 @@ export default function PlayerRenderer({
     actions,
     movementRef,
     uid,
+    isLocalPlayer,
+    physicsEngine,
   });
 
   useCharacterRotationController({
     modelRef,
     movementRef,
+    playerId: uid,
+    isLocalPlayer,
+    physicsEngine,
   });
 
   useCharacterPositionController({

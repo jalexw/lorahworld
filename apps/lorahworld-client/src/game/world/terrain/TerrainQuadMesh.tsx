@@ -58,6 +58,10 @@ export default function TerrainQuadMesh({
   color,
   doubleSided = false,
 }: TerrainQuadMeshProps): ReactElement {
+  // Parents rebuild the corners array literal on every render, so key the
+  // memo on the corner values: geometry buffers are only rebuilt when the
+  // quad actually changes shape, not whenever any sibling terrain streams in.
+  const cornersKey: string = corners.flat().join(",");
   const { positions, normals } = useMemo(() => {
     const [a, b, c, d] = corners;
     const vertices: readonly [number, number, number][] = [a, b, c, c, b, d];
@@ -69,7 +73,8 @@ export default function TerrainQuadMesh({
       normals.set(normal, vertex * 3);
     }
     return { positions, normals };
-  }, [corners]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cornersKey]);
 
   return (
     <mesh>

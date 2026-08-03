@@ -11,6 +11,22 @@ const FLAT_WORLD_GROUND_SAMPLER: TGroundHeightSampler = () =>
 /** Tolerance when deciding whether the player is standing on the ground */
 const ON_GROUND_EPSILON = 1e-3;
 
+/**
+ * Fixed simulation timestep. Every call to updatePlayerPosition advances the
+ * player by exactly this much simulated time, so anything driving the
+ * simulation (the server tick loop, client-side prediction) must call it once
+ * per elapsed 1/60s of real time for simulated time to track real time.
+ */
+const PHYSICS_FIXED_TIMESTEP = 1 / 60;
+
+/**
+ * Grounded players moving slower than this with no movement input held are
+ * stopped dead instead of drifting on an ever-decaying friction tail. This
+ * keeps the server, client prediction, and animation state agreeing on when a
+ * player has actually come to rest.
+ */
+const STOP_SPEED = 0.5;
+
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
@@ -23,7 +39,7 @@ function updatePlayerPosition(
   const GRAVITY = -25.0; // Slightly stronger gravity
   const GROUND_FRICTION = 0.9; // Less aggressive friction
   const AIR_FRICTION = 0.98; // Much less air resistance
-  const DELTA_TIME = 1 / 60; // Assume 60fps simulation
+  const DELTA_TIME = PHYSICS_FIXED_TIMESTEP;
 
   const sampleGround: TGroundHeightSampler =
     sampleGroundHeight ?? FLAT_WORLD_GROUND_SAMPLER;
@@ -59,6 +75,18 @@ function updatePlayerPosition(
   const friction = onGround ? GROUND_FRICTION : AIR_FRICTION;
   vx *= friction;
   vz *= friction;
+
+  // Come to a complete stop once slow enough with no movement input held
+  const hasMovementInput: boolean = !!(
+    inputs?.moveLeft ||
+    inputs?.moveRight ||
+    inputs?.moveForward ||
+    inputs?.moveBackward
+  );
+  if (onGround && !hasMovementInput && Math.hypot(vx, vz) < STOP_SPEED) {
+    vx = 0;
+    vz = 0;
+  }
 
   // Resolve horizontal movement against the terrain. Rises steeper than
   // MAX_PLAYER_STEP_UP_HEIGHT relative to the player's current height (cliff
@@ -102,4 +130,8 @@ function updatePlayerPosition(
   ];
 }
 
-export { updatePlayerPosition, updatePlayerPosition as default };
+export {
+  updatePlayerPosition,
+  PHYSICS_FIXED_TIMESTEP,
+  updatePlayerPosition as default,
+};

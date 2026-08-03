@@ -1,6 +1,7 @@
 "use client";
 
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
+import { PHYSICS_FIXED_TIMESTEP } from "@lorahworld/common/physics";
 import { useCallback, useMemo, useRef } from "react";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useDebug from "@/hooks/useDebug";
@@ -11,7 +12,10 @@ export type SimplifiedControlInputs = Omit<
   ClientControlsInput,
   "socket_id" | "type" | "timestamp" | "sequence"
 >;
-type PlayerInputsTransmitterFn = (inputs: SimplifiedControlInputs) => void;
+type PlayerInputsTransmitterFn = (
+  inputs: SimplifiedControlInputs,
+  deltaTimeSeconds: number,
+) => void;
 
 function useSendPlayerInputs(): PlayerInputsTransmitterFn {
   const debug: boolean = useDebug();
@@ -19,11 +23,12 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
   const uid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
   const sequenceRef = useRef<number>(0);
+  const accumulatorRef = useRef<number>(0);
 
   const verbose: boolean = useMemo(() => false, []);
 
   const sendInputs: PlayerInputsTransmitterFn = useCallback(
-    (inputs: SimplifiedControlInputs) => {
+    (inputs: SimplifiedControlInputs, deltaTimeSeconds: number) => {
       if (!connectionRef.current) {
         return;
       }
@@ -31,29 +36,40 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
 
       if (connection.io.connected && connection.io.id) {
         try {
-          const sequence = sequenceRef.current++;
-          const playerMoveInputEvent: ClientControlsInput = {
-            ...inputs,
-            type: "input",
-            uid,
-            timestamp: Date.now(),
-            socket_id: connection.io.id,
-            sequence,
-          };
+          // Prediction advances on the same fixed timestep the server
+          // simulates with, so accumulate real frame time and emit exactly
+          // one input per fixed step: prediction stays in lockstep with the
+          // server regardless of display refresh rate, and reconciliation
+          // can replay each unacknowledged input as one fixed step.
+          accumulatorRef.current += deltaTimeSeconds;
 
-          if (debug && verbose) {
-            console.log(
-              "Emitting client controls input event: ",
-              playerMoveInputEvent,
-            );
-          }
+          while (accumulatorRef.current >= PHYSICS_FIXED_TIMESTEP) {
+            accumulatorRef.current -= PHYSICS_FIXED_TIMESTEP;
 
-          connection.sendInputs(playerMoveInputEvent);
+            const sequence = sequenceRef.current++;
+            const playerMoveInputEvent: ClientControlsInput = {
+              ...inputs,
+              type: "input",
+              uid,
+              timestamp: Date.now(),
+              socket_id: connection.io.id,
+              sequence,
+            };
 
-          // Client-side prediction: buffer input and step locally
-          if (physicsEngine.hasPlayer(uid)) {
-            physicsEngine.bufferInput(uid, playerMoveInputEvent);
-            physicsEngine.step(1 / 60);
+            if (debug && verbose) {
+              console.log(
+                "Emitting client controls input event: ",
+                playerMoveInputEvent,
+              );
+            }
+
+            connection.sendInputs(playerMoveInputEvent);
+
+            // Client-side prediction: buffer input and step locally
+            if (physicsEngine.hasPlayer(uid)) {
+              physicsEngine.bufferInput(uid, playerMoveInputEvent);
+              physicsEngine.step(PHYSICS_FIXED_TIMESTEP);
+            }
           }
         } catch (e: unknown) {
           console.error("Error sending player inputs to game server: ", e);
@@ -64,7 +80,7 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
         );
       }
     },
-    [debug, verbose, physicsEngine],
+    [debug, verbose, physicsEngine, uid, connectionRef],
   );
 
   return sendInputs;

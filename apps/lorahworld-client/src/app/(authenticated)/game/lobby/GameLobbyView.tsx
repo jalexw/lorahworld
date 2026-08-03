@@ -1,13 +1,15 @@
 "use client";
 
 import { Button, cn, LoadingPage } from "@schemavaults/ui";
-import { Play } from "lucide-react";
+import { Play, Unplug } from "lucide-react";
 import Link from "next/link";
-import type { ReactElement } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, type ReactElement } from "react";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { Character } from "@/lib/Character";
 import GameServerPlayerList from "./GameServerPlayerList";
 import useGameServerConfig from "@/hooks/useGameServerConfig";
+import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import CharacterSelect from "./CharacterSelect";
 
@@ -37,6 +39,29 @@ function JoinGameButton(): ReactElement {
   );
 }
 
+function DisconnectFromServerButton(): ReactElement {
+  const router = useRouter();
+  const connectionRef = useGameServerConnectionRef();
+
+  const onDisconnect = useCallback((): void => {
+    // Close the socket before navigating: /connect lives outside the /game
+    // layout, so the connection manager unmounts without ever hanging up on
+    // the server otherwise.
+    connectionRef.current?.disconnect();
+    router.push("/connect");
+  }, [connectionRef, router]);
+
+  return (
+    <Button
+      variant="outline"
+      className="w-full hover:cursor-pointer"
+      onClick={onDisconnect}
+    >
+      <Unplug className="h-4 w-4" /> Disconnect from Server
+    </Button>
+  );
+}
+
 function GameLobby(
   { config }: GameLobbyProps
 ): ReactElement {
@@ -54,6 +79,7 @@ function GameLobby(
         </div>
         <GameServerPlayerList containerClassName="grow" />
         <JoinGameButton />
+        <DisconnectFromServerButton />
       </section>
       <section id="character-select-section" className={cn(
         "flex flex-col justify-start gap-2 p-2"

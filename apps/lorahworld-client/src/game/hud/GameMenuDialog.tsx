@@ -54,7 +54,10 @@ function GameMenuDialog(): ReactElement {
               Close Menu
             </Button>
           </DialogClose>
-          <Link href="/">
+          {/* Back to the lobby (not the index page): the socket stays
+              connected, so the player can pick another character or rejoin
+              without reconnecting to the server. */}
+          <Link href="/game/lobby">
             <Button className="flex flex-row flex-nowrap gap-2 hover:cursor-pointer pointer-events-auto">
               <LogOut className="h-4 w-4" /> Leave Game
             </Button>

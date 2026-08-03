@@ -106,6 +106,15 @@ class GameServerConnection {
     return;
   }
 
+  /**
+   * Close the socket. The server treats the disconnect like a `playerLeave`,
+   * so anything this connection had in a world is dropped.
+   */
+  public disconnect(): void {
+    this.io.disconnect();
+    return;
+  }
+
   public joinGame(joinGame: JoinGameRequest): void {
     this.io.emit("playerJoin", joinGame);
   }

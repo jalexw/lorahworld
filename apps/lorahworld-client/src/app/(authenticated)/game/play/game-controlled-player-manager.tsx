@@ -77,6 +77,33 @@ export default function GameControlledPlayerManager({
     loading.appearance,
   ]);
 
+  // Leaving /game/play (in-game menu, cancel link, browser back) unmounts the
+  // player controller but keeps the socket alive for the rest of /game/*, so
+  // the server would otherwise still hold this player in the world — showing
+  // them in the lobby player list and refusing to delete their character.
+  // Tell the server we left, and reset the loading flags this page owns
+  // (`connectionSettings`/`connection` belong to the /game layout and outlive
+  // it) so a later return to /game/play joins the world from scratch.
+  useEffect(() => {
+    return (): void => {
+      if (controlledPlayerRef.current) {
+        connectionRef.current?.leaveGame();
+        controlledPlayerRef.current = null;
+      }
+      setLoadingState((state: GameInitialLoadingState) => ({
+        ...state,
+        appearance: false,
+        characterAnimations: false,
+        physics: false,
+        characterController: false,
+        spawn: false,
+        timeSync: false,
+        join: false,
+        terrain: false,
+      }));
+    };
+  }, []);
+
   return (
     <ControlledPlayerUserIdContext.Provider value={uid}>
       <ControlledPlayerContext.Provider value={controlledPlayerRef}>

@@ -178,6 +178,23 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 
+/**
+ * Strip the server-only flags off the runtime config, leaving the shared
+ * {@link LorahworldServerConfig} that may be announced to clients (the
+ * `serverConfig` socket event). The result is validated against the strict
+ * shared schema so a future server-only field can never leak onto the wire
+ * unnoticed.
+ */
+export function toPublicServerConfig(
+  config: LorahworldServerRuntimeConfig,
+): LorahworldServerConfig {
+  const { dangerously_allow_insecure_uid_auth: _server_only, ...publicConfig } =
+    config;
+  return serverConfigSchema.parse(
+    publicConfig satisfies LorahworldServerConfig,
+  );
+}
+
 export class ServerConfigLoader {
   private config: LorahworldServerRuntimeConfig;
   private static instance: ServerConfigLoader;

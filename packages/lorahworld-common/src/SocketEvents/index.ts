@@ -10,6 +10,9 @@ export type { CreateCharacterRequest } from './CreateCharacterRequest';
 export { createUpdateCharacterAppearanceRequestSchema } from './UpdateCharacterAppearanceRequest';
 export type { UpdateCharacterAppearanceRequest } from './UpdateCharacterAppearanceRequest';
 
+export { createDeleteCharacterRequestSchema } from './DeleteCharacterRequest';
+export type { DeleteCharacterRequest } from './DeleteCharacterRequest';
+
 export { createAnnounceMyCharactersEventSchema } from './AnnounceMyCharactersEvent';
 export type { AnnounceMyCharactersEvent } from './AnnounceMyCharactersEvent';
 
@@ -18,6 +21,9 @@ export type { AnnounceCharacterCreatedEvent } from './AnnounceCharacterCreatedEv
 
 export { createAnnounceCharacterUpdatedEventSchema } from './AnnounceCharacterUpdatedEvent';
 export type { AnnounceCharacterUpdatedEvent } from './AnnounceCharacterUpdatedEvent';
+
+export { createAnnounceCharacterDeletedEventSchema } from './AnnounceCharacterDeletedEvent';
+export type { AnnounceCharacterDeletedEvent } from './AnnounceCharacterDeletedEvent';
 
 export { createAnnounceCharacterActionRejectedEventSchema } from './AnnounceCharacterActionRejectedEvent';
 export type { AnnounceCharacterActionRejectedEvent } from './AnnounceCharacterActionRejectedEvent';

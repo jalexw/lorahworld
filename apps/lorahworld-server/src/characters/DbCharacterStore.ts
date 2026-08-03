@@ -10,9 +10,11 @@ import listCharactersForUser from "@/db/queries/characters/listCharactersForUser
 import getCharacterById from "@/db/queries/characters/getCharacterById";
 import createCharacter from "@/db/queries/characters/createCharacter";
 import updateCharacterAppearance from "@/db/queries/characters/updateCharacterAppearance";
+import deleteCharacter from "@/db/queries/characters/deleteCharacter";
 import type {
   ICharacterStore,
   ICreateCharacterInput,
+  IDeleteCharacterInput,
   IUpdateCharacterAppearanceInput,
 } from "./ICharacterStore";
 
@@ -39,6 +41,10 @@ export class DbCharacterStore implements ICharacterStore {
     input: IUpdateCharacterAppearanceInput,
   ): Promise<Character | null> {
     return updateCharacterAppearance(this.db, input);
+  }
+
+  public delete(input: IDeleteCharacterInput): Promise<Character | null> {
+    return deleteCharacter(this.db, input);
   }
 }
 

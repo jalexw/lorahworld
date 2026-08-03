@@ -18,6 +18,7 @@ import type { AnnouncePlayerJoinedWorldEvent } from "./AnnouncePlayerJoinedWorld
 import type { AnnounceMyCharactersEvent } from "./AnnounceMyCharactersEvent";
 import type { AnnounceCharacterCreatedEvent } from "./AnnounceCharacterCreatedEvent";
 import type { AnnounceCharacterUpdatedEvent } from "./AnnounceCharacterUpdatedEvent";
+import type { AnnounceCharacterDeletedEvent } from "./AnnounceCharacterDeletedEvent";
 import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
 
 export interface ServerToClientEvents {
@@ -30,6 +31,7 @@ export interface ServerToClientEvents {
   myCharacters: (event: AnnounceMyCharactersEvent) => void;
   characterCreated: (event: AnnounceCharacterCreatedEvent) => void;
   characterUpdated: (event: AnnounceCharacterUpdatedEvent) => void;
+  characterDeleted: (event: AnnounceCharacterDeletedEvent) => void;
   characterActionRejected: (event: AnnounceCharacterActionRejectedEvent) => void;
   playerJoinedServer: (event: AnnouncePlayerJoinedServerEvent) => void;
   playerJoinedWorld: (event: AnnouncePlayerJoinedWorldEvent) => void;

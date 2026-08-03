@@ -199,6 +199,27 @@ Finally, point the game client deployment's `DEFAULT_GAME_SERVER_URL` at
 auth discovery and speaks Socket.IO over `/lorahworld.socket/`; nginx proxies
 both, including the WebSocket upgrade).
 
+### Healthcheck endpoints
+
+Each layer of the production stack answers its own unauthenticated
+healthcheck, so the client's `/connect` page (and you, with `curl`) can tell
+which layer is down (paths are defined in
+`packages/lorahworld-common/src/GameServerHttpRoutes.ts`):
+
+| Route | Answered by | Meaning when it responds `{"status":"ok"}` |
+| --- | --- | --- |
+| `/lorahworld.healthz` | game server app | Server finished booting and is accepting connections |
+| `/lorahworld.updater-healthz` | deploy webhook sidecar (via nginx) | Sidecar up; body includes `deploy.state` (`"running"` = update in progress) |
+| `/lorahworld.nginx-healthz` | nginx itself, no upstream | VM + nginx up, even while the apps are down |
+
+On the proxied healthcheck routes nginx rewrites a dead upstream's `502` into
+a CORS-readable `503 {"status":"unreachable"}`, so a browser can distinguish
+"that layer is down" from "the whole VM is unreachable" (a cross-origin
+response without CORS headers looks like a network failure). The `/connect`
+form probes all three and reports: online, updating (deploy running — back
+shortly), game server down (VM reachable), or server unreachable (VM down or
+wrong URL).
+
 ### Automatic deploys (webhook sidecar)
 
 Pushes to `main` can auto-deploy to the VM: after the CI workflow passes, the

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createDeployManager, type DeployRunResult } from "./deploy-manager";
-import { HEALTH_PATH, UPDATE_PATH, createRequestHandler } from "./handle-request";
+import { HEALTH_PATH, PUBLIC_HEALTH_PATH, UPDATE_PATH, createRequestHandler } from "./handle-request";
 
 const SECRET = "s".repeat(32);
 const BASE = "http://127.0.0.1:4270";
@@ -23,7 +23,57 @@ describe("createRequestHandler", () => {
     const { handler } = makeHandler();
     const response = handler(new Request(`${BASE}${HEALTH_PATH}`));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "ok" });
+    expect(await response.json()).toEqual({
+      status: "ok",
+      deploy: { state: "idle", queued: false },
+    });
+  });
+
+  test("public healthz responds without auth and with CORS headers", async () => {
+    const { handler } = makeHandler();
+    const response = handler(new Request(`${BASE}${PUBLIC_HEALTH_PATH}`));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(await response.json()).toEqual({
+      status: "ok",
+      deploy: { state: "idle", queued: false },
+    });
+  });
+
+  test("public healthz preflight is 204 with CORS headers", () => {
+    const { handler } = makeHandler();
+    const response = handler(new Request(`${BASE}${PUBLIC_HEALTH_PATH}`, { method: "OPTIONS" }));
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  test("public healthz reports a running deploy without leaking the log tail", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const { handler, manager } = makeHandler(async () => {
+      await gate;
+      return { exitCode: 0, timedOut: false, logTail: "secret build output" };
+    });
+
+    handler(deployRequest({ secret: SECRET }));
+    const response = handler(new Request(`${BASE}${PUBLIC_HEALTH_PATH}`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      status: "ok",
+      deploy: { state: "running", queued: false },
+    });
+
+    release();
+    await manager.settled();
+  });
+
+  test("non-GET on healthz is 405", () => {
+    const { handler } = makeHandler();
+    const response = handler(new Request(`${BASE}${PUBLIC_HEALTH_PATH}`, { method: "POST" }));
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, OPTIONS");
   });
 
   test("unknown paths are 404", () => {

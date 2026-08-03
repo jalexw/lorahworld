@@ -9,6 +9,7 @@ import { type GameServerConnectionSettingsFormData, gameServerConnectionSettings
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
+import GameServerStatusIndicator from "./GameServerStatusIndicator";
 
 export interface GameServerConnectionFormProps {
   default_game_server_url: string;
@@ -117,6 +118,11 @@ function GameServerConnectionForm(
               <FormMessage />
             </FormItem>
           )}
+        />
+
+        {/* Live server health: online / updating / app down / machine unreachable */}
+        <GameServerStatusIndicator
+          game_server_url={form.watch("game_server_url")}
         />
 
         <FormField

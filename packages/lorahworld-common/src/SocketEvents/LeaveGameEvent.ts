@@ -1,4 +1,3 @@
-import { createUsernameSchema } from "@/player/username-schema";
 import type { z as zod } from "zod";
 
 export function createAnnouncePlayerLeftEventSchema(z: typeof zod) {

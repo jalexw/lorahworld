@@ -16,12 +16,21 @@ import {
   type PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import useSavedCharacterAppearance from "@/hooks/useSavedCharacterAppearance";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 
 export default function CurrentAppearanceConfigContextProvider({
   children,
 }: PropsWithChildren): ReactElement {
-  const existingSavedAppearance: PlayerAppearanceDefinition | null =
+  // When a character is selected in the lobby, the editor edits that
+  // character's appearance; otherwise it edits the local draft used when
+  // creating a brand new character.
+  const selectedCharacterAppearance: PlayerAppearanceDefinition | undefined =
+    useSelectedCharacterStore((store) => store.character?.appearance);
+  const savedDraftAppearance: PlayerAppearanceDefinition | null =
     useSavedCharacterAppearance();
+
+  const existingSavedAppearance: PlayerAppearanceDefinition | null =
+    selectedCharacterAppearance ?? savedDraftAppearance;
 
   const initialConfig: PlayerAppearanceDefinition = useMemo(() => {
     return existingSavedAppearance

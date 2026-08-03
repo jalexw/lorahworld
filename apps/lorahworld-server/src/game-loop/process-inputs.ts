@@ -2,7 +2,7 @@ import type { IGameStateBuilder } from "@lorahworld/common/GameState";
 import type { TGameTickInput } from "./TGameTickEvaluator";
 import { error, verbose, warn } from "@/utils/logger";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
 
 export interface IProcessInputsOpts {
@@ -43,7 +43,7 @@ function saveNewInputByPlayerIfLatest(
 }
 
 function joinGame(
-  joinEvent: JoinGameRequest,
+  joinEvent: WorldJoinRequest,
   state: IGameStateBuilder,
   newPlayersThisTick: Set<string>,
 ): void {

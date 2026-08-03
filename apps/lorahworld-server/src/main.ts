@@ -2,6 +2,7 @@
 import { Server as BunSocketIoEngine } from "@socket.io/bun-engine";
 import {
   ServerConfigLoader,
+  toPublicServerConfig,
   type LorahworldServerRuntimeConfig,
 } from "@/utils/config";
 import LorahworldServer from "@/lorahworld-server";
@@ -18,6 +19,7 @@ import { createWorldRuntime } from "@/world/world-runtime";
 import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
 } from "@/world/WorldManager";
+import DbCharacterStore from "@/characters/DbCharacterStore";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import { GAME_SERVER_API_SERVER_ID_ROUTE } from "@lorahworld/common/GameServerHttpRoutes";
 import DefaultGameClientUrl from "./utils/DefaultGameClientUrl";
@@ -120,16 +122,29 @@ export default async function main(): Promise<void> {
     logger: LOGGER,
   });
 
+  // Characters (per-user playable identities) live in Postgres; both the
+  // connection handlers (CRUD) and the world manager (join resolution) share
+  // the same store.
+  const characterStore = new DbCharacterStore(dbh.db);
+
   const worldManager = new WorldManager({
     server,
     config,
     defaultWorldId: defaultWorld.id,
     runtime,
+    characters: characterStore,
     logger: LOGGER,
     idleShutdownMs: parseIdleShutdownMs(),
   });
 
-  setupConnectionHandlers(server, worldManager);
+  // Hand the connection handlers the wire-safe public config (server-only
+  // flags stripped) so they can answer queryServerConfig.
+  setupConnectionHandlers(
+    server,
+    worldManager,
+    characterStore,
+    toPublicServerConfig(config),
+  );
 
   const SETUP_DURATION_MS: number = Date.now() - START_SERVER_SETUP_TIME;
   LOGGER.verbose(

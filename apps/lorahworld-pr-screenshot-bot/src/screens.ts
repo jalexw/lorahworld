@@ -16,13 +16,13 @@ export const SCREENS = [
     id: "game-lobby",
     title: "Game Lobby",
     description:
-      "`/game/lobby` — server info announced over the socket, connected player list, and username selection.",
+      "`/game/lobby` — server info announced over the socket, connected player list, and character creation/selection.",
   },
   {
     id: "spawn-area",
     title: "Spawn Area",
     description:
-      "`/game/play` — the player spawned into the world, with terrain streamed from the game server.",
+      "`/game/play` — the bot's character spawned into the world, with terrain streamed from the game server.",
   },
   {
     id: "character-editor",

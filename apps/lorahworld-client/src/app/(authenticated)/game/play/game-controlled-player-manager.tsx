@@ -3,7 +3,6 @@
 import {
   type PropsWithChildren,
   type ReactElement,
-  useContext,
   useEffect,
   useRef,
 } from "react";
@@ -15,12 +14,11 @@ import ControlledPlayerContext from "@/contexts/ControlledPlayerContext";
 import ControlledPlayer from "@/lib/ControlledPlayer";
 import useDebug from "@/hooks/useDebug";
 import { useGameServerConnectionRef } from "@/hooks/useGameServerConnectionRef";
-import SavedCharacterAppearanceContext from "@/contexts/SavedCharacterAppearanceContext";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
+import type { Character } from "@/lib/Character";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import ControlledPlayerUserIdContext from "@/contexts/ControlledPlayerUserIdContext";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import useUsername from "@/game/hooks/useUsername";
 
 export default function GameControlledPlayerManager({
   children,
@@ -28,13 +26,12 @@ export default function GameControlledPlayerManager({
   const debug: boolean = useDebug();
   const { game_server_url } = useConnectionSettings();
   const uid = useActiveUserUid();
-  const username = useUsername();
+  const character: Character | null = useSelectedCharacterStore(
+    (store) => store.character,
+  );
   const loading: GameInitialLoadingState = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
   const controlledPlayerRef = useRef<ControlledPlayer>(null);
-  const appearance: PlayerAppearanceDefinition | null = useContext(
-    SavedCharacterAppearanceContext,
-  );
   const connectionRef = useGameServerConnectionRef();
 
   useEffect(() => {
@@ -42,11 +39,11 @@ export default function GameControlledPlayerManager({
       console.log("[GameControlledPlayerManager] side effect running...");
     }
 
-    if (!appearance || !loading.appearance) {
+    if (!character || !loading.appearance) {
       if (debug) {
         console.log(
           "[GameControlledPlayerManager]",
-          "Waiting on loading local settings for character appearance... ",
+          "Waiting on a selected character before setting up player controller... ",
         );
       }
       return;
@@ -66,8 +63,7 @@ export default function GameControlledPlayerManager({
     if (!controlledPlayerRef.current) {
       controlledPlayerRef.current = new ControlledPlayer({
         uid,
-        username,
-        appearance,
+        character,
         connection,
       });
       setLoadingState((l) => ({ ...l, characterController: true }));
@@ -75,8 +71,7 @@ export default function GameControlledPlayerManager({
   }, [
     game_server_url,
     uid,
-    username,
-    appearance,
+    character,
     debug,
     loading.connection,
     loading.appearance,

@@ -3,28 +3,114 @@ import setupConnectionHandlers from "./setup-connection-handlers";
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { WorldManager } from "@/world/WorldManager";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { Character } from "@lorahworld/common/player";
+import type { ICharacterStore } from "@/characters/ICharacterStore";
+import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
+import {
+  DefaultChunkRenderDistance,
+  DefaultChunkSize,
+  IN_GAME_DAY_TICKS,
+  type LorahworldServerConfig,
+} from "@lorahworld/common/LorahworldServerConfig";
+import { DEFAULT_TERRAIN_GENERATOR_ID } from "@lorahworld/common/ChunkTerrainGenerator";
+import {
+  createAnnounceServerConfigEventSchema,
+  createAnnounceServerPlayerListEventSchema,
+} from "@lorahworld/common/SocketEvents";
+import { z } from "zod";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 const AUTHED_UID = "22222222-2222-2222-2222-222222222222";
 const OTHER_UID = "33333333-3333-3333-3333-333333333333";
+const CHARACTER_ID = "44444444-4444-4444-4444-444444444444";
+
+const TEST_SERVER_CONFIG: LorahworldServerConfig = {
+  environment: "test",
+  api_server_id: "00000000-0000-0000-0000-000000000000",
+  tickrate: 25,
+  ticks_per_game_day: IN_GAME_DAY_TICKS,
+  debug: false,
+  game_server_port: 4269,
+  server_name: "lorahworld-server",
+  max_players: 8,
+  respawn_time: 50,
+  max_health: 100,
+  chunk_size: DefaultChunkSize,
+  chunk_render_distance: DefaultChunkRenderDistance,
+  default_world_id: "lorahworld",
+  default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+};
 
 const joinRequest = (uid: string): JoinGameRequest => ({
   type: "join",
   uid,
-  username: "player_one",
+  character_id: CHARACTER_ID,
 });
+
+function characterFor(owner_uid: string, name: string = "player_one"): Character {
+  return {
+    character_id: CHARACTER_ID,
+    owner_uid,
+    name,
+    appearance: {},
+  };
+}
+
+/** In-memory ICharacterStore fake seeded with a fixed character list. */
+function fakeCharacterStore(seed: readonly Character[] = []): ICharacterStore & {
+  characters: Character[];
+} {
+  const characters: Character[] = [...seed];
+  return {
+    characters,
+    listForUser: (owner_uid: string): Promise<readonly Character[]> =>
+      Promise.resolve(characters.filter((c) => c.owner_uid === owner_uid)),
+    get: (character_id: string): Promise<Character | null> =>
+      Promise.resolve(
+        characters.find((c) => c.character_id === character_id) ?? null,
+      ),
+    create: (input): Promise<Character> => {
+      if (characters.some((c) => c.name === input.name)) {
+        return Promise.reject(new CharacterNameTakenError(input.name));
+      }
+      const character: Character = {
+        character_id: crypto.randomUUID(),
+        owner_uid: input.owner_uid,
+        name: input.name,
+        appearance: input.appearance,
+      };
+      characters.push(character);
+      return Promise.resolve(character);
+    },
+    updateAppearance: (input): Promise<Character | null> => {
+      const character = characters.find(
+        (c) =>
+          c.character_id === input.character_id &&
+          c.owner_uid === input.owner_uid,
+      );
+      if (!character) {
+        return Promise.resolve(null);
+      }
+      character.appearance = input.appearance;
+      return Promise.resolve(character);
+    },
+  };
+}
 
 interface FakeSocket {
   id: string;
-  data: { uid?: string; username?: string; appearance?: unknown };
+  data: { uid?: string };
   handlers: Map<string, (arg: unknown) => void>;
   emitted: { event: string; payload: unknown }[];
   on(event: string, handler: (arg: unknown) => void): void;
   emit(event: string, payload: unknown): void;
 }
 
-function fakeSocket(authedUid: string | undefined, id = "socket-1"): FakeSocket {
+function fakeSocket(
+  authedUid: string | undefined,
+  id: string = "socket-1",
+): FakeSocket {
   return {
     id,
     data: { uid: authedUid },
@@ -39,90 +125,91 @@ function fakeSocket(authedUid: string | undefined, id = "socket-1"): FakeSocket 
   };
 }
 
-/**
- * Stand-in for the server's runtime config: the shared wire fields (only a
- * subset matters to these tests) plus the server-private insecure-auth flag
- * that must never be announced to clients.
- */
-const FAKE_RUNTIME_CONFIG = {
-  server_name: "test-server",
-  tickrate: 25,
-  dangerously_allow_insecure_uid_auth: true,
-} as const;
-
-/** Wire up handlers and return the fake server/socket plus event triggers. */
-function setup(authedUid: string | undefined): {
+/** Wire up handlers and return the per-socket event triggers + a join spy. */
+function setup(
+  authedUid: string | undefined,
+  store: ICharacterStore = fakeCharacterStore([characterFor(AUTHED_UID)]),
+): {
   socket: FakeSocket;
-  serverEmitted: { event: string; payload: unknown }[];
-  connectedSockets: Map<string, FakeSocket>;
   joinCalls: JoinGameRequest[];
-  triggerJoin: (req: JoinGameRequest) => void;
+  /** Seed this to make the fake WorldManager report a joined character. */
+  joinedCharacters: Map<string, { character_id: string; character_name: string }>;
   trigger: (event: string, arg?: unknown) => void;
+  /** Connect an additional fake socket to the server's main namespace. */
+  connectSocket: (authedUid: string | undefined, id: string) => FakeSocket;
 } {
   const joinCalls: JoinGameRequest[] = [];
+  const joinedCharacters = new Map<
+    string,
+    { character_id: string; character_name: string }
+  >();
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
       return Promise.resolve();
     },
+    getSocketCharacter: (
+      socketId: string,
+    ): { character_id: string; character_name: string } | null =>
+      joinedCharacters.get(socketId) ?? null,
   } as unknown as WorldManager;
 
-  const serverEmitted: { event: string; payload: unknown }[] = [];
-  const connectedSockets = new Map<string, FakeSocket>();
+  const namespaceSockets = new Map<string, FakeSocket>();
   let connectionHandler: ((socket: unknown) => void) | undefined;
   const server = {
-    config: FAKE_RUNTIME_CONFIG,
-    sockets: { sockets: connectedSockets },
     on: (event: string, handler: (socket: unknown) => void): void => {
       if (event === "connection") {
         connectionHandler = handler;
       }
     },
-    emit: (event: string, payload: unknown): void => {
-      serverEmitted.push({ event, payload });
-    },
+    of: (_namespace: string): { sockets: Map<string, FakeSocket> } => ({
+      sockets: namespaceSockets,
+    }),
   } as unknown as LorahworldServer;
 
-  setupConnectionHandlers(server, worlds);
+  setupConnectionHandlers(server, worlds, store, TEST_SERVER_CONFIG);
   if (!connectionHandler) {
     throw new Error("connection handler was not registered");
   }
 
-  const socket = fakeSocket(authedUid);
-  connectedSockets.set(socket.id, socket);
-  connectionHandler(socket);
-
-  const trigger = (event: string, arg?: unknown): void => {
-    const handler = socket.handlers.get(event);
-    if (!handler) {
-      throw new Error(`${event} handler was not registered`);
-    }
-    handler(arg);
+  const connectSocket = (uid: string | undefined, id: string): FakeSocket => {
+    const connected = fakeSocket(uid, id);
+    namespaceSockets.set(connected.id, connected);
+    connectionHandler!(connected);
+    return connected;
   };
+
+  const socket = connectSocket(authedUid, "socket-1");
 
   return {
     socket,
-    serverEmitted,
-    connectedSockets,
     joinCalls,
-    triggerJoin: (req) => trigger("playerJoin", req),
-    trigger,
+    joinedCharacters,
+    trigger: (event, arg) => {
+      const handler = socket.handlers.get(event);
+      if (!handler) {
+        throw new Error(`'${event}' handler was not registered`);
+      }
+      handler(arg);
+    },
+    connectSocket,
   };
 }
 
 describe("setupConnectionHandlers playerJoin uid enforcement", () => {
   test("joins when the requested uid matches the authenticated uid", async () => {
-    const { socket, joinCalls, triggerJoin } = setup(AUTHED_UID);
-    triggerJoin(joinRequest(AUTHED_UID));
+    const { socket, joinCalls, trigger } = setup(AUTHED_UID);
+    trigger("playerJoin", joinRequest(AUTHED_UID));
     await flush();
     expect(joinCalls).toHaveLength(1);
     expect(joinCalls[0]!.uid).toBe(AUTHED_UID);
+    expect(joinCalls[0]!.character_id).toBe(CHARACTER_ID);
     expect(socket.emitted.find((e) => e.event === "joinRejected")).toBeUndefined();
   });
 
   test("rejects when the requested uid does not match the authenticated uid", async () => {
-    const { socket, joinCalls, triggerJoin } = setup(AUTHED_UID);
-    triggerJoin(joinRequest(OTHER_UID));
+    const { socket, joinCalls, trigger } = setup(AUTHED_UID);
+    trigger("playerJoin", joinRequest(OTHER_UID));
     await flush();
     expect(joinCalls).toHaveLength(0);
     const rejection = socket.emitted.find((e) => e.event === "joinRejected");
@@ -130,82 +217,156 @@ describe("setupConnectionHandlers playerJoin uid enforcement", () => {
   });
 
   test("rejects when the socket has no authenticated uid", async () => {
-    const { joinCalls, socket, triggerJoin } = setup(undefined);
-    triggerJoin(joinRequest(AUTHED_UID));
+    const { joinCalls, socket, trigger } = setup(undefined);
+    trigger("playerJoin", joinRequest(AUTHED_UID));
     await flush();
     expect(joinCalls).toHaveLength(0);
     expect(socket.emitted.find((e) => e.event === "joinRejected")).toBeDefined();
   });
 });
 
-describe("setupConnectionHandlers playerJoinedServer announcement", () => {
-  test("announces the join server-wide and binds the identity to the socket", async () => {
-    const { socket, serverEmitted, triggerJoin } = setup(AUTHED_UID);
-    triggerJoin(joinRequest(AUTHED_UID));
+describe("setupConnectionHandlers character management", () => {
+  test("queryMyCharacters responds with the authenticated user's characters", async () => {
+    const { socket, trigger } = setup(AUTHED_UID);
+    trigger("queryMyCharacters");
     await flush();
-    const announcement = serverEmitted.find((e) => e.event === "playerJoinedServer");
-    expect(announcement).toBeDefined();
-    expect(announcement!.payload).toEqual({
-      type: "playerJoinedServer",
-      uid: AUTHED_UID,
-      username: "player_one",
-    });
-    expect(socket.data.username).toBe("player_one");
+    const response = socket.emitted.find((e) => e.event === "myCharacters");
+    expect(response).toBeDefined();
+    const payload = response!.payload as { characters: readonly Character[] };
+    expect(payload.characters).toHaveLength(1);
+    expect(payload.characters[0]!.owner_uid).toBe(AUTHED_UID);
   });
 
-  test("does not announce a rejected join", async () => {
-    const { serverEmitted, triggerJoin } = setup(AUTHED_UID);
-    triggerJoin(joinRequest(OTHER_UID));
+  test("createCharacter creates and acknowledges a new character", async () => {
+    const store = fakeCharacterStore();
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("createCharacter", { type: "createCharacter", name: "my_hero" });
     await flush();
-    expect(serverEmitted.find((e) => e.event === "playerJoinedServer")).toBeUndefined();
+    const response = socket.emitted.find((e) => e.event === "characterCreated");
+    expect(response).toBeDefined();
+    const payload = response!.payload as { character: Character };
+    expect(payload.character.name).toBe("my_hero");
+    expect(payload.character.owner_uid).toBe(AUTHED_UID);
+    expect(store.characters).toHaveLength(1);
+  });
+
+  test("createCharacter rejects a duplicate character name", async () => {
+    const store = fakeCharacterStore([characterFor(OTHER_UID, "taken_name")]);
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("createCharacter", { type: "createCharacter", name: "taken_name" });
+    await flush();
+    const rejection = socket.emitted.find(
+      (e) => e.event === "characterActionRejected",
+    );
+    expect(rejection).toBeDefined();
+    expect(socket.emitted.find((e) => e.event === "characterCreated")).toBeUndefined();
+  });
+
+  test("updateCharacterAppearance updates a character owned by the user", async () => {
+    const store = fakeCharacterStore([characterFor(AUTHED_UID)]);
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("updateCharacterAppearance", {
+      type: "updateCharacterAppearance",
+      character_id: CHARACTER_ID,
+      appearance: { shirtColor: "#00ff00" },
+    });
+    await flush();
+    const response = socket.emitted.find((e) => e.event === "characterUpdated");
+    expect(response).toBeDefined();
+    const payload = response!.payload as { character: Character };
+    expect(payload.character.appearance.shirtColor).toBe("#00ff00");
+  });
+
+  test("updateCharacterAppearance rejects a character owned by someone else", async () => {
+    const store = fakeCharacterStore([characterFor(OTHER_UID)]);
+    const { socket, trigger } = setup(AUTHED_UID, store);
+    trigger("updateCharacterAppearance", {
+      type: "updateCharacterAppearance",
+      character_id: CHARACTER_ID,
+      appearance: { shirtColor: "#00ff00" },
+    });
+    await flush();
+    const rejection = socket.emitted.find(
+      (e) => e.event === "characterActionRejected",
+    );
+    expect(rejection).toBeDefined();
+    expect(socket.emitted.find((e) => e.event === "characterUpdated")).toBeUndefined();
   });
 });
 
 describe("setupConnectionHandlers queryServerConfig", () => {
-  test("answers with the wire config, stripping server-private flags", () => {
+  test("responds with a schema-valid serverConfig announcement", () => {
     const { socket, trigger } = setup(AUTHED_UID);
     trigger("queryServerConfig");
-    const reply = socket.emitted.find((e) => e.event === "serverConfig");
-    expect(reply).toBeDefined();
-    const payload = reply!.payload as {
-      type: string;
-      server_timestamp: number;
-      config: Record<string, unknown>;
-    };
-    expect(payload.type).toBe("serverConfig");
-    expect(payload.server_timestamp).toBeGreaterThan(0);
-    expect(payload.config["server_name"]).toBe("test-server");
-    expect(payload.config["tickrate"]).toBe(25);
-    expect(payload.config).not.toHaveProperty("dangerously_allow_insecure_uid_auth");
+    const response = socket.emitted.find((e) => e.event === "serverConfig");
+    expect(response).toBeDefined();
+    const event = createAnnounceServerConfigEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.config).toEqual(TEST_SERVER_CONFIG);
+    expect(event.server_timestamp).toBeGreaterThan(0);
   });
 });
 
 describe("setupConnectionHandlers queryServerPlayerList", () => {
-  test("lists connected players, deduplicated by uid", async () => {
-    const { socket, connectedSockets, trigger, triggerJoin } = setup(AUTHED_UID);
-
-    // A second socket sharing the authed uid (same player, two tabs) and a
-    // third socket for a different player that has not joined a world yet.
-    connectedSockets.set("socket-2", fakeSocket(AUTHED_UID, "socket-2"));
-    connectedSockets.set("socket-3", fakeSocket(OTHER_UID, "socket-3"));
-
-    triggerJoin(joinRequest(AUTHED_UID));
-    await flush();
+  test("lists every authenticated user, with the character they joined with", () => {
+    const { socket, trigger, connectSocket, joinedCharacters } =
+      setup(AUTHED_UID);
+    connectSocket(OTHER_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
 
     trigger("queryServerPlayerList");
-    const reply = socket.emitted.find((e) => e.event === "serverPlayerList");
-    expect(reply).toBeDefined();
-    const payload = reply!.payload as {
-      type: string;
-      server_timestamp: number;
-      players: readonly { uid: string; username?: string }[];
-    };
-    expect(payload.type).toBe("serverPlayerList");
-    expect(payload.players).toHaveLength(2);
-    const joined = payload.players.find((p) => p.uid === AUTHED_UID);
-    expect(joined?.username).toBe("player_one");
-    const anonymous = payload.players.find((p) => p.uid === OTHER_UID);
-    expect(anonymous).toBeDefined();
-    expect(anonymous).not.toHaveProperty("username");
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    expect(response).toBeDefined();
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players).toHaveLength(2);
+    const inLobby = event.players.find((p) => p.uid === AUTHED_UID);
+    expect(inLobby).toEqual({ uid: AUTHED_UID });
+    const inWorld = event.players.find((p) => p.uid === OTHER_UID);
+    expect(inWorld).toEqual({
+      uid: OTHER_UID,
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+  });
+
+  test("collapses multiple sockets from the same user into one entry", () => {
+    const { socket, trigger, connectSocket, joinedCharacters } =
+      setup(AUTHED_UID);
+    connectSocket(AUTHED_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+
+    trigger("queryServerPlayerList");
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players).toHaveLength(1);
+    expect(event.players[0]).toEqual({
+      uid: AUTHED_UID,
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+    });
+  });
+
+  test("omits sockets without an authenticated uid", () => {
+    const { socket, trigger, connectSocket } = setup(AUTHED_UID);
+    connectSocket(undefined, "socket-2");
+
+    trigger("queryServerPlayerList");
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players).toHaveLength(1);
+    expect(event.players[0]!.uid).toBe(AUTHED_UID);
   });
 });

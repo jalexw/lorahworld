@@ -131,7 +131,7 @@ function handleInput(msg: TWorldInputMessage): void {
       listeners.setLastPlayerInputs(msg.input);
       return;
     case "leave":
-      listeners.kickPlayer(msg.username);
+      listeners.kickPlayer(msg.uid);
       return;
     case "queryTerrain":
       listeners.queryTerrain(msg.query);

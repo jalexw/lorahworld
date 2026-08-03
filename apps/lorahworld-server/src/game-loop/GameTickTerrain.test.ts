@@ -10,7 +10,7 @@ import type {
   OnLoadTerrainEvent,
   TerrainDefinition,
 } from "@lorahworld/common/Terrain";
-import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
+import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { IGameTickHooks } from "./IGameTickHooks";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -77,10 +77,16 @@ function makeHarness(): ITerrainTickHarness {
   return harness;
 }
 
-const JOIN_REQUEST: JoinGameRequest = {
+const JOIN_UID = crypto.randomUUID();
+const JOIN_REQUEST: WorldJoinRequest = {
   type: "join",
-  uid: crypto.randomUUID(),
-  username: "example"
+  uid: JOIN_UID,
+  character: {
+    character_id: crypto.randomUUID(),
+    owner_uid: JOIN_UID,
+    name: "example",
+    appearance: {},
+  },
 };
 
 describe("game tick terrain broadcasting", () => {

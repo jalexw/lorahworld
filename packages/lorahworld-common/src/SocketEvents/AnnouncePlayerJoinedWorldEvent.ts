@@ -1,4 +1,4 @@
-import { createPlayerAppearanceDefinitionSchema, createUsernameSchema } from "@/player";
+import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
 import type { z as zod } from "zod";
 
 export function createAnnouncePlayerJoinedWorldEventSchema(z: typeof zod) {
@@ -6,13 +6,15 @@ export function createAnnouncePlayerJoinedWorldEventSchema(z: typeof zod) {
     .object({
       type: z.literal("playerJoinedWorld"),
       uid: z.string().uuid(),
-      username: createUsernameSchema(z),
+      character_id: z.string().uuid(),
+      character_name: createCharacterNameSchema(z),
       appearance: createPlayerAppearanceDefinitionSchema(z)
     })
     .required({
       type: true,
       uid: true,
-      username: true,
+      character_id: true,
+      character_name: true,
       appearance: true
     })
     .strict();

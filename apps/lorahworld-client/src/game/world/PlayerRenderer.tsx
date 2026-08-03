@@ -8,7 +8,7 @@ import useCharacterRotationController from "@/game/hooks/useCharacterRotationCon
 import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
 import type Player from "@/lib/Player";
 import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
-import useUsername from "@/game/hooks/useUsername";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 
 interface PlayerRendererProps {
@@ -18,18 +18,18 @@ interface PlayerRendererProps {
 export default function PlayerRenderer({
   player,
 }: PlayerRendererProps): ReactElement {
-  const { modelRef, username, appearance } = player;
-  const localUsername = useUsername();
+  const { modelRef, uid, appearance } = player;
+  const localPlayerUid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
 
   const { actions } = useCharacterAnimations(modelRef);
 
-  const movementRef = useCharacterMovementReference(username);
+  const movementRef = useCharacterMovementReference(uid);
 
   useCharacterAnimationsController({
     actions,
     movementRef,
-    username,
+    uid,
   });
 
   useCharacterRotationController({
@@ -40,8 +40,8 @@ export default function PlayerRenderer({
   useCharacterPositionController({
     modelRef,
     movementRef,
-    playerId: username,
-    isLocalPlayer: username === localUsername,
+    playerId: uid,
+    isLocalPlayer: uid === localPlayerUid,
     physicsEngine,
   });
 

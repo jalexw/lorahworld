@@ -28,6 +28,8 @@ const GAME_SERVER_URL: string =
 const OUT_DIR: string = process.env.SCREENSHOTS_OUT_DIR ?? "./screenshots";
 const PLAYER_UID: string =
   process.env.SCREENSHOT_PLAYER_UID ?? "5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90";
+const CHARACTER_NAME: string =
+  process.env.SCREENSHOT_CHARACTER_NAME ?? "Screenshot Bot";
 
 const READY_TIMEOUT_MS = 240_000;
 const PAGE_TIMEOUT_MS = 120_000;
@@ -96,15 +98,39 @@ function connectionSettingsSeed(): string {
   });
 }
 
+/**
+ * Visit the lobby and make sure the bot has a selected character: pick the
+ * bot's character from "Your characters" when it already exists (a persistent
+ * database across runs), otherwise create it. Creation auto-selects, and the
+ * selection persists to localStorage so /game/play can be visited directly.
+ */
 async function captureGameLobby(page: Page): Promise<void> {
   log("navigating to the game lobby...");
   await page.goto(`${CLIENT_URL}/game/lobby`, {
     waitUntil: "domcontentloaded",
     timeout: PAGE_TIMEOUT_MS,
   });
-  // The lobby renders once the server announces its config over the socket.
+  // The lobby renders once the server announces its config over the socket;
+  // the create-character form renders once the character list resolves.
+  const createNameInput = page.locator("#new-character-name");
+  await createNameInput.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+
+  const existingCharacter = page.getByRole("button", {
+    name: CHARACTER_NAME,
+    exact: true,
+  });
+  if ((await existingCharacter.count()) > 0) {
+    log(`selecting existing character '${CHARACTER_NAME}'...`);
+    await existingCharacter.first().click();
+  } else {
+    log(`creating character '${CHARACTER_NAME}'...`);
+    await createNameInput.fill(CHARACTER_NAME);
+    await page.getByRole("button", { name: "Create" }).click();
+  }
+
+  // Selecting (or creating, which auto-selects) enables the join button.
   await page
-    .getByRole("button", { name: "Join Game" })
+    .getByRole("link", { name: `Join Game as ${CHARACTER_NAME}` })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page.waitForTimeout(UI_SETTLE_MS);
   await screenshot(page, "game-lobby");

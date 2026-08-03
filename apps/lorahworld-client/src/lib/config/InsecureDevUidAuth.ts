@@ -6,7 +6,7 @@ function isValidEnvironmentForInsecureDevUid(): boolean {
 
 /**
  * Whether the connect screen may offer insecure dev identity entry (manual
- * Player UID + username, no auth server). Requires both a development build
+ * self-declared Player UID, no auth server). Requires both a development build
  * and an explicit env opt-in, mirroring the game server's
  * DANGEROUSLY_ALLOW_INSECURE_UID_AUTH flag.
  */

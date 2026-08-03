@@ -18,7 +18,9 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
 2. `src/capture.ts` (Playwright + headless Chromium with software WebGL)
    seeds the client's persisted connection settings, then visits and
    screenshots:
-   - `/game/lobby` — waits for the server's `serverConfig` announcement,
+   - `/game/lobby` — waits for the server's `serverConfig` announcement, then
+     creates (or re-selects) the bot's character, which persists as the
+     selected character,
    - `/game/character-editor` — waits for the 3D preview canvas,
    - `/game/play` — waits for the game canvas, which only mounts after every
      loading gate (connection, join, spawn, terrain, …) is ready.
@@ -61,6 +63,7 @@ Capture configuration (all optional):
 | `LORAHWORLD_GAME_SERVER_URL` | `http://localhost:4269`  |
 | `SCREENSHOTS_OUT_DIR`        | `./screenshots`          |
 | `SCREENSHOT_PLAYER_UID`      | fixed uuid               |
+| `SCREENSHOT_CHARACTER_NAME`  | `Screenshot Bot`         |
 | `PW_CHROMIUM_EXECUTABLE`     | Playwright's own browser |
 
 ## Future ideas

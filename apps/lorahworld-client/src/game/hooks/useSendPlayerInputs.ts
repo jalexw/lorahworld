@@ -9,7 +9,7 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 export type SimplifiedControlInputs = Omit<
   ClientControlsInput,
-  "username" | "socket_id" | "type" | "timestamp" | "sequence"
+  "socket_id" | "type" | "timestamp" | "sequence"
 >;
 type PlayerInputsTransmitterFn = (inputs: SimplifiedControlInputs) => void;
 

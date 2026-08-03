@@ -3,12 +3,11 @@
 import Character from "@/game/character";
 import { type PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import {
-  Environment,
   OrbitControls,
   PerspectiveCamera,
   Grid,
 } from "@react-three/drei";
-import { Canvas, extend, useFrame } from "@react-three/fiber";
+import { Canvas, extend, useFrame, useThree } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
 import {
   Component,
@@ -16,9 +15,16 @@ import {
   type ReactElement,
   type ReactNode,
   RefObject,
+  useEffect,
   useRef,
 } from "react";
-import { AmbientLight, DirectionalLight, type Group } from "three";
+import {
+  AmbientLight,
+  DirectionalLight,
+  PMREMGenerator,
+  type Group,
+} from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
 import useIsPreviewRotating from "@/components/character-editor/hooks/useIsPreviewRotating";
 import useDebug from "@/hooks/useDebug";
@@ -67,6 +73,32 @@ function CharacterPreviewComponent(): ReactElement {
   );
 }
 
+/**
+ * Fully procedural studio lighting: bakes three's {@link RoomEnvironment} — a
+ * room with area lights defined entirely in code — into a PMREM environment
+ * map. Replaces the previous drei `<Environment>` usage, which needed a 1.6MB
+ * HDR asset (or a CDN fetch) to achieve the same neutral studio look.
+ */
+function ProceduralStudioEnvironment(): null {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+
+  useEffect(() => {
+    const pmremGenerator = new PMREMGenerator(gl);
+    const environmentMap = pmremGenerator
+      .fromScene(new RoomEnvironment(), 0.04)
+      .texture;
+    scene.environment = environmentMap;
+    return (): void => {
+      scene.environment = null;
+      environmentMap.dispose();
+      pmremGenerator.dispose();
+    };
+  }, [gl, scene]);
+
+  return null;
+}
+
 function CharacterPreviewScene(): ReactElement {
   const grid = useShouldDisplayViewportGrid();
 
@@ -77,12 +109,7 @@ function CharacterPreviewScene(): ReactElement {
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <CharacterPreviewComponent />
       <OrbitControls enablePan={false} enableZoom={true} />
-      {/* Self-hosted copy of drei's "studio" preset HDR
-          (pmndrs/drei-assets studio_small_03_1k.hdr): the preset variant
-          streams it from an external CDN at runtime, which breaks the editor
-          in offline/CI environments and adds a third-party dependency in
-          production. */}
-      <Environment files="/hdri/studio_small_03_1k.hdr" />
+      <ProceduralStudioEnvironment />
       {grid.showViewportGrid && <Grid cellSize={0.1} scale={10} />}
     </>
   );

@@ -32,6 +32,15 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * validating an access token. See {@link parseInsecureUidAuthFlag}.
    */
   dangerously_allow_insecure_uid_auth: boolean;
+  /**
+   * Optional shared password every socket must present in its handshake before
+   * it is allowed to connect (on top of, not instead of, authentication).
+   * `null` when unset — the server is then open to any authenticated player.
+   *
+   * This is a secret: it must never be included in the public config announced
+   * to clients (see {@link toPublicServerConfig}).
+   */
+  game_server_password: string | null;
 };
 
 const DEFAULT_SERVER_TICKRATE = 25 as const satisfies number;
@@ -103,6 +112,28 @@ export function parseInsecureUidAuthFlag(opts: {
   return true;
 }
 
+/**
+ * Read the optional shared game server password from the environment.
+ *
+ * Pure so it can be unit tested. Surrounding whitespace is trimmed (a `.env`
+ * file or compose interpolation easily picks up a stray trailing space), and an
+ * unset/blank value means "no password required" rather than "the empty string
+ * is the password" — otherwise a misconfigured deployment would lock every
+ * player out instead of staying open.
+ */
+export function parseGameServerPassword(
+  raw_value: string | undefined,
+): string | null {
+  if (typeof raw_value !== "string") {
+    return null;
+  }
+  const password: string = raw_value.trim();
+  if (password.length === 0) {
+    return null;
+  }
+  return password;
+}
+
 function parsePort(): number {
   let PORT_ENV_VAR = process.env.PORT;
   if (!PORT_ENV_VAR) {
@@ -162,6 +193,9 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     environment,
     api_server_id,
     dangerously_allow_insecure_uid_auth,
+    game_server_password: parseGameServerPassword(
+      process.env.GAME_SERVER_PASSWORD,
+    ),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -178,8 +212,8 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
 }
 
 /**
- * Strip the server-only flags off the runtime config, leaving the shared
- * {@link LorahworldServerConfig} that may be announced to clients (the
+ * Strip the server-only flags and secrets off the runtime config, leaving the
+ * shared {@link LorahworldServerConfig} that may be announced to clients (the
  * `serverConfig` socket event). The result is validated against the strict
  * shared schema so a future server-only field can never leak onto the wire
  * unnoticed.
@@ -187,8 +221,11 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
 export function toPublicServerConfig(
   config: LorahworldServerRuntimeConfig,
 ): LorahworldServerConfig {
-  const { dangerously_allow_insecure_uid_auth: _server_only, ...publicConfig } =
-    config;
+  const {
+    dangerously_allow_insecure_uid_auth: _server_only,
+    game_server_password: _secret,
+    ...publicConfig
+  } = config;
   return serverConfigSchema.parse(
     publicConfig satisfies LorahworldServerConfig,
   );

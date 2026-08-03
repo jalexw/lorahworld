@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  parseGameServerPassword,
   parseInsecureUidAuthFlag,
   toPublicServerConfig,
   type LorahworldServerRuntimeConfig,
@@ -89,11 +90,35 @@ describe("parseInsecureUidAuthFlag", () => {
   });
 });
 
+describe("parseGameServerPassword", () => {
+  test.each([undefined, "", "   ", "\t\n"])(
+    "returns null (no password required) when the variable is %p",
+    (raw_value) => {
+      expect(parseGameServerPassword(raw_value)).toBeNull();
+    },
+  );
+
+  test("returns the configured password", () => {
+    expect(parseGameServerPassword("correct-horse-battery-staple")).toBe(
+      "correct-horse-battery-staple",
+    );
+  });
+
+  test("trims surrounding whitespace picked up from .env / compose", () => {
+    expect(parseGameServerPassword("  hunter2\n")).toBe("hunter2");
+  });
+
+  test("keeps whitespace inside the password", () => {
+    expect(parseGameServerPassword("two words")).toBe("two words");
+  });
+});
+
 describe("toPublicServerConfig", () => {
   const runtimeConfig: LorahworldServerRuntimeConfig = {
     environment: "test",
     api_server_id: "lorahworld-server",
     dangerously_allow_insecure_uid_auth: true,
+    game_server_password: "correct-horse-battery-staple",
     tickrate: 25,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug: false,
@@ -108,11 +133,22 @@ describe("toPublicServerConfig", () => {
     default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   };
 
-  test("strips the insecure-uid-auth flag and keeps everything else", () => {
+  test("strips the server-only fields and keeps everything else", () => {
     const publicConfig = toPublicServerConfig(runtimeConfig);
     expect("dangerously_allow_insecure_uid_auth" in publicConfig).toBe(false);
-    const { dangerously_allow_insecure_uid_auth: _flag, ...expected } =
-      runtimeConfig;
+    expect("game_server_password" in publicConfig).toBe(false);
+    const {
+      dangerously_allow_insecure_uid_auth: _flag,
+      game_server_password: _password,
+      ...expected
+    } = runtimeConfig;
     expect(publicConfig).toEqual(expected);
+  });
+
+  test("never leaks the game server password onto the wire", () => {
+    const publicConfig = toPublicServerConfig(runtimeConfig);
+    expect(JSON.stringify(publicConfig)).not.toContain(
+      "correct-horse-battery-staple",
+    );
   });
 });

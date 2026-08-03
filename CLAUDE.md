@@ -110,6 +110,19 @@ chunk only ever needs to be generated once.
 - **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`
 - **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
 
+### Game server password
+`GAME_SERVER_PASSWORD` (optional; passed through by `docker-compose.yml` to the
+production and development server services) gates the whole server behind a
+shared password. `setup-game-server-password-middleware.ts` is registered
+*before* the auth middleware, so a socket that does not present the password in
+its handshake (`auth.password`, or the `x-lorahworld-game-server-password`
+header for non-browser clients) is refused before its access token is
+validated — in both the real and insecure-dev auth modes. The comparison runs
+through `utils/timingSafeCompare.ts` (SHA-256 digests + `timingSafeEqual`), and
+the password is stripped from the public config in `toPublicServerConfig`. On
+the client the value comes from the `/connect` form and is folded into the
+handshake by `lib/GameServerHandshakeAuth.ts`; blank means "no password".
+
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.
 The game server serves `/lorahworld.api-server-id` (auth audience discovery)

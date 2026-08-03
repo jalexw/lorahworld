@@ -23,12 +23,15 @@ import useGameLoadingState, {
 } from "@/hooks/useGameLoadingState";
 import useDebug from "@/hooks/useDebug";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
-import { LoadingPage } from "@schemavaults/ui";
+import { LoadingPage, useToast } from "@schemavaults/ui";
+import { useRouter } from "next/navigation";
 
 export default function AuthGameServerConnectionManager({
   children,
 }: PropsWithChildren): ReactElement {
   const debug: boolean = useDebug();
+  const router = useRouter();
+  const { toast } = useToast();
   const connectionSettings = useConnectionSettings();
   const api_server_id = useGameServerApiServerId();
   const authContext = useAuth();
@@ -63,6 +66,19 @@ export default function AuthGameServerConnectionManager({
         });
         return accessToken.token;
       },
+      {
+        // A refused handshake (wrong/missing game server password, rejected
+        // access token) is terminal — Socket.IO does not retry — so send the
+        // player back to /connect instead of leaving them on the loading page.
+        onConnectError: (e: Error): void => {
+          toast({
+            variant: "destructive",
+            title: "Game server refused the connection!",
+            description: e.message,
+          });
+          router.push("/connect");
+        },
+      },
     );
     gameServerConnectionRef.current = connection;
 
@@ -83,6 +99,8 @@ export default function AuthGameServerConnectionManager({
     api_server_id,
     setLoadingState,
     debug,
+    router,
+    toast,
   ]);
 
   if (!loading.connection) {

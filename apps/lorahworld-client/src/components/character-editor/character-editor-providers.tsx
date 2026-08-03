@@ -4,17 +4,27 @@ import type { PropsWithChildren, ReactElement } from "react";
 import ActivePreviewAnimationContext from "./providers/ActivePreviewAnimationContext";
 import IsRotatingContextProvider from "./providers/IsRotatingContextProvider";
 import CurrentAppearanceConfigContextProvider from "./providers/CurrentAppearanceConfigContextProvider";
+import CharacterEditorModeContext from "./contexts/CharacterEditorModeContext";
+import type { CharacterEditorMode } from "./CharacterEditorMode";
+
+export interface CharacterEditorProvidersProps extends PropsWithChildren {
+  /** @see CharacterEditorMode. Defaults to `online`. */
+  mode?: CharacterEditorMode;
+}
 
 export default function CharacterEditorProviders({
   children,
-}: PropsWithChildren): ReactElement {
+  mode = "online",
+}: CharacterEditorProvidersProps): ReactElement {
   return (
-    <ActivePreviewAnimationContext>
-      <IsRotatingContextProvider>
-        <CurrentAppearanceConfigContextProvider>
-          {children}
-        </CurrentAppearanceConfigContextProvider>
-      </IsRotatingContextProvider>
-    </ActivePreviewAnimationContext>
+    <CharacterEditorModeContext.Provider value={mode}>
+      <ActivePreviewAnimationContext>
+        <IsRotatingContextProvider>
+          <CurrentAppearanceConfigContextProvider>
+            {children}
+          </CurrentAppearanceConfigContextProvider>
+        </IsRotatingContextProvider>
+      </ActivePreviewAnimationContext>
+    </CharacterEditorModeContext.Provider>
   );
 }

@@ -1,4 +1,9 @@
 export { default as CharacterEditorProviders } from './character-editor-providers';
+export type { CharacterEditorProvidersProps } from './character-editor-providers';
 export { default as CharacterEditorControlTabs }  from './character-editor-control-tabs'
 export { default as CharacterEditorView }  from './character-editor-view'
-export { default as CHARACTER_EDITOR_DESCRIPTION } from './description';
+export { default as PreviewSettingsRow } from './preview-settings-row';
+export { default as CharacterAppearanceJsonRow } from './character-appearance-json-row';
+export { default as CHARACTER_EDITOR_DESCRIPTION, OFFLINE_CHARACTER_EDITOR_DESCRIPTION } from './description';
+export { characterEditorModes } from './CharacterEditorMode';
+export type { CharacterEditorMode } from './CharacterEditorMode';

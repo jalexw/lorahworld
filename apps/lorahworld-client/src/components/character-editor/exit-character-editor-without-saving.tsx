@@ -8,10 +8,16 @@ import type { ReactElement } from "react";
 export interface ExitCharacterEditorWithoutSavingButtonProps {
   href: string;
   className?: string;
+  /** Accessible name + tooltip text. */
+  label?: string;
 }
 
 export default function ExitCharacterEditorWithoutSavingButton(
-  { href, className }: ExitCharacterEditorWithoutSavingButtonProps
+  {
+    href,
+    className,
+    label = "Exit character editor without saving"
+  }: ExitCharacterEditorWithoutSavingButtonProps
 ): ReactElement {
   return (
     <Tooltip>
@@ -19,12 +25,12 @@ export default function ExitCharacterEditorWithoutSavingButton(
         <Link href={href} className={className}>
           <Button className="flex items-center justify-center">
             <DoorOpen className="w-4 h-4 md:w-6 md:h-6" />
-            <VisuallyHidden>Exit character editor without saving</VisuallyHidden>
+            <VisuallyHidden>{label}</VisuallyHidden>
           </Button>
         </Link>
       </TooltipTrigger>
       <TooltipContent>
-        Exit character editor without saving
+        {label}
       </TooltipContent>
     </Tooltip>
   );

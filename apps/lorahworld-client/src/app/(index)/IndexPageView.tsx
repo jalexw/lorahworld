@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import usePreloadConnectPageEffect from "./usePreloadConnectPageEffect";
 import { AuthActionButtons } from "@schemavaults/auth-ui";
 import InsecureDevConnectLink from "./InsecureDevConnectLink";
+import OfflineCharacterAppearanceEditorLink from "./OfflineCharacterAppearanceEditorLink";
 
 export default function IndexPageView(): ReactElement {
   usePreloadConnectPageEffect();
@@ -15,6 +16,8 @@ export default function IndexPageView(): ReactElement {
       <AuthActionButtons authenticatedLinkLabel="Connect to a game server" />
 
       <InsecureDevConnectLink />
+
+      <OfflineCharacterAppearanceEditorLink />
     </main>
   )
 }

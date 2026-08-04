@@ -93,7 +93,13 @@ export class WorldHandle {
 
     const config: LorahworldServerConfig = this.opts.config;
     const world_id: WorldId = this.opts.worldId;
-    worker.postMessage({ type: "init", world_id, config, terrain: loaded.terrain });
+    worker.postMessage({
+      type: "init",
+      world_id,
+      config,
+      terrain: loaded.terrain,
+      world_time_epoch_ms: loaded.time_epoch_ms,
+    });
     this.state = "ready";
 
     // Flush inputs that arrived during spawn, preserving order.

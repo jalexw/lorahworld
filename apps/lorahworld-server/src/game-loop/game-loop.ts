@@ -16,6 +16,9 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
   world_id: WorldId;
+  // Unix timestamp (ms) the world's clock started at; drives the world time
+  // included in each tick's timeSync broadcast.
+  world_time_epoch_ms: number;
   broadcaster: IGameTickStateBroadcaster;
   hooks?: IGameTickHooks;
   setupListeners: (listeners: ISetupGameLoopEventListeners) => void;
@@ -28,6 +31,7 @@ export class GameLoop implements IGameLoop {
   private readonly broadcaster: IGameTickStateBroadcaster;
   private readonly config: LorahworldServerConfig;
   private readonly world_id: WorldId;
+  private readonly world_time_epoch_ms: number;
   private leaveGameQueue: string[];
   private joinGameQueue: WorldJoinRequest[];
   private playerInputsStack: ClientControlsInput[];
@@ -42,6 +46,7 @@ export class GameLoop implements IGameLoop {
     hooks,
     config,
     world_id,
+    world_time_epoch_ms,
     setupListeners,
     logger,
     onStopped,
@@ -49,6 +54,7 @@ export class GameLoop implements IGameLoop {
     this.broadcaster = broadcaster;
     this.config = config;
     this.world_id = world_id;
+    this.world_time_epoch_ms = world_time_epoch_ms;
     this.gameLoopLifecycleHooks = hooks ?? undefined;
     this.joinGameQueue = [];
     this.leaveGameQueue = [];
@@ -119,6 +125,7 @@ export class GameLoop implements IGameLoop {
       lastTickProcessingTime: 0,
       state,
       world_id,
+      world_time_epoch_ms: this.world_time_epoch_ms,
       broadcaster: this.broadcaster,
       hooks: this.gameLoopLifecycleHooks,
       logger: this.logger,

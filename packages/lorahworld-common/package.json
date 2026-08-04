@@ -131,6 +131,11 @@
       "import": "./dist/WorldDefinition.js",
       "require": "./dist/WorldDefinition.js"
     },
+    "./WorldTime": {
+      "types": "./dist/WorldTime.d.ts",
+      "import": "./dist/WorldTime.js",
+      "require": "./dist/WorldTime.js"
+    },
     "./GameServerHttpRoutes": {
       "types": "./dist/GameServerHttpRoutes.d.ts",
       "import": "./dist/GameServerHttpRoutes.js",

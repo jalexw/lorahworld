@@ -59,6 +59,8 @@ export interface ILoadedWorldTerrain {
   terrain: IWorldTerrainData;
   // The terrain generator the world is stored with (DB row is authoritative).
   terrain_generator: string;
+  // Unix timestamp (ms) the world's clock started at (DB row is authoritative).
+  time_epoch_ms: number;
 }
 
 export interface IWorldRuntime {
@@ -112,7 +114,11 @@ export function createWorldRuntime({
         terrain_generator: config.default_terrain_generator,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
-      return { terrain, terrain_generator: world.terrain_generator };
+      return {
+        terrain,
+        terrain_generator: world.terrain_generator,
+        time_epoch_ms: world.time_epoch_ms,
+      };
     },
 
     createPersister(worldId: string): TerrainChunkPersister {

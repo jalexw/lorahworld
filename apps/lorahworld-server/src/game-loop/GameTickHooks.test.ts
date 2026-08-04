@@ -52,6 +52,7 @@ describe("Game Tick Hooks", () => {
       inputs: [],
       server_config,
       world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
       broadcaster: createNoOpGameTickStateBroadcaster(),
       hooks,
       logger,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, Collapsible, CollapsibleContent, CollapsibleTrigger, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, useForm, useToast } from "@schemavaults/ui";
+import { Button, Checkbox, Collapsible, CollapsibleContent, CollapsibleTrigger, Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage, Input, PasswordInput, useForm, useToast } from "@schemavaults/ui";
 import { useEffect, useEffectEvent, type ReactElement } from "react";
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Dices, Play } from "lucide-react";
@@ -132,9 +132,8 @@ function GameServerConnectionForm(
             <FormItem>
               <FormLabel>Game Server Password</FormLabel>
               <FormControl>
-                <Input
+                <PasswordInput
                   {...field}
-                  type="password"
                   autoComplete="off"
                   suppressHydrationWarning
                 />

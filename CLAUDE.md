@@ -161,19 +161,36 @@ appearance changes to the selected character via
 characters).
 
 ### Character headshots
-`lib/character-headshot/` draws a small pixel-art head-and-shoulders portrait
-from a `PlayerAppearanceDefinition`, entirely on the client — there are no
-headshot assets and the server never renders one.
-`buildCharacterHeadshotPixels.ts` is a pure, DOM-free rasterizer (a grid of
-`#rrggbb`/null pixels, 32x32 by default) painted layer by layer: neck, shirt,
-hair that hangs behind the head, head, mouth, eyes and pupils, hair on top of
-the head, then glasses. `resolveHeadshotAppearance.ts` resolves and clamps the
-fields a headshot can show (everything below the shoulders is dropped, so it
-doubles as the cache key) and falls back to the default appearance for
-anything malformed, since appearances arrive over the socket.
-`createCharacterHeadshotDataUrl.ts` turns a grid into a cached PNG data URL via
-a canvas, and `components/character-headshot/` renders it with
-`image-rendering: pixelated` (or a "?" when the player has no character).
+`lib/character-headshot/` renders a small head-and-shoulders portrait from a
+`PlayerAppearanceDefinition`, entirely on the client — there are no headshot
+assets and the server never renders one. It draws the **real**
+`CharacterModel` offscreen rather than reimplementing the character in 2D, so
+a change to the model (a new hair style, a reshaped head) shows up in
+headshots for free.
+
+`renderCharacterHeadshot.tsx` owns a single shared offscreen canvas, WebGL
+context and R3F root (`createRoot` from `@react-three/fiber` — note it must
+`extend(THREE)` itself, which `<Canvas>` normally does): browsers cap live
+WebGL contexts, so a lobby full of players cannot have one each, and renders
+are queued through it one at a time. React renders that root concurrently, so
+the scene reports its own commit through a `useLayoutEffect` and the renderer
+waits for that before measuring and drawing — `flushSync` does *not* flush the
+initial mount. Lighting matches the character editor's preview (ambient +
+directional + a `RoomEnvironment` PMREM baked once), no animation mixer is
+attached so the rig sits in its idle rest pose, and one frame is drawn through
+an orthographic camera aimed by `headshot-framing.ts`. That framing measures
+the model's own bounding box for the top of the shot and the shared rig's
+shoulder joint for the bottom, so tall hair and scaled heads stay in frame
+without hard-coding any geometry.
+
+`createCharacterHeadshotDataUrl.ts` is the public (async) entry point: it
+caches by `characterAppearanceCacheKey` (key-sorted, so equal appearances from
+the socket and the editor hit one entry) and `import()`s the renderer lazily,
+keeping three.js out of the bundle for pages that draw no headshots.
+`components/character-headshot/` renders the result with
+`image-rendering: pixelated` (or a "?" when the player has no character), and
+`components/character-editor/character-headshot-preview.tsx` overlays a live
+one on the editor's 3D preview.
 
 The `serverPlayerList` event carries `character_appearance` alongside
 `character_id`/`character_name` (all three set together, enforced by the

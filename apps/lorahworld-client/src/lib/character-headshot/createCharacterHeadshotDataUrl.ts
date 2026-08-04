@@ -1,22 +1,17 @@
 "use client";
 
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import {
-  buildCharacterHeadshotPixels,
-  DEFAULT_HEADSHOT_PIXEL_SIZE,
-  type CharacterHeadshotPixels,
-} from "./buildCharacterHeadshotPixels";
-import { parseHexColor, type IRgbColor } from "./headshot-colors";
-import {
-  resolveHeadshotAppearance,
-  type ResolvedHeadshotAppearance,
-} from "./resolveHeadshotAppearance";
+import { characterAppearanceCacheKey } from "./characterAppearanceCacheKey";
+
+/**
+ * Edge length, in pixels, of a headshot rendered without an explicit size.
+ * Small on purpose: the portrait is blown up with `image-rendering: pixelated`,
+ * which is what gives it its chunky look.
+ */
+export const DEFAULT_HEADSHOT_PIXEL_SIZE = 48 as const satisfies number;
 
 export interface ICreateCharacterHeadshotOptions {
-  /**
-   * Edge length of the rendered image, in pixels. Small on purpose: the
-   * headshot is meant to be blown up with `image-rendering: pixelated`.
-   */
+  /** Edge length of the rendered image, in pixels. */
   size?: number;
 }
 
@@ -28,15 +23,6 @@ export interface ICreateCharacterHeadshotOptions {
 const headshotCache = new Map<string, string>();
 const HEADSHOT_CACHE_LIMIT = 128 as const satisfies number;
 
-function cacheKey(
-  appearance: ResolvedHeadshotAppearance,
-  size: number,
-): string {
-  // resolveHeadshotAppearance builds its result from a fixed object literal,
-  // so the serialized key order is stable.
-  return `${size}:${JSON.stringify(appearance)}`;
-}
-
 function remember(key: string, dataUrl: string): void {
   if (headshotCache.size >= HEADSHOT_CACHE_LIMIT) {
     const oldest: string | undefined = headshotCache.keys().next().value;
@@ -47,63 +33,20 @@ function remember(key: string, dataUrl: string): void {
   headshotCache.set(key, dataUrl);
 }
 
-/** Paint a rasterized headshot onto a canvas of exactly its pixel size. */
-export function drawCharacterHeadshot(
-  headshot: CharacterHeadshotPixels,
-  canvas: HTMLCanvasElement,
-): boolean {
-  const { size, pixels } = headshot;
-  canvas.width = size;
-  canvas.height = size;
-
-  const context: CanvasRenderingContext2D | null = canvas.getContext("2d");
-  if (!context) {
-    return false;
-  }
-
-  const image: ImageData = context.createImageData(size, size);
-  const parsedColors = new Map<string, IRgbColor | null>();
-
-  for (let index = 0; index < pixels.length; index++) {
-    const color: string | null = pixels[index] ?? null;
-    if (color === null) {
-      continue;
-    }
-    let rgb: IRgbColor | null | undefined = parsedColors.get(color);
-    if (rgb === undefined) {
-      rgb = parseHexColor(color);
-      parsedColors.set(color, rgb);
-    }
-    if (!rgb) {
-      continue;
-    }
-    const offset: number = index * 4;
-    image.data[offset] = rgb.r;
-    image.data[offset + 1] = rgb.g;
-    image.data[offset + 2] = rgb.b;
-    image.data[offset + 3] = 255;
-  }
-
-  context.putImageData(image, 0, 0);
-  return true;
-}
-
 /**
  * Render a character's appearance to a PNG data URL suitable for an `<img>`
- * `src`.
+ * `src`, by drawing the actual character model offscreen.
  *
- * Returns null where there is no canvas to draw on (server-side rendering, or
- * a browser that refuses a 2D context), so callers can fall back to a
- * placeholder instead of handling an exception.
+ * Resolves to null where there is nothing to draw on — server-side rendering,
+ * or a browser that cannot give us a WebGL context — so callers can fall back
+ * to a placeholder instead of handling an exception.
  */
-export function createCharacterHeadshotDataUrl(
+export async function createCharacterHeadshotDataUrl(
   appearance: PlayerAppearanceDefinition,
   options: ICreateCharacterHeadshotOptions = {},
-): string | null {
+): Promise<string | null> {
   const size: number = options.size ?? DEFAULT_HEADSHOT_PIXEL_SIZE;
-  const resolved: ResolvedHeadshotAppearance =
-    resolveHeadshotAppearance(appearance);
-  const key: string = cacheKey(resolved, size);
+  const key = `${size}:${characterAppearanceCacheKey(appearance)}`;
 
   const cached: string | undefined = headshotCache.get(key);
   if (cached !== undefined) {
@@ -114,12 +57,18 @@ export function createCharacterHeadshotDataUrl(
     return null;
   }
 
-  const canvas: HTMLCanvasElement = document.createElement("canvas");
-  if (!drawCharacterHeadshot(buildCharacterHeadshotPixels(appearance, size), canvas)) {
+  // three.js and react-three-fiber are only pulled in once a headshot is
+  // actually drawn, so pages that show none (or that never reach the browser)
+  // do not pay for them.
+  const { renderCharacterHeadshot } = await import("./renderCharacterHeadshot");
+  const dataUrl: string | null = await renderCharacterHeadshot(
+    appearance,
+    size,
+  );
+  if (dataUrl === null) {
     return null;
   }
 
-  const dataUrl: string = canvas.toDataURL("image/png");
   remember(key, dataUrl);
   return dataUrl;
 }

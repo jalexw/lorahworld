@@ -1,16 +1,11 @@
 export {
-  buildCharacterHeadshotPixels,
-  DEFAULT_HEADSHOT_PIXEL_SIZE,
-} from "./buildCharacterHeadshotPixels";
-export type { CharacterHeadshotPixels } from "./buildCharacterHeadshotPixels";
-
-export {
   createCharacterHeadshotDataUrl,
-  drawCharacterHeadshot,
+  createCharacterHeadshotDataUrl as default,
+  DEFAULT_HEADSHOT_PIXEL_SIZE,
 } from "./createCharacterHeadshotDataUrl";
 export type { ICreateCharacterHeadshotOptions } from "./createCharacterHeadshotDataUrl";
 
-export { resolveHeadshotAppearance } from "./resolveHeadshotAppearance";
-export type { ResolvedHeadshotAppearance } from "./resolveHeadshotAppearance";
+export { characterAppearanceCacheKey } from "./characterAppearanceCacheKey";
 
-export { createCharacterHeadshotDataUrl as default } from "./createCharacterHeadshotDataUrl";
+export { getHeadshotFrame } from "./headshot-framing";
+export type { IHeadshotFrame } from "./headshot-framing";

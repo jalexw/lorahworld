@@ -4,6 +4,7 @@ import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import { cn } from "@schemavaults/ui";
 import { useEffect, useState, type ReactElement } from "react";
 import {
+  characterAppearanceCacheKey,
   createCharacterHeadshotDataUrl,
   DEFAULT_HEADSHOT_PIXEL_SIZE,
 } from "@/lib/character-headshot";
@@ -18,22 +19,27 @@ export interface CharacterHeadshotProps {
   /** Character the headshot is of, used for the alt text. */
   characterName?: string | null;
   /**
-   * Edge length of the rendered source image, in pixels. It is scaled up to
-   * the element's size with nearest-neighbour filtering, so a small value here
-   * is what makes the portrait pixel art.
+   * Edge length of the rendered source image, in pixels. Scaling to the
+   * element's size uses nearest-neighbour filtering, so keep the frame at a
+   * whole multiple of this to avoid an uneven pixel grid.
    */
   pixelSize?: number;
-  /** Sizing and shape for the (square) frame; defaults to 40 x 40. */
+  /**
+   * Sizing and shape for the (square) frame. Defaults to 48 x 48, matching
+   * {@link DEFAULT_HEADSHOT_PIXEL_SIZE} pixel for pixel.
+   */
   className?: string;
 }
 
+type CleanupFn = () => void;
+
 /**
  * A small pixel-art head-and-shoulders portrait of a character, drawn on the
- * client from the character's appearance definition.
+ * client by rendering the real character model offscreen.
  *
  * The image is generated in an effect rather than during render because it
- * needs a canvas, which server-side rendering does not have; until it exists
- * (and whenever there is no character) the placeholder is shown.
+ * needs a WebGL canvas, which server-side rendering does not have; until it
+ * exists (and whenever there is no character) the placeholder is shown.
  */
 export function CharacterHeadshot({
   appearance = null,
@@ -46,20 +52,29 @@ export function CharacterHeadshot({
   // Serialized so that a server announcement re-sending an identical
   // appearance does not re-run the effect.
   const appearanceKey: string | null = appearance
-    ? JSON.stringify(appearance)
+    ? characterAppearanceCacheKey(appearance)
     : null;
 
-  useEffect((): void => {
-    if (appearanceKey === null) {
+  useEffect((): void | CleanupFn => {
+    if (!appearance) {
       setDataUrl(null);
       return;
     }
-    setDataUrl(
-      createCharacterHeadshotDataUrl(
-        JSON.parse(appearanceKey) as PlayerAppearanceDefinition,
-        { size: pixelSize },
-      ),
+    // Headshots are drawn one at a time on a shared canvas, so a render
+    // started here may resolve after the appearance has changed again.
+    let current: boolean = true;
+    void createCharacterHeadshotDataUrl(appearance, { size: pixelSize }).then(
+      (rendered: string | null): void => {
+        if (current) {
+          setDataUrl(rendered);
+        }
+      },
     );
+    return (): void => {
+      current = false;
+    };
+    // Keyed on the serialized appearance, not on its identity: the lobby
+    // rebuilds its player objects on every server announcement.
   }, [appearanceKey, pixelSize]);
 
   const label: string = characterName
@@ -71,7 +86,7 @@ export function CharacterHeadshot({
   return (
     <div
       className={cn(
-        "relative aspect-square h-10 w-10 shrink-0",
+        "relative aspect-square h-12 w-12 shrink-0",
         "overflow-hidden rounded-md border border-border bg-muted",
         className,
       )}

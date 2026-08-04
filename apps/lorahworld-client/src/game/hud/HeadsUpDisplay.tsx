@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
 import Hotbar from "./Hotbar";
+import PlayerInfoPanel from "./PlayerInfoPanel";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -40,6 +41,9 @@ export function HeadsUpDisplay(): ReactElement {
     <>
       {/* Debug info */}
       {debug && <LocalPlayerMovementDebugPanel />}
+
+      {/* Character name, headshot, and health */}
+      <PlayerInfoPanel />
 
       {/* Inventory hotbar */}
       <Hotbar />

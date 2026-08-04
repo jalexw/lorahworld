@@ -3,11 +3,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEvents";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
 export interface IConnectedPlayer {
   uid: string;
   character_id?: string | undefined;
   character_name?: string | undefined;
+  /** How the character looks, so the lobby can draw the player's headshot. */
+  character_appearance?: PlayerAppearanceDefinition | undefined;
 }
 
 type UnsubscribeFn = () => void;

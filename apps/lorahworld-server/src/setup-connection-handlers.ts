@@ -64,6 +64,7 @@ function buildServerPlayerList(
         uid,
         character_id: character.character_id,
         character_name: character.character_name,
+        character_appearance: character.character_appearance,
       });
     } else if (!players.has(uid)) {
       players.set(uid, { uid });

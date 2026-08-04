@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { z } from "zod";
 import { createAnnouncePlayerJoinedServerEventSchema } from "./AnnouncePlayerJoinedServerEvent";
 import { createAnnounceServerPlayerListEventSchema } from "./AnnounceServerPlayerListEvent";
+import { DefaultCharacterAppearance } from "@/player";
 
 const joinedServerSchema = createAnnouncePlayerJoinedServerEventSchema(z);
 const serverPlayerListSchema = createAnnounceServerPlayerListEventSchema(z);
@@ -67,7 +68,7 @@ describe("playerJoinedServer character identity pairing", () => {
 });
 
 describe("serverPlayerList character identity pairing", () => {
-  test("accepts players with both halves set or neither", () => {
+  test("accepts players with every half set or none of them", () => {
     const parsed = serverPlayerListSchema.safeParse({
       type: "serverPlayerList",
       server_timestamp: 1,
@@ -77,10 +78,47 @@ describe("serverPlayerList character identity pairing", () => {
           uid: "33333333-3333-3333-3333-333333333333",
           character_id: CHARACTER_ID,
           character_name: CHARACTER_NAME,
+          character_appearance: DefaultCharacterAppearance,
         },
       ],
     });
     expect(parsed.success).toBe(true);
+  });
+
+  test("rejects a listed player with a character but no appearance to draw", () => {
+    const parsed = serverPlayerListSchema.safeParse({
+      type: "serverPlayerList",
+      server_timestamp: 1,
+      players: [
+        { uid: UID, character_id: CHARACTER_ID, character_name: CHARACTER_NAME },
+      ],
+    });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) {
+      throw new Error("expected the parse to fail");
+    }
+    expect(parsed.error.issues[0]!.path).toEqual([
+      "players",
+      0,
+      "character_appearance",
+    ]);
+  });
+
+  test("rejects a listed player with an appearance but no character", () => {
+    const parsed = serverPlayerListSchema.safeParse({
+      type: "serverPlayerList",
+      server_timestamp: 1,
+      players: [{ uid: UID, character_appearance: DefaultCharacterAppearance }],
+    });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) {
+      throw new Error("expected the parse to fail");
+    }
+    expect(parsed.error.issues[0]!.path).toEqual([
+      "players",
+      0,
+      "character_id",
+    ]);
   });
 
   test("rejects a listed player with a character id but no character name", () => {
@@ -106,7 +144,12 @@ describe("serverPlayerList character identity pairing", () => {
       type: "serverPlayerList",
       server_timestamp: 1,
       players: [
-        { uid: UID, character_id: CHARACTER_ID, character_name: CHARACTER_NAME },
+        {
+          uid: UID,
+          character_id: CHARACTER_ID,
+          character_name: CHARACTER_NAME,
+          character_appearance: DefaultCharacterAppearance,
+        },
         {
           uid: "33333333-3333-3333-3333-333333333333",
           character_name: "second_player",

@@ -11,7 +11,10 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type { Character } from "@lorahworld/common/player";
+import type {
+  Character,
+  PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
 import SocketUserMap from "@/SocketUserMap";
@@ -19,6 +22,18 @@ import WorldHandle from "./WorldHandle";
 import type { IWorldRuntime } from "./world-runtime";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
+
+/**
+ * The character a socket is playing as, in the shape the wire events that
+ * reference another player's character use. The appearance travels with the
+ * identity so clients can draw the player (e.g. the lobby headshots) without a
+ * second round trip.
+ */
+export interface IJoinedCharacterReference {
+  character_id: string;
+  character_name: string;
+  character_appearance: PlayerAppearanceDefinition;
+}
 
 export interface IWorldManagerOpts {
   server: LorahworldServer;
@@ -111,6 +126,7 @@ export class WorldManager {
       uid: req.uid,
       character_id: character.character_id,
       character_name: character.name,
+      character_appearance: character.appearance,
     });
     // Enqueue the join before awaiting room membership so it is ordered ahead
     // of any later inputs from this socket.
@@ -174,14 +190,19 @@ export class WorldManager {
    */
   public getSocketCharacter(
     socketId: string,
-  ): { character_id: string; character_name: string } | null {
+  ): IJoinedCharacterReference | null {
     const association = this.sockets.getAssociation(socketId);
-    if (!association?.character_id || !association.character_name) {
+    if (
+      !association?.character_id ||
+      !association.character_name ||
+      !association.character_appearance
+    ) {
       return null;
     }
     return {
       character_id: association.character_id,
       character_name: association.character_name,
+      character_appearance: association.character_appearance,
     };
   }
 

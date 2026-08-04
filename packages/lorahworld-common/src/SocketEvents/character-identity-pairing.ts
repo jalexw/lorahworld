@@ -35,4 +35,39 @@ export function createCharacterIdentityPairingRefinement(z: typeof zod) {
   };
 }
 
+/** A character identity pair that also carries the character's appearance. */
+export interface IOptionalCharacterAppearance
+  extends IOptionalCharacterIdentity {
+  character_appearance?: unknown;
+}
+
+/**
+ * Events that describe how a player looks carry the appearance for exactly the
+ * players that have a character selected: an appearance without a character
+ * belongs to nobody, and a character without its appearance cannot be drawn.
+ *
+ * Intended for `.superRefine()` *after*
+ * {@link createCharacterIdentityPairingRefinement}, which already ties
+ * `character_id` and `character_name` together.
+ */
+export function createCharacterAppearancePairingRefinement(z: typeof zod) {
+  return function refineCharacterAppearancePairing(
+    value: IOptionalCharacterAppearance,
+    ctx: zod.RefinementCtx,
+  ): void {
+    const hasCharacterId: boolean = !!value.character_id;
+    const hasAppearance: boolean = !!value.character_appearance;
+    if (hasCharacterId === hasAppearance) {
+      return;
+    }
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [hasCharacterId ? "character_appearance" : "character_id"],
+      message: hasCharacterId
+        ? "'character_appearance' is required when 'character_id' is set!"
+        : "'character_id' is required when 'character_appearance' is set!",
+    });
+  };
+}
+
 export default createCharacterIdentityPairingRefinement;

@@ -30,6 +30,7 @@ import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useCharacterEditorMode from "@/components/character-editor/hooks/useCharacterEditorMode";
 import type { CharacterEditorMode } from "@/components/character-editor/CharacterEditorMode";
 import ResetCharacterAppearanceToDefaultButton from "./ResetCharacterAppearanceToDefaultButton";
+import CharacterHeadshotPreview from "./character-headshot-preview";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then((mod) => mod.default),
@@ -154,7 +155,8 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
           </div>
           <PreviewAnimationSelectorButtons />
         </CardHeader>
-        <CardContent className="h-[500px] p-0 overflow-hidden">
+        <CardContent className="relative h-[500px] p-0 overflow-hidden">
+          <CharacterHeadshotPreview />
           <DynamicCharacterPreview />
         </CardContent>
       </Card>

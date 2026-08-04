@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import setupConnectionHandlers from "./setup-connection-handlers";
 import type { LorahworldServer } from "@/lorahworld-server";
-import type { WorldManager } from "@/world/WorldManager";
+import type {
+  IJoinedCharacterReference,
+  WorldManager,
+} from "@/world/WorldManager";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { Character } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
@@ -146,24 +149,19 @@ function setup(
   socket: FakeSocket;
   joinCalls: JoinGameRequest[];
   /** Seed this to make the fake WorldManager report a joined character. */
-  joinedCharacters: Map<string, { character_id: string; character_name: string }>;
+  joinedCharacters: Map<string, IJoinedCharacterReference>;
   trigger: (event: string, arg?: unknown) => void;
   /** Connect an additional fake socket to the server's main namespace. */
   connectSocket: (authedUid: string | undefined, id: string) => FakeSocket;
 } {
   const joinCalls: JoinGameRequest[] = [];
-  const joinedCharacters = new Map<
-    string,
-    { character_id: string; character_name: string }
-  >();
+  const joinedCharacters = new Map<string, IJoinedCharacterReference>();
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
       return Promise.resolve();
     },
-    getSocketCharacter: (
-      socketId: string,
-    ): { character_id: string; character_name: string } | null =>
+    getSocketCharacter: (socketId: string): IJoinedCharacterReference | null =>
       joinedCharacters.get(socketId) ?? null,
   } as unknown as WorldManager;
 
@@ -347,6 +345,7 @@ describe("setupConnectionHandlers character management", () => {
     joinedCharacters.set("socket-2", {
       character_id: CHARACTER_ID,
       character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
     });
     trigger("deleteCharacter", {
       type: "deleteCharacter",
@@ -402,6 +401,7 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
     joinedCharacters.set("socket-2", {
       character_id: CHARACTER_ID,
       character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
     });
 
     trigger("queryServerPlayerList");
@@ -418,6 +418,7 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
       uid: OTHER_UID,
       character_id: CHARACTER_ID,
       character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
     });
   });
 
@@ -428,6 +429,7 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
     joinedCharacters.set("socket-2", {
       character_id: CHARACTER_ID,
       character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
     });
 
     trigger("queryServerPlayerList");
@@ -440,6 +442,7 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
       uid: AUTHED_UID,
       character_id: CHARACTER_ID,
       character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
     });
   });
 

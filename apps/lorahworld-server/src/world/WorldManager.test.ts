@@ -94,7 +94,11 @@ function setup(opts?: { idleShutdownMs?: number }) {
       return worker;
     },
     async loadTerrain(): Promise<ILoadedWorldTerrain> {
-      return { terrain: { terrains: {}, chunks: {} }, terrain_generator: "hills_v1" };
+      return {
+        terrain: { terrains: {}, chunks: {} },
+        terrain_generator: "hills_v1",
+        time_epoch_ms: Date.now(),
+      };
     },
     createPersister(worldId: string): TerrainChunkPersister {
       return new TerrainChunkPersister(async (chunk, terrains) => {

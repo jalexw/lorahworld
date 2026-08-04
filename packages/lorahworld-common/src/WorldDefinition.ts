@@ -24,13 +24,20 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       type: z.literal("world-definition"),
       id: createWorldIdSchema(z),
       name: createWorldNameSchema(z),
-      terrain_generator: createTerrainGeneratorIdSchema(z)
+      terrain_generator: createTerrainGeneratorIdSchema(z),
+      time_epoch_ms: z
+        .number()
+        .nonnegative()
+        .describe(
+          "Unix timestamp (ms) the world's clock started at; world time is real time elapsed since this epoch.",
+        )
     })
     .required({
       type: true,
       id: true,
       name: true,
-      terrain_generator: true
+      terrain_generator: true,
+      time_epoch_ms: true
     })
     .strict();
 }

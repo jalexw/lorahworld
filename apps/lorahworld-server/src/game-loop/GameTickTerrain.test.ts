@@ -68,6 +68,7 @@ function makeHarness(): ITerrainTickHarness {
         terrain_queries,
         server_config,
         world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
         broadcaster,
         hooks,
         logger: silentLogger,

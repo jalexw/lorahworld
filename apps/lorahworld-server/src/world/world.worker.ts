@@ -97,6 +97,7 @@ function handleInit(msg: IWorldInitMessage): void {
   gameLoop = new GameLoop({
     config,
     world_id,
+    world_time_epoch_ms: msg.world_time_epoch_ms,
     hooks: buildHooks(config, world_id),
     broadcaster: new PostMessageGameTickStateBroadcaster(),
     // The loop calls this synchronously in its constructor, so `listeners` is

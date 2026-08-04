@@ -25,12 +25,16 @@ import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { ChunkCoordinates, ChunkId } from "@lorahworld/common/ChunkCoordinates";
 import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import { getWorldDayLengthMs } from "@lorahworld/common/WorldTime";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
   world_id: WorldId;
+  // Unix timestamp (ms) the world's clock started at; world time is real time
+  // elapsed since this epoch.
+  world_time_epoch_ms: number;
   timestamp: number;
   logger: ILogger;
 
@@ -69,6 +73,7 @@ export default function postTickBroadcast({
   state,
   config,
   world_id,
+  world_time_epoch_ms,
   timestamp,
   ...opts
 }: IPostTickBroadcastOptions): void {
@@ -231,7 +236,11 @@ export default function postTickBroadcast({
       type: "timeSync",
       server_tick,
       server_time: timestamp,
-      world: world_id
+      world: world_id,
+      // Clamped so a freshly created world (epoch written a moment ago) can
+      // never report a negative world time.
+      world_time: Math.max(0, timestamp - world_time_epoch_ms),
+      day_length: getWorldDayLengthMs(config),
     });
   }
   broadcastTime();

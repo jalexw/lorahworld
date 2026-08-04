@@ -38,6 +38,9 @@ export interface IWorldInitMessage {
   config: LorahworldServerConfig;
   world_id: WorldId;
   terrain: IWorldTerrainData;
+  // Unix timestamp (ms) the world's clock started at; drives the world's
+  // day/night cycle broadcast in timeSync events.
+  world_time_epoch_ms: number;
 }
 
 /**

@@ -18,6 +18,7 @@ function gameTick({
   inputs,
   server_config,
   world_id,
+  world_time_epoch_ms,
   logger,
   debug = false,
   ...opts
@@ -86,6 +87,7 @@ function gameTick({
     state: nextState,
     config: server_config,
     world_id,
+    world_time_epoch_ms,
     timestamp: startTickRealWorldTime,
     logger,
     justSpawnedPlayers: gatherFreshlySpawnedPlayers(nextState),

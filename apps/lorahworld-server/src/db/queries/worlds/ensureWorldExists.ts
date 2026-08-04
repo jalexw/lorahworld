@@ -39,7 +39,7 @@ export default async function ensureWorldExists(
 
   const row = await db
     .selectFrom("worlds")
-    .select(["id", "name", "terrain_generator"])
+    .select(["id", "name", "terrain_generator", "time_epoch_ms"])
     .where("id", "=", opts.id)
     .executeTakeFirst();
   if (!row) {
@@ -54,6 +54,8 @@ export default async function ensureWorldExists(
     name: row.name,
     // terrain_generator predates NOT NULL enforcement in very old rows
     terrain_generator: row.terrain_generator ?? opts.terrain_generator,
+    // bigint may surface as a string depending on the driver
+    time_epoch_ms: Number(row.time_epoch_ms),
   } satisfies WorldDefinition);
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${opts.id}'!`, {

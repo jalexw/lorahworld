@@ -14,6 +14,9 @@ export interface IGameTickRunOptions {
   terrain_queries?: readonly QueryTerrainRequest[];
   server_config: LorahworldServerConfig;
   world_id: WorldId;
+  // Unix timestamp (ms) the world's clock started at; the tick's timeSync
+  // broadcast reports world time as real time elapsed since this epoch.
+  world_time_epoch_ms: number;
   broadcaster: IGameTickStateBroadcaster;
   state: ILorahworldServerGameState;
   logger: ILogger

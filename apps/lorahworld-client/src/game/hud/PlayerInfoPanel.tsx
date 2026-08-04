@@ -1,0 +1,104 @@
+"use client";
+
+import type { ReactElement } from "react";
+import { cn } from "@schemavaults/ui";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import CharacterHeadshot from "@/components/character-headshot";
+import useControlledPlayer from "@/game/hooks/useControlledPlayer";
+import type ControlledPlayer from "@/lib/ControlledPlayer";
+import useGameServerConfig from "@/hooks/useGameServerConfig";
+import usePlayerStatesStore, {
+  type PlayerStatesStoreItem,
+} from "@/stores/usePlayerStatesStore";
+import { getHealthBarFill, type HealthBarFill } from "./health-bar";
+
+interface HealthBarProps {
+  /** Current health, or null before the first playerStateUpdated event. */
+  health: number | null;
+  /** Maximum health, or null until the server config has been announced. */
+  maxHealth: number | null;
+}
+
+function HealthBar({ health, maxHealth }: HealthBarProps): ReactElement {
+  // "42 / 100", or null while either number is still unknown.
+  const label: string | null =
+    health !== null && maxHealth !== null
+      ? `${Math.round(health)} / ${maxHealth}`
+      : null;
+  const fill: HealthBarFill | null =
+    health !== null && maxHealth !== null
+      ? getHealthBarFill(health, maxHealth)
+      : null;
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div
+        role="progressbar"
+        aria-label="Health"
+        aria-valuemin={0}
+        aria-valuemax={maxHealth ?? undefined}
+        aria-valuenow={health ?? undefined}
+        aria-valuetext={label ?? undefined}
+        className={cn(
+          "h-3 w-40 overflow-hidden rounded-full",
+          "border border-gray-400/60 bg-black/40",
+        )}
+      >
+        {fill && (
+          <div
+            className={cn(
+              "h-full rounded-full transition-[width] duration-200",
+              fill.colorClassName,
+            )}
+            style={{ width: `${fill.fraction * 100}%` }}
+          />
+        )}
+      </div>
+      <p className="text-[10px] leading-none text-white/80">{label ?? "—"}</p>
+    </div>
+  );
+}
+
+/**
+ * The controlled player's identity card in the bottom-left corner of the HUD:
+ * their character's headshot, name, and current health.
+ */
+export function PlayerInfoPanel(): ReactElement {
+  const player: ControlledPlayer = useControlledPlayer();
+  const config: LorahworldServerConfig | null = useGameServerConfig();
+  // Broadcast every tick for every player in the world, so this is only
+  // briefly null right after joining.
+  const playerState: PlayerStatesStoreItem | undefined = usePlayerStatesStore(
+    (state) => state.player_states[player.uid],
+  );
+
+  return (
+    <section
+      aria-label="Player info"
+      className={cn(
+        // Sits above the centered hotbar on viewports too narrow to fit both
+        // side by side.
+        "absolute bottom-20 left-3 lg:bottom-3",
+        "flex flex-row items-center gap-2",
+        "rounded-lg bg-black/30 p-2 backdrop-blur-sm",
+      )}
+    >
+      <CharacterHeadshot
+        appearance={player.appearance}
+        characterName={player.character_name}
+        className="border-gray-400/60 bg-black/40"
+      />
+      <div className="flex flex-col gap-1">
+        <p className="max-w-40 truncate text-sm font-semibold text-white drop-shadow">
+          {player.character_name}
+        </p>
+        <HealthBar
+          health={playerState?.health ?? null}
+          maxHealth={config?.max_health ?? null}
+        />
+      </div>
+    </section>
+  );
+}
+
+export default PlayerInfoPanel;

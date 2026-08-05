@@ -114,6 +114,11 @@ async function captureGameLobby(page: Page): Promise<void> {
   // the create-character form renders once the character list resolves.
   const createNameInput = page.locator("#new-character-name");
   await createNameInput.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  // The bot's character from an earlier run (persistent database) arrives
+  // over the socket around the same time the form renders; settle before
+  // looking for it, or a too-early count races into a duplicate create that
+  // the server rejects (character names are globally unique).
+  await page.waitForTimeout(UI_SETTLE_MS);
 
   const existingCharacter = page.getByRole("button", {
     name: CHARACTER_NAME,
@@ -164,7 +169,25 @@ async function captureSpawnArea(page: Page): Promise<void> {
     .first()
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page.waitForTimeout(SCENE_SETTLE_MS);
-  await screenshot(page, "spawn-area");
+
+  // Click the canvas to engage pointer lock, which hides the "Click to look
+  // around" HUD hint before the shots. Best-effort: both views render fine
+  // without the lock, so the capture carries on either way.
+  await page.mouse.click(VIEWPORT.width / 2, VIEWPORT.height / 2);
+  await page.waitForTimeout(1_000);
+  const pointerLocked: boolean = await page.evaluate(
+    (): boolean => document.pointerLockElement !== null,
+  );
+  log(`pointer lock ${pointerLocked ? "engaged" : "unavailable"}`);
+
+  // Default view: behind-the-back third person.
+  await screenshot(page, "spawn-area-third-person");
+
+  // Swap to first person (V key), which starts level at the horizon.
+  log("swapping to the first-person view...");
+  await page.keyboard.press("KeyV");
+  await page.waitForTimeout(UI_SETTLE_MS);
+  await screenshot(page, "spawn-area-first-person");
 }
 
 async function main(): Promise<void> {

@@ -3,6 +3,8 @@
 import type { ReactElement, ReactNode } from "react";
 import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
+import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
+import usePointerLockStore from "@/stores/usePointerLockStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
 
@@ -34,8 +36,26 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
   );
 }
 
+/** Tells the player how to engage mouse look until the pointer is locked. */
+function MouseLookHint(): ReactNode {
+  const locked = usePointerLockStore((state) => state.locked);
+
+  if (locked) {
+    return null;
+  }
+
+  return (
+    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
+      Click to look around · V swaps view · Esc frees the mouse
+    </div>
+  );
+}
+
 export function HeadsUpDisplay(): ReactElement {
   const debug: boolean = useDebug();
+
+  // Swap between first- and third-person views with the V key
+  useCameraViewKeyBindings();
 
   return (
     <>
@@ -47,6 +67,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Inventory hotbar */}
       <Hotbar />
+
+      {/* Mouse-look pointer lock hint */}
+      <MouseLookHint />
     </>
   );
 }

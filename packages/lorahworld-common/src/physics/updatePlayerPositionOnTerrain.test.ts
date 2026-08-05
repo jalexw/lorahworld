@@ -23,6 +23,7 @@ function makeInput(
     uid,
     socket_id: "sock1",
     sequence: 0,
+    cameraYaw: Math.PI, // legacy world-axis heading
     ...overrides,
   };
 }

@@ -19,10 +19,16 @@ export const SCREENS = [
       "`/game/lobby` — server info announced over the socket, connected player list, and character creation/selection.",
   },
   {
-    id: "spawn-area",
-    title: "Spawn Area",
+    id: "spawn-area-third-person",
+    title: "Spawn Area — Third Person",
     description:
-      "`/game/play` — the bot's character spawned into the world, with terrain streamed from the game server.",
+      "`/game/play` — the bot's character at the world spawn from the behind-the-back third-person camera, with terrain streamed from the game server.",
+  },
+  {
+    id: "spawn-area-first-person",
+    title: "Spawn Area — First Person",
+    description:
+      "`/game/play` — the same spawn seen through the character's eyes after swapping views with the V key.",
   },
   {
     id: "character-editor",

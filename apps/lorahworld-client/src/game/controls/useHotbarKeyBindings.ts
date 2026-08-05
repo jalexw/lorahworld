@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import isTypingIntoField from "@/game/controls/isTypingIntoField";
 
 /**
  * Keyboard codes that equip a hotbar slot: the digit row (and numpad), with
@@ -30,18 +31,6 @@ const DIGIT_CODE_TO_SLOT_INDEX: Record<string, number> = {
   Numpad9: 8,
   Numpad0: 9,
 };
-
-function isTypingIntoField(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable
-  );
-}
 
 /** Equips hotbar slots when the player presses the matching number key. */
 export function useHotbarKeyBindings(): void {

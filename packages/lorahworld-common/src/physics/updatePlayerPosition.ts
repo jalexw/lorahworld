@@ -47,18 +47,38 @@ function updatePlayerPosition(
   let [x, y, z] = position;
   let [vx, vy, vz] = velocity;
 
+  // Movement inputs are relative to the camera's horizontal heading; the
+  // legacy world-axis mapping (moveForward = -z) is a heading of PI. The
+  // schema requires cameraYaw, but raw socket payloads reach the simulation
+  // without schema validation, so a missing or non-finite value falls back
+  // to PI rather than poisoning the simulation with NaN.
+  const rawCameraYaw = inputs?.cameraYaw;
+  const cameraYaw: number =
+    rawCameraYaw !== undefined && Number.isFinite(rawCameraYaw)
+      ? rawCameraYaw
+      : Math.PI;
+  const forwardX: number = Math.sin(cameraYaw);
+  const forwardZ: number = Math.cos(cameraYaw);
+  // Rightward basis vector on the ground plane (forward x up)
+  const rightX: number = -forwardZ;
+  const rightZ: number = forwardX;
+
   // Apply movement forces based on input
   if (inputs?.moveLeft) {
-    vx -= MOVEMENT_SPEED * DELTA_TIME;
+    vx -= rightX * MOVEMENT_SPEED * DELTA_TIME;
+    vz -= rightZ * MOVEMENT_SPEED * DELTA_TIME;
   }
   if (inputs?.moveRight) {
-    vx += MOVEMENT_SPEED * DELTA_TIME;
+    vx += rightX * MOVEMENT_SPEED * DELTA_TIME;
+    vz += rightZ * MOVEMENT_SPEED * DELTA_TIME;
   }
   if (inputs?.moveForward) {
-    vz -= MOVEMENT_SPEED * DELTA_TIME;
+    vx += forwardX * MOVEMENT_SPEED * DELTA_TIME;
+    vz += forwardZ * MOVEMENT_SPEED * DELTA_TIME;
   }
   if (inputs?.moveBackward) {
-    vz += MOVEMENT_SPEED * DELTA_TIME;
+    vx -= forwardX * MOVEMENT_SPEED * DELTA_TIME;
+    vz -= forwardZ * MOVEMENT_SPEED * DELTA_TIME;
   }
 
   // Apply jump force if on ground

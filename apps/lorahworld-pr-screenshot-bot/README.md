@@ -1,8 +1,9 @@
 # @lorahworld/pr-screenshot-bot
 
 Captures screenshots of the running Lorahworld game — the **game lobby**, the
-**spawn area**, and the **character editor** — and posts them as a single,
-continuously updated comment on pull requests.
+**spawn area** (in both third- and first-person views), and the **character
+editor** — and posts them as a single, continuously updated comment on pull
+requests.
 
 ## How it works
 
@@ -23,7 +24,10 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      selected character,
    - `/game/character-editor` — waits for the 3D preview canvas,
    - `/game/play` — waits for the game canvas, which only mounts after every
-     loading gate (connection, join, spawn, terrain, …) is ready.
+     loading gate (connection, join, spawn, terrain, …) is ready, then clicks
+     to engage pointer lock (hiding the mouse-look HUD hint) and captures the
+     spawn twice: the default behind-the-back third-person view, and — after
+     pressing `V` — the first-person view, which starts level at the horizon.
 3. The workflow commits the PNGs to the **`pr-screenshots` branch** under
    `pr-<number>/`, appending a commit per run (no force pushes, so older
    commits stay resolvable).
@@ -41,7 +45,8 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
 ## Screens captured
 
 Defined once in `src/screens.ts` (shared by capture + comment so they cannot
-drift): `game-lobby`, `spawn-area`, `character-editor`.
+drift): `game-lobby`, `spawn-area-third-person`, `spawn-area-first-person`,
+`character-editor`.
 
 ## Running locally
 

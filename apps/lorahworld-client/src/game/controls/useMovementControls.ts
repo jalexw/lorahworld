@@ -8,6 +8,7 @@ import useSendPlayerInputs, {
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import type { KeyboardState } from "@/game/controls/useKeyboardInput";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
@@ -60,6 +61,9 @@ export function useMovementControls() {
         moveRight: MoveRight,
         moveForward: MoveUp,
         jump: Jump,
+        // Movement is applied relative to the mouse-look heading, by the
+        // server and the local prediction alike
+        cameraYaw: useCameraOrientationStore.getState().yaw,
       };
 
       // Send to server

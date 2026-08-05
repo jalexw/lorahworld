@@ -20,10 +20,10 @@ export function createClientControlsInputSchema(z: typeof zod) {
     /**
      * Horizontal camera heading in radians (forward = (sin, 0, cos), matching
      * the character model's yaw convention). Movement inputs are applied
-     * relative to this heading; when absent, the legacy world-axis mapping
-     * applies (moveForward = -z), which is a heading of PI.
+     * relative to this heading. The legacy world-axis mapping
+     * (moveForward = -z) corresponds to a heading of PI.
      */
-    cameraYaw: z.number().finite().optional(),
+    cameraYaw: z.number().finite(),
 
     // Input sequence number for client-side prediction
     sequence: z.number().nonnegative().int(),
@@ -38,7 +38,8 @@ export function createClientControlsInputSchema(z: typeof zod) {
     type: true,
     timestamp: true,
     uid: true,
-    socket_id: true
+    socket_id: true,
+    cameraYaw: true
   }).strict();
 }
 

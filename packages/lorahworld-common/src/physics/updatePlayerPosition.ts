@@ -47,11 +47,11 @@ function updatePlayerPosition(
   let [x, y, z] = position;
   let [vx, vy, vz] = velocity;
 
-  // Movement inputs are relative to the camera's horizontal heading. Inputs
-  // without a cameraYaw (older clients, server-synthesized idle inputs) get
-  // the legacy world-axis mapping (moveForward = -z), which is a heading of
-  // PI; non-finite values are treated as absent so a bad payload cannot
-  // poison the simulation with NaN.
+  // Movement inputs are relative to the camera's horizontal heading; the
+  // legacy world-axis mapping (moveForward = -z) is a heading of PI. The
+  // schema requires cameraYaw, but raw socket payloads reach the simulation
+  // without schema validation, so a missing or non-finite value falls back
+  // to PI rather than poisoning the simulation with NaN.
   const rawCameraYaw = inputs?.cameraYaw;
   const cameraYaw: number =
     rawCameraYaw !== undefined && Number.isFinite(rawCameraYaw)

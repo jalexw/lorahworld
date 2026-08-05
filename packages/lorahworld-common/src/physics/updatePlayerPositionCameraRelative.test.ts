@@ -18,8 +18,22 @@ function makeInput(
     uid,
     socket_id: "sock1",
     sequence: 0,
+    cameraYaw: Math.PI, // legacy world-axis heading
     ...overrides,
   };
+}
+
+/**
+ * An input whose cameraYaw was stripped, as a raw socket payload from a
+ * non-conforming client could look. The schema forbids this, but nothing
+ * schema-validates payloads on the playerMove path, so the physics has to
+ * tolerate it.
+ */
+function makeInputWithoutCameraYaw(
+  overrides: Partial<ClientControlsInput> = {},
+): ClientControlsInput {
+  const { cameraYaw: _cameraYaw, ...input } = makeInput(overrides);
+  return input as ClientControlsInput;
 }
 
 function step(
@@ -29,21 +43,27 @@ function step(
 }
 
 describe("updatePlayerPosition camera-relative movement", () => {
-  it("keeps the legacy world-axis mapping when no cameraYaw is sent", () => {
-    const [, forwardVelocity] = step(makeInput({ moveForward: true }));
+  it("maps a heading of PI to the legacy world axes", () => {
+    const [, forwardVelocity] = step(
+      makeInput({ moveForward: true, cameraYaw: Math.PI }),
+    );
     expect(forwardVelocity[0]).toBeCloseTo(0);
     expect(forwardVelocity[2]).toBeLessThan(0); // -z, "north"
 
-    const [, leftVelocity] = step(makeInput({ moveLeft: true }));
+    const [, leftVelocity] = step(
+      makeInput({ moveLeft: true, cameraYaw: Math.PI }),
+    );
     expect(leftVelocity[0]).toBeLessThan(0); // -x
     expect(leftVelocity[2]).toBeCloseTo(0);
   });
 
-  it("treats a heading of PI exactly like the legacy mapping", () => {
+  it("falls back to the legacy mapping for a payload missing cameraYaw", () => {
     const withYaw = step(
       makeInput({ moveForward: true, moveRight: true, cameraYaw: Math.PI }),
     );
-    const without = step(makeInput({ moveForward: true, moveRight: true }));
+    const without = step(
+      makeInputWithoutCameraYaw({ moveForward: true, moveRight: true }),
+    );
 
     expect(withYaw[1][0]).toBeCloseTo(without[1][0], 10);
     expect(withYaw[1][2]).toBeCloseTo(without[1][2], 10);

@@ -167,6 +167,7 @@ describe("game tick terrain broadcasting", () => {
       moveLeft: false,
       moveRight: true,
       jump: false,
+      cameraYaw: Math.PI, // legacy world-axis heading
     };
     harness.runTick({ inputs: [walkEast] });
     let walkTicks = 0;

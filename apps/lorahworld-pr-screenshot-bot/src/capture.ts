@@ -151,6 +151,15 @@ async function captureCharacterEditor(page: Page): Promise<void> {
   await screenshot(page, "character-editor");
 }
 
+/**
+ * The mouse-look pitch starts at the third-person default: 28 degrees below
+ * the horizon. Dragging the pointer-locked mouse up by this many pixels
+ * levels the first-person view at the horizon (0.4887 rad divided by the
+ * client's 0.0025 rad-per-pixel look sensitivity). If those client defaults
+ * ever drift, the first-person shot just tilts a little; nothing breaks.
+ */
+const FIRST_PERSON_LEVELING_MOUSE_PIXELS = 195;
+
 async function captureSpawnArea(page: Page): Promise<void> {
   log("navigating to the game (spawn area)...");
   await page.goto(`${CLIENT_URL}/game/play`, {
@@ -164,7 +173,38 @@ async function captureSpawnArea(page: Page): Promise<void> {
     .first()
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page.waitForTimeout(SCENE_SETTLE_MS);
-  await screenshot(page, "spawn-area");
+
+  // Click the canvas to engage pointer-locked mouse look, which also hides
+  // the "Click to look around" HUD hint before the shots. Best-effort: both
+  // views render fine without the lock, so the capture carries on either way.
+  const viewportCenter = {
+    x: VIEWPORT.width / 2,
+    y: VIEWPORT.height / 2,
+  } as const;
+  await page.mouse.click(viewportCenter.x, viewportCenter.y);
+  await page.waitForTimeout(1_000);
+  const pointerLocked: boolean = await page.evaluate(
+    (): boolean => document.pointerLockElement !== null,
+  );
+  log(`pointer lock ${pointerLocked ? "engaged" : "unavailable"}`);
+
+  // Default view: behind-the-back third person.
+  await screenshot(page, "spawn-area-third-person");
+
+  // Swap to first person (V key) and, when mouse look is available, drag the
+  // view up to the horizon — the camera keeps the third-person downward
+  // pitch, which from eye height would mostly frame the ground.
+  log("swapping to the first-person view...");
+  await page.keyboard.press("KeyV");
+  if (pointerLocked) {
+    await page.mouse.move(
+      viewportCenter.x,
+      viewportCenter.y - FIRST_PERSON_LEVELING_MOUSE_PIXELS,
+      { steps: 10 },
+    );
+  }
+  await page.waitForTimeout(UI_SETTLE_MS);
+  await screenshot(page, "spawn-area-first-person");
 }
 
 async function main(): Promise<void> {

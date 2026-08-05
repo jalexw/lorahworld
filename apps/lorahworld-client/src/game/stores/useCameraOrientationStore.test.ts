@@ -12,10 +12,13 @@ describe("useCameraOrientationStore", () => {
     useCameraOrientationStore.getState().reset();
   });
 
-  test("starts looking north at the legacy third-person elevation", () => {
-    const { yaw, pitch } = useCameraOrientationStore.getState();
+  test("starts facing north, with first person level and third person at the legacy elevation", () => {
+    const { yaw, pitchByMode } = useCameraOrientationStore.getState();
     expect(yaw).toBeCloseTo(Math.PI);
-    expect(pitch).toBeCloseTo(-new Degrees(defaultCameraSettings.yAngle).radians);
+    expect(pitchByMode.first_person).toBeCloseTo(0); // at the horizon
+    expect(pitchByMode.third_person).toBeCloseTo(
+      -new Degrees(defaultCameraSettings.yAngle).radians,
+    );
   });
 
   test("moving the mouse right turns right; moving it up looks up", () => {
@@ -27,7 +30,24 @@ describe("useCameraOrientationStore", () => {
 
     // Turning right from north (PI) heads toward east (PI/2): yaw decreases
     expect(after.yaw).toBeCloseTo(before.yaw - 100 * MOUSE_LOOK_SENSITIVITY);
-    expect(after.pitch).toBeCloseTo(before.pitch + 50 * MOUSE_LOOK_SENSITIVITY);
+    expect(after.pitchByMode.first_person).toBeCloseTo(
+      before.pitchByMode.first_person + 50 * MOUSE_LOOK_SENSITIVITY,
+    );
+  });
+
+  test("only the active view mode's pitch changes", () => {
+    const before = useCameraOrientationStore.getState();
+    useCameraOrientationStore
+      .getState()
+      .applyMouseLookDelta(0, -200, "first_person");
+    const after = useCameraOrientationStore.getState();
+
+    expect(after.pitchByMode.first_person).not.toBeCloseTo(
+      before.pitchByMode.first_person,
+    );
+    expect(after.pitchByMode.third_person).toBeCloseTo(
+      before.pitchByMode.third_person,
+    );
   });
 
   test("wraps the yaw instead of growing without bound", () => {
@@ -46,16 +66,16 @@ describe("useCameraOrientationStore", () => {
     useCameraOrientationStore
       .getState()
       .applyMouseLookDelta(0, 100_000, "first_person");
-    expect(useCameraOrientationStore.getState().pitch).toBeCloseTo(
-      CAMERA_PITCH_LIMITS.first_person.minRadians,
-    );
+    expect(
+      useCameraOrientationStore.getState().pitchByMode.first_person,
+    ).toBeCloseTo(CAMERA_PITCH_LIMITS.first_person.minRadians);
 
     // Drag far up in third person: stops below the third-person ceiling
     useCameraOrientationStore
       .getState()
       .applyMouseLookDelta(0, -100_000, "third_person");
-    expect(useCameraOrientationStore.getState().pitch).toBeCloseTo(
-      CAMERA_PITCH_LIMITS.third_person.maxRadians,
-    );
+    expect(
+      useCameraOrientationStore.getState().pitchByMode.third_person,
+    ).toBeCloseTo(CAMERA_PITCH_LIMITS.third_person.maxRadians);
   });
 });

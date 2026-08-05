@@ -44,6 +44,16 @@ export const defaultCameraSettings: CameraSettings = {
 export const MOUSE_LOOK_SENSITIVITY = 0.0025;
 
 /**
+ * Initial look pitch per view mode, in radians (positive looks up). First
+ * person starts level at the horizon; third person starts looking down at
+ * the character from the classic elevated camera angle.
+ */
+export const INITIAL_CAMERA_PITCH: Record<CameraViewMode, number> = {
+  first_person: 0,
+  third_person: -new Degrees(defaultCameraSettings.yAngle).radians,
+};
+
+/**
  * Look-pitch limits per view mode, in radians (positive pitch looks up).
  * Third person keeps the pitch negative — looking down at the character —
  * so the orbiting camera always stays above them (and out of the ground).

@@ -57,10 +57,10 @@ function Camera(): ReactElement {
           usePlayerMovementsStore.getState().player_positions[player.uid];
         playerPosition = serverMovement ? serverMovement.position : WORLD_ORIGIN;
       }
-      const { yaw, pitch } = useCameraOrientationStore.getState();
+      const { yaw, pitchByMode } = useCameraOrientationStore.getState();
       const placement: CameraPlacement = calculateCameraPosition(
         new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
-        { yaw, pitch },
+        { yaw, pitch: pitchByMode[mode] },
         { ...defaultCameraSettings, mode },
       );
       const { position, lookTarget } = placement;

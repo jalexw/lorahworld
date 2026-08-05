@@ -25,9 +25,9 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    - `/game/character-editor` — waits for the 3D preview canvas,
    - `/game/play` — waits for the game canvas, which only mounts after every
      loading gate (connection, join, spawn, terrain, …) is ready, then clicks
-     to engage pointer-locked mouse look and captures the spawn twice: the
-     default behind-the-back third-person view, and — after pressing `V` and
-     levelling the pitch at the horizon — the first-person view.
+     to engage pointer lock (hiding the mouse-look HUD hint) and captures the
+     spawn twice: the default behind-the-back third-person view, and — after
+     pressing `V` — the first-person view, which starts level at the horizon.
 3. The workflow commits the PNGs to the **`pr-screenshots` branch** under
    `pr-<number>/`, appending a commit per run (no force pushes, so older
    commits stay resolvable).

@@ -1,20 +1,16 @@
 import { create } from "zustand";
 import {
   CAMERA_PITCH_LIMITS,
+  INITIAL_CAMERA_PITCH,
   MOUSE_LOOK_SENSITIVITY,
-  defaultCameraSettings,
   type CameraViewMode,
 } from "@/lib/CameraSettings";
-import { Degrees } from "@/lib/AngleMeasurements";
 
 /**
- * Where the mouse-look camera points before the player has moved the mouse:
- * facing -z ("north"), pitched down at the default third-person elevation —
- * the same view the fixed camera used to give.
+ * The heading before the player has moved the mouse: facing -z ("north"),
+ * the same direction the fixed pre-mouse-look camera faced.
  */
 const INITIAL_YAW: number = Math.PI;
-const INITIAL_PITCH: number = -new Degrees(defaultCameraSettings.yAngle)
-  .radians;
 
 /** Wrap an angle to (-PI, PI] so the yaw never grows without bound. */
 function wrapAngle(angle: number): number {
@@ -22,14 +18,19 @@ function wrapAngle(angle: number): number {
 }
 
 export interface ICameraOrientationStore {
-  /** Horizontal heading in radians; forward = (sin, 0, cos). */
+  /** Horizontal heading in radians; forward = (sin, 0, cos). Shared by both
+   * view modes so swapping views keeps looking the same way. */
   yaw: number;
-  /** Vertical look angle in radians; positive looks up. */
-  pitch: number;
+  /**
+   * Vertical look angle in radians per view mode; positive looks up. Kept
+   * per mode so each view remembers its own tilt: first person starts level
+   * at the horizon, third person at its elevated over-the-character angle.
+   */
+  pitchByMode: Record<CameraViewMode, number>;
   /**
    * Turn the camera by a pointer-locked mouse movement (pixels). Moving the
-   * mouse right turns right; moving it up looks up. Pitch is clamped to the
-   * given view mode's limits.
+   * mouse right turns right; moving it up looks up. Only the given view
+   * mode's pitch is affected, clamped to that mode's limits.
    */
   applyMouseLookDelta: (
     deltaXPixels: number,
@@ -41,7 +42,7 @@ export interface ICameraOrientationStore {
 
 const useCameraOrientationStore = create<ICameraOrientationStore>((set) => ({
   yaw: INITIAL_YAW,
-  pitch: INITIAL_PITCH,
+  pitchByMode: { ...INITIAL_CAMERA_PITCH },
   applyMouseLookDelta: (
     deltaXPixels: number,
     deltaYPixels: number,
@@ -51,16 +52,20 @@ const useCameraOrientationStore = create<ICameraOrientationStore>((set) => ({
       const limits = CAMERA_PITCH_LIMITS[mode];
       return {
         yaw: wrapAngle(state.yaw - deltaXPixels * MOUSE_LOOK_SENSITIVITY),
-        pitch: Math.min(
-          limits.maxRadians,
-          Math.max(
-            limits.minRadians,
-            state.pitch - deltaYPixels * MOUSE_LOOK_SENSITIVITY,
+        pitchByMode: {
+          ...state.pitchByMode,
+          [mode]: Math.min(
+            limits.maxRadians,
+            Math.max(
+              limits.minRadians,
+              state.pitchByMode[mode] - deltaYPixels * MOUSE_LOOK_SENSITIVITY,
+            ),
           ),
-        ),
+        },
       };
     }),
-  reset: () => set({ yaw: INITIAL_YAW, pitch: INITIAL_PITCH }),
+  reset: () =>
+    set({ yaw: INITIAL_YAW, pitchByMode: { ...INITIAL_CAMERA_PITCH } }),
 }));
 
 export default useCameraOrientationStore;

@@ -1,21 +1,35 @@
 "use client";
 
 import useControlledPlayer from "@/hooks/useControlledPlayer";
-import { CameraSettings, defaultCameraSettings } from "@/lib/CameraSettings";
+import { defaultCameraSettings } from "@/lib/CameraSettings";
 import Position from "@/lib/Position";
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef, type ReactElement } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import type { PerspectiveCamera as PerspectiveCameraThree } from "three";
-import calculateCameraPosition from "@/lib/CameraPosition";
+import calculateCameraPosition, {
+  type CameraPlacement,
+} from "@/lib/CameraPosition";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
 function Camera(): ReactElement {
   const cameraRef = useRef<PerspectiveCameraThree>(null);
   const player = useControlledPlayer();
-  const cameraSettings = useRef<CameraSettings>(defaultCameraSettings);
+  const mode = useCameraViewModeStore((state) => state.mode);
+
+  // Restore the character model when leaving first-person (or unmounting):
+  // the frame loop below hides it while the first-person view is active.
+  useEffect(() => {
+    return () => {
+      const model = player.modelRef.current;
+      if (model) {
+        model.visible = true;
+      }
+    };
+  }, [mode, player]);
 
   useFrame(() => {
     if (cameraRef.current) {
@@ -24,31 +38,31 @@ function Camera(): ReactElement {
       // other; before the model mounts, fall back to the last server state.
       const model = player.modelRef.current;
       let playerPosition: [number, number, number];
+      let facingYRotation: number;
       if (model) {
+        // In first-person the controlled character's own head would fill the
+        // frame, so hide the model while this view is active.
+        model.visible = mode !== "first_person";
         playerPosition = [
           model.position.x,
           model.position.y,
           model.position.z,
         ];
+        facingYRotation = model.rotation.y;
       } else {
         const serverMovement =
           usePlayerMovementsStore.getState().player_positions[player.uid];
         playerPosition = serverMovement ? serverMovement.position : WORLD_ORIGIN;
+        facingYRotation = 0;
       }
-      const positionRelativeToPlayer: Position | null | undefined =
-        calculateCameraPosition(
-          new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
-          cameraSettings.current,
-        );
-      if (positionRelativeToPlayer) {
-        const { x, y, z } = positionRelativeToPlayer;
-        cameraRef.current.position.set(x, y, z);
-        cameraRef.current.lookAt(
-          playerPosition[0],
-          playerPosition[1],
-          playerPosition[2],
-        );
-      }
+      const placement: CameraPlacement = calculateCameraPosition(
+        new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
+        facingYRotation,
+        { ...defaultCameraSettings, mode },
+      );
+      const { position, lookTarget } = placement;
+      cameraRef.current.position.set(position.x, position.y, position.z);
+      cameraRef.current.lookAt(lookTarget.x, lookTarget.y, lookTarget.z);
     }
   });
 

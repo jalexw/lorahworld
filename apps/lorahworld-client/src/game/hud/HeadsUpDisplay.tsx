@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from "react";
 import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
+import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
 
@@ -36,6 +37,9 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
 
 export function HeadsUpDisplay(): ReactElement {
   const debug: boolean = useDebug();
+
+  // Swap between first- and third-person views with the V key
+  useCameraViewKeyBindings();
 
   return (
     <>

@@ -11,7 +11,9 @@ import calculateCameraPosition, {
   type CameraPlacement,
 } from "@/lib/CameraPosition";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
+import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
@@ -19,6 +21,9 @@ function Camera(): ReactElement {
   const cameraRef = useRef<PerspectiveCameraThree>(null);
   const player = useControlledPlayer();
   const mode = useCameraViewModeStore((state) => state.mode);
+
+  // Click-to-lock mouse look drives the camera orientation store
+  usePointerLockMouseLook();
 
   // Restore the character model when leaving first-person (or unmounting):
   // the frame loop below hides it while the first-person view is active.
@@ -38,7 +43,6 @@ function Camera(): ReactElement {
       // other; before the model mounts, fall back to the last server state.
       const model = player.modelRef.current;
       let playerPosition: [number, number, number];
-      let facingYRotation: number;
       if (model) {
         // In first-person the controlled character's own head would fill the
         // frame, so hide the model while this view is active.
@@ -48,16 +52,15 @@ function Camera(): ReactElement {
           model.position.y,
           model.position.z,
         ];
-        facingYRotation = model.rotation.y;
       } else {
         const serverMovement =
           usePlayerMovementsStore.getState().player_positions[player.uid];
         playerPosition = serverMovement ? serverMovement.position : WORLD_ORIGIN;
-        facingYRotation = 0;
       }
+      const { yaw, pitch } = useCameraOrientationStore.getState();
       const placement: CameraPlacement = calculateCameraPosition(
         new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
-        facingYRotation,
+        { yaw, pitch },
         { ...defaultCameraSettings, mode },
       );
       const { position, lookTarget } = placement;

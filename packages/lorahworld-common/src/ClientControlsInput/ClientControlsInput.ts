@@ -17,6 +17,14 @@ export function createClientControlsInputSchema(z: typeof zod) {
     mouseX: z.number().optional(),
     mouseY: z.number().optional(),
 
+    /**
+     * Horizontal camera heading in radians (forward = (sin, 0, cos), matching
+     * the character model's yaw convention). Movement inputs are applied
+     * relative to this heading; when absent, the legacy world-axis mapping
+     * applies (moveForward = -z), which is a heading of PI.
+     */
+    cameraYaw: z.number().finite().optional(),
+
     // Input sequence number for client-side prediction
     sequence: z.number().nonnegative().int(),
 

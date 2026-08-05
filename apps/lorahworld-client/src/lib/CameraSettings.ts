@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Degrees } from "@/lib/AngleMeasurements";
 
 /**
  * How the camera frames the controlled character:
@@ -37,4 +38,26 @@ export const defaultCameraSettings: CameraSettings = {
   mode: "third_person",
   distance: 17,
   yAngle: 28,
+};
+
+/** Radians of camera rotation per pixel of pointer-locked mouse movement. */
+export const MOUSE_LOOK_SENSITIVITY = 0.0025;
+
+/**
+ * Look-pitch limits per view mode, in radians (positive pitch looks up).
+ * Third person keeps the pitch negative — looking down at the character —
+ * so the orbiting camera always stays above them (and out of the ground).
+ */
+export const CAMERA_PITCH_LIMITS: Record<
+  CameraViewMode,
+  { minRadians: number; maxRadians: number }
+> = {
+  first_person: {
+    minRadians: new Degrees(-85).radians,
+    maxRadians: new Degrees(85).radians,
+  },
+  third_person: {
+    minRadians: new Degrees(-85).radians,
+    maxRadians: new Degrees(-5).radians,
+  },
 };

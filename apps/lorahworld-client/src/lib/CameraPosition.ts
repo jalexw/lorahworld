@@ -1,6 +1,5 @@
-import { CameraSettings } from "@/lib/CameraSettings";
+import { CAMERA_PITCH_LIMITS, CameraSettings } from "@/lib/CameraSettings";
 import Position from "@/lib/Position";
-import { Degrees } from "./AngleMeasurements";
 
 /**
  * Eye level of the first-person camera above the character's feet. The rig's
@@ -15,52 +14,68 @@ export const FIRST_PERSON_EYE_HEIGHT = 2.3;
  */
 export const FIRST_PERSON_FORWARD_OFFSET = 0.5;
 
+/**
+ * Where the mouse-look camera points. Yaw is the horizontal heading in
+ * radians where 0 faces +z and the forward vector is (sin, 0, cos) — the
+ * same convention useCharacterRotationController uses for the character
+ * model. Pitch is the vertical look angle in radians, positive looking up.
+ */
+export interface CameraOrientation {
+  yaw: number;
+  pitch: number;
+}
+
 export interface CameraPlacement {
   position: Position;
   lookTarget: Position;
 }
 
 /**
- * Place the camera relative to the controlled character.
- *
- * `facingYRotation` is the character model's y rotation, where 0 faces +z and
- * the forward vector is (sin, 0, cos) — the same convention
- * useCharacterRotationController derives from velocity via atan2(vx, vz).
+ * Place the camera for the controlled character. In first person the camera
+ * sits at the character's eyes looking along the orientation; in third
+ * person it orbits the character at the configured distance, opposite the
+ * look direction, always looking back at them. Pitch is clamped to the
+ * active mode's limits so the third-person camera can never dip underground.
  */
 function calculateCameraPosition(
   playerPosition: Position,
-  facingYRotation: number,
+  orientation: CameraOrientation,
   settings: CameraSettings,
 ): CameraPlacement {
   const { x, y, z } = playerPosition;
-  const forwardX: number = Math.sin(facingYRotation);
-  const forwardZ: number = Math.cos(facingYRotation);
+  const { yaw } = orientation;
+
+  const pitchLimits = CAMERA_PITCH_LIMITS[settings.mode];
+  const pitch: number = Math.min(
+    pitchLimits.maxRadians,
+    Math.max(pitchLimits.minRadians, orientation.pitch),
+  );
+
+  // Unit look direction for the yaw/pitch orientation
+  const lookX: number = Math.sin(yaw) * Math.cos(pitch);
+  const lookY: number = Math.sin(pitch);
+  const lookZ: number = Math.cos(yaw) * Math.cos(pitch);
 
   if (settings.mode === "first_person") {
     const position = new Position(
-      x + forwardX * FIRST_PERSON_FORWARD_OFFSET,
+      x + Math.sin(yaw) * FIRST_PERSON_FORWARD_OFFSET,
       y + FIRST_PERSON_EYE_HEIGHT,
-      z + forwardZ * FIRST_PERSON_FORWARD_OFFSET,
+      z + Math.cos(yaw) * FIRST_PERSON_FORWARD_OFFSET,
     );
     const lookTarget = new Position(
-      position.x + forwardX,
-      position.y,
-      position.z + forwardZ,
+      position.x + lookX,
+      position.y + lookY,
+      position.z + lookZ,
     );
     return { position, lookTarget };
   }
 
-  const { distance, yAngle } = settings;
-  const yAngleRads: number = new Degrees(yAngle).radians;
-
-  const cameraHeightAboveFloor: number = Math.sin(yAngleRads) * distance;
-  const cameraHorizontalDistance: number = Math.cos(yAngleRads) * distance;
-
+  const { distance } = settings;
   return {
     position: new Position(
-      x - forwardX * cameraHorizontalDistance,
-      y + cameraHeightAboveFloor,
-      z - forwardZ * cameraHorizontalDistance,
+      x - lookX * distance,
+      y - lookY * distance,
+      z - lookZ * distance,
     ),
     lookTarget: new Position(x, y, z),
   };

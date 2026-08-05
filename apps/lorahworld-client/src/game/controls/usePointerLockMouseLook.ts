@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect } from "react";
+import { useThree } from "@react-three/fiber";
+import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
+import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
+import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import usePointerLockStore from "@/stores/usePointerLockStore";
+
+/**
+ * Pointer-locked mouse look for the game camera. Clicking the canvas locks
+ * the pointer; while locked, mouse movement turns the camera orientation
+ * store's yaw/pitch. Esc (handled natively by the browser) or opening the
+ * game menu releases the lock. Must be mounted inside the R3F canvas.
+ */
+export function usePointerLockMouseLook(): void {
+  const canvas = useThree((state) => state.gl.domElement);
+  const setLocked = usePointerLockStore((state) => state.setLocked);
+
+  useEffect(() => {
+    function isLocked(): boolean {
+      return document.pointerLockElement === canvas;
+    }
+
+    function handleClick(): void {
+      if (useGameMenuOpenStore.getState().open || isLocked()) {
+        return;
+      }
+      // Browsers reject a re-lock too soon after an Esc release (and may
+      // return a promise or throw depending on the engine); ignore the
+      // failure and let the next click try again.
+      try {
+        const request: unknown = canvas.requestPointerLock();
+        if (request instanceof Promise) {
+          request.catch((): void => undefined);
+        }
+      } catch {
+        // ignored
+      }
+    }
+
+    function handleMouseMove(event: MouseEvent): void {
+      if (!isLocked()) {
+        return;
+      }
+      useCameraOrientationStore
+        .getState()
+        .applyMouseLookDelta(
+          event.movementX,
+          event.movementY,
+          useCameraViewModeStore.getState().mode,
+        );
+    }
+
+    function handlePointerLockChange(): void {
+      setLocked(isLocked());
+    }
+
+    // The menu opens on Esc, which already releases the lock natively, but
+    // it can also be opened while locked; release the pointer so the player
+    // can click the menu controls.
+    const unsubscribeMenu = useGameMenuOpenStore.subscribe((menu): void => {
+      if (menu.open && isLocked()) {
+        document.exitPointerLock();
+      }
+    });
+
+    canvas.addEventListener("click", handleClick);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("pointerlockchange", handlePointerLockChange);
+    return () => {
+      unsubscribeMenu();
+      canvas.removeEventListener("click", handleClick);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener(
+        "pointerlockchange",
+        handlePointerLockChange,
+      );
+      if (isLocked()) {
+        document.exitPointerLock();
+      }
+      setLocked(false);
+    };
+  }, [canvas, setLocked]);
+}
+
+export default usePointerLockMouseLook;

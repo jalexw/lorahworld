@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import { useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
+import { useAuth, UserData } from "@schemavaults/auth-react-provider";
 import GameServerStatusIndicator from "./GameServerStatusIndicator";
 
 export interface GameServerConnectionFormProps {
@@ -30,7 +30,7 @@ function GameServerConnectionForm(
   const router = useRouter();
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
-  const prodAuthCurrentUser: UserData | null = useCurrentUser();
+  const authContext = useAuth();
 
   const form = useForm<GameServerConnectionSettingsFormData>({
     resolver: zodResolver(gameServerConnectionSettingsFormSchema),
@@ -38,15 +38,15 @@ function GameServerConnectionForm(
       game_server_url: default_game_server_url,
       game_server_password: "",
       uid: allow_insecure_dev_uid ? "" : (
-        prodAuthCurrentUser ? prodAuthCurrentUser.uid : ""
+        (authContext.ready ? authContext.client.current?.currentUser?.uid : undefined) ?? ""
       ),
       debug: false
     },
   });
 
   const updateUidFieldFromProdAuthCurrentUser = useEffectEvent((user: UserData | null): void => {
-    if (prodAuthCurrentUser) {
-      const uid = prodAuthCurrentUser.uid;
+    if (user) {
+      const uid = user.uid;
       const currentFormUid: string = form.getValues('uid');
       if (currentFormUid !== uid) {
         form.setValue('uid', uid);
@@ -64,11 +64,36 @@ function GameServerConnectionForm(
     if (allow_insecure_dev_uid) {
       // dont run this effect in insecure dev mode
       return;
-    } else {
-      // This client is using the real production auth system
-      updateUidFieldFromProdAuthCurrentUser(prodAuthCurrentUser)
     }
-  }, [allow_insecure_dev_uid, prodAuthCurrentUser]);
+    // This client is using the real production auth system. Don't judge the
+    // session until the auth client has initialized: its user is always null
+    // before then, and treating that as "logged out" would bounce a valid
+    // session to the homepage on every hard load of /connect (deep link,
+    // refresh, or a mobile browser restoring an evicted tab).
+    if (!authContext.ready) {
+      return;
+    }
+    const authClient = authContext.client.current;
+    if (!authClient) {
+      return;
+    }
+    updateUidFieldFromProdAuthCurrentUser(authClient.currentUser);
+    // Re-judge on auth state changes so a logout while parked on /connect
+    // still redirects away.
+    const listener_id: string = authClient.onAuthStateChanged((): void => {
+      updateUidFieldFromProdAuthCurrentUser(authClient.currentUser);
+    });
+    return (): void => {
+      try {
+        authClient.removeAuthStateChangeListener(listener_id);
+      } catch (e) {
+        console.error(
+          "[GameServerConnectionForm] Failed to remove auth state change listener: ",
+          e,
+        );
+      }
+    };
+  }, [allow_insecure_dev_uid, authContext]);
 
   function onSubmit(settingsSubmitValues: GameServerConnectionSettingsFormData): void {
     toast({

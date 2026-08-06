@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import { useAuth, useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
+import { useAuth, UserData } from "@schemavaults/auth-react-provider";
 import GameServerStatusIndicator from "./GameServerStatusIndicator";
 
 export interface GameServerConnectionFormProps {
@@ -31,7 +31,6 @@ function GameServerConnectionForm(
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
   const authContext = useAuth();
-  const prodAuthCurrentUser: UserData | null = useCurrentUser();
 
   const form = useForm<GameServerConnectionSettingsFormData>({
     resolver: zodResolver(gameServerConnectionSettingsFormSchema),
@@ -39,7 +38,7 @@ function GameServerConnectionForm(
       game_server_url: default_game_server_url,
       game_server_password: "",
       uid: allow_insecure_dev_uid ? "" : (
-        prodAuthCurrentUser ? prodAuthCurrentUser.uid : ""
+        (authContext.ready ? authContext.client.current?.currentUser?.uid : undefined) ?? ""
       ),
       debug: false
     },
@@ -67,22 +66,34 @@ function GameServerConnectionForm(
       return;
     }
     // This client is using the real production auth system. Don't judge the
-    // session until the auth client has initialized: useCurrentUser() is
-    // always null before then, and treating that as "logged out" would bounce
-    // a valid session to the homepage on every hard load of /connect (deep
-    // link, refresh, or a mobile browser restoring an evicted tab).
+    // session until the auth client has initialized: its user is always null
+    // before then, and treating that as "logged out" would bounce a valid
+    // session to the homepage on every hard load of /connect (deep link,
+    // refresh, or a mobile browser restoring an evicted tab).
     if (!authContext.ready) {
       return;
     }
-    // Judge the user read synchronously off the auth client rather than the
-    // render-bound `prodAuthCurrentUser`: on the commit where `ready` flips
-    // true, the subscribed value still holds the previous render's null.
-    // `prodAuthCurrentUser` stays in the dependency list purely to re-run the
-    // judgment when the auth state changes (e.g. logout).
-    updateUidFieldFromProdAuthCurrentUser(
-      authContext.client.current?.currentUser ?? null
-    );
-  }, [allow_insecure_dev_uid, authContext, prodAuthCurrentUser]);
+    const authClient = authContext.client.current;
+    if (!authClient) {
+      return;
+    }
+    updateUidFieldFromProdAuthCurrentUser(authClient.currentUser);
+    // Re-judge on auth state changes so a logout while parked on /connect
+    // still redirects away.
+    const listener_id: string = authClient.onAuthStateChanged((): void => {
+      updateUidFieldFromProdAuthCurrentUser(authClient.currentUser);
+    });
+    return (): void => {
+      try {
+        authClient.removeAuthStateChangeListener(listener_id);
+      } catch (e) {
+        console.error(
+          "[GameServerConnectionForm] Failed to remove auth state change listener: ",
+          e,
+        );
+      }
+    };
+  }, [allow_insecure_dev_uid, authContext]);
 
   function onSubmit(settingsSubmitValues: GameServerConnectionSettingsFormData): void {
     toast({

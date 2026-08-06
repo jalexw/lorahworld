@@ -69,7 +69,7 @@ export function HeadsUpDisplay(): ReactElement {
       {/* Inventory hotbar */}
       <Hotbar />
 
-      {/* Minecraft-style chat (T to type, / for commands) */}
+      {/* Minecraft-style chat (T or Enter to type, / for commands) */}
       <ChatOverlay />
 
       {/* Mouse-look pointer lock hint */}

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { type GameServerConnectionSettingsFormData, gameServerConnectionSettingsFormSchema } from "@/lib/GameServerConnectionSettings";
 import useGameServerConnectionSettingsStore from "@/hooks/useGameServerConnectionSettingsStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import { useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
+import { useAuth, useCurrentUser, UserData } from "@schemavaults/auth-react-provider";
 import GameServerStatusIndicator from "./GameServerStatusIndicator";
 
 export interface GameServerConnectionFormProps {
@@ -30,6 +30,7 @@ function GameServerConnectionForm(
   const router = useRouter();
   const { toast } = useToast();
   const { saveSettings } = useGameServerConnectionSettingsStore();
+  const authContext = useAuth();
   const prodAuthCurrentUser: UserData | null = useCurrentUser();
 
   const form = useForm<GameServerConnectionSettingsFormData>({
@@ -45,8 +46,8 @@ function GameServerConnectionForm(
   });
 
   const updateUidFieldFromProdAuthCurrentUser = useEffectEvent((user: UserData | null): void => {
-    if (prodAuthCurrentUser) {
-      const uid = prodAuthCurrentUser.uid;
+    if (user) {
+      const uid = user.uid;
       const currentFormUid: string = form.getValues('uid');
       if (currentFormUid !== uid) {
         form.setValue('uid', uid);
@@ -64,11 +65,24 @@ function GameServerConnectionForm(
     if (allow_insecure_dev_uid) {
       // dont run this effect in insecure dev mode
       return;
-    } else {
-      // This client is using the real production auth system
-      updateUidFieldFromProdAuthCurrentUser(prodAuthCurrentUser)
     }
-  }, [allow_insecure_dev_uid, prodAuthCurrentUser]);
+    // This client is using the real production auth system. Don't judge the
+    // session until the auth client has initialized: useCurrentUser() is
+    // always null before then, and treating that as "logged out" would bounce
+    // a valid session to the homepage on every hard load of /connect (deep
+    // link, refresh, or a mobile browser restoring an evicted tab).
+    if (!authContext.ready) {
+      return;
+    }
+    // Judge the user read synchronously off the auth client rather than the
+    // render-bound `prodAuthCurrentUser`: on the commit where `ready` flips
+    // true, the subscribed value still holds the previous render's null.
+    // `prodAuthCurrentUser` stays in the dependency list purely to re-run the
+    // judgment when the auth state changes (e.g. logout).
+    updateUidFieldFromProdAuthCurrentUser(
+      authContext.client.current?.currentUser ?? null
+    );
+  }, [allow_insecure_dev_uid, authContext, prodAuthCurrentUser]);
 
   function onSubmit(settingsSubmitValues: GameServerConnectionSettingsFormData): void {
     toast({

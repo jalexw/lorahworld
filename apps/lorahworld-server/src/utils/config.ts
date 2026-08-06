@@ -43,7 +43,7 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
   game_server_password: string | null;
 };
 
-const DEFAULT_SERVER_TICKRATE = 25 as const satisfies number;
+const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
 const DEFAULT_MAX_PLAYERS = 8 as const satisfies number;
 
 function parseDefaultWorldId(): string {

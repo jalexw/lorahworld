@@ -100,8 +100,8 @@ describe("server physics sub-stepping", () => {
   });
 
   test("sub-step counts stay deterministic per tick", () => {
-    // 25 ticks/s over a 1/60s fixed step alternates 2 and 3 sub-steps in a
-    // repeating cadence that always sums back to 60 steps per 25 ticks.
+    // 40 ticks/s over a 1/60s fixed step alternates 1 and 2 sub-steps in a
+    // repeating cadence that always sums back to 60 steps per 40 ticks.
     const substepsPerTick = 1 / (config.tickrate * PHYSICS_FIXED_TIMESTEP);
     let total = 0;
     for (let tick = 0; tick < config.tickrate; tick++) {

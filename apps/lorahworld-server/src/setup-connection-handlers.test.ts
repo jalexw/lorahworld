@@ -17,6 +17,7 @@ import {
 } from "@lorahworld/common/LorahworldServerConfig";
 import { DEFAULT_TERRAIN_GENERATOR_ID } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
+  createAnnounceChatMessageEventSchema,
   createAnnounceServerConfigEventSchema,
   createAnnounceServerPlayerListEventSchema,
 } from "@lorahworld/common/SocketEvents";
@@ -150,12 +151,15 @@ function setup(
   joinCalls: JoinGameRequest[];
   /** Seed this to make the fake WorldManager report a joined character. */
   joinedCharacters: Map<string, IJoinedCharacterReference>;
+  /** Events broadcast to every connected socket via server.emit. */
+  broadcasts: { event: string; payload: unknown }[];
   trigger: (event: string, arg?: unknown) => void;
   /** Connect an additional fake socket to the server's main namespace. */
   connectSocket: (authedUid: string | undefined, id: string) => FakeSocket;
 } {
   const joinCalls: JoinGameRequest[] = [];
   const joinedCharacters = new Map<string, IJoinedCharacterReference>();
+  const broadcasts: { event: string; payload: unknown }[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -176,6 +180,9 @@ function setup(
     of: (_namespace: string): { sockets: Map<string, FakeSocket> } => ({
       sockets: namespaceSockets,
     }),
+    emit: (event: string, payload: unknown): void => {
+      broadcasts.push({ event, payload });
+    },
   } as unknown as LorahworldServer;
 
   setupConnectionHandlers(server, worlds, store, TEST_SERVER_CONFIG);
@@ -196,6 +203,7 @@ function setup(
     socket,
     joinCalls,
     joinedCharacters,
+    broadcasts,
     trigger: (event, arg) => {
       const handler = socket.handlers.get(event);
       if (!handler) {
@@ -376,6 +384,70 @@ describe("setupConnectionHandlers character management", () => {
     );
     expect(rejection).toBeDefined();
     expect(store.characters).toHaveLength(1);
+  });
+});
+
+describe("setupConnectionHandlers chat", () => {
+  test("broadcasts a chat message from a player in a world to everyone", () => {
+    const { trigger, joinedCharacters, broadcasts } = setup(AUTHED_UID);
+    joinedCharacters.set("socket-1", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
+    });
+
+    trigger("sendChatMessage", {
+      type: "sendChatMessage",
+      message: "  hello world  ",
+    });
+
+    expect(broadcasts).toHaveLength(1);
+    const event = createAnnounceChatMessageEventSchema(z).parse(
+      broadcasts[0]!.payload,
+    );
+    expect(broadcasts[0]!.event).toBe("chatMessage");
+    expect(event.uid).toBe(AUTHED_UID);
+    expect(event.character_id).toBe(CHARACTER_ID);
+    expect(event.character_name).toBe("player_one");
+    expect(event.message).toBe("hello world");
+  });
+
+  test("ignores chat messages from a socket that has not joined a world", () => {
+    const { trigger, broadcasts } = setup(AUTHED_UID);
+    trigger("sendChatMessage", {
+      type: "sendChatMessage",
+      message: "hello from the lobby",
+    });
+    expect(broadcasts).toHaveLength(0);
+  });
+
+  test("ignores chat messages from a socket with no authenticated uid", () => {
+    const { trigger, broadcasts } = setup(undefined);
+    trigger("sendChatMessage", {
+      type: "sendChatMessage",
+      message: "hello",
+    });
+    expect(broadcasts).toHaveLength(0);
+  });
+
+  test("ignores an invalid (empty) chat message", () => {
+    const { trigger, joinedCharacters, broadcasts } = setup(AUTHED_UID);
+    joinedCharacters.set("socket-1", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
+    });
+    trigger("sendChatMessage", { type: "sendChatMessage", message: "   " });
+    expect(broadcasts).toHaveLength(0);
+  });
+
+  test("chatPing acknowledges immediately", () => {
+    const { trigger } = setup(AUTHED_UID);
+    let acknowledged = false;
+    trigger("chatPing", (): void => {
+      acknowledged = true;
+    });
+    expect(acknowledged).toBe(true);
   });
 });
 

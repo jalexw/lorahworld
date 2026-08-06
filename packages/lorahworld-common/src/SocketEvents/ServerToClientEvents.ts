@@ -20,6 +20,7 @@ import type { AnnounceCharacterCreatedEvent } from "./AnnounceCharacterCreatedEv
 import type { AnnounceCharacterUpdatedEvent } from "./AnnounceCharacterUpdatedEvent";
 import type { AnnounceCharacterDeletedEvent } from "./AnnounceCharacterDeletedEvent";
 import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
+import type { AnnounceChatMessageEvent } from "./AnnounceChatMessageEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -43,6 +44,7 @@ export interface ServerToClientEvents {
   playerDetails: (event: ReportPlayerDetailsEvent) => void;
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
+  chatMessage: (event: AnnounceChatMessageEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;
   terrainLoaded: (event: OnLoadTerrainEvent) => void;
   serverConfig: (event: AnnounceServerConfigEvent) => void;

@@ -7,6 +7,7 @@ import useKeyboardInput, {
 import useMovementControls from "@/game/controls/useMovementControls";
 import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import useChatStore from "@/stores/useChatStore";
 
 function isEscapeKeyPressed(keys: KeyboardState): boolean {
   if (keys["Escape"] || keys["escape"]) {
@@ -41,22 +42,36 @@ export function useGameLoop(): void {
 
       const escape: boolean = isEscapeKeyPressed(keys);
 
+      // Chat state is read fresh each frame; the chat input handles its own
+      // keys (Enter/Esc) and recently-closed chat gets the same cooldown as
+      // the menu so a held Esc doesn't immediately reopen the menu.
+      const chat = useChatStore.getState();
+      const chatOpen: boolean = chat.open;
+      const wasChatStateModifiedRecently: boolean =
+        Math.abs(Date.now() - chat.lastStateModification) <
+        MENU_BUTTON_PRESS_COOLDOWN_MS;
+
       const wasMenuStateModifiedRecently: boolean =
         Math.abs(Date.now() - gameMenu.lastStateModification) <
         MENU_BUTTON_PRESS_COOLDOWN_MS;
-      if (!gameMenu.open && escape && !wasMenuStateModifiedRecently) {
+      const canToggleMenu: boolean =
+        !chatOpen && !wasChatStateModifiedRecently && !wasMenuStateModifiedRecently;
+      if (!gameMenu.open && escape && canToggleMenu) {
         if (debug) {
           console.log("[useGameLoop] Opening game menu");
         }
         gameMenu.openMenu();
-      } else if (gameMenu.open && escape && !wasMenuStateModifiedRecently) {
+      } else if (gameMenu.open && escape && canToggleMenu) {
         if (debug) {
           console.log("[useGameLoop] Closing game menu");
         }
         gameMenu.closeMenu();
       }
 
-      const shouldSendMovementInputs: boolean = !gameMenu.open;
+      // Suppress movement while the menu or the chat input is open (keys
+      // held before opening the chat would otherwise keep the player moving
+      // while they type).
+      const shouldSendMovementInputs: boolean = !gameMenu.open && !chatOpen;
 
       // Handle movement. While the menu is open, keep the loop running with
       // no keys held: the server would otherwise keep applying the last

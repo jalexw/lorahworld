@@ -4,6 +4,7 @@ import type {
   ClientToServerEvents,
   CreateCharacterRequest,
   DeleteCharacterRequest,
+  SendChatMessageRequest,
   ServerToClientEvents,
   UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
@@ -198,6 +199,29 @@ class GameServerConnection {
   public deleteCharacter(request: DeleteCharacterRequest): void {
     this.io.emit('deleteCharacter', request);
     return;
+  }
+
+  public sendChatMessage(request: SendChatMessageRequest): void {
+    this.io.emit('sendChatMessage', request);
+    return;
+  }
+
+  /**
+   * Measure the round-trip latency to the server: resolves with the elapsed
+   * milliseconds once the server acknowledges the chatPing, or rejects if no
+   * acknowledgement arrives within timeoutMs.
+   */
+  public ping(timeoutMs: number): Promise<number> {
+    const started: number = performance.now();
+    return new Promise((resolve, reject): void => {
+      this.io.timeout(timeoutMs).emit("chatPing", (err: Error | null): void => {
+        if (err) {
+          reject(new Error(`No response from the server within ${timeoutMs}ms.`));
+          return;
+        }
+        resolve(performance.now() - started);
+      });
+    });
   }
 }
 

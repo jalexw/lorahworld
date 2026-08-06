@@ -1,0 +1,45 @@
+"use client";
+
+import { useEffect } from "react";
+import { useGameServerConnectionRef } from "@/game/hooks/useGameServerConnectionRef";
+import type { AnnounceChatMessageEvent } from "@lorahworld/common/SocketEvents";
+import useChatStore from "@/stores/useChatStore";
+
+/** Appends chat messages broadcast by the server to the chat store. */
+function useHandleChatMessageEvent(): void {
+  const connectionRef = useGameServerConnectionRef();
+
+  useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
+    let cancel: boolean = false;
+
+    function onChatMessage(event: AnnounceChatMessageEvent): void {
+      if (cancel) return;
+
+      if (event.type !== "chatMessage") {
+        throw new TypeError(
+          "onChatMessage handler triggered without event 'type' set to 'chatMessage'!",
+        );
+      }
+      useChatStore.getState().addPlayerMessage({
+        uid: event.uid,
+        character_id: event.character_id,
+        character_name: event.character_name,
+        text: event.message,
+      });
+    }
+
+    connection.io.on("chatMessage", onChatMessage);
+
+    const unsubscribe = (): void => {
+      cancel = true;
+      connection.io.off("chatMessage", onChatMessage);
+    };
+    return unsubscribe;
+  }, []);
+}
+
+export { useHandleChatMessageEvent, useHandleChatMessageEvent as default };

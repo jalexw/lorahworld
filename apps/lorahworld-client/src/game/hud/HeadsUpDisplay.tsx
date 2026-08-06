@@ -7,6 +7,7 @@ import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
+import ChatOverlay from "./ChatOverlay";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -67,6 +68,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Inventory hotbar */}
       <Hotbar />
+
+      {/* Minecraft-style chat (T to type, / for commands) */}
+      <ChatOverlay />
 
       {/* Mouse-look pointer lock hint */}
       <MouseLookHint />

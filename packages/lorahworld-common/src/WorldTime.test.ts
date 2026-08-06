@@ -19,8 +19,10 @@ describe("getWorldDayLengthMs", () => {
     ).toBe(960_000);
   });
 
-  test("accepts the shared mock server config", () => {
-    expect(getWorldDayLengthMs(MockServerConfig)).toBeGreaterThan(0);
+  test("a day at the configured tick counts lasts ~30 real minutes", () => {
+    // The day/night cycle is tuned to feel like a day rather than a few
+    // minutes: IN_GAME_DAY_TICKS at the default tickrate is half an hour.
+    expect(getWorldDayLengthMs(MockServerConfig)).toBe(30 * 60 * 1000);
   });
 
   test("rejects non-positive inputs", () => {

@@ -392,6 +392,7 @@ export default function setupConnectionHandlers(
         type: "chatMessage",
         server_timestamp: Date.now(),
         uid,
+        character_id: character.character_id,
         character_name: character.character_name,
         message: parsed.data.message,
       });

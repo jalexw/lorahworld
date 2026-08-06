@@ -12,6 +12,7 @@ export function createAnnounceChatMessageEventSchema(z: typeof zod) {
       type: z.literal("chatMessage"),
       server_timestamp: z.number().nonnegative(),
       uid: z.string().uuid(),
+      character_id: z.string().uuid(),
       character_name: createCharacterNameSchema(z),
       message: z.string().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
     })
@@ -19,6 +20,7 @@ export function createAnnounceChatMessageEventSchema(z: typeof zod) {
       type: true,
       server_timestamp: true,
       uid: true,
+      character_id: true,
       character_name: true,
       message: true,
     })

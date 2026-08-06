@@ -7,6 +7,8 @@ export interface IChatMessage {
   kind: ChatMessageKind;
   /** uid of the sending player (player messages only). */
   uid?: string;
+  /** id of the character the sender is playing as (player messages only). */
+  character_id?: string;
   /** Character name shown before the message (player messages only). */
   character_name?: string;
   text: string;
@@ -28,6 +30,7 @@ export interface IChatStore {
   closeChat: () => void;
   addPlayerMessage: (message: {
     uid: string;
+    character_id: string;
     character_name: string;
     text: string;
   }) => void;
@@ -55,11 +58,12 @@ const useChatStore = create<IChatStore>((set) => ({
     set({ open: true, draft, lastStateModification: Date.now() }),
   closeChat: () =>
     set({ open: false, draft: "", lastStateModification: Date.now() }),
-  addPlayerMessage: ({ uid, character_name, text }) =>
+  addPlayerMessage: ({ uid, character_id, character_name, text }) =>
     set((state) => ({
       messages: appendMessage(state.messages, {
         kind: "player",
         uid,
+        character_id,
         character_name,
         text,
       }),

@@ -407,6 +407,7 @@ describe("setupConnectionHandlers chat", () => {
     );
     expect(broadcasts[0]!.event).toBe("chatMessage");
     expect(event.uid).toBe(AUTHED_UID);
+    expect(event.character_id).toBe(CHARACTER_ID);
     expect(event.character_name).toBe("player_one");
     expect(event.message).toBe("hello world");
   });

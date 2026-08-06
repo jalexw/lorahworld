@@ -8,6 +8,7 @@ beforeEach(() => {
 });
 
 const UID = "22222222-2222-2222-2222-222222222222" as const;
+const CHARACTER_ID = "44444444-4444-4444-4444-444444444444" as const;
 
 describe("useChatStore", () => {
   test("starts closed with no messages", () => {
@@ -30,6 +31,7 @@ describe("useChatStore", () => {
   test("appends player and system messages with unique increasing ids", () => {
     useChatStore.getState().addPlayerMessage({
       uid: UID,
+      character_id: CHARACTER_ID,
       character_name: "player_one",
       text: "hello",
     });
@@ -38,6 +40,7 @@ describe("useChatStore", () => {
     const { messages } = useChatStore.getState();
     expect(messages).toHaveLength(2);
     expect(messages[0]!.kind).toBe("player");
+    expect(messages[0]!.character_id).toBe(CHARACTER_ID);
     expect(messages[0]!.character_name).toBe("player_one");
     expect(messages[0]!.text).toBe("hello");
     expect(messages[1]!.kind).toBe("system");

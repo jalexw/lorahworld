@@ -26,6 +26,7 @@ function useHandleChatMessageEvent(): void {
       }
       useChatStore.getState().addPlayerMessage({
         uid: event.uid,
+        character_id: event.character_id,
         character_name: event.character_name,
         text: event.message,
       });

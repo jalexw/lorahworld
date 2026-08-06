@@ -10,6 +10,7 @@ const sendChatMessageRequestSchema = createSendChatMessageRequestSchema(z);
 const announceChatMessageEventSchema = createAnnounceChatMessageEventSchema(z);
 
 const UID = "22222222-2222-2222-2222-222222222222" as const;
+const CHARACTER_ID = "44444444-4444-4444-4444-444444444444" as const;
 
 describe("sendChatMessage request schema", () => {
   test("accepts a simple message", () => {
@@ -60,6 +61,7 @@ describe("chatMessage announcement schema", () => {
       type: "chatMessage",
       server_timestamp: Date.now(),
       uid: UID,
+      character_id: CHARACTER_ID,
       character_name: "player_one",
       message: "hello world",
     });
@@ -71,6 +73,18 @@ describe("chatMessage announcement schema", () => {
       type: "chatMessage",
       server_timestamp: Date.now(),
       uid: UID,
+      character_id: CHARACTER_ID,
+      message: "hello world",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  test("rejects a message without a character id", () => {
+    const parsed = announceChatMessageEventSchema.safeParse({
+      type: "chatMessage",
+      server_timestamp: Date.now(),
+      uid: UID,
+      character_name: "player_one",
       message: "hello world",
     });
     expect(parsed.success).toBe(false);

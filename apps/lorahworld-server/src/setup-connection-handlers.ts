@@ -17,9 +17,11 @@ import {
 import {
   createCreateCharacterRequestSchema,
   createDeleteCharacterRequestSchema,
+  createSendChatMessageRequestSchema,
   createUpdateCharacterAppearanceRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
+  type SendChatMessageRequest,
   type UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
@@ -41,6 +43,7 @@ const updateCharacterAppearanceRequestSchema =
   createUpdateCharacterAppearanceRequestSchema(z);
 const deleteCharacterRequestSchema = createDeleteCharacterRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
+const sendChatMessageRequestSchema = createSendChatMessageRequestSchema(z);
 
 /**
  * One entry per authenticated user currently connected to the server; a
@@ -358,6 +361,52 @@ export default function setupConnectionHandlers(
           `Error handling queryTerrain: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
+    });
+
+    socket.on("sendChatMessage", (request: SendChatMessageRequest): void => {
+      const uid: string | undefined = socket.data.uid;
+      if (!uid) {
+        error(
+          `Ignoring sendChatMessage from socket '${socket.id}': no authenticated uid.`,
+        );
+        return;
+      }
+      const parsed = sendChatMessageRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(
+          `Received invalid sendChatMessage request from socket '${socket.id}'`,
+        );
+        return;
+      }
+      // Chat messages are attributed to the sender's character, so a socket
+      // that has not joined a world (still in the lobby) cannot chat.
+      const character = worlds.getSocketCharacter(socket.id);
+      if (!character) {
+        error(
+          `Ignoring sendChatMessage from socket '${socket.id}': player '${uid}' has not joined a world.`,
+        );
+        return;
+      }
+      log(`[chat] <${character.character_name}> ${parsed.data.message}`);
+      server.emit("chatMessage", {
+        type: "chatMessage",
+        server_timestamp: Date.now(),
+        uid,
+        character_name: character.character_name,
+        message: parsed.data.message,
+      });
+    });
+
+    // Latency probe for the chat's /ping command: acknowledge immediately so
+    // the client's elapsed time is the round-trip latency.
+    socket.on("chatPing", (ack: () => void): void => {
+      if (typeof ack !== "function") {
+        error(
+          `Ignoring chatPing from socket '${socket.id}': no acknowledgement callback.`,
+        );
+        return;
+      }
+      ack();
     });
 
     socket.on("playerLeave", (): void => {

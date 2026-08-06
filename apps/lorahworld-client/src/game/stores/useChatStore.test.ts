@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import useChatStore, { CHAT_HISTORY_LIMIT } from "./useChatStore";
+
+const initialState = useChatStore.getState();
+
+beforeEach(() => {
+  useChatStore.setState({ ...initialState, messages: [] }, true);
+});
+
+const UID = "22222222-2222-2222-2222-222222222222" as const;
+
+describe("useChatStore", () => {
+  test("starts closed with no messages", () => {
+    const { open, draft, messages } = useChatStore.getState();
+    expect(open).toBe(false);
+    expect(draft).toBe("");
+    expect(messages).toHaveLength(0);
+  });
+
+  test("openChat seeds the draft and closeChat clears it", () => {
+    useChatStore.getState().openChat("/");
+    expect(useChatStore.getState().open).toBe(true);
+    expect(useChatStore.getState().draft).toBe("/");
+
+    useChatStore.getState().closeChat();
+    expect(useChatStore.getState().open).toBe(false);
+    expect(useChatStore.getState().draft).toBe("");
+  });
+
+  test("appends player and system messages with unique increasing ids", () => {
+    useChatStore.getState().addPlayerMessage({
+      uid: UID,
+      character_name: "player_one",
+      text: "hello",
+    });
+    useChatStore.getState().addSystemMessage("Pong!");
+
+    const { messages } = useChatStore.getState();
+    expect(messages).toHaveLength(2);
+    expect(messages[0]!.kind).toBe("player");
+    expect(messages[0]!.character_name).toBe("player_one");
+    expect(messages[0]!.text).toBe("hello");
+    expect(messages[1]!.kind).toBe("system");
+    expect(messages[1]!.text).toBe("Pong!");
+    expect(messages[1]!.id).toBeGreaterThan(messages[0]!.id);
+  });
+
+  test("drops the oldest messages past the history limit", () => {
+    for (let i = 0; i < CHAT_HISTORY_LIMIT + 5; i++) {
+      useChatStore.getState().addSystemMessage(`message ${i}`);
+    }
+    const { messages } = useChatStore.getState();
+    expect(messages).toHaveLength(CHAT_HISTORY_LIMIT);
+    expect(messages[0]!.text).toBe("message 5");
+    expect(messages.at(-1)!.text).toBe(`message ${CHAT_HISTORY_LIMIT + 4}`);
+  });
+});

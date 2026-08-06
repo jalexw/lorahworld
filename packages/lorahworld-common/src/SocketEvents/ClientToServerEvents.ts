@@ -5,6 +5,7 @@ import type { UpdateCharacterAppearanceRequest } from "./UpdateCharacterAppearan
 import type { DeleteCharacterRequest } from "./DeleteCharacterRequest";
 import type { QueryTerrainRequest } from "@/Terrain";
 import type { WorldId } from "@/WorldDefinition";
+import type { SendChatMessageRequest } from "./SendChatMessageRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -19,4 +20,11 @@ export interface ClientToServerEvents {
   queryWorldPlayerList: (world: WorldId) => void;
   queryTerrain: (query: QueryTerrainRequest) => void;
   queryPlayer: (uid: string) => void;
+  sendChatMessage: (request: SendChatMessageRequest) => void;
+  /**
+   * Latency probe used by the chat's /ping command: the server invokes the
+   * acknowledgement immediately, so the caller's elapsed time is the
+   * round-trip latency.
+   */
+  chatPing: (ack: () => void) => void;
 }

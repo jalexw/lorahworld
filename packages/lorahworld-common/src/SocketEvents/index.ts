@@ -54,3 +54,9 @@ export type { AnnouncePlayerSpawnedEvent } from './AnnouncePlayerSpawnedEvent';
 
 export { createAnnounceServerConfigEventSchema } from './AnnounceServerConfigEvent'
 export type { AnnounceServerConfigEvent } from './AnnounceServerConfigEvent'
+
+export { createSendChatMessageRequestSchema, CHAT_MESSAGE_MAX_LENGTH } from './SendChatMessageRequest';
+export type { SendChatMessageRequest } from './SendChatMessageRequest';
+
+export { createAnnounceChatMessageEventSchema } from './AnnounceChatMessageEvent';
+export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';

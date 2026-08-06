@@ -66,7 +66,7 @@ as the server is concerned.
 - **packages/lorahworld-common**: Shared types, schemas, and game logic
 
 ### Server Game Loop (`apps/lorahworld-server/src/game-loop/`)
-The server runs a tick-based authoritative game loop (default 25 ticks/sec):
+The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 1. `game-loop.ts` - Main loop orchestration, manages input queues (join, leave, player inputs, terrain queries)
 2. `game-tick.ts` - Single tick execution: process inputs → simulate → broadcast (also detects players crossing chunk borders)
 3. `process-inputs.ts` - Handles player join/leave/movement inputs

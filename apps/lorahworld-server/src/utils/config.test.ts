@@ -119,7 +119,7 @@ describe("toPublicServerConfig", () => {
     api_server_id: "lorahworld-server",
     dangerously_allow_insecure_uid_auth: true,
     game_server_password: "correct-horse-battery-staple",
-    tickrate: 25,
+    tickrate: 40,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug: false,
     game_server_port: 4269,

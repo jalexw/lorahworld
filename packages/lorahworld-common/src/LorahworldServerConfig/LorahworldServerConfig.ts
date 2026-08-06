@@ -9,10 +9,10 @@ export const MIN_TICKRATE = 20 as const satisfies number;
 /**
  * Ticks in one in-game day. The real duration of a day/night cycle is this
  * divided by the server's tickrate, so the value is calibrated against the
- * default 25 ticks/sec: 45000 / 25 = 1800 real seconds, i.e. ~30 real minutes
+ * default 40 ticks/sec: 72000 / 40 = 1800 real seconds, i.e. ~30 real minutes
  * per full sunrise → sunset → sunrise cycle.
  */
-export const IN_GAME_DAY_TICKS = 45000 as const satisfies number;
+export const IN_GAME_DAY_TICKS = 72000 as const satisfies number;
 
 export function createLorahworldServerConfigSchema(z: typeof zod) {
   return z

@@ -11,7 +11,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   api_server_id: "lorahworld-server",
   max_health: 100,
   debug: false,
-  tickrate: 25,
+  tickrate: 40,
   max_players: 8,
   respawn_time: 10,
   ticks_per_game_day: IN_GAME_DAY_TICKS,

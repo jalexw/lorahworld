@@ -6,6 +6,7 @@ import type { Group } from "three";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { shouldSnapCharacterToTarget } from "./characterPlacement";
+import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 
 export interface IUseCharacterPositionControllerInputs {
   modelRef: RefObject<Group | null>;
@@ -25,6 +26,8 @@ export default function useCharacterPositionController(
   // location — it must never be lerped from, only snapped away from.
   const placedRef = useRef<boolean>(false);
 
+  // Runs ahead of the camera (which follows the model it writes here) so the
+  // two never disagree about where the character is this frame.
   useFrame((state, delta: number) => {
     if (!modelRef?.current || !movementRef.current) return;
 
@@ -67,5 +70,5 @@ export default function useCharacterPositionController(
     current.x += (target[0] - current.x) * lerpFactor;
     current.y += (target[1] - current.y) * lerpFactor;
     current.z += (target[2] - current.z) * lerpFactor;
-  });
+  }, CHARACTER_TRANSFORM_FRAME_PRIORITY);
 }

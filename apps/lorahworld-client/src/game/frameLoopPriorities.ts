@@ -1,0 +1,26 @@
+// Ordering for the render loop's `useFrame` callbacks.
+//
+// React Three Fiber runs its frame subscribers sorted by priority ascending,
+// and falls back to subscription order for equal priorities. Subscription
+// order is mount order, which is not stable here: the character only mounts
+// once the server announces its spawn (see `usePlayerHasSpawned`), several
+// seconds after the camera mounts. Relying on it means the camera reads the
+// character's *previous* frame position and the two drift apart by one frame
+// of movement — the jitter shows up as the character stuttering against the
+// world. Explicit priorities pin the order regardless of mount timing.
+//
+// Every priority here must stay <= 0: R3F disables its automatic render as
+// soon as any subscriber registers a priority above 0, on the assumption that
+// the app has taken over rendering itself.
+
+/**
+ * Character transforms (position, rotation) are written first, so anything
+ * reading a character's world transform this frame sees the current value.
+ */
+export const CHARACTER_TRANSFORM_FRAME_PRIORITY = -1 as const satisfies number;
+
+/**
+ * The camera follows the controlled character's rendered model, so it must
+ * run after the character transforms have been written for this frame.
+ */
+export const CAMERA_FRAME_PRIORITY = 0 as const satisfies number;

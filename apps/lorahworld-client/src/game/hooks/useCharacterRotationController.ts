@@ -5,6 +5,7 @@ import type { Group } from "three";
 import { useFrame } from "@react-three/fiber";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
+import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 
 export interface IUseCharacterRotationControllerInputs {
   modelRef: RefObject<Group | null>;
@@ -57,5 +58,5 @@ export default function useCharacterRotationController(
     // Framerate-independent smoothing (~20% of the way per 60Hz frame)
     const lerpFactor = 1 - Math.pow(0.8, frameDelta * 60);
     opts.modelRef.current.rotation.y += delta * lerpFactor;
-  });
+  }, CHARACTER_TRANSFORM_FRAME_PRIORITY);
 }

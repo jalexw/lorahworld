@@ -16,11 +16,6 @@ import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import { isGameReady } from "@/lib/GameInitialLoadingState";
 
-// The play page is client-only, but the hook may be called from a component
-// that is prerendered on the server, where layout effects are not available.
-const useIsomorphicLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
-
 export default function useCloseGameMenuOnLoadGame(): void {
   const loading = useGameLoadingState();
   const ready: boolean = useMemo(() => isGameReady(loading), [loading]);
@@ -29,7 +24,7 @@ export default function useCloseGameMenuOnLoadGame(): void {
   // Runs before paint, so a menu carried over from the previous session never
   // renders open — even when the game is ready immediately (a rejoin reuses
   // the already-loaded connection, physics engine and terrain).
-  useIsomorphicLayoutEffect(() => {
+  useLayoutEffect(() => {
     closeMenu();
     return () => {
       closeMenu();

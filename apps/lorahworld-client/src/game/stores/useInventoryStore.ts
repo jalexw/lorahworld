@@ -27,8 +27,10 @@ function createInitialSlots(): (IInventoryItem | null)[] {
   const slots: (IInventoryItem | null)[] = new Array(INVENTORY_CAPACITY).fill(
     null,
   );
-  // Until item pickups exist, every player starts with a trusty tree stick.
+  // Until item pickups exist, every player starts with a trusty tree stick
+  // (melee) and a fire staff (casts fireballs).
   slots[0] = createInventoryItem("tree_stick");
+  slots[1] = createInventoryItem("fire_staff");
   return slots;
 }
 

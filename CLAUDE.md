@@ -98,7 +98,8 @@ chunk only ever needs to be generated once.
 ### Character animations
 Clips are hand-authored keyframe configs in
 `game/character/CharacterAnimations/clips/` (`idle`, `walking`, `running`,
-`jumping`), registered in `CharacterAnimationClipLoaders.ts` (which also types
+`jumping`, plus the one-shot `attacking` and `casting` combat clips),
+registered in `CharacterAnimationClipLoaders.ts` (which also types
 `CharacterAnimationClipId`) and turned into Three.js `AnimationClip`s by
 `CharacterClipFactory`. Keyframe transforms target the named rig groups from
 `CharacterModel/CharacterBodyPartEnum.ts`. Registering a clip is enough for it
@@ -108,7 +109,11 @@ to appear in the character editor's preview animation selector.
 airborne → `jumping`, otherwise idle / walking / running by horizontal speed,
 with hysteresis around the walk↔run boundary — and
 `hooks/useCharacterAnimationsController.ts` crossfades to it every frame
-(following the locally predicted velocity for the controlled player).
+(following the locally predicted velocity for the controlled player). One-shot
+combat actions (`loop: false` clips, which `clampWhenFinished` at their final
+pose) briefly override the movement pick: `useCombatControls` records the
+action in `useLocalPlayerCombatStore` and the controller plays it until its
+duration elapses, then fades back to the movement clip.
 
 ### Shared Package (`packages/lorahworld-common/src/`)
 - `GameState/` - Server game state schema and builder (Zod validated)
@@ -122,8 +127,39 @@ with hysteresis around the walk↔run boundary — and
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated`, `timeSync`, `terrainLoaded`
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `meleeAttack`, `castFireball`, `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `timeSync`, `terrainLoaded`
+
+### Combat, mana & mobs
+Shared combat lives in `packages/lorahworld-common/src/Combat/`: tuning
+constants (damage, ranges, cooldowns, mana costs/regen, mob spawn caps), the
+mob type registry (`MOB_TYPES`: `slime`, `imp` — stats only; models are
+client-side), melee-arc / projectile-sweep / aim math, and the Zod schemas
+for the `mobs` and `projectiles` records in the game state. Player state
+carries `mana`/`max_mana` (config `max_mana`) plus melee/cast cooldown ticks.
+
+Combat actions are discrete socket events (movement inputs are coalesced to
+the latest per tick, so an "attack" flag would drop swings): the server
+validates them, stamps the uid from the socket's world association
+(`WorldManager`), and queues them into the game loop. The state builder
+resolves melee swings (arc in front of the attacker, hits mobs and players)
+and fireball casts (mana + cooldown gated, straight-line projectile) during
+input processing; simulation then regenerates mana, runs mob AI
+(wander → aggro → chase → melee), sweeps projectiles against
+entities/terrain, and spawns mobs near living players on an interval.
+Everything combat does is recorded in a combat log the post-tick broadcast
+turns into events; deaths reuse the existing respawn flow.
+
+On the client, left click uses the equipped hotbar item while the pointer is
+locked (`useCombatControls`): the `tree_stick` sends `meleeAttack` with the
+camera yaw, the `fire_staff` sends `castFireball` with yaw + pitch. Mobs and
+projectiles render from Zustand stores fed by `useHandleCombatEvents` —
+per-tick snapshots reach the frame loop through ref subscriptions (never
+React re-renders), mobs dead-reckon exactly like remote players, and
+projectiles extrapolate their straight-line flight from the single spawn
+event. The HUD shows a mana bar under the health bar, a crosshair while
+pointer-locked, and a red vignette when the local player takes damage; mobs
+carry billboard health bars and flash red when hit.
 
 ### Game server password
 `GAME_SERVER_PASSWORD` (optional; passed through by `docker-compose.yml` to the
@@ -202,11 +238,12 @@ character is used as a fallback.
 
 ### Inventory & Items
 Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
-(currently only `tree_stick`), a metadata registry (`ITEM_TYPES`: display
-name, description, pixel art `icon_path` under the client's `public/`), and
-`INVENTORY_CAPACITY` (10 — the whole inventory fits in the hotbar for now).
-The inventory is client-local (`@/stores/useInventoryStore`: 10 slots + the
-selected slot; not yet synced to the server). The hotbar
+(`tree_stick` — the melee weapon — and `fire_staff`, which casts fireballs),
+a metadata registry (`ITEM_TYPES`: display name, description, pixel art
+`icon_path` under the client's `public/`), and `INVENTORY_CAPACITY` (10 — the
+whole inventory fits in the hotbar for now). The inventory is client-local
+(`@/stores/useInventoryStore`: 10 slots + the selected slot, seeded with the
+stick in slot 1 and the staff in slot 2; not yet synced to the server). The hotbar
 (`game/hud/Hotbar.tsx`) renders the slots with their icons; number keys 1-9/0
 (`game/controls/useHotbarKeyBindings.ts`) or clicking equip a slot, and the
 equipped item is rendered into the character's right hand — each item type

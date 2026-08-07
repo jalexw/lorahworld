@@ -6,6 +6,9 @@ import { extend } from "@react-three/fiber";
 import WorldRenderer from "@/game/world/WorldRenderer";
 import SinglePlayerRenderer from "./world/SinglePlayerRenderer";
 import MultiPlayerRenderer from "./world/MultiPlayerRenderer";
+import MobRenderer from "./world/mobs/MobRenderer";
+import ProjectileRenderer from "./world/projectiles/ProjectileRenderer";
+import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
 import DayNightCycle from "./world/DayNightCycle";
 import { useGameLoop } from "./hooks/useGameLoop";
 
@@ -24,6 +27,12 @@ function Scene(): ReactElement {
       <SinglePlayerRenderer />
       {/** Renders other characters */}
       <MultiPlayerRenderer />
+      {/** Renders server-simulated mobs (NPC monsters) */}
+      <MobRenderer />
+      {/** Renders fireballs (and future projectiles) in flight */}
+      <ProjectileRenderer />
+      {/** Renders transient explosions and death poofs */}
+      <CombatEffectsRenderer />
     </>
   );
 }

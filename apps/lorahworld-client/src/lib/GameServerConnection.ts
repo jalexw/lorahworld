@@ -1,9 +1,11 @@
 import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
+  CastFireballRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
   DeleteCharacterRequest,
+  MeleeAttackRequest,
   SendChatMessageRequest,
   ServerToClientEvents,
   UpdateCharacterAppearanceRequest,
@@ -151,6 +153,16 @@ class GameServerConnection {
 
   public sendInputs(playerMoveInputEvent: ClientControlsInput): void {
     this.io.emit("playerMove", playerMoveInputEvent);
+    return;
+  }
+
+  public meleeAttack(request: MeleeAttackRequest): void {
+    this.io.emit("meleeAttack", request);
+    return;
+  }
+
+  public castFireball(request: CastFireballRequest): void {
+    this.io.emit("castFireball", request);
     return;
   }
 

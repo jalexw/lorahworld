@@ -15,6 +15,7 @@ import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
+import { CAMERA_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
@@ -42,6 +43,8 @@ function Camera(): ReactElement {
       // Follow the rendered character mesh itself (smoothed, client
       // predicted) so the camera and character never move relative to each
       // other; before the model mounts, fall back to the last server state.
+      // This reads the position `useCharacterPositionController` wrote
+      // earlier in the same frame — see `frameLoopPriorities`.
       const model = player.modelRef.current;
       let playerPosition: [number, number, number];
       if (model) {
@@ -80,7 +83,7 @@ function Camera(): ReactElement {
       cameraRef.current.position.set(position.x, position.y, position.z);
       cameraRef.current.lookAt(lookTarget.x, lookTarget.y, lookTarget.z);
     }
-  });
+  }, CAMERA_FRAME_PRIORITY);
 
   return <PerspectiveCamera ref={cameraRef} makeDefault />;
 }

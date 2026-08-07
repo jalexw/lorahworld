@@ -91,8 +91,8 @@ function ChatMessageLine({
 
 /**
  * Minecraft-style chat pinned to the bottom-left of the screen. Recent
- * messages fade out after a few seconds; pressing T (or / for a command)
- * opens the input, Enter sends, and Esc closes. Slash inputs run client-side
+ * messages fade out after a few seconds; pressing T or Enter (or / for a
+ * command) opens the input, Enter sends, and Esc closes. Slash inputs run client-side
  * commands (e.g. /ping) instead of being broadcast.
  */
 export function ChatOverlay(): ReactElement {

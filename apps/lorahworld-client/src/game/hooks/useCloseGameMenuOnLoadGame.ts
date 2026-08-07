@@ -11,7 +11,7 @@
 // the store is clean for the next join), and keep it closed for as long as the
 // game is still loading — the menu can only be opened from inside the game.
 
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import { isGameReady } from "@/lib/GameInitialLoadingState";
@@ -21,18 +21,6 @@ export default function useCloseGameMenuOnLoadGame(): void {
   const ready: boolean = useMemo(() => isGameReady(loading), [loading]);
   const closeMenu = useGameMenuOpenStore((store) => store.closeMenu);
 
-  // Runs before paint, so a menu carried over from the previous session never
-  // renders open — even when the game is ready immediately (a rejoin reuses
-  // the already-loaded connection, physics engine and terrain).
-  useLayoutEffect(() => {
-    closeMenu();
-    return () => {
-      closeMenu();
-    };
-  }, [closeMenu]);
-
-  // Covers the menu being open when the game drops back into a loading state
-  // mid-session (e.g. a reconnect unmounts and remounts the game view).
   useEffect(() => {
     if (!ready) {
       closeMenu();

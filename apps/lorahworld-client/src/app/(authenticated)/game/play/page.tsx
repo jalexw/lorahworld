@@ -19,6 +19,7 @@ import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBas
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { PhysicsEngineProvider } from "@/game/physics";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
+import useCloseGameMenuOnLoadGame from "@/game/hooks/useCloseGameMenuOnLoadGame";
 import { CancelLoadingGameHrefContext } from "./CancelLoadingGameHrefContext";
 
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
@@ -45,6 +46,10 @@ function GameReadyGate(
 }
 
 export default function GamePage(): ReactElement {
+  // The game menu store outlives this page, so a menu left open when the
+  // player exited to the lobby has to be closed again on every join.
+  useCloseGameMenuOnLoadGame();
+
   const allAnimations: Promise<
     CharacterAnimationClipsStore<CharacterAnimationClipId>
   > = useMemo(async () => {

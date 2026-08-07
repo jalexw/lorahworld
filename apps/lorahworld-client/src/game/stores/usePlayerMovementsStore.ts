@@ -77,8 +77,8 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
       }
 
       return set((state: PlayerMovementsStoreState) => {
-        delete state.player_positions[uid];
-        return state;
+        const { [uid]: _removed, ...remaining } = state.player_positions;
+        return { player_positions: remaining };
       });
       },
   })),

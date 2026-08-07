@@ -19,6 +19,7 @@ import type { Character } from "@/lib/Character";
 import type { GameInitialLoadingState } from "@/lib/GameInitialLoadingState";
 import ControlledPlayerUserIdContext from "@/contexts/ControlledPlayerUserIdContext";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 
 export default function GameControlledPlayerManager({
   children,
@@ -88,6 +89,11 @@ export default function GameControlledPlayerManager({
     return (): void => {
       if (controlledPlayerRef.current) {
         connectionRef.current?.leaveGame();
+        // Drop our own stale position so a later return to /game/play keeps
+        // the character hidden until the server announces the fresh spawn.
+        usePlayerMovementsStore
+          .getState()
+          .clearPlayerMovement(controlledPlayerRef.current.uid);
         controlledPlayerRef.current = null;
       }
       setLoadingState((state: GameInitialLoadingState) => ({

@@ -15,6 +15,13 @@ import type {
   PlayerLeftEvent,
   AnnouncePlayerJoinedWorldEvent,
   AnnounceWorldPlayerListEvent,
+  MeleeAttackRequest,
+  CastFireballRequest,
+  AnnounceMobStateEvent,
+  AnnounceMobDespawnedEvent,
+  AnnounceProjectileSpawnedEvent,
+  AnnounceProjectileRemovedEvent,
+  AnnounceEntityDamagedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
@@ -52,7 +59,9 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "join"; req: WorldJoinRequest }
   | { type: "input"; kind: "move"; input: ClientControlsInput }
   | { type: "input"; kind: "leave"; uid: string }
-  | { type: "input"; kind: "queryTerrain"; query: QueryTerrainRequest };
+  | { type: "input"; kind: "queryTerrain"; query: QueryTerrainRequest }
+  | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
+  | { type: "input"; kind: "castFireball"; cast: CastFireballRequest };
 
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
@@ -87,6 +96,11 @@ export type TWorldBroadcastMessage =
       payload: AnnouncePlayerSpawnScheduledEvent;
     }
   | { type: "broadcast"; event: "playerStateUpdated"; payload: PlayerStateUpdatedEvent }
+  | { type: "broadcast"; event: "mobStateUpdated"; payload: AnnounceMobStateEvent }
+  | { type: "broadcast"; event: "mobDespawned"; payload: AnnounceMobDespawnedEvent }
+  | { type: "broadcast"; event: "projectileSpawned"; payload: AnnounceProjectileSpawnedEvent }
+  | { type: "broadcast"; event: "projectileRemoved"; payload: AnnounceProjectileRemovedEvent }
+  | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }
   | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent };
 
 /**

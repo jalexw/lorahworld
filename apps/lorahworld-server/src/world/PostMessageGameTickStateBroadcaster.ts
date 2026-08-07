@@ -13,6 +13,11 @@ import type {
   WorldTimeSyncEvent,
   AnnounceWorldPlayerListEvent,
   AnnouncePlayerJoinedWorldEvent,
+  AnnounceMobStateEvent,
+  AnnounceMobDespawnedEvent,
+  AnnounceProjectileSpawnedEvent,
+  AnnounceProjectileRemovedEvent,
+  AnnounceEntityDamagedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type {
   PlayerMovementEvent,
@@ -69,6 +74,31 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public playerStateUpdated(e: PlayerStateUpdatedEvent): void {
     this.post({ type: "broadcast", event: "playerStateUpdated", payload: e });
+    return;
+  }
+
+  public mobStateUpdated(e: AnnounceMobStateEvent): void {
+    this.post({ type: "broadcast", event: "mobStateUpdated", payload: e });
+    return;
+  }
+
+  public mobDespawned(e: AnnounceMobDespawnedEvent): void {
+    this.post({ type: "broadcast", event: "mobDespawned", payload: e });
+    return;
+  }
+
+  public projectileSpawned(e: AnnounceProjectileSpawnedEvent): void {
+    this.post({ type: "broadcast", event: "projectileSpawned", payload: e });
+    return;
+  }
+
+  public projectileRemoved(e: AnnounceProjectileRemovedEvent): void {
+    this.post({ type: "broadcast", event: "projectileRemoved", payload: e });
+    return;
+  }
+
+  public entityDamaged(e: AnnounceEntityDamagedEvent): void {
+    this.post({ type: "broadcast", event: "entityDamaged", payload: e });
     return;
   }
 

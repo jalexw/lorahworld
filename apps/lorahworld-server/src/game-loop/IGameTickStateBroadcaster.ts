@@ -12,6 +12,11 @@ import type {
 import type {
   WorldTimeSyncEvent,
   AnnounceWorldPlayerListEvent,
+  AnnounceMobStateEvent,
+  AnnounceMobDespawnedEvent,
+  AnnounceProjectileSpawnedEvent,
+  AnnounceProjectileRemovedEvent,
+  AnnounceEntityDamagedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
@@ -24,5 +29,10 @@ export interface IGameTickStateBroadcaster {
   playerSpawned(e: AnnouncePlayerSpawnedEvent): void;
   playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void;
   playerStateUpdated(e: PlayerStateUpdatedEvent): void;
+  mobStateUpdated(e: AnnounceMobStateEvent): void;
+  mobDespawned(e: AnnounceMobDespawnedEvent): void;
+  projectileSpawned(e: AnnounceProjectileSpawnedEvent): void;
+  projectileRemoved(e: AnnounceProjectileRemovedEvent): void;
+  entityDamaged(e: AnnounceEntityDamagedEvent): void;
   terrainLoaded(e: OnLoadTerrainEvent): void;
 }

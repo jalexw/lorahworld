@@ -1,0 +1,183 @@
+import { describe, expect, test } from "bun:test";
+import LorahworldServerGameStateBuilder, {
+  createDefaultGameState,
+  type ILorahworldServerGameState,
+  isValidGameState,
+} from "@lorahworld/common/GameState";
+import gameTick from "./game-tick";
+import ServerConfigLoader from "@/utils/config";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import type {
+  AnnounceEntityDamagedEvent,
+  AnnounceMobStateEvent,
+  AnnounceProjectileSpawnedEvent,
+  WorldJoinRequest,
+} from "@lorahworld/common/SocketEvents";
+import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import type { ServerMobState } from "@lorahworld/common/Combat";
+import {
+  FIREBALL_MANA_COST,
+  MELEE_ATTACK_DAMAGE,
+  getMobTypeDefinition,
+} from "@lorahworld/common/Combat";
+
+const server_config = ServerConfigLoader.load();
+
+const logger: ILogger = {
+  log: () => {},
+  verbose: () => {},
+  warn: console.warn,
+  error: console.error,
+};
+
+function joinRequestFor(uid: string): WorldJoinRequest {
+  return {
+    type: "join",
+    uid,
+    character: {
+      character_id: crypto.randomUUID(),
+      owner_uid: uid,
+      name: "combat-tester",
+      appearance: DefaultCharacterAppearance,
+    },
+  };
+}
+
+/** A state with one spawned player standing at the given position. */
+function stateWithSpawnedPlayerAt(
+  uid: string,
+  position: [number, number, number],
+): ILorahworldServerGameState {
+  const builder = LorahworldServerGameStateBuilder.fromGameState({
+    state: createDefaultGameState(DEFAULT_WORLD_ID),
+    config: server_config,
+    logger,
+  });
+  builder.joinGame(joinRequestFor(uid));
+  builder.spawnPlayerImmediate(uid);
+  const state = builder.exportState();
+  state.player_positions[uid]!.position = position;
+  return state;
+}
+
+function slimeAt(position: [number, number, number]): ServerMobState {
+  return {
+    mob_id: crypto.randomUUID(),
+    mob_type_id: "slime",
+    position,
+    velocity: [0, 0, 0],
+    health: getMobTypeDefinition("slime").max_health,
+    facing_yaw: 0,
+    wander_yaw: 0,
+    next_wander_tick: Number.MAX_SAFE_INTEGER,
+  };
+}
+
+describe("Game tick combat pipeline", () => {
+  test("a meleeAttack input damages a mob and broadcasts entityDamaged + mobStateUpdated", () => {
+    const uid = crypto.randomUUID();
+    const state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, 2]);
+    state.mobs[mob.mob_id] = mob;
+
+    const damagedEvents: AnnounceEntityDamagedEvent[] = [];
+    const mobStateEvents: AnnounceMobStateEvent[] = [];
+    const result = gameTick({
+      state,
+      inputs: [{ type: "meleeAttack", uid, yaw: 0, timestamp: Date.now() }],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        entityDamaged: (e) => damagedEvents.push(e),
+        mobStateUpdated: (e) => mobStateEvents.push(e),
+      }),
+      logger,
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    expect(result.state.mobs[mob.mob_id]!.health).toBe(
+      getMobTypeDefinition("slime").max_health - MELEE_ATTACK_DAMAGE,
+    );
+    expect(damagedEvents).toHaveLength(1);
+    expect(damagedEvents[0]!.target).toEqual({
+      kind: "mob",
+      mob_id: mob.mob_id,
+    });
+    expect(damagedEvents[0]!.source).toEqual({ kind: "player", uid });
+    // The surviving mob's per-tick snapshot went out too
+    expect(
+      mobStateEvents.filter((e) => e.mob_id === mob.mob_id),
+    ).toHaveLength(1);
+  });
+
+  test("a castFireball input spends mana and broadcasts projectileSpawned + mana in playerStateUpdated", () => {
+    const uid = crypto.randomUUID();
+    const state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+
+    const projectileEvents: AnnounceProjectileSpawnedEvent[] = [];
+    const playerStateEvents: PlayerStateUpdatedEvent[] = [];
+    const result = gameTick({
+      state,
+      inputs: [
+        { type: "castFireball", uid, yaw: 0, pitch: 0.2, timestamp: Date.now() },
+      ],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        projectileSpawned: (e) => projectileEvents.push(e),
+        playerStateUpdated: (e) => playerStateEvents.push(e),
+      }),
+      logger,
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    expect(projectileEvents).toHaveLength(1);
+    expect(projectileEvents[0]!.owner_uid).toBe(uid);
+    expect(Object.keys(result.state.projectiles)).toHaveLength(1);
+    const playerEvent = playerStateEvents.find((e) => e.uid === uid);
+    expect(playerEvent).toBeDefined();
+    // Mana regen for the tick happens after the cast, so allow for one tick's
+    // worth of regeneration on top of the deduction.
+    expect(playerEvent!.mana).toBeGreaterThanOrEqual(
+      server_config.max_mana - FIREBALL_MANA_COST,
+    );
+    expect(playerEvent!.mana).toBeLessThan(server_config.max_mana);
+  });
+
+  test("a mob adjacent to a player attacks them during simulation", () => {
+    const uid = crypto.randomUUID();
+    const state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, 1]);
+    state.mobs[mob.mob_id] = mob;
+
+    const damagedEvents: AnnounceEntityDamagedEvent[] = [];
+    const result = gameTick({
+      state,
+      inputs: [],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        entityDamaged: (e) => damagedEvents.push(e),
+      }),
+      logger,
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    const slimeDamage = getMobTypeDefinition("slime").attack_damage;
+    expect(result.state.player_states[uid]!.health).toBe(
+      server_config.max_health - slimeDamage,
+    );
+    expect(damagedEvents).toHaveLength(1);
+    expect(damagedEvents[0]!.target).toEqual({ kind: "player", uid });
+    expect(damagedEvents[0]!.source).toEqual({
+      kind: "mob",
+      mob_id: mob.mob_id,
+    });
+  });
+});

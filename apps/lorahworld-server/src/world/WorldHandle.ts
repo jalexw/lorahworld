@@ -253,6 +253,21 @@ export class WorldHandle {
       case "playerStateUpdated":
         room.emit("playerStateUpdated", message.payload);
         return;
+      case "mobStateUpdated":
+        room.emit("mobStateUpdated", message.payload);
+        return;
+      case "mobDespawned":
+        room.emit("mobDespawned", message.payload);
+        return;
+      case "projectileSpawned":
+        room.emit("projectileSpawned", message.payload);
+        return;
+      case "projectileRemoved":
+        room.emit("projectileRemoved", message.payload);
+        return;
+      case "entityDamaged":
+        room.emit("entityDamaged", message.payload);
+        return;
       case "terrainLoaded":
         room.emit("terrainLoaded", message.payload);
         return;

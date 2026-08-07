@@ -7,6 +7,10 @@
 
 import type { Socket } from "socket.io";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
+import type {
+  CastFireballRequest,
+  MeleeAttackRequest,
+} from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
@@ -150,6 +154,36 @@ export class WorldManager {
     this.worlds
       .get(association.world_id)
       ?.sendInput({ type: "input", kind: "move", input });
+  }
+
+  /**
+   * Forward a melee attack into the socket's world. The uid is stamped from
+   * the socket's association (established by the validated playerJoin), so a
+   * client can never attack as someone else.
+   */
+  public meleeAttack(socketId: string, attack: MeleeAttackRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "meleeAttack",
+      attack: { ...attack, uid: association.uid },
+    });
+  }
+
+  /** Forward a fireball cast into the socket's world (uid stamped, as above). */
+  public castFireball(socketId: string, cast: CastFireballRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "castFireball",
+      cast: { ...cast, uid: association.uid },
+    });
   }
 
   public queryTerrain(socketId: string, query: QueryTerrainRequest): void {

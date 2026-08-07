@@ -41,6 +41,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   max_players: 8,
   respawn_time: 50,
   max_health: 100,
+  max_mana: 100,
   chunk_size: DefaultChunkSize,
   chunk_render_distance: DefaultChunkRenderDistance,
   default_world_id: "lorahworld",

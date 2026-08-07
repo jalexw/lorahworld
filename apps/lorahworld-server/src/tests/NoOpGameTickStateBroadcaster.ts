@@ -9,6 +9,11 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     playerSpawned: () => {},
     playerSpawnScheduled: () => {},
     playerStateUpdated: () => {},
+    mobStateUpdated: () => {},
+    mobDespawned: () => {},
+    projectileSpawned: () => {},
+    projectileRemoved: () => {},
+    entityDamaged: () => {},
     worldPlayerList: () => {},
     terrainLoaded: () => {}
   };

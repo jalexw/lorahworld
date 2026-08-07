@@ -21,7 +21,9 @@ export function createDefaultGameState(world: WorldId) {
     },
     player_appearances: {},
     player_character_ids: {},
-    player_character_names: {}
+    player_character_names: {},
+    mobs: {},
+    projectiles: {}
   };
   return defaultGameState;
 }

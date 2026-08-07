@@ -54,6 +54,12 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .describe(
           "What's the maximum amount of health that a character can have?",
         ),
+      max_mana: z
+        .number()
+        .nonnegative()
+        .describe(
+          "What's the maximum amount of mana that a character can have?",
+        ),
       chunk_size: z
         .number()
         .nonnegative()
@@ -80,6 +86,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       max_players: true,
       respawn_time: true,
       max_health: true,
+      max_mana: true,
       chunk_size: true,
       chunk_render_distance: true,
       default_world_id: true,

@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { mobTypeIds } from "./MobType";
+
+/**
+ * One live mob in the server game state. Max health and other stats are not
+ * stored here — they come from the {@link MOB_TYPES} registry by type id.
+ */
+export const serverMobStateSchema = z
+  .object({
+    mob_id: z.string().uuid(),
+    mob_type_id: z.enum(mobTypeIds),
+    position: z.tuple([z.number(), z.number(), z.number()]),
+    velocity: z.tuple([z.number(), z.number(), z.number()]),
+    health: z.number().nonnegative(),
+    /** Horizontal facing (forward = (sin(yaw), 0, cos(yaw))). */
+    facing_yaw: z.number(),
+    /** The player this mob is currently aggro'd on, if any. */
+    target_uid: z.string().uuid().optional(),
+    /** Server tick at which this mob may attack again. */
+    next_attack_tick: z.number().nonnegative().int().optional(),
+    /** Heading used while wandering with no target. */
+    wander_yaw: z.number(),
+    /** Server tick at which a wandering mob picks a new heading. */
+    next_wander_tick: z.number().nonnegative().int(),
+  })
+  .required({
+    mob_id: true,
+    mob_type_id: true,
+    position: true,
+    velocity: true,
+    health: true,
+    facing_yaw: true,
+    wander_yaw: true,
+    next_wander_tick: true,
+  })
+  .strict();
+
+export type ServerMobState = z.infer<typeof serverMobStateSchema>;

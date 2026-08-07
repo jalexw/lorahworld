@@ -1,0 +1,501 @@
+import { describe, expect, test } from "bun:test";
+import LorahworldServerGameStateBuilder from "./game-state-builder";
+import type { ILorahworldServerGameState } from "./game-state-schema";
+import isValidGameState from "./is-valid-game-state";
+import isPlayerAlive from "./isPlayerAlive";
+import MockServerConfig from "@/tests/MockServerConfig";
+import logger from "@/tests/TestsLogger";
+import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
+import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
+import type { CastFireballRequest } from "@/SocketEvents/CastFireballRequest";
+import { DefaultCharacterAppearance } from "@/player";
+import type { ServerMobState } from "@/Combat/ServerMobState";
+import {
+  FIREBALL_DAMAGE,
+  FIREBALL_MANA_COST,
+  FIREBALL_SPEED,
+  MANA_REGEN_PER_SECOND,
+  MAX_MOBS_PER_WORLD,
+  MELEE_ATTACK_DAMAGE,
+} from "@/Combat/combat-constants";
+import { getMobTypeDefinition } from "@/Combat/MobType";
+
+const config = MockServerConfig;
+
+function joinRequestFor(uid: string, name: string): WorldJoinRequest {
+  return {
+    type: "join",
+    uid,
+    character: {
+      character_id: crypto.randomUUID(),
+      owner_uid: uid,
+      name,
+      appearance: DefaultCharacterAppearance,
+    },
+  };
+}
+
+/**
+ * Builder with one spawned player moved to the given position (spawn
+ * locations are random, so tests pin them down explicitly).
+ */
+function builderWithPlayerAt(
+  uid: string,
+  position: [number, number, number],
+): LorahworldServerGameStateBuilder {
+  const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+    world_id: "example",
+    config,
+    logger,
+  }) as LorahworldServerGameStateBuilder;
+  builder.joinGame(joinRequestFor(uid, `p${uid.slice(0, 6)}`));
+  builder.spawnPlayerImmediate(uid);
+  const state = builder.exportState();
+  state.player_positions[uid]!.position = position;
+  return builder;
+}
+
+function addPlayerAt(
+  builder: LorahworldServerGameStateBuilder,
+  uid: string,
+  position: [number, number, number],
+): void {
+  builder.joinGame(joinRequestFor(uid, `p${uid.slice(0, 6)}`));
+  builder.spawnPlayerImmediate(uid);
+  builder.exportState().player_positions[uid]!.position = position;
+}
+
+function slimeAt(
+  position: [number, number, number],
+  overrides: Partial<ServerMobState> = {},
+): ServerMobState {
+  return {
+    mob_id: crypto.randomUUID(),
+    mob_type_id: "slime",
+    position,
+    velocity: [0, 0, 0],
+    health: getMobTypeDefinition("slime").max_health,
+    facing_yaw: 0,
+    wander_yaw: 0,
+    next_wander_tick: 0,
+    ...overrides,
+  };
+}
+
+function meleeAttackFrom(uid: string, yaw: number): MeleeAttackRequest {
+  return { type: "meleeAttack", uid, yaw, timestamp: 1 };
+}
+
+function fireballCastFrom(
+  uid: string,
+  yaw: number,
+  pitch: number = 0,
+): CastFireballRequest {
+  return { type: "castFireball", uid, yaw, pitch, timestamp: 1 };
+}
+
+describe("Melee attacks", () => {
+  test("a swing damages a mob in front of the attacker", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, 2]); // in front (yaw 0 faces +z)
+    builder.exportState().mobs[mob.mob_id] = mob;
+
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+
+    const state = builder.exportState();
+    expect(state.mobs[mob.mob_id]!.health).toBe(
+      getMobTypeDefinition("slime").max_health - MELEE_ATTACK_DAMAGE,
+    );
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "entityDamaged",
+      target: { kind: "mob", mob_id: mob.mob_id },
+      source: { kind: "player", uid },
+      amount: MELEE_ATTACK_DAMAGE,
+    });
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("a swing misses a mob behind the attacker", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, -2]);
+    builder.exportState().mobs[mob.mob_id] = mob;
+
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+
+    expect(builder.exportState().mobs[mob.mob_id]!.health).toBe(
+      getMobTypeDefinition("slime").max_health,
+    );
+    expect(builder.drainCombatLog()).toHaveLength(0);
+  });
+
+  test("the swing cooldown blocks an immediate second swing", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, 2]);
+    builder.exportState().mobs[mob.mob_id] = mob;
+
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+
+    expect(builder.exportState().mobs[mob.mob_id]!.health).toBe(
+      getMobTypeDefinition("slime").max_health - MELEE_ATTACK_DAMAGE,
+    );
+  });
+
+  test("a killing blow removes the mob and logs its death", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, 2], { health: MELEE_ATTACK_DAMAGE });
+    builder.exportState().mobs[mob.mob_id] = mob;
+
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+
+    const state = builder.exportState();
+    expect(state.mobs[mob.mob_id]).toBeUndefined();
+    const log = builder.drainCombatLog();
+    expect(log.map((entry) => entry.kind)).toEqual([
+      "entityDamaged",
+      "mobDespawned",
+    ]);
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("a swing damages another player in the arc", () => {
+    const attacker = crypto.randomUUID();
+    const victim = crypto.randomUUID();
+    const builder = builderWithPlayerAt(attacker, [0, 0, 0]);
+    addPlayerAt(builder, victim, [0, 0, 1.5]);
+
+    builder.applyMeleeAttack(meleeAttackFrom(attacker, 0));
+
+    const state = builder.exportState();
+    expect(state.player_states[victim]!.health).toBe(
+      config.max_health - MELEE_ATTACK_DAMAGE,
+    );
+    expect(state.player_states[attacker]!.health).toBe(config.max_health);
+  });
+
+  test("dead players cannot swing", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const mob = slimeAt([0, 0, 2]);
+    const state = builder.exportState();
+    state.mobs[mob.mob_id] = mob;
+    state.player_states[uid]!.health = 0;
+
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+
+    expect(state.mobs[mob.mob_id]!.health).toBe(
+      getMobTypeDefinition("slime").max_health,
+    );
+  });
+});
+
+describe("Fireball casts", () => {
+  test("casting spends mana, starts the cooldown, and spawns a projectile", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+
+    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+
+    const state = builder.exportState();
+    expect(state.player_states[uid]!.mana).toBe(
+      config.max_mana - FIREBALL_MANA_COST,
+    );
+    expect(state.player_states[uid]!.cast_ready_tick).toBeGreaterThan(
+      state.server_tick,
+    );
+    const projectiles = Object.values(state.projectiles);
+    expect(projectiles).toHaveLength(1);
+    const projectile = projectiles[0]!;
+    expect(projectile.owner_uid).toBe(uid);
+    // Aimed flat along +z at full speed
+    expect(projectile.velocity[0]).toBeCloseTo(0);
+    expect(projectile.velocity[1]).toBeCloseTo(0);
+    expect(projectile.velocity[2]).toBeCloseTo(FIREBALL_SPEED);
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]!.kind).toBe("projectileSpawned");
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("insufficient mana refuses the cast", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    builder.exportState().player_states[uid]!.mana = FIREBALL_MANA_COST - 1;
+
+    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+
+    const state = builder.exportState();
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    expect(state.player_states[uid]!.mana).toBe(FIREBALL_MANA_COST - 1);
+  });
+
+  test("the cast cooldown blocks an immediate second cast", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+
+    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+
+    const state = builder.exportState();
+    expect(Object.keys(state.projectiles)).toHaveLength(1);
+    expect(state.player_states[uid]!.mana).toBe(
+      config.max_mana - FIREBALL_MANA_COST,
+    );
+  });
+});
+
+describe("Projectile simulation", () => {
+  test("a fireball flies toward a mob and damages it on impact", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    // Extra health so one fireball wounds rather than kills
+    const mob = slimeAt([0, 0, 6], { health: 100 });
+    state.mobs[mob.mob_id] = mob;
+    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+    builder.drainCombatLog();
+
+    // Enough ticks for ~6 units of flight
+    const maxTicks = Math.ceil((8 / FIREBALL_SPEED) * config.tickrate);
+    for (let tick = 0; tick < maxTicks; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    expect(state.mobs[mob.mob_id]!.health).toBe(100 - FIREBALL_DAMAGE);
+    const log = builder.drainCombatLog();
+    expect(log.map((entry) => entry.kind).sort()).toEqual([
+      "entityDamaged",
+      "projectileRemoved",
+    ]);
+    const removed = log.find((entry) => entry.kind === "projectileRemoved");
+    expect(removed).toMatchObject({ reason: "hit" });
+  });
+
+  test("a fireball aimed at the ground explodes on the terrain", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    builder.applyCastFireball(fireballCastFrom(uid, 0, -Math.PI / 4));
+    builder.drainCombatLog();
+
+    const state = builder.exportState();
+    const maxTicks = config.tickrate; // one second is plenty to fall ~1.6 units
+    for (let tick = 0; tick < maxTicks; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "projectileRemoved",
+      reason: "hit",
+    });
+  });
+
+  test("a fireball that hits nothing expires after its lifetime", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    builder.applyCastFireball(fireballCastFrom(uid, 0, Math.PI / 4)); // upward
+    builder.drainCombatLog();
+
+    const state = builder.exportState();
+    const projectile = Object.values(state.projectiles)[0]!;
+    while (state.server_tick <= projectile.expires_at_tick) {
+      builder.updateProjectiles();
+      state.server_tick += 1;
+    }
+
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "projectileRemoved",
+      reason: "expired",
+    });
+  });
+
+  test("a fireball never hits its caster", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    // Aim straight down through the caster's own hitbox
+    builder.applyCastFireball(fireballCastFrom(uid, 0, -Math.PI / 2));
+    builder.drainCombatLog();
+
+    const state = builder.exportState();
+    for (let tick = 0; tick < config.tickrate; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(state.player_states[uid]!.health).toBe(config.max_health);
+  });
+
+  test("a fireball damages another player it strikes", () => {
+    const caster = crypto.randomUUID();
+    const victim = crypto.randomUUID();
+    const builder = builderWithPlayerAt(caster, [0, 0, 0]);
+    addPlayerAt(builder, victim, [0, 0, 5]);
+    builder.applyCastFireball(fireballCastFrom(caster, 0, 0));
+    builder.drainCombatLog();
+
+    const state = builder.exportState();
+    for (let tick = 0; tick < config.tickrate; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(state.player_states[victim]!.health).toBe(
+      config.max_health - FIREBALL_DAMAGE,
+    );
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+  });
+});
+
+describe("Mob AI", () => {
+  test("a mob chases a player inside its aggro radius", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const mob = slimeAt([0, 0, 5]);
+    state.mobs[mob.mob_id] = mob;
+
+    const distanceBefore = mob.position[2];
+    builder.updateMobs();
+
+    const after = state.mobs[mob.mob_id]!;
+    expect(after.position[2]).toBeLessThan(distanceBefore);
+    expect(after.target_uid).toBe(uid);
+    expect(after.velocity[2]).toBeLessThan(0);
+    expect(state.player_states[uid]!.health).toBe(config.max_health);
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("a mob in attack range hits the player and respects its cooldown", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const mob = slimeAt([0, 0, 1]);
+    state.mobs[mob.mob_id] = mob;
+    const damage = getMobTypeDefinition("slime").attack_damage;
+
+    builder.updateMobs();
+    builder.updateMobs(); // same tick: cooldown must block the second hit
+
+    expect(state.player_states[uid]!.health).toBe(config.max_health - damage);
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "entityDamaged",
+      target: { kind: "player", uid },
+      source: { kind: "mob", mob_id: mob.mob_id },
+    });
+  });
+
+  test("a mob with no player in aggro range wanders instead of attacking", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [1000, 0, 1000]);
+    const state = builder.exportState();
+    const mob = slimeAt([0, 0, 0]);
+    state.mobs[mob.mob_id] = mob;
+
+    for (let tick = 0; tick < 10; tick++) {
+      builder.updateMobs();
+    }
+
+    const after = state.mobs[mob.mob_id]!;
+    expect(after.target_uid).toBeUndefined();
+    const distanceMoved = Math.hypot(after.position[0], after.position[2]);
+    expect(distanceMoved).toBeGreaterThan(0);
+    expect(state.player_states[uid]!.health).toBe(config.max_health);
+    expect(builder.drainCombatLog()).toHaveLength(0);
+  });
+
+  test("mob attacks can kill a player, who is then seen as dead", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const mob = slimeAt([0, 0, 1]);
+    state.mobs[mob.mob_id] = mob;
+    state.player_states[uid]!.health = 1;
+
+    builder.updateMobs();
+
+    expect(state.player_states[uid]!.health).toBe(0);
+    expect(isPlayerAlive(state, uid)).toBeFalse();
+    expect(state.player_last_death[uid]).toBe(state.server_tick);
+    const { deadPlayers } = builder.gatherLivingAndDeadPlayers();
+    expect(deadPlayers.has(uid)).toBeTrue();
+  });
+});
+
+describe("Mana regeneration", () => {
+  test("mana regenerates toward the cap", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_states[uid]!.mana = 0;
+
+    builder.regenerateMana();
+    expect(state.player_states[uid]!.mana).toBeCloseTo(
+      MANA_REGEN_PER_SECOND / config.tickrate,
+    );
+
+    state.player_states[uid]!.mana = config.max_mana - 0.01;
+    builder.regenerateMana();
+    expect(state.player_states[uid]!.mana).toBe(config.max_mana);
+  });
+});
+
+describe("Mob spawning", () => {
+  test("mobs spawn on the spawn interval near a living player, up to the cap", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+
+    // First call only schedules the next spawn attempt
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(0);
+    const scheduled = state.next_mob_spawn_tick;
+    expect(scheduled).toBeGreaterThan(state.server_tick);
+
+    state.server_tick = scheduled!;
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(1);
+    const mob = Object.values(state.mobs)[0]!;
+    const distance = Math.hypot(mob.position[0], mob.position[2]);
+    expect(distance).toBeGreaterThan(1);
+    expect(mob.health).toBe(
+      getMobTypeDefinition(mob.mob_type_id).max_health,
+    );
+    expect(isValidGameState(state)).toBeTrue();
+
+    // At the cap, spawn attempts do nothing
+    for (let extra = Object.keys(state.mobs).length; extra < MAX_MOBS_PER_WORLD; extra++) {
+      const filler = slimeAt([50 + extra, 0, 50]);
+      state.mobs[filler.mob_id] = filler;
+    }
+    state.server_tick = state.next_mob_spawn_tick!;
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(MAX_MOBS_PER_WORLD);
+  });
+
+  test("no mobs spawn in a world with no living players", () => {
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      config,
+      logger,
+    }) as LorahworldServerGameStateBuilder;
+    const state = builder.exportState();
+
+    builder.maybeSpawnMobs();
+    expect(state.next_mob_spawn_tick).toBeUndefined();
+    state.server_tick = 1000;
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(0);
+  });
+});

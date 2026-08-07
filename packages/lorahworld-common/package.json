@@ -111,6 +111,16 @@
       "import": "./dist/Inventory/index.js",
       "require": "./dist/Inventory/index.js"
     },
+    "./Combat": {
+      "types": "./dist/Combat/index.d.ts",
+      "import": "./dist/Combat/index.js",
+      "require": "./dist/Combat/index.js"
+    },
+    "./Combat/*": {
+      "types": "./dist/Combat/*.d.ts",
+      "import": "./dist/Combat/*.js",
+      "require": "./dist/Combat/*.js"
+    },
     "./Inventory/*": {
       "types": "./dist/Inventory/*.d.ts",
       "import": "./dist/Inventory/*.js",

@@ -60,3 +60,24 @@ export type { SendChatMessageRequest } from './SendChatMessageRequest';
 
 export { createAnnounceChatMessageEventSchema } from './AnnounceChatMessageEvent';
 export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';
+
+export { createMeleeAttackRequestSchema } from './MeleeAttackRequest';
+export type { MeleeAttackRequest } from './MeleeAttackRequest';
+
+export { createCastFireballRequestSchema } from './CastFireballRequest';
+export type { CastFireballRequest } from './CastFireballRequest';
+
+export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
+export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
+
+export { createAnnounceMobDespawnedEventSchema } from './AnnounceMobDespawnedEvent';
+export type { AnnounceMobDespawnedEvent } from './AnnounceMobDespawnedEvent';
+
+export { createAnnounceProjectileSpawnedEventSchema } from './AnnounceProjectileSpawnedEvent';
+export type { AnnounceProjectileSpawnedEvent } from './AnnounceProjectileSpawnedEvent';
+
+export { createAnnounceProjectileRemovedEventSchema } from './AnnounceProjectileRemovedEvent';
+export type { AnnounceProjectileRemovedEvent } from './AnnounceProjectileRemovedEvent';
+
+export { createAnnounceEntityDamagedEventSchema } from './AnnounceEntityDamagedEvent';
+export type { AnnounceEntityDamagedEvent } from './AnnounceEntityDamagedEvent';

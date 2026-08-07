@@ -11,6 +11,7 @@ import calculateCameraPosition, {
   type CameraPlacement,
 } from "@/lib/CameraPosition";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
@@ -53,9 +54,21 @@ function Camera(): ReactElement {
           model.position.z,
         ];
       } else {
+        // Model not mounted yet (the character stays hidden until the server
+        // announces its spawn): aim at the freshest position we know of —
+        // last server movement, else the scheduled spawn location — so the
+        // character fades in right where the camera is already looking.
         const serverMovement =
           usePlayerMovementsStore.getState().player_positions[player.uid];
-        playerPosition = serverMovement ? serverMovement.position : WORLD_ORIGIN;
+        const scheduledSpawn =
+          usePlayerSpawnDetailsStore.getState().player_spawn_details[
+            player.uid
+          ];
+        playerPosition = serverMovement
+          ? serverMovement.position
+          : scheduledSpawn
+            ? scheduledSpawn.spawn_location
+            : WORLD_ORIGIN;
       }
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
       const placement: CameraPlacement = calculateCameraPosition(

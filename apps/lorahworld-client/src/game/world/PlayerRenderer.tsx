@@ -8,6 +8,7 @@ import useCharacterRotationController from "@/game/hooks/useCharacterRotationCon
 import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
 import type Player from "@/lib/Player";
 import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
+import useCharacterSpawnFadeIn from "@/game/hooks/useCharacterSpawnFadeIn";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import { useEquippedItem } from "@/stores/useInventoryStore";
@@ -55,6 +56,11 @@ export default function PlayerRenderer({
     isLocalPlayer,
     physicsEngine,
   });
+
+  // PlayerRenderer only mounts once the player's spawn position is known
+  // (SinglePlayerRenderer gates on it), so fade the character in from
+  // transparent right where they spawned.
+  useCharacterSpawnFadeIn(modelRef);
 
   return (
     <CharacterModel

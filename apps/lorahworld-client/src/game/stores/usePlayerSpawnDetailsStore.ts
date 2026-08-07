@@ -63,14 +63,16 @@ export const usePlayerSpawnDetailsStore =
         throw new TypeError("Expected 'world' to be a string!");
       }
 
-      return set((state) => {
-        state.player_spawn_details[uid] = {
-          world,
-          spawn_location,
-          spawn_time,
-        };
-        return state;
-      })
+      return set((state) => ({
+        player_spawn_details: {
+          ...state.player_spawn_details,
+          [uid]: {
+            world,
+            spawn_location,
+            spawn_time,
+          },
+        },
+      }))
     },
   }));
 

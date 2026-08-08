@@ -8,7 +8,7 @@
 import type { Socket } from "socket.io";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
-  CastFireballRequest,
+  CastSpellRequest,
   MeleeAttackRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -173,15 +173,15 @@ export class WorldManager {
     });
   }
 
-  /** Forward a fireball cast into the socket's world (uid stamped, as above). */
-  public castFireball(socketId: string, cast: CastFireballRequest): void {
+  /** Forward a spell cast into the socket's world (uid stamped, as above). */
+  public castSpell(socketId: string, cast: CastSpellRequest): void {
     const association = this.sockets.getAssociation(socketId);
     if (!association) {
       return;
     }
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
-      kind: "castFireball",
+      kind: "castSpell",
       cast: { ...cast, uid: association.uid },
     });
   }

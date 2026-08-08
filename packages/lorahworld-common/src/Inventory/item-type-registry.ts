@@ -8,12 +8,14 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Tree Stick",
     description: "A sturdy stick fallen from a tree.",
     icon_path: "/items/tree_stick.png",
+    use_action: { kind: "melee" },
   },
   fire_staff: {
     item_type_id: "fire_staff",
     display_name: "Fire Staff",
     description: "A gnarled staff crowned with an ember. Casts fireballs.",
     icon_path: "/items/fire_staff.png",
+    use_action: { kind: "spell", spell_id: "fireball" },
   },
 };
 

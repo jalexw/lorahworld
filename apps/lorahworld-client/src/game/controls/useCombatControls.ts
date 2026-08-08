@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import type { IInventoryItem } from "@lorahworld/common/Inventory";
 import {
-  FIREBALL_MANA_COST,
-  FIREBALL_COOLDOWN_SECONDS,
+  getItemTypeDefinition,
+  type IInventoryItem,
+  type ItemUseAction,
+} from "@lorahworld/common/Inventory";
+import {
+  getSpellDefinition,
   MELEE_ATTACK_COOLDOWN_SECONDS,
+  type SpellDefinition,
 } from "@lorahworld/common/Combat";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
@@ -26,12 +30,13 @@ const MELEE_ACTION_ANIMATION_SECONDS = 0.35;
 const CAST_ACTION_ANIMATION_SECONDS = 0.45;
 
 /**
- * Left click uses the equipped hotbar item: a tree stick swings a melee
- * attack, a fire staff casts a fireball along the camera's aim. Clicks only
+ * Left click uses the equipped hotbar item, doing whatever that item type
+ * declares as its {@link ItemUseAction}: swinging it as a melee weapon, or
+ * casting the spell it is a focus for along the camera's aim. Clicks only
  * count while the pointer is locked (the first click on the canvas acquires
- * the lock instead) and the menu is closed. Cooldowns are enforced
- * server-side; the local gate here just avoids spamming doomed requests and
- * keeps the swing animation honest.
+ * the lock instead) and the menu is closed. Cooldowns and mana are enforced
+ * server-side; the local gates here just avoid spamming doomed requests and
+ * keep the action animations honest.
  */
 export default function useCombatControls(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -69,48 +74,65 @@ export default function useCombatControls(): void {
       if (!equipped) {
         return;
       }
+      const useAction: ItemUseAction | undefined = getItemTypeDefinition(
+        equipped.item_type_id,
+      ).use_action;
+      if (!useAction) {
+        return;
+      }
 
       const now: number = performance.now();
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
 
-      if (equipped.item_type_id === "tree_stick") {
-        if (now < meleeReadyAtMs) {
+      switch (useAction.kind) {
+        case "melee": {
+          if (now < meleeReadyAtMs) {
+            return;
+          }
+          meleeReadyAtMs = now + MELEE_ATTACK_COOLDOWN_SECONDS * 1000;
+          useLocalPlayerCombatStore
+            .getState()
+            .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+          connection.meleeAttack({
+            type: "meleeAttack",
+            uid,
+            yaw,
+            timestamp: Date.now(),
+          });
           return;
         }
-        meleeReadyAtMs = now + MELEE_ATTACK_COOLDOWN_SECONDS * 1000;
-        useLocalPlayerCombatStore
-          .getState()
-          .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
-        connection.meleeAttack({
-          type: "meleeAttack",
-          uid,
-          yaw,
-          timestamp: Date.now(),
-        });
-        return;
-      }
 
-      if (equipped.item_type_id === "fire_staff") {
-        if (now < castReadyAtMs) {
+        case "spell": {
+          if (now < castReadyAtMs) {
+            return;
+          }
+          const spell: SpellDefinition = getSpellDefinition(
+            useAction.spell_id,
+          );
+          // Skip casts the server would refuse anyway for lack of mana
+          if (playerState && playerState.mana < spell.mana_cost) {
+            return;
+          }
+          castReadyAtMs = now + spell.cooldown_seconds * 1000;
+          const mode = useCameraViewModeStore.getState().mode;
+          useLocalPlayerCombatStore
+            .getState()
+            .triggerAction("casting", CAST_ACTION_ANIMATION_SECONDS * 1000);
+          connection.castSpell({
+            type: "castSpell",
+            uid,
+            spell_id: spell.spell_id,
+            yaw,
+            pitch: pitchByMode[mode],
+            timestamp: Date.now(),
+          });
           return;
         }
-        // Skip casts the server would refuse anyway for lack of mana
-        if (playerState && playerState.mana < FIREBALL_MANA_COST) {
-          return;
+
+        default: {
+          const _exhaustive: never = useAction;
+          void _exhaustive;
         }
-        castReadyAtMs = now + FIREBALL_COOLDOWN_SECONDS * 1000;
-        const mode = useCameraViewModeStore.getState().mode;
-        useLocalPlayerCombatStore
-          .getState()
-          .triggerAction("casting", CAST_ACTION_ANIMATION_SECONDS * 1000);
-        connection.castFireball({
-          type: "castFireball",
-          uid,
-          yaw,
-          pitch: pitchByMode[mode],
-          timestamp: Date.now(),
-        });
-        return;
       }
     }
 

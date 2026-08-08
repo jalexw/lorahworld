@@ -23,32 +23,19 @@ export const MELEE_ATTACK_VERTICAL_REACH = 3.0 as const satisfies number;
 /** Minimum time between melee swings. */
 export const MELEE_ATTACK_COOLDOWN_SECONDS = 0.5 as const satisfies number;
 
-/** Mana spent casting one fireball. */
-export const FIREBALL_MANA_COST = 25 as const satisfies number;
+// Per-spell tuning (mana cost, cooldown, projectile damage/speed) lives in
+// the spell registry, `Spell.ts`. The two constants below describe where a
+// cast leaves the caster's body, which is a property of the caster rather
+// than of any one spell.
 
-/** Damage dealt by a fireball on a direct hit. */
-export const FIREBALL_DAMAGE = 25 as const satisfies number;
-
-/** Fireball flight speed in world units per second (straight-line flight). */
-export const FIREBALL_SPEED = 25 as const satisfies number;
-
-/** Minimum time between fireball casts. */
-export const FIREBALL_COOLDOWN_SECONDS = 1.0 as const satisfies number;
-
-/** A fireball that hits nothing fizzles out after this long. */
-export const FIREBALL_LIFETIME_SECONDS = 2.5 as const satisfies number;
-
-/** Collision radius of the fireball projectile itself. */
-export const FIREBALL_HIT_RADIUS = 0.45 as const satisfies number;
-
-/** Height above the caster's feet that a fireball is launched from. */
-export const FIREBALL_CAST_HEIGHT = 1.6 as const satisfies number;
+/** Height above the caster's feet that a spell is launched from. */
+export const SPELL_CAST_HEIGHT = 1.6 as const satisfies number;
 
 /**
- * How far in front of the caster (along the aim direction) the fireball
- * spawns, so it does not immediately collide with the caster.
+ * How far in front of the caster (along the aim direction) a spell's
+ * projectile spawns, so it does not immediately collide with the caster.
  */
-export const FIREBALL_CAST_FORWARD_OFFSET = 0.7 as const satisfies number;
+export const SPELL_CAST_FORWARD_OFFSET = 0.7 as const satisfies number;
 
 /** Mana restored per second for living players. */
 export const MANA_REGEN_PER_SECOND = 8 as const satisfies number;

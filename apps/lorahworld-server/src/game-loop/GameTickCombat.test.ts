@@ -19,12 +19,14 @@ import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import type { ServerMobState } from "@lorahworld/common/Combat";
 import {
-  FIREBALL_MANA_COST,
   MELEE_ATTACK_DAMAGE,
   getMobTypeDefinition,
+  getSpellDefinition,
+  type SpellDefinition,
 } from "@lorahworld/common/Combat";
 
 const server_config = ServerConfigLoader.load();
+const FIREBALL: SpellDefinition = getSpellDefinition("fireball");
 
 const logger: ILogger = {
   log: () => {},
@@ -114,7 +116,7 @@ describe("Game tick combat pipeline", () => {
     ).toHaveLength(1);
   });
 
-  test("a castFireball input spends mana and broadcasts projectileSpawned + mana in playerStateUpdated", () => {
+  test("a castSpell input spends mana and broadcasts projectileSpawned + mana in playerStateUpdated", () => {
     const uid = crypto.randomUUID();
     const state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
 
@@ -123,7 +125,14 @@ describe("Game tick combat pipeline", () => {
     const result = gameTick({
       state,
       inputs: [
-        { type: "castFireball", uid, yaw: 0, pitch: 0.2, timestamp: Date.now() },
+        {
+          type: "castSpell",
+          uid,
+          spell_id: "fireball",
+          yaw: 0,
+          pitch: 0.2,
+          timestamp: Date.now(),
+        },
       ],
       server_config,
       world_id: DEFAULT_WORLD_ID,
@@ -144,7 +153,7 @@ describe("Game tick combat pipeline", () => {
     // Mana regen for the tick happens after the cast, so allow for one tick's
     // worth of regeneration on top of the deduction.
     expect(playerEvent!.mana).toBeGreaterThanOrEqual(
-      server_config.max_mana - FIREBALL_MANA_COST,
+      server_config.max_mana - FIREBALL.mana_cost,
     );
     expect(playerEvent!.mana).toBeLessThan(server_config.max_mana);
   });

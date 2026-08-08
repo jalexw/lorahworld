@@ -64,8 +64,8 @@ export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';
 export { createMeleeAttackRequestSchema } from './MeleeAttackRequest';
 export type { MeleeAttackRequest } from './MeleeAttackRequest';
 
-export { createCastFireballRequestSchema } from './CastFireballRequest';
-export type { CastFireballRequest } from './CastFireballRequest';
+export { createCastSpellRequestSchema } from './CastSpellRequest';
+export type { CastSpellRequest } from './CastSpellRequest';
 
 export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
 export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';

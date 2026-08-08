@@ -140,8 +140,8 @@ function handleInput(msg: TWorldInputMessage): void {
     case "meleeAttack":
       listeners.meleeAttack(msg.attack);
       return;
-    case "castFireball":
-      listeners.castFireball(msg.cast);
+    case "castSpell":
+      listeners.castSpell(msg.cast);
       return;
   }
 }

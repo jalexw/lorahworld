@@ -4,14 +4,8 @@ export {
   MELEE_ATTACK_ARC_RADIANS,
   MELEE_ATTACK_VERTICAL_REACH,
   MELEE_ATTACK_COOLDOWN_SECONDS,
-  FIREBALL_MANA_COST,
-  FIREBALL_DAMAGE,
-  FIREBALL_SPEED,
-  FIREBALL_COOLDOWN_SECONDS,
-  FIREBALL_LIFETIME_SECONDS,
-  FIREBALL_HIT_RADIUS,
-  FIREBALL_CAST_HEIGHT,
-  FIREBALL_CAST_FORWARD_OFFSET,
+  SPELL_CAST_HEIGHT,
+  SPELL_CAST_FORWARD_OFFSET,
   MANA_REGEN_PER_SECOND,
   PLAYER_HITBOX_RADIUS,
   PLAYER_HITBOX_CENTER_HEIGHT,
@@ -32,6 +26,15 @@ export {
   listMobTypeDefinitions,
 } from "./MobType";
 export type { MobTypeId, MobTypeDefinition } from "./MobType";
+
+export {
+  spellIds,
+  isSpellId,
+  SPELLS,
+  getSpellDefinition,
+  listSpellDefinitions,
+} from "./Spell";
+export type { SpellId, SpellDefinition, SpellProjectileConfig } from "./Spell";
 
 export {
   isTargetInMeleeArc,

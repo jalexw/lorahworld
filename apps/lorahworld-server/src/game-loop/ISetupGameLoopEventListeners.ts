@@ -1,6 +1,6 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
-  CastFireballRequest,
+  CastSpellRequest,
   MeleeAttackRequest,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
@@ -12,5 +12,5 @@ export interface ISetupGameLoopEventListeners {
   kickPlayer: (uid: string) => void;
   queryTerrain: (query: QueryTerrainRequest) => void;
   meleeAttack: (attack: MeleeAttackRequest) => void;
-  castFireball: (cast: CastFireballRequest) => void;
+  castSpell: (cast: CastSpellRequest) => void;
 }

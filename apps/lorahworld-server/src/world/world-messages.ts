@@ -16,7 +16,7 @@ import type {
   AnnouncePlayerJoinedWorldEvent,
   AnnounceWorldPlayerListEvent,
   MeleeAttackRequest,
-  CastFireballRequest,
+  CastSpellRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
   AnnounceProjectileSpawnedEvent,
@@ -61,7 +61,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "leave"; uid: string }
   | { type: "input"; kind: "queryTerrain"; query: QueryTerrainRequest }
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
-  | { type: "input"; kind: "castFireball"; cast: CastFireballRequest };
+  | { type: "input"; kind: "castSpell"; cast: CastSpellRequest };
 
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {

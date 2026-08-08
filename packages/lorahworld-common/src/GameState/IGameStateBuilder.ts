@@ -2,7 +2,7 @@ import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
-import type { CastFireballRequest } from "@/SocketEvents/CastFireballRequest";
+import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type TerrainMap from "@/Terrain/TerrainMap";
@@ -23,7 +23,7 @@ export interface IGameStateBuilder {
   respawn_time: number;
   updatePlayerPositions(): void;
   applyMeleeAttack(attack: MeleeAttackRequest): void;
-  applyCastFireball(cast: CastFireballRequest): void;
+  applyCastSpell(cast: CastSpellRequest): void;
   regenerateMana(): void;
   updateMobs(): void;
   updateProjectiles(): void;

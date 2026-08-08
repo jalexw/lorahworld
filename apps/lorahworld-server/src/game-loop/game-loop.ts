@@ -11,7 +11,7 @@ import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListener
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
-  CastFireballRequest,
+  CastSpellRequest,
   MeleeAttackRequest,
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -41,7 +41,7 @@ export class GameLoop implements IGameLoop {
   private playerInputsStack: ClientControlsInput[];
   private terrainQueryQueue: QueryTerrainRequest[];
   // Discrete combat actions; unlike movement inputs these are never coalesced
-  private combatInputQueue: (MeleeAttackRequest | CastFireballRequest)[];
+  private combatInputQueue: (MeleeAttackRequest | CastSpellRequest)[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
   private readonly onStopped: (() => void) | undefined;
@@ -90,7 +90,7 @@ export class GameLoop implements IGameLoop {
         this.combatInputQueue.push(attack);
         return;
       },
-      castFireball: (cast: CastFireballRequest): void => {
+      castSpell: (cast: CastSpellRequest): void => {
         this.combatInputQueue.push(cast);
         return;
       },

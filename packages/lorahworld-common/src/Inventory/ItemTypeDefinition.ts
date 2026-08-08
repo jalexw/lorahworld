@@ -1,4 +1,5 @@
 import type { ItemTypeId } from "./ItemTypeId";
+import type { ItemUseAction } from "./ItemUseAction";
 
 /**
  * Static metadata shared by every item of a given type.
@@ -18,4 +19,9 @@ export interface ItemTypeDefinition {
    * icon representing this item type in the hotbar.
    */
   icon_path: string;
+  /**
+   * What happens when this item is used while equipped. Omitted for items
+   * that do nothing on use.
+   */
+  use_action?: ItemUseAction;
 }

@@ -132,8 +132,8 @@ export default function processInputs({
         state.applyMeleeAttack(input);
         continue;
 
-      case "castFireball":
-        state.applyCastFireball(input);
+      case "castSpell":
+        state.applyCastSpell(input);
         continue;
 
       default:

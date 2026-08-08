@@ -1,7 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
-  CastFireballRequest,
+  CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
   DeleteCharacterRequest,
@@ -161,8 +161,8 @@ class GameServerConnection {
     return;
   }
 
-  public castFireball(request: CastFireballRequest): void {
-    this.io.emit("castFireball", request);
+  public castSpell(request: CastSpellRequest): void {
+    this.io.emit("castSpell", request);
     return;
   }
 

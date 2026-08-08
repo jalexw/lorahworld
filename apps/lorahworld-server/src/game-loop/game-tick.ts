@@ -51,7 +51,7 @@ function gameTick({
     inputs,
     state: stateBuilder,
   });
-  // Combat resolved while processing inputs (melee swings, fireball casts)
+  // Combat resolved while processing inputs (melee swings, spell casts)
   const inputCombatLog: readonly TCombatLogEntry[] =
     stateBuilder.drainCombatLog();
   const finalStateToSimulate: ILorahworldServerGameState =

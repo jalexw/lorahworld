@@ -1,6 +1,6 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
-  CastFireballRequest,
+  CastSpellRequest,
   MeleeAttackRequest,
   PlayerLeftEvent,
   WorldJoinRequest,
@@ -11,4 +11,4 @@ export type TGameTickInput =
   | ClientControlsInput
   | PlayerLeftEvent
   | MeleeAttackRequest
-  | CastFireballRequest;
+  | CastSpellRequest;

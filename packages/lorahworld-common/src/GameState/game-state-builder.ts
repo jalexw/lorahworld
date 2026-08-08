@@ -6,7 +6,7 @@ import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
-import type { CastFireballRequest } from "@/SocketEvents/CastFireballRequest";
+import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 import type { ServerMobState } from "@/Combat/ServerMobState";
@@ -18,19 +18,18 @@ import {
   type MobTypeDefinition,
 } from "@/Combat/MobType";
 import {
+  getSpellDefinition,
+  isSpellId,
+  type SpellDefinition,
+} from "@/Combat/Spell";
+import {
   MELEE_ATTACK_DAMAGE,
   MELEE_ATTACK_RANGE,
   MELEE_ATTACK_ARC_RADIANS,
   MELEE_ATTACK_VERTICAL_REACH,
   MELEE_ATTACK_COOLDOWN_SECONDS,
-  FIREBALL_MANA_COST,
-  FIREBALL_DAMAGE,
-  FIREBALL_SPEED,
-  FIREBALL_COOLDOWN_SECONDS,
-  FIREBALL_LIFETIME_SECONDS,
-  FIREBALL_HIT_RADIUS,
-  FIREBALL_CAST_HEIGHT,
-  FIREBALL_CAST_FORWARD_OFFSET,
+  SPELL_CAST_HEIGHT,
+  SPELL_CAST_FORWARD_OFFSET,
   MANA_REGEN_PER_SECOND,
   PLAYER_HITBOX_RADIUS,
   PLAYER_HITBOX_CENTER_HEIGHT,
@@ -813,15 +812,18 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
   }
 
-  public applyCastFireball(cast: CastFireballRequest): void {
-    if (cast.type !== "castFireball") {
+  public applyCastSpell(cast: CastSpellRequest): void {
+    if (cast.type !== "castSpell") {
       throw new TypeError(
-        "Invalid request instance for fireball cast! type !== 'castFireball'",
+        "Invalid request instance for spell cast! type !== 'castSpell'",
       );
     }
     const uid: string = cast.uid;
     if (!this.isValidUuid(uid)) {
-      throw new TypeError("Invalid user ID for fireball cast!");
+      throw new TypeError("Invalid user ID for spell cast!");
+    }
+    if (!isSpellId(cast.spell_id)) {
+      throw new TypeError(`Unknown spell to cast: '${String(cast.spell_id)}'`);
     }
     if (!isPlayerAlive(this._state, uid)) {
       return;
@@ -831,6 +833,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     if (!playerState || !movementData) {
       return;
     }
+    const spell: SpellDefinition = getSpellDefinition(cast.spell_id);
     const server_tick: number = this.server_tick;
     if (
       typeof playerState.cast_ready_tick === "number" &&
@@ -838,12 +841,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     ) {
       return;
     }
-    if (playerState.mana < FIREBALL_MANA_COST) {
+    if (playerState.mana < spell.mana_cost) {
       return;
     }
-    playerState.mana -= FIREBALL_MANA_COST;
+    playerState.mana -= spell.mana_cost;
     playerState.cast_ready_tick =
-      server_tick + this.combatCooldownTicks(FIREBALL_COOLDOWN_SECONDS);
+      server_tick + this.combatCooldownTicks(spell.cooldown_seconds);
 
     const yaw: number = Number.isFinite(cast.yaw) ? cast.yaw : 0;
     const pitch: number = Math.max(
@@ -851,25 +854,29 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       Math.min(Math.PI / 2, Number.isFinite(cast.pitch) ? cast.pitch : 0),
     );
     const direction: [number, number, number] = aimDirection(yaw, pitch);
+    const projectileConfig = spell.projectile;
     const projectile: ServerProjectileState = {
       projectile_id: crypto.randomUUID(),
-      projectile_type_id: "fireball",
+      projectile_type_id: projectileConfig.projectile_type_id,
       owner_uid: uid,
       position: [
-        movementData.position[0] + direction[0] * FIREBALL_CAST_FORWARD_OFFSET,
+        movementData.position[0] + direction[0] * SPELL_CAST_FORWARD_OFFSET,
         movementData.position[1] +
-          FIREBALL_CAST_HEIGHT +
-          direction[1] * FIREBALL_CAST_FORWARD_OFFSET,
-        movementData.position[2] + direction[2] * FIREBALL_CAST_FORWARD_OFFSET,
+          SPELL_CAST_HEIGHT +
+          direction[1] * SPELL_CAST_FORWARD_OFFSET,
+        movementData.position[2] + direction[2] * SPELL_CAST_FORWARD_OFFSET,
       ],
       velocity: [
-        direction[0] * FIREBALL_SPEED,
-        direction[1] * FIREBALL_SPEED,
-        direction[2] * FIREBALL_SPEED,
+        direction[0] * projectileConfig.speed,
+        direction[1] * projectileConfig.speed,
+        direction[2] * projectileConfig.speed,
       ],
+      damage: projectileConfig.damage,
+      hit_radius: projectileConfig.hit_radius,
       spawned_at_tick: server_tick,
       expires_at_tick:
-        server_tick + this.combatCooldownTicks(FIREBALL_LIFETIME_SECONDS),
+        server_tick +
+        this.combatCooldownTicks(projectileConfig.lifetime_seconds),
     };
     this._state.projectiles[projectile.projectile_id] = projectile;
     this.combatLog.push({
@@ -937,7 +944,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         ];
         const { distance, t } = distancePointToSegment(center, from, to);
         if (
-          distance <= FIREBALL_HIT_RADIUS + definition.hit_radius &&
+          distance <= projectile.hit_radius + definition.hit_radius &&
           (!hit || t < hit.t)
         ) {
           const mob_id: string = mob.mob_id;
@@ -945,7 +952,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
             t,
             position: pointAlongSegment(from, to, t),
             apply: () =>
-              this.damageMob(mob_id, FIREBALL_DAMAGE, {
+              this.damageMob(mob_id, projectile.damage, {
                 kind: "player",
                 uid: projectile.owner_uid,
               }),
@@ -969,14 +976,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         ];
         const { distance, t } = distancePointToSegment(center, from, to);
         if (
-          distance <= FIREBALL_HIT_RADIUS + PLAYER_HITBOX_RADIUS &&
+          distance <= projectile.hit_radius + PLAYER_HITBOX_RADIUS &&
           (!hit || t < hit.t)
         ) {
           hit = {
             t,
             position: pointAlongSegment(from, to, t),
             apply: () =>
-              this.damagePlayer(otherUid, FIREBALL_DAMAGE, {
+              this.damagePlayer(otherUid, projectile.damage, {
                 kind: "player",
                 uid: projectile.owner_uid,
               }),

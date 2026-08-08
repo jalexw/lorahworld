@@ -7,20 +7,19 @@ import MockServerConfig from "@/tests/MockServerConfig";
 import logger from "@/tests/TestsLogger";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
-import type { CastFireballRequest } from "@/SocketEvents/CastFireballRequest";
+import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import { DefaultCharacterAppearance } from "@/player";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import {
-  FIREBALL_DAMAGE,
-  FIREBALL_MANA_COST,
-  FIREBALL_SPEED,
   MANA_REGEN_PER_SECOND,
   MAX_MOBS_PER_WORLD,
   MELEE_ATTACK_DAMAGE,
 } from "@/Combat/combat-constants";
 import { getMobTypeDefinition } from "@/Combat/MobType";
+import { getSpellDefinition, type SpellDefinition } from "@/Combat/Spell";
 
 const config = MockServerConfig;
+const FIREBALL: SpellDefinition = getSpellDefinition("fireball");
 
 function joinRequestFor(uid: string, name: string): WorldJoinRequest {
   return {
@@ -90,8 +89,15 @@ function fireballCastFrom(
   uid: string,
   yaw: number,
   pitch: number = 0,
-): CastFireballRequest {
-  return { type: "castFireball", uid, yaw, pitch, timestamp: 1 };
+): CastSpellRequest {
+  return {
+    type: "castSpell",
+    uid,
+    spell_id: "fireball",
+    yaw,
+    pitch,
+    timestamp: 1,
+  };
 }
 
 describe("Melee attacks", () => {
@@ -195,16 +201,16 @@ describe("Melee attacks", () => {
   });
 });
 
-describe("Fireball casts", () => {
+describe("Spell casts", () => {
   test("casting spends mana, starts the cooldown, and spawns a projectile", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
 
-    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
 
     const state = builder.exportState();
     expect(state.player_states[uid]!.mana).toBe(
-      config.max_mana - FIREBALL_MANA_COST,
+      config.max_mana - FIREBALL.mana_cost,
     );
     expect(state.player_states[uid]!.cast_ready_tick).toBeGreaterThan(
       state.server_tick,
@@ -216,7 +222,7 @@ describe("Fireball casts", () => {
     // Aimed flat along +z at full speed
     expect(projectile.velocity[0]).toBeCloseTo(0);
     expect(projectile.velocity[1]).toBeCloseTo(0);
-    expect(projectile.velocity[2]).toBeCloseTo(FIREBALL_SPEED);
+    expect(projectile.velocity[2]).toBeCloseTo(FIREBALL.projectile.speed);
     const log = builder.drainCombatLog();
     expect(log).toHaveLength(1);
     expect(log[0]!.kind).toBe("projectileSpawned");
@@ -226,26 +232,26 @@ describe("Fireball casts", () => {
   test("insufficient mana refuses the cast", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
-    builder.exportState().player_states[uid]!.mana = FIREBALL_MANA_COST - 1;
+    builder.exportState().player_states[uid]!.mana = FIREBALL.mana_cost - 1;
 
-    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
 
     const state = builder.exportState();
     expect(Object.keys(state.projectiles)).toHaveLength(0);
-    expect(state.player_states[uid]!.mana).toBe(FIREBALL_MANA_COST - 1);
+    expect(state.player_states[uid]!.mana).toBe(FIREBALL.mana_cost - 1);
   });
 
   test("the cast cooldown blocks an immediate second cast", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
 
-    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
-    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
 
     const state = builder.exportState();
     expect(Object.keys(state.projectiles)).toHaveLength(1);
     expect(state.player_states[uid]!.mana).toBe(
-      config.max_mana - FIREBALL_MANA_COST,
+      config.max_mana - FIREBALL.mana_cost,
     );
   });
 });
@@ -258,17 +264,17 @@ describe("Projectile simulation", () => {
     // Extra health so one fireball wounds rather than kills
     const mob = slimeAt([0, 0, 6], { health: 100 });
     state.mobs[mob.mob_id] = mob;
-    builder.applyCastFireball(fireballCastFrom(uid, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
     builder.drainCombatLog();
 
     // Enough ticks for ~6 units of flight
-    const maxTicks = Math.ceil((8 / FIREBALL_SPEED) * config.tickrate);
+    const maxTicks = Math.ceil((8 / FIREBALL.projectile.speed) * config.tickrate);
     for (let tick = 0; tick < maxTicks; tick++) {
       builder.updateProjectiles();
     }
 
     expect(Object.keys(state.projectiles)).toHaveLength(0);
-    expect(state.mobs[mob.mob_id]!.health).toBe(100 - FIREBALL_DAMAGE);
+    expect(state.mobs[mob.mob_id]!.health).toBe(100 - FIREBALL.projectile.damage);
     const log = builder.drainCombatLog();
     expect(log.map((entry) => entry.kind).sort()).toEqual([
       "entityDamaged",
@@ -281,7 +287,7 @@ describe("Projectile simulation", () => {
   test("a fireball aimed at the ground explodes on the terrain", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
-    builder.applyCastFireball(fireballCastFrom(uid, 0, -Math.PI / 4));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, -Math.PI / 4));
     builder.drainCombatLog();
 
     const state = builder.exportState();
@@ -302,7 +308,7 @@ describe("Projectile simulation", () => {
   test("a fireball that hits nothing expires after its lifetime", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
-    builder.applyCastFireball(fireballCastFrom(uid, 0, Math.PI / 4)); // upward
+    builder.applyCastSpell(fireballCastFrom(uid, 0, Math.PI / 4)); // upward
     builder.drainCombatLog();
 
     const state = builder.exportState();
@@ -325,7 +331,7 @@ describe("Projectile simulation", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
     // Aim straight down through the caster's own hitbox
-    builder.applyCastFireball(fireballCastFrom(uid, 0, -Math.PI / 2));
+    builder.applyCastSpell(fireballCastFrom(uid, 0, -Math.PI / 2));
     builder.drainCombatLog();
 
     const state = builder.exportState();
@@ -341,7 +347,7 @@ describe("Projectile simulation", () => {
     const victim = crypto.randomUUID();
     const builder = builderWithPlayerAt(caster, [0, 0, 0]);
     addPlayerAt(builder, victim, [0, 0, 5]);
-    builder.applyCastFireball(fireballCastFrom(caster, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(caster, 0, 0));
     builder.drainCombatLog();
 
     const state = builder.exportState();
@@ -350,7 +356,7 @@ describe("Projectile simulation", () => {
     }
 
     expect(state.player_states[victim]!.health).toBe(
-      config.max_health - FIREBALL_DAMAGE,
+      config.max_health - FIREBALL.projectile.damage,
     );
     expect(Object.keys(state.projectiles)).toHaveLength(0);
   });

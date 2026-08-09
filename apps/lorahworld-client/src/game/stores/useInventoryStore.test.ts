@@ -12,11 +12,12 @@ beforeEach(() => {
 });
 
 describe("useInventoryStore", () => {
-  test("starts with a full-size hotbar holding a tree stick in slot 1", () => {
+  test("starts with a full-size hotbar holding a tree stick and a fire staff", () => {
     const { slots, selectedSlotIndex } = useInventoryStore.getState();
     expect(slots).toHaveLength(INVENTORY_CAPACITY);
     expect(slots[0]?.item_type_id).toBe("tree_stick");
-    expect(slots.slice(1).every((slot) => slot === null)).toBe(true);
+    expect(slots[1]?.item_type_id).toBe("fire_staff");
+    expect(slots.slice(2).every((slot) => slot === null)).toBe(true);
     expect(selectedSlotIndex).toBe(0);
   });
 
@@ -62,6 +63,8 @@ describe("useInventoryStore", () => {
 
     expect(equippedAt()).toBe("tree_stick");
     selectSlot(1);
+    expect(equippedAt()).toBe("fire_staff");
+    selectSlot(2);
     expect(equippedAt()).toBeNull();
     selectSlot(0);
     expect(equippedAt()).toBe("tree_stick");

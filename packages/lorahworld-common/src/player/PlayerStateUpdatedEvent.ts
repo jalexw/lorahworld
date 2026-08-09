@@ -7,12 +7,14 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
       uid: z.string().uuid(),
       server_tick: z.number().nonnegative().int(),
       health: z.number().nonnegative(),
+      mana: z.number().nonnegative(),
     })
     .required({
       type: true,
       uid: true,
       server_tick: true,
       health: true,
+      mana: true,
     })
     .strict();
 }

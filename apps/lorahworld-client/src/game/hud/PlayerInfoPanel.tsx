@@ -11,6 +11,7 @@ import usePlayerStatesStore, {
   type PlayerStatesStoreItem,
 } from "@/stores/usePlayerStatesStore";
 import { getHealthBarFill, type HealthBarFill } from "./health-bar";
+import { getManaBarFill, type ManaBarFill } from "./mana-bar";
 
 interface HealthBarProps {
   /** Current health, or null before the first playerStateUpdated event. */
@@ -59,6 +60,49 @@ function HealthBar({ health, maxHealth }: HealthBarProps): ReactElement {
   );
 }
 
+interface ManaBarProps {
+  /** Current mana, or null before the first playerStateUpdated event. */
+  mana: number | null;
+  /** Maximum mana, or null until the server config has been announced. */
+  maxMana: number | null;
+}
+
+function ManaBar({ mana, maxMana }: ManaBarProps): ReactElement {
+  const label: string | null =
+    mana !== null && maxMana !== null
+      ? `${Math.round(mana)} / ${maxMana}`
+      : null;
+  const fill: ManaBarFill | null =
+    mana !== null && maxMana !== null ? getManaBarFill(mana, maxMana) : null;
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div
+        role="progressbar"
+        aria-label="Mana"
+        aria-valuemin={0}
+        aria-valuemax={maxMana ?? undefined}
+        aria-valuenow={mana ?? undefined}
+        aria-valuetext={label ?? undefined}
+        className={cn(
+          "h-2 w-40 overflow-hidden rounded-full",
+          "border border-gray-400/60 bg-black/40",
+        )}
+      >
+        {fill && (
+          <div
+            className={cn(
+              "h-full rounded-full transition-[width] duration-200",
+              fill.colorClassName,
+            )}
+            style={{ width: `${fill.fraction * 100}%` }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The controlled player's identity card in the bottom-left corner of the HUD:
  * their character's headshot, name, and current health.
@@ -95,6 +139,10 @@ export function PlayerInfoPanel(): ReactElement {
         <HealthBar
           health={playerState?.health ?? null}
           maxHealth={config?.max_health ?? null}
+        />
+        <ManaBar
+          mana={playerState?.mana ?? null}
+          maxMana={config?.max_mana ?? null}
         />
       </div>
     </section>

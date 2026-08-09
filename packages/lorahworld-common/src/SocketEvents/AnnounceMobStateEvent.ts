@@ -1,0 +1,45 @@
+import type { z as zod } from "zod";
+import { createWorldIdSchema } from "@/WorldDefinition";
+import { mobTypeIds } from "@/Combat/MobType";
+
+/**
+ * Per-tick snapshot of one mob, broadcast to every player in the world (like
+ * playerMoved is for players). Clients upsert mobs from this event — the
+ * first snapshot for an unknown mob_id is the spawn — and extrapolate
+ * positions from position + velocity between ticks.
+ */
+export function createAnnounceMobStateEventSchema(z: typeof zod) {
+  return z
+    .object({
+      type: z.literal("mobStateUpdated"),
+      world: createWorldIdSchema(z),
+      mob_id: z.string().uuid(),
+      mob_type_id: z.enum(mobTypeIds),
+      position: z.tuple([z.number(), z.number(), z.number()]),
+      velocity: z.tuple([z.number(), z.number(), z.number()]),
+      health: z.number().nonnegative(),
+      max_health: z.number().positive(),
+      /** Horizontal facing (forward = (sin(yaw), 0, cos(yaw))). */
+      facing_yaw: z.number(),
+      server_tick: z.number().nonnegative().int(),
+      server_timestamp: z.number().nonnegative(),
+    })
+    .required({
+      type: true,
+      world: true,
+      mob_id: true,
+      mob_type_id: true,
+      position: true,
+      velocity: true,
+      health: true,
+      max_health: true,
+      facing_yaw: true,
+      server_tick: true,
+      server_timestamp: true,
+    })
+    .strict();
+}
+
+export type AnnounceMobStateEvent = zod.infer<
+  ReturnType<typeof createAnnounceMobStateEventSchema>
+>;

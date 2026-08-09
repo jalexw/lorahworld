@@ -204,6 +204,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     max_players: DEFAULT_MAX_PLAYERS,
     respawn_time: tickrate * 2,
     max_health: 100,
+    max_mana: 100,
     chunk_size: DefaultChunkSize,
     chunk_render_distance: DefaultChunkRenderDistance,
     default_world_id: parseDefaultWorldId(),

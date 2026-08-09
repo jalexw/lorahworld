@@ -125,6 +125,17 @@ export default function processInputs({
         saveNewInputByPlayerIfLatest(input, latestNewInputByPlayer);
         continue;
 
+      // Combat actions are discrete events (not coalesced like movement
+      // inputs) and resolve immediately against the pre-simulation state;
+      // cooldowns, mana, and hit arcs are all enforced by the builder.
+      case "meleeAttack":
+        state.applyMeleeAttack(input);
+        continue;
+
+      case "castSpell":
+        state.applyCastSpell(input);
+        continue;
+
       default:
         error(`Unhandled game input event!`);
         throw new Error("Unhandled game input event!");

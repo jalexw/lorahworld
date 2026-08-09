@@ -5,6 +5,8 @@ import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
 import TerrainMap from "@/Terrain/TerrainMap";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
+import { serverMobStateSchema } from "@/Combat/ServerMobState";
+import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -35,7 +37,13 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_character_ids: z.record(uuidSchema, uuidSchema),
       // uid => name of the character the user is playing
       player_character_names: z.record(uuidSchema, createCharacterNameSchema(z)),
-      player_appearances: z.record(uuidSchema, createPlayerAppearanceDefinitionSchema(z))
+      player_appearances: z.record(uuidSchema, createPlayerAppearanceDefinitionSchema(z)),
+      // mob instance id => live mob (NPC monster) state
+      mobs: z.record(uuidSchema, serverMobStateSchema),
+      // projectile instance id => projectile (e.g. fireball) in flight
+      projectiles: z.record(uuidSchema, serverProjectileStateSchema),
+      // server tick at which the world next tries to spawn a mob
+      next_mob_spawn_tick: validServerTickSchema.optional(),
     })
     .required({
       world: true,
@@ -48,7 +56,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       terrain: true,
       player_appearances: true,
       player_character_ids: true,
-      player_character_names: true
+      player_character_names: true,
+      mobs: true,
+      projectiles: true
     })
     .strict();
   return lorahworldServerGameStateSchema;

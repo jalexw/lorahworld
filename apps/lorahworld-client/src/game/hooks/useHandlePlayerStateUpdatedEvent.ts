@@ -32,6 +32,7 @@ export default function useHandlePlayerStateUpdatedEvent() {
         playerStateUpdatedEvent.uid,
         playerStateUpdatedEvent.server_tick,
         playerStateUpdatedEvent.health,
+        playerStateUpdatedEvent.mana,
       );
     }
 

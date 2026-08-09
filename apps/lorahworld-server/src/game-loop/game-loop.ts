@@ -10,7 +10,11 @@ import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServer
 import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListeners";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
-import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
+import type {
+  CastSpellRequest,
+  MeleeAttackRequest,
+  PlayerLeftEvent,
+} from "@lorahworld/common/SocketEvents";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 export interface IGameLoopConstructorOpts {
@@ -36,6 +40,8 @@ export class GameLoop implements IGameLoop {
   private joinGameQueue: WorldJoinRequest[];
   private playerInputsStack: ClientControlsInput[];
   private terrainQueryQueue: QueryTerrainRequest[];
+  // Discrete combat actions; unlike movement inputs these are never coalesced
+  private combatInputQueue: (MeleeAttackRequest | CastSpellRequest)[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
   private readonly onStopped: (() => void) | undefined;
@@ -60,6 +66,7 @@ export class GameLoop implements IGameLoop {
     this.leaveGameQueue = [];
     this.playerInputsStack = [];
     this.terrainQueryQueue = [];
+    this.combatInputQueue = [];
     this.logger = logger;
     this.onStopped = onStopped ?? undefined;
     const listeners: ISetupGameLoopEventListeners = {
@@ -77,6 +84,14 @@ export class GameLoop implements IGameLoop {
       },
       queryTerrain: (query: QueryTerrainRequest): void => {
         this.terrainQueryQueue.push(query);
+        return;
+      },
+      meleeAttack: (attack: MeleeAttackRequest): void => {
+        this.combatInputQueue.push(attack);
+        return;
+      },
+      castSpell: (cast: CastSpellRequest): void => {
+        this.combatInputQueue.push(cast);
         return;
       },
     };
@@ -108,6 +123,8 @@ export class GameLoop implements IGameLoop {
       this.leaveGameQueue = [];
       output.push(...this.playerInputsStack);
       this.playerInputsStack = [];
+      output.push(...this.combatInputQueue);
+      this.combatInputQueue = [];
       return output;
     }).bind(this);
 

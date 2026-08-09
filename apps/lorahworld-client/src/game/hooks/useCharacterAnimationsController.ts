@@ -6,6 +6,9 @@ import type { CharacterAnimationActions } from "@/game/character";
 import { getDesiredMovementAnimation } from "@/game/character/CharacterAnimations/getDesiredMovementAnimation";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
+import useLocalPlayerCombatStore, {
+  type LocalPlayerCombatAction,
+} from "@/stores/useLocalPlayerCombatStore";
 
 export interface IUseCharacterAnimationsControllerInputs {
   // Actions interface that allows control over character animations
@@ -14,7 +17,9 @@ export interface IUseCharacterAnimationsControllerInputs {
   uid: string;
   /**
    * When set for the locally-controlled player, the animation follows the
-   * predicted velocity instead of waiting on the next server broadcast.
+   * predicted velocity instead of waiting on the next server broadcast, and
+   * one-shot combat actions (attack swings, spell casts) override the
+   * movement animation while they play.
    */
   isLocalPlayer?: boolean;
   physicsEngine?: IPhysicsEngine | null;
@@ -23,15 +28,33 @@ export interface IUseCharacterAnimationsControllerInputs {
 /** Seconds to crossfade between animation clips */
 const ANIMATION_FADE_SECONDS = 0.15;
 
+/** The active one-shot combat action, or null once it has played out. */
+function getActiveCombatAction(
+  isLocalPlayer: boolean | undefined,
+): LocalPlayerCombatAction | null {
+  if (!isLocalPlayer) {
+    return null;
+  }
+  const action = useLocalPlayerCombatStore.getState().action;
+  if (!action) {
+    return null;
+  }
+  const elapsedMs: number = performance.now() - action.startedAtMs;
+  return elapsedMs < action.durationMs ? action : null;
+}
+
 export function useCharacterAnimationsController(
   opts: IUseCharacterAnimationsControllerInputs,
 ) {
   // Which animation was last applied, and on which actions instance: the
   // actions ref is repopulated whenever the mixer is rebuilt, and a fresh
-  // instance needs the active animation applied again.
+  // instance needs the active animation applied again. For one-shot combat
+  // actions the trigger time is tracked too, so re-triggering the same clip
+  // (a second swing) restarts it instead of being deduplicated.
   const lastAppliedRef = useRef<{
     actions: CharacterAnimationActions<string>;
     animation: string;
+    combatActionStartedAtMs: number | null;
   } | null>(null);
 
   useFrame(() => {
@@ -52,9 +75,21 @@ export function useCharacterAnimationsController(
     }
 
     const last = lastAppliedRef.current;
-    const desired = getDesiredMovementAnimation(velocity, last?.animation);
+
+    // A playing combat action overrides the velocity-driven movement pick
+    const combatAction = getActiveCombatAction(opts.isLocalPlayer);
+    const desired: string = combatAction
+      ? combatAction.clipId
+      : getDesiredMovementAnimation(velocity, last?.animation);
+    const combatActionStartedAtMs: number | null =
+      combatAction?.startedAtMs ?? null;
+
     const freshActions = !last || last.actions !== actions;
-    if (!freshActions && last.animation === desired) {
+    if (
+      !freshActions &&
+      last.animation === desired &&
+      last.combatActionStartedAtMs === combatActionStartedAtMs
+    ) {
       return;
     }
 
@@ -65,7 +100,7 @@ export function useCharacterAnimationsController(
     const action = actions.getAction(desired);
 
     // reset() clears any pending fade-out so the action can be revived after
-    // it was previously faded to weight 0.
+    // it was previously faded to weight 0 (and rewinds a finished one-shot).
     action.reset();
     if (freshActions) {
       // Nothing is playing yet on this mixer; start at full weight
@@ -81,7 +116,11 @@ export function useCharacterAnimationsController(
       }
     }
 
-    lastAppliedRef.current = { actions, animation: desired };
+    lastAppliedRef.current = {
+      actions,
+      animation: desired,
+      combatActionStartedAtMs,
+    };
   });
 }
 

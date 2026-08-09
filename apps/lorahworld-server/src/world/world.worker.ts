@@ -137,6 +137,12 @@ function handleInput(msg: TWorldInputMessage): void {
     case "queryTerrain":
       listeners.queryTerrain(msg.query);
       return;
+    case "meleeAttack":
+      listeners.meleeAttack(msg.attack);
+      return;
+    case "castSpell":
+      listeners.castSpell(msg.cast);
+      return;
   }
 }
 

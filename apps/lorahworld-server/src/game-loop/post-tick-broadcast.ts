@@ -10,7 +10,9 @@ import type {
   AnnouncePlayerJoinedWorldEvent,
   AnnouncePlayerSpawnedEvent,
   AnnouncePlayerSpawnScheduledEvent,
+  AnnounceMobStateEvent,
 } from "@lorahworld/common/SocketEvents";
+import { getMobTypeDefinition, type TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
@@ -51,6 +53,8 @@ export interface IPostTickBroadcastOptions {
   terrainQueries: readonly QueryTerrainRequest[];
   // invoked whenever broadcasting requires generating a brand new chunk
   onChunkGenerated?: TOnChunkTerrainGenerated;
+  // combat happenings from this tick (damage, projectiles, mob deaths)
+  combatLog: readonly TCombatLogEntry[];
 }
 
 function didPlayerCountChangeThisTick({
@@ -197,8 +201,86 @@ export default function postTickBroadcast({
         uid,
         server_tick,
         health: player_state.health,
+        mana: player_state.mana,
       };
       broadcaster.playerStateUpdated(event);
+    }
+  }
+
+  function broadcastMobStates(): void {
+    for (const mob of Object.values(state.mobs)) {
+      const event: AnnounceMobStateEvent = {
+        type: "mobStateUpdated",
+        world: world_id,
+        mob_id: mob.mob_id,
+        mob_type_id: mob.mob_type_id,
+        position: mob.position,
+        velocity: mob.velocity,
+        health: mob.health,
+        max_health: getMobTypeDefinition(mob.mob_type_id).max_health,
+        facing_yaw: mob.facing_yaw,
+        server_tick,
+        server_timestamp: timestamp,
+      };
+      broadcaster.mobStateUpdated(event);
+    }
+  }
+
+  // Combat log entries carry only what the builder knew; the world id, tick,
+  // and wall-clock timestamp are stamped here at broadcast time.
+  function broadcastCombatLog(entries: readonly TCombatLogEntry[]): void {
+    for (const entry of entries) {
+      switch (entry.kind) {
+        case "projectileSpawned":
+          broadcaster.projectileSpawned({
+            type: "projectileSpawned",
+            world: world_id,
+            projectile_id: entry.projectile.projectile_id,
+            projectile_type_id: entry.projectile.projectile_type_id,
+            owner_uid: entry.projectile.owner_uid,
+            position: entry.projectile.position,
+            velocity: entry.projectile.velocity,
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
+        case "projectileRemoved":
+          broadcaster.projectileRemoved({
+            type: "projectileRemoved",
+            world: world_id,
+            projectile_id: entry.projectile_id,
+            position: entry.position,
+            reason: entry.reason,
+            server_tick,
+          });
+          continue;
+        case "entityDamaged":
+          broadcaster.entityDamaged({
+            type: "entityDamaged",
+            world: world_id,
+            target: entry.target,
+            source: entry.source,
+            amount: entry.amount,
+            position: entry.position,
+            server_tick,
+          });
+          continue;
+        case "mobDespawned":
+          broadcaster.mobDespawned({
+            type: "mobDespawned",
+            world: world_id,
+            mob_id: entry.mob_id,
+            mob_type_id: entry.mob_type_id,
+            position: entry.position,
+            reason: entry.reason,
+            server_tick,
+          });
+          continue;
+        default: {
+          const _exhaustive: never = entry;
+          void _exhaustive;
+        }
+      }
     }
   }
 
@@ -260,6 +342,9 @@ export default function postTickBroadcast({
       broadcastPlayerHealthState(player.uid);
     }
   }
+
+  broadcastMobStates();
+  broadcastCombatLog(opts.combatLog);
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {
     console.assert(

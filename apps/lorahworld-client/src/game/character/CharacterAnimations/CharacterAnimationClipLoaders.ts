@@ -12,6 +12,12 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   },
   running: async (): Promise<AnimationClipConfig<"running">> => {
     return await import('./clips/running').then(mod => mod.default)
+  },
+  attacking: async (): Promise<AnimationClipConfig<"attacking">> => {
+    return await import('./clips/attacking').then(mod => mod.default)
+  },
+  casting: async (): Promise<AnimationClipConfig<"casting">> => {
+    return await import('./clips/casting').then(mod => mod.default)
   }
 };
 

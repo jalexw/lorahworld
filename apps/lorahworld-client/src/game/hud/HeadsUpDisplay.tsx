@@ -4,10 +4,13 @@ import type { ReactElement, ReactNode } from "react";
 import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
 import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
+import useCombatControls from "@/game/controls/useCombatControls";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
 import ChatOverlay from "./ChatOverlay";
+import Crosshair from "./Crosshair";
+import DamageVignette from "./DamageVignette";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -47,7 +50,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -58,8 +61,17 @@ export function HeadsUpDisplay(): ReactElement {
   // Swap between first- and third-person views with the V key
   useCameraViewKeyBindings();
 
+  // Left click uses the equipped item: stick swings, fire staff casts
+  useCombatControls();
+
   return (
     <>
+      {/* Red edge flash when the local player takes damage */}
+      <DamageVignette />
+
+      {/* Aiming dot while the pointer is locked */}
+      <Crosshair />
+
       {/* Debug info */}
       {debug && <LocalPlayerMovementDebugPanel />}
 

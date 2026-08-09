@@ -19,10 +19,14 @@ import {
   createDeleteCharacterRequestSchema,
   createSendChatMessageRequestSchema,
   createUpdateCharacterAppearanceRequestSchema,
+  createMeleeAttackRequestSchema,
+  createCastSpellRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
   type SendChatMessageRequest,
   type UpdateCharacterAppearanceRequest,
+  type MeleeAttackRequest,
+  type CastSpellRequest,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
 import {
@@ -44,6 +48,8 @@ const updateCharacterAppearanceRequestSchema =
 const deleteCharacterRequestSchema = createDeleteCharacterRequestSchema(z);
 const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 const sendChatMessageRequestSchema = createSendChatMessageRequestSchema(z);
+const meleeAttackRequestSchema = createMeleeAttackRequestSchema(z);
+const castSpellRequestSchema = createCastSpellRequestSchema(z);
 
 /**
  * One entry per authenticated user currently connected to the server; a
@@ -345,6 +351,38 @@ export default function setupConnectionHandlers(
         worlds.move(socket.id, input);
       } catch (e: unknown) {
         console.error("Error handling playerMove:", e);
+      }
+    });
+
+    socket.on("meleeAttack", (request: MeleeAttackRequest): void => {
+      const parsed = meleeAttackRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(`Received invalid meleeAttack request from socket '${socket.id}'`);
+        return;
+      }
+      try {
+        // WorldManager stamps the uid from the socket's world association
+        worlds.meleeAttack(socket.id, parsed.data);
+      } catch (e: unknown) {
+        error(
+          `Error handling meleeAttack: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    });
+
+    socket.on("castSpell", (request: CastSpellRequest): void => {
+      const parsed = castSpellRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(`Received invalid castSpell request from socket '${socket.id}'`);
+        return;
+      }
+      try {
+        // WorldManager stamps the uid from the socket's world association
+        worlds.castSpell(socket.id, parsed.data);
+      } catch (e: unknown) {
+        error(
+          `Error handling castSpell: ${e instanceof Error ? e.message : String(e)}`,
+        );
       }
     });
 

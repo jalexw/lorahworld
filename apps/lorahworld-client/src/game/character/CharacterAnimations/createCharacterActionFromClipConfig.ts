@@ -15,6 +15,10 @@ function createCharacterActionFromClipConfig<TName extends string>(mixer: Charac
     clipConfig.loop ? LoopRepeat : LoopOnce,
     Infinity
   )
+  // One-shot clips (attack swings, spell casts) hold their final pose while
+  // the controller crossfades back to a movement clip, instead of snapping
+  // to the rig's rest pose the moment they finish.
+  action.clampWhenFinished = !clipConfig.loop;
   return action;
 }
 

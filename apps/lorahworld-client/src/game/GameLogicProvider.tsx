@@ -10,6 +10,7 @@ import TimeSyncProvider from "@/providers/TimeSyncProvider";
 import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents";
 import useHandlePlayerStateUpdatedEvent from "@/game/hooks/useHandlePlayerStateUpdatedEvent";
 import useHandleChatMessageEvent from "@/game/hooks/useHandleChatMessageEvent";
+import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import TerrainProvider from "@/providers/TerrainProvider";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 
@@ -27,6 +28,7 @@ function GameLogicAfterControllerConnected({
   useHandlePlayerSpawnEvents();
   useHandlePlayerStateUpdatedEvent();
   useHandleChatMessageEvent();
+  useHandleCombatEvents();
 
   return (
     <TerrainProvider world_id={DEFAULT_WORLD_ID}>

@@ -17,6 +17,7 @@ export interface PlayerMovementsStoreActions {
     uid: string,
     server_tick: number,
     health: number,
+    mana: number,
   ) => void;
 }
 
@@ -27,7 +28,12 @@ export interface PlayerStatesStore
 export const usePlayerStatesStore = create<PlayerStatesStore>()(
   subscribeWithSelector((set) => ({
     player_states: {},
-    setPlayerState: (uid: string, server_tick: number, health: number) => {
+    setPlayerState: (
+      uid: string,
+      server_tick: number,
+      health: number,
+      mana: number,
+    ) => {
       if (!isValidUuid(uid)) {
         throw new TypeError(
           "Expected first argument to setPlayerState to be a valid user ID!",
@@ -39,6 +45,7 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
           ...state.player_states,
           [uid]: {
             health,
+            mana,
             server_tick,
           },
         },

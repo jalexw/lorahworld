@@ -1,0 +1,129 @@
+"use client";
+
+import { useEffect, useRef, type ReactElement } from "react";
+import { extend, useFrame } from "@react-three/fiber";
+import {
+  Mesh,
+  MeshBasicMaterial,
+  PointLight,
+  SphereGeometry,
+  type Group,
+} from "three";
+import useCombatEffectsStore, {
+  type CombatEffect,
+} from "@/stores/useCombatEffectsStore";
+
+extend({ Mesh, MeshBasicMaterial, PointLight, SphereGeometry });
+
+/** Look of each effect kind: color, final blast radius, and duration. */
+const EFFECT_STYLES = {
+  fireball_impact: {
+    color: "#ff7a1a",
+    coreColor: "#ffd23f",
+    radius: 1.4,
+    durationMs: 450,
+    lightIntensity: 14,
+  },
+  mob_death: {
+    color: "#b8f5c0",
+    coreColor: "#ffffff",
+    radius: 1.0,
+    durationMs: 350,
+    lightIntensity: 4,
+  },
+} as const;
+
+interface ExplosionEffectProps {
+  effect: CombatEffect;
+}
+
+/**
+ * A one-shot expanding, fading blast sphere. Removes itself from the store
+ * once its animation has played out.
+ */
+function ExplosionEffect({ effect }: ExplosionEffectProps): ReactElement {
+  const groupRef = useRef<Group | null>(null);
+  const shellMaterialRef = useRef<MeshBasicMaterial | null>(null);
+  const coreMaterialRef = useRef<MeshBasicMaterial | null>(null);
+  const lightRef = useRef<PointLight | null>(null);
+  const style = EFFECT_STYLES[effect.kind];
+
+  // Guarantee cleanup even if the tab is backgrounded and frames stop
+  useEffect(() => {
+    const timeout = setTimeout(
+      () => useCombatEffectsStore.getState().clearEffect(effect.effect_id),
+      style.durationMs + 250,
+    );
+    return () => clearTimeout(timeout);
+  }, [effect.effect_id, style.durationMs]);
+
+  useFrame(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const progress: number = Math.min(
+      1,
+      (performance.now() - effect.started_at_ms) / style.durationMs,
+    );
+    // Ease out: fast initial expansion that settles at the full radius
+    const eased: number = 1 - Math.pow(1 - progress, 3);
+    group.scale.setScalar(Math.max(0.05, eased * style.radius));
+    const fade: number = 1 - progress;
+    if (shellMaterialRef.current) {
+      shellMaterialRef.current.opacity = 0.6 * fade;
+    }
+    if (coreMaterialRef.current) {
+      coreMaterialRef.current.opacity = 0.9 * fade;
+    }
+    if (lightRef.current) {
+      lightRef.current.intensity = style.lightIntensity * fade;
+    }
+    if (progress >= 1) {
+      useCombatEffectsStore.getState().clearEffect(effect.effect_id);
+    }
+  });
+
+  return (
+    <group position={effect.position}>
+      <group ref={groupRef}>
+        <mesh>
+          <sphereGeometry args={[1, 16, 12]} />
+          <meshBasicMaterial
+            ref={shellMaterialRef}
+            color={style.color}
+            transparent
+            opacity={0.6}
+          />
+        </mesh>
+        <mesh scale={0.55}>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshBasicMaterial
+            ref={coreMaterialRef}
+            color={style.coreColor}
+            transparent
+            opacity={0.9}
+          />
+        </mesh>
+      </group>
+      <pointLight
+        ref={lightRef}
+        color={style.color}
+        intensity={style.lightIntensity}
+        distance={9}
+        decay={2}
+      />
+    </group>
+  );
+}
+
+/** Renders the transient combat effects (explosions, death poofs). */
+export default function CombatEffectsRenderer(): ReactElement {
+  const effects = useCombatEffectsStore((state) => state.effects);
+
+  return (
+    <>
+      {effects.map((effect: CombatEffect) => (
+        <ExplosionEffect key={effect.effect_id} effect={effect} />
+      ))}
+    </>
+  );
+}

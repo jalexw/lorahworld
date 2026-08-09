@@ -21,6 +21,11 @@ import type { AnnounceCharacterUpdatedEvent } from "./AnnounceCharacterUpdatedEv
 import type { AnnounceCharacterDeletedEvent } from "./AnnounceCharacterDeletedEvent";
 import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
 import type { AnnounceChatMessageEvent } from "./AnnounceChatMessageEvent";
+import type { AnnounceMobStateEvent } from "./AnnounceMobStateEvent";
+import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
+import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawnedEvent";
+import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemovedEvent";
+import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -41,6 +46,11 @@ export interface ServerToClientEvents {
   playerSpawnScheduled: (event: AnnouncePlayerSpawnScheduledEvent) => void;
   playerSpawned: (event: AnnouncePlayerSpawnedEvent) => void;
   playerStateUpdated: (event: PlayerStateUpdatedEvent) => void;
+  mobStateUpdated: (event: AnnounceMobStateEvent) => void;
+  mobDespawned: (event: AnnounceMobDespawnedEvent) => void;
+  projectileSpawned: (event: AnnounceProjectileSpawnedEvent) => void;
+  projectileRemoved: (event: AnnounceProjectileRemovedEvent) => void;
+  entityDamaged: (event: AnnounceEntityDamagedEvent) => void;
   playerDetails: (event: ReportPlayerDetailsEvent) => void;
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;

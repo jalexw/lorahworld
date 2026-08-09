@@ -2,6 +2,7 @@ export { itemTypeIds, isItemTypeId } from "./ItemTypeId";
 export type { ItemTypeId } from "./ItemTypeId";
 
 export type { ItemTypeDefinition } from "./ItemTypeDefinition";
+export type { ItemUseAction } from "./ItemUseAction";
 export {
   ITEM_TYPES,
   getItemTypeDefinition,

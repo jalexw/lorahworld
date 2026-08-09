@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect } from "react";
+import type {
+  AnnounceEntityDamagedEvent,
+  AnnounceMobDespawnedEvent,
+  AnnounceMobStateEvent,
+  AnnounceProjectileRemovedEvent,
+  AnnounceProjectileSpawnedEvent,
+} from "@lorahworld/common/SocketEvents";
+import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
+import useMobsStore from "@/stores/useMobsStore";
+import useProjectilesStore from "@/stores/useProjectilesStore";
+import useCombatEffectsStore from "@/stores/useCombatEffectsStore";
+import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
+
+/**
+ * Subscribes to every combat-related server event: per-tick mob snapshots,
+ * mob despawns, projectile spawns/removals, and damage notifications. State
+ * flows into the mob/projectile/effect stores, which the scene renders from.
+ */
+export default function useHandleCombatEvents(): void {
+  const connectionRef = useGameServerConnectionRef();
+  const uid: string = useActiveUserUid();
+
+  useEffect(() => {
+    if (!connectionRef.current) {
+      return;
+    }
+    const connection = connectionRef.current;
+    let cancel: boolean = false;
+
+    function onMobStateUpdated(event: AnnounceMobStateEvent): void {
+      if (cancel) return;
+      useMobsStore.getState().setMobState(event);
+    }
+
+    function onMobDespawned(event: AnnounceMobDespawnedEvent): void {
+      if (cancel) return;
+      useMobsStore.getState().removeMob(event.mob_id);
+      if (event.reason === "died") {
+        useCombatEffectsStore
+          .getState()
+          .spawnEffect("mob_death", event.position);
+      }
+    }
+
+    function onProjectileSpawned(event: AnnounceProjectileSpawnedEvent): void {
+      if (cancel) return;
+      useProjectilesStore.getState().setProjectile(event);
+    }
+
+    function onProjectileRemoved(event: AnnounceProjectileRemovedEvent): void {
+      if (cancel) return;
+      useProjectilesStore.getState().removeProjectile(event.projectile_id);
+      if (event.reason === "hit") {
+        useCombatEffectsStore
+          .getState()
+          .spawnEffect("fireball_impact", event.position);
+      }
+    }
+
+    function onEntityDamaged(event: AnnounceEntityDamagedEvent): void {
+      if (cancel) return;
+      if (event.target.kind === "mob") {
+        useMobsStore.getState().markMobDamaged(event.target.mob_id);
+      } else if (event.target.uid === uid) {
+        useLocalPlayerCombatStore.getState().markLocalPlayerDamaged();
+      }
+    }
+
+    connection.io.on("mobStateUpdated", onMobStateUpdated);
+    connection.io.on("mobDespawned", onMobDespawned);
+    connection.io.on("projectileSpawned", onProjectileSpawned);
+    connection.io.on("projectileRemoved", onProjectileRemoved);
+    connection.io.on("entityDamaged", onEntityDamaged);
+
+    return function unsubscribe(): void {
+      cancel = true;
+      connection.io.off("mobStateUpdated", onMobStateUpdated);
+      connection.io.off("mobDespawned", onMobDespawned);
+      connection.io.off("projectileSpawned", onProjectileSpawned);
+      connection.io.off("projectileRemoved", onProjectileRemoved);
+      connection.io.off("entityDamaged", onEntityDamaged);
+    };
+  }, [connectionRef, uid]);
+}

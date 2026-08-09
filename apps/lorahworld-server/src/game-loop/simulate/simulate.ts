@@ -1,14 +1,32 @@
 import LorahworldServerGameStateBuilder, {
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
+import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+
+export interface ISimulateResult {
+  state: ILorahworldServerGameState;
+  /**
+   * Combat happenings from this tick's simulation (mob attacks, projectile
+   * impacts, mob deaths), for the post-tick broadcast to turn into events.
+   */
+  combatLog: readonly TCombatLogEntry[];
+}
 
 function simulate(
   state: ILorahworldServerGameState,
   config: LorahworldServerConfig,
   logger: ILogger
 ): ILorahworldServerGameState {
+  return simulateWithCombatLog(state, config, logger).state;
+}
+
+function simulateWithCombatLog(
+  state: ILorahworldServerGameState,
+  config: LorahworldServerConfig,
+  logger: ILogger,
+): ISimulateResult {
   const server_tick: number = state.server_tick;
 
   const newState: LorahworldServerGameStateBuilder =
@@ -37,10 +55,24 @@ function simulate(
    */
   newState.updatePlayerPositions();
 
+  /**
+   * Combat: regenerate mana, run mob AI (wander/chase/attack), fly
+   * projectiles into whatever they hit, and top up the mob population.
+   * Players killed here are seen as dead by the next tick's spawn
+   * scheduling, reusing the existing respawn flow.
+   */
+  newState.regenerateMana();
+  newState.updateMobs();
+  newState.updateProjectiles();
+  newState.maybeSpawnMobs();
+
   return {
-    ...newState.exportState(),
-    server_tick: server_tick + 1,
+    state: {
+      ...newState.exportState(),
+      server_tick: server_tick + 1,
+    },
+    combatLog: newState.drainCombatLog(),
   };
 }
 
-export { simulate, simulate as default };
+export { simulate, simulateWithCombatLog, simulate as default };

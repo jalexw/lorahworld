@@ -1,8 +1,11 @@
 /**
- * Every kind of item that can exist in an inventory. For now the only item in
- * the game is the humble tree stick.
+ * Every kind of item that can exist in an inventory: the humble tree stick
+ * (a melee weapon) and the fire staff (casts fireballs).
  */
-export const itemTypeIds = ["tree_stick"] as const satisfies readonly string[];
+export const itemTypeIds = [
+  "tree_stick",
+  "fire_staff",
+] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];
 

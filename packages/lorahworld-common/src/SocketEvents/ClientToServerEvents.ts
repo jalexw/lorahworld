@@ -6,10 +6,14 @@ import type { DeleteCharacterRequest } from "./DeleteCharacterRequest";
 import type { QueryTerrainRequest } from "@/Terrain";
 import type { WorldId } from "@/WorldDefinition";
 import type { SendChatMessageRequest } from "./SendChatMessageRequest";
+import type { MeleeAttackRequest } from "./MeleeAttackRequest";
+import type { CastSpellRequest } from "./CastSpellRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
   playerMove: (input: ClientControlsInput) => void;
+  meleeAttack: (request: MeleeAttackRequest) => void;
+  castSpell: (request: CastSpellRequest) => void;
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;

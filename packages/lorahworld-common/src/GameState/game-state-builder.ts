@@ -5,8 +5,21 @@
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
+import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
+import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
+import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
+import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
+import { groundSamplerForGameState } from "./ground-sampler";
+import {
+  resolveMeleeAttack,
+  resolveSpellCast,
+  simulateMobs,
+  simulateProjectiles,
+  spawnMobsIfDue,
+  type ICombatSimulationOpts,
+} from "./simulation";
 import createDefaultGameState from "./createDefaultGameState";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import getPlayersWhoNeedSpawnScheduled from "./who-is-missing-on-spawn-schedule";
@@ -21,38 +34,10 @@ import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
-import {
-  createTerrainHeightSampler,
-  type TGroundHeightSampler,
-} from "@/Terrain/TerrainGeometry";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { WorldId } from "@/WorldDefinition";
 import { DefaultCharacterAppearance } from "@/player";
-import z from "zod";
-
-// Ground height samplers are cached per terrains-record instance and rebuilt
-// whenever new terrain definitions have been generated into it.
-const groundSamplerCache = new WeakMap<
-  object,
-  { terrain_count: number; sampler: TGroundHeightSampler }
->();
-
-function groundSamplerForGameState(
-  state: ILorahworldServerGameState,
-  chunk_size: number,
-): TGroundHeightSampler {
-  const terrains = state.terrain.terrains;
-  const terrain_count = Object.keys(terrains).length;
-  const cached = groundSamplerCache.get(terrains);
-  if (cached && cached.terrain_count === terrain_count) {
-    return cached.sampler;
-  }
-  const sampler = createTerrainHeightSampler(
-    Object.values(terrains),
-    chunk_size,
-  );
-  groundSamplerCache.set(terrains, { terrain_count, sampler });
-  return sampler;
-}
+import isValidUuid from "@/isValidUuid";
 
 interface IBaseStateBuilderOpts {
   logger: ILogger;
@@ -67,8 +52,6 @@ export interface IServerGameStateBuilderConstructorOpts extends IBaseStateBuilde
   state: ILorahworldServerGameState;
 }
 
-const uuidSchema = z.string().uuid();
-
 /**
  * @name LorahworldServerGameStateBuilder
  * @see ILorahworldServerGameState
@@ -78,10 +61,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   private _state: ILorahworldServerGameState;
   public readonly config: LorahworldServerConfig;
   protected readonly logger: ILogger;
-
-  protected isValidUuid(val: unknown): val is string {
-    return uuidSchema.safeParse(val).success;
-  }
+  /**
+   * Combat happenings recorded while this builder mutates the state (damage
+   * dealt, projectiles spawned/removed, mobs dying). Drained by the tick
+   * pipeline and turned into broadcast events; see {@link TCombatLogEntry}.
+   */
+  private combatLog: TCombatLogEntry[] = [];
 
   public static defaultGameState(world: WorldId): ILorahworldServerGameState {
     if (typeof world !== 'string') {
@@ -173,14 +158,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       throw new TypeError(
         "Invalid request instance to join game! type !== 'join'",
       );
-    } else if (typeof joinReq.uid !== 'string' || !this.isValidUuid(joinReq.uid)) {
+    } else if (typeof joinReq.uid !== 'string' || !isValidUuid(joinReq.uid)) {
       throw new TypeError(
         "Invalid user ID to join game with!",
       );
     } else if (
       typeof joinReq.character !== 'object' ||
       !joinReq.character ||
-      !this.isValidUuid(joinReq.character.character_id)
+      !isValidUuid(joinReq.character.character_id)
     ) {
       throw new TypeError(
         "Invalid character to join game with!",
@@ -216,7 +201,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public leaveGame(uid: string): void {
-    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+    if (typeof uid !== 'string' || !isValidUuid(uid)) {
       throw new TypeError(
         "Invalid user ID to remove from game!",
       );
@@ -237,7 +222,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public spawnPlayerFromSchedule(uid: string): void {
-    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+    if (typeof uid !== 'string' || !isValidUuid(uid)) {
       throw new TypeError(
         "Invalid user ID to spawn into game!",
       );
@@ -276,6 +261,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     // Player state options
     const max_health: number = this.config.max_health;
     const spawn_health: number = max_health;
+    const max_mana: number = this.config.max_mana;
+    const spawn_mana: number = max_mana;
 
     this.state = {
       ...this.state,
@@ -293,6 +280,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           uid,
           health: spawn_health,
           max_health,
+          mana: spawn_mana,
+          max_mana,
         },
       },
     };
@@ -368,7 +357,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public spawnPlayerImmediate(uid: string): void {
-    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+    if (typeof uid !== 'string' || !isValidUuid(uid)) {
       throw new TypeError("Expected first argument to be the uid of player to spawn!")
     }
     this.logger.verbose(
@@ -547,6 +536,64 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         };
       }
     }
+  }
+
+  public drainCombatLog(): readonly TCombatLogEntry[] {
+    const entries: TCombatLogEntry[] = this.combatLog;
+    this.combatLog = [];
+    return entries;
+  }
+
+  /**
+   * The state, config, and combat log handed to each combat action and
+   * simulation step (see `./simulation`). The living-player list is
+   * snapshotted here, so a player killed part-way through a step still
+   * counts as a target for the rest of it.
+   */
+  protected combatSimulationOpts(): ICombatSimulationOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logger: this.logger,
+      livingPlayers: [...this.livingPlayers],
+      log: (entry: TCombatLogEntry): void => {
+        this.combatLog.push(entry);
+      },
+    };
+  }
+
+  public applyMeleeAttack(attack: MeleeAttackRequest): void {
+    resolveMeleeAttack(this.combatSimulationOpts(), attack);
+  }
+
+  public applyCastSpell(cast: CastSpellRequest): void {
+    resolveSpellCast(this.combatSimulationOpts(), cast);
+  }
+
+  public regenerateMana(): void {
+    const manaPerTick: number = MANA_REGEN_PER_SECOND / this.config.tickrate;
+    for (const uid of this.livingPlayers) {
+      const playerState = this._state.player_states[uid];
+      if (!playerState || playerState.mana >= playerState.max_mana) {
+        continue;
+      }
+      playerState.mana = Math.min(
+        playerState.max_mana,
+        playerState.mana + manaPerTick,
+      );
+    }
+  }
+
+  public updateProjectiles(): void {
+    simulateProjectiles(this.combatSimulationOpts());
+  }
+
+  public updateMobs(): void {
+    simulateMobs(this.combatSimulationOpts());
+  }
+
+  public maybeSpawnMobs(): void {
+    spawnMobsIfDue(this.combatSimulationOpts());
   }
 
   public get currentPlayers(): Set<string> {

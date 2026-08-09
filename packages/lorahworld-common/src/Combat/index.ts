@@ -1,0 +1,53 @@
+export {
+  MELEE_ATTACK_DAMAGE,
+  MELEE_ATTACK_RANGE,
+  MELEE_ATTACK_ARC_RADIANS,
+  MELEE_ATTACK_VERTICAL_REACH,
+  MELEE_ATTACK_COOLDOWN_SECONDS,
+  SPELL_CAST_HEIGHT,
+  SPELL_CAST_FORWARD_OFFSET,
+  MANA_REGEN_PER_SECOND,
+  PLAYER_HITBOX_RADIUS,
+  PLAYER_HITBOX_CENTER_HEIGHT,
+  MAX_MOBS_PER_WORLD,
+  MOB_SPAWN_INTERVAL_SECONDS,
+  MOB_SPAWN_MIN_RADIUS,
+  MOB_SPAWN_MAX_RADIUS,
+  MOB_WANDER_CHANGE_MIN_SECONDS,
+  MOB_WANDER_CHANGE_MAX_SECONDS,
+  secondsToTicks,
+} from "./combat-constants";
+
+export {
+  mobTypeIds,
+  isMobTypeId,
+  MOB_TYPES,
+  getMobTypeDefinition,
+  listMobTypeDefinitions,
+} from "./MobType";
+export type { MobTypeId, MobTypeDefinition } from "./MobType";
+
+export {
+  spellIds,
+  isSpellId,
+  SPELLS,
+  getSpellDefinition,
+  listSpellDefinitions,
+} from "./Spell";
+export type { SpellId, SpellDefinition, SpellProjectileConfig } from "./Spell";
+
+export {
+  isTargetInMeleeArc,
+  smallestAngleDelta,
+  distancePointToSegment,
+  aimDirection,
+} from "./combat-math";
+export type { IMeleeArcTestOpts } from "./combat-math";
+
+export { serverMobStateSchema } from "./ServerMobState";
+export type { ServerMobState } from "./ServerMobState";
+
+export { serverProjectileStateSchema, projectileTypeIds } from "./ServerProjectileState";
+export type { ServerProjectileState, ProjectileTypeId } from "./ServerProjectileState";
+
+export type { TCombatLogEntry, TCombatEntityRef } from "./CombatLogEntry";

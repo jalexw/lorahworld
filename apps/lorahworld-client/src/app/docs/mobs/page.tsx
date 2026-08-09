@@ -1,0 +1,98 @@
+import "server-only";
+import type { ReactElement } from "react";
+import type { Metadata } from "next";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@schemavaults/ui";
+import {
+  listMobTypeDefinitions,
+  MAX_MOBS_PER_WORLD,
+  MOB_SPAWN_INTERVAL_SECONDS,
+  MOB_SPAWN_MAX_RADIUS,
+  MOB_SPAWN_MIN_RADIUS,
+  type MobTypeDefinition,
+} from "@lorahworld/common/Combat";
+import {
+  buildMobWikiStats,
+  DocsArticleHeader,
+  MobPreview,
+  mobWikiAnchorId,
+  WikiStatList,
+  type WikiStat,
+} from "@/components/docs";
+
+const MOBS_DESCRIPTION =
+  "Every creature that spawns in the world, what it does to you, and what it looks like from every angle.";
+
+function MobWikiEntry({
+  definition,
+}: {
+  definition: MobTypeDefinition;
+}): ReactElement {
+  const stats: WikiStat[] = buildMobWikiStats(definition);
+
+  return (
+    <Card id={mobWikiAnchorId(definition.mob_type_id)} className="scroll-mt-4">
+      <CardHeader className="flex flex-col gap-1.5 space-y-0">
+        <CardTitle className="text-xl">{definition.display_name}</CardTitle>
+        <div className="flex flex-row flex-wrap items-center gap-2">
+          <Badge variant="default">{definition.max_health} health</Badge>
+          <Badge variant="secondary">
+            {definition.attack_damage} damage per hit
+          </Badge>
+          <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            {definition.mob_type_id}
+          </code>
+        </div>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <MobPreview
+          mob_type_id={definition.mob_type_id}
+          display_name={definition.display_name}
+        />
+        <WikiStatList stats={stats} />
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function DocsMobsPage(): ReactElement {
+  const mobs: readonly MobTypeDefinition[] = listMobTypeDefinitions();
+
+  return (
+    <article className="flex flex-col gap-6">
+      <DocsArticleHeader title="Mobs" description={MOBS_DESCRIPTION}>
+        <p className="text-sm text-muted-foreground">
+          A world tops itself up to {MAX_MOBS_PER_WORLD} mobs, trying to place
+          one every {MOB_SPAWN_INTERVAL_SECONDS} seconds in a ring{" "}
+          {MOB_SPAWN_MIN_RADIUS}–{MOB_SPAWN_MAX_RADIUS} units around a living
+          player — close enough to find you, far enough not to land on your
+          head. Empty worlds spawn nothing. A mob wanders aimlessly until a
+          player strays inside its aggro radius, then chases them down and
+          swings whenever it is in range and off cooldown. Which one spawns is
+          a weighted roll, so the rarer types show up less often.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Each preview below is the mob&rsquo;s actual in-game model, rendered
+          in your browser — drag it around to look at the thing that is about
+          to bite you.
+        </p>
+      </DocsArticleHeader>
+
+      <section className="flex flex-col gap-4">
+        {mobs.map((definition: MobTypeDefinition) => (
+          <MobWikiEntry key={definition.mob_type_id} definition={definition} />
+        ))}
+      </section>
+    </article>
+  );
+}
+
+export const metadata: Metadata = {
+  title: "Mobs",
+  description: MOBS_DESCRIPTION,
+};

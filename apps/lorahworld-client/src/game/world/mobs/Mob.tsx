@@ -1,30 +1,14 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  type ComponentType,
-  type ReactElement,
-} from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, MeshStandardMaterial } from "three";
 import { Color } from "three";
-import type { MobTypeId } from "@lorahworld/common/Combat";
 import useMobsStore, { type MobsStoreItem } from "@/stores/useMobsStore";
 import { shouldSnapCharacterToTarget } from "@/game/hooks/characterPlacement";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
-import SlimeModel, { type MobModelProps } from "./SlimeModel";
-import ImpModel from "./ImpModel";
+import { getMobModel, type MobModelRegistryEntry } from "./mob-models";
 import MobHealthBar from "./MobHealthBar";
-
-/** Each mob type's model component and how high its health bar floats. */
-const MOB_MODELS: Record<
-  MobTypeId,
-  { Model: ComponentType<MobModelProps>; health_bar_height: number }
-> = {
-  slime: { Model: SlimeModel, health_bar_height: 1.15 },
-  imp: { Model: ImpModel, health_bar_height: 1.65 },
-};
 
 /** How long the red damage flash lasts on a mob's body. */
 const DAMAGE_FLASH_MS = 180;
@@ -123,7 +107,8 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
   if (!mob_type_id) {
     return null;
   }
-  const { Model, health_bar_height } = MOB_MODELS[mob_type_id];
+  const { Model, health_bar_height }: MobModelRegistryEntry =
+    getMobModel(mob_type_id);
 
   return (
     <group ref={groupRef}>

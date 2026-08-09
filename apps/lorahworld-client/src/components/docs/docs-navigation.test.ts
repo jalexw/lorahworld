@@ -20,7 +20,12 @@ function entryForHref(href: string): DocsNavigationEntry {
 describe("DOCS_NAVIGATION", () => {
   test("covers the wiki's pages exactly once each", () => {
     const hrefs: string[] = DOCS_NAVIGATION.map((entry) => entry.href);
-    expect(hrefs).toEqual([DOCS_HOME_HREF, "/docs/items", "/docs/spells"]);
+    expect(hrefs).toEqual([
+      DOCS_HOME_HREF,
+      "/docs/items",
+      "/docs/spells",
+      "/docs/mobs",
+    ]);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
@@ -36,6 +41,7 @@ describe("DOCS_NAVIGATION", () => {
     expect(listDocsArticleEntries().map((entry) => entry.href)).toEqual([
       "/docs/items",
       "/docs/spells",
+      "/docs/mobs",
     ]);
   });
 });

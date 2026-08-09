@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  getMobTypeDefinition,
   getSpellDefinition,
+  listMobTypeDefinitions,
   listSpellDefinitions,
   MELEE_ATTACK_DAMAGE,
+  type MobTypeDefinition,
 } from "@lorahworld/common/Combat";
 import {
   getItemTypeDefinition,
@@ -14,6 +17,12 @@ import {
   listItemTypesCastingSpell,
   spellProjectileRange,
 } from "./spell-wiki-stats";
+import {
+  buildMobWikiStats,
+  mobDamagePerSecond,
+  mobSpawnShare,
+  mobWikiAnchorId,
+} from "./mob-wiki-stats";
 import type { WikiStat } from "./wiki-stat-list";
 
 function statValue(stats: readonly WikiStat[], label: string): unknown {
@@ -87,5 +96,39 @@ describe("spell wiki stats", () => {
     expect(
       listItemTypesCastingSpell("fireball").map((item) => item.item_type_id),
     ).toEqual(["fire_staff"]);
+  });
+});
+
+describe("mob wiki stats", () => {
+  test("a mob's stats come from its registry entry", () => {
+    const imp: MobTypeDefinition = getMobTypeDefinition("imp");
+    const stats: WikiStat[] = buildMobWikiStats(imp);
+    expect(statValue(stats, "Health")).toBe(String(imp.max_health));
+    expect(statValue(stats, "Attack damage")).toBe(String(imp.attack_damage));
+    expect(statValue(stats, "Aggro radius")).toBe(`${imp.aggro_radius} units`);
+    expect(statValue(stats, "Chase speed")).toBe(`${imp.move_speed} units/s`);
+  });
+
+  test("damage per second follows the attack cooldown", () => {
+    const slime: MobTypeDefinition = getMobTypeDefinition("slime");
+    expect(mobDamagePerSecond(slime)).toBeCloseTo(
+      slime.attack_damage / slime.attack_cooldown_seconds,
+    );
+  });
+
+  test("spawn shares are the registry's weights, and add up to everything", () => {
+    const shares: number[] = listMobTypeDefinitions().map(mobSpawnShare);
+    expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+    expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(0.7);
+    expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(0.3);
+  });
+
+  test("every mob type in the registry documents itself", () => {
+    for (const definition of listMobTypeDefinitions()) {
+      expect(buildMobWikiStats(definition).length).toBeGreaterThan(0);
+      expect(mobWikiAnchorId(definition.mob_type_id)).toBe(
+        `mob-${definition.mob_type_id}`,
+      );
+    }
   });
 });

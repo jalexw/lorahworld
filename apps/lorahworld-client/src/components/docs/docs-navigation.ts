@@ -1,4 +1,10 @@
-import { BookOpen, Sparkles, Swords, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  PawPrint,
+  Sparkles,
+  Swords,
+  type LucideIcon,
+} from "lucide-react";
 
 /**
  * One page of the in-client wiki. The docs sidebar and the wiki's landing
@@ -35,6 +41,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every castable spell: mana cost, cooldown, and how its projectile flies.",
     icon: Sparkles,
+  },
+  {
+    href: "/docs/mobs",
+    label: "Mobs",
+    description:
+      "Every creature that spawns in the world, in 3D, with the stats it fights you with.",
+    icon: PawPrint,
   },
 ];
 

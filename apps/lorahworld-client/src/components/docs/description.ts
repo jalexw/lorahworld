@@ -3,6 +3,6 @@
  * the index page's link into it.
  */
 export const DOCS_DESCRIPTION =
-  "A wiki for Lorahworld's items and spells, generated from the game's own data." as const satisfies string;
+  "A wiki for Lorahworld's items, spells and mobs, generated from the game's own data." as const satisfies string;
 
 export default DOCS_DESCRIPTION;

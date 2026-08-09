@@ -8,7 +8,7 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
 } from "three";
-import type { MobModelProps } from "./SlimeModel";
+import type { MobModelProps } from "./MobModelProps";
 
 extend({ Mesh, MeshStandardMaterial, SphereGeometry, ConeGeometry });
 

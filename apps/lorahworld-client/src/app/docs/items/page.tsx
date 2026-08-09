@@ -11,6 +11,10 @@ import {
   CardTitle,
 } from "@schemavaults/ui";
 import {
+  getSpellDefinition,
+  type SpellDefinition,
+} from "@lorahworld/common/Combat";
+import {
   INVENTORY_CAPACITY,
   listItemTypeDefinitions,
   type ItemTypeDefinition,
@@ -35,6 +39,10 @@ function ItemWikiEntry({
 }): ReactElement {
   const stats: WikiStat[] = buildItemWikiStats(definition);
   const use_action = definition.use_action;
+  const spell: SpellDefinition | undefined =
+    use_action?.kind === "spell"
+      ? getSpellDefinition(use_action.spell_id)
+      : undefined;
 
   return (
     <Card id={itemWikiAnchorId(definition.item_type_id)} className="scroll-mt-4">
@@ -66,17 +74,27 @@ function ItemWikiEntry({
             Nothing happens when this item is used.
           </p>
         )}
-        {use_action?.kind === "spell" && (
-          <p className="text-sm text-muted-foreground">
-            Casting is aimed with the camera.{" "}
+        {spell && (
+          <div className="flex flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>
+              Casting is aimed with the camera. For how its projectile flies,
+              read the spell&rsquo;s entry:
+            </span>
             <Link
-              href={`/docs/spells#${spellWikiAnchorId(use_action.spell_id)}`}
-              className="font-medium text-foreground underline underline-offset-4"
+              href={`/docs/spells#${spellWikiAnchorId(spell.spell_id)}`}
+              className="flex flex-row items-center gap-1.5 rounded-md border px-2 py-1 transition-colors hover:bg-muted/60"
             >
-              Read the spell&rsquo;s entry
-            </Link>{" "}
-            for how its projectile flies.
-          </p>
+              <img
+                src={spell.icon_path}
+                alt=""
+                aria-hidden
+                className="h-5 w-5 select-none object-contain [image-rendering:pixelated]"
+              />
+              <span className="font-medium text-foreground">
+                {spell.display_name}
+              </span>
+            </Link>
+          </div>
         )}
       </CardContent>
     </Card>

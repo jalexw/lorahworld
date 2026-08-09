@@ -37,14 +37,22 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
 
   return (
     <Card id={spellWikiAnchorId(spell.spell_id)} className="scroll-mt-4">
-      <CardHeader className="flex flex-col gap-1.5 space-y-0">
-        <CardTitle className="text-xl">{spell.display_name}</CardTitle>
-        <CardDescription>{spell.description}</CardDescription>
-        <div className="flex flex-row flex-wrap items-center gap-2">
-          <Badge variant="default">{spell.mana_cost} mana</Badge>
-          <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-            {spell.spell_id}
-          </code>
+      <CardHeader className="flex flex-row items-start gap-4 space-y-0">
+        <img
+          src={spell.icon_path}
+          alt=""
+          aria-hidden
+          className="h-16 w-16 shrink-0 select-none rounded-md border bg-black/20 object-contain p-1.5 [image-rendering:pixelated]"
+        />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <CardTitle className="text-xl">{spell.display_name}</CardTitle>
+          <CardDescription>{spell.description}</CardDescription>
+          <div className="flex flex-row flex-wrap items-center gap-2">
+            <Badge variant="default">{spell.mana_cost} mana</Badge>
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+              {spell.spell_id}
+            </code>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

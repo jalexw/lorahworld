@@ -104,7 +104,11 @@ registered in `CharacterAnimationClipLoaders.ts` (which also types
 `CharacterAnimationClipId`) and turned into Three.js `AnimationClip`s by
 `CharacterClipFactory`. Keyframe transforms target the named rig groups from
 `CharacterModel/CharacterBodyPartEnum.ts`. Registering a clip is enough for it
-to appear in the character editor's preview animation selector.
+to appear in the character editor's preview animation selector; a `loop: false`
+clip additionally gets a "Play again" button next to the selector (the editor's
+preview animation context carries a playback counter that both selecting and
+replaying bump, so a one-shot clip that already clamped can be restarted
+without re-selecting it).
 
 `getDesiredMovementAnimation.ts` picks the clip from a player's velocity —
 airborne → `jumping`, otherwise idle / walking / running by horizontal speed,

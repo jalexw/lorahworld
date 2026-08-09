@@ -1,0 +1,83 @@
+import "server-only";
+import type { ReactElement } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@schemavaults/ui";
+import { listItemTypeDefinitions } from "@lorahworld/common/Inventory";
+import { listSpellDefinitions } from "@lorahworld/common/Combat";
+import {
+  DocsArticleHeader,
+  listDocsArticleEntries,
+  type DocsNavigationEntry,
+} from "@/components/docs";
+
+/**
+ * How many entries each wiki article documents, keyed by its route. Counted
+ * from the shared registries, so an article never advertises a stale number.
+ */
+function articleEntryCounts(): Record<string, string> {
+  const items: number = listItemTypeDefinitions().length;
+  const spells: number = listSpellDefinitions().length;
+  return {
+    "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
+    "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,
+  };
+}
+
+export default function DocsIndexPage(): ReactElement {
+  const counts: Record<string, string> = articleEntryCounts();
+
+  return (
+    <article className="flex flex-col gap-6">
+      <DocsArticleHeader
+        title="Lorahworld Wiki"
+        description="Field notes on the things you can carry and cast in Lorahworld."
+      />
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {listDocsArticleEntries().map((entry: DocsNavigationEntry) => {
+          const Icon = entry.icon;
+          const count: string | undefined = counts[entry.href];
+          return (
+            <Link key={entry.href} href={entry.href} className="flex">
+              <Card className="w-full transition-colors hover:border-foreground/30 hover:bg-muted/40">
+                <CardHeader>
+                  <CardTitle className="flex flex-row items-center gap-2 text-lg">
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                    {entry.label}
+                    {count && (
+                      <span className="ml-auto text-sm font-normal text-muted-foreground">
+                        {count}
+                      </span>
+                    )}
+                  </CardTitle>
+                  <CardDescription>{entry.description}</CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
+          );
+        })}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Where these numbers come from</h2>
+        <p className="text-sm text-muted-foreground">
+          Nothing here is written by hand twice. Every entry is rendered from
+          the same registries the game itself runs on — the item types and
+          their use actions, the spell definitions, and the shared combat
+          tuning constants — so the wiki changes when the game does, and the
+          stats you read are the ones the server simulates.
+        </p>
+      </section>
+    </article>
+  );
+}
+
+export const metadata: Metadata = {
+  title: "Overview",
+};

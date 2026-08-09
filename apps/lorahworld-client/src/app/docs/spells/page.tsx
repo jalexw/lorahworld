@@ -1,0 +1,109 @@
+import "server-only";
+import type { ReactElement } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@schemavaults/ui";
+import {
+  listSpellDefinitions,
+  MANA_REGEN_PER_SECOND,
+  type SpellDefinition,
+} from "@lorahworld/common/Combat";
+import type { ItemTypeDefinition } from "@lorahworld/common/Inventory";
+import {
+  buildSpellWikiStats,
+  DocsArticleHeader,
+  itemWikiAnchorId,
+  listItemTypesCastingSpell,
+  spellWikiAnchorId,
+  WikiStatList,
+  type WikiStat,
+} from "@/components/docs";
+
+const SPELLS_DESCRIPTION =
+  "Every spell a character can cast: what it costs, how often it can be cast, and how its projectile flies.";
+
+function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
+  const stats: WikiStat[] = buildSpellWikiStats(spell);
+  const casters: ItemTypeDefinition[] = listItemTypesCastingSpell(
+    spell.spell_id,
+  );
+
+  return (
+    <Card id={spellWikiAnchorId(spell.spell_id)} className="scroll-mt-4">
+      <CardHeader className="flex flex-col gap-1.5 space-y-0">
+        <CardTitle className="text-xl">{spell.display_name}</CardTitle>
+        <CardDescription>{spell.description}</CardDescription>
+        <div className="flex flex-row flex-wrap items-center gap-2">
+          <Badge variant="default">{spell.mana_cost} mana</Badge>
+          <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            {spell.spell_id}
+          </code>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <WikiStatList stats={stats} />
+        <div className="flex flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>Cast with:</span>
+          {casters.length > 0 ? (
+            casters.map((item: ItemTypeDefinition) => (
+              <Link
+                key={item.item_type_id}
+                href={`/docs/items#${itemWikiAnchorId(item.item_type_id)}`}
+                className="flex flex-row items-center gap-1.5 rounded-md border px-2 py-1 transition-colors hover:bg-muted/60"
+              >
+                <img
+                  src={item.icon_path}
+                  alt=""
+                  aria-hidden
+                  className="h-5 w-5 select-none object-contain [image-rendering:pixelated]"
+                />
+                <span className="font-medium text-foreground">
+                  {item.display_name}
+                </span>
+              </Link>
+            ))
+          ) : (
+            <span>no item casts this spell yet.</span>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function DocsSpellsPage(): ReactElement {
+  const spells: readonly SpellDefinition[] = listSpellDefinitions();
+
+  return (
+    <article className="flex flex-col gap-6">
+      <DocsArticleHeader title="Spells" description={SPELLS_DESCRIPTION}>
+        <p className="text-sm text-muted-foreground">
+          Casting spends mana, which refills on its own at{" "}
+          {MANA_REGEN_PER_SECOND} per second while you are alive. A cast is
+          aimed with the camera and launches a projectile that flies in a
+          straight line until it hits an entity, hits the terrain, or runs out
+          of time. The server checks your mana and cooldown, so a cast it
+          refuses simply never happens.
+        </p>
+      </DocsArticleHeader>
+
+      <section className="flex flex-col gap-4">
+        {spells.map((spell: SpellDefinition) => (
+          <SpellWikiEntry key={spell.spell_id} spell={spell} />
+        ))}
+      </section>
+    </article>
+  );
+}
+
+export const metadata: Metadata = {
+  title: "Spells",
+  description: SPELLS_DESCRIPTION,
+};

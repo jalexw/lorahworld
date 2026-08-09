@@ -298,5 +298,22 @@ with a toast when invalid).
   stores, and has no "Save and play" button — appearances leave it as
   exported JSON.
 
+### Wiki (`app/docs/` + `components/docs/`)
+`/docs` is an in-client wiki, linked from the index page. It needs neither an
+account nor a game server (so it sits outside the `(authenticated)` route
+group) and is rendered from the shared registries rather than hand-written
+prose: `/docs/items` walks `ITEM_TYPES` (describing each item by its
+`use_action` — a melee weapon gets the shared melee tuning constants, a spell
+focus inherits the cost and damage of the spell it casts) and `/docs/spells`
+walks `SPELLS`, listing the items that cast each spell by filtering the item
+registry. The two pages cross-link through per-entry anchors
+(`#item-<id>` / `#spell-<id>`). Adding an item or a spell therefore documents
+itself; adding a wiki *page* is a route under `app/docs/` plus an entry in
+`components/docs/docs-navigation.ts` (which the sidebar and the wiki's landing
+page both render).
+
+The docs pages are server components, and `cn` from `@schemavaults/ui` is a
+client-only export — compose plain class strings there instead of calling it.
+
 ### Path Aliases
 Both client and server use `@/*` to map to `./src/*`. The common package exports are accessed via `@lorahworld/common/*`.

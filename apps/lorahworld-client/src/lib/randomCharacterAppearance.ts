@@ -1,0 +1,78 @@
+import {
+  DefaultCharacterAppearance,
+  type PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
+import {
+  type AppearanceNumericRange,
+  BODY_SCALE_RANGE,
+  EYE_COLOR_PRESETS,
+  EYE_SIZE_RANGE,
+  EYE_TYPE_OPTIONS,
+  HAIR_COLOR_PRESETS,
+  HAIR_STYLE_OPTIONS,
+  HEAD_SCALE_RANGE,
+  PANTS_COLOR_PRESETS,
+  SHIRT_COLOR_PRESETS,
+  SHOE_COLOR_PRESETS,
+  SKIN_COLOR_PRESETS,
+} from "@/lib/character-appearance-options";
+
+/** Returns a number in `[0, 1)`, like `Math.random`. */
+export type RandomNumberGenerator = () => number;
+
+function pick<T>(options: readonly T[], random: RandomNumberGenerator): T {
+  const index: number = Math.min(
+    options.length - 1,
+    Math.floor(random() * options.length),
+  );
+  return options[index] as T;
+}
+
+/**
+ * Roll a value on one of the editor's sliders: always a multiple of the
+ * slider's step, so the randomized value is one the slider can show exactly
+ * (and does not come back as 0.7000000000000001).
+ */
+function pickOnSlider(
+  { min, max, step }: AppearanceNumericRange,
+  random: RandomNumberGenerator,
+): number {
+  const steps: number = Math.round((max - min) / step);
+  const rolled: number = min + Math.round(random() * steps) * step;
+  // Rounding to the step's precision keeps binary floating point noise out of
+  // the exported appearance JSON.
+  const decimals: number = Math.max(0, -Math.floor(Math.log10(step)));
+  return Number(rolled.toFixed(decimals));
+}
+
+/** Chance a randomized character comes out wearing glasses. */
+const GLASSES_CHANCE = 0.25;
+
+/**
+ * Build a complete, valid appearance by rolling every option the character
+ * editor exposes. Colours come from the editor's own swatches, so the result
+ * always looks like a character somebody could have built by hand.
+ *
+ * The generator is injectable so tests can roll deterministically.
+ */
+export function randomCharacterAppearance(
+  random: RandomNumberGenerator = Math.random,
+): PlayerAppearanceDefinition {
+  return {
+    version: DefaultCharacterAppearance.version,
+    skinColor: pick(SKIN_COLOR_PRESETS, random),
+    bodyScale: pickOnSlider(BODY_SCALE_RANGE, random),
+    headScale: pickOnSlider(HEAD_SCALE_RANGE, random),
+    eyeColor: pick(EYE_COLOR_PRESETS, random),
+    eyeSize: pickOnSlider(EYE_SIZE_RANGE, random),
+    eyeType: pick(EYE_TYPE_OPTIONS, random),
+    hairColor: pick(HAIR_COLOR_PRESETS, random),
+    hairStyle: pick(HAIR_STYLE_OPTIONS, random),
+    shirtColor: pick(SHIRT_COLOR_PRESETS, random),
+    pantsColor: pick(PANTS_COLOR_PRESETS, random),
+    shoeColor: pick(SHOE_COLOR_PRESETS, random),
+    hasGlasses: random() < GLASSES_CHANCE,
+  };
+}
+
+export default randomCharacterAppearance;

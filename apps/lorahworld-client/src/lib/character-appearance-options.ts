@@ -1,0 +1,89 @@
+import type { EyeType, HairStyle } from "@lorahworld/common/player";
+import {
+  validEyeTypes,
+  validHairTypes,
+} from "@lorahworld/common/player";
+
+/**
+ * The options the character editor offers for each part of an appearance:
+ * the colour swatches its pickers suggest and the bounds of its sliders.
+ *
+ * They live here (rather than inline in the editor tabs) so the "Randomize
+ * Character" button rolls appearances the editor's own controls can express —
+ * adding a swatch or widening a slider changes both at once.
+ */
+
+export interface AppearanceNumericRange {
+  min: number;
+  max: number;
+  step: number;
+}
+
+export const BODY_SCALE_RANGE = {
+  min: 0.7,
+  max: 1.3,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+export const HEAD_SCALE_RANGE = {
+  min: 0.8,
+  max: 1.5,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+export const EYE_SIZE_RANGE = {
+  min: 0.5,
+  max: 1.5,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+export const SKIN_COLOR_PRESETS: readonly string[] = [
+  "#fdbcb4",
+  "#f3d5ab",
+  "#ddb896",
+  "#ba9882",
+  "#8d5524",
+];
+
+export const EYE_COLOR_PRESETS: readonly string[] = [
+  "#3b82f6",
+  "#10b981",
+  "#8b5cf6",
+  "#f59e0b",
+  "#ef4444",
+];
+
+export const HAIR_COLOR_PRESETS: readonly string[] = [
+  "#8b4513",
+  "#000000",
+  "#fbbf24",
+  "#ef4444",
+  "#8b5cf6",
+];
+
+export const SHIRT_COLOR_PRESETS: readonly string[] = [
+  "#ef4444",
+  "#3b82f6",
+  "#10b981",
+  "#f59e0b",
+  "#8b5cf6",
+];
+
+export const PANTS_COLOR_PRESETS: readonly string[] = [
+  "#3b82f6",
+  "#1f2937",
+  "#8b4513",
+  "#10b981",
+  "#6b7280",
+];
+
+export const SHOE_COLOR_PRESETS: readonly string[] = [
+  "#1f2937",
+  "#8b4513",
+  "#dc2626",
+  "#ffffff",
+  "#6b7280",
+];
+
+export const HAIR_STYLE_OPTIONS: readonly HairStyle[] = validHairTypes;
+export const EYE_TYPE_OPTIONS: readonly EyeType[] = validEyeTypes;

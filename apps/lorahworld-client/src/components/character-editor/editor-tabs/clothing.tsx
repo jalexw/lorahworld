@@ -14,6 +14,12 @@ import ColorPicker from "@/components/character-editor/color-picker";
 import useCharacterEditorConfig from "@/components/character-editor/hooks/useCharacterEditorConfig";
 import useUpdateCharacterEditorConfig from "@/components/character-editor/hooks/useUpdateCharacterEditorConfig";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import {
+  BODY_SCALE_RANGE,
+  PANTS_COLOR_PRESETS,
+  SHIRT_COLOR_PRESETS,
+  SHOE_COLOR_PRESETS,
+} from "@/lib/character-appearance-options";
 
 export default function ClothingTab(): ReactElement {
   const config = useCharacterEditorConfig();
@@ -45,7 +51,7 @@ export default function ClothingTab(): ReactElement {
               onChange={(color: string) =>
                 dispatch((config) => ({ ...config, shirtColor: color }))
               }
-              presets={["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"]}
+              presets={[...SHIRT_COLOR_PRESETS]}
             />
           </div>
 
@@ -61,7 +67,7 @@ export default function ClothingTab(): ReactElement {
                   pantsColor: color,
                 }))
               }
-              presets={["#3b82f6", "#1f2937", "#8b4513", "#10b981", "#6b7280"]}
+              presets={[...PANTS_COLOR_PRESETS]}
             />
           </div>
 
@@ -72,7 +78,7 @@ export default function ClothingTab(): ReactElement {
               onChange={(color) =>
                 dispatch((config) => ({ ...config, shoeColor: color }))
               }
-              presets={["#1f2937", "#8b4513", "#dc2626", "#ffffff", "#6b7280"]}
+              presets={[...SHOE_COLOR_PRESETS]}
             />
           </div>
 
@@ -85,9 +91,9 @@ export default function ClothingTab(): ReactElement {
               onValueChange={([value]) =>
                 dispatch((config) => ({ ...config, bodyScale: value }))
               }
-              min={0.7}
-              max={1.3}
-              step={0.1}
+              min={BODY_SCALE_RANGE.min}
+              max={BODY_SCALE_RANGE.max}
+              step={BODY_SCALE_RANGE.step}
               className="w-full"
             />
           </div>

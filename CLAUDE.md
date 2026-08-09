@@ -324,6 +324,14 @@ auto-rotate) and "Character Data" (the appearance JSON, plus its export/import
 buttons — imports are validated with the shared appearance schema and rejected
 with a toast when invalid).
 
+The preview header carries "Randomize Character" (a dice roll of every option)
+next to "Reset Character". The roll itself is
+`lib/randomCharacterAppearance.ts`, a pure function taking an injectable RNG so
+it can be tested; it picks from `lib/character-appearance-options.ts`, which is
+also what the editor tabs read for their colour swatches and slider bounds — so
+a randomized character is always one the editor's own controls could have
+built, and widening a slider or adding a swatch changes both at once.
+
 `CharacterEditorProviders` takes a `mode` (`components/character-editor/CharacterEditorMode.ts`):
 - `online` — `/game/character-editor`: edits the selected character (falling
   back to the saved local draft) and shows "Save and play".

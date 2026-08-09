@@ -9,6 +9,7 @@ import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import useLocalPlayerCombatStore, {
   type LocalPlayerCombatAction,
 } from "@/stores/useLocalPlayerCombatStore";
+import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 
 export interface IUseCharacterAnimationsControllerInputs {
   // Actions interface that allows control over character animations
@@ -74,13 +75,20 @@ export function useCharacterAnimationsController(
       velocity = opts.physicsEngine.getVelocity(opts.uid);
     }
 
+    // Crouching cannot be read off the velocity, so it comes from the input
+    // for the controlled character and from the server's broadcast for
+    // everyone else
+    const crouching: boolean = opts.isLocalPlayer
+      ? useLocalPlayerCrouchStore.getState().crouching
+      : (opts.movementRef.current?.crouching ?? false);
+
     const last = lastAppliedRef.current;
 
     // A playing combat action overrides the velocity-driven movement pick
     const combatAction = getActiveCombatAction(opts.isLocalPlayer);
     const desired: string = combatAction
       ? combatAction.clipId
-      : getDesiredMovementAnimation(velocity, last?.animation);
+      : getDesiredMovementAnimation(velocity, last?.animation, crouching);
     const combatActionStartedAtMs: number | null =
       combatAction?.startedAtMs ?? null;
 

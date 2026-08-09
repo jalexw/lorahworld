@@ -50,7 +50,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }

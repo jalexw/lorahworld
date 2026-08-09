@@ -16,13 +16,23 @@ import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
 import { CAMERA_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
+import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
+
+/**
+ * Seconds the first-person view takes to sink into (or rise out of) the
+ * crouch, matching the character animation's crossfade so the two move
+ * together instead of the eye level snapping.
+ */
+const CROUCH_CAMERA_EASE_SECONDS = 0.15;
 
 function Camera(): ReactElement {
   const cameraRef = useRef<PerspectiveCameraThree>(null);
   const player = useControlledPlayer();
   const mode = useCameraViewModeStore((state) => state.mode);
+  // How far the view has eased into the crouch: 0 standing, 1 crouched
+  const crouchFractionRef = useRef<number>(0);
 
   // Click-to-lock mouse look drives the camera orientation store
   usePointerLockMouseLook();
@@ -38,7 +48,7 @@ function Camera(): ReactElement {
     };
   }, [mode, player]);
 
-  useFrame(() => {
+  useFrame((_state, delta: number) => {
     if (cameraRef.current) {
       // Follow the rendered character mesh itself (smoothed, client
       // predicted) so the camera and character never move relative to each
@@ -73,11 +83,24 @@ function Camera(): ReactElement {
             ? scheduledSpawn.spawn_location
             : WORLD_ORIGIN;
       }
+      // Ease the eye level toward the crouch state the player is holding
+      const crouchTarget: number = useLocalPlayerCrouchStore.getState()
+        .crouching
+        ? 1
+        : 0;
+      const easeStep: number = Math.min(
+        1,
+        delta / CROUCH_CAMERA_EASE_SECONDS,
+      );
+      crouchFractionRef.current +=
+        (crouchTarget - crouchFractionRef.current) * easeStep;
+
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
       const placement: CameraPlacement = calculateCameraPosition(
         new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
         { yaw, pitch: pitchByMode[mode] },
         { ...defaultCameraSettings, mode },
+        crouchFractionRef.current,
       );
       const { position, lookTarget } = placement;
       cameraRef.current.position.set(position.x, position.y, position.z);

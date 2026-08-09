@@ -533,6 +533,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           position: newPosition,
           velocity: newVelocity,
           last_input_sequence: lastInput?.sequence,
+          crouching: lastInput?.crouch ?? false,
         };
       }
     }

@@ -22,6 +22,7 @@ export interface PlayerMovementsStoreActions {
     position: [number, number, number],
     velocity: [number, number, number],
     last_input_sequence?: number,
+    crouching?: boolean,
   ) => void;
 
   clearPlayerMovement: (uid: string) => void;
@@ -43,6 +44,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
       position: [number, number, number],
       velocity: [number, number, number],
       last_input_sequence?: number,
+      crouching?: boolean,
     ) => {
       if (!isValidUuid(uid)) {
         throw new TypeError(
@@ -62,6 +64,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
             position,
             velocity,
             last_input_sequence: last_input_sequence ?? 0,
+            crouching: crouching ?? false,
           },
         },
       }));

@@ -12,6 +12,8 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
       last_input_sequence: z.number().nonnegative().int(),
+      /** Whether the player is crouching, which drives the crouch animations. */
+      crouching: z.boolean().optional(),
     })
     .required({
       type: true,

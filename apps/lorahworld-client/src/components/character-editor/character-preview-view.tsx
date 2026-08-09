@@ -18,6 +18,7 @@ import {
   useSetAvailableCharacterPreviewAnimations,
 } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import PreviewAnimationSelector from "./PreviewAnimationSelector";
+import PreviewAnimationReplayButton from "./PreviewAnimationReplayButton";
 import PreviewItemSelector from "./PreviewItemSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
@@ -112,6 +113,7 @@ function PreviewAnimationSelectorButtons(): ReactElement {
         Animations:
       </span>
       <PreviewAnimationSelector />
+      <PreviewAnimationReplayButton />
       <span className="text-sm font-medium flex items-center gap-2">
         <Hand className="w-4 h-4" />
         Held item:

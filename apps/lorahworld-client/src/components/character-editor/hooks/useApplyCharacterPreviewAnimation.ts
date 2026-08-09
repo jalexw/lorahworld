@@ -8,6 +8,7 @@ import {
 import { type RefObject, useDeferredValue, useEffect } from "react";
 import type { Group } from "three";
 import useActivePreviewAnimation from "./useActivePreviewAnimation";
+import { usePreviewAnimationPlayback } from "./useReplayPreviewAnimation";
 import useDebug from "@/hooks/useDebug";
 
 export default function useApplyCharacterPreviewAnimation(
@@ -20,6 +21,10 @@ export default function useApplyCharacterPreviewAnimation(
   const action_id: CharacterAnimationClipId | null = useDeferredValue(
     activePreviewAnimation,
   );
+  // Changes on every selection *and* on every replay, so re-playing a one-shot
+  // clip that already clamped on its last pose restarts it.
+  const activePlayback: number = usePreviewAnimationPlayback();
+  const playback: number = useDeferredValue(activePlayback);
   const debug: boolean = useDebug();
 
   useEffect(() => {
@@ -72,5 +77,5 @@ export default function useApplyCharacterPreviewAnimation(
         }
       }
     }
-  }, [action_id, actionsRef, debug]);
+  }, [action_id, playback, actionsRef, debug]);
 }

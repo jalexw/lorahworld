@@ -9,14 +9,9 @@ import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
-import type { ServerMobState } from "@/Combat/ServerMobState";
 import type { ServerProjectileState } from "@/Combat/ServerProjectileState";
-import type { TCombatEntityRef, TCombatLogEntry } from "@/Combat/CombatLogEntry";
-import {
-  getMobTypeDefinition,
-  listMobTypeDefinitions,
-  type MobTypeDefinition,
-} from "@/Combat/MobType";
+import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
+import { getMobTypeDefinition } from "@/Combat/MobType";
 import {
   getSpellDefinition,
   isSpellId,
@@ -32,20 +27,18 @@ import {
   SPELL_CAST_FORWARD_OFFSET,
   MANA_REGEN_PER_SECOND,
   PLAYER_HITBOX_RADIUS,
-  PLAYER_HITBOX_CENTER_HEIGHT,
-  MAX_MOBS_PER_WORLD,
-  MOB_SPAWN_INTERVAL_SECONDS,
-  MOB_SPAWN_MIN_RADIUS,
-  MOB_SPAWN_MAX_RADIUS,
-  MOB_WANDER_CHANGE_MIN_SECONDS,
-  MOB_WANDER_CHANGE_MAX_SECONDS,
   secondsToTicks,
 } from "@/Combat/combat-constants";
+import { isTargetInMeleeArc, aimDirection } from "@/Combat/combat-math";
+import { groundSamplerForGameState } from "./ground-sampler";
 import {
-  isTargetInMeleeArc,
-  distancePointToSegment,
-  aimDirection,
-} from "@/Combat/combat-math";
+  damageMob,
+  damagePlayer,
+  simulateMobs,
+  simulateProjectiles,
+  spawnMobsIfDue,
+  type ICombatSimulationOpts,
+} from "./simulation";
 import createDefaultGameState from "./createDefaultGameState";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import getPlayersWhoNeedSpawnScheduled from "./who-is-missing-on-spawn-schedule";
@@ -60,99 +53,10 @@ import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
-import {
-  createTerrainHeightSampler,
-  MAX_PLAYER_STEP_UP_HEIGHT,
-  type TGroundHeightSampler,
-} from "@/Terrain/TerrainGeometry";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { WorldId } from "@/WorldDefinition";
 import { DefaultCharacterAppearance } from "@/player";
 import z from "zod";
-
-// Ground height samplers are cached per terrains-record instance and rebuilt
-// whenever new terrain definitions have been generated into it.
-const groundSamplerCache = new WeakMap<
-  object,
-  { terrain_count: number; sampler: TGroundHeightSampler }
->();
-
-function groundSamplerForGameState(
-  state: ILorahworldServerGameState,
-  chunk_size: number,
-): TGroundHeightSampler {
-  const terrains = state.terrain.terrains;
-  const terrain_count = Object.keys(terrains).length;
-  const cached = groundSamplerCache.get(terrains);
-  if (cached && cached.terrain_count === terrain_count) {
-    return cached.sampler;
-  }
-  const sampler = createTerrainHeightSampler(
-    Object.values(terrains),
-    chunk_size,
-  );
-  groundSamplerCache.set(terrains, { terrain_count, sampler });
-  return sampler;
-}
-
-function pointAlongSegment(
-  from: readonly [number, number, number],
-  to: readonly [number, number, number],
-  t: number,
-): [number, number, number] {
-  return [
-    from[0] + (to[0] - from[0]) * t,
-    from[1] + (to[1] - from[1]) * t,
-    from[2] + (to[2] - from[2]) * t,
-  ];
-}
-
-/**
- * Ground-locked movement for mobs: step horizontally, refusing (or sliding
- * along) rises taller than a player could step up — the same wall rule
- * player movement uses — and snap to the ground height at the destination.
- */
-function moveAlongTerrain(
-  position: readonly [number, number, number],
-  stepX: number,
-  stepZ: number,
-  sampleGroundHeight: TGroundHeightSampler,
-): [number, number, number] {
-  const isBlocked = (atX: number, atZ: number): boolean =>
-    sampleGroundHeight(atX, atZ) - position[1] > MAX_PLAYER_STEP_UP_HEIGHT;
-  let x: number = position[0] + stepX;
-  let z: number = position[2] + stepZ;
-  if (isBlocked(x, z)) {
-    if (!isBlocked(x, position[2])) {
-      z = position[2];
-    } else if (!isBlocked(position[0], z)) {
-      x = position[0];
-    } else {
-      x = position[0];
-      z = position[2];
-    }
-  }
-  return [x, sampleGroundHeight(x, z), z];
-}
-
-function pickWeightedMobType(): MobTypeDefinition {
-  const definitions: readonly MobTypeDefinition[] = listMobTypeDefinitions();
-  const totalWeight: number = definitions.reduce(
-    (sum, definition) => sum + definition.spawn_weight,
-    0,
-  );
-  let roll: number = Math.random() * totalWeight;
-  for (const definition of definitions) {
-    roll -= definition.spawn_weight;
-    if (roll <= 0) {
-      return definition;
-    }
-  }
-  const fallback = definitions[definitions.length - 1];
-  if (!fallback) {
-    throw new Error("No mob types registered!");
-  }
-  return fallback;
-}
 
 interface IBaseStateBuilderOpts {
   logger: ILogger;
@@ -670,69 +574,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return secondsToTicks(seconds, this.config.tickrate);
   }
 
-  protected damagePlayer(
-    uid: string,
-    amount: number,
-    source: TCombatEntityRef,
-  ): void {
-    const playerState = this._state.player_states[uid];
-    const movementData = this._state.player_positions[uid];
-    if (!playerState || !movementData || playerState.health <= 0) {
-      return;
-    }
-    const newHealth: number = Math.max(0, playerState.health - amount);
-    playerState.health = newHealth;
-    this.combatLog.push({
-      kind: "entityDamaged",
-      target: { kind: "player", uid },
-      source,
-      amount,
-      position: [
-        movementData.position[0],
-        movementData.position[1] + PLAYER_HITBOX_CENTER_HEIGHT,
-        movementData.position[2],
-      ],
-    });
-    if (newHealth <= 0) {
-      this._state.player_last_death[uid] = this.server_tick;
-    }
-  }
-
-  protected damageMob(
-    mob_id: string,
-    amount: number,
-    source: TCombatEntityRef,
-  ): void {
-    const mob = this._state.mobs[mob_id];
-    if (!mob) {
-      return;
-    }
-    const definition: MobTypeDefinition = getMobTypeDefinition(
-      mob.mob_type_id,
-    );
-    const newHealth: number = Math.max(0, mob.health - amount);
-    mob.health = newHealth;
-    this.combatLog.push({
-      kind: "entityDamaged",
-      target: { kind: "mob", mob_id },
-      source,
-      amount,
-      position: [
-        mob.position[0],
-        mob.position[1] + definition.hitbox_center_height,
-        mob.position[2],
-      ],
-    });
-    if (newHealth <= 0) {
-      delete this._state.mobs[mob_id];
-      this.combatLog.push({
-        kind: "mobDespawned",
-        mob_id,
-        mob_type_id: mob.mob_type_id,
-        position: mob.position,
-        reason: "died",
-      });
-    }
+  /**
+   * The state, config, and combat log handed to each combat simulation step
+   * (see `./simulation`). The living-player list is snapshotted here, so a
+   * player killed part-way through a step still counts as a target for the
+   * rest of it.
+   */
+  protected combatSimulationOpts(): ICombatSimulationOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logger: this.logger,
+      livingPlayers: [...this.livingPlayers],
+      log: (entry: TCombatLogEntry): void => {
+        this.combatLog.push(entry);
+      },
+    };
   }
 
   public applyMeleeAttack(attack: MeleeAttackRequest): void {
@@ -766,6 +623,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
     const attack_yaw: number = Number.isFinite(attack.yaw) ? attack.yaw : 0;
     const attacker_position = movementData.position;
+    const combatOpts: ICombatSimulationOpts = this.combatSimulationOpts();
 
     for (const mob of Object.values(this._state.mobs)) {
       const definition = getMobTypeDefinition(mob.mob_type_id);
@@ -779,14 +637,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         vertical_reach: MELEE_ATTACK_VERTICAL_REACH,
       });
       if (inArc) {
-        this.damageMob(mob.mob_id, MELEE_ATTACK_DAMAGE, {
+        damageMob(combatOpts, mob.mob_id, MELEE_ATTACK_DAMAGE, {
           kind: "player",
           uid,
         });
       }
     }
 
-    for (const otherUid of this.livingPlayers) {
+    for (const otherUid of combatOpts.livingPlayers) {
       if (otherUid === uid) {
         continue;
       }
@@ -804,7 +662,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         vertical_reach: MELEE_ATTACK_VERTICAL_REACH,
       });
       if (inArc) {
-        this.damagePlayer(otherUid, MELEE_ATTACK_DAMAGE, {
+        damagePlayer(combatOpts, otherUid, MELEE_ATTACK_DAMAGE, {
           kind: "player",
           uid,
         });
@@ -900,310 +758,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public updateProjectiles(): void {
-    const projectileIds: readonly string[] = Object.keys(
-      this._state.projectiles,
-    );
-    if (projectileIds.length === 0) {
-      return;
-    }
-    const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
-      this._state,
-      this.config.chunk_size,
-    );
-    const dt: number = 1 / this.config.tickrate;
-    const server_tick: number = this.server_tick;
-    const livingPlayers: Set<string> = this.livingPlayers;
-
-    for (const projectile_id of projectileIds) {
-      const projectile = this._state.projectiles[projectile_id];
-      if (!projectile) {
-        continue;
-      }
-      const from: [number, number, number] = projectile.position;
-      const to: [number, number, number] = [
-        from[0] + projectile.velocity[0] * dt,
-        from[1] + projectile.velocity[1] * dt,
-        from[2] + projectile.velocity[2] * dt,
-      ];
-
-      // Sweep the per-tick travel segment against entity hitboxes and keep
-      // the earliest hit so a projectile cannot pass through one target to
-      // strike another behind it.
-      let hit: {
-        t: number;
-        position: [number, number, number];
-        apply: () => void;
-      } | null = null;
-
-      for (const mob of Object.values(this._state.mobs)) {
-        const definition = getMobTypeDefinition(mob.mob_type_id);
-        const center: [number, number, number] = [
-          mob.position[0],
-          mob.position[1] + definition.hitbox_center_height,
-          mob.position[2],
-        ];
-        const { distance, t } = distancePointToSegment(center, from, to);
-        if (
-          distance <= projectile.hit_radius + definition.hit_radius &&
-          (!hit || t < hit.t)
-        ) {
-          const mob_id: string = mob.mob_id;
-          hit = {
-            t,
-            position: pointAlongSegment(from, to, t),
-            apply: () =>
-              this.damageMob(mob_id, projectile.damage, {
-                kind: "player",
-                uid: projectile.owner_uid,
-              }),
-          };
-        }
-      }
-
-      for (const otherUid of livingPlayers) {
-        // Casters are immune to their own projectiles
-        if (otherUid === projectile.owner_uid) {
-          continue;
-        }
-        const otherMovement = this._state.player_positions[otherUid];
-        if (!otherMovement) {
-          continue;
-        }
-        const center: [number, number, number] = [
-          otherMovement.position[0],
-          otherMovement.position[1] + PLAYER_HITBOX_CENTER_HEIGHT,
-          otherMovement.position[2],
-        ];
-        const { distance, t } = distancePointToSegment(center, from, to);
-        if (
-          distance <= projectile.hit_radius + PLAYER_HITBOX_RADIUS &&
-          (!hit || t < hit.t)
-        ) {
-          hit = {
-            t,
-            position: pointAlongSegment(from, to, t),
-            apply: () =>
-              this.damagePlayer(otherUid, projectile.damage, {
-                kind: "player",
-                uid: projectile.owner_uid,
-              }),
-          };
-        }
-      }
-
-      if (hit) {
-        delete this._state.projectiles[projectile_id];
-        hit.apply();
-        this.combatLog.push({
-          kind: "projectileRemoved",
-          projectile_id,
-          position: hit.position,
-          reason: "hit",
-        });
-        continue;
-      }
-
-      // Terrain impact: the sampler reports the highest surface, so flying
-      // into a cliff face reads as the destination sinking below ground.
-      const groundHeight: number = sampleGroundHeight(to[0], to[2]);
-      if (to[1] <= groundHeight) {
-        delete this._state.projectiles[projectile_id];
-        this.combatLog.push({
-          kind: "projectileRemoved",
-          projectile_id,
-          position: [to[0], Math.max(to[1], groundHeight), to[2]],
-          reason: "hit",
-        });
-        continue;
-      }
-
-      if (server_tick >= projectile.expires_at_tick) {
-        delete this._state.projectiles[projectile_id];
-        this.combatLog.push({
-          kind: "projectileRemoved",
-          projectile_id,
-          position: to,
-          reason: "expired",
-        });
-        continue;
-      }
-
-      projectile.position = to;
-    }
+    simulateProjectiles(this.combatSimulationOpts());
   }
 
   public updateMobs(): void {
-    const mobIds: readonly string[] = Object.keys(this._state.mobs);
-    if (mobIds.length === 0) {
-      return;
-    }
-    const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
-      this._state,
-      this.config.chunk_size,
-    );
-    const dt: number = 1 / this.config.tickrate;
-    const server_tick: number = this.server_tick;
-    const livingPlayers: readonly string[] = [...this.livingPlayers];
-
-    for (const mob_id of mobIds) {
-      const mob = this._state.mobs[mob_id];
-      if (!mob) {
-        continue;
-      }
-      const definition: MobTypeDefinition = getMobTypeDefinition(
-        mob.mob_type_id,
-      );
-
-      // Aggro: chase the nearest living player within the aggro radius
-      let targetUid: string | undefined;
-      let targetPosition: [number, number, number] | undefined;
-      let nearestDistance: number = Infinity;
-      for (const uid of livingPlayers) {
-        const playerMovement = this._state.player_positions[uid];
-        if (!playerMovement) {
-          continue;
-        }
-        const distance: number = Math.hypot(
-          playerMovement.position[0] - mob.position[0],
-          playerMovement.position[1] - mob.position[1],
-          playerMovement.position[2] - mob.position[2],
-        );
-        if (distance <= definition.aggro_radius && distance < nearestDistance) {
-          nearestDistance = distance;
-          targetUid = uid;
-          targetPosition = playerMovement.position;
-        }
-      }
-
-      let moveYaw: number | null = null;
-      let moveSpeed: number = 0;
-      if (targetUid && targetPosition) {
-        mob.target_uid = targetUid;
-        const dx: number = targetPosition[0] - mob.position[0];
-        const dz: number = targetPosition[2] - mob.position[2];
-        const horizontalDistance: number = Math.hypot(dx, dz);
-        mob.facing_yaw = Math.atan2(dx, dz);
-        if (horizontalDistance <= definition.attack_range) {
-          if (
-            typeof mob.next_attack_tick !== "number" ||
-            server_tick >= mob.next_attack_tick
-          ) {
-            this.damagePlayer(targetUid, definition.attack_damage, {
-              kind: "mob",
-              mob_id,
-            });
-            mob.next_attack_tick =
-              server_tick +
-              this.combatCooldownTicks(definition.attack_cooldown_seconds);
-          }
-        } else {
-          moveYaw = mob.facing_yaw;
-          moveSpeed = definition.move_speed;
-        }
-      } else {
-        delete mob.target_uid;
-        if (server_tick >= mob.next_wander_tick) {
-          mob.wander_yaw = Math.random() * Math.PI * 2;
-          const wanderSeconds: number =
-            MOB_WANDER_CHANGE_MIN_SECONDS +
-            Math.random() *
-              (MOB_WANDER_CHANGE_MAX_SECONDS - MOB_WANDER_CHANGE_MIN_SECONDS);
-          mob.next_wander_tick =
-            server_tick + this.combatCooldownTicks(wanderSeconds);
-        }
-        moveYaw = mob.wander_yaw;
-        moveSpeed = definition.wander_speed;
-        mob.facing_yaw = mob.wander_yaw;
-      }
-
-      const previous: [number, number, number] = mob.position;
-      let next: [number, number, number];
-      if (moveYaw !== null && moveSpeed > 0) {
-        next = moveAlongTerrain(
-          previous,
-          Math.sin(moveYaw) * moveSpeed * dt,
-          Math.cos(moveYaw) * moveSpeed * dt,
-          sampleGroundHeight,
-        );
-      } else {
-        // Stationary mobs stay glued to the ground under them
-        next = [
-          previous[0],
-          sampleGroundHeight(previous[0], previous[2]),
-          previous[2],
-        ];
-      }
-      mob.velocity = [
-        (next[0] - previous[0]) / dt,
-        0,
-        (next[2] - previous[2]) / dt,
-      ];
-      mob.position = next;
-    }
+    simulateMobs(this.combatSimulationOpts());
   }
 
   public maybeSpawnMobs(): void {
-    const livingPlayers: readonly string[] = [...this.livingPlayers];
-    // Empty worlds don't accumulate mobs (or spawn debt)
-    if (livingPlayers.length === 0) {
-      delete this._state.next_mob_spawn_tick;
-      return;
-    }
-    const server_tick: number = this.server_tick;
-    const spawnInterval: number = this.combatCooldownTicks(
-      MOB_SPAWN_INTERVAL_SECONDS,
-    );
-    const next_mob_spawn_tick: number | undefined =
-      this._state.next_mob_spawn_tick;
-    if (typeof next_mob_spawn_tick !== "number") {
-      this._state.next_mob_spawn_tick = server_tick + spawnInterval;
-      return;
-    }
-    if (server_tick < next_mob_spawn_tick) {
-      return;
-    }
-    this._state.next_mob_spawn_tick = server_tick + spawnInterval;
-    if (Object.keys(this._state.mobs).length >= MAX_MOBS_PER_WORLD) {
-      return;
-    }
-
-    const anchorUid: string | undefined =
-      livingPlayers[Math.floor(Math.random() * livingPlayers.length)];
-    const anchorMovement = anchorUid
-      ? this._state.player_positions[anchorUid]
-      : undefined;
-    if (!anchorMovement) {
-      return;
-    }
-    const angle: number = Math.random() * Math.PI * 2;
-    const radius: number =
-      MOB_SPAWN_MIN_RADIUS +
-      Math.random() * (MOB_SPAWN_MAX_RADIUS - MOB_SPAWN_MIN_RADIUS);
-    const x: number = anchorMovement.position[0] + Math.sin(angle) * radius;
-    const z: number = anchorMovement.position[2] + Math.cos(angle) * radius;
-    const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
-      this._state,
-      this.config.chunk_size,
-    );
-    const definition: MobTypeDefinition = pickWeightedMobType();
-    const facing_yaw: number = Math.random() * Math.PI * 2;
-    const mob: ServerMobState = {
-      mob_id: crypto.randomUUID(),
-      mob_type_id: definition.mob_type_id,
-      position: [x, sampleGroundHeight(x, z), z],
-      velocity: [0, 0, 0],
-      health: definition.max_health,
-      facing_yaw,
-      wander_yaw: facing_yaw,
-      next_wander_tick: server_tick,
-    };
-    this._state.mobs[mob.mob_id] = mob;
-    if (this.config.debug) {
-      this.logger.verbose(
-        `Spawned ${definition.mob_type_id} '${mob.mob_id}' at ` +
-          `(${x.toFixed(2)},${mob.position[1].toFixed(2)},${z.toFixed(2)})`,
-      );
-    }
+    spawnMobsIfDue(this.combatSimulationOpts());
   }
 
   public get currentPlayers(): Set<string> {

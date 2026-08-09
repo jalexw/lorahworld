@@ -1,0 +1,165 @@
+import { getMobTypeDefinition } from "@/Combat/MobType";
+import {
+  PLAYER_HITBOX_RADIUS,
+  PLAYER_HITBOX_CENTER_HEIGHT,
+} from "@/Combat/combat-constants";
+import { distancePointToSegment } from "@/Combat/combat-math";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import { groundSamplerForGameState } from "../ground-sampler";
+import { damageMob, damagePlayer } from "./apply-damage";
+import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+
+function pointAlongSegment(
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  t: number,
+): [number, number, number] {
+  return [
+    from[0] + (to[0] - from[0]) * t,
+    from[1] + (to[1] - from[1]) * t,
+    from[2] + (to[2] - from[2]) * t,
+  ];
+}
+
+/**
+ * Fly every projectile one tick along its straight-line path and resolve
+ * what it runs into. Each projectile's travel for the tick is swept against
+ * entity hitboxes rather than point-tested at its destination, so a fast
+ * projectile cannot tunnel through a target between ticks; projectiles also
+ * burst on terrain and fizzle out once their lifetime elapses.
+ *
+ * Damage and hit radius come from the projectile itself (copied from the
+ * casting spell when it spawned), so this is identical for every spell.
+ */
+export function simulateProjectiles(opts: ICombatSimulationOpts): void {
+  const { state, config, livingPlayers } = opts;
+  const projectileIds: readonly string[] = Object.keys(state.projectiles);
+  if (projectileIds.length === 0) {
+    return;
+  }
+  const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
+    state,
+    config.chunk_size,
+  );
+  const dt: number = 1 / config.tickrate;
+  const server_tick: number = state.server_tick;
+
+  for (const projectile_id of projectileIds) {
+    const projectile = state.projectiles[projectile_id];
+    if (!projectile) {
+      continue;
+    }
+    const from: [number, number, number] = projectile.position;
+    const to: [number, number, number] = [
+      from[0] + projectile.velocity[0] * dt,
+      from[1] + projectile.velocity[1] * dt,
+      from[2] + projectile.velocity[2] * dt,
+    ];
+
+    // Sweep the per-tick travel segment against entity hitboxes and keep
+    // the earliest hit so a projectile cannot pass through one target to
+    // strike another behind it.
+    let hit: {
+      t: number;
+      position: [number, number, number];
+      apply: () => void;
+    } | null = null;
+
+    for (const mob of Object.values(state.mobs)) {
+      const definition = getMobTypeDefinition(mob.mob_type_id);
+      const center: [number, number, number] = [
+        mob.position[0],
+        mob.position[1] + definition.hitbox_center_height,
+        mob.position[2],
+      ];
+      const { distance, t } = distancePointToSegment(center, from, to);
+      if (
+        distance <= projectile.hit_radius + definition.hit_radius &&
+        (!hit || t < hit.t)
+      ) {
+        const mob_id: string = mob.mob_id;
+        hit = {
+          t,
+          position: pointAlongSegment(from, to, t),
+          apply: () =>
+            damageMob(opts, mob_id, projectile.damage, {
+              kind: "player",
+              uid: projectile.owner_uid,
+            }),
+        };
+      }
+    }
+
+    for (const otherUid of livingPlayers) {
+      // Casters are immune to their own projectiles
+      if (otherUid === projectile.owner_uid) {
+        continue;
+      }
+      const otherMovement = state.player_positions[otherUid];
+      if (!otherMovement) {
+        continue;
+      }
+      const center: [number, number, number] = [
+        otherMovement.position[0],
+        otherMovement.position[1] + PLAYER_HITBOX_CENTER_HEIGHT,
+        otherMovement.position[2],
+      ];
+      const { distance, t } = distancePointToSegment(center, from, to);
+      if (
+        distance <= projectile.hit_radius + PLAYER_HITBOX_RADIUS &&
+        (!hit || t < hit.t)
+      ) {
+        hit = {
+          t,
+          position: pointAlongSegment(from, to, t),
+          apply: () =>
+            damagePlayer(opts, otherUid, projectile.damage, {
+              kind: "player",
+              uid: projectile.owner_uid,
+            }),
+        };
+      }
+    }
+
+    if (hit) {
+      delete state.projectiles[projectile_id];
+      hit.apply();
+      opts.log({
+        kind: "projectileRemoved",
+        projectile_id,
+        position: hit.position,
+        reason: "hit",
+      });
+      continue;
+    }
+
+    // Terrain impact: the sampler reports the highest surface, so flying
+    // into a cliff face reads as the destination sinking below ground.
+    const groundHeight: number = sampleGroundHeight(to[0], to[2]);
+    if (to[1] <= groundHeight) {
+      delete state.projectiles[projectile_id];
+      opts.log({
+        kind: "projectileRemoved",
+        projectile_id,
+        position: [to[0], Math.max(to[1], groundHeight), to[2]],
+        reason: "hit",
+      });
+      continue;
+    }
+
+    if (server_tick >= projectile.expires_at_tick) {
+      delete state.projectiles[projectile_id];
+      opts.log({
+        kind: "projectileRemoved",
+        projectile_id,
+        position: to,
+        reason: "expired",
+      });
+      continue;
+    }
+
+    projectile.position = to;
+  }
+}
+
+export default simulateProjectiles;

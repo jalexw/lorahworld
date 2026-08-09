@@ -9,31 +9,12 @@ import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
-import type { ServerProjectileState } from "@/Combat/ServerProjectileState";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
-import { getMobTypeDefinition } from "@/Combat/MobType";
-import {
-  getSpellDefinition,
-  isSpellId,
-  type SpellDefinition,
-} from "@/Combat/Spell";
-import {
-  MELEE_ATTACK_DAMAGE,
-  MELEE_ATTACK_RANGE,
-  MELEE_ATTACK_ARC_RADIANS,
-  MELEE_ATTACK_VERTICAL_REACH,
-  MELEE_ATTACK_COOLDOWN_SECONDS,
-  SPELL_CAST_HEIGHT,
-  SPELL_CAST_FORWARD_OFFSET,
-  MANA_REGEN_PER_SECOND,
-  PLAYER_HITBOX_RADIUS,
-  secondsToTicks,
-} from "@/Combat/combat-constants";
-import { isTargetInMeleeArc, aimDirection } from "@/Combat/combat-math";
+import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
 import { groundSamplerForGameState } from "./ground-sampler";
 import {
-  damageMob,
-  damagePlayer,
+  resolveMeleeAttack,
+  resolveSpellCast,
   simulateMobs,
   simulateProjectiles,
   spawnMobsIfDue,
@@ -56,7 +37,7 @@ import type { TerrainDefinition } from "@/Terrain";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { WorldId } from "@/WorldDefinition";
 import { DefaultCharacterAppearance } from "@/player";
-import z from "zod";
+import isValidUuid from "@/isValidUuid";
 
 interface IBaseStateBuilderOpts {
   logger: ILogger;
@@ -70,8 +51,6 @@ export interface IServerDefaultGameStateBuilderConstructorOpts extends IBaseStat
 export interface IServerGameStateBuilderConstructorOpts extends IBaseStateBuilderOpts {
   state: ILorahworldServerGameState;
 }
-
-const uuidSchema = z.string().uuid();
 
 /**
  * @name LorahworldServerGameStateBuilder
@@ -88,10 +67,6 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * pipeline and turned into broadcast events; see {@link TCombatLogEntry}.
    */
   private combatLog: TCombatLogEntry[] = [];
-
-  protected isValidUuid(val: unknown): val is string {
-    return uuidSchema.safeParse(val).success;
-  }
 
   public static defaultGameState(world: WorldId): ILorahworldServerGameState {
     if (typeof world !== 'string') {
@@ -183,14 +158,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       throw new TypeError(
         "Invalid request instance to join game! type !== 'join'",
       );
-    } else if (typeof joinReq.uid !== 'string' || !this.isValidUuid(joinReq.uid)) {
+    } else if (typeof joinReq.uid !== 'string' || !isValidUuid(joinReq.uid)) {
       throw new TypeError(
         "Invalid user ID to join game with!",
       );
     } else if (
       typeof joinReq.character !== 'object' ||
       !joinReq.character ||
-      !this.isValidUuid(joinReq.character.character_id)
+      !isValidUuid(joinReq.character.character_id)
     ) {
       throw new TypeError(
         "Invalid character to join game with!",
@@ -226,7 +201,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public leaveGame(uid: string): void {
-    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+    if (typeof uid !== 'string' || !isValidUuid(uid)) {
       throw new TypeError(
         "Invalid user ID to remove from game!",
       );
@@ -247,7 +222,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public spawnPlayerFromSchedule(uid: string): void {
-    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+    if (typeof uid !== 'string' || !isValidUuid(uid)) {
       throw new TypeError(
         "Invalid user ID to spawn into game!",
       );
@@ -382,7 +357,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public spawnPlayerImmediate(uid: string): void {
-    if (typeof uid !== 'string' || !this.isValidUuid(uid)) {
+    if (typeof uid !== 'string' || !isValidUuid(uid)) {
       throw new TypeError("Expected first argument to be the uid of player to spawn!")
     }
     this.logger.verbose(
@@ -569,16 +544,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return entries;
   }
 
-  /** Ticks until an action described in seconds is available again. */
-  protected combatCooldownTicks(seconds: number): number {
-    return secondsToTicks(seconds, this.config.tickrate);
-  }
-
   /**
-   * The state, config, and combat log handed to each combat simulation step
-   * (see `./simulation`). The living-player list is snapshotted here, so a
-   * player killed part-way through a step still counts as a target for the
-   * rest of it.
+   * The state, config, and combat log handed to each combat action and
+   * simulation step (see `./simulation`). The living-player list is
+   * snapshotted here, so a player killed part-way through a step still
+   * counts as a target for the rest of it.
    */
   protected combatSimulationOpts(): ICombatSimulationOpts {
     return {
@@ -593,154 +563,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public applyMeleeAttack(attack: MeleeAttackRequest): void {
-    if (attack.type !== "meleeAttack") {
-      throw new TypeError(
-        "Invalid request instance for melee attack! type !== 'meleeAttack'",
-      );
-    }
-    const uid: string = attack.uid;
-    if (!this.isValidUuid(uid)) {
-      throw new TypeError("Invalid user ID for melee attack!");
-    }
-    // Dead / unspawned attackers swing at nothing
-    if (!isPlayerAlive(this._state, uid)) {
-      return;
-    }
-    const playerState = this._state.player_states[uid];
-    const movementData = this._state.player_positions[uid];
-    if (!playerState || !movementData) {
-      return;
-    }
-    const server_tick: number = this.server_tick;
-    if (
-      typeof playerState.melee_ready_tick === "number" &&
-      server_tick < playerState.melee_ready_tick
-    ) {
-      return;
-    }
-    playerState.melee_ready_tick =
-      server_tick + this.combatCooldownTicks(MELEE_ATTACK_COOLDOWN_SECONDS);
-
-    const attack_yaw: number = Number.isFinite(attack.yaw) ? attack.yaw : 0;
-    const attacker_position = movementData.position;
-    const combatOpts: ICombatSimulationOpts = this.combatSimulationOpts();
-
-    for (const mob of Object.values(this._state.mobs)) {
-      const definition = getMobTypeDefinition(mob.mob_type_id);
-      const inArc: boolean = isTargetInMeleeArc({
-        attacker_position,
-        attack_yaw,
-        target_position: mob.position,
-        target_radius: definition.hit_radius,
-        range: MELEE_ATTACK_RANGE,
-        arc_radians: MELEE_ATTACK_ARC_RADIANS,
-        vertical_reach: MELEE_ATTACK_VERTICAL_REACH,
-      });
-      if (inArc) {
-        damageMob(combatOpts, mob.mob_id, MELEE_ATTACK_DAMAGE, {
-          kind: "player",
-          uid,
-        });
-      }
-    }
-
-    for (const otherUid of combatOpts.livingPlayers) {
-      if (otherUid === uid) {
-        continue;
-      }
-      const otherMovement = this._state.player_positions[otherUid];
-      if (!otherMovement) {
-        continue;
-      }
-      const inArc: boolean = isTargetInMeleeArc({
-        attacker_position,
-        attack_yaw,
-        target_position: otherMovement.position,
-        target_radius: PLAYER_HITBOX_RADIUS,
-        range: MELEE_ATTACK_RANGE,
-        arc_radians: MELEE_ATTACK_ARC_RADIANS,
-        vertical_reach: MELEE_ATTACK_VERTICAL_REACH,
-      });
-      if (inArc) {
-        damagePlayer(combatOpts, otherUid, MELEE_ATTACK_DAMAGE, {
-          kind: "player",
-          uid,
-        });
-      }
-    }
+    resolveMeleeAttack(this.combatSimulationOpts(), attack);
   }
 
   public applyCastSpell(cast: CastSpellRequest): void {
-    if (cast.type !== "castSpell") {
-      throw new TypeError(
-        "Invalid request instance for spell cast! type !== 'castSpell'",
-      );
-    }
-    const uid: string = cast.uid;
-    if (!this.isValidUuid(uid)) {
-      throw new TypeError("Invalid user ID for spell cast!");
-    }
-    if (!isSpellId(cast.spell_id)) {
-      throw new TypeError(`Unknown spell to cast: '${String(cast.spell_id)}'`);
-    }
-    if (!isPlayerAlive(this._state, uid)) {
-      return;
-    }
-    const playerState = this._state.player_states[uid];
-    const movementData = this._state.player_positions[uid];
-    if (!playerState || !movementData) {
-      return;
-    }
-    const spell: SpellDefinition = getSpellDefinition(cast.spell_id);
-    const server_tick: number = this.server_tick;
-    if (
-      typeof playerState.cast_ready_tick === "number" &&
-      server_tick < playerState.cast_ready_tick
-    ) {
-      return;
-    }
-    if (playerState.mana < spell.mana_cost) {
-      return;
-    }
-    playerState.mana -= spell.mana_cost;
-    playerState.cast_ready_tick =
-      server_tick + this.combatCooldownTicks(spell.cooldown_seconds);
-
-    const yaw: number = Number.isFinite(cast.yaw) ? cast.yaw : 0;
-    const pitch: number = Math.max(
-      -Math.PI / 2,
-      Math.min(Math.PI / 2, Number.isFinite(cast.pitch) ? cast.pitch : 0),
-    );
-    const direction: [number, number, number] = aimDirection(yaw, pitch);
-    const projectileConfig = spell.projectile;
-    const projectile: ServerProjectileState = {
-      projectile_id: crypto.randomUUID(),
-      projectile_type_id: projectileConfig.projectile_type_id,
-      owner_uid: uid,
-      position: [
-        movementData.position[0] + direction[0] * SPELL_CAST_FORWARD_OFFSET,
-        movementData.position[1] +
-          SPELL_CAST_HEIGHT +
-          direction[1] * SPELL_CAST_FORWARD_OFFSET,
-        movementData.position[2] + direction[2] * SPELL_CAST_FORWARD_OFFSET,
-      ],
-      velocity: [
-        direction[0] * projectileConfig.speed,
-        direction[1] * projectileConfig.speed,
-        direction[2] * projectileConfig.speed,
-      ],
-      damage: projectileConfig.damage,
-      hit_radius: projectileConfig.hit_radius,
-      spawned_at_tick: server_tick,
-      expires_at_tick:
-        server_tick +
-        this.combatCooldownTicks(projectileConfig.lifetime_seconds),
-    };
-    this._state.projectiles[projectile.projectile_id] = projectile;
-    this.combatLog.push({
-      kind: "projectileSpawned",
-      projectile: { ...projectile },
-    });
+    resolveSpellCast(this.combatSimulationOpts(), cast);
   }
 
   public regenerateMana(): void {

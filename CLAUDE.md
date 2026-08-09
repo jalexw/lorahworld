@@ -161,14 +161,16 @@ entities/terrain, and spawns mobs near living players on an interval.
 Everything combat does is recorded in a combat log the post-tick broadcast
 turns into events; deaths reuse the existing respawn flow.
 
-The per-tick simulation steps live in `GameState/simulation/`
-(`simulate-mobs`, `simulate-projectiles`, `spawn-mobs`, plus the shared
-`apply-damage` helpers) rather than in the builder itself. Each is a plain
-function taking `ICombatSimulationOpts` — the state to mutate, the config,
-and a `log` callback for combat log entries — so a step can be read and
-tested on its own; `game-state-builder.ts` keeps one-line methods that hand
-it that context. Ground height sampling (cached per terrain record) is
-shared from `GameState/ground-sampler.ts`.
+Combat resolution lives in `GameState/simulation/` rather than in the
+builder itself: the discrete actions (`apply-melee-attack`,
+`apply-cast-spell`), the per-tick steps (`simulate-mobs`,
+`simulate-projectiles`, `spawn-mobs`), and the `apply-damage` helpers they
+all share. Each is a plain function taking `ICombatSimulationOpts` — the
+state to mutate, the config, a snapshot of living players, and a `log`
+callback for combat log entries — so it can be read and tested on its own;
+`game-state-builder.ts` keeps one-line methods that hand it that context.
+Ground height sampling (cached per terrain record) is shared from
+`GameState/ground-sampler.ts`.
 
 On the client, left click uses the equipped hotbar item while the pointer is
 locked (`useCombatControls`). What that does is declared by the item type's

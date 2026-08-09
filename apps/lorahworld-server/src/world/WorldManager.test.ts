@@ -327,6 +327,30 @@ describe("WorldManager", () => {
     });
   });
 
+  test("forwards a clock rebase to the world's worker", async () => {
+    const { manager, workers } = setup();
+    await manager.join(fakeSocket("s1"), joinReq("alice"));
+    await flush();
+
+    expect(manager.setWorldTimeEpoch(DEFAULT_WORLD_ID, 1_700_000_000_000)).toBe(
+      true,
+    );
+    expect(workers[0]!.posted).toContainEqual({
+      type: "setWorldTimeEpoch",
+      world_time_epoch_ms: 1_700_000_000_000,
+    });
+  });
+
+  test("reports a clock rebase for a world that has no worker", async () => {
+    const { manager, workers } = setup();
+    // Nobody has joined, so no world is loaded: the caller has already
+    // persisted the new time and the world will pick it up when it boots.
+    expect(manager.setWorldTimeEpoch("unloaded_world", 1_700_000_000_000)).toBe(
+      false,
+    );
+    expect(workers).toHaveLength(0);
+  });
+
   test("relays a worker's broadcast to the world's room only", async () => {
     const { manager, workers, broadcasts } = setup();
     await manager.join(fakeSocket("s1"), joinReq("alice"));

@@ -13,6 +13,10 @@ import type { LorahworldServerDatabaseTables } from "@/db";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { IWorldTerrainData } from "@lorahworld/common/TerrainMap";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import {
+  getWorldDayLengthMs,
+  resolveWorldTimeEpochMs,
+} from "@lorahworld/common/WorldTime";
 import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";
@@ -59,7 +63,8 @@ export interface ILoadedWorldTerrain {
   terrain: IWorldTerrainData;
   // The terrain generator the world is stored with (DB row is authoritative).
   terrain_generator: string;
-  // Unix timestamp (ms) the world's clock started at (DB row is authoritative).
+  // Unix timestamp (ms) the world's clock runs from: the world's own time
+  // epoch, or the epoch derived from the last admin `setTime` override.
   time_epoch_ms: number;
 }
 
@@ -117,7 +122,13 @@ export function createWorldRuntime({
       return {
         terrain,
         terrain_generator: world.terrain_generator,
-        time_epoch_ms: world.time_epoch_ms,
+        // A world whose time was set by an admin resumes from that time (and
+        // has kept running since), not from its original epoch.
+        time_epoch_ms: resolveWorldTimeEpochMs({
+          time_epoch_ms: world.time_epoch_ms,
+          day_length_ms: getWorldDayLengthMs(config),
+          time_override: world.time_override,
+        }),
       };
     },
 

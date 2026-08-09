@@ -39,7 +39,7 @@ describe("game loop stop signal", () => {
       lastTickProcessingTime: 0,
       state: initialState,
       world_id: DEFAULT_WORLD_ID,
-      world_time_epoch_ms: Date.now(),
+      getWorldTimeEpochMs: () => Date.now(),
       logger: noopLogger,
       getInputs: () => [],
       getTerrainQueries: () => [],

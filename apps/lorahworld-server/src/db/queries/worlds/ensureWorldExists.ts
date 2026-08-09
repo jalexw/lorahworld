@@ -1,13 +1,8 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
-import {
-  createWorldDefinitionSchema,
-  type WorldDefinition,
-} from "@lorahworld/common/WorldDefinition";
+import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type { NewWorldsTableRow } from "@/db/tables/worlds";
-import { z } from "zod";
-
-const worldDefinitionSchema = createWorldDefinitionSchema(z);
+import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
 export interface IEnsureWorldExistsOpts {
   id: string;
@@ -39,7 +34,7 @@ export default async function ensureWorldExists(
 
   const row = await db
     .selectFrom("worlds")
-    .select(["id", "name", "terrain_generator", "time_epoch_ms"])
+    .select(WORLD_ROW_COLUMNS)
     .where("id", "=", opts.id)
     .executeTakeFirst();
   if (!row) {
@@ -48,19 +43,8 @@ export default async function ensureWorldExists(
     );
   }
 
-  const parsed = await worldDefinitionSchema.safeParseAsync({
-    type: "world-definition",
-    id: row.id,
-    name: row.name,
+  return parseWorldRow(row, {
     // terrain_generator predates NOT NULL enforcement in very old rows
-    terrain_generator: row.terrain_generator ?? opts.terrain_generator,
-    // bigint may surface as a string depending on the driver
-    time_epoch_ms: Number(row.time_epoch_ms),
-  } satisfies WorldDefinition);
-  if (!parsed.success) {
-    throw new TypeError(`Invalid world definition stored for '${opts.id}'!`, {
-      cause: parsed.error,
-    });
-  }
-  return parsed.data;
+    fallback_terrain_generator: opts.terrain_generator,
+  });
 }

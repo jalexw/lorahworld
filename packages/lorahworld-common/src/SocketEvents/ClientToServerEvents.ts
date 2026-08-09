@@ -8,6 +8,7 @@ import type { WorldId } from "@/WorldDefinition";
 import type { SendChatMessageRequest } from "./SendChatMessageRequest";
 import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
+import type { SetTimeResponse } from "./SetTimeRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -31,4 +32,20 @@ export interface ClientToServerEvents {
    * round-trip latency.
    */
   chatPing: (ack: () => void) => void;
+  /**
+   * Admin command: set the time of day. `daylight_cycle` is the phase to set,
+   * in [0, 1] (0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight), and
+   * `world` names the world to set it in — leaving it unset (undefined) sets
+   * every world on the server. The clock keeps running from the new time.
+   *
+   * Refused (with a reason on the acknowledgement) for players that are not
+   * listed in the server's admins table. The acknowledgement is part of the
+   * signature so Socket.IO can time it out; the server tolerates a client that
+   * omits it.
+   */
+  setTime: (
+    daylight_cycle: number,
+    world: WorldId | undefined,
+    ack: (response: SetTimeResponse) => void,
+  ) => void;
 }

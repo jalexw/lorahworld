@@ -41,6 +41,14 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * to clients (see {@link toPublicServerConfig}).
    */
   game_server_password: string | null;
+  /**
+   * uids granted admin rights on boot (`ADMIN_UIDS`). They are inserted into
+   * the admins table, which stays the source of truth — removing a uid from
+   * the environment does not revoke an already granted admin.
+   *
+   * Server-only: who the admins are is nobody else's business.
+   */
+  admin_uids: readonly string[];
 };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
@@ -134,6 +142,25 @@ export function parseGameServerPassword(
   return password;
 }
 
+/**
+ * Read the uids to grant admin rights to on boot from the environment.
+ *
+ * Pure so it can be unit tested. Accepts a comma- and/or whitespace-separated
+ * list ("a, b" or "a b"), ignores blanks, and de-duplicates. Unset or blank
+ * means "grant nobody" — existing admins in the database are untouched either
+ * way, since this only ever adds.
+ */
+export function parseAdminUids(raw_value: string | undefined): readonly string[] {
+  if (typeof raw_value !== "string") {
+    return [];
+  }
+  const uids: string[] = raw_value
+    .split(/[\s,]+/)
+    .map((uid: string): string => uid.trim())
+    .filter((uid: string): boolean => uid.length > 0);
+  return [...new Set(uids)];
+}
+
 function parsePort(): number {
   let PORT_ENV_VAR = process.env.PORT;
   if (!PORT_ENV_VAR) {
@@ -196,6 +223,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     game_server_password: parseGameServerPassword(
       process.env.GAME_SERVER_PASSWORD,
     ),
+    admin_uids: parseAdminUids(process.env.ADMIN_UIDS),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -225,6 +253,7 @@ export function toPublicServerConfig(
   const {
     dangerously_allow_insecure_uid_auth: _server_only,
     game_server_password: _secret,
+    admin_uids: _admins,
     ...publicConfig
   } = config;
   return serverConfigSchema.parse(

@@ -8,7 +8,14 @@ import type {
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { Character } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
+import type { IAdminStore } from "@/admin/IAdminStore";
+import type {
+  ISetWorldTimeOpts,
+  IWorldTimeController,
+} from "@/admin/WorldTimeController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
+import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import type { SetTimeResponse } from "@lorahworld/common/SocketEvents";
 import {
   DefaultChunkRenderDistance,
   DefaultChunkSize,
@@ -119,9 +126,9 @@ function fakeCharacterStore(seed: readonly Character[] = []): ICharacterStore & 
 interface FakeSocket {
   id: string;
   data: { uid?: string };
-  handlers: Map<string, (arg: unknown) => void>;
+  handlers: Map<string, (...args: any[]) => void>;
   emitted: { event: string; payload: unknown }[];
-  on(event: string, handler: (arg: unknown) => void): void;
+  on(event: string, handler: (...args: any[]) => void): void;
   emit(event: string, payload: unknown): void;
 }
 
@@ -147,6 +154,7 @@ function fakeSocket(
 function setup(
   authedUid: string | undefined,
   store: ICharacterStore = fakeCharacterStore([characterFor(AUTHED_UID)]),
+  adminUids: readonly string[] = [],
 ): {
   socket: FakeSocket;
   joinCalls: JoinGameRequest[];
@@ -154,7 +162,11 @@ function setup(
   joinedCharacters: Map<string, IJoinedCharacterReference>;
   /** Events broadcast to every connected socket via server.emit. */
   broadcasts: { event: string; payload: unknown }[];
-  trigger: (event: string, arg?: unknown) => void;
+  /** setTime commands that made it past the admin check. */
+  setTimeCalls: ISetWorldTimeOpts[];
+  /** World ids the fake world time controller reports as existing. */
+  existingWorlds: Set<string>;
+  trigger: (event: string, ...args: unknown[]) => void;
   /** Connect an additional fake socket to the server's main namespace. */
   connectSocket: (authedUid: string | undefined, id: string) => FakeSocket;
 } {
@@ -186,7 +198,47 @@ function setup(
     },
   } as unknown as LorahworldServer;
 
-  setupConnectionHandlers(server, worlds, store, TEST_SERVER_CONFIG);
+  const admins: IAdminStore = {
+    isAdmin: (uid: string): Promise<boolean> =>
+      Promise.resolve(adminUids.includes(uid)),
+    list: (): Promise<readonly string[]> => Promise.resolve(adminUids),
+  };
+
+  const setTimeCalls: ISetWorldTimeOpts[] = [];
+  const existingWorlds = new Set<string>(["lorahworld", "other_world"]);
+  const worldTime: IWorldTimeController = {
+    setWorldTime: (opts: ISetWorldTimeOpts): Promise<readonly WorldDefinition[]> => {
+      setTimeCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      return Promise.resolve(
+        targets.map((id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: {
+            phase: opts.daylight_cycle,
+            applied_at_ms: 1,
+            applied_by_uid: opts.admin_uid,
+          },
+        })),
+      );
+    },
+  };
+
+  setupConnectionHandlers({
+    server,
+    worlds,
+    characters: store,
+    admins,
+    worldTime,
+    config: TEST_SERVER_CONFIG,
+  });
   if (!connectionHandler) {
     throw new Error("connection handler was not registered");
   }
@@ -205,12 +257,14 @@ function setup(
     joinCalls,
     joinedCharacters,
     broadcasts,
-    trigger: (event, arg) => {
+    setTimeCalls,
+    existingWorlds,
+    trigger: (event, ...args) => {
       const handler = socket.handlers.get(event);
       if (!handler) {
         throw new Error(`'${event}' handler was not registered`);
       }
-      handler(arg);
+      handler(...args);
     },
     connectSocket,
   };
@@ -449,6 +503,144 @@ describe("setupConnectionHandlers chat", () => {
       acknowledged = true;
     });
     expect(acknowledged).toBe(true);
+  });
+});
+
+describe("setupConnectionHandlers setTime", () => {
+  /** Collect the acknowledgement a setTime handler responds with. */
+  function ackCollector(): {
+    ack: (response: SetTimeResponse) => void;
+    responses: SetTimeResponse[];
+  } {
+    const responses: SetTimeResponse[] = [];
+    return {
+      ack: (response: SetTimeResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("sets the time in every world when no world is named", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.25, undefined, ack);
+    await flush();
+
+    expect(setTimeCalls).toEqual([
+      { daylight_cycle: 0.25, world: null, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, daylight_cycle: 0.25, worlds: ["lorahworld", "other_world"] },
+    ]);
+  });
+
+  test("sets the time in a single named world", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.75, "other_world", ack);
+    await flush();
+
+    expect(setTimeCalls).toEqual([
+      { daylight_cycle: 0.75, world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, daylight_cycle: 0.75, worlds: ["other_world"] },
+    ]);
+  });
+
+  test("treats a null world as 'every world' (JSON drops an explicit undefined)", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.25, null, ack);
+    await flush();
+
+    expect(setTimeCalls[0]!.world).toBeNull();
+    expect(responses[0]).toMatchObject({ ok: true });
+  });
+
+  test("rejects a world argument that is not a world id", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.25, 5, ack);
+    await flush();
+
+    expect(setTimeCalls).toHaveLength(0);
+    expect(responses[0]).toMatchObject({ ok: false });
+  });
+
+  test("treats an acknowledgement sent in place of the world id as the ack", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.5, ack);
+    await flush();
+
+    expect(setTimeCalls[0]!.world).toBeNull();
+    expect(responses[0]).toMatchObject({ ok: true, daylight_cycle: 0.5 });
+  });
+
+  test("refuses a player that is not an admin", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [OTHER_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.25, undefined, ack);
+    await flush();
+
+    expect(setTimeCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can set the time." },
+    ]);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, setTimeCalls } = setup(undefined, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.25, undefined, ack);
+    await flush();
+
+    expect(setTimeCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+
+  test.each([-0.5, 1.5, Number.NaN, "noon", null])(
+    "rejects an invalid daylight cycle (%p) before touching any world",
+    async (daylight_cycle) => {
+      const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [
+        AUTHED_UID,
+      ]);
+      const { ack, responses } = ackCollector();
+      trigger("setTime", daylight_cycle, undefined, ack);
+      await flush();
+
+      expect(setTimeCalls).toHaveLength(0);
+      expect(responses[0]).toMatchObject({ ok: false });
+    },
+  );
+
+  test("reports an unknown world instead of silently doing nothing", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 0.25, "no_such_world", ack);
+    await flush();
+
+    expect(responses).toEqual([
+      { ok: false, reason: "Unknown world 'no_such_world'." },
+    ]);
+  });
+
+  test("reports the phase a full-day value wraps around to", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setTime", 1, "lorahworld", ack);
+    await flush();
+
+    expect(responses[0]).toMatchObject({ ok: true, daylight_cycle: 0 });
+  });
+
+  test("does not require an acknowledgement callback", async () => {
+    const { trigger, setTimeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    trigger("setTime", 0.25);
+    await flush();
+    expect(setTimeCalls).toHaveLength(1);
   });
 });
 

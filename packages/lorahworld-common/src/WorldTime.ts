@@ -8,6 +8,12 @@
 //
 // Phase convention: 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight.
 // A brand new world (epoch = creation time) therefore wakes up at sunrise.
+//
+// An admin may override a world's time (the `setTime` command). Rather than
+// rewriting the world's original epoch, the override is recorded as "the world
+// read phase P at time T" and the clock is rebased onto it — see
+// {@link resolveWorldTimeEpochMs}. The clock keeps ticking from there, so a
+// world whose time was set to noon is at dusk a while later.
 
 export const SUNRISE_PHASE = 0 as const satisfies number;
 export const NOON_PHASE = 0.25 as const satisfies number;
@@ -53,6 +59,72 @@ export function getWorldTimeOfDayPhase(
   }
   const phase: number = (world_time_ms / day_length_ms) % 1;
   return phase < 0 ? phase + 1 : phase;
+}
+
+/**
+ * Wrap any daylight cycle value into the [0, 1) phase range (a phase of 1 is
+ * the same time of day as 0, and negatives wrap backwards through the day).
+ */
+export function normalizeDaylightCyclePhase(daylight_cycle: number): number {
+  if (!Number.isFinite(daylight_cycle)) {
+    throw new RangeError("'daylight_cycle' must be a finite number!");
+  }
+  const phase: number = daylight_cycle % 1;
+  return phase < 0 ? phase + 1 : phase;
+}
+
+/**
+ * A manual override of a world's time: the world read exactly `phase` at
+ * `applied_at_ms` (a Unix timestamp in ms) and keeps advancing in real time
+ * from there.
+ */
+export interface IWorldTimeOverride {
+  phase: number;
+  applied_at_ms: number;
+}
+
+/**
+ * The clock epoch a world needs for its time of day to read exactly `phase` at
+ * the instant `at_ms`. This is how a `setTime` command is stored as a clock
+ * rebase instead of a one-off jump.
+ */
+export function getWorldTimeEpochMsForPhase(opts: {
+  phase: number;
+  at_ms: number;
+  day_length_ms: number;
+}): number {
+  const { at_ms, day_length_ms } = opts;
+  if (!Number.isFinite(at_ms)) {
+    throw new RangeError("'at_ms' must be a finite number!");
+  }
+  if (!(day_length_ms > 0) || !Number.isFinite(day_length_ms)) {
+    throw new RangeError("'day_length_ms' must be a positive finite number!");
+  }
+  return at_ms - normalizeDaylightCyclePhase(opts.phase) * day_length_ms;
+}
+
+/**
+ * The epoch a world's clock actually runs from: the world's stored epoch,
+ * unless its time has been manually overridden since, in which case the clock
+ * is rebased onto that override.
+ */
+export function resolveWorldTimeEpochMs(opts: {
+  time_epoch_ms: number;
+  day_length_ms: number;
+  time_override?: IWorldTimeOverride | null;
+}): number {
+  const { time_epoch_ms, day_length_ms, time_override } = opts;
+  if (!Number.isFinite(time_epoch_ms)) {
+    throw new RangeError("'time_epoch_ms' must be a finite number!");
+  }
+  if (!time_override) {
+    return time_epoch_ms;
+  }
+  return getWorldTimeEpochMsForPhase({
+    phase: time_override.phase,
+    at_ms: time_override.applied_at_ms,
+    day_length_ms,
+  });
 }
 
 /**

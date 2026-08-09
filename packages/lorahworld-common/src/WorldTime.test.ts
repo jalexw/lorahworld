@@ -7,7 +7,10 @@ import {
   getDaylightFactor,
   getSunHeight,
   getWorldDayLengthMs,
+  getWorldTimeEpochMsForPhase,
   getWorldTimeOfDayPhase,
+  normalizeDaylightCyclePhase,
+  resolveWorldTimeEpochMs,
 } from "./WorldTime";
 import MockServerConfig from "./tests/MockServerConfig";
 
@@ -60,6 +63,114 @@ describe("getWorldTimeOfDayPhase", () => {
     expect(() => getWorldTimeOfDayPhase(Number.NaN, DAY)).toThrow(RangeError);
     expect(() => getWorldTimeOfDayPhase(0, 0)).toThrow(RangeError);
     expect(() => getWorldTimeOfDayPhase(0, -DAY)).toThrow(RangeError);
+  });
+});
+
+describe("normalizeDaylightCyclePhase", () => {
+  test("passes through phases already in [0, 1)", () => {
+    expect(normalizeDaylightCyclePhase(0)).toBe(0);
+    expect(normalizeDaylightCyclePhase(NOON_PHASE)).toBe(NOON_PHASE);
+  });
+
+  test("wraps a full day (and beyond) back around", () => {
+    expect(normalizeDaylightCyclePhase(1)).toBe(0);
+    expect(normalizeDaylightCyclePhase(3.5)).toBeCloseTo(SUNSET_PHASE);
+  });
+
+  test("wraps negatives backwards through the day", () => {
+    expect(normalizeDaylightCyclePhase(-0.25)).toBeCloseTo(MIDNIGHT_PHASE);
+  });
+
+  test("rejects non-finite input", () => {
+    expect(() => normalizeDaylightCyclePhase(Number.NaN)).toThrow(RangeError);
+    expect(() => normalizeDaylightCyclePhase(Number.POSITIVE_INFINITY)).toThrow(
+      RangeError,
+    );
+  });
+});
+
+describe("getWorldTimeEpochMsForPhase", () => {
+  const DAY = 960_000;
+  const NOW = 1_700_000_000_000;
+
+  test("rebases the clock so the world reads the requested phase right now", () => {
+    for (const phase of [SUNRISE_PHASE, NOON_PHASE, SUNSET_PHASE, MIDNIGHT_PHASE]) {
+      const epoch = getWorldTimeEpochMsForPhase({
+        phase,
+        at_ms: NOW,
+        day_length_ms: DAY,
+      });
+      expect(getWorldTimeOfDayPhase(NOW - epoch, DAY)).toBeCloseTo(phase);
+    }
+  });
+
+  test("the clock keeps running from the time it was set to", () => {
+    const epoch = getWorldTimeEpochMsForPhase({
+      phase: NOON_PHASE,
+      at_ms: NOW,
+      day_length_ms: DAY,
+    });
+    // A quarter of a day after being set to noon, the world is at sunset.
+    expect(getWorldTimeOfDayPhase(NOW + DAY * 0.25 - epoch, DAY)).toBeCloseTo(
+      SUNSET_PHASE,
+    );
+  });
+
+  test("rejects invalid inputs", () => {
+    expect(() =>
+      getWorldTimeEpochMsForPhase({ phase: 0, at_ms: NOW, day_length_ms: 0 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      getWorldTimeEpochMsForPhase({
+        phase: 0,
+        at_ms: Number.NaN,
+        day_length_ms: DAY,
+      }),
+    ).toThrow(RangeError);
+  });
+});
+
+describe("resolveWorldTimeEpochMs", () => {
+  const DAY = 960_000;
+  const NOW = 1_700_000_000_000;
+
+  test("uses the world's own epoch when its time was never overridden", () => {
+    expect(
+      resolveWorldTimeEpochMs({
+        time_epoch_ms: NOW,
+        day_length_ms: DAY,
+        time_override: null,
+      }),
+    ).toBe(NOW);
+    expect(
+      resolveWorldTimeEpochMs({ time_epoch_ms: NOW, day_length_ms: DAY }),
+    ).toBe(NOW);
+  });
+
+  test("rebases onto the last manual override", () => {
+    const appliedAt: number = NOW - DAY * 0.1;
+    const epoch: number = resolveWorldTimeEpochMs({
+      // The original epoch is irrelevant once the time has been set.
+      time_epoch_ms: NOW - DAY * 12345,
+      day_length_ms: DAY,
+      time_override: { phase: MIDNIGHT_PHASE, applied_at_ms: appliedAt },
+    });
+    expect(getWorldTimeOfDayPhase(appliedAt - epoch, DAY)).toBeCloseTo(
+      MIDNIGHT_PHASE,
+    );
+    // ...and it has advanced by the real time elapsed since.
+    expect(getWorldTimeOfDayPhase(NOW - epoch, DAY)).toBeCloseTo(
+      MIDNIGHT_PHASE + 0.1,
+    );
+  });
+
+  test("rejects a non-finite world epoch", () => {
+    expect(() =>
+      resolveWorldTimeEpochMs({
+        time_epoch_ms: Number.NaN,
+        day_length_ms: DAY,
+      }),
+    ).toThrow(RangeError);
   });
 });
 

@@ -8,6 +8,7 @@ import type {
   MeleeAttackRequest,
   SendChatMessageRequest,
   ServerToClientEvents,
+  SetTimeResponse,
   UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -216,6 +217,37 @@ class GameServerConnection {
   public sendChatMessage(request: SendChatMessageRequest): void {
     this.io.emit('sendChatMessage', request);
     return;
+  }
+
+  /**
+   * Admin command: set the time of day (0 = sunrise, 0.25 = noon, 0.5 =
+   * sunset, 0.75 = midnight) in the named world, or in every world when none
+   * is named. Resolves with the server's answer — which is a refusal when the
+   * player is not an admin — or rejects if the server never answers.
+   */
+  public setTime(
+    daylight_cycle: number,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetTimeResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setTime",
+          daylight_cycle,
+          world,
+          (err: Error | null, response: SetTimeResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
   }
 
   /**

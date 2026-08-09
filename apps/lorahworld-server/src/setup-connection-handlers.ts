@@ -21,12 +21,14 @@ import {
   createUpdateCharacterAppearanceRequestSchema,
   createMeleeAttackRequestSchema,
   createCastSpellRequestSchema,
+  createSetTimeRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
   type SendChatMessageRequest,
   type UpdateCharacterAppearanceRequest,
   type MeleeAttackRequest,
   type CastSpellRequest,
+  type SetTimeResponse,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
 import {
@@ -35,10 +37,14 @@ import {
 } from "@lorahworld/common/Terrain";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEvents";
+import type { WorldDefinition, WorldId } from "@lorahworld/common/WorldDefinition";
+import { normalizeDaylightCyclePhase } from "@lorahworld/common/WorldTime";
 import { z } from "zod";
 import type LorahworldServer from "./lorahworld-server";
 import type { WorldManager } from "./world/WorldManager";
 import type { ICharacterStore } from "./characters/ICharacterStore";
+import type { IAdminStore } from "./admin/IAdminStore";
+import type { IWorldTimeController } from "./admin/WorldTimeController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
@@ -50,6 +56,7 @@ const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 const sendChatMessageRequestSchema = createSendChatMessageRequestSchema(z);
 const meleeAttackRequestSchema = createMeleeAttackRequestSchema(z);
 const castSpellRequestSchema = createCastSpellRequestSchema(z);
+const setTimeRequestSchema = createSetTimeRequestSchema(z);
 
 /**
  * One entry per authenticated user currently connected to the server; a
@@ -86,14 +93,29 @@ function buildServerPlayerList(
   };
 }
 
-export default function setupConnectionHandlers(
-  server: LorahworldServer,
-  worlds: WorldManager,
-  characters: ICharacterStore,
-  // Public (wire-safe) config, already stripped of server-only flags — see
-  // toPublicServerConfig in utils/config.ts.
-  config: LorahworldServerConfig,
-): void {
+export interface ISetupConnectionHandlersOpts {
+  server: LorahworldServer;
+  worlds: WorldManager;
+  characters: ICharacterStore;
+  /** Decides who may run privileged commands (e.g. setTime). */
+  admins: IAdminStore;
+  /** Applies the admin setTime command (persistence + live worlds). */
+  worldTime: IWorldTimeController;
+  /**
+   * Public (wire-safe) config, already stripped of server-only flags — see
+   * toPublicServerConfig in utils/config.ts.
+   */
+  config: LorahworldServerConfig;
+}
+
+export default function setupConnectionHandlers({
+  server,
+  worlds,
+  characters,
+  admins,
+  worldTime,
+  config,
+}: ISetupConnectionHandlersOpts): void {
   verbose("Setting up server connection handlers...");
 
   server.on("connection", (socket) => {
@@ -447,6 +469,101 @@ export default function setupConnectionHandlers(
       }
       ack();
     });
+
+    // Admin command: set the time of day in one world, or in every world when
+    // no world is named. Two wire quirks are absorbed here: Socket.IO strips a
+    // trailing acknowledgement callback off the emitted arguments (so a client
+    // that sends the callback in place of the world id lands it in `world`),
+    // and JSON turns an explicitly-passed `undefined` world into `null`.
+    socket.on(
+      "setTime",
+      (
+        daylight_cycle: number,
+        world?: WorldId | null | ((response: SetTimeResponse) => void),
+        maybeAck?: (response: SetTimeResponse) => void,
+      ): void => {
+        const ack: ((response: SetTimeResponse) => void) | undefined =
+          typeof world === "function" ? world : maybeAck;
+        // Anything else (including junk) is left for the schema to reject
+        // rather than being silently read as "every world".
+        const world_id: WorldId | undefined =
+          world === undefined || world === null || typeof world === "function"
+            ? undefined
+            : world;
+        const respond = (response: SetTimeResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(`Ignoring setTime from socket '${socket.id}': no authenticated uid.`);
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+
+        const parsed = setTimeRequestSchema.safeParse({
+          daylight_cycle,
+          // `strict()` refuses an explicit undefined key, so only pass it when set
+          ...(world_id === undefined ? {} : { world: world_id }),
+        });
+        if (!parsed.success) {
+          error(`Received invalid setTime request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason:
+              "Invalid setTime request: the daylight cycle must be a number between 0 and 1.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing setTime from player '${uid}': they are not an admin.`,
+              );
+              respond({
+                ok: false,
+                reason: "Only admins can set the time.",
+              });
+              return;
+            }
+            const updated: readonly WorldDefinition[] =
+              await worldTime.setWorldTime({
+                daylight_cycle: parsed.data.daylight_cycle,
+                world: parsed.data.world ?? null,
+                admin_uid: uid,
+              });
+            if (updated.length === 0) {
+              respond({
+                ok: false,
+                reason: parsed.data.world
+                  ? `Unknown world '${parsed.data.world}'.`
+                  : "There are no worlds to set the time in.",
+              });
+              return;
+            }
+            respond({
+              ok: true,
+              // The phase actually stored, so an accepted 1 is reported as the
+              // 0 (sunrise) it wraps around to.
+              daylight_cycle: normalizeDaylightCyclePhase(
+                parsed.data.daylight_cycle,
+              ),
+              worlds: updated.map((updatedWorld): WorldId => updatedWorld.id),
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling setTime: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to set the time." });
+          });
+      },
+    );
 
     socket.on("playerLeave", (): void => {
       log(`Socket '${socket.id}' requested to leave the game.`);

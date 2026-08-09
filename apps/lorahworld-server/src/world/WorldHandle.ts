@@ -119,6 +119,15 @@ export class WorldHandle {
     // If terminating/terminated, drop: a new join will create a fresh handle.
   }
 
+  /**
+   * Rebase this world's clock (an admin's `setTime`). Buffered like any other
+   * message if the worker is still spawning, so it lands right after the init
+   * that carried the world's previous epoch.
+   */
+  public setWorldTimeEpoch(world_time_epoch_ms: number): void {
+    this.sendInput({ type: "setWorldTimeEpoch", world_time_epoch_ms });
+  }
+
   /** A player joined this world. Cancels any pending idle teardown. */
   public addPlayer(): void {
     this.players++;

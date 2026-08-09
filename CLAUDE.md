@@ -77,9 +77,10 @@ The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 (compiled with `build:migrations`; migrations import `sql` via the `@/sql`
 alias). Tables:
-- `worlds` - world id/name plus the terrain generator the world was created with
+- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms`, and the last manual time override (`time_override_*`, see World time & admins)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
+- `admins` - one row per uid allowed to run privileged commands; seeded from the `ADMIN_UIDS` env var on boot but authoritative afterwards
 
 On startup the server ensures its world row exists (`WORLD_ID` env, default
 "lorahworld"), loads all persisted terrain into the game state, and then saves
@@ -127,7 +128,7 @@ duration elapses, then fades back to the movement clip.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `meleeAttack`, `castSpell` (names the spell by id), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `meleeAttack`, `castSpell` (names the spell by id), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged)
 - **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `timeSync`, `terrainLoaded`
 
 ### Combat, mana & mobs
@@ -197,6 +198,37 @@ through `utils/timingSafeCompare.ts` (SHA-256 digests + `timingSafeEqual`), and
 the password is stripped from the public config in `toPublicServerConfig`. On
 the client the value comes from the `/connect` form and is folded into the
 handshake by `lib/GameServerHandshakeAuth.ts`; blank means "no password".
+
+### World time & admins
+Every world keeps its own clock: `WorldTime.ts` (shared) turns "real time
+elapsed since the world's epoch" into a daylight cycle phase (0 = sunrise,
+0.25 = noon, 0.5 = sunset, 0.75 = midnight), broadcast every tick in `timeSync`
+and rendered by the client's `DayNightCycle`.
+
+An admin can move that clock with the `setTime` socket command
+(`setTime(daylight_cycle, world | undefined, ack)` — no world means *every*
+world). Setting the time does **not** rewrite the world's `time_epoch_ms`:
+the `worlds` row records the override (`time_override_phase`,
+`time_override_at_ms`, `time_override_by_uid`) — i.e. "this world read phase P
+at time T, set by admin U" — and `resolveWorldTimeEpochMs` derives the clock's
+effective epoch from it. The clock therefore keeps running normally from
+whatever it was set to, the world remembers when its time was last overridden,
+and a world that is not currently loaded picks the new time up when it boots.
+
+`admin/WorldTimeController.ts` applies the command to both places at once: it
+persists the override (`db/queries/worlds/setWorldTimeOverride.ts`) and pushes
+the resolved epoch into every live world worker
+(`WorldManager.setWorldTimeEpoch` → `setWorldTimeEpoch` worker message →
+`GameLoop.setWorldTimeEpochMs`, read per tick), so the next `timeSync` already
+carries the new time.
+
+Who may run it comes from the `admins` table via `admin/IAdminStore.ts`
+(`DbAdminStore` in production); `ADMIN_UIDS` seeds rows on boot so a fresh
+deployment can bootstrap its first admin, and `admin_uids` is stripped from the
+public config like the game server password. On the client the command is the
+chat's `/time <sunrise|noon|sunset|midnight|0..1> [world]`
+(`game/chat/chat-commands.ts`), which prints the server's acknowledgement —
+including its refusal when the player is not an admin.
 
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.

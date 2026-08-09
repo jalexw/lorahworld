@@ -140,8 +140,9 @@ and `projectiles` records in the game state. Player state carries
 `mana`/`max_mana` (config `max_mana`) plus melee/cast cooldown ticks.
 
 **Spells are data, not events.** `Combat/Spell.ts` holds the `SpellId` union
-and a `SpellDefinition` per spell (mana cost, cooldown, and a `projectile`
-config: projectile type, damage, speed, lifetime, hit radius). The wire
+and a `SpellDefinition` per spell (mana cost, cooldown, a pixel art
+`icon_path` under the client's `public/spells/`, and a `projectile` config:
+projectile type, damage, speed, lifetime, hit radius). The wire
 protocol is generic — clients send one `castSpell` event naming a
 `spell_id`, and the server resolves cost and behaviour from the registry —
 so adding a spell is a registry entry (plus a projectile type and client

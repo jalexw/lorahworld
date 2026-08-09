@@ -34,6 +34,12 @@ export interface SpellDefinition {
   readonly spell_id: SpellId;
   readonly display_name: string;
   readonly description: string;
+  /**
+   * Public asset path (relative to the client's web root) of the pixel art
+   * icon representing this spell, the way an item type carries its own
+   * `icon_path`.
+   */
+  readonly icon_path: string;
   /** Mana spent per cast; a caster below this cannot cast the spell. */
   readonly mana_cost: number;
   /** Minimum time between casts of this spell. */
@@ -51,6 +57,7 @@ export const SPELLS: Record<SpellId, SpellDefinition> = {
     spell_id: "fireball",
     display_name: "Fireball",
     description: "Hurls a ball of fire that bursts on the first thing it hits.",
+    icon_path: "/spells/fireball.png",
     mana_cost: 25,
     cooldown_seconds: 1.0,
     projectile: {

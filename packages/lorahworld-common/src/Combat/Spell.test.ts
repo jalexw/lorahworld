@@ -29,6 +29,7 @@ describe("Spell registry", () => {
       expect(definition.mana_cost).toBeGreaterThanOrEqual(0);
       expect(definition.cooldown_seconds).toBeGreaterThan(0);
       expect(definition.display_name.length).toBeGreaterThan(0);
+      expect(definition.icon_path.startsWith("/")).toBe(true);
 
       const { projectile } = definition;
       expect(projectileTypeIds).toContain(projectile.projectile_type_id);

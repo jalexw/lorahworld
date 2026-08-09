@@ -73,6 +73,35 @@ describe("gameServerConnectionSettingsFormSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
+  test("defaults remember_password to false when absent (pre-existing persisted settings)", () => {
+    const parsed = gameServerConnectionSettingsFormSchema.safeParse({
+      game_server_url: "http://localhost:4269",
+      uid: VALID_UUID,
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.remember_password).toBe(false);
+  });
+
+  test("accepts an explicit remember_password flag", () => {
+    const parsed = gameServerConnectionSettingsFormSchema.safeParse({
+      game_server_url: "http://localhost:4269",
+      game_server_password: "hunter2",
+      uid: VALID_UUID,
+      remember_password: true,
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.remember_password).toBe(true);
+  });
+
+  test("rejects a non-boolean remember_password flag", () => {
+    const parsed = gameServerConnectionSettingsFormSchema.safeParse({
+      game_server_url: "http://localhost:4269",
+      uid: VALID_UUID,
+      remember_password: "yes",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
   test("still rejects unknown keys (strict schema)", () => {
     const parsed = gameServerConnectionSettingsFormSchema.safeParse({
       game_server_url: "http://localhost:4269",

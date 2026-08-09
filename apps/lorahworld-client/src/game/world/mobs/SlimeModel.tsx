@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactElement, type RefObject } from "react";
+import { useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import {
   Mesh,
@@ -8,20 +8,13 @@ import {
   SphereGeometry,
   type Group,
 } from "three";
+import type { MobModelProps } from "./MobModelProps";
 
 extend({ Mesh, MeshStandardMaterial, SphereGeometry });
 
 const SLIME_COLOR = "#3fae4a";
 const SLIME_SHADE_COLOR = "#2c8236";
 const EYE_COLOR = "#101010";
-
-export interface MobModelProps {
-  /**
-   * The body's material, exposed so the mob renderer can tint it red while
-   * the mob flashes from taking damage.
-   */
-  bodyMaterialRef: RefObject<MeshStandardMaterial | null>;
-}
 
 /**
  * A green slime: a squashed jelly dome with two beady eyes, idly wobbling.

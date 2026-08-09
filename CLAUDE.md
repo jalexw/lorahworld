@@ -133,8 +133,10 @@ duration elapses, then fades back to the movement clip.
 ### Combat, mana & mobs
 Shared combat lives in `packages/lorahworld-common/src/Combat/`: tuning
 constants (melee damage/range/cooldown, mana regen, cast origin, mob spawn
-caps), the mob type registry (`MOB_TYPES`: `slime`, `imp` — stats only;
-models are client-side), the spell registry (`SPELLS`, see below),
+caps), the mob type registry (`MOB_TYPES`: `slime`, `imp` — stats only; the
+models are client-side, registered per mob type in
+`game/world/mobs/mob-models.ts`, which both the in-world mob renderer and the
+wiki's mob previews read), the spell registry (`SPELLS`, see below),
 melee-arc / projectile-sweep / aim math, and the Zod schemas for the `mobs`
 and `projectiles` records in the game state. Player state carries
 `mana`/`max_mana` (config `max_mana`) plus melee/cast cooldown ticks.
@@ -304,16 +306,26 @@ account nor a game server (so it sits outside the `(authenticated)` route
 group) and is rendered from the shared registries rather than hand-written
 prose: `/docs/items` walks `ITEM_TYPES` (describing each item by its
 `use_action` — a melee weapon gets the shared melee tuning constants, a spell
-focus inherits the cost and damage of the spell it casts) and `/docs/spells`
+focus inherits the cost and damage of the spell it casts), `/docs/spells`
 walks `SPELLS`, listing the items that cast each spell by filtering the item
-registry. The two pages cross-link through per-entry anchors
-(`#item-<id>` / `#spell-<id>`). Adding an item or a spell therefore documents
-itself; adding a wiki *page* is a route under `app/docs/` plus an entry in
-`components/docs/docs-navigation.ts` (which the sidebar and the wiki's landing
-page both render).
+registry, and `/docs/mobs` walks `MOB_TYPES`. The item and spell pages
+cross-link through per-entry anchors (`#item-<id>` / `#spell-<id>`; mob
+entries anchor as `#mob-<id>`). Adding an item, a spell or a mob therefore
+documents itself; adding a wiki *page* is a route under `app/docs/` plus an
+entry in `components/docs/docs-navigation.ts` (which the sidebar and the
+wiki's landing page both render).
 
 The docs pages are server components, and `cn` from `@schemavaults/ui` is a
 client-only export — compose plain class strings there instead of calling it.
+
+Each mob entry carries a live 3D turntable of the mob (`mob-preview.tsx`,
+which dynamically imports the R3F `mob-preview-scene.tsx`), drawn with the
+game's own model from the client mob model registry rather than a screenshot,
+so a reshaped mob restyles its wiki entry for free. The camera frames whatever
+the model turns out to be by measuring its bounding box (`mob-preview-framing.ts`,
+the same trick the character headshots use), and a preview only holds a WebGL
+context while it is near the viewport, since browsers cap how many contexts a
+page may have and the page draws one canvas per registered mob type.
 
 ### Path Aliases
 Both client and server use `@/*` to map to `./src/*`. The common package exports are accessed via `@lorahworld/common/*`.

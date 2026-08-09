@@ -9,7 +9,10 @@ import {
   CardTitle,
 } from "@schemavaults/ui";
 import { listItemTypeDefinitions } from "@lorahworld/common/Inventory";
-import { listSpellDefinitions } from "@lorahworld/common/Combat";
+import {
+  listMobTypeDefinitions,
+  listSpellDefinitions,
+} from "@lorahworld/common/Combat";
 import {
   DocsArticleHeader,
   listDocsArticleEntries,
@@ -23,9 +26,11 @@ import {
 function articleEntryCounts(): Record<string, string> {
   const items: number = listItemTypeDefinitions().length;
   const spells: number = listSpellDefinitions().length;
+  const mobs: number = listMobTypeDefinitions().length;
   return {
     "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
     "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,
+    "/docs/mobs": `${mobs} ${mobs === 1 ? "mob" : "mobs"}`,
   };
 }
 
@@ -36,7 +41,7 @@ export default function DocsIndexPage(): ReactElement {
     <article className="flex flex-col gap-6">
       <DocsArticleHeader
         title="Lorahworld Wiki"
-        description="Field notes on the things you can carry and cast in Lorahworld."
+        description="Field notes on the things you can carry, cast and fight in Lorahworld."
       />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -69,9 +74,11 @@ export default function DocsIndexPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           Nothing here is written by hand twice. Every entry is rendered from
           the same registries the game itself runs on — the item types and
-          their use actions, the spell definitions, and the shared combat
-          tuning constants — so the wiki changes when the game does, and the
-          stats you read are the ones the server simulates.
+          their use actions, the spell definitions, the mob types, and the
+          shared combat tuning constants — so the wiki changes when the game
+          does, and the stats you read are the ones the server simulates. The
+          mobs even pose for their portraits in the models the game draws them
+          with.
         </p>
       </section>
     </article>

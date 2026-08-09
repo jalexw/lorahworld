@@ -206,6 +206,17 @@ the password is stripped from the public config in `toPublicServerConfig`. On
 the client the value comes from the `/connect` form and is folded into the
 handshake by `lib/GameServerHandshakeAuth.ts`; blank means "no password".
 
+The form's "Remember password?" checkbox saves the password per server in
+`hooks/useRememberedGameServerPasswordsStore.ts` — a persisted URL => password
+map whose keying and autofill rules are the pure helpers in
+`lib/RememberedGameServerPasswords.ts` (URLs are normalized so
+`http://HOST:4269/` and `http://host:4269` are one entry). Submitting the form
+populates that server's entry when the box is checked and clears it when it is
+not, and pointing the URL field at a server with a remembered password fills it
+in (and re-checks the box). Autofill never overwrites or erases a password the
+player typed themselves — only one it filled in earlier — and a blank password
+is stored as no entry at all.
+
 ### World time & admins
 Every world keeps its own clock: `WorldTime.ts` (shared) turns "real time
 elapsed since the world's epoch" into a daylight cycle phase (0 = sunrise,

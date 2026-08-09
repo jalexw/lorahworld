@@ -7,6 +7,10 @@ export const gameServerConnectionSettingsFormSchema = z.object({
   uid: z.string().uuid("Player UID must be a valid UUID"),
   // Defaulted so settings persisted before this field existed still parse
   debug: z.boolean().default(false),
+  // Whether the connect form should save this server's password to the
+  // remembered "URL => password" map (see RememberedGameServerPasswords.ts).
+  // Defaulted for the same reason as `debug`.
+  remember_password: z.boolean().default(false),
 }).required({
   game_server_url: true,
   uid: true,

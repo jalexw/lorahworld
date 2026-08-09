@@ -99,7 +99,8 @@ chunk only ever needs to be generated once.
 ### Character animations
 Clips are hand-authored keyframe configs in
 `game/character/CharacterAnimations/clips/` (`idle`, `walking`, `running`,
-`jumping`, plus the one-shot `attacking` and `casting` combat clips),
+`jumping`, the crouch pair `crouching` / `crouch_walking`, plus the one-shot
+`attacking` and `casting` combat clips),
 registered in `CharacterAnimationClipLoaders.ts` (which also types
 `CharacterAnimationClipId`) and turned into Three.js `AnimationClip`s by
 `CharacterClipFactory`. Keyframe transforms target the named rig groups from
@@ -110,15 +111,39 @@ preview animation context carries a playback counter that both selecting and
 replaying bump, so a one-shot clip that already clamped can be restarted
 without re-selecting it).
 
-`getDesiredMovementAnimation.ts` picks the clip from a player's velocity —
-airborne → `jumping`, otherwise idle / walking / running by horizontal speed,
-with hysteresis around the walk↔run boundary — and
-`hooks/useCharacterAnimationsController.ts` crossfades to it every frame
+`getDesiredMovementAnimation.ts` picks the clip from a player's velocity and
+crouch state — airborne → `jumping`, crouching → `crouching` /
+`crouch_walking` by whether they are moving at all, otherwise idle / walking /
+running by horizontal speed, with hysteresis around the walk↔run boundary —
+and `hooks/useCharacterAnimationsController.ts` crossfades to it every frame
 (following the locally predicted velocity for the controlled player). One-shot
 combat actions (`loop: false` clips, which `clampWhenFinished` at their final
 pose) briefly override the movement pick: `useCombatControls` records the
 action in `useLocalPlayerCombatStore` and the controller plays it until its
 duration elapses, then fades back to the movement clip.
+
+### Crouching
+Crouch is a held input (Control or C) rather than a toggle: `crouch` rides
+along in `ClientControlsInput`, so `updatePlayerPosition` scales the movement
+force by `CROUCH_MOVEMENT_SPEED_MULTIPLIER` for the server simulation and the
+client prediction alike (top speed is proportional to that force, so a
+crouching player tops out at a fraction of the standing speed). Jumping still
+works while crouched.
+
+Crouching cannot be inferred from a velocity, so it travels with the player's
+movement data: the state builder stamps it from the input it simulated, the
+post-tick broadcast puts it in `playerMoved`, and the client stores it per
+player — which is what lets *other* players' characters play the crouch
+clips. The character this client controls skips that round trip and reads
+`useLocalPlayerCrouchStore`, written by `useMovementControls` (the same trick
+the locally predicted velocity uses). That store also eases the first-person
+camera down to the crouched eye level (`FIRST_PERSON_CROUCH_EYE_DROP`).
+
+The crouch clips are geometry, not just posing: bending the legs would lift
+the feet off the ground, so each keyframe drops the torso *and* both legs by
+however much the bent legs give back (the legs are siblings of the torso in
+the rig). `clips/crouch-pose.test.ts` re-derives the ankle height from the
+model's own joints to keep the hand-authored poses honest.
 
 ### Shared Package (`packages/lorahworld-common/src/`)
 - `GameState/` - Server game state schema and builder (Zod validated)
@@ -132,8 +157,8 @@ duration elapses, then fades back to the movement clip.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove`, `meleeAttack`, `castSpell` (names the spell by id), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved`, `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `timeSync`, `terrainLoaded`
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `timeSync`, `terrainLoaded`
 
 ### Combat, mana & mobs
 Shared combat lives in `packages/lorahworld-common/src/Combat/`: tuning

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import calculateCameraPosition, {
+  FIRST_PERSON_CROUCH_EYE_DROP,
   FIRST_PERSON_EYE_HEIGHT,
   FIRST_PERSON_FORWARD_OFFSET,
 } from "./CameraPosition";
@@ -136,5 +137,71 @@ describe("calculateCameraPosition (first person)", () => {
     expect(lookTarget.x).toBeCloseTo(position.x + 1);
     expect(lookTarget.y).toBeCloseTo(position.y);
     expect(lookTarget.z).toBeCloseTo(position.z);
+  });
+
+  test("drops to the crouched eye level while crouching", () => {
+    const player = new Position(3, 1, 5);
+    const orientation = { yaw: 0, pitch: 0 };
+
+    const standing = calculateCameraPosition(player, orientation, FIRST_PERSON);
+    const crouched = calculateCameraPosition(
+      player,
+      orientation,
+      FIRST_PERSON,
+      1,
+    );
+
+    expect(crouched.position.y).toBeCloseTo(
+      standing.position.y - FIRST_PERSON_CROUCH_EYE_DROP,
+    );
+    // Only the eye level moves: the camera stays in front of the face and
+    // keeps looking where the player is looking
+    expect(crouched.position.x).toBeCloseTo(standing.position.x);
+    expect(crouched.position.z).toBeCloseTo(standing.position.z);
+    expect(crouched.lookTarget.y - crouched.position.y).toBeCloseTo(
+      standing.lookTarget.y - standing.position.y,
+    );
+  });
+
+  test("eases through the crouch instead of jumping between eye levels", () => {
+    const player = new Position(0, 0, 0);
+    const halfway = calculateCameraPosition(
+      player,
+      { yaw: 0, pitch: 0 },
+      FIRST_PERSON,
+      0.5,
+    );
+
+    expect(halfway.position.y).toBeCloseTo(
+      FIRST_PERSON_EYE_HEIGHT - FIRST_PERSON_CROUCH_EYE_DROP / 2,
+    );
+  });
+
+  test("clamps the crouch fraction to the standing and crouched extremes", () => {
+    const player = new Position(0, 0, 0);
+    const orientation = { yaw: 0, pitch: 0 };
+
+    expect(
+      calculateCameraPosition(player, orientation, FIRST_PERSON, -1).position.y,
+    ).toBeCloseTo(FIRST_PERSON_EYE_HEIGHT);
+    expect(
+      calculateCameraPosition(player, orientation, FIRST_PERSON, 4).position.y,
+    ).toBeCloseTo(FIRST_PERSON_EYE_HEIGHT - FIRST_PERSON_CROUCH_EYE_DROP);
+  });
+
+  test("third person ignores the crouch", () => {
+    const player = new Position(3, 1, 5);
+    const orientation = { yaw: 0, pitch: DEFAULT_PITCH };
+
+    const standing = calculateCameraPosition(player, orientation, THIRD_PERSON);
+    const crouched = calculateCameraPosition(
+      player,
+      orientation,
+      THIRD_PERSON,
+      1,
+    );
+
+    expect(crouched.position.y).toBeCloseTo(standing.position.y);
+    expect(crouched.lookTarget.y).toBeCloseTo(standing.lookTarget.y);
   });
 });

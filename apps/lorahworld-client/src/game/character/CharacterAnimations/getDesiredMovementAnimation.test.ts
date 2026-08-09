@@ -43,4 +43,44 @@ describe("getDesiredMovementAnimation", () => {
   test("stops running when the player comes to rest", () => {
     expect(getDesiredMovementAnimation([0, 0, 0], "running")).toBe("idle");
   });
+
+  describe("crouching", () => {
+    test("holds the crouch pose when standing still", () => {
+      expect(getDesiredMovementAnimation([0, 0, 0], null, true)).toBe(
+        "crouching",
+      );
+      expect(getDesiredMovementAnimation([0.05, -0.02, 0.05], null, true)).toBe(
+        "crouching",
+      );
+    });
+
+    test("crouch walks while moving", () => {
+      expect(getDesiredMovementAnimation([1.5, 0, 0], null, true)).toBe(
+        "crouch_walking",
+      );
+      // Crouching caps the speed below the run threshold, but even a player
+      // still carrying standing momentum crouch walks rather than running
+      expect(getDesiredMovementAnimation([7.5, 0, 0], "running", true)).toBe(
+        "crouch_walking",
+      );
+    });
+
+    test("crouches when the velocity is unknown", () => {
+      expect(getDesiredMovementAnimation(null, null, true)).toBe("crouching");
+    });
+
+    test("jumping still wins over crouching while airborne", () => {
+      expect(getDesiredMovementAnimation([1.5, 8.0, 0], null, true)).toBe(
+        "jumping",
+      );
+    });
+
+    test("returns to the standing clips once the crouch is released", () => {
+      expect(getDesiredMovementAnimation([1.5, 0, 0], "crouch_walking", false))
+        .toBe("walking");
+      expect(getDesiredMovementAnimation([0, 0, 0], "crouching", false)).toBe(
+        "idle",
+      );
+    });
+  });
 });

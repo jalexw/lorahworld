@@ -12,6 +12,7 @@ function makeInput(overrides: Partial<ClientControlsInput> = {}): ClientControls
     moveLeft: false,
     moveRight: false,
     jump: false,
+    crouch: false,
     timestamp: Date.now(),
     uid,
     socket_id: "sock1",

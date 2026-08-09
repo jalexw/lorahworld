@@ -12,6 +12,11 @@ export function createClientControlsInputSchema(z: typeof zod) {
 
     // Actions
     jump: z.boolean().default(false),
+    /**
+     * Held while the player is crouching, which slows their movement (see
+     * CROUCH_MOVEMENT_SPEED_MULTIPLIER) and plays the crouch animations.
+     */
+    crouch: z.boolean().default(false),
 
     // Mouse/camera
     mouseX: z.number().optional(),

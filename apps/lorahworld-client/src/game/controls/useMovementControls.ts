@@ -9,6 +9,7 @@ import useGameLoadingState from "@/hooks/useGameLoadingState";
 import type { KeyboardState } from "@/game/controls/useKeyboardInput";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
+import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
@@ -31,6 +32,7 @@ export function useMovementControls() {
       let MoveRight: boolean = false;
       let MoveDown: boolean = false;
       let Jump: boolean = false;
+      let Crouch: boolean = false;
 
       // Calculate movement based on keys
       if (keys["w"] || keys["ArrowUp"]) {
@@ -53,6 +55,19 @@ export function useMovementControls() {
         isMoving = true;
         Jump = true;
       }
+      // Crouch is held, not toggled: either Control key or C
+      if (
+        keys["control"] ||
+        keys["ControlLeft"] ||
+        keys["ControlRight"] ||
+        keys["c"]
+      ) {
+        Crouch = true;
+      }
+
+      // The character this client controls animates from its own input rather
+      // than waiting for the server to echo the crouch back
+      useLocalPlayerCrouchStore.getState().setCrouching(Crouch);
 
       const inputs: SimplifiedControlInputs = {
         uid,
@@ -61,6 +76,7 @@ export function useMovementControls() {
         moveRight: MoveRight,
         moveForward: MoveUp,
         jump: Jump,
+        crouch: Crouch,
         // Movement is applied relative to the mouse-look heading, by the
         // server and the local prediction alike
         cameraYaw: useCameraOrientationStore.getState().yaw,

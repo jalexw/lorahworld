@@ -62,6 +62,7 @@ function useHandleOnPlayerMovedEvent(): void {
         playerMoveEvent.position,
         playerMoveEvent.velocity,
         playerMoveEvent.last_input_sequence,
+        playerMoveEvent.crouching,
       );
     }
 

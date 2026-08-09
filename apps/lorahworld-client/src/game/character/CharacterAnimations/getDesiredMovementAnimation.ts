@@ -1,9 +1,9 @@
 import type { CharacterAnimationClipId } from "./CharacterAnimationClipLoaders";
 
-/** The clips picked purely from a player's velocity. */
+/** The clips picked purely from a player's velocity and crouch state. */
 export type MovementAnimationClipId = Extract<
   CharacterAnimationClipId,
-  "idle" | "walking" | "running" | "jumping"
+  "idle" | "walking" | "running" | "jumping" | "crouching" | "crouch_walking"
 >;
 
 /**
@@ -32,24 +32,39 @@ const RUNNING_HORIZONTAL_SPEED = 5.5;
 const RUNNING_SPEED_HYSTERESIS = 1.0;
 
 /**
- * Picks the animation a player's velocity calls for.
+ * Picks the animation a player's velocity and crouch state call for.
  *
  * @param velocity - the player's current velocity, or null when unknown
  * @param currentAnimation - the animation already playing, used to apply
  *   hysteresis around the walk/run boundary
+ * @param crouching - whether the player is holding crouch. Crouching is a
+ *   held input rather than something inferable from the velocity (a crouching
+ *   player and a player coasting to a stop move at similar speeds), so it is
+ *   passed in: the local player's own input for the character they control,
+ *   and the crouch state the server broadcasts for everyone else.
  */
 export function getDesiredMovementAnimation(
   velocity: readonly [number, number, number] | null,
   currentAnimation?: string | null,
+  crouching?: boolean,
 ): MovementAnimationClipId {
-  if (!velocity) return "idle";
+  if (!velocity) return crouching ? "crouching" : "idle";
   const [vx, vy, vz] = velocity;
-  // Airborne (jumping or falling)
+  // Airborne (jumping or falling) — a crouching player who jumps is in the
+  // air like anyone else, so the jump reads over the crouch
   if (Math.abs(vy) > AIRBORNE_VERTICAL_SPEED) {
     return "jumping";
   }
   const horizontalSpeed = Math.hypot(vx, vz);
-  if (horizontalSpeed <= MOVING_HORIZONTAL_SPEED) {
+  const moving: boolean = horizontalSpeed > MOVING_HORIZONTAL_SPEED;
+
+  // Crouching caps the player's speed well below the run threshold, so the
+  // crouch clips only ever split on whether the player is moving at all
+  if (crouching) {
+    return moving ? "crouch_walking" : "crouching";
+  }
+
+  if (!moving) {
     return "idle";
   }
   const runThreshold =

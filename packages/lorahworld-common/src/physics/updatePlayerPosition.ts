@@ -27,6 +27,16 @@ const PHYSICS_FIXED_TIMESTEP = 1 / 60;
  */
 const STOP_SPEED = 0.5;
 
+/**
+ * How much of their usual movement force a crouching player gets. The
+ * friction tail makes top speed proportional to this force, so a crouching
+ * player tops out at this fraction of the standing speed — slow enough to
+ * stay well inside the walk animation's speed band (the crouch clips are
+ * picked from the crouch state, not the speed) and to feel like a deliberate
+ * sneak rather than a jog.
+ */
+const CROUCH_MOVEMENT_SPEED_MULTIPLIER = 0.4;
+
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
@@ -34,7 +44,7 @@ function updatePlayerPosition(
   sampleGroundHeight?: TGroundHeightSampler,
 ): [position: [number, number, number], velocity: [number, number, number]] {
   // Physics constants
-  const MOVEMENT_SPEED = 50.0; // Increased for more responsive movement
+  const BASE_MOVEMENT_SPEED = 50.0; // Increased for more responsive movement
   const JUMP_FORCE = 8.0; // Slightly higher jump
   const GRAVITY = -25.0; // Slightly stronger gravity
   const GROUND_FRICTION = 0.9; // Less aggressive friction
@@ -62,6 +72,12 @@ function updatePlayerPosition(
   // Rightward basis vector on the ground plane (forward x up)
   const rightX: number = -forwardZ;
   const rightZ: number = forwardX;
+
+  // Crouching players push themselves along with less force, so they both
+  // accelerate more gently and top out at a slower speed
+  const MOVEMENT_SPEED: number = inputs?.crouch
+    ? BASE_MOVEMENT_SPEED * CROUCH_MOVEMENT_SPEED_MULTIPLIER
+    : BASE_MOVEMENT_SPEED;
 
   // Apply movement forces based on input
   if (inputs?.moveLeft) {
@@ -153,5 +169,6 @@ function updatePlayerPosition(
 export {
   updatePlayerPosition,
   PHYSICS_FIXED_TIMESTEP,
+  CROUCH_MOVEMENT_SPEED_MULTIPLIER,
   updatePlayerPosition as default,
 };

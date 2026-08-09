@@ -1,0 +1,77 @@
+import {
+  MELEE_ATTACK_ARC_RADIANS,
+  MELEE_ATTACK_COOLDOWN_SECONDS,
+  MELEE_ATTACK_DAMAGE,
+  MELEE_ATTACK_RANGE,
+  MELEE_ATTACK_VERTICAL_REACH,
+  getSpellDefinition,
+  type SpellDefinition,
+} from "@lorahworld/common/Combat";
+import type {
+  ItemTypeDefinition,
+  ItemUseAction,
+} from "@lorahworld/common/Inventory";
+import type { WikiStat } from "./wiki-stat-list";
+import {
+  formatDistance,
+  formatRadiansAsDegrees,
+  formatSeconds,
+} from "./stat-formatting";
+
+/** Short label for what left clicking with the item does. */
+export function describeItemUseAction(
+  use_action: ItemUseAction | undefined,
+): string {
+  if (!use_action) {
+    return "No use action";
+  }
+  switch (use_action.kind) {
+    case "melee":
+      return "Melee weapon";
+    case "spell":
+      return `Casts ${getSpellDefinition(use_action.spell_id).display_name}`;
+  }
+}
+
+/**
+ * The stats the wiki shows for an item, derived entirely from what the item
+ * does when used: a melee weapon swings with the shared melee tuning, a spell
+ * focus inherits its cost and damage from the spell it casts.
+ */
+export function buildItemWikiStats(
+  definition: ItemTypeDefinition,
+): WikiStat[] {
+  const use_action: ItemUseAction | undefined = definition.use_action;
+  if (!use_action) {
+    return [];
+  }
+
+  if (use_action.kind === "melee") {
+    return [
+      { label: "Damage per swing", value: String(MELEE_ATTACK_DAMAGE) },
+      { label: "Reach", value: formatDistance(MELEE_ATTACK_RANGE) },
+      {
+        label: "Swing arc",
+        value: formatRadiansAsDegrees(MELEE_ATTACK_ARC_RADIANS),
+        hint: "Centred on where you are facing",
+      },
+      {
+        label: "Vertical reach",
+        value: formatDistance(MELEE_ATTACK_VERTICAL_REACH),
+        hint: "Height difference a swing can cross",
+      },
+      { label: "Cooldown", value: formatSeconds(MELEE_ATTACK_COOLDOWN_SECONDS) },
+    ];
+  }
+
+  const spell: SpellDefinition = getSpellDefinition(use_action.spell_id);
+  return [
+    { label: "Mana cost", value: String(spell.mana_cost) },
+    { label: "Cooldown", value: formatSeconds(spell.cooldown_seconds) },
+    {
+      label: "Damage on hit",
+      value: String(spell.projectile.damage),
+      hint: `Dealt by the ${spell.display_name} projectile`,
+    },
+  ];
+}

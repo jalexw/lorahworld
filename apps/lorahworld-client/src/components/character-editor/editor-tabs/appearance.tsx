@@ -14,10 +14,16 @@ import {
 } from "@schemavaults/ui";
 import ColorPicker from "../color-picker";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import {
-  validHairTypes,
-  type PlayerAppearanceDefinition,
-} from "@lorahworld/common/player";
+  EYE_COLOR_PRESETS,
+  EYE_SIZE_RANGE,
+  EYE_TYPE_OPTIONS,
+  HAIR_COLOR_PRESETS,
+  HAIR_STYLE_OPTIONS,
+  HEAD_SCALE_RANGE,
+  SKIN_COLOR_PRESETS,
+} from "@/lib/character-appearance-options";
 
 export default function AppearanceTab(): ReactElement {
   const config = useCharacterEditorConfig();
@@ -49,7 +55,7 @@ export default function AppearanceTab(): ReactElement {
               onChange={(color) =>
                 dispatch((config) => ({ ...config, skinColor: color }))
               }
-              presets={["#fdbcb4", "#f3d5ab", "#ddb896", "#ba9882", "#8d5524"]}
+              presets={[...SKIN_COLOR_PRESETS]}
             />
           </div>
 
@@ -62,9 +68,9 @@ export default function AppearanceTab(): ReactElement {
               onValueChange={([value]) =>
                 dispatch((config) => ({ ...config, headScale: value }))
               }
-              min={0.8}
-              max={1.5}
-              step={0.1}
+              min={HEAD_SCALE_RANGE.min}
+              max={HEAD_SCALE_RANGE.max}
+              step={HEAD_SCALE_RANGE.step}
               className="w-full"
             />
           </div>
@@ -76,7 +82,7 @@ export default function AppearanceTab(): ReactElement {
               onChange={(color: string) =>
                 dispatch((config) => ({ ...config, eyeColor: color }))
               }
-              presets={["#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#ef4444"]}
+              presets={[...EYE_COLOR_PRESETS]}
             />
           </div>
 
@@ -89,9 +95,9 @@ export default function AppearanceTab(): ReactElement {
               onValueChange={([value]) =>
                 dispatch((config) => ({ ...config, eyeSize: value }))
               }
-              min={0.5}
-              max={1.5}
-              step={0.1}
+              min={EYE_SIZE_RANGE.min}
+              max={EYE_SIZE_RANGE.max}
+              step={EYE_SIZE_RANGE.step}
               className="w-full"
             />
           </div>
@@ -99,7 +105,7 @@ export default function AppearanceTab(): ReactElement {
           <div>
             <label className="text-sm font-medium mb-2 block">Eye Style</label>
             <div className="flex gap-2">
-              {(["round", "oval", "star"] as const).map((type) => (
+              {EYE_TYPE_OPTIONS.map((type) => (
                 <Button
                   key={type}
                   variant={eyeType === type ? "default" : "outline"}
@@ -122,14 +128,14 @@ export default function AppearanceTab(): ReactElement {
               onChange={(color: string) =>
                 dispatch((config) => ({ ...config, hairColor: color }))
               }
-              presets={["#8b4513", "#000000", "#fbbf24", "#ef4444", "#8b5cf6"]}
+              presets={[...HAIR_COLOR_PRESETS]}
             />
           </div>
 
           <div>
             <label className="text-sm font-medium mb-2 block">Hair Style</label>
             <div className="grid grid-cols-2 gap-2">
-              {validHairTypes.map((style) => (
+              {HAIR_STYLE_OPTIONS.map((style) => (
                 <Button
                   key={style}
                   variant={config.hairStyle === style ? "default" : "outline"}

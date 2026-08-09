@@ -29,6 +29,7 @@ import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useCharacterEditorMode from "@/components/character-editor/hooks/useCharacterEditorMode";
 import type { CharacterEditorMode } from "@/components/character-editor/CharacterEditorMode";
+import RandomizeCharacterAppearanceButton from "./RandomizeCharacterAppearanceButton";
 import ResetCharacterAppearanceToDefaultButton from "./ResetCharacterAppearanceToDefaultButton";
 import CharacterHeadshotPreview from "./character-headshot-preview";
 
@@ -144,7 +145,8 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
               <User className="w-5 h-5" />
               Character Preview
             </CardTitle>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <RandomizeCharacterAppearanceButton />
               <ResetCharacterAppearanceToDefaultButton />
               {/* Saving needs a game server connection, which the offline
                   editor deliberately does not have. */}

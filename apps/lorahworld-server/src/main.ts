@@ -21,6 +21,10 @@ import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
 } from "@/world/WorldManager";
 import DbCharacterStore from "@/characters/DbCharacterStore";
+import DbAdminStore from "@/admin/DbAdminStore";
+import WorldTimeController from "@/admin/WorldTimeController";
+import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
+import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import {
   GAME_SERVER_API_SERVER_ID_ROUTE,
@@ -79,6 +83,16 @@ export default async function main(): Promise<void> {
     LOGGER.log(
       `World '${defaultWorld.id}' already uses terrain generator '${defaultWorld.terrain_generator}'; ignoring configured '${config.default_terrain_generator}'.`,
     );
+  }
+
+  // Grant admin rights to the uids configured in the environment. The admins
+  // table stays authoritative afterwards, so this only ever bootstraps.
+  for (const admin_uid of config.admin_uids) {
+    await ensureAdminExists(dbh.db, {
+      uid: admin_uid,
+      note: "Seeded from the ADMIN_UIDS environment variable.",
+    });
+    LOGGER.log(`Ensured user '${admin_uid}' is an admin.`);
   }
 
   LOGGER.verbose(`Attempting to setup Lorahworld server on port '${game_server_port satisfies number}'...`);
@@ -150,14 +164,26 @@ export default async function main(): Promise<void> {
     idleShutdownMs: parseIdleShutdownMs(),
   });
 
+  // Privileged commands (setTime) are gated on the admins table, and applied
+  // to both the database and any world that is currently loaded.
+  const adminStore = new DbAdminStore(dbh.db);
+  const worldTimeController = new WorldTimeController({
+    persist: (overrideOpts) => setWorldTimeOverride(dbh.db, overrideOpts),
+    worlds: worldManager,
+    config,
+    logger: LOGGER,
+  });
+
   // Hand the connection handlers the wire-safe public config (server-only
   // flags stripped) so they can answer queryServerConfig.
-  setupConnectionHandlers(
+  setupConnectionHandlers({
     server,
-    worldManager,
-    characterStore,
-    toPublicServerConfig(config),
-  );
+    worlds: worldManager,
+    characters: characterStore,
+    admins: adminStore,
+    worldTime: worldTimeController,
+    config: toPublicServerConfig(config),
+  });
 
   const SETUP_DURATION_MS: number = Date.now() - START_SERVER_SETUP_TIME;
   LOGGER.verbose(

@@ -13,8 +13,9 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
   world_id: WorldId,
-  // Unix timestamp (ms) the world's clock started at.
-  world_time_epoch_ms: number;
+  // Unix timestamp (ms) the world's clock runs from, read once per tick: an
+  // admin's setTime command rebases it while the loop is running.
+  getWorldTimeEpochMs: () => number;
   process_tick: TGameTickEvaluator;
   broadcaster: IGameTickStateBroadcaster;
   lastTickProcessingTime: number;
@@ -35,7 +36,7 @@ export function scheduleNextTick({
   process_tick,
   server_config,
   world_id,
-  world_time_epoch_ms,
+  getWorldTimeEpochMs,
   lastTickProcessingTime,
   state,
   getInputs,
@@ -65,7 +66,7 @@ export function scheduleNextTick({
       terrain_queries,
       server_config,
       world_id,
-      world_time_epoch_ms,
+      world_time_epoch_ms: getWorldTimeEpochMs(),
       broadcaster,
       debug,
       state,
@@ -88,7 +89,7 @@ export function scheduleNextTick({
       lastTickProcessingTime: tickResult.processing_duration,
       state: newState,
       world_id,
-      world_time_epoch_ms,
+      getWorldTimeEpochMs,
       hooks,
       logger,
       shouldStop,

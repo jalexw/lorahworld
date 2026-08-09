@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  parseAdminUids,
   parseGameServerPassword,
   parseInsecureUidAuthFlag,
   toPublicServerConfig,
@@ -113,12 +114,38 @@ describe("parseGameServerPassword", () => {
   });
 });
 
+describe("parseAdminUids", () => {
+  test.each([undefined, "", "   ", ",", " , "])(
+    "grants nobody when the variable is %p",
+    (raw_value) => {
+      expect(parseAdminUids(raw_value)).toEqual([]);
+    },
+  );
+
+  test("parses a comma separated list", () => {
+    expect(parseAdminUids("uid-a,uid-b")).toEqual(["uid-a", "uid-b"]);
+  });
+
+  test("tolerates whitespace as a separator and around entries", () => {
+    expect(parseAdminUids("  uid-a ,\n uid-b uid-c  ")).toEqual([
+      "uid-a",
+      "uid-b",
+      "uid-c",
+    ]);
+  });
+
+  test("de-duplicates repeated uids", () => {
+    expect(parseAdminUids("uid-a,uid-a,uid-b")).toEqual(["uid-a", "uid-b"]);
+  });
+});
+
 describe("toPublicServerConfig", () => {
   const runtimeConfig: LorahworldServerRuntimeConfig = {
     environment: "test",
     api_server_id: "lorahworld-server",
     dangerously_allow_insecure_uid_auth: true,
     game_server_password: "correct-horse-battery-staple",
+    admin_uids: ["11111111-1111-1111-1111-111111111111"],
     tickrate: 40,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug: false,
@@ -138,12 +165,21 @@ describe("toPublicServerConfig", () => {
     const publicConfig = toPublicServerConfig(runtimeConfig);
     expect("dangerously_allow_insecure_uid_auth" in publicConfig).toBe(false);
     expect("game_server_password" in publicConfig).toBe(false);
+    expect("admin_uids" in publicConfig).toBe(false);
     const {
       dangerously_allow_insecure_uid_auth: _flag,
       game_server_password: _password,
+      admin_uids: _admins,
       ...expected
     } = runtimeConfig;
     expect(publicConfig).toEqual(expected);
+  });
+
+  test("never leaks who the admins are onto the wire", () => {
+    const publicConfig = toPublicServerConfig(runtimeConfig);
+    expect(JSON.stringify(publicConfig)).not.toContain(
+      "11111111-1111-1111-1111-111111111111",
+    );
   });
 
   test("never leaks the game server password onto the wire", () => {

@@ -35,7 +35,8 @@ export class GameLoop implements IGameLoop {
   private readonly broadcaster: IGameTickStateBroadcaster;
   private readonly config: LorahworldServerConfig;
   private readonly world_id: WorldId;
-  private readonly world_time_epoch_ms: number;
+  // Mutable: an admin's setTime command rebases the world's clock mid-loop.
+  private world_time_epoch_ms: number;
   private leaveGameQueue: string[];
   private joinGameQueue: WorldJoinRequest[];
   private playerInputsStack: ClientControlsInput[];
@@ -142,13 +143,27 @@ export class GameLoop implements IGameLoop {
       lastTickProcessingTime: 0,
       state,
       world_id,
-      world_time_epoch_ms: this.world_time_epoch_ms,
+      // Read per tick rather than captured, so a setTime that lands mid-loop
+      // takes effect on the very next tick.
+      getWorldTimeEpochMs: (): number => this.world_time_epoch_ms,
       broadcaster: this.broadcaster,
       hooks: this.gameLoopLifecycleHooks,
       logger: this.logger,
       shouldStop: (): boolean => this.stopped,
       onStopped: this.onStopped,
     });
+  }
+
+  /**
+   * Rebase the world's clock: world time becomes real time elapsed since the
+   * given epoch, from the next tick onwards. Used by the admin `setTime`
+   * command, which resolves the epoch on the main thread.
+   */
+  public setWorldTimeEpochMs(world_time_epoch_ms: number): void {
+    if (!Number.isFinite(world_time_epoch_ms)) {
+      throw new RangeError("'world_time_epoch_ms' must be a finite number!");
+    }
+    this.world_time_epoch_ms = world_time_epoch_ms;
   }
 
   /**

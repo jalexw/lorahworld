@@ -19,6 +19,7 @@ import debugLogGameState from "@/utils/debug-log-game-state";
 import PostMessageGameTickStateBroadcaster from "./PostMessageGameTickStateBroadcaster";
 import type {
   IWorldInitMessage,
+  IWorldSetTimeEpochMessage,
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
@@ -146,6 +147,19 @@ function handleInput(msg: TWorldInputMessage): void {
   }
 }
 
+function handleSetWorldTimeEpoch(msg: IWorldSetTimeEpochMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn(
+      "World worker received a setWorldTimeEpoch before init; dropping it.",
+    );
+    return;
+  }
+  LOGGER.verbose(
+    `Rebasing world clock onto epoch '${msg.world_time_epoch_ms}' (admin set the time).`,
+  );
+  gameLoop.setWorldTimeEpochMs(msg.world_time_epoch_ms);
+}
+
 function handleShutdown(): void {
   if (gameLoop) {
     // The loop bails before its next tick and fires onStopped(), which posts
@@ -164,6 +178,9 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "input":
       handleInput(msg);
+      return;
+    case "setWorldTimeEpoch":
+      handleSetWorldTimeEpoch(msg);
       return;
     case "shutdown":
       handleShutdown();

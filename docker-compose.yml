@@ -86,6 +86,11 @@ services:
       # (the default) leaves the server open to any authenticated player.
       GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
 
+      # uids granted admin rights (privileged commands like setting the world
+      # time) on boot. Comma separated; the admins table stays authoritative
+      # afterwards, so removing a uid here does not revoke it.
+      ADMIN_UIDS: ${ADMIN_UIDS:-}
+
       # Compiled migrations baked into the image by the Dockerfile runtime stage.
       MIGRATIONS_DIRECTORY: /app/migrations
 
@@ -140,6 +145,10 @@ services:
       # feature can be exercised locally: set GAME_SERVER_PASSWORD in .env and
       # type it into the /connect form. Blank by default.
       GAME_SERVER_PASSWORD: ${GAME_SERVER_PASSWORD:-}
+
+      # Same admin seeding as the production service: put the Player UID you
+      # connect with in ADMIN_UIDS to run /time locally.
+      ADMIN_UIDS: ${ADMIN_UIDS:-}
 
       # Compiled migrations baked into the image by the Dockerfile runtime stage.
       MIGRATIONS_DIRECTORY: /app/migrations

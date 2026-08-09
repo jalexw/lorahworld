@@ -240,6 +240,23 @@ export class WorldManager {
     };
   }
 
+  /**
+   * Rebase a world's clock, if that world currently has a worker. Returns
+   * false when it does not — the caller has already persisted the new time, so
+   * the world will start there the next time it is loaded.
+   */
+  public setWorldTimeEpoch(
+    worldId: string,
+    world_time_epoch_ms: number,
+  ): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.setWorldTimeEpoch(world_time_epoch_ms);
+    return true;
+  }
+
   /** Ids of worlds with a live (spawning or running) worker. */
   public get activeWorldIds(): readonly string[] {
     return [...this.worlds.keys()];

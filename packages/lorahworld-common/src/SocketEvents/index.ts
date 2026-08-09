@@ -67,6 +67,9 @@ export type { MeleeAttackRequest } from './MeleeAttackRequest';
 export { createCastSpellRequestSchema } from './CastSpellRequest';
 export type { CastSpellRequest } from './CastSpellRequest';
 
+export { createSetTimeRequestSchema, createSetTimeResponseSchema } from './SetTimeRequest';
+export type { SetTimeRequest, SetTimeResponse } from './SetTimeRequest';
+
 export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
 export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
 

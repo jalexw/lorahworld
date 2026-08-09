@@ -63,6 +63,16 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
   | { type: "input"; kind: "castSpell"; cast: CastSpellRequest };
 
+/**
+ * Rebases the world's clock (an admin's `setTime` command). The main thread
+ * owns the database, so it resolves the new epoch and the worker just adopts
+ * it for the `timeSync` broadcast of every subsequent tick.
+ */
+export interface IWorldSetTimeEpochMessage {
+  type: "setWorldTimeEpoch";
+  world_time_epoch_ms: number;
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -71,6 +81,7 @@ export interface IWorldShutdownMessage {
 export type TMainToWorkerMessage =
   | IWorldInitMessage
   | TWorldInputMessage
+  | IWorldSetTimeEpochMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------

@@ -12,7 +12,7 @@ describe("useCameraOrientationStore", () => {
     useCameraOrientationStore.getState().reset();
   });
 
-  test("starts facing north, with first person level and third person at the legacy elevation", () => {
+  test("starts facing north, with first person level and third person tilted slightly down", () => {
     const { yaw, pitchByMode } = useCameraOrientationStore.getState();
     expect(yaw).toBeCloseTo(Math.PI);
     expect(pitchByMode.first_person).toBeCloseTo(0); // at the horizon
@@ -70,7 +70,7 @@ describe("useCameraOrientationStore", () => {
       useCameraOrientationStore.getState().pitchByMode.first_person,
     ).toBeCloseTo(CAMERA_PITCH_LIMITS.first_person.minRadians);
 
-    // Drag far up in third person: stops below the third-person ceiling
+    // Drag far up in third person: stops at the third-person ceiling
     useCameraOrientationStore
       .getState()
       .applyMouseLookDelta(0, -100_000, "third_person");

@@ -1,51 +1,100 @@
 import { describe, expect, test } from "bun:test";
+import { SPELL_CAST_HEIGHT } from "@lorahworld/common/Combat";
 import calculateCameraPosition, {
   FIRST_PERSON_CROUCH_EYE_DROP,
   FIRST_PERSON_EYE_HEIGHT,
   FIRST_PERSON_FORWARD_OFFSET,
+  THIRD_PERSON_AIM_HEIGHT,
+  THIRD_PERSON_MIN_CAMERA_HEIGHT,
+  THIRD_PERSON_SHOULDER_OFFSET,
 } from "./CameraPosition";
-import type { CameraSettings } from "./CameraSettings";
+import { CAMERA_PITCH_LIMITS, type CameraSettings } from "./CameraSettings";
 import Position from "./Position";
 import { Degrees } from "./AngleMeasurements";
 
 const THIRD_PERSON: CameraSettings = {
   mode: "third_person",
-  distance: 17,
-  yAngle: 28,
+  distance: 7,
+  yAngle: 10,
 };
 
 const FIRST_PERSON: CameraSettings = {
   mode: "first_person",
-  distance: 17,
-  yAngle: 28,
+  distance: 7,
+  yAngle: 10,
 };
 
-/** The default look pitch: down at the legacy third-person elevation. */
+/** The default look pitch: just below the horizon. */
 const DEFAULT_PITCH = -new Degrees(THIRD_PERSON.yAngle).radians;
 
+/**
+ * Distance from `point` to the aim ray a cast would fly along: from the
+ * caster's chest, in the direction they are looking. Zero means the point sits
+ * exactly on the projectile's flight line.
+ */
+function distanceFromAimRay(
+  point: Position,
+  player: Position,
+  yaw: number,
+  pitch: number,
+): number {
+  const origin = new Position(player.x, player.y + SPELL_CAST_HEIGHT, player.z);
+  const direction = new Position(
+    Math.sin(yaw) * Math.cos(pitch),
+    Math.sin(pitch),
+    Math.cos(yaw) * Math.cos(pitch),
+  );
+  const toPoint = point.clone().sub(origin);
+  const along: number = toPoint.dot(direction);
+  return toPoint.sub(direction.multiplyScalar(along)).length();
+}
+
 describe("calculateCameraPosition (third person)", () => {
-  test("reproduces the legacy north-facing camera at the initial orientation", () => {
+  test("aims down the character's own aim ray, not at their feet", () => {
     const player = new Position(3, 1, 5);
-    const { position, lookTarget } = calculateCameraPosition(
+
+    for (const yaw of [0, 0.7, Math.PI / 2, Math.PI, -2.1]) {
+      for (const pitch of [DEFAULT_PITCH, -0.9, 0, 0.4]) {
+        const { lookTarget } = calculateCameraPosition(
+          player,
+          { yaw, pitch },
+          THIRD_PERSON,
+        );
+        // The crosshair (screen centre) marks a point on the line a cast
+        // actually flies along, so it shows what the player is aiming at.
+        expect(distanceFromAimRay(lookTarget, player, yaw, pitch)).toBeCloseTo(
+          0,
+        );
+        // ...and it is out in front of them, not on top of them.
+        expect(lookTarget.distanceTo(player)).toBeGreaterThan(
+          THIRD_PERSON.distance,
+        );
+      }
+    }
+  });
+
+  test("looks where the player looks: up aims high, down aims low", () => {
+    const player = new Position(0, 0, 0);
+    const lookingUp = calculateCameraPosition(
       player,
-      { yaw: Math.PI, pitch: DEFAULT_PITCH }, // looking north, down 28 deg
+      { yaw: 0, pitch: new Degrees(30).radians },
+      THIRD_PERSON,
+    );
+    const lookingDown = calculateCameraPosition(
+      player,
+      { yaw: 0, pitch: new Degrees(-30).radians },
       THIRD_PERSON,
     );
 
-    const yAngleRads = new Degrees(THIRD_PERSON.yAngle).radians;
-    expect(position.x).toBeCloseTo(3);
-    expect(position.y).toBeCloseTo(1 + Math.sin(yAngleRads) * 17);
-    expect(position.z).toBeCloseTo(5 + Math.cos(yAngleRads) * 17);
-
-    expect(lookTarget.x).toBeCloseTo(3);
-    expect(lookTarget.y).toBeCloseTo(1);
-    expect(lookTarget.z).toBeCloseTo(5);
+    expect(lookingUp.lookTarget.y).toBeGreaterThan(THIRD_PERSON_AIM_HEIGHT);
+    expect(lookingDown.lookTarget.y).toBeLessThan(0);
   });
 
-  test("orbits opposite the look direction", () => {
+  test("hangs behind the character's back and off their right shoulder", () => {
     const player = new Position(0, 0, 0);
 
-    // Looking east (+x): the camera hangs west of the player
+    // Looking east (+x): the camera hangs west of the player, and steps to
+    // the character's right — south, which is +z here.
     const { position } = calculateCameraPosition(
       player,
       { yaw: Math.PI / 2, pitch: DEFAULT_PITCH },
@@ -53,33 +102,72 @@ describe("calculateCameraPosition (third person)", () => {
     );
     expect(position.x).toBeLessThan(0);
     expect(position.y).toBeGreaterThan(0);
-    expect(position.z).toBeCloseTo(0);
+    expect(position.z).toBeCloseTo(THIRD_PERSON_SHOULDER_OFFSET);
   });
 
-  test("stays the configured distance from the character", () => {
+  test("stays the configured distance behind the aim origin", () => {
     const player = new Position(2, 0, -4);
+    const aimOrigin = new Position(
+      player.x,
+      player.y + THIRD_PERSON_AIM_HEIGHT,
+      player.z,
+    );
     for (const yaw of [0, 0.7, Math.PI / 2, Math.PI, -2.1]) {
-      for (const pitch of [DEFAULT_PITCH, -1.2, -0.2]) {
+      for (const pitch of [DEFAULT_PITCH, -1.2, -0.6, 0, 0.3, 0.7]) {
         const { position } = calculateCameraPosition(
           player,
           { yaw, pitch },
           THIRD_PERSON,
         );
-        expect(position.distanceTo(player)).toBeCloseTo(THIRD_PERSON.distance);
+        // Distance behind, ignoring the sideways shoulder step
+        expect(position.distanceTo(aimOrigin)).toBeCloseTo(
+          Math.hypot(THIRD_PERSON.distance, THIRD_PERSON_SHOULDER_OFFSET),
+        );
       }
     }
   });
 
-  test("clamps the pitch so the camera never drops below the character", () => {
-    const player = new Position(0, 0, 0);
-    // Trying to look up (positive pitch) would put the orbiting camera
-    // underground; the clamp keeps it above the player.
-    const { position } = calculateCameraPosition(
+  test("keeps the camera out of the ground when aiming steeply upward", () => {
+    const player = new Position(0, 4, 0);
+    const pitch = new Degrees(40).radians;
+    const { position, lookTarget } = calculateCameraPosition(
       player,
-      { yaw: Math.PI, pitch: 0.6 },
+      { yaw: Math.PI, pitch },
       THIRD_PERSON,
     );
-    expect(position.y).toBeGreaterThan(0);
+
+    // Swinging the camera down behind the character would bury it; it stops
+    // descending just above their feet instead...
+    expect(position.y).toBeCloseTo(player.y + THIRD_PERSON_MIN_CAMERA_HEIGHT);
+    // ...staying a full arm's length back rather than closing in on them...
+    const aimOrigin = new Position(
+      player.x,
+      player.y + THIRD_PERSON_AIM_HEIGHT,
+      player.z,
+    );
+    expect(position.distanceTo(aimOrigin)).toBeCloseTo(
+      Math.hypot(THIRD_PERSON.distance, THIRD_PERSON_SHOULDER_OFFSET),
+    );
+    // ...and without the crosshair losing the aim ray it is marking.
+    expect(
+      distanceFromAimRay(lookTarget, player, Math.PI, pitch),
+    ).toBeCloseTo(0);
+  });
+
+  test("clamps the pitch to the third-person limits", () => {
+    const player = new Position(0, 0, 0);
+    // Straight up would drop the character out of the bottom of the frame
+    const steep = calculateCameraPosition(
+      player,
+      { yaw: Math.PI, pitch: Math.PI / 2 },
+      THIRD_PERSON,
+    );
+    const atLimit = calculateCameraPosition(
+      player,
+      { yaw: Math.PI, pitch: CAMERA_PITCH_LIMITS.third_person.maxRadians },
+      THIRD_PERSON,
+    );
+    expect(steep.lookTarget.y).toBeCloseTo(atLimit.lookTarget.y);
   });
 });
 

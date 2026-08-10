@@ -122,6 +122,33 @@ pose) briefly override the movement pick: `useCombatControls` records the
 action in `useLocalPlayerCombatStore` and the controller plays it until its
 duration elapses, then fades back to the movement clip.
 
+### Camera views
+`lib/CameraPosition.ts` places the camera for the controlled character from
+the mouse-look orientation (`useCameraOrientationStore`: one shared yaw, a
+pitch per view mode) and the tuning in `lib/CameraSettings.ts`. Both modes are
+*aiming* views — the HUD crosshair sits at screen centre and left click fires
+along the camera's yaw/pitch, so screen centre has to be what the player is
+aiming at:
+
+- `first_person` puts the camera at the character's eyes, looking along the
+  orientation, and hides the character model.
+- `third_person` is over-the-shoulder: the camera hangs behind the character
+  and off their right shoulder (`THIRD_PERSON_SHOULDER_OFFSET`), but it looks
+  *down the character's aim ray* rather than at the character. That ray starts
+  at `THIRD_PERSON_AIM_HEIGHT` — deliberately `SPELL_CAST_HEIGHT`, so the ray
+  is the exact line a cast projectile flies along — and the camera converges on
+  the point `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE` along it. The crosshair
+  therefore marks what the player will hit, not their own feet.
+
+Because the look target comes from the aim ray and not from the camera, the
+camera can be moved without the crosshair lying: aiming upward would swing an
+over-the-shoulder camera into the ground, so it is held at
+`THIRD_PERSON_MIN_CAMERA_HEIGHT` above the character's feet and the crosshair
+stays put. Movement input is camera-relative (`updatePlayerPosition` rotates it
+by the camera yaw), which is what keeps the character facing roughly the way
+the camera aims while they move — `useCharacterRotationController` still turns
+the model to face its velocity, not the camera.
+
 ### Crouching
 Crouch is a held input (Control or C) rather than a toggle: `crouch` rides
 along in `ClientControlsInput`, so `updatePlayerPosition` scales the movement

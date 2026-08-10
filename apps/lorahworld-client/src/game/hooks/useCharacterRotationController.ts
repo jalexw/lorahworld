@@ -1,11 +1,12 @@
 "use client";
 
-import { type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import type { Group } from "three";
 import { useFrame } from "@react-three/fiber";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
+import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 
 export interface IUseCharacterRotationControllerInputs {
   modelRef: RefObject<Group | null>;
@@ -22,6 +23,12 @@ export interface IUseCharacterRotationControllerInputs {
 export default function useCharacterRotationController(
   opts: IUseCharacterRotationControllerInputs,
 ): void {
+  // Whether this character has been pointed anywhere yet. The model mounts
+  // facing +z, which is not where the camera is: the very first heading is
+  // snapped to rather than turned to, so the character does not spin on the
+  // spot as they fade in at their spawn.
+  const orientedRef = useRef<boolean>(false);
+
   useFrame((_state, frameDelta: number) => {
     if (!opts.modelRef.current) return;
 
@@ -38,11 +45,20 @@ export default function useCharacterRotationController(
     if (!velocity) return;
 
     const speed = Math.hypot(velocity[0], velocity[2]);
-    if (speed <= 0.01) {
-      // Not moving: keep facing the last direction of travel
+    let direction: number;
+    if (speed > 0.01) {
+      direction = Math.atan2(velocity[0], velocity[2]);
+    } else if (opts.isLocalPlayer) {
+      // Standing still: turn to face the way the camera is aiming, so the
+      // over-the-shoulder view keeps looking at the character's back while
+      // the player pans around. Movement input is camera-relative, so this
+      // agrees with the heading they set off in the moment they move.
+      direction = useCameraOrientationStore.getState().yaw;
+    } else {
+      // Another player at rest: keep facing their last direction of travel.
+      // This client cannot see where they are pointing their own camera.
       return;
     }
-    const direction: number = Math.atan2(velocity[0], velocity[2]);
 
     // Smoothly interpolate to the new direction
     const currentY = opts.modelRef.current.rotation.y;
@@ -56,7 +72,10 @@ export default function useCharacterRotationController(
     }
 
     // Framerate-independent smoothing (~20% of the way per 60Hz frame)
-    const lerpFactor = 1 - Math.pow(0.8, frameDelta * 60);
+    const lerpFactor = orientedRef.current
+      ? 1 - Math.pow(0.8, frameDelta * 60)
+      : 1;
+    orientedRef.current = true;
     opts.modelRef.current.rotation.y += delta * lerpFactor;
   }, CHARACTER_TRANSFORM_FRAME_PRIORITY);
 }

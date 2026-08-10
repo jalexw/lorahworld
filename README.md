@@ -1,5 +1,7 @@
 # lorahworld
 
+Laura is super pretty and cool
+
 ## Description
 
 The 3D magic fantasy RPG

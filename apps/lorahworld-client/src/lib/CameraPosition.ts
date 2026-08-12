@@ -35,19 +35,12 @@ export const FIRST_PERSON_CROUCH_EYE_DROP = 0.32;
 export const THIRD_PERSON_AIM_HEIGHT = SPELL_CAST_HEIGHT;
 
 /**
- * How far to the character's right the third-person camera sits, so their body
- * does not stand between the player and what they are aiming at. The camera
- * looks past the shoulder and the character frames up left of centre, the way
- * an over-the-shoulder action camera does.
- */
-export const THIRD_PERSON_SHOULDER_OFFSET = 1.6;
-
-/**
  * How far along the aim ray the third-person camera converges — i.e. what
- * depth the crosshair reads at. Because the camera is offset from the aim ray
- * it cannot be dead-on at every range at once; converging here keeps the
- * crosshair honest at typical engagement distance (a fireball flies 25 units a
- * second), and the parallax is small at any other range.
+ * depth the crosshair reads at. Because the camera can sit off the aim ray
+ * (the height setting moves it above the ray's origin) it cannot be dead-on
+ * at every range at once; converging here keeps the crosshair honest at
+ * typical engagement distance (a fireball flies 25 units a second), and the
+ * parallax is small at any other range.
  */
 export const THIRD_PERSON_AIM_CONVERGENCE_DISTANCE = 30;
 
@@ -84,12 +77,13 @@ export interface CameraPlacement {
  * In first person the camera sits at the character's eyes looking along the
  * orientation (dropping to their crouched eye level while they crouch).
  *
- * Third person is an over-the-shoulder aiming camera: the camera hangs behind
- * the character's back and off their right shoulder, but it looks *down the
- * aim ray* rather than at the character. The ray starts at the character's
- * chest ({@link THIRD_PERSON_AIM_HEIGHT}) and runs along the look direction,
- * so the centre of the screen — where the HUD draws the crosshair — marks
- * what the player is aiming at instead of their own feet.
+ * Third person is a follow-behind aiming camera: the camera hangs directly
+ * behind the character's back — how far back and from what height are the
+ * player's own camera settings — but it looks *down the aim ray* rather than
+ * at the character. The ray starts at the character's chest
+ * ({@link THIRD_PERSON_AIM_HEIGHT}) and runs along the look direction, so the
+ * centre of the screen — where the HUD draws the crosshair — marks what the
+ * player is aiming at instead of their own feet.
  *
  * Pitch is clamped to the active mode's limits, and the third-person camera is
  * additionally held above the character's feet so aiming upward cannot drive
@@ -136,7 +130,7 @@ function calculateCameraPosition(
     return { position, lookTarget };
   }
 
-  const { distance } = settings;
+  const { distance, height } = settings;
 
   // The aim ray: where attacks leave the character, running along the look
   // direction. The crosshair marks the point on it at the convergence depth.
@@ -147,13 +141,16 @@ function calculateCameraPosition(
     z + lookZ * THIRD_PERSON_AIM_CONVERGENCE_DISTANCE,
   );
 
-  // The camera hangs an arm's length back along the aim ray — but only until
-  // that would put it underground. Past that the arm stops tilting and the
-  // camera rides the floor at a fixed elevation while the view keeps rising.
+  // The camera hangs an arm's length back from its pivot — the point at the
+  // configured height directly above the character's feet — tilting with the
+  // look pitch, but only until that would put it underground. Past that the
+  // arm stops tilting and the camera rides the floor at a fixed elevation
+  // while the view keeps rising.
+  const pivotY: number = y + height;
   const floorElevation: number = Math.asin(
     Math.min(
       1,
-      (THIRD_PERSON_AIM_HEIGHT - THIRD_PERSON_MIN_CAMERA_HEIGHT) / distance,
+      Math.max(-1, (height - THIRD_PERSON_MIN_CAMERA_HEIGHT) / distance),
     ),
   );
   const armPitch: number = Math.min(pitch, floorElevation);
@@ -161,15 +158,10 @@ function calculateCameraPosition(
   const armY: number = Math.sin(armPitch);
   const armZ: number = Math.cos(yaw) * Math.cos(armPitch);
 
-  // The character's right, for the shoulder offset: forward is (sin, 0, cos),
-  // so right is (-cos, 0, sin) — facing north (yaw PI, -z) it points east.
-  const rightX: number = -Math.cos(yaw);
-  const rightZ: number = Math.sin(yaw);
-
   const position = new Position(
-    x - armX * distance + rightX * THIRD_PERSON_SHOULDER_OFFSET,
-    aimOriginY - armY * distance,
-    z - armZ * distance + rightZ * THIRD_PERSON_SHOULDER_OFFSET,
+    x - armX * distance,
+    pivotY - armY * distance,
+    z - armZ * distance,
   );
 
   return { position, lookTarget };

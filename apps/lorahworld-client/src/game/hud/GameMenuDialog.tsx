@@ -16,6 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Slider,
 } from "@schemavaults/ui";
 import type { ReactElement } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
@@ -23,9 +24,12 @@ import Link from "next/link";
 import { LogOut } from "lucide-react";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
+import useCameraSettingsStore from "@/stores/useCameraSettingsStore";
 import {
   CAMERA_VIEW_MODE_LABELS,
   cameraViewModeSchema,
+  THIRD_PERSON_DISTANCE_RANGE,
+  THIRD_PERSON_HEIGHT_RANGE,
 } from "@/lib/CameraSettings";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
 
@@ -34,6 +38,7 @@ function GameMenuDialog(): ReactElement {
   const { grid, setGridVisible } = useShouldRenderGridLinesStore();
   const { mode: cameraViewMode, setMode: setCameraViewMode } =
     useCameraViewModeStore();
+  const { distance, height, setDistance, setHeight } = useCameraSettingsStore();
   const player = useControlledPlayer();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -56,35 +61,84 @@ function GameMenuDialog(): ReactElement {
               onCheckedChange={setGridVisible}
             />
           </div>
-          <div className="flex flex-row justify-between items-center">
-            <Label htmlFor="camera-view-mode">Camera View</Label>
-            <Select
-              value={cameraViewMode}
-              onValueChange={(value: string): void => {
-                const parsed = cameraViewModeSchema.safeParse(value);
-                if (parsed.success) {
-                  setCameraViewMode(parsed.data);
-                }
-              }}
-            >
-              <SelectTrigger
-                id="camera-view-mode"
-                className="w-[180px] hover:cursor-pointer pointer-events-auto"
+          <div className="flex flex-col gap-4">
+            <h3 className="text-sm font-semibold border-b pb-1">
+              Camera Settings
+            </h3>
+            <div className="flex flex-row justify-between items-center">
+              <Label htmlFor="camera-view-mode">Camera View</Label>
+              <Select
+                value={cameraViewMode}
+                onValueChange={(value: string): void => {
+                  const parsed = cameraViewModeSchema.safeParse(value);
+                  if (parsed.success) {
+                    setCameraViewMode(parsed.data);
+                  }
+                }}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {cameraViewModeSchema.options.map((viewMode) => (
-                  <SelectItem
-                    value={viewMode}
-                    key={viewMode}
-                    className="hover:cursor-pointer"
-                  >
-                    {CAMERA_VIEW_MODE_LABELS[viewMode]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  id="camera-view-mode"
+                  className="w-[180px] hover:cursor-pointer pointer-events-auto"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {cameraViewModeSchema.options.map((viewMode) => (
+                    <SelectItem
+                      value={viewMode}
+                      key={viewMode}
+                      className="hover:cursor-pointer"
+                    >
+                      {CAMERA_VIEW_MODE_LABELS[viewMode]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {/* Distance and height only shape the third-person camera, so
+                they hide rather than sit dead while first-person is active. */}
+            {cameraViewMode === "third_person" && (
+              <>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="camera-distance">
+                    Distance behind character: {distance.toFixed(1)}
+                  </Label>
+                  <Slider
+                    id="camera-distance"
+                    name="camera-distance"
+                    value={[distance]}
+                    onValueChange={([value]): void => {
+                      if (typeof value === "number") {
+                        setDistance(value);
+                      }
+                    }}
+                    min={THIRD_PERSON_DISTANCE_RANGE.min}
+                    max={THIRD_PERSON_DISTANCE_RANGE.max}
+                    step={THIRD_PERSON_DISTANCE_RANGE.step}
+                    className="w-full pointer-events-auto hover:cursor-pointer"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="camera-height">
+                    Camera height: {height.toFixed(1)}
+                  </Label>
+                  <Slider
+                    id="camera-height"
+                    name="camera-height"
+                    value={[height]}
+                    onValueChange={([value]): void => {
+                      if (typeof value === "number") {
+                        setHeight(value);
+                      }
+                    }}
+                    min={THIRD_PERSON_HEIGHT_RANGE.min}
+                    max={THIRD_PERSON_HEIGHT_RANGE.max}
+                    step={THIRD_PERSON_HEIGHT_RANGE.step}
+                    className="w-full pointer-events-auto hover:cursor-pointer"
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
         <DialogFooter>

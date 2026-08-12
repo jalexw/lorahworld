@@ -14,11 +14,13 @@ import useProjectilesStore from "@/stores/useProjectilesStore";
 import useCombatEffectsStore from "@/stores/useCombatEffectsStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 
 /**
  * Subscribes to every combat-related server event: per-tick mob snapshots,
  * mob despawns, projectile spawns/removals, and damage notifications. State
- * flows into the mob/projectile/effect stores, which the scene renders from.
+ * flows into the mob/projectile/effect stores, which the scene renders from;
+ * damage to the local player additionally plays the take-damage sound.
  */
 export default function useHandleCombatEvents(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -67,6 +69,7 @@ export default function useHandleCombatEvents(): void {
         useMobsStore.getState().markMobDamaged(event.target.mob_id);
       } else if (event.target.uid === uid) {
         useLocalPlayerCombatStore.getState().markLocalPlayerDamaged();
+        playSoundEffect("take_damage");
       }
     }
 

@@ -245,6 +245,31 @@ shows a mana bar under the health bar, a crosshair while pointer-locked, and
 a red vignette when the local player takes damage; mobs carry billboard
 health bars and flash red when hit.
 
+### Audio (`apps/lorahworld-client/src/game/audio/`)
+Sound effects are synthesized in the browser with the Web Audio API — there
+are no audio asset files. Each effect is a hand-authored synth recipe (like
+the hand-authored animation clips): tone and noise layers with frequency
+sweeps and gain envelopes, typed in `SoundEffectDefinition.ts` and registered
+in `sound-effects.ts` (`SoundEffectId`: `melee_attack`, `cast_spell`,
+`take_damage`). `scheduleSoundEffect.ts` interprets a recipe into a node
+graph against a narrow structural slice of the Web Audio API, so its tests
+drive it with a recording fake context (bun tests have no DOM) and assert on
+the scheduled graph; `sound-effects.test.ts` pins registry invariants the API
+enforces at play time (e.g. exponential ramps need positive frequencies).
+
+`GameAudioPlayer.ts` owns the lazily created shared `AudioContext`, a master
+gain, and the white-noise buffer that noise layers loop —
+`playSoundEffect(id)` is the whole public surface and is a safe no-op without
+audio output (SSR). Browsers keep a context suspended until a user gesture,
+so `useGameAudioUnlock` (mounted by `GameLogicProvider`) resumes it on the
+first click or key press. Sounds are wired at the event sites, matching how
+the visual effects are poked: `useCombatControls` plays the melee/cast sound
+at click time alongside `triggerAction` (locally immediate, like the action
+animations), and `useHandleCombatEvents` plays `take_damage` when an
+`entityDamaged` event targets the local player (the same branch that flashes
+the damage vignette). Adding a sound is a registry entry plus a
+`playSoundEffect` call.
+
 ### Game server password
 `GAME_SERVER_PASSWORD` (optional; passed through by `docker-compose.yml` to the
 production and development server services) gates the whole server behind a

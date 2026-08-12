@@ -1,0 +1,62 @@
+import { describe, expect, test } from "bun:test";
+import SOUND_EFFECTS, {
+  getSoundEffectDefinition,
+  type SoundEffectId,
+} from "./sound-effects";
+import {
+  soundEffectDurationSeconds,
+  type SoundEffectFrequencySweep,
+} from "./SoundEffectDefinition";
+
+const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
+
+describe("SOUND_EFFECTS registry", () => {
+  test("covers the three combat sounds", () => {
+    expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
+      "cast_spell",
+      "melee_attack",
+      "take_damage",
+    ]);
+  });
+
+  for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {
+    describe(sound_effect_id, () => {
+      const definition = getSoundEffectDefinition(sound_effect_id);
+
+      test("has at least one layer", () => {
+        expect(definition.layers.length).toBeGreaterThan(0);
+      });
+
+      test("every layer's envelope is well-formed", () => {
+        for (const layer of definition.layers) {
+          expect(layer.delay_seconds ?? 0).toBeGreaterThanOrEqual(0);
+          expect(layer.duration_seconds).toBeGreaterThan(0);
+          // The attack must fit inside the layer, leaving room to decay
+          expect(layer.attack_seconds).toBeGreaterThanOrEqual(0);
+          expect(layer.attack_seconds).toBeLessThan(layer.duration_seconds);
+          expect(layer.peak_gain).toBeGreaterThan(0);
+          expect(layer.peak_gain).toBeLessThanOrEqual(1);
+        }
+      });
+
+      // Web Audio exponential ramps throw on zero or negative values, so a
+      // recipe with a non-positive frequency would fail at play time.
+      test("every frequency sweep stays positive", () => {
+        for (const layer of definition.layers) {
+          const sweep: SoundEffectFrequencySweep =
+            layer.kind === "tone" ? layer.frequency : layer.filter_frequency;
+          expect(sweep.start_hz).toBeGreaterThan(0);
+          expect(sweep.end_hz).toBeGreaterThan(0);
+        }
+      });
+
+      // Combat sounds trail their action; anything long would smear across
+      // the next swing or hit.
+      test("is a short one-shot effect", () => {
+        const duration = soundEffectDurationSeconds(definition);
+        expect(duration).toBeGreaterThan(0);
+        expect(duration).toBeLessThanOrEqual(1);
+      });
+    });
+  }
+});

@@ -46,10 +46,11 @@ interface IWorldTableRow {
   name: string;
   terrain_generator: string;
   /**
-   * When the world was created — its clock epoch: a world's clock starts at
-   * creation, and setTime records an override rather than rewriting it.
+   * The world's clock epoch, shown as its creation time: a world's clock
+   * starts at creation, and setTime records an override rather than
+   * rewriting it.
    */
-  created_at_ms: number;
+  time_epoch_ms: number;
   /** Daylight cycle phase the world's clock read when the list was fetched. */
   time_of_day_phase: number;
   is_loaded: boolean;
@@ -81,10 +82,10 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
     ),
   },
   {
-    accessorKey: "created_at_ms",
+    accessorKey: "time_epoch_ms",
     header: "Created",
     cell: ({ row }): ReactElement => (
-      <span>{new Date(row.original.created_at_ms).toLocaleString()}</span>
+      <span>{new Date(row.original.time_epoch_ms).toLocaleString()}</span>
     ),
   },
   {
@@ -121,7 +122,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   id: true,
   name: true,
   terrain_generator: true,
-  created_at_ms: true,
+  time_epoch_ms: true,
   time_of_day_phase: true,
   player_count: true,
   is_loaded: true,
@@ -217,7 +218,7 @@ export default function GameWorldsView(): ReactElement {
         id: overview.world.id,
         name: overview.world.name,
         terrain_generator: overview.world.terrain_generator,
-        created_at_ms: overview.world.time_epoch_ms,
+        time_epoch_ms: overview.world.time_epoch_ms,
         time_of_day_phase: getWorldDaylightCyclePhase({
           world: overview.world,
           config,
@@ -307,10 +308,10 @@ export default function GameWorldsView(): ReactElement {
             "id",
             "name",
             "terrain_generator",
-            "created_at_ms",
+            "time_epoch_ms",
             "player_count",
           ]}
-          defaultSort={{ id: "created_at_ms", desc: false }}
+          defaultSort={{ id: "time_epoch_ms", desc: false }}
           getRowId={(row: IWorldTableRow): string => row.id}
           HeaderButtons={RefreshButton}
         />

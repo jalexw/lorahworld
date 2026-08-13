@@ -58,10 +58,10 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
         debugLogGameState(state, "tick_end");
       }
     },
-    onChunkTerrainGenerated: (chunk, terrains): void => {
+    onChunkTerrainGenerated: (chunk, terrains, blocks): void => {
       if (debug) {
         LOGGER.verbose(
-          `[${world_id}] Generated terrain for chunk '${chunk.chunk_id}' (${terrains.length} definitions); requesting persistence...`,
+          `[${world_id}] Generated terrain for chunk '${chunk.chunk_id}' (${terrains.length} definitions, ${blocks.length} blocks); requesting persistence...`,
         );
       }
       postMessage({
@@ -72,6 +72,18 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
           chunk_size: chunk.chunk_size,
         },
         terrains,
+        blocks,
+      });
+    },
+    onBlockEditsApplied: (edits): void => {
+      if (debug) {
+        LOGGER.verbose(
+          `[${world_id}] Players applied ${edits.length} block edit(s); requesting persistence...`,
+        );
+      }
+      postMessage({
+        type: "persistBlockEdits",
+        edits,
       });
     },
   };
@@ -98,6 +110,7 @@ function handleInit(msg: IWorldInitMessage): void {
   gameLoop = new GameLoop({
     config,
     world_id,
+    terrain_generator: msg.terrain_generator,
     world_time_epoch_ms: msg.world_time_epoch_ms,
     hooks: buildHooks(config, world_id),
     broadcaster: new PostMessageGameTickStateBroadcaster(),
@@ -112,10 +125,12 @@ function handleInit(msg: IWorldInitMessage): void {
     },
   });
 
-  // Start the world from the terrain loaded out of Postgres on the main thread.
+  // Start the world from the terrain + blocks loaded out of Postgres on the
+  // main thread.
   const state: ILorahworldServerGameState = {
     ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState(world_id)),
     terrain: msg.terrain,
+    blocks: msg.blocks,
   };
   gameLoop.start(state);
 }
@@ -143,6 +158,12 @@ function handleInput(msg: TWorldInputMessage): void {
       return;
     case "castSpell":
       listeners.castSpell(msg.cast);
+      return;
+    case "placeBlock":
+      listeners.placeBlock(msg.request);
+      return;
+    case "breakBlock":
+      listeners.breakBlock(msg.request);
       return;
   }
 }

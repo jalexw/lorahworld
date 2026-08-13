@@ -13,6 +13,7 @@ import type {
   AnnounceMobStateEvent,
 } from "@lorahworld/common/SocketEvents";
 import { getMobTypeDefinition, type TCombatLogEntry } from "@lorahworld/common/Combat";
+import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
@@ -55,6 +56,11 @@ export interface IPostTickBroadcastOptions {
   onChunkGenerated?: TOnChunkTerrainGenerated;
   // combat happenings from this tick (damage, projectiles, mob deaths)
   combatLog: readonly TCombatLogEntry[];
+  // blocks placed/broken by players this tick
+  blockEdits: readonly TBlockEditLogEntry[];
+  // the terrain generator the world is stored with (optional; defaults to
+  // config.default_terrain_generator)
+  terrain_generator?: string;
 }
 
 function didPlayerCountChangeThisTick({
@@ -344,8 +350,42 @@ export default function postTickBroadcast({
     }
   }
 
+  // Block edits carry only what the builder knew; world id, tick, and
+  // wall-clock timestamp are stamped here, exactly like the combat log.
+  function broadcastBlockEdits(entries: readonly TBlockEditLogEntry[]): void {
+    for (const entry of entries) {
+      switch (entry.kind) {
+        case "blockPlaced":
+          broadcaster.blockPlaced({
+            type: "blockPlaced",
+            world: world_id,
+            block: entry.block,
+            by_uid: entry.by_uid,
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
+        case "blockBroken":
+          broadcaster.blockBroken({
+            type: "blockBroken",
+            world: world_id,
+            position: entry.position,
+            by_uid: entry.by_uid,
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
+        default: {
+          const _exhaustive: never = entry;
+          void _exhaustive;
+        }
+      }
+    }
+  }
+
   broadcastMobStates();
   broadcastCombatLog(opts.combatLog);
+  broadcastBlockEdits(opts.blockEdits);
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {
     console.assert(
@@ -393,6 +433,7 @@ export default function postTickBroadcast({
       state,
       config,
       world_id,
+      terrain_generator: opts.terrain_generator,
       onChunkGenerated: opts.onChunkGenerated,
     });
   }

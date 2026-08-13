@@ -10,6 +10,7 @@ import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
+import type BlockEditPersister from "@/terrain/BlockEditPersister";
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { IWorldRuntime, IWorldWorker } from "./world-runtime";
 import type {
@@ -40,6 +41,7 @@ export interface IWorldHandleOpts {
 export class WorldHandle {
   private readonly opts: IWorldHandleOpts;
   private readonly persister: TerrainChunkPersister;
+  private readonly blockEditPersister: BlockEditPersister;
   private worker: IWorldWorker | null = null;
   private state: TWorldHandleState = "spawning";
   // Inputs that arrive while the worker is still spawning (terrain loading).
@@ -51,6 +53,9 @@ export class WorldHandle {
   public constructor(opts: IWorldHandleOpts) {
     this.opts = opts;
     this.persister = opts.runtime.createPersister(opts.worldId);
+    this.blockEditPersister = opts.runtime.createBlockEditPersister(
+      opts.worldId,
+    );
   }
 
   public get worldId(): string {
@@ -98,6 +103,8 @@ export class WorldHandle {
       world_id,
       config,
       terrain: loaded.terrain,
+      blocks: loaded.blocks,
+      terrain_generator: loaded.terrain_generator,
       world_time_epoch_ms: loaded.time_epoch_ms,
     });
     this.state = "ready";
@@ -210,8 +217,10 @@ export class WorldHandle {
       }
       this.worker = null;
     }
-    // Flush any terrain writes still queued; failures are logged by the persister.
+    // Flush any terrain/block writes still queued; failures are logged by the
+    // persisters.
     void this.persister.flush();
+    void this.blockEditPersister.flush();
     this.opts.logger.log(`World '${this.opts.worldId}' worker torn down.`);
   }
 
@@ -226,9 +235,12 @@ export class WorldHandle {
           chunk_y: message.chunk.chunk_y,
           chunk_size: message.chunk.chunk_size,
         });
-        this.persister.enqueue(chunk, message.terrains);
+        this.persister.enqueue(chunk, message.terrains, message.blocks);
         return;
       }
+      case "persistBlockEdits":
+        this.blockEditPersister.enqueue(message.edits);
+        return;
       case "stopped":
         this.finishTeardown();
         return;
@@ -276,6 +288,12 @@ export class WorldHandle {
         return;
       case "entityDamaged":
         room.emit("entityDamaged", message.payload);
+        return;
+      case "blockPlaced":
+        room.emit("blockPlaced", message.payload);
+        return;
+      case "blockBroken":
+        room.emit("blockBroken", message.payload);
         return;
       case "terrainLoaded":
         room.emit("terrainLoaded", message.payload);

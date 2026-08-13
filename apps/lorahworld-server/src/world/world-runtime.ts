@@ -18,9 +18,14 @@ import {
   resolveWorldTimeEpochMs,
 } from "@lorahworld/common/WorldTime";
 import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
+import BlockEditPersister from "@/terrain/BlockEditPersister";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";
 import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
+import loadWorldBlocks from "@/db/queries/world-blocks/loadWorldBlocks";
+import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
+import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
+import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
   TMainToWorkerMessage,
   TWorkerToMainMessage,
@@ -61,6 +66,8 @@ export interface IWorldWorker {
 
 export interface ILoadedWorldTerrain {
   terrain: IWorldTerrainData;
+  // The world's persisted voxel blocks (generated trees + player builds).
+  blocks: IWorldBlockData;
   // The terrain generator the world is stored with (DB row is authoritative).
   terrain_generator: string;
   // Unix timestamp (ms) the world's clock runs from: the world's own time
@@ -72,6 +79,7 @@ export interface IWorldRuntime {
   createWorker(): IWorldWorker;
   loadTerrain(worldId: string): Promise<ILoadedWorldTerrain>;
   createPersister(worldId: string): TerrainChunkPersister;
+  createBlockEditPersister(worldId: string): BlockEditPersister;
 }
 
 export interface ICreateWorldRuntimeOpts {
@@ -119,8 +127,15 @@ export function createWorldRuntime({
         terrain_generator: config.default_terrain_generator,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
+      const blocks: IWorldBlockData = await loadWorldBlocks(
+        db,
+        worldId,
+        config.chunk_size,
+        logger,
+      );
       return {
         terrain,
+        blocks,
         terrain_generator: world.terrain_generator,
         // A world whose time was set by an admin resumes from that time (and
         // has kept running since), not from its original epoch.
@@ -134,12 +149,31 @@ export function createWorldRuntime({
 
     createPersister(worldId: string): TerrainChunkPersister {
       return new TerrainChunkPersister(
-        (chunk, terrains) =>
-          saveChunkTerrain(db, {
+        async (chunk, terrains, blocks) => {
+          await saveChunkTerrain(db, {
             world_id: worldId,
             chunk_x: chunk.x,
             chunk_y: chunk.y,
             terrains,
+          });
+          await saveChunkBlocks(db, {
+            world_id: worldId,
+            chunk_x: chunk.x,
+            chunk_y: chunk.y,
+            blocks,
+          });
+        },
+        logger,
+      );
+    },
+
+    createBlockEditPersister(worldId: string): BlockEditPersister {
+      return new BlockEditPersister(
+        (edit) =>
+          applyBlockEdit(db, {
+            world_id: worldId,
+            chunk_size: config.chunk_size,
+            edit,
           }),
         logger,
       );

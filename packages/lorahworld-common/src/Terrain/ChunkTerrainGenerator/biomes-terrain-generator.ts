@@ -60,7 +60,10 @@ import {
 } from "./chunk-border-helpers";
 import { isSpawnPlazaChunk } from "./hills-terrain-generator";
 
-export const BIOMES_TERRAIN_GENERATOR_ID = "biomes_v1" as const;
+// Note: generator ids must satisfy the base64url terrain generator id schema,
+// which (like base64url proper) rejects lengths of 4n+1 — hence "biome_v1"
+// (8 chars), not "biomes_v1" (9).
+export const BIOMES_TERRAIN_GENERATOR_ID = "biome_v1" as const;
 
 /** All water is one level below the lowest land and stays flat */
 export const OCEAN_HEIGHT_LEVEL = -1 as const satisfies number;

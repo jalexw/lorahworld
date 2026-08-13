@@ -8,6 +8,15 @@ import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import TerrainMap, {
   type TOnChunkTerrainGenerated,
 } from "@lorahworld/common/TerrainMap";
+import {
+  blocksInChunk,
+  blockCellKey,
+  type WorldBlockDefinition,
+} from "@lorahworld/common/Blocks";
+import {
+  isKnownTerrainGeneratorId,
+  resolveTerrainGenerator,
+} from "@lorahworld/common/ChunkTerrainGenerator";
 import loadUserChunk from "./load-user-chunk";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -16,18 +25,21 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 export interface IBroadcastTerrainDataInputs {
   broadcaster: IGameTickStateBroadcaster;
   terrain: readonly TerrainDefinition[];
+  blocks?: readonly WorldBlockDefinition[];
 }
 
 function broadcastTerrainData({
   broadcaster,
   terrain,
+  blocks,
 }: IBroadcastTerrainDataInputs): void {
-  if (terrain.length === 0) {
+  if (terrain.length === 0 && (!blocks || blocks.length === 0)) {
     return;
   }
   broadcaster.terrainLoaded({
     type: "onLoadTerrain",
     terrain,
+    blocks: blocks ?? [],
   });
   return;
 }
@@ -38,6 +50,9 @@ export interface IBroadcastChunkTerrainsDataInputs {
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
   world_id: WorldId;
+  // The terrain generator the world is stored with; defaults to the config's
+  // default generator when unset or unknown.
+  terrain_generator?: string;
   // Invoked for chunks generated for the first time by this broadcast
   onChunkGenerated?: TOnChunkTerrainGenerated;
 }
@@ -48,23 +63,40 @@ function broadcastChunksTerrainData({
   state,
   config,
   world_id,
+  terrain_generator,
   onChunkGenerated,
 }: IBroadcastChunkTerrainsDataInputs): void {
   const terrainMap = new TerrainMap(world_id, state.terrain, config, {
     onChunkGenerated,
+    blocks: state.blocks,
+    generator:
+      terrain_generator && isKnownTerrainGeneratorId(terrain_generator)
+        ? resolveTerrainGenerator(terrain_generator)
+        : undefined,
   });
   const terrains = new Map<string, TerrainDefinition>();
+  const blocks = new Map<string, WorldBlockDefinition>();
   const visitedChunks = new Set<ChunkId>();
   for (const chunk of chunks) {
     if (visitedChunks.has(chunk.chunk_id)) {
       continue;
     }
     visitedChunks.add(chunk.chunk_id);
+    // Loading may generate the chunk (terrain AND blocks) on a miss, so the
+    // chunk's blocks are gathered after the load.
     for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
       terrains.set(terrain.id, terrain);
     }
+    for (const block of blocksInChunk(state.blocks, chunk.chunk_id)) {
+      const [x, y, z] = block.position;
+      blocks.set(blockCellKey(x, y, z), block);
+    }
   }
-  broadcastTerrainData({ broadcaster, terrain: [...terrains.values()] });
+  broadcastTerrainData({
+    broadcaster,
+    terrain: [...terrains.values()],
+    blocks: [...blocks.values()],
+  });
   return;
 }
 

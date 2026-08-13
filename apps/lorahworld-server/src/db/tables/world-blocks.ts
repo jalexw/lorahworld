@@ -1,0 +1,30 @@
+import type {
+  ColumnType,
+  Insertable,
+  Selectable,
+  Updateable,
+} from "@schemavaults/dbh";
+
+/**
+ * One row per occupied voxel block cell on a world's integer lattice. Rows
+ * are written by chunk generation (trees) and by players building
+ * (placeBlock / breakBlock); (world_id, x, y, z) is the primary key because
+ * a cell holds at most one block. chunk_x / chunk_y are denormalized so a
+ * chunk's blocks can be gathered with the same lookup shape as its terrain.
+ */
+export interface LorahworldWorldBlocksTable {
+  world_id: string;
+  x: number;
+  y: number;
+  z: number;
+  block_type: string;
+  chunk_x: number;
+  chunk_y: number;
+  /** The player who placed it; null for world-generated blocks. */
+  placed_by_uid: string | null;
+  created_at: ColumnType<Date, string | undefined, never>;
+}
+
+export type WorldBlocksTableRow = Selectable<LorahworldWorldBlocksTable>;
+export type NewWorldBlocksTableRow = Insertable<LorahworldWorldBlocksTable>;
+export type WorldBlocksTableRowUpdate = Updateable<LorahworldWorldBlocksTable>;

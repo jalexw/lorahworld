@@ -8,8 +8,10 @@
 import type { Socket } from "socket.io";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
+  BreakBlockRequest,
   CastSpellRequest,
   MeleeAttackRequest,
+  PlaceBlockRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
@@ -183,6 +185,32 @@ export class WorldManager {
       type: "input",
       kind: "castSpell",
       cast: { ...cast, uid: association.uid },
+    });
+  }
+
+  /** Forward a block placement into the socket's world (uid stamped, as above). */
+  public placeBlock(socketId: string, request: PlaceBlockRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "placeBlock",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a block break into the socket's world (uid stamped, as above). */
+  public breakBlock(socketId: string, request: BreakBlockRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "breakBlock",
+      request: { ...request, uid: association.uid },
     });
   }
 

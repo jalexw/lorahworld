@@ -136,6 +136,16 @@ export default function processInputs({
         state.applyCastSpell(input);
         continue;
 
+      // Block edits are discrete like combat actions; reach, cell occupancy,
+      // and player-overlap rules are all enforced by the builder.
+      case "placeBlock":
+        state.applyPlaceBlock(input);
+        continue;
+
+      case "breakBlock":
+        state.applyBreakBlock(input);
+        continue;
+
       default:
         error(`Unhandled game input event!`);
         throw new Error("Unhandled game input event!");

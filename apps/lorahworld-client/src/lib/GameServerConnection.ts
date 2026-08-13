@@ -1,11 +1,13 @@
 import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
+  BreakBlockRequest,
   CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
   DeleteCharacterRequest,
   MeleeAttackRequest,
+  PlaceBlockRequest,
   SendChatMessageRequest,
   ServerToClientEvents,
   SetTimeResponse,
@@ -164,6 +166,16 @@ class GameServerConnection {
 
   public castSpell(request: CastSpellRequest): void {
     this.io.emit("castSpell", request);
+    return;
+  }
+
+  public placeBlock(request: PlaceBlockRequest): void {
+    this.io.emit("placeBlock", request);
+    return;
+  }
+
+  public breakBlock(request: BreakBlockRequest): void {
+    this.io.emit("breakBlock", request);
     return;
   }
 

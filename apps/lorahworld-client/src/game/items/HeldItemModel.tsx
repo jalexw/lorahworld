@@ -4,6 +4,7 @@ import type { ComponentType, ReactElement } from "react";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import TreeStickModel from "./TreeStickModel";
 import FireStaffModel from "./FireStaffModel";
+import BlockItemModel from "./BlockItemModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -17,6 +18,11 @@ import FireStaffModel from "./FireStaffModel";
 const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   tree_stick: TreeStickModel,
   fire_staff: FireStaffModel,
+  dirt_block: () => <BlockItemModel block_type="DIRT" />,
+  sand_block: () => <BlockItemModel block_type="SAND" />,
+  stone_block: () => <BlockItemModel block_type="STONE" />,
+  wood_block: () => <BlockItemModel block_type="WOOD_LOG" />,
+  leaves_block: () => <BlockItemModel block_type="LEAVES" />,
 };
 
 export interface HeldItemModelProps {

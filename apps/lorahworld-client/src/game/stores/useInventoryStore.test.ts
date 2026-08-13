@@ -12,12 +12,17 @@ beforeEach(() => {
 });
 
 describe("useInventoryStore", () => {
-  test("starts with a full-size hotbar holding a tree stick and a fire staff", () => {
+  test("starts with a full-size hotbar holding weapons and every buildable block", () => {
     const { slots, selectedSlotIndex } = useInventoryStore.getState();
     expect(slots).toHaveLength(INVENTORY_CAPACITY);
     expect(slots[0]?.item_type_id).toBe("tree_stick");
     expect(slots[1]?.item_type_id).toBe("fire_staff");
-    expect(slots.slice(2).every((slot) => slot === null)).toBe(true);
+    expect(slots[2]?.item_type_id).toBe("dirt_block");
+    expect(slots[3]?.item_type_id).toBe("sand_block");
+    expect(slots[4]?.item_type_id).toBe("stone_block");
+    expect(slots[5]?.item_type_id).toBe("wood_block");
+    expect(slots[6]?.item_type_id).toBe("leaves_block");
+    expect(slots.slice(7).every((slot) => slot === null)).toBe(true);
     expect(selectedSlotIndex).toBe(0);
   });
 
@@ -65,6 +70,8 @@ describe("useInventoryStore", () => {
     selectSlot(1);
     expect(equippedAt()).toBe("fire_staff");
     selectSlot(2);
+    expect(equippedAt()).toBe("dirt_block");
+    selectSlot(7);
     expect(equippedAt()).toBeNull();
     selectSlot(0);
     expect(equippedAt()).toBe("tree_stick");

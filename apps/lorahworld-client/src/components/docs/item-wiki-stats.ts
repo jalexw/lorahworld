@@ -7,6 +7,11 @@ import {
   getSpellDefinition,
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
+import {
+  BLOCK_INTERACTION_REACH,
+  getBlockTypeDefinition,
+  type IBlockTypeDefinition,
+} from "@lorahworld/common/Blocks";
 import type {
   ItemTypeDefinition,
   ItemUseAction,
@@ -30,6 +35,8 @@ export function describeItemUseAction(
       return "Melee weapon";
     case "spell":
       return `Casts ${getSpellDefinition(use_action.spell_id).display_name}`;
+    case "place_block":
+      return `Places ${getBlockTypeDefinition(use_action.block_type).display_name}`;
   }
 }
 
@@ -61,6 +68,27 @@ export function buildItemWikiStats(
         hint: "Height difference a swing can cross",
       },
       { label: "Cooldown", value: formatSeconds(MELEE_ATTACK_COOLDOWN_SECONDS) },
+    ];
+  }
+
+  if (use_action.kind === "place_block") {
+    const block: IBlockTypeDefinition = getBlockTypeDefinition(
+      use_action.block_type,
+    );
+    return [
+      {
+        label: "Places",
+        value: block.display_name,
+        hint: "Left click places onto the block grid; right click breaks the aimed-at block",
+      },
+      { label: "Reach", value: formatDistance(BLOCK_INTERACTION_REACH) },
+      {
+        label: "Solid",
+        value: block.solid ? "Yes" : "No",
+        hint: block.solid
+          ? "Stand on it; walk into it and it blocks you"
+          : "Bodies pass straight through it",
+      },
     ];
   }
 

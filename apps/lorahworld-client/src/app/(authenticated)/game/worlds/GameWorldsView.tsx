@@ -35,7 +35,7 @@ import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import {
   formatDaylightCycleClock,
   getWorldDaylightCyclePhase,
-} from "@/lib/WorldClock";
+} from "@lorahworld/common/WorldTime";
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;

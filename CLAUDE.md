@@ -401,9 +401,10 @@ stored on the server — each world's definition plus its creation time
 `WorldManager` (whether a worker is running it, and how many players are in
 it). The client renders it at `/game/worlds` (`GameWorldsView`) as a
 `@schemavaults/ui` Datatable — id, name, terrain generator, creation time, the
-world's current in-game clock reading (`lib/WorldClock.ts` composes the shared
-WorldTime helpers), and loaded/player-count status — so an admin can inspect
-worlds without joining the game. The lobby links to it ("Manage Worlds") only
+world's current in-game clock reading (the shared WorldTime helpers
+`getWorldDaylightCyclePhase` / `formatDaylightCycleClock`), and
+loaded/player-count status — so an admin can inspect worlds without joining
+the game. The lobby links to it ("Manage Worlds") only
 when `useIsActiveUserAdmin` (the active user's own `serverPlayerList` entry)
 says the user is an admin; the gating that matters is server-side, so the page
 just renders the server's refusal for everyone else.

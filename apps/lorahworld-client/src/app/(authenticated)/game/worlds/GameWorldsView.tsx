@@ -45,6 +45,10 @@ interface IWorldTableRow {
   id: string;
   name: string;
   terrain_generator: string;
+  /**
+   * When the world was created — its clock epoch: a world's clock starts at
+   * creation, and setTime records an override rather than rewriting it.
+   */
   created_at_ms: number;
   /** Daylight cycle phase the world's clock read when the list was fetched. */
   time_of_day_phase: number;
@@ -213,7 +217,7 @@ export default function GameWorldsView(): ReactElement {
         id: overview.world.id,
         name: overview.world.name,
         terrain_generator: overview.world.terrain_generator,
-        created_at_ms: overview.world.created_at_ms,
+        created_at_ms: overview.world.time_epoch_ms,
         time_of_day_phase: getWorldDaylightCyclePhase({
           world: overview.world,
           config,

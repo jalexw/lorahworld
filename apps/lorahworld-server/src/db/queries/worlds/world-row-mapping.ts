@@ -22,7 +22,6 @@ export const WORLD_ROW_COLUMNS = [
   "time_override_phase",
   "time_override_at_ms",
   "time_override_by_uid",
-  "created_at_ms",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -35,7 +34,6 @@ export interface ISelectedWorldRow {
   time_override_phase: number | null;
   time_override_at_ms: string | number | null;
   time_override_by_uid: string | null;
-  created_at_ms: string | number;
 }
 
 /**
@@ -77,7 +75,6 @@ export function parseWorldRow(
       row.terrain_generator ?? opts.fallback_terrain_generator ?? null,
     // bigint may surface as a string depending on the driver
     time_epoch_ms: Number(row.time_epoch_ms),
-    created_at_ms: Number(row.created_at_ms),
     time_override: toWorldTimeOverride(row),
   });
   if (!parsed.success) {

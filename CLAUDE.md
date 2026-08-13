@@ -77,7 +77,7 @@ The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 (compiled with `build:migrations`; migrations import `sql` via the `@/sql`
 alias). Tables:
-- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms`, its creation time (`created_at_ms`), and the last manual time override (`time_override_*`, see World time & admins)
+- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), and the last manual time override (`time_override_*`, see World time & admins)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
 - `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break, via `terrain/BlockEditPersister.ts`)
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
@@ -396,14 +396,15 @@ players' names.
 
 Admins also get a worlds overview: the `queryWorlds` socket command (admin
 only, answered through its acknowledgement like `setTime`) lists every world
-stored on the server — each world's definition (which carries its creation
-time, `created_at_ms`) and a live snapshot from the `WorldManager` (whether a
-worker is running it, and how many players are in it). The client renders it at `/game/worlds` (`GameWorldsView`) as a
-`@schemavaults/ui` Datatable — id, name, terrain generator, creation time, the
-world's current in-game clock reading (the shared WorldTime helpers
-`getWorldDaylightCyclePhase` / `formatDaylightCycleClock`), and
-loaded/player-count status — so an admin can inspect worlds without joining
-the game. The lobby links to it ("Manage Worlds") only
+stored on the server — each world's definition and a live snapshot from the
+`WorldManager` (whether a worker is running it, and how many players are in
+it). The client renders it at `/game/worlds` (`GameWorldsView`) as a
+`@schemavaults/ui` Datatable — id, name, terrain generator, creation time
+(the definition's `time_epoch_ms`, since a world's clock starts at creation
+and `setTime` never rewrites it), the world's current in-game clock reading
+(the shared WorldTime helpers `getWorldDaylightCyclePhase` /
+`formatDaylightCycleClock`), and loaded/player-count status — so an admin can
+inspect worlds without joining the game. The lobby links to it ("Manage Worlds") only
 when `useIsActiveUserAdmin` (the active user's own `serverPlayerList` entry)
 says the user is an admin; the gating that matters is server-side, so the page
 just renders the server's refusal for everyone else.

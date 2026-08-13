@@ -17,7 +17,6 @@ function worldOverview(overrides: Partial<WorldOverview> = {}): WorldOverview {
       name: "lorahworld",
       terrain_generator: "biome_v1",
       time_epoch_ms: 1_700_000_000_000,
-      created_at_ms: 1_700_000_000_000,
       time_override: null,
     },
     is_loaded: true,
@@ -39,7 +38,6 @@ describe("queryWorlds response schema", () => {
             name: "Other World",
             terrain_generator: "hills_v1",
             time_epoch_ms: 1_700_000_000_000,
-            created_at_ms: 1_700_000_000_000,
             time_override: {
               phase: 0.25,
               applied_at_ms: 1_700_000_100_000,

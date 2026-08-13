@@ -65,14 +65,13 @@ const joinRequest = (uid: string): JoinGameRequest => ({
   character_id: CHARACTER_ID,
 });
 
-function storedWorld(id: string, created_at_ms: number): WorldDefinition {
+function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
   return {
     type: "world-definition",
     id,
     name: id,
     terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
-    time_epoch_ms: 0,
-    created_at_ms,
+    time_epoch_ms,
     time_override: null,
   };
 }
@@ -248,7 +247,6 @@ function setup(
           name: id,
           terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
           time_epoch_ms: 0,
-          created_at_ms: 0,
           time_override: {
             phase: opts.daylight_cycle,
             applied_at_ms: 1,
@@ -723,13 +721,13 @@ describe("setupConnectionHandlers queryWorlds", () => {
     expect(response.worlds).toHaveLength(2);
     const loaded = response.worlds.find((w) => w.world.id === "lorahworld");
     expect(loaded).toMatchObject({
-      world: { created_at_ms: 1_000 },
+      world: { time_epoch_ms: 1_000 },
       is_loaded: true,
       player_count: 2,
     });
     const unloaded = response.worlds.find((w) => w.world.id === "other_world");
     expect(unloaded).toMatchObject({
-      world: { created_at_ms: 2_000 },
+      world: { time_epoch_ms: 2_000 },
       is_loaded: false,
       player_count: 0,
     });

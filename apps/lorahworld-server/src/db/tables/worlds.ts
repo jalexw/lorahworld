@@ -34,17 +34,6 @@ export interface LorahworldWorldsTable {
     string | null | undefined,
     string | null
   >;
-  /**
-   * Unix timestamp (ms) this world's row was created at; defaults to the
-   * insertion time (bigint, so it may surface as a string — coerce with
-   * Number(...)). Rows predating the column were backfilled from
-   * time_epoch_ms.
-   */
-  created_at_ms: ColumnType<
-    string | number,
-    string | number | undefined,
-    string | number
-  >;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

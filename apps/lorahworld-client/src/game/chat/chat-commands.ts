@@ -2,7 +2,9 @@
 //
 // Client-side chat command registry. A chat input starting with "/" is parsed
 // and dispatched here instead of being sent to the server as a chat message.
-// Register new commands by adding an entry to CHAT_COMMANDS.
+// Register new commands by adding an entry to CHAT_COMMANDS; the usage and
+// description on each entry are what /help prints, so a registered command
+// documents itself.
 
 import type GameServerConnection from "@/lib/GameServerConnection";
 import type { SetTimeResponse } from "@lorahworld/common/SocketEvents";
@@ -24,6 +26,14 @@ export type ChatCommandRunner = (
   args: readonly string[],
   context: IChatCommandContext,
 ) => void;
+
+export interface IChatCommandDefinition {
+  /** Invocation signature ("/time <noon|…> [world]"), shown by /help. */
+  usage: string;
+  /** One-line summary of what the command does, shown by /help. */
+  description: string;
+  run: ChatCommandRunner;
+}
 
 export interface IParsedChatCommand {
   /** Command name, lowercased, without the leading slash. */
@@ -92,55 +102,80 @@ export function parseChatCommandInput(
   return { command: command.toLowerCase(), args };
 }
 
-const CHAT_COMMANDS: Readonly<Record<string, ChatCommandRunner>> = {
-  ping: (_args, { connection, addSystemMessage }): void => {
-    connection
-      .ping(CHAT_PING_TIMEOUT_MS)
-      .then((roundTripMs: number): void => {
-        addSystemMessage(
-          `Pong! Round-trip latency: ${Math.max(1, Math.round(roundTripMs))}ms`,
-        );
-      })
-      .catch((e: unknown): void => {
-        addSystemMessage(
-          `Ping failed: ${e instanceof Error ? e.message : String(e)}`,
-        );
-      });
+const TIME_USAGE: string = `/time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`;
+
+const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
+  help: {
+    usage: "/help",
+    description: "List the available chat commands.",
+    run: (_args, { addSystemMessage }): void => {
+      addSystemMessage("Available commands:");
+      for (const [, command] of Object.entries(CHAT_COMMANDS).sort(([a], [b]) =>
+        a.localeCompare(b),
+      )) {
+        addSystemMessage(`${command.usage} — ${command.description}`);
+      }
+    },
+  },
+  ping: {
+    usage: "/ping",
+    description: "Measure your round-trip latency to the server.",
+    run: (_args, { connection, addSystemMessage }): void => {
+      connection
+        .ping(CHAT_PING_TIMEOUT_MS)
+        .then((roundTripMs: number): void => {
+          addSystemMessage(
+            `Pong! Round-trip latency: ${Math.max(1, Math.round(roundTripMs))}ms`,
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Ping failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
   },
   // Admin only; the server refuses the command for everyone else and the
   // refusal is printed like any other result.
-  time: (args, { connection, addSystemMessage }): void => {
-    const [rawDaylightCycle, world] = args;
-    if (!rawDaylightCycle) {
-      addSystemMessage(
-        `Usage: /time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`,
-      );
-      return;
-    }
-    const daylight_cycle: number | null =
-      parseDaylightCycleArgument(rawDaylightCycle);
-    if (daylight_cycle === null) {
-      addSystemMessage(
-        `'${rawDaylightCycle}' is not a time of day: pass a name (e.g. noon) or a daylight cycle value between 0 and 1.`,
-      );
-      return;
-    }
-    connection
-      .setTime(daylight_cycle, world as WorldId | undefined, SET_TIME_TIMEOUT_MS)
-      .then((response: SetTimeResponse): void => {
-        if (!response.ok) {
-          addSystemMessage(`Could not set the time: ${response.reason}`);
-          return;
-        }
+  time: {
+    usage: TIME_USAGE,
+    description:
+      "Set the time of day (admins only; every world unless one is named).",
+    run: (args, { connection, addSystemMessage }): void => {
+      const [rawDaylightCycle, world] = args;
+      if (!rawDaylightCycle) {
+        addSystemMessage(`Usage: ${TIME_USAGE}`);
+        return;
+      }
+      const daylight_cycle: number | null =
+        parseDaylightCycleArgument(rawDaylightCycle);
+      if (daylight_cycle === null) {
         addSystemMessage(
-          `Set the time to ${response.daylight_cycle} in ${response.worlds.join(", ")}.`,
+          `'${rawDaylightCycle}' is not a time of day: pass a name (e.g. noon) or a daylight cycle value between 0 and 1.`,
         );
-      })
-      .catch((e: unknown): void => {
-        addSystemMessage(
-          `Setting the time failed: ${e instanceof Error ? e.message : String(e)}`,
-        );
-      });
+        return;
+      }
+      connection
+        .setTime(
+          daylight_cycle,
+          world as WorldId | undefined,
+          SET_TIME_TIMEOUT_MS,
+        )
+        .then((response: SetTimeResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not set the time: ${response.reason}`);
+            return;
+          }
+          addSystemMessage(
+            `Set the time to ${response.daylight_cycle} in ${response.worlds.join(", ")}.`,
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Setting the time failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
   },
 };
 
@@ -152,10 +187,11 @@ export function runChatCommand(
   if (!parsed) {
     return;
   }
-  const runner: ChatCommandRunner | undefined = CHAT_COMMANDS[parsed.command];
-  if (!runner) {
-    context.addSystemMessage(`Unknown command: /${parsed.command}`);
+  const command: IChatCommandDefinition | undefined =
+    CHAT_COMMANDS[parsed.command];
+  if (!command) {
+    context.addSystemMessage(`Unknown command: /${parsed.command} (try /help)`);
     return;
   }
-  runner(parsed.args, context);
+  command.run(parsed.args, context);
 }

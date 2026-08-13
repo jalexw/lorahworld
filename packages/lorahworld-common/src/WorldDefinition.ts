@@ -69,6 +69,10 @@ export function createWorldDefinitionSchema(z: typeof zod) {
         .describe(
           "Unix timestamp (ms) the world's clock started at; world time is real time elapsed since this epoch.",
         ),
+      created_at_ms: z
+        .number()
+        .nonnegative()
+        .describe("Unix timestamp (ms) the world was created at."),
       time_override: createWorldTimeOverrideSchema(z)
         .nullable()
         .describe(
@@ -81,6 +85,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       name: true,
       terrain_generator: true,
       time_epoch_ms: true,
+      created_at_ms: true,
       time_override: true
     })
     .strict();

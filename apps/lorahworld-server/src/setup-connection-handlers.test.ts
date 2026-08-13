@@ -14,7 +14,6 @@ import type {
   IWorldTimeController,
 } from "@/admin/WorldTimeController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
-import type { IStoredWorld } from "@/db/queries/worlds/world-row-mapping";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
   QueryWorldsResponse,
@@ -66,17 +65,15 @@ const joinRequest = (uid: string): JoinGameRequest => ({
   character_id: CHARACTER_ID,
 });
 
-function storedWorld(id: string, created_at_ms: number): IStoredWorld {
+function storedWorld(id: string, created_at_ms: number): WorldDefinition {
   return {
-    world: {
-      type: "world-definition",
-      id,
-      name: id,
-      terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
-      time_epoch_ms: 0,
-      time_override: null,
-    },
+    type: "world-definition",
+    id,
+    name: id,
+    terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+    time_epoch_ms: 0,
     created_at_ms,
+    time_override: null,
   };
 }
 
@@ -186,7 +183,7 @@ function setup(
   /** World ids the fake world time controller reports as existing. */
   existingWorlds: Set<string>;
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
-  storedWorlds: IStoredWorld[];
+  storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
   loadedWorlds: Map<string, { isActive: boolean; playerCount: number }>;
   /** How the fake listWorlds behaved: bump on call, set failure to reject. */
@@ -251,6 +248,7 @@ function setup(
           name: id,
           terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
           time_epoch_ms: 0,
+          created_at_ms: 0,
           time_override: {
             phase: opts.daylight_cycle,
             applied_at_ms: 1,
@@ -261,7 +259,7 @@ function setup(
     },
   };
 
-  const storedWorlds: IStoredWorld[] = [
+  const storedWorlds: WorldDefinition[] = [
     storedWorld("lorahworld", 1_000),
     storedWorld("other_world", 2_000),
   ];
@@ -269,7 +267,7 @@ function setup(
     calls: 0,
     failure: null,
   };
-  const listWorlds = (): Promise<readonly IStoredWorld[]> => {
+  const listWorlds = (): Promise<readonly WorldDefinition[]> => {
     worldsListing.calls += 1;
     return worldsListing.failure
       ? Promise.reject(worldsListing.failure)
@@ -725,13 +723,13 @@ describe("setupConnectionHandlers queryWorlds", () => {
     expect(response.worlds).toHaveLength(2);
     const loaded = response.worlds.find((w) => w.world.id === "lorahworld");
     expect(loaded).toMatchObject({
-      created_at_ms: 1_000,
+      world: { created_at_ms: 1_000 },
       is_loaded: true,
       player_count: 2,
     });
     const unloaded = response.worlds.find((w) => w.world.id === "other_world");
     expect(unloaded).toMatchObject({
-      created_at_ms: 2_000,
+      world: { created_at_ms: 2_000 },
       is_loaded: false,
       player_count: 0,
     });

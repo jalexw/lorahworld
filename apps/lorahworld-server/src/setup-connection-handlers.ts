@@ -52,7 +52,6 @@ import type { ICharacterStore } from "./characters/ICharacterStore";
 import type { IAdminStore } from "./admin/IAdminStore";
 import type { IWorldTimeController } from "./admin/WorldTimeController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
-import type { IStoredWorld } from "@/db/queries/worlds/world-row-mapping";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
 const createCharacterRequestSchema = createCreateCharacterRequestSchema(z);
@@ -119,7 +118,7 @@ export interface ISetupConnectionHandlersOpts {
   /** Applies the admin setTime command (persistence + live worlds). */
   worldTime: IWorldTimeController;
   /** Lists every stored world, for the admin queryWorlds command. */
-  listWorlds: () => Promise<readonly IStoredWorld[]>;
+  listWorlds: () => Promise<readonly WorldDefinition[]>;
   /**
    * Public (wire-safe) config, already stripped of server-only flags — see
    * toPublicServerConfig in utils/config.ts.
@@ -655,15 +654,14 @@ export default function setupConnectionHandlers({
               ack({ ok: false, reason: "Only admins can list worlds." });
               return;
             }
-            const stored: readonly IStoredWorld[] = await listWorlds();
+            const stored: readonly WorldDefinition[] = await listWorlds();
             ack({
               ok: true,
-              worlds: stored.map((storedWorld): WorldOverview => {
-                const handle = worlds.getWorld(storedWorld.world.id);
+              worlds: stored.map((world): WorldOverview => {
+                const handle = worlds.getWorld(world.id);
                 const is_loaded: boolean = handle?.isActive ?? false;
                 return {
-                  world: storedWorld.world,
-                  created_at_ms: storedWorld.created_at_ms,
+                  world,
                   is_loaded,
                   player_count: is_loaded ? handle!.playerCount : 0,
                 };

@@ -396,10 +396,9 @@ players' names.
 
 Admins also get a worlds overview: the `queryWorlds` socket command (admin
 only, answered through its acknowledgement like `setTime`) lists every world
-stored on the server — each world's definition plus its creation time
-(`created_at_ms` on the `worlds` row) and a live snapshot from the
-`WorldManager` (whether a worker is running it, and how many players are in
-it). The client renders it at `/game/worlds` (`GameWorldsView`) as a
+stored on the server — each world's definition (which carries its creation
+time, `created_at_ms`) and a live snapshot from the `WorldManager` (whether a
+worker is running it, and how many players are in it). The client renders it at `/game/worlds` (`GameWorldsView`) as a
 `@schemavaults/ui` Datatable — id, name, terrain generator, creation time, the
 world's current in-game clock reading (the shared WorldTime helpers
 `getWorldDaylightCyclePhase` / `formatDaylightCycleClock`), and

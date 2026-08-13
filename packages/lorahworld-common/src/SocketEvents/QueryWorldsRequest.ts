@@ -3,8 +3,8 @@
 // The admin `queryWorlds` command: list every world stored on the server, for
 // the client's admin worlds page. The command carries no arguments — the whole
 // exchange is the acknowledgement, which is a refusal for players that are not
-// admins. Each listed world pairs its stored definition with row metadata
-// (creation time) and a snapshot of its live state (whether a worker is
+// admins. Each listed world pairs its stored definition (which carries its
+// creation time) with a snapshot of its live state (whether a worker is
 // currently running it, and how many players are in it).
 
 import { createWorldDefinitionSchema } from "@/WorldDefinition";
@@ -15,12 +15,8 @@ export function createWorldOverviewSchema(z: typeof zod) {
   return z
     .object({
       world: createWorldDefinitionSchema(z).describe(
-        "The world's stored definition (id, name, terrain generator, clock).",
+        "The world's stored definition (id, name, terrain generator, clock, creation time).",
       ),
-      created_at_ms: z
-        .number()
-        .nonnegative()
-        .describe("Unix timestamp (ms) the world was created at."),
       is_loaded: z
         .boolean()
         .describe("Whether the world currently has a live worker running it."),

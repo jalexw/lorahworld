@@ -213,7 +213,7 @@ export default function GameWorldsView(): ReactElement {
         id: overview.world.id,
         name: overview.world.name,
         terrain_generator: overview.world.terrain_generator,
-        created_at_ms: overview.created_at_ms,
+        created_at_ms: overview.world.created_at_ms,
         time_of_day_phase: getWorldDaylightCyclePhase({
           world: overview.world,
           config,

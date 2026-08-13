@@ -77,6 +77,7 @@ export function parseWorldRow(
       row.terrain_generator ?? opts.fallback_terrain_generator ?? null,
     // bigint may surface as a string depending on the driver
     time_epoch_ms: Number(row.time_epoch_ms),
+    created_at_ms: Number(row.created_at_ms),
     time_override: toWorldTimeOverride(row),
   });
   if (!parsed.success) {
@@ -85,27 +86,4 @@ export function parseWorldRow(
     });
   }
   return parsed.data;
-}
-
-/**
- * A stored world plus the row metadata that lives outside the
- * {@link WorldDefinition} (which the world workers carry around and therefore
- * stays lean).
- */
-export interface IStoredWorld {
-  world: WorldDefinition;
-  /** Unix timestamp (ms) the world's row was created at. */
-  created_at_ms: number;
-}
-
-/** Validate a selected row into a {@link IStoredWorld}. */
-export function parseStoredWorldRow(
-  row: ISelectedWorldRow,
-  opts: IParseWorldRowOpts = {},
-): IStoredWorld {
-  return {
-    world: parseWorldRow(row, opts),
-    // bigint may surface as a string depending on the driver
-    created_at_ms: Number(row.created_at_ms),
-  };
 }

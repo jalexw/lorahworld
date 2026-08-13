@@ -41,6 +41,7 @@ function worldWithOverride(
     // Deliberately ancient: once the time has been set, the original epoch no
     // longer decides what the clock reads.
     time_epoch_ms: 1,
+    created_at_ms: 1,
     time_override: { phase, applied_at_ms, applied_by_uid: ADMIN_UID },
   };
 }

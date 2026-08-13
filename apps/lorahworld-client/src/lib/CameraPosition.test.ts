@@ -6,7 +6,6 @@ import calculateCameraPosition, {
   FIRST_PERSON_FORWARD_OFFSET,
   THIRD_PERSON_AIM_HEIGHT,
   THIRD_PERSON_MIN_CAMERA_HEIGHT,
-  THIRD_PERSON_SHOULDER_OFFSET,
 } from "./CameraPosition";
 import { CAMERA_PITCH_LIMITS, type CameraSettings } from "./CameraSettings";
 import Position from "./Position";
@@ -15,12 +14,14 @@ import { Degrees } from "./AngleMeasurements";
 const THIRD_PERSON: CameraSettings = {
   mode: "third_person",
   distance: 7,
+  height: SPELL_CAST_HEIGHT,
   yAngle: 10,
 };
 
 const FIRST_PERSON: CameraSettings = {
   mode: "first_person",
   distance: 7,
+  height: SPELL_CAST_HEIGHT,
   yAngle: 10,
 };
 
@@ -90,11 +91,11 @@ describe("calculateCameraPosition (third person)", () => {
     expect(lookingDown.lookTarget.y).toBeLessThan(0);
   });
 
-  test("hangs behind the character's back and off their right shoulder", () => {
+  test("hangs directly behind the character's back", () => {
     const player = new Position(0, 0, 0);
 
-    // Looking east (+x): the camera hangs west of the player, and steps to
-    // the character's right — south, which is +z here.
+    // Looking east (+x): the camera hangs west of the player, neither left
+    // nor right of the direction they are facing.
     const { position } = calculateCameraPosition(
       player,
       { yaw: Math.PI / 2, pitch: DEFAULT_PITCH },
@@ -102,14 +103,14 @@ describe("calculateCameraPosition (third person)", () => {
     );
     expect(position.x).toBeLessThan(0);
     expect(position.y).toBeGreaterThan(0);
-    expect(position.z).toBeCloseTo(THIRD_PERSON_SHOULDER_OFFSET);
+    expect(position.z).toBeCloseTo(0);
   });
 
-  test("stays the configured distance behind the aim origin", () => {
+  test("stays the configured distance behind its pivot", () => {
     const player = new Position(2, 0, -4);
-    const aimOrigin = new Position(
+    const pivot = new Position(
       player.x,
-      player.y + THIRD_PERSON_AIM_HEIGHT,
+      player.y + THIRD_PERSON.height,
       player.z,
     );
     for (const yaw of [0, 0.7, Math.PI / 2, Math.PI, -2.1]) {
@@ -119,12 +120,38 @@ describe("calculateCameraPosition (third person)", () => {
           { yaw, pitch },
           THIRD_PERSON,
         );
-        // Distance behind, ignoring the sideways shoulder step
-        expect(position.distanceTo(aimOrigin)).toBeCloseTo(
-          Math.hypot(THIRD_PERSON.distance, THIRD_PERSON_SHOULDER_OFFSET),
-        );
+        expect(position.distanceTo(pivot)).toBeCloseTo(THIRD_PERSON.distance);
       }
     }
+  });
+
+  test("rides at the configured height while the player looks level", () => {
+    const player = new Position(1, 2, 3);
+    const raised: CameraSettings = { ...THIRD_PERSON, height: 5 };
+    const { position } = calculateCameraPosition(
+      player,
+      { yaw: 0.7, pitch: 0 },
+      raised,
+    );
+    expect(position.y).toBeCloseTo(player.y + raised.height);
+  });
+
+  test("raising the camera height leaves the crosshair's aim alone", () => {
+    const player = new Position(3, 1, 5);
+    const orientation = { yaw: 0.7, pitch: DEFAULT_PITCH };
+    const low = calculateCameraPosition(player, orientation, THIRD_PERSON);
+    const high = calculateCameraPosition(player, orientation, {
+      ...THIRD_PERSON,
+      height: 6,
+    });
+
+    // The camera moves up...
+    expect(high.position.y).toBeGreaterThan(low.position.y);
+    // ...but the look target stays on the aim ray, unmoved: the height
+    // setting reframes the shot without changing what the player hits.
+    expect(high.lookTarget.x).toBeCloseTo(low.lookTarget.x);
+    expect(high.lookTarget.y).toBeCloseTo(low.lookTarget.y);
+    expect(high.lookTarget.z).toBeCloseTo(low.lookTarget.z);
   });
 
   test("keeps the camera out of the ground when aiming steeply upward", () => {
@@ -140,14 +167,12 @@ describe("calculateCameraPosition (third person)", () => {
     // descending just above their feet instead...
     expect(position.y).toBeCloseTo(player.y + THIRD_PERSON_MIN_CAMERA_HEIGHT);
     // ...staying a full arm's length back rather than closing in on them...
-    const aimOrigin = new Position(
+    const pivot = new Position(
       player.x,
-      player.y + THIRD_PERSON_AIM_HEIGHT,
+      player.y + THIRD_PERSON.height,
       player.z,
     );
-    expect(position.distanceTo(aimOrigin)).toBeCloseTo(
-      Math.hypot(THIRD_PERSON.distance, THIRD_PERSON_SHOULDER_OFFSET),
-    );
+    expect(position.distanceTo(pivot)).toBeCloseTo(THIRD_PERSON.distance);
     // ...and without the crosshair losing the aim ray it is marking.
     expect(
       distanceFromAimRay(lookTarget, player, Math.PI, pitch),

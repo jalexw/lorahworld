@@ -132,17 +132,21 @@ aiming at:
 
 - `first_person` puts the camera at the character's eyes, looking along the
   orientation, and hides the character model.
-- `third_person` is over-the-shoulder: the camera hangs behind the character
-  and off their right shoulder (`THIRD_PERSON_SHOULDER_OFFSET`), but it looks
-  *down the character's aim ray* rather than at the character. That ray starts
-  at `THIRD_PERSON_AIM_HEIGHT` — deliberately `SPELL_CAST_HEIGHT`, so the ray
-  is the exact line a cast projectile flies along — and the camera converges on
-  the point `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE` along it. The crosshair
-  therefore marks what the player will hit, not their own feet.
+- `third_person` hangs the camera directly behind the character — how far
+  back and from what height are player settings (the game menu's "Camera
+  Settings" section, sliders bounded by `THIRD_PERSON_DISTANCE_RANGE` /
+  `THIRD_PERSON_HEIGHT_RANGE` and persisted in
+  `stores/useCameraSettingsStore.ts`) — but it looks *down the character's aim
+  ray* rather than at the character. That ray starts at
+  `THIRD_PERSON_AIM_HEIGHT` — deliberately `SPELL_CAST_HEIGHT`, so the ray is
+  the exact line a cast projectile flies along, regardless of where the camera
+  settings put the camera — and the camera converges on the point
+  `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE` along it. The crosshair therefore
+  marks what the player will hit, not their own feet.
 
 Because the look target comes from the aim ray and not from the camera, the
-camera can be moved without the crosshair lying: aiming upward would swing an
-over-the-shoulder camera into the ground, so it is held at
+camera can be moved without the crosshair lying: aiming upward would swing a
+follow-behind camera into the ground, so it is held at
 `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the character's feet and the crosshair
 stays put. Movement input is camera-relative (`updatePlayerPosition` rotates it
 by the camera yaw), which is what keeps the character facing roughly the way

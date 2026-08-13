@@ -1,13 +1,16 @@
 import { z } from "zod";
+import { SPELL_CAST_HEIGHT } from "@lorahworld/common/Combat";
 import { Degrees } from "@/lib/AngleMeasurements";
 
 /**
  * How the camera frames the controlled character:
  * - `first_person`: the camera sits at the character's eyes and looks the way
  *   the character is facing.
- * - `third_person`: the camera hangs behind the character's back and off their
- *   shoulder, looking down the character's aim ray rather than at them, so the
- *   centre-screen crosshair marks what they are aiming at.
+ * - `third_person`: the camera hangs directly behind the character's back,
+ *   looking down the character's aim ray rather than at them, so the
+ *   centre-screen crosshair marks what they are aiming at. How far back and
+ *   from what height are the player's own settings (the game menu's Camera
+ *   section).
  */
 export const cameraViewModeSchema = z.enum(["first_person", "third_person"]);
 
@@ -18,11 +21,47 @@ export const CAMERA_VIEW_MODE_LABELS: Record<CameraViewMode, string> = {
   third_person: "Third-person",
 };
 
+/**
+ * Player-tunable range for how far behind the character the third-person
+ * camera hangs. The settings schema and the game menu's slider both read
+ * this, so widening the range changes both at once.
+ */
+export const THIRD_PERSON_DISTANCE_RANGE = {
+  min: 5,
+  max: 40,
+  step: 0.5,
+} as const;
+
+/**
+ * Player-tunable range for the third-person camera's height above the
+ * character's feet (where the camera rides while the player looks level —
+ * mouse look still swings it up and down from there). The floor keeps the
+ * camera above the character's knees; the ceiling is a bird's-eye survey
+ * height well above their head.
+ */
+export const THIRD_PERSON_HEIGHT_RANGE = {
+  min: 1,
+  max: 8,
+  step: 0.1,
+} as const;
+
 export const cameraSettingsSchema = z
   .object({
     mode: cameraViewModeSchema,
     /** Third-person only: how far behind the character the camera hangs. */
-    distance: z.number().min(5).max(40),
+    distance: z
+      .number()
+      .min(THIRD_PERSON_DISTANCE_RANGE.min)
+      .max(THIRD_PERSON_DISTANCE_RANGE.max),
+    /**
+     * Third-person only: height above the character's feet that the camera
+     * boom pivots at — the height the camera rides at while the player looks
+     * level. Looking up or down still swings the camera below or above it.
+     */
+    height: z
+      .number()
+      .min(THIRD_PERSON_HEIGHT_RANGE.min)
+      .max(THIRD_PERSON_HEIGHT_RANGE.max),
     /**
      * Third-person only: how far below the horizon the view starts out
      * looking, in degrees. Only the starting tilt — mouse look takes the
@@ -33,6 +72,7 @@ export const cameraSettingsSchema = z
   .required({
     mode: true,
     distance: true,
+    height: true,
     yAngle: true,
   })
   .strict();
@@ -41,9 +81,12 @@ export type CameraSettings = z.infer<typeof cameraSettingsSchema>;
 
 export const defaultCameraSettings: CameraSettings = {
   mode: "third_person",
-  // Close enough behind the character to aim past their shoulder rather than
-  // survey them from above — the third-person view is an aiming camera.
+  // Close enough behind the character to aim past them rather than survey
+  // them from above — the third-person view is an aiming camera.
   distance: 7,
+  // Pivot at the aim ray's origin (the height a cast leaves the caster), so
+  // by default the camera rides the flight line the crosshair marks.
+  height: SPELL_CAST_HEIGHT,
   yAngle: 10,
 };
 

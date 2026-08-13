@@ -13,6 +13,7 @@ import calculateCameraPosition, {
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
+import useCameraSettingsStore from "@/stores/useCameraSettingsStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
 import { CAMERA_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
@@ -96,10 +97,13 @@ function Camera(): ReactElement {
         (crouchTarget - crouchFractionRef.current) * easeStep;
 
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
+      // The third-person framing the player tuned in the game menu. Read
+      // straight off the store so slider changes land the same frame.
+      const { distance, height } = useCameraSettingsStore.getState();
       const placement: CameraPlacement = calculateCameraPosition(
         new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
         { yaw, pitch: pitchByMode[mode] },
-        { ...defaultCameraSettings, mode },
+        { ...defaultCameraSettings, mode, distance, height },
         crouchFractionRef.current,
       );
       const { position, lookTarget } = placement;

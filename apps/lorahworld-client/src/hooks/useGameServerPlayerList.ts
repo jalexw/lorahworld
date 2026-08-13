@@ -11,6 +11,8 @@ export interface IConnectedPlayer {
   character_name?: string | undefined;
   /** How the character looks, so the lobby can draw the player's headshot. */
   character_appearance?: PlayerAppearanceDefinition | undefined;
+  /** Whether the server considers this player an admin, so the lobby can badge them. */
+  is_admin: boolean;
 }
 
 type UnsubscribeFn = () => void;

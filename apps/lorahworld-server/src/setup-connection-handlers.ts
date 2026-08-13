@@ -67,19 +67,26 @@ const setTimeRequestSchema = createSetTimeRequestSchema(z);
 /**
  * One entry per authenticated user currently connected to the server; a
  * socket that joined a world contributes its character, a socket still in the
- * lobby contributes a bare uid.
+ * lobby contributes a bare uid. Every entry is flagged with whether that user
+ * is an admin, which the lobby renders as a badge next to their name.
+ *
+ * Admin status is read once per list (rather than per connected user) so the
+ * uncached DbAdminStore runs a single query no matter how busy the server is.
  */
-function buildServerPlayerList(
+async function buildServerPlayerList(
   server: LorahworldServer,
   worlds: WorldManager,
-): AnnounceServerPlayerListEvent {
+  admins: IAdminStore,
+): Promise<AnnounceServerPlayerListEvent> {
   type PlayerEntry = AnnounceServerPlayerListEvent["players"][number];
+  const adminUids = new Set<string>(await admins.list());
   const players = new Map<string, PlayerEntry>();
   for (const connected of server.of("/").sockets.values()) {
     const uid: string | undefined = connected.data.uid;
     if (!uid) {
       continue;
     }
+    const is_admin: boolean = adminUids.has(uid);
     const character = worlds.getSocketCharacter(connected.id);
     if (character) {
       players.set(uid, {
@@ -87,9 +94,10 @@ function buildServerPlayerList(
         character_id: character.character_id,
         character_name: character.character_name,
         character_appearance: character.character_appearance,
+        is_admin,
       });
     } else if (!players.has(uid)) {
-      players.set(uid, { uid });
+      players.set(uid, { uid, is_admin });
     }
   }
   return {
@@ -136,7 +144,15 @@ export default function setupConnectionHandlers({
     });
 
     socket.on("queryServerPlayerList", (): void => {
-      socket.emit("serverPlayerList", buildServerPlayerList(server, worlds));
+      buildServerPlayerList(server, worlds, admins)
+        .then((playerList: AnnounceServerPlayerListEvent): void => {
+          socket.emit("serverPlayerList", playerList);
+        })
+        .catch((e: unknown) => {
+          error(
+            `Error handling queryServerPlayerList: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
     });
 
     socket.on("playerJoin", (joinReq: JoinGameRequest) => {

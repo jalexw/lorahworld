@@ -51,9 +51,16 @@ function PlayerListItem({
           characterName={characterName ?? null}
         />
         <div className="flex min-w-0 flex-col">
-          <p className="font-medium">
-            {hasCharacterSelected ? characterName : "<no character selected>"}
-          </p>
+          <div className="flex min-w-0 flex-row items-center gap-2">
+            <p className="truncate font-medium">
+              {hasCharacterSelected ? characterName : "<no character selected>"}
+            </p>
+            {player.is_admin && (
+              <Badge variant="destructive" className="shrink-0">
+                Admin
+              </Badge>
+            )}
+          </div>
           <p className="truncate text-sm font-light">{player.uid}</p>
         </div>
       </div>

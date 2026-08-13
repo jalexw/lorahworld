@@ -659,7 +659,7 @@ describe("setupConnectionHandlers queryServerConfig", () => {
 });
 
 describe("setupConnectionHandlers queryServerPlayerList", () => {
-  test("lists every authenticated user, with the character they joined with", () => {
+  test("lists every authenticated user, with the character they joined with", async () => {
     const { socket, trigger, connectSocket, joinedCharacters } =
       setup(AUTHED_UID);
     connectSocket(OTHER_UID, "socket-2");
@@ -670,6 +670,7 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
     });
 
     trigger("queryServerPlayerList");
+    await flush();
     const response = socket.emitted.find((e) => e.event === "serverPlayerList");
     expect(response).toBeDefined();
     const event = createAnnounceServerPlayerListEventSchema(z).parse(
@@ -677,17 +678,18 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
     );
     expect(event.players).toHaveLength(2);
     const inLobby = event.players.find((p) => p.uid === AUTHED_UID);
-    expect(inLobby).toEqual({ uid: AUTHED_UID });
+    expect(inLobby).toEqual({ uid: AUTHED_UID, is_admin: false });
     const inWorld = event.players.find((p) => p.uid === OTHER_UID);
     expect(inWorld).toEqual({
       uid: OTHER_UID,
       character_id: CHARACTER_ID,
       character_name: "player_one",
       character_appearance: DefaultCharacterAppearance,
+      is_admin: false,
     });
   });
 
-  test("collapses multiple sockets from the same user into one entry", () => {
+  test("collapses multiple sockets from the same user into one entry", async () => {
     const { socket, trigger, connectSocket, joinedCharacters } =
       setup(AUTHED_UID);
     connectSocket(AUTHED_UID, "socket-2");
@@ -698,6 +700,7 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
     });
 
     trigger("queryServerPlayerList");
+    await flush();
     const response = socket.emitted.find((e) => e.event === "serverPlayerList");
     const event = createAnnounceServerPlayerListEventSchema(z).parse(
       response!.payload,
@@ -708,19 +711,44 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
       character_id: CHARACTER_ID,
       character_name: "player_one",
       character_appearance: DefaultCharacterAppearance,
+      is_admin: false,
     });
   });
 
-  test("omits sockets without an authenticated uid", () => {
+  test("omits sockets without an authenticated uid", async () => {
     const { socket, trigger, connectSocket } = setup(AUTHED_UID);
     connectSocket(undefined, "socket-2");
 
     trigger("queryServerPlayerList");
+    await flush();
     const response = socket.emitted.find((e) => e.event === "serverPlayerList");
     const event = createAnnounceServerPlayerListEventSchema(z).parse(
       response!.payload,
     );
     expect(event.players).toHaveLength(1);
     expect(event.players[0]!.uid).toBe(AUTHED_UID);
+  });
+
+  test("flags admins so the lobby can badge them", async () => {
+    const { socket, trigger, connectSocket, joinedCharacters } = setup(
+      AUTHED_UID,
+      fakeCharacterStore([characterFor(AUTHED_UID)]),
+      [AUTHED_UID],
+    );
+    connectSocket(OTHER_UID, "socket-2");
+    joinedCharacters.set("socket-2", {
+      character_id: CHARACTER_ID,
+      character_name: "player_one",
+      character_appearance: DefaultCharacterAppearance,
+    });
+
+    trigger("queryServerPlayerList");
+    await flush();
+    const response = socket.emitted.find((e) => e.event === "serverPlayerList");
+    const event = createAnnounceServerPlayerListEventSchema(z).parse(
+      response!.payload,
+    );
+    expect(event.players.find((p) => p.uid === AUTHED_UID)?.is_admin).toBe(true);
+    expect(event.players.find((p) => p.uid === OTHER_UID)?.is_admin).toBe(false);
   });
 });

@@ -73,12 +73,13 @@ describe("serverPlayerList character identity pairing", () => {
       type: "serverPlayerList",
       server_timestamp: 1,
       players: [
-        { uid: UID },
+        { uid: UID, is_admin: false },
         {
           uid: "33333333-3333-3333-3333-333333333333",
           character_id: CHARACTER_ID,
           character_name: CHARACTER_NAME,
           character_appearance: DefaultCharacterAppearance,
+          is_admin: true,
         },
       ],
     });
@@ -90,7 +91,12 @@ describe("serverPlayerList character identity pairing", () => {
       type: "serverPlayerList",
       server_timestamp: 1,
       players: [
-        { uid: UID, character_id: CHARACTER_ID, character_name: CHARACTER_NAME },
+        {
+          uid: UID,
+          character_id: CHARACTER_ID,
+          character_name: CHARACTER_NAME,
+          is_admin: false,
+        },
       ],
     });
     expect(parsed.success).toBe(false);
@@ -108,7 +114,13 @@ describe("serverPlayerList character identity pairing", () => {
     const parsed = serverPlayerListSchema.safeParse({
       type: "serverPlayerList",
       server_timestamp: 1,
-      players: [{ uid: UID, character_appearance: DefaultCharacterAppearance }],
+      players: [
+        {
+          uid: UID,
+          character_appearance: DefaultCharacterAppearance,
+          is_admin: false,
+        },
+      ],
     });
     expect(parsed.success).toBe(false);
     if (parsed.success) {
@@ -125,7 +137,7 @@ describe("serverPlayerList character identity pairing", () => {
     const parsed = serverPlayerListSchema.safeParse({
       type: "serverPlayerList",
       server_timestamp: 1,
-      players: [{ uid: UID, character_id: CHARACTER_ID }],
+      players: [{ uid: UID, character_id: CHARACTER_ID, is_admin: false }],
     });
     expect(parsed.success).toBe(false);
     if (parsed.success) {
@@ -149,10 +161,12 @@ describe("serverPlayerList character identity pairing", () => {
           character_id: CHARACTER_ID,
           character_name: CHARACTER_NAME,
           character_appearance: DefaultCharacterAppearance,
+          is_admin: false,
         },
         {
           uid: "33333333-3333-3333-3333-333333333333",
           character_name: "second_player",
+          is_admin: false,
         },
       ],
     });

@@ -15,6 +15,8 @@ import {
   BLOCK_INTERACTION_REACH,
   BLOCK_SIZE,
   PLAYER_BODY_HEIGHT,
+  blockCellCenter,
+  blockCellMinCorner,
   createWorldBlock,
   isBlockYInWorldBounds,
   type BlockCellPosition,
@@ -48,9 +50,9 @@ function isCellWithinReach(
   cell: BlockCellPosition,
 ): boolean {
   const [px, py, pz] = player_position;
-  const cx = cell[0] + BLOCK_SIZE / 2;
-  const cy = cell[1] + BLOCK_SIZE / 2;
-  const cz = cell[2] + BLOCK_SIZE / 2;
+  const cx = blockCellCenter(cell[0]);
+  const cy = blockCellCenter(cell[1]);
+  const cz = blockCellCenter(cell[2]);
   return (
     Math.hypot(px - cx, py - cy, pz - cz) <= BLOCK_INTERACTION_REACH
   );
@@ -65,8 +67,8 @@ function terrainHeightAtCellCenter(
   state: ILorahworldServerGameState,
   cell: BlockCellPosition,
 ): number {
-  const x = cell[0] + BLOCK_SIZE / 2;
-  const z = cell[2] + BLOCK_SIZE / 2;
+  const x = blockCellCenter(cell[0]);
+  const z = blockCellCenter(cell[2]);
   let highest: number | null = null;
   for (const terrain of Object.values(state.terrain.terrains)) {
     if (!isSurfaceTerrainDefinition(terrain)) {
@@ -90,9 +92,9 @@ function isAnyPlayerInsideCell(
   cell: BlockCellPosition,
 ): boolean {
   const { state } = opts;
-  const cell_min_x = cell[0];
-  const cell_min_y = cell[1];
-  const cell_min_z = cell[2];
+  const cell_min_x = blockCellMinCorner(cell[0]);
+  const cell_min_y = blockCellMinCorner(cell[1]);
+  const cell_min_z = blockCellMinCorner(cell[2]);
   for (const uid of opts.livingPlayers) {
     const movement = state.player_positions[uid];
     if (!movement) {
@@ -158,7 +160,10 @@ export function resolvePlaceBlock(
   }
   // A block entirely beneath the terrain surface would be invisible and
   // pointless; refuse it (partially embedded blocks along slopes are fine).
-  if (terrainHeightAtCellCenter(state, cell) >= cell[1] + BLOCK_SIZE) {
+  if (
+    terrainHeightAtCellCenter(state, cell) >=
+    blockCellMinCorner(cell[1] + 1) - 1e-6
+  ) {
     return;
   }
   const definition = getBlockTypeDefinition(request.block_type);

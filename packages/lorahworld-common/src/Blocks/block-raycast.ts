@@ -13,7 +13,9 @@
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import {
   blockCellContaining,
+  blockCellIndexAtSurface,
   blockCellKey,
+  worldToBlockCellCoordinate,
   type BlockCellPosition,
 } from "./Block";
 
@@ -118,7 +120,13 @@ export function raycastWorldTarget(
         return {
           kind: "terrain",
           point: [px, py, pz],
-          place_cell: blockCellContaining(px, surface, pz),
+          // The cell resting on/containing the surface: biased upward so a
+          // surface exactly on a cell boundary places on top, not buried.
+          place_cell: [
+            worldToBlockCellCoordinate(px),
+            blockCellIndexAtSurface(surface),
+            worldToBlockCellCoordinate(pz),
+          ],
           distance,
         };
       }

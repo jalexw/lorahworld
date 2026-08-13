@@ -116,9 +116,7 @@ export default function DocsItemsPage(): ReactElement {
           it. Your character holds the equipped item, and left clicking while
           the pointer is locked uses it; with a block item equipped that means
           placing the block where the crosshair points, and right clicking
-          breaks the aimed-at block whatever you hold. Everyone currently
-          starts with a Tree Stick, a Fire Staff, and one of every buildable
-          block.
+          breaks the aimed-at block whatever you hold.
         </p>
       </DocsArticleHeader>
 

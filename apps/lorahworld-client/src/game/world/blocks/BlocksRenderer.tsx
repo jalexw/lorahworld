@@ -13,6 +13,7 @@ import {
 import {
   BLOCK_SIZE,
   BLOCK_TYPES,
+  blockCellCenter,
   type BlockType,
   type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
@@ -65,11 +66,11 @@ function BlockTypeInstances({
     const count = Math.min(blocks.length, MAX_INSTANCES_PER_TYPE);
     for (let i = 0; i < count; i++) {
       const [x, y, z] = blocks[i]!.position;
-      // Cells span [x, x+1); the box geometry is centered on its origin
+      // The box geometry is centered on its origin
       matrix.setPosition(
-        x + BLOCK_SIZE / 2,
-        y + BLOCK_SIZE / 2,
-        z + BLOCK_SIZE / 2,
+        blockCellCenter(x),
+        blockCellCenter(y),
+        blockCellCenter(z),
       );
       mesh.setMatrixAt(i, matrix);
     }

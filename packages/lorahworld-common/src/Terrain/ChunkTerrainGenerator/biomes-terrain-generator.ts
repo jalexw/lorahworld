@@ -38,6 +38,7 @@ import {
 } from "@/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import {
+  blockCellIndexAtSurface,
   createWorldBlock,
   type BlockCellPosition,
   type WorldBlockDefinition,
@@ -379,7 +380,8 @@ export function planChunkTrees(
     plans.push({
       trunk_x: chunk_x * chunk_size + local_x,
       trunk_z: chunk_y * chunk_size + local_z,
-      base_y: level * TERRAIN_HEIGHT_STEP,
+      // Root the trunk in the lattice cell resting on the chunk's surface
+      base_y: blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP),
       trunk_height: 3 + Math.floor(hh * 2), // 3-4 blocks tall
     });
   }

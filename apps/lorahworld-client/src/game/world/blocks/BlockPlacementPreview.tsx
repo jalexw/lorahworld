@@ -11,7 +11,11 @@ import {
   Mesh,
   MeshStandardMaterial,
 } from "three";
-import { BLOCK_SIZE, type BlockCellPosition } from "@lorahworld/common/Blocks";
+import {
+  BLOCK_SIZE,
+  blockCellCenter,
+  type BlockCellPosition,
+} from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useInventoryStore from "@/stores/useInventoryStore";
@@ -30,9 +34,9 @@ const UNIT_BOX_EDGES = new EdgesGeometry(UNIT_BOX);
 
 function centerOfCell(cell: BlockCellPosition): [number, number, number] {
   return [
-    cell[0] + BLOCK_SIZE / 2,
-    cell[1] + BLOCK_SIZE / 2,
-    cell[2] + BLOCK_SIZE / 2,
+    blockCellCenter(cell[0]),
+    blockCellCenter(cell[1]),
+    blockCellCenter(cell[2]),
   ];
 }
 

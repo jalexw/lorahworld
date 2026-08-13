@@ -1,17 +1,26 @@
 // Block.ts
 //
-// The voxel block grid. Blocks are unit cubes snapped to the world-aligned
-// integer lattice: the cell (x, y, z) occupies the axis-aligned box
-// [x, x+1) x [y, y+1) x [z, z+1) in world units. The lattice is independent
-// of the terrain surface, so blocks placed along sloped terrain sit on the
-// same global grid (partially embedded in the slope where it rises through
-// their cell) — terrain stays flexible and sloped, blocks stay gridded.
+// The voxel block grid. Blocks are cubes of BLOCK_SIZE world units snapped
+// to a world-aligned lattice indexed by integers: the cell (x, y, z)
+// occupies the axis-aligned box [x*B, (x+1)*B) on each axis (B =
+// BLOCK_SIZE). The lattice is independent of the terrain surface, so blocks
+// placed along sloped terrain sit on the same global grid (partially
+// embedded in the slope where it rises through their cell) — terrain stays
+// flexible and sloped, blocks stay gridded. Cell indices are what travels
+// over the wire and into the database; only rendering and collision convert
+// them to world units, through the helpers below.
 
 import type { z as zod } from "zod";
 import type { ChunkId } from "@/ChunkCoordinates";
 import { isValidBlockType, BLOCK_TYPES, type BlockType } from "./BlockType";
 
-/** Blocks are unit cubes on the integer world lattice. */
+/**
+ * Edge length of a block in world units — the pitch of the lattice. One
+ * block per world unit is the deliberate convention: cell indices double as
+ * world coordinates, and the lattice lines up exactly with the terrain
+ * height step and chunk borders. Cell↔world conversions still go through
+ * the helpers below rather than assuming the pitch inline.
+ */
 export const BLOCK_SIZE = 1 as const satisfies number;
 
 /**
@@ -42,6 +51,31 @@ export type BlockCellPosition = [x: number, y: number, z: number];
 /** Canonical state/wire key of a block cell: `"x,y,z"` of its lattice cell. */
 export type BlockCellKey = `${number},${number},${number}`;
 
+/** The lattice cell index containing a world-space coordinate. */
+export function worldToBlockCellCoordinate(value: number): number {
+  return Math.floor(value / BLOCK_SIZE);
+}
+
+/** World-space minimum corner of a cell index (one axis). */
+export function blockCellMinCorner(index: number): number {
+  return index * BLOCK_SIZE;
+}
+
+/** World-space center of a cell index (one axis). */
+export function blockCellCenter(index: number): number {
+  return (index + 0.5) * BLOCK_SIZE;
+}
+
+/**
+ * The cell index a block occupies when placed on a surface at world height
+ * `surface_y`: the cell containing that height, nudged upward so a surface
+ * sitting exactly on a cell boundary (within float error) yields the cell
+ * resting on top of it rather than a fully buried one.
+ */
+export function blockCellIndexAtSurface(surface_y: number): number {
+  return Math.floor(surface_y / BLOCK_SIZE + 1e-6);
+}
+
 export function blockCellKey(x: number, y: number, z: number): BlockCellKey {
   if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) {
     throw new TypeError("Expected block cell coordinates to be integers!");
@@ -67,20 +101,24 @@ export function blockCellContaining(
   y: number,
   z: number,
 ): BlockCellPosition {
-  return [Math.floor(x), Math.floor(y), Math.floor(z)];
+  return [
+    worldToBlockCellCoordinate(x),
+    worldToBlockCellCoordinate(y),
+    worldToBlockCellCoordinate(z),
+  ];
 }
 
 /**
  * The chunk a block cell belongs to (chunk y maps to world z, exactly like
- * ChunkCoordinates). Blocks are grouped per chunk for streaming and
- * persistence.
+ * ChunkCoordinates), decided by the world position of the cell's minimum
+ * corner. Blocks are grouped per chunk for streaming and persistence.
  */
 export function blockCellChunkId(
   x: number,
   z: number,
   chunk_size: number,
 ): ChunkId {
-  return `(${Math.floor(x / chunk_size)},${Math.floor(z / chunk_size)})`;
+  return `(${Math.floor(blockCellMinCorner(x) / chunk_size)},${Math.floor(blockCellMinCorner(z) / chunk_size)})`;
 }
 
 export function createBlockCellPositionSchema(z: typeof zod) {

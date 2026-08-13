@@ -18,7 +18,11 @@ import {
 } from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
 import { getBlockTypeDefinition } from "./BlockType";
-import { BLOCK_SIZE, type WorldBlockDefinition } from "./Block";
+import {
+  blockCellMinCorner,
+  worldToBlockCellCoordinate,
+  type WorldBlockDefinition,
+} from "./Block";
 import type { IWorldBlockData } from "./WorldBlockData";
 
 type ColumnKey = `${number},${number}`;
@@ -39,14 +43,15 @@ export function createBlockColumnTopSampler(
     }
     const [bx, by, bz] = block.position;
     const key: ColumnKey = `${bx},${bz}`;
-    const top = by + BLOCK_SIZE;
+    // World height of the top face of cell index `by`
+    const top = blockCellMinCorner(by + 1);
     const known = column_tops.get(key);
     if (known === undefined || top > known) {
       column_tops.set(key, top);
     }
   }
   return function sampleBlockColumnTop(x: number, z: number): number | null {
-    const key: ColumnKey = `${Math.floor(x)},${Math.floor(z)}`;
+    const key: ColumnKey = `${worldToBlockCellCoordinate(x)},${worldToBlockCellCoordinate(z)}`;
     return column_tops.get(key) ?? null;
   };
 }

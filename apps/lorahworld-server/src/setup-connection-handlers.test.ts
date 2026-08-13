@@ -14,8 +14,12 @@ import type {
   IWorldTimeController,
 } from "@/admin/WorldTimeController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
+import type { IStoredWorld } from "@/db/queries/worlds/world-row-mapping";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
-import type { SetTimeResponse } from "@lorahworld/common/SocketEvents";
+import type {
+  QueryWorldsResponse,
+  SetTimeResponse,
+} from "@lorahworld/common/SocketEvents";
 import {
   DefaultChunkRenderDistance,
   DefaultChunkSize,
@@ -27,6 +31,7 @@ import {
   createAnnounceChatMessageEventSchema,
   createAnnounceServerConfigEventSchema,
   createAnnounceServerPlayerListEventSchema,
+  createQueryWorldsResponseSchema,
 } from "@lorahworld/common/SocketEvents";
 import { z } from "zod";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
@@ -60,6 +65,20 @@ const joinRequest = (uid: string): JoinGameRequest => ({
   uid,
   character_id: CHARACTER_ID,
 });
+
+function storedWorld(id: string, created_at_ms: number): IStoredWorld {
+  return {
+    world: {
+      type: "world-definition",
+      id,
+      name: id,
+      terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+      time_epoch_ms: 0,
+      time_override: null,
+    },
+    created_at_ms,
+  };
+}
 
 function characterFor(owner_uid: string, name: string = "player_one"): Character {
   return {
@@ -166,6 +185,12 @@ function setup(
   setTimeCalls: ISetWorldTimeOpts[];
   /** World ids the fake world time controller reports as existing. */
   existingWorlds: Set<string>;
+  /** Worlds the fake listWorlds resolves with (mutate to seed). */
+  storedWorlds: IStoredWorld[];
+  /** Live handles the fake WorldManager reports, keyed by world id. */
+  loadedWorlds: Map<string, { isActive: boolean; playerCount: number }>;
+  /** How the fake listWorlds behaved: bump on call, set failure to reject. */
+  worldsListing: { calls: number; failure: Error | null };
   trigger: (event: string, ...args: unknown[]) => void;
   /** Connect an additional fake socket to the server's main namespace. */
   connectSocket: (authedUid: string | undefined, id: string) => FakeSocket;
@@ -173,6 +198,10 @@ function setup(
   const joinCalls: JoinGameRequest[] = [];
   const joinedCharacters = new Map<string, IJoinedCharacterReference>();
   const broadcasts: { event: string; payload: unknown }[] = [];
+  const loadedWorlds = new Map<
+    string,
+    { isActive: boolean; playerCount: number }
+  >();
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -180,6 +209,7 @@ function setup(
     },
     getSocketCharacter: (socketId: string): IJoinedCharacterReference | null =>
       joinedCharacters.get(socketId) ?? null,
+    getWorld: (worldId: string) => loadedWorlds.get(worldId),
   } as unknown as WorldManager;
 
   const namespaceSockets = new Map<string, FakeSocket>();
@@ -231,12 +261,28 @@ function setup(
     },
   };
 
+  const storedWorlds: IStoredWorld[] = [
+    storedWorld("lorahworld", 1_000),
+    storedWorld("other_world", 2_000),
+  ];
+  const worldsListing: { calls: number; failure: Error | null } = {
+    calls: 0,
+    failure: null,
+  };
+  const listWorlds = (): Promise<readonly IStoredWorld[]> => {
+    worldsListing.calls += 1;
+    return worldsListing.failure
+      ? Promise.reject(worldsListing.failure)
+      : Promise.resolve(storedWorlds);
+  };
+
   setupConnectionHandlers({
     server,
     worlds,
     characters: store,
     admins,
     worldTime,
+    listWorlds,
     config: TEST_SERVER_CONFIG,
   });
   if (!connectionHandler) {
@@ -259,6 +305,9 @@ function setup(
     broadcasts,
     setTimeCalls,
     existingWorlds,
+    storedWorlds,
+    loadedWorlds,
+    worldsListing,
     trigger: (event, ...args) => {
       const handler = socket.handlers.get(event);
       if (!handler) {
@@ -641,6 +690,115 @@ describe("setupConnectionHandlers setTime", () => {
     trigger("setTime", 0.25);
     await flush();
     expect(setTimeCalls).toHaveLength(1);
+  });
+});
+
+describe("setupConnectionHandlers queryWorlds", () => {
+  /** Collect the acknowledgement a queryWorlds handler responds with. */
+  function ackCollector(): {
+    ack: (response: QueryWorldsResponse) => void;
+    responses: QueryWorldsResponse[];
+  } {
+    const responses: QueryWorldsResponse[] = [];
+    return {
+      ack: (response: QueryWorldsResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("lists every stored world with its live state for an admin", async () => {
+    const { trigger, loadedWorlds } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    loadedWorlds.set("lorahworld", { isActive: true, playerCount: 2 });
+    const { ack, responses } = ackCollector();
+    trigger("queryWorlds", ack);
+    await flush();
+
+    expect(responses).toHaveLength(1);
+    const response = createQueryWorldsResponseSchema(z).parse(responses[0]);
+    if (!response.ok) {
+      throw new Error("Expected an ok queryWorlds response!");
+    }
+    expect(response.worlds).toHaveLength(2);
+    const loaded = response.worlds.find((w) => w.world.id === "lorahworld");
+    expect(loaded).toMatchObject({
+      created_at_ms: 1_000,
+      is_loaded: true,
+      player_count: 2,
+    });
+    const unloaded = response.worlds.find((w) => w.world.id === "other_world");
+    expect(unloaded).toMatchObject({
+      created_at_ms: 2_000,
+      is_loaded: false,
+      player_count: 0,
+    });
+  });
+
+  test("reports a terminating world as not loaded with no players", async () => {
+    const { trigger, loadedWorlds } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    loadedWorlds.set("lorahworld", { isActive: false, playerCount: 1 });
+    const { ack, responses } = ackCollector();
+    trigger("queryWorlds", ack);
+    await flush();
+
+    expect(responses[0]).toMatchObject({ ok: true });
+    const response = responses[0] as Extract<QueryWorldsResponse, { ok: true }>;
+    const world = response.worlds.find((w) => w.world.id === "lorahworld");
+    expect(world).toMatchObject({ is_loaded: false, player_count: 0 });
+  });
+
+  test("refuses a player that is not an admin without listing worlds", async () => {
+    const { trigger, worldsListing } = setup(AUTHED_UID, undefined, [
+      OTHER_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("queryWorlds", ack);
+    await flush();
+
+    expect(worldsListing.calls).toBe(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can list worlds." },
+    ]);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, worldsListing } = setup(undefined, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("queryWorlds", ack);
+    await flush();
+
+    expect(worldsListing.calls).toBe(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+
+  test("reports a failure to list worlds instead of staying silent", async () => {
+    const { trigger, worldsListing } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    worldsListing.failure = new Error("db unavailable");
+    const { ack, responses } = ackCollector();
+    trigger("queryWorlds", ack);
+    await flush();
+
+    expect(responses).toEqual([
+      { ok: false, reason: "Failed to list worlds." },
+    ]);
+  });
+
+  test("ignores a queryWorlds without an acknowledgement callback", async () => {
+    const { trigger, worldsListing } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    trigger("queryWorlds");
+    await flush();
+    expect(worldsListing.calls).toBe(0);
   });
 });
 

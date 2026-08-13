@@ -22,6 +22,7 @@ export const WORLD_ROW_COLUMNS = [
   "time_override_phase",
   "time_override_at_ms",
   "time_override_by_uid",
+  "created_at_ms",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -34,6 +35,7 @@ export interface ISelectedWorldRow {
   time_override_phase: number | null;
   time_override_at_ms: string | number | null;
   time_override_by_uid: string | null;
+  created_at_ms: string | number;
 }
 
 /**
@@ -83,4 +85,27 @@ export function parseWorldRow(
     });
   }
   return parsed.data;
+}
+
+/**
+ * A stored world plus the row metadata that lives outside the
+ * {@link WorldDefinition} (which the world workers carry around and therefore
+ * stays lean).
+ */
+export interface IStoredWorld {
+  world: WorldDefinition;
+  /** Unix timestamp (ms) the world's row was created at. */
+  created_at_ms: number;
+}
+
+/** Validate a selected row into a {@link IStoredWorld}. */
+export function parseStoredWorldRow(
+  row: ISelectedWorldRow,
+  opts: IParseWorldRowOpts = {},
+): IStoredWorld {
+  return {
+    world: parseWorldRow(row, opts),
+    // bigint may surface as a string depending on the driver
+    created_at_ms: Number(row.created_at_ms),
+  };
 }

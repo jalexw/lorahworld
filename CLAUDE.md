@@ -77,7 +77,7 @@ The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 (compiled with `build:migrations`; migrations import `sql` via the `@/sql`
 alias). Tables:
-- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms`, and the last manual time override (`time_override_*`, see World time & admins)
+- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms`, its creation time (`created_at_ms`), and the last manual time override (`time_override_*`, see World time & admins)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
 - `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break, via `terrain/BlockEditPersister.ts`)
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
@@ -193,7 +193,7 @@ model's own joints to keep the hand-authored poses honest.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged)
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged)
 - **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + that chunk's blocks)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
@@ -393,6 +393,20 @@ Admin status is also public: every `serverPlayerList` entry carries `is_admin`
 (resolved from one `IAdminStore.list()` per list, not a query per player), and
 the lobby's "Players online" list renders a red "Admin" badge next to those
 players' names.
+
+Admins also get a worlds overview: the `queryWorlds` socket command (admin
+only, answered through its acknowledgement like `setTime`) lists every world
+stored on the server — each world's definition plus its creation time
+(`created_at_ms` on the `worlds` row) and a live snapshot from the
+`WorldManager` (whether a worker is running it, and how many players are in
+it). The client renders it at `/game/worlds` (`GameWorldsView`) as a
+`@schemavaults/ui` Datatable — id, name, terrain generator, creation time, the
+world's current in-game clock reading (`lib/WorldClock.ts` composes the shared
+WorldTime helpers), and loaded/player-count status — so an admin can inspect
+worlds without joining the game. The lobby links to it ("Manage Worlds") only
+when `useIsActiveUserAdmin` (the active user's own `serverPlayerList` entry)
+says the user is an admin; the gating that matters is server-side, so the page
+just renders the server's refusal for everyone else.
 
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.

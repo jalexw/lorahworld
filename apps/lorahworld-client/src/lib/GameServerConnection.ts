@@ -8,6 +8,7 @@ import type {
   DeleteCharacterRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
+  QueryWorldsResponse,
   SendChatMessageRequest,
   ServerToClientEvents,
   SetTimeResponse,
@@ -250,6 +251,31 @@ class GameServerConnection {
           daylight_cycle,
           world,
           (err: Error | null, response: SetTimeResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: list every world stored on the server, with creation time
+   * and a snapshot of live state (loaded? how many players?). Resolves with
+   * the server's answer — which is a refusal when the player is not an
+   * admin — or rejects if the server never answers.
+   */
+  public queryWorlds(timeoutMs: number): Promise<QueryWorldsResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "queryWorlds",
+          (err: Error | null, response: QueryWorldsResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

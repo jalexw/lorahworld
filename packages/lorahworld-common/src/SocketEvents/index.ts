@@ -70,6 +70,9 @@ export type { CastSpellRequest } from './CastSpellRequest';
 export { createSetTimeRequestSchema, createSetTimeResponseSchema } from './SetTimeRequest';
 export type { SetTimeRequest, SetTimeResponse } from './SetTimeRequest';
 
+export { createWorldOverviewSchema, createQueryWorldsResponseSchema } from './QueryWorldsRequest';
+export type { WorldOverview, QueryWorldsResponse } from './QueryWorldsRequest';
+
 export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
 export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
 

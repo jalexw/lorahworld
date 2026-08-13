@@ -33,6 +33,8 @@ import {
   type PlaceBlockRequest,
   type BreakBlockRequest,
   type SetTimeResponse,
+  type QueryWorldsResponse,
+  type WorldOverview,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
 import {
@@ -50,6 +52,7 @@ import type { ICharacterStore } from "./characters/ICharacterStore";
 import type { IAdminStore } from "./admin/IAdminStore";
 import type { IWorldTimeController } from "./admin/WorldTimeController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
+import type { IStoredWorld } from "@/db/queries/worlds/world-row-mapping";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
 const createCharacterRequestSchema = createCreateCharacterRequestSchema(z);
@@ -115,6 +118,8 @@ export interface ISetupConnectionHandlersOpts {
   admins: IAdminStore;
   /** Applies the admin setTime command (persistence + live worlds). */
   worldTime: IWorldTimeController;
+  /** Lists every stored world, for the admin queryWorlds command. */
+  listWorlds: () => Promise<readonly IStoredWorld[]>;
   /**
    * Public (wire-safe) config, already stripped of server-only flags — see
    * toPublicServerConfig in utils/config.ts.
@@ -128,6 +133,7 @@ export default function setupConnectionHandlers({
   characters,
   admins,
   worldTime,
+  listWorlds,
   config,
 }: ISetupConnectionHandlersOpts): void {
   verbose("Setting up server connection handlers...");
@@ -615,6 +621,60 @@ export default function setupConnectionHandlers({
               `Error handling setTime: ${e instanceof Error ? e.message : String(e)}`,
             );
             respond({ ok: false, reason: "Failed to set the time." });
+          });
+      },
+    );
+
+    // Admin command: list every stored world with its creation time and a
+    // snapshot of live state (loaded? how many players?), for the client's
+    // admin worlds page. Answered entirely through the acknowledgement.
+    socket.on(
+      "queryWorlds",
+      (ack: (response: QueryWorldsResponse) => void): void => {
+        if (typeof ack !== "function") {
+          error(
+            `Ignoring queryWorlds from socket '${socket.id}': no acknowledgement callback.`,
+          );
+          return;
+        }
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring queryWorlds from socket '${socket.id}': no authenticated uid.`,
+          );
+          ack({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing queryWorlds from player '${uid}': they are not an admin.`,
+              );
+              ack({ ok: false, reason: "Only admins can list worlds." });
+              return;
+            }
+            const stored: readonly IStoredWorld[] = await listWorlds();
+            ack({
+              ok: true,
+              worlds: stored.map((storedWorld): WorldOverview => {
+                const handle = worlds.getWorld(storedWorld.world.id);
+                const is_loaded: boolean = handle?.isActive ?? false;
+                return {
+                  world: storedWorld.world,
+                  created_at_ms: storedWorld.created_at_ms,
+                  is_loaded,
+                  player_count: is_loaded ? handle!.playerCount : 0,
+                };
+              }),
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling queryWorlds: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            ack({ ok: false, reason: "Failed to list worlds." });
           });
       },
     );

@@ -389,6 +389,11 @@ chat's `/time <sunrise|noon|sunset|midnight|0..1> [world]`
 (`game/chat/chat-commands.ts`), which prints the server's acknowledgement —
 including its refusal when the player is not an admin.
 
+Admin status is also public: every `serverPlayerList` entry carries `is_admin`
+(resolved from one `IAdminStore.list()` per list, not a query per player), and
+the lobby's "Players online" list renders a red "Admin" badge next to those
+players' names.
+
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.
 The game server serves `/lorahworld.api-server-id` (auth audience discovery)

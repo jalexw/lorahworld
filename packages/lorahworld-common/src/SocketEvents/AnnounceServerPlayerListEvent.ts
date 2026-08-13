@@ -17,8 +17,12 @@ export function createAnnounceServerPlayerListEventSchema(z: typeof zod) {
     character_id: z.string().uuid().optional(),
     character_name: createCharacterNameSchema(z).optional(),
     character_appearance: createPlayerAppearanceDefinitionSchema(z).optional(),
+    // Whether the server considers this user an admin (i.e. may run privileged
+    // commands like /time), so the lobby can badge them.
+    is_admin: z.boolean(),
   }).required({
     uid: true,
+    is_admin: true,
   }).strict()
     .superRefine(createCharacterIdentityPairingRefinement(z))
     .superRefine(createCharacterAppearancePairingRefinement(z));

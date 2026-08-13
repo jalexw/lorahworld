@@ -41,11 +41,11 @@ function centerOfCell(cell: BlockCellPosition): [number, number, number] {
 }
 
 /**
- * Shows what the crosshair's block interaction would do this instant:
- * a dark outline around the aimed-at block (the break target), and — while a
- * block item is equipped — a translucent ghost of that block in the cell a
- * left click would fill. Re-aimed every frame from the same raycast the
- * click handlers use, so the preview never lies.
+ * Shows what the crosshair's block interactions would do this instant,
+ * while a block item is equipped: a dark outline around the aimed-at block
+ * (the left-click mining target) and a translucent ghost of the held block
+ * in the cell a right click would fill. Re-aimed every frame from the same
+ * raycast the click handlers use, so the preview never lies.
  */
 export default function BlockPlacementPreview(): ReactElement {
   const uid: string = useActiveUserUid();
@@ -74,7 +74,11 @@ export default function BlockPlacementPreview(): ReactElement {
     const useAction = equipped
       ? getItemTypeDefinition(equipped.item_type_id).use_action
       : undefined;
-    const placing: boolean = useAction?.kind === "place_block";
+    // Block interactions only exist while a block item is held
+    if (useAction?.kind !== "place_block") {
+      group.visible = false;
+      return;
+    }
 
     const target = computeAimedWorldTarget(uid);
     if (!target) {
@@ -83,7 +87,7 @@ export default function BlockPlacementPreview(): ReactElement {
     }
     group.visible = true;
 
-    // Outline the aimed-at block (break target) when one is hit
+    // Outline the aimed-at block (the left-click mining target)
     if (target.kind === "block") {
       outline.visible = true;
       outline.position.set(...centerOfCell(target.cell));
@@ -91,9 +95,9 @@ export default function BlockPlacementPreview(): ReactElement {
       outline.visible = false;
     }
 
-    // Ghost the would-be placement while holding a block item
+    // Ghost the block a right click would place
     const place_cell = target.place_cell;
-    if (placing && place_cell && useAction?.kind === "place_block") {
+    if (place_cell) {
       ghost.visible = true;
       ghost.position.set(...centerOfCell(place_cell));
       const material = ghostMaterialRef.current;

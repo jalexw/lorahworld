@@ -39,13 +39,16 @@ const CAST_ACTION_ANIMATION_SECONDS = 0.45;
 const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
 
 /**
- * Left click uses the equipped hotbar item, doing whatever that item type
- * declares as its {@link ItemUseAction}: swinging it as a melee weapon,
- * casting the spell it is a focus for along the camera's aim, or placing the
- * voxel block it represents into the aimed-at grid cell. Right click breaks
- * the aimed-at block, whatever is held. Clicks only count while the pointer
- * is locked (the first click on the canvas acquires the lock instead) and
- * the menu is closed. Cooldowns, mana, reach, and cell rules are enforced
+ * Click handling follows the Minecraft convention: left click is the
+ * "attack" hand, right click is the "use" hand.
+ *
+ * Left click acts through the equipped hotbar item's {@link ItemUseAction}:
+ * a melee weapon swings, a spell focus casts along the camera's aim, and a
+ * block item mines — breaking the block the crosshair points at. Right
+ * click places the equipped item's block into the aimed-at grid cell (it
+ * does nothing for non-block items). Clicks only count while the pointer is
+ * locked (the first click on the canvas acquires the lock instead) and the
+ * menu is closed. Cooldowns, mana, reach, and cell rules are enforced
  * server-side; the local gates here just avoid spamming doomed requests and
  * keep the action animations honest.
  */
@@ -80,27 +83,6 @@ export default function useCombatControls(): void {
         return;
       }
 
-      // Right click: break the aimed-at block, regardless of the held item
-      if (event.button === 2) {
-        const now: number = performance.now();
-        if (now < blockEditReadyAtMs) {
-          return;
-        }
-        const target = computeAimedWorldTarget(uid);
-        if (!target || target.kind !== "block") {
-          return;
-        }
-        blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
-        playSoundEffect("melee_attack");
-        connection.breakBlock({
-          type: "breakBlock",
-          uid,
-          position: target.cell,
-          timestamp: Date.now(),
-        });
-        return;
-      }
-
       const inventory = useInventoryStore.getState();
       const equipped: IInventoryItem | null =
         inventory.slots[inventory.selectedSlotIndex] ?? null;
@@ -115,6 +97,32 @@ export default function useCombatControls(): void {
       }
 
       const now: number = performance.now();
+
+      // Right click: "use" the equipped item, Minecraft-style — for a block
+      // item that means placing its block into the aimed-at cell.
+      if (event.button === 2) {
+        if (useAction.kind !== "place_block") {
+          return;
+        }
+        if (now < blockEditReadyAtMs) {
+          return;
+        }
+        const target = computeAimedWorldTarget(uid);
+        const place_cell = target?.place_cell ?? null;
+        if (!place_cell) {
+          return;
+        }
+        blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+        connection.placeBlock({
+          type: "placeBlock",
+          uid,
+          position: place_cell,
+          block_type: useAction.block_type,
+          timestamp: Date.now(),
+        });
+        return;
+      }
+
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
 
       switch (useAction.kind) {
@@ -164,21 +172,21 @@ export default function useCombatControls(): void {
           return;
         }
 
+        // Left click with a block item is the "attack" on blocks: mining.
         case "place_block": {
           if (now < blockEditReadyAtMs) {
             return;
           }
           const target = computeAimedWorldTarget(uid);
-          const place_cell = target?.place_cell ?? null;
-          if (!place_cell) {
+          if (!target || target.kind !== "block") {
             return;
           }
           blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
-          connection.placeBlock({
-            type: "placeBlock",
+          playSoundEffect("melee_attack");
+          connection.breakBlock({
+            type: "breakBlock",
             uid,
-            position: place_cell,
-            block_type: useAction.block_type,
+            position: target.cell,
             timestamp: Date.now(),
           });
           return;

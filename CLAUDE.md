@@ -225,12 +225,13 @@ Chunk streaming sends each chunk's blocks with its terrain in
 On the client, blocks live in `stores/useBlocksStore` and render as one
 `InstancedMesh` per block type (`game/world/blocks/BlocksRenderer.tsx`,
 colors in `block-colors.ts`). Block items (`dirt_block` … `leaves_block`,
-seeded into the hotbar) declare `use_action: { kind: "place_block" }`, so
-left click places along the crosshair's aim ray
+seeded into the hotbar) declare `use_action: { kind: "place_block" }`, and
+clicks follow the Minecraft convention while one is equipped: left click
+breaks (mines) the aimed-at block and right click places the held block,
+both targeted along the crosshair's aim ray
 (`game/world/blocks/aimed-block-target.ts`, shared with the per-frame
-`BlockPlacementPreview` ghost/outline) and right click breaks the aimed-at
-block regardless of the held item. Generated tree blocks are breakable like
-player-placed ones.
+`BlockPlacementPreview` ghost/outline, which only shows while a block item
+is held). Generated tree blocks are breakable like player-placed ones.
 
 ### Biome terrain generation (`biome_v1`)
 The default generator for new worlds. Two seeded noise fields decide each
@@ -452,16 +453,19 @@ character is used as a fallback.
 
 ### Inventory & Items
 Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
-(`tree_stick` — the melee weapon — and `fire_staff`, which casts fireballs),
-a metadata registry (`ITEM_TYPES`: display name, description, pixel art
-`icon_path` under the client's `public/`, and the item's `use_action`), and
+(`tree_stick` — the melee weapon —, `fire_staff`, which casts fireballs, and
+the buildable block items `dirt_block` … `leaves_block`), a metadata
+registry (`ITEM_TYPES`: display name, description, pixel art `icon_path`
+under the client's `public/`, and the item's `use_action`), and
 `INVENTORY_CAPACITY` (10 — the whole inventory fits in the hotbar for now).
-`ItemUseAction` is what using the item does — `{ kind: "melee" }` or
-`{ kind: "spell", spell_id }` — which is how the combat controls stay
-generic: a new spell focus is a registry entry, not a branch in the click
-handler. The inventory is client-local
+`ItemUseAction` is what using the item does — `{ kind: "melee" }`,
+`{ kind: "spell", spell_id }`, or `{ kind: "place_block", block_type }` —
+which is how the combat controls stay generic: a new spell focus or block
+is a registry entry, not a branch in the click handler. The inventory is
+client-local
 (`@/stores/useInventoryStore`: 10 slots + the selected slot, seeded with the
-stick in slot 1 and the staff in slot 2; not yet synced to the server). The hotbar
+stick, the staff, and one of each block item; not yet synced to the
+server). The hotbar
 (`game/hud/Hotbar.tsx`) renders the slots with their icons; number keys 1-9/0
 (`game/controls/useHotbarKeyBindings.ts`) or clicking equip a slot, and the
 equipped item is rendered into the character's right hand — each item type

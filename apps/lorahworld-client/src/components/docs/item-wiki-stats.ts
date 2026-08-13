@@ -79,7 +79,7 @@ export function buildItemWikiStats(
       {
         label: "Places",
         value: block.display_name,
-        hint: "Left click places onto the block grid; right click breaks the aimed-at block",
+        hint: "Right click places onto the block grid; left click breaks the aimed-at block",
       },
       { label: "Reach", value: formatDistance(BLOCK_INTERACTION_REACH) },
       {

@@ -20,6 +20,7 @@ import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
+import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -93,6 +94,7 @@ export default function useCombatControls(): void {
           useLocalPlayerCombatStore
             .getState()
             .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+          playSoundEffect("melee_attack");
           connection.meleeAttack({
             type: "meleeAttack",
             uid,
@@ -118,6 +120,7 @@ export default function useCombatControls(): void {
           useLocalPlayerCombatStore
             .getState()
             .triggerAction("casting", CAST_ACTION_ANIMATION_SECONDS * 1000);
+          playSoundEffect("cast_spell");
           connection.castSpell({
             type: "castSpell",
             uid,

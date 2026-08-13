@@ -7,6 +7,7 @@ import { createWorldIdSchema } from "@/WorldDefinition";
 import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
+import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -33,6 +34,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_states: z.record(uuidSchema, serverPlayerStateSchema),
       player_last_death: z.record(uuidSchema, validServerTickSchema),
       terrain: TerrainMap.schema(z),
+      // voxel blocks on the world lattice (generated trees + player builds)
+      blocks: createWorldBlockDataSchema(z),
       // uid => id of the character the user is playing
       player_character_ids: z.record(uuidSchema, uuidSchema),
       // uid => name of the character the user is playing
@@ -54,6 +57,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_scheduled_spawns: true,
       player_states: true,
       terrain: true,
+      blocks: true,
       player_appearances: true,
       player_character_ids: true,
       player_character_names: true,

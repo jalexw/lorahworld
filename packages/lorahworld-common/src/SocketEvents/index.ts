@@ -84,3 +84,15 @@ export type { AnnounceProjectileRemovedEvent } from './AnnounceProjectileRemoved
 
 export { createAnnounceEntityDamagedEventSchema } from './AnnounceEntityDamagedEvent';
 export type { AnnounceEntityDamagedEvent } from './AnnounceEntityDamagedEvent';
+
+export { createPlaceBlockRequestSchema } from './PlaceBlockRequest';
+export type { PlaceBlockRequest } from './PlaceBlockRequest';
+
+export { createBreakBlockRequestSchema } from './BreakBlockRequest';
+export type { BreakBlockRequest } from './BreakBlockRequest';
+
+export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
+export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';
+
+export { createAnnounceBlockBrokenEventSchema } from './AnnounceBlockBrokenEvent';
+export type { AnnounceBlockBrokenEvent } from './AnnounceBlockBrokenEvent';

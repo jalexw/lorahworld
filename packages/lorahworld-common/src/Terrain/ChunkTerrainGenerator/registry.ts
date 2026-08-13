@@ -1,16 +1,17 @@
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import FlatTerrainGenerator from "./flat-terrain-generator";
-import HillsTerrainGenerator, {
-  HILLS_TERRAIN_GENERATOR_ID,
-} from "./hills-terrain-generator";
+import HillsTerrainGenerator from "./hills-terrain-generator";
+import BiomesTerrainGenerator, {
+  BIOMES_TERRAIN_GENERATOR_ID,
+} from "./biomes-terrain-generator";
 
 export const DEFAULT_TERRAIN_GENERATOR_ID: TerrainGeneratorId =
-  HILLS_TERRAIN_GENERATOR_ID;
+  BIOMES_TERRAIN_GENERATOR_ID;
 
 const TERRAIN_GENERATORS: ReadonlyMap<TerrainGeneratorId, IChunkTerrainGenerator> =
   new Map<TerrainGeneratorId, IChunkTerrainGenerator>(
-    [FlatTerrainGenerator, HillsTerrainGenerator].map(
+    [FlatTerrainGenerator, HillsTerrainGenerator, BiomesTerrainGenerator].map(
       (generator): [TerrainGeneratorId, IChunkTerrainGenerator] => [
         generator.id,
         generator,

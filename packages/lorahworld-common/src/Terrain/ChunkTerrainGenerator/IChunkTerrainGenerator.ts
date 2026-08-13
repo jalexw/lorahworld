@@ -2,6 +2,7 @@ import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ChunkCoordinates } from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
+import type { WorldBlockDefinition } from "@/Blocks/Block";
 
 export interface IGenerateChunkTerrainContext {
   config: LorahworldServerConfig;
@@ -18,6 +19,11 @@ export interface IGenerateChunkTerrainContext {
  * exactly one walkable surface (flat or ramp) covering the chunk footprint,
  * plus any cliff faces needed to seal vertical gaps towards neighbouring
  * chunks.
+ *
+ * A generator may additionally populate the chunk with voxel blocks (e.g.
+ * tree trunks and canopies) via generateChunkBlocks; every returned block's
+ * cell must lie inside the chunk footprint, and generation must be
+ * deterministic in the seed just like the terrain.
  */
 export interface IChunkTerrainGenerator {
   id: TerrainGeneratorId;
@@ -25,4 +31,8 @@ export interface IChunkTerrainGenerator {
     chunkCoords: ChunkCoordinates,
     context: IGenerateChunkTerrainContext,
   ) => TerrainDefinition[];
+  generateChunkBlocks?: (
+    chunkCoords: ChunkCoordinates,
+    context: IGenerateChunkTerrainContext,
+  ) => WorldBlockDefinition[];
 }

@@ -55,10 +55,12 @@ describe("parseChatCommandInput", () => {
 });
 
 describe("runChatCommand", () => {
-  test("reports an unknown command as a system message", () => {
+  test("reports an unknown command and points at /help", () => {
     const context = fakeContext();
     runChatCommand("/warp home", context);
-    expect(context.systemMessages).toEqual(["Unknown command: /warp"]);
+    expect(context.systemMessages).toEqual([
+      "Unknown command: /warp (try /help)",
+    ]);
   });
 
   test("/ping prints the round-trip latency from the connection", async () => {
@@ -80,6 +82,26 @@ describe("runChatCommand", () => {
     expect(context.systemMessages).toEqual([
       "Ping failed: No response from the server within 5000ms.",
     ]);
+  });
+});
+
+describe("/help", () => {
+  test("lists every registered command with usage and description", () => {
+    // The empty connection stub also proves /help never talks to the server.
+    const context = fakeContext();
+    runChatCommand("/help", context);
+
+    expect(context.systemMessages[0]).toBe("Available commands:");
+    const lines: string[] = context.systemMessages.slice(1);
+    // One line per command, alphabetical, each "usage — description".
+    expect(lines.map((line) => line.split(" ")[0])).toEqual([
+      "/help",
+      "/ping",
+      "/time",
+    ]);
+    for (const line of lines) {
+      expect(line).toContain(" — ");
+    }
   });
 });
 

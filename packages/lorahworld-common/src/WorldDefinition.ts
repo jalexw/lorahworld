@@ -67,7 +67,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
         .number()
         .nonnegative()
         .describe(
-          "Unix timestamp (ms) the world's clock started at; world time is real time elapsed since this epoch.",
+          "Unix timestamp (ms) the world's clock started at — the world's creation time (setTime records an override rather than rewriting this); world time is real time elapsed since this epoch.",
         ),
       time_override: createWorldTimeOverrideSchema(z)
         .nullable()

@@ -11,6 +11,7 @@ import type { CastSpellRequest } from "./CastSpellRequest";
 import type { PlaceBlockRequest } from "./PlaceBlockRequest";
 import type { BreakBlockRequest } from "./BreakBlockRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
+import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -52,4 +53,11 @@ export interface ClientToServerEvents {
     world: WorldId | undefined,
     ack: (response: SetTimeResponse) => void,
   ) => void;
+  /**
+   * Admin command: list every world stored on the server, with creation time
+   * and a snapshot of live state (loaded? how many players?). Answered through
+   * the acknowledgement — a refusal with a reason for players that are not
+   * listed in the server's admins table.
+   */
+  queryWorlds: (ack: (response: QueryWorldsResponse) => void) => void;
 }

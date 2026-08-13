@@ -25,6 +25,7 @@ import DbAdminStore from "@/admin/DbAdminStore";
 import WorldTimeController from "@/admin/WorldTimeController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
+import listWorlds from "@/db/queries/worlds/listWorlds";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import {
   GAME_SERVER_API_SERVER_ID_ROUTE,
@@ -182,6 +183,7 @@ export default async function main(): Promise<void> {
     characters: characterStore,
     admins: adminStore,
     worldTime: worldTimeController,
+    listWorlds: () => listWorlds(dbh.db),
     config: toPublicServerConfig(config),
   });
 

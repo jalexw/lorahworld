@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, cn, LoadingPage } from "@schemavaults/ui";
-import { Play, Unplug } from "lucide-react";
+import { Globe2, Play, Unplug } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, type ReactElement } from "react";
@@ -10,6 +10,7 @@ import type { Character } from "@/lib/Character";
 import GameServerPlayerList from "./GameServerPlayerList";
 import useGameServerConfig from "@/hooks/useGameServerConfig";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
+import useIsActiveUserAdmin from "@/hooks/useIsActiveUserAdmin";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import CharacterSelect from "./CharacterSelect";
 
@@ -34,6 +35,30 @@ function JoinGameButton(): ReactElement {
     <Link href="/game/play" className="flex flex-col items-stretch">
       <Button className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap">
         <Play className="h-4 w-4" /> Join game as {selectedCharacter.name}
+      </Button>
+    </Link>
+  );
+}
+
+/**
+ * Link to the admin worlds page, shown only when the server flags the active
+ * user as an admin. Display-only gating: the page's `queryWorlds` command is
+ * refused server-side for everyone else.
+ */
+function WorldsAdminLink(): ReactElement | null {
+  const isAdmin: boolean | null = useIsActiveUserAdmin();
+
+  if (!isAdmin) {
+    return null;
+  }
+
+  return (
+    <Link href="/game/worlds" className="flex flex-col items-stretch">
+      <Button
+        variant="outline"
+        className="w-full hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
+      >
+        <Globe2 className="h-4 w-4" /> Manage Worlds
       </Button>
     </Link>
   );
@@ -79,6 +104,7 @@ function GameLobby(
         </div>
         <GameServerPlayerList containerClassName="grow" />
         <JoinGameButton />
+        <WorldsAdminLink />
         <DisconnectFromServerButton />
       </section>
       <section id="character-select-section" className={cn(

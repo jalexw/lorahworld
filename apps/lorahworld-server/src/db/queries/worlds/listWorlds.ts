@@ -3,6 +3,7 @@ import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
+/** Every stored world's definition. */
 export default async function listWorlds(
   db: Kysely<LorahworldServerDatabaseTables> | Transaction<LorahworldServerDatabaseTables>
 ): Promise<readonly WorldDefinition[]> {

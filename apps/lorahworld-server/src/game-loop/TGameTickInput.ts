@@ -1,7 +1,9 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
+  BreakBlockRequest,
   CastSpellRequest,
   MeleeAttackRequest,
+  PlaceBlockRequest,
   PlayerLeftEvent,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
@@ -11,4 +13,6 @@ export type TGameTickInput =
   | ClientControlsInput
   | PlayerLeftEvent
   | MeleeAttackRequest
-  | CastSpellRequest;
+  | CastSpellRequest
+  | PlaceBlockRequest
+  | BreakBlockRequest;

@@ -79,14 +79,18 @@ Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 alias). Tables:
 - `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms`, and the last manual time override (`time_override_*`, see World time & admins)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
+- `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break, via `terrain/BlockEditPersister.ts`)
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
 - `admins` - one row per uid allowed to run privileged commands; seeded from the `ADMIN_UIDS` env var on boot but authoritative afterwards
 
 On startup the server ensures its world row exists (`WORLD_ID` env, default
-"lorahworld"), loads all persisted terrain into the game state, and then saves
-newly generated chunks in the background (`terrain/TerrainChunkPersister.ts`)
-as players roam. The world id seeds deterministic terrain generation, so a
-chunk only ever needs to be generated once.
+"lorahworld"), loads all persisted terrain and blocks into the game state, and
+then saves newly generated chunks in the background
+(`terrain/TerrainChunkPersister.ts`) as players roam. The world id seeds
+deterministic terrain generation, so a chunk only ever needs to be generated
+once. Each world runs the terrain generator stored on its `worlds` row
+(falling back to `config.default_terrain_generator`), so existing worlds keep
+their original generator when the default changes.
 
 ### Client Architecture (`apps/lorahworld-client/src/`)
 - `app/` - Next.js App Router pages
@@ -181,15 +185,71 @@ model's own joints to keep the hand-authored poses honest.
 - `SocketEvents/` - TypeScript interfaces for Socket.IO events (ClientToServer, ServerToClient)
 - `player/` - Player types, character schema (unique id + unique name + per-character appearance), appearance, movement data
 - `physics/` - Shared physics calculations (server simulation and client prediction); ground height comes from a terrain sampler so ramps are walkable and cliffs act as walls
-- `Terrain.ts` - Terrain definition schemas: geometry types `flat`, `shallow_ramp`, `steep_ramp`, and `cliff` (vertical trapezoid faces), with terrain types `GRASS`, `OCEAN`, `STONE`
+- `Terrain.ts` - Terrain definition schemas: geometry types `flat`, `shallow_ramp`, `steep_ramp`, and `cliff` (vertical trapezoid faces), with terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`
 - `TerrainGeometry.ts` - Shared surface-height/corner math and the ground height sampler
-- `ChunkTerrainGenerator/` - Terrain generator registry (`flat_v1` legacy flat world; `hills_v1` seeded value-noise hills with ramps and cliff faces sealing every chunk seam)
-- `TerrainMap.ts` - In-memory chunk → terrain map; lazily generates missing chunks and reports them via `onChunkGenerated` (used for DB persistence)
+- `ChunkTerrainGenerator/` - Terrain generator registry (`flat_v1` legacy flat world; `hills_v1` seeded value-noise hills; `biome_v1` biomes — the default for new worlds; shared border-sealing helpers in `chunk-border-helpers.ts`)
+- `TerrainMap.ts` - In-memory chunk → terrain map; lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` (used for DB persistence)
+- `Blocks/` - The voxel building layer (see Voxel blocks below)
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `timeSync`, `terrainLoaded`
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + that chunk's blocks)
+
+### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
+Blocks are unit cubes snapped to the world-aligned integer lattice (cell
+`(x, y, z)` spans `[x, x+1)` on each axis), independent of the terrain
+surface — so blocks placed along sloped terrain sit on one global grid,
+partially embedding into slopes where the surface rises through their cell.
+`BlockType.ts` is the registry (`DIRT`, `SAND`, `STONE`, `WOOD_LOG`,
+`LEAVES` — each with a `solid` flag), `WorldBlockData.ts` is the per-world
+record living in the game state next to the terrain (cell-keyed blocks + a
+chunk index + a monotonic `revision` the ground-sampler caches invalidate
+on), and `block-collision.ts` folds solid blocks into the shared heightfield
+physics: the top of the tallest solid block in a column becomes ground, so
+placed blocks are stood on and collided with identically in server
+simulation, client prediction, mob AI, and projectile sweeps. Non-solid
+blocks (leaves) never collide, which keeps the space beneath tree canopies
+walkable. `block-raycast.ts` ray-marches the aim ray against blocks and the
+terrain surface for placement/break targeting.
+
+Wire flow: `placeBlock`/`breakBlock` are discrete inputs like the combat
+actions (validated, uid-stamped in `WorldManager`, queued into the game
+loop); the state builder resolves them (reach, cell occupancy, world-y
+bounds, no burying below the terrain, no placing a solid block through a
+player) and drains a block edit log the post-tick broadcast turns into
+`blockPlaced`/`blockBroken` events and the worker forwards for persistence.
+Chunk streaming sends each chunk's blocks with its terrain in
+`terrainLoaded`.
+
+On the client, blocks live in `stores/useBlocksStore` and render as one
+`InstancedMesh` per block type (`game/world/blocks/BlocksRenderer.tsx`,
+colors in `block-colors.ts`). Block items (`dirt_block` … `leaves_block`,
+seeded into the hotbar) declare `use_action: { kind: "place_block" }`, and
+clicks follow the Minecraft convention while one is equipped: left click
+breaks (mines) the aimed-at block and right click places the held block,
+both targeted along the crosshair's aim ray
+(`game/world/blocks/aimed-block-target.ts`, shared with the per-frame
+`BlockPlacementPreview` ghost/outline, which only shows while a block item
+is held). Generated tree blocks are breakable like player-placed ones.
+
+### Biome terrain generation (`biome_v1`)
+The default generator for new worlds. Two seeded noise fields decide each
+chunk deterministically: elevation quantizes into height levels (-2..8;
+below 0 is ocean) and moisture splits the land into desert / plains /
+forest. Derived biomes: `ocean` (flat water), `beach` (low land bordering
+ocean — sand), `desert` (sand), `plains` (grass, rare lone trees), `forest`
+(grass, 1-2 voxel trees per chunk), `mountains` (level ≥ 5, bare stone).
+Chunk surfaces are flat tiles or ramps exactly like `hills_v1`, but the
+cliff faces sealing border gaps are split into geological layers: a topsoil
+band one height level deep directly beneath the higher surface (DIRT under
+grass, SAND under sand, STONE under stone) with STONE below it — the
+"stone beneath the dirt". Trees are emitted as blocks by the generator's
+`generateChunkBlocks` (trunks rooted on the surface, canopies of non-solid
+leaves), always fully inside their own chunk so generation stays
+per-chunk-independent, and persisted with the chunk. The spawn plaza stays
+flat grass with no trees. (Generator ids must satisfy the base64url id
+schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`.)
 
 ### Combat, mana & mobs
 Shared combat lives in `packages/lorahworld-common/src/Combat/`: tuning
@@ -393,16 +453,19 @@ character is used as a fallback.
 
 ### Inventory & Items
 Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
-(`tree_stick` — the melee weapon — and `fire_staff`, which casts fireballs),
-a metadata registry (`ITEM_TYPES`: display name, description, pixel art
-`icon_path` under the client's `public/`, and the item's `use_action`), and
+(`tree_stick` — the melee weapon —, `fire_staff`, which casts fireballs, and
+the buildable block items `dirt_block` … `leaves_block`), a metadata
+registry (`ITEM_TYPES`: display name, description, pixel art `icon_path`
+under the client's `public/`, and the item's `use_action`), and
 `INVENTORY_CAPACITY` (10 — the whole inventory fits in the hotbar for now).
-`ItemUseAction` is what using the item does — `{ kind: "melee" }` or
-`{ kind: "spell", spell_id }` — which is how the combat controls stay
-generic: a new spell focus is a registry entry, not a branch in the click
-handler. The inventory is client-local
+`ItemUseAction` is what using the item does — `{ kind: "melee" }`,
+`{ kind: "spell", spell_id }`, or `{ kind: "place_block", block_type }` —
+which is how the combat controls stay generic: a new spell focus or block
+is a registry entry, not a branch in the click handler. The inventory is
+client-local
 (`@/stores/useInventoryStore`: 10 slots + the selected slot, seeded with the
-stick in slot 1 and the staff in slot 2; not yet synced to the server). The hotbar
+stick, the staff, and one of each block item; not yet synced to the
+server). The hotbar
 (`game/hud/Hotbar.tsx`) renders the slots with their icons; number keys 1-9/0
 (`game/controls/useHotbarKeyBindings.ts`) or clicking equip a slot, and the
 equipped item is rendered into the character's right hand — each item type

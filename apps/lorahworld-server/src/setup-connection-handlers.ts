@@ -21,6 +21,8 @@ import {
   createUpdateCharacterAppearanceRequestSchema,
   createMeleeAttackRequestSchema,
   createCastSpellRequestSchema,
+  createPlaceBlockRequestSchema,
+  createBreakBlockRequestSchema,
   createSetTimeRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
@@ -28,6 +30,8 @@ import {
   type UpdateCharacterAppearanceRequest,
   type MeleeAttackRequest,
   type CastSpellRequest,
+  type PlaceBlockRequest,
+  type BreakBlockRequest,
   type SetTimeResponse,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
@@ -56,6 +60,8 @@ const queryTerrainRequestSchema = createQueryTerrainRequestSchema(z);
 const sendChatMessageRequestSchema = createSendChatMessageRequestSchema(z);
 const meleeAttackRequestSchema = createMeleeAttackRequestSchema(z);
 const castSpellRequestSchema = createCastSpellRequestSchema(z);
+const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
+const breakBlockRequestSchema = createBreakBlockRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 
 /**
@@ -404,6 +410,38 @@ export default function setupConnectionHandlers({
       } catch (e: unknown) {
         error(
           `Error handling castSpell: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    });
+
+    socket.on("placeBlock", (request: PlaceBlockRequest): void => {
+      const parsed = placeBlockRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(`Received invalid placeBlock request from socket '${socket.id}'`);
+        return;
+      }
+      try {
+        // WorldManager stamps the uid from the socket's world association
+        worlds.placeBlock(socket.id, parsed.data);
+      } catch (e: unknown) {
+        error(
+          `Error handling placeBlock: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    });
+
+    socket.on("breakBlock", (request: BreakBlockRequest): void => {
+      const parsed = breakBlockRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(`Received invalid breakBlock request from socket '${socket.id}'`);
+        return;
+      }
+      try {
+        // WorldManager stamps the uid from the socket's world association
+        worlds.breakBlock(socket.id, parsed.data);
+      } catch (e: unknown) {
+        error(
+          `Error handling breakBlock: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
     });

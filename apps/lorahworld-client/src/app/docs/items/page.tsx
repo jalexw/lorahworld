@@ -113,9 +113,11 @@ export default function DocsItemsPage(): ReactElement {
           <kbd className="rounded border px-1 text-xs">1</kbd>–
           <kbd className="rounded border px-1 text-xs">9</kbd> and{" "}
           <kbd className="rounded border px-1 text-xs">0</kbd>, or by clicking
-          it. Your character holds the equipped item, and left clicking while
-          the pointer is locked uses it. Everyone currently starts with a Tree
-          Stick and a Fire Staff.
+          it. Your character holds the equipped item, and clicking while the
+          pointer is locked uses it: left click attacks (swinging a weapon,
+          casting a spell, or — with a block item equipped — breaking the
+          block the crosshair points at) and right click places the held
+          block onto the block grid.
         </p>
       </DocsArticleHeader>
 

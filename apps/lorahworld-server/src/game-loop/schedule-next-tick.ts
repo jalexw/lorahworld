@@ -13,6 +13,9 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
   world_id: WorldId,
+  // The terrain generator id the world is stored with (optional; defaults to
+  // config.default_terrain_generator downstream).
+  terrain_generator?: string;
   // Unix timestamp (ms) the world's clock runs from, read once per tick: an
   // admin's setTime command rebases it while the loop is running.
   getWorldTimeEpochMs: () => number;
@@ -36,6 +39,7 @@ export function scheduleNextTick({
   process_tick,
   server_config,
   world_id,
+  terrain_generator,
   getWorldTimeEpochMs,
   lastTickProcessingTime,
   state,
@@ -66,6 +70,7 @@ export function scheduleNextTick({
       terrain_queries,
       server_config,
       world_id,
+      terrain_generator,
       world_time_epoch_ms: getWorldTimeEpochMs(),
       broadcaster,
       debug,
@@ -89,6 +94,7 @@ export function scheduleNextTick({
       lastTickProcessingTime: tickResult.processing_duration,
       state: newState,
       world_id,
+      terrain_generator,
       getWorldTimeEpochMs,
       hooks,
       logger,

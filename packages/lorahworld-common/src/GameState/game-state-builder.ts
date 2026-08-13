@@ -7,18 +7,24 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
+import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
+import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
+import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
 import { groundSamplerForGameState } from "./ground-sampler";
 import {
   resolveMeleeAttack,
   resolveSpellCast,
+  resolvePlaceBlock,
+  resolveBreakBlock,
   simulateMobs,
   simulateProjectiles,
   spawnMobsIfDue,
   type ICombatSimulationOpts,
+  type IBlockEditSimulationOpts,
 } from "./simulation";
 import createDefaultGameState from "./createDefaultGameState";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
@@ -67,6 +73,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * pipeline and turned into broadcast events; see {@link TCombatLogEntry}.
    */
   private combatLog: TCombatLogEntry[] = [];
+  /**
+   * Block-grid happenings (placements, breaks) recorded while this builder
+   * applies block edit inputs; drained per tick for broadcast + persistence.
+   */
+  private blockEditLog: TBlockEditLogEntry[] = [];
 
   public static defaultGameState(world: WorldId): ILorahworldServerGameState {
     if (typeof world !== 'string') {
@@ -571,6 +582,33 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     resolveSpellCast(this.combatSimulationOpts(), cast);
   }
 
+  /** Like combatSimulationOpts, but logging into the block edit log. */
+  protected blockEditSimulationOpts(): IBlockEditSimulationOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logger: this.logger,
+      livingPlayers: [...this.livingPlayers],
+      log: (entry: TBlockEditLogEntry): void => {
+        this.blockEditLog.push(entry);
+      },
+    };
+  }
+
+  public applyPlaceBlock(request: PlaceBlockRequest): void {
+    resolvePlaceBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  public applyBreakBlock(request: BreakBlockRequest): void {
+    resolveBreakBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  public drainBlockEdits(): readonly TBlockEditLogEntry[] {
+    const entries: TBlockEditLogEntry[] = this.blockEditLog;
+    this.blockEditLog = [];
+    return entries;
+  }
+
   public regenerateMana(): void {
     const manaPerTick: number = MANA_REGEN_PER_SECOND / this.config.tickrate;
     for (const uid of this.livingPlayers) {
@@ -602,7 +640,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public get terrain(): TerrainMap {
-    return new TerrainMap(this.world_id, this._state.terrain, this.config);
+    return new TerrainMap(this.world_id, this._state.terrain, this.config, {
+      blocks: this._state.blocks,
+    });
   }
 
   public set terrain(terrain: TerrainMap) {
@@ -610,7 +650,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   protected loadChunk(chunk: ChunkCoordinates): readonly TerrainDefinition[] {
-    const terrain = new TerrainMap(this.world_id, this._state.terrain, this.config);
+    const terrain = new TerrainMap(this.world_id, this._state.terrain, this.config, {
+      blocks: this._state.blocks,
+    });
     const terrains = terrain.loadChunkTerrains(chunk);
     this.terrain = terrain;
     return terrains;

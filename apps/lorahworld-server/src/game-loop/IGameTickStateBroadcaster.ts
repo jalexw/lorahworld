@@ -17,6 +17,8 @@ import type {
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
+  AnnounceBlockPlacedEvent,
+  AnnounceBlockBrokenEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
@@ -34,5 +36,7 @@ export interface IGameTickStateBroadcaster {
   projectileSpawned(e: AnnounceProjectileSpawnedEvent): void;
   projectileRemoved(e: AnnounceProjectileRemovedEvent): void;
   entityDamaged(e: AnnounceEntityDamagedEvent): void;
+  blockPlaced(e: AnnounceBlockPlacedEvent): void;
+  blockBroken(e: AnnounceBlockBrokenEvent): void;
   terrainLoaded(e: OnLoadTerrainEvent): void;
 }

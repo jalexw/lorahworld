@@ -11,8 +11,10 @@ import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListener
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
+  BreakBlockRequest,
   CastSpellRequest,
   MeleeAttackRequest,
+  PlaceBlockRequest,
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
@@ -20,6 +22,9 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
   world_id: WorldId;
+  // The terrain generator the world is stored with (worlds row); the loop
+  // falls back to config.default_terrain_generator when unset.
+  terrain_generator?: string;
   // Unix timestamp (ms) the world's clock started at; drives the world time
   // included in each tick's timeSync broadcast.
   world_time_epoch_ms: number;
@@ -35,14 +40,21 @@ export class GameLoop implements IGameLoop {
   private readonly broadcaster: IGameTickStateBroadcaster;
   private readonly config: LorahworldServerConfig;
   private readonly world_id: WorldId;
+  private readonly terrain_generator: string | undefined;
   // Mutable: an admin's setTime command rebases the world's clock mid-loop.
   private world_time_epoch_ms: number;
   private leaveGameQueue: string[];
   private joinGameQueue: WorldJoinRequest[];
   private playerInputsStack: ClientControlsInput[];
   private terrainQueryQueue: QueryTerrainRequest[];
-  // Discrete combat actions; unlike movement inputs these are never coalesced
-  private combatInputQueue: (MeleeAttackRequest | CastSpellRequest)[];
+  // Discrete actions (combat swings/casts, block edits); unlike movement
+  // inputs these are never coalesced
+  private actionInputQueue: (
+    | MeleeAttackRequest
+    | CastSpellRequest
+    | PlaceBlockRequest
+    | BreakBlockRequest
+  )[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
   private readonly onStopped: (() => void) | undefined;
@@ -53,6 +65,7 @@ export class GameLoop implements IGameLoop {
     hooks,
     config,
     world_id,
+    terrain_generator,
     world_time_epoch_ms,
     setupListeners,
     logger,
@@ -61,13 +74,14 @@ export class GameLoop implements IGameLoop {
     this.broadcaster = broadcaster;
     this.config = config;
     this.world_id = world_id;
+    this.terrain_generator = terrain_generator ?? undefined;
     this.world_time_epoch_ms = world_time_epoch_ms;
     this.gameLoopLifecycleHooks = hooks ?? undefined;
     this.joinGameQueue = [];
     this.leaveGameQueue = [];
     this.playerInputsStack = [];
     this.terrainQueryQueue = [];
-    this.combatInputQueue = [];
+    this.actionInputQueue = [];
     this.logger = logger;
     this.onStopped = onStopped ?? undefined;
     const listeners: ISetupGameLoopEventListeners = {
@@ -88,11 +102,19 @@ export class GameLoop implements IGameLoop {
         return;
       },
       meleeAttack: (attack: MeleeAttackRequest): void => {
-        this.combatInputQueue.push(attack);
+        this.actionInputQueue.push(attack);
         return;
       },
       castSpell: (cast: CastSpellRequest): void => {
-        this.combatInputQueue.push(cast);
+        this.actionInputQueue.push(cast);
+        return;
+      },
+      placeBlock: (request: PlaceBlockRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      breakBlock: (request: BreakBlockRequest): void => {
+        this.actionInputQueue.push(request);
         return;
       },
     };
@@ -124,8 +146,8 @@ export class GameLoop implements IGameLoop {
       this.leaveGameQueue = [];
       output.push(...this.playerInputsStack);
       this.playerInputsStack = [];
-      output.push(...this.combatInputQueue);
-      this.combatInputQueue = [];
+      output.push(...this.actionInputQueue);
+      this.actionInputQueue = [];
       return output;
     }).bind(this);
 
@@ -143,6 +165,7 @@ export class GameLoop implements IGameLoop {
       lastTickProcessingTime: 0,
       state,
       world_id,
+      terrain_generator: this.terrain_generator,
       // Read per tick rather than captured, so a setTime that lands mid-loop
       // takes effect on the very next tick.
       getWorldTimeEpochMs: (): number => this.world_time_epoch_ms,

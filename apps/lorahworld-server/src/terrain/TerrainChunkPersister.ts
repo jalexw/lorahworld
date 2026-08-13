@@ -1,10 +1,12 @@
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
+import type { WorldBlockDefinition } from "@lorahworld/common/Blocks";
 import type { ILogger } from "@lorahworld/common/ILogger";
 
 export type TSaveChunkTerrainFn = (
   chunk: ChunkCoordinates,
   terrains: readonly TerrainDefinition[],
+  blocks: readonly WorldBlockDefinition[],
 ) => Promise<void>;
 
 /**
@@ -32,10 +34,11 @@ export class TerrainChunkPersister {
   public enqueue(
     chunk: ChunkCoordinates,
     terrains: readonly TerrainDefinition[],
+    blocks: readonly WorldBlockDefinition[] = [],
   ): void {
     this.pending++;
     this.tail = this.tail
-      .then(() => this.saveChunk(chunk, terrains))
+      .then(() => this.saveChunk(chunk, terrains, blocks))
       .catch((e: unknown) => {
         const message: string = e instanceof Error ? e.message : String(e);
         this.logger.error(

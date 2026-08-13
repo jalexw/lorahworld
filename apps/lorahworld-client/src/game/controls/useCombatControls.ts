@@ -21,6 +21,7 @@ import usePointerLockStore from "@/stores/usePointerLockStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
+import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -31,11 +32,23 @@ const MELEE_ACTION_ANIMATION_SECONDS = 0.35;
 const CAST_ACTION_ANIMATION_SECONDS = 0.45;
 
 /**
- * Left click uses the equipped hotbar item, doing whatever that item type
- * declares as its {@link ItemUseAction}: swinging it as a melee weapon, or
- * casting the spell it is a focus for along the camera's aim. Clicks only
- * count while the pointer is locked (the first click on the canvas acquires
- * the lock instead) and the menu is closed. Cooldowns and mana are enforced
+ * Local pacing for block edits: the server enforces reach and cell rules,
+ * this just avoids hammering it with a request per rendered frame while the
+ * button autorepeats through a click storm.
+ */
+const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
+
+/**
+ * Click handling follows the Minecraft convention: left click is the
+ * "attack" hand, right click is the "use" hand.
+ *
+ * Left click acts through the equipped hotbar item's {@link ItemUseAction}:
+ * a melee weapon swings, a spell focus casts along the camera's aim, and a
+ * block item mines — breaking the block the crosshair points at. Right
+ * click places the equipped item's block into the aimed-at grid cell (it
+ * does nothing for non-block items). Clicks only count while the pointer is
+ * locked (the first click on the canvas acquires the lock instead) and the
+ * menu is closed. Cooldowns, mana, reach, and cell rules are enforced
  * server-side; the local gates here just avoid spamming doomed requests and
  * keep the action animations honest.
  */
@@ -47,9 +60,10 @@ export default function useCombatControls(): void {
     // performance.now() timestamps before which each action is unavailable
     let meleeReadyAtMs: number = 0;
     let castReadyAtMs: number = 0;
+    let blockEditReadyAtMs: number = 0;
 
     function onMouseDown(event: MouseEvent): void {
-      if (event.button !== 0) {
+      if (event.button !== 0 && event.button !== 2) {
         return;
       }
       // The first click acquires pointer lock; only locked clicks attack
@@ -83,6 +97,32 @@ export default function useCombatControls(): void {
       }
 
       const now: number = performance.now();
+
+      // Right click: "use" the equipped item, Minecraft-style — for a block
+      // item that means placing its block into the aimed-at cell.
+      if (event.button === 2) {
+        if (useAction.kind !== "place_block") {
+          return;
+        }
+        if (now < blockEditReadyAtMs) {
+          return;
+        }
+        const target = computeAimedWorldTarget(uid);
+        const place_cell = target?.place_cell ?? null;
+        if (!place_cell) {
+          return;
+        }
+        blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+        connection.placeBlock({
+          type: "placeBlock",
+          uid,
+          position: place_cell,
+          block_type: useAction.block_type,
+          timestamp: Date.now(),
+        });
+        return;
+      }
+
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
 
       switch (useAction.kind) {
@@ -132,6 +172,26 @@ export default function useCombatControls(): void {
           return;
         }
 
+        // Left click with a block item is the "attack" on blocks: mining.
+        case "place_block": {
+          if (now < blockEditReadyAtMs) {
+            return;
+          }
+          const target = computeAimedWorldTarget(uid);
+          if (!target || target.kind !== "block") {
+            return;
+          }
+          blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+          playSoundEffect("melee_attack");
+          connection.breakBlock({
+            type: "breakBlock",
+            uid,
+            position: target.cell,
+            timestamp: Date.now(),
+          });
+          return;
+        }
+
         default: {
           const _exhaustive: never = useAction;
           void _exhaustive;
@@ -139,9 +199,19 @@ export default function useCombatControls(): void {
       }
     }
 
+    // While pointer-locked, right click is the break-block action; keep the
+    // browser context menu from swallowing it.
+    function onContextMenu(event: MouseEvent): void {
+      if (usePointerLockStore.getState().locked) {
+        event.preventDefault();
+      }
+    }
+
     window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("contextmenu", onContextMenu);
     return function unsubscribe(): void {
       window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("contextmenu", onContextMenu);
     };
   }, [connectionRef, uid]);
 }

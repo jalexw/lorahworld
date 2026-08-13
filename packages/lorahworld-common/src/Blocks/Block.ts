@@ -1,0 +1,168 @@
+// Block.ts
+//
+// The voxel block grid. Blocks are cubes of BLOCK_SIZE world units snapped
+// to a world-aligned lattice indexed by integers: the cell (x, y, z)
+// occupies the axis-aligned box [x*B, (x+1)*B) on each axis (B =
+// BLOCK_SIZE). The lattice is independent of the terrain surface, so blocks
+// placed along sloped terrain sit on the same global grid (partially
+// embedded in the slope where it rises through their cell) — terrain stays
+// flexible and sloped, blocks stay gridded. Cell indices are what travels
+// over the wire and into the database; only rendering and collision convert
+// them to world units, through the helpers below.
+
+import type { z as zod } from "zod";
+import type { ChunkId } from "@/ChunkCoordinates";
+import { isValidBlockType, BLOCK_TYPES, type BlockType } from "./BlockType";
+
+/**
+ * Edge length of a block in world units — the pitch of the lattice. One
+ * block per world unit is the deliberate convention: cell indices double as
+ * world coordinates, and the lattice lines up exactly with the terrain
+ * height step and chunk borders. Cell↔world conversions still go through
+ * the helpers below rather than assuming the pitch inline.
+ */
+export const BLOCK_SIZE = 1 as const satisfies number;
+
+/**
+ * Vertical bounds of the block lattice. Terrain tops out well inside this
+ * range, so the bounds exist to reject absurd requests (and bound what a
+ * malicious client can persist), not to constrain honest building.
+ */
+export const MIN_BLOCK_Y = -64 as const satisfies number;
+export const MAX_BLOCK_Y = 320 as const satisfies number;
+
+/**
+ * How far away (world units, from the player's position to the cell center)
+ * a player may place or break a block. Matches the feel of the melee /
+ * spell-aim ranges: close enough that you build around yourself, not across
+ * the map.
+ */
+export const BLOCK_INTERACTION_REACH = 7 as const satisfies number;
+
+/**
+ * Vertical extent of a player body used when refusing to place a block into
+ * the space a player is standing in.
+ */
+export const PLAYER_BODY_HEIGHT = 1.8 as const satisfies number;
+
+/** Integer lattice cell a block occupies. */
+export type BlockCellPosition = [x: number, y: number, z: number];
+
+/** Canonical state/wire key of a block cell: `"x,y,z"` of its lattice cell. */
+export type BlockCellKey = `${number},${number},${number}`;
+
+/** The lattice cell index containing a world-space coordinate. */
+export function worldToBlockCellCoordinate(value: number): number {
+  return Math.floor(value / BLOCK_SIZE);
+}
+
+/** World-space minimum corner of a cell index (one axis). */
+export function blockCellMinCorner(index: number): number {
+  return index * BLOCK_SIZE;
+}
+
+/** World-space center of a cell index (one axis). */
+export function blockCellCenter(index: number): number {
+  return (index + 0.5) * BLOCK_SIZE;
+}
+
+/**
+ * The cell index a block occupies when placed on a surface at world height
+ * `surface_y`: the cell containing that height, nudged upward so a surface
+ * sitting exactly on a cell boundary (within float error) yields the cell
+ * resting on top of it rather than a fully buried one.
+ */
+export function blockCellIndexAtSurface(surface_y: number): number {
+  return Math.floor(surface_y / BLOCK_SIZE + 1e-6);
+}
+
+export function blockCellKey(x: number, y: number, z: number): BlockCellKey {
+  if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) {
+    throw new TypeError("Expected block cell coordinates to be integers!");
+  }
+  return `${x},${y},${z}`;
+}
+
+export function parseBlockCellKey(key: BlockCellKey): BlockCellPosition {
+  const parts = key.split(",");
+  if (parts.length !== 3) {
+    throw new TypeError(`Invalid block cell key: '${key}'`);
+  }
+  const cell = parts.map((part) => Number(part)) as BlockCellPosition;
+  if (cell.some((coordinate) => !Number.isInteger(coordinate))) {
+    throw new TypeError(`Invalid block cell key: '${key}'`);
+  }
+  return cell;
+}
+
+/** The lattice cell containing an arbitrary world-space point. */
+export function blockCellContaining(
+  x: number,
+  y: number,
+  z: number,
+): BlockCellPosition {
+  return [
+    worldToBlockCellCoordinate(x),
+    worldToBlockCellCoordinate(y),
+    worldToBlockCellCoordinate(z),
+  ];
+}
+
+/**
+ * The chunk a block cell belongs to (chunk y maps to world z, exactly like
+ * ChunkCoordinates), decided by the world position of the cell's minimum
+ * corner. Blocks are grouped per chunk for streaming and persistence.
+ */
+export function blockCellChunkId(
+  x: number,
+  z: number,
+  chunk_size: number,
+): ChunkId {
+  return `(${Math.floor(blockCellMinCorner(x) / chunk_size)},${Math.floor(blockCellMinCorner(z) / chunk_size)})`;
+}
+
+export function createBlockCellPositionSchema(z: typeof zod) {
+  return z.tuple([z.number().int(), z.number().int(), z.number().int()]);
+}
+
+/**
+ * One voxel block in the world. Keyed in state by its cell (see
+ * {@link blockCellKey}) rather than a uuid — a cell can hold at most one
+ * block, so the cell IS the identity.
+ */
+export function createWorldBlockDefinitionSchema(z: typeof zod) {
+  return z
+    .object({
+      type: z.literal("block"),
+      block_type: z.enum(BLOCK_TYPES),
+      position: createBlockCellPositionSchema(z),
+    })
+    .required({
+      type: true,
+      block_type: true,
+      position: true,
+    })
+    .strict();
+}
+
+export type WorldBlockDefinition = zod.infer<
+  ReturnType<typeof createWorldBlockDefinitionSchema>
+>;
+
+export function createWorldBlock(
+  block_type: BlockType,
+  position: BlockCellPosition,
+): WorldBlockDefinition {
+  if (!isValidBlockType(block_type)) {
+    throw new TypeError(`Invalid block type: '${block_type}'`);
+  }
+  const [x, y, z] = position;
+  if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) {
+    throw new TypeError("Expected block cell coordinates to be integers!");
+  }
+  return { type: "block", block_type, position: [x, y, z] };
+}
+
+export function isBlockYInWorldBounds(y: number): boolean {
+  return Number.isInteger(y) && y >= MIN_BLOCK_Y && y <= MAX_BLOCK_Y;
+}

@@ -17,11 +17,15 @@ import type {
   AnnounceWorldPlayerListEvent,
   MeleeAttackRequest,
   CastSpellRequest,
+  PlaceBlockRequest,
+  BreakBlockRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
+  AnnounceBlockPlacedEvent,
+  AnnounceBlockBrokenEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
@@ -29,6 +33,11 @@ import type {
   OnLoadTerrainEvent,
   TerrainDefinition,
 } from "@lorahworld/common/Terrain";
+import type {
+  IWorldBlockData,
+  TBlockEditLogEntry,
+  WorldBlockDefinition,
+} from "@lorahworld/common/Blocks";
 import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
@@ -45,6 +54,11 @@ export interface IWorldInitMessage {
   config: LorahworldServerConfig;
   world_id: WorldId;
   terrain: IWorldTerrainData;
+  // The world's persisted voxel blocks (generated trees + player builds).
+  blocks: IWorldBlockData;
+  // The terrain generator the world is stored with (worlds row); the loop
+  // falls back to config.default_terrain_generator when unset.
+  terrain_generator?: string;
   // Unix timestamp (ms) the world's clock started at; drives the world's
   // day/night cycle broadcast in timeSync events.
   world_time_epoch_ms: number;
@@ -61,7 +75,9 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "leave"; uid: string }
   | { type: "input"; kind: "queryTerrain"; query: QueryTerrainRequest }
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
-  | { type: "input"; kind: "castSpell"; cast: CastSpellRequest };
+  | { type: "input"; kind: "castSpell"; cast: CastSpellRequest }
+  | { type: "input"; kind: "placeBlock"; request: PlaceBlockRequest }
+  | { type: "input"; kind: "breakBlock"; request: BreakBlockRequest };
 
 /**
  * Rebases the world's clock (an admin's `setTime` command). The main thread
@@ -112,6 +128,8 @@ export type TWorldBroadcastMessage =
   | { type: "broadcast"; event: "projectileSpawned"; payload: AnnounceProjectileSpawnedEvent }
   | { type: "broadcast"; event: "projectileRemoved"; payload: AnnounceProjectileRemovedEvent }
   | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }
+  | { type: "broadcast"; event: "blockPlaced"; payload: AnnounceBlockPlacedEvent }
+  | { type: "broadcast"; event: "blockBroken"; payload: AnnounceBlockBrokenEvent }
   | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent };
 
 /**
@@ -123,6 +141,14 @@ export interface IWorldPersistChunkMessage {
   type: "persistChunk";
   chunk: { chunk_x: number; chunk_y: number; chunk_size: number };
   terrains: readonly TerrainDefinition[];
+  // Voxel blocks generated with the chunk (tree trunks, canopies).
+  blocks: readonly WorldBlockDefinition[];
+}
+
+/** Blocks placed/broken by players this tick, to persist on the main thread. */
+export interface IWorldPersistBlockEditsMessage {
+  type: "persistBlockEdits";
+  edits: readonly TBlockEditLogEntry[];
 }
 
 /** Sent in response to a "shutdown" once the loop has stopped scheduling ticks. */
@@ -133,4 +159,5 @@ export interface IWorldStoppedMessage {
 export type TWorkerToMainMessage =
   | TWorldBroadcastMessage
   | IWorldPersistChunkMessage
+  | IWorldPersistBlockEditsMessage
   | IWorldStoppedMessage;

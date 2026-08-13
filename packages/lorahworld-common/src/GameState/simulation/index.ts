@@ -13,6 +13,11 @@ export type {
 export { damagePlayer, damageMob } from "./apply-damage";
 export { resolveMeleeAttack } from "./apply-melee-attack";
 export { resolveSpellCast } from "./apply-cast-spell";
+export {
+  resolvePlaceBlock,
+  resolveBreakBlock,
+  type IBlockEditSimulationOpts,
+} from "./apply-block-edit";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

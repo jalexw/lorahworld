@@ -8,6 +8,8 @@ import type { WorldId } from "@/WorldDefinition";
 import type { SendChatMessageRequest } from "./SendChatMessageRequest";
 import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
+import type { PlaceBlockRequest } from "./PlaceBlockRequest";
+import type { BreakBlockRequest } from "./BreakBlockRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 
 export interface ClientToServerEvents {
@@ -15,6 +17,8 @@ export interface ClientToServerEvents {
   playerMove: (input: ClientControlsInput) => void;
   meleeAttack: (request: MeleeAttackRequest) => void;
   castSpell: (request: CastSpellRequest) => void;
+  placeBlock: (request: PlaceBlockRequest) => void;
+  breakBlock: (request: BreakBlockRequest) => void;
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;

@@ -5,6 +5,7 @@
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
+import type { TBlockEditLogEntry, WorldBlockDefinition } from "@lorahworld/common/Blocks";
 
 export interface IGameTickHooks {
   onStartTick?: (state: ILorahworldServerGameState) => void;
@@ -15,9 +16,14 @@ export interface IGameTickHooks {
   // After processing inputs, calculating new positions/states, and broadcasting all changes to clients
   onFinishTick?: (state: ILorahworldServerGameState) => void;
   // Whenever terrain for a chunk is generated for the first time
-  // (e.g. to persist the freshly generated chunk to the database)
+  // (e.g. to persist the freshly generated chunk to the database);
+  // also carries the chunk's generated voxel blocks (trees etc.)
   onChunkTerrainGenerated?: (
     chunk: ChunkCoordinates,
     terrains: readonly TerrainDefinition[],
+    blocks: readonly WorldBlockDefinition[],
   ) => void;
+  // Whenever players placed/broke blocks this tick
+  // (e.g. to persist the edits to the database)
+  onBlockEditsApplied?: (edits: readonly TBlockEditLogEntry[]) => void;
 }

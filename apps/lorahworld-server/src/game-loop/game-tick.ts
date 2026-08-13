@@ -7,6 +7,7 @@ import StateBuilder, {
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
+import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
@@ -54,6 +55,12 @@ function gameTick({
   // Combat resolved while processing inputs (melee swings, spell casts)
   const inputCombatLog: readonly TCombatLogEntry[] =
     stateBuilder.drainCombatLog();
+  // Blocks placed/broken while processing inputs
+  const blockEdits: readonly TBlockEditLogEntry[] =
+    stateBuilder.drainBlockEdits();
+  if (blockEdits.length > 0 && typeof opts.hooks?.onBlockEditsApplied === "function") {
+    opts.hooks.onBlockEditsApplied(blockEdits);
+  }
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
 
@@ -102,6 +109,8 @@ function gameTick({
     terrainQueries: opts.terrain_queries ?? [],
     onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
     combatLog: [...inputCombatLog, ...simulateCombatLog],
+    blockEdits,
+    terrain_generator: opts.terrain_generator,
   });
 
   /** onFinishTick Hook */

@@ -2,6 +2,8 @@ export const TERRAIN_TYPES = [
   "GRASS",
   "OCEAN",
   "STONE",
+  "SAND",
+  "DIRT",
 ] as const satisfies readonly string[];
 import { createWorldIdSchema } from "@/WorldDefinition";
 import type { z as zod } from "zod";

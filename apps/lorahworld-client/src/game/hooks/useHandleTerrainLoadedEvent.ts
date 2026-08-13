@@ -12,6 +12,7 @@ import {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import useTerrainStore from "@/stores/useTerrainStore";
+import useBlocksStore from "@/stores/useBlocksStore";
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
@@ -40,10 +41,13 @@ export default function useHandleTerrainLoadedEvent(): void {
       }
       const terrain_definitions: readonly TerrainDefinition[] =
         terrainLoadedEvent.terrain;
+      // Chunk payloads carry the chunk's voxel blocks alongside its terrain
+      // (older server payloads may omit the field entirely).
+      const blocks = terrainLoadedEvent.blocks ?? [];
 
-      if (terrain_definitions.length < 1) {
+      if (terrain_definitions.length < 1 && blocks.length < 1) {
         throw new TypeError(
-          "Expected terrain definition list within event to be non-empty!",
+          "Expected terrain/blocks within terrainLoaded event to be non-empty!",
         );
       }
       for (const terrain of terrain_definitions) {
@@ -60,7 +64,10 @@ export default function useHandleTerrainLoadedEvent(): void {
         }
       }
       saveTerrainDefinitions(terrain_definitions);
-      if (!loading.terrain) {
+      if (blocks.length > 0) {
+        useBlocksStore.getState().saveBlocks(blocks);
+      }
+      if (terrain_definitions.length > 0 && !loading.terrain) {
         dispatchLoading((loadState) => ({ ...loadState, terrain: true }));
       }
     }

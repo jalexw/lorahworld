@@ -6,9 +6,9 @@ import useGameLoadingState, {
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import useTerrainStore from "@/stores/useTerrainStore";
-import { createTerrainHeightSampler } from "@lorahworld/common/TerrainGeometry";
+import useBlocksStore from "@/stores/useBlocksStore";
+import { createWorldGroundHeightSampler } from "@lorahworld/common/Blocks";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
-import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -36,26 +36,31 @@ export function PhysicsEngineProvider({
     }
   }, [engine, loading.physics, loadingDispatch]);
 
-  // Keep client-side prediction grounded on the same terrain the server
-  // simulates: rebuild the ground height sampler whenever terrain loads.
+  // Keep client-side prediction grounded on the same world the server
+  // simulates: rebuild the ground height sampler whenever terrain loads OR
+  // blocks change (solid blocks are walls/floors in the same heightfield).
   useEffect(() => {
-    const applyTerrain = (
-      terrain_map: Record<string, TerrainDefinition>,
-    ): void => {
+    const applyWorldCollision = (): void => {
       engine.setGroundHeightSampler(
-        createTerrainHeightSampler(
-          Object.values(terrain_map),
+        createWorldGroundHeightSampler(
+          Object.values(useTerrainStore.getState().terrain_map),
+          Object.values(useBlocksStore.getState().block_map),
           DefaultChunkSize,
         ),
       );
     };
-    applyTerrain(useTerrainStore.getState().terrain_map);
-    const unsubscribe = useTerrainStore.subscribe(
+    applyWorldCollision();
+    const unsubscribeTerrain = useTerrainStore.subscribe(
       (store) => store.terrain_map,
-      applyTerrain,
+      applyWorldCollision,
+    );
+    const unsubscribeBlocks = useBlocksStore.subscribe(
+      (store) => store.block_map,
+      applyWorldCollision,
     );
     return (): void => {
-      unsubscribe();
+      unsubscribeTerrain();
+      unsubscribeBlocks();
       engine.setGroundHeightSampler(null);
     };
   }, [engine]);

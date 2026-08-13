@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import WorldManager from "./WorldManager";
 import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
+import BlockEditPersister from "@/terrain/BlockEditPersister";
 import ServerConfigLoader from "@/utils/config";
 import type {
   ILoadedWorldTerrain,
@@ -96,6 +97,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
     async loadTerrain(): Promise<ILoadedWorldTerrain> {
       return {
         terrain: { terrains: {}, chunks: {} },
+        blocks: { blocks: {}, chunks: {}, revision: 0 },
         terrain_generator: "hills_v1",
         time_epoch_ms: Date.now(),
       };
@@ -109,6 +111,9 @@ function setup(opts?: { idleShutdownMs?: number }) {
           count: terrains.length,
         });
       }, noopLogger);
+    },
+    createBlockEditPersister(): BlockEditPersister {
+      return new BlockEditPersister(async () => {}, noopLogger);
     },
   };
 
@@ -312,6 +317,7 @@ describe("WorldManager", () => {
       type: "persistChunk",
       chunk: { chunk_x: 3, chunk_y: -2, chunk_size: 16 },
       terrains: [{ id: "t1" }] as never,
+      blocks: [],
     });
 
     const world = manager.getWorld(DEFAULT_WORLD_ID);

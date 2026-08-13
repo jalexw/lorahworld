@@ -26,6 +26,8 @@ import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
 import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawnedEvent";
 import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemovedEvent";
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
+import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
+import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -51,6 +53,8 @@ export interface ServerToClientEvents {
   projectileSpawned: (event: AnnounceProjectileSpawnedEvent) => void;
   projectileRemoved: (event: AnnounceProjectileRemovedEvent) => void;
   entityDamaged: (event: AnnounceEntityDamagedEvent) => void;
+  blockPlaced: (event: AnnounceBlockPlacedEvent) => void;
+  blockBroken: (event: AnnounceBlockBrokenEvent) => void;
   playerDetails: (event: ReportPlayerDetailsEvent) => void;
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;

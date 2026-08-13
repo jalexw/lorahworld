@@ -1,15 +1,27 @@
 import type { SpellId } from "@/Combat/Spell";
+import type { BlockType } from "@/Blocks/BlockType";
 
 /**
- * What using an item (left click, while it is the equipped hotbar item) does.
- * Declaring it per item type keeps the client's combat controls generic: they
- * dispatch on the action, rather than knowing which items are weapons and
- * which are spell foci.
+ * What using the equipped hotbar item does. Declaring it per item type keeps
+ * the client's combat controls generic: they dispatch on the action, rather
+ * than knowing which items are weapons, which are spell foci, and which are
+ * building blocks.
+ *
+ * Click mapping follows the Minecraft convention — left click is the
+ * "attack" hand (melee swings, spell casts, and mining the aimed-at block
+ * while a block item is held), right click is the "use" hand (placing the
+ * held block item).
  *
  * Item types without a use action do nothing when clicked.
  */
 export type ItemUseAction =
-  /** Swing the item as a melee weapon. */
+  /** Swing the item as a melee weapon (left click). */
   | { readonly kind: "melee" }
-  /** Cast the named spell (see the shared spell registry). */
-  | { readonly kind: "spell"; readonly spell_id: SpellId };
+  /** Cast the named spell (left click; see the shared spell registry). */
+  | { readonly kind: "spell"; readonly spell_id: SpellId }
+  /**
+   * A buildable block: right click places a voxel block of the given type
+   * into the aimed-at lattice cell, left click breaks (mines) the aimed-at
+   * block.
+   */
+  | { readonly kind: "place_block"; readonly block_type: BlockType };

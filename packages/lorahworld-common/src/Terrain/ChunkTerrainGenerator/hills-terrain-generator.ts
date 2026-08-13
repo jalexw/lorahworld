@@ -11,20 +11,21 @@
 import {
   oppositeTerrainDirection,
   TERRAIN_DIRECTIONS,
-  type CliffTerrainDefinition,
   type SurfaceTerrainDefinition,
   type TerrainDefinition,
   type TerrainDirection,
   type TerrainType,
 } from "@/Terrain";
-import {
-  TERRAIN_HEIGHT_STEP,
-  terrainSurfaceHeightAt,
-} from "@/Terrain/TerrainGeometry";
+import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { fractalValueNoise2d, type INoiseOctave } from "./noise";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import generateUniqueTerrainId from "./generateUniqueTerrainId";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
+import {
+  chunkBorderSegment,
+  cliffGapFaceForBorder,
+  neighbourChunkCoords,
+} from "./chunk-border-helpers";
 
 export const HILLS_TERRAIN_GENERATOR_ID = "hills_v1" as const;
 
@@ -164,133 +165,11 @@ export function describeChunkSurface(
   return { ...base, geometry_type: "flat", terrain_type };
 }
 
-interface IChunkBorderSegment {
-  /** Border corner with the smaller coordinate along the segment axis */
-  start: readonly [x: number, z: number];
-  /** Border corner with the larger coordinate along the segment axis */
-  end: readonly [x: number, z: number];
-}
-
-function chunkBorderSegment(
-  chunk_x: number,
-  chunk_y: number,
-  chunk_size: number,
-  side: TerrainDirection,
-): IChunkBorderSegment {
-  const x0 = chunk_x * chunk_size;
-  const z0 = chunk_y * chunk_size;
-  const x1 = x0 + chunk_size;
-  const z1 = z0 + chunk_size;
-  switch (side) {
-    case "north":
-      return { start: [x0, z0], end: [x1, z0] };
-    case "south":
-      return { start: [x0, z1], end: [x1, z1] };
-    case "west":
-      return { start: [x0, z0], end: [x0, z1] };
-    case "east":
-      return { start: [x1, z0], end: [x1, z1] };
-  }
-}
-
-function neighbourChunkCoords(
-  chunk_x: number,
-  chunk_y: number,
-  side: TerrainDirection,
-): [chunk_x: number, chunk_y: number] {
-  switch (side) {
-    case "north":
-      return [chunk_x, chunk_y - 1];
-    case "south":
-      return [chunk_x, chunk_y + 1];
-    case "east":
-      return [chunk_x + 1, chunk_y];
-    case "west":
-      return [chunk_x - 1, chunk_y];
-  }
-}
-
-const GAP_EPSILON = 1e-6;
-
-/**
- * The vertical face needed along one chunk border to seal the gap between
- * this chunk's surface and the neighbouring surface, or null when this
- * chunk's edge is not above the neighbour's anywhere along the border (in
- * which case the neighbour emits the face for its own higher portion).
- *
- * Surface edges are linear along a border, so the gap is a trapezoid (or a
- * triangle when the two edges cross part-way).
- */
-export function cliffGapFaceForBorder(
-  own: SurfaceTerrainDefinition,
-  neighbour: SurfaceTerrainDefinition,
-  side: TerrainDirection,
-  segment: IChunkBorderSegment,
-): Omit<CliffTerrainDefinition, "id"> | null {
-  const heightOn = (
-    surface: SurfaceTerrainDefinition,
-    point: readonly [number, number],
-  ): number => {
-    const height = terrainSurfaceHeightAt(surface, point[0], point[1]);
-    if (height === null) {
-      throw new Error(
-        "Expected chunk surfaces to cover their shared border segment!",
-      );
-    }
-    return height;
-  };
-
-  const ownStart = heightOn(own, segment.start);
-  const ownEnd = heightOn(own, segment.end);
-  const neighbourStart = heightOn(neighbour, segment.start);
-  const neighbourEnd = heightOn(neighbour, segment.end);
-
-  const diffStart = ownStart - neighbourStart;
-  const diffEnd = ownEnd - neighbourEnd;
-  if (diffStart <= GAP_EPSILON && diffEnd <= GAP_EPSILON) {
-    return null;
-  }
-
-  // Restrict to the sub-interval of the border where this chunk is the
-  // higher side. The difference is linear, so there is at most one crossing.
-  let t0 = 0;
-  let t1 = 1;
-  if (diffStart < 0) {
-    t0 = diffStart / (diffStart - diffEnd);
-  } else if (diffEnd < 0) {
-    t1 = diffStart / (diffStart - diffEnd);
-  }
-  if (t1 - t0 <= GAP_EPSILON) {
-    return null;
-  }
-
-  const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-  const startX = lerp(segment.start[0], segment.end[0], t0);
-  const startZ = lerp(segment.start[1], segment.end[1], t0);
-  const endX = lerp(segment.start[0], segment.end[0], t1);
-  const endZ = lerp(segment.start[1], segment.end[1], t1);
-
-  const baseStart = lerp(neighbourStart, neighbourEnd, t0);
-  const baseEnd = lerp(neighbourStart, neighbourEnd, t1);
-  const topStart = Math.max(lerp(ownStart, ownEnd, t0), baseStart);
-  const topEnd = Math.max(lerp(ownStart, ownEnd, t1), baseEnd);
-  if (topStart - baseStart <= GAP_EPSILON && topEnd - baseEnd <= GAP_EPSILON) {
-    return null;
-  }
-
-  return {
-    type: "terrain",
-    geometry_type: "cliff",
-    terrain_type: "STONE",
-    origin: [startX, baseStart, startZ],
-    width: endX - startX,
-    length: endZ - startZ,
-    facing: side,
-    base_end: baseEnd,
-    top_start: topStart,
-    top_end: topEnd,
-  };
-}
+// Border segments, neighbour coordinates, and gap sealing are shared with
+// the other chunk generators; re-exported here because this generator's
+// tests (and any external callers) historically imported them from this
+// module.
+export { cliffGapFaceForBorder } from "./chunk-border-helpers";
 
 export const HillsTerrainGenerator: IChunkTerrainGenerator = {
   id: HILLS_TERRAIN_GENERATOR_ID,

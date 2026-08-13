@@ -1,0 +1,363 @@
+import { describe, it, expect } from "bun:test";
+import { z } from "zod";
+import MockServerConfig from "@/tests/MockServerConfig";
+import ChunkCoordinates from "@/ChunkCoordinates";
+import {
+  createTerrainDefinitionSchema,
+  isSurfaceTerrainDefinition,
+  type CliffTerrainDefinition,
+  type TerrainDefinition,
+} from "@/Terrain";
+import {
+  TERRAIN_HEIGHT_STEP,
+  terrainSurfaceHeightAt,
+} from "@/Terrain/TerrainGeometry";
+import { createWorldBlockDefinitionSchema } from "@/Blocks/Block";
+import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import { hashStringToSeed } from "./noise";
+import BiomesTerrainGenerator, {
+  BIOMES_TERRAIN_GENERATOR_ID,
+  biomeChunkHeightLevel,
+  biomeSurfaceTerrainType,
+  biomeTopsoilTerrainType,
+  chunkBiome,
+  describeBiomeChunkSurface,
+  planChunkTrees,
+  treeBlocks,
+  OCEAN_HEIGHT_LEVEL,
+  MOUNTAINS_MIN_HEIGHT_LEVEL,
+} from "./biomes-terrain-generator";
+import { SPAWN_PLAZA_CHUNK_RADIUS } from "./hills-terrain-generator";
+import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
+import type { WorldBlockDefinition } from "@/Blocks/Block";
+
+const terrainDefinitionSchema = createTerrainDefinitionSchema(z);
+const blockDefinitionSchema = createWorldBlockDefinitionSchema(z);
+
+const world_id = "example" as const;
+const SEED = hashStringToSeed(world_id);
+const CHUNK_SIZE = MockServerConfig.chunk_size;
+
+function makeContext(): IGenerateChunkTerrainContext {
+  return {
+    config: MockServerConfig,
+    seed: SEED,
+    isTerrainIdTaken: () => false,
+  };
+}
+
+function generate(chunk_x: number, chunk_y: number): TerrainDefinition[] {
+  return BiomesTerrainGenerator.generateChunkTerrain(
+    new ChunkCoordinates({ chunk_x, chunk_y, chunk_size: CHUNK_SIZE }),
+    makeContext(),
+  );
+}
+
+function generateBlocks(
+  chunk_x: number,
+  chunk_y: number,
+): WorldBlockDefinition[] {
+  return BiomesTerrainGenerator.generateChunkBlocks!(
+    new ChunkCoordinates({ chunk_x, chunk_y, chunk_size: CHUNK_SIZE }),
+    makeContext(),
+  );
+}
+
+function stripIds(terrains: readonly TerrainDefinition[]) {
+  return terrains.map(({ id: _id, ...rest }) => rest);
+}
+
+/** Interpolated [base, top] of a cliff face at a point along its segment */
+function cliffGapAtPoint(
+  cliff: CliffTerrainDefinition,
+  x: number,
+  z: number,
+): [base: number, top: number] | null {
+  const [ox, base_start, oz] = cliff.origin;
+  const along_x = cliff.width > 0;
+  const span = along_x ? cliff.width : cliff.length;
+  if (along_x ? Math.abs(z - oz) > 1e-9 : Math.abs(x - ox) > 1e-9) {
+    return null;
+  }
+  const offset = along_x ? x - ox : z - oz;
+  if (offset < -1e-9 || offset > span + 1e-9) {
+    return null;
+  }
+  const t = span > 0 ? offset / span : 0;
+  const base = base_start + (cliff.base_end - base_start) * t;
+  const top = cliff.top_start + (cliff.top_end - cliff.top_start) * t;
+  return [base, top];
+}
+
+describe("BiomesTerrainGenerator", () => {
+  it("has the expected id", () => {
+    expect(BiomesTerrainGenerator.id).toBe(BIOMES_TERRAIN_GENERATOR_ID);
+  });
+
+  it("is deterministic for a given seed and chunk (terrain and blocks)", () => {
+    expect(stripIds(generate(7, -3))).toEqual(stripIds(generate(7, -3)));
+    expect(stripIds(generate(-12, 9))).toEqual(stripIds(generate(-12, 9)));
+    expect(generateBlocks(7, -3)).toEqual(generateBlocks(7, -3));
+    expect(generateBlocks(-12, 9)).toEqual(generateBlocks(-12, 9));
+  });
+
+  it("forces flat grass plains at level 0 around the spawn, with no trees", () => {
+    for (let x = -SPAWN_PLAZA_CHUNK_RADIUS; x <= SPAWN_PLAZA_CHUNK_RADIUS; x++) {
+      for (
+        let y = -SPAWN_PLAZA_CHUNK_RADIUS;
+        y <= SPAWN_PLAZA_CHUNK_RADIUS;
+        y++
+      ) {
+        const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
+        expect(surface.geometry_type).toBe("flat");
+        expect(surface.terrain_type).toBe("GRASS");
+        expect(surface.origin[1]).toBe(0);
+        expect(generateBlocks(x, y)).toHaveLength(0);
+      }
+    }
+  });
+
+  it("produces every biome somewhere in the world", () => {
+    const seen = new Set<string>();
+    for (let x = -40; x <= 40 && seen.size < 6; x++) {
+      for (let y = -40; y <= 40 && seen.size < 6; y++) {
+        seen.add(chunkBiome(SEED, x, y));
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "beach",
+      "desert",
+      "forest",
+      "mountains",
+      "ocean",
+      "plains",
+    ]);
+  });
+
+  it("matches surface materials to biomes", () => {
+    for (let x = -20; x <= 20; x++) {
+      for (let y = -20; y <= 20; y++) {
+        const biome = chunkBiome(SEED, x, y);
+        const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
+        expect(surface.terrain_type).toBe(biomeSurfaceTerrainType(biome));
+        if (biome === "ocean") {
+          expect(surface.geometry_type).toBe("flat");
+          expect(surface.origin[1]).toBe(
+            OCEAN_HEIGHT_LEVEL * TERRAIN_HEIGHT_STEP,
+          );
+        }
+        if (biome === "mountains") {
+          expect(
+            biomeChunkHeightLevel(SEED, x, y),
+          ).toBeGreaterThanOrEqual(MOUNTAINS_MIN_HEIGHT_LEVEL);
+        }
+        if (biome === "beach") {
+          expect(surface.terrain_type).toBe("SAND");
+        }
+      }
+    }
+  });
+
+  it("generates schema-valid terrain with exactly one walkable surface per chunk", () => {
+    for (let x = -10; x <= 10; x += 2) {
+      for (let y = -10; y <= 10; y += 2) {
+        const terrains = generate(x, y);
+        const surfaces = terrains.filter(isSurfaceTerrainDefinition);
+        expect(surfaces).toHaveLength(1);
+        for (const terrain of terrains) {
+          const parsed = terrainDefinitionSchema.safeParse(terrain);
+          if (!parsed.success) {
+            throw new Error(
+              `Generated invalid terrain definition: ${JSON.stringify(terrain)}: ${parsed.error}`,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("seals every vertical border gap with layered faces owned by the higher chunk", () => {
+    const RANGE = 8;
+    const sampleOffsets = [0.1, 0.3, 0.5, 0.7, 0.9];
+
+    const generated = new Map<string, TerrainDefinition[]>();
+    const terrainsFor = (x: number, y: number): TerrainDefinition[] => {
+      const key = `${x},${y}`;
+      let terrains = generated.get(key);
+      if (!terrains) {
+        terrains = generate(x, y);
+        generated.set(key, terrains);
+      }
+      return terrains;
+    };
+
+    let gapsChecked = 0;
+    let layeredGapsSeen = 0;
+    for (let x = -RANGE; x <= RANGE; x++) {
+      for (let y = -RANGE; y <= RANGE; y++) {
+        const here = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
+        const borders = [
+          {
+            neighbour: describeBiomeChunkSurface(SEED, x + 1, y, CHUNK_SIZE),
+            neighbourChunk: [x + 1, y] as const,
+            pointAt: (t: number): [number, number] => [
+              (x + 1) * CHUNK_SIZE,
+              (y + t) * CHUNK_SIZE,
+            ],
+          },
+          {
+            neighbour: describeBiomeChunkSurface(SEED, x, y + 1, CHUNK_SIZE),
+            neighbourChunk: [x, y + 1] as const,
+            pointAt: (t: number): [number, number] => [
+              (x + t) * CHUNK_SIZE,
+              (y + 1) * CHUNK_SIZE,
+            ],
+          },
+        ];
+
+        for (const border of borders) {
+          for (const t of sampleOffsets) {
+            const [px, pz] = border.pointAt(t);
+            const hereHeight = terrainSurfaceHeightAt(here, px, pz)!;
+            const neighbourHeight = terrainSurfaceHeightAt(
+              border.neighbour,
+              px,
+              pz,
+            )!;
+            const low = Math.min(hereHeight, neighbourHeight);
+            const high = Math.max(hereHeight, neighbourHeight);
+            if (high - low < 0.01) continue;
+
+            gapsChecked++;
+            const ownFaces = (terrains: TerrainDefinition[]) =>
+              terrains
+                .filter(
+                  (terrain): terrain is CliffTerrainDefinition =>
+                    terrain.geometry_type === "cliff",
+                )
+                .map((face) => cliffGapAtPoint(face, px, pz))
+                .filter(
+                  (gap): gap is [number, number] =>
+                    gap !== null && gap[1] - gap[0] > 0.001,
+                );
+            const hereFaces = ownFaces(terrainsFor(x, y));
+            const neighbourFaces = ownFaces(
+              terrainsFor(...border.neighbourChunk),
+            );
+            // Exactly one side (the higher chunk) owns the sealing faces
+            expect(hereFaces.length > 0).not.toBe(neighbourFaces.length > 0);
+            const intervals = [...hereFaces, ...neighbourFaces].sort(
+              (a, b) => a[0] - b[0],
+            );
+            if (intervals.length > 1) layeredGapsSeen++;
+            // The union of the layer faces covers [low, high] without holes
+            expect(intervals[0]![0]).toBeLessThanOrEqual(low + 1e-6);
+            let covered = intervals[0]![1];
+            for (const [base, top] of intervals.slice(1)) {
+              expect(base).toBeLessThanOrEqual(covered + 1e-6);
+              covered = Math.max(covered, top);
+            }
+            expect(covered).toBeGreaterThanOrEqual(high - 1e-6);
+          }
+        }
+      }
+    }
+    expect(gapsChecked).toBeGreaterThan(0);
+    // Gaps deeper than one height level must actually split into layers
+    expect(layeredGapsSeen).toBeGreaterThan(0);
+  });
+
+  it("shows the biome's topsoil band above stone on deep cliff faces", () => {
+    let deepFacesChecked = 0;
+    for (let x = -10; x <= 10 && deepFacesChecked < 10; x++) {
+      for (let y = -10; y <= 10 && deepFacesChecked < 10; y++) {
+        const terrains = generate(x, y);
+        const cliffs = terrains.filter(
+          (terrain): terrain is CliffTerrainDefinition =>
+            terrain.geometry_type === "cliff",
+        );
+        if (cliffs.length < 2) continue;
+        const biome = chunkBiome(SEED, x, y);
+        const topsoil = biomeTopsoilTerrainType(biome);
+        // Faces come in adjacent (topsoil, stone) pairs along one border;
+        // every stone face must sit beneath a topsoil face.
+        const stoneFaces = cliffs.filter((c) => c.terrain_type === "STONE");
+        const topsoilFaces = cliffs.filter(
+          (c) => c.terrain_type === topsoil,
+        );
+        if (topsoil !== "STONE" && stoneFaces.length > 0) {
+          deepFacesChecked++;
+          expect(topsoilFaces.length).toBeGreaterThan(0);
+          for (const stone of stoneFaces) {
+            const cap = topsoilFaces.find(
+              (face) =>
+                Math.abs(face.origin[1] - stone.top_start) < 1e-6 &&
+                Math.abs(face.base_end - stone.top_end) < 1e-6,
+            );
+            expect(cap).toBeDefined();
+          }
+        }
+      }
+    }
+    expect(deepFacesChecked).toBeGreaterThan(0);
+  });
+
+  it("grows trees in forests: schema-valid blocks inside the chunk, rooted on the surface", () => {
+    let forestsWithTrees = 0;
+    for (let x = -25; x <= 25; x++) {
+      for (let y = -25; y <= 25; y++) {
+        const blocks = generateBlocks(x, y);
+        if (blocks.length === 0) continue;
+
+        const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
+        expect(surface.geometry_type).toBe("flat");
+        const biome = chunkBiome(SEED, x, y);
+        expect(["forest", "plains"]).toContain(biome);
+        if (biome === "forest") forestsWithTrees++;
+
+        const level = biomeChunkHeightLevel(SEED, x, y);
+        const surface_y = level * TERRAIN_HEIGHT_STEP;
+        const min_x = x * CHUNK_SIZE;
+        const min_z = y * CHUNK_SIZE;
+        const trunkCells = new Set<string>();
+        for (const block of blocks) {
+          expect(blockDefinitionSchema.safeParse(block).success).toBe(true);
+          const [bx, by, bz] = block.position;
+          // Entirely inside the generating chunk
+          expect(bx).toBeGreaterThanOrEqual(min_x);
+          expect(bx).toBeLessThan(min_x + CHUNK_SIZE);
+          expect(bz).toBeGreaterThanOrEqual(min_z);
+          expect(bz).toBeLessThan(min_z + CHUNK_SIZE);
+          expect(by).toBeGreaterThanOrEqual(surface_y);
+          if (block.block_type === "WOOD_LOG") {
+            trunkCells.add(`${bx},${bz}`);
+          } else {
+            expect(block.block_type).toBe("LEAVES");
+          }
+        }
+        // Every tree trunk starts at the surface (rooted, not floating)
+        for (const cell of trunkCells) {
+          const [bx, bz] = cell.split(",").map(Number);
+          const hasRoot = blocks.some(
+            (block) =>
+              block.block_type === "WOOD_LOG" &&
+              block.position[0] === bx &&
+              block.position[2] === bz &&
+              block.position[1] === surface_y,
+          );
+          expect(hasRoot).toBe(true);
+        }
+      }
+    }
+    expect(forestsWithTrees).toBeGreaterThan(0);
+  });
+
+  it("keeps tree canopies (leaves) non-solid so players can walk beneath them", () => {
+    const plan = planChunkTrees(SEED, 0, 0, CHUNK_SIZE);
+    // Regardless of whether the spawn chunk grows trees, the block registry
+    // invariant is what matters for walkability:
+    expect(getBlockTypeDefinition("LEAVES").solid).toBe(false);
+    expect(getBlockTypeDefinition("WOOD_LOG").solid).toBe(true);
+    expect(plan).toHaveLength(0); // spawn plaza never grows trees
+  });
+});

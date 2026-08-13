@@ -1,0 +1,502 @@
+// biomes-terrain-generator.ts
+//
+// Minecraft-style biome terrain. Two independent seeded noise fields drive
+// every chunk deterministically:
+//
+//   - an elevation field picks each chunk's quantized height level (like the
+//     hills generator, but with a wider range so mountains tower over the
+//     plains and the ocean floor sits below sea level), and
+//   - a moisture field splits the land into desert (sand), plains (grass),
+//     and forest (grass, studded with trees).
+//
+// Biomes derived from those fields:
+//
+//   - ocean:     below sea level; flat water, no blocks
+//   - beach:     low-lying land bordering ocean; flat-ish sand
+//   - desert:    dry land; sand surfaces
+//   - plains:    temperate land; grass with the occasional lone tree
+//   - forest:    wet land; grass covered in trees (voxel wood + leaves)
+//   - mountains: high land; bare stone
+//
+// Chunk surfaces are flat tiles or ramps exactly like the hills generator,
+// and every vertical gap at a chunk border is sealed — but the sealing faces
+// are geological layers: a topsoil band one height level deep (dirt beneath
+// grass, sand beneath sand/beach, stone beneath stone) with STONE below it,
+// so every cliff shows the stone beneath the dirt.
+//
+// Trees are emitted as voxel blocks (WOOD_LOG trunks, LEAVES canopies) via
+// generateChunkBlocks, entirely within their own chunk so chunk generation
+// stays independent and deterministic.
+
+import {
+  oppositeTerrainDirection,
+  TERRAIN_DIRECTIONS,
+  type SurfaceTerrainDefinition,
+  type TerrainDefinition,
+  type TerrainDirection,
+  type TerrainType,
+} from "@/Terrain";
+import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
+import {
+  blockCellIndexAtSurface,
+  createWorldBlock,
+  type BlockCellPosition,
+  type WorldBlockDefinition,
+} from "@/Blocks/Block";
+import { blockCellKey, type BlockCellKey } from "@/Blocks/Block";
+import type { BlockType } from "@/Blocks/BlockType";
+import {
+  fractalValueNoise2d,
+  hashLatticePoint,
+  type INoiseOctave,
+} from "./noise";
+import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
+import generateUniqueTerrainId from "./generateUniqueTerrainId";
+import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
+import {
+  chunkBorderSegment,
+  cliffGapFaceForBorder,
+  layeredCliffFacesForGap,
+  neighbourChunkCoords,
+} from "./chunk-border-helpers";
+import { isSpawnPlazaChunk } from "./hills-terrain-generator";
+
+// Note: generator ids must satisfy the base64url terrain generator id schema,
+// which (like base64url proper) rejects lengths of 4n+1 — hence "biome_v1"
+// (8 chars), not "biomes_v1" (9).
+export const BIOMES_TERRAIN_GENERATOR_ID = "biome_v1" as const;
+
+/** All water is one level below the lowest land and stays flat */
+export const OCEAN_HEIGHT_LEVEL = -1 as const satisfies number;
+/** Highest land plateau level the generator will produce */
+export const MAX_LAND_HEIGHT_LEVEL = 8 as const satisfies number;
+/** Land at or above this level belongs to the mountains biome (bare stone) */
+export const MOUNTAINS_MIN_HEIGHT_LEVEL = 5 as const satisfies number;
+/** Land at or below this level bordering the ocean becomes sandy beach */
+export const BEACH_MAX_HEIGHT_LEVEL = 1 as const satisfies number;
+
+const MIN_RAW_HEIGHT_LEVEL = -2;
+const HEIGHT_LEVEL_BAND_COUNT = MAX_LAND_HEIGHT_LEVEL - MIN_RAW_HEIGHT_LEVEL + 1;
+
+// Elevation octaves are measured in chunks: the large octave shapes
+// continents and mountain ranges spanning many chunks, the small one adds
+// local ledges and cliffs.
+const ELEVATION_NOISE_OCTAVES: readonly INoiseOctave[] = [
+  { period: 12, amplitude: 0.6 },
+  { period: 4, amplitude: 0.4 },
+];
+
+// Moisture varies slowly so deserts and forests form coherent regions
+// rather than a per-chunk checkerboard.
+const MOISTURE_NOISE_OCTAVES: readonly INoiseOctave[] = [
+  { period: 14, amplitude: 0.7 },
+  { period: 5, amplitude: 0.3 },
+];
+
+/** Moisture below this is desert; above DRY_MAX it grows into forest. */
+export const DESERT_MAX_MOISTURE = 0.42 as const satisfies number;
+export const FOREST_MIN_MOISTURE = 0.58 as const satisfies number;
+
+// Value noise clusters around 0.5; stretching the contrast makes oceans and
+// mountain peaks actually appear.
+const NOISE_CONTRAST = 2.4;
+
+// Decorrelate the moisture field and the per-chunk tree hashes from the
+// elevation field (which uses the seed as-is).
+const MOISTURE_SEED_OFFSET = 0x5eed_b10b;
+const TREE_SEED_OFFSET = 0x7ee5_eed5;
+
+export const BIOME_IDS = [
+  "ocean",
+  "beach",
+  "desert",
+  "plains",
+  "forest",
+  "mountains",
+] as const satisfies readonly string[];
+
+export type BiomeId = (typeof BIOME_IDS)[number];
+
+/** Quantized terrain height level for a chunk (deterministic in the seed) */
+export function biomeChunkHeightLevel(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+): number {
+  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
+    return 0;
+  }
+  const noise = fractalValueNoise2d(
+    seed,
+    chunk_x,
+    chunk_y,
+    ELEVATION_NOISE_OCTAVES,
+  );
+  const shaped = Math.min(
+    Math.max((noise - 0.5) * NOISE_CONTRAST + 0.5, 0),
+    0.999999,
+  );
+  const level =
+    Math.floor(shaped * HEIGHT_LEVEL_BAND_COUNT) + MIN_RAW_HEIGHT_LEVEL;
+  if (level < 0) {
+    return OCEAN_HEIGHT_LEVEL;
+  }
+  return Math.min(level, MAX_LAND_HEIGHT_LEVEL);
+}
+
+/** Moisture in [0, 1) for a chunk (deterministic in the seed) */
+export function chunkMoisture(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+): number {
+  return fractalValueNoise2d(
+    (seed + MOISTURE_SEED_OFFSET) >>> 0,
+    chunk_x,
+    chunk_y,
+    MOISTURE_NOISE_OCTAVES,
+  );
+}
+
+/**
+ * The biome of a chunk. Pure in (seed, chunk coordinates): both sides of any
+ * chunk border agree on each other's biome without generating each other.
+ */
+export function chunkBiome(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+): BiomeId {
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  if (level === OCEAN_HEIGHT_LEVEL) {
+    return "ocean";
+  }
+  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
+    return "plains";
+  }
+  if (level >= MOUNTAINS_MIN_HEIGHT_LEVEL) {
+    return "mountains";
+  }
+  if (level <= BEACH_MAX_HEIGHT_LEVEL) {
+    const touches_ocean = TERRAIN_DIRECTIONS.some((side): boolean => {
+      const [nx, ny] = neighbourChunkCoords(chunk_x, chunk_y, side);
+      return biomeChunkHeightLevel(seed, nx, ny) === OCEAN_HEIGHT_LEVEL;
+    });
+    if (touches_ocean) {
+      return "beach";
+    }
+  }
+  const moisture = chunkMoisture(seed, chunk_x, chunk_y);
+  if (moisture < DESERT_MAX_MOISTURE) {
+    return "desert";
+  }
+  if (moisture >= FOREST_MIN_MOISTURE) {
+    return "forest";
+  }
+  return "plains";
+}
+
+/** The walkable surface material of a biome. */
+export function biomeSurfaceTerrainType(biome: BiomeId): TerrainType {
+  switch (biome) {
+    case "ocean":
+      return "OCEAN";
+    case "beach":
+    case "desert":
+      return "SAND";
+    case "plains":
+    case "forest":
+      return "GRASS";
+    case "mountains":
+      return "STONE";
+  }
+}
+
+/**
+ * The material of the topsoil band a cliff face exposes directly beneath a
+ * biome's surface — the "dirt" the stone sits beneath.
+ */
+export function biomeTopsoilTerrainType(biome: BiomeId): TerrainType {
+  switch (biome) {
+    case "beach":
+    case "desert":
+      return "SAND";
+    case "mountains":
+      return "STONE";
+    case "ocean":
+    case "plains":
+    case "forest":
+      return "DIRT";
+  }
+}
+
+// Surface descriptors carry a placeholder id so they can be evaluated
+// geometrically before a real unique id is assigned.
+const PLACEHOLDER_TERRAIN_ID = BLANK_EXAMPLE_UUID;
+
+/**
+ * The walkable surface (flat or ramp) of a chunk, with a placeholder id.
+ * Pure function of the seed and chunk coordinates, so neighbouring chunks
+ * can be described without generating them. Ramp logic matches the hills
+ * generator: exactly one unambiguous climb of 1-2 levels becomes a ramp;
+ * everything else stays flat and is sealed with layered cliff faces.
+ */
+export function describeBiomeChunkSurface(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
+): SurfaceTerrainDefinition {
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const terrain_type = biomeSurfaceTerrainType(biome);
+  const base = {
+    type: "terrain",
+    id: PLACEHOLDER_TERRAIN_ID,
+    width: chunk_size,
+    length: chunk_size,
+    origin: [
+      chunk_x * chunk_size,
+      level * TERRAIN_HEIGHT_STEP,
+      chunk_y * chunk_size,
+    ] as [number, number, number],
+  } as const;
+
+  if (biome === "ocean") {
+    return { ...base, geometry_type: "flat", terrain_type };
+  }
+
+  // The spawn plaza must stay level ground even when bordered by hills
+  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
+    return { ...base, geometry_type: "flat", terrain_type };
+  }
+
+  const neighbourLevels: Record<TerrainDirection, number> = {
+    north: biomeChunkHeightLevel(seed, chunk_x, chunk_y - 1),
+    south: biomeChunkHeightLevel(seed, chunk_x, chunk_y + 1),
+    east: biomeChunkHeightLevel(seed, chunk_x + 1, chunk_y),
+    west: biomeChunkHeightLevel(seed, chunk_x - 1, chunk_y),
+  };
+
+  const rampDirections = TERRAIN_DIRECTIONS.filter((direction): boolean => {
+    const rise = neighbourLevels[direction] - level;
+    return (
+      (rise === 1 || rise === 2) &&
+      neighbourLevels[oppositeTerrainDirection(direction)] <= level
+    );
+  });
+
+  if (rampDirections.length === 1) {
+    const ascending: TerrainDirection = rampDirections[0]!;
+    const riseLevels = neighbourLevels[ascending] - level;
+    return {
+      ...base,
+      geometry_type: riseLevels === 1 ? "shallow_ramp" : "steep_ramp",
+      terrain_type,
+      ascending,
+      rise: riseLevels * TERRAIN_HEIGHT_STEP,
+    };
+  }
+
+  return { ...base, geometry_type: "flat", terrain_type };
+}
+
+interface ITreePlan {
+  /** Trunk cell footprint (local-to-world already applied) */
+  trunk_x: number;
+  trunk_z: number;
+  /** Lattice y of the lowest trunk block (the terrain surface level) */
+  base_y: number;
+  /** Trunk height in blocks */
+  trunk_height: number;
+}
+
+/** How many trees a chunk gets (0 outside forest/plains, 0 on ramps). */
+function treeCountForChunk(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+): number {
+  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
+    return 0;
+  }
+  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const roll = hashLatticePoint(
+    (seed + TREE_SEED_OFFSET) >>> 0,
+    chunk_x,
+    chunk_y,
+  );
+  if (biome === "forest") {
+    return 1 + Math.floor(roll * 2); // 1-2 trees
+  }
+  if (biome === "plains") {
+    return roll < 0.2 ? 1 : 0; // the occasional lone tree
+  }
+  return 0;
+}
+
+/**
+ * Deterministic tree plans for a chunk. Trees only grow on flat chunks
+ * (ramps would leave trunks floating off the slope), and trunks stay at
+ * least 2 cells from every chunk edge so the 3x3 canopy never crosses into
+ * a neighbouring chunk — chunk generation stays independent.
+ */
+export function planChunkTrees(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
+): ITreePlan[] {
+  const count = treeCountForChunk(seed, chunk_x, chunk_y);
+  if (count === 0) {
+    return [];
+  }
+  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
+  if (surface.geometry_type !== "flat") {
+    return [];
+  }
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const margin = 2;
+  const span = chunk_size - margin * 2;
+  if (span <= 0) {
+    return [];
+  }
+  const tree_seed = (seed + TREE_SEED_OFFSET) >>> 0;
+  const plans: ITreePlan[] = [];
+  const taken = new Set<string>();
+  for (let i = 0; i < count; i++) {
+    // Salt the lattice hash per tree with coordinates far from any real
+    // chunk so plans stay decorrelated but deterministic.
+    const hx = hashLatticePoint(tree_seed, chunk_x * 31 + i, chunk_y * 17 - i);
+    const hz = hashLatticePoint(tree_seed, chunk_y * 13 - i, chunk_x * 29 + i);
+    const local_x = margin + Math.floor(hx * span);
+    const local_z = margin + Math.floor(hz * span);
+    const key = `${local_x},${local_z}`;
+    if (taken.has(key)) {
+      continue; // two trees rolled the same cell; keep just one
+    }
+    taken.add(key);
+    const hh = hashLatticePoint(tree_seed, chunk_x * 7 + i * 3, chunk_y * 11 + i);
+    plans.push({
+      trunk_x: chunk_x * chunk_size + local_x,
+      trunk_z: chunk_y * chunk_size + local_z,
+      // Root the trunk in the lattice cell resting on the chunk's surface
+      base_y: blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP),
+      trunk_height: 3 + Math.floor(hh * 2), // 3-4 blocks tall
+    });
+  }
+  return plans;
+}
+
+/** The voxel blocks of one tree: WOOD_LOG trunk + LEAVES canopy and cap. */
+export function treeBlocks(plan: ITreePlan): WorldBlockDefinition[] {
+  const blocks = new Map<BlockCellKey, WorldBlockDefinition>();
+  const put = (block_type: BlockType, cell: BlockCellPosition): void => {
+    const key = blockCellKey(cell[0], cell[1], cell[2]);
+    if (!blocks.has(key)) {
+      blocks.set(key, createWorldBlock(block_type, cell));
+    }
+  };
+
+  const { trunk_x, trunk_z, base_y, trunk_height } = plan;
+  const top_y = base_y + trunk_height - 1;
+  for (let y = base_y; y <= top_y; y++) {
+    put("WOOD_LOG", [trunk_x, y, trunk_z]);
+  }
+  // Two 3x3 canopy layers around the trunk top, then a single leaf cap.
+  for (let dy = 0; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        put("LEAVES", [trunk_x + dx, top_y + dy, trunk_z + dz]);
+      }
+    }
+  }
+  put("LEAVES", [trunk_x, top_y + 2, trunk_z]);
+  return [...blocks.values()];
+}
+
+export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
+  id: BIOMES_TERRAIN_GENERATOR_ID,
+  generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
+    const chunk_size: number = config.chunk_size;
+    const chunk_x: number = chunkCoords.x;
+    const chunk_y: number = chunkCoords.y;
+
+    const issuedIds = new Set<string>();
+    const nextTerrainId = (): string => {
+      const id = generateUniqueTerrainId(
+        (candidate) => issuedIds.has(candidate) || isTerrainIdTaken(candidate),
+      );
+      issuedIds.add(id);
+      return id;
+    };
+
+    const surface = describeBiomeChunkSurface(
+      seed,
+      chunk_x,
+      chunk_y,
+      chunk_size,
+    );
+    const terrains: TerrainDefinition[] = [{ ...surface, id: nextTerrainId() }];
+
+    const biome = chunkBiome(seed, chunk_x, chunk_y);
+    const topsoil = biomeTopsoilTerrainType(biome);
+
+    for (const side of TERRAIN_DIRECTIONS) {
+      const [neighbour_x, neighbour_y] = neighbourChunkCoords(
+        chunk_x,
+        chunk_y,
+        side,
+      );
+      const neighbour = describeBiomeChunkSurface(
+        seed,
+        neighbour_x,
+        neighbour_y,
+        chunk_size,
+      );
+      const face = cliffGapFaceForBorder(
+        surface,
+        neighbour,
+        side,
+        chunkBorderSegment(chunk_x, chunk_y, chunk_size, side),
+      );
+      if (face) {
+        // The face belongs to the higher chunk (this one), so the topsoil
+        // band shows what lies directly beneath THIS chunk's surface, with
+        // stone beneath it.
+        for (const layer of layeredCliffFacesForGap(
+          face,
+          topsoil,
+          TERRAIN_HEIGHT_STEP,
+        )) {
+          terrains.push({ ...layer, id: nextTerrainId() });
+        }
+      }
+    }
+
+    return terrains;
+  },
+  generateChunkBlocks(chunkCoords, { config, seed }) {
+    const chunk_size: number = config.chunk_size;
+    const plans = planChunkTrees(seed, chunkCoords.x, chunkCoords.y, chunk_size);
+    const blocks: WorldBlockDefinition[] = [];
+    const seen = new Set<BlockCellKey>();
+    for (const plan of plans) {
+      for (const block of treeBlocks(plan)) {
+        const key = blockCellKey(
+          block.position[0],
+          block.position[1],
+          block.position[2],
+        );
+        if (seen.has(key)) {
+          continue; // overlapping canopies between two trees
+        }
+        seen.add(key);
+        blocks.push(block);
+      }
+    }
+    return blocks;
+  },
+};
+
+export default BiomesTerrainGenerator;

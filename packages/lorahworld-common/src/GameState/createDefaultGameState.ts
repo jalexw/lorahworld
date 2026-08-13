@@ -19,6 +19,11 @@ export function createDefaultGameState(world: WorldId) {
       terrains: {},
       chunks: {},
     },
+    blocks: {
+      blocks: {},
+      chunks: {},
+      revision: 0,
+    },
     player_appearances: {},
     player_character_ids: {},
     player_character_names: {},

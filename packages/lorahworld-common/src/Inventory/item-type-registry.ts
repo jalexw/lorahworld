@@ -17,6 +17,42 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/fire_staff.png",
     use_action: { kind: "spell", spell_id: "fireball" },
   },
+  dirt_block: {
+    item_type_id: "dirt_block",
+    display_name: "Dirt Block",
+    description: "A humble clod of earth, ready to be placed on the block grid.",
+    icon_path: "/items/dirt_block.png",
+    use_action: { kind: "place_block", block_type: "DIRT" },
+  },
+  sand_block: {
+    item_type_id: "sand_block",
+    display_name: "Sand Block",
+    description: "Sun-bleached sand from the beaches and deserts.",
+    icon_path: "/items/sand_block.png",
+    use_action: { kind: "place_block", block_type: "SAND" },
+  },
+  stone_block: {
+    item_type_id: "stone_block",
+    display_name: "Stone Block",
+    description: "Quarried stone — the same rock the cliffs show beneath the dirt.",
+    icon_path: "/items/stone_block.png",
+    use_action: { kind: "place_block", block_type: "STONE" },
+  },
+  wood_block: {
+    item_type_id: "wood_block",
+    display_name: "Wood Log",
+    description: "A rough-hewn log, the same timber forest trees grow from.",
+    icon_path: "/items/wood_block.png",
+    use_action: { kind: "place_block", block_type: "WOOD_LOG" },
+  },
+  leaves_block: {
+    item_type_id: "leaves_block",
+    display_name: "Leaves",
+    description:
+      "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
+    icon_path: "/items/leaves_block.png",
+    use_action: { kind: "place_block", block_type: "LEAVES" },
+  },
 };
 
 export function getItemTypeDefinition(

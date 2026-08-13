@@ -1,7 +1,9 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
+  BreakBlockRequest,
   CastSpellRequest,
   MeleeAttackRequest,
+  PlaceBlockRequest,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
@@ -13,4 +15,6 @@ export interface ISetupGameLoopEventListeners {
   queryTerrain: (query: QueryTerrainRequest) => void;
   meleeAttack: (attack: MeleeAttackRequest) => void;
   castSpell: (cast: CastSpellRequest) => void;
+  placeBlock: (request: PlaceBlockRequest) => void;
+  breakBlock: (request: BreakBlockRequest) => void;
 }

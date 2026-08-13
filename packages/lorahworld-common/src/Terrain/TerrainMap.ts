@@ -12,6 +12,8 @@ import {
 } from "./Terrain";
 import type { z as zod } from "zod";
 import { WorldId } from "@/WorldDefinition";
+import type { WorldBlockDefinition } from "@/Blocks/Block";
+import { setWorldBlock, type IWorldBlockData } from "@/Blocks/WorldBlockData";
 
 type Terrain_UUID = string;
 
@@ -28,11 +30,18 @@ export interface IWorldTerrainData {
 export type TOnChunkTerrainGenerated = (
   chunkCoords: ChunkCoordinates,
   terrains: readonly TerrainDefinition[],
+  blocks: readonly WorldBlockDefinition[],
 ) => void;
 
 export interface ITerrainMapOptions {
   /** Override the generator resolved from config.terrain_generator */
   generator?: IChunkTerrainGenerator;
+  /**
+   * The world's voxel block record. When attached, generating a chunk's
+   * terrain also generates the chunk's blocks (trees etc.) into it; without
+   * it, block generation is skipped (e.g. lightweight geometry-only uses).
+   */
+  blocks?: IWorldBlockData;
   /**
    * Invoked whenever terrain for a chunk is generated for the first time
    * (e.g. so the server can persist the new chunk to the database).
@@ -59,6 +68,7 @@ class TerrainMap {
   private readonly config: LorahworldServerConfig;
   private readonly generator: IChunkTerrainGenerator;
   private readonly seed: number;
+  private readonly blocks: IWorldBlockData | undefined;
   private readonly onChunkGenerated: TOnChunkTerrainGenerated | undefined;
 
   public get data(): IWorldTerrainData {
@@ -77,6 +87,25 @@ class TerrainMap {
     return this.generator.generateChunkTerrain(chunkCoords, context);
   }
 
+  protected generateChunkBlocks(
+    chunkCoords: ChunkCoordinates,
+  ): readonly WorldBlockDefinition[] {
+    if (!this.blocks || !this.generator.generateChunkBlocks) {
+      return [];
+    }
+    const context: IGenerateChunkTerrainContext = {
+      config: this.config,
+      seed: this.seed,
+      isTerrainIdTaken: (terrain_id: string) =>
+        !!this.worldTerrain.terrains[terrain_id],
+    };
+    const generated = this.generator.generateChunkBlocks(chunkCoords, context);
+    for (const block of generated) {
+      setWorldBlock(this.blocks, block, this.config.chunk_size);
+    }
+    return generated;
+  }
+
   public constructor(
     world_id: WorldId,
     terrain: IWorldTerrainData,
@@ -89,6 +118,7 @@ class TerrainMap {
     this.generator =
       opts.generator ?? resolveTerrainGenerator(config.default_terrain_generator);
     this.seed = hashStringToSeed(this.world_id);
+    this.blocks = opts.blocks;
     this.onChunkGenerated = opts.onChunkGenerated;
   }
 
@@ -107,8 +137,9 @@ class TerrainMap {
       this.worldTerrain.chunks[chunk_id] = newTerrains.map(
         (terrain) => terrain.id,
       );
+      const newBlocks = this.generateChunkBlocks(chunkCoords);
       if (this.onChunkGenerated) {
-        this.onChunkGenerated(chunkCoords, newTerrains);
+        this.onChunkGenerated(chunkCoords, newTerrains, newBlocks);
       }
       return newTerrains;
     }

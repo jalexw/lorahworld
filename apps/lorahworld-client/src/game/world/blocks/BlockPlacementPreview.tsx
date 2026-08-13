@@ -1,0 +1,132 @@
+"use client";
+
+import { useRef, type ReactElement } from "react";
+import { extend, useFrame } from "@react-three/fiber";
+import {
+  BoxGeometry,
+  EdgesGeometry,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshStandardMaterial,
+} from "three";
+import {
+  BLOCK_SIZE,
+  blockCellCenter,
+  type BlockCellPosition,
+} from "@lorahworld/common/Blocks";
+import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
+import useInventoryStore from "@/stores/useInventoryStore";
+import usePointerLockStore from "@/stores/usePointerLockStore";
+import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import computeAimedWorldTarget from "./aimed-block-target";
+import { BLOCK_TYPE_COLORS } from "./block-colors";
+
+extend({ Mesh, MeshStandardMaterial, BoxGeometry, LineSegments, LineBasicMaterial });
+
+const GHOST_OPACITY = 0.4;
+const OUTLINE_COLOR = "#111111";
+
+const UNIT_BOX = new BoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+const UNIT_BOX_EDGES = new EdgesGeometry(UNIT_BOX);
+
+function centerOfCell(cell: BlockCellPosition): [number, number, number] {
+  return [
+    blockCellCenter(cell[0]),
+    blockCellCenter(cell[1]),
+    blockCellCenter(cell[2]),
+  ];
+}
+
+/**
+ * Shows what the crosshair's block interactions would do this instant,
+ * while a block item is equipped: a dark outline around the aimed-at block
+ * (the left-click mining target) and a translucent ghost of the held block
+ * in the cell a right click would fill. Re-aimed every frame from the same
+ * raycast the click handlers use, so the preview never lies.
+ */
+export default function BlockPlacementPreview(): ReactElement {
+  const uid: string = useActiveUserUid();
+  const groupRef = useRef<Group>(null);
+  const outlineRef = useRef<LineSegments>(null);
+  const ghostRef = useRef<Mesh>(null);
+  const ghostMaterialRef = useRef<MeshStandardMaterial>(null);
+
+  useFrame((): void => {
+    const group = groupRef.current;
+    const outline = outlineRef.current;
+    const ghost = ghostRef.current;
+    if (!group || !outline || !ghost) {
+      return;
+    }
+
+    const locked: boolean = usePointerLockStore.getState().locked;
+    const menuOpen: boolean = useGameMenuOpenStore.getState().open;
+    if (!locked || menuOpen) {
+      group.visible = false;
+      return;
+    }
+
+    const inventory = useInventoryStore.getState();
+    const equipped = inventory.slots[inventory.selectedSlotIndex] ?? null;
+    const useAction = equipped
+      ? getItemTypeDefinition(equipped.item_type_id).use_action
+      : undefined;
+    // Block interactions only exist while a block item is held
+    if (useAction?.kind !== "place_block") {
+      group.visible = false;
+      return;
+    }
+
+    const target = computeAimedWorldTarget(uid);
+    if (!target) {
+      group.visible = false;
+      return;
+    }
+    group.visible = true;
+
+    // Outline the aimed-at block (the left-click mining target)
+    if (target.kind === "block") {
+      outline.visible = true;
+      outline.position.set(...centerOfCell(target.cell));
+    } else {
+      outline.visible = false;
+    }
+
+    // Ghost the block a right click would place
+    const place_cell = target.place_cell;
+    if (place_cell) {
+      ghost.visible = true;
+      ghost.position.set(...centerOfCell(place_cell));
+      const material = ghostMaterialRef.current;
+      if (material) {
+        material.color.set(BLOCK_TYPE_COLORS[useAction.block_type]);
+      }
+    } else {
+      ghost.visible = false;
+    }
+  });
+
+  return (
+    <group ref={groupRef} visible={false}>
+      <lineSegments
+        ref={outlineRef}
+        geometry={UNIT_BOX_EDGES}
+        visible={false}
+        scale={1.002}
+      >
+        <lineBasicMaterial color={OUTLINE_COLOR} />
+      </lineSegments>
+      <mesh ref={ghostRef} geometry={UNIT_BOX} visible={false}>
+        <meshStandardMaterial
+          ref={ghostMaterialRef}
+          transparent
+          opacity={GHOST_OPACITY}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}

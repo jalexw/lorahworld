@@ -59,6 +59,10 @@ export class WorldManager {
   private readonly worlds: Map<string, WorldHandle> = new Map();
   private readonly sockets: SocketUserMap = new SocketUserMap();
   private readonly idleShutdownMs: number;
+  // Worlds an admin is currently deleting: joins into them are refused until
+  // the deletion completes (releaseWorld), so a join racing the deletion can
+  // never spin up a fresh worker over half-deleted database rows.
+  private readonly closingWorlds: Set<string> = new Set();
 
   public constructor(opts: IWorldManagerOpts) {
     this.opts = opts;
@@ -125,6 +129,15 @@ export class WorldManager {
     }
 
     const worldId: string = this.opts.defaultWorldId;
+    if (this.closingWorlds.has(worldId)) {
+      this.opts.logger.log(
+        `Rejecting join from player '${req.uid}': world '${worldId}' is being deleted.`,
+      );
+      socket.emit("joinRejected", {
+        reason: "The world is currently being deleted. Try again shortly.",
+      });
+      return;
+    }
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
     this.sockets.associate(socket.id, {
@@ -283,6 +296,53 @@ export class WorldManager {
     }
     handle.setWorldTimeEpoch(world_time_epoch_ms);
     return true;
+  }
+
+  /**
+   * Kick every player out of a world and tear its worker down, for an admin
+   * deleting the world. Each socket in the world is told why (`worldDeleted`),
+   * dropped from the world's room, and has its association removed; the
+   * worker is then closed and awaited, so when this resolves no more
+   * terrain/block writes for the world are in flight. New joins into the
+   * world are refused until {@link releaseWorld} is called (after the caller
+   * has finished the database side of the deletion). Returns how many players
+   * were kicked.
+   */
+  public async closeWorld(worldId: string, reason: string): Promise<number> {
+    this.closingWorlds.add(worldId);
+    const roomName: string = this.roomName(worldId);
+    // Announce the kick before removing anyone from the room, so every
+    // affected socket actually receives it.
+    this.opts.server.to(roomName).emit("worldDeleted", {
+      type: "worldDeleted",
+      world: worldId,
+      reason,
+    });
+    let kicked: number = 0;
+    for (const [socketId, association] of this.sockets.entries()) {
+      if (association.world_id !== worldId) {
+        continue;
+      }
+      this.sockets.remove(socketId);
+      kicked++;
+      const socket = this.opts.server.of("/").sockets.get(socketId);
+      void socket?.leave(roomName);
+    }
+    const handle = this.worlds.get(worldId);
+    if (handle) {
+      await handle.close();
+    }
+    if (kicked > 0) {
+      this.opts.logger.log(
+        `Kicked ${kicked} player(s) out of world '${worldId}': ${reason}`,
+      );
+    }
+    return kicked;
+  }
+
+  /** Allow joins into a world id again once its deletion has completed. */
+  public releaseWorld(worldId: string): void {
+    this.closingWorlds.delete(worldId);
   }
 
   /** Ids of worlds with a live (spawning or running) worker. */

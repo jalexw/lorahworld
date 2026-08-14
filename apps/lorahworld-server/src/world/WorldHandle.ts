@@ -49,6 +49,10 @@ export class WorldHandle {
   private players: number = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
+  // Resolved once the worker is torn down AND both persisters have flushed,
+  // so close() callers know no more writes for this world are in flight.
+  private resolveClosed!: () => void;
+  private readonly closedPromise: Promise<void>;
 
   public constructor(opts: IWorldHandleOpts) {
     this.opts = opts;
@@ -56,6 +60,9 @@ export class WorldHandle {
     this.blockEditPersister = opts.runtime.createBlockEditPersister(
       opts.worldId,
     );
+    this.closedPromise = new Promise<void>((resolve): void => {
+      this.resolveClosed = resolve;
+    });
   }
 
   public get worldId(): string {
@@ -133,6 +140,17 @@ export class WorldHandle {
    */
   public setWorldTimeEpoch(world_time_epoch_ms: number): void {
     this.sendInput({ type: "setWorldTimeEpoch", world_time_epoch_ms });
+  }
+
+  /**
+   * Force this world down now (an admin deleting it), regardless of how many
+   * players are still counted in it. Resolves once the worker is gone and
+   * every queued terrain/block write has settled, so the caller can safely
+   * delete the world's database rows without a late flush re-creating them.
+   */
+  public close(): Promise<void> {
+    this.beginTeardown();
+    return this.closedPromise;
   }
 
   /** A player joined this world. Cancels any pending idle teardown. */
@@ -218,9 +236,13 @@ export class WorldHandle {
       this.worker = null;
     }
     // Flush any terrain/block writes still queued; failures are logged by the
-    // persisters.
-    void this.persister.flush();
-    void this.blockEditPersister.flush();
+    // persisters. close() resolves only once both flushes settle.
+    void Promise.allSettled([
+      this.persister.flush(),
+      this.blockEditPersister.flush(),
+    ]).then((): void => {
+      this.resolveClosed();
+    });
     this.opts.logger.log(`World '${this.opts.worldId}' worker torn down.`);
   }
 

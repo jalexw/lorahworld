@@ -16,17 +16,29 @@ import {
   type ReactElement,
 } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, ShieldAlert } from "lucide-react";
+import { ArrowLeft, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogIcon,
+  AlertDialogTitle,
+  AlertDialogTrigger,
   Badge,
   Button,
   cn,
   Datatable,
   LoadingPage,
+  useToast,
   type ColumnDef,
 } from "@schemavaults/ui";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type {
+  DeleteWorldResponse,
   QueryWorldsResponse,
   WorldOverview,
 } from "@lorahworld/common/SocketEvents";
@@ -39,6 +51,14 @@ import {
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/**
+ * How long the page waits for the server's deleteWorld acknowledgement.
+ * Deletion is slower than a listing: the server kicks the world's players,
+ * waits for the world worker to stop and flush its pending writes, and only
+ * then deletes the world's rows (and re-creates the default world).
+ */
+export const DELETE_WORLD_TIMEOUT_MS = 15_000 as const satisfies number;
 
 /** One row of the worlds table, flattened for the Datatable's accessors. */
 interface IWorldTableRow {
@@ -126,7 +146,119 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   time_of_day_phase: true,
   player_count: true,
   is_loaded: true,
+  actions: true,
 };
+
+/**
+ * The per-row "delete this world" button, behind a confirmation dialog. The
+ * dialog spells out exactly what the deletion does — players kicked to the
+ * lobby, terrain and blocks gone — and, for the server's default world, that
+ * the world is re-created from scratch with the currently configured default
+ * terrain generator (which is how a server is swapped onto a new generator).
+ */
+function DeleteWorldButton({
+  world,
+  isDefaultWorld,
+  defaultTerrainGenerator,
+  onDeleted,
+}: {
+  world: IWorldTableRow;
+  isDefaultWorld: boolean;
+  defaultTerrainGenerator: string;
+  onDeleted: () => void;
+}): ReactElement {
+  const connectionRef = useGameServerConnectionRef();
+  const { toast } = useToast();
+  const [deleting, setDeleting] = useState<boolean>(false);
+
+  const onConfirmDelete = useCallback((): void => {
+    const connection = connectionRef.current;
+    if (!connection) {
+      toast({
+        title: "Game server connection not ready!",
+        variant: "destructive",
+      });
+      return;
+    }
+    setDeleting(true);
+    connection
+      .deleteWorld(world.id, DELETE_WORLD_TIMEOUT_MS)
+      .then((response: DeleteWorldResponse): void => {
+        if (!response.ok) {
+          toast({
+            title: `Failed to delete world '${world.name}'`,
+            description: response.reason,
+            variant: "destructive",
+          });
+          return;
+        }
+        toast({
+          title: `Deleted world '${world.name}'`,
+          description: [
+            response.kicked_players > 0
+              ? `${response.kicked_players} player(s) were kicked back to the lobby.`
+              : null,
+            response.world_regenerated
+              ? `The default world was regenerated from scratch with terrain generator '${defaultTerrainGenerator}'.`
+              : null,
+          ]
+            .filter((line): line is string => line !== null)
+            .join(" "),
+        });
+        onDeleted();
+      })
+      .catch((e: unknown): void => {
+        toast({
+          title: `Failed to delete world '${world.name}'`,
+          description: e instanceof Error ? e.message : String(e),
+          variant: "destructive",
+        });
+      })
+      .finally((): void => {
+        setDeleting(false);
+      });
+  }, [connectionRef, world.id, world.name, defaultTerrainGenerator, onDeleted, toast]);
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={deleting}
+          className="shrink-0 text-destructive hover:text-destructive hover:cursor-pointer"
+          aria-label={`Delete world '${world.name}'`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent tone="destructive">
+        <AlertDialogHeader>
+          <AlertDialogIcon />
+          <AlertDialogTitle>
+            Delete world &apos;{world.name}&apos;?
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            This permanently deletes the world, including all of its terrain
+            and blocks.{" "}
+            {world.player_count > 0
+              ? `The ${world.player_count} player(s) currently in it will be kicked back to the lobby. `
+              : "Any players in it will be kicked back to the lobby. "}
+            {isDefaultWorld
+              ? `This is the server's default world, so it will be regenerated from scratch with terrain generator '${defaultTerrainGenerator}'.`
+              : "This action cannot be undone."}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirmDelete}>
+            Delete World
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 function BackToLobbyButton(): ReactElement {
   return (
@@ -230,6 +362,30 @@ export default function GameWorldsView(): ReactElement {
     );
   }, [worlds, config, fetchedAtMs]);
 
+  // The actions column needs the server config (to warn that deleting the
+  // default world regenerates it) and a way to refresh the listing, so it is
+  // appended to the static columns here rather than defined with them.
+  const columns: ColumnDef<IWorldTableRow>[] = useMemo(
+    (): ColumnDef<IWorldTableRow>[] => [
+      ...WORLD_TABLE_COLUMNS,
+      {
+        id: "actions",
+        header: "Actions",
+        cell: ({ row }): ReactElement => (
+          <DeleteWorldButton
+            world={row.original}
+            isDefaultWorld={row.original.id === config?.default_world_id}
+            defaultTerrainGenerator={config?.default_terrain_generator ?? ""}
+            onDeleted={(): void => {
+              void fetchWorlds();
+            }}
+          />
+        ),
+      },
+    ],
+    [config?.default_world_id, config?.default_terrain_generator, fetchWorlds],
+  );
+
   const RefreshButton: FC = useCallback(
     (): ReactElement => (
       <Button
@@ -300,7 +456,7 @@ export default function GameWorldsView(): ReactElement {
       <section className="p-2">
         <Datatable
           data={rows}
-          columns={WORLD_TABLE_COLUMNS}
+          columns={columns}
           initialVisibleColumns={WORLD_TABLE_VISIBLE_COLUMNS}
           datatypeLabel="world"
           searchColumn={["id", "name"]}

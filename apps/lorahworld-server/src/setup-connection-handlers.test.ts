@@ -13,9 +13,15 @@ import type {
   ISetWorldTimeOpts,
   IWorldTimeController,
 } from "@/admin/WorldTimeController";
+import type {
+  IDeleteWorldOpts,
+  IWorldDeletionController,
+  IWorldDeletionResult,
+} from "@/admin/WorldDeletionController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
+  DeleteWorldResponse,
   QueryWorldsResponse,
   SetTimeResponse,
 } from "@lorahworld/common/SocketEvents";
@@ -181,6 +187,10 @@ function setup(
   setTimeCalls: ISetWorldTimeOpts[];
   /** World ids the fake world time controller reports as existing. */
   existingWorlds: Set<string>;
+  /** deleteWorld commands that made it past the admin check. */
+  deleteWorldCalls: IDeleteWorldOpts[];
+  /** How the fake world deletion controller behaves (mutate to seed). */
+  worldDeletion: { kicked_players: number; failure: Error | null };
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -257,6 +267,31 @@ function setup(
     },
   };
 
+  const deleteWorldCalls: IDeleteWorldOpts[] = [];
+  const worldDeletion: { kicked_players: number; failure: Error | null } = {
+    kicked_players: 0,
+    failure: null,
+  };
+  const worldDeletionController: IWorldDeletionController = {
+    deleteWorld: (opts: IDeleteWorldOpts): Promise<IWorldDeletionResult | null> => {
+      deleteWorldCalls.push(opts);
+      if (worldDeletion.failure) {
+        return Promise.reject(worldDeletion.failure);
+      }
+      if (!existingWorlds.has(opts.world)) {
+        return Promise.resolve(null);
+      }
+      const deleted: WorldDefinition = storedWorld(opts.world, 1_000);
+      const isDefault: boolean =
+        opts.world === TEST_SERVER_CONFIG.default_world_id;
+      return Promise.resolve({
+        deleted,
+        kicked_players: worldDeletion.kicked_players,
+        regenerated: isDefault ? storedWorld(opts.world, 2_000) : null,
+      });
+    },
+  };
+
   const storedWorlds: WorldDefinition[] = [
     storedWorld("lorahworld", 1_000),
     storedWorld("other_world", 2_000),
@@ -278,6 +313,7 @@ function setup(
     characters: store,
     admins,
     worldTime,
+    worldDeletion: worldDeletionController,
     listWorlds,
     config: TEST_SERVER_CONFIG,
   });
@@ -301,6 +337,8 @@ function setup(
     broadcasts,
     setTimeCalls,
     existingWorlds,
+    deleteWorldCalls,
+    worldDeletion,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -795,6 +833,137 @@ describe("setupConnectionHandlers queryWorlds", () => {
     trigger("queryWorlds");
     await flush();
     expect(worldsListing.calls).toBe(0);
+  });
+});
+
+describe("setupConnectionHandlers deleteWorld", () => {
+  /** Collect the acknowledgement a deleteWorld handler responds with. */
+  function ackCollector(): {
+    ack: (response: DeleteWorldResponse) => void;
+    responses: DeleteWorldResponse[];
+  } {
+    const responses: DeleteWorldResponse[] = [];
+    return {
+      ack: (response: DeleteWorldResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("deletes a world for an admin, reporting the kicked players", async () => {
+    const { trigger, deleteWorldCalls, worldDeletion } = setup(
+      AUTHED_UID,
+      undefined,
+      [AUTHED_UID],
+    );
+    worldDeletion.kicked_players = 3;
+    const { ack, responses } = ackCollector();
+    trigger("deleteWorld", "other_world", ack);
+    await flush();
+
+    expect(deleteWorldCalls).toEqual([
+      { world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        world: "other_world",
+        kicked_players: 3,
+        world_regenerated: false,
+      },
+    ]);
+  });
+
+  test("reports the default world as regenerated after its deletion", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("deleteWorld", "lorahworld", ack);
+    await flush();
+
+    expect(responses).toEqual([
+      {
+        ok: true,
+        world: "lorahworld",
+        kicked_players: 0,
+        world_regenerated: true,
+      },
+    ]);
+  });
+
+  test("reports an unknown world instead of silently doing nothing", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("deleteWorld", "no_such_world", ack);
+    await flush();
+
+    expect(responses).toEqual([
+      { ok: false, reason: "Unknown world 'no_such_world'." },
+    ]);
+  });
+
+  test("refuses a player that is not an admin without deleting anything", async () => {
+    const { trigger, deleteWorldCalls } = setup(AUTHED_UID, undefined, [
+      OTHER_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("deleteWorld", "lorahworld", ack);
+    await flush();
+
+    expect(deleteWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can delete worlds." },
+    ]);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, deleteWorldCalls } = setup(undefined, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("deleteWorld", "lorahworld", ack);
+    await flush();
+
+    expect(deleteWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+
+  test.each([5, "", null, undefined])(
+    "rejects an invalid world id (%p) before touching any world",
+    async (world) => {
+      const { trigger, deleteWorldCalls } = setup(AUTHED_UID, undefined, [
+        AUTHED_UID,
+      ]);
+      const { ack, responses } = ackCollector();
+      trigger("deleteWorld", world, ack);
+      await flush();
+
+      expect(deleteWorldCalls).toHaveLength(0);
+      expect(responses[0]).toMatchObject({ ok: false });
+    },
+  );
+
+  test("reports a deletion failure instead of staying silent", async () => {
+    const { trigger, worldDeletion } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    worldDeletion.failure = new Error("db unavailable");
+    const { ack, responses } = ackCollector();
+    trigger("deleteWorld", "lorahworld", ack);
+    await flush();
+
+    expect(responses).toEqual([
+      { ok: false, reason: "Failed to delete the world." },
+    ]);
+  });
+
+  test("ignores a deleteWorld without an acknowledgement callback", async () => {
+    const { trigger, deleteWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    trigger("deleteWorld", "lorahworld");
+    await flush();
+    expect(deleteWorldCalls).toHaveLength(0);
   });
 });
 

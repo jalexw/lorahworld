@@ -73,6 +73,12 @@ export type { SetTimeRequest, SetTimeResponse } from './SetTimeRequest';
 export { createWorldOverviewSchema, createQueryWorldsResponseSchema } from './QueryWorldsRequest';
 export type { WorldOverview, QueryWorldsResponse } from './QueryWorldsRequest';
 
+export { createDeleteWorldRequestSchema, createDeleteWorldResponseSchema } from './DeleteWorldRequest';
+export type { DeleteWorldRequest, DeleteWorldResponse } from './DeleteWorldRequest';
+
+export { createAnnounceWorldDeletedEventSchema } from './AnnounceWorldDeletedEvent';
+export type { AnnounceWorldDeletedEvent } from './AnnounceWorldDeletedEvent';
+
 export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
 export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
 

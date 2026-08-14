@@ -23,9 +23,11 @@ import WorldManager, {
 import DbCharacterStore from "@/characters/DbCharacterStore";
 import DbAdminStore from "@/admin/DbAdminStore";
 import WorldTimeController from "@/admin/WorldTimeController";
+import WorldDeletionController from "@/admin/WorldDeletionController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import listWorlds from "@/db/queries/worlds/listWorlds";
+import deleteWorld from "@/db/queries/worlds/deleteWorld";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import {
   GAME_SERVER_API_SERVER_ID_ROUTE,
@@ -165,12 +167,19 @@ export default async function main(): Promise<void> {
     idleShutdownMs: parseIdleShutdownMs(),
   });
 
-  // Privileged commands (setTime) are gated on the admins table, and applied
-  // to both the database and any world that is currently loaded.
+  // Privileged commands (setTime, deleteWorld) are gated on the admins table,
+  // and applied to both the database and any world that is currently loaded.
   const adminStore = new DbAdminStore(dbh.db);
   const worldTimeController = new WorldTimeController({
     persist: (overrideOpts) => setWorldTimeOverride(dbh.db, overrideOpts),
     worlds: worldManager,
+    config,
+    logger: LOGGER,
+  });
+  const worldDeletionController = new WorldDeletionController({
+    worlds: worldManager,
+    deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
+    recreateWorld: (recreateOpts) => ensureWorldExists(dbh.db, recreateOpts),
     config,
     logger: LOGGER,
   });
@@ -183,6 +192,7 @@ export default async function main(): Promise<void> {
     characters: characterStore,
     admins: adminStore,
     worldTime: worldTimeController,
+    worldDeletion: worldDeletionController,
     listWorlds: () => listWorlds(dbh.db),
     config: toPublicServerConfig(config),
   });

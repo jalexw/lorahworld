@@ -193,8 +193,8 @@ model's own joints to keep the hand-authored poses honest.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + that chunk's blocks)
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + that chunk's blocks), `worldDeleted` (sent to a deleted world's room; the client returns the player to the lobby)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
 Blocks are unit cubes snapped to the world-aligned integer lattice (cell
@@ -408,6 +408,21 @@ inspect worlds without joining the game. The lobby links to it ("Manage Worlds")
 when `useIsActiveUserAdmin` (the active user's own `serverPlayerList` entry)
 says the user is an admin; the gating that matters is server-side, so the page
 just renders the server's refusal for everyone else.
+
+Worlds can also be deleted from that page (a per-row button behind a
+confirmation dialog): the `deleteWorld` socket command (admin only,
+acknowledged) runs `admin/WorldDeletionController.ts`, which orders the
+deletion carefully — first `WorldManager.closeWorld` kicks every player in
+the world (a `worldDeleted` event to the world's room, which the client's
+`useHandleWorldDeletedEvent` answers by returning to the lobby with a toast),
+tears the worker down, and *awaits* its queued terrain/block writes, then the
+world row is deleted (`world_terrain`/`world_blocks` cascade), and joins into
+the world id are refused for the whole deletion so a racing join can never
+load half-deleted rows. Deleting the server's *default* world immediately
+re-creates it from scratch — fresh clock, and the currently **configured**
+`default_terrain_generator` rather than whatever the old world used — which
+is how a production server swaps its default world from a legacy generator
+(e.g. `hills_v1`) onto the current one (`biome_v1`).
 
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.

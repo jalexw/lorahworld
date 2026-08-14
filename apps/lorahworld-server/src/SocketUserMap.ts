@@ -40,6 +40,14 @@ export class SocketUserMap {
     throw new Error("Failed to load user associated with given socket ID!");
   }
 
+  /**
+   * Every socket association, as [socket_id, association] pairs. Safe to
+   * remove entries from while iterating (Map iteration semantics).
+   */
+  public entries(): IterableIterator<[string, ISocketAssociation]> {
+    return this.socketAssociations.entries();
+  }
+
   /** Remove and return a socket's association (if any). */
   public remove(socket_id: string): ISocketAssociation | undefined {
     const association = this.socketAssociations.get(socket_id);

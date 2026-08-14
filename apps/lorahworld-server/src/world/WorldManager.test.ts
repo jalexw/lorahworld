@@ -79,6 +79,9 @@ function setup(opts?: { idleShutdownMs?: number }) {
   const workers: FakeWorker[] = [];
   const saved: ISavedChunk[] = [];
   const broadcasts: IBroadcast[] = [];
+  // Sockets connected to the fake server's main namespace, so closeWorld can
+  // look kicked sockets up by id (register with connectSocket).
+  const namespaceSockets = new Map<string, IFakeSocket>();
 
   const server = {
     to: (room: string) => ({
@@ -86,6 +89,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
         broadcasts.push({ room, event, payload });
       },
     }),
+    of: (_namespace: string) => ({ sockets: namespaceSockets }),
   } as unknown as LorahworldServer;
 
   const runtime: IWorldRuntime = {
@@ -127,20 +131,30 @@ function setup(opts?: { idleShutdownMs?: number }) {
     idleShutdownMs: opts?.idleShutdownMs ?? 15_000,
   });
 
-  return { manager, workers, saved, broadcasts };
+  const connectSocket = (socket: IFakeSocket): IFakeSocket => {
+    namespaceSockets.set(socket.id, socket);
+    return socket;
+  };
+
+  return { manager, workers, saved, broadcasts, connectSocket };
 }
 
 interface IFakeSocket extends Socket {
   emitted: { event: string; payload: unknown }[];
+  leftRooms: string[];
 }
 
 function fakeSocket(id: string): IFakeSocket {
   const emitted: { event: string; payload: unknown }[] = [];
+  const leftRooms: string[] = [];
   return {
     id,
     emitted,
+    leftRooms,
     join: async (): Promise<void> => {},
-    leave: async (): Promise<void> => {},
+    leave: async (room: string): Promise<void> => {
+      leftRooms.push(room);
+    },
     emit: (event: string, payload: unknown): void => {
       emitted.push({ event, payload });
     },
@@ -379,5 +393,86 @@ describe("WorldManager", () => {
       event: "playerMoved",
       payload: movement,
     });
+  });
+
+  test("closeWorld announces the kick, drops every socket, and tears the worker down", async () => {
+    const { manager, workers, broadcasts, connectSocket } = setup();
+    const s1 = connectSocket(fakeSocket("s1"));
+    const s2 = connectSocket(fakeSocket("s2"));
+    await manager.join(s1, joinReq("alice"));
+    await manager.join(s2, joinReq("bob"));
+    await flush();
+
+    const worker = workers[0]!;
+    const closing = manager.closeWorld(
+      DEFAULT_WORLD_ID,
+      "This world has been deleted by an admin.",
+    );
+    // The kick announcement goes to the room before anyone is removed from it.
+    expect(broadcasts).toContainEqual({
+      room: "world:lorahworld",
+      event: "worldDeleted",
+      payload: {
+        type: "worldDeleted",
+        world: DEFAULT_WORLD_ID,
+        reason: "This world has been deleted by an admin.",
+      },
+    });
+    // The worker is asked to stop; close resolves once it acknowledges.
+    expect(worker.posted.some((m) => m.type === "shutdown")).toBe(true);
+    worker.emit({ type: "stopped" });
+    const kicked: number = await closing;
+
+    expect(kicked).toBe(2);
+    expect(worker.terminated).toBe(true);
+    expect(s1.leftRooms).toContain("world:lorahworld");
+    expect(s2.leftRooms).toContain("world:lorahworld");
+    expect(manager.activeWorldIds.length).toBe(0);
+    // Kicked sockets have no association left, so their inputs are dropped.
+    manager.move("s1", moveInput("alice"));
+    expect(worker.inputKinds()).not.toContain("move");
+  });
+
+  test("closeWorld resolves with 0 kicks for a world with no worker", async () => {
+    const { manager, workers } = setup();
+    const kicked: number = await manager.closeWorld("unloaded_world", "deleted");
+    expect(kicked).toBe(0);
+    expect(workers).toHaveLength(0);
+  });
+
+  test("refuses joins while a world is closing, until it is released", async () => {
+    const { manager, workers, connectSocket } = setup();
+    const playing = connectSocket(fakeSocket("s1"));
+    await manager.join(playing, joinReq("alice"));
+    await flush();
+
+    const worker = workers[0]!;
+    const closing = manager.closeWorld(DEFAULT_WORLD_ID, "deleted");
+    worker.emit({ type: "stopped" });
+    await closing;
+
+    // A join racing the deletion is rejected instead of spawning a worker
+    // over half-deleted rows.
+    const rejected = connectSocket(fakeSocket("s2"));
+    await manager.join(rejected, joinReq("bob"));
+    await flush();
+    expect(workers).toHaveLength(1);
+    const rejection = rejected.emitted.find((e) => e.event === "joinRejected");
+    expect(rejection).toBeDefined();
+    expect((rejection!.payload as { reason: string }).reason).toContain(
+      "deleted",
+    );
+
+    // Once the deletion completes the world id is joinable again (a fresh
+    // worker spawns for the regenerated world).
+    manager.releaseWorld(DEFAULT_WORLD_ID);
+    const rejoining = connectSocket(fakeSocket("s3"));
+    await manager.join(rejoining, joinReq("carol"));
+    await flush();
+    expect(workers).toHaveLength(2);
+    expect(
+      rejoining.emitted.find((e) => e.event === "joinRejected"),
+    ).toBeUndefined();
+    expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
   });
 });

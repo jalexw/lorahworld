@@ -228,6 +228,66 @@ service, so applying a change is just:
 sudo systemctl restart lorahworld-server
 ```
 
+### Admins (granting a user admin rights by uid)
+
+Admins are the players allowed to run privileged commands — the in-game
+chat's `/time` command and the lobby's "Manage Worlds" view. Who they are
+lives in the `admins` database table: one row per user uid (the player's
+SchemaVaults auth uuid — in local insecure dev mode, whatever Player UID
+they connect with on `/connect`), and a user is an admin exactly when their
+uid has a row. Admins show up with a red "Admin" badge in the lobby's
+"Players online" list.
+
+There are two ways to add a uid to the list:
+
+1. **Bootstrap via `ADMIN_UIDS`** — set the env var to the uuid(s), comma
+   or whitespace separated, and restart the server:
+
+   ```bash
+   # .env, next to docker-compose.yml
+   ADMIN_UIDS="6f1c1f9a-0000-0000-0000-000000000000"
+   ```
+
+   ```bash
+   sudo systemctl restart lorahworld-server
+   ```
+
+   On boot every listed uid is inserted into the `admins` table (uids
+   already present are left untouched). This is how a fresh deployment
+   bootstraps its first admin. The table stays the source of truth
+   afterwards: removing a uid from `ADMIN_UIDS` does **not** revoke an
+   already granted admin.
+
+2. **Insert directly into the `admins` table** — works while the server is
+   running and takes effect immediately, no restart needed (admin checks
+   query the database per privileged command; nothing is cached). As the
+   `lorahworld` user on the VM:
+
+   ```bash
+   cd /home/lorahworld/lorahworld
+   docker compose --profile production exec postgres \
+     psql -U lorahworld -d lorahworld \
+     -c "INSERT INTO admins (uid, note) VALUES ('<user-uuid>', 'why they were granted') ON CONFLICT (uid) DO NOTHING;"
+   ```
+
+   `-U` / `-d` are the `POSTGRES_USER` / `POSTGRES_DATABASE` values from
+   `.env` (both default to `lorahworld`), and `note` is optional free-text
+   bookkeeping — `ADMIN_UIDS`-seeded rows get a note saying so.
+
+To revoke an admin, delete the row; that too takes effect on their next
+privileged command:
+
+```bash
+docker compose --profile production exec postgres \
+  psql -U lorahworld -d lorahworld \
+  -c "DELETE FROM admins WHERE uid = '<user-uuid>';"
+```
+
+The same applies in local development against the dev stack's database
+(`docker compose --profile db up -d`): either set `ADMIN_UIDS` in
+`apps/lorahworld-server/.env` before starting `bun run dev`, or insert into
+the local `admins` table with the same SQL.
+
 ### Healthcheck endpoints
 
 Each layer of the production stack answers its own unauthenticated

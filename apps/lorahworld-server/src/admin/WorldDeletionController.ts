@@ -1,13 +1,13 @@
 // WorldDeletionController.ts
 //
-// Applies an admin's `deleteWorld` command. Deleting a world is three steps,
+// Applies an admin's `deleteWorld` command. Deleting a world is four steps,
 // in an order that matters:
 //
-//   1. kick & close — every player in the world is told why (`worldDeleted`)
-//      and dropped back to the lobby, and the world's worker is torn down.
-//      This is awaited to completion (including the worker's queued
-//      terrain/block writes) so nothing writes to the world's rows after
-//      step 2, and joins into the world are refused for the whole deletion;
+//   1. kick & close — every player in the world is dropped out of it and the
+//      world's worker is torn down. This is awaited to completion (including
+//      the worker's queued terrain/block writes) so nothing writes to the
+//      world's rows after step 2, and joins into the world are refused for
+//      the whole deletion;
 //   2. delete — the world row is removed, cascading to its persisted terrain
 //      and blocks;
 //   3. regenerate — when the deleted world was the server's *default* world
@@ -15,16 +15,26 @@
 //      scratch: fresh clock, and the currently *configured* default terrain
 //      generator rather than whatever the old world was created with. This is
 //      how a long-lived server swaps its default world onto a newer terrain
-//      generator.
+//      generator;
+//   4. notify — only now are the kicked players told (`worldDeleted`), with a
+//      destination: straight into the regenerated world when there is one,
+//      back to the lobby otherwise. Notifying last means a client that
+//      immediately rejoins the destination world is never refused by the
+//      deletion-in-progress guard.
 
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { WorldDefinition, WorldId } from "@lorahworld/common/WorldDefinition";
+import type { WorldDeletedDestination } from "@lorahworld/common/SocketEvents";
 import type { IEnsureWorldExistsOpts } from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldManager } from "@/world/WorldManager";
 
-/** Player-facing reason broadcast to a world's room as it is deleted. */
+/** Player-facing reason sent to a deleted world's kicked players. */
 export const WORLD_DELETED_KICK_REASON =
   "This world has been deleted by an admin." as const satisfies string;
+
+/** Player-facing reason sent when a deletion failed partway through. */
+export const WORLD_DELETION_FAILED_KICK_REASON =
+  "This world could not be deleted cleanly." as const satisfies string;
 
 export interface IDeleteWorldOpts {
   world: WorldId;
@@ -34,11 +44,12 @@ export interface IDeleteWorldOpts {
 
 export interface IWorldDeletionResult {
   deleted: WorldDefinition;
-  /** How many players were kicked back to the lobby by the deletion. */
+  /** How many players were kicked out of the world by the deletion. */
   kicked_players: number;
   /**
    * The freshly re-created default world, when the deleted world was the
-   * server's default world; null otherwise.
+   * server's default world; null otherwise. Kicked players are sent straight
+   * into the regenerated world (rather than to the lobby) when it exists.
    */
   regenerated: WorldDefinition | null;
 }
@@ -46,9 +57,11 @@ export interface IWorldDeletionResult {
 /** The `deleteWorld` command's effect, as the socket handler needs it. */
 export interface IWorldDeletionController {
   /**
-   * Delete the world, kicking its players to the lobby first and re-creating
-   * it from scratch when it is the server's default world. Resolves null when
-   * no world with that id exists.
+   * Delete the world, kicking its players out first and re-creating it from
+   * scratch when it is the server's default world. Kicked players are then
+   * sent into the regenerated world, or back to the lobby when the deleted
+   * world is not coming back. Resolves null when no world with that id
+   * exists.
    */
   deleteWorld(opts: IDeleteWorldOpts): Promise<IWorldDeletionResult | null>;
 }
@@ -88,39 +101,62 @@ export class WorldDeletionController implements IWorldDeletionController {
   ): Promise<IWorldDeletionResult | null> {
     const { worlds, deleteWorldRow, recreateWorld, config, logger } = this.opts;
     const world_id: WorldId = opts.world;
+
+    let kickedSocketIds: readonly string[] = [];
+    let deleted: WorldDefinition | null = null;
+    let regenerated: WorldDefinition | null = null;
     try {
-      const kicked_players: number = await worlds.closeWorld(
-        world_id,
-        WORLD_DELETED_KICK_REASON,
-      );
-      const deleted: WorldDefinition | null = await deleteWorldRow(world_id);
-      if (!deleted) {
-        return null;
-      }
-      logger.log(
-        `Admin '${opts.admin_uid}' deleted world '${world_id}' ` +
-          `(terrain generator '${deleted.terrain_generator}', ${kicked_players} player(s) kicked).`,
-      );
-
-      let regenerated: WorldDefinition | null = null;
-      if (world_id === config.default_world_id) {
-        regenerated = await recreateWorld({
-          id: config.default_world_id,
-          name: config.default_world_id,
-          terrain_generator: config.default_terrain_generator,
-        });
+      kickedSocketIds = await worlds.closeWorld(world_id);
+      deleted = await deleteWorldRow(world_id);
+      if (deleted) {
         logger.log(
-          `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,
+          `Admin '${opts.admin_uid}' deleted world '${world_id}' ` +
+            `(terrain generator '${deleted.terrain_generator}', ${kickedSocketIds.length} player(s) kicked).`,
         );
+        if (world_id === config.default_world_id) {
+          regenerated = await recreateWorld({
+            id: config.default_world_id,
+            name: config.default_world_id,
+            terrain_generator: config.default_terrain_generator,
+          });
+          logger.log(
+            `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,
+          );
+        }
       }
-
-      return { deleted, kicked_players, regenerated };
-    } finally {
-      // Whatever happened, stop refusing joins into this world id: either the
-      // deletion finished (and the default world may already be re-created),
-      // or it failed and the old world is still there to join.
+    } catch (e: unknown) {
+      // The deletion failed partway, but the world's players were already
+      // kicked out of it — send them to the lobby rather than leaving them
+      // frozen in a dead world. (Releasing first so they can rejoin whatever
+      // is left of the world from the lobby if it still exists.)
       worlds.releaseWorld(world_id);
+      worlds.notifyWorldDeleted(kickedSocketIds, {
+        type: "worldDeleted",
+        world: world_id,
+        reason: WORLD_DELETION_FAILED_KICK_REASON,
+        destination: { kind: "lobby" },
+      });
+      throw e;
     }
+
+    // Reopen the world id for joins before telling the kicked players where
+    // to go, so a client that follows the destination immediately is never
+    // rejected.
+    worlds.releaseWorld(world_id);
+    if (!deleted) {
+      return null;
+    }
+    const destination: WorldDeletedDestination = regenerated
+      ? { kind: "world", world: regenerated.id }
+      : { kind: "lobby" };
+    worlds.notifyWorldDeleted(kickedSocketIds, {
+      type: "worldDeleted",
+      world: world_id,
+      reason: WORLD_DELETED_KICK_REASON,
+      destination,
+    });
+
+    return { deleted, kicked_players: kickedSocketIds.length, regenerated };
   }
 }
 

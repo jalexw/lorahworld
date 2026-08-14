@@ -14,6 +14,12 @@ export interface TerrainStoreState {
 export interface TerrainStoreActions {
   saveTerrainDefinition: (terrain: TerrainDefinition) => void;
   saveTerrainDefinitions: (terrain: readonly TerrainDefinition[]) => void;
+  /**
+   * Forget every terrain definition — for leaving a world entirely (e.g. it
+   * was deleted and regenerated: the replacement world reuses the same world
+   * id, so its chunks would otherwise mix with the stale ones cached here).
+   */
+  clearTerrain: () => void;
 }
 
 export interface TerrainStore extends TerrainStoreState, TerrainStoreActions {}
@@ -43,6 +49,7 @@ export const useTerrainStore = create<TerrainStore>()(
           terrain_map: newTerrainMap,
         };
       }),
+    clearTerrain: () => set({ terrain_map: {} }),
   })),
 );
 

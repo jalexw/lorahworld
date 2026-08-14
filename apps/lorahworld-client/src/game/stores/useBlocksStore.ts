@@ -16,6 +16,12 @@ export interface BlocksStoreState {
 export interface BlocksStoreActions {
   saveBlocks: (blocks: readonly WorldBlockDefinition[]) => void;
   removeBlock: (position: BlockCellPosition) => void;
+  /**
+   * Forget every block — for leaving a world entirely (e.g. it was deleted
+   * and regenerated: the replacement world reuses the same world id, so its
+   * blocks would otherwise mix with the stale ones cached here).
+   */
+  clearBlocks: () => void;
 }
 
 export interface BlocksStore extends BlocksStoreState, BlocksStoreActions {}
@@ -53,6 +59,7 @@ export const useBlocksStore = create<BlocksStore>()(
         delete newBlockMap[key];
         return { block_map: newBlockMap };
       }),
+    clearBlocks: () => set({ block_map: {} }),
   })),
 );
 

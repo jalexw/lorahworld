@@ -20,6 +20,7 @@ import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { PhysicsEngineProvider } from "@/game/physics";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import useCloseGameMenuOnLoadGame from "@/game/hooks/useCloseGameMenuOnLoadGame";
+import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
 import { CancelLoadingGameHrefContext } from "./CancelLoadingGameHrefContext";
 
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
@@ -50,6 +51,14 @@ export default function GamePage(): ReactElement {
   // player exited to the lobby has to be closed again on every join.
   useCloseGameMenuOnLoadGame();
 
+  // Keying the provider subtree on the rejoin generation lets the world
+  // rejoin flow (useHandleWorldDeletedEvent) remount the whole game in place:
+  // the unmount runs the normal leave cleanup and the fresh mount joins the
+  // world from scratch, without ever leaving /game/play.
+  const rejoinGeneration: number = useWorldRejoinStore(
+    (store) => store.rejoin_generation,
+  );
+
   const allAnimations: Promise<
     CharacterAnimationClipsStore<CharacterAnimationClipId>
   > = useMemo(async () => {
@@ -63,7 +72,7 @@ export default function GamePage(): ReactElement {
 
   return (
     <CancelLoadingGameHrefContext value="/game/lobby">
-      <Suspense fallback={<GameLoadingPage />}>
+      <Suspense fallback={<GameLoadingPage />} key={rejoinGeneration}>
         <PlayableCharacterBaseModelProvider>
           <GameControlledCharacterAppearanceProvider
             fallback={GameLoadingPage}

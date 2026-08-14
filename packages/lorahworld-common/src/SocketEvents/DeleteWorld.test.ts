@@ -90,13 +90,53 @@ describe("deleteWorld response schema", () => {
 });
 
 describe("worldDeleted event schema", () => {
-  test("accepts a kick announcement", () => {
+  test("accepts a kick announcement sending the player to the lobby", () => {
+    const parsed = announceWorldDeletedEventSchema.safeParse({
+      type: "worldDeleted",
+      world: "old_world",
+      reason: "This world has been deleted by an admin.",
+      destination: { kind: "lobby" },
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  test("accepts a kick announcement sending the player into another world", () => {
+    const parsed = announceWorldDeletedEventSchema.safeParse({
+      type: "worldDeleted",
+      world: "lorahworld",
+      reason: "This world has been deleted by an admin.",
+      destination: { kind: "world", world: "lorahworld" },
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  test("rejects an announcement without a destination", () => {
     const parsed = announceWorldDeletedEventSchema.safeParse({
       type: "worldDeleted",
       world: "old_world",
       reason: "This world has been deleted by an admin.",
     });
-    expect(parsed.success).toBe(true);
+    expect(parsed.success).toBe(false);
+  });
+
+  test("rejects a world destination without a world id", () => {
+    const parsed = announceWorldDeletedEventSchema.safeParse({
+      type: "worldDeleted",
+      world: "old_world",
+      reason: "This world has been deleted by an admin.",
+      destination: { kind: "world" },
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  test("rejects an unknown destination kind", () => {
+    const parsed = announceWorldDeletedEventSchema.safeParse({
+      type: "worldDeleted",
+      world: "old_world",
+      reason: "This world has been deleted by an admin.",
+      destination: { kind: "respawn" },
+    });
+    expect(parsed.success).toBe(false);
   });
 
   test("rejects an announcement without a reason", () => {
@@ -104,6 +144,7 @@ describe("worldDeleted event schema", () => {
       type: "worldDeleted",
       world: "old_world",
       reason: "",
+      destination: { kind: "lobby" },
     });
     expect(parsed.success).toBe(false);
   });

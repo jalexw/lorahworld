@@ -395,7 +395,7 @@ describe("WorldManager", () => {
     });
   });
 
-  test("closeWorld announces the kick, drops every socket, and tears the worker down", async () => {
+  test("closeWorld drops every socket, tears the worker down, and reports the kicked sockets", async () => {
     const { manager, workers, broadcasts, connectSocket } = setup();
     const s1 = connectSocket(fakeSocket("s1"));
     const s2 = connectSocket(fakeSocket("s2"));
@@ -404,40 +404,53 @@ describe("WorldManager", () => {
     await flush();
 
     const worker = workers[0]!;
-    const closing = manager.closeWorld(
-      DEFAULT_WORLD_ID,
-      "This world has been deleted by an admin.",
-    );
-    // The kick announcement goes to the room before anyone is removed from it.
-    expect(broadcasts).toContainEqual({
-      room: "world:lorahworld",
-      event: "worldDeleted",
-      payload: {
-        type: "worldDeleted",
-        world: DEFAULT_WORLD_ID,
-        reason: "This world has been deleted by an admin.",
-      },
-    });
+    const closing = manager.closeWorld(DEFAULT_WORLD_ID);
     // The worker is asked to stop; close resolves once it acknowledges.
     expect(worker.posted.some((m) => m.type === "shutdown")).toBe(true);
     worker.emit({ type: "stopped" });
-    const kicked: number = await closing;
+    const kicked: readonly string[] = await closing;
 
-    expect(kicked).toBe(2);
+    expect([...kicked].sort()).toEqual(["s1", "s2"]);
     expect(worker.terminated).toBe(true);
     expect(s1.leftRooms).toContain("world:lorahworld");
     expect(s2.leftRooms).toContain("world:lorahworld");
     expect(manager.activeWorldIds.length).toBe(0);
+    // Nothing is announced at kick time: where the players go is only known
+    // once the deletion completes (see notifyWorldDeleted).
+    expect(broadcasts.filter((b) => b.event === "worldDeleted")).toHaveLength(0);
+    expect(s1.emitted.filter((e) => e.event === "worldDeleted")).toHaveLength(0);
     // Kicked sockets have no association left, so their inputs are dropped.
     manager.move("s1", moveInput("alice"));
     expect(worker.inputKinds()).not.toContain("move");
   });
 
-  test("closeWorld resolves with 0 kicks for a world with no worker", async () => {
+  test("closeWorld resolves with no kicks for a world with no worker", async () => {
     const { manager, workers } = setup();
-    const kicked: number = await manager.closeWorld("unloaded_world", "deleted");
-    expect(kicked).toBe(0);
+    const kicked: readonly string[] = await manager.closeWorld("unloaded_world");
+    expect(kicked).toEqual([]);
     expect(workers).toHaveLength(0);
+  });
+
+  test("notifyWorldDeleted reaches exactly the named sockets, skipping disconnected ones", async () => {
+    const { manager, connectSocket } = setup();
+    const kicked = connectSocket(fakeSocket("s1"));
+    const bystander = connectSocket(fakeSocket("s2"));
+
+    manager.notifyWorldDeleted(["s1", "s3-disconnected"], {
+      type: "worldDeleted",
+      world: DEFAULT_WORLD_ID,
+      reason: "This world has been deleted by an admin.",
+      destination: { kind: "world", world: DEFAULT_WORLD_ID },
+    });
+
+    const delivered = kicked.emitted.filter((e) => e.event === "worldDeleted");
+    expect(delivered).toHaveLength(1);
+    expect(delivered[0]!.payload).toMatchObject({
+      destination: { kind: "world", world: DEFAULT_WORLD_ID },
+    });
+    expect(
+      bystander.emitted.filter((e) => e.event === "worldDeleted"),
+    ).toHaveLength(0);
   });
 
   test("refuses joins while a world is closing, until it is released", async () => {
@@ -447,7 +460,7 @@ describe("WorldManager", () => {
     await flush();
 
     const worker = workers[0]!;
-    const closing = manager.closeWorld(DEFAULT_WORLD_ID, "deleted");
+    const closing = manager.closeWorld(DEFAULT_WORLD_ID);
     worker.emit({ type: "stopped" });
     await closing;
 

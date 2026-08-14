@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import WorldDeletionController, {
   WORLD_DELETED_KICK_REASON,
+  WORLD_DELETION_FAILED_KICK_REASON,
 } from "./WorldDeletionController";
 import type { IEnsureWorldExistsOpts } from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldManager } from "@/world/WorldManager";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import { DEFAULT_TERRAIN_GENERATOR_ID } from "@lorahworld/common/ChunkTerrainGenerator";
 
@@ -35,8 +37,8 @@ function storedWorld(
 interface ISetupOpts {
   /** Worlds the fake delete query knows about, keyed by id. */
   stored?: readonly WorldDefinition[];
-  /** Players closeWorld reports as kicked. */
-  kicked?: number;
+  /** Socket ids closeWorld reports as kicked. */
+  kickedSockets?: readonly string[];
   /** Makes the fake delete query reject, to test cleanup on failure. */
   deleteFailure?: Error;
 }
@@ -49,17 +51,29 @@ function setup(opts: ISetupOpts = {}) {
     ]),
   );
   // Ordered trace of everything the controller did, so tests can assert the
-  // kick happens before the delete and the release always happens last.
+  // kick happens before the delete and the notification always comes last,
+  // after the world id has been released for joins again.
   const calls: string[] = [];
   const recreated: IEnsureWorldExistsOpts[] = [];
+  const notifications: {
+    socket_ids: readonly string[];
+    event: AnnounceWorldDeletedEvent;
+  }[] = [];
 
   const worlds = {
-    closeWorld: (worldId: string, reason: string): Promise<number> => {
-      calls.push(`close:${worldId}:${reason}`);
-      return Promise.resolve(opts.kicked ?? 0);
+    closeWorld: (worldId: string): Promise<readonly string[]> => {
+      calls.push(`close:${worldId}`);
+      return Promise.resolve(opts.kickedSockets ?? []);
     },
     releaseWorld: (worldId: string): void => {
       calls.push(`release:${worldId}`);
+    },
+    notifyWorldDeleted: (
+      socket_ids: readonly string[],
+      event: AnnounceWorldDeletedEvent,
+    ): void => {
+      calls.push(`notify:${event.world}:${event.destination.kind}`);
+      notifications.push({ socket_ids, event });
     },
   } as unknown as WorldManager;
 
@@ -90,14 +104,14 @@ function setup(opts: ISetupOpts = {}) {
     logger: noopLogger,
   });
 
-  return { controller, calls, recreated, stored };
+  return { controller, calls, recreated, notifications, stored };
 }
 
 describe("WorldDeletionController", () => {
   test("kicks the world's players before deleting its rows", async () => {
     const { controller, calls } = setup({
       stored: [storedWorld("old_world")],
-      kicked: 2,
+      kickedSockets: ["s1", "s2"],
     });
     const result = await controller.deleteWorld({
       world: "old_world",
@@ -108,15 +122,17 @@ describe("WorldDeletionController", () => {
     expect(result!.deleted.id).toBe("old_world");
     expect(result!.kicked_players).toBe(2);
     expect(calls).toEqual([
-      `close:old_world:${WORLD_DELETED_KICK_REASON}`,
+      "close:old_world",
       "delete:old_world",
       "release:old_world",
+      "notify:old_world:lobby",
     ]);
   });
 
-  test("does not regenerate a world that is not the default world", async () => {
-    const { controller, recreated } = setup({
+  test("sends players of a non-default world to the lobby", async () => {
+    const { controller, recreated, notifications } = setup({
       stored: [storedWorld("old_world")],
+      kickedSockets: ["s1"],
     });
     const result = await controller.deleteWorld({
       world: "old_world",
@@ -125,14 +141,27 @@ describe("WorldDeletionController", () => {
 
     expect(result!.regenerated).toBeNull();
     expect(recreated).toHaveLength(0);
+    expect(notifications).toEqual([
+      {
+        socket_ids: ["s1"],
+        event: {
+          type: "worldDeleted",
+          world: "old_world",
+          reason: WORLD_DELETED_KICK_REASON,
+          destination: { kind: "lobby" },
+        },
+      },
+    ]);
   });
 
-  test("regenerates the default world with the configured default terrain generator", async () => {
+  test("regenerates the default world and sends its players into the fresh world", async () => {
     // The stored default world was created with the legacy generator; the
     // regenerated one must use the *currently configured* default instead —
-    // this is the production hills_v1 → biome_v1 swap.
-    const { controller, calls, recreated } = setup({
+    // this is the production hills_v1 → biome_v1 swap — and the kicked
+    // players are sent straight into it rather than dropped at the lobby.
+    const { controller, calls, recreated, notifications } = setup({
       stored: [storedWorld(DEFAULT_WORLD_ID, "hills_v1")],
+      kickedSockets: ["s1", "s2"],
     });
     const result = await controller.deleteWorld({
       world: DEFAULT_WORLD_ID,
@@ -151,17 +180,30 @@ describe("WorldDeletionController", () => {
         terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
       },
     ]);
-    // The world id only reopens for joins after the fresh row exists.
+    expect(notifications).toEqual([
+      {
+        socket_ids: ["s1", "s2"],
+        event: {
+          type: "worldDeleted",
+          world: DEFAULT_WORLD_ID,
+          reason: WORLD_DELETED_KICK_REASON,
+          destination: { kind: "world", world: DEFAULT_WORLD_ID },
+        },
+      },
+    ]);
+    // The notification is last, after the fresh row exists and the world id
+    // is released — so a client that rejoins on receipt is never refused.
     expect(calls).toEqual([
-      `close:${DEFAULT_WORLD_ID}:${WORLD_DELETED_KICK_REASON}`,
+      `close:${DEFAULT_WORLD_ID}`,
       `delete:${DEFAULT_WORLD_ID}`,
       `recreate:${DEFAULT_WORLD_ID}`,
       `release:${DEFAULT_WORLD_ID}`,
+      `notify:${DEFAULT_WORLD_ID}:world`,
     ]);
   });
 
   test("resolves null for an unknown world, still releasing the world id", async () => {
-    const { controller, calls } = setup({ stored: [] });
+    const { controller, calls, notifications } = setup({ stored: [] });
     const result = await controller.deleteWorld({
       world: "no_such_world",
       admin_uid: ADMIN_UID,
@@ -169,10 +211,13 @@ describe("WorldDeletionController", () => {
 
     expect(result).toBeNull();
     expect(calls).toContain("release:no_such_world");
+    // Nobody was in a world that does not exist, so nobody is notified.
+    expect(notifications).toHaveLength(0);
   });
 
-  test("releases the world id even when the deletion fails", async () => {
-    const { controller, calls } = setup({
+  test("on failure, releases the world id and sends the kicked players to the lobby", async () => {
+    const { controller, calls, notifications } = setup({
+      kickedSockets: ["s1"],
       deleteFailure: new Error("db unavailable"),
     });
     await expect(
@@ -181,6 +226,25 @@ describe("WorldDeletionController", () => {
         admin_uid: ADMIN_UID,
       }),
     ).rejects.toThrow("db unavailable");
-    expect(calls).toContain(`release:${DEFAULT_WORLD_ID}`);
+
+    // Players were already kicked when the failure hit: they are sent to the
+    // lobby (with release first, so they can rejoin the surviving world).
+    expect(calls).toEqual([
+      `close:${DEFAULT_WORLD_ID}`,
+      `delete:${DEFAULT_WORLD_ID}`,
+      `release:${DEFAULT_WORLD_ID}`,
+      `notify:${DEFAULT_WORLD_ID}:lobby`,
+    ]);
+    expect(notifications).toEqual([
+      {
+        socket_ids: ["s1"],
+        event: {
+          type: "worldDeleted",
+          world: DEFAULT_WORLD_ID,
+          reason: WORLD_DELETION_FAILED_KICK_REASON,
+          destination: { kind: "lobby" },
+        },
+      },
+    ]);
   });
 });

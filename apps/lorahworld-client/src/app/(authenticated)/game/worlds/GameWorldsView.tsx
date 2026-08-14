@@ -196,7 +196,11 @@ function DeleteWorldButton({
           title: `Deleted world '${world.name}'`,
           description: [
             response.kicked_players > 0
-              ? `${response.kicked_players} player(s) were kicked back to the lobby.`
+              ? `${response.kicked_players} player(s) were ${
+                  response.world_regenerated
+                    ? "moved into the regenerated world"
+                    : "kicked back to the lobby"
+                }.`
               : null,
             response.world_regenerated
               ? `The default world was regenerated from scratch with terrain generator '${defaultTerrainGenerator}'.`
@@ -241,12 +245,18 @@ function DeleteWorldButton({
           <AlertDialogDescription>
             This permanently deletes the world, including all of its terrain
             and blocks.{" "}
-            {world.player_count > 0
-              ? `The ${world.player_count} player(s) currently in it will be kicked back to the lobby. `
-              : "Any players in it will be kicked back to the lobby. "}
             {isDefaultWorld
-              ? `This is the server's default world, so it will be regenerated from scratch with terrain generator '${defaultTerrainGenerator}'.`
-              : "This action cannot be undone."}
+              ? `This is the server's default world, so it will be regenerated from scratch with terrain generator '${defaultTerrainGenerator}'` +
+                `${
+                  world.player_count > 0
+                    ? `, and the ${world.player_count} player(s) currently in it will be moved into the regenerated world.`
+                    : ", and any players in it will be moved into the regenerated world."
+                }`
+              : `${
+                  world.player_count > 0
+                    ? `The ${world.player_count} player(s) currently in it will be kicked back to the lobby. `
+                    : "Any players in it will be kicked back to the lobby. "
+                }This action cannot be undone.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -288,6 +288,25 @@ The same applies in local development against the dev stack's database
 `apps/lorahworld-server/.env` before starting `bun run dev`, or insert into
 the local `admins` table with the same SQL.
 
+### Deleting a world (and regenerating the default world)
+
+Admins can delete a world from the lobby's "Manage Worlds" view
+(`/game/worlds`): each row has a delete button behind a confirmation dialog.
+Deleting a world permanently removes its stored terrain and blocks, and any
+players currently in it are kicked out of it — to the lobby, or straight
+into a replacement world when there is one (see below).
+
+Deleting the server's **default** world (the `WORLD_ID` env var, default
+`lorahworld`) does not leave the server without a world: it is immediately
+re-created from scratch with a fresh clock and the currently **configured**
+default terrain generator, and the players who were in it are moved straight
+into the regenerated world (they ride a loading screen into the fresh
+terrain rather than being dropped at the lobby). That is the supported way
+to move a long-lived server off a legacy world: a server whose default world
+was generated with `hills_v1` keeps that generator forever (the generator is
+stored per world), so deleting the default world from "Manage Worlds"
+regenerates it with the current default generator (`biome_v1`).
+
 ### Healthcheck endpoints
 
 Each layer of the production stack answers its own unauthenticated

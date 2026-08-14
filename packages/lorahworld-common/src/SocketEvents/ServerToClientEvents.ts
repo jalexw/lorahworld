@@ -28,6 +28,7 @@ import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemoved
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
 import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
+import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -60,6 +61,11 @@ export interface ServerToClientEvents {
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
   chatMessage: (event: AnnounceChatMessageEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;
+  /**
+   * Sent to every socket in a world's room when an admin deletes that world.
+   * The world no longer exists, so the client returns the player to the lobby.
+   */
+  worldDeleted: (event: AnnounceWorldDeletedEvent) => void;
   terrainLoaded: (event: OnLoadTerrainEvent) => void;
   serverConfig: (event: AnnounceServerConfigEvent) => void;
 }

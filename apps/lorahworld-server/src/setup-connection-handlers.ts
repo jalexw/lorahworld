@@ -24,6 +24,7 @@ import {
   createPlaceBlockRequestSchema,
   createBreakBlockRequestSchema,
   createSetTimeRequestSchema,
+  createDeleteWorldRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
   type SendChatMessageRequest,
@@ -35,6 +36,7 @@ import {
   type SetTimeResponse,
   type QueryWorldsResponse,
   type WorldOverview,
+  type DeleteWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
 import {
@@ -51,6 +53,10 @@ import type { WorldManager } from "./world/WorldManager";
 import type { ICharacterStore } from "./characters/ICharacterStore";
 import type { IAdminStore } from "./admin/IAdminStore";
 import type { IWorldTimeController } from "./admin/WorldTimeController";
+import type {
+  IWorldDeletionController,
+  IWorldDeletionResult,
+} from "./admin/WorldDeletionController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
@@ -65,6 +71,7 @@ const castSpellRequestSchema = createCastSpellRequestSchema(z);
 const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
 const breakBlockRequestSchema = createBreakBlockRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
+const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 
 /**
  * One entry per authenticated user currently connected to the server; a
@@ -117,6 +124,8 @@ export interface ISetupConnectionHandlersOpts {
   admins: IAdminStore;
   /** Applies the admin setTime command (persistence + live worlds). */
   worldTime: IWorldTimeController;
+  /** Applies the admin deleteWorld command (kick + delete + regenerate). */
+  worldDeletion: IWorldDeletionController;
   /** Lists every stored world, for the admin queryWorlds command. */
   listWorlds: () => Promise<readonly WorldDefinition[]>;
   /**
@@ -132,6 +141,7 @@ export default function setupConnectionHandlers({
   characters,
   admins,
   worldTime,
+  worldDeletion,
   listWorlds,
   config,
 }: ISetupConnectionHandlersOpts): void {
@@ -673,6 +683,79 @@ export default function setupConnectionHandlers({
               `Error handling queryWorlds: ${e instanceof Error ? e.message : String(e)}`,
             );
             ack({ ok: false, reason: "Failed to list worlds." });
+          });
+      },
+    );
+
+    // Admin command: permanently delete a world (terrain and blocks cascade),
+    // kicking any players in it back to the lobby first. The server's default
+    // world is re-created from scratch afterwards — with the currently
+    // configured default terrain generator — so joins always have a world to
+    // land in. Answered entirely through the acknowledgement; a deleteWorld
+    // without one is ignored rather than deleting anything silently.
+    socket.on(
+      "deleteWorld",
+      (
+        world: WorldId,
+        ack: (response: DeleteWorldResponse) => void,
+      ): void => {
+        if (typeof ack !== "function") {
+          error(
+            `Ignoring deleteWorld from socket '${socket.id}': no acknowledgement callback.`,
+          );
+          return;
+        }
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring deleteWorld from socket '${socket.id}': no authenticated uid.`,
+          );
+          ack({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+        const parsed = deleteWorldRequestSchema.safeParse({ world });
+        if (!parsed.success) {
+          error(
+            `Received invalid deleteWorld request from socket '${socket.id}'`,
+          );
+          ack({
+            ok: false,
+            reason: "Invalid deleteWorld request: expected a world id.",
+          });
+          return;
+        }
+        const world_id: WorldId = parsed.data.world;
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing deleteWorld from player '${uid}': they are not an admin.`,
+              );
+              ack({ ok: false, reason: "Only admins can delete worlds." });
+              return;
+            }
+            const result: IWorldDeletionResult | null =
+              await worldDeletion.deleteWorld({
+                world: world_id,
+                admin_uid: uid,
+              });
+            if (!result) {
+              ack({ ok: false, reason: `Unknown world '${world_id}'.` });
+              return;
+            }
+            ack({
+              ok: true,
+              world: result.deleted.id,
+              kicked_players: result.kicked_players,
+              world_regenerated: result.regenerated !== null,
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling deleteWorld: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            ack({ ok: false, reason: "Failed to delete the world." });
           });
       },
     );

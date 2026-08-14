@@ -26,6 +26,12 @@ export interface PlayerMovementsStoreActions {
   ) => void;
 
   clearPlayerMovement: (uid: string) => void;
+
+  /**
+   * Forget every player's movement — for leaving a world entirely (e.g. it
+   * was deleted), so players who never rejoin do not linger as ghosts.
+   */
+  clearAllPlayerMovements: () => void;
 }
 
 export interface PlayerMovementsStore
@@ -84,6 +90,8 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
         return { player_positions: remaining };
       });
       },
+
+    clearAllPlayerMovements: () => set({ player_positions: {} }),
   })),
 );
 

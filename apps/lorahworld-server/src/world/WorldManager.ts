@@ -15,6 +15,7 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
@@ -59,6 +60,10 @@ export class WorldManager {
   private readonly worlds: Map<string, WorldHandle> = new Map();
   private readonly sockets: SocketUserMap = new SocketUserMap();
   private readonly idleShutdownMs: number;
+  // Worlds an admin is currently deleting: joins into them are refused until
+  // the deletion completes (releaseWorld), so a join racing the deletion can
+  // never spin up a fresh worker over half-deleted database rows.
+  private readonly closingWorlds: Set<string> = new Set();
 
   public constructor(opts: IWorldManagerOpts) {
     this.opts = opts;
@@ -125,6 +130,15 @@ export class WorldManager {
     }
 
     const worldId: string = this.opts.defaultWorldId;
+    if (this.closingWorlds.has(worldId)) {
+      this.opts.logger.log(
+        `Rejecting join from player '${req.uid}': world '${worldId}' is being deleted.`,
+      );
+      socket.emit("joinRejected", {
+        reason: "The world is currently being deleted. Try again shortly.",
+      });
+      return;
+    }
     const handle = this.ensureWorld(worldId);
     handle.addPlayer();
     this.sockets.associate(socket.id, {
@@ -283,6 +297,66 @@ export class WorldManager {
     }
     handle.setWorldTimeEpoch(world_time_epoch_ms);
     return true;
+  }
+
+  /**
+   * Kick every player out of a world and tear its worker down, for an admin
+   * deleting the world. Each socket in the world is dropped from the world's
+   * room and has its association removed; the worker is then closed and
+   * awaited, so when this resolves no more terrain/block writes for the
+   * world are in flight. New joins into the world are refused until
+   * {@link releaseWorld} is called (after the caller has finished the
+   * database side of the deletion).
+   *
+   * The kicked sockets are *not* told anything here: the deletion is still
+   * in progress, so where they should go (the lobby, or the regenerated
+   * world) is not yet known. Returns their socket ids so the caller can tell
+   * them via {@link notifyWorldDeleted} once the deletion has completed.
+   */
+  public async closeWorld(worldId: string): Promise<readonly string[]> {
+    this.closingWorlds.add(worldId);
+    const roomName: string = this.roomName(worldId);
+    const kicked: string[] = [];
+    for (const [socketId, association] of this.sockets.entries()) {
+      if (association.world_id !== worldId) {
+        continue;
+      }
+      this.sockets.remove(socketId);
+      kicked.push(socketId);
+      const socket = this.opts.server.of("/").sockets.get(socketId);
+      void socket?.leave(roomName);
+    }
+    const handle = this.worlds.get(worldId);
+    if (handle) {
+      await handle.close();
+    }
+    if (kicked.length > 0) {
+      this.opts.logger.log(
+        `Kicked ${kicked.length} player(s) out of world '${worldId}' for its deletion.`,
+      );
+    }
+    return kicked;
+  }
+
+  /** Allow joins into a world id again once its deletion has completed. */
+  public releaseWorld(worldId: string): void {
+    this.closingWorlds.delete(worldId);
+  }
+
+  /**
+   * Tell sockets kicked by a world deletion that the world is gone and where
+   * they go next (see {@link closeWorld} — the event is deliberately sent
+   * after the deletion has completed, so a client that immediately rejoins
+   * the destination world is never refused by the deletion-in-progress
+   * guard). Sockets that disconnected while the deletion ran are skipped.
+   */
+  public notifyWorldDeleted(
+    socketIds: readonly string[],
+    event: AnnounceWorldDeletedEvent,
+  ): void {
+    for (const socketId of socketIds) {
+      this.opts.server.of("/").sockets.get(socketId)?.emit("worldDeleted", event);
+    }
   }
 
   /** Ids of worlds with a live (spawning or running) worker. */

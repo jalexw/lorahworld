@@ -12,6 +12,7 @@ import type { PlaceBlockRequest } from "./PlaceBlockRequest";
 import type { BreakBlockRequest } from "./BreakBlockRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
+import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -60,4 +61,17 @@ export interface ClientToServerEvents {
    * listed in the server's admins table.
    */
   queryWorlds: (ack: (response: QueryWorldsResponse) => void) => void;
+  /**
+   * Admin command: permanently delete the named world — terrain and blocks
+   * included — kicking any players currently in it back to the lobby (each
+   * receives a `worldDeleted` event). Deleting the server's default world
+   * re-creates it from scratch with the currently configured default terrain
+   * generator, so the server always keeps a world for joins to land in.
+   * Answered through the acknowledgement — a refusal with a reason for
+   * players that are not listed in the server's admins table.
+   */
+  deleteWorld: (
+    world: WorldId,
+    ack: (response: DeleteWorldResponse) => void,
+  ) => void;
 }

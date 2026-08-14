@@ -6,6 +6,7 @@ import useGameLoadingState from "@/hooks/useGameLoadingState";
 import useHandleOnPlayerJoinServerEvent from "@/game/hooks/useHandleOnPlayerJoinServerEvent";
 import useHandleOnPlayerMovedEvent from "@/game/hooks/useHandlePlayerMovedEvent";
 import useHandlePlayerLeftEvent from "@/game/hooks/useHandlePlayerLeftEvent";
+import useHandleWorldDeletedEvent from "@/game/hooks/useHandleWorldDeletedEvent";
 import TimeSyncProvider from "@/providers/TimeSyncProvider";
 import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents";
 import useHandlePlayerStateUpdatedEvent from "@/game/hooks/useHandlePlayerStateUpdatedEvent";
@@ -27,6 +28,7 @@ function GameLogicAfterControllerConnected({
   useHandleOnPlayerJoinServerEvent();
   useHandleOnPlayerMovedEvent();
   useHandlePlayerLeftEvent();
+  useHandleWorldDeletedEvent();
   useHandlePlayerSpawnEvents();
   useHandlePlayerStateUpdatedEvent();
   useHandleChatMessageEvent();

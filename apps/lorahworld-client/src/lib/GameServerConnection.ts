@@ -6,6 +6,7 @@ import type {
   ClientToServerEvents,
   CreateCharacterRequest,
   DeleteCharacterRequest,
+  DeleteWorldResponse,
   MeleeAttackRequest,
   PlaceBlockRequest,
   QueryWorldsResponse,
@@ -276,6 +277,37 @@ class GameServerConnection {
         .emit(
           "queryWorlds",
           (err: Error | null, response: QueryWorldsResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: permanently delete the named world — terrain and blocks
+   * included — kicking any players currently in it back to the lobby. The
+   * server's default world is re-created from scratch afterwards (with the
+   * currently configured default terrain generator). Resolves with the
+   * server's answer — which is a refusal when the player is not an admin —
+   * or rejects if the server never answers.
+   */
+  public deleteWorld(
+    world: WorldId,
+    timeoutMs: number,
+  ): Promise<DeleteWorldResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "deleteWorld",
+          world,
+          (err: Error | null, response: DeleteWorldResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

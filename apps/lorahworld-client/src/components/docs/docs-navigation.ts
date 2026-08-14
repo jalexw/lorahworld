@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Mountain,
   PawPrint,
   Sparkles,
   Swords,
@@ -48,6 +49,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every creature that spawns in the world, in 3D, with the stats it fights you with.",
     icon: PawPrint,
+  },
+  {
+    href: "/docs/terrain-generators",
+    label: "Terrain Generators",
+    description:
+      "Every way a world's landscape can be rolled, from the flat legacy plains to biomes.",
+    icon: Mountain,
   },
 ];
 

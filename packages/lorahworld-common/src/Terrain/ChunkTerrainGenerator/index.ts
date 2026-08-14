@@ -6,6 +6,7 @@ export {
   DEFAULT_TERRAIN_GENERATOR_ID,
   isKnownTerrainGeneratorId,
   listTerrainGeneratorIds,
+  listTerrainGenerators,
   resolveTerrainGenerator,
 } from "./registry";
 export {
@@ -28,6 +29,10 @@ export {
   BIOME_IDS,
   MOUNTAINS_MIN_HEIGHT_LEVEL,
   BEACH_MAX_HEIGHT_LEVEL,
+  // The biomes generator's height range clashes by name with the hills
+  // generator's (exported above), so it is re-exported under aliased names.
+  OCEAN_HEIGHT_LEVEL as BIOMES_OCEAN_HEIGHT_LEVEL,
+  MAX_LAND_HEIGHT_LEVEL as BIOMES_MAX_LAND_HEIGHT_LEVEL,
   biomeChunkHeightLevel,
   chunkMoisture,
   chunkBiome,

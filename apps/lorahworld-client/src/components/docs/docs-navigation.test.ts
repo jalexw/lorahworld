@@ -25,6 +25,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/items",
       "/docs/spells",
       "/docs/mobs",
+      "/docs/terrain-generators",
     ]);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
@@ -42,6 +43,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/items",
       "/docs/spells",
       "/docs/mobs",
+      "/docs/terrain-generators",
     ]);
   });
 });

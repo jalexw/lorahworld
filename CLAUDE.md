@@ -503,9 +503,13 @@ spell cast height and the player hitbox on the server simulation
 (`Combat/character-metrics.ts`, reading `state.player_appearances`), the
 block-placement crush check (`PLAYER_BODY_HEIGHT` × scale), the first-person
 eye level and third-person aim ray (`lib/CameraPosition.ts`), the aim ray for
-block targeting, the overhead health bar offset, and the headshot framing. A
-tall character is a proportionally bigger target; a short one casts from a
-proportionally lower origin the crosshair still marks.
+block targeting, and the headshot framing. A tall character is a
+proportionally bigger target; a short one casts from a proportionally lower
+origin the crosshair still marks. The overhead health bar goes one step
+further: it anchors to the *measured* top of the character's rendered rig
+(`measureCharacterModelTopY`, reading the `CHARACTER_RIG_NAME` group), so
+tall hair and scaled-up heads push the bar upward instead of poking through
+it — the scale-derived constant is only the pre-measurement fallback.
 
 Body type shapes the silhouette rather than the size: `PlayerModelShape`
 takes `{ bodyType }` and narrows the shoulder joints for the female build

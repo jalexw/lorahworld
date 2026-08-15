@@ -1,8 +1,16 @@
 "use client";
 
-import { useRef, type ReactElement } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+} from "react";
 import type { Group } from "three";
-import CharacterModel from "@/game/character/CharacterModel";
+import CharacterModel, {
+  measureCharacterModelTopY,
+} from "@/game/character/CharacterModel";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimationsController";
 import useCharacterRotationController from "@/game/hooks/useCharacterRotationController";
@@ -17,18 +25,52 @@ import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
-import { getCharacterHeightScale } from "@lorahworld/common/player";
+import {
+  getCharacterHeightScale,
+  type PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 /**
- * Height above a character's feet to float their overhead health bar at, for
- * the classic rig (appearance height scale 1): the rig's head tops out around
- * y≈2.9 (head joint at 2.2 + the head sphere), so this clears the default
- * head with room for most hair styles. A specific character's bar floats at
- * this times their appearance's height scale, since the whole model scales
- * with it.
+ * Fallback height above a character's feet for their overhead health bar,
+ * for the classic rig (appearance height scale 1): the rig's head tops out
+ * around y≈2.9 (head joint at 2.2 + the head sphere), so this clears the
+ * default head. Only used (times the appearance's height scale) until the
+ * rendered rig has been measured — the bar's real anchor comes from
+ * {@link useOverheadAnchorHeight}, so tall hair and scaled-up heads push the
+ * bar up instead of poking through it.
  */
 export const PLAYER_HEALTH_BAR_HEIGHT = 3.15;
+
+/** Gap between the measured top of a character's rig and their health bar. */
+const HEALTH_BAR_CLEARANCE = 0.25;
+
+/**
+ * Height above a character's feet to float overhead UI at, measured from the
+ * character's own rendered rig (hair style, head scale and height scale
+ * included) — the same measure-what-was-drawn trick the headshot framing
+ * uses. Measured right after mount, before the animation mixer's first tick
+ * poses the rig, so the measurement reads the rest pose; a mid-session
+ * appearance change (rare — appearances are join-time data) re-measures the
+ * updated geometry. Falls back to the classic-rig constant scaled by the
+ * appearance's height until a measurement lands.
+ */
+function useOverheadAnchorHeight(
+  modelRef: RefObject<Group | null>,
+  appearance: PlayerAppearanceDefinition,
+): number {
+  const [measuredTopY, setMeasuredTopY] = useState<number | null>(null);
+
+  useLayoutEffect((): void => {
+    const model: Group | null = modelRef.current;
+    setMeasuredTopY(model ? measureCharacterModelTopY(model) : null);
+  }, [modelRef, appearance]);
+
+  if (measuredTopY === null) {
+    return PLAYER_HEALTH_BAR_HEIGHT * getCharacterHeightScale(appearance);
+  }
+  return measuredTopY + HEALTH_BAR_CLEARANCE;
+}
 
 /**
  * The overhead health bar for a remote player, floating above their head.
@@ -39,10 +81,10 @@ export const PLAYER_HEALTH_BAR_HEIGHT = 3.15;
  */
 function RemotePlayerHealthBar({
   uid,
-  heightScale,
+  heightAboveBase,
 }: {
   uid: string;
-  heightScale: number;
+  heightAboveBase: number;
 }): ReactElement | null {
   const health: number | undefined = usePlayerStatesStore(
     (state) => state.player_states[uid]?.health,
@@ -60,7 +102,7 @@ function RemotePlayerHealthBar({
     <BillboardHealthBar
       health={health}
       maxHealth={maxHealth}
-      heightAboveBase={PLAYER_HEALTH_BAR_HEIGHT * heightScale}
+      heightAboveBase={heightAboveBase}
     />
   );
 }
@@ -84,6 +126,11 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
 
   const appearance = usePlayerAppearancesStore(
     (state) => state.appearances[uid],
+  );
+  const resolvedAppearance = appearance ?? DefaultCharacterAppearance;
+  const overheadAnchorHeight: number = useOverheadAnchorHeight(
+    modelRef,
+    resolvedAppearance,
   );
 
   const { actions } = useCharacterAnimations(modelRef);
@@ -120,13 +167,10 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
   return (
     <CharacterModel
       ref={modelRef}
-      appearance={appearance ?? DefaultCharacterAppearance}
+      appearance={resolvedAppearance}
       heldItemTypeId={null}
     >
-      <RemotePlayerHealthBar
-        uid={uid}
-        heightScale={getCharacterHeightScale(appearance)}
-      />
+      <RemotePlayerHealthBar uid={uid} heightAboveBase={overheadAnchorHeight} />
     </CharacterModel>
   );
 }

@@ -13,6 +13,7 @@ import {
 } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import BodyParts from "./CharacterBodyPartEnum";
+import { CHARACTER_RIG_NAME } from "./character-rig-name";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BaseCharacterModelJointsContext from "@/contexts/BaseCharacterModelJointsContext";
 
@@ -57,8 +58,9 @@ export interface CharacterModelProps {
  * shrinks or stretches that motion in proportion — so a crouch drops a short
  * character exactly as far as their shorter legs fold, and a held item scales
  * with the hand that grips it. Extra `children` (e.g. the overhead health
- * bar) stay outside the scaled group; height-dependent offsets for those are
- * the caller's business (via `getCharacterHeightScale`).
+ * bar) stay outside the scaled group; anchoring those above the character is
+ * the caller's business — measure the rendered rig with
+ * `measureCharacterModelTopY`, or derive from `getCharacterHeightScale`.
  */
 function CharacterModel({
   appearance,
@@ -106,8 +108,14 @@ function CharacterModel({
   return (
     <group ref={ref}>
       <BaseCharacterModelJointsContext.Provider value={jointPositions}>
-        {/* The whole rig scales uniformly with the appearance's height */}
-        <group scale={[heightScale, heightScale, heightScale]}>
+        {/* The whole rig scales uniformly with the appearance's height. The
+            group is named so measuring code (e.g. the overhead health bar
+            anchor) can find the rig without also measuring the extra
+            children carried outside it. */}
+        <group
+          name={CHARACTER_RIG_NAME}
+          scale={[heightScale, heightScale, heightScale]}
+        >
           {/* Upper body: torso pivots at the hip center and carries head + arms */}
           <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
             <group name={BodyParts.torso}>

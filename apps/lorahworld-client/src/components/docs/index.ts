@@ -35,5 +35,10 @@ export {
   mobSpawnShare,
   mobWikiAnchorId,
 } from "./mob-wiki-stats";
+export {
+  buildTerrainGeneratorWikiStats,
+  isDefaultTerrainGenerator,
+  terrainGeneratorWikiAnchorId,
+} from "./terrain-generator-wiki-stats";
 export { default as MobPreview } from "./mob-preview";
 export type { MobPreviewProps } from "./mob-preview";

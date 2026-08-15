@@ -13,6 +13,7 @@ import {
   listMobTypeDefinitions,
   listSpellDefinitions,
 } from "@lorahworld/common/Combat";
+import { listTerrainGenerators } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
   DocsArticleHeader,
   listDocsArticleEntries,
@@ -27,10 +28,12 @@ function articleEntryCounts(): Record<string, string> {
   const items: number = listItemTypeDefinitions().length;
   const spells: number = listSpellDefinitions().length;
   const mobs: number = listMobTypeDefinitions().length;
+  const generators: number = listTerrainGenerators().length;
   return {
     "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
     "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,
     "/docs/mobs": `${mobs} ${mobs === 1 ? "mob" : "mobs"}`,
+    "/docs/terrain-generators": `${generators} ${generators === 1 ? "generator" : "generators"}`,
   };
 }
 
@@ -41,7 +44,7 @@ export default function DocsIndexPage(): ReactElement {
     <article className="flex flex-col gap-6">
       <DocsArticleHeader
         title="Lorahworld Wiki"
-        description="Field notes on the things you can carry, cast and fight in Lorahworld."
+        description="Field notes on the things you can carry, cast and fight in Lorahworld — and the ground it all stands on."
       />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -74,11 +77,11 @@ export default function DocsIndexPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           Nothing here is written by hand twice. Every entry is rendered from
           the same registries the game itself runs on — the item types and
-          their use actions, the spell definitions, the mob types, and the
-          shared combat tuning constants — so the wiki changes when the game
-          does, and the stats you read are the ones the server simulates. The
-          mobs even pose for their portraits in the models the game draws them
-          with.
+          their use actions, the spell definitions, the mob types, the terrain
+          generators, and the shared combat tuning constants — so the wiki
+          changes when the game does, and the stats you read are the ones the
+          server simulates. The mobs even pose for their portraits in the
+          models the game draws them with.
         </p>
       </section>
     </article>

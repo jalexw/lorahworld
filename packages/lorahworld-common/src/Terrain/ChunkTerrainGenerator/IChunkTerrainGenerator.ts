@@ -27,6 +27,10 @@ export interface IGenerateChunkTerrainContext {
  */
 export interface IChunkTerrainGenerator {
   id: TerrainGeneratorId;
+  /** Human-readable name, shown wherever generators are listed (e.g. the wiki). */
+  display_name: string;
+  /** The kind of landscape this generator rolls, in a sentence or two. */
+  description: string;
   generateChunkTerrain: (
     chunkCoords: ChunkCoordinates,
     context: IGenerateChunkTerrainContext,

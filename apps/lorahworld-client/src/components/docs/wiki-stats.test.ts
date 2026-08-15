@@ -18,11 +18,28 @@ import {
   spellProjectileRange,
 } from "./spell-wiki-stats";
 import {
+  BIOME_IDS,
+  BIOMES_TERRAIN_GENERATOR_ID,
+  DEFAULT_TERRAIN_GENERATOR_ID,
+  FLAT_TERRAIN_GENERATOR_ID,
+  HILLS_TERRAIN_GENERATOR_ID,
+  listTerrainGenerators,
+  MAX_LAND_HEIGHT_LEVEL,
+  OCEAN_HEIGHT_LEVEL,
+  resolveTerrainGenerator,
+  STONE_MIN_HEIGHT_LEVEL,
+} from "@lorahworld/common/ChunkTerrainGenerator";
+import {
   buildMobWikiStats,
   mobDamagePerSecond,
   mobSpawnShare,
   mobWikiAnchorId,
 } from "./mob-wiki-stats";
+import {
+  buildTerrainGeneratorWikiStats,
+  isDefaultTerrainGenerator,
+  terrainGeneratorWikiAnchorId,
+} from "./terrain-generator-wiki-stats";
 import type { WikiStat } from "./wiki-stat-list";
 
 function statValue(stats: readonly WikiStat[], label: string): unknown {
@@ -130,5 +147,54 @@ describe("mob wiki stats", () => {
         `mob-${definition.mob_type_id}`,
       );
     }
+  });
+});
+
+describe("terrain generator wiki stats", () => {
+  test("every generator in the registry documents itself", () => {
+    for (const generator of listTerrainGenerators()) {
+      expect(buildTerrainGeneratorWikiStats(generator).length).toBeGreaterThan(
+        0,
+      );
+      expect(terrainGeneratorWikiAnchorId(generator.id)).toBe(
+        `terrain-generator-${generator.id}`,
+      );
+    }
+  });
+
+  test("exactly one generator is the default for new worlds", () => {
+    const defaults = listTerrainGenerators().filter(isDefaultTerrainGenerator);
+    expect(defaults.map((generator) => generator.id)).toEqual([
+      DEFAULT_TERRAIN_GENERATOR_ID,
+    ]);
+  });
+
+  test("the hills stats quote the shared tuning constants", () => {
+    const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
+      resolveTerrainGenerator(HILLS_TERRAIN_GENERATOR_ID),
+    );
+    expect(statValue(stats, "Height levels")).toBe(
+      `${OCEAN_HEIGHT_LEVEL} to ${MAX_LAND_HEIGHT_LEVEL}`,
+    );
+    expect(statValue(stats, "Bare stone from level")).toBe(
+      String(STONE_MIN_HEIGHT_LEVEL),
+    );
+    expect(statValue(stats, "Voxel decorations")).toBe("None");
+  });
+
+  test("the biomes stats count the registered biomes and their trees", () => {
+    const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
+      resolveTerrainGenerator(BIOMES_TERRAIN_GENERATOR_ID),
+    );
+    expect(statValue(stats, "Biomes")).toBe(String(BIOME_IDS.length));
+    expect(statValue(stats, "Voxel decorations")).toBe("Yes");
+  });
+
+  test("the flat legacy world stays a plane with no decorations", () => {
+    const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
+      resolveTerrainGenerator(FLAT_TERRAIN_GENERATOR_ID),
+    );
+    expect(statValue(stats, "Surface")).toBe("One flat plane at height 0");
+    expect(statValue(stats, "Voxel decorations")).toBe("None");
   });
 });

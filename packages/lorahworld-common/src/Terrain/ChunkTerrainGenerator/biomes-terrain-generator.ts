@@ -417,6 +417,12 @@ export function treeBlocks(plan: ITreePlan): WorldBlockDefinition[] {
 
 export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
   id: BIOMES_TERRAIN_GENERATOR_ID,
+  display_name: "Biomes",
+  description:
+    "Two seeded noise fields shape every chunk: elevation carves oceans, " +
+    "beaches and stone mountains while moisture splits the land into desert, " +
+    "plains and forest — with voxel trees, and layered cliffs showing the " +
+    "stone beneath the topsoil.",
   generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;
     const chunk_x: number = chunkCoords.x;

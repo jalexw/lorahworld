@@ -173,6 +173,11 @@ export { cliffGapFaceForBorder } from "./chunk-border-helpers";
 
 export const HillsTerrainGenerator: IChunkTerrainGenerator = {
   id: HILLS_TERRAIN_GENERATOR_ID,
+  display_name: "Rolling Hills",
+  description:
+    "Seeded value-noise hills: flat grass plateaus joined by walkable ramps, " +
+    "cliff faces sealing every sheer drop, flat ocean in the lowlands and " +
+    "bare stone on the highest hilltops.",
   generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;
     const chunk_x: number = chunkCoords.x;

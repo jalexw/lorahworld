@@ -557,12 +557,17 @@ prose: `/docs/items` walks `ITEM_TYPES` (describing each item by its
 `use_action` — a melee weapon gets the shared melee tuning constants, a spell
 focus inherits the cost and damage of the spell it casts), `/docs/spells`
 walks `SPELLS`, listing the items that cast each spell by filtering the item
-registry, and `/docs/mobs` walks `MOB_TYPES`. The item and spell pages
-cross-link through per-entry anchors (`#item-<id>` / `#spell-<id>`; mob
-entries anchor as `#mob-<id>`). Adding an item, a spell or a mob therefore
-documents itself; adding a wiki *page* is a route under `app/docs/` plus an
-entry in `components/docs/docs-navigation.ts` (which the sidebar and the
-wiki's landing page both render).
+registry, `/docs/mobs` walks `MOB_TYPES`, and `/docs/terrain-generators`
+walks the terrain generator registry (`listTerrainGenerators` — each
+generator carries `display_name`/`description` metadata, and its wiki stats
+quote the generator's own tuning constants: height levels, biome list, spawn
+plaza radius, whether chunks come with voxel decorations). The item and
+spell pages cross-link through per-entry anchors (`#item-<id>` /
+`#spell-<id>`; mob entries anchor as `#mob-<id>`, generators as
+`#terrain-generator-<id>`). Adding an item, a spell, a mob or a terrain
+generator therefore documents itself; adding a wiki *page* is a route under
+`app/docs/` plus an entry in `components/docs/docs-navigation.ts` (which the
+sidebar and the wiki's landing page both render).
 
 The docs pages are server components, and `cn` from `@schemavaults/ui` is a
 client-only export — compose plain class strings there instead of calling it.

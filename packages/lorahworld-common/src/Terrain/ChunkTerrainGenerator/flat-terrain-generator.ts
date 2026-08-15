@@ -10,6 +10,10 @@ export const FLAT_TERRAIN_GENERATOR_ID = "flat_v1" as const;
  */
 export const FlatTerrainGenerator: IChunkTerrainGenerator = {
   id: FLAT_TERRAIN_GENERATOR_ID,
+  display_name: "Flat World",
+  description:
+    "The original Lorahworld terrain: one endless flat plane at height 0, " +
+    "grass to the north of the origin and ocean to the south.",
   generateChunkTerrain(chunkCoords, { config, isTerrainIdTaken }) {
     const terrain_type: TerrainType = chunkCoords.y > 0 ? "OCEAN" : "GRASS";
     const chunk_size: number = config.chunk_size;

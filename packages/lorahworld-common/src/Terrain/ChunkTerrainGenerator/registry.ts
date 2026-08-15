@@ -23,6 +23,11 @@ export function listTerrainGeneratorIds(): readonly TerrainGeneratorId[] {
   return [...TERRAIN_GENERATORS.keys()];
 }
 
+/** Every registered terrain generator, in registration order. */
+export function listTerrainGenerators(): readonly IChunkTerrainGenerator[] {
+  return [...TERRAIN_GENERATORS.values()];
+}
+
 export function isKnownTerrainGeneratorId(
   id: string,
 ): id is TerrainGeneratorId {

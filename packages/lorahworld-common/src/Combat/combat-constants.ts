@@ -28,7 +28,13 @@ export const MELEE_ATTACK_COOLDOWN_SECONDS = 0.5 as const satisfies number;
 // cast leaves the caster's body, which is a property of the caster rather
 // than of any one spell.
 
-/** Height above the caster's feet that a spell is launched from. */
+/**
+ * Height above the caster's feet that a spell is launched from, for the
+ * classic rig (appearance height scale 1). A specific caster's cast height
+ * is this times their appearance's height scale — derive it through
+ * `getSpellCastHeight` (character-metrics.ts) rather than reading this
+ * constant directly.
+ */
 export const SPELL_CAST_HEIGHT = 1.6 as const satisfies number;
 
 /**
@@ -41,9 +47,13 @@ export const SPELL_CAST_FORWARD_OFFSET = 0.7 as const satisfies number;
 export const MANA_REGEN_PER_SECOND = 8 as const satisfies number;
 
 /**
- * Player hitbox approximated as a sphere: the character model stands ~2.2
- * units tall with its position at the feet, so the sphere sits at chest
- * height and covers most of the body.
+ * Player hitbox approximated as a sphere: the classic rig stands ~2.2 units
+ * tall with its position at the feet, so the sphere sits at chest height and
+ * covers most of the body. These are the scale-1 measurements — a specific
+ * player's hitbox is these times their appearance's height scale (derive
+ * through `getPlayerHitboxRadius` / `getPlayerHitboxCenterHeight` in
+ * character-metrics.ts), so the sphere stays proportional to the body the
+ * client actually draws.
  */
 export const PLAYER_HITBOX_RADIUS = 0.9 as const satisfies number;
 export const PLAYER_HITBOX_CENTER_HEIGHT = 1.1 as const satisfies number;

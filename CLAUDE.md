@@ -167,6 +167,12 @@ aiming at:
   `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE` along it. The crosshair therefore
   marks what the player will hit, not their own feet.
 
+Body-anchored camera heights (the first-person eye level and crouch drop, the
+third-person aim ray's origin) are scale-1 constants multiplied by the
+controlled character's appearance height scale (see Character height & body
+type); the third-person camera's own distance/height stay the player's
+absolute settings.
+
 Because the look target comes from the aim ray and not from the camera, the
 camera can be moved without the crosshair lying: aiming upward would swing a
 follow-behind camera into the ground, so it is held at
@@ -478,6 +484,39 @@ character (name + appearance) into the world worker. The character editor
 appearance changes to the selected character via
 `updateCharacterAppearance` (and keeps a local draft used to seed new
 characters).
+
+### Character height & body type
+Two appearance options change the character's *dimensions*, not just its
+colors: `height` (a multiplier bounded by `CHARACTER_HEIGHT_SCALE` in
+`player/character-height.ts`, which the schema and the editor's slider both
+read) and `bodyType` (`male` | `female`, `player/valid-body-types.ts`).
+
+Height is never read raw: `getCharacterHeightScale` resolves an appearance to
+a clamped scale, and every body-anchored measurement is a scale-1 base
+constant times it. On the client the whole rig renders inside one uniformly
+scaled group (`CharacterModel`), which is what keeps the hand-authored
+animation clips honest — their position tracks (crouch hip drops, run bobs)
+are authored in classic-rig units and scale with the parent group exactly as
+the shorter/longer limbs do — and scales held items with the hand gripping
+them. Everything that must agree with the drawn body derives the same way:
+spell cast height and the player hitbox on the server simulation
+(`Combat/character-metrics.ts`, reading `state.player_appearances`), the
+block-placement crush check (`PLAYER_BODY_HEIGHT` × scale), the first-person
+eye level and third-person aim ray (`lib/CameraPosition.ts`), the aim ray for
+block targeting, the overhead health bar offset, and the headshot framing. A
+tall character is a proportionally bigger target; a short one casts from a
+proportionally lower origin the crosshair still marks.
+
+Body type shapes the silhouette rather than the size: `PlayerModelShape`
+takes `{ bodyType }` and narrows the shoulder joints for the female build
+(the arms follow their sockets inward), while `Torso.tsx` / `Arm.tsx` pick
+per-body-type mesh radii — slimmer deltoid spheres, a softer chest taper, a
+slimmer waist over slightly rounder hips. `CharacterModel` builds the
+per-appearance shape and provides it through
+`BaseCharacterModelJointsContext`, shadowing the app-level base-shape
+provider, so the body-part components did not change how they read joints.
+Joint heights are identical across body types, so body type alone never
+affects physics or combat.
 
 ### Character headshots
 `lib/character-headshot/` renders a small head-and-shoulders portrait from a

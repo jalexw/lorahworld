@@ -9,13 +9,14 @@ import {
   createTerrainHeightSampler,
   type TGroundHeightSampler,
 } from "@lorahworld/common/TerrainGeometry";
-import { aimDirection, SPELL_CAST_HEIGHT } from "@lorahworld/common/Combat";
+import { aimDirection, getSpellCastHeight } from "@lorahworld/common/Combat";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import useTerrainStore from "@/stores/useTerrainStore";
 import { isBlockAtCell } from "@/stores/useBlocksStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 
 // The terrain-only ground sampler is rebuilt lazily whenever the terrain map
 // object changes identity (the store replaces it on every save). Blocks are
@@ -59,8 +60,13 @@ export function computeAimedWorldTarget(
   const { yaw, pitchByMode } = useCameraOrientationStore.getState();
   const mode = useCameraViewModeStore.getState().mode;
   const direction = aimDirection(yaw, pitchByMode[mode]);
+  // The ray leaves the player at their character's own cast height (the
+  // selected character is what the server resolved this player's appearance
+  // from), matching the third-person camera's aim ray.
+  const appearance =
+    useSelectedCharacterStore.getState().character?.appearance;
   return raycastWorldTarget({
-    origin: [px, py + SPELL_CAST_HEIGHT, pz],
+    origin: [px, py + getSpellCastHeight(appearance), pz],
     direction,
     max_distance: BLOCK_INTERACTION_REACH,
     isBlockAt: isBlockAtCell,

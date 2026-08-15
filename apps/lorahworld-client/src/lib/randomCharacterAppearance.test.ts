@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
 import {
   BODY_SCALE_RANGE,
+  BODY_TYPE_OPTIONS,
+  CHARACTER_HEIGHT_RANGE,
   EYE_SIZE_RANGE,
   EYE_TYPE_OPTIONS,
   HAIR_STYLE_OPTIONS,
@@ -33,7 +35,8 @@ describe("randomCharacterAppearance", () => {
 
   test("stays within the editor's slider ranges", () => {
     for (let i = 0; i < 200; i++) {
-      const { bodyScale, headScale, eyeSize } = randomCharacterAppearance();
+      const { bodyScale, headScale, eyeSize, height } =
+        randomCharacterAppearance();
 
       expect(bodyScale).toBeGreaterThanOrEqual(BODY_SCALE_RANGE.min);
       expect(bodyScale).toBeLessThanOrEqual(BODY_SCALE_RANGE.max);
@@ -41,6 +44,8 @@ describe("randomCharacterAppearance", () => {
       expect(headScale).toBeLessThanOrEqual(HEAD_SCALE_RANGE.max);
       expect(eyeSize).toBeGreaterThanOrEqual(EYE_SIZE_RANGE.min);
       expect(eyeSize).toBeLessThanOrEqual(EYE_SIZE_RANGE.max);
+      expect(height).toBeGreaterThanOrEqual(CHARACTER_HEIGHT_RANGE.min);
+      expect(height).toBeLessThanOrEqual(CHARACTER_HEIGHT_RANGE.max);
     }
   });
 
@@ -58,11 +63,13 @@ describe("randomCharacterAppearance", () => {
 
   test("only picks styles the editor can display", () => {
     for (let i = 0; i < 200; i++) {
-      const { hairStyle, eyeType, skinColor } = randomCharacterAppearance();
+      const { hairStyle, eyeType, skinColor, bodyType } =
+        randomCharacterAppearance();
 
       expect(HAIR_STYLE_OPTIONS).toContain(hairStyle!);
       expect(EYE_TYPE_OPTIONS).toContain(eyeType!);
       expect(SKIN_COLOR_PRESETS).toContain(skinColor!);
+      expect(BODY_TYPE_OPTIONS).toContain(bodyType!);
     }
   });
 
@@ -72,6 +79,8 @@ describe("randomCharacterAppearance", () => {
     expect(appearance.bodyScale).toBe(BODY_SCALE_RANGE.min);
     expect(appearance.headScale).toBe(HEAD_SCALE_RANGE.min);
     expect(appearance.eyeSize).toBe(EYE_SIZE_RANGE.min);
+    expect(appearance.height).toBe(CHARACTER_HEIGHT_RANGE.min);
+    expect(appearance.bodyType).toBe(BODY_TYPE_OPTIONS[0]!);
     expect(appearance.hairStyle).toBe(HAIR_STYLE_OPTIONS[0]!);
     expect(appearance.hasGlasses).toBe(true);
   });
@@ -84,6 +93,10 @@ describe("randomCharacterAppearance", () => {
     expect(appearance.bodyScale).toBe(BODY_SCALE_RANGE.max);
     expect(appearance.headScale).toBe(HEAD_SCALE_RANGE.max);
     expect(appearance.eyeSize).toBe(EYE_SIZE_RANGE.max);
+    expect(appearance.height).toBe(CHARACTER_HEIGHT_RANGE.max);
+    expect(appearance.bodyType).toBe(
+      BODY_TYPE_OPTIONS[BODY_TYPE_OPTIONS.length - 1]!,
+    );
     expect(appearance.hairStyle).toBe(
       HAIR_STYLE_OPTIONS[HAIR_STYLE_OPTIONS.length - 1]!,
     );

@@ -14,6 +14,7 @@ import {
   MANA_REGEN_PER_SECOND,
   MAX_MOBS_PER_WORLD,
   MELEE_ATTACK_DAMAGE,
+  SPELL_CAST_HEIGHT,
 } from "@/Combat/combat-constants";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { getSpellDefinition, type SpellDefinition } from "@/Combat/Spell";
@@ -227,6 +228,34 @@ describe("Spell casts", () => {
     expect(log).toHaveLength(1);
     expect(log[0]!.kind).toBe("projectileSpawned");
     expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("the cast leaves the caster at their character's own height", () => {
+    const short = crypto.randomUUID();
+    const tall = crypto.randomUUID();
+    const builder = builderWithPlayerAt(short, [0, 0, 0]);
+    addPlayerAt(builder, tall, [10, 0, 10]);
+    const state = builder.exportState();
+    state.player_appearances[short] = {
+      ...DefaultCharacterAppearance,
+      height: 0.8,
+    };
+    state.player_appearances[tall] = {
+      ...DefaultCharacterAppearance,
+      height: 1.2,
+    };
+
+    // Aimed flat, so the spawn height is exactly the caster's cast height
+    builder.applyCastSpell(fireballCastFrom(short, 0, 0));
+    builder.applyCastSpell(fireballCastFrom(tall, 0, 0));
+
+    const spawnHeights = Object.values(builder.exportState().projectiles)
+      .map((projectile) => projectile.position[1])
+      .sort((a, b) => a - b);
+    expect(spawnHeights).toHaveLength(2);
+    expect(spawnHeights[0]).toBeCloseTo(SPELL_CAST_HEIGHT * 0.8);
+    expect(spawnHeights[1]).toBeCloseTo(SPELL_CAST_HEIGHT * 1.2);
+    expect(isValidGameState(builder.exportState())).toBeTrue();
   });
 
   test("insufficient mana refuses the cast", () => {

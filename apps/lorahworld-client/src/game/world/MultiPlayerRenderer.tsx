@@ -17,12 +17,16 @@ import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
+import { getCharacterHeightScale } from "@lorahworld/common/player";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 /**
- * Height above a character's feet to float their overhead health bar at: the
- * rig's head tops out around y≈2.9 (head joint at 2.2 + the head sphere), so
- * this clears the default head with room for most hair styles.
+ * Height above a character's feet to float their overhead health bar at, for
+ * the classic rig (appearance height scale 1): the rig's head tops out around
+ * y≈2.9 (head joint at 2.2 + the head sphere), so this clears the default
+ * head with room for most hair styles. A specific character's bar floats at
+ * this times their appearance's height scale, since the whole model scales
+ * with it.
  */
 export const PLAYER_HEALTH_BAR_HEIGHT = 3.15;
 
@@ -33,7 +37,13 @@ export const PLAYER_HEALTH_BAR_HEIGHT = 3.15;
  * are known. (The controlled player reads their health off the HUD instead —
  * no bar over their own head.)
  */
-function RemotePlayerHealthBar({ uid }: { uid: string }): ReactElement | null {
+function RemotePlayerHealthBar({
+  uid,
+  heightScale,
+}: {
+  uid: string;
+  heightScale: number;
+}): ReactElement | null {
   const health: number | undefined = usePlayerStatesStore(
     (state) => state.player_states[uid]?.health,
   );
@@ -50,7 +60,7 @@ function RemotePlayerHealthBar({ uid }: { uid: string }): ReactElement | null {
     <BillboardHealthBar
       health={health}
       maxHealth={maxHealth}
-      heightAboveBase={PLAYER_HEALTH_BAR_HEIGHT}
+      heightAboveBase={PLAYER_HEALTH_BAR_HEIGHT * heightScale}
     />
   );
 }
@@ -113,7 +123,10 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
       appearance={appearance ?? DefaultCharacterAppearance}
       heldItemTypeId={null}
     >
-      <RemotePlayerHealthBar uid={uid} />
+      <RemotePlayerHealthBar
+        uid={uid}
+        heightScale={getCharacterHeightScale(appearance)}
+      />
     </CharacterModel>
   );
 }

@@ -1,17 +1,20 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { useMemo, type ReactNode, type RefObject } from "react";
 import type { Group } from "three";
-import type {
-  EyeType,
-  HairStyle,
-  IPlayerModelShape,
-  PlayerAppearanceDefinition,
+import {
+  getCharacterHeightScale,
+  PlayerModelShape,
+  type BodyType,
+  type EyeType,
+  type HairStyle,
+  type IPlayerModelShape,
+  type PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import BodyParts from "./CharacterBodyPartEnum";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
-import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
+import BaseCharacterModelJointsContext from "@/contexts/BaseCharacterModelJointsContext";
 
 import Torso from "./Torso";
 import Head from "./Head";
@@ -44,6 +47,18 @@ export interface CharacterModelProps {
  * Animation keyframe tracks target the named groups (see
  * {@link BodyParts}), each of which rests at the identity transform inside an
  * unanimated "socket" group holding the joint offset.
+ *
+ * The rig's joints come from a {@link PlayerModelShape} built for this
+ * appearance's body type, provided to the body-part components through
+ * {@link BaseCharacterModelJointsContext} (shadowing any base shape provided
+ * above). The appearance's height is applied as a uniform scale on the whole
+ * rig rather than by resizing the joints: the animation clips' position
+ * tracks are authored in the classic rig's units, and a scaled parent group
+ * shrinks or stretches that motion in proportion — so a crouch drops a short
+ * character exactly as far as their shorter legs fold, and a held item scales
+ * with the hand that grips it. Extra `children` (e.g. the overhead health
+ * bar) stay outside the scaled group; height-dependent offsets for those are
+ * the caller's business (via `getCharacterHeightScale`).
  */
 function CharacterModel({
   appearance,
@@ -51,12 +66,18 @@ function CharacterModel({
   heldItemTypeId = null,
   children,
 }: CharacterModelProps) {
-  const jointPositions: IPlayerModelShape = useCharacterModelJoints();
-
   // Character sizes
   const headScale: number = appearance.headScale ?? 1;
   const bodyScale: number = appearance.bodyScale ?? 1;
   const eyeSize: number = appearance.eyeSize ?? 1;
+  const heightScale: number = getCharacterHeightScale(appearance);
+  const bodyType: BodyType =
+    appearance.bodyType ?? DefaultCharacterAppearance.bodyType;
+
+  const jointPositions: IPlayerModelShape = useMemo(
+    () => new PlayerModelShape({ bodyType }),
+    [bodyType],
+  );
 
   // Skin & body
   const skinColor: string =
@@ -84,46 +105,57 @@ function CharacterModel({
 
   return (
     <group ref={ref}>
-      {/* Upper body: torso pivots at the hip center and carries head + arms */}
-      <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
-        <group name={BodyParts.torso}>
-          <Torso shirtColor={shirtColor} bodyScale={bodyScale} />
+      <BaseCharacterModelJointsContext.Provider value={jointPositions}>
+        {/* The whole rig scales uniformly with the appearance's height */}
+        <group scale={[heightScale, heightScale, heightScale]}>
+          {/* Upper body: torso pivots at the hip center and carries head + arms */}
+          <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
+            <group name={BodyParts.torso}>
+              <Torso
+                shirtColor={shirtColor}
+                bodyScale={bodyScale}
+                bodyType={bodyType}
+              />
 
-          <Head
-            skinColor={skinColor}
-            headScale={headScale}
-            eyeColor={eyeColor}
-            eyeType={eyeType}
-            eyeSize={eyeSize}
-            hairStyle={hairStyle}
-            hairColor={hairColor}
-          />
+              <Head
+                skinColor={skinColor}
+                headScale={headScale}
+                eyeColor={eyeColor}
+                eyeType={eyeType}
+                eyeSize={eyeSize}
+                hairStyle={hairStyle}
+                hairColor={hairColor}
+              />
 
-          <Arm
-            skinColor={skinColor}
-            shirtColor={shirtColor}
-            name={BodyParts.armLeft}
+              <Arm
+                skinColor={skinColor}
+                shirtColor={shirtColor}
+                name={BodyParts.armLeft}
+                bodyType={bodyType}
+              />
+              <Arm
+                skinColor={skinColor}
+                shirtColor={shirtColor}
+                name={BodyParts.armRight}
+                bodyType={bodyType}
+                heldItemTypeId={heldItemTypeId}
+              />
+            </group>
+          </group>
+
+          {/* Legs pivot at the hips */}
+          <Leg
+            pantsColor={pantsColor}
+            shoeColor={shoeColor}
+            name={BodyParts.legLeft}
           />
-          <Arm
-            skinColor={skinColor}
-            shirtColor={shirtColor}
-            name={BodyParts.armRight}
-            heldItemTypeId={heldItemTypeId}
+          <Leg
+            pantsColor={pantsColor}
+            shoeColor={shoeColor}
+            name={BodyParts.legRight}
           />
         </group>
-      </group>
-
-      {/* Legs pivot at the hips */}
-      <Leg
-        pantsColor={pantsColor}
-        shoeColor={shoeColor}
-        name={BodyParts.legLeft}
-      />
-      <Leg
-        pantsColor={pantsColor}
-        shoeColor={shoeColor}
-        name={BodyParts.legRight}
-      />
+      </BaseCharacterModelJointsContext.Provider>
 
       {children}
     </group>

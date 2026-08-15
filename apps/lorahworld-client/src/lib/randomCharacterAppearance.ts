@@ -5,6 +5,8 @@ import {
 import {
   type AppearanceNumericRange,
   BODY_SCALE_RANGE,
+  BODY_TYPE_OPTIONS,
+  CHARACTER_HEIGHT_RANGE,
   EYE_COLOR_PRESETS,
   EYE_SIZE_RANGE,
   EYE_TYPE_OPTIONS,
@@ -61,8 +63,10 @@ export function randomCharacterAppearance(
   return {
     version: DefaultCharacterAppearance.version,
     skinColor: pick(SKIN_COLOR_PRESETS, random),
+    bodyType: pick(BODY_TYPE_OPTIONS, random),
     bodyScale: pickOnSlider(BODY_SCALE_RANGE, random),
     headScale: pickOnSlider(HEAD_SCALE_RANGE, random),
+    height: pickOnSlider(CHARACTER_HEIGHT_RANGE, random),
     eyeColor: pick(EYE_COLOR_PRESETS, random),
     eyeSize: pickOnSlider(EYE_SIZE_RANGE, random),
     eyeType: pick(EYE_TYPE_OPTIONS, random),

@@ -80,4 +80,20 @@ describe("getHeadshotFrame", () => {
     const frame: IHeadshotFrame = getHeadshotFrame(0);
     expect(frame.halfExtent).toBeGreaterThan(0);
   });
+
+  test("frames a height-scaled character around their scaled shoulders", () => {
+    for (const heightScale of [0.8, 1.2]) {
+      // The model renders uniformly scaled, so its top scales with it too
+      const modelTopY: number = (headY + 1.05) * heightScale;
+      const frame: IHeadshotFrame = getHeadshotFrame(modelTopY, heightScale);
+
+      const top: number = frame.centerY + frame.halfExtent;
+      const bottom: number = frame.centerY - frame.halfExtent;
+      expect(top).toBeGreaterThan(modelTopY);
+      // The crop still sits below the shoulders (which the scale moved)...
+      expect(bottom).toBeLessThan(shoulderY * heightScale);
+      // ...but stays a head-and-shoulders portrait, not a full body shot.
+      expect(bottom).toBeGreaterThan(0);
+    }
+  });
 });

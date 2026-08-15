@@ -41,7 +41,9 @@ export const BLOCK_INTERACTION_REACH = 7 as const satisfies number;
 
 /**
  * Vertical extent of a player body used when refusing to place a block into
- * the space a player is standing in.
+ * the space a player is standing in, for the classic rig (appearance height
+ * scale 1) — a specific player's extent is this times their appearance's
+ * height scale.
  */
 export const PLAYER_BODY_HEIGHT = 1.8 as const satisfies number;
 

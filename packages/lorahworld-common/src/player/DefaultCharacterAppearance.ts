@@ -6,6 +6,8 @@ export const DefaultCharacterAppearance = {
   skinColor: "#fdbcb4",
   bodyScale: 1,
   headScale: 1,
+  height: 1,
+  bodyType: "male",
   eyeColor: "#3b82f6",
   eyeSize: 1,
   eyeType: "round",

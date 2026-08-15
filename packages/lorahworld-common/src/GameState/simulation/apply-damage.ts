@@ -3,7 +3,7 @@ import {
   getMobTypeDefinition,
   type MobTypeDefinition,
 } from "@/Combat/MobType";
-import { PLAYER_HITBOX_CENTER_HEIGHT } from "@/Combat/combat-constants";
+import { getPlayerHitboxCenterHeight } from "@/Combat/character-metrics";
 import type { IApplyDamageOpts } from "./combat-simulation-opts";
 
 /**
@@ -31,7 +31,8 @@ export function damagePlayer(
     amount,
     position: [
       movementData.position[0],
-      movementData.position[1] + PLAYER_HITBOX_CENTER_HEIGHT,
+      movementData.position[1] +
+        getPlayerHitboxCenterHeight(state.player_appearances[uid]),
       movementData.position[2],
     ],
   });

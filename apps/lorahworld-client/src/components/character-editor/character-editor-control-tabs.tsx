@@ -3,23 +3,31 @@
 import type { ReactElement } from "react";
 
 import { Tabs, TabsList, TabsTrigger } from "@schemavaults/ui";
-import { Palette, Shirt, Eye } from "lucide-react";
+import { Palette, PersonStanding, Shirt, Eye } from "lucide-react";
 import { cn } from "@schemavaults/ui";
 import ExtrasTab from "./editor-tabs/extras";
 import ClothingTab from "./editor-tabs/clothing";
 import AppearanceTab from "./editor-tabs/appearance";
+import BodyTab from "./editor-tabs/body";
 
 function CharacterEditorControlTabs(): ReactElement {
   return (
     <div className="space-y-4">
       <Tabs defaultValue="appearance" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger
             value="appearance"
             className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
           >
             <Palette className="w-4 h-4" />
             <span className="hidden sm:inline">Face</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="body"
+            className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
+          >
+            <PersonStanding className="w-4 h-4" />
+            <span className="hidden sm:inline">Body</span>
           </TabsTrigger>
           <TabsTrigger
             value="clothing"
@@ -38,6 +46,8 @@ function CharacterEditorControlTabs(): ReactElement {
         </TabsList>
 
         <AppearanceTab />
+
+        <BodyTab />
 
         <ClothingTab />
 

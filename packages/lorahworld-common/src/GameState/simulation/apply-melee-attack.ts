@@ -6,9 +6,9 @@ import {
   MELEE_ATTACK_ARC_RADIANS,
   MELEE_ATTACK_VERTICAL_REACH,
   MELEE_ATTACK_COOLDOWN_SECONDS,
-  PLAYER_HITBOX_RADIUS,
   secondsToTicks,
 } from "@/Combat/combat-constants";
+import { getPlayerHitboxRadius } from "@/Combat/character-metrics";
 import { isTargetInMeleeArc } from "@/Combat/combat-math";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
@@ -92,7 +92,8 @@ export function resolveMeleeAttack(
       attacker_position,
       attack_yaw,
       target_position: otherMovement.position,
-      target_radius: PLAYER_HITBOX_RADIUS,
+      // The target's hitbox scales with how tall their character is drawn
+      target_radius: getPlayerHitboxRadius(state.player_appearances[otherUid]),
       range: MELEE_ATTACK_RANGE,
       arc_radians: MELEE_ATTACK_ARC_RADIANS,
       vertical_reach: MELEE_ATTACK_VERTICAL_REACH,

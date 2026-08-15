@@ -1,8 +1,8 @@
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import {
-  PLAYER_HITBOX_RADIUS,
-  PLAYER_HITBOX_CENTER_HEIGHT,
-} from "@/Combat/combat-constants";
+  getPlayerHitboxRadius,
+  getPlayerHitboxCenterHeight,
+} from "@/Combat/character-metrics";
 import { distancePointToSegment } from "@/Combat/combat-math";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { groundSamplerForGameState } from "../ground-sampler";
@@ -99,14 +99,17 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       if (!otherMovement) {
         continue;
       }
+      // The target's hitbox scales with how tall their character is drawn
+      const otherAppearance = state.player_appearances[otherUid];
       const center: [number, number, number] = [
         otherMovement.position[0],
-        otherMovement.position[1] + PLAYER_HITBOX_CENTER_HEIGHT,
+        otherMovement.position[1] + getPlayerHitboxCenterHeight(otherAppearance),
         otherMovement.position[2],
       ];
       const { distance, t } = distancePointToSegment(center, from, to);
       if (
-        distance <= projectile.hit_radius + PLAYER_HITBOX_RADIUS &&
+        distance <=
+          projectile.hit_radius + getPlayerHitboxRadius(otherAppearance) &&
         (!hit || t < hit.t)
       ) {
         hit = {

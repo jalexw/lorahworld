@@ -6,6 +6,7 @@ import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 
 export interface TorsoProps {
   shirtColor: string;
+  pantsColor: string;
   bodyScale: number;
   bodyType: BodyType;
 }
@@ -35,8 +36,8 @@ const TORSO_RADII: Record<
   },
   female: {
     pelvis: 0.52,
-    waistBottom: 0.46,
-    waistTop: 0.36,
+    waistBottom: 0.42,
+    waistTop: 0.32,
     chestTop: 0.46,
   },
 };
@@ -48,7 +49,12 @@ const TORSO_RADII: Record<
  * into a V-shape, flattened front-to-back so the body reads as humanoid
  * instead of a plain cylinder.
  */
-function Torso({ bodyScale, bodyType, shirtColor }: TorsoProps): ReactElement {
+function Torso({
+  bodyScale,
+  bodyType,
+  shirtColor,
+  pantsColor,
+}: TorsoProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
   const torsoLength: number =
@@ -75,10 +81,13 @@ function Torso({ bodyScale, bodyType, shirtColor }: TorsoProps): ReactElement {
       <group
         scale={[bodyScale, bodyScale, frontToBackFlattening * bodyScale]}
       >
-        {/* Pelvis: squashed sphere rounding out the bottom of the torso over the hips */}
+        {/* Pelvis: squashed sphere rounding out the bottom of the torso over
+            the hips. Pants-colored — this is the seat/waistband of the pants,
+            bulging out from under the shirt hem where it exits the narrower
+            waist cylinder above. */}
         <mesh position={[0, -torsoMidY + 0.15, 0]} scale={[1, 0.55, 1]}>
           <sphereGeometry args={[pelvisRadius, radialSegments, 12]} />
-          <meshStandardMaterial color={shirtColor} />
+          <meshStandardMaterial color={pantsColor} />
         </mesh>
 
         {/* Waist */}

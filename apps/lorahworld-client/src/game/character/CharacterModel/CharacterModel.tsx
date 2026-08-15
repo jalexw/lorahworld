@@ -121,6 +121,7 @@ function CharacterModel({
             <group name={BodyParts.torso}>
               <Torso
                 shirtColor={shirtColor}
+                pantsColor={pantsColor}
                 bodyScale={bodyScale}
                 bodyType={bodyType}
               />

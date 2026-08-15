@@ -63,6 +63,13 @@ function Torso({
 
   const radialSegments: number = 20;
   const frontToBackFlattening: number = 0.85;
+  // The pelvis is flatter front-to-back than the torso above it (on top of
+  // the wrapper group's flattening) and sits nudged toward the back (-z):
+  // a round, centered profile bulges forward below the shirt hem and reads
+  // as a belly rather than hips. Flat at the front, curved at the seat,
+  // flared at the sides is the human read.
+  const pelvisFrontToBackFlattening: number = 0.75;
+  const pelvisBackwardOffset: number = -0.04;
 
   const radii = TORSO_RADII[bodyType];
   const pelvisRadius: number = radii.pelvis;
@@ -81,11 +88,14 @@ function Torso({
       <group
         scale={[bodyScale, bodyScale, frontToBackFlattening * bodyScale]}
       >
-        {/* Pelvis: squashed sphere rounding out the bottom of the torso over
-            the hips. Pants-colored — this is the seat/waistband of the pants,
-            bulging out from under the shirt hem where it exits the narrower
-            waist cylinder above. */}
-        <mesh position={[0, -torsoMidY + 0.15, 0]} scale={[1, 0.55, 1]}>
+        {/* Pelvis: hip-flared ellipsoid forming the seat of the pants,
+            pants-colored. Wider than the waist cylinder above at the sides
+            (the hips flare out below the shirt hem) but kept flat at the
+            front and rounded only toward the seat. */}
+        <mesh
+          position={[0, -torsoMidY + 0.15, pelvisBackwardOffset]}
+          scale={[1, 0.55, pelvisFrontToBackFlattening]}
+        >
           <sphereGeometry args={[pelvisRadius, radialSegments, 12]} />
           <meshStandardMaterial color={pantsColor} />
         </mesh>

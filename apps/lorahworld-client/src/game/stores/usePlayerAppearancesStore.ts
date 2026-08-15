@@ -13,10 +13,12 @@ export interface PlayerAppearancesStoreState {
     uid: string,
     appearance: PlayerAppearanceDefinition,
   ) => void;
+
+  removePlayerAppearance: (uid: string) => void;
 }
 
 export const usePlayerAppearancesStore = create<PlayerAppearancesStoreState>(
-  (set, get) => ({
+  (set) => ({
     appearances: {},
 
     setPlayerAppearance: (
@@ -31,9 +33,25 @@ export const usePlayerAppearancesStore = create<PlayerAppearancesStoreState>(
         );
       }
 
+      // A fresh record (rather than mutating in place) so subscribers are
+      // notified — remote player models re-render from these entries.
+      return set((state) => ({
+        appearances: { ...state.appearances, [uid]: appearance },
+      }));
+    },
+
+    removePlayerAppearance: (uid: string) =>
+    {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to removePlayerAppearance to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+
       return set((state) => {
-        state.appearances[uid] = appearance;
-        return state;
+        const { [uid]: _removed, ...remaining } = state.appearances;
+        return { appearances: remaining };
       });
     }
   }),

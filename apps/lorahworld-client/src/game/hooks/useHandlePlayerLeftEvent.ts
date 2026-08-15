@@ -1,13 +1,19 @@
 "use client";
 
 import useDebug from "@/hooks/useDebug";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { useEffect } from "react";
 import {useGameServerConnectionRef} from "@/game/hooks/useGameServerConnectionRef";
 import { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
+import usePlayerCharacterNamesStore from "@/stores/usePlayerCharacterNamesStore";
 
 function useHandlePlayerLeftEvent() {
   const debug = useDebug();
   const connectionRef = useGameServerConnectionRef();
+  const localUid: string = useActiveUserUid();
 
   useEffect(() => {
     if (!connectionRef.current) {
@@ -31,8 +37,20 @@ function useHandlePlayerLeftEvent() {
       if (debug) {
         console.log("Player left with uid:", uid);
       }
-      console.warn("Todo: cleanup logic when player leaves the game");
-      // removeRemotePlayer(uid);
+
+      // The controlled player's own leave is handled by the game teardown
+      // (their movement is cleared when the play page unmounts).
+      if (uid === localUid) {
+        return;
+      }
+
+      // Dropping the movement entry is what despawns the remote player's
+      // model (MultiPlayerRenderer renders one character per movement entry);
+      // the rest keeps the per-player stores from accumulating ghosts.
+      usePlayerMovementsStore.getState().clearPlayerMovement(uid);
+      usePlayerStatesStore.getState().clearPlayerState(uid);
+      usePlayerAppearancesStore.getState().removePlayerAppearance(uid);
+      usePlayerCharacterNamesStore.getState().removePlayerCharacterName(uid);
     }
 
     connection.io.on("playerLeft", onPlayerLeft);
@@ -42,7 +60,7 @@ function useHandlePlayerLeftEvent() {
       connection.io.off("playerLeft", onPlayerLeft);
     };
     return unsubscribe;
-  }, []);
+  }, [debug, localUid]);
 }
 
 export { useHandlePlayerLeftEvent, useHandlePlayerLeftEvent as default };

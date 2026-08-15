@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { Group } from "three";
 import type {
   EyeType,
@@ -23,6 +23,12 @@ export interface CharacterModelProps {
   appearance: PlayerAppearanceDefinition;
   /** Item the character is holding in their right hand, if any. */
   heldItemTypeId?: ItemTypeId | null;
+  /**
+   * Extra scene nodes carried by the character's root group (which the
+   * position/rotation controllers drive), e.g. an overhead health bar. Not
+   * part of the animated rig.
+   */
+  children?: ReactNode;
 }
 
 /**
@@ -43,6 +49,7 @@ function CharacterModel({
   appearance,
   ref,
   heldItemTypeId = null,
+  children,
 }: CharacterModelProps) {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
@@ -117,6 +124,8 @@ function CharacterModel({
         shoeColor={shoeColor}
         name={BodyParts.legRight}
       />
+
+      {children}
     </group>
   );
 }

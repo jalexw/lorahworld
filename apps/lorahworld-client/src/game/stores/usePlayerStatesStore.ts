@@ -19,6 +19,8 @@ export interface PlayerMovementsStoreActions {
     health: number,
     mana: number,
   ) => void;
+
+  clearPlayerState: (uid: string) => void;
 }
 
 export interface PlayerStatesStore
@@ -50,6 +52,19 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
           },
         },
       }))
+    },
+
+    clearPlayerState: (uid: string) => {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to clearPlayerState to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+      return set((state: PlayerStatesStoreState) => {
+        const { [uid]: _removed, ...remaining } = state.player_states;
+        return { player_states: remaining };
+      });
     }
   })),
 );

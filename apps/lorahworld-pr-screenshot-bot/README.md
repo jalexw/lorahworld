@@ -1,9 +1,9 @@
 # @lorahworld/pr-screenshot-bot
 
 Captures screenshots of the running Lorahworld game — the **game lobby**, the
-**spawn area** (in both third- and first-person views), and the **character
-editor** — and posts them as a single, continuously updated comment on pull
-requests.
+**spawn area** (in both third- and first-person views), a **two-player
+multiplayer shot**, and the **character editor** — and posts them as a
+single, continuously updated comment on pull requests.
 
 ## How it works
 
@@ -28,6 +28,13 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      to engage pointer lock (hiding the mouse-look HUD hint) and captures the
      spawn twice: the default behind-the-back third-person view, and — after
      pressing `V` — the first-person view, which starts level at the horizon.
+   - **multiplayer** — a second browser context joins the same world as its
+     own player (own uid + character). Spawn locations are randomized, so the
+     capture reads both players' positions through the client's debug handle
+     (`window.__lorahworldDebug`, exposed in insecure-dev builds) and aims
+     player one's third-person camera straight at player two before
+     screenshotting: the remote character rendered by `MultiPlayerRenderer`,
+     overhead health bar included.
 3. The workflow commits the PNGs to the **`pr-screenshots` branch** under
    `pr-<number>/`, appending a commit per run (no force pushes, so older
    commits stay resolvable).
@@ -46,7 +53,7 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
 
 Defined once in `src/screens.ts` (shared by capture + comment so they cannot
 drift): `game-lobby`, `spawn-area-third-person`, `spawn-area-first-person`,
-`character-editor`.
+`multiplayer-two-players`, `character-editor`.
 
 ## Running locally
 
@@ -72,11 +79,11 @@ Capture configuration (all optional):
 | `SCREENSHOTS_OUT_DIR`        | `./screenshots`          |
 | `SCREENSHOT_PLAYER_UID`      | fixed uuid               |
 | `SCREENSHOT_CHARACTER_NAME`  | `Screenshot Bot`         |
+| `SCREENSHOT_SECOND_PLAYER_UID` | fixed uuid             |
+| `SCREENSHOT_SECOND_CHARACTER_NAME` | `Screenshot Bot Two` |
 | `PW_CHROMIUM_EXECUTABLE`     | Playwright's own browser |
 
 ## Future ideas
 
-- Join extra headless players over socket.io-client so the lobby list and
-  spawn area show real multiplayer state.
 - Capture additional screens (connect form, in-game HUD states, night time).
 - Visual diffing against the previous run to flag unexpected changes.

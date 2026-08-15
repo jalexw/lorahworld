@@ -6,10 +6,10 @@ import {
   type SpellDefinition,
 } from "@/Combat/Spell";
 import {
-  SPELL_CAST_HEIGHT,
   SPELL_CAST_FORWARD_OFFSET,
   secondsToTicks,
 } from "@/Combat/combat-constants";
+import { getSpellCastHeight } from "@/Combat/character-metrics";
 import { aimDirection } from "@/Combat/combat-math";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
@@ -75,6 +75,9 @@ export function resolveSpellCast(
   );
   const direction: [number, number, number] = aimDirection(yaw, pitch);
   const projectileConfig = spell.projectile;
+  // The cast leaves the caster's body at a height proportional to how tall
+  // their character actually is (the appearance's height scale).
+  const castHeight: number = getSpellCastHeight(state.player_appearances[uid]);
   const projectile: ServerProjectileState = {
     projectile_id: crypto.randomUUID(),
     projectile_type_id: projectileConfig.projectile_type_id,
@@ -82,7 +85,7 @@ export function resolveSpellCast(
     position: [
       movementData.position[0] + direction[0] * SPELL_CAST_FORWARD_OFFSET,
       movementData.position[1] +
-        SPELL_CAST_HEIGHT +
+        castHeight +
         direction[1] * SPELL_CAST_FORWARD_OFFSET,
       movementData.position[2] + direction[2] * SPELL_CAST_FORWARD_OFFSET,
     ],

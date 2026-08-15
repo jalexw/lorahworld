@@ -30,16 +30,21 @@ const DEFAULT_PITCH = -new Degrees(THIRD_PERSON.yAngle).radians;
 
 /**
  * Distance from `point` to the aim ray a cast would fly along: from the
- * caster's chest, in the direction they are looking. Zero means the point sits
- * exactly on the projectile's flight line.
+ * caster's chest (at their height scale), in the direction they are looking.
+ * Zero means the point sits exactly on the projectile's flight line.
  */
 function distanceFromAimRay(
   point: Position,
   player: Position,
   yaw: number,
   pitch: number,
+  heightScale: number = 1,
 ): number {
-  const origin = new Position(player.x, player.y + SPELL_CAST_HEIGHT, player.z);
+  const origin = new Position(
+    player.x,
+    player.y + SPELL_CAST_HEIGHT * heightScale,
+    player.z,
+  );
   const direction = new Position(
     Math.sin(yaw) * Math.cos(pitch),
     Math.sin(pitch),
@@ -316,5 +321,79 @@ describe("calculateCameraPosition (first person)", () => {
 
     expect(crouched.position.y).toBeCloseTo(standing.position.y);
     expect(crouched.lookTarget.y).toBeCloseTo(standing.lookTarget.y);
+  });
+});
+
+describe("calculateCameraPosition (character height)", () => {
+  test("first-person eyes sit at the scaled eye level", () => {
+    const player = new Position(3, 1, 5);
+    for (const heightScale of [0.8, 1, 1.2]) {
+      const { position } = calculateCameraPosition(
+        player,
+        { yaw: 0, pitch: 0 },
+        FIRST_PERSON,
+        0,
+        heightScale,
+      );
+      expect(position.y).toBeCloseTo(1 + FIRST_PERSON_EYE_HEIGHT * heightScale);
+      expect(position.z).toBeCloseTo(
+        5 + FIRST_PERSON_FORWARD_OFFSET * heightScale,
+      );
+    }
+  });
+
+  test("the crouch drop scales with the character", () => {
+    const player = new Position(0, 0, 0);
+    const heightScale = 0.8;
+    const crouched = calculateCameraPosition(
+      player,
+      { yaw: 0, pitch: 0 },
+      FIRST_PERSON,
+      1,
+      heightScale,
+    );
+    expect(crouched.position.y).toBeCloseTo(
+      (FIRST_PERSON_EYE_HEIGHT - FIRST_PERSON_CROUCH_EYE_DROP) * heightScale,
+    );
+  });
+
+  test("third person keeps the crosshair on the scaled cast's flight line", () => {
+    const player = new Position(3, 1, 5);
+    for (const heightScale of [0.8, 1.2]) {
+      for (const yaw of [0, 0.7, Math.PI]) {
+        for (const pitch of [DEFAULT_PITCH, 0, 0.4]) {
+          const { lookTarget } = calculateCameraPosition(
+            player,
+            { yaw, pitch },
+            THIRD_PERSON,
+            0,
+            heightScale,
+          );
+          // The server launches this character's casts from their scaled
+          // cast height, so that scaled ray is what the crosshair must mark.
+          expect(
+            distanceFromAimRay(lookTarget, player, yaw, pitch, heightScale),
+          ).toBeCloseTo(0);
+        }
+      }
+    }
+  });
+
+  test("the third-person camera's own placement stays the player's settings", () => {
+    const player = new Position(2, 0, -4);
+    const orientation = { yaw: 0.7, pitch: 0 };
+    const classic = calculateCameraPosition(player, orientation, THIRD_PERSON);
+    const tall = calculateCameraPosition(
+      player,
+      orientation,
+      THIRD_PERSON,
+      0,
+      1.2,
+    );
+    // Where the camera hangs is the player's tuned framing; only what it
+    // looks at follows the character's height.
+    expect(tall.position.x).toBeCloseTo(classic.position.x);
+    expect(tall.position.y).toBeCloseTo(classic.position.y);
+    expect(tall.position.z).toBeCloseTo(classic.position.z);
   });
 });

@@ -2,6 +2,7 @@
 
 import useControlledPlayer from "@/hooks/useControlledPlayer";
 import { defaultCameraSettings } from "@/lib/CameraSettings";
+import { getCharacterHeightScale } from "@lorahworld/common/player";
 import Position from "@/lib/Position";
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -105,6 +106,8 @@ function Camera(): ReactElement {
         { yaw, pitch: pitchByMode[mode] },
         { ...defaultCameraSettings, mode, distance, height },
         crouchFractionRef.current,
+        // Eye level and the aim ray's origin ride the character's height
+        getCharacterHeightScale(player.appearance),
       );
       const { position, lookTarget } = placement;
       cameraRef.current.position.set(position.x, position.y, position.z);

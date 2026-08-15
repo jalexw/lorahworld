@@ -2,6 +2,8 @@
 import type { z as zod } from "zod";
 import validHairTypes, { type HairStyle } from "./valid-hair-styles";
 import validEyeTypes, { type EyeType } from "./valid-eye-styles";
+import validBodyTypes, { type BodyType } from "./valid-body-types";
+import { CHARACTER_HEIGHT_SCALE } from "./character-height";
 import CurrentCharacterAppearanceConfigVersion from "./CurrentCharacterAppearanceConfigVersion";
 
 export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
@@ -17,6 +19,10 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     return ((validHairTypes satisfies readonly HairStyle[] as readonly string[] ).includes(str))
   })
 
+  const validBodyType = z.string().refine((str: string): str is BodyType => {
+    return ((validBodyTypes satisfies readonly BodyType[] as readonly string[] ).includes(str))
+  })
+
   return z.object({
     version: z.number().finite().int().positive().default(CurrentCharacterAppearanceConfigVersion),
     skinColor: hexColorSchema.optional(),
@@ -24,6 +30,12 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     eyeColor: hexColorSchema.optional(),
     bodyScale: z.number().min(0).default(1).optional(),
     headScale: z.number().min(0).default(1).optional(),
+    height: z.number()
+      .min(CHARACTER_HEIGHT_SCALE.min)
+      .max(CHARACTER_HEIGHT_SCALE.max)
+      .default(CHARACTER_HEIGHT_SCALE.default)
+      .optional(),
+    bodyType: validBodyType.optional(),
     eyeSize: z.number().min(0.5).max(2).default(1).optional(),
     eyeType: validEyeType.optional(),
     hairStyle: validHairStyle.optional(),

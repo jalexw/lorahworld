@@ -1,5 +1,7 @@
-import type { EyeType, HairStyle } from "@lorahworld/common/player";
+import type { BodyType, EyeType, HairStyle } from "@lorahworld/common/player";
 import {
+  CHARACTER_HEIGHT_SCALE,
+  validBodyTypes,
   validEyeTypes,
   validHairTypes,
 } from "@lorahworld/common/player";
@@ -35,6 +37,16 @@ export const EYE_SIZE_RANGE = {
   min: 0.5,
   max: 1.5,
   step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+/**
+ * The height slider's bounds come from the shared schema's bounds, so the
+ * editor can never offer a height the server would refuse to save.
+ */
+export const CHARACTER_HEIGHT_RANGE = {
+  min: CHARACTER_HEIGHT_SCALE.min,
+  max: CHARACTER_HEIGHT_SCALE.max,
+  step: 0.05,
 } as const satisfies AppearanceNumericRange;
 
 export const SKIN_COLOR_PRESETS: readonly string[] = [
@@ -87,3 +99,4 @@ export const SHOE_COLOR_PRESETS: readonly string[] = [
 
 export const HAIR_STYLE_OPTIONS: readonly HairStyle[] = validHairTypes;
 export const EYE_TYPE_OPTIONS: readonly EyeType[] = validEyeTypes;
+export const BODY_TYPE_OPTIONS: readonly BodyType[] = validBodyTypes;

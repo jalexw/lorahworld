@@ -6,6 +6,13 @@ export { validEyeTypes } from "./valid-eye-styles";
 export type { EyeType } from "./valid-eye-styles";
 export { validHairTypes } from "./valid-hair-styles";
 export type { HairStyle } from "./valid-hair-styles";
+export { validBodyTypes } from "./valid-body-types";
+export type { BodyType } from "./valid-body-types";
+
+export {
+  CHARACTER_HEIGHT_SCALE,
+  getCharacterHeightScale,
+} from "./character-height";
 
 export { createCharacterNameSchema } from "./character-name-schema";
 export type { CharacterName } from "./character-name-schema";
@@ -14,6 +21,7 @@ export { createCharacterSchema } from "./character-schema";
 export type { Character } from "./character-schema";
 
 export { PlayerModelShape } from "./PlayerModelShape";
+export type { PlayerModelShapeOptions } from "./PlayerModelShape";
 export type { IPlayerModelShape } from "./IPlayerModelShape";
 
 export { createPlayerMovementEventSchema } from "./PlayerMovementEvent";

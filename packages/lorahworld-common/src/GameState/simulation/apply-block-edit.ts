@@ -27,7 +27,8 @@ import {
   setWorldBlock,
 } from "@/Blocks/WorldBlockData";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
-import { PLAYER_HITBOX_RADIUS } from "@/Combat/combat-constants";
+import { getPlayerHitboxRadius } from "@/Combat/character-metrics";
+import { getCharacterHeightScale } from "@/player/character-height";
 import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
 import { isSurfaceTerrainDefinition } from "@/Terrain";
 import isValidUuid from "@/isValidUuid";
@@ -100,14 +101,19 @@ function isAnyPlayerInsideCell(
     if (!movement) {
       continue;
     }
+    // Body extents scale with how tall this player's character is drawn
+    const appearance = state.player_appearances[uid];
+    const hitboxRadius: number = getPlayerHitboxRadius(appearance);
+    const bodyHeight: number =
+      PLAYER_BODY_HEIGHT * getCharacterHeightScale(appearance);
     const [px, py, pz] = movement.position;
     const overlaps_horizontally =
-      px + PLAYER_HITBOX_RADIUS > cell_min_x &&
-      px - PLAYER_HITBOX_RADIUS < cell_min_x + BLOCK_SIZE &&
-      pz + PLAYER_HITBOX_RADIUS > cell_min_z &&
-      pz - PLAYER_HITBOX_RADIUS < cell_min_z + BLOCK_SIZE;
+      px + hitboxRadius > cell_min_x &&
+      px - hitboxRadius < cell_min_x + BLOCK_SIZE &&
+      pz + hitboxRadius > cell_min_z &&
+      pz - hitboxRadius < cell_min_z + BLOCK_SIZE;
     const overlaps_vertically =
-      py < cell_min_y + BLOCK_SIZE && py + PLAYER_BODY_HEIGHT > cell_min_y;
+      py < cell_min_y + BLOCK_SIZE && py + bodyHeight > cell_min_y;
     if (overlaps_horizontally && overlaps_vertically) {
       return true;
     }

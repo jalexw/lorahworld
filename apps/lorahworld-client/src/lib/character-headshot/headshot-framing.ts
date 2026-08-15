@@ -29,13 +29,21 @@ export interface IHeadshotFrame {
  * whatever was actually rendered, hair included) rather than from hard-coded
  * head or hair dimensions, so tall hair styles and scaled-up heads stay in
  * shot without this file knowing anything about how either is built. The
- * bottom comes from the shared rig's shoulder joint.
+ * bottom comes from the rig's shoulder joint, scaled by the character's
+ * appearance height scale — the model renders uniformly scaled by it, so the
+ * shoulders of a short or tall character sit at the base joint height times
+ * that scale (the chest depth below them scales along, keeping the portrait's
+ * crop proportional to the body).
  */
-export function getHeadshotFrame(modelTopY: number): IHeadshotFrame {
-  const shoulderY: number = new PlayerModelShape().shoulderLeft.y;
+export function getHeadshotFrame(
+  modelTopY: number,
+  heightScale: number = 1,
+): IHeadshotFrame {
+  const shoulderY: number = new PlayerModelShape().shoulderLeft.y * heightScale;
 
   const top: number = modelTopY + HEADROOM_ABOVE_MODEL;
-  const bottom: number = shoulderY - CHEST_DEPTH_BELOW_SHOULDERS;
+  const bottom: number =
+    shoulderY - CHEST_DEPTH_BELOW_SHOULDERS * heightScale;
 
   // A model shorter than the cut-off (nothing rendered, or a degenerate
   // appearance) would otherwise produce an inverted or zero-height frame.

@@ -6,6 +6,7 @@ import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
+import { PointerLockLookDeltaFilter } from "./PointerLockLookDeltaFilter";
 
 /**
  * Pointer-locked mouse look for the game camera. Clicking the canvas locks
@@ -18,6 +19,10 @@ export function usePointerLockMouseLook(): void {
   const setLocked = usePointerLockStore((state) => state.setLocked);
 
   useEffect(() => {
+    // Drops the spurious re-centering jump Chrome can report as the first
+    // mousemove after the lock engages (see PointerLockLookDeltaFilter).
+    const lookDeltaFilter = new PointerLockLookDeltaFilter();
+
     function isLocked(): boolean {
       return document.pointerLockElement === canvas;
     }
@@ -40,7 +45,7 @@ export function usePointerLockMouseLook(): void {
     }
 
     function handleMouseMove(event: MouseEvent): void {
-      if (!isLocked()) {
+      if (!isLocked() || !lookDeltaFilter.shouldApplyDelta()) {
         return;
       }
       useCameraOrientationStore
@@ -53,7 +58,11 @@ export function usePointerLockMouseLook(): void {
     }
 
     function handlePointerLockChange(): void {
-      setLocked(isLocked());
+      const locked: boolean = isLocked();
+      if (locked) {
+        lookDeltaFilter.onPointerLockEngaged();
+      }
+      setLocked(locked);
     }
 
     // The menu opens on Esc, which already releases the lock natively, but

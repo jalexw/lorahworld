@@ -19,6 +19,13 @@ export {
 } from "./combat-constants";
 
 export {
+  getSpellCastHeight,
+  getPlayerHitboxRadius,
+  getPlayerHitboxCenterHeight,
+} from "./character-metrics";
+export type { THeightScaledAppearance } from "./character-metrics";
+
+export {
   mobTypeIds,
   isMobTypeId,
   MOB_TYPES,

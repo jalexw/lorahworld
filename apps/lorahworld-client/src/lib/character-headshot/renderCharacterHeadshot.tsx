@@ -10,7 +10,10 @@ import { useLayoutEffect, type ReactElement, type RefObject } from "react";
 import * as THREE from "three";
 import { Box3, OrthographicCamera, PMREMGenerator, type Group } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import {
+  getCharacterHeightScale,
+  type PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
 import CharacterModel from "@/game/character/CharacterModel";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import { getHeadshotFrame, type IHeadshotFrame } from "./headshot-framing";
@@ -204,7 +207,10 @@ async function drawHeadshot(
   // Frame from the model's own bounds rather than from assumptions about how
   // tall its hair is.
   const bounds = new Box3().setFromObject(model);
-  aimCamera(camera, getHeadshotFrame(bounds.max.y));
+  aimCamera(
+    camera,
+    getHeadshotFrame(bounds.max.y, getCharacterHeightScale(appearance)),
+  );
 
   state.gl.render(state.scene, camera);
 

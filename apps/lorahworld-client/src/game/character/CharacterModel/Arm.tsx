@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
-import type { IPlayerModelShape } from "@lorahworld/common/player";
+import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import HeldItemModel from "@/game/items/HeldItemModel";
 import { getHeldItemForwardTiltRadians } from "@/game/items/HeldItemGrip";
@@ -30,9 +30,24 @@ export interface ArmProps {
   skinColor: string;
   shirtColor: string;
   name: typeof BodyParts.armLeft | typeof BodyParts.armRight;
+  bodyType: BodyType;
   /** Item held in this arm's hand, if any. */
   heldItemTypeId?: ItemTypeId | null;
 }
+
+/**
+ * Arm thickness per body type. The shoulder sphere is the deltoid — the male
+ * build's broad 0.24 ball is most of what reads as a masculine shoulder line,
+ * so the female build slims it (and the upper-arm sleeve with it) to match
+ * the rig's narrower shoulder placement.
+ */
+const ARM_RADII: Record<
+  BodyType,
+  { shoulderSphere: number; upperArmTop: number; upperArmBottom: number }
+> = {
+  male: { shoulderSphere: 0.24, upperArmTop: 0.16, upperArmBottom: 0.13 },
+  female: { shoulderSphere: 0.185, upperArmTop: 0.135, upperArmBottom: 0.115 },
+};
 
 // Helper function to calculate rotation to align cylinder with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
@@ -61,6 +76,7 @@ function Arm({
   skinColor,
   shirtColor,
   name,
+  bodyType,
   heldItemTypeId = null,
 }: ArmProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
@@ -116,7 +132,8 @@ function Arm({
   const forearmRotation = calculateCylinderRotation(zero, relativeHand);
 
   const armCylinderSegments: number = 12;
-  const shoulderSphereRadius: number = 0.24;
+  const armRadii = ARM_RADII[bodyType];
+  const shoulderSphereRadius: number = armRadii.shoulderSphere;
   const elbowSphereRadius: number = 0.13;
   const handSphereRadius: number = 0.15;
   const jointSphereSegments: number = 12;
@@ -144,7 +161,12 @@ function Arm({
           rotation={[upperArmRotation.x, upperArmRotation.y, upperArmRotation.z]}
         >
           <cylinderGeometry
-            args={[0.16, 0.13, upperArmLength, armCylinderSegments]}
+            args={[
+              armRadii.upperArmTop,
+              armRadii.upperArmBottom,
+              upperArmLength,
+              armCylinderSegments,
+            ]}
           />
           <meshStandardMaterial color={shirtColor} />
         </mesh>

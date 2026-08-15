@@ -12,10 +12,12 @@ export interface PlayerCharacterNamesStoreState {
     uid: string,
     character_name: string,
   ) => void;
+
+  removePlayerCharacterName: (uid: string) => void;
 }
 
 export const usePlayerCharacterNamesStore = create<PlayerCharacterNamesStoreState>(
-  (set, get) => ({
+  (set) => ({
     character_names: {},
 
     setPlayerCharacterName: (
@@ -30,9 +32,25 @@ export const usePlayerCharacterNamesStore = create<PlayerCharacterNamesStoreStat
         );
       }
 
-      return set((state: PlayerCharacterNamesStoreState) => {
-        state.character_names[uid] = character_name;
-        return state;
+      // A fresh record (rather than mutating in place) so subscribers are
+      // notified of the new name.
+      return set((state) => ({
+        character_names: { ...state.character_names, [uid]: character_name },
+      }));
+    },
+
+    removePlayerCharacterName: (uid: string) =>
+    {
+      if (!isValidUuid(uid)) {
+        throw new TypeError(
+          "Expected first argument to removePlayerCharacterName to be a valid user ID!",
+          { cause: `Bad UUID: '${uid}'` }
+        );
+      }
+
+      return set((state) => {
+        const { [uid]: _removed, ...remaining } = state.character_names;
+        return { character_names: remaining };
       });
     }
   }),

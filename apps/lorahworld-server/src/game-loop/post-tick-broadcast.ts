@@ -306,7 +306,12 @@ export default function postTickBroadcast({
         if (!character_name) {
           throw new Error(`Failed to load character name for player: '${uid}'`);
         }
-        return { uid, character_id, character_name };
+        const character_appearance: PlayerAppearanceDefinition | null | undefined =
+          state.player_appearances[uid];
+        if (!character_appearance) {
+          throw new Error(`Failed to load appearance for player: '${uid}'`);
+        }
+        return { uid, character_id, character_name, character_appearance };
       }),
     });
     return;

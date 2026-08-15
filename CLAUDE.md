@@ -62,7 +62,7 @@ as the server is concerned.
 - **apps/lorahworld-client**: Next.js 15 + React 19 + React Three Fiber client (port 4268)
 - **apps/lorahworld-server**: Bun + Socket.IO authoritative game server (port 4269)
 - **apps/lorahworld-deploy-webhook**: Zero-dependency Bun sidecar on the production VM (port 4270, loopback) running as a dedicated `lorahworld-updater` user; GitHub Actions POSTs to it with a shared secret on push to main and it stops the lorahworld-server systemd service, resets the checkout to origin/main (via scoped sudo git-as-`lorahworld` commands), and starts the service again, which rebuilds the images (sudoers grants installed by prod-setup.sh)
-- **apps/lorahworld-pr-screenshot-bot**: Playwright-based bot behind the `pr-screenshots.yml` workflow; boots the stack in insecure dev mode on PR builds, screenshots the game lobby, spawn area, and character editor, pushes the PNGs to the `pr-screenshots` branch, and upserts a single PR comment embedding them
+- **apps/lorahworld-pr-screenshot-bot**: Playwright-based bot behind the `pr-screenshots.yml` workflow; boots the stack in insecure dev mode on PR builds, screenshots the game lobby, spawn area, a two-player multiplayer scene (a second browser context joins as its own player, and player one's camera is aimed at them via the `window.__lorahworldDebug` handle the client exposes in insecure-dev/debug builds), and the character editor, pushes the PNGs to the `pr-screenshots` branch, and upserts a single PR comment embedding them
 - **packages/lorahworld-common**: Shared types, schemas, and game logic
 
 ### Server Game Loop (`apps/lorahworld-server/src/game-loop/`)
@@ -99,6 +99,25 @@ their original generator when the default changes.
 - `stores/` - Zustand stores for client-side state
 - `hooks/` - Custom React hooks
 - `lib/` - Types, utility functions and helpers used across the entire client
+
+### Remote players (`game/world/MultiPlayerRenderer.tsx`)
+Every *other* player in the controlled player's world renders through the
+same character controller hooks the controlled player uses — position
+extrapolated from the latest `playerMoved` broadcast, model turned toward
+its velocity, movement animation picked from velocity + broadcast crouch
+state — just without a physics engine to predict ahead with. Each remote
+player carries a billboard health bar above their head (the shared
+`BillboardHealthBar`, also used by mobs), fed by the per-tick
+`playerStateUpdated` broadcasts and the public config's `max_health`; the
+controlled player reads their own health off the HUD instead. Appearances
+ride on `playerJoinedWorld` for players who join while this client is
+connected, and on the world-scoped `worldPlayerList` event (broadcast on
+every join/leave, carrying `character_appearance` per entry) for players
+already in the world when this client joined late.
+`useHandleWorldPlayerListEvent` seeds the name/appearance stores from that
+list and prunes movement/state entries for players no longer in it, and
+`playerLeft` clears a departing player's entries — dropping a movement entry
+is what despawns the model.
 
 ### Character animations
 Clips are hand-authored keyframe configs in

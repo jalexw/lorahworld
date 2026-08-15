@@ -31,6 +31,12 @@ export const SCREENS = [
       "`/game/play` — the same spawn seen through the character's eyes after swapping views with the V key.",
   },
   {
+    id: "multiplayer-two-players",
+    title: "Multiplayer — Two Players",
+    description:
+      "`/game/play` — a second player joins the same world from a separate browser session, and the first player's camera is aimed at them: the remote character rendered by MultiPlayerRenderer, with its overhead health bar.",
+  },
+  {
     id: "character-editor",
     title: "Character Editor",
     description:

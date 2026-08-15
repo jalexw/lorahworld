@@ -82,7 +82,7 @@ jobs:
               DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true \
               TICKRATE=40 \
               DEFAULT_WORLD_ID=lorahworld \
-              DEFAULT_TERRAIN_GENERATOR=biomes_v1 \
+              DEFAULT_TERRAIN_GENERATOR=biome_v1 \
               MIGRATIONS_DIRECTORY="$GITHUB_WORKSPACE/apps/lorahworld-server/dist-migrations/migrations" \
               POSTGRES_HOST=127.0.0.1 \
               POSTGRES_PORT=5432 \

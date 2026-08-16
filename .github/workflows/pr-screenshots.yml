@@ -11,6 +11,10 @@ name: PR Screenshots
 # private repository — where those URLs 404 for GitHub's anonymous image
 # proxy — it links each PNG's github.com blob page instead, which renders for
 # anyone with repository access. Visibility is auto-detected per run.
+#
+# Every publish also copies apps/lorahworld-client/vercel.json onto the
+# screenshots branch, whose git.deploymentEnabled setting stops Vercel from
+# trying (and failing) to build the code-less branch on each push.
 
 on:
   pull_request:
@@ -142,6 +146,18 @@ jobs:
           rm -rf "${WORKTREE:?}/${DEST_DIR}"
           mkdir -p "$WORKTREE/$DEST_DIR"
           cp screenshots/*.png "$WORKTREE/$DEST_DIR/"
+
+          # Vercel decides whether to deploy a push from the vercel.json in
+          # the pushed commit, so the screenshots branch must carry its own
+          # copy of the client's vercel.json (git.deploymentEnabled turns the
+          # pr-screenshots branch off) — otherwise every screenshots push
+          # triggers a doomed preview build of a branch that has no code.
+          # Copied to both the branch root and the client app path, since
+          # Vercel resolves config from the project's configured Root
+          # Directory in a monorepo.
+          mkdir -p "$WORKTREE/apps/lorahworld-client"
+          cp apps/lorahworld-client/vercel.json "$WORKTREE/vercel.json"
+          cp apps/lorahworld-client/vercel.json "$WORKTREE/apps/lorahworld-client/vercel.json"
 
           git -C "$WORKTREE" add -A
           if git -C "$WORKTREE" commit -m "PR #${PR_NUMBER} screenshots @ ${PR_HEAD_SHA}"; then

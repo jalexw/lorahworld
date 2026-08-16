@@ -37,7 +37,14 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      overhead health bar included.
 3. The workflow commits the PNGs to the **`pr-screenshots` branch** under
    `pr-<number>/`, appending a commit per run (no force pushes, so older
-   commits stay resolvable).
+   commits stay resolvable). Each publish also copies the client's
+   `vercel.json` onto the branch (at the branch root and at
+   `apps/lorahworld-client/`, matching the Vercel project's root directory):
+   its `git.deploymentEnabled` map disables the `pr-screenshots` branch, so
+   Vercel — which otherwise previews **every** pushed branch — never tries to
+   build the code-less screenshots branch. Vercel reads that setting from the
+   pushed commit itself, which is why the branch must carry the file rather
+   than relying on the copy on `main`.
 4. `src/post-comment.ts` upserts one marker-tagged PR comment
    (`<!-- lorahworld-pr-screenshot-bot -->`) and edits the same comment in
    place on later pushes. On a **public** repository it embeds the images

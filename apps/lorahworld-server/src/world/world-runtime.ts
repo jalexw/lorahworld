@@ -17,8 +17,7 @@ import {
   getWorldDayLengthMs,
   resolveWorldTimeEpochMs,
 } from "@lorahworld/common/WorldTime";
-import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
-import BlockEditPersister from "@/terrain/BlockEditPersister";
+import WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import loadWorldTerrain from "@/db/queries/world-terrain/loadWorldTerrain";
 import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
@@ -78,8 +77,12 @@ export interface ILoadedWorldTerrain {
 export interface IWorldRuntime {
   createWorker(): IWorldWorker;
   loadTerrain(worldId: string): Promise<ILoadedWorldTerrain>;
-  createPersister(worldId: string): TerrainChunkPersister;
-  createBlockEditPersister(worldId: string): BlockEditPersister;
+  /**
+   * The world's single background write queue (generated chunks AND player
+   * block edits) — one queue so writes apply in game-loop order and a block
+   * edit can never race the insert of the chunk it edits.
+   */
+  createPersistenceQueue(worldId: string): WorldPersistenceQueue;
 }
 
 export interface ICreateWorldRuntimeOpts {
@@ -147,36 +150,36 @@ export function createWorldRuntime({
       };
     },
 
-    createPersister(worldId: string): TerrainChunkPersister {
-      return new TerrainChunkPersister(
-        async (chunk, terrains, blocks) => {
-          await saveChunkTerrain(db, {
-            world_id: worldId,
-            chunk_x: chunk.x,
-            chunk_y: chunk.y,
-            terrains,
-          });
-          await saveChunkBlocks(db, {
-            world_id: worldId,
-            chunk_x: chunk.x,
-            chunk_y: chunk.y,
-            blocks,
+    createPersistenceQueue(worldId: string): WorldPersistenceQueue {
+      return new WorldPersistenceQueue({
+        // One transaction per chunk: a crash can no longer persist the
+        // terrain row without its generated blocks (which would silently
+        // lose the chunk's trees — terrain present means "already
+        // generated", so they would never be regenerated).
+        saveChunk: async (chunk, terrains, blocks) => {
+          await db.transaction().execute(async (trx) => {
+            await saveChunkTerrain(trx, {
+              world_id: worldId,
+              chunk_x: chunk.x,
+              chunk_y: chunk.y,
+              terrains,
+            });
+            await saveChunkBlocks(trx, {
+              world_id: worldId,
+              chunk_x: chunk.x,
+              chunk_y: chunk.y,
+              blocks,
+            });
           });
         },
-        logger,
-      );
-    },
-
-    createBlockEditPersister(worldId: string): BlockEditPersister {
-      return new BlockEditPersister(
-        (edit) =>
+        persistBlockEdit: (edit) =>
           applyBlockEdit(db, {
             world_id: worldId,
             chunk_size: config.chunk_size,
             edit,
           }),
         logger,
-      );
+      });
     },
   };
 }

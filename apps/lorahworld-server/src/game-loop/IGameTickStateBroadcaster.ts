@@ -38,5 +38,10 @@ export interface IGameTickStateBroadcaster {
   entityDamaged(e: AnnounceEntityDamagedEvent): void;
   blockPlaced(e: AnnounceBlockPlacedEvent): void;
   blockBroken(e: AnnounceBlockBrokenEvent): void;
-  terrainLoaded(e: OnLoadTerrainEvent): void;
+  /**
+   * Chunk payloads are heavy and per-player, so they are sent to the one
+   * player who needs them (`to_uid`) rather than the whole world. Omitting
+   * the recipient falls back to a world-wide broadcast.
+   */
+  terrainLoaded(e: OnLoadTerrainEvent, to_uid?: string): void;
 }

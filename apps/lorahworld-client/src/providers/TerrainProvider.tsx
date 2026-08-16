@@ -6,13 +6,23 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
+import useTerrainStore from "@/stores/useTerrainStore";
+import useBlocksStore from "@/stores/useBlocksStore";
+import useRenderDistanceStore from "@/stores/useRenderDistanceStore";
+import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
+import { effectiveRenderDistance } from "@/lib/RenderDistance";
+import {
+  chunkIdFromPair,
+  computeMissingChunkRanges,
+  type IChunkRangeTuple,
+} from "@/lib/ChunkStreaming";
 import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import {
   DefaultChunkRenderDistance,
   DefaultChunkSize,
 } from "@lorahworld/common/LorahworldServerConfig";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
-import { DEFAULT_WORLD_ID, type WorldId } from "@lorahworld/common/WorldDefinition";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -20,31 +30,87 @@ import {
 } from "react";
 import type GameServerConnection from "@/lib/GameServerConnection";
 
-/** Terrain query covering the render distance around a world position */
-function queryRangeAroundPosition(
+/**
+ * How many chunks beyond the streamed radius stay loaded before eviction.
+ * The buffer means a player pacing along a chunk border does not evict and
+ * re-request the same ring of chunks on every step.
+ */
+const EVICTION_BUFFER_CHUNKS = 2 as const satisfies number;
+
+/** The render distance the client streams at right now. */
+function currentRenderDistance(): number {
+  return effectiveRenderDistance(
+    useRenderDistanceStore.getState().renderDistance,
+    useGameServerConfigStore.getState().gameConfig?.client_max_render_distance,
+  );
+}
+
+/** The radius the server pushes around a player on join/border cross. */
+function serverPushRadius(): number {
+  return (
+    useGameServerConfigStore.getState().gameConfig?.chunk_render_distance ??
+    DefaultChunkRenderDistance
+  );
+}
+
+function isChunkLoaded(chunk_x: number, chunk_y: number): boolean {
+  return !!useTerrainStore.getState().loaded_chunks[
+    chunkIdFromPair(chunk_x, chunk_y)
+  ];
+}
+
+/**
+ * Ask for the chunks around a position that the client does not already
+ * hold. `excludeServerPush` skips the square the server is about to push
+ * for this same border cross, so the two streaming paths do not double-send;
+ * the initial spawn query keeps it off as a belt-and-braces fallback in
+ * case the join push was missed.
+ */
+function queryMissingChunksAround(
+  connection: GameServerConnection,
   world_id: WorldId,
   position: [number, number, number],
-): QueryTerrainRequest {
+  opts: { excludeServerPush: boolean },
+): void {
   const chunk = ChunkCoordinates.fromWorldPositionTuple(
     position,
     DefaultChunkSize,
   );
-  return {
+  const ranges: IChunkRangeTuple[] = computeMissingChunkRanges({
+    center: [chunk.x, chunk.y],
+    radius: currentRenderDistance(),
+    isChunkLoaded,
+    exclude: opts.excludeServerPush
+      ? { center: [chunk.x, chunk.y], radius: serverPushRadius() }
+      : undefined,
+  });
+  const [firstRange, ...restRanges] = ranges;
+  if (!firstRange) {
+    // Everything within render distance is already loaded or on its way
+    return;
+  }
+  connection.queryTerrain({
     type: "queryTerrain",
     world: world_id,
-    ranges: [
-      {
-        min: [
-          chunk.x - DefaultChunkRenderDistance,
-          chunk.y - DefaultChunkRenderDistance,
-        ],
-        max: [
-          chunk.x + DefaultChunkRenderDistance,
-          chunk.y + DefaultChunkRenderDistance,
-        ],
-      },
-    ],
-  } satisfies QueryTerrainRequest;
+    ranges: [firstRange, ...restRanges],
+  } satisfies QueryTerrainRequest);
+}
+
+/** Drop loaded chunks/blocks that fell out of the keep radius. */
+function evictAroundPosition(position: [number, number, number]): void {
+  const chunk = ChunkCoordinates.fromWorldPositionTuple(
+    position,
+    DefaultChunkSize,
+  );
+  const keepRadius =
+    Math.max(currentRenderDistance(), serverPushRadius()) +
+    EVICTION_BUFFER_CHUNKS;
+  useTerrainStore
+    .getState()
+    .evictTerrainOutsideChunkRadius(chunk.x, chunk.y, keepRadius, DefaultChunkSize);
+  useBlocksStore
+    .getState()
+    .evictBlocksOutsideChunkRadius(chunk.x, chunk.y, keepRadius, DefaultChunkSize);
 }
 
 export interface TerrainProviderProps extends PropsWithChildren {
@@ -59,10 +125,17 @@ export default function TerrainProvider({
   const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const uid = useActiveUserUid();
+  // Re-arm the streaming effects when the player changes their render
+  // distance, so a bigger setting pulls the new outer ring in immediately.
+  const renderDistanceSetting = useRenderDistanceStore(
+    (store) => store.renderDistance,
+  );
 
   // Initial load: once connected and a spawn location is known, ask for the
   // chunks surrounding the spawn (the server also pushes these on join; this
-  // query is the fallback if that broadcast was missed).
+  // query is the fallback if that broadcast was missed, and it covers the
+  // ring beyond the server's push radius when the player's render distance
+  // is larger).
   useEffect(() => {
     if (!connectionRef.current) {
       return;
@@ -77,18 +150,22 @@ export default function TerrainProvider({
     if (loading.spawn && loading.connection) {
       const spawnDetails =
         usePlayerSpawnDetailsStore.getState().player_spawn_details[uid];
-      connection.queryTerrain(
-        queryRangeAroundPosition(world_id, spawnDetails?.spawn_location ?? [0, 0, 0]),
+      queryMissingChunksAround(
+        connection,
+        world_id,
+        spawnDetails?.spawn_location ?? [0, 0, 0],
+        { excludeServerPush: false },
       );
       return;
     } else {
       // waiting on spawn location or game connection
       return;
     }
-  }, [loading, uid]);
+  }, [loading, uid, world_id, renderDistanceSetting]);
 
   // Roaming: whenever the local player crosses into a new chunk, request the
-  // chunks around their new position so terrain streams in as they explore.
+  // missing chunks around their new position (the server pushes the inner
+  // square itself) and drop chunks that fell out of the keep radius.
   useEffect(() => {
     if (!connectionRef.current) {
       return;
@@ -106,7 +183,10 @@ export default function TerrainProvider({
       );
       if (chunk.chunk_id === lastChunkId) return;
       lastChunkId = chunk.chunk_id;
-      connection.queryTerrain(queryRangeAroundPosition(world_id, position));
+      queryMissingChunksAround(connection, world_id, position, {
+        excludeServerPush: true,
+      });
+      evictAroundPosition(position);
     };
 
     maybeQueryAroundPosition(
@@ -117,7 +197,7 @@ export default function TerrainProvider({
       maybeQueryAroundPosition,
     );
     return unsubscribe;
-  }, [uid]);
+  }, [uid, world_id, renderDistanceSetting]);
 
   return <>{children}</>;
 }

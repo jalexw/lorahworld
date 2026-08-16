@@ -483,13 +483,25 @@ export default function setupConnectionHandlers({
         error(`Received invalid terrain query from socket '${socket.id}'`);
         return;
       }
-      try {
-        worlds.queryTerrain(socket.id, parsed.data);
-      } catch (e: unknown) {
-        error(
-          `Error handling queryTerrain: ${e instanceof Error ? e.message : String(e)}`,
-        );
-      }
+      // Admins may query terrain anywhere; everyone else is clamped to the
+      // chunks around their own position (config.client_max_render_distance)
+      // by the game loop. Resolved here because only the main thread can
+      // reach the admin store.
+      const uid: string | undefined = socket.data.uid;
+      const isAdminPromise: Promise<boolean> = uid
+        ? admins.isAdmin(uid)
+        : Promise.resolve(false);
+      isAdminPromise
+        .catch((): boolean => false)
+        .then((isAdmin: boolean): void => {
+          try {
+            worlds.queryTerrain(socket.id, parsed.data, isAdmin);
+          } catch (e: unknown) {
+            error(
+              `Error handling queryTerrain: ${e instanceof Error ? e.message : String(e)}`,
+            );
+          }
+        });
     });
 
     socket.on("sendChatMessage", (request: SendChatMessageRequest): void => {

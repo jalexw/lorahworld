@@ -69,6 +69,13 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         .number()
         .nonnegative()
         .describe("How many chunks away from the user should be rendered?"),
+      client_max_render_distance: z
+        .number()
+        .int()
+        .positive()
+        .describe(
+          "Farthest chunk distance (Chebyshev) from a player the server answers queryTerrain requests for (admins exempt); the upper bound of the client's render distance setting.",
+        ),
       default_world_id: createWorldIdSchema(z),
       default_terrain_generator: createTerrainGeneratorIdSchema(z).describe(
         "Identifier of the registered terrain generator used for the default world and new worlds without a generator specified.",
@@ -89,6 +96,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       max_mana: true,
       chunk_size: true,
       chunk_render_distance: true,
+      client_max_render_distance: true,
       default_world_id: true,
       default_terrain_generator: true,
     })

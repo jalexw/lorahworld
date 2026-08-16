@@ -4,6 +4,7 @@ import {
   IN_GAME_DAY_TICKS,
   DefaultChunkSize,
   DefaultChunkRenderDistance,
+  DefaultClientMaxRenderDistance,
 } from "@lorahworld/common/LorahworldServerConfig";
 import {
   DEFAULT_TERRAIN_GENERATOR_ID,
@@ -235,6 +236,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     max_mana: 100,
     chunk_size: DefaultChunkSize,
     chunk_render_distance: DefaultChunkRenderDistance,
+    client_max_render_distance: DefaultClientMaxRenderDistance,
     default_world_id: parseDefaultWorldId(),
     default_terrain_generator: parseTerrainGeneratorId(),
   } as const satisfies LorahworldServerRuntimeConfig;

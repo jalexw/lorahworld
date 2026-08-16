@@ -3,7 +3,7 @@ import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { IGameTickHooks } from "./IGameTickHooks";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { TGameTickInput } from "./TGameTickInput";
@@ -11,7 +11,7 @@ import type { TGameTickInput } from "./TGameTickInput";
 export interface IGameTickRunOptions {
   inputs: readonly TGameTickInput[];
   // Terrain queries received from clients since the last tick
-  terrain_queries?: readonly QueryTerrainRequest[];
+  terrain_queries?: readonly StampedQueryTerrainRequest[];
   server_config: LorahworldServerConfig;
   world_id: WorldId;
   // The terrain generator id the world is stored with (worlds row is

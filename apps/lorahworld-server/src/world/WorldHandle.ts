@@ -9,8 +9,8 @@
 import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
-import type BlockEditPersister from "@/terrain/BlockEditPersister";
+import type WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
+import { playerRoomName } from "./room-names";
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { IWorldRuntime, IWorldWorker } from "./world-runtime";
 import type {
@@ -40,8 +40,7 @@ export interface IWorldHandleOpts {
 
 export class WorldHandle {
   private readonly opts: IWorldHandleOpts;
-  private readonly persister: TerrainChunkPersister;
-  private readonly blockEditPersister: BlockEditPersister;
+  private readonly persistence: WorldPersistenceQueue;
   private worker: IWorldWorker | null = null;
   private state: TWorldHandleState = "spawning";
   // Inputs that arrive while the worker is still spawning (terrain loading).
@@ -49,17 +48,15 @@ export class WorldHandle {
   private players: number = 0;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
-  // Resolved once the worker is torn down AND both persisters have flushed,
-  // so close() callers know no more writes for this world are in flight.
+  // Resolved once the worker is torn down AND the persistence queue has
+  // flushed, so close() callers know no more writes for this world are in
+  // flight.
   private resolveClosed!: () => void;
   private readonly closedPromise: Promise<void>;
 
   public constructor(opts: IWorldHandleOpts) {
     this.opts = opts;
-    this.persister = opts.runtime.createPersister(opts.worldId);
-    this.blockEditPersister = opts.runtime.createBlockEditPersister(
-      opts.worldId,
-    );
+    this.persistence = opts.runtime.createPersistenceQueue(opts.worldId);
     this.closedPromise = new Promise<void>((resolve): void => {
       this.resolveClosed = resolve;
     });
@@ -235,12 +232,9 @@ export class WorldHandle {
       }
       this.worker = null;
     }
-    // Flush any terrain/block writes still queued; failures are logged by the
-    // persisters. close() resolves only once both flushes settle.
-    void Promise.allSettled([
-      this.persister.flush(),
-      this.blockEditPersister.flush(),
-    ]).then((): void => {
+    // Flush any terrain/block writes still queued; failures are logged by
+    // the queue. close() resolves only once the flush settles.
+    void this.persistence.flush().then((): void => {
       this.resolveClosed();
     });
     this.opts.logger.log(`World '${this.opts.worldId}' worker torn down.`);
@@ -257,11 +251,11 @@ export class WorldHandle {
           chunk_y: message.chunk.chunk_y,
           chunk_size: message.chunk.chunk_size,
         });
-        this.persister.enqueue(chunk, message.terrains, message.blocks);
+        this.persistence.enqueueChunk(chunk, message.terrains, message.blocks);
         return;
       }
       case "persistBlockEdits":
-        this.blockEditPersister.enqueue(message.edits);
+        this.persistence.enqueueBlockEdits(message.edits);
         return;
       case "stopped":
         this.finishTeardown();
@@ -270,7 +264,12 @@ export class WorldHandle {
   }
 
   private relayBroadcast(message: TWorldBroadcastMessage): void {
-    const room = this.opts.server.to(this.opts.roomName);
+    // A message stamped with a recipient goes to that player's room only
+    // (e.g. terrain chunk payloads, which are heavy and per-player);
+    // everything else goes to the whole world.
+    const room = message.to_uid
+      ? this.opts.server.to(playerRoomName(this.opts.worldId, message.to_uid))
+      : this.opts.server.to(this.opts.roomName);
     switch (message.event) {
       case "timeSync":
         room.emit("timeSync", message.payload);

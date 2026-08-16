@@ -8,6 +8,7 @@ import {
 } from "./config";
 import {
   DefaultChunkRenderDistance,
+  DefaultClientMaxRenderDistance,
   DefaultChunkSize,
   IN_GAME_DAY_TICKS,
 } from "@lorahworld/common/LorahworldServerConfig";
@@ -157,6 +158,7 @@ describe("toPublicServerConfig", () => {
     max_mana: 100,
     chunk_size: DefaultChunkSize,
     chunk_render_distance: DefaultChunkRenderDistance,
+    client_max_render_distance: DefaultClientMaxRenderDistance,
     default_world_id: "lorahworld",
     default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   };

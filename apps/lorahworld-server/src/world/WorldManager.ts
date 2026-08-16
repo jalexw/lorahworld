@@ -26,6 +26,7 @@ import type { LorahworldServer } from "@/lorahworld-server";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
 import SocketUserMap from "@/SocketUserMap";
 import WorldHandle from "./WorldHandle";
+import { playerRoomName, worldRoomName } from "./room-names";
 import type { IWorldRuntime } from "./world-runtime";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
@@ -71,7 +72,7 @@ export class WorldManager {
   }
 
   private roomName(worldId: string): string {
-    return `world:${worldId}`;
+    return worldRoomName(worldId);
   }
 
   private ensureWorld(worldId: string): WorldHandle {
@@ -156,7 +157,10 @@ export class WorldManager {
       character,
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
+    // The world room receives world-wide broadcasts; the per-player room
+    // receives payloads targeted at this player (terrain chunk streaming).
     await socket.join(this.roomName(worldId));
+    await socket.join(playerRoomName(worldId, req.uid));
     this.opts.logger.log(
       `Player '${req.uid}' joined world '${worldId}' as character '${character.name}' (socket '${socket.id}').`,
     );
@@ -228,14 +232,27 @@ export class WorldManager {
     });
   }
 
-  public queryTerrain(socketId: string, query: QueryTerrainRequest): void {
+  /**
+   * Forward a terrain query into the socket's world. The uid is stamped from
+   * the socket's association (like the combat actions), so the query is
+   * answered to the requesting player's room and bounded around *their*
+   * position; is_admin is resolved by the caller (socket layer), since only
+   * the main thread can reach the admin store.
+   */
+  public queryTerrain(
+    socketId: string,
+    query: QueryTerrainRequest,
+    is_admin: boolean = false,
+  ): void {
     const association = this.sockets.getAssociation(socketId);
     if (!association) {
       return;
     }
-    this.worlds
-      .get(association.world_id)
-      ?.sendInput({ type: "input", kind: "queryTerrain", query });
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "queryTerrain",
+      query: { ...query, uid: association.uid, is_admin },
+    });
   }
 
   /** Handle a playerLeave or disconnect for a socket. */
@@ -245,6 +262,7 @@ export class WorldManager {
       return;
     }
     void socket.leave(this.roomName(association.world_id));
+    void socket.leave(playerRoomName(association.world_id, association.uid));
     const handle = this.worlds.get(association.world_id);
     if (!handle) {
       return;
@@ -325,6 +343,7 @@ export class WorldManager {
       kicked.push(socketId);
       const socket = this.opts.server.of("/").sockets.get(socketId);
       void socket?.leave(roomName);
+      void socket?.leave(playerRoomName(worldId, association.uid));
     }
     const handle = this.worlds.get(worldId);
     if (handle) {

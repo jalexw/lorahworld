@@ -114,8 +114,8 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     return;
   }
 
-  public terrainLoaded(e: OnLoadTerrainEvent): void {
-    this.post({ type: "broadcast", event: "terrainLoaded", payload: e });
+  public terrainLoaded(e: OnLoadTerrainEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "terrainLoaded", payload: e, to_uid });
     return;
   }
 }

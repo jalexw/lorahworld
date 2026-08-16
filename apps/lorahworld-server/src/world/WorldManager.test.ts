@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import WorldManager from "./WorldManager";
-import TerrainChunkPersister from "@/terrain/TerrainChunkPersister";
-import BlockEditPersister from "@/terrain/BlockEditPersister";
+import WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
 import ServerConfigLoader from "@/utils/config";
 import type {
   ILoadedWorldTerrain,
@@ -106,18 +105,20 @@ function setup(opts?: { idleShutdownMs?: number }) {
         time_epoch_ms: Date.now(),
       };
     },
-    createPersister(worldId: string): TerrainChunkPersister {
-      return new TerrainChunkPersister(async (chunk, terrains) => {
-        saved.push({
-          world_id: worldId,
-          chunk_x: chunk.x,
-          chunk_y: chunk.y,
-          count: terrains.length,
-        });
-      }, noopLogger);
-    },
-    createBlockEditPersister(): BlockEditPersister {
-      return new BlockEditPersister(async () => {}, noopLogger);
+    createPersistenceQueue(worldId: string): WorldPersistenceQueue {
+      return new WorldPersistenceQueue({
+        saveChunk: async (chunk, terrains) => {
+          saved.push({
+            world_id: worldId,
+            chunk_x: chunk.x,
+            chunk_y: chunk.y,
+            count: terrains.length,
+          });
+        },
+        persistBlockEdit: async () => {},
+        logger: noopLogger,
+        retryDelaysMs: [],
+      });
     },
   };
 

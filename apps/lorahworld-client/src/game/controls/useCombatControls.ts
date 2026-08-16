@@ -22,6 +22,13 @@ import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
+import wouldSolidBlockOverlapLocalPlayer from "@/game/world/blocks/local-block-edit-checks";
+import useBlocksStore, {
+  isPendingBlockEditAtCell,
+} from "@/stores/useBlocksStore";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
+import { createWorldBlock } from "@lorahworld/common/Blocks";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -112,7 +119,31 @@ export default function useCombatControls(): void {
         if (!place_cell) {
           return;
         }
+        // Mirror the server's crush rule for the local player so a doomed
+        // placement is skipped instead of flashing inside our own body
+        const movement = usePlayerMovementsStore.getState().player_positions[uid];
+        if (
+          movement &&
+          wouldSolidBlockOverlapLocalPlayer(
+            {
+              position: movement.position,
+              appearance:
+                useSelectedCharacterStore.getState().character?.appearance,
+            },
+            place_cell,
+            useAction.block_type,
+          )
+        ) {
+          return;
+        }
         blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+        // Show the block immediately; the server's blockPlaced confirms it
+        // (or the pending edit rolls back if the server refused)
+        useBlocksStore
+          .getState()
+          .optimisticPlaceBlock(
+            createWorldBlock(useAction.block_type, place_cell),
+          );
         connection.placeBlock({
           type: "placeBlock",
           uid,
@@ -181,8 +212,16 @@ export default function useCombatControls(): void {
           if (!target || target.kind !== "block") {
             return;
           }
+          // A cell whose own edit is still in flight (e.g. a just-placed
+          // block the server has not confirmed) cannot be edited again yet
+          if (isPendingBlockEditAtCell(...target.cell)) {
+            return;
+          }
           blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
           playSoundEffect("melee_attack");
+          // Remove the block immediately; blockBroken confirms (or the
+          // pending edit rolls back and restores it)
+          useBlocksStore.getState().optimisticBreakBlock(target.cell);
           connection.breakBlock({
             type: "breakBlock",
             uid,

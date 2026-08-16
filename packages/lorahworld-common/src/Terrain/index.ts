@@ -12,7 +12,10 @@ export type { TerrainGeneratorId } from './TerrainGeneratorId';
 
 // QueryTerrainRequest
 export { createQueryTerrainRequestSchema } from './QueryTerrainRequest';
-export type { QueryTerrainRequest } from './QueryTerrainRequest';
+export type {
+  QueryTerrainRequest,
+  StampedQueryTerrainRequest,
+} from './QueryTerrainRequest';
 
 // OnLoadTerrainEvent
 export { createOnLoadTerrainEventSchema } from './OnLoadTerrainEvent';

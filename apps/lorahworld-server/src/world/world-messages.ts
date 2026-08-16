@@ -29,7 +29,7 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
-  QueryTerrainRequest,
+  StampedQueryTerrainRequest,
   OnLoadTerrainEvent,
   TerrainDefinition,
 } from "@lorahworld/common/Terrain";
@@ -73,7 +73,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "join"; req: WorldJoinRequest }
   | { type: "input"; kind: "move"; input: ClientControlsInput }
   | { type: "input"; kind: "leave"; uid: string }
-  | { type: "input"; kind: "queryTerrain"; query: QueryTerrainRequest }
+  | { type: "input"; kind: "queryTerrain"; query: StampedQueryTerrainRequest }
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
   | { type: "input"; kind: "castSpell"; cast: CastSpellRequest }
   | { type: "input"; kind: "placeBlock"; request: PlaceBlockRequest }
@@ -109,8 +109,13 @@ export type TMainToWorkerMessage =
  * pass to `server.to(room).emit(event, payload)`, so the relay needs no extra
  * mapping. Modeled as a discriminated union so the relay is exhaustive and
  * type-safe.
+ *
+ * When `to_uid` is set the main thread emits to that player's room (see
+ * room-names.ts) instead of the whole world — used for terrain chunk
+ * payloads, which are heavy and only relevant to the player they were
+ * gathered for.
  */
-export type TWorldBroadcastMessage =
+export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "timeSync"; payload: WorldTimeSyncEvent }
   | { type: "broadcast"; event: "playerJoinedWorld"; payload: AnnouncePlayerJoinedWorldEvent }
   | { type: "broadcast"; event: "playerMoved"; payload: PlayerMovementEvent }
@@ -130,7 +135,8 @@ export type TWorldBroadcastMessage =
   | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }
   | { type: "broadcast"; event: "blockPlaced"; payload: AnnounceBlockPlacedEvent }
   | { type: "broadcast"; event: "blockBroken"; payload: AnnounceBlockBrokenEvent }
-  | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent };
+  | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent }
+);
 
 /**
  * A freshly generated chunk to persist. `ChunkCoordinates` is a class with

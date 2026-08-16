@@ -7,7 +7,7 @@ import type {
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
 export interface IScheduleNextTick {
@@ -25,7 +25,7 @@ export interface IScheduleNextTick {
   state: ILorahworldServerGameState;
   logger: ILogger;
   getInputs: () => readonly TGameTickInput[];
-  getTerrainQueries?: () => readonly QueryTerrainRequest[];
+  getTerrainQueries?: () => readonly StampedQueryTerrainRequest[];
   hooks?: IGameTickHooks | undefined;
   // Checked before every tick; when it returns true the loop stops scheduling.
   // Used to halt a worker's loop on graceful shutdown.

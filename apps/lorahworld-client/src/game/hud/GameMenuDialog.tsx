@@ -32,6 +32,13 @@ import {
   THIRD_PERSON_HEIGHT_RANGE,
 } from "@/lib/CameraSettings";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
+import useRenderDistanceStore from "@/stores/useRenderDistanceStore";
+import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
+import {
+  MIN_RENDER_DISTANCE,
+  effectiveRenderDistance,
+} from "@/lib/RenderDistance";
+import { DefaultClientMaxRenderDistance } from "@lorahworld/common/LorahworldServerConfig";
 
 function GameMenuDialog(): ReactElement {
   const { open, setOpen } = useGameMenuOpenStore();
@@ -39,6 +46,16 @@ function GameMenuDialog(): ReactElement {
   const { mode: cameraViewMode, setMode: setCameraViewMode } =
     useCameraViewModeStore();
   const { distance, height, setDistance, setHeight } = useCameraSettingsStore();
+  const { renderDistance, setRenderDistance } = useRenderDistanceStore();
+  // The slider's ceiling is the connected server's cap on terrain queries
+  // (it would refuse to stream farther chunks anyway)
+  const maxRenderDistance =
+    useGameServerConfigStore((store) => store.gameConfig)
+      ?.client_max_render_distance ?? DefaultClientMaxRenderDistance;
+  const shownRenderDistance = effectiveRenderDistance(
+    renderDistance,
+    maxRenderDistance,
+  );
   const player = useControlledPlayer();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -59,6 +76,25 @@ function GameMenuDialog(): ReactElement {
               name="render-grid"
               checked={grid}
               onCheckedChange={setGridVisible}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="render-distance">
+              Render distance: {shownRenderDistance} chunks
+            </Label>
+            <Slider
+              id="render-distance"
+              name="render-distance"
+              value={[shownRenderDistance]}
+              onValueChange={([value]): void => {
+                if (typeof value === "number") {
+                  setRenderDistance(value);
+                }
+              }}
+              min={MIN_RENDER_DISTANCE}
+              max={maxRenderDistance}
+              step={1}
+              className="w-full pointer-events-auto hover:cursor-pointer"
             />
           </div>
           <div className="flex flex-col gap-4">

@@ -6,13 +6,13 @@ import type {
   PlaceBlockRequest,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
-import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 
 export interface ISetupGameLoopEventListeners {
   addToJoinQueue: (joinGameRequest: WorldJoinRequest) => void;
   setLastPlayerInputs: (inputs: ClientControlsInput) => void;
   kickPlayer: (uid: string) => void;
-  queryTerrain: (query: QueryTerrainRequest) => void;
+  queryTerrain: (query: StampedQueryTerrainRequest) => void;
   meleeAttack: (attack: MeleeAttackRequest) => void;
   castSpell: (cast: CastSpellRequest) => void;
   placeBlock: (request: PlaceBlockRequest) => void;

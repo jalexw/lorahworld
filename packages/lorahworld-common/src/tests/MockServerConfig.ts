@@ -1,6 +1,7 @@
 import {
   DefaultChunkRenderDistance,
   DefaultChunkSize,
+  DefaultClientMaxRenderDistance,
   IN_GAME_DAY_TICKS,
   type LorahworldServerConfig,
 } from "@/LorahworldServerConfig";
@@ -20,6 +21,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   game_server_port: 4869,
   chunk_size: DefaultChunkSize,
   chunk_render_distance: DefaultChunkRenderDistance,
+  client_max_render_distance: DefaultClientMaxRenderDistance,
   default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   default_world_id: "lorahworld"
 };

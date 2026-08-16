@@ -32,6 +32,8 @@ const silentLogger: ILogger = {
 interface ITerrainTickHarness {
   state: ILorahworldServerGameState;
   terrainEvents: OnLoadTerrainEvent[];
+  // Recipient uid of each terrainLoaded broadcast, aligned with terrainEvents
+  terrainRecipients: (string | undefined)[];
   generatedChunks: ChunkCoordinates[];
   runTick: (opts?: {
     inputs?: readonly TGameTickInput[];
@@ -45,10 +47,12 @@ const exampleWorld = 'example' as const;
 
 function makeHarness(): ITerrainTickHarness {
   const terrainEvents: OnLoadTerrainEvent[] = [];
+  const terrainRecipients: (string | undefined)[] = [];
   const generatedChunks: ChunkCoordinates[] = [];
   const broadcaster: IGameTickStateBroadcaster = createNoOpGameTickStateBroadcaster({
-    terrainLoaded: (event) => {
+    terrainLoaded: (event, to_uid) => {
       terrainEvents.push(event);
+      terrainRecipients.push(to_uid);
     },
   })
   const hooks: IGameTickHooks = {
@@ -60,6 +64,7 @@ function makeHarness(): ITerrainTickHarness {
   const harness: ITerrainTickHarness = {
     state: structuredClone(createDefaultGameState(exampleWorld)),
     terrainEvents,
+    terrainRecipients,
     generatedChunks,
     runTick: ({ inputs = [], terrain_queries = [] } = {}) => {
       const result = gameTick({
@@ -99,6 +104,10 @@ describe("game tick terrain broadcasting", () => {
     expect(harness.terrainEvents.length).toBeGreaterThan(0);
     const firstEvent = harness.terrainEvents[0]!;
     expect(firstEvent.terrain.length).toBeGreaterThan(0);
+    // The payload targets the joining player, not the whole world
+    expect(harness.terrainRecipients[0]).toBe(JOIN_UID);
+    // ...and names the chunks it covers so the client can deduplicate
+    expect(firstEvent.chunks?.length).toBeGreaterThan(0);
     // Every generated chunk was reported for persistence
     expect(harness.generatedChunks.length).toBeGreaterThan(0);
     // ...and every broadcast terrain definition is now part of the state
@@ -194,19 +203,24 @@ describe("game tick terrain broadcasting", () => {
     expect(easternChunkTerrainIds!.length).toBeGreaterThan(0);
   });
 
-  test("client terrain queries are answered with generated chunks", () => {
+  test("admin terrain queries are answered with generated chunks anywhere", () => {
     const harness = makeHarness();
+    const adminUid = crypto.randomUUID();
     harness.runTick({
       terrain_queries: [
         {
           type: "queryTerrain",
           ranges: [{ min: [20, 20], max: [21, 21] }],
-          world: exampleWorld
+          world: exampleWorld,
+          uid: adminUid,
+          is_admin: true,
         },
       ],
     });
 
     expect(harness.terrainEvents.length).toBe(1);
+    // The answer goes to the requesting admin only
+    expect(harness.terrainRecipients[0]).toBe(adminUid);
     const generatedChunkIds = harness.generatedChunks.map(
       (chunk) => chunk.chunk_id,
     );
@@ -221,5 +235,77 @@ describe("game tick terrain broadcasting", () => {
         harness.state.terrain.chunks[chunkId as `(${number},${number})`],
       ).toBeDefined();
     }
+  });
+
+  test("a non-admin query with no position in the world answers nothing", () => {
+    const harness = makeHarness();
+    harness.runTick({
+      terrain_queries: [
+        {
+          type: "queryTerrain",
+          ranges: [{ min: [20, 20], max: [21, 21] }],
+          world: exampleWorld,
+          uid: crypto.randomUUID(),
+          is_admin: false,
+        },
+      ],
+    });
+
+    expect(harness.terrainEvents.length).toBe(0);
+    expect(harness.generatedChunks.length).toBe(0);
+  });
+
+  test("non-admin queries are clamped to the render distance cap around the player", () => {
+    const harness = makeHarness();
+    harness.runTick({ inputs: [JOIN_REQUEST] });
+    let spawnTicks = 0;
+    while (
+      !harness.state.player_positions[JOIN_REQUEST.uid] &&
+      spawnTicks < 5 * server_config.respawn_time
+    ) {
+      harness.runTick();
+      spawnTicks++;
+    }
+    expect(harness.state.player_positions[JOIN_REQUEST.uid]).toBeDefined();
+
+    const eventsBeforeQuery = harness.terrainEvents.length;
+    const cap = server_config.client_max_render_distance;
+    // The allowed square is centered on the chunk the player stands in
+    const playerChunkX = Math.floor(
+      harness.state.player_positions[JOIN_REQUEST.uid]!.position[0] /
+        server_config.chunk_size,
+    );
+    // One range entirely beyond the cap, one straddling it: the former is
+    // dropped, the latter is answered clamped to the allowed square.
+    harness.runTick({
+      terrain_queries: [
+        {
+          type: "queryTerrain",
+          ranges: [
+            { min: [playerChunkX + cap + 5, 0], max: [playerChunkX + cap + 6, 0] },
+            { min: [playerChunkX + cap - 1, 0], max: [playerChunkX + cap + 3, 0] },
+          ],
+          world: exampleWorld,
+          uid: JOIN_REQUEST.uid,
+          is_admin: false,
+        },
+      ],
+    });
+
+    expect(harness.terrainEvents.length).toBe(eventsBeforeQuery + 1);
+    const answered = harness.terrainEvents[harness.terrainEvents.length - 1]!;
+    const answeredChunkIds = (answered.chunks ?? []).map(
+      ([x, y]) => `(${x},${y})`,
+    );
+    // Chunks past the cap are dropped and never load
+    expect(answeredChunkIds).toContain(`(${playerChunkX + cap - 1},0)`);
+    expect(answeredChunkIds).toContain(`(${playerChunkX + cap},0)`);
+    expect(answeredChunkIds).not.toContain(`(${playerChunkX + cap + 1},0)`);
+    expect(answeredChunkIds).not.toContain(`(${playerChunkX + cap + 5},0)`);
+    expect(
+      harness.state.terrain.chunks[
+        `(${playerChunkX + cap + 5},0)` as `(${number},${number})`
+      ],
+    ).toBeUndefined();
   });
 });

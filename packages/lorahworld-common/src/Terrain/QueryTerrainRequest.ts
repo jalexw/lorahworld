@@ -34,3 +34,15 @@ export function createQueryTerrainRequestSchema(z: typeof zod) {
 export type QueryTerrainRequest = zod.infer<
   ReturnType<typeof createQueryTerrainRequestSchema>
 >;
+
+/**
+ * A terrain query after the server's socket layer has authenticated it: the
+ * uid is stamped from the socket's world association (never trusted from the
+ * client) and is_admin is resolved from the admin store on the main thread.
+ * The game loop uses both to answer the query to the requesting player only,
+ * and to enforce the query distance cap (admins may query anywhere).
+ */
+export type StampedQueryTerrainRequest = QueryTerrainRequest & {
+  uid: string;
+  is_admin: boolean;
+};

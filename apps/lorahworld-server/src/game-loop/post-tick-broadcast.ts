@@ -19,13 +19,13 @@ import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
 import {
   broadcastChunksTerrainData,
+  createTickTerrainMap,
   gatherChunksAroundPlayer,
   gatherChunksForTerrainQuery,
 } from "./broadcast-terrain-data";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
-import type { ChunkCoordinates, ChunkId } from "@lorahworld/common/ChunkCoordinates";
+import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import { getWorldDayLengthMs } from "@lorahworld/common/WorldTime";
@@ -50,8 +50,9 @@ export interface IPostTickBroadcastOptions {
   // set of uids of players whose position crossed into a new chunk this
   // tick (includes players whose position appeared for the first time)
   playersWhoChangedChunks: Set<string>;
-  // terrain queries received from clients since the last tick
-  terrainQueries: readonly QueryTerrainRequest[];
+  // terrain queries received from clients since the last tick (uid-stamped
+  // and admin-resolved by the socket layer)
+  terrainQueries: readonly StampedQueryTerrainRequest[];
   // invoked whenever broadcasting requires generating a brand new chunk
   onChunkGenerated?: TOnChunkTerrainGenerated;
   // combat happenings from this tick (damage, projectiles, mob deaths)
@@ -409,37 +410,49 @@ export default function postTickBroadcast({
     broadcastPlayerSpawnScheduledEvent(upcomingSpawn);
   }
 
-  // Terrain: players that joined or roamed into a new chunk need the chunks
-  // around them; client terrain queries are answered in the same broadcast.
-  // Chunks are deduplicated so each terrain definition is sent once per tick.
+  // Terrain: players that joined or roamed into a new chunk are sent the
+  // chunks around them, and client terrain queries are answered — each
+  // payload to the recipient's own room rather than the whole world (chunk
+  // payloads are heavy, and only that player needs them). One TerrainMap is
+  // shared across the tick's payloads so a chunk generated for one recipient
+  // is reused (and persisted once) for the others.
   const playersNeedingTerrain = new Set<string>([
     ...opts.justJoinedPlayers,
     ...opts.playersWhoChangedChunks,
   ]);
-  const chunksToBroadcast = new Map<ChunkId, ChunkCoordinates>();
-  for (const uid of playersNeedingTerrain) {
-    for (const chunk of gatherChunksAroundPlayer({ state, config, uid })) {
-      chunksToBroadcast.set(chunk.chunk_id, chunk);
-    }
-  }
-  for (const query of opts.terrainQueries) {
-    for (const chunk of gatherChunksForTerrainQuery({
-      query,
-      config,
-      logger,
-    })) {
-      chunksToBroadcast.set(chunk.chunk_id, chunk);
-    }
-  }
-  if (chunksToBroadcast.size > 0) {
-    broadcastChunksTerrainData({
-      broadcaster,
-      chunks: chunksToBroadcast.values(),
+  if (playersNeedingTerrain.size > 0 || opts.terrainQueries.length > 0) {
+    const terrainMap = createTickTerrainMap({
       state,
       config,
       world_id,
       terrain_generator: opts.terrain_generator,
       onChunkGenerated: opts.onChunkGenerated,
     });
+    for (const uid of playersNeedingTerrain) {
+      broadcastChunksTerrainData({
+        broadcaster,
+        chunks: gatherChunksAroundPlayer({ state, config, uid }),
+        state,
+        terrainMap,
+        to_uid: uid,
+      });
+    }
+    for (const query of opts.terrainQueries) {
+      const chunks = gatherChunksForTerrainQuery({
+        query,
+        config,
+        state,
+        logger,
+      });
+      if (chunks.length > 0) {
+        broadcastChunksTerrainData({
+          broadcaster,
+          chunks,
+          state,
+          terrainMap,
+          to_uid: query.uid,
+        });
+      }
+    }
   }
 }

@@ -39,7 +39,12 @@ export function PhysicsEngineProvider({
   // Keep client-side prediction grounded on the same world the server
   // simulates: rebuild the ground height sampler whenever terrain loads OR
   // blocks change (solid blocks are walls/floors in the same heightfield).
+  // Rebuilds are coalesced to one per animation frame — a chunk payload plus
+  // its block edits land as several store updates in the same beat, and the
+  // full-world rebuild is the expensive part.
   useEffect(() => {
+    let cancelled = false;
+    let scheduled: number | null = null;
     const applyWorldCollision = (): void => {
       engine.setGroundHeightSampler(
         createWorldGroundHeightSampler(
@@ -49,16 +54,40 @@ export function PhysicsEngineProvider({
         ),
       );
     };
+    const hasRaf = typeof requestAnimationFrame === "function";
+    const scheduleApplyWorldCollision = (): void => {
+      if (scheduled !== null) {
+        return;
+      }
+      const run = (): void => {
+        scheduled = null;
+        if (!cancelled) {
+          applyWorldCollision();
+        }
+      };
+      scheduled = hasRaf
+        ? requestAnimationFrame(run)
+        : (setTimeout(run, 16) as unknown as number);
+    };
     applyWorldCollision();
     const unsubscribeTerrain = useTerrainStore.subscribe(
       (store) => store.terrain_map,
-      applyWorldCollision,
+      scheduleApplyWorldCollision,
     );
     const unsubscribeBlocks = useBlocksStore.subscribe(
       (store) => store.block_map,
-      applyWorldCollision,
+      scheduleApplyWorldCollision,
     );
     return (): void => {
+      cancelled = true;
+      if (scheduled !== null) {
+        if (hasRaf) {
+          cancelAnimationFrame(scheduled);
+        } else {
+          clearTimeout(scheduled);
+        }
+        scheduled = null;
+      }
       unsubscribeTerrain();
       unsubscribeBlocks();
       engine.setGroundHeightSampler(null);

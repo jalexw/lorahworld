@@ -1,5 +1,5 @@
 import type {
-  QueryTerrainRequest,
+  StampedQueryTerrainRequest,
   TerrainDefinition,
 } from "@lorahworld/common/Terrain";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
@@ -26,47 +26,58 @@ export interface IBroadcastTerrainDataInputs {
   broadcaster: IGameTickStateBroadcaster;
   terrain: readonly TerrainDefinition[];
   blocks?: readonly WorldBlockDefinition[];
+  /** [chunk_x, chunk_y] pairs the payload covers (client-side dedupe). */
+  chunks?: readonly [number, number][];
+  /** Player to send the payload to; omitted = whole world (legacy). */
+  to_uid?: string;
 }
 
 function broadcastTerrainData({
   broadcaster,
   terrain,
   blocks,
+  chunks,
+  to_uid,
 }: IBroadcastTerrainDataInputs): void {
   if (terrain.length === 0 && (!blocks || blocks.length === 0)) {
     return;
   }
-  broadcaster.terrainLoaded({
-    type: "onLoadTerrain",
-    terrain,
-    blocks: blocks ?? [],
-  });
+  broadcaster.terrainLoaded(
+    {
+      type: "onLoadTerrain",
+      terrain,
+      blocks: blocks ?? [],
+      chunks: chunks ?? [],
+    },
+    to_uid,
+  );
   return;
 }
 
-export interface IBroadcastChunkTerrainsDataInputs {
-  broadcaster: IGameTickStateBroadcaster;
-  chunks: Iterable<ChunkCoordinates>;
+export interface ICreateTickTerrainMapInputs {
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
   world_id: WorldId;
   // The terrain generator the world is stored with; defaults to the config's
   // default generator when unset or unknown.
   terrain_generator?: string;
-  // Invoked for chunks generated for the first time by this broadcast
+  // Invoked for chunks generated for the first time by this tick's broadcasts
   onChunkGenerated?: TOnChunkTerrainGenerated;
 }
 
-function broadcastChunksTerrainData({
-  broadcaster,
-  chunks,
+/**
+ * The TerrainMap a tick's chunk payloads are gathered through. Built once per
+ * tick and shared across every recipient's payload, so a chunk generated for
+ * one player this tick is reused (and persisted once) for the others.
+ */
+function createTickTerrainMap({
   state,
   config,
   world_id,
   terrain_generator,
   onChunkGenerated,
-}: IBroadcastChunkTerrainsDataInputs): void {
-  const terrainMap = new TerrainMap(world_id, state.terrain, config, {
+}: ICreateTickTerrainMapInputs): TerrainMap {
+  return new TerrainMap(world_id, state.terrain, config, {
     onChunkGenerated,
     blocks: state.blocks,
     generator:
@@ -74,14 +85,34 @@ function broadcastChunksTerrainData({
         ? resolveTerrainGenerator(terrain_generator)
         : undefined,
   });
+}
+
+export interface IBroadcastChunkTerrainsDataInputs {
+  broadcaster: IGameTickStateBroadcaster;
+  chunks: Iterable<ChunkCoordinates>;
+  state: ILorahworldServerGameState;
+  terrainMap: TerrainMap;
+  /** The player this payload is for (their room receives it, nobody else). */
+  to_uid?: string;
+}
+
+function broadcastChunksTerrainData({
+  broadcaster,
+  chunks,
+  state,
+  terrainMap,
+  to_uid,
+}: IBroadcastChunkTerrainsDataInputs): void {
   const terrains = new Map<string, TerrainDefinition>();
   const blocks = new Map<string, WorldBlockDefinition>();
+  const chunkPairs: [number, number][] = [];
   const visitedChunks = new Set<ChunkId>();
   for (const chunk of chunks) {
     if (visitedChunks.has(chunk.chunk_id)) {
       continue;
     }
     visitedChunks.add(chunk.chunk_id);
+    chunkPairs.push([chunk.x, chunk.y]);
     // Loading may generate the chunk (terrain AND blocks) on a miss, so the
     // chunk's blocks are gathered after the load.
     for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
@@ -96,6 +127,8 @@ function broadcastChunksTerrainData({
     broadcaster,
     terrain: [...terrains.values()],
     blocks: [...blocks.values()],
+    chunks: chunkPairs,
+    to_uid,
   });
   return;
 }
@@ -162,20 +195,93 @@ function gatherChunksAroundPlayer({
 export const MAX_CHUNKS_PER_TERRAIN_QUERY = 1024 as const satisfies number;
 
 export interface IGatherChunksForTerrainQueryInputs {
-  query: QueryTerrainRequest;
+  query: StampedQueryTerrainRequest;
   config: LorahworldServerConfig;
+  state: ILorahworldServerGameState;
   logger: ILogger;
 }
 
-/** Chunks covered by a client terrain query (truncated to the size cap) */
+interface IChunkRange {
+  min: readonly [number, number];
+  max: readonly [number, number];
+}
+
+/** A range clamped to the allowed square around a player, or null if disjoint. */
+function clampRangeToSquare(
+  range: IChunkRange,
+  center: readonly [number, number],
+  radius: number,
+): IChunkRange | null {
+  const min: [number, number] = [
+    Math.max(range.min[0], center[0] - radius),
+    Math.max(range.min[1], center[1] - radius),
+  ];
+  const max: [number, number] = [
+    Math.min(range.max[0], center[0] + radius),
+    Math.min(range.max[1], center[1] + radius),
+  ];
+  if (min[0] > max[0] || min[1] > max[1]) {
+    return null;
+  }
+  return { min, max };
+}
+
+/**
+ * Chunks covered by a client terrain query (truncated to the size cap).
+ *
+ * Non-admin queries are clamped to the chunks within
+ * `config.client_max_render_distance` (Chebyshev) of the requesting player's
+ * current position — the server-enforced counterpart of the client's render
+ * distance setting. Admins may query terrain anywhere (e.g. to inspect a
+ * world without joining the area). Clamping the ranges before iterating them
+ * also bounds the work a hostile query can cause: every visited chunk is
+ * within the allowed square (bounded area) or counted against the cap.
+ */
 function gatherChunksForTerrainQuery({
   query,
   config,
+  state,
   logger,
 }: IGatherChunksForTerrainQueryInputs): ChunkCoordinates[] {
   const chunk_size: number = config.chunk_size;
+
+  let allowedCenter: readonly [number, number] | null = null;
+  if (!query.is_admin) {
+    const position = state.player_positions[query.uid]?.position;
+    if (!position) {
+      logger.warn(
+        `Ignoring terrain query from player '${query.uid}': they have no position in this world to bound the query around.`,
+      );
+      return [];
+    }
+    const playerChunk = ChunkCoordinates.fromWorldPositionTuple(
+      position,
+      chunk_size,
+    );
+    allowedCenter = [playerChunk.x, playerChunk.y];
+  }
+
+  let clamped = false;
   const chunks: ChunkCoordinates[] = [];
-  for (const range of query.ranges) {
+  for (const requested of query.ranges) {
+    let range: IChunkRange | null = requested;
+    if (allowedCenter) {
+      range = clampRangeToSquare(
+        requested,
+        allowedCenter,
+        config.client_max_render_distance,
+      );
+      if (!range) {
+        clamped = true;
+        continue;
+      }
+      clamped =
+        clamped ||
+        range.min[0] !== requested.min[0] ||
+        range.min[1] !== requested.min[1] ||
+        range.max[0] !== requested.max[0] ||
+        range.max[1] !== requested.max[1];
+    }
     for (let x = range.min[0]; x <= range.max[0]; x++) {
       for (let y = range.min[1]; y <= range.max[1]; y++) {
         if (chunks.length >= MAX_CHUNKS_PER_TERRAIN_QUERY) {
@@ -190,6 +296,11 @@ function gatherChunksForTerrainQuery({
       }
     }
   }
+  if (clamped) {
+    logger.verbose(
+      `Terrain query from player '${query.uid}' reached beyond the ${config.client_max_render_distance}-chunk render distance cap; out-of-range chunks were dropped.`,
+    );
+  }
   return chunks;
 }
 
@@ -197,6 +308,7 @@ export {
   broadcastTerrainData,
   broadcastTerrainData as default,
   broadcastChunksTerrainData,
+  createTickTerrainMap,
   gatherChunksAroundPlayer,
   gatherChunksForTerrainQuery,
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
 import { extend } from "@react-three/fiber";
 import {
   BoxGeometry,
@@ -22,11 +22,21 @@ import { BLOCK_TYPE_COLORS, LEAVES_OPACITY } from "./block-colors";
 
 extend({ InstancedMesh, BoxGeometry, MeshStandardMaterial });
 
-// A generous cap on how many blocks of one type can be drawn at once; the
-// instanced mesh is allocated once at this size and instances beyond the
-// current count are hidden. Chunk streaming keeps the working set far below
-// this in practice.
-const MAX_INSTANCES_PER_TYPE = 16_384;
+// Instanced meshes are allocated in steps of this many instances: enough
+// headroom that placing blocks rarely reallocates, small enough that a
+// sparse type does not waste a huge buffer. When the block count outgrows
+// the current allocation the mesh is remounted at the next step (matrices
+// are rewritten before paint, so growth never flashes) — blocks are never
+// silently dropped for exceeding a fixed cap.
+const INSTANCE_ALLOCATION_STEP = 4_096;
+
+/** Smallest allocation step count that fits the given block count. */
+function instanceCapacityFor(count: number): number {
+  return (
+    Math.max(1, Math.ceil(count / INSTANCE_ALLOCATION_STEP)) *
+    INSTANCE_ALLOCATION_STEP
+  );
+}
 
 const SHARED_UNIT_BOX = new BoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
 
@@ -57,13 +67,19 @@ function BlockTypeInstances({
     };
   }, [material]);
 
-  useEffect(() => {
+  const capacity = instanceCapacityFor(blocks.length);
+
+  // Layout effect (not a plain effect) so the matrices are written before
+  // the browser paints: a freshly (re)mounted mesh never shows a frame with
+  // count 0, and a newly placed block appears the same frame it lands in
+  // the store.
+  useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) {
       return;
     }
     const matrix = new Matrix4();
-    const count = Math.min(blocks.length, MAX_INSTANCES_PER_TYPE);
+    const count = blocks.length;
     for (let i = 0; i < count; i++) {
       const [x, y, z] = blocks[i]!.position;
       // The box geometry is centered on its origin
@@ -84,10 +100,13 @@ function BlockTypeInstances({
 
   return (
     <instancedMesh
+      // Reallocating (capacity growth/shrink) must rebuild the mesh: the
+      // instance buffer size is fixed at construction.
+      key={capacity}
       ref={meshRef}
-      args={[SHARED_UNIT_BOX, material, MAX_INSTANCES_PER_TYPE]}
-      // Draw nothing until the effect above has written real matrices; it
-      // raises the count to the live block total afterwards.
+      args={[SHARED_UNIT_BOX, material, capacity]}
+      // Draw nothing until the layout effect above has written real
+      // matrices; it raises the count to the live block total afterwards.
       count={0}
       onUpdate={(mesh: InstancedMesh): void => {
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);

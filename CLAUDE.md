@@ -71,7 +71,7 @@ The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 2. `game-tick.ts` - Single tick execution: process inputs → simulate → broadcast (also detects players crossing chunk borders)
 3. `process-inputs.ts` - Handles player join/leave/movement inputs
 4. `simulate/` - Physics and game state simulation (terrain-aware ground heights)
-5. `post-tick-broadcast.ts` - Sends state updates to clients via Socket.IO; streams terrain chunks to players that joined or roamed into a new chunk
+5. `post-tick-broadcast.ts` - Sends state updates to clients via Socket.IO; streams terrain chunks (with their blocks) to players that joined or roamed into a new chunk, and answers client terrain queries — chunk payloads are heavy, so each goes to its recipient's per-player room (`world/room-names.ts`) rather than the whole world, and all of one tick's payloads share a single TerrainMap so a chunk is generated (and persisted) once per tick
 
 ### Database (`apps/lorahworld-server/src/db/`)
 Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
@@ -79,18 +79,24 @@ Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 alias). Tables:
 - `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), and the last manual time override (`time_override_*`, see World time & admins)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
-- `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break, via `terrain/BlockEditPersister.ts`)
+- `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break)
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
 - `admins` - one row per uid allowed to run privileged commands; seeded from the `ADMIN_UIDS` env var on boot but authoritative afterwards
 
 On startup the server ensures its world row exists (`WORLD_ID` env, default
 "lorahworld"), loads all persisted terrain and blocks into the game state, and
-then saves newly generated chunks in the background
-(`terrain/TerrainChunkPersister.ts`) as players roam. The world id seeds
-deterministic terrain generation, so a chunk only ever needs to be generated
-once. Each world runs the terrain generator stored on its `worlds` row
-(falling back to `config.default_terrain_generator`), so existing worlds keep
-their original generator when the default changes.
+then persists newly generated chunks and player block edits in the background
+as players roam and build. All of a world's writes go through one serial
+queue (`terrain/WorldPersistenceQueue.ts`), applied in game-loop order — a
+break of a freshly generated tree block can never have its DELETE overtaken
+by the chunk's INSERT, which would resurrect the block on the next boot.
+Each chunk's terrain + generated blocks are saved in one transaction, and a
+failed write is retried with backoff (writes are idempotent) before being
+dropped with an error. The world id seeds deterministic terrain generation,
+so a chunk only ever needs to be generated once. Each world runs the terrain
+generator stored on its `worlds` row (falling back to
+`config.default_terrain_generator`), so existing worlds keep their original
+generator when the default changes.
 
 ### Client Architecture (`apps/lorahworld-client/src/`)
 - `app/` - Next.js App Router pages
@@ -218,8 +224,8 @@ model's own joints to keep the hand-authored poses honest.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain`, `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + that chunk's blocks), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby)
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
 Blocks are unit cubes snapped to the world-aligned integer lattice (cell
@@ -243,13 +249,24 @@ actions (validated, uid-stamped in `WorldManager`, queued into the game
 loop); the state builder resolves them (reach, cell occupancy, world-y
 bounds, no burying below the terrain, no placing a solid block through a
 player) and drains a block edit log the post-tick broadcast turns into
-`blockPlaced`/`blockBroken` events and the worker forwards for persistence.
+`blockPlaced`/`blockBroken` events and the worker forwards for persistence
+(through the world's single write queue — see the Database section).
 Chunk streaming sends each chunk's blocks with its terrain in
 `terrainLoaded`.
 
 On the client, blocks live in `stores/useBlocksStore` and render as one
 `InstancedMesh` per block type (`game/world/blocks/BlocksRenderer.tsx`,
-colors in `block-colors.ts`). Block items (`dirt_block` … `leaves_block`,
+colors in `block-colors.ts`; the per-type instance buffer grows in
+allocation steps as block counts do, with matrices written in a layout
+effect so growth and additions never flash). The local player's own edits
+apply *optimistically*: the store shows the place/break immediately and
+records a pending edit that the confirming `blockPlaced`/`blockBroken`
+event settles — or that rolls back (restoring the prior state) if no
+confirmation arrives within `PENDING_BLOCK_EDIT_TTL_MS`. Chunk snapshot
+payloads never overwrite cells with an edit in flight, and
+`useCombatControls` mirrors the server's "no placing a solid block through
+yourself" check so doomed placements are skipped rather than flashed.
+Block items (`dirt_block` … `leaves_block`,
 seeded into the hotbar) declare `use_action: { kind: "place_block" }`, and
 clicks follow the Minecraft convention while one is equipped: left click
 breaks (mines) the aimed-at block and right click places the held block,
@@ -257,6 +274,26 @@ both targeted along the crosshair's aim ray
 (`game/world/blocks/aimed-block-target.ts`, shared with the per-frame
 `BlockPlacementPreview` ghost/outline, which only shows while a block item
 is held). Generated tree blocks are breakable like player-placed ones.
+
+### Terrain streaming & render distance
+Two paths stream chunks to a client, both answered per player (unicast):
+the server pushes the `chunk_render_distance` square around a player on
+join and on every chunk border cross, and the client's `TerrainProvider`
+queries whatever its (possibly larger) render distance still needs —
+skipping chunks it already holds and the square the server is about to push
+(`lib/ChunkStreaming.ts` computes the missing ranges). The render distance
+is a player setting (game menu slider, persisted in
+`stores/useRenderDistanceStore.ts`, bounded by the server's
+`client_max_render_distance` from the public config — the same cap the
+server enforces on `queryTerrain`). `terrainLoaded` payloads name the
+chunks they cover; the terrain store marks them loaded so re-streamed
+payloads are dropped instead of churning rendering and physics (loaded
+chunks stay current through the live `blockPlaced`/`blockBroken` events),
+and chunks beyond the keep radius (render distance + a small buffer) are
+evicted — and un-marked, so re-approaching them accepts the fresh payload.
+`PhysicsEngineProvider` coalesces ground-sampler rebuilds to one per
+animation frame, so a chunk payload plus its block edits rebuild collision
+once.
 
 ### Biome terrain generation (`biome_v1`)
 The default generator for new worlds. Two seeded noise fields decide each

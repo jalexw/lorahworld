@@ -9,7 +9,7 @@ import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListeners";
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
   BreakBlockRequest,
   CastSpellRequest,
@@ -46,7 +46,7 @@ export class GameLoop implements IGameLoop {
   private leaveGameQueue: string[];
   private joinGameQueue: WorldJoinRequest[];
   private playerInputsStack: ClientControlsInput[];
-  private terrainQueryQueue: QueryTerrainRequest[];
+  private terrainQueryQueue: StampedQueryTerrainRequest[];
   // Discrete actions (combat swings/casts, block edits); unlike movement
   // inputs these are never coalesced
   private actionInputQueue: (
@@ -97,7 +97,7 @@ export class GameLoop implements IGameLoop {
         this.leaveGameQueue.push(uid);
         return;
       },
-      queryTerrain: (query: QueryTerrainRequest): void => {
+      queryTerrain: (query: StampedQueryTerrainRequest): void => {
         this.terrainQueryQueue.push(query);
         return;
       },
@@ -151,7 +151,7 @@ export class GameLoop implements IGameLoop {
       return output;
     }).bind(this);
 
-    const gatherTerrainQueries = ((): readonly QueryTerrainRequest[] => {
+    const gatherTerrainQueries = ((): readonly StampedQueryTerrainRequest[] => {
       const queries = this.terrainQueryQueue;
       this.terrainQueryQueue = [];
       return queries;

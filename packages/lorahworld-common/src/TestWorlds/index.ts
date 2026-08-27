@@ -4,6 +4,8 @@ export {
   isTestWorldId,
   resolveTestWorld,
   listTestWorldTerrainGenerators,
+  isTestWorldTerrainGeneratorId,
+  resolveTestWorldForTerrainGenerator,
 } from "./registry";
 export {
   FlatTestWorld,

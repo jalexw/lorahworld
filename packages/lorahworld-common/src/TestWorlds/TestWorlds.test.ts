@@ -87,7 +87,8 @@ describe("test world registry", () => {
       // Resolvable like any world's stored generator...
       expect(isKnownTerrainGeneratorId(generator.id)).toBe(true);
       expect(resolveTerrainGenerator(generator.id)).toBe(generator);
-      // ...but kept out of the public world-generator listing (the wiki).
+      // ...but kept out of the world-generator listing players pick from
+      // (the wiki documents them in their own section, tagged "Test only").
       expect(listTerrainGeneratorIds()).not.toContain(generator.id);
       expect(isTestWorldId(world.world_id)).toBe(true);
       expect(resolveTestWorld(world.world_id)).toBe(world);

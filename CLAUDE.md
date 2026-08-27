@@ -327,8 +327,12 @@ dry-shod is only possible if voxel block collision holds the player up;
 `bridgeTestWorldLayout(chunk_size)` hands tests the exact geometry). The
 fixture generators resolve through the terrain generator registry like any
 other (so worlds rows can store them and config validation accepts them)
-but are excluded from `listTerrainGenerators()` — they never appear in the
-wiki or other public generator listings. Two ways to use a test world:
+but are excluded from `listTerrainGenerators()` — the world-generator set
+players pick from. The wiki's `/docs/terrain-generators` page documents
+them anyway, in their own "Test world generators" section with a "Test
+only" badge and fixture stats (the test world served, its mob spawning
+setting, seed independence) derived from the TestWorlds registry — so a
+new test world documents itself. Two ways to use a test world:
 in-process e2e tests run the real game loop against it
 (`apps/lorahworld-server/src/game-loop/TestWorldsE2E.test.ts` joins,
 spawns, streams chunks with the fixture generator, and walks a player
@@ -689,7 +693,10 @@ registry, `/docs/mobs` walks `MOB_TYPES`, and `/docs/terrain-generators`
 walks the terrain generator registry (`listTerrainGenerators` — each
 generator carries `display_name`/`description` metadata, and its wiki stats
 quote the generator's own tuning constants: height levels, biome list, spawn
-plaza radius, whether chunks come with voxel decorations). The item and
+plaza radius, whether chunks come with voxel decorations), plus a separate
+"Test world generators" section walking `listTestWorldTerrainGenerators`
+(each tagged "Test only", with stats from its TestWorlds registry entry
+instead of tuning constants). The item and
 spell pages cross-link through per-entry anchors (`#item-<id>` /
 `#spell-<id>`; mob entries anchor as `#mob-<id>`, generators as
 `#terrain-generator-<id>`). Adding an item, a spell, a mob or a terrain

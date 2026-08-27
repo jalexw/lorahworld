@@ -38,6 +38,7 @@ export {
 export {
   buildTerrainGeneratorWikiStats,
   isDefaultTerrainGenerator,
+  isTestWorldFixtureGenerator,
   terrainGeneratorWikiAnchorId,
 } from "./terrain-generator-wiki-stats";
 export { default as MobPreview } from "./mob-preview";

@@ -9,8 +9,9 @@
 //
 // Adding a test world is one fixture module (world + generator) plus an
 // entry in TEST_WORLDS below; the terrain generator registry resolves its
-// generator from here, while keeping test fixtures out of the public
-// generator listing (the wiki and the admin-facing lists).
+// generator from here, while keeping test fixtures out of the world
+// generator listing players pick from (the wiki documents them separately,
+// clearly tagged as test fixtures).
 
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import type { WorldId } from "@/WorldDefinition";
@@ -45,8 +46,29 @@ export function resolveTestWorld(
 
 /**
  * The test worlds' terrain generators, for the terrain generator registry to
- * make resolvable (they stay out of the public generator listing).
+ * make resolvable (they stay out of the world generator listing players pick
+ * from; the wiki lists them separately, tagged as test fixtures).
  */
 export function listTestWorldTerrainGenerators(): readonly IChunkTerrainGenerator[] {
   return listTestWorlds().map((world) => world.terrain_generator);
+}
+
+/** Whether a terrain generator id belongs to a test world fixture. */
+export function isTestWorldTerrainGeneratorId(id: string): boolean {
+  return listTestWorlds().some((world) => world.terrain_generator.id === id);
+}
+
+/**
+ * The test world a fixture terrain generator lays out, or null for the
+ * ordinary world generators. Each test world has its own generator, so the
+ * mapping is one-to-one.
+ */
+export function resolveTestWorldForTerrainGenerator(
+  generator_id: string,
+): ITestWorldDefinition | null {
+  return (
+    listTestWorlds().find(
+      (world) => world.terrain_generator.id === generator_id,
+    ) ?? null
+  );
 }

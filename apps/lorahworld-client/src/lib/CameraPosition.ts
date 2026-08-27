@@ -55,24 +55,6 @@ export const THIRD_PERSON_AIM_HEIGHT = SPELL_CAST_HEIGHT;
 export const THIRD_PERSON_AIM_CONVERGENCE_DISTANCE = 30;
 
 /**
- * How far the third-person camera boom is shifted to the *right* of the aim
- * line (perpendicular to the yaw, in world units) — the Fortnite-style
- * over-the-shoulder framing. The camera looks from beside the character's
- * right shoulder back in toward the crosshair's convergence point, so the
- * character stands left of screen centre and the sight line to the crosshair
- * passes their shoulder instead of running through their back — without the
- * offset the camera, character and aim ray share one vertical plane and the
- * crosshair lands on the character's own torso.
- *
- * Sized so the sight line clears the widest build's deltoid at the tallest
- * appearance height scale with margin, across the whole player-tunable
- * distance range. Deliberately absolute (like the distance/height settings)
- * rather than scaled by the character: it is camera framing, not a body
- * measurement.
- */
-export const THIRD_PERSON_SHOULDER_OFFSET = 1.5;
-
-/**
  * Floor for the third-person camera, above the character's feet. Aiming up
  * swings the camera down behind the character, which would otherwise bury it
  * in the ground; instead the camera stops descending here and only the view
@@ -106,10 +88,10 @@ export interface CameraPlacement {
  * orientation (dropping to their crouched eye level while they crouch).
  *
  * Third person is an over-the-shoulder aiming camera: the camera hangs
- * behind the character — how far back and from what height are the player's
- * own camera settings — shifted {@link THIRD_PERSON_SHOULDER_OFFSET} to the
- * right of them, and it looks *down the aim ray* rather than at the
- * character. The ray starts at the character's chest
+ * behind the character — how far back, from what height, and how far out
+ * over their right shoulder are all the player's own camera settings — and
+ * it looks *down the aim ray* rather than at the character. The ray starts
+ * at the character's chest
  * ({@link THIRD_PERSON_AIM_HEIGHT}) and runs along the look direction, so the
  * centre of the screen — where the HUD draws the crosshair — marks what the
  * player is aiming at, well ahead of them, instead of landing on their own
@@ -126,8 +108,9 @@ export interface CameraPlacement {
  * @param heightScale - the character's appearance height scale (see
  *   getCharacterHeightScale). Body-anchored heights — the first-person eye
  *   level and crouch drop, the third-person aim ray's origin — scale with it;
- *   the third-person camera's own distance/height stay the player's absolute
- *   settings, and the ground-clearance floor stays about the ground.
+ *   the third-person camera's own distance/height/shoulder offset stay the
+ *   player's absolute settings, and the ground-clearance floor stays about
+ *   the ground.
  */
 function calculateCameraPosition(
   playerPosition: Position,
@@ -183,9 +166,10 @@ function calculateCameraPosition(
   // Over-the-shoulder framing: the whole camera boom (pivot and camera
   // alike) sits shifted to the right of the aim line, perpendicular to the
   // yaw, so the sight line to the look target passes the character's right
-  // shoulder rather than through their back.
-  const shoulderX: number = -Math.cos(yaw) * THIRD_PERSON_SHOULDER_OFFSET;
-  const shoulderZ: number = Math.sin(yaw) * THIRD_PERSON_SHOULDER_OFFSET;
+  // shoulder rather than through their back. How far out is the player's
+  // own setting; zero is the classic dead-centre follow-cam.
+  const shoulderX: number = -Math.cos(yaw) * settings.shoulderOffset;
+  const shoulderZ: number = Math.sin(yaw) * settings.shoulderOffset;
 
   // The camera hangs an arm's length back from its pivot — the point at the
   // configured height above the character's feet, shifted by the shoulder

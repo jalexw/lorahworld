@@ -8,6 +8,7 @@ import {
   defaultCameraSettings,
   THIRD_PERSON_DISTANCE_RANGE,
   THIRD_PERSON_HEIGHT_RANGE,
+  THIRD_PERSON_SHOULDER_OFFSET_RANGE,
 } from "@/lib/CameraSettings";
 
 export interface ICameraSettingsStore {
@@ -18,8 +19,15 @@ export interface ICameraSettingsStore {
    * while the player looks level.
    */
   height: number;
+  /**
+   * Third-person only: how far the camera boom sits to the right of the aim
+   * line — the over-the-shoulder framing. Zero is the classic dead-centre
+   * follow-cam.
+   */
+  shoulderOffset: number;
   setDistance: (distance: number) => void;
   setHeight: (height: number) => void;
+  setShoulderOffset: (shoulderOffset: number) => void;
   resetCameraSettings: () => void;
 }
 
@@ -62,14 +70,23 @@ const useCameraSettingsStore = create<ICameraSettingsStore>()(
     (set) => ({
       distance: defaultCameraSettings.distance,
       height: defaultCameraSettings.height,
+      shoulderOffset: defaultCameraSettings.shoulderOffset,
       setDistance: (distance: number) =>
         set({ distance: clamp(distance, THIRD_PERSON_DISTANCE_RANGE) }),
       setHeight: (height: number) =>
         set({ height: clamp(height, THIRD_PERSON_HEIGHT_RANGE) }),
+      setShoulderOffset: (shoulderOffset: number) =>
+        set({
+          shoulderOffset: clamp(
+            shoulderOffset,
+            THIRD_PERSON_SHOULDER_OFFSET_RANGE,
+          ),
+        }),
       resetCameraSettings: () =>
         set({
           distance: defaultCameraSettings.distance,
           height: defaultCameraSettings.height,
+          shoulderOffset: defaultCameraSettings.shoulderOffset,
         }),
     }),
     {
@@ -88,6 +105,12 @@ const useCameraSettingsStore = create<ICameraSettingsStore>()(
             typeof stored?.height === "number"
               ? clamp(stored.height, THIRD_PERSON_HEIGHT_RANGE)
               : current.height,
+          // Settings stored before the shoulder offset existed simply keep
+          // the default.
+          shoulderOffset:
+            typeof stored?.shoulderOffset === "number"
+              ? clamp(stored.shoulderOffset, THIRD_PERSON_SHOULDER_OFFSET_RANGE)
+              : current.shoulderOffset,
         };
       },
     },

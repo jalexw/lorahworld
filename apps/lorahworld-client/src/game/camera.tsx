@@ -100,11 +100,12 @@ function Camera(): ReactElement {
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
       // The third-person framing the player tuned in the game menu. Read
       // straight off the store so slider changes land the same frame.
-      const { distance, height } = useCameraSettingsStore.getState();
+      const { distance, height, shoulderOffset } =
+        useCameraSettingsStore.getState();
       const placement: CameraPlacement = calculateCameraPosition(
         new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
         { yaw, pitch: pitchByMode[mode] },
-        { ...defaultCameraSettings, mode, distance, height },
+        { ...defaultCameraSettings, mode, distance, height, shoulderOffset },
         crouchFractionRef.current,
         // Eye level and the aim ray's origin ride the character's height
         getCharacterHeightScale(player.appearance),

@@ -4,6 +4,7 @@ import {
   defaultCameraSettings,
   THIRD_PERSON_DISTANCE_RANGE,
   THIRD_PERSON_HEIGHT_RANGE,
+  THIRD_PERSON_SHOULDER_OFFSET_RANGE,
 } from "@/lib/CameraSettings";
 
 describe("useCameraSettingsStore", () => {
@@ -12,16 +13,20 @@ describe("useCameraSettingsStore", () => {
   });
 
   test("starts at the default third-person framing", () => {
-    const { distance, height } = useCameraSettingsStore.getState();
+    const { distance, height, shoulderOffset } =
+      useCameraSettingsStore.getState();
     expect(distance).toBe(defaultCameraSettings.distance);
     expect(height).toBe(defaultCameraSettings.height);
+    expect(shoulderOffset).toBe(defaultCameraSettings.shoulderOffset);
   });
 
-  test("stores the distance and height the player sets", () => {
+  test("stores the distance, height and shoulder offset the player sets", () => {
     useCameraSettingsStore.getState().setDistance(12);
     useCameraSettingsStore.getState().setHeight(3.5);
+    useCameraSettingsStore.getState().setShoulderOffset(0.5);
     expect(useCameraSettingsStore.getState().distance).toBe(12);
     expect(useCameraSettingsStore.getState().height).toBe(3.5);
+    expect(useCameraSettingsStore.getState().shoulderOffset).toBe(0.5);
   });
 
   test("clamps settings to the tunable ranges", () => {
@@ -42,17 +47,30 @@ describe("useCameraSettingsStore", () => {
     expect(useCameraSettingsStore.getState().height).toBe(
       THIRD_PERSON_HEIGHT_RANGE.max,
     );
+
+    useCameraSettingsStore.getState().setShoulderOffset(-2);
+    expect(useCameraSettingsStore.getState().shoulderOffset).toBe(
+      THIRD_PERSON_SHOULDER_OFFSET_RANGE.min,
+    );
+    useCameraSettingsStore.getState().setShoulderOffset(1000);
+    expect(useCameraSettingsStore.getState().shoulderOffset).toBe(
+      THIRD_PERSON_SHOULDER_OFFSET_RANGE.max,
+    );
   });
 
   test("reset restores the default framing", () => {
     useCameraSettingsStore.getState().setDistance(20);
     useCameraSettingsStore.getState().setHeight(6);
+    useCameraSettingsStore.getState().setShoulderOffset(0);
     useCameraSettingsStore.getState().resetCameraSettings();
     expect(useCameraSettingsStore.getState().distance).toBe(
       defaultCameraSettings.distance,
     );
     expect(useCameraSettingsStore.getState().height).toBe(
       defaultCameraSettings.height,
+    );
+    expect(useCameraSettingsStore.getState().shoulderOffset).toBe(
+      defaultCameraSettings.shoulderOffset,
     );
   });
 });

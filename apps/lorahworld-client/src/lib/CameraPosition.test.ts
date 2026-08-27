@@ -6,24 +6,26 @@ import calculateCameraPosition, {
   FIRST_PERSON_FORWARD_OFFSET,
   THIRD_PERSON_AIM_HEIGHT,
   THIRD_PERSON_MIN_CAMERA_HEIGHT,
-  THIRD_PERSON_SHOULDER_OFFSET,
 } from "./CameraPosition";
-import { CAMERA_PITCH_LIMITS, type CameraSettings } from "./CameraSettings";
+import {
+  CAMERA_PITCH_LIMITS,
+  defaultCameraSettings,
+  type CameraSettings,
+} from "./CameraSettings";
 import Position from "./Position";
 import { Degrees } from "./AngleMeasurements";
 
+// The default framing is what these tests exercise: the shipped defaults
+// must themselves keep the crosshair honest and the character out of the
+// sight line, so a changed default re-runs the whole suite against itself.
 const THIRD_PERSON: CameraSettings = {
+  ...defaultCameraSettings,
   mode: "third_person",
-  distance: 7,
-  height: SPELL_CAST_HEIGHT,
-  yAngle: 10,
 };
 
 const FIRST_PERSON: CameraSettings = {
+  ...defaultCameraSettings,
   mode: "first_person",
-  distance: 7,
-  height: SPELL_CAST_HEIGHT,
-  yAngle: 10,
 };
 
 /** The default look pitch: just below the horizon. */
@@ -110,7 +112,7 @@ describe("calculateCameraPosition (third person)", () => {
     );
     expect(position.x).toBeLessThan(0);
     expect(position.y).toBeGreaterThan(0);
-    expect(position.z).toBeCloseTo(THIRD_PERSON_SHOULDER_OFFSET);
+    expect(position.z).toBeCloseTo(THIRD_PERSON.shoulderOffset);
   });
 
   test("the shoulder offset turns with the yaw, always to screen right", () => {
@@ -124,11 +126,46 @@ describe("calculateCameraPosition (third person)", () => {
       const toCamera = position.clone().sub(player);
       // Rightward (perpendicular to the yaw): exactly the shoulder offset...
       const right = new Position(-Math.cos(yaw), 0, Math.sin(yaw));
-      expect(toCamera.dot(right)).toBeCloseTo(THIRD_PERSON_SHOULDER_OFFSET);
+      expect(toCamera.dot(right)).toBeCloseTo(THIRD_PERSON.shoulderOffset);
       // ...while staying behind the character along the aim direction.
       const forward = new Position(Math.sin(yaw), 0, Math.cos(yaw));
       expect(toCamera.dot(forward)).toBeLessThan(0);
     }
+  });
+
+  test("a zero shoulder offset is the classic dead-centre follow-cam", () => {
+    const player = new Position(0, 0, 0);
+    const centred: CameraSettings = { ...THIRD_PERSON, shoulderOffset: 0 };
+    // Looking east (+x): the camera hangs due west, neither left nor right
+    // of the direction the player is facing.
+    const { position } = calculateCameraPosition(
+      player,
+      { yaw: Math.PI / 2, pitch: DEFAULT_PITCH },
+      centred,
+    );
+    expect(position.x).toBeLessThan(0);
+    expect(position.z).toBeCloseTo(0);
+  });
+
+  test("changing the shoulder offset leaves the crosshair's aim alone", () => {
+    const player = new Position(3, 1, 5);
+    const orientation = { yaw: 0.7, pitch: DEFAULT_PITCH };
+    const near = calculateCameraPosition(player, orientation, {
+      ...THIRD_PERSON,
+      shoulderOffset: 0.5,
+    });
+    const wide = calculateCameraPosition(player, orientation, {
+      ...THIRD_PERSON,
+      shoulderOffset: 3,
+    });
+
+    // The camera moves sideways...
+    expect(wide.position.distanceTo(near.position)).toBeCloseTo(2.5);
+    // ...but the look target stays on the aim ray, unmoved: the offset
+    // reframes the shot without changing what the player hits.
+    expect(wide.lookTarget.x).toBeCloseTo(near.lookTarget.x);
+    expect(wide.lookTarget.y).toBeCloseTo(near.lookTarget.y);
+    expect(wide.lookTarget.z).toBeCloseTo(near.lookTarget.z);
   });
 
   test("stays the configured distance behind its pivot", () => {
@@ -137,9 +174,9 @@ describe("calculateCameraPosition (third person)", () => {
       // The boom pivots at the configured height above the character's
       // feet, shifted right by the shoulder offset like the camera itself.
       const pivot = new Position(
-        player.x - Math.cos(yaw) * THIRD_PERSON_SHOULDER_OFFSET,
+        player.x - Math.cos(yaw) * THIRD_PERSON.shoulderOffset,
         player.y + THIRD_PERSON.height,
-        player.z + Math.sin(yaw) * THIRD_PERSON_SHOULDER_OFFSET,
+        player.z + Math.sin(yaw) * THIRD_PERSON.shoulderOffset,
       );
       for (const pitch of [DEFAULT_PITCH, -1.2, -0.6, 0, 0.3, 0.7]) {
         const { position } = calculateCameraPosition(
@@ -233,7 +270,7 @@ describe("calculateCameraPosition (third person)", () => {
     // (measured from the boom's shoulder-shifted pivot; yaw π puts screen
     // right at +x)...
     const pivot = new Position(
-      player.x + THIRD_PERSON_SHOULDER_OFFSET,
+      player.x + THIRD_PERSON.shoulderOffset,
       player.y + THIRD_PERSON.height,
       player.z,
     );

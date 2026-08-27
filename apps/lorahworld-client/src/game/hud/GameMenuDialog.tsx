@@ -30,6 +30,7 @@ import {
   cameraViewModeSchema,
   THIRD_PERSON_DISTANCE_RANGE,
   THIRD_PERSON_HEIGHT_RANGE,
+  THIRD_PERSON_SHOULDER_OFFSET_RANGE,
 } from "@/lib/CameraSettings";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
 import useRenderDistanceStore from "@/stores/useRenderDistanceStore";
@@ -45,7 +46,14 @@ function GameMenuDialog(): ReactElement {
   const { grid, setGridVisible } = useShouldRenderGridLinesStore();
   const { mode: cameraViewMode, setMode: setCameraViewMode } =
     useCameraViewModeStore();
-  const { distance, height, setDistance, setHeight } = useCameraSettingsStore();
+  const {
+    distance,
+    height,
+    shoulderOffset,
+    setDistance,
+    setHeight,
+    setShoulderOffset,
+  } = useCameraSettingsStore();
   const { renderDistance, setRenderDistance } = useRenderDistanceStore();
   // The slider's ceiling is the connected server's cap on terrain queries
   // (it would refuse to stream farther chunks anyway)
@@ -170,6 +178,25 @@ function GameMenuDialog(): ReactElement {
                     min={THIRD_PERSON_HEIGHT_RANGE.min}
                     max={THIRD_PERSON_HEIGHT_RANGE.max}
                     step={THIRD_PERSON_HEIGHT_RANGE.step}
+                    className="w-full pointer-events-auto hover:cursor-pointer"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="camera-shoulder-offset">
+                    Shoulder offset: {shoulderOffset.toFixed(2)}
+                  </Label>
+                  <Slider
+                    id="camera-shoulder-offset"
+                    name="camera-shoulder-offset"
+                    value={[shoulderOffset]}
+                    onValueChange={([value]): void => {
+                      if (typeof value === "number") {
+                        setShoulderOffset(value);
+                      }
+                    }}
+                    min={THIRD_PERSON_SHOULDER_OFFSET_RANGE.min}
+                    max={THIRD_PERSON_SHOULDER_OFFSET_RANGE.max}
+                    step={THIRD_PERSON_SHOULDER_OFFSET_RANGE.step}
                     className="w-full pointer-events-auto hover:cursor-pointer"
                   />
                 </div>

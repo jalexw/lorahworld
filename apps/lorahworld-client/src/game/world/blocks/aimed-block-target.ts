@@ -78,13 +78,14 @@ export function computeAimedWorldTarget(
     useSelectedCharacterStore.getState().character?.appearance;
 
   // Place the camera exactly the way the render camera is placed this
-  // frame: same view mode, same tuned distance/height, same crouch drop and
-  // character height scale.
-  const { distance, height } = useCameraSettingsStore.getState();
+  // frame: same view mode, same tuned distance/height/shoulder offset, same
+  // crouch drop and character height scale.
+  const { distance, height, shoulderOffset } =
+    useCameraSettingsStore.getState();
   const { position: camera, lookTarget } = calculateCameraPosition(
     new Position(px, py, pz),
     { yaw, pitch: pitchByMode[mode] },
-    { ...defaultCameraSettings, mode, distance, height },
+    { ...defaultCameraSettings, mode, distance, height, shoulderOffset },
     useLocalPlayerCrouchStore.getState().crouching ? 1 : 0,
     getCharacterHeightScale(appearance),
   );

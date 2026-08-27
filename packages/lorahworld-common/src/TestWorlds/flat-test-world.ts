@@ -46,6 +46,8 @@ export const FlatTestWorld: ITestWorldDefinition = {
   world_id: FLAT_TEST_WORLD_ID,
   display_name: "Flat Test World",
   description: FlatTestWorldTerrainGenerator.description,
+  // Non-combat fixture: nothing may interrupt whatever a test is exercising
+  mob_spawning: "peaceful",
   terrain_generator: FlatTestWorldTerrainGenerator,
 };
 

@@ -19,6 +19,34 @@ export function createWorldNameSchema(z: typeof zod) {
 }
 
 /**
+ * Per-world mob spawning setting:
+ * - "standard": mobs spawn near living players on the normal interval.
+ * - "peaceful": no mobs ever spawn — the world stays free of damage-dealing
+ *   mobs, e.g. so e2e tests can exercise non-combat mechanics undisturbed.
+ */
+export const MOB_SPAWNING_SETTINGS = [
+  "standard",
+  "peaceful",
+] as const satisfies readonly string[];
+
+export type MobSpawningSetting = (typeof MOB_SPAWNING_SETTINGS)[number];
+
+export const DEFAULT_MOB_SPAWNING_SETTING =
+  "standard" as const satisfies MobSpawningSetting;
+
+export function isValidMobSpawningSetting(
+  val: string,
+): val is MobSpawningSetting {
+  return (
+    MOB_SPAWNING_SETTINGS satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createMobSpawningSettingSchema(z: typeof zod) {
+  return z.enum(MOB_SPAWNING_SETTINGS);
+}
+
+/**
  * The last time a world's clock was manually set by an admin (the `setTime`
  * command). Recorded instead of rewriting the world's original time epoch, so
  * a world always knows both when its clock started and when it was last
@@ -73,7 +101,10 @@ export function createWorldDefinitionSchema(z: typeof zod) {
         .nullable()
         .describe(
           "The last manual override of this world's clock, or null if its time has never been set.",
-        )
+        ),
+      mob_spawning: createMobSpawningSettingSchema(z).describe(
+        "Whether mobs spawn in this world: 'standard' spawns them near living players on the normal interval, 'peaceful' keeps the world free of damage-dealing mobs.",
+      ),
     })
     .required({
       type: true,
@@ -81,7 +112,8 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       name: true,
       terrain_generator: true,
       time_epoch_ms: true,
-      time_override: true
+      time_override: true,
+      mob_spawning: true,
     })
     .strict();
 }

@@ -519,6 +519,40 @@ describe("Mob spawning", () => {
     expect(Object.keys(state.mobs)).toHaveLength(MAX_MOBS_PER_WORLD);
   });
 
+  test("no mobs ever spawn in a peaceful world, even with living players", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.mob_spawning = "peaceful";
+
+    // A standard world would schedule a spawn attempt here; a peaceful one
+    // must not even accumulate spawn debt.
+    builder.maybeSpawnMobs();
+    expect(state.next_mob_spawn_tick).toBeUndefined();
+    state.server_tick += 100_000;
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(0);
+    expect(state.next_mob_spawn_tick).toBeUndefined();
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("flipping a peaceful world back to standard resumes spawning", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.mob_spawning = "peaceful";
+    builder.maybeSpawnMobs();
+    expect(state.next_mob_spawn_tick).toBeUndefined();
+
+    state.mob_spawning = "standard";
+    builder.maybeSpawnMobs(); // schedules a fresh interval
+    const scheduled = state.next_mob_spawn_tick;
+    expect(scheduled).toBeGreaterThan(state.server_tick);
+    state.server_tick = scheduled!;
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(1);
+  });
+
   test("no mobs spawn in a world with no living players", () => {
     const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
       world_id: "example",

@@ -1,7 +1,14 @@
-import type { WorldId } from "@/WorldDefinition";
+import {
+  DEFAULT_MOB_SPAWNING_SETTING,
+  type MobSpawningSetting,
+  type WorldId,
+} from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 
-export function createDefaultGameState(world: WorldId) {
+export function createDefaultGameState(
+  world: WorldId,
+  mob_spawning: MobSpawningSetting = DEFAULT_MOB_SPAWNING_SETTING,
+) {
   if (typeof world !== 'string') {
     throw new TypeError("Expected 'world' to be a string!");
   }
@@ -28,7 +35,8 @@ export function createDefaultGameState(world: WorldId) {
     player_character_ids: {},
     player_character_names: {},
     mobs: {},
-    projectiles: {}
+    projectiles: {},
+    mob_spawning,
   };
   return defaultGameState;
 }

@@ -77,7 +77,7 @@ The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 (compiled with `build:migrations`; migrations import `sql` via the `@/sql`
 alias). Tables:
-- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), and the last manual time override (`time_override_*`, see World time & admins)
+- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), the last manual time override (`time_override_*`, see World time & admins), and the world's `mob_spawning` setting (`standard` | `peaceful`; peaceful worlds never spawn mobs — the setting rides the world row into the worker's game state, where `spawn-mobs.ts` gates on it)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
 - `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break)
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
@@ -317,7 +317,9 @@ schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`.)
 A hardcoded set of deterministic fixture worlds for e2e gameplay tests: each
 pairs a fixed world id with a hand-authored, *seed-independent* terrain
 generator laying out an exact scene, so tests can assert on exact
-coordinates. Currently `test-flat` (an endless flat grass plane — terrain
+coordinates. Both current fixtures declare `mob_spawning: "peaceful"`, so a
+randomly spawned mob can never wander into (and flake) a non-combat test.
+Currently `test-flat` (an endless flat grass plane — terrain
 out of the picture) and `test-bridge` (flat grass split by a north-south
 stone trench one chunk wide and four levels deep, crossed in chunk row 0 by
 a one-block-wide stone walkway whose top is flush with the rims — crossing
@@ -367,7 +369,10 @@ resolves melee swings (arc in front of the attacker, hits mobs and players)
 and spell casts (mana + cooldown gated, straight-line projectile) during
 input processing; simulation then regenerates mana, runs mob AI
 (wander → aggro → chase → melee), sweeps projectiles against
-entities/terrain, and spawns mobs near living players on an interval.
+entities/terrain, and spawns mobs near living players on an interval —
+unless the world's `mob_spawning` setting (from its `worlds` row, default
+`standard`, configurable via `DEFAULT_MOB_SPAWNING` for the default world)
+is `peaceful`, in which case no mobs ever spawn.
 Everything combat does is recorded in a combat log the post-tick broadcast
 turns into events; deaths reuse the existing respawn flow.
 

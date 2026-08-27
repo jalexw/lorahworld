@@ -23,7 +23,11 @@
 //      deletion-in-progress guard.
 
 import type { ILogger } from "@lorahworld/common/ILogger";
-import type { WorldDefinition, WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldDefinition,
+  WorldId,
+} from "@lorahworld/common/WorldDefinition";
 import type { WorldDeletedDestination } from "@lorahworld/common/SocketEvents";
 import type { IEnsureWorldExistsOpts } from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldManager } from "@/world/WorldManager";
@@ -79,6 +83,7 @@ export type TRecreateWorld = (
 export interface IWorldDeletionControllerConfig {
   default_world_id: WorldId;
   default_terrain_generator: string;
+  default_mob_spawning: MobSpawningSetting;
 }
 
 export interface IWorldDeletionControllerOpts {
@@ -118,6 +123,7 @@ export class WorldDeletionController implements IWorldDeletionController {
             id: config.default_world_id,
             name: config.default_world_id,
             terrain_generator: config.default_terrain_generator,
+            mob_spawning: config.default_mob_spawning,
           });
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,

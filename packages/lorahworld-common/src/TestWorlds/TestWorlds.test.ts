@@ -4,6 +4,7 @@ import MockServerConfig from "@/tests/MockServerConfig";
 import {
   createWorldIdSchema,
   createWorldNameSchema,
+  isValidMobSpawningSetting,
 } from "@/WorldDefinition";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 import {
@@ -90,7 +91,13 @@ describe("test world registry", () => {
       expect(listTerrainGeneratorIds()).not.toContain(generator.id);
       expect(isTestWorldId(world.world_id)).toBe(true);
       expect(resolveTestWorld(world.world_id)).toBe(world);
+      expect(isValidMobSpawningSetting(world.mob_spawning)).toBe(true);
     }
+  });
+
+  test("the non-combat fixtures are peaceful, so mobs can never flake a test", () => {
+    expect(FlatTestWorld.mob_spawning).toBe("peaceful");
+    expect(BridgeTestWorld.mob_spawning).toBe("peaceful");
   });
 
   test("ordinary world ids are not test worlds", () => {

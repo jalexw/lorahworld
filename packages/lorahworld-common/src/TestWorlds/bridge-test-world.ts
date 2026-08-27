@@ -205,6 +205,9 @@ export const BridgeTestWorld: ITestWorldDefinition = {
   world_id: BRIDGE_TEST_WORLD_ID,
   display_name: "Voxel Bridge Test World",
   description: BridgeTestWorldTerrainGenerator.description,
+  // Non-combat fixture: a randomly spawned mob must never shove a test's
+  // player off (or into) the bridge crossing
+  mob_spawning: "peaceful",
   terrain_generator: BridgeTestWorldTerrainGenerator,
 };
 

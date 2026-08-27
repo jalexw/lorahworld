@@ -103,6 +103,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
         blocks: { blocks: {}, chunks: {}, revision: 0 },
         terrain_generator: "hills_v1",
         time_epoch_ms: Date.now(),
+        mob_spawning: "standard",
       };
     },
     createPersistenceQueue(worldId: string): WorldPersistenceQueue {

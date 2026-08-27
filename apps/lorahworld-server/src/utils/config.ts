@@ -11,7 +11,14 @@ import {
   isKnownTerrainGeneratorId,
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
-import { DEFAULT_WORLD_ID, MAX_WORLD_ID_LENGTH } from "@lorahworld/common/WorldDefinition";
+import {
+  DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_WORLD_ID,
+  isValidMobSpawningSetting,
+  MAX_WORLD_ID_LENGTH,
+  MOB_SPAWNING_SETTINGS,
+  type MobSpawningSetting,
+} from "@lorahworld/common/WorldDefinition";
 import { resolveTestWorld } from "@lorahworld/common/TestWorlds";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
@@ -101,6 +108,42 @@ export function resolveDefaultTerrainGeneratorId(opts: {
 function parseTerrainGeneratorId(default_world_id: string): string {
   return resolveDefaultTerrainGeneratorId({
     raw_value: process.env.DEFAULT_TERRAIN_GENERATOR,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default mob spawning setting from the environment. Pure so it
+ * can be unit tested.
+ *
+ * Mirrors {@link resolveDefaultTerrainGeneratorId}: when DEFAULT_MOB_SPAWNING
+ * is unset and the default world id names one of the hardcoded test worlds,
+ * the test world's own setting wins (the fixtures for non-combat mechanics
+ * are peaceful) — otherwise worlds default to 'standard'.
+ */
+export function resolveDefaultMobSpawning(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): MobSpawningSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.mob_spawning;
+    }
+    return DEFAULT_MOB_SPAWNING_SETTING;
+  }
+  if (!isValidMobSpawningSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_MOB_SPAWNING' must be one of: ${MOB_SPAWNING_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseMobSpawning(default_world_id: string): MobSpawningSetting {
+  return resolveDefaultMobSpawning({
+    raw_value: process.env.DEFAULT_MOB_SPAWNING,
     default_world_id,
   });
 }
@@ -272,6 +315,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     client_max_render_distance: DefaultClientMaxRenderDistance,
     default_world_id,
     default_terrain_generator: parseTerrainGeneratorId(default_world_id),
+    default_mob_spawning: parseMobSpawning(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

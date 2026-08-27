@@ -7,6 +7,7 @@
 
 import {
   createWorldDefinitionSchema,
+  DEFAULT_MOB_SPAWNING_SETTING,
   type WorldDefinition,
   type WorldTimeOverride,
 } from "@lorahworld/common/WorldDefinition";
@@ -22,6 +23,7 @@ export const WORLD_ROW_COLUMNS = [
   "time_override_phase",
   "time_override_at_ms",
   "time_override_by_uid",
+  "mob_spawning",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -34,6 +36,9 @@ export interface ISelectedWorldRow {
   time_override_phase: number | null;
   time_override_at_ms: string | number | null;
   time_override_by_uid: string | null;
+  // NOT NULL DEFAULT 'standard' since migration 00009; null tolerated for
+  // rows read before the migration has been applied
+  mob_spawning: string | null;
 }
 
 /**
@@ -76,6 +81,7 @@ export function parseWorldRow(
     // bigint may surface as a string depending on the driver
     time_epoch_ms: Number(row.time_epoch_ms),
     time_override: toWorldTimeOverride(row),
+    mob_spawning: row.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

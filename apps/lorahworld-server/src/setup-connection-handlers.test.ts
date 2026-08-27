@@ -65,6 +65,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   client_max_render_distance: DefaultClientMaxRenderDistance,
   default_world_id: "lorahworld",
   default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+  default_mob_spawning: "standard",
 };
 
 const joinRequest = (uid: string): JoinGameRequest => ({
@@ -81,6 +82,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
     time_epoch_ms,
     time_override: null,
+    mob_spawning: "standard",
   };
 }
 
@@ -264,6 +266,7 @@ function setup(
             applied_at_ms: 1,
             applied_by_uid: opts.admin_uid,
           },
+          mob_spawning: "standard",
         })),
       );
     },

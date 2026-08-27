@@ -3,6 +3,7 @@ import {
   parseAdminUids,
   parseGameServerPassword,
   parseInsecureUidAuthFlag,
+  resolveDefaultMobSpawning,
   resolveDefaultTerrainGeneratorId,
   toPublicServerConfig,
   type LorahworldServerRuntimeConfig,
@@ -203,6 +204,59 @@ describe("resolveDefaultTerrainGeneratorId", () => {
   });
 });
 
+describe("resolveDefaultMobSpawning", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to 'standard' for ordinary worlds when the variable is %p",
+    (raw_value) => {
+      expect(
+        resolveDefaultMobSpawning({
+          raw_value,
+          default_world_id: "lorahworld",
+        }),
+      ).toBe("standard");
+    },
+  );
+
+  test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
+    "a default world id naming test world '%s' implies its peaceful setting",
+    (world_id) => {
+      expect(
+        resolveDefaultMobSpawning({
+          raw_value: undefined,
+          default_world_id: world_id,
+        }),
+      ).toBe("peaceful");
+    },
+  );
+
+  test("an explicitly configured setting wins over the test world's", () => {
+    expect(
+      resolveDefaultMobSpawning({
+        raw_value: "standard",
+        default_world_id: BRIDGE_TEST_WORLD_ID,
+      }),
+    ).toBe("standard");
+  });
+
+  test("'peaceful' can be configured for any world", () => {
+    expect(
+      resolveDefaultMobSpawning({
+        raw_value: "peaceful",
+        default_world_id: "lorahworld",
+      }),
+    ).toBe("peaceful");
+  });
+
+  test("throws on an unknown setting", () => {
+    expect(() =>
+      resolveDefaultMobSpawning({
+        raw_value: "pacifist",
+        default_world_id: "lorahworld",
+      }),
+    ).toThrow(/DEFAULT_MOB_SPAWNING/);
+  });
+});
+
 describe("toPublicServerConfig", () => {
   const runtimeConfig: LorahworldServerRuntimeConfig = {
     environment: "test",
@@ -224,6 +278,7 @@ describe("toPublicServerConfig", () => {
     client_max_render_distance: DefaultClientMaxRenderDistance,
     default_world_id: "lorahworld",
     default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+    default_mob_spawning: "standard",
   };
 
   test("strips the server-only fields and keeps everything else", () => {

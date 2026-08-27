@@ -42,7 +42,10 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldId,
+} from "@lorahworld/common/WorldDefinition";
 
 // ---------------------------------------------------------------------------
 // Main thread -> Worker
@@ -62,6 +65,9 @@ export interface IWorldInitMessage {
   // Unix timestamp (ms) the world's clock started at; drives the world's
   // day/night cycle broadcast in timeSync events.
   world_time_epoch_ms: number;
+  // The world's mob spawning setting (worlds row); defaults to 'standard'
+  // when unset.
+  mob_spawning?: MobSpawningSetting;
 }
 
 /**

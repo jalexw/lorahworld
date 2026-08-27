@@ -91,6 +91,7 @@ export default async function main(): Promise<void> {
     id: config.default_world_id,
     name: defaultTestWorld?.display_name ?? config.default_world_id,
     terrain_generator: config.default_terrain_generator,
+    mob_spawning: config.default_mob_spawning,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(

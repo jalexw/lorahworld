@@ -23,6 +23,10 @@ import type { AnnounceBlockBrokenEvent } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { getWorldBlock } from "@lorahworld/common/Blocks";
 import {
+  MOB_SPAWN_INTERVAL_SECONDS,
+  secondsToTicks,
+} from "@lorahworld/common/Combat";
+import {
   BridgeTestWorld,
   BRIDGE_TEST_WORLD_ID,
   bridgeTestWorldLayout,
@@ -72,7 +76,11 @@ function makeTestWorldHarness(world: ITestWorldDefinition): ITestWorldHarness {
   };
 
   const harness: ITestWorldHarness = {
-    state: structuredClone(createDefaultGameState(world.world_id)),
+    // Seeded with the test world's mob spawning setting, exactly as the
+    // world worker seeds it from the worlds row on boot.
+    state: structuredClone(
+      createDefaultGameState(world.world_id, world.mob_spawning),
+    ),
     uid,
     brokenEvents,
     runTick: (inputs = []) => {
@@ -153,6 +161,22 @@ describe("voxel bridge test world e2e", () => {
     }
   });
 
+  test("the bridge world is peaceful: no mobs ever spawn near the player", () => {
+    const harness = makeTestWorldHarness(BridgeTestWorld);
+    harness.spawn();
+    expect(harness.state.mob_spawning).toBe("peaceful");
+    // Simulate well past several standard-world spawn intervals with a
+    // living player in the world — a standard world would have spawned mobs
+    // by now (see the 'Mob spawning' tests in the common package).
+    const ticksToSimulate: number =
+      secondsToTicks(MOB_SPAWN_INTERVAL_SECONDS, server_config.tickrate) * 5;
+    for (let tick = 0; tick < ticksToSimulate; tick++) {
+      harness.runTick();
+    }
+    expect(Object.keys(harness.state.mobs)).toHaveLength(0);
+    expect(harness.state.next_mob_spawn_tick).toBeUndefined();
+  });
+
   test("a player walks across the voxel bridge without falling through the floor", () => {
     const harness = makeTestWorldHarness(BridgeTestWorld);
     harness.spawn();
@@ -192,7 +216,7 @@ describe("voxel bridge test world e2e", () => {
     // Keep pushing east until the player has settled on the trench floor and
     // the east wall has visibly stopped them (no eastward progress for a
     // stretch of ticks). Exiting as soon as that is proven keeps the run
-    // short — the world keeps simulating mobs etc. while the loop runs.
+    // short.
     let stuckTicks = 0;
     for (let tick = 0; tick < MAX_WALK_TICKS && stuckTicks < 20; tick++) {
       const xBefore = harness.position()[0];

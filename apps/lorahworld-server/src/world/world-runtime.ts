@@ -25,6 +25,7 @@ import loadWorldBlocks from "@/db/queries/world-blocks/loadWorldBlocks";
 import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
 import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
+import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
 import type {
   TMainToWorkerMessage,
   TWorkerToMainMessage,
@@ -72,6 +73,9 @@ export interface ILoadedWorldTerrain {
   // Unix timestamp (ms) the world's clock runs from: the world's own time
   // epoch, or the epoch derived from the last admin `setTime` override.
   time_epoch_ms: number;
+  // The world's mob spawning setting (DB row is authoritative; 'peaceful'
+  // worlds never spawn mobs).
+  mob_spawning: MobSpawningSetting;
 }
 
 export interface IWorldRuntime {
@@ -128,6 +132,7 @@ export function createWorldRuntime({
         id: worldId,
         name: worldId,
         terrain_generator: config.default_terrain_generator,
+        mob_spawning: config.default_mob_spawning,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       const blocks: IWorldBlockData = await loadWorldBlocks(
@@ -147,6 +152,7 @@ export function createWorldRuntime({
           day_length_ms: getWorldDayLengthMs(config),
           time_override: world.time_override,
         }),
+        mob_spawning: world.mob_spawning,
       };
     },
 

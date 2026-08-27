@@ -8,7 +8,7 @@
 // tests can rebuild the identical world in-process without a server.
 
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
-import type { WorldId } from "@/WorldDefinition";
+import type { MobSpawningSetting, WorldId } from "@/WorldDefinition";
 
 export interface ITestWorldDefinition {
   /** The fixed world id a server serves this test world under. */
@@ -17,6 +17,12 @@ export interface ITestWorldDefinition {
   display_name: string;
   /** What the fixture lays out and which mechanics it exists to exercise. */
   description: string;
+  /**
+   * The world's mob spawning setting. Test worlds exercising non-combat
+   * mechanics should be "peaceful" so randomly spawned mobs can never
+   * wander into (and flake) a test.
+   */
+  mob_spawning: MobSpawningSetting;
   /**
    * The hand-authored generator that produces the world. Test world
    * generators must be deterministic like every generator, and additionally

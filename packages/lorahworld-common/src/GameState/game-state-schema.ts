@@ -3,7 +3,10 @@ import { createClientControlsInputSchema } from "@/ClientControlsInput";
 import { serverPlayerStateSchema } from "./ServerPlayerState";
 import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
 import TerrainMap from "@/Terrain/TerrainMap";
-import { createWorldIdSchema } from "@/WorldDefinition";
+import {
+  createMobSpawningSettingSchema,
+  createWorldIdSchema,
+} from "@/WorldDefinition";
 import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
@@ -47,6 +50,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       projectiles: z.record(uuidSchema, serverProjectileStateSchema),
       // server tick at which the world next tries to spawn a mob
       next_mob_spawn_tick: validServerTickSchema.optional(),
+      // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
+      mob_spawning: createMobSpawningSettingSchema(z),
     })
     .required({
       world: true,
@@ -62,7 +67,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_character_ids: true,
       player_character_names: true,
       mobs: true,
-      projectiles: true
+      projectiles: true,
+      mob_spawning: true,
     })
     .strict();
   return lorahworldServerGameStateSchema;

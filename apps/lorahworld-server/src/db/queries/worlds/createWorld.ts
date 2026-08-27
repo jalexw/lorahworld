@@ -24,7 +24,8 @@ export default async function createWorld(
     id: newWorld.id,
     name: newWorld.name,
     terrain_generator: newWorld.terrain_generator,
-    time_epoch_ms: newWorld.time_epoch_ms
+    time_epoch_ms: newWorld.time_epoch_ms,
+    mob_spawning: newWorld.mob_spawning
   };
 
   await db.insertInto('worlds').values(newWorldRow).execute()

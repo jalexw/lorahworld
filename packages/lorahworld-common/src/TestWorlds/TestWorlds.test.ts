@@ -1,0 +1,248 @@
+import { describe, expect, test } from "bun:test";
+import { z } from "zod";
+import MockServerConfig from "@/tests/MockServerConfig";
+import {
+  createWorldIdSchema,
+  createWorldNameSchema,
+  isValidMobSpawningSetting,
+} from "@/WorldDefinition";
+import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
+import {
+  isKnownTerrainGeneratorId,
+  listTerrainGeneratorIds,
+  resolveTerrainGenerator,
+} from "@/Terrain/ChunkTerrainGenerator";
+import TerrainMap from "@/Terrain/TerrainMap";
+import ChunkCoordinates from "@/ChunkCoordinates";
+import type {
+  CliffTerrainDefinition,
+  TerrainDefinition,
+} from "@/Terrain";
+import {
+  createEmptyWorldBlockData,
+  createWorldGroundHeightSampler,
+  blockCellChunkId,
+  type IWorldBlockData,
+} from "@/Blocks";
+import {
+  listTestWorlds,
+  isTestWorldId,
+  resolveTestWorld,
+  BridgeTestWorld,
+  BRIDGE_TEST_WORLD_ID,
+  BRIDGE_TEST_WORLD_TRENCH_CHUNK_X,
+  BRIDGE_TEST_WORLD_BRIDGE_CHUNK_Y,
+  bridgeTestWorldLayout,
+  FlatTestWorld,
+  FLAT_TEST_WORLD_ID,
+  FLAT_TEST_WORLD_GROUND_Y,
+} from "./index";
+
+const config = MockServerConfig;
+const chunk_size = config.chunk_size;
+
+const worldIdSchema = createWorldIdSchema(z);
+const worldNameSchema = createWorldNameSchema(z);
+const generatorIdSchema = createTerrainGeneratorIdSchema(z);
+
+/** Generate a square of chunks through a TerrainMap, like the server does. */
+function generateTestWorldArea(
+  world: typeof BridgeTestWorld,
+  chunkRange: { min: [number, number]; max: [number, number] },
+): { terrains: TerrainDefinition[]; blocks: IWorldBlockData } {
+  const blocks = createEmptyWorldBlockData();
+  const map = new TerrainMap(
+    world.world_id,
+    { terrains: {}, chunks: {} },
+    config,
+    { generator: world.terrain_generator, blocks },
+  );
+  const terrains: TerrainDefinition[] = [];
+  for (let x = chunkRange.min[0]; x <= chunkRange.max[0]; x++) {
+    for (let y = chunkRange.min[1]; y <= chunkRange.max[1]; y++) {
+      terrains.push(
+        ...map.loadChunkTerrains(
+          new ChunkCoordinates({ chunk_x: x, chunk_y: y, chunk_size }),
+        ),
+      );
+    }
+  }
+  return { terrains, blocks };
+}
+
+describe("test world registry", () => {
+  test("every test world carries valid ids and resolvable generators", () => {
+    const seenWorldIds = new Set<string>();
+    const seenGeneratorIds = new Set<string>();
+    for (const world of listTestWorlds()) {
+      expect(worldIdSchema.safeParse(world.world_id).success).toBe(true);
+      expect(worldNameSchema.safeParse(world.display_name).success).toBe(true);
+      expect(world.description.length).toBeGreaterThan(0);
+      expect(seenWorldIds.has(world.world_id)).toBe(false);
+      seenWorldIds.add(world.world_id);
+      const generator = world.terrain_generator;
+      expect(generatorIdSchema.safeParse(generator.id).success).toBe(true);
+      expect(seenGeneratorIds.has(generator.id)).toBe(false);
+      seenGeneratorIds.add(generator.id);
+      // Resolvable like any world's stored generator...
+      expect(isKnownTerrainGeneratorId(generator.id)).toBe(true);
+      expect(resolveTerrainGenerator(generator.id)).toBe(generator);
+      // ...but kept out of the world-generator listing players pick from
+      // (the wiki documents them in their own section, tagged "Test only").
+      expect(listTerrainGeneratorIds()).not.toContain(generator.id);
+      expect(isTestWorldId(world.world_id)).toBe(true);
+      expect(resolveTestWorld(world.world_id)).toBe(world);
+      expect(isValidMobSpawningSetting(world.mob_spawning)).toBe(true);
+    }
+  });
+
+  test("the non-combat fixtures are peaceful, so mobs can never flake a test", () => {
+    expect(FlatTestWorld.mob_spawning).toBe("peaceful");
+    expect(BridgeTestWorld.mob_spawning).toBe("peaceful");
+  });
+
+  test("ordinary world ids are not test worlds", () => {
+    expect(isTestWorldId("lorahworld")).toBe(false);
+    expect(resolveTestWorld("lorahworld")).toBeNull();
+  });
+
+  test("the flat and bridge test worlds are registered", () => {
+    expect(resolveTestWorld(FLAT_TEST_WORLD_ID)).toBe(FlatTestWorld);
+    expect(resolveTestWorld(BRIDGE_TEST_WORLD_ID)).toBe(BridgeTestWorld);
+  });
+});
+
+describe("flat test world", () => {
+  test("every chunk is flat grass at ground height 0, with no blocks", () => {
+    const { terrains, blocks } = generateTestWorldArea(FlatTestWorld, {
+      min: [-3, -3],
+      max: [3, 3],
+    });
+    expect(terrains.length).toBe(7 * 7);
+    for (const terrain of terrains) {
+      expect(terrain.geometry_type).toBe("flat");
+      expect(terrain.terrain_type).toBe("GRASS");
+      expect(terrain.origin[1]).toBe(FLAT_TEST_WORLD_GROUND_Y);
+    }
+    expect(Object.keys(blocks.blocks)).toHaveLength(0);
+  });
+});
+
+describe("voxel bridge test world", () => {
+  const layout = bridgeTestWorldLayout(chunk_size);
+
+  test("the deck is flush with both rims: ground height along the bridge centerline never drops", () => {
+    const { terrains, blocks } = generateTestWorldArea(BridgeTestWorld, {
+      min: [-1, -1],
+      max: [3, 1],
+    });
+    const sampleGround = createWorldGroundHeightSampler(
+      terrains,
+      blocks,
+      chunk_size,
+    );
+    const z = layout.bridge_z_cell + 0.5;
+    for (
+      let x = layout.trench_min_x - 2 + 0.25;
+      x < layout.trench_max_x + 2;
+      x += 0.25
+    ) {
+      expect(sampleGround(x, z)).toBe(layout.deck_top_y);
+    }
+  });
+
+  test("beside the bridge the trench really is a pit down to the stone floor", () => {
+    const { terrains, blocks } = generateTestWorldArea(BridgeTestWorld, {
+      min: [-1, -1],
+      max: [3, 1],
+    });
+    const sampleGround = createWorldGroundHeightSampler(
+      terrains,
+      blocks,
+      chunk_size,
+    );
+    const mid_x = (layout.trench_min_x + layout.trench_max_x) / 2;
+    expect(sampleGround(mid_x, layout.bridge_z_cell + 2.5)).toBe(
+      layout.floor_y,
+    );
+    expect(sampleGround(mid_x, layout.bridge_z_cell - 1.5)).toBe(
+      layout.floor_y,
+    );
+    // The rims sit at ground level on both sides
+    expect(sampleGround(layout.trench_min_x - 1, layout.bridge_z_cell + 2.5)).toBe(
+      layout.rim_y,
+    );
+    expect(sampleGround(layout.trench_max_x + 1, layout.bridge_z_cell + 2.5)).toBe(
+      layout.rim_y,
+    );
+  });
+
+  test("the deck spans the whole trench and stays inside the trench chunk", () => {
+    expect(layout.bridge_cells.length).toBe(chunk_size);
+    const trenchChunkId =
+      `(${BRIDGE_TEST_WORLD_TRENCH_CHUNK_X},${BRIDGE_TEST_WORLD_BRIDGE_CHUNK_Y})` as const;
+    for (const [x, y, z] of layout.bridge_cells) {
+      expect(blockCellChunkId(x, z, chunk_size)).toBe(trenchChunkId);
+      // Deck top ([y, y+1) cells) is flush with the rims
+      expect(y + 1).toBe(layout.deck_top_y);
+    }
+  });
+
+  test("both trench walls are sealed with cliff faces by the rim chunks", () => {
+    const westRim = generateTestWorldArea(BridgeTestWorld, {
+      min: [BRIDGE_TEST_WORLD_TRENCH_CHUNK_X - 1, 0],
+      max: [BRIDGE_TEST_WORLD_TRENCH_CHUNK_X - 1, 0],
+    });
+    const eastRim = generateTestWorldArea(BridgeTestWorld, {
+      min: [BRIDGE_TEST_WORLD_TRENCH_CHUNK_X + 1, 0],
+      max: [BRIDGE_TEST_WORLD_TRENCH_CHUNK_X + 1, 0],
+    });
+    const trench = generateTestWorldArea(BridgeTestWorld, {
+      min: [BRIDGE_TEST_WORLD_TRENCH_CHUNK_X, 0],
+      max: [BRIDGE_TEST_WORLD_TRENCH_CHUNK_X, 0],
+    });
+
+    const cliffFaces = (
+      terrains: TerrainDefinition[],
+    ): CliffTerrainDefinition[] =>
+      terrains.filter(
+        (t): t is CliffTerrainDefinition => t.geometry_type === "cliff",
+      );
+
+    const westFaces = cliffFaces(westRim.terrains);
+    expect(westFaces.map((face) => face.facing)).toEqual(["east"]);
+    const eastFaces = cliffFaces(eastRim.terrains);
+    expect(eastFaces.map((face) => face.facing)).toEqual(["west"]);
+    // The lower trench chunk emits no faces (the higher side owns them)
+    expect(cliffFaces(trench.terrains)).toHaveLength(0);
+
+    for (const face of [...westFaces, ...eastFaces]) {
+      expect(face.origin[1]).toBe(layout.floor_y);
+      expect(face.base_end).toBe(layout.floor_y);
+      expect(face.top_start).toBe(layout.rim_y);
+      expect(face.top_end).toBe(layout.rim_y);
+      // Runs the full chunk border north-south
+      expect(face.width).toBe(0);
+      expect(face.length).toBe(chunk_size);
+    }
+  });
+
+  test("generation is deterministic: the same scene comes out every time", () => {
+    const stripIds = (terrains: TerrainDefinition[]) =>
+      terrains
+        .map(({ id: _id, ...rest }) => rest)
+        .sort((a, b) =>
+          JSON.stringify(a).localeCompare(JSON.stringify(b)),
+        );
+    const first = generateTestWorldArea(BridgeTestWorld, {
+      min: [0, -1],
+      max: [2, 1],
+    });
+    const second = generateTestWorldArea(BridgeTestWorld, {
+      min: [0, -1],
+      max: [2, 1],
+    });
+    expect(stripIds(second.terrains)).toEqual(stripIds(first.terrains));
+    expect(second.blocks.blocks).toEqual(first.blocks.blocks);
+  });
+});

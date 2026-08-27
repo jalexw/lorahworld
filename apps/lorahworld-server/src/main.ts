@@ -16,6 +16,7 @@ import setupGameServerPasswordMiddleware from "@/setup-game-server-password-midd
 import migrateToLatest from "@/db/migrate-to-latest";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import { resolveTestWorld } from "@lorahworld/common/TestWorlds";
 import { createWorldRuntime } from "@/world/world-runtime";
 import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
@@ -77,10 +78,20 @@ export default async function main(): Promise<void> {
   // specific world (i.e. the unmodified client) always have a world to land in.
   LOGGER.verbose(`Attempting to ensure default world '${config.default_world_id}' exists...`);
 
+  // A default world id naming one of the hardcoded test worlds serves that
+  // fixture (the config loader already resolved its generator) — how e2e
+  // harnesses boot a server with a known, deterministic scene.
+  const defaultTestWorld = resolveTestWorld(config.default_world_id);
+  if (defaultTestWorld) {
+    LOGGER.log(
+      `Default world '${defaultTestWorld.world_id}' is the hardcoded test world '${defaultTestWorld.display_name}' (terrain generator '${defaultTestWorld.terrain_generator.id}').`,
+    );
+  }
   const defaultWorld: WorldDefinition = await ensureWorldExists(dbh.db, {
     id: config.default_world_id,
-    name: config.default_world_id,
+    name: defaultTestWorld?.display_name ?? config.default_world_id,
     terrain_generator: config.default_terrain_generator,
+    mob_spawning: config.default_mob_spawning,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(

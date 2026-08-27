@@ -14,10 +14,12 @@ import {
   resolveTerrainGenerator,
   type IChunkTerrainGenerator,
 } from "@lorahworld/common/ChunkTerrainGenerator";
+import { listTestWorldTerrainGenerators } from "@lorahworld/common/TestWorlds";
 import {
   buildTerrainGeneratorWikiStats,
   DocsArticleHeader,
   isDefaultTerrainGenerator,
+  isTestWorldFixtureGenerator,
   terrainGeneratorWikiAnchorId,
   WikiStatList,
   type WikiStat,
@@ -45,6 +47,9 @@ function TerrainGeneratorWikiEntry({
           {isDefaultTerrainGenerator(generator) && (
             <Badge variant="default">Default for new worlds</Badge>
           )}
+          {isTestWorldFixtureGenerator(generator) && (
+            <Badge variant="secondary">Test only</Badge>
+          )}
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
             {generator.id}
           </code>
@@ -59,6 +64,8 @@ function TerrainGeneratorWikiEntry({
 
 export default function DocsTerrainGeneratorsPage(): ReactElement {
   const generators: readonly IChunkTerrainGenerator[] = listTerrainGenerators();
+  const testGenerators: readonly IChunkTerrainGenerator[] =
+    listTestWorldTerrainGenerators();
   const defaultGenerator: IChunkTerrainGenerator = resolveTerrainGenerator();
 
   return (
@@ -86,6 +93,23 @@ export default function DocsTerrainGeneratorsPage(): ReactElement {
 
       <section className="flex flex-col gap-4">
         {generators.map((generator: IChunkTerrainGenerator) => (
+          <TerrainGeneratorWikiEntry key={generator.id} generator={generator} />
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Test world generators</h2>
+          <p className="text-sm text-muted-foreground">
+            Hand-authored fixtures behind the hardcoded test worlds the e2e
+            gameplay tests run in. Unlike the generators above they ignore the
+            world&rsquo;s seed entirely, laying out the exact same scene every
+            time so tests can assert on exact coordinates. Players&rsquo;
+            worlds are never created with them — a server only serves one when
+            it is deliberately booted into a test world.
+          </p>
+        </div>
+        {testGenerators.map((generator: IChunkTerrainGenerator) => (
           <TerrainGeneratorWikiEntry key={generator.id} generator={generator} />
         ))}
       </section>

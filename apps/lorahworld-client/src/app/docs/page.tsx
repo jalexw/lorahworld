@@ -14,6 +14,7 @@ import {
   listSpellDefinitions,
 } from "@lorahworld/common/Combat";
 import { listTerrainGenerators } from "@lorahworld/common/ChunkTerrainGenerator";
+import { listTestWorldTerrainGenerators } from "@lorahworld/common/TestWorlds";
 import {
   DocsArticleHeader,
   listDocsArticleEntries,
@@ -28,7 +29,9 @@ function articleEntryCounts(): Record<string, string> {
   const items: number = listItemTypeDefinitions().length;
   const spells: number = listSpellDefinitions().length;
   const mobs: number = listMobTypeDefinitions().length;
-  const generators: number = listTerrainGenerators().length;
+  // The article documents the test world fixtures too (tagged as test only)
+  const generators: number =
+    listTerrainGenerators().length + listTestWorldTerrainGenerators().length;
   return {
     "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
     "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,

@@ -1,0 +1,33 @@
+// ITestWorldDefinition.ts
+//
+// A test world is a hardcoded, fully deterministic world layout used by e2e
+// gameplay tests (and by anyone who wants a predictable sandbox): a fixed
+// world id paired with a hand-authored terrain generator that lays out the
+// exact scene the tests walk through. Test worlds live in the shared package
+// so the server can serve them (boot with DEFAULT_WORLD_ID=<world_id>) and
+// tests can rebuild the identical world in-process without a server.
+
+import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
+import type { MobSpawningSetting, WorldId } from "@/WorldDefinition";
+
+export interface ITestWorldDefinition {
+  /** The fixed world id a server serves this test world under. */
+  world_id: WorldId;
+  /** Human-readable name (used as the world row's name). */
+  display_name: string;
+  /** What the fixture lays out and which mechanics it exists to exercise. */
+  description: string;
+  /**
+   * The world's mob spawning setting. Test worlds exercising non-combat
+   * mechanics should be "peaceful" so randomly spawned mobs can never
+   * wander into (and flake) a test.
+   */
+  mob_spawning: MobSpawningSetting;
+  /**
+   * The hand-authored generator that produces the world. Test world
+   * generators must be deterministic like every generator, and additionally
+   * ignore the seed entirely: the same scene is produced whatever the world
+   * id hashes to, so tests can rely on exact coordinates.
+   */
+  terrain_generator: IChunkTerrainGenerator;
+}

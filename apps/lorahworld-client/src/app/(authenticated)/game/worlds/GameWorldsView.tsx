@@ -48,6 +48,7 @@ import {
   formatDaylightCycleClock,
   getWorldDaylightCyclePhase,
 } from "@lorahworld/common/WorldTime";
+import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -73,6 +74,8 @@ interface IWorldTableRow {
   time_epoch_ms: number;
   /** Daylight cycle phase the world's clock read when the list was fetched. */
   time_of_day_phase: number;
+  /** Whether the world spawns mobs ('peaceful' worlds never do). */
+  mob_spawning: MobSpawningSetting;
   is_loaded: boolean;
   player_count: number;
 }
@@ -118,6 +121,16 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
     ),
   },
   {
+    accessorKey: "mob_spawning",
+    header: "Mobs",
+    cell: ({ row }): ReactElement =>
+      row.original.mob_spawning === "peaceful" ? (
+        <Badge variant="secondary">Peaceful</Badge>
+      ) : (
+        <Badge variant="outline">Standard</Badge>
+      ),
+  },
+  {
     accessorKey: "player_count",
     header: "Players",
     cell: ({ row }): ReactElement => (
@@ -144,6 +157,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   terrain_generator: true,
   time_epoch_ms: true,
   time_of_day_phase: true,
+  mob_spawning: true,
   player_count: true,
   is_loaded: true,
   actions: true,
@@ -366,6 +380,7 @@ export default function GameWorldsView(): ReactElement {
           config,
           now_ms: fetchedAtMs,
         }),
+        mob_spawning: overview.world.mob_spawning,
         is_loaded: overview.is_loaded,
         player_count: overview.player_count,
       }),

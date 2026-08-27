@@ -31,6 +31,7 @@ function storedWorld(
     terrain_generator,
     time_epoch_ms: 1_700_000_000_000,
     time_override: null,
+    mob_spawning: "standard",
   };
 }
 
@@ -100,6 +101,7 @@ function setup(opts: ISetupOpts = {}) {
     config: {
       default_world_id: DEFAULT_WORLD_ID,
       default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+      default_mob_spawning: "standard",
     },
     logger: noopLogger,
   });
@@ -178,6 +180,7 @@ describe("WorldDeletionController", () => {
         id: DEFAULT_WORLD_ID,
         name: DEFAULT_WORLD_ID,
         terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+        mob_spawning: "standard",
       },
     ]);
     expect(notifications).toEqual([

@@ -77,7 +77,7 @@ The server runs a tick-based authoritative game loop (default 40 ticks/sec):
 Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 (compiled with `build:migrations`; migrations import `sql` via the `@/sql`
 alias). Tables:
-- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), and the last manual time override (`time_override_*`, see World time & admins)
+- `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), the last manual time override (`time_override_*`, see World time & admins), and the world's `mob_spawning` setting (`standard` | `peaceful`; peaceful worlds never spawn mobs — the setting rides the world row into the worker's game state, where `spawn-mobs.ts` gates on it)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
 - `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break)
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
@@ -313,6 +313,36 @@ per-chunk-independent, and persisted with the chunk. The spawn plaza stays
 flat grass with no trees. (Generator ids must satisfy the base64url id
 schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`.)
 
+### Test worlds (`packages/lorahworld-common/src/TestWorlds/`)
+A hardcoded set of deterministic fixture worlds for e2e gameplay tests: each
+pairs a fixed world id with a hand-authored, *seed-independent* terrain
+generator laying out an exact scene, so tests can assert on exact
+coordinates. Both current fixtures declare `mob_spawning: "peaceful"`, so a
+randomly spawned mob can never wander into (and flake) a non-combat test.
+Currently `test-flat` (an endless flat grass plane — terrain
+out of the picture) and `test-bridge` (flat grass split by a north-south
+stone trench one chunk wide and four levels deep, crossed in chunk row 0 by
+a one-block-wide stone walkway whose top is flush with the rims — crossing
+dry-shod is only possible if voxel block collision holds the player up;
+`bridgeTestWorldLayout(chunk_size)` hands tests the exact geometry). The
+fixture generators resolve through the terrain generator registry like any
+other (so worlds rows can store them and config validation accepts them)
+but are excluded from `listTerrainGenerators()` — the world-generator set
+players pick from. The wiki's `/docs/terrain-generators` page documents
+them anyway, in their own "Test world generators" section with a "Test
+only" badge and fixture stats (the test world served, its mob spawning
+setting, seed independence) derived from the TestWorlds registry — so a
+new test world documents itself. Two ways to use a test world:
+in-process e2e tests run the real game loop against it
+(`apps/lorahworld-server/src/game-loop/TestWorldsE2E.test.ts` joins,
+spawns, streams chunks with the fixture generator, and walks a player
+across the bridge with real movement inputs); or boot a real server into
+one with `DEFAULT_WORLD_ID=test-bridge` (with `DEFAULT_TERRAIN_GENERATOR`
+unset, the config loader picks the test world's generator up
+automatically, and main.ts logs that a test world is being served). Adding
+a test world is one fixture module (world + generator) plus a registry
+entry in `TestWorlds/registry.ts`.
+
 ### Combat, mana & mobs
 Shared combat lives in `packages/lorahworld-common/src/Combat/`: tuning
 constants (melee damage/range/cooldown, mana regen, cast origin, mob spawn
@@ -343,7 +373,10 @@ resolves melee swings (arc in front of the attacker, hits mobs and players)
 and spell casts (mana + cooldown gated, straight-line projectile) during
 input processing; simulation then regenerates mana, runs mob AI
 (wander → aggro → chase → melee), sweeps projectiles against
-entities/terrain, and spawns mobs near living players on an interval.
+entities/terrain, and spawns mobs near living players on an interval —
+unless the world's `mob_spawning` setting (from its `worlds` row, default
+`standard`, configurable via `DEFAULT_MOB_SPAWNING` for the default world)
+is `peaceful`, in which case no mobs ever spawn.
 Everything combat does is recorded in a combat log the post-tick broadcast
 turns into events; deaths reuse the existing respawn flow.
 
@@ -660,7 +693,10 @@ registry, `/docs/mobs` walks `MOB_TYPES`, and `/docs/terrain-generators`
 walks the terrain generator registry (`listTerrainGenerators` — each
 generator carries `display_name`/`description` metadata, and its wiki stats
 quote the generator's own tuning constants: height levels, biome list, spawn
-plaza radius, whether chunks come with voxel decorations). The item and
+plaza radius, whether chunks come with voxel decorations), plus a separate
+"Test world generators" section walking `listTestWorldTerrainGenerators`
+(each tagged "Test only", with stats from its TestWorlds registry entry
+instead of tuning constants). The item and
 spell pages cross-link through per-entry anchors (`#item-<id>` /
 `#spell-<id>`; mob entries anchor as `#mob-<id>`, generators as
 `#terrain-generator-<id>`). Adding an item, a spell, a mob or a terrain

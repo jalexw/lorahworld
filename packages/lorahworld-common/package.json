@@ -136,6 +136,16 @@
       "import": "./dist/Inventory/*.js",
       "require": "./dist/Inventory/*.js"
     },
+    "./TestWorlds": {
+      "types": "./dist/TestWorlds/index.d.ts",
+      "import": "./dist/TestWorlds/index.js",
+      "require": "./dist/TestWorlds/index.js"
+    },
+    "./TestWorlds/*": {
+      "types": "./dist/TestWorlds/*.d.ts",
+      "import": "./dist/TestWorlds/*.js",
+      "require": "./dist/TestWorlds/*.js"
+    },
     "./GameState": {
       "types": "./dist/GameState/index.d.ts",
       "import": "./dist/GameState/index.js",

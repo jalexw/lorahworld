@@ -23,7 +23,8 @@ export const MockServerConfig: LorahworldServerConfig = {
   chunk_render_distance: DefaultChunkRenderDistance,
   client_max_render_distance: DefaultClientMaxRenderDistance,
   default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
-  default_world_id: "lorahworld"
+  default_world_id: "lorahworld",
+  default_mob_spawning: "standard"
 };
 
 export default MockServerConfig;

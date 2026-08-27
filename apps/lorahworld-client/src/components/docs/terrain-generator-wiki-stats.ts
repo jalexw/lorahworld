@@ -15,6 +15,11 @@ import {
   type IChunkTerrainGenerator,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { TerrainGeneratorId } from "@lorahworld/common/Terrain/TerrainGeneratorId";
+import {
+  isTestWorldTerrainGeneratorId,
+  resolveTestWorldForTerrainGenerator,
+  type ITestWorldDefinition,
+} from "@lorahworld/common/TestWorlds";
 import type { WikiStat } from "./wiki-stat-list";
 
 /** Whether new worlds are created with this generator. */
@@ -22,6 +27,17 @@ export function isDefaultTerrainGenerator(
   generator: IChunkTerrainGenerator,
 ): boolean {
   return generator.id === DEFAULT_TERRAIN_GENERATOR_ID;
+}
+
+/**
+ * Whether this generator is one of the hardcoded test world fixtures (see
+ * @lorahworld/common/TestWorlds) rather than a generator players' worlds are
+ * created with. The wiki tags these so they are clearly differentiated.
+ */
+export function isTestWorldFixtureGenerator(
+  generator: IChunkTerrainGenerator,
+): boolean {
+  return isTestWorldTerrainGeneratorId(generator.id);
 }
 
 /** Both noise generators keep the same flat area around the world origin. */
@@ -34,14 +50,51 @@ function spawnPlazaStat(): WikiStat {
 }
 
 /**
+ * The stats a test world fixture generator documents itself with. Derived
+ * from the test world registry entry rather than a per-generator switch, so
+ * adding a test world documents its generator for free.
+ */
+function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
+  return [
+    {
+      label: "Serves test world",
+      value: world.world_id,
+      hint:
+        `Hand-authored e2e fixture, never used for players' worlds — boot a server into it with DEFAULT_WORLD_ID="${world.world_id}"`,
+    },
+    {
+      label: "Mob spawning",
+      value: world.mob_spawning === "peaceful" ? "Peaceful" : "Standard",
+      hint:
+        world.mob_spawning === "peaceful"
+          ? "No mobs ever spawn, so nothing can wander into a non-combat test"
+          : "Mobs spawn near living players on the normal interval",
+    },
+    {
+      label: "Determinism",
+      value: "Seed-independent",
+      hint: "Lays out the exact same scene whatever the world id, so tests can assert on exact coordinates",
+    },
+  ];
+}
+
+/**
  * The stats the wiki shows for a terrain generator: the per-generator tuning
  * constants the generator itself is built from, plus whether generating a
- * chunk also decorates it with voxel blocks.
+ * chunk also decorates it with voxel blocks. Test world fixture generators
+ * document the fixture instead (the test world they serve, its mob spawning
+ * setting, and their seed independence).
  */
 export function buildTerrainGeneratorWikiStats(
   generator: IChunkTerrainGenerator,
 ): WikiStat[] {
   const stats: WikiStat[] = [];
+
+  const testWorld: ITestWorldDefinition | null =
+    resolveTestWorldForTerrainGenerator(generator.id);
+  if (testWorld) {
+    stats.push(...testWorldFixtureStats(testWorld));
+  }
 
   switch (generator.id) {
     case FLAT_TERRAIN_GENERATOR_ID:

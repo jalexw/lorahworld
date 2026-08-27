@@ -41,7 +41,7 @@ import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-import type { WorldId } from "@/WorldDefinition";
+import type { MobSpawningSetting, WorldId } from "@/WorldDefinition";
 import { DefaultCharacterAppearance } from "@/player";
 import isValidUuid from "@/isValidUuid";
 
@@ -79,11 +79,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    */
   private blockEditLog: TBlockEditLogEntry[] = [];
 
-  public static defaultGameState(world: WorldId): ILorahworldServerGameState {
+  public static defaultGameState(
+    world: WorldId,
+    mob_spawning?: MobSpawningSetting,
+  ): ILorahworldServerGameState {
     if (typeof world !== 'string') {
       throw new TypeError("Expected 'world' to be a string!");
     }
-    return createDefaultGameState(world);
+    return createDefaultGameState(world, mob_spawning);
   }
 
   public static defaultGameStateBuilder({

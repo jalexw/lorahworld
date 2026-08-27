@@ -11,7 +11,15 @@ import {
   isKnownTerrainGeneratorId,
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
-import { DEFAULT_WORLD_ID, MAX_WORLD_ID_LENGTH } from "@lorahworld/common/WorldDefinition";
+import {
+  DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_WORLD_ID,
+  isValidMobSpawningSetting,
+  MAX_WORLD_ID_LENGTH,
+  MOB_SPAWNING_SETTINGS,
+  type MobSpawningSetting,
+} from "@lorahworld/common/WorldDefinition";
+import { resolveTestWorld } from "@lorahworld/common/TestWorlds";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
 
@@ -65,15 +73,79 @@ function parseDefaultWorldId(): string {
   return world_id;
 }
 
-function parseTerrainGeneratorId(): string {
-  const terrain_generator =
-    process.env.DEFAULT_TERRAIN_GENERATOR?.trim() || DEFAULT_TERRAIN_GENERATOR_ID;
-  if (!isKnownTerrainGeneratorId(terrain_generator)) {
+/**
+ * Resolve the default terrain generator id from the environment. Pure so it
+ * can be unit tested.
+ *
+ * When DEFAULT_TERRAIN_GENERATOR is unset and the default world id names one
+ * of the hardcoded test worlds (see @lorahworld/common/TestWorlds), the test
+ * world's own fixture generator wins over the global default — so
+ * `DEFAULT_WORLD_ID=test-bridge` alone boots a server serving that test
+ * world, with every place that consults config.default_terrain_generator
+ * (world row creation, world loading, default-world regeneration after an
+ * admin deletion) agreeing on the fixture generator.
+ */
+export function resolveDefaultTerrainGeneratorId(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): string {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.terrain_generator.id;
+    }
+    return DEFAULT_TERRAIN_GENERATOR_ID;
+  }
+  if (!isKnownTerrainGeneratorId(configured)) {
     throw new TypeError(
-      `Environment variable 'TERRAIN_GENERATOR' references unknown terrain generator '${terrain_generator}'! Known generators: ${listTerrainGeneratorIds().join(", ")}`,
+      `Environment variable 'TERRAIN_GENERATOR' references unknown terrain generator '${configured}'! Known generators: ${listTerrainGeneratorIds().join(", ")}`,
     );
   }
-  return terrain_generator;
+  return configured;
+}
+
+function parseTerrainGeneratorId(default_world_id: string): string {
+  return resolveDefaultTerrainGeneratorId({
+    raw_value: process.env.DEFAULT_TERRAIN_GENERATOR,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default mob spawning setting from the environment. Pure so it
+ * can be unit tested.
+ *
+ * Mirrors {@link resolveDefaultTerrainGeneratorId}: when DEFAULT_MOB_SPAWNING
+ * is unset and the default world id names one of the hardcoded test worlds,
+ * the test world's own setting wins (the fixtures for non-combat mechanics
+ * are peaceful) — otherwise worlds default to 'standard'.
+ */
+export function resolveDefaultMobSpawning(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): MobSpawningSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.mob_spawning;
+    }
+    return DEFAULT_MOB_SPAWNING_SETTING;
+  }
+  if (!isValidMobSpawningSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_MOB_SPAWNING' must be one of: ${MOB_SPAWNING_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseMobSpawning(default_world_id: string): MobSpawningSetting {
+  return resolveDefaultMobSpawning({
+    raw_value: process.env.DEFAULT_MOB_SPAWNING,
+    default_world_id,
+  });
 }
 
 /**
@@ -198,6 +270,10 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     typeof process.env.DEBUG === "string" && process.env.DEBUG.includes("true");
   const environment = getAppEnvironment();
 
+  // Parsed before the terrain generator: a default world id naming one of the
+  // hardcoded test worlds implies that test world's fixture generator.
+  const default_world_id: string = parseDefaultWorldId();
+
   const dangerously_allow_insecure_uid_auth: boolean = parseInsecureUidAuthFlag({
     environment,
     raw_flag_value: process.env.DANGEROUSLY_ALLOW_INSECURE_UID_AUTH,
@@ -237,8 +313,9 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     chunk_size: DefaultChunkSize,
     chunk_render_distance: DefaultChunkRenderDistance,
     client_max_render_distance: DefaultClientMaxRenderDistance,
-    default_world_id: parseDefaultWorldId(),
-    default_terrain_generator: parseTerrainGeneratorId(),
+    default_world_id,
+    default_terrain_generator: parseTerrainGeneratorId(default_world_id),
+    default_mob_spawning: parseMobSpawning(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

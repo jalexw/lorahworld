@@ -5,25 +5,48 @@ import HillsTerrainGenerator from "./hills-terrain-generator";
 import BiomesTerrainGenerator, {
   BIOMES_TERRAIN_GENERATOR_ID,
 } from "./biomes-terrain-generator";
+import { listTestWorldTerrainGenerators } from "@/TestWorlds/registry";
 
 export const DEFAULT_TERRAIN_GENERATOR_ID: TerrainGeneratorId =
   BIOMES_TERRAIN_GENERATOR_ID;
 
-const TERRAIN_GENERATORS: ReadonlyMap<TerrainGeneratorId, IChunkTerrainGenerator> =
-  new Map<TerrainGeneratorId, IChunkTerrainGenerator>(
-    [FlatTerrainGenerator, HillsTerrainGenerator, BiomesTerrainGenerator].map(
-      (generator): [TerrainGeneratorId, IChunkTerrainGenerator] => [
-        generator.id,
-        generator,
-      ],
-    ),
+function toGeneratorMap(
+  generators: readonly IChunkTerrainGenerator[],
+): ReadonlyMap<TerrainGeneratorId, IChunkTerrainGenerator> {
+  return new Map<TerrainGeneratorId, IChunkTerrainGenerator>(
+    generators.map((generator): [TerrainGeneratorId, IChunkTerrainGenerator] => [
+      generator.id,
+      generator,
+    ]),
   );
+}
 
+// The world generators players and admins see: listed in the wiki and used
+// for ordinary worlds.
+const TERRAIN_GENERATORS: ReadonlyMap<TerrainGeneratorId, IChunkTerrainGenerator> =
+  toGeneratorMap([
+    FlatTerrainGenerator,
+    HillsTerrainGenerator,
+    BiomesTerrainGenerator,
+  ]);
+
+// The hardcoded test worlds' fixture generators (see @/TestWorlds): fully
+// resolvable — so a server can store and serve a test world like any other —
+// but kept out of the public listing above.
+const TEST_WORLD_TERRAIN_GENERATORS: ReadonlyMap<
+  TerrainGeneratorId,
+  IChunkTerrainGenerator
+> = toGeneratorMap(listTestWorldTerrainGenerators());
+
+/**
+ * Ids of the world generators (the public set — test world fixture
+ * generators resolve but are not listed here).
+ */
 export function listTerrainGeneratorIds(): readonly TerrainGeneratorId[] {
   return [...TERRAIN_GENERATORS.keys()];
 }
 
-/** Every registered terrain generator, in registration order. */
+/** Every registered world generator, in registration order. */
 export function listTerrainGenerators(): readonly IChunkTerrainGenerator[] {
   return [...TERRAIN_GENERATORS.values()];
 }
@@ -31,7 +54,7 @@ export function listTerrainGenerators(): readonly IChunkTerrainGenerator[] {
 export function isKnownTerrainGeneratorId(
   id: string,
 ): id is TerrainGeneratorId {
-  return TERRAIN_GENERATORS.has(id);
+  return TERRAIN_GENERATORS.has(id) || TEST_WORLD_TERRAIN_GENERATORS.has(id);
 }
 
 /**
@@ -42,7 +65,9 @@ export function resolveTerrainGenerator(
   id?: TerrainGeneratorId | undefined,
 ): IChunkTerrainGenerator {
   const generator_id = id ?? DEFAULT_TERRAIN_GENERATOR_ID;
-  const generator = TERRAIN_GENERATORS.get(generator_id);
+  const generator =
+    TERRAIN_GENERATORS.get(generator_id) ??
+    TEST_WORLD_TERRAIN_GENERATORS.get(generator_id);
   if (!generator) {
     throw new Error(
       `Unknown terrain generator: '${generator_id}'! Known generators: ${listTerrainGeneratorIds().join(", ")}`,

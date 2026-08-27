@@ -36,8 +36,14 @@ import {
   mobWikiAnchorId,
 } from "./mob-wiki-stats";
 import {
+  BRIDGE_TEST_WORLD_GENERATOR_ID,
+  BRIDGE_TEST_WORLD_ID,
+  listTestWorldTerrainGenerators,
+} from "@lorahworld/common/TestWorlds";
+import {
   buildTerrainGeneratorWikiStats,
   isDefaultTerrainGenerator,
+  isTestWorldFixtureGenerator,
   terrainGeneratorWikiAnchorId,
 } from "./terrain-generator-wiki-stats";
 import type { WikiStat } from "./wiki-stat-list";
@@ -167,6 +173,33 @@ describe("terrain generator wiki stats", () => {
     expect(defaults.map((generator) => generator.id)).toEqual([
       DEFAULT_TERRAIN_GENERATOR_ID,
     ]);
+  });
+
+  test("every test world fixture generator documents itself and is tagged as a fixture", () => {
+    expect(listTestWorldTerrainGenerators().length).toBeGreaterThan(0);
+    for (const generator of listTestWorldTerrainGenerators()) {
+      expect(isTestWorldFixtureGenerator(generator)).toBe(true);
+      expect(isDefaultTerrainGenerator(generator)).toBe(false);
+      const stats = buildTerrainGeneratorWikiStats(generator);
+      expect(stats.length).toBeGreaterThan(0);
+      expect(statValue(stats, "Determinism")).toBe("Seed-independent");
+    }
+  });
+
+  test("the world generators players use are never tagged as test fixtures", () => {
+    for (const generator of listTerrainGenerators()) {
+      expect(isTestWorldFixtureGenerator(generator)).toBe(false);
+    }
+  });
+
+  test("the bridge fixture's stats name its test world and peaceful setting", () => {
+    const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
+      resolveTerrainGenerator(BRIDGE_TEST_WORLD_GENERATOR_ID),
+    );
+    expect(statValue(stats, "Serves test world")).toBe(BRIDGE_TEST_WORLD_ID);
+    expect(statValue(stats, "Mob spawning")).toBe("Peaceful");
+    // The bridge deck is generated voxel blocks
+    expect(statValue(stats, "Voxel decorations")).toBe("Yes");
   });
 
   test("the hills stats quote the shared tuning constants", () => {

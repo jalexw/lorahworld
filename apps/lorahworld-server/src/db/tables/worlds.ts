@@ -34,6 +34,12 @@ export interface LorahworldWorldsTable {
     string | null | undefined,
     string | null
   >;
+  /**
+   * Per-world mob spawning setting: 'standard' spawns mobs on the normal
+   * interval, 'peaceful' never spawns any. Defaults to 'standard' in the
+   * database, so inserts may omit it.
+   */
+  mob_spawning: ColumnType<string, string | undefined, string>;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

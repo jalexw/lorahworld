@@ -1,6 +1,9 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
-import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldDefinition,
+} from "@lorahworld/common/WorldDefinition";
 import type { NewWorldsTableRow } from "@/db/tables/worlds";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
@@ -8,6 +11,8 @@ export interface IEnsureWorldExistsOpts {
   id: string;
   name: string;
   terrain_generator: string;
+  /** Mob spawning setting for a newly created row (stored row wins). */
+  mob_spawning: MobSpawningSetting;
 }
 
 /**
@@ -25,6 +30,7 @@ export default async function ensureWorldExists(
     id: opts.id,
     name: opts.name,
     terrain_generator: opts.terrain_generator,
+    mob_spawning: opts.mob_spawning,
   };
   await db
     .insertInto("worlds")

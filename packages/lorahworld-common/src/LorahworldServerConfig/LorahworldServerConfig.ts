@@ -3,7 +3,10 @@
 import type { z as zod } from "zod";
 import DefaultChunkSize from "./DefaultChunkSize";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
-import { createWorldIdSchema } from "@/WorldDefinition";
+import {
+  createMobSpawningSettingSchema,
+  createWorldIdSchema,
+} from "@/WorldDefinition";
 
 export const MIN_TICKRATE = 20 as const satisfies number;
 /**
@@ -80,6 +83,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_terrain_generator: createTerrainGeneratorIdSchema(z).describe(
         "Identifier of the registered terrain generator used for the default world and new worlds without a generator specified.",
       ),
+      default_mob_spawning: createMobSpawningSettingSchema(z).describe(
+        "Mob spawning setting used for the default world and new worlds without a setting specified ('peaceful' worlds never spawn mobs).",
+      ),
 
     })
     .required({
@@ -99,6 +105,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       client_max_render_distance: true,
       default_world_id: true,
       default_terrain_generator: true,
+      default_mob_spawning: true,
     })
     .strict();
 }

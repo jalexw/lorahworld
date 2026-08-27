@@ -47,6 +47,12 @@ function pickWeightedMobType(): MobTypeDefinition {
  */
 export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
   const { state, config, logger, livingPlayers } = opts;
+  // Peaceful worlds never spawn mobs (and accumulate no spawn debt, so
+  // flipping a world back to standard starts its interval fresh).
+  if (state.mob_spawning === "peaceful") {
+    delete state.next_mob_spawn_tick;
+    return;
+  }
   if (livingPlayers.length === 0) {
     delete state.next_mob_spawn_tick;
     return;

@@ -1,0 +1,26 @@
+export type { ITestWorldDefinition } from "./ITestWorldDefinition";
+export {
+  listTestWorlds,
+  isTestWorldId,
+  resolveTestWorld,
+  listTestWorldTerrainGenerators,
+} from "./registry";
+export {
+  FlatTestWorld,
+  FlatTestWorldTerrainGenerator,
+  FLAT_TEST_WORLD_ID,
+  FLAT_TEST_WORLD_GENERATOR_ID,
+  FLAT_TEST_WORLD_GROUND_Y,
+} from "./flat-test-world";
+export {
+  BridgeTestWorld,
+  BridgeTestWorldTerrainGenerator,
+  BRIDGE_TEST_WORLD_ID,
+  BRIDGE_TEST_WORLD_GENERATOR_ID,
+  BRIDGE_TEST_WORLD_TRENCH_CHUNK_X,
+  BRIDGE_TEST_WORLD_TRENCH_DEPTH_LEVELS,
+  BRIDGE_TEST_WORLD_BRIDGE_CHUNK_Y,
+  BRIDGE_TEST_WORLD_RIM_Y,
+  bridgeTestWorldLayout,
+} from "./bridge-test-world";
+export type { IBridgeTestWorldLayout } from "./bridge-test-world";

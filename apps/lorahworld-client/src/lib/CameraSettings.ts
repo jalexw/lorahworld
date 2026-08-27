@@ -6,10 +6,11 @@ import { Degrees } from "@/lib/AngleMeasurements";
  * How the camera frames the controlled character:
  * - `first_person`: the camera sits at the character's eyes and looks the way
  *   the character is facing.
- * - `third_person`: the camera hangs directly behind the character's back,
- *   looking down the character's aim ray rather than at them, so the
- *   centre-screen crosshair marks what they are aiming at. How far back and
- *   from what height are the player's own settings (the game menu's Camera
+ * - `third_person`: the camera hangs behind the character, offset over their
+ *   right shoulder, looking down the character's aim ray rather than at
+ *   them, so the centre-screen crosshair marks what they are aiming at —
+ *   clear of the character, who stands left of it. How far back and from
+ *   what height are the player's own settings (the game menu's Camera
  *   section).
  */
 export const cameraViewModeSchema = z.enum(["first_person", "third_person"]);

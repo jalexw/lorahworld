@@ -46,13 +46,31 @@ export const THIRD_PERSON_AIM_HEIGHT = SPELL_CAST_HEIGHT;
 
 /**
  * How far along the aim ray the third-person camera converges — i.e. what
- * depth the crosshair reads at. Because the camera can sit off the aim ray
- * (the height setting moves it above the ray's origin) it cannot be dead-on
- * at every range at once; converging here keeps the crosshair honest at
- * typical engagement distance (a fireball flies 25 units a second), and the
- * parallax is small at any other range.
+ * depth the crosshair reads at. Because the camera sits off the aim ray (the
+ * shoulder offset moves it to the right of the ray, the height setting above
+ * its origin) it cannot be dead-on at every range at once; converging here
+ * keeps the crosshair honest at typical engagement distance (a fireball
+ * flies 25 units a second), and the parallax is small at any other range.
  */
 export const THIRD_PERSON_AIM_CONVERGENCE_DISTANCE = 30;
+
+/**
+ * How far the third-person camera boom is shifted to the *right* of the aim
+ * line (perpendicular to the yaw, in world units) — the Fortnite-style
+ * over-the-shoulder framing. The camera looks from beside the character's
+ * right shoulder back in toward the crosshair's convergence point, so the
+ * character stands left of screen centre and the sight line to the crosshair
+ * passes their shoulder instead of running through their back — without the
+ * offset the camera, character and aim ray share one vertical plane and the
+ * crosshair lands on the character's own torso.
+ *
+ * Sized so the sight line clears the widest build's deltoid at the tallest
+ * appearance height scale with margin, across the whole player-tunable
+ * distance range. Deliberately absolute (like the distance/height settings)
+ * rather than scaled by the character: it is camera framing, not a body
+ * measurement.
+ */
+export const THIRD_PERSON_SHOULDER_OFFSET = 1.5;
 
 /**
  * Floor for the third-person camera, above the character's feet. Aiming up
@@ -87,13 +105,16 @@ export interface CameraPlacement {
  * In first person the camera sits at the character's eyes looking along the
  * orientation (dropping to their crouched eye level while they crouch).
  *
- * Third person is a follow-behind aiming camera: the camera hangs directly
- * behind the character's back — how far back and from what height are the
- * player's own camera settings — but it looks *down the aim ray* rather than
- * at the character. The ray starts at the character's chest
+ * Third person is an over-the-shoulder aiming camera: the camera hangs
+ * behind the character — how far back and from what height are the player's
+ * own camera settings — shifted {@link THIRD_PERSON_SHOULDER_OFFSET} to the
+ * right of them, and it looks *down the aim ray* rather than at the
+ * character. The ray starts at the character's chest
  * ({@link THIRD_PERSON_AIM_HEIGHT}) and runs along the look direction, so the
  * centre of the screen — where the HUD draws the crosshair — marks what the
- * player is aiming at instead of their own feet.
+ * player is aiming at, well ahead of them, instead of landing on their own
+ * back: the shoulder offset keeps the character out of the sight line, to
+ * the left of the crosshair.
  *
  * Pitch is clamped to the active mode's limits, and the third-person camera is
  * additionally held above the character's feet so aiming upward cannot drive
@@ -159,11 +180,18 @@ function calculateCameraPosition(
     z + lookZ * THIRD_PERSON_AIM_CONVERGENCE_DISTANCE,
   );
 
+  // Over-the-shoulder framing: the whole camera boom (pivot and camera
+  // alike) sits shifted to the right of the aim line, perpendicular to the
+  // yaw, so the sight line to the look target passes the character's right
+  // shoulder rather than through their back.
+  const shoulderX: number = -Math.cos(yaw) * THIRD_PERSON_SHOULDER_OFFSET;
+  const shoulderZ: number = Math.sin(yaw) * THIRD_PERSON_SHOULDER_OFFSET;
+
   // The camera hangs an arm's length back from its pivot — the point at the
-  // configured height directly above the character's feet — tilting with the
-  // look pitch, but only until that would put it underground. Past that the
-  // arm stops tilting and the camera rides the floor at a fixed elevation
-  // while the view keeps rising.
+  // configured height above the character's feet, shifted by the shoulder
+  // offset — tilting with the look pitch, but only until that would put it
+  // underground. Past that the arm stops tilting and the camera rides the
+  // floor at a fixed elevation while the view keeps rising.
   const pivotY: number = y + height;
   const floorElevation: number = Math.asin(
     Math.min(
@@ -177,9 +205,9 @@ function calculateCameraPosition(
   const armZ: number = Math.cos(yaw) * Math.cos(armPitch);
 
   const position = new Position(
-    x - armX * distance,
+    x + shoulderX - armX * distance,
     pivotY - armY * distance,
-    z - armZ * distance,
+    z + shoulderZ - armZ * distance,
   );
 
   return { position, lookTarget };

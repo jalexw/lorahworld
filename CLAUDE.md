@@ -161,17 +161,22 @@ aiming at:
 
 - `first_person` puts the camera at the character's eyes, looking along the
   orientation, and hides the character model.
-- `third_person` hangs the camera directly behind the character — how far
-  back and from what height are player settings (the game menu's "Camera
-  Settings" section, sliders bounded by `THIRD_PERSON_DISTANCE_RANGE` /
-  `THIRD_PERSON_HEIGHT_RANGE` and persisted in
-  `stores/useCameraSettingsStore.ts`) — but it looks *down the character's aim
-  ray* rather than at the character. That ray starts at
+- `third_person` is a Fortnite-style over-the-shoulder camera: it hangs
+  behind the character, shifted `THIRD_PERSON_SHOULDER_OFFSET` to the right
+  of the aim line — how far back and from what height are player settings
+  (the game menu's "Camera Settings" section, sliders bounded by
+  `THIRD_PERSON_DISTANCE_RANGE` / `THIRD_PERSON_HEIGHT_RANGE` and persisted
+  in `stores/useCameraSettingsStore.ts`) — and it looks *down the
+  character's aim ray* rather than at the character. That ray starts at
   `THIRD_PERSON_AIM_HEIGHT` — deliberately `SPELL_CAST_HEIGHT`, so the ray is
   the exact line a cast projectile flies along, regardless of where the camera
   settings put the camera — and the camera converges on the point
   `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE` along it. The crosshair therefore
-  marks what the player will hit, not their own feet.
+  marks what the player will hit, well ahead of them, not their own back:
+  without the shoulder offset the camera, character and aim ray would share
+  one vertical plane and the crosshair would land on the character's own
+  torso. The offset keeps the sight line clear of the widest body build at
+  the tallest height scale, so the character stands left of the crosshair.
 
 Body-anchored camera heights (the first-person eye level and crouch drop, the
 third-person aim ray's origin) are scale-1 constants multiplied by the
@@ -270,10 +275,16 @@ Block items (`dirt_block` … `leaves_block`,
 seeded into the hotbar) declare `use_action: { kind: "place_block" }`, and
 clicks follow the Minecraft convention while one is equipped: left click
 breaks (mines) the aimed-at block and right click places the held block,
-both targeted along the crosshair's aim ray
+both targeted along the camera's sight line through the crosshair
 (`game/world/blocks/aimed-block-target.ts`, shared with the per-frame
 `BlockPlacementPreview` ghost/outline, which only shows while a block item
-is held). Generated tree blocks are breakable like player-placed ones.
+is held). The sight line — not the character-anchored aim ray spells fly
+along, which the over-the-shoulder camera sits about a cell off of at block
+reach — is marched from the character's side forward, so what the crosshair
+covers is what gets targeted and cells behind the player's back never are;
+hits are clamped by the server's own reach rule
+(`isBlockCellWithinInteractionReach`, shared with `apply-block-edit.ts`).
+Generated tree blocks are breakable like player-placed ones.
 
 ### Terrain streaming & render distance
 Two paths stream chunks to a client, both answered per player (unicast):

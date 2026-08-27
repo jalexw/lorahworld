@@ -6,6 +6,7 @@ import calculateCameraPosition, {
   FIRST_PERSON_FORWARD_OFFSET,
   THIRD_PERSON_AIM_HEIGHT,
   THIRD_PERSON_MIN_CAMERA_HEIGHT,
+  THIRD_PERSON_SHOULDER_OFFSET,
 } from "./CameraPosition";
 import { CAMERA_PITCH_LIMITS, type CameraSettings } from "./CameraSettings";
 import Position from "./Position";
@@ -96,11 +97,12 @@ describe("calculateCameraPosition (third person)", () => {
     expect(lookingDown.lookTarget.y).toBeLessThan(0);
   });
 
-  test("hangs directly behind the character's back", () => {
+  test("hangs behind the character, over their right shoulder", () => {
     const player = new Position(0, 0, 0);
 
-    // Looking east (+x): the camera hangs west of the player, neither left
-    // nor right of the direction they are facing.
+    // Looking east (+x): the camera hangs west of the player, shifted to
+    // the right of the direction they are facing (screen right when facing
+    // east is +z).
     const { position } = calculateCameraPosition(
       player,
       { yaw: Math.PI / 2, pitch: DEFAULT_PITCH },
@@ -108,17 +110,37 @@ describe("calculateCameraPosition (third person)", () => {
     );
     expect(position.x).toBeLessThan(0);
     expect(position.y).toBeGreaterThan(0);
-    expect(position.z).toBeCloseTo(0);
+    expect(position.z).toBeCloseTo(THIRD_PERSON_SHOULDER_OFFSET);
+  });
+
+  test("the shoulder offset turns with the yaw, always to screen right", () => {
+    const player = new Position(2, 0, -4);
+    for (const yaw of [0, 0.7, Math.PI / 2, Math.PI, -2.1]) {
+      const { position } = calculateCameraPosition(
+        player,
+        { yaw, pitch: DEFAULT_PITCH },
+        THIRD_PERSON,
+      );
+      const toCamera = position.clone().sub(player);
+      // Rightward (perpendicular to the yaw): exactly the shoulder offset...
+      const right = new Position(-Math.cos(yaw), 0, Math.sin(yaw));
+      expect(toCamera.dot(right)).toBeCloseTo(THIRD_PERSON_SHOULDER_OFFSET);
+      // ...while staying behind the character along the aim direction.
+      const forward = new Position(Math.sin(yaw), 0, Math.cos(yaw));
+      expect(toCamera.dot(forward)).toBeLessThan(0);
+    }
   });
 
   test("stays the configured distance behind its pivot", () => {
     const player = new Position(2, 0, -4);
-    const pivot = new Position(
-      player.x,
-      player.y + THIRD_PERSON.height,
-      player.z,
-    );
     for (const yaw of [0, 0.7, Math.PI / 2, Math.PI, -2.1]) {
+      // The boom pivots at the configured height above the character's
+      // feet, shifted right by the shoulder offset like the camera itself.
+      const pivot = new Position(
+        player.x - Math.cos(yaw) * THIRD_PERSON_SHOULDER_OFFSET,
+        player.y + THIRD_PERSON.height,
+        player.z + Math.sin(yaw) * THIRD_PERSON_SHOULDER_OFFSET,
+      );
       for (const pitch of [DEFAULT_PITCH, -1.2, -0.6, 0, 0.3, 0.7]) {
         const { position } = calculateCameraPosition(
           player,
@@ -126,6 +148,42 @@ describe("calculateCameraPosition (third person)", () => {
           THIRD_PERSON,
         );
         expect(position.distanceTo(pivot)).toBeCloseTo(THIRD_PERSON.distance);
+      }
+    }
+  });
+
+  test("the sight line to the crosshair clears the character's body", () => {
+    // The widest silhouette the sight line must pass: the male build's
+    // shoulder joint (0.52) plus its deltoid sphere (0.24), at the tallest
+    // appearance height scale (1.2).
+    const WIDEST_BODY_HALF_WIDTH = (0.52 + 0.24) * 1.2;
+    const player = new Position(3, 1, 5);
+
+    for (const yaw of [0, 0.7, Math.PI / 2, Math.PI, -2.1]) {
+      for (const pitch of [DEFAULT_PITCH, 0]) {
+        const { position, lookTarget } = calculateCameraPosition(
+          player,
+          { yaw, pitch },
+          THIRD_PERSON,
+        );
+        // Horizontal distance from the character to the camera→crosshair
+        // sight line: the crosshair must read past their shoulder, not
+        // through their torso.
+        const sight = new Position(
+          lookTarget.x - position.x,
+          0,
+          lookTarget.z - position.z,
+        ).normalize();
+        const toPlayer = new Position(
+          player.x - position.x,
+          0,
+          player.z - position.z,
+        );
+        const along: number = toPlayer.dot(sight);
+        const clearance: number = toPlayer
+          .sub(sight.multiplyScalar(along))
+          .length();
+        expect(clearance).toBeGreaterThan(WIDEST_BODY_HALF_WIDTH);
       }
     }
   });
@@ -171,9 +229,11 @@ describe("calculateCameraPosition (third person)", () => {
     // Swinging the camera down behind the character would bury it; it stops
     // descending just above their feet instead...
     expect(position.y).toBeCloseTo(player.y + THIRD_PERSON_MIN_CAMERA_HEIGHT);
-    // ...staying a full arm's length back rather than closing in on them...
+    // ...staying a full arm's length back rather than closing in on them
+    // (measured from the boom's shoulder-shifted pivot; yaw π puts screen
+    // right at +x)...
     const pivot = new Position(
-      player.x,
+      player.x + THIRD_PERSON_SHOULDER_OFFSET,
       player.y + THIRD_PERSON.height,
       player.z,
     );

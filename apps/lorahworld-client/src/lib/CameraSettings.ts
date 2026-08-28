@@ -6,10 +6,11 @@ import { Degrees } from "@/lib/AngleMeasurements";
  * How the camera frames the controlled character:
  * - `first_person`: the camera sits at the character's eyes and looks the way
  *   the character is facing.
- * - `third_person`: the camera hangs directly behind the character's back,
- *   looking down the character's aim ray rather than at them, so the
- *   centre-screen crosshair marks what they are aiming at. How far back and
- *   from what height are the player's own settings (the game menu's Camera
+ * - `third_person`: the camera hangs behind the character, offset over their
+ *   right shoulder, looking down the character's aim ray rather than at
+ *   them, so the centre-screen crosshair marks what they are aiming at —
+ *   clear of the character, who stands left of it. How far back and from
+ *   what height are the player's own settings (the game menu's Camera
  *   section).
  */
 export const cameraViewModeSchema = z.enum(["first_person", "third_person"]);
@@ -45,6 +46,20 @@ export const THIRD_PERSON_HEIGHT_RANGE = {
   step: 0.1,
 } as const;
 
+/**
+ * Player-tunable range for how far the third-person camera boom is shifted
+ * to the *right* of the aim line (perpendicular to the yaw, in world units)
+ * — the over-the-shoulder framing. Zero is the classic dead-centre
+ * follow-cam (the character stands under the crosshair); the ceiling leans
+ * far enough out for a wide peek without the aim convergence going
+ * noticeably parallax-y at close range.
+ */
+export const THIRD_PERSON_SHOULDER_OFFSET_RANGE = {
+  min: 0,
+  max: 3,
+  step: 0.05,
+} as const;
+
 export const cameraSettingsSchema = z
   .object({
     mode: cameraViewModeSchema,
@@ -63,6 +78,16 @@ export const cameraSettingsSchema = z
       .min(THIRD_PERSON_HEIGHT_RANGE.min)
       .max(THIRD_PERSON_HEIGHT_RANGE.max),
     /**
+     * Third-person only: how far the camera boom sits to the right of the
+     * aim line — the over-the-shoulder offset. The look target stays on the
+     * character's aim ray, so this reframes the shot (character left of the
+     * crosshair) without changing what the player hits.
+     */
+    shoulderOffset: z
+      .number()
+      .min(THIRD_PERSON_SHOULDER_OFFSET_RANGE.min)
+      .max(THIRD_PERSON_SHOULDER_OFFSET_RANGE.max),
+    /**
      * Third-person only: how far below the horizon the view starts out
      * looking, in degrees. Only the starting tilt — mouse look takes the
      * camera anywhere within {@link CAMERA_PITCH_LIMITS} from there.
@@ -73,6 +98,7 @@ export const cameraSettingsSchema = z
     mode: true,
     distance: true,
     height: true,
+    shoulderOffset: true,
     yAngle: true,
   })
   .strict();
@@ -84,9 +110,15 @@ export const defaultCameraSettings: CameraSettings = {
   // Close enough behind the character to aim past them rather than survey
   // them from above — the third-person view is an aiming camera.
   distance: 7,
-  // Pivot at the aim ray's origin (the height a cast leaves the caster), so
-  // by default the camera rides the flight line the crosshair marks.
-  height: SPELL_CAST_HEIGHT,
+  // The boom rides well above the aim ray's origin (the height a cast
+  // leaves the caster), so the default view looks slightly down over the
+  // character toward the crosshair and they sit low in the frame instead of
+  // dead-centre. Dial it down to the cast height to ride the flight line
+  // itself.
+  height: SPELL_CAST_HEIGHT + 1.5,
+  // Enough to carry the sight line past the widest build's shoulder at the
+  // tallest height scale, so the character never covers the crosshair.
+  shoulderOffset: 1.25,
   yAngle: 10,
 };
 

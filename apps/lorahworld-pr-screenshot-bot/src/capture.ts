@@ -327,15 +327,15 @@ async function captureMultiplayer(
         if (!self || !other) {
           throw new Error("Player positions disappeared before aiming!");
         }
-        // The third-person camera hangs straight behind player one, so aiming
-        // dead-on would hide player two behind player one's own model; the
-        // yaw offset swings player two out beside player one's silhouette
-        // with both still in frame.
-        const AIM_YAW_OFFSET_RADIANS = 0.35;
+        // The third-person camera hangs over player one's shoulder, keeping
+        // their model left of the sight line — so aiming dead-on frames
+        // player two by the crosshair with player one beside them, both in
+        // frame and neither hiding the other.
         // Yaw convention: 0 faces +z, forward = (sin yaw, 0, cos yaw).
-        const yaw: number =
-          Math.atan2(other[0] - self[0], other[2] - self[2]) +
-          AIM_YAW_OFFSET_RADIANS;
+        const yaw: number = Math.atan2(
+          other[0] - self[0],
+          other[2] - self[2],
+        );
         debugHandle.setCameraOrientation(yaw, 0);
       },
       [PLAYER_UID, SECOND_PLAYER_UID] as const,

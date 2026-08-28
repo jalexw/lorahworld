@@ -12,12 +12,12 @@ import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import {
-  BLOCK_INTERACTION_REACH,
   BLOCK_SIZE,
   PLAYER_BODY_HEIGHT,
   blockCellCenter,
   blockCellMinCorner,
   createWorldBlock,
+  isBlockCellWithinInteractionReach,
   isBlockYInWorldBounds,
   type BlockCellPosition,
 } from "@/Blocks/Block";
@@ -44,19 +44,6 @@ export interface IBlockEditSimulationOpts {
   livingPlayers: readonly string[];
   /** Records a block edit for this tick's broadcast + persistence. */
   log: (entry: TBlockEditLogEntry) => void;
-}
-
-function isCellWithinReach(
-  player_position: readonly [number, number, number],
-  cell: BlockCellPosition,
-): boolean {
-  const [px, py, pz] = player_position;
-  const cx = blockCellCenter(cell[0]);
-  const cy = blockCellCenter(cell[1]);
-  const cz = blockCellCenter(cell[2]);
-  return (
-    Math.hypot(px - cx, py - cy, pz - cz) <= BLOCK_INTERACTION_REACH
-  );
 }
 
 /**
@@ -140,7 +127,7 @@ function validateActor(
   if (!isBlockYInWorldBounds(cell[1])) {
     return false;
   }
-  return isCellWithinReach(movement.position, cell);
+  return isBlockCellWithinInteractionReach(movement.position, cell);
 }
 
 export function resolvePlaceBlock(

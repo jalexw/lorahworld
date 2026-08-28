@@ -97,6 +97,26 @@ export function parseBlockCellKey(key: BlockCellKey): BlockCellPosition {
   return cell;
 }
 
+/**
+ * Whether a block cell is close enough to a player standing at `position`
+ * for them to place or break it — the distance from the player's position to
+ * the cell's center, against {@link BLOCK_INTERACTION_REACH}. This is the
+ * server's rule for resolving placeBlock/breakBlock, shared so the client's
+ * crosshair targeting can refuse exactly the cells the server would.
+ */
+export function isBlockCellWithinInteractionReach(
+  position: readonly [number, number, number],
+  cell: BlockCellPosition,
+): boolean {
+  return (
+    Math.hypot(
+      position[0] - blockCellCenter(cell[0]),
+      position[1] - blockCellCenter(cell[1]),
+      position[2] - blockCellCenter(cell[2]),
+    ) <= BLOCK_INTERACTION_REACH
+  );
+}
+
 /** The lattice cell containing an arbitrary world-space point. */
 export function blockCellContaining(
   x: number,

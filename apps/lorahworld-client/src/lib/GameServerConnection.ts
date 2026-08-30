@@ -13,6 +13,7 @@ import type {
   SendChatMessageRequest,
   ServerToClientEvents,
   SetTimeResponse,
+  SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -308,6 +309,40 @@ class GameServerConnection {
           "deleteWorld",
           world,
           (err: Error | null, response: DeleteWorldResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: move this player into the named world. Only initiates the
+   * swap — the server answers through the acknowledgement and separately
+   * sends `worldSwapped`, which is what actually drives the client's
+   * leave-and-rejoin into the destination. A world that does not exist yet
+   * is refused unless `create` is set. Resolves with the server's answer —
+   * which is a refusal when the player is not an admin — or rejects if the
+   * server never answers.
+   */
+  public swapWorld(
+    world: WorldId,
+    create: boolean,
+    timeoutMs: number,
+  ): Promise<SwapWorldResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "swapWorld",
+          world,
+          create,
+          (err: Error | null, response: SwapWorldResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

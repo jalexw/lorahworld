@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import WorldManager from "./WorldManager";
+import WorldManager, { type IPortalWorldSwapRequest } from "./WorldManager";
 import WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
 import ServerConfigLoader from "@/utils/config";
 import type {
@@ -78,6 +78,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
   const workers: FakeWorker[] = [];
   const saved: ISavedChunk[] = [];
   const broadcasts: IBroadcast[] = [];
+  const portalContacts: IPortalWorldSwapRequest[] = [];
   // Sockets connected to the fake server's main namespace, so closeWorld can
   // look kicked sockets up by id (register with connectSocket).
   const namespaceSockets = new Map<string, IFakeSocket>();
@@ -131,6 +132,9 @@ function setup(opts?: { idleShutdownMs?: number }) {
     characters: characterStore,
     logger: noopLogger,
     idleShutdownMs: opts?.idleShutdownMs ?? 15_000,
+    onPortalContact: (contact: IPortalWorldSwapRequest): void => {
+      portalContacts.push(contact);
+    },
   });
 
   const connectSocket = (socket: IFakeSocket): IFakeSocket => {
@@ -138,7 +142,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
     return socket;
   };
 
-  return { manager, workers, saved, broadcasts, connectSocket };
+  return { manager, workers, saved, broadcasts, portalContacts, connectSocket };
 }
 
 interface IFakeSocket extends Socket {
@@ -489,5 +493,167 @@ describe("WorldManager", () => {
       rejoining.emitted.find((e) => e.event === "joinRejected"),
     ).toBeUndefined();
     expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
+  });
+});
+
+describe("WorldManager world swapping", () => {
+  test("initiateWorldSwap tells the player's socket and routes their next join into the destination", async () => {
+    const { manager, workers, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    const initiated = manager.initiateWorldSwap({
+      uid: join.uid,
+      from_world_id: DEFAULT_WORLD_ID,
+      to_world_id: "far_realm",
+      reason: "You traveled to world 'far_realm'.",
+    });
+    expect(initiated).toBe(true);
+
+    const swapped = socket.emitted.filter((e) => e.event === "worldSwapped");
+    expect(swapped).toHaveLength(1);
+    expect(swapped[0]!.payload).toMatchObject({
+      type: "worldSwapped",
+      world: "far_realm",
+      from_world: DEFAULT_WORLD_ID,
+    });
+
+    // The client's remount leaves, then rejoins — and lands in the
+    // destination world, spinning its worker up.
+    manager.leave(socket);
+    const rejoinSocket = connectSocket(fakeSocket("s2"));
+    await manager.join(rejoinSocket, {
+      type: "join",
+      uid: join.uid,
+      character_id: join.character_id,
+    });
+    await flush();
+
+    expect(manager.getWorld("far_realm")?.playerCount).toBe(1);
+    expect(manager.getSocketWorldId("s2")).toBe("far_realm");
+    expect(workers.length).toBe(2);
+
+    // The pending destination was consumed: joining again lands in the
+    // default world like any other join.
+    const laterSocket = connectSocket(fakeSocket("s3"));
+    await manager.join(laterSocket, {
+      type: "join",
+      uid: join.uid,
+      character_id: join.character_id,
+    });
+    await flush();
+    expect(manager.getSocketWorldId("s3")).toBe(DEFAULT_WORLD_ID);
+  });
+
+  test("initiateWorldSwap refuses repeats while a swap is already pending", async () => {
+    const { manager, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    const swapOpts = {
+      uid: join.uid,
+      from_world_id: DEFAULT_WORLD_ID,
+      to_world_id: "far_realm",
+      reason: "You stepped through a portal to world 'far_realm'.",
+    };
+    expect(manager.initiateWorldSwap(swapOpts)).toBe(true);
+    // The portal keeps reporting while the player stands in it; repeats are
+    // swallowed instead of re-notifying the client.
+    expect(manager.initiateWorldSwap(swapOpts)).toBe(false);
+    expect(
+      socket.emitted.filter((e) => e.event === "worldSwapped"),
+    ).toHaveLength(1);
+  });
+
+  test("initiateWorldSwap refuses a same-world swap and a stale source world", async () => {
+    const { manager, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    expect(
+      manager.initiateWorldSwap({
+        uid: join.uid,
+        from_world_id: DEFAULT_WORLD_ID,
+        to_world_id: DEFAULT_WORLD_ID,
+        reason: "no-op",
+      }),
+    ).toBe(false);
+
+    // A stale portal report from a world the player already left is dropped.
+    expect(
+      manager.initiateWorldSwap({
+        uid: join.uid,
+        from_world_id: "some_other_world",
+        to_world_id: "far_realm",
+        reason: "stale",
+      }),
+    ).toBe(false);
+    expect(
+      socket.emitted.filter((e) => e.event === "worldSwapped"),
+    ).toHaveLength(0);
+  });
+
+  test("relays a worker's portalContacts message with the source world stamped", async () => {
+    const { manager, workers, portalContacts, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    workers[0]!.emit({
+      type: "portalContacts",
+      contacts: [{ uid: join.uid, destination_world_id: "far_realm" }],
+    });
+
+    expect(portalContacts).toEqual([
+      {
+        uid: join.uid,
+        from_world_id: DEFAULT_WORLD_ID,
+        destination_world_id: "far_realm",
+      },
+    ]);
+  });
+
+  test("a pending destination that is being deleted falls back to the default world", async () => {
+    const { manager, workers, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    expect(
+      manager.initiateWorldSwap({
+        uid: join.uid,
+        from_world_id: DEFAULT_WORLD_ID,
+        to_world_id: "doomed_world",
+        reason: "You traveled to world 'doomed_world'.",
+      }),
+    ).toBe(true);
+
+    // The destination starts being deleted before the player rejoins.
+    const closing = manager.closeWorld("doomed_world");
+    await closing;
+    manager.leave(socket);
+
+    const rejoinSocket = connectSocket(fakeSocket("s2"));
+    await manager.join(rejoinSocket, {
+      type: "join",
+      uid: join.uid,
+      character_id: join.character_id,
+    });
+    await flush();
+
+    expect(manager.getSocketWorldId("s2")).toBe(DEFAULT_WORLD_ID);
+    expect(
+      rejoinSocket.emitted.find((e) => e.event === "joinRejected"),
+    ).toBeUndefined();
+    // No worker was ever spun up for the half-deleted world.
+    expect(workers.length).toBe(1);
   });
 });

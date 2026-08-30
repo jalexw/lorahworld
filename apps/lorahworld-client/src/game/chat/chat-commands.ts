@@ -6,15 +6,23 @@
 // description on each entry are what /help prints, so a registered command
 // documents itself.
 
+import { z } from "zod";
 import type GameServerConnection from "@/lib/GameServerConnection";
-import type { SetTimeResponse } from "@lorahworld/common/SocketEvents";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  SetTimeResponse,
+  SwapWorldResponse,
+} from "@lorahworld/common/SocketEvents";
+import {
+  createWorldIdSchema,
+  type WorldId,
+} from "@lorahworld/common/WorldDefinition";
 import {
   MIDNIGHT_PHASE,
   NOON_PHASE,
   SUNRISE_PHASE,
   SUNSET_PHASE,
 } from "@lorahworld/common/WorldTime";
+import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 
 export interface IChatCommandContext {
   connection: GameServerConnection;
@@ -46,6 +54,28 @@ export const CHAT_PING_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /time waits for the server's acknowledgement before giving up. */
 export const SET_TIME_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/** How long /world waits for the server's acknowledgement before giving up. */
+export const SWAP_WORLD_TIMEOUT_MS = 5_000 as const satisfies number;
+
+const worldIdSchema = createWorldIdSchema(z);
+
+/**
+ * Validate a world id argument locally (length/shape only — whether the
+ * world exists is the server's call). Returns null with a message printed
+ * when it cannot possibly be a world id.
+ */
+function parseWorldIdArgument(
+  arg: string,
+  addSystemMessage: (text: string) => void,
+): WorldId | null {
+  const parsed = worldIdSchema.safeParse(arg);
+  if (!parsed.success) {
+    addSystemMessage(`'${arg}' is not a valid world id.`);
+    return null;
+  }
+  return parsed.data;
+}
 
 /**
  * Times of day /time accepts by name instead of a raw daylight cycle value, so
@@ -103,6 +133,8 @@ export function parseChatCommandInput(
 }
 
 const TIME_USAGE: string = `/time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`;
+const WORLD_USAGE: string = "/world <world_id> [create]";
+const PORTAL_USAGE: string = "/portal <world_id|clear>";
 
 const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   help: {
@@ -175,6 +207,87 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
             `Setting the time failed: ${e instanceof Error ? e.message : String(e)}`,
           );
         });
+    },
+  },
+  // Admin only; the server refuses the command for everyone else and the
+  // refusal is printed like any other result. The acknowledgement only means
+  // the swap started — the server's worldSwapped event then drives the
+  // actual leave-and-rejoin into the destination world.
+  world: {
+    usage: WORLD_USAGE,
+    description:
+      "Travel to another world (admins only; add 'create' to make a new one).",
+    run: (args, { connection, addSystemMessage }): void => {
+      const [rawWorldId, option] = args;
+      if (!rawWorldId) {
+        addSystemMessage(`Usage: ${WORLD_USAGE}`);
+        return;
+      }
+      const world: WorldId | null = parseWorldIdArgument(
+        rawWorldId,
+        addSystemMessage,
+      );
+      if (world === null) {
+        return;
+      }
+      const create: boolean = option?.toLowerCase() === "create";
+      if (option && !create) {
+        addSystemMessage(
+          `Unknown option '${option}'. Usage: ${WORLD_USAGE}`,
+        );
+        return;
+      }
+      connection
+        .swapWorld(world, create, SWAP_WORLD_TIMEOUT_MS)
+        .then((response: SwapWorldResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not swap worlds: ${response.reason}`);
+            return;
+          }
+          addSystemMessage(
+            response.created
+              ? `Creating world '${response.world}' and traveling there...`
+              : `Traveling to world '${response.world}'...`,
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Swapping worlds failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
+  },
+  // Local only: chooses what the portal blocks this player places will point
+  // at. The server still verifies the destination exists when the portal is
+  // actually placed.
+  portal: {
+    usage: PORTAL_USAGE,
+    description:
+      "Choose the destination world for portal blocks you place (or 'clear' it).",
+    run: (args, { addSystemMessage }): void => {
+      const [arg] = args;
+      const store = usePortalDestinationStore.getState();
+      if (!arg) {
+        addSystemMessage(
+          store.destination
+            ? `Portal blocks you place lead to world '${store.destination}'.`
+            : `No portal destination set. Usage: ${PORTAL_USAGE}`,
+        );
+        return;
+      }
+      if (arg.toLowerCase() === "clear") {
+        store.clearDestination();
+        addSystemMessage("Cleared the portal destination.");
+        return;
+      }
+      const world: WorldId | null = parseWorldIdArgument(arg, addSystemMessage);
+      if (world === null) {
+        return;
+      }
+      store.setDestination(world);
+      addSystemMessage(
+        `Portal blocks you place will now lead to world '${world}'.`,
+      );
     },
   },
 };

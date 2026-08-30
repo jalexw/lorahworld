@@ -22,6 +22,8 @@ export interface LorahworldWorldBlocksTable {
   chunk_y: number;
   /** The player who placed it; null for world-generated blocks. */
   placed_by_uid: string | null;
+  /** World a PORTAL block leads to; null for every other block type. */
+  portal_destination: string | null;
   created_at: ColumnType<Date, string | undefined, never>;
 }
 

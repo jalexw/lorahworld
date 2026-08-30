@@ -1,7 +1,8 @@
 /**
  * Every kind of item that can exist in an inventory: the humble tree stick
  * (a melee weapon), the fire staff (casts fireballs), and the buildable
- * voxel blocks (each places its block type onto the world's block grid).
+ * voxel blocks (each places its block type onto the world's block grid —
+ * including the portal block, which opens a gateway to another world).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -11,6 +12,7 @@ export const itemTypeIds = [
   "stone_block",
   "wood_block",
   "leaves_block",
+  "portal_block",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

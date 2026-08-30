@@ -79,6 +79,12 @@ export type { DeleteWorldRequest, DeleteWorldResponse } from './DeleteWorldReque
 export { createAnnounceWorldDeletedEventSchema, createWorldDeletedDestinationSchema } from './AnnounceWorldDeletedEvent';
 export type { AnnounceWorldDeletedEvent, WorldDeletedDestination } from './AnnounceWorldDeletedEvent';
 
+export { createSwapWorldRequestSchema, createSwapWorldResponseSchema } from './SwapWorldRequest';
+export type { SwapWorldRequest, SwapWorldResponse } from './SwapWorldRequest';
+
+export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
+export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';
+
 export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
 export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
 

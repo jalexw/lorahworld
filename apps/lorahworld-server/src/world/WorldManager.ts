@@ -15,7 +15,11 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
-import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
+import type {
+  AnnounceWorldDeletedEvent,
+  AnnounceWorldSwappedEvent,
+} from "@lorahworld/common/SocketEvents";
+import type { IPortalContact } from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
@@ -30,6 +34,36 @@ import { playerRoomName, worldRoomName } from "./room-names";
 import type { IWorldRuntime } from "./world-runtime";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
+
+/**
+ * How long a recorded swap destination waits for the player's rejoin before
+ * expiring. Generous against a slow remount/reconnect; once expired, the
+ * player's next join lands in the default world like any other.
+ */
+export const PENDING_WORLD_SWAP_TTL_MS = 60_000 as const satisfies number;
+
+/** A player's next join goes here instead of the default world. */
+interface IPendingWorldSwap {
+  world_id: string;
+  expires_at_ms: number;
+}
+
+/** What a swap initiation needs to know (admin command and portal alike). */
+export interface IInitiateWorldSwapOpts {
+  uid: string;
+  /** World the player is being moved out of (guards against stale requests). */
+  from_world_id: string;
+  to_world_id: string;
+  /** Player-facing explanation carried on the worldSwapped event. */
+  reason: string;
+}
+
+/** A portal contact, resolved to the world it happened in. */
+export interface IPortalWorldSwapRequest {
+  uid: string;
+  from_world_id: string;
+  destination_world_id: string;
+}
 
 /**
  * The character a socket is playing as, in the shape the wire events that
@@ -54,6 +88,14 @@ export interface IWorldManagerOpts {
   logger: ILogger;
   // Grace period after the last player leaves before the worker is torn down.
   idleShutdownMs?: number;
+  /**
+   * Invoked when a world worker reports players standing inside a portal
+   * block. The handler (see WorldSwapController) verifies the destination
+   * world exists and then calls back into {@link WorldManager.initiateWorldSwap} —
+   * the indirection exists because the existence check needs the database,
+   * which the manager never touches.
+   */
+  onPortalContact?: (contact: IPortalWorldSwapRequest) => void;
 }
 
 export class WorldManager {
@@ -65,6 +107,11 @@ export class WorldManager {
   // the deletion completes (releaseWorld), so a join racing the deletion can
   // never spin up a fresh worker over half-deleted database rows.
   private readonly closingWorlds: Set<string> = new Set();
+  // uid => where that player's next join should land instead of the default
+  // world. Written by initiateWorldSwap, consumed (once) by join. Keyed by
+  // uid rather than socket id because the swap spans a leave-and-rejoin —
+  // and may even span a reconnect on a fresh socket.
+  private readonly pendingSwaps: Map<string, IPendingWorldSwap> = new Map();
 
   public constructor(opts: IWorldManagerOpts) {
     this.opts = opts;
@@ -88,6 +135,15 @@ export class WorldManager {
       config: this.opts.config,
       logger: this.opts.logger,
       idleShutdownMs: this.idleShutdownMs,
+      onPortalContacts: (contacts: readonly IPortalContact[]): void => {
+        for (const contact of contacts) {
+          this.opts.onPortalContact?.({
+            uid: contact.uid,
+            from_world_id: worldId,
+            destination_world_id: contact.destination_world_id,
+          });
+        }
+      },
       onTerminated: (): void => {
         // Only drop it if it is still the current handle for this world (a
         // replacement may already have been spawned).
@@ -103,8 +159,27 @@ export class WorldManager {
   }
 
   /**
+   * The destination a pending world swap recorded for this player's next
+   * join, consumed exactly once; null when none is pending (or it expired).
+   */
+  private takePendingSwapDestination(uid: string): string | null {
+    const pending = this.pendingSwaps.get(uid);
+    if (!pending) {
+      return null;
+    }
+    this.pendingSwaps.delete(uid);
+    if (pending.expires_at_ms <= Date.now()) {
+      return null;
+    }
+    return pending.world_id;
+  }
+
+  /**
    * Handle a validated playerJoin: resolve the requested character, verify it
-   * belongs to the joining user, and place the socket into the default world.
+   * belongs to the joining user, and place the socket into the default world —
+   * or into the destination a pending world swap recorded for this player
+   * (an admin `swapWorld` command or a portal contact; see
+   * {@link initiateWorldSwap}).
    */
   public async join(socket: Socket, req: JoinGameRequest): Promise<void> {
     let character: Character | null;
@@ -130,7 +205,16 @@ export class WorldManager {
       return;
     }
 
-    const worldId: string = this.opts.defaultWorldId;
+    let worldId: string =
+      this.takePendingSwapDestination(req.uid) ?? this.opts.defaultWorldId;
+    // A swap destination that is mid-deletion falls back to the default
+    // world rather than bouncing the player with a rejection.
+    if (worldId !== this.opts.defaultWorldId && this.closingWorlds.has(worldId)) {
+      this.opts.logger.log(
+        `Pending swap destination '${worldId}' for player '${req.uid}' is being deleted; joining the default world instead.`,
+      );
+      worldId = this.opts.defaultWorldId;
+    }
     if (this.closingWorlds.has(worldId)) {
       this.opts.logger.log(
         `Rejecting join from player '${req.uid}': world '${worldId}' is being deleted.`,
@@ -298,6 +382,75 @@ export class WorldManager {
       character_name: association.character_name,
       character_appearance: association.character_appearance,
     };
+  }
+
+  /** World a socket has joined, or null while it sits in the lobby. */
+  public getSocketWorldId(socketId: string): string | null {
+    return this.sockets.getAssociation(socketId)?.world_id ?? null;
+  }
+
+  /**
+   * Start moving a player from one world to another: record where their next
+   * join should land and tell their socket(s) via `worldSwapped`, prompting
+   * the client to leave and rejoin in place. Nothing is torn down here — the
+   * player's own leave (part of the client's remount) runs the normal exit
+   * path, and a client that never rejoins simply stays put until the pending
+   * destination expires.
+   *
+   * Returns false without side effects when the swap cannot start: the
+   * player is not (or no longer — a stale portal report) in the source
+   * world, the destination equals the source, the destination is being
+   * deleted, or a swap for this player is already pending. That last check
+   * is what absorbs the portal re-reports that keep arriving while the
+   * player stands in the portal waiting for their client to remount.
+   *
+   * In insecure dev mode one uid may have several sockets in the world; all
+   * of them are told, but the single pending destination is consumed by
+   * whichever rejoins first (the rest land in the default world).
+   */
+  public initiateWorldSwap(opts: IInitiateWorldSwapOpts): boolean {
+    const { uid, from_world_id, to_world_id, reason } = opts;
+    if (to_world_id === from_world_id) {
+      return false;
+    }
+    if (this.closingWorlds.has(to_world_id)) {
+      return false;
+    }
+    const now: number = Date.now();
+    const pending = this.pendingSwaps.get(uid);
+    if (pending && pending.expires_at_ms > now) {
+      return false;
+    }
+    const targets: Socket[] = [];
+    for (const [socketId, association] of this.sockets.entries()) {
+      if (association.uid !== uid || association.world_id !== from_world_id) {
+        continue;
+      }
+      const socket = this.opts.server.of("/").sockets.get(socketId);
+      if (socket) {
+        targets.push(socket);
+      }
+    }
+    if (targets.length === 0) {
+      return false;
+    }
+    this.pendingSwaps.set(uid, {
+      world_id: to_world_id,
+      expires_at_ms: now + PENDING_WORLD_SWAP_TTL_MS,
+    });
+    const event: AnnounceWorldSwappedEvent = {
+      type: "worldSwapped",
+      world: to_world_id,
+      from_world: from_world_id,
+      reason,
+    };
+    for (const socket of targets) {
+      socket.emit("worldSwapped", event);
+    }
+    this.opts.logger.log(
+      `Player '${uid}' is being moved from world '${from_world_id}' to world '${to_world_id}' (${reason}).`,
+    );
+    return true;
   }
 
   /**

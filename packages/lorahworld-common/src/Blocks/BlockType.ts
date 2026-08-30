@@ -11,6 +11,7 @@ export const BLOCK_TYPES = [
   "STONE",
   "WOOD_LOG",
   "LEAVES",
+  "PORTAL",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -66,6 +67,16 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     display_name: "Leaves",
     description:
       "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
+    solid: false,
+  },
+  // Deliberately non-solid: a portal teleports whoever *overlaps* its cell
+  // (see GameState/simulation/detect-portal-contacts.ts), so bodies must be
+  // able to step into it rather than being held out by the heightfield.
+  PORTAL: {
+    block_type: "PORTAL",
+    display_name: "Portal Block",
+    description:
+      "A shimmering gateway attuned to another world. Step into it to travel there.",
     solid: false,
   },
 };

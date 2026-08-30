@@ -21,3 +21,7 @@ export {
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";
+export {
+  detectPortalContacts,
+  type IPortalContact,
+} from "./detect-portal-contacts";

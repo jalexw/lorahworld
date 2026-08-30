@@ -35,11 +35,13 @@ export default async function applyBlockEdit(
           chunk_x,
           chunk_y,
           placed_by_uid: edit.by_uid,
+          portal_destination: edit.block.portal_destination ?? null,
         })
         .onConflict((oc) =>
           oc.columns(["world_id", "x", "y", "z"]).doUpdateSet({
             block_type: edit.block.block_type,
             placed_by_uid: edit.by_uid,
+            portal_destination: edit.block.portal_destination ?? null,
           }),
         )
         .execute();

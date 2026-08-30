@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useToast } from "@schemavaults/ui";
 import {
   getItemTypeDefinition,
   type IInventoryItem,
@@ -28,6 +29,8 @@ import useBlocksStore, {
 } from "@/stores/useBlocksStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
+import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
+import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
 
 /**
@@ -62,6 +65,7 @@ const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
 export default function useCombatControls(): void {
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
+  const { toast } = useToast();
 
   useEffect(() => {
     // performance.now() timestamps before which each action is unavailable
@@ -136,19 +140,55 @@ export default function useCombatControls(): void {
         ) {
           return;
         }
+        // A portal block needs to know where it leads: the destination set
+        // by the chat's /portal command rides on the placement request (the
+        // server verifies that world exists before resolving the placement).
+        let portal_destination: string | undefined;
+        if (useAction.block_type === "PORTAL") {
+          const destination =
+            usePortalDestinationStore.getState().destination;
+          if (!destination) {
+            toast({
+              title: "No portal destination set",
+              description:
+                "Use /portal <world_id> in chat to choose the world your portals lead to.",
+            });
+            return;
+          }
+          // Mirror the server's rule so the doomed placement is skipped
+          // instead of flashing and rolling back
+          const currentWorldId =
+            usePlayerSpawnDetailsStore.getState().player_spawn_details[uid]
+              ?.world ?? null;
+          if (currentWorldId !== null && destination === currentWorldId) {
+            toast({
+              title: "Portal cannot lead here",
+              description: `You are already in world '${destination}' — pick a different destination with /portal <world_id>.`,
+            });
+            return;
+          }
+          portal_destination = destination;
+        }
         blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
         // Show the block immediately; the server's blockPlaced confirms it
         // (or the pending edit rolls back if the server refused)
         useBlocksStore
           .getState()
           .optimisticPlaceBlock(
-            createWorldBlock(useAction.block_type, place_cell),
+            createWorldBlock(
+              useAction.block_type,
+              place_cell,
+              portal_destination !== undefined
+                ? { portal_destination }
+                : undefined,
+            ),
           );
         connection.placeBlock({
           type: "placeBlock",
           uid,
           position: place_cell,
           block_type: useAction.block_type,
+          ...(portal_destination !== undefined ? { portal_destination } : {}),
           timestamp: Date.now(),
         });
         return;
@@ -252,5 +292,5 @@ export default function useCombatControls(): void {
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("contextmenu", onContextMenu);
     };
-  }, [connectionRef, uid]);
+  }, [connectionRef, uid, toast]);
 }

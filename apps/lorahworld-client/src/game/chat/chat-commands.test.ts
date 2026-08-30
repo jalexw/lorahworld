@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import {
   parseChatCommandInput,
@@ -6,7 +6,11 @@ import {
   runChatCommand,
   type IChatCommandContext,
 } from "./chat-commands";
-import type { SetTimeResponse } from "@lorahworld/common/SocketEvents";
+import type {
+  SetTimeResponse,
+  SwapWorldResponse,
+} from "@lorahworld/common/SocketEvents";
+import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 import {
   MIDNIGHT_PHASE,
   NOON_PHASE,
@@ -97,7 +101,9 @@ describe("/help", () => {
     expect(lines.map((line) => line.split(" ")[0])).toEqual([
       "/help",
       "/ping",
+      "/portal",
       "/time",
+      "/world",
     ]);
     for (const line of lines) {
       expect(line).toContain(" — ");
@@ -202,5 +208,136 @@ describe("/time", () => {
     await flush();
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("is not a time of day");
+  });
+});
+
+describe("/world", () => {
+  /** Capture what the command asks the connection to swap. */
+  function swapWorldContext(response: SwapWorldResponse): ReturnType<
+    typeof fakeContext
+  > & {
+    calls: { world: string; create: boolean }[];
+  } {
+    const calls: { world: string; create: boolean }[] = [];
+    const context = fakeContext({
+      swapWorld: (
+        world: string,
+        create: boolean,
+      ): Promise<SwapWorldResponse> => {
+        calls.push({ world, create });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("swaps to an existing world", async () => {
+    const context = swapWorldContext({
+      ok: true,
+      world: "far_realm",
+      created: false,
+    });
+    runChatCommand("/world far_realm", context);
+    await flush();
+
+    expect(context.calls).toEqual([{ world: "far_realm", create: false }]);
+    expect(context.systemMessages).toEqual([
+      "Traveling to world 'far_realm'...",
+    ]);
+  });
+
+  test("passes the create option through and reports the creation", async () => {
+    const context = swapWorldContext({
+      ok: true,
+      world: "fresh_world",
+      created: true,
+    });
+    runChatCommand("/world fresh_world create", context);
+    await flush();
+
+    expect(context.calls).toEqual([{ world: "fresh_world", create: true }]);
+    expect(context.systemMessages).toEqual([
+      "Creating world 'fresh_world' and traveling there...",
+    ]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = swapWorldContext({
+      ok: false,
+      reason: "Only admins can swap worlds.",
+    });
+    runChatCommand("/world far_realm", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not swap worlds: Only admins can swap worlds.",
+    ]);
+  });
+
+  test("explains itself when given no world", async () => {
+    const context = swapWorldContext({ ok: false, reason: "unused" });
+    runChatCommand("/world", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /world");
+  });
+
+  test("rejects an invalid world id without asking the server", async () => {
+    const context = swapWorldContext({ ok: false, reason: "unused" });
+    runChatCommand(`/world ${"x".repeat(64)}`, context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("is not a valid world id");
+  });
+
+  test("rejects an unknown option without asking the server", async () => {
+    const context = swapWorldContext({ ok: false, reason: "unused" });
+    runChatCommand("/world far_realm delete", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Unknown option 'delete'");
+  });
+});
+
+describe("/portal", () => {
+  beforeEach(() => {
+    usePortalDestinationStore.getState().clearDestination();
+  });
+
+  test("sets the portal destination for placed portal blocks", () => {
+    const context = fakeContext();
+    runChatCommand("/portal far_realm", context);
+    expect(usePortalDestinationStore.getState().destination).toBe("far_realm");
+    expect(context.systemMessages).toEqual([
+      "Portal blocks you place will now lead to world 'far_realm'.",
+    ]);
+  });
+
+  test("reports the current destination when given no argument", () => {
+    const context = fakeContext();
+    runChatCommand("/portal", context);
+    expect(context.systemMessages[0]).toContain("No portal destination set");
+
+    usePortalDestinationStore.getState().setDestination("far_realm");
+    runChatCommand("/portal", context);
+    expect(context.systemMessages[1]).toBe(
+      "Portal blocks you place lead to world 'far_realm'.",
+    );
+  });
+
+  test("clears the destination", () => {
+    usePortalDestinationStore.getState().setDestination("far_realm");
+    const context = fakeContext();
+    runChatCommand("/portal clear", context);
+    expect(usePortalDestinationStore.getState().destination).toBeNull();
+    expect(context.systemMessages).toEqual([
+      "Cleared the portal destination.",
+    ]);
+  });
+
+  test("rejects an invalid world id", () => {
+    const context = fakeContext();
+    runChatCommand(`/portal ${"x".repeat(64)}`, context);
+    expect(usePortalDestinationStore.getState().destination).toBeNull();
+    expect(context.systemMessages[0]).toContain("is not a valid world id");
   });
 });

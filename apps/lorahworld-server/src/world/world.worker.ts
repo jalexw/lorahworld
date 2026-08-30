@@ -29,6 +29,14 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 let listeners: ISetupGameLoopEventListeners | null = null;
 let gameLoop: GameLoop | null = null;
 
+/**
+ * How often a player still standing inside the same portal is re-reported to
+ * the main thread. Detection fires every tick (40/s) for as long as they
+ * stay in; one report a second is plenty for the main thread to act on (and
+ * to retry a swap it refused) without a message per tick per player.
+ */
+const PORTAL_CONTACT_REPORT_INTERVAL_MS = 1_000 as const satisfies number;
+
 function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTickHooks {
   if (typeof world_id !== 'string') {
     throw new TypeError("buildHooks expected 'world_id' to be a string!", {
@@ -86,8 +94,43 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
         edits,
       });
     },
+    onPortalContacts: (contacts): void => {
+      // Contacts re-fire every tick a player stays inside a portal; only
+      // forward each (player, destination) pair once per report interval.
+      const now: number = Date.now();
+      const due = contacts.filter((contact): boolean => {
+        const key = `${contact.uid}=>${contact.destination_world_id}`;
+        const lastReportedAtMs: number | undefined =
+          lastPortalContactReportAtMs.get(key);
+        if (
+          lastReportedAtMs !== undefined &&
+          now - lastReportedAtMs < PORTAL_CONTACT_REPORT_INTERVAL_MS
+        ) {
+          return false;
+        }
+        lastPortalContactReportAtMs.set(key, now);
+        return true;
+      });
+      if (due.length === 0) {
+        return;
+      }
+      if (debug) {
+        LOGGER.verbose(
+          `[${world_id}] ${due.length} player(s) touched a portal; requesting world swap(s)...`,
+        );
+      }
+      postMessage({
+        type: "portalContacts",
+        contacts: due,
+      });
+    },
   };
 }
+
+// (player uid => destination) => when that pairing was last reported. Lives
+// for the worker's (i.e. the world's) lifetime; bounded by the players who
+// ever touched a portal here.
+const lastPortalContactReportAtMs = new Map<string, number>();
 
 function handleInit(msg: IWorldInitMessage): void {
   const world_id: WorldId = msg.world_id;

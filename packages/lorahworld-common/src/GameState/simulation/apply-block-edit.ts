@@ -163,7 +163,15 @@ export function resolvePlaceBlock(
   if (definition.solid && isAnyPlayerInsideCell(opts, cell)) {
     return;
   }
-  const block = createWorldBlock(request.block_type, cell);
+  // A portal placement carries the world it leads to (the socket layer has
+  // already verified that world exists); other block types never do.
+  const block = createWorldBlock(
+    request.block_type,
+    cell,
+    request.portal_destination !== undefined
+      ? { portal_destination: request.portal_destination }
+      : undefined,
+  );
   setWorldBlock(state.blocks, block, config.chunk_size);
   opts.log({ kind: "blockPlaced", block, by_uid: request.uid });
 }

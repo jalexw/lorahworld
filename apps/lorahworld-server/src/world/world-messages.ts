@@ -42,6 +42,7 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
+import type { IPortalContact } from "@lorahworld/common/GameState";
 import type {
   MobSpawningSetting,
   WorldId,
@@ -163,6 +164,18 @@ export interface IWorldPersistBlockEditsMessage {
   edits: readonly TBlockEditLogEntry[];
 }
 
+/**
+ * Players standing inside a portal block, reported so the main thread can
+ * move them to the portal's destination world (the swap needs the database
+ * and Socket.IO, which the worker never touches). Contacts are intent, not
+ * effect: the worker throttles re-reports while a player stays inside a
+ * portal, and the main thread deduplicates against swaps already pending.
+ */
+export interface IWorldPortalContactsMessage {
+  type: "portalContacts";
+  contacts: readonly IPortalContact[];
+}
+
 /** Sent in response to a "shutdown" once the loop has stopped scheduling ticks. */
 export interface IWorldStoppedMessage {
   type: "stopped";
@@ -172,4 +185,5 @@ export type TWorkerToMainMessage =
   | TWorldBroadcastMessage
   | IWorldPersistChunkMessage
   | IWorldPersistBlockEditsMessage
+  | IWorldPortalContactsMessage
   | IWorldStoppedMessage;

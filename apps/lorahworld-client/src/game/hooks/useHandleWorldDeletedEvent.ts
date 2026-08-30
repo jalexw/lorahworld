@@ -33,8 +33,12 @@ import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
 import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
 
-/** Forget everything cached about the world this client was playing in. */
-function clearWorldScopedStores(): void {
+/**
+ * Forget everything cached about the world this client was playing in.
+ * Shared with useHandleWorldSwappedEvent — a world swap leaves a world just
+ * as thoroughly as that world being deleted does.
+ */
+export function clearWorldScopedStores(): void {
   useTerrainStore.getState().clearTerrain();
   useBlocksStore.getState().clearBlocks();
   useMobsStore.getState().clearMobs();

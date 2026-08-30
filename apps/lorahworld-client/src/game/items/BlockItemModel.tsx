@@ -7,6 +7,7 @@ import type { BlockType } from "@lorahworld/common/Blocks";
 import {
   BLOCK_TYPE_COLORS,
   LEAVES_OPACITY,
+  PORTAL_OPACITY,
 } from "@/game/world/blocks/block-colors";
 
 extend({ BoxGeometry, Mesh, MeshStandardMaterial });
@@ -28,6 +29,7 @@ export default function BlockItemModel({
   block_type,
 }: BlockItemModelProps): ReactElement {
   const isLeaves: boolean = block_type === "LEAVES";
+  const isPortal: boolean = block_type === "PORTAL";
   return (
     <mesh position={[0, HELD_BLOCK_SIZE / 2 + 0.04, 0]}>
       <boxGeometry
@@ -35,9 +37,9 @@ export default function BlockItemModel({
       />
       <meshStandardMaterial
         color={BLOCK_TYPE_COLORS[block_type]}
-        roughness={0.95}
-        transparent={isLeaves}
-        opacity={isLeaves ? LEAVES_OPACITY : 1}
+        roughness={isPortal ? 0.4 : 0.95}
+        transparent={isLeaves || isPortal}
+        opacity={isLeaves ? LEAVES_OPACITY : isPortal ? PORTAL_OPACITY : 1}
       />
     </mesh>
   );

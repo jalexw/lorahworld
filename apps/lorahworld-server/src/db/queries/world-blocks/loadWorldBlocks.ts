@@ -24,7 +24,7 @@ export default async function loadWorldBlocks(
 ): Promise<IWorldBlockData> {
   const rows = await db
     .selectFrom("world_blocks")
-    .select(["x", "y", "z", "block_type"])
+    .select(["x", "y", "z", "block_type", "portal_destination"])
     .where("world_id", "=", world_id)
     .execute();
 
@@ -42,7 +42,15 @@ export default async function loadWorldBlocks(
       continue;
     }
     const key = blockCellKey(row.x, row.y, row.z);
-    data.blocks[key] = createWorldBlock(row.block_type, [row.x, row.y, row.z]);
+    // Only PORTAL rows carry a destination; a stray value on any other type
+    // (a corrupt row) is dropped rather than taking the world down.
+    const portal_destination: string | null =
+      row.block_type === "PORTAL" ? row.portal_destination : null;
+    data.blocks[key] = createWorldBlock(
+      row.block_type,
+      [row.x, row.y, row.z],
+      portal_destination !== null ? { portal_destination } : undefined,
+    );
     const chunk_id = blockCellChunkId(row.x, row.z, chunk_size);
     const chunk_keys = data.chunks[chunk_id];
     if (chunk_keys) {

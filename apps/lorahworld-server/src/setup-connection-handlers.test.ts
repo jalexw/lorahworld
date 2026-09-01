@@ -18,12 +18,19 @@ import type {
   IWorldDeletionController,
   IWorldDeletionResult,
 } from "@/admin/WorldDeletionController";
+import type {
+  ISwapConnectedPlayerOpts,
+  IWorldSwapController,
+  TPortalPlacementVerdict,
+} from "@/world/WorldSwapController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
   DeleteWorldResponse,
+  PlaceBlockRequest,
   QueryWorldsResponse,
   SetTimeResponse,
+  SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
   DefaultChunkRenderDistance,
@@ -195,6 +202,14 @@ function setup(
   deleteWorldCalls: IDeleteWorldOpts[];
   /** How the fake world deletion controller behaves (mutate to seed). */
   worldDeletion: { kicked_players: number; failure: Error | null };
+  /** swapWorld commands that made it past the admin check. */
+  swapWorldCalls: ISwapConnectedPlayerOpts[];
+  /** Portal placement checks the placeBlock handler ran. */
+  portalPlacementChecks: { socket_id: string; destination: string }[];
+  /** How the fake portal placement gate answers (mutate to seed). */
+  portalPlacement: { verdict: TPortalPlacementVerdict };
+  /** placeBlock requests forwarded into the fake WorldManager. */
+  placeBlockCalls: PlaceBlockRequest[];
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -212,6 +227,7 @@ function setup(
     string,
     { isActive: boolean; playerCount: number }
   >();
+  const placeBlockCalls: PlaceBlockRequest[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -220,6 +236,9 @@ function setup(
     getSocketCharacter: (socketId: string): IJoinedCharacterReference | null =>
       joinedCharacters.get(socketId) ?? null,
     getWorld: (worldId: string) => loadedWorlds.get(worldId),
+    placeBlock: (_socketId: string, request: PlaceBlockRequest): void => {
+      placeBlockCalls.push(request);
+    },
   } as unknown as WorldManager;
 
   const namespaceSockets = new Map<string, FakeSocket>();
@@ -297,6 +316,41 @@ function setup(
     },
   };
 
+  // Fake world swap controller: swaps succeed for worlds the fake world time
+  // controller also knows about (or with create set); portal placement is
+  // seeded through `portalPlacement`.
+  const swapWorldCalls: ISwapConnectedPlayerOpts[] = [];
+  const portalPlacementChecks: { socket_id: string; destination: string }[] = [];
+  const portalPlacement: { verdict: TPortalPlacementVerdict } = {
+    verdict: { ok: true },
+  };
+  const worldSwapController: IWorldSwapController = {
+    swapConnectedPlayer: (
+      opts: ISwapConnectedPlayerOpts,
+    ): Promise<SwapWorldResponse> => {
+      swapWorldCalls.push(opts);
+      if (!existingWorlds.has(opts.world) && !opts.create) {
+        return Promise.resolve({
+          ok: false,
+          reason: `Unknown world '${opts.world}'. Add 'create' to create it.`,
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        world: opts.world,
+        created: !existingWorlds.has(opts.world),
+      });
+    },
+    canPlacePortal: (opts: {
+      socket_id: string;
+      destination: string;
+    }): Promise<TPortalPlacementVerdict> => {
+      portalPlacementChecks.push(opts);
+      return Promise.resolve(portalPlacement.verdict);
+    },
+    onPortalContact: (): void => {},
+  };
+
   const storedWorlds: WorldDefinition[] = [
     storedWorld("lorahworld", 1_000),
     storedWorld("other_world", 2_000),
@@ -319,6 +373,7 @@ function setup(
     admins,
     worldTime,
     worldDeletion: worldDeletionController,
+    worldSwap: worldSwapController,
     listWorlds,
     config: TEST_SERVER_CONFIG,
   });
@@ -344,6 +399,10 @@ function setup(
     existingWorlds,
     deleteWorldCalls,
     worldDeletion,
+    swapWorldCalls,
+    portalPlacementChecks,
+    portalPlacement,
+    placeBlockCalls,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -1078,5 +1137,183 @@ describe("setupConnectionHandlers queryServerPlayerList", () => {
     );
     expect(event.players.find((p) => p.uid === AUTHED_UID)?.is_admin).toBe(true);
     expect(event.players.find((p) => p.uid === OTHER_UID)?.is_admin).toBe(false);
+  });
+});
+
+describe("setupConnectionHandlers swapWorld", () => {
+  /** Collect the acknowledgement a swapWorld handler responds with. */
+  function ackCollector(): {
+    ack: (response: SwapWorldResponse) => void;
+    responses: SwapWorldResponse[];
+  } {
+    const responses: SwapWorldResponse[] = [];
+    return {
+      ack: (response: SwapWorldResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("initiates a swap for an admin, passing the create flag through", async () => {
+    const { trigger, swapWorldCalls, socket } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("swapWorld", "other_world", false, ack);
+    await flush();
+
+    expect(swapWorldCalls).toEqual([
+      {
+        socket_id: socket.id,
+        uid: AUTHED_UID,
+        world: "other_world",
+        create: false,
+      },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, world: "other_world", created: false },
+    ]);
+  });
+
+  test("reports a brand new world as created when create is passed", async () => {
+    const { trigger, swapWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("swapWorld", "fresh_world", true, ack);
+    await flush();
+
+    expect(swapWorldCalls[0]?.create).toBe(true);
+    expect(responses).toEqual([{ ok: true, world: "fresh_world", created: true }]);
+  });
+
+  test("tolerates a client that omits the create argument entirely", async () => {
+    const { trigger, swapWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    // Socket.IO strips the trailing ack callback into `create`'s position.
+    trigger("swapWorld", "other_world", ack);
+    await flush();
+
+    expect(swapWorldCalls).toHaveLength(1);
+    expect(swapWorldCalls[0]?.create).toBe(false);
+    expect(responses).toEqual([
+      { ok: true, world: "other_world", created: false },
+    ]);
+  });
+
+  test("refuses non-admins without consulting the swap controller", async () => {
+    const { trigger, swapWorldCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("swapWorld", "other_world", false, ack);
+    await flush();
+
+    expect(swapWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can swap worlds." },
+    ]);
+  });
+
+  test("refuses an invalid world id before the admin check", async () => {
+    const { trigger, swapWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("swapWorld", "x".repeat(64), false, ack);
+    await flush();
+
+    expect(swapWorldCalls).toHaveLength(0);
+    expect(responses).toHaveLength(1);
+    expect(responses[0]!.ok).toBe(false);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, swapWorldCalls } = setup(undefined);
+    const { ack, responses } = ackCollector();
+    trigger("swapWorld", "other_world", false, ack);
+    await flush();
+
+    expect(swapWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+});
+
+describe("setupConnectionHandlers placeBlock portal gating", () => {
+  const placePortalRequest = (destination: string): PlaceBlockRequest => ({
+    type: "placeBlock",
+    uid: AUTHED_UID,
+    position: [2, 0, 0],
+    block_type: "PORTAL",
+    portal_destination: destination,
+    timestamp: 1,
+  });
+
+  test("forwards a portal placement once the destination checks out", async () => {
+    const { trigger, portalPlacementChecks, placeBlockCalls, socket } =
+      setup(AUTHED_UID);
+    trigger("placeBlock", placePortalRequest("other_world"));
+    await flush();
+
+    expect(portalPlacementChecks).toEqual([
+      { socket_id: socket.id, destination: "other_world" },
+    ]);
+    expect(placeBlockCalls).toHaveLength(1);
+    expect(placeBlockCalls[0]!.portal_destination).toBe("other_world");
+  });
+
+  test("drops a portal placement the gate refuses", async () => {
+    const { trigger, portalPlacement, placeBlockCalls } = setup(AUTHED_UID);
+    portalPlacement.verdict = { ok: false, reason: "Unknown world 'gone'." };
+    trigger("placeBlock", placePortalRequest("gone"));
+    await flush();
+
+    expect(placeBlockCalls).toHaveLength(0);
+  });
+
+  test("drops a portal placement with no destination at the schema", async () => {
+    const { trigger, portalPlacementChecks, placeBlockCalls } = setup(AUTHED_UID);
+    trigger("placeBlock", {
+      type: "placeBlock",
+      uid: AUTHED_UID,
+      position: [2, 0, 0],
+      block_type: "PORTAL",
+      timestamp: 1,
+    });
+    await flush();
+
+    expect(portalPlacementChecks).toHaveLength(0);
+    expect(placeBlockCalls).toHaveLength(0);
+  });
+
+  test("forwards ordinary block placements without consulting the gate", async () => {
+    const { trigger, portalPlacementChecks, placeBlockCalls } = setup(AUTHED_UID);
+    trigger("placeBlock", {
+      type: "placeBlock",
+      uid: AUTHED_UID,
+      position: [2, 0, 0],
+      block_type: "STONE",
+      timestamp: 1,
+    });
+    await flush();
+
+    expect(portalPlacementChecks).toHaveLength(0);
+    expect(placeBlockCalls).toHaveLength(1);
+  });
+
+  test("drops an ordinary placement that smuggles a portal destination", async () => {
+    const { trigger, placeBlockCalls } = setup(AUTHED_UID);
+    trigger("placeBlock", {
+      type: "placeBlock",
+      uid: AUTHED_UID,
+      position: [2, 0, 0],
+      block_type: "STONE",
+      portal_destination: "other_world",
+      timestamp: 1,
+    });
+    await flush();
+
+    expect(placeBlockCalls).toHaveLength(0);
   });
 });

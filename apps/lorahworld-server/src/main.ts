@@ -25,10 +25,12 @@ import DbCharacterStore from "@/characters/DbCharacterStore";
 import DbAdminStore from "@/admin/DbAdminStore";
 import WorldTimeController from "@/admin/WorldTimeController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
+import WorldSwapController from "@/world/WorldSwapController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import listWorlds from "@/db/queries/worlds/listWorlds";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
+import getWorld from "@/db/queries/worlds/getWorld";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import {
   GAME_SERVER_API_SERVER_ID_ROUTE,
@@ -176,6 +178,12 @@ export default async function main(): Promise<void> {
     characters: characterStore,
     logger: LOGGER,
     idleShutdownMs: parseIdleShutdownMs(),
+    // Players standing in a portal block are moved to its destination world.
+    // (Closure over the controller declared below; contacts can only arrive
+    // once a world worker is running, well after setup completes.)
+    onPortalContact: (contact): void => {
+      worldSwapController.onPortalContact(contact);
+    },
   });
 
   // Privileged commands (setTime, deleteWorld) are gated on the admins table,
@@ -194,6 +202,13 @@ export default async function main(): Promise<void> {
     config,
     logger: LOGGER,
   });
+  // Moves players between worlds: the admin swapWorld command, and portal
+  // block contacts reported by the world workers.
+  const worldSwapController = new WorldSwapController({
+    worlds: worldManager,
+    getWorld: (world_id) => getWorld(dbh.db, world_id),
+    logger: LOGGER,
+  });
 
   // Hand the connection handlers the wire-safe public config (server-only
   // flags stripped) so they can answer queryServerConfig.
@@ -204,6 +219,7 @@ export default async function main(): Promise<void> {
     admins: adminStore,
     worldTime: worldTimeController,
     worldDeletion: worldDeletionController,
+    worldSwap: worldSwapController,
     listWorlds: () => listWorlds(dbh.db),
     config: toPublicServerConfig(config),
   });

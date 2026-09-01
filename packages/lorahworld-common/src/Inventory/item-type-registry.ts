@@ -53,6 +53,14 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/leaves_block.png",
     use_action: { kind: "place_block", block_type: "LEAVES" },
   },
+  portal_block: {
+    item_type_id: "portal_block",
+    display_name: "Portal Block",
+    description:
+      "A shimmering gateway attuned to another world. Choose where it leads before placing it, then step in to travel.",
+    icon_path: "/items/portal_block.png",
+    use_action: { kind: "place_block", block_type: "PORTAL" },
+  },
 };
 
 export function getItemTypeDefinition(

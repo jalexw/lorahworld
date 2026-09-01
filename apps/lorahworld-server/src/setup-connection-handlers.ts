@@ -25,6 +25,7 @@ import {
   createBreakBlockRequestSchema,
   createSetTimeRequestSchema,
   createDeleteWorldRequestSchema,
+  createSwapWorldRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
   type SendChatMessageRequest,
@@ -37,6 +38,7 @@ import {
   type QueryWorldsResponse,
   type WorldOverview,
   type DeleteWorldResponse,
+  type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
 import {
@@ -57,6 +59,10 @@ import type {
   IWorldDeletionController,
   IWorldDeletionResult,
 } from "./admin/WorldDeletionController";
+import type {
+  IWorldSwapController,
+  TPortalPlacementVerdict,
+} from "./world/WorldSwapController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
@@ -72,6 +78,7 @@ const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
 const breakBlockRequestSchema = createBreakBlockRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
+const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
 
 /**
  * One entry per authenticated user currently connected to the server; a
@@ -126,6 +133,8 @@ export interface ISetupConnectionHandlersOpts {
   worldTime: IWorldTimeController;
   /** Applies the admin deleteWorld command (kick + delete + regenerate). */
   worldDeletion: IWorldDeletionController;
+  /** Applies the admin swapWorld command and gates portal placement. */
+  worldSwap: IWorldSwapController;
   /** Lists every stored world, for the admin queryWorlds command. */
   listWorlds: () => Promise<readonly WorldDefinition[]>;
   /**
@@ -142,6 +151,7 @@ export default function setupConnectionHandlers({
   admins,
   worldTime,
   worldDeletion,
+  worldSwap,
   listWorlds,
   config,
 }: ISetupConnectionHandlersOpts): void {
@@ -449,6 +459,35 @@ export default function setupConnectionHandlers({
       const parsed = placeBlockRequestSchema.safeParse(request);
       if (!parsed.success) {
         error(`Received invalid placeBlock request from socket '${socket.id}'`);
+        return;
+      }
+      // A portal placement is gated here (only the main thread can reach the
+      // database): its destination world must exist and must not be the world
+      // it is placed in, so a freshly placed portal always works. Refusals
+      // just drop the request — the client's optimistic edit rolls back, the
+      // same as any other ineffective placement.
+      const portal_destination: string | undefined =
+        parsed.data.portal_destination;
+      if (parsed.data.block_type === "PORTAL" && portal_destination) {
+        worldSwap
+          .canPlacePortal({
+            socket_id: socket.id,
+            destination: portal_destination,
+          })
+          .then((verdict: TPortalPlacementVerdict): void => {
+            if (!verdict.ok) {
+              log(
+                `Refusing portal placement from socket '${socket.id}': ${verdict.reason}`,
+              );
+              return;
+            }
+            worlds.placeBlock(socket.id, parsed.data);
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling portal placeBlock: ${e instanceof Error ? e.message : String(e)}`,
+            );
+          });
         return;
       }
       try {
@@ -768,6 +807,77 @@ export default function setupConnectionHandlers({
               `Error handling deleteWorld: ${e instanceof Error ? e.message : String(e)}`,
             );
             ack({ ok: false, reason: "Failed to delete the world." });
+          });
+      },
+    );
+
+    // Admin command: move the requesting player into another world. Only
+    // initiates the swap — the server records a pending destination and sends
+    // `worldSwapped`, and the client's leave-and-rejoin completes the move. A
+    // world that does not exist yet is refused unless `create` is passed
+    // (Socket.IO strips a trailing acknowledgement callback, so a client that
+    // omits `create` lands the callback in its place — absorbed like setTime).
+    socket.on(
+      "swapWorld",
+      (
+        world: WorldId,
+        create?: boolean | null | ((response: SwapWorldResponse) => void),
+        maybeAck?: (response: SwapWorldResponse) => void,
+      ): void => {
+        const ack: ((response: SwapWorldResponse) => void) | undefined =
+          typeof create === "function" ? create : maybeAck;
+        const createFlag: boolean = create === true;
+        const respond = (response: SwapWorldResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring swapWorld from socket '${socket.id}': no authenticated uid.`,
+          );
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+        const parsed = swapWorldRequestSchema.safeParse({
+          world,
+          create: createFlag,
+        });
+        if (!parsed.success) {
+          error(`Received invalid swapWorld request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason: "Invalid swapWorld request: expected a world id.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing swapWorld from player '${uid}': they are not an admin.`,
+              );
+              respond({ ok: false, reason: "Only admins can swap worlds." });
+              return;
+            }
+            respond(
+              await worldSwap.swapConnectedPlayer({
+                socket_id: socket.id,
+                uid,
+                world: parsed.data.world,
+                create: parsed.data.create ?? false,
+              }),
+            );
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling swapWorld: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to swap worlds." });
           });
       },
     );

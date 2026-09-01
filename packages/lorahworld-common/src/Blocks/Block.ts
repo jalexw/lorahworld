@@ -12,6 +12,7 @@
 
 import type { z as zod } from "zod";
 import type { ChunkId } from "@/ChunkCoordinates";
+import { createWorldIdSchema, type WorldId } from "@/WorldDefinition";
 import { isValidBlockType, BLOCK_TYPES, type BlockType } from "./BlockType";
 
 /**
@@ -151,6 +152,12 @@ export function createBlockCellPositionSchema(z: typeof zod) {
  * One voxel block in the world. Keyed in state by its cell (see
  * {@link blockCellKey}) rather than a uuid — a cell can hold at most one
  * block, so the cell IS the identity.
+ *
+ * A PORTAL block additionally carries the id of the world it leads to:
+ * standing in the portal's cell teleports the player there (see
+ * GameState/simulation/detect-portal-contacts.ts). The destination is part
+ * of the block definition — not the block type — so one registry entry
+ * covers portals to every world. A portal without a destination is inert.
  */
 export function createWorldBlockDefinitionSchema(z: typeof zod) {
   return z
@@ -158,22 +165,45 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
       type: z.literal("block"),
       block_type: z.enum(BLOCK_TYPES),
       position: createBlockCellPositionSchema(z),
+      portal_destination: createWorldIdSchema(z)
+        .optional()
+        .describe(
+          "Id of the world this portal leads to. Only PORTAL blocks may carry one.",
+        ),
     })
     .required({
       type: true,
       block_type: true,
       position: true,
     })
-    .strict();
+    .strict()
+    .superRefine((block, ctx): void => {
+      if (
+        block.portal_destination !== undefined &&
+        block.block_type !== "PORTAL"
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["portal_destination"],
+          message: "Only PORTAL blocks may carry a portal destination.",
+        });
+      }
+    });
 }
 
 export type WorldBlockDefinition = zod.infer<
   ReturnType<typeof createWorldBlockDefinitionSchema>
 >;
 
+export interface ICreateWorldBlockOpts {
+  /** World a PORTAL block leads to (rejected for every other block type). */
+  portal_destination?: WorldId;
+}
+
 export function createWorldBlock(
   block_type: BlockType,
   position: BlockCellPosition,
+  opts?: ICreateWorldBlockOpts,
 ): WorldBlockDefinition {
   if (!isValidBlockType(block_type)) {
     throw new TypeError(`Invalid block type: '${block_type}'`);
@@ -181,6 +211,20 @@ export function createWorldBlock(
   const [x, y, z] = position;
   if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) {
     throw new TypeError("Expected block cell coordinates to be integers!");
+  }
+  const portal_destination: WorldId | undefined = opts?.portal_destination;
+  if (portal_destination !== undefined) {
+    if (block_type !== "PORTAL") {
+      throw new TypeError(
+        "Only PORTAL blocks may carry a portal destination!",
+      );
+    }
+    return {
+      type: "block",
+      block_type,
+      position: [x, y, z],
+      portal_destination,
+    };
   }
   return { type: "block", block_type, position: [x, y, z] };
 }

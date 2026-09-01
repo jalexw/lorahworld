@@ -8,6 +8,7 @@ import useHandleOnPlayerMovedEvent from "@/game/hooks/useHandlePlayerMovedEvent"
 import useHandlePlayerLeftEvent from "@/game/hooks/useHandlePlayerLeftEvent";
 import useHandleWorldPlayerListEvent from "@/game/hooks/useHandleWorldPlayerListEvent";
 import useHandleWorldDeletedEvent from "@/game/hooks/useHandleWorldDeletedEvent";
+import useHandleWorldSwappedEvent from "@/game/hooks/useHandleWorldSwappedEvent";
 import useExposeGameDebugHandle from "@/game/hooks/useExposeGameDebugHandle";
 import TimeSyncProvider from "@/providers/TimeSyncProvider";
 import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents";
@@ -17,6 +18,7 @@ import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
 import TerrainProvider from "@/providers/TerrainProvider";
+import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 
 export interface GameLogicProviderProps extends PropsWithChildren {
@@ -32,6 +34,7 @@ function GameLogicAfterControllerConnected({
   useHandlePlayerLeftEvent();
   useHandleWorldPlayerListEvent();
   useHandleWorldDeletedEvent();
+  useHandleWorldSwappedEvent();
   useExposeGameDebugHandle();
   useHandlePlayerSpawnEvents();
   useHandlePlayerStateUpdatedEvent();
@@ -40,8 +43,14 @@ function GameLogicAfterControllerConnected({
   useHandleBlockUpdateEvents();
   useGameAudioUnlock();
 
+  // The world this client actually joined (a world swap may have landed it
+  // somewhere other than the default world); the server routes terrain
+  // queries by the socket's world association, so the default is only a
+  // pre-spawn placeholder for the query's world label.
+  const worldId = useControlledPlayerWorldId() ?? DEFAULT_WORLD_ID;
+
   return (
-    <TerrainProvider world_id={DEFAULT_WORLD_ID}>
+    <TerrainProvider world_id={worldId}>
       <TimeSyncProvider>{children}</TimeSyncProvider>
     </TerrainProvider>
   );

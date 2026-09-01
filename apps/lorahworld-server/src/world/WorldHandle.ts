@@ -19,6 +19,7 @@ import type {
   TWorldBroadcastMessage,
 } from "./world-messages";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type { IPortalContact } from "@lorahworld/common/GameState";
 
 // How long to wait for a worker's graceful "stopped" ack before terminating it.
 const GRACEFUL_STOP_TIMEOUT_MS = 2_000 as const satisfies number;
@@ -36,6 +37,9 @@ export interface IWorldHandleOpts {
   idleShutdownMs: number;
   // Invoked when this handle begins terminating so the manager can drop it.
   onTerminated: () => void;
+  // Players in this world standing inside a portal block (throttled by the
+  // worker); the manager moves them to the portal's destination world.
+  onPortalContacts?: (contacts: readonly IPortalContact[]) => void;
 }
 
 export class WorldHandle {
@@ -257,6 +261,9 @@ export class WorldHandle {
       }
       case "persistBlockEdits":
         this.persistence.enqueueBlockEdits(message.edits);
+        return;
+      case "portalContacts":
+        this.opts.onPortalContacts?.(message.contacts);
         return;
       case "stopped":
         this.finishTeardown();

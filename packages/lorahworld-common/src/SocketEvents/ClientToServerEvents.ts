@@ -13,6 +13,7 @@ import type { BreakBlockRequest } from "./BreakBlockRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
+import type { SwapWorldResponse } from "./SwapWorldRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -73,5 +74,20 @@ export interface ClientToServerEvents {
   deleteWorld: (
     world: WorldId,
     ack: (response: DeleteWorldResponse) => void,
+  ) => void;
+  /**
+   * Admin command: move the requesting player into the named world. The
+   * server records a pending destination and answers through the
+   * acknowledgement; the actual move happens when the client, prompted by
+   * the `worldSwapped` event, leaves and rejoins. A world that does not
+   * exist yet is refused unless `create` is set, in which case it is
+   * created from scratch (default terrain generator, fresh clock) when the
+   * swap lands. Refused (with a reason on the acknowledgement) for players
+   * that are not listed in the server's admins table.
+   */
+  swapWorld: (
+    world: WorldId,
+    create: boolean | undefined,
+    ack: (response: SwapWorldResponse) => void,
   ) => void;
 }

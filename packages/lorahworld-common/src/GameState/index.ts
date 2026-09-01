@@ -14,3 +14,8 @@ export { serverPlayerStateSchema } from "./ServerPlayerState";
 export type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 
 export { createDefaultGameState } from "./createDefaultGameState";
+
+export {
+  detectPortalContacts,
+  type IPortalContact,
+} from "./simulation/detect-portal-contacts";

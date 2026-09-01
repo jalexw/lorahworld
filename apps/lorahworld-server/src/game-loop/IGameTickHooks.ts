@@ -2,7 +2,10 @@
 //
 // Hooks can be defined that are run on each game tick iteration
 
-import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
+import type {
+  ILorahworldServerGameState,
+  IPortalContact,
+} from "@lorahworld/common/GameState";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import type { TBlockEditLogEntry, WorldBlockDefinition } from "@lorahworld/common/Blocks";
@@ -26,4 +29,8 @@ export interface IGameTickHooks {
   // Whenever players placed/broke blocks this tick
   // (e.g. to persist the edits to the database)
   onBlockEditsApplied?: (edits: readonly TBlockEditLogEntry[]) => void;
+  // Whenever living players are standing inside a portal block after this
+  // tick's simulation (e.g. to move them to the portal's destination world).
+  // Fired every tick they remain inside, so the consumer must deduplicate.
+  onPortalContacts?: (contacts: readonly IPortalContact[]) => void;
 }

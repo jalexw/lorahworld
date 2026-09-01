@@ -79,7 +79,7 @@ Postgres via `@schemavaults/dbh` (Kysely). Migrations live in `db/migrations/`
 alias). Tables:
 - `worlds` - world id/name, the terrain generator the world was created with, the world's `time_epoch_ms` (which doubles as its creation time — the clock starts at creation and is never rewritten), the last manual time override (`time_override_*`, see World time & admins), and the world's `mob_spawning` setting (`standard` | `peaceful`; peaceful worlds never spawn mobs — the setting rides the world row into the worker's game state, where `spawn-mobs.ts` gates on it)
 - `world_terrain` - one row per terrain definition (flat tile, ramp, or cliff face), keyed by `(world_id, chunk_x, chunk_y)`; the full definition document is stored as `jsonb`
-- `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break)
+- `world_blocks` - one row per occupied voxel block cell, PK `(world_id, x, y, z)` with denormalized `(chunk_x, chunk_y)`; written by chunk generation (trees, `placed_by_uid` null) and by player builds (upsert on place, delete on break); `portal_destination` (nullable, deliberately not a foreign key) names the world a PORTAL block leads to
 - `characters` - playable characters; each user (`owner_uid`) may own many, each with a globally unique `name` and its own `appearance` configuration (`jsonb`)
 - `admins` - one row per uid allowed to run privileged commands; seeded from the `ADMIN_UIDS` env var on boot but authoritative afterwards
 
@@ -231,8 +231,8 @@ model's own joints to keep the hand-authored poses honest.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby)
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type; a PORTAL placement additionally names its `portal_destination` world, which the socket layer verifies exists and is not the current world before the request reaches the game loop), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged), `swapWorld` (admin only: move the requester into another world, refusing unknown worlds unless `create` is passed; only initiates the swap — see World swapping & portals; acknowledged)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby), `worldSwapped` (sent to a player being moved into another world — admin `swapWorld` or portal contact; the client clears its world-scoped stores and rejoins in place, and the server routes that join into the destination)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
 Blocks are unit cubes snapped to the world-aligned integer lattice (cell
@@ -240,7 +240,7 @@ Blocks are unit cubes snapped to the world-aligned integer lattice (cell
 surface — so blocks placed along sloped terrain sit on one global grid,
 partially embedding into slopes where the surface rises through their cell.
 `BlockType.ts` is the registry (`DIRT`, `SAND`, `STONE`, `WOOD_LOG`,
-`LEAVES` — each with a `solid` flag), `WorldBlockData.ts` is the per-world
+`LEAVES`, `PORTAL` — each with a `solid` flag), `WorldBlockData.ts` is the per-world
 record living in the game state next to the terrain (cell-keyed blocks + a
 chunk index + a monotonic `revision` the ground-sampler caches invalidate
 on), and `block-collision.ts` folds solid blocks into the shared heightfield
@@ -546,6 +546,45 @@ the play page's provider subtree, so bumping it remounts the whole game —
 running the normal leave cleanup and re-joining from scratch without leaving
 `/game/play`.
 
+### World swapping & portals
+Two ways to move a player between worlds, both funnelling into one flow: the
+admin chat command `/world <id> [create]` (the `swapWorld` socket command —
+refused for unknown worlds unless `create` is passed, in which case the world
+springs into existence when the swap lands, since the first join into an
+unknown world id creates its row like the default world at boot), and the
+PORTAL voxel block, which teleports whoever steps into it.
+
+A swap is never a server-side teleport: `WorldManager.initiateWorldSwap`
+records a pending destination per uid (TTL'd; consumed exactly once) and
+emits `worldSwapped` to the player's socket, the client clears its
+world-scoped stores and leaves-and-rejoins in place (the same
+`useWorldRejoinStore` remount the worldDeleted "rejoin" destination uses,
+via `useHandleWorldSwappedEvent`), and `WorldManager.join` routes that next
+join into the pending destination instead of the default world (falling back
+to the default if the destination is mid-deletion). Everything that needs
+the database — does the destination world exist? — lives in
+`world/WorldSwapController.ts`, which both the socket command and portal
+contacts go through.
+
+Portals are ordinary voxel blocks with one extra: the block definition (and
+`world_blocks` row, `blockPlaced` event, chunk payload…) carries a
+`portal_destination` world id, valid only on PORTAL blocks. The portal item
+(`portal_block`, in the default hotbar) places one via the normal build flow;
+the destination comes from the client-local `/portal <id|clear>` chat command
+(`usePortalDestinationStore`) and rides on `placeBlock`, where the socket
+layer refuses destinations that do not exist or name the world being placed
+in — so a fresh portal always works, while world *creation* stays behind the
+admin command. PORTAL is deliberately non-solid: contact means overlapping
+its cell. `GameState/simulation/detect-portal-contacts.ts` scans each tick
+(two body-height-scaled samples on the player's center line) and the tick
+reports contacts through the `onPortalContacts` hook; the worker throttles
+re-reports (~1/s while standing inside), posts them to the main thread
+(`portalContacts` message), and the swap controller cools down per player,
+checks the destination still exists (a portal whose world was deleted goes
+dead rather than resurrecting it), and initiates the same pending-swap flow.
+Repeats while the player waits for the remount are absorbed by the
+already-pending check.
+
 ### HTTP Routes & Healthchecks
 Route paths live in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`.
 The game server serves `/lorahworld.api-server-id` (auth audience discovery)
@@ -648,7 +687,7 @@ character is used as a fallback.
 ### Inventory & Items
 Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
 (`tree_stick` — the melee weapon —, `fire_staff`, which casts fireballs, and
-the buildable block items `dirt_block` … `leaves_block`), a metadata
+the buildable block items `dirt_block` … `portal_block`), a metadata
 registry (`ITEM_TYPES`: display name, description, pixel art `icon_path`
 under the client's `public/`, and the item's `use_action`), and
 `INVENTORY_CAPACITY` (10 — the whole inventory fits in the hotbar for now).

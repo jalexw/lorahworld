@@ -34,6 +34,7 @@ export default async function saveChunkBlocks(
       chunk_x,
       chunk_y,
       placed_by_uid: null,
+      portal_destination: block.portal_destination ?? null,
     }),
   );
   await db

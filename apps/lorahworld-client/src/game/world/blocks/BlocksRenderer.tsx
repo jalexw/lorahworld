@@ -18,7 +18,13 @@ import {
   type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
 import useBlocksStore from "@/stores/useBlocksStore";
-import { BLOCK_TYPE_COLORS, LEAVES_OPACITY } from "./block-colors";
+import {
+  BLOCK_TYPE_COLORS,
+  LEAVES_OPACITY,
+  PORTAL_EMISSIVE_COLOR,
+  PORTAL_EMISSIVE_INTENSITY,
+  PORTAL_OPACITY,
+} from "./block-colors";
 
 extend({ InstancedMesh, BoxGeometry, MeshStandardMaterial });
 
@@ -54,12 +60,19 @@ function BlockTypeInstances({
 
   const material = useMemo((): MeshStandardMaterial => {
     const isLeaves: boolean = block_type === "LEAVES";
-    return new MeshStandardMaterial({
+    const isPortal: boolean = block_type === "PORTAL";
+    const standard = new MeshStandardMaterial({
       color: new Color(BLOCK_TYPE_COLORS[block_type]),
-      roughness: 0.95,
-      transparent: isLeaves,
-      opacity: isLeaves ? LEAVES_OPACITY : 1,
+      roughness: isPortal ? 0.4 : 0.95,
+      transparent: isLeaves || isPortal,
+      opacity: isLeaves ? LEAVES_OPACITY : isPortal ? PORTAL_OPACITY : 1,
     });
+    if (isPortal) {
+      // Self-lit so gateways glow through the night (see block-colors.ts)
+      standard.emissive = new Color(PORTAL_EMISSIVE_COLOR);
+      standard.emissiveIntensity = PORTAL_EMISSIVE_INTENSITY;
+    }
+    return standard;
   }, [block_type]);
   useEffect(() => {
     return (): void => {

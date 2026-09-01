@@ -29,6 +29,7 @@ import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
 import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
 import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
+import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -66,6 +67,13 @@ export interface ServerToClientEvents {
    * The world no longer exists, so the client returns the player to the lobby.
    */
   worldDeleted: (event: AnnounceWorldDeletedEvent) => void;
+  /**
+   * Sent to a socket whose player is being moved into another world (admin
+   * `swapWorld` command, or contact with a portal block). The client clears
+   * its world-scoped stores and leaves-and-rejoins in place; the server
+   * routes that join into the event's destination world.
+   */
+  worldSwapped: (event: AnnounceWorldSwappedEvent) => void;
   terrainLoaded: (event: OnLoadTerrainEvent) => void;
   serverConfig: (event: AnnounceServerConfigEvent) => void;
 }

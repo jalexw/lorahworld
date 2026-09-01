@@ -4,7 +4,9 @@ import type {
   TGameTickEvaluator,
 } from "./TGameTickEvaluator";
 import StateBuilder, {
+  detectPortalContacts,
   type ILorahworldServerGameState,
+  type IPortalContact,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
@@ -85,6 +87,16 @@ function gameTick({
 
   if (typeof opts.hooks?.onFinishSimulate === "function") {
     opts.hooks.onFinishSimulate(nextState);
+  }
+
+  // Players standing inside a portal block after this tick's movement: report
+  // them so the main thread can move them to the portal's destination world.
+  if (typeof opts.hooks?.onPortalContacts === "function") {
+    const portalContacts: readonly IPortalContact[] =
+      detectPortalContacts(nextState);
+    if (portalContacts.length > 0) {
+      opts.hooks.onPortalContacts(portalContacts);
+    }
   }
 
   /**

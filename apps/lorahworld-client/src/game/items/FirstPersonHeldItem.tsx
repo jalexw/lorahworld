@@ -1,0 +1,180 @@
+"use client";
+
+import { useRef, type ReactElement } from "react";
+import { extend, useFrame } from "@react-three/fiber";
+import {
+  CylinderGeometry,
+  Mesh,
+  MeshStandardMaterial,
+  SphereGeometry,
+  type Group,
+} from "three";
+import useControlledPlayer from "@/game/hooks/useControlledPlayer";
+import usePhysicsEngine from "@/hooks/usePhysicsEngine";
+import { useEquippedItem } from "@/stores/useInventoryStore";
+import useHandednessStore from "@/stores/useHandednessStore";
+import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import HeldItemModel from "./HeldItemModel";
+import { getHeldItemForwardTiltRadians } from "./HeldItemGrip";
+import {
+  getFirstPersonActionKind,
+  getFirstPersonHeldItemPose,
+  type FirstPersonPoseAction,
+} from "./firstPersonHeldItemPose";
+
+extend({
+  CylinderGeometry,
+  SphereGeometry,
+  Mesh,
+  MeshStandardMaterial,
+});
+
+/**
+ * Horizontal speed at which the walk bob reaches full amplitude — the run
+ * threshold (see RUNNING_HORIZONTAL_SPEED in getDesiredMovementAnimation).
+ */
+const BOB_FULL_INTENSITY_SPEED = 5.5;
+/** Sway phase rate while standing still, in radians/second (breathing). */
+const BOB_IDLE_PHASE_RATE = 1.6;
+/** Extra phase rate per unit of horizontal speed (the gait's footfalls). */
+const BOB_PHASE_RATE_PER_SPEED = 1.2;
+
+// Hand and forearm proportions, echoing the character rig's right arm (hand
+// sphere 0.15, forearm 0.12→0.1) at slightly slimmer view model sizes.
+const HAND_SPHERE_RADIUS = 0.13;
+const FOREARM_LENGTH = 0.55;
+const FOREARM_RADIUS_AT_HAND = 0.09;
+const FOREARM_RADIUS_AT_ELBOW = 0.115;
+const SLEEVE_LENGTH = 0.22;
+const SLEEVE_RADIUS = 0.14;
+const JOINT_SEGMENTS = 12;
+
+/**
+ * The first-person "view model": the equipped hotbar item and the hand
+ * gripping it, rendered as a child of the camera (so it rides every camera
+ * move for free) in the lower screen corner of the player's primary hand.
+ *
+ * The hand group's transform is driven every frame from
+ * {@link getFirstPersonHeldItemPose}: the handedness-mirrored rest pose,
+ * plus the swing/cast arc while the combat store holds an active one-shot
+ * action (the same store the third-person action animations play from, so
+ * the two views always agree on when a swing happens), plus a walk bob that
+ * follows the locally predicted speed.
+ */
+export default function FirstPersonHeldItem(): ReactElement | null {
+  const handGroupRef = useRef<Group>(null);
+  const bobPhaseRef = useRef<number>(0);
+
+  const equipped = useEquippedItem();
+  const handedness = useHandednessStore((state) => state.handedness);
+  const player = useControlledPlayer();
+  const physicsEngine = usePhysicsEngine();
+
+  const skinColor: string =
+    player.appearance.skinColor ?? DefaultCharacterAppearance.skinColor;
+  const shirtColor: string =
+    player.appearance.shirtColor ?? DefaultCharacterAppearance.shirtColor;
+
+  useFrame((_state, delta: number) => {
+    const handGroup = handGroupRef.current;
+    if (!handGroup) {
+      return;
+    }
+
+    // The bob follows the locally predicted velocity like the movement
+    // animations do, falling back to the last server broadcast.
+    let horizontalSpeed: number = 0;
+    if (physicsEngine.hasPlayer(player.uid)) {
+      const velocity = physicsEngine.getVelocity(player.uid);
+      horizontalSpeed = Math.hypot(velocity[0], velocity[2]);
+    } else {
+      const movement =
+        usePlayerMovementsStore.getState().player_positions[player.uid];
+      if (movement) {
+        horizontalSpeed = Math.hypot(movement.velocity[0], movement.velocity[2]);
+      }
+    }
+    bobPhaseRef.current +=
+      delta * (BOB_IDLE_PHASE_RATE + BOB_PHASE_RATE_PER_SPEED * horizontalSpeed);
+
+    // Read the combat store like the animation controller does: via
+    // getState() from the frame loop, so triggering a swing re-renders
+    // nothing.
+    const storedAction = useLocalPlayerCombatStore.getState().action;
+    let action: FirstPersonPoseAction | null = null;
+    if (storedAction) {
+      const elapsedMs: number = performance.now() - storedAction.startedAtMs;
+      const kind = getFirstPersonActionKind(storedAction.clipId);
+      if (kind && elapsedMs < storedAction.durationMs) {
+        action = { kind, progress: elapsedMs / storedAction.durationMs };
+      }
+    }
+
+    const pose = getFirstPersonHeldItemPose({
+      handedness,
+      action,
+      bob: {
+        phase: bobPhaseRef.current,
+        intensity: horizontalSpeed / BOB_FULL_INTENSITY_SPEED,
+      },
+    });
+    handGroup.position.set(...pose.position);
+    handGroup.rotation.set(...pose.rotation);
+  });
+
+  if (!equipped) {
+    return null;
+  }
+
+  // Mirror factor for the static arm geometry: the left forearm slants down
+  // toward the opposite screen corner.
+  const m: number = handedness === "left" ? -1 : 1;
+
+  return (
+    <group ref={handGroupRef}>
+      {/** Fist gripping the item */}
+      <mesh>
+        <sphereGeometry
+          args={[HAND_SPHERE_RADIUS, JOINT_SEGMENTS, JOINT_SEGMENTS]}
+        />
+        <meshStandardMaterial color={skinColor} />
+      </mesh>
+
+      {/** Forearm reaching up from off-screen: hangs from the fist, leaning
+          back toward the camera and out toward the screen edge */}
+      <group rotation={[-0.55, 0, m * 0.3]}>
+        <mesh position={[0, -FOREARM_LENGTH / 2, 0]}>
+          <cylinderGeometry
+            args={[
+              FOREARM_RADIUS_AT_HAND,
+              FOREARM_RADIUS_AT_ELBOW,
+              FOREARM_LENGTH,
+              JOINT_SEGMENTS,
+            ]}
+          />
+          <meshStandardMaterial color={skinColor} />
+        </mesh>
+        {/** Shirt sleeve at the elbow end, so the bare arm reads as the
+            character's rather than a floating prop */}
+        <mesh position={[0, -FOREARM_LENGTH + SLEEVE_LENGTH / 2, 0]}>
+          <cylinderGeometry
+            args={[SLEEVE_RADIUS, SLEEVE_RADIUS, SLEEVE_LENGTH, JOINT_SEGMENTS]}
+          />
+          <meshStandardMaterial color={shirtColor} />
+        </mesh>
+      </group>
+
+      {/** The item, gripped like the third-person hand grips it — grip at
+          the origin, length along +Y, tipped forward by the item's carry
+          tilt (negated: the character tips toward +Z, the camera looks down
+          -Z) */}
+      <group
+        rotation={[-getHeldItemForwardTiltRadians(equipped.item_type_id), 0, 0]}
+      >
+        <HeldItemModel item_type_id={equipped.item_type_id} />
+      </group>
+    </group>
+  );
+}

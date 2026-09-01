@@ -25,6 +25,8 @@ import { LogOut } from "lucide-react";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useCameraSettingsStore from "@/stores/useCameraSettingsStore";
+import useHandednessStore from "@/stores/useHandednessStore";
+import { HANDEDNESS_LABELS, handednessSchema } from "@/lib/Handedness";
 import {
   CAMERA_VIEW_MODE_LABELS,
   cameraViewModeSchema,
@@ -54,6 +56,7 @@ function GameMenuDialog(): ReactElement {
     setHeight,
     setShoulderOffset,
   } = useCameraSettingsStore();
+  const { handedness, setHandedness } = useHandednessStore();
   const { renderDistance, setRenderDistance } = useRenderDistanceStore();
   // The slider's ceiling is the connected server's cap on terrain queries
   // (it would refuse to stream farther chunks anyway)
@@ -85,6 +88,38 @@ function GameMenuDialog(): ReactElement {
               checked={grid}
               onCheckedChange={setGridVisible}
             />
+          </div>
+          {/* Which hand carries the equipped item — this is what mirrors the
+              first-person view model to the other side of the screen. */}
+          <div className="flex flex-row justify-between items-center">
+            <Label htmlFor="primary-hand">Primary Hand</Label>
+            <Select
+              value={handedness}
+              onValueChange={(value: string): void => {
+                const parsed = handednessSchema.safeParse(value);
+                if (parsed.success) {
+                  setHandedness(parsed.data);
+                }
+              }}
+            >
+              <SelectTrigger
+                id="primary-hand"
+                className="w-[180px] hover:cursor-pointer pointer-events-auto"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {handednessSchema.options.map((hand) => (
+                  <SelectItem
+                    value={hand}
+                    key={hand}
+                    className="hover:cursor-pointer"
+                  >
+                    {HANDEDNESS_LABELS[hand]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="render-distance">

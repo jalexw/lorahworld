@@ -195,6 +195,29 @@ by the camera yaw), which is what keeps the character facing roughly the way
 the camera aims while they move — `useCharacterRotationController` still turns
 the model to face its velocity, not the camera.
 
+### First-person view model (`game/items/FirstPersonHeldItem.tsx`)
+First person hides the whole character model, so the equipped hotbar item is
+shown Minecraft-style instead: the item plus a fist and forearm (skin/shirt
+colors from the controlled character's appearance), rendered as a *child of
+the camera* (mounted inside `camera.tsx`'s `<PerspectiveCamera>` while
+first-person is active), so it rides every camera move for free. Which lower
+screen corner it sits in is the game menu's "Primary Hand" setting
+(`lib/Handedness.ts` + the persisted `stores/useHandednessStore.ts`) — a
+presentation-only choice that never touches the server, and deliberately not
+applied to the third-person rig, whose combat clips are authored for the
+right (weapon) arm. All motion comes from the pure
+`game/items/firstPersonHeldItemPose.ts` (unit tested, no three.js): a
+handedness-mirrored rest pose, a walk bob paced by the locally predicted
+speed, and swing/cast arcs shaped by `sin(progress·π)` so they depart from
+and return to rest with no crossfade. The arcs replay the same
+`useLocalPlayerCombatStore` one-shot the third-person animations play from —
+`useCombatControls` triggers `attacking` for melee *and* for block
+place/break (the Minecraft place gesture), and `casting` for spells — so the
+two views always agree on when an action happened. Items grip exactly like
+the third-person hand: `HeldItemModel` with the item's
+`getHeldItemForwardTiltRadians` carry tilt (negated — the character tips
+items toward +Z, the camera looks down -Z).
+
 ### Crouching
 Crouch is a held input (Control or C) rather than a toggle: `crouch` rides
 along in `ClientControlsInput`, so `updatePlayerPosition` scales the movement

@@ -170,6 +170,12 @@ export default function useCombatControls(): void {
           portal_destination = destination;
         }
         blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+        // Placing swings the arm like Minecraft's place gesture — the same
+        // one-shot the melee attack plays, in third person and in the
+        // first-person view model alike
+        useLocalPlayerCombatStore
+          .getState()
+          .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
         // Show the block immediately; the server's blockPlaced confirms it
         // (or the pending edit rolls back if the server refused)
         useBlocksStore
@@ -258,6 +264,10 @@ export default function useCombatControls(): void {
             return;
           }
           blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+          // Mining swings the arm just like a melee attack does
+          useLocalPlayerCombatStore
+            .getState()
+            .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
           playSoundEffect("melee_attack");
           // Remove the block immediately; blockBroken confirms (or the
           // pending edit rolls back and restores it)

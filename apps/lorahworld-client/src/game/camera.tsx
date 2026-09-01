@@ -19,6 +19,7 @@ import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
 import { CAMERA_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
+import FirstPersonHeldItem from "@/game/items/FirstPersonHeldItem";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
@@ -116,7 +117,14 @@ function Camera(): ReactElement {
     }
   }, CAMERA_FRAME_PRIORITY);
 
-  return <PerspectiveCamera ref={cameraRef} makeDefault />;
+  return (
+    <PerspectiveCamera ref={cameraRef} makeDefault>
+      {/* The first-person view model rides as a child of the camera, so it
+          follows every camera move for free; the third-person view shows the
+          item in the character's actual hand instead. */}
+      {mode === "first_person" && <FirstPersonHeldItem />}
+    </PerspectiveCamera>
+  );
 }
 
 export default Camera;

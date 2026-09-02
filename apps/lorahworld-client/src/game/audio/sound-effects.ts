@@ -1,7 +1,11 @@
 import type { SoundEffectDefinition } from "./SoundEffectDefinition";
 
 /** Every sound effect the game can play, named by what happened. */
-export type SoundEffectId = "melee_attack" | "cast_spell" | "take_damage";
+export type SoundEffectId =
+  | "melee_attack"
+  | "cast_spell"
+  | "take_damage"
+  | "equip_swap";
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -85,6 +89,35 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
         duration_seconds: 0.12,
         attack_seconds: 0.005,
         peak_gain: 0.4,
+      },
+    ],
+  },
+
+  // Swapping the held item, played at the handoff where the stowed item is
+  // gone and the new one starts out of the pocket: a soft cloth swish — a
+  // rising high-passed noise rustle — over a quiet muffled "pat" as the new
+  // item settles into the hand. Deliberately quieter than the combat sounds:
+  // flicking through the hotbar plays it on every handoff.
+  equip_swap: {
+    layers: [
+      {
+        kind: "noise",
+        filter_type: "highpass",
+        filter_frequency: { start_hz: 700, end_hz: 2800 },
+        filter_q: 0.7,
+        duration_seconds: 0.16,
+        attack_seconds: 0.02,
+        peak_gain: 0.22,
+      },
+      {
+        kind: "noise",
+        filter_type: "lowpass",
+        filter_frequency: { start_hz: 600, end_hz: 200 },
+        filter_q: 0.8,
+        delay_seconds: 0.05,
+        duration_seconds: 0.1,
+        attack_seconds: 0.01,
+        peak_gain: 0.14,
       },
     ],
   },

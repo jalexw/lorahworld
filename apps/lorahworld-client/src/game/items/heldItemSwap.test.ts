@@ -3,6 +3,7 @@ import {
   HELD_ITEM_SWAP_DURATION_MS,
   HELD_ITEM_SWAP_HANDOFF,
   beginHeldItemSwap,
+  getHeldItemSwapHandoffAtMs,
   getHeldItemSwapPose,
   getHeldItemSwapProgress,
   getHeldItemSwapShownItem,
@@ -110,6 +111,53 @@ describe("getHeldItemSwapShownItem", () => {
       "fire_staff",
     );
     expect(getHeldItemSwapShownItem(swap, 1)).toBe("fire_staff");
+  });
+});
+
+describe("getHeldItemSwapHandoffAtMs", () => {
+  test("is the instant the shown item switches to the incoming one", () => {
+    const swap = beginHeldItemSwap({
+      current: null,
+      held: "tree_stick",
+      incoming: "fire_staff",
+      nowMs: T0,
+    });
+    const handoffAt: number = getHeldItemSwapHandoffAtMs(swap);
+    expect(handoffAt).toBeGreaterThan(T0);
+    expect(
+      getHeldItemSwapShownItem(swap, getHeldItemSwapProgress(swap, handoffAt - 1)),
+    ).toBe("tree_stick");
+    expect(
+      getHeldItemSwapShownItem(swap, getHeldItemSwapProgress(swap, handoffAt)),
+    ).toBe("fire_staff");
+  });
+
+  test("a draw into an empty hand hands off right away", () => {
+    const swap = beginHeldItemSwap({
+      current: null,
+      held: null,
+      incoming: "dirt_block",
+      nowMs: T0,
+    });
+    expect(getHeldItemSwapHandoffAtMs(swap)).toBeCloseTo(T0);
+  });
+
+  test("interrupting a draw schedules a fresh handoff in the future", () => {
+    const first = beginHeldItemSwap({
+      current: null,
+      held: "tree_stick",
+      incoming: "fire_staff",
+      nowMs: T0,
+    });
+    const { nowMs } = swapAtProgress(first, 0.8);
+    expect(getHeldItemSwapHandoffAtMs(first)).toBeLessThan(nowMs);
+    const next = beginHeldItemSwap({
+      current: first,
+      held: "fire_staff",
+      incoming: "sand_block",
+      nowMs,
+    });
+    expect(getHeldItemSwapHandoffAtMs(next)).toBeGreaterThan(nowMs);
   });
 });
 

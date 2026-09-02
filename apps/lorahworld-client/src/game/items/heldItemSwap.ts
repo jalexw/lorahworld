@@ -73,6 +73,16 @@ export function getHeldItemSwapProgress(
   return clamp01((nowMs - swap.startedAtMs) / HELD_ITEM_SWAP_DURATION_MS);
 }
 
+/**
+ * The performance.now() instant of the swap's handoff — when the stowed item
+ * is gone and the incoming one starts out of the pocket. That is the moment
+ * the equip swish sounds; a swap begun straight at the handoff (nothing to
+ * stow) hands off immediately.
+ */
+export function getHeldItemSwapHandoffAtMs(swap: HeldItemSwap): number {
+  return swap.startedAtMs + HELD_ITEM_SWAP_HANDOFF * HELD_ITEM_SWAP_DURATION_MS;
+}
+
 /** Whether the swap has fully played out at `nowMs`. */
 export function isHeldItemSwapFinished(
   swap: HeldItemSwap,

@@ -11,12 +11,29 @@ import {
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
 describe("SOUND_EFFECTS registry", () => {
-  test("covers the three combat sounds", () => {
+  test("covers the three combat sounds and the equip swish", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "cast_spell",
+      "equip_swap",
       "melee_attack",
       "take_damage",
     ]);
+  });
+
+  // Flicking through the hotbar plays the swish on every handoff, so it must
+  // sit under the combat sounds rather than compete with them.
+  test("the equip swish is quieter than every combat sound", () => {
+    const peakGainOf = (sound_effect_id: SoundEffectId): number =>
+      getSoundEffectDefinition(sound_effect_id).layers.reduce(
+        (total, layer) => total + layer.peak_gain,
+        0,
+      );
+    const swish = peakGainOf("equip_swap");
+    for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {
+      if (sound_effect_id !== "equip_swap") {
+        expect(swish).toBeLessThan(peakGainOf(sound_effect_id));
+      }
+    }
   });
 
   for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {

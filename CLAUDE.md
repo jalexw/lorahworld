@@ -250,6 +250,18 @@ groups stay mounted while the hand is empty so a draw into an empty hand
 has its pose in place before the item mounts. Since held items are not
 synced to other clients yet, remote players never swap.
 
+The swap also sounds: the `equip_swap` swish (a soft cloth rustle, quieter
+than the combat sounds since flicking through the hotbar plays it on every
+handoff) fires exactly at the handoff. It is wired at the inventory rather
+than inside the animation hook — that hook runs once per hand showing the
+item, and the third-person rig stays mounted under the first-person view
+model, so playing from it would double the sound.
+`hooks/useHeldItemSwapSound.ts` (mounted by `GameLogicProvider`) follows the
+equipped item type through the same pure `beginHeldItemSwap` timeline and
+arms a timer for `getHeldItemSwapHandoffAtMs`, re-arming it when a swap
+interrupts another, so the swish lands on the frame the hands switch
+models.
+
 ### Crouching
 Crouch is a held input (Control or C) rather than a toggle: `crouch` rides
 along in `ClientControlsInput`, so `updatePlayerPosition` scales the movement
@@ -478,7 +490,7 @@ are no audio asset files. Each effect is a hand-authored synth recipe (like
 the hand-authored animation clips): tone and noise layers with frequency
 sweeps and gain envelopes, typed in `SoundEffectDefinition.ts` and registered
 in `sound-effects.ts` (`SoundEffectId`: `melee_attack`, `cast_spell`,
-`take_damage`). `scheduleSoundEffect.ts` interprets a recipe into a node
+`take_damage`, `equip_swap`). `scheduleSoundEffect.ts` interprets a recipe into a node
 graph against a narrow structural slice of the Web Audio API, so its tests
 drive it with a recording fake context (bun tests have no DOM) and assert on
 the scheduled graph; `sound-effects.test.ts` pins registry invariants the API

@@ -13,6 +13,7 @@ export {
   HELD_ITEM_SWAP_DURATION_MS,
   HELD_ITEM_SWAP_HANDOFF,
   beginHeldItemSwap,
+  getHeldItemSwapHandoffAtMs,
   getHeldItemSwapPose,
   getHeldItemSwapProgress,
   getHeldItemSwapShownItem,

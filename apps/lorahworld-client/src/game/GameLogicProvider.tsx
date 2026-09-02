@@ -17,6 +17,7 @@ import useHandleChatMessageEvent from "@/game/hooks/useHandleChatMessageEvent";
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
+import useHeldItemSwapSound from "@/game/hooks/useHeldItemSwapSound";
 import TerrainProvider from "@/providers/TerrainProvider";
 import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
@@ -42,6 +43,7 @@ function GameLogicAfterControllerConnected({
   useHandleCombatEvents();
   useHandleBlockUpdateEvents();
   useGameAudioUnlock();
+  useHeldItemSwapSound();
 
   // The world this client actually joined (a world swap may have landed it
   // somewhere other than the default world); the server routes terrain

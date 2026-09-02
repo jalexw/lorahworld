@@ -121,6 +121,43 @@ describe("getFirstPersonHeldItemPose", () => {
     }
   });
 
+  test("an equip swap starts from and returns to the rest pose", () => {
+    const rest = restPose("right");
+    for (const progress of [0, 1, -0.5, 1.5]) {
+      const pose = getFirstPersonHeldItemPose({
+        handedness: "right",
+        equip: { progress },
+      });
+      expectPoseCloseTo(pose, rest);
+    }
+  });
+
+  test("mid-equip the hand dips toward the pocket, deepest at the handoff", () => {
+    const rest = restPose("right");
+    const early = getFirstPersonHeldItemPose({
+      handedness: "right",
+      equip: { progress: 0.2 },
+    });
+    const handoff = getFirstPersonHeldItemPose({
+      handedness: "right",
+      equip: { progress: 0.5 },
+    });
+    expect(early.position[1]).toBeLessThan(rest.position[1]); // down
+    expect(handoff.position[1]).toBeLessThan(early.position[1]); // deeper
+    expect(handoff.rotation[0]).toBeGreaterThan(rest.rotation[0]); // tips back
+    // The dip is straight down: no drift across the screen or in depth
+    expect(handoff.position[0]).toBeCloseTo(rest.position[0]);
+    expect(handoff.position[2]).toBeCloseTo(rest.position[2]);
+  });
+
+  test("the equip dip is the same for either hand", () => {
+    const dipOf = (handedness: "left" | "right"): number =>
+      restPose(handedness).position[1] -
+      getFirstPersonHeldItemPose({ handedness, equip: { progress: 0.5 } })
+        .position[1];
+    expect(dipOf("left")).toBeCloseTo(dipOf("right"));
+  });
+
   test("bobbing sways the pose and grows with intensity", () => {
     const rest = restPose("right");
     // A phase where both sway axes are non-zero

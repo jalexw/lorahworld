@@ -43,10 +43,24 @@ export interface FirstPersonPoseBob {
   intensity: number;
 }
 
+export interface FirstPersonPoseEquip {
+  /**
+   * Overall progress of the held item swap (see `heldItemSwap`): 0 as the
+   * old item starts into the pocket, 0.5 at the handoff, 1 once the new item
+   * is back in hand.
+   */
+  progress: number;
+}
+
 export interface FirstPersonHeldItemPoseOpts {
   handedness: Handedness;
   /** The in-flight one-shot action, or null when resting. */
   action?: FirstPersonPoseAction | null;
+  /**
+   * The in-flight item swap, or null when none: the hand dips toward the
+   * pocket at the bottom of the screen while the item itself shrinks away.
+   */
+  equip?: FirstPersonPoseEquip | null;
   /** View sway; omit for a perfectly still pose (e.g. tests). */
   bob?: FirstPersonPoseBob | null;
 }
@@ -93,6 +107,13 @@ const CAST_PUSH_FORWARD = 0.28;
 const CAST_RISE = 0.05;
 const CAST_ACROSS = 0.1;
 const CAST_LEVEL_RADIANS = 0.45;
+
+// Equip: the hand drops toward the pocket at the bottom of the screen and
+// tips back as it goes, bottoming out at the swap's handoff — where the item
+// is scaled to nothing and the model switches — then rises with the new item.
+// Deep enough to carry the fist out of the frame at the rest depth.
+const EQUIP_DIP = 0.3;
+const EQUIP_TIP_BACK_RADIANS = 0.35;
 
 // Sway: a light breathing drift while standing, growing into a walk bob.
 // Vertical sway runs at double the phase rate (each footfall bobs the view),
@@ -145,6 +166,14 @@ export function getFirstPersonHeldItemPose(
       position[2] -= CAST_PUSH_FORWARD * arc;
       rotation[0] -= CAST_LEVEL_RADIANS * arc;
     }
+  }
+
+  const equip = opts.equip ?? null;
+  if (equip) {
+    // Down-and-back-up dip: zero at both ends, deepest at the handoff
+    const dip: number = Math.sin(clamp01(equip.progress) * Math.PI);
+    position[1] -= EQUIP_DIP * dip;
+    rotation[0] += EQUIP_TIP_BACK_RADIANS * dip;
   }
 
   const bob = opts.bob ?? null;

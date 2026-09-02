@@ -218,6 +218,38 @@ the third-person hand: `HeldItemModel` with the item's
 `getHeldItemForwardTiltRadians` carry tilt (negated — the character tips
 items toward +Z, the camera looks down -Z).
 
+### Equipping items (the pocket swap)
+Changing the held item — equipping another hotbar slot, or picking a
+different "Held item" in the character editor — never pops the model:
+the item in hand shrinks and slides down into the character's pocket, and
+once it is gone the new item grows back out of the pocket into the hand.
+The whole timeline is the pure `game/items/heldItemSwap.ts` (unit tested, no
+three.js): one swap is a *stow* up to the handoff at the midpoint and a
+*draw* after it, with the pose (scale, pocket drop, tuck tilt) shaped by
+`|cos(progress·π)|` so it leaves and re-enters the hand without a jolt and
+is exactly gone on the handoff frame where the rendered model switches.
+`beginHeldItemSwap` decides where a swap starts: from the top when something
+is held, straight at the handoff when the hand is empty (nothing to stow),
+and — when a swap interrupts another, as flicking through the hotbar does —
+from whatever is visible *right now* at the progress where it is that size
+(the draw phase mirrors the stow, so a half-drawn item shrinks back from
+exactly where it was).
+
+`useHeldItemSwapAnimation(itemTypeId)` is the R3F hook that runs it: it
+returns the item type to *show* (which lags the requested one by the stow
+half) and a group ref whose scale/offset/tilt it drives per frame, reading
+`performance.now()` from the frame loop like the combat one-shots, so the
+only re-render per swap is the one at the handoff. Both hands go through
+it: `SwappableHeldItem` (mounted by the rig's `Arm`, so the character editor
+preview gets the animation for free) wraps the third-person grip, and
+`FirstPersonHeldItem` uses the hook directly (with the tuck direction
+negated like the carry tilt) and also feeds the swap progress into
+`getFirstPersonHeldItemPose` as `equip`, which dips the whole view-model
+hand toward the bottom of the screen, deepest at the handoff. The animated
+groups stay mounted while the hand is empty so a draw into an empty hand
+has its pose in place before the item mounts. Since held items are not
+synced to other clients yet, remote players never swap.
+
 ### Crouching
 Crouch is a held input (Control or C) rather than a toggle: `crouch` rides
 along in `ClientControlsInput`, so `updatePlayerPosition` scales the movement

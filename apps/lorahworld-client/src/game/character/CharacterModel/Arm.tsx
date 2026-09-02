@@ -4,8 +4,7 @@ import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
-import HeldItemModel from "@/game/items/HeldItemModel";
-import { getHeldItemForwardTiltRadians } from "@/game/items/HeldItemGrip";
+import SwappableHeldItem from "@/game/items/SwappableHeldItem";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import { extend } from "@react-three/fiber";
@@ -217,15 +216,12 @@ function Arm({
               <meshStandardMaterial color={skinColor} />
             </mesh>
 
-            {/** Held item, gripped at the hand so arm swings carry it */}
-            {heldItemTypeId && (
-              <group
-                position={[relativeHand.x, relativeHand.y, relativeHand.z]}
-                rotation={[getHeldItemForwardTiltRadians(heldItemTypeId), 0, 0]}
-              >
-                <HeldItemModel item_type_id={heldItemTypeId} />
-              </group>
-            )}
+            {/** Held item, gripped at the hand so arm swings carry it; swaps
+                play the pocket animation (SwappableHeldItem) */}
+            <SwappableHeldItem
+              item_type_id={heldItemTypeId}
+              position={[relativeHand.x, relativeHand.y, relativeHand.z]}
+            />
           </group>
         </group>
       </group>

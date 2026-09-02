@@ -8,7 +8,7 @@
     "turbo": "2.9.14",
     "skills": "1.5.10"
   },
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.0",
   "scripts": {
     "dev": "turbo dev",
     "dev:server": "bun run dev --filter @lorahworld/server",

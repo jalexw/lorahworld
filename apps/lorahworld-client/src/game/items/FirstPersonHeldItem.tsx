@@ -18,10 +18,13 @@ import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import HeldItemModel from "./HeldItemModel";
 import { getHeldItemForwardTiltRadians } from "./HeldItemGrip";
+import { getHeldItemSwapProgress } from "./heldItemSwap";
+import useHeldItemSwapAnimation from "./useHeldItemSwapAnimation";
 import {
   getFirstPersonActionKind,
   getFirstPersonHeldItemPose,
   type FirstPersonPoseAction,
+  type FirstPersonPoseEquip,
 } from "./firstPersonHeldItemPose";
 
 extend({
@@ -61,7 +64,10 @@ const JOINT_SEGMENTS = 12;
  * plus the swing/cast arc while the combat store holds an active one-shot
  * action (the same store the third-person action animations play from, so
  * the two views always agree on when a swing happens), plus a walk bob that
- * follows the locally predicted speed.
+ * follows the locally predicted speed, plus the dip toward the pocket while
+ * an equip swap plays — the item itself shrinks into the pocket and the new
+ * one grows out of it through {@link useHeldItemSwapAnimation}, exactly as
+ * in the third-person hand.
  */
 export default function FirstPersonHeldItem(): ReactElement | null {
   const handGroupRef = useRef<Group>(null);
@@ -71,6 +77,13 @@ export default function FirstPersonHeldItem(): ReactElement | null {
   const handedness = useHandednessStore((state) => state.handedness);
   const player = useControlledPlayer();
   const physicsEngine = usePhysicsEngine();
+
+  // The item on screen lags the equipped one by the stow half of a swap
+  const { shownItemTypeId, itemGroupRef, swapRef } = useHeldItemSwapAnimation(
+    equipped?.item_type_id ?? null,
+    // The carry tilt is negated below, so the pocket tuck is too
+    { tiltDirection: -1 },
+  );
 
   const skinColor: string =
     player.appearance.skinColor ?? DefaultCharacterAppearance.skinColor;
@@ -99,22 +112,31 @@ export default function FirstPersonHeldItem(): ReactElement | null {
     bobPhaseRef.current +=
       delta * (BOB_IDLE_PHASE_RATE + BOB_PHASE_RATE_PER_SPEED * horizontalSpeed);
 
+    const nowMs: number = performance.now();
+
     // Read the combat store like the animation controller does: via
     // getState() from the frame loop, so triggering a swing re-renders
     // nothing.
     const storedAction = useLocalPlayerCombatStore.getState().action;
     let action: FirstPersonPoseAction | null = null;
     if (storedAction) {
-      const elapsedMs: number = performance.now() - storedAction.startedAtMs;
+      const elapsedMs: number = nowMs - storedAction.startedAtMs;
       const kind = getFirstPersonActionKind(storedAction.clipId);
       if (kind && elapsedMs < storedAction.durationMs) {
         action = { kind, progress: elapsedMs / storedAction.durationMs };
       }
     }
 
+    // The swap in flight, if any, dips the whole hand toward the pocket
+    const swap = swapRef.current;
+    const equip: FirstPersonPoseEquip | null = swap
+      ? { progress: getHeldItemSwapProgress(swap, nowMs) }
+      : null;
+
     const pose = getFirstPersonHeldItemPose({
       handedness,
       action,
+      equip,
       bob: {
         phase: bobPhaseRef.current,
         intensity: horizontalSpeed / BOB_FULL_INTENSITY_SPEED,
@@ -124,56 +146,68 @@ export default function FirstPersonHeldItem(): ReactElement | null {
     handGroup.rotation.set(...pose.rotation);
   });
 
-  if (!equipped) {
-    return null;
-  }
-
   // Mirror factor for the static arm geometry: the left forearm slants down
   // toward the opposite screen corner.
   const m: number = handedness === "left" ? -1 : 1;
 
+  // The hand and item groups stay mounted while the hand is empty, so their
+  // per-frame poses are already in place on the frame a swap draws an item
+  // out of the pocket into an empty hand — nothing pops in at the origin.
   return (
     <group ref={handGroupRef}>
-      {/** Fist gripping the item */}
-      <mesh>
-        <sphereGeometry
-          args={[HAND_SPHERE_RADIUS, JOINT_SEGMENTS, JOINT_SEGMENTS]}
-        />
-        <meshStandardMaterial color={skinColor} />
-      </mesh>
+      {shownItemTypeId && (
+        <>
+          {/** Fist gripping the item */}
+          <mesh>
+            <sphereGeometry
+              args={[HAND_SPHERE_RADIUS, JOINT_SEGMENTS, JOINT_SEGMENTS]}
+            />
+            <meshStandardMaterial color={skinColor} />
+          </mesh>
 
-      {/** Forearm reaching up from off-screen: hangs from the fist, leaning
-          back toward the camera and out toward the screen edge */}
-      <group rotation={[-0.55, 0, m * 0.3]}>
-        <mesh position={[0, -FOREARM_LENGTH / 2, 0]}>
-          <cylinderGeometry
-            args={[
-              FOREARM_RADIUS_AT_HAND,
-              FOREARM_RADIUS_AT_ELBOW,
-              FOREARM_LENGTH,
-              JOINT_SEGMENTS,
-            ]}
-          />
-          <meshStandardMaterial color={skinColor} />
-        </mesh>
-        {/** Shirt sleeve at the elbow end, so the bare arm reads as the
-            character's rather than a floating prop */}
-        <mesh position={[0, -FOREARM_LENGTH + SLEEVE_LENGTH / 2, 0]}>
-          <cylinderGeometry
-            args={[SLEEVE_RADIUS, SLEEVE_RADIUS, SLEEVE_LENGTH, JOINT_SEGMENTS]}
-          />
-          <meshStandardMaterial color={shirtColor} />
-        </mesh>
-      </group>
+          {/** Forearm reaching up from off-screen: hangs from the fist,
+              leaning back toward the camera and out toward the screen edge */}
+          <group rotation={[-0.55, 0, m * 0.3]}>
+            <mesh position={[0, -FOREARM_LENGTH / 2, 0]}>
+              <cylinderGeometry
+                args={[
+                  FOREARM_RADIUS_AT_HAND,
+                  FOREARM_RADIUS_AT_ELBOW,
+                  FOREARM_LENGTH,
+                  JOINT_SEGMENTS,
+                ]}
+              />
+              <meshStandardMaterial color={skinColor} />
+            </mesh>
+            {/** Shirt sleeve at the elbow end, so the bare arm reads as the
+                character's rather than a floating prop */}
+            <mesh position={[0, -FOREARM_LENGTH + SLEEVE_LENGTH / 2, 0]}>
+              <cylinderGeometry
+                args={[
+                  SLEEVE_RADIUS,
+                  SLEEVE_RADIUS,
+                  SLEEVE_LENGTH,
+                  JOINT_SEGMENTS,
+                ]}
+              />
+              <meshStandardMaterial color={shirtColor} />
+            </mesh>
+          </group>
+        </>
+      )}
 
       {/** The item, gripped like the third-person hand grips it — grip at
           the origin, length along +Y, tipped forward by the item's carry
           tilt (negated: the character tips toward +Z, the camera looks down
-          -Z) */}
-      <group
-        rotation={[-getHeldItemForwardTiltRadians(equipped.item_type_id), 0, 0]}
-      >
-        <HeldItemModel item_type_id={equipped.item_type_id} />
+          -Z). The swap animation scales and tucks the group around it. */}
+      <group ref={itemGroupRef}>
+        {shownItemTypeId && (
+          <group
+            rotation={[-getHeldItemForwardTiltRadians(shownItemTypeId), 0, 0]}
+          >
+            <HeldItemModel item_type_id={shownItemTypeId} />
+          </group>
+        )}
       </group>
     </group>
   );

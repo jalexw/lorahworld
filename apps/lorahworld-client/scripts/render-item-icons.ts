@@ -1,0 +1,106 @@
+// render-item-icons.ts
+//
+// Renders the pixel-art item icons that are derived from in-game sprites
+// (the grass tuft, the wildflower, the stones) into `public/items/*.png`,
+// so the hotbar icon of a decoration is exactly the sprite the block draws
+// with. Re-run after changing those sprites:
+//
+//   bun scripts/render-item-icons.ts        (from apps/lorahworld-client)
+//
+// Writes minimal 16x16 RGBA PNGs with node's zlib — no image library needed.
+
+import { deflateSync } from "node:zlib";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  renderFlowerSprite,
+  renderStonesSprite,
+  renderTallGrassSprite,
+  type IPixelImage,
+} from "../src/game/world/textures/pixel-textures";
+
+const CRC_TABLE: number[] = (() => {
+  const table: number[] = [];
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table.push(c >>> 0);
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc = CRC_TABLE[(crc ^ byte) & 0xff]! ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function chunk(type: string, data: Uint8Array): Uint8Array {
+  const typeBytes = new TextEncoder().encode(type);
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  out.set(typeBytes, 4);
+  out.set(data, 8);
+  const crcInput = new Uint8Array(typeBytes.length + data.length);
+  crcInput.set(typeBytes, 0);
+  crcInput.set(data, typeBytes.length);
+  view.setUint32(8 + data.length, crc32(crcInput));
+  return out;
+}
+
+export function encodePng(image: IPixelImage): Uint8Array {
+  const { width, height, data } = image;
+  const header = new Uint8Array(13);
+  const headerView = new DataView(header.buffer);
+  headerView.setUint32(0, width);
+  headerView.setUint32(4, height);
+  header[8] = 8; // bit depth
+  header[9] = 6; // colour type: RGBA
+  header[10] = 0; // compression
+  header[11] = 0; // filter
+  header[12] = 0; // interlace
+  // One filter byte (0 = none) in front of every row
+  const raw = new Uint8Array(height * (width * 4 + 1));
+  for (let y = 0; y < height; y++) {
+    raw[y * (width * 4 + 1)] = 0;
+    raw.set(
+      data.subarray(y * width * 4, (y + 1) * width * 4),
+      y * (width * 4 + 1) + 1,
+    );
+  }
+  const parts: Uint8Array[] = [
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", new Uint8Array(deflateSync(raw))),
+    chunk("IEND", new Uint8Array(0)),
+  ];
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const png = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    png.set(part, offset);
+    offset += part.length;
+  }
+  return png;
+}
+
+const ICONS: Record<string, () => IPixelImage> = {
+  tall_grass: renderTallGrassSprite,
+  flower: () => renderFlowerSprite("red"),
+  stones: renderStonesSprite,
+};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = join(here, "..", "public", "items");
+mkdirSync(outDir, { recursive: true });
+for (const [name, render] of Object.entries(ICONS)) {
+  const file = join(outDir, `${name}.png`);
+  writeFileSync(file, encodePng(render()));
+  console.log(`wrote ${file}`);
+}

@@ -1,0 +1,185 @@
+import { describe, expect, it } from "bun:test";
+import { TERRAIN_TYPES } from "@lorahworld/common/Terrain";
+import { BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import {
+  BLOCK_FACE_TEXTURE_SIZE,
+  FLOWER_VARIANTS,
+  PIXELS_PER_WORLD_UNIT,
+  TERRAIN_TEXTURE_SIZE,
+  TERRAIN_TEXTURE_WORLD_SPAN,
+  rasterizeSprite,
+  renderBlockFaceTexture,
+  renderFlowerSprite,
+  renderStonesSprite,
+  renderSurfaceTexture,
+  renderTallGrassSprite,
+  renderTerrainTexture,
+  tileableValueNoise,
+  type IPixelImage,
+} from "./pixel-textures";
+
+function pixelAt(image: IPixelImage, x: number, y: number): number[] {
+  const offset = (y * image.width + x) * 4;
+  return [...image.data.slice(offset, offset + 4)];
+}
+
+function distinctColors(image: IPixelImage): number {
+  const seen = new Set<string>();
+  for (let i = 0; i < image.data.length; i += 4) {
+    seen.add(image.data.slice(i, i + 4).join(","));
+  }
+  return seen.size;
+}
+
+describe("tileableValueNoise", () => {
+  it("wraps at the period so textures tile seamlessly", () => {
+    const period = 4;
+    const cell = 16;
+    for (let i = 0; i < 40; i++) {
+      const x = i * 3.7;
+      const y = i * 1.3;
+      const here = tileableValueNoise(7, x, y, cell, period);
+      const wrapped = tileableValueNoise(
+        7,
+        x + period * cell,
+        y - period * cell,
+        cell,
+        period,
+      );
+      expect(wrapped).toBeCloseTo(here, 10);
+    }
+  });
+
+  it("stays within [0, 1) and is deterministic", () => {
+    for (let i = 0; i < 100; i++) {
+      const value = tileableValueNoise(123, i * 0.9, i * 2.1, 8, 8);
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThan(1);
+      expect(tileableValueNoise(123, i * 0.9, i * 2.1, 8, 8)).toBe(value);
+    }
+  });
+});
+
+describe("terrain textures", () => {
+  it("renders an opaque, varied texture for every terrain type", () => {
+    for (const terrain_type of TERRAIN_TYPES) {
+      const image = renderTerrainTexture(terrain_type);
+      expect(image.width).toBe(TERRAIN_TEXTURE_SIZE);
+      expect(image.height).toBe(TERRAIN_TEXTURE_SIZE);
+      expect(image.data).toHaveLength(TERRAIN_TEXTURE_SIZE ** 2 * 4);
+      for (let i = 3; i < image.data.length; i += 4) {
+        expect(image.data[i]).toBe(255);
+      }
+      // Noise and flecks give the material character: never one flat colour
+      expect(distinctColors(image)).toBeGreaterThan(8);
+    }
+  });
+
+  it("is deterministic", () => {
+    const a = renderTerrainTexture("GRASS");
+    const b = renderTerrainTexture("GRASS");
+    expect([...a.data]).toEqual([...b.data]);
+  });
+
+  it("spans whole world units at the shared pixel density", () => {
+    expect(TERRAIN_TEXTURE_SIZE).toBe(
+      TERRAIN_TEXTURE_WORLD_SPAN * PIXELS_PER_WORLD_UNIT,
+    );
+    expect(BLOCK_FACE_TEXTURE_SIZE).toBe(PIXELS_PER_WORLD_UNIT);
+  });
+
+  it("keeps a recipe's tile seamless: opposite edges continue each other", () => {
+    // With a flat contrast-only recipe the two edges must be near-identical
+    // (the wrapped noise is continuous across them).
+    const size = 32;
+    const image = renderSurfaceTexture(
+      { seed: 42, base: [128, 128, 128], contrast: 0.3 },
+      size,
+    );
+    let total_difference = 0;
+    for (let y = 0; y < size; y++) {
+      const left = pixelAt(image, 0, y)[0]!;
+      const right = pixelAt(image, size - 1, y)[0]!;
+      total_difference += Math.abs(left - right);
+    }
+    // One noise cell step across the seam: small, never a hard edge
+    expect(total_difference / size).toBeLessThan(10);
+  });
+});
+
+describe("block textures", () => {
+  it("textures every cube block except the portal", () => {
+    for (const block_type of BLOCK_TYPES) {
+      const definition = getBlockTypeDefinition(block_type);
+      const image = renderBlockFaceTexture(block_type);
+      if (definition.shape !== "cube" || block_type === "PORTAL") {
+        expect(image).toBeNull();
+        continue;
+      }
+      expect(image).not.toBeNull();
+      expect(image!.width).toBe(BLOCK_FACE_TEXTURE_SIZE);
+      expect(distinctColors(image!)).toBeGreaterThan(4);
+    }
+  });
+
+  it("cuts block faces from the same recipe as the matching terrain", () => {
+    // The first 16x16 block of the dirt terrain tile and the dirt block face
+    // are both rendered at 16 px/unit from one recipe, so they share their
+    // palette (the exact pixels differ since the noise wraps at different
+    // sizes).
+    const terrain = renderTerrainTexture("DIRT");
+    const face = renderBlockFaceTexture("DIRT")!;
+    const terrainColors = new Set<string>();
+    for (let i = 0; i < terrain.data.length; i += 4) {
+      terrainColors.add(terrain.data.slice(i, i + 3).join(","));
+    }
+    let shared = 0;
+    let total = 0;
+    for (let i = 0; i < face.data.length; i += 4) {
+      total++;
+      if (terrainColors.has(face.data.slice(i, i + 3).join(","))) shared++;
+    }
+    expect(shared / total).toBeGreaterThan(0.5);
+  });
+});
+
+describe("sprites", () => {
+  it("rasterizes palette rows with '.' transparent", () => {
+    const image = rasterizeSprite(["a.", ".a"], { a: [1, 2, 3, 255] });
+    expect(image.width).toBe(2);
+    expect(image.height).toBe(2);
+    expect(pixelAt(image, 0, 0)).toEqual([1, 2, 3, 255]);
+    expect(pixelAt(image, 1, 0)).toEqual([0, 0, 0, 0]);
+    expect(pixelAt(image, 1, 1)).toEqual([1, 2, 3, 255]);
+    expect(() => rasterizeSprite(["a", "aa"], { a: [0, 0, 0, 255] })).toThrow();
+    expect(() => rasterizeSprite(["x"], { a: [0, 0, 0, 255] })).toThrow();
+  });
+
+  it("draws the plant sprites with transparent surroundings and an opaque base", () => {
+    const sprites = [
+      renderTallGrassSprite(),
+      ...FLOWER_VARIANTS.map((variant) => renderFlowerSprite(variant)),
+      renderStonesSprite(),
+    ];
+    for (const sprite of sprites) {
+      expect(sprite.width).toBe(16);
+      expect(sprite.height).toBe(16);
+      // Corners are always sky
+      expect(pixelAt(sprite, 0, 0)[3]).toBe(0);
+      expect(pixelAt(sprite, 15, 15)[3]).toBe(0);
+      let opaque = 0;
+      for (let i = 3; i < sprite.data.length; i += 4) {
+        if (sprite.data[i] === 255) opaque++;
+      }
+      expect(opaque).toBeGreaterThan(20);
+      expect(opaque).toBeLessThan(200);
+    }
+  });
+
+  it("gives every flower variant its own petal colour", () => {
+    const heads = FLOWER_VARIANTS.map((variant) =>
+      pixelAt(renderFlowerSprite(variant), 6, 2).join(","),
+    );
+    expect(new Set(heads).size).toBe(FLOWER_VARIANTS.length);
+  });
+});

@@ -1,10 +1,12 @@
 import type { BlockType } from "@lorahworld/common/Blocks";
 
 /**
- * The flat base color each voxel block type renders with. Kept adjacent to
- * (and in the same palette family as) the terrain colors so placed blocks
- * read as part of the world: a dirt block matches the dirt cliff bands, sand
- * matches the beaches, stone matches the rock.
+ * The representative flat color of each voxel block type: what untextured
+ * materials (the portal, the stones) and the placement ghost render with,
+ * and the base colour the textured cubes' pixel art is built from (see
+ * `../textures/pixel-textures.ts`). Kept in the same palette family as the
+ * terrain colors so placed blocks read as part of the world: a dirt block
+ * matches the dirt cliff bands, sand matches the beaches, stone the rock.
  */
 export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   DIRT: "#7A5230",
@@ -13,6 +15,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   WOOD_LOG: "#6E4A24",
   LEAVES: "#2E8B3D",
   PORTAL: "#8B3DCF",
+  TALL_GRASS: "#4EA030",
+  FLOWER: "#D63434",
+  STONES: "#8A8580",
 };
 
 /** Leaves render slightly translucent so canopies feel like foliage. */

@@ -2,8 +2,8 @@
  * Every kind of voxel block that can exist in the world — either generated
  * with the terrain (tree trunks, canopies) or placed by players on the block
  * grid. Block types are data, like item types and spells: adding one is a
- * registry entry here (plus a color entry in the client's block renderer),
- * not a new code path.
+ * registry entry here (plus a colour/texture entry in the client's block
+ * appearance modules), not a new code path.
  */
 export const BLOCK_TYPES = [
   "DIRT",
@@ -12,6 +12,9 @@ export const BLOCK_TYPES = [
   "WOOD_LOG",
   "LEAVES",
   "PORTAL",
+  "TALL_GRASS",
+  "FLOWER",
+  "STONES",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -23,10 +26,30 @@ export function isValidBlockType(value: unknown): value is BlockType {
   );
 }
 
+/**
+ * How a block fills its lattice cell. Every block occupies exactly one cell
+ * for the purposes of the block grid (placement, breaking, persistence), but
+ * not every block *looks* like a cube:
+ *
+ * - `cube`: a full unit cube filling the cell.
+ * - `cross`: two crossed vertical sprite planes rising from the cell floor —
+ *   the Minecraft-style plant shape used for grass tufts and flowers.
+ * - `rock_pile`: a few small stones scattered on the cell floor.
+ *
+ * Shape is presentation: the client's block renderer picks its geometry from
+ * it. Collision comes from `solid` alone, and every non-cubic shape is
+ * non-solid — a decoration you walk through, never a ledge you stand on.
+ */
+export const BLOCK_SHAPES = ["cube", "cross", "rock_pile"] as const satisfies readonly string[];
+
+export type BlockShape = (typeof BLOCK_SHAPES)[number];
+
 export interface IBlockTypeDefinition {
   readonly block_type: BlockType;
   readonly display_name: string;
   readonly description: string;
+  /** How the block fills its cell visually (see {@link BlockShape}). */
+  readonly shape: BlockShape;
   /**
    * Solid blocks contribute their column top to the shared ground height
    * sampler: players (and mobs) stand on them and collide with their sides.
@@ -42,24 +65,28 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     block_type: "DIRT",
     display_name: "Dirt Block",
     description: "A humble clod of earth. The bedrock of every great castle.",
+    shape: "cube",
     solid: true,
   },
   SAND: {
     block_type: "SAND",
     display_name: "Sand Block",
     description: "Sun-bleached sand scooped from a beach or desert dune.",
+    shape: "cube",
     solid: true,
   },
   STONE: {
     block_type: "STONE",
     display_name: "Stone Block",
     description: "Quarried stone. Found beneath the dirt wherever cliffs show.",
+    shape: "cube",
     solid: true,
   },
   WOOD_LOG: {
     block_type: "WOOD_LOG",
     display_name: "Wood Log",
     description: "A rough-hewn log, the same timber forest trees grow from.",
+    shape: "cube",
     solid: true,
   },
   LEAVES: {
@@ -67,6 +94,7 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     display_name: "Leaves",
     description:
       "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
+    shape: "cube",
     solid: false,
   },
   // Deliberately non-solid: a portal teleports whoever *overlaps* its cell
@@ -77,6 +105,31 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     display_name: "Portal Block",
     description:
       "A shimmering gateway attuned to another world. Step into it to travel there.",
+    shape: "cube",
+    solid: false,
+  },
+  TALL_GRASS: {
+    block_type: "TALL_GRASS",
+    display_name: "Tall Grass",
+    description:
+      "A tuft of wild grass swaying on the plains. Walk straight through it.",
+    shape: "cross",
+    solid: false,
+  },
+  FLOWER: {
+    block_type: "FLOWER",
+    display_name: "Wildflower",
+    description:
+      "A wildflower nodding on its stem, in whichever colour the meadow felt like that day.",
+    shape: "cross",
+    solid: false,
+  },
+  STONES: {
+    block_type: "STONES",
+    display_name: "Stones",
+    description:
+      "A scattering of loose stones. Small enough to step over without breaking stride.",
+    shape: "rock_pile",
     solid: false,
   },
 };

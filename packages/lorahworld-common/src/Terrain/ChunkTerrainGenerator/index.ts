@@ -41,8 +41,14 @@ export {
   describeBiomeChunkSurface,
   planChunkTrees,
   treeBlocks,
+  planChunkDecorations,
+  BIOME_DECORATION_COUNTS,
 } from "./biomes-terrain-generator";
-export type { BiomeId } from "./biomes-terrain-generator";
+export type {
+  BiomeId,
+  DecorationBlockType,
+  IDecorationPlan,
+} from "./biomes-terrain-generator";
 export {
   chunkBorderSegment,
   cliffGapFaceForBorder,
@@ -50,5 +56,11 @@ export {
   neighbourChunkCoords,
 } from "./chunk-border-helpers";
 export type { IChunkBorderSegment } from "./chunk-border-helpers";
-export { hashStringToSeed } from "./noise";
+export {
+  hashStringToSeed,
+  hashLatticePoint,
+  valueNoise2d,
+  fractalValueNoise2d,
+} from "./noise";
+export type { INoiseOctave } from "./noise";
 export { default as generateUniqueTerrainId } from "./generateUniqueTerrainId";

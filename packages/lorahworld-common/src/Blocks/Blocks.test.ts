@@ -22,6 +22,7 @@ import {
   createWorldGroundHeightSampler,
 } from "./block-collision";
 import { raycastWorldTarget } from "./block-raycast";
+import { listBlockTypeDefinitions } from "./BlockType";
 import type { FlatTerrainDefinition, ShallowRampTerrainDefinition } from "@/Terrain";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
 
@@ -35,6 +36,31 @@ const flatTile = (origin: [number, number, number]): FlatTerrainDefinition => ({
   width: CHUNK_SIZE,
   length: CHUNK_SIZE,
   origin,
+});
+
+describe("Block type registry", () => {
+  it("keeps every non-cubic shape non-solid (decorations are walked through)", () => {
+    const definitions = listBlockTypeDefinitions();
+    expect(definitions.length).toBeGreaterThan(0);
+    for (const definition of definitions) {
+      if (definition.shape !== "cube") {
+        expect(definition.solid).toBe(false);
+      }
+    }
+    expect(definitions.some((d) => d.shape === "cross")).toBe(true);
+    expect(definitions.some((d) => d.shape === "rock_pile")).toBe(true);
+  });
+
+  it("ground decorations never raise the ground", () => {
+    const sample = createBlockColumnTopSampler([
+      createWorldBlock("TALL_GRASS", [0, 0, 0]),
+      createWorldBlock("FLOWER", [1, 0, 0]),
+      createWorldBlock("STONES", [2, 0, 0]),
+    ]);
+    expect(sample(0.5, 0.5)).toBeNull();
+    expect(sample(1.5, 0.5)).toBeNull();
+    expect(sample(2.5, 0.5)).toBeNull();
+  });
 });
 
 describe("Block cell math", () => {

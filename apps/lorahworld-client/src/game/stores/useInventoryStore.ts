@@ -28,9 +28,11 @@ function createInitialSlots(): (IInventoryItem | null)[] {
     null,
   );
   // Until item pickups exist, every player starts with a trusty tree stick
-  // (melee), a fire staff (casts fireballs), and a pouch of every buildable
-  // block (right click places on the block grid; left click breaks) — the
-  // portal block included, whose destination is chosen with /portal in chat.
+  // (melee), a fire staff (casts fireballs), and a pouch of buildable blocks
+  // (right click places on the block grid; left click breaks) — the portal
+  // block included, whose destination is chosen with /portal in chat, plus
+  // grass and a wildflower to plant. The hotbar is full at that point, so
+  // the stones item waits for pickups (stones still spawn with the terrain).
   slots[0] = createInventoryItem("tree_stick");
   slots[1] = createInventoryItem("fire_staff");
   slots[2] = createInventoryItem("dirt_block");
@@ -39,6 +41,8 @@ function createInitialSlots(): (IInventoryItem | null)[] {
   slots[5] = createInventoryItem("wood_block");
   slots[6] = createInventoryItem("leaves_block");
   slots[7] = createInventoryItem("portal_block");
+  slots[8] = createInventoryItem("tall_grass");
+  slots[9] = createInventoryItem("flower");
   return slots;
 }
 

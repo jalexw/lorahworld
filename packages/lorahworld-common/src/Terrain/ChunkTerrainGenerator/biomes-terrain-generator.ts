@@ -26,7 +26,11 @@
 //
 // Trees are emitted as voxel blocks (WOOD_LOG trunks, LEAVES canopies) via
 // generateChunkBlocks, entirely within their own chunk so chunk generation
-// stays independent and deterministic.
+// stays independent and deterministic. The same pass scatters ground
+// decorations — non-solid, non-cubic blocks (TALL_GRASS tufts, FLOWERs and
+// STONES) — across flat land chunks, with a per-biome mix: meadows of grass
+// and flowers on the plains, sparser undergrowth in forests, loose stones on
+// beaches, deserts and mountains.
 
 import {
   oppositeTerrainDirection,
@@ -105,6 +109,7 @@ const NOISE_CONTRAST = 2.4;
 // elevation field (which uses the seed as-is).
 const MOISTURE_SEED_OFFSET = 0x5eed_b10b;
 const TREE_SEED_OFFSET = 0x7ee5_eed5;
+const DECORATION_SEED_OFFSET = 0x0dec_0a7e;
 
 export const BIOME_IDS = [
   "ocean",
@@ -415,14 +420,127 @@ export function treeBlocks(plan: ITreePlan): WorldBlockDefinition[] {
   return [...blocks.values()];
 }
 
+/** A block type the generator may scatter on a chunk's surface. */
+export type DecorationBlockType = Extract<
+  BlockType,
+  "TALL_GRASS" | "FLOWER" | "STONES"
+>;
+
+/**
+ * How many of each decoration a chunk of a biome rolls, as inclusive
+ * [min, max] ranges. Exported so the wiki can quote them.
+ */
+export const BIOME_DECORATION_COUNTS: Record<
+  BiomeId,
+  Readonly<Record<DecorationBlockType, readonly [min: number, max: number]>>
+> = {
+  ocean: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [0, 0] },
+  beach: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [0, 2] },
+  desert: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [0, 2] },
+  plains: { TALL_GRASS: [6, 10], FLOWER: [1, 3], STONES: [0, 1] },
+  forest: { TALL_GRASS: [3, 6], FLOWER: [0, 2], STONES: [0, 2] },
+  mountains: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [2, 4] },
+};
+
+const DECORATION_ORDER: readonly DecorationBlockType[] = [
+  "TALL_GRASS",
+  "FLOWER",
+  "STONES",
+];
+
+export interface IDecorationPlan {
+  block_type: DecorationBlockType;
+  /** Lattice cell resting on the chunk's surface. */
+  cell: BlockCellPosition;
+}
+
+/**
+ * Deterministic ground decoration plans for a chunk: grass tufts, flowers
+ * and stones scattered over flat land chunks per {@link BIOME_DECORATION_COUNTS}.
+ * Like trees they never grow on ramps (a tuft would float off the slope) or
+ * on the spawn plaza, and a cell already rooting a tree trunk is skipped.
+ * Every cell lies inside the chunk, so generation stays per-chunk
+ * independent; two decorations rolling the same cell keep only the first.
+ */
+export function planChunkDecorations(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
+): IDecorationPlan[] {
+  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
+    return [];
+  }
+  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const counts = BIOME_DECORATION_COUNTS[biome];
+  if (DECORATION_ORDER.every((kind) => counts[kind][1] === 0)) {
+    return [];
+  }
+  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
+  if (surface.geometry_type !== "flat") {
+    return [];
+  }
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const surface_cell_y = blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP);
+  const taken = new Set<string>();
+  for (const tree of planChunkTrees(seed, chunk_x, chunk_y, chunk_size)) {
+    taken.add(`${tree.trunk_x - chunk_x * chunk_size},${tree.trunk_z - chunk_y * chunk_size}`);
+  }
+  const decoration_seed = (seed + DECORATION_SEED_OFFSET) >>> 0;
+  const plans: IDecorationPlan[] = [];
+  DECORATION_ORDER.forEach((block_type, kind_index): void => {
+    const [min, max] = counts[block_type];
+    if (max <= 0) {
+      return;
+    }
+    // Salt every hash with the decoration kind so the kinds are decorrelated
+    // from each other and from the tree hashes.
+    const salt = (kind_index + 1) * 101;
+    const roll = hashLatticePoint(
+      decoration_seed,
+      chunk_x * 53 + salt,
+      chunk_y * 59 - salt,
+    );
+    const count = min + Math.floor(roll * (max - min + 1));
+    for (let i = 0; i < count; i++) {
+      const hx = hashLatticePoint(
+        decoration_seed,
+        chunk_x * 37 + i * 5 + salt,
+        chunk_y * 41 - i * 3 + salt,
+      );
+      const hz = hashLatticePoint(
+        decoration_seed,
+        chunk_y * 43 - i * 7 - salt,
+        chunk_x * 47 + i * 11 - salt,
+      );
+      const local_x = Math.floor(hx * chunk_size);
+      const local_z = Math.floor(hz * chunk_size);
+      const key = `${local_x},${local_z}`;
+      if (taken.has(key)) {
+        continue;
+      }
+      taken.add(key);
+      plans.push({
+        block_type,
+        cell: [
+          chunk_x * chunk_size + local_x,
+          surface_cell_y,
+          chunk_y * chunk_size + local_z,
+        ],
+      });
+    }
+  });
+  return plans;
+}
+
 export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
   id: BIOMES_TERRAIN_GENERATOR_ID,
   display_name: "Biomes",
   description:
     "Two seeded noise fields shape every chunk: elevation carves oceans, " +
     "beaches and stone mountains while moisture splits the land into desert, " +
-    "plains and forest — with voxel trees, and layered cliffs showing the " +
-    "stone beneath the topsoil.",
+    "plains and forest — with voxel trees, meadows of grass and wildflowers, " +
+    "loose stones, and layered cliffs showing the stone beneath the topsoil.",
   generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;
     const chunk_x: number = chunkCoords.x;
@@ -500,6 +618,20 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
         seen.add(key);
         blocks.push(block);
       }
+    }
+    for (const plan of planChunkDecorations(
+      seed,
+      chunkCoords.x,
+      chunkCoords.y,
+      chunk_size,
+    )) {
+      const [x, y, z] = plan.cell;
+      const key = blockCellKey(x, y, z);
+      if (seen.has(key)) {
+        continue; // never overwrite a tree block
+      }
+      seen.add(key);
+      blocks.push(createWorldBlock(plan.block_type, plan.cell));
     }
     return blocks;
   },

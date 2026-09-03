@@ -3,30 +3,27 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
 import { extend } from "@react-three/fiber";
 import {
-  BoxGeometry,
-  Color,
   DynamicDrawUsage,
   InstancedMesh,
   Matrix4,
   MeshStandardMaterial,
+  Quaternion,
+  Vector3,
 } from "three";
 import {
-  BLOCK_SIZE,
-  BLOCK_TYPES,
-  blockCellCenter,
+  getBlockTypeDefinition,
   type BlockType,
   type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
 import useBlocksStore from "@/stores/useBlocksStore";
 import {
-  BLOCK_TYPE_COLORS,
-  LEAVES_OPACITY,
-  PORTAL_EMISSIVE_COLOR,
-  PORTAL_EMISSIVE_INTENSITY,
-  PORTAL_OPACITY,
-} from "./block-colors";
+  createBlockMaterial,
+  doesBlockShapeCastShadow,
+  getBlockShapeGeometry,
+} from "./block-appearance";
+import { computeBlockInstancePlacement } from "./block-instance-placement";
 
-extend({ InstancedMesh, BoxGeometry, MeshStandardMaterial });
+extend({ InstancedMesh, MeshStandardMaterial });
 
 // Instanced meshes are allocated in steps of this many instances: enough
 // headroom that placing blocks rarely reallocates, small enough that a
@@ -44,36 +41,32 @@ function instanceCapacityFor(count: number): number {
   );
 }
 
-const SHARED_UNIT_BOX = new BoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
-
-interface IBlockTypeInstancesProps {
+/** A group of blocks drawn with one geometry + material: a type's variant. */
+interface IBlockInstanceGroup {
   block_type: BlockType;
-  blocks: readonly WorldBlockDefinition[];
+  variant: number;
+  blocks: WorldBlockDefinition[];
 }
 
-/** One InstancedMesh drawing every block of a single type. */
-function BlockTypeInstances({
-  block_type,
-  blocks,
-}: IBlockTypeInstancesProps): ReactElement | null {
-  const meshRef = useRef<InstancedMesh>(null);
+type InstanceGroupKey = `${BlockType}#${number}`;
 
-  const material = useMemo((): MeshStandardMaterial => {
-    const isLeaves: boolean = block_type === "LEAVES";
-    const isPortal: boolean = block_type === "PORTAL";
-    const standard = new MeshStandardMaterial({
-      color: new Color(BLOCK_TYPE_COLORS[block_type]),
-      roughness: isPortal ? 0.4 : 0.95,
-      transparent: isLeaves || isPortal,
-      opacity: isLeaves ? LEAVES_OPACITY : isPortal ? PORTAL_OPACITY : 1,
-    });
-    if (isPortal) {
-      // Self-lit so gateways glow through the night (see block-colors.ts)
-      standard.emissive = new Color(PORTAL_EMISSIVE_COLOR);
-      standard.emissiveIntensity = PORTAL_EMISSIVE_INTENSITY;
-    }
-    return standard;
-  }, [block_type]);
+interface IBlockTypeInstancesProps {
+  group: IBlockInstanceGroup;
+}
+
+/** One InstancedMesh drawing every block of a single type variant. */
+function BlockTypeInstances({
+  group,
+}: IBlockTypeInstancesProps): ReactElement | null {
+  const { block_type, variant, blocks } = group;
+  const meshRef = useRef<InstancedMesh>(null);
+  const shape = getBlockTypeDefinition(block_type).shape;
+  const geometry = getBlockShapeGeometry(shape);
+
+  const material = useMemo(
+    (): MeshStandardMaterial => createBlockMaterial(block_type, variant),
+    [block_type, variant],
+  );
   useEffect(() => {
     return (): void => {
       material.dispose();
@@ -92,20 +85,25 @@ function BlockTypeInstances({
       return;
     }
     const matrix = new Matrix4();
+    const position = new Vector3();
+    const rotation = new Quaternion();
+    const scale = new Vector3();
+    const up = new Vector3(0, 1, 0);
     const count = blocks.length;
     for (let i = 0; i < count; i++) {
-      const [x, y, z] = blocks[i]!.position;
-      // The box geometry is centered on its origin
-      matrix.setPosition(
-        blockCellCenter(x),
-        blockCellCenter(y),
-        blockCellCenter(z),
+      const placement = computeBlockInstancePlacement(
+        block_type,
+        blocks[i]!.position,
       );
+      position.set(...placement.position);
+      rotation.setFromAxisAngle(up, placement.yaw);
+      scale.setScalar(placement.scale);
+      matrix.compose(position, rotation, scale);
       mesh.setMatrixAt(i, matrix);
     }
     mesh.count = count;
     mesh.instanceMatrix.needsUpdate = true;
-  }, [blocks]);
+  }, [block_type, blocks]);
 
   if (blocks.length === 0) {
     return null;
@@ -117,14 +115,14 @@ function BlockTypeInstances({
       // instance buffer size is fixed at construction.
       key={capacity}
       ref={meshRef}
-      args={[SHARED_UNIT_BOX, material, capacity]}
+      args={[geometry, material, capacity]}
       // Draw nothing until the layout effect above has written real
       // matrices; it raises the count to the live block total afterwards.
       count={0}
       onUpdate={(mesh: InstancedMesh): void => {
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       }}
-      castShadow
+      castShadow={doesBlockShapeCastShadow(shape)}
       receiveShadow
     />
   );
@@ -132,40 +130,46 @@ function BlockTypeInstances({
 
 /**
  * Draws every voxel block the client knows about: one InstancedMesh per
- * block type (the first instanced rendering in the client — one draw call
- * per type instead of one mesh per block).
+ * block type variant — one draw call per look instead of one mesh per
+ * block. Cubes, crossed-plane plants and rock piles each draw their shape's
+ * shared geometry with per-instance placement from
+ * `block-instance-placement.ts`.
  */
 export default function BlocksRenderer(): ReactElement {
   const block_map = useBlocksStore((store) => store.block_map);
 
-  const blocksByType = useMemo(() => {
-    const grouped = new Map<BlockType, WorldBlockDefinition[]>();
+  const groups = useMemo((): IBlockInstanceGroup[] => {
+    const grouped = new Map<InstanceGroupKey, IBlockInstanceGroup>();
     for (const block of Object.values(block_map)) {
-      const group = grouped.get(block.block_type);
+      const { variant } = computeBlockInstancePlacement(
+        block.block_type,
+        block.position,
+      );
+      const key: InstanceGroupKey = `${block.block_type}#${variant}`;
+      const group = grouped.get(key);
       if (group) {
-        group.push(block);
+        group.blocks.push(block);
       } else {
-        grouped.set(block.block_type, [block]);
+        grouped.set(key, {
+          block_type: block.block_type,
+          variant,
+          blocks: [block],
+        });
       }
     }
-    return grouped;
+    return [...grouped.values()];
   }, [block_map]);
 
   return (
     <group>
-      {BLOCK_TYPES.map((block_type): ReactElement | null => {
-        const blocks = blocksByType.get(block_type);
-        if (!blocks || blocks.length === 0) {
-          return null;
-        }
-        return (
+      {groups.map(
+        (group): ReactElement => (
           <BlockTypeInstances
-            key={block_type}
-            block_type={block_type}
-            blocks={blocks}
+            key={`${group.block_type}#${group.variant}`}
+            group={group}
           />
-        );
-      })}
+        ),
+      )}
     </group>
   );
 }

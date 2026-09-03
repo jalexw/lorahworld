@@ -14,8 +14,50 @@ import {
 } from "@lorahworld/common/TerrainGeometry";
 import { Grid } from "@react-three/drei";
 import { memo, ReactElement } from "react";
-import TerrainQuadMesh from "./TerrainQuadMesh";
-import { CLIFF_FACE_COLOR, TERRAIN_TYPE_COLORS } from "./terrain-colors";
+import TerrainQuadMesh, {
+  type TerrainQuadCorners,
+  type TerrainQuadUvs,
+} from "./TerrainQuadMesh";
+import { CLIFF_FACE_TINT, TERRAIN_SURFACE_TINT } from "./terrain-colors";
+import { getTerrainTexture } from "../textures/texture-factory";
+import { TERRAIN_TEXTURE_WORLD_SPAN } from "../textures/pixel-textures";
+
+/**
+ * Terrain textures are mapped in *world* space — one texture repeat every
+ * TERRAIN_TEXTURE_WORLD_SPAN units, anchored to the world origin — so the
+ * pattern runs seamlessly across tile borders and never stretches with a
+ * tile's size. Surfaces are projected from above (u = x, v = z); ramps get
+ * a slight foreshortening, which is invisible at their pitch.
+ */
+function surfaceUvs(terrain: SurfaceTerrainDefinition): TerrainQuadUvs {
+  const [ox, , oz] = terrain.origin;
+  const s = TERRAIN_TEXTURE_WORLD_SPAN;
+  return [
+    [ox / s, oz / s],
+    [ox / s, (oz + terrain.length) / s],
+    [(ox + terrain.width) / s, oz / s],
+    [(ox + terrain.width) / s, (oz + terrain.length) / s],
+  ];
+}
+
+/**
+ * Cliff faces are projected from the side: u runs along the face (by the
+ * world position along its axis, so adjoining faces continue each other's
+ * pattern), v is the world height.
+ */
+function cliffUvs(terrain: CliffTerrainDefinition): TerrainQuadUvs {
+  const { bottom_start, bottom_end, top_start, top_end } =
+    cliffFaceCorners(terrain);
+  const s = TERRAIN_TEXTURE_WORLD_SPAN;
+  const along = (corner: [number, number, number]): number =>
+    (corner[0] + corner[2]) / s;
+  return [
+    [along(bottom_start), bottom_start[1] / s],
+    [along(bottom_end), bottom_end[1] / s],
+    [along(top_start), top_start[1] / s],
+    [along(top_end), top_end[1] / s],
+  ];
+}
 
 function TerrainSurfaceTile({
   terrain,
@@ -40,7 +82,9 @@ function TerrainSurfaceTile({
     <>
       <TerrainQuadMesh
         corners={corners}
-        color={TERRAIN_TYPE_COLORS[terrain.terrain_type]}
+        uvs={surfaceUvs(terrain)}
+        map={getTerrainTexture(terrain.terrain_type)}
+        color={TERRAIN_SURFACE_TINT}
       />
       {showGrid && (
         <Grid
@@ -57,8 +101,6 @@ function TerrainSurfaceTile({
   );
 }
 
-type TerrainQuadCorners = Parameters<typeof TerrainQuadMesh>[0]["corners"];
-
 function TerrainCliffFace({
   terrain,
 }: {
@@ -72,8 +114,16 @@ function TerrainCliffFace({
     top_start,
     top_end,
   ] as const satisfies TerrainQuadCorners;
+  // Each face is textured as the geological layer it is (dirt band, sand,
+  // stone) and darkened against the sunlit surfaces for depth contrast.
   return (
-    <TerrainQuadMesh corners={corners} color={CLIFF_FACE_COLOR} doubleSided />
+    <TerrainQuadMesh
+      corners={corners}
+      uvs={cliffUvs(terrain)}
+      map={getTerrainTexture(terrain.terrain_type)}
+      color={CLIFF_FACE_TINT}
+      doubleSided
+    />
   );
 }
 

@@ -340,7 +340,11 @@ On the client, blocks live in `stores/useBlocksStore` and render as one
 `InstancedMesh` per block type *variant* (`game/world/blocks/BlocksRenderer.tsx`;
 the per-group instance buffer grows in allocation steps as block counts
 do, with matrices written in a layout effect so growth and additions never
-flash). `block-appearance.ts` owns the shared geometry per shape (unit
+flash; `block-instance-mesh.ts` does that writing and recomputes the mesh's
+bounding sphere with it — three.js frustum-culls a whole InstancedMesh
+against a sphere it computes lazily once and never refreshes, so without
+the recompute every chunk streamed in later was culled along with the
+first chunk's blocks whenever that cluster left the camera's view). `block-appearance.ts` owns the shared geometry per shape (unit
 cube, crossed planes, a merged pile of three flattened dodecahedra) and
 builds each type's material (textured cube faces, alpha-tested cut-out
 sprites for plants, flat-shaded grey for stones — flat colours in

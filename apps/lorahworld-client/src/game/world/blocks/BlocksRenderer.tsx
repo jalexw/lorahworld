@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
-import { extend } from "@react-three/fiber";
 import {
-  DynamicDrawUsage,
-  InstancedMesh,
-  Matrix4,
-  MeshStandardMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+} from "react";
+import { extend } from "@react-three/fiber";
+import { DynamicDrawUsage, InstancedMesh, MeshStandardMaterial } from "three";
 import {
   getBlockTypeDefinition,
   type BlockType,
@@ -22,6 +21,7 @@ import {
   getBlockShapeGeometry,
 } from "./block-appearance";
 import { computeBlockInstancePlacement } from "./block-instance-placement";
+import { writeBlockInstances } from "./block-instance-mesh";
 
 extend({ InstancedMesh, MeshStandardMaterial });
 
@@ -78,31 +78,16 @@ function BlockTypeInstances({
   // Layout effect (not a plain effect) so the matrices are written before
   // the browser paints: a freshly (re)mounted mesh never shows a frame with
   // count 0, and a newly placed block appears the same frame it lands in
-  // the store.
+  // the store. `writeBlockInstances` also refreshes the mesh's bounding
+  // sphere — the one three.js frustum-culls the whole group against — so
+  // blocks from chunks streamed in later are never culled along with the
+  // first chunk's cluster.
   useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) {
       return;
     }
-    const matrix = new Matrix4();
-    const position = new Vector3();
-    const rotation = new Quaternion();
-    const scale = new Vector3();
-    const up = new Vector3(0, 1, 0);
-    const count = blocks.length;
-    for (let i = 0; i < count; i++) {
-      const placement = computeBlockInstancePlacement(
-        block_type,
-        blocks[i]!.position,
-      );
-      position.set(...placement.position);
-      rotation.setFromAxisAngle(up, placement.yaw);
-      scale.setScalar(placement.scale);
-      matrix.compose(position, rotation, scale);
-      mesh.setMatrixAt(i, matrix);
-    }
-    mesh.count = count;
-    mesh.instanceMatrix.needsUpdate = true;
+    writeBlockInstances(mesh, block_type, blocks);
   }, [block_type, blocks]);
 
   if (blocks.length === 0) {

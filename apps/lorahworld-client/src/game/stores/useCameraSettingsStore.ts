@@ -20,9 +20,10 @@ export interface ICameraSettingsStore {
    */
   height: number;
   /**
-   * Third-person only: how far the camera boom sits to the right of the aim
-   * line — the over-the-shoulder framing. Zero is the classic dead-centre
-   * follow-cam.
+   * Third-person only: how far the camera boom sits to the side of the aim
+   * line — the over-the-shoulder framing. Positive is over the right
+   * shoulder, negative over the left, and zero (the default) is the classic
+   * dead-centre follow-cam.
    */
   shoulderOffset: number;
   setDistance: (distance: number) => void;

@@ -327,10 +327,10 @@ async function captureMultiplayer(
         if (!self || !other) {
           throw new Error("Player positions disappeared before aiming!");
         }
-        // The third-person camera hangs over player one's shoulder, keeping
-        // their model left of the sight line — so aiming dead-on frames
-        // player two by the crosshair with player one beside them, both in
-        // frame and neither hiding the other.
+        // The third-person camera hangs behind and well above player one,
+        // looking down over their head toward the crosshair — so aiming
+        // dead-on frames player two by the crosshair with player one low in
+        // the foreground, both in frame.
         // Yaw convention: 0 faces +z, forward = (sin yaw, 0, cos yaw).
         const yaw: number = Math.atan2(
           other[0] - self[0],

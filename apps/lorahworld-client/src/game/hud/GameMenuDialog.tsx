@@ -218,7 +218,12 @@ function GameMenuDialog(): ReactElement {
                 </div>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="camera-shoulder-offset">
-                    Shoulder offset: {shoulderOffset.toFixed(2)}
+                    Shoulder offset: {shoulderOffset.toFixed(2)}{" "}
+                    {shoulderOffset > 0
+                      ? "(right)"
+                      : shoulderOffset < 0
+                        ? "(left)"
+                        : "(centred)"}
                   </Label>
                   <Slider
                     id="camera-shoulder-offset"

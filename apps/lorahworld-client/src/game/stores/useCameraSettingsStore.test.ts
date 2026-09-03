@@ -48,7 +48,7 @@ describe("useCameraSettingsStore", () => {
       THIRD_PERSON_HEIGHT_RANGE.max,
     );
 
-    useCameraSettingsStore.getState().setShoulderOffset(-2);
+    useCameraSettingsStore.getState().setShoulderOffset(-1000);
     expect(useCameraSettingsStore.getState().shoulderOffset).toBe(
       THIRD_PERSON_SHOULDER_OFFSET_RANGE.min,
     );
@@ -58,10 +58,15 @@ describe("useCameraSettingsStore", () => {
     );
   });
 
+  test("accepts a negative shoulder offset — the camera over the left shoulder", () => {
+    useCameraSettingsStore.getState().setShoulderOffset(-1.25);
+    expect(useCameraSettingsStore.getState().shoulderOffset).toBe(-1.25);
+  });
+
   test("reset restores the default framing", () => {
     useCameraSettingsStore.getState().setDistance(20);
     useCameraSettingsStore.getState().setHeight(6);
-    useCameraSettingsStore.getState().setShoulderOffset(0);
+    useCameraSettingsStore.getState().setShoulderOffset(1.25);
     useCameraSettingsStore.getState().resetCameraSettings();
     expect(useCameraSettingsStore.getState().distance).toBe(
       defaultCameraSettings.distance,

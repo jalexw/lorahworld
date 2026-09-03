@@ -161,24 +161,28 @@ aiming at:
 
 - `first_person` puts the camera at the character's eyes, looking along the
   orientation, and hides the character model.
-- `third_person` is a Fortnite-style over-the-shoulder camera: it hangs
-  behind the character, shifted to the right of the aim line — how far back,
-  from what height, and how far out over the shoulder are all player
-  settings (the game menu's "Camera Settings" section, sliders bounded by
-  `THIRD_PERSON_DISTANCE_RANGE` / `THIRD_PERSON_HEIGHT_RANGE` /
-  `THIRD_PERSON_SHOULDER_OFFSET_RANGE` and persisted in
-  `stores/useCameraSettingsStore.ts`) — and it looks *down the character's
+- `third_person` is a follow-behind aiming camera that can also be an
+  over-the-shoulder one: it hangs behind the character, optionally shifted
+  sideways off the aim line — how far back, from what height, and how far
+  out to which side are all player settings (the game menu's "Camera
+  Settings" section, sliders bounded by `THIRD_PERSON_DISTANCE_RANGE` /
+  `THIRD_PERSON_HEIGHT_RANGE` / `THIRD_PERSON_SHOULDER_OFFSET_RANGE` and
+  persisted in `stores/useCameraSettingsStore.ts`; the shoulder offset is
+  *signed* — positive puts the camera over the right shoulder, negative over
+  the left, zero directly behind) — and it looks *down the character's
   aim ray* rather than at the character. That ray starts at
   `THIRD_PERSON_AIM_HEIGHT` — deliberately `SPELL_CAST_HEIGHT`, so the ray is
   the exact line a cast projectile flies along, regardless of where the camera
   settings put the camera — and the camera converges on the point
   `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE` along it. The crosshair therefore
-  marks what the player will hit, well ahead of them, not their own back:
-  with a zero shoulder offset the camera, character and aim ray share one
-  vertical plane and the crosshair lands on the character's own torso. The
-  default offset keeps the sight line clear of the widest body build at the
-  tallest height scale, and the default boom height rides well above the aim
-  ray's origin, so the character stands low and left of the crosshair.
+  marks what the player will hit, well ahead of them, not their own back.
+  The defaults are a centred follow-cam (zero shoulder offset — camera,
+  character and aim ray share one vertical plane) hung nine units back and
+  five up: the boom rides well above the aim ray's origin, so the sight line
+  passes over the character's head and they stand low in the frame, directly
+  under the crosshair. A non-zero offset moves them to one side of it
+  instead (the tests pin that ±1.25 clears the widest body build at the
+  tallest height scale).
 
 Body-anchored camera heights (the first-person eye level and crouch drop, the
 third-person aim ray's origin) are scale-1 constants multiplied by the

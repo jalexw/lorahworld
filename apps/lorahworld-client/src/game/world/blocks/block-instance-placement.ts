@@ -1,0 +1,85 @@
+// block-instance-placement.ts
+//
+// Where, how big and which way round each rendered block instance goes,
+// from its lattice cell and its type's shape. Pure (no three.js) so the
+// renderer's per-instance transforms are unit-testable:
+//
+//   - cubes fill their cell: centred, unrotated, unit scale;
+//   - cross-plane plants and rock piles stand on the cell floor, turned to a
+//     random yaw and slightly varied in size, so a meadow of one grass
+//     sprite never reads as a grid of copies. The variation hashes from the
+//     cell, so every client (and every re-render) agrees on it.
+//
+// Block types with several looks (flowers of different colours) also pick a
+// *variant* per instance the same way; the renderer draws each variant as
+// its own instanced mesh.
+
+import {
+  blockCellCenter,
+  blockCellMinCorner,
+  getBlockTypeDefinition,
+  type BlockCellPosition,
+  type BlockShape,
+  type BlockType,
+} from "@lorahworld/common/Blocks";
+import { hashLatticePoint } from "@lorahworld/common/Terrain";
+import { FLOWER_VARIANTS } from "../textures/pixel-textures";
+
+export interface IBlockInstancePlacement {
+  /** World-space anchor of the instance: the cell centre for cubes, the centre of the cell floor otherwise. */
+  position: [number, number, number];
+  /** Rotation about the vertical axis, radians. */
+  yaw: number;
+  /** Uniform scale. */
+  scale: number;
+  /** Which of the type's looks to draw, in [0, variant count). */
+  variant: number;
+}
+
+const PLACEMENT_SEED = 0xb10c_5eed;
+
+/** Number of distinct looks a block type renders with. */
+export function getBlockVariantCount(block_type: BlockType): number {
+  return block_type === "FLOWER" ? FLOWER_VARIANTS.length : 1;
+}
+
+/** Range of the size variation of the non-cubic shapes. */
+export const DECORATION_MIN_SCALE = 0.8 as const satisfies number;
+export const DECORATION_MAX_SCALE = 1 as const satisfies number;
+
+function cellHash(cell: BlockCellPosition, salt: number): number {
+  const [x, y, z] = cell;
+  return hashLatticePoint(
+    (PLACEMENT_SEED + salt) >>> 0,
+    x * 73 + y * 7 + salt,
+    z * 79 - y * 3 - salt,
+  );
+}
+
+export function computeBlockInstancePlacement(
+  block_type: BlockType,
+  cell: BlockCellPosition,
+): IBlockInstancePlacement {
+  const shape: BlockShape = getBlockTypeDefinition(block_type).shape;
+  const [x, y, z] = cell;
+  if (shape === "cube") {
+    return {
+      position: [blockCellCenter(x), blockCellCenter(y), blockCellCenter(z)],
+      yaw: 0,
+      scale: 1,
+      variant: 0,
+    };
+  }
+  const variant_count = getBlockVariantCount(block_type);
+  return {
+    position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
+    yaw: cellHash(cell, 1) * Math.PI * 2,
+    scale:
+      DECORATION_MIN_SCALE +
+      cellHash(cell, 2) * (DECORATION_MAX_SCALE - DECORATION_MIN_SCALE),
+    variant: Math.min(
+      variant_count - 1,
+      Math.floor(cellHash(cell, 3) * variant_count),
+    ),
+  };
+}

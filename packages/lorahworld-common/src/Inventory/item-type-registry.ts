@@ -61,6 +61,30 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/portal_block.png",
     use_action: { kind: "place_block", block_type: "PORTAL" },
   },
+  tall_grass: {
+    item_type_id: "tall_grass",
+    display_name: "Tall Grass",
+    description:
+      "A tuft of wild grass, plucked from the plains. Plant it anywhere the ground looks too tidy.",
+    icon_path: "/items/tall_grass.png",
+    use_action: { kind: "place_block", block_type: "TALL_GRASS" },
+  },
+  flower: {
+    item_type_id: "flower",
+    display_name: "Wildflower",
+    description:
+      "A wildflower with its roots still attached. Plants as a flower you can walk right through.",
+    icon_path: "/items/flower.png",
+    use_action: { kind: "place_block", block_type: "FLOWER" },
+  },
+  stones: {
+    item_type_id: "stones",
+    display_name: "Stones",
+    description:
+      "A pocketful of loose stones. Scatters onto the ground as a little pile you can step over.",
+    icon_path: "/items/stones.png",
+    use_action: { kind: "place_block", block_type: "STONES" },
+  },
 };
 
 export function getItemTypeDefinition(

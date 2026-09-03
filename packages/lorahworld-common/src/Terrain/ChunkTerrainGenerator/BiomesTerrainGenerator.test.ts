@@ -24,6 +24,8 @@ import BiomesTerrainGenerator, {
   describeBiomeChunkSurface,
   planChunkTrees,
   treeBlocks,
+  planChunkDecorations,
+  BIOME_DECORATION_COUNTS,
   OCEAN_HEIGHT_LEVEL,
   MOUNTAINS_MIN_HEIGHT_LEVEL,
 } from "./biomes-terrain-generator";
@@ -306,7 +308,11 @@ describe("BiomesTerrainGenerator", () => {
     let forestsWithTrees = 0;
     for (let x = -25; x <= 25; x++) {
       for (let y = -25; y <= 25; y++) {
-        const blocks = generateBlocks(x, y);
+        // Trees only; the ground decorations have their own test below
+        const blocks = generateBlocks(x, y).filter(
+          (block) =>
+            block.block_type === "WOOD_LOG" || block.block_type === "LEAVES",
+        );
         if (blocks.length === 0) continue;
 
         const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
@@ -350,6 +356,72 @@ describe("BiomesTerrainGenerator", () => {
       }
     }
     expect(forestsWithTrees).toBeGreaterThan(0);
+  });
+
+  it("scatters grass, flowers and stones over flat land chunks per biome, inside the chunk and on the surface", () => {
+    const seenKinds = new Set<string>();
+    const seenBiomes = new Set<string>();
+    for (let x = -25; x <= 25; x++) {
+      for (let y = -25; y <= 25; y++) {
+        const plans = planChunkDecorations(SEED, x, y, CHUNK_SIZE);
+        const biome = chunkBiome(SEED, x, y);
+        const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
+        if (surface.geometry_type !== "flat" || biome === "ocean") {
+          expect(plans).toHaveLength(0);
+          continue;
+        }
+        const level = biomeChunkHeightLevel(SEED, x, y);
+        const surface_y = level * TERRAIN_HEIGHT_STEP;
+        const min_x = x * CHUNK_SIZE;
+        const min_z = y * CHUNK_SIZE;
+        const counts = { TALL_GRASS: 0, FLOWER: 0, STONES: 0 };
+        const cells = new Set<string>();
+        for (const plan of plans) {
+          seenKinds.add(plan.block_type);
+          counts[plan.block_type]++;
+          const [bx, by, bz] = plan.cell;
+          expect(bx).toBeGreaterThanOrEqual(min_x);
+          expect(bx).toBeLessThan(min_x + CHUNK_SIZE);
+          expect(bz).toBeGreaterThanOrEqual(min_z);
+          expect(bz).toBeLessThan(min_z + CHUNK_SIZE);
+          expect(by).toBe(surface_y); // resting on the ground, not floating
+          const key = `${bx},${bz}`;
+          expect(cells.has(key)).toBe(false); // one decoration per cell
+          cells.add(key);
+        }
+        if (plans.length > 0) seenBiomes.add(biome);
+        // Never more than the biome's roll allows (collisions may yield fewer)
+        for (const kind of ["TALL_GRASS", "FLOWER", "STONES"] as const) {
+          expect(counts[kind]).toBeLessThanOrEqual(
+            BIOME_DECORATION_COUNTS[biome][kind][1],
+          );
+        }
+        // Decorations never share a cell with a tree trunk
+        for (const tree of planChunkTrees(SEED, x, y, CHUNK_SIZE)) {
+          expect(cells.has(`${tree.trunk_x},${tree.trunk_z}`)).toBe(false);
+        }
+        // ...and the generated chunk carries every planned decoration
+        const generated = generateBlocks(x, y);
+        for (const plan of plans) {
+          expect(
+            generated.some(
+              (block) =>
+                block.block_type === plan.block_type &&
+                block.position[0] === plan.cell[0] &&
+                block.position[1] === plan.cell[1] &&
+                block.position[2] === plan.cell[2],
+            ),
+          ).toBe(true);
+          expect(getBlockTypeDefinition(plan.block_type).solid).toBe(false);
+          expect(getBlockTypeDefinition(plan.block_type).shape).not.toBe("cube");
+        }
+      }
+    }
+    expect([...seenKinds].sort()).toEqual(["FLOWER", "STONES", "TALL_GRASS"]);
+    expect(seenBiomes.has("plains")).toBe(true);
+    expect(seenBiomes.has("mountains")).toBe(true);
+    // The spawn plaza stays clean
+    expect(planChunkDecorations(SEED, 0, 0, CHUNK_SIZE)).toHaveLength(0);
   });
 
   it("keeps tree canopies (leaves) non-solid so players can walk beneath them", () => {

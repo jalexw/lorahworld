@@ -1,0 +1,122 @@
+// texture-factory.ts
+//
+// Wraps the pure pixel images from pixel-textures.ts into three.js
+// DataTextures (no canvas, no image decoding — a DataTexture takes the RGBA
+// buffer as-is), cached per material so every terrain tile and every block
+// of a type shares one GPU texture for the life of the page. Magnification
+// is nearest-neighbour for a crisp pixel-art look; terrain and block faces
+// still get mipmaps so the pattern does not shimmer in the distance.
+
+import {
+  ClampToEdgeWrapping,
+  DataTexture,
+  LinearMipmapLinearFilter,
+  NearestFilter,
+  RepeatWrapping,
+  RGBAFormat,
+  SRGBColorSpace,
+  UnsignedByteType,
+} from "three";
+import type { TerrainType } from "@lorahworld/common/Terrain";
+import type { BlockType } from "@lorahworld/common/Blocks";
+import {
+  renderBlockFaceTexture,
+  renderFlowerSprite,
+  renderTallGrassSprite,
+  renderTerrainTexture,
+  type FlowerVariant,
+  type IPixelImage,
+} from "./pixel-textures";
+
+export interface IPixelTextureOptions {
+  /** Repeat (terrain, block faces) or clamp (sprites) beyond [0, 1]. */
+  wrap: "repeat" | "clamp";
+  /** Mipmapped minification (surfaces) or plain nearest (cut-out sprites). */
+  mipmaps: boolean;
+}
+
+/**
+ * A GPU texture from a pixel image. Pixel images are top row first (the
+ * PNG/canvas convention) while three.js samples v = 0 at the *first* row of a
+ * DataTexture, so the rows are flipped here rather than relying on the
+ * upload-time flip — that way a sprite's sky is at the top on every backend.
+ */
+export function createPixelTexture(
+  image: IPixelImage,
+  { wrap, mipmaps }: IPixelTextureOptions,
+): DataTexture {
+  const { width, height } = image;
+  const flipped = new Uint8Array(width * height * 4);
+  const row_bytes = width * 4;
+  for (let y = 0; y < height; y++) {
+    const source = image.data.subarray(y * row_bytes, (y + 1) * row_bytes);
+    flipped.set(source, (height - 1 - y) * row_bytes);
+  }
+  const texture = new DataTexture(
+    flipped,
+    width,
+    height,
+    RGBAFormat,
+    UnsignedByteType,
+  );
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT =
+    wrap === "repeat" ? RepeatWrapping : ClampToEdgeWrapping;
+  texture.magFilter = NearestFilter;
+  texture.generateMipmaps = mipmaps;
+  texture.minFilter = mipmaps ? LinearMipmapLinearFilter : NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+const terrainTextures = new Map<TerrainType, DataTexture>();
+const blockFaceTextures = new Map<BlockType, DataTexture | null>();
+const flowerTextures = new Map<FlowerVariant, DataTexture>();
+let tallGrassTexture: DataTexture | null = null;
+
+/** The tiling ground texture of a terrain type (see TERRAIN_TEXTURE_WORLD_SPAN). */
+export function getTerrainTexture(terrain_type: TerrainType): DataTexture {
+  let texture = terrainTextures.get(terrain_type);
+  if (!texture) {
+    texture = createPixelTexture(renderTerrainTexture(terrain_type), {
+      wrap: "repeat",
+      mipmaps: true,
+    });
+    terrainTextures.set(terrain_type, texture);
+  }
+  return texture;
+}
+
+/** The face texture of a cube block type, or null for untextured cubes. */
+export function getBlockFaceTexture(block_type: BlockType): DataTexture | null {
+  if (!blockFaceTextures.has(block_type)) {
+    const image = renderBlockFaceTexture(block_type);
+    blockFaceTextures.set(
+      block_type,
+      image ? createPixelTexture(image, { wrap: "repeat", mipmaps: true }) : null,
+    );
+  }
+  return blockFaceTextures.get(block_type) ?? null;
+}
+
+export function getTallGrassTexture(): DataTexture {
+  if (!tallGrassTexture) {
+    tallGrassTexture = createPixelTexture(renderTallGrassSprite(), {
+      wrap: "clamp",
+      mipmaps: false,
+    });
+  }
+  return tallGrassTexture;
+}
+
+export function getFlowerTexture(variant: FlowerVariant): DataTexture {
+  let texture = flowerTextures.get(variant);
+  if (!texture) {
+    texture = createPixelTexture(renderFlowerSprite(variant), {
+      wrap: "clamp",
+      mipmaps: false,
+    });
+    flowerTextures.set(variant, texture);
+  }
+  return texture;
+}

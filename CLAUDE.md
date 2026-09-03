@@ -311,7 +311,11 @@ Blocks are unit cubes snapped to the world-aligned integer lattice (cell
 surface — so blocks placed along sloped terrain sit on one global grid,
 partially embedding into slopes where the surface rises through their cell.
 `BlockType.ts` is the registry (`DIRT`, `SAND`, `STONE`, `WOOD_LOG`,
-`LEAVES`, `PORTAL` — each with a `solid` flag), `WorldBlockData.ts` is the per-world
+`LEAVES`, `PORTAL`, plus the ground decorations `TALL_GRASS`, `FLOWER`,
+`STONES` — each with a `solid` flag and a `shape`: `cube`, `cross` for the
+Minecraft-style crossed sprite planes of plants, or `rock_pile`; every
+non-cubic shape is non-solid, so a decoration is walked through and never
+stood on), `WorldBlockData.ts` is the per-world
 record living in the game state next to the terrain (cell-keyed blocks + a
 chunk index + a monotonic `revision` the ground-sampler caches invalidate
 on), and `block-collision.ts` folds solid blocks into the shared heightfield
@@ -333,10 +337,18 @@ Chunk streaming sends each chunk's blocks with its terrain in
 `terrainLoaded`.
 
 On the client, blocks live in `stores/useBlocksStore` and render as one
-`InstancedMesh` per block type (`game/world/blocks/BlocksRenderer.tsx`,
-colors in `block-colors.ts`; the per-type instance buffer grows in
-allocation steps as block counts do, with matrices written in a layout
-effect so growth and additions never flash). The local player's own edits
+`InstancedMesh` per block type *variant* (`game/world/blocks/BlocksRenderer.tsx`;
+the per-group instance buffer grows in allocation steps as block counts
+do, with matrices written in a layout effect so growth and additions never
+flash). `block-appearance.ts` owns the shared geometry per shape (unit
+cube, crossed planes, a merged pile of three flattened dodecahedra) and
+builds each type's material (textured cube faces, alpha-tested cut-out
+sprites for plants, flat-shaded grey for stones — flat colours in
+`block-colors.ts`); the pure `block-instance-placement.ts` decides each
+instance's transform — cubes fill their cell, plants and stones stand on
+the cell floor with a yaw, size and (for flowers) petal-colour variant
+hashed from the cell, so meadows never read as a grid of copies. The held
+`BlockItemModel` draws the same geometry and material in miniature. The local player's own edits
 apply *optimistically*: the store shows the place/break immediately and
 records a pending edit that the confirming `blockPlaced`/`blockBroken`
 event settles — or that rolls back (restoring the prior state) if no
@@ -344,8 +356,9 @@ confirmation arrives within `PENDING_BLOCK_EDIT_TTL_MS`. Chunk snapshot
 payloads never overwrite cells with an edit in flight, and
 `useCombatControls` mirrors the server's "no placing a solid block through
 yourself" check so doomed placements are skipped rather than flashed.
-Block items (`dirt_block` … `leaves_block`,
-seeded into the hotbar) declare `use_action: { kind: "place_block" }`, and
+Block items (`dirt_block` … `leaves_block`, `tall_grass`, `flower`,
+`stones` — all but `stones` seeded into the hotbar, which is full at ten
+slots) declare `use_action: { kind: "place_block" }`, and
 clicks follow the Minecraft convention while one is equipped: left click
 breaks (mines) the aimed-at block and right click places the held block,
 both targeted along the camera's sight line through the crosshair
@@ -358,6 +371,27 @@ covers is what gets targeted and cells behind the player's back never are;
 hits are clamped by the server's own reach rule
 (`isBlockCellWithinInteractionReach`, shared with `apply-block-edit.ts`).
 Generated tree blocks are breakable like player-placed ones.
+
+### Terrain & block textures (`game/world/textures/`)
+There are no texture asset files: every surface is a hand-authored pixel-art
+*recipe* (base colour, noise contrast, flecks, cracks, bark stripes) in
+`pixel-textures.ts`, rendered deterministically into an RGBA buffer by
+tileable value noise (the lattice wraps at the texture edge, hashed through
+the shared terrain-generator `hashLatticePoint`) — pure, DOM-free and unit
+tested like the synthesized sounds. `texture-factory.ts` wraps the buffers
+in cached three.js `DataTexture`s (nearest-neighbour magnification for the
+pixel look, mipmapped surfaces). Everything is authored at
+`PIXELS_PER_WORLD_UNIT` (16): terrain tiles span `TERRAIN_TEXTURE_WORLD_SPAN`
+(4 units) and are mapped in *world space* by `TerrainRenderer` (surfaces
+projected from above, cliff faces from the side by their world height), so
+the pattern runs seamlessly across tile borders and never stretches with a
+tile; cube block faces are 1-unit cuts of the *same* recipes, so a dirt
+block matches the dirt cliff band. Cliff faces render the texture of the
+geological layer they expose (dirt, sand, stone), darkened by
+`CLIFF_FACE_TINT`. The plant sprites (grass tuft, four flower colours) and
+the stones icon are palette-row sprites in the same module;
+`scripts/render-item-icons.ts` writes them out as the `public/items` PNGs
+so a decoration's hotbar icon is exactly its in-world sprite.
 
 ### Terrain streaming & render distance
 Two paths stream chunks to a client, both answered per player (unicast):
@@ -393,8 +427,13 @@ grass, SAND under sand, STONE under stone) with STONE below it — the
 "stone beneath the dirt". Trees are emitted as blocks by the generator's
 `generateChunkBlocks` (trunks rooted on the surface, canopies of non-solid
 leaves), always fully inside their own chunk so generation stays
-per-chunk-independent, and persisted with the chunk. The spawn plaza stays
-flat grass with no trees. (Generator ids must satisfy the base64url id
+per-chunk-independent, and persisted with the chunk. The same pass scatters
+ground decorations from `planChunkDecorations`: non-solid `TALL_GRASS`,
+`FLOWER` and `STONES` blocks resting on the surface of flat land chunks,
+rolled per biome from `BIOME_DECORATION_COUNTS` (grassy, flowery plains;
+sparser forest undergrowth; loose stones on beaches, deserts and
+mountains), never on a tree trunk's cell. The spawn plaza stays flat grass
+with no trees or decorations. (Generator ids must satisfy the base64url id
 schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`.)
 
 ### Test worlds (`packages/lorahworld-common/src/TestWorlds/`)

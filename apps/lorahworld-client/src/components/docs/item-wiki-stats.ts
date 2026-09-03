@@ -10,6 +10,7 @@ import {
 import {
   BLOCK_INTERACTION_REACH,
   getBlockTypeDefinition,
+  type BlockShape,
   type IBlockTypeDefinition,
 } from "@lorahworld/common/Blocks";
 import type {
@@ -45,6 +46,18 @@ export function describeItemUseAction(
  * does when used: a melee weapon swings with the shared melee tuning, a spell
  * focus inherits its cost and damage from the spell it casts.
  */
+const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
+  cube: "Cube",
+  cross: "Plant",
+  rock_pile: "Rock pile",
+};
+
+const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
+  cube: "Fills its whole cell on the block grid",
+  cross: "Crossed sprite planes standing on the cell floor, Minecraft-style",
+  rock_pile: "A few small stones scattered on the cell floor",
+};
+
 export function buildItemWikiStats(
   definition: ItemTypeDefinition,
 ): WikiStat[] {
@@ -82,6 +95,11 @@ export function buildItemWikiStats(
         hint: "Right click places onto the block grid; left click breaks the aimed-at block",
       },
       { label: "Reach", value: formatDistance(BLOCK_INTERACTION_REACH) },
+      {
+        label: "Shape",
+        value: BLOCK_SHAPE_LABELS[block.shape],
+        hint: BLOCK_SHAPE_HINTS[block.shape],
+      },
       {
         label: "Solid",
         value: block.solid ? "Yes" : "No",

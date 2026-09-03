@@ -1,0 +1,432 @@
+// pixel-textures.ts
+//
+// Procedural pixel-art textures for the terrain and the voxel blocks. There
+// are no texture asset files: every texture is a hand-authored *recipe* (a
+// base colour plus a few noise-driven layers — speckles, grains, cracks,
+// bark rings), rendered deterministically into an RGBA pixel buffer here,
+// and wrapped into a three.js texture by `texture-factory.ts`. Keeping the
+// pixel maths pure (no DOM, no three.js) is what makes it unit-testable in
+// bun, exactly like the synthesized sound effects and animation clips.
+//
+// Textures are authored at a fixed pixel density (PIXELS_PER_WORLD_UNIT) and
+// tile seamlessly: the value noise underneath wraps at the texture edge, so a
+// 4-unit terrain texture repeated across a chunk and a 1-unit block face cut
+// from the same recipe look like one continuous material. Terrain and block
+// faces therefore share recipes — a dirt block matches the dirt cliff band
+// it was quarried from.
+
+import type { TerrainType } from "@lorahworld/common/Terrain";
+import { hashLatticePoint } from "@lorahworld/common/Terrain";
+import type { BlockType } from "@lorahworld/common/Blocks";
+
+/** Texels per world unit — the pixel-art density every texture shares. */
+export const PIXELS_PER_WORLD_UNIT = 16 as const satisfies number;
+
+/**
+ * World units one terrain texture spans before repeating: large enough that
+ * the tiling is not obvious across a chunk, small enough to stay a tiny
+ * texture. Block faces span exactly one unit (see {@link BLOCK_FACE_TEXTURE_SIZE}).
+ */
+export const TERRAIN_TEXTURE_WORLD_SPAN = 4 as const satisfies number;
+export const TERRAIN_TEXTURE_SIZE =
+  TERRAIN_TEXTURE_WORLD_SPAN * PIXELS_PER_WORLD_UNIT;
+export const BLOCK_FACE_TEXTURE_SIZE = PIXELS_PER_WORLD_UNIT;
+/** Cross-plane sprites (grass tufts, flowers) are one block face in size. */
+export const BLOCK_SPRITE_TEXTURE_SIZE = PIXELS_PER_WORLD_UNIT;
+
+export type RGB = readonly [r: number, g: number, b: number];
+export type RGBA = readonly [r: number, g: number, b: number, a: number];
+
+export interface IPixelImage {
+  readonly width: number;
+  readonly height: number;
+  /** Row-major RGBA, top row first (the order canvases and PNGs use). */
+  readonly data: Uint8ClampedArray;
+}
+
+function clampByte(value: number): number {
+  return Math.max(0, Math.min(255, Math.round(value)));
+}
+
+function smoothstep(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function mix(a: RGB, b: RGB, t: number): RGB {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+}
+
+function scale(color: RGB, factor: number): RGB {
+  return [color[0] * factor, color[1] * factor, color[2] * factor];
+}
+
+/**
+ * Value noise that wraps every `period` lattice cells, so a texture sampled
+ * across `period * cell_size` pixels tiles seamlessly. Lattice coordinates
+ * are hashed through the shared terrain-generator hash, so the look is the
+ * same in every browser.
+ */
+export function tileableValueNoise(
+  seed: number,
+  x: number,
+  y: number,
+  cell_size: number,
+  period: number,
+): number {
+  const gx = Math.floor(x / cell_size);
+  const gy = Math.floor(y / cell_size);
+  const tx = smoothstep((x - gx * cell_size) / cell_size);
+  const ty = smoothstep((y - gy * cell_size) / cell_size);
+  const wrap = (v: number): number => ((v % period) + period) % period;
+  const v00 = hashLatticePoint(seed, wrap(gx), wrap(gy));
+  const v10 = hashLatticePoint(seed, wrap(gx + 1), wrap(gy));
+  const v01 = hashLatticePoint(seed, wrap(gx), wrap(gy + 1));
+  const v11 = hashLatticePoint(seed, wrap(gx + 1), wrap(gy + 1));
+  return lerp(lerp(v00, v10, tx), lerp(v01, v11, tx), ty);
+}
+
+/**
+ * Two octaves of tileable noise over a square texture of `size` pixels: a
+ * broad octave (cells of `size / 4`) and a fine one (`size / 16`), each
+ * wrapping at the texture edge.
+ */
+function fractalTileableNoise(seed: number, x: number, y: number, size: number): number {
+  const coarse_cell = Math.max(1, size / 4);
+  const fine_cell = Math.max(1, size / 16);
+  const coarse = tileableValueNoise(seed, x, y, coarse_cell, size / coarse_cell);
+  const fine = tileableValueNoise(
+    (seed + 0x9e3779b9) >>> 0,
+    x,
+    y,
+    fine_cell,
+    size / fine_cell,
+  );
+  return coarse * 0.65 + fine * 0.35;
+}
+
+/** Per-pixel white noise in [0, 1), deterministic in the seed. */
+function speckle(seed: number, x: number, y: number): number {
+  return hashLatticePoint((seed + 0x51ec_c1e5) >>> 0, x, y);
+}
+
+/**
+ * A surface recipe: the material's base colour, how strongly the broad noise
+ * modulates its brightness, and the flecks scattered over it. Terrain tiles
+ * and cube block faces are all rendered from these.
+ */
+export interface ISurfaceTextureRecipe {
+  readonly seed: number;
+  readonly base: RGB;
+  /** Brightness swing from the broad noise (0 = flat colour, 0.3 = strong). */
+  readonly contrast: number;
+  /** Flecks: chance per pixel and the colour they are drawn in. */
+  readonly flecks?: readonly { chance: number; color: RGB }[];
+  /**
+   * Thin dark seams where the broad noise crosses a threshold — stone
+   * cracks, the seams between sand ripples.
+   */
+  readonly cracks?: { color: RGB; width: number };
+  /** Vertical bark stripes (wood) — darker columns wobbled by the noise. */
+  readonly bark?: { color: RGB; period: number };
+}
+
+export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe> = {
+  GRASS: {
+    seed: 0x6ea5,
+    base: [58, 160, 42],
+    contrast: 0.22,
+    flecks: [
+      { chance: 0.06, color: [118, 200, 70] }, // sunlit blade tips
+      { chance: 0.05, color: [30, 104, 28] }, // shaded blades
+    ],
+  },
+  SAND: {
+    seed: 0x5a4d,
+    base: [232, 216, 160],
+    contrast: 0.1,
+    flecks: [
+      { chance: 0.05, color: [250, 240, 200] },
+      { chance: 0.03, color: [196, 176, 120] },
+    ],
+    cracks: { color: [212, 194, 138], width: 0.03 },
+  },
+  STONE: {
+    seed: 0x570e,
+    base: [138, 133, 128],
+    contrast: 0.18,
+    flecks: [
+      { chance: 0.04, color: [168, 164, 158] },
+      { chance: 0.03, color: [104, 100, 96] },
+    ],
+    cracks: { color: [92, 88, 84], width: 0.045 },
+  },
+  DIRT: {
+    seed: 0xd1a7,
+    base: [122, 82, 48],
+    contrast: 0.2,
+    flecks: [
+      { chance: 0.05, color: [154, 110, 70] }, // pebbles
+      { chance: 0.06, color: [82, 52, 28] }, // dark clods
+    ],
+  },
+  OCEAN: {
+    seed: 0x0cea,
+    base: [110, 186, 206],
+    contrast: 0.12,
+    flecks: [{ chance: 0.02, color: [214, 240, 246] }], // glints
+    cracks: { color: [170, 222, 236], width: 0.05 }, // wave crests
+  },
+};
+
+/**
+ * Cube block faces render from the terrain recipe of the material they are
+ * made of, plus recipes for the block-only materials.
+ */
+export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
+  Record<BlockType, ISurfaceTextureRecipe>
+> = {
+  DIRT: TERRAIN_TEXTURE_RECIPES.DIRT,
+  SAND: TERRAIN_TEXTURE_RECIPES.SAND,
+  STONE: TERRAIN_TEXTURE_RECIPES.STONE,
+  WOOD_LOG: {
+    seed: 0x0b3c,
+    base: [110, 74, 36],
+    contrast: 0.12,
+    bark: { color: [78, 50, 22], period: 4 },
+    flecks: [{ chance: 0.03, color: [136, 96, 52] }],
+  },
+  LEAVES: {
+    seed: 0x1eaf,
+    base: [46, 139, 61],
+    contrast: 0.28,
+    flecks: [
+      { chance: 0.08, color: [22, 84, 34] }, // gaps between leaves
+      { chance: 0.06, color: [96, 190, 92] }, // sunlit leaves
+    ],
+  },
+};
+
+/**
+ * Renders a surface recipe into a tileable `size`×`size` RGBA image. The
+ * noise wraps at the image edge, so both the 4-unit terrain tile and the
+ * 1-unit block face of one recipe are seamless and, at the shared pixel
+ * density, visibly the same material.
+ */
+export function renderSurfaceTexture(
+  recipe: ISurfaceTextureRecipe,
+  size: number,
+): IPixelImage {
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const noise = fractalTileableNoise(recipe.seed, x, y, size);
+      let color: RGB = scale(
+        recipe.base,
+        1 + (noise - 0.5) * 2 * recipe.contrast,
+      );
+      if (recipe.bark) {
+        // Darker columns whose position wobbles with the noise: bark rings
+        // seen from the side.
+        const wobble = (noise - 0.5) * 2;
+        const column = (x + wobble + size) % recipe.bark.period;
+        if (column < 1) {
+          color = mix(color, recipe.bark.color, 0.8);
+        }
+      }
+      if (recipe.cracks) {
+        const distance = Math.abs(noise - 0.5);
+        if (distance < recipe.cracks.width) {
+          color = mix(
+            color,
+            recipe.cracks.color,
+            1 - distance / recipe.cracks.width,
+          );
+        }
+      }
+      if (recipe.flecks) {
+        const roll = speckle(recipe.seed, x, y);
+        let threshold = 0;
+        for (const fleck of recipe.flecks) {
+          threshold += fleck.chance;
+          if (roll < threshold) {
+            color = mix(color, fleck.color, 0.85);
+            break;
+          }
+        }
+      }
+      const offset = (y * size + x) * 4;
+      data[offset] = clampByte(color[0]);
+      data[offset + 1] = clampByte(color[1]);
+      data[offset + 2] = clampByte(color[2]);
+      data[offset + 3] = 255;
+    }
+  }
+  return { width: size, height: size, data };
+}
+
+export function renderTerrainTexture(terrain_type: TerrainType): IPixelImage {
+  return renderSurfaceTexture(
+    TERRAIN_TEXTURE_RECIPES[terrain_type],
+    TERRAIN_TEXTURE_SIZE,
+  );
+}
+
+/** The 1-unit face texture of a cube block, or null for untextured cubes. */
+export function renderBlockFaceTexture(block_type: BlockType): IPixelImage | null {
+  const recipe = BLOCK_FACE_TEXTURE_RECIPES[block_type];
+  if (!recipe) {
+    return null;
+  }
+  return renderSurfaceTexture(recipe, BLOCK_FACE_TEXTURE_SIZE);
+}
+
+// ---------------------------------------------------------------------------
+// Sprites: the crossed-plane plants and the item icons
+// ---------------------------------------------------------------------------
+
+/** A 16-colour-style palette key → RGBA lookup for hand-drawn sprites. */
+type SpritePalette = Readonly<Record<string, RGBA>>;
+
+/**
+ * Rasterizes rows of palette keys into an RGBA image. `.` is transparent;
+ * every other character must be in the palette. Rows are top-first, like
+ * the image.
+ */
+export function rasterizeSprite(
+  rows: readonly string[],
+  palette: SpritePalette,
+): IPixelImage {
+  const height = rows.length;
+  const width = rows[0]?.length ?? 0;
+  const data = new Uint8ClampedArray(width * height * 4);
+  rows.forEach((row, y): void => {
+    if (row.length !== width) {
+      throw new Error(`Sprite row ${y} has width ${row.length}, expected ${width}`);
+    }
+    for (let x = 0; x < width; x++) {
+      const key = row[x]!;
+      if (key === ".") {
+        continue;
+      }
+      const color = palette[key];
+      if (!color) {
+        throw new Error(`Sprite uses unknown palette key '${key}'`);
+      }
+      const offset = (y * width + x) * 4;
+      data[offset] = color[0];
+      data[offset + 1] = color[1];
+      data[offset + 2] = color[2];
+      data[offset + 3] = color[3];
+    }
+  });
+  return { width, height, data };
+}
+
+const GRASS_PALETTE: SpritePalette = {
+  g: [62, 158, 46, 255],
+  G: [96, 190, 66, 255],
+  d: [36, 110, 34, 255],
+};
+
+// A tuft: several blades of three greens fanning out from the ground line.
+const TALL_GRASS_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  "......G.........",
+  "..d...G....G....",
+  "..d..gG....G....",
+  "..dg.gG.G..Gd...",
+  "...g.gG.G.gGd...",
+  "...g.gGdG.gGd.d.",
+  ".G.gd.GdG.gG.dd.",
+  ".G.gd.Gdg.gg.d..",
+  ".Gg.d.Gdg.g.dd..",
+  ".Ggdd.gdggg.d...",
+  "..gdd.gdg.gdd...",
+  "..gd.ggdg.gd....",
+  "...ggggdgggd....",
+  "...ggggggggg....",
+];
+
+export const FLOWER_PETAL_COLORS = {
+  red: [214, 52, 52, 255],
+  yellow: [244, 206, 62, 255],
+  blue: [88, 118, 226, 255],
+  white: [238, 238, 232, 255],
+} as const satisfies Record<string, RGBA>;
+
+export type FlowerVariant = keyof typeof FLOWER_PETAL_COLORS;
+export const FLOWER_VARIANTS = Object.keys(
+  FLOWER_PETAL_COLORS,
+) as readonly FlowerVariant[];
+
+// One flower: a wobbly stem with two leaves and a five-petal head. `p` is
+// the petal colour of the variant, `c` the centre.
+const FLOWER_SPRITE: readonly string[] = [
+  "................",
+  "......ppp.......",
+  ".....ppppp......",
+  ".....ppcpp......",
+  ".....ppppp......",
+  "......ppp.......",
+  ".......s........",
+  ".......s........",
+  "......Gs........",
+  ".....GGs........",
+  ".......sG.......",
+  ".......sGG......",
+  ".......s........",
+  ".......s........",
+  ".......s........",
+  "................",
+];
+
+export function renderTallGrassSprite(): IPixelImage {
+  return rasterizeSprite(TALL_GRASS_SPRITE, GRASS_PALETTE);
+}
+
+export function renderFlowerSprite(variant: FlowerVariant): IPixelImage {
+  const petal: RGBA = FLOWER_PETAL_COLORS[variant];
+  // A white flower gets a yellow heart, everything else a dark one, so the
+  // centre always reads against its petals.
+  const center: RGBA =
+    variant === "white" ? [244, 206, 62, 255] : [58, 36, 20, 255];
+  return rasterizeSprite(FLOWER_SPRITE, {
+    p: petal,
+    c: center,
+    s: [58, 132, 44, 255],
+    G: [96, 190, 66, 255],
+  });
+}
+
+// The stones item icon: three rounded pebbles in a pile.
+const STONES_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  "................",
+  "................",
+  "......hhh.......",
+  ".....hLLLs......",
+  ".....hLLLs......",
+  "......sss.......",
+  "..hhh.....hhhh..",
+  ".hLLLs...hLLLLs.",
+  ".hLLLLs..hLLLLs.",
+  ".hLLLLs..sLLLLs.",
+  "..sssss...ssss..",
+  "................",
+  "................",
+  "................",
+];
+
+export function renderStonesSprite(): IPixelImage {
+  return rasterizeSprite(STONES_SPRITE, {
+    h: [172, 168, 162, 255],
+    L: [138, 133, 128, 255],
+    s: [96, 92, 88, 255],
+  });
+}

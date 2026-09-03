@@ -23,7 +23,9 @@ describe("useInventoryStore", () => {
     expect(slots[5]?.item_type_id).toBe("wood_block");
     expect(slots[6]?.item_type_id).toBe("leaves_block");
     expect(slots[7]?.item_type_id).toBe("portal_block");
-    expect(slots.slice(8).every((slot) => slot === null)).toBe(true);
+    expect(slots[8]?.item_type_id).toBe("tall_grass");
+    expect(slots[9]?.item_type_id).toBe("flower");
+    expect(slots.slice(10).every((slot) => slot === null)).toBe(true);
     expect(selectedSlotIndex).toBe(0);
   });
 
@@ -72,7 +74,9 @@ describe("useInventoryStore", () => {
     expect(equippedAt()).toBe("fire_staff");
     selectSlot(2);
     expect(equippedAt()).toBe("dirt_block");
-    selectSlot(8);
+    selectSlot(9);
+    expect(equippedAt()).toBe("flower");
+    useInventoryStore.getState().setSlotItem(9, null);
     expect(equippedAt()).toBeNull();
     selectSlot(0);
     expect(equippedAt()).toBe("tree_stick");

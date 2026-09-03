@@ -1,46 +1,58 @@
 "use client";
 
-import type { ReactElement } from "react";
+import { useEffect, useMemo, type ReactElement } from "react";
 import { extend } from "@react-three/fiber";
-import { BoxGeometry, Mesh, MeshStandardMaterial } from "three";
-import type { BlockType } from "@lorahworld/common/Blocks";
+import { Mesh, type MeshStandardMaterial } from "three";
+import { getBlockTypeDefinition, type BlockType } from "@lorahworld/common/Blocks";
 import {
-  BLOCK_TYPE_COLORS,
-  LEAVES_OPACITY,
-  PORTAL_OPACITY,
-} from "@/game/world/blocks/block-colors";
+  createBlockMaterial,
+  getBlockShapeGeometry,
+} from "@/game/world/blocks/block-appearance";
 
-extend({ BoxGeometry, Mesh, MeshStandardMaterial });
+extend({ Mesh });
 
 /** Edge length of the miniature block carried in hand. */
 const HELD_BLOCK_SIZE = 0.28;
+/** Gap between the fist and the miniature. */
+const HELD_BLOCK_LIFT = 0.04;
 
 export interface BlockItemModelProps {
   block_type: BlockType;
 }
 
 /**
- * In-hand model for every block item: a miniature cube of the block's color,
- * matching the full-size voxels the item places. Follows the held-item
- * convention (see {@link HeldItemModel}): grip at the origin, item extent
- * along +Y — the cube floats just above the fist.
+ * In-hand model for every block item: a miniature of the block — a cube of
+ * its face texture, a little grass tuft or flower, a pinch of stones —
+ * drawn from the same shared geometry and material the world renderer
+ * uses, so the item in hand always matches the block it places. Follows the
+ * held-item convention (see {@link HeldItemModel}): grip at the origin,
+ * item extent along +Y — the miniature floats just above the fist.
  */
 export default function BlockItemModel({
   block_type,
 }: BlockItemModelProps): ReactElement {
-  const isLeaves: boolean = block_type === "LEAVES";
-  const isPortal: boolean = block_type === "PORTAL";
+  const shape = getBlockTypeDefinition(block_type).shape;
+  const geometry = getBlockShapeGeometry(shape);
+  const material = useMemo(
+    (): MeshStandardMaterial => createBlockMaterial(block_type),
+    [block_type],
+  );
+  useEffect(() => {
+    return (): void => {
+      material.dispose();
+    };
+  }, [material]);
+
+  // Cube geometry is centred on its origin; the other shapes stand on it.
+  const lift: number =
+    shape === "cube" ? HELD_BLOCK_SIZE / 2 + HELD_BLOCK_LIFT : HELD_BLOCK_LIFT;
+
   return (
-    <mesh position={[0, HELD_BLOCK_SIZE / 2 + 0.04, 0]}>
-      <boxGeometry
-        args={[HELD_BLOCK_SIZE, HELD_BLOCK_SIZE, HELD_BLOCK_SIZE]}
-      />
-      <meshStandardMaterial
-        color={BLOCK_TYPE_COLORS[block_type]}
-        roughness={isPortal ? 0.4 : 0.95}
-        transparent={isLeaves || isPortal}
-        opacity={isLeaves ? LEAVES_OPACITY : isPortal ? PORTAL_OPACITY : 1}
-      />
-    </mesh>
+    <mesh
+      geometry={geometry}
+      material={material}
+      position={[0, lift, 0]}
+      scale={HELD_BLOCK_SIZE}
+    />
   );
 }

@@ -24,6 +24,9 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   wood_block: () => <BlockItemModel block_type="WOOD_LOG" />,
   leaves_block: () => <BlockItemModel block_type="LEAVES" />,
   portal_block: () => <BlockItemModel block_type="PORTAL" />,
+  tall_grass: () => <BlockItemModel block_type="TALL_GRASS" />,
+  flower: () => <BlockItemModel block_type="FLOWER" />,
+  stones: () => <BlockItemModel block_type="STONES" />,
 };
 
 export interface HeldItemModelProps {

@@ -9,6 +9,7 @@ import type {
   PlayerLeftEvent,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
+import type { TAdminPlayerCommand } from "@lorahworld/common/GameState";
 
 export type TGameTickInput =
   | WorldJoinRequest
@@ -19,4 +20,7 @@ export type TGameTickInput =
   | PlaceBlockRequest
   | BreakBlockRequest
   | MoveInventoryItemRequest
-  | DropInventoryItemRequest;
+  | DropInventoryItemRequest
+  // Admin per-player commands (heal, give item), answered through the
+  // onAdminPlayerCommandResults hook
+  | TAdminPlayerCommand;

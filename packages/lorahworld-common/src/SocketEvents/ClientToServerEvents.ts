@@ -16,6 +16,8 @@ import type { SetTimeResponse } from "./SetTimeRequest";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
+import type { HealPlayerRequest, HealPlayerResponse } from "./HealPlayerRequest";
+import type { GiveItemRequest, GiveItemResponse } from "./GiveItemRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -95,5 +97,29 @@ export interface ClientToServerEvents {
     world: WorldId,
     create: boolean | undefined,
     ack: (response: SwapWorldResponse) => void,
+  ) => void;
+  /**
+   * Admin command: restore a player's health to full. `request.target`
+   * names the player (character name or uid; omitted means the requester),
+   * who may be in any world — the server runs the heal in the world they
+   * are playing in and answers through the acknowledgement once the game
+   * loop has applied it, so a refusal (dead, not spawned, not online) is
+   * the real outcome and not a guess. Refused (with a reason on the
+   * acknowledgement) for players that are not listed in the server's
+   * admins table.
+   */
+  healPlayer: (
+    request: HealPlayerRequest,
+    ack: (response: HealPlayerResponse) => void,
+  ) => void;
+  /**
+   * Admin command: put items into a player's inventory (target resolved
+   * exactly like healPlayer's). Stacked Minecraft-style; the acknowledgement
+   * reports how many landed and how many did not fit, and is a refusal when
+   * nothing fit at all. Admins only, like healPlayer.
+   */
+  giveItem: (
+    request: GiveItemRequest,
+    ack: (response: GiveItemResponse) => void,
   ) => void;
 }

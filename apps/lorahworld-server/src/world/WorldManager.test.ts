@@ -657,3 +657,107 @@ describe("WorldManager world swapping", () => {
     expect(workers.length).toBe(1);
   });
 });
+
+describe("WorldManager admin player commands", () => {
+  test("looks connected players up by socket, character name (any case) or uid", async () => {
+    const { manager } = setup();
+    const alice = joinReq("Alice Wonder");
+    await manager.join(fakeSocket("s1"), alice);
+    await flush();
+
+    expect(manager.getSocketPlayer("s1")).toEqual({
+      uid: alice.uid,
+      world_id: DEFAULT_WORLD_ID,
+      character_name: "Alice Wonder",
+    });
+    expect(manager.getSocketPlayer("lobby-socket")).toBeNull();
+    expect(manager.findConnectedPlayer("alice wonder")?.uid).toBe(alice.uid);
+    expect(manager.findConnectedPlayer(alice.uid)?.character_name).toBe(
+      "Alice Wonder",
+    );
+    expect(manager.findConnectedPlayer("Bob")).toBeNull();
+    expect(manager.findConnectedPlayer("   ")).toBeNull();
+  });
+
+  test("runs a command in the world's worker and resolves with its answer", async () => {
+    const { manager, workers } = setup();
+    const alice = joinReq("alice");
+    await manager.join(fakeSocket("s1"), alice);
+    await flush();
+
+    const worker = workers[0]!;
+    const pending = manager.runAdminPlayerCommand(DEFAULT_WORLD_ID, {
+      type: "giveItem",
+      uid: alice.uid,
+      item_type_id: "dirt_block",
+      quantity: 3,
+    });
+    const sent = worker.posted.find(
+      (
+        m,
+      ): m is Extract<
+        TMainToWorkerMessage,
+        { type: "input"; kind: "adminPlayerCommand" }
+      > => m.type === "input" && m.kind === "adminPlayerCommand",
+    );
+    expect(sent?.command).toMatchObject({
+      type: "giveItem",
+      uid: alice.uid,
+      item_type_id: "dirt_block",
+      quantity: 3,
+    });
+    const request_id: string = sent!.command.request_id;
+    expect(request_id.length).toBeGreaterThan(0);
+
+    // An answer to some other request is ignored; ours settles the promise
+    worker.emit({
+      type: "adminPlayerCommandResults",
+      results: [
+        { request_id: "someone-else", ok: false, code: "dead" },
+        {
+          request_id,
+          ok: true,
+          type: "giveItem",
+          uid: alice.uid,
+          item_type_id: "dirt_block",
+          given: 3,
+          remaining: 0,
+        },
+      ],
+    });
+    expect(await pending).toEqual({
+      request_id,
+      ok: true,
+      type: "giveItem",
+      uid: alice.uid,
+      item_type_id: "dirt_block",
+      given: 3,
+      remaining: 0,
+    });
+  });
+
+  test("answers world_unavailable for a world that is not running", async () => {
+    const { manager } = setup();
+    const result = await manager.runAdminPlayerCommand("nowhere", {
+      type: "healPlayer",
+      uid: crypto.randomUUID(),
+    });
+    expect(result).toMatchObject({ ok: false, code: "world_unavailable" });
+  });
+
+  test("settles commands still in flight as unavailable when the worker is torn down", async () => {
+    const { manager, workers } = setup({ idleShutdownMs: 0 });
+    const alice = joinReq("alice");
+    await manager.join(fakeSocket("s1"), alice);
+    await flush();
+
+    const pending = manager.runAdminPlayerCommand(DEFAULT_WORLD_ID, {
+      type: "healPlayer",
+      uid: alice.uid,
+    });
+    manager.leave(fakeSocket("s1"));
+    workers[0]!.emit({ type: "stopped" });
+
+    expect(await pending).toMatchObject({ ok: false, code: "world_unavailable" });
+  });
+});

@@ -23,6 +23,7 @@ import WorldManager, {
 } from "@/world/WorldManager";
 import DbCharacterStore from "@/characters/DbCharacterStore";
 import DbAdminStore from "@/admin/DbAdminStore";
+import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldTimeController from "@/admin/WorldTimeController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
@@ -209,6 +210,12 @@ export default async function main(): Promise<void> {
     getWorld: (world_id) => getWorld(dbh.db, world_id),
     logger: LOGGER,
   });
+  // The admin per-player chat commands (/heal, /item): resolved to a player
+  // here, applied by that player's world worker.
+  const adminPlayerCommandController = new AdminPlayerCommandController({
+    worlds: worldManager,
+    logger: LOGGER,
+  });
 
   // Hand the connection handlers the wire-safe public config (server-only
   // flags stripped) so they can answer queryServerConfig.
@@ -220,6 +227,7 @@ export default async function main(): Promise<void> {
     worldTime: worldTimeController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
+    adminPlayerCommands: adminPlayerCommandController,
     listWorlds: () => listWorlds(dbh.db),
     config: toPublicServerConfig(config),
   });

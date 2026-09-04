@@ -82,6 +82,22 @@ export type { AnnounceWorldDeletedEvent, WorldDeletedDestination } from './Annou
 export { createSwapWorldRequestSchema, createSwapWorldResponseSchema } from './SwapWorldRequest';
 export type { SwapWorldRequest, SwapWorldResponse } from './SwapWorldRequest';
 
+export {
+  createPlayerTargetSchema,
+  createAdminCommandTargetSchema,
+  createHealPlayerRequestSchema,
+  createHealPlayerResponseSchema,
+  PLAYER_TARGET_MAX_LENGTH,
+} from './HealPlayerRequest';
+export type { AdminCommandTarget, HealPlayerRequest, HealPlayerResponse } from './HealPlayerRequest';
+
+export {
+  createGiveItemRequestSchema,
+  createGiveItemResponseSchema,
+  GIVE_ITEM_MAX_QUANTITY,
+} from './GiveItemRequest';
+export type { GiveItemRequest, GiveItemResponse } from './GiveItemRequest';
+
 export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
 export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';
 

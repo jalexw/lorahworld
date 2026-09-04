@@ -10,6 +10,11 @@ import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemR
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
+import type {
+  IGiveItemCommand,
+  IHealPlayerCommand,
+  TAdminPlayerCommandResult,
+} from "./admin-player-commands";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type TerrainMap from "@/Terrain/TerrainMap";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
@@ -35,6 +40,8 @@ export interface IGameStateBuilder {
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;
   applyDropInventoryItem(request: DropInventoryItemRequest): void;
   updateDroppedItems(): void;
+  applyHealPlayer(command: IHealPlayerCommand): void;
+  applyGiveItem(command: IGiveItemCommand): void;
   regenerateMana(): void;
   updateMobs(): void;
   updateProjectiles(): void;
@@ -42,6 +49,7 @@ export interface IGameStateBuilder {
   drainCombatLog(): readonly TCombatLogEntry[];
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];
+  drainAdminPlayerCommandResults(): readonly TAdminPlayerCommandResult[];
   currentPlayers: Set<string>;
   terrain: TerrainMap;
   chunk_size: number;

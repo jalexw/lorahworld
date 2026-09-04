@@ -1,0 +1,87 @@
+// admin-player-commands.ts
+//
+// The privileged per-player commands an admin can run against a world's live
+// game state: topping a player's health back up (the chat's `/heal`) and
+// handing them items (`/item`). Unlike the player inputs, which fire and
+// forget, an admin wants to know what happened — was the player dead, did
+// the items fit? — so each command carries a `request_id` and the builder
+// answers it with exactly one {@link TAdminPlayerCommandResult}, drained per
+// tick like the combat log and routed back to whoever asked.
+//
+// The `uid` on a command is the *target* player: the main thread resolves
+// "me" / a character name to a uid (and to the world the player is in)
+// before the command ever reaches a world's game loop, which never knows
+// who asked.
+
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+
+interface IAdminPlayerCommandBase {
+  /** Correlates the command with the single result it produces. */
+  request_id: string;
+  /** The player the command acts on. */
+  uid: string;
+}
+
+/** Restore the player's health to their maximum. */
+export interface IHealPlayerCommand extends IAdminPlayerCommandBase {
+  type: "healPlayer";
+}
+
+/** Put `quantity` items of a type into the player's inventory. */
+export interface IGiveItemCommand extends IAdminPlayerCommandBase {
+  type: "giveItem";
+  item_type_id: ItemTypeId;
+  quantity: number;
+}
+
+export type TAdminPlayerCommand = IHealPlayerCommand | IGiveItemCommand;
+
+/**
+ * Why a command did nothing. Codes rather than sentences, so the main thread
+ * — which knows the target's character name — can phrase the refusal for
+ * the admin ("Bob is dead"), and so the transport can add its own
+ * (`timed_out`, `world_unavailable`) without pretending to be the game loop.
+ */
+export type TAdminPlayerCommandFailureCode =
+  | "not_in_world"
+  | "not_spawned"
+  | "dead"
+  | "inventory_full"
+  | "world_unavailable"
+  | "timed_out";
+
+export type TAdminPlayerCommandResult =
+  | {
+      request_id: string;
+      ok: true;
+      type: "healPlayer";
+      uid: string;
+      /** The player's health after the heal (their maximum). */
+      health: number;
+      max_health: number;
+    }
+  | {
+      request_id: string;
+      ok: true;
+      type: "giveItem";
+      uid: string;
+      item_type_id: ItemTypeId;
+      /** How many items actually landed in the inventory. */
+      given: number;
+      /** How many did not fit (the inventory filled up part-way). */
+      remaining: number;
+    }
+  | {
+      request_id: string;
+      ok: false;
+      code: TAdminPlayerCommandFailureCode;
+    };
+
+export function isAdminPlayerCommand(
+  input: unknown,
+): input is TAdminPlayerCommand {
+  if (typeof input !== "object" || input === null || !("type" in input)) {
+    return false;
+  }
+  return input.type === "healPlayer" || input.type === "giveItem";
+}

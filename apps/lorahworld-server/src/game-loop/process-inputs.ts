@@ -1,4 +1,7 @@
-import type { IGameStateBuilder } from "@lorahworld/common/GameState";
+import {
+  isAdminPlayerCommand,
+  type IGameStateBuilder,
+} from "@lorahworld/common/GameState";
 import type { TGameTickInput } from "./TGameTickEvaluator";
 import { error, verbose, warn } from "@/utils/logger";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -82,6 +85,12 @@ function filterWastefulInputs(
   );
 
   return inputs.filter((input: TGameTickInput): boolean => {
+    // An admin command names its *target* in `uid`, and the admin waiting on
+    // it needs an answer either way — the builder reports the departed
+    // player as not in the world rather than the command vanishing
+    if (isAdminPlayerCommand(input)) {
+      return true;
+    }
     if (input.type !== "playerLeft") {
       const uid: string = input.uid;
       if (playersLeaving.has(uid)) {
@@ -154,6 +163,16 @@ export default function processInputs({
 
       case "dropInventoryItem":
         state.applyDropInventoryItem(input);
+        continue;
+
+      // Admin per-player commands: resolved against the pre-simulation state
+      // like the actions above, each answered with exactly one result
+      case "healPlayer":
+        state.applyHealPlayer(input);
+        continue;
+
+      case "giveItem":
+        state.applyGiveItem(input);
         continue;
 
       default:

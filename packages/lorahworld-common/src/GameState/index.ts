@@ -19,3 +19,12 @@ export {
   detectPortalContacts,
   type IPortalContact,
 } from "./simulation/detect-portal-contacts";
+
+export { isAdminPlayerCommand } from "./admin-player-commands";
+export type {
+  IHealPlayerCommand,
+  IGiveItemCommand,
+  TAdminPlayerCommand,
+  TAdminPlayerCommandFailureCode,
+  TAdminPlayerCommandResult,
+} from "./admin-player-commands";

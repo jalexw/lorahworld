@@ -3,12 +3,18 @@ import type GameServerConnection from "@/lib/GameServerConnection";
 import {
   parseChatCommandInput,
   parseDaylightCycleArgument,
+  parseGiveItemArguments,
   runChatCommand,
   type IChatCommandContext,
 } from "./chat-commands";
-import type {
-  SetTimeResponse,
-  SwapWorldResponse,
+import {
+  GIVE_ITEM_MAX_QUANTITY,
+  type GiveItemRequest,
+  type GiveItemResponse,
+  type HealPlayerRequest,
+  type HealPlayerResponse,
+  type SetTimeResponse,
+  type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 import {
@@ -99,7 +105,9 @@ describe("/help", () => {
     const lines: string[] = context.systemMessages.slice(1);
     // One line per command, alphabetical, each "usage — description".
     expect(lines.map((line) => line.split(" ")[0])).toEqual([
+      "/heal",
       "/help",
+      "/item",
       "/ping",
       "/portal",
       "/time",
@@ -295,6 +303,203 @@ describe("/world", () => {
     await flush();
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("Unknown option 'delete'");
+  });
+});
+
+describe("/heal", () => {
+  function healContext(response: HealPlayerResponse): ReturnType<
+    typeof fakeContext
+  > & { requests: HealPlayerRequest[] } {
+    const requests: HealPlayerRequest[] = [];
+    const context = fakeContext({
+      healPlayer: (request: HealPlayerRequest): Promise<HealPlayerResponse> => {
+        requests.push(request);
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, requests };
+  }
+
+  test("heals yourself when no player is named", async () => {
+    const context = healContext({
+      ok: true,
+      target: { uid: crypto.randomUUID(), character_name: "me", world: "lorahworld" },
+      health: 100,
+      max_health: 100,
+    });
+    runChatCommand("/heal", context);
+    await flush();
+    expect(context.requests).toEqual([{}]);
+    expect(context.systemMessages).toEqual(["Healed you to 100/100."]);
+  });
+
+  test("names a player, keeping spaces in their character name", async () => {
+    const context = healContext({
+      ok: true,
+      target: {
+        uid: crypto.randomUUID(),
+        character_name: "Bob the Builder",
+        world: "other_world",
+      },
+      health: 100,
+      max_health: 100,
+    });
+    runChatCommand("/heal bob   the builder", context);
+    await flush();
+    expect(context.requests).toEqual([{ target: "bob the builder" }]);
+    expect(context.systemMessages).toEqual([
+      "Healed Bob the Builder to 100/100.",
+    ]);
+  });
+
+  test("prints the server's refusal", async () => {
+    const context = healContext({
+      ok: false,
+      reason: "Only admins can heal players.",
+    });
+    runChatCommand("/heal", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not heal: Only admins can heal players.",
+    ]);
+  });
+
+  test("reports a timeout as a system message", async () => {
+    const context = fakeContext({
+      healPlayer: (): Promise<HealPlayerResponse> =>
+        Promise.reject(new Error("No response from the server within 5000ms.")),
+    });
+    runChatCommand("/heal", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Healing failed: No response from the server within 5000ms.",
+    ]);
+  });
+});
+
+describe("parseGiveItemArguments", () => {
+  test("nothing means one item for yourself", () => {
+    expect(parseGiveItemArguments([])).toEqual({ ok: true });
+  });
+
+  test("a leading number is the quantity, the rest the player", () => {
+    expect(parseGiveItemArguments(["5"])).toEqual({ ok: true, quantity: 5 });
+    expect(parseGiveItemArguments(["5", "Bob", "the", "Builder"])).toEqual({
+      ok: true,
+      quantity: 5,
+      target: "Bob the Builder",
+    });
+  });
+
+  test("a non-numeric first argument is the start of the player's name", () => {
+    expect(parseGiveItemArguments(["Bob", "the", "Builder"])).toEqual({
+      ok: true,
+      target: "Bob the Builder",
+    });
+  });
+
+  test("rejects a zero or oversized quantity", () => {
+    expect(parseGiveItemArguments(["0"]).ok).toBeFalse();
+    expect(parseGiveItemArguments([String(GIVE_ITEM_MAX_QUANTITY + 1)]).ok).toBeFalse();
+    expect(parseGiveItemArguments([String(GIVE_ITEM_MAX_QUANTITY)])).toEqual({
+      ok: true,
+      quantity: GIVE_ITEM_MAX_QUANTITY,
+    });
+  });
+});
+
+describe("/item", () => {
+  function itemContext(response: GiveItemResponse): ReturnType<
+    typeof fakeContext
+  > & { requests: GiveItemRequest[] } {
+    const requests: GiveItemRequest[] = [];
+    const context = fakeContext({
+      giveItem: (request: GiveItemRequest): Promise<GiveItemResponse> => {
+        requests.push(request);
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, requests };
+  }
+
+  const target = {
+    uid: crypto.randomUUID(),
+    character_name: "Bob the Builder",
+    world: "lorahworld",
+  };
+
+  test("gives one item to yourself by default", async () => {
+    const context = itemContext({
+      ok: true,
+      target,
+      item_type_id: "dirt_block",
+      given: 1,
+      remaining: 0,
+    });
+    runChatCommand("/item dirt_block", context);
+    await flush();
+    expect(context.requests).toEqual([{ item_type_id: "dirt_block" }]);
+    expect(context.systemMessages).toEqual(["Gave you 1 × Dirt Block."]);
+  });
+
+  test("passes the quantity and player through and names the player", async () => {
+    const context = itemContext({
+      ok: true,
+      target,
+      item_type_id: "stone_block",
+      given: 64,
+      remaining: 6,
+    });
+    runChatCommand("/item Stone_Block 70 bob the builder", context);
+    await flush();
+    expect(context.requests).toEqual([
+      { item_type_id: "stone_block", quantity: 70, target: "bob the builder" },
+    ]);
+    expect(context.systemMessages).toEqual([
+      "Gave Bob the Builder 64 × Stone Block. 6 did not fit — their inventory is full.",
+    ]);
+  });
+
+  test("prints the usage without an item", async () => {
+    const context = itemContext({ ok: false, reason: "unused" });
+    runChatCommand("/item", context);
+    await flush();
+    expect(context.requests).toHaveLength(0);
+    expect(context.systemMessages).toEqual([
+      "Usage: /item <item> [quantity] [player]",
+    ]);
+  });
+
+  test("lists the item ids for an unknown item without asking the server", async () => {
+    const context = itemContext({ ok: false, reason: "unused" });
+    runChatCommand("/item diamond_sword", context);
+    await flush();
+    expect(context.requests).toHaveLength(0);
+    expect(context.systemMessages).toHaveLength(1);
+    expect(context.systemMessages[0]).toStartWith("Unknown item 'diamond_sword'. Items: tree_stick,");
+    expect(context.systemMessages[0]).toContain("dirt_block");
+  });
+
+  test("rejects a bad quantity without asking the server", async () => {
+    const context = itemContext({ ok: false, reason: "unused" });
+    runChatCommand("/item dirt_block 0", context);
+    await flush();
+    expect(context.requests).toHaveLength(0);
+    expect(context.systemMessages).toEqual([
+      `The quantity must be between 1 and ${GIVE_ITEM_MAX_QUANTITY}. Usage: /item <item> [quantity] [player]`,
+    ]);
+  });
+
+  test("prints the server's refusal", async () => {
+    const context = itemContext({
+      ok: false,
+      reason: "Bob the Builder's inventory is full.",
+    });
+    runChatCommand("/item dirt_block 1 Bob the Builder", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not give the item: Bob the Builder's inventory is full.",
+    ]);
   });
 });
 

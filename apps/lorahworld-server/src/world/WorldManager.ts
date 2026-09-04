@@ -21,7 +21,10 @@ import type {
   AnnounceWorldDeletedEvent,
   AnnounceWorldSwappedEvent,
 } from "@lorahworld/common/SocketEvents";
-import type { IPortalContact } from "@lorahworld/common/GameState";
+import type {
+  IPortalContact,
+  TAdminPlayerCommandResult,
+} from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
@@ -31,7 +34,7 @@ import type {
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
 import SocketUserMap from "@/SocketUserMap";
-import WorldHandle from "./WorldHandle";
+import WorldHandle, { type TAdminPlayerCommandSpec } from "./WorldHandle";
 import { playerRoomName, worldRoomName } from "./room-names";
 import type { IWorldRuntime } from "./world-runtime";
 
@@ -77,6 +80,16 @@ export interface IJoinedCharacterReference {
   character_id: string;
   character_name: string;
   character_appearance: PlayerAppearanceDefinition;
+}
+
+/**
+ * A player currently playing in some world, as the admin per-player commands
+ * (heal, give item) need to know them: who, where, and what to call them.
+ */
+export interface IConnectedPlayer {
+  uid: string;
+  world_id: string;
+  character_name: string;
 }
 
 export interface IWorldManagerOpts {
@@ -421,6 +434,73 @@ export class WorldManager {
   /** World a socket has joined, or null while it sits in the lobby. */
   public getSocketWorldId(socketId: string): string | null {
     return this.sockets.getAssociation(socketId)?.world_id ?? null;
+  }
+
+  /**
+   * The player a socket is playing as (uid, world, character name), or null
+   * while it sits in the lobby. What "me" resolves to for an admin's
+   * per-player command.
+   */
+  public getSocketPlayer(socketId: string): IConnectedPlayer | null {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association?.character_name) {
+      return null;
+    }
+    return {
+      uid: association.uid,
+      world_id: association.world_id,
+      character_name: association.character_name,
+    };
+  }
+
+  /**
+   * Find a player in any world by uid or by the character name other players
+   * see them as (case-insensitive; names are unique). Only players currently
+   * playing count — a user sitting in the lobby has no character, no world
+   * and nothing to heal. Null when nobody matches.
+   */
+  public findConnectedPlayer(target: string): IConnectedPlayer | null {
+    const wanted: string = target.trim().toLowerCase();
+    if (!wanted) {
+      return null;
+    }
+    for (const [, association] of this.sockets.entries()) {
+      if (!association.character_name) {
+        continue;
+      }
+      if (
+        association.uid === target ||
+        association.character_name.toLowerCase() === wanted
+      ) {
+        return {
+          uid: association.uid,
+          world_id: association.world_id,
+          character_name: association.character_name,
+        };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Run an admin per-player command in the named world and resolve with the
+   * game loop's answer (see WorldHandle.runAdminPlayerCommand). A world that
+   * is not running answers `world_unavailable` — there is nobody in it to
+   * act on anyway.
+   */
+  public runAdminPlayerCommand(
+    worldId: string,
+    spec: TAdminPlayerCommandSpec,
+  ): Promise<TAdminPlayerCommandResult> {
+    const handle = this.worlds.get(worldId);
+    if (!handle) {
+      return Promise.resolve({
+        request_id: crypto.randomUUID(),
+        ok: false,
+        code: "world_unavailable",
+      });
+    }
+    return handle.runAdminPlayerCommand(spec);
   }
 
   /**

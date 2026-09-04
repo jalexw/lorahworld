@@ -5,6 +5,7 @@
 import type {
   ILorahworldServerGameState,
   IPortalContact,
+  TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
@@ -33,4 +34,11 @@ export interface IGameTickHooks {
   // tick's simulation (e.g. to move them to the portal's destination world).
   // Fired every tick they remain inside, so the consumer must deduplicate.
   onPortalContacts?: (contacts: readonly IPortalContact[]) => void;
+  // Whenever admin per-player commands (heal, give item) were applied this
+  // tick: one result per command, keyed by its request_id (e.g. to answer
+  // the admin's acknowledgement on the main thread). Fired after the tick's
+  // broadcast, so the command's effects reach clients before its answer.
+  onAdminPlayerCommandResults?: (
+    results: readonly TAdminPlayerCommandResult[],
+  ) => void;
 }

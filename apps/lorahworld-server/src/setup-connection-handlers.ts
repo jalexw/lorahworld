@@ -28,6 +28,8 @@ import {
   createSetTimeRequestSchema,
   createDeleteWorldRequestSchema,
   createSwapWorldRequestSchema,
+  createHealPlayerRequestSchema,
+  createGiveItemRequestSchema,
   type CreateCharacterRequest,
   type DeleteCharacterRequest,
   type SendChatMessageRequest,
@@ -43,6 +45,10 @@ import {
   type WorldOverview,
   type DeleteWorldResponse,
   type SwapWorldResponse,
+  type HealPlayerRequest,
+  type HealPlayerResponse,
+  type GiveItemRequest,
+  type GiveItemResponse,
 } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance, type Character } from "@lorahworld/common/player";
 import {
@@ -67,6 +73,7 @@ import type {
   IWorldSwapController,
   TPortalPlacementVerdict,
 } from "./world/WorldSwapController";
+import type { IAdminPlayerCommandController } from "./admin/AdminPlayerCommandController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 
 const joinGameRequestSchema = createJoinGameRequestSchema(z);
@@ -85,6 +92,8 @@ const dropInventoryItemRequestSchema = createDropInventoryItemRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
+const healPlayerRequestSchema = createHealPlayerRequestSchema(z);
+const giveItemRequestSchema = createGiveItemRequestSchema(z);
 
 /**
  * One entry per authenticated user currently connected to the server; a
@@ -129,6 +138,23 @@ async function buildServerPlayerList(
   };
 }
 
+/**
+ * Shape a healPlayer / giveItem request for its strict schema: a missing
+ * request (the client sent only the acknowledgement) reads as an empty
+ * one, and a null / undefined target (an explicit undefined survives as
+ * null through some serializers) is dropped rather than rejected.
+ */
+function normalizeAdminPlayerCommandRequest(request: unknown): unknown {
+  if (request === undefined || typeof request === "function") {
+    return {};
+  }
+  if (typeof request !== "object" || request === null) {
+    return request;
+  }
+  const { target, ...rest } = request as Record<string, unknown>;
+  return target === undefined || target === null ? rest : { ...rest, target };
+}
+
 export interface ISetupConnectionHandlersOpts {
   server: LorahworldServer;
   worlds: WorldManager;
@@ -141,6 +167,8 @@ export interface ISetupConnectionHandlersOpts {
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */
   worldSwap: IWorldSwapController;
+  /** Applies the admin healPlayer / giveItem commands. */
+  adminPlayerCommands: IAdminPlayerCommandController;
   /** Lists every stored world, for the admin queryWorlds command. */
   listWorlds: () => Promise<readonly WorldDefinition[]>;
   /**
@@ -158,6 +186,7 @@ export default function setupConnectionHandlers({
   worldTime,
   worldDeletion,
   worldSwap,
+  adminPlayerCommands,
   listWorlds,
   config,
 }: ISetupConnectionHandlersOpts): void {
@@ -927,6 +956,146 @@ export default function setupConnectionHandlers({
               `Error handling swapWorld: ${e instanceof Error ? e.message : String(e)}`,
             );
             respond({ ok: false, reason: "Failed to swap worlds." });
+          });
+      },
+    );
+
+    // Admin command: restore a player's health to full. The target — the
+    // requester when omitted, otherwise a character name or uid — is
+    // resolved by the controller, which runs the heal in whatever world the
+    // player is in and answers with the game loop's real outcome. Two wire
+    // quirks are absorbed: a client that sends only the acknowledgement
+    // lands it in `request`'s place, and JSON turns an explicit undefined
+    // target into a missing key (or null, if the client is sloppy).
+    socket.on(
+      "healPlayer",
+      (
+        request?: HealPlayerRequest | ((response: HealPlayerResponse) => void),
+        maybeAck?: (response: HealPlayerResponse) => void,
+      ): void => {
+        const ack: ((response: HealPlayerResponse) => void) | undefined =
+          typeof request === "function" ? request : maybeAck;
+        const respond = (response: HealPlayerResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring healPlayer from socket '${socket.id}': no authenticated uid.`,
+          );
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+        const parsed = healPlayerRequestSchema.safeParse(
+          normalizeAdminPlayerCommandRequest(request),
+        );
+        if (!parsed.success) {
+          error(`Received invalid healPlayer request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason:
+              "Invalid healPlayer request: the target must be a character name or uid.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing healPlayer from player '${uid}': they are not an admin.`,
+              );
+              respond({ ok: false, reason: "Only admins can heal players." });
+              return;
+            }
+            respond(
+              await adminPlayerCommands.healPlayer({
+                socket_id: socket.id,
+                admin_uid: uid,
+                ...(parsed.data.target === undefined
+                  ? {}
+                  : { target: parsed.data.target }),
+              }),
+            );
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling healPlayer: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to heal the player." });
+          });
+      },
+    );
+
+    // Admin command: put items into a player's inventory. Target resolution
+    // and acknowledgement exactly like healPlayer; the response reports how
+    // many items landed and how many did not fit.
+    socket.on(
+      "giveItem",
+      (
+        request?: GiveItemRequest | ((response: GiveItemResponse) => void),
+        maybeAck?: (response: GiveItemResponse) => void,
+      ): void => {
+        const ack: ((response: GiveItemResponse) => void) | undefined =
+          typeof request === "function" ? request : maybeAck;
+        const respond = (response: GiveItemResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(
+            `Ignoring giveItem from socket '${socket.id}': no authenticated uid.`,
+          );
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+        const parsed = giveItemRequestSchema.safeParse(
+          normalizeAdminPlayerCommandRequest(request),
+        );
+        if (!parsed.success) {
+          error(`Received invalid giveItem request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason:
+              "Invalid giveItem request: expected a known item type, an optional positive quantity, and an optional character name or uid.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing giveItem from player '${uid}': they are not an admin.`,
+              );
+              respond({ ok: false, reason: "Only admins can give items." });
+              return;
+            }
+            respond(
+              await adminPlayerCommands.giveItem({
+                socket_id: socket.id,
+                admin_uid: uid,
+                item_type_id: parsed.data.item_type_id,
+                quantity: parsed.data.quantity ?? 1,
+                ...(parsed.data.target === undefined
+                  ? {}
+                  : { target: parsed.data.target }),
+              }),
+            );
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling giveItem: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to give the item." });
           });
       },
     );

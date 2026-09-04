@@ -17,6 +17,11 @@ import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
+import type {
+  IGiveItemCommand,
+  IHealPlayerCommand,
+  TAdminPlayerCommandResult,
+} from "./admin-player-commands";
 import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
 import { groundSamplerForGameState } from "./ground-sampler";
 import {
@@ -26,6 +31,8 @@ import {
   resolveBreakBlock,
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
+  resolveHealPlayer,
+  resolveGiveItem,
   simulateDroppedItems,
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
@@ -92,6 +99,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * moved / collected); drained per tick for broadcast.
    */
   private inventoryLog: TInventoryLogEntry[] = [];
+  /**
+   * One answer per admin per-player command applied this tick (heal, give
+   * item); drained per tick and routed back to the admin who asked.
+   */
+  private adminPlayerCommandResults: TAdminPlayerCommandResult[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -654,6 +666,26 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const entries: TInventoryLogEntry[] = this.inventoryLog;
     this.inventoryLog = [];
     return entries;
+  }
+
+  /** Admin `/heal`: the command's result is queued for the tick to answer. */
+  public applyHealPlayer(command: IHealPlayerCommand): void {
+    this.adminPlayerCommandResults.push(
+      resolveHealPlayer(this.droppedItemSimulationOpts(), command),
+    );
+  }
+
+  /** Admin `/item`: as applyHealPlayer, logging the inventory change too. */
+  public applyGiveItem(command: IGiveItemCommand): void {
+    this.adminPlayerCommandResults.push(
+      resolveGiveItem(this.droppedItemSimulationOpts(), command),
+    );
+  }
+
+  public drainAdminPlayerCommandResults(): readonly TAdminPlayerCommandResult[] {
+    const results: TAdminPlayerCommandResult[] = this.adminPlayerCommandResults;
+    this.adminPlayerCommandResults = [];
+    return results;
   }
 
   public applyPlaceBlock(request: PlaceBlockRequest): void {

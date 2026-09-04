@@ -19,6 +19,9 @@ import type {
   AnnounceEntityDamagedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceInventoryUpdatedEvent,
+  AnnounceDroppedItemUpdatedEvent,
+  AnnounceDroppedItemRemovedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
@@ -38,6 +41,17 @@ export interface IGameTickStateBroadcaster {
   entityDamaged(e: AnnounceEntityDamagedEvent): void;
   blockPlaced(e: AnnounceBlockPlacedEvent): void;
   blockBroken(e: AnnounceBlockBrokenEvent): void;
+  /**
+   * A player's inventory is theirs alone, so the snapshot always goes to
+   * that player's room.
+   */
+  inventoryUpdated(e: AnnounceInventoryUpdatedEvent, to_uid: string): void;
+  /**
+   * Dropped item snapshots go to the whole world, except the catch-up
+   * snapshots sent to a player who just joined (`to_uid`).
+   */
+  droppedItemUpdated(e: AnnounceDroppedItemUpdatedEvent, to_uid?: string): void;
+  droppedItemRemoved(e: AnnounceDroppedItemRemovedEvent): void;
   /**
    * Chunk payloads are heavy and per-player, so they are sent to the one
    * player who needs them (`to_uid`) rather than the whole world. Omitting

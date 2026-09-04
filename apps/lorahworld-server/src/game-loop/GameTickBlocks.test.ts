@@ -19,6 +19,7 @@ import {
   getWorldBlock,
   type TBlockEditLogEntry,
 } from "@lorahworld/common/Blocks";
+import { createInventoryItem } from "@lorahworld/common/Inventory";
 
 const server_config = ServerConfigLoader.load();
 
@@ -56,6 +57,9 @@ function stateWithSpawnedPlayerAt(
   builder.spawnPlayerImmediate(uid);
   const state = builder.exportState();
   state.player_positions[uid]!.position = position;
+  // Placements come out of the hotbar: slot 0 holds stone, slot 1 dirt
+  state.player_inventories[uid]!.slots[0] = createInventoryItem("stone_block", 0, 64);
+  state.player_inventories[uid]!.slots[1] = createInventoryItem("dirt_block", 0, 64);
   return state;
 }
 
@@ -74,6 +78,7 @@ describe("Game tick block edit pipeline", () => {
           uid,
           position: [2, 0, 0],
           block_type: "STONE",
+          inventory_slot: 0,
           timestamp: Date.now(),
         },
       ],
@@ -115,6 +120,7 @@ describe("Game tick block edit pipeline", () => {
           uid,
           position: [2, 0, 0],
           block_type: "DIRT",
+          inventory_slot: 1,
           timestamp: Date.now(),
         },
       ],
@@ -163,6 +169,7 @@ describe("Game tick block edit pipeline", () => {
           uid,
           position: [50, 0, 0],
           block_type: "STONE",
+          inventory_slot: 0,
           timestamp: Date.now(),
         },
       ],

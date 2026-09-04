@@ -146,6 +146,16 @@ export default function processInputs({
         state.applyBreakBlock(input);
         continue;
 
+      // Inventory actions are discrete too: reordering slots from the
+      // inventory menu, and throwing an item onto the ground.
+      case "moveInventoryItem":
+        state.applyMoveInventoryItem(input);
+        continue;
+
+      case "dropInventoryItem":
+        state.applyDropInventoryItem(input);
+        continue;
+
       default:
         error(`Unhandled game input event!`);
         throw new Error("Unhandled game input event!");

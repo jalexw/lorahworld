@@ -1246,6 +1246,7 @@ describe("setupConnectionHandlers placeBlock portal gating", () => {
     uid: AUTHED_UID,
     position: [2, 0, 0],
     block_type: "PORTAL",
+    inventory_slot: 0,
     portal_destination: destination,
     timestamp: 1,
   });
@@ -1294,6 +1295,7 @@ describe("setupConnectionHandlers placeBlock portal gating", () => {
       uid: AUTHED_UID,
       position: [2, 0, 0],
       block_type: "STONE",
+      inventory_slot: 0,
       timestamp: 1,
     });
     await flush();

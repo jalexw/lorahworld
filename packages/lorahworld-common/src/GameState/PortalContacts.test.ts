@@ -9,6 +9,7 @@ import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import { DefaultCharacterAppearance } from "@/player";
+import giveInventoryItem from "@/tests/giveInventoryItem";
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const WORLD_ID = "example";
@@ -130,12 +131,14 @@ describe("portal block placement", () => {
     builder.spawnPlayerImmediate(UID);
     const preState = builder.exportState();
     preState.player_positions[UID]!.position = [0.5, 0, 0.5];
+    giveInventoryItem(preState, UID, "portal_block", 1, 0);
 
     builder.applyPlaceBlock({
       type: "placeBlock",
       uid: UID,
       position: [2, 0, 0],
       block_type: "PORTAL",
+      inventory_slot: 0,
       portal_destination: DESTINATION,
       timestamp: Date.now(),
     });

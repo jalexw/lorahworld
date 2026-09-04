@@ -2,6 +2,8 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type {
   BreakBlockRequest,
   CastSpellRequest,
+  DropInventoryItemRequest,
+  MoveInventoryItemRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
   WorldJoinRequest,
@@ -17,4 +19,6 @@ export interface ISetupGameLoopEventListeners {
   castSpell: (cast: CastSpellRequest) => void;
   placeBlock: (request: PlaceBlockRequest) => void;
   breakBlock: (request: BreakBlockRequest) => void;
+  moveInventoryItem: (request: MoveInventoryItemRequest) => void;
+  dropInventoryItem: (request: DropInventoryItemRequest) => void;
 }

@@ -37,6 +37,8 @@ export function createDefaultGameState(
     mobs: {},
     projectiles: {},
     mob_spawning,
+    player_inventories: {},
+    dropped_items: {},
   };
   return defaultGameState;
 }

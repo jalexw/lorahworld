@@ -23,6 +23,8 @@ import {
   createCastSpellRequestSchema,
   createPlaceBlockRequestSchema,
   createBreakBlockRequestSchema,
+  createMoveInventoryItemRequestSchema,
+  createDropInventoryItemRequestSchema,
   createSetTimeRequestSchema,
   createDeleteWorldRequestSchema,
   createSwapWorldRequestSchema,
@@ -34,6 +36,8 @@ import {
   type CastSpellRequest,
   type PlaceBlockRequest,
   type BreakBlockRequest,
+  type MoveInventoryItemRequest,
+  type DropInventoryItemRequest,
   type SetTimeResponse,
   type QueryWorldsResponse,
   type WorldOverview,
@@ -76,6 +80,8 @@ const meleeAttackRequestSchema = createMeleeAttackRequestSchema(z);
 const castSpellRequestSchema = createCastSpellRequestSchema(z);
 const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
 const breakBlockRequestSchema = createBreakBlockRequestSchema(z);
+const moveInventoryItemRequestSchema = createMoveInventoryItemRequestSchema(z);
+const dropInventoryItemRequestSchema = createDropInventoryItemRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
@@ -515,6 +521,49 @@ export default function setupConnectionHandlers({
         );
       }
     });
+
+    socket.on(
+      "moveInventoryItem",
+      (request: MoveInventoryItemRequest): void => {
+        const parsed = moveInventoryItemRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid moveInventoryItem request from socket '${socket.id}'`,
+          );
+          return;
+        }
+        try {
+          // WorldManager stamps the uid from the socket's world association,
+          // so a player can only ever reorder their own inventory
+          worlds.moveInventoryItem(socket.id, parsed.data);
+        } catch (e: unknown) {
+          error(
+            `Error handling moveInventoryItem: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      },
+    );
+
+    socket.on(
+      "dropInventoryItem",
+      (request: DropInventoryItemRequest): void => {
+        const parsed = dropInventoryItemRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid dropInventoryItem request from socket '${socket.id}'`,
+          );
+          return;
+        }
+        try {
+          // WorldManager stamps the uid from the socket's world association
+          worlds.dropInventoryItem(socket.id, parsed.data);
+        } catch (e: unknown) {
+          error(
+            `Error handling dropInventoryItem: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      },
+    );
 
     socket.on("queryTerrain", (query: QueryTerrainRequest): void => {
       const parsed = queryTerrainRequestSchema.safeParse(query);

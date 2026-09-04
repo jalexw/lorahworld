@@ -20,6 +20,11 @@ export interface ItemTypeDefinition {
    */
   icon_path: string;
   /**
+   * How many items of this type one inventory slot holds. Tools and weapons
+   * stack to one; building blocks stack Minecraft-style.
+   */
+  max_stack_size: number;
+  /**
    * What happens when this item is used while equipped. Omitted for items
    * that do nothing on use.
    */

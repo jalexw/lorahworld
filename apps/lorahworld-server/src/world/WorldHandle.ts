@@ -324,6 +324,15 @@ export class WorldHandle {
       case "blockBroken":
         room.emit("blockBroken", message.payload);
         return;
+      case "inventoryUpdated":
+        room.emit("inventoryUpdated", message.payload);
+        return;
+      case "droppedItemUpdated":
+        room.emit("droppedItemUpdated", message.payload);
+        return;
+      case "droppedItemRemoved":
+        room.emit("droppedItemRemoved", message.payload);
+        return;
       case "terrainLoaded":
         room.emit("terrainLoaded", message.payload);
         return;

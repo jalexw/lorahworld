@@ -16,6 +16,7 @@ import useHandlePlayerStateUpdatedEvent from "@/game/hooks/useHandlePlayerStateU
 import useHandleChatMessageEvent from "@/game/hooks/useHandleChatMessageEvent";
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
+import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
 import useHeldItemSwapSound from "@/game/hooks/useHeldItemSwapSound";
 import TerrainProvider from "@/providers/TerrainProvider";
@@ -42,6 +43,7 @@ function GameLogicAfterControllerConnected({
   useHandleChatMessageEvent();
   useHandleCombatEvents();
   useHandleBlockUpdateEvents();
+  useHandleInventoryEvents();
   useGameAudioUnlock();
   useHeldItemSwapSound();
 

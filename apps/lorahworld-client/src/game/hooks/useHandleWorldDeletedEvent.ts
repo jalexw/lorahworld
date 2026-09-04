@@ -30,6 +30,8 @@ import { useBlocksStore } from "@/stores/useBlocksStore";
 import useMobsStore from "@/stores/useMobsStore";
 import useProjectilesStore from "@/stores/useProjectilesStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import useDroppedItemsStore from "@/stores/useDroppedItemsStore";
+import useInventoryStore from "@/stores/useInventoryStore";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
 import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
 
@@ -44,6 +46,10 @@ export function clearWorldScopedStores(): void {
   useMobsStore.getState().clearMobs();
   useProjectilesStore.getState().clearProjectiles();
   usePlayerMovementsStore.getState().clearAllPlayerMovements();
+  useDroppedItemsStore.getState().clearDroppedItems();
+  // Inventories live in the world's game state; the next join's snapshot
+  // (empty for now) replaces this one
+  useInventoryStore.getState().clearInventory();
 }
 
 function useHandleWorldDeletedEvent(): void {

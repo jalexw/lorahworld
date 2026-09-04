@@ -111,3 +111,18 @@ export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';
 
 export { createAnnounceBlockBrokenEventSchema } from './AnnounceBlockBrokenEvent';
 export type { AnnounceBlockBrokenEvent } from './AnnounceBlockBrokenEvent';
+
+export { createMoveInventoryItemRequestSchema } from './MoveInventoryItemRequest';
+export type { MoveInventoryItemRequest } from './MoveInventoryItemRequest';
+
+export { createDropInventoryItemRequestSchema } from './DropInventoryItemRequest';
+export type { DropInventoryItemRequest } from './DropInventoryItemRequest';
+
+export { createAnnounceInventoryUpdatedEventSchema } from './AnnounceInventoryUpdatedEvent';
+export type { AnnounceInventoryUpdatedEvent } from './AnnounceInventoryUpdatedEvent';
+
+export { createAnnounceDroppedItemUpdatedEventSchema } from './AnnounceDroppedItemUpdatedEvent';
+export type { AnnounceDroppedItemUpdatedEvent } from './AnnounceDroppedItemUpdatedEvent';
+
+export { createAnnounceDroppedItemRemovedEventSchema } from './AnnounceDroppedItemRemovedEvent';
+export type { AnnounceDroppedItemRemovedEvent } from './AnnounceDroppedItemRemovedEvent';

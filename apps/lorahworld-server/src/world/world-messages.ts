@@ -26,6 +26,11 @@ import type {
   AnnounceEntityDamagedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  MoveInventoryItemRequest,
+  DropInventoryItemRequest,
+  AnnounceInventoryUpdatedEvent,
+  AnnounceDroppedItemUpdatedEvent,
+  AnnounceDroppedItemRemovedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
@@ -84,7 +89,9 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
   | { type: "input"; kind: "castSpell"; cast: CastSpellRequest }
   | { type: "input"; kind: "placeBlock"; request: PlaceBlockRequest }
-  | { type: "input"; kind: "breakBlock"; request: BreakBlockRequest };
+  | { type: "input"; kind: "breakBlock"; request: BreakBlockRequest }
+  | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
+  | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest };
 
 /**
  * Rebases the world's clock (an admin's `setTime` command). The main thread
@@ -142,6 +149,9 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }
   | { type: "broadcast"; event: "blockPlaced"; payload: AnnounceBlockPlacedEvent }
   | { type: "broadcast"; event: "blockBroken"; payload: AnnounceBlockBrokenEvent }
+  | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }
+  | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
+  | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
   | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent }
 );
 

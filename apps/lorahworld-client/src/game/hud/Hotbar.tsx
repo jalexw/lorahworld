@@ -4,11 +4,13 @@ import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
 import {
   getItemTypeDefinition,
+  hotbarSlots,
   type IInventoryItem,
   type ItemTypeDefinition,
 } from "@lorahworld/common/Inventory";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useHotbarKeyBindings from "@/game/controls/useHotbarKeyBindings";
+import ItemSlotContents from "./inventory/ItemSlotContents";
 
 interface HotbarSlotProps {
   item: IInventoryItem | null;
@@ -18,7 +20,7 @@ interface HotbarSlotProps {
 }
 
 /** The number key that equips this slot (slots 1-9, then 0 for the tenth). */
-function slotKeyLabel(index: number): string {
+export function slotKeyLabel(index: number): string {
   return String((index + 1) % 10);
 }
 
@@ -37,7 +39,7 @@ function HotbarSlot({
       type="button"
       aria-label={
         definition
-          ? `Equip hotbar slot ${slotKeyLabel(index)} (${definition.display_name})`
+          ? `Equip hotbar slot ${slotKeyLabel(index)} (${definition.display_name}${item && item.quantity > 1 ? ` ×${item.quantity}` : ""})`
           : `Equip hotbar slot ${slotKeyLabel(index)} (empty)`
       }
       aria-pressed={selected}
@@ -56,22 +58,16 @@ function HotbarSlot({
       <span className="absolute left-1 top-0.5 text-[10px] font-semibold text-white/80">
         {slotKeyLabel(index)}
       </span>
-      {definition && (
-        <img
-          src={definition.icon_path}
-          alt={definition.display_name}
-          draggable={false}
-          className="h-full w-full select-none object-contain p-1.5 [image-rendering:pixelated]"
-        />
-      )}
+      <ItemSlotContents item={item} />
     </button>
   );
 }
 
 /**
- * The inventory hotbar pinned to the bottom of the screen. Slots are equipped
- * with the number keys (1-9, 0) or by clicking; the equipped slot's item is
- * held by the player's character.
+ * The inventory hotbar pinned to the bottom of the screen: the first row of
+ * the inventory. Slots are equipped with the number keys (1-9, 0) or by
+ * clicking; the equipped slot's item is held by the player's character. The
+ * rest of the inventory opens with the I key.
  */
 export function Hotbar(): ReactElement {
   useHotbarKeyBindings();
@@ -90,7 +86,7 @@ export function Hotbar(): ReactElement {
         "flex gap-1 rounded-lg bg-black/30 p-1 backdrop-blur-sm sm:gap-1.5",
       )}
     >
-      {slots.map((item, index) => (
+      {hotbarSlots(slots).map((item, index) => (
         <HotbarSlot
           key={index}
           item={item}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  HOTBAR_SLOT_COUNT,
   INVENTORY_CAPACITY,
   ITEM_TYPES,
   createInventoryItem,
@@ -43,12 +44,28 @@ describe("createInventoryItem", () => {
     const b = createInventoryItem("tree_stick");
     expect(a.type).toBe("item");
     expect(a.item_type_id).toBe("tree_stick");
+    expect(a.quantity).toBe(1);
     expect(a.item_id).not.toBe(b.item_id);
+    expect(createInventoryItem("dirt_block", 0, 12).quantity).toBe(12);
+    expect(() => createInventoryItem("dirt_block", 0, 0)).toThrow();
+  });
+
+  test("every item type declares a positive stack size, tools stacking to one", () => {
+    for (const item_type_id of itemTypeIds) {
+      const definition = getItemTypeDefinition(item_type_id);
+      expect(definition.max_stack_size).toBeGreaterThanOrEqual(1);
+      if (definition.use_action?.kind === "melee" || definition.use_action?.kind === "spell") {
+        expect(definition.max_stack_size).toBe(1);
+      } else {
+        expect(definition.max_stack_size).toBeGreaterThan(1);
+      }
+    }
   });
 });
 
 describe("inventory capacity", () => {
-  test("the inventory holds 10 items for now", () => {
-    expect(INVENTORY_CAPACITY).toBe(10);
+  test("the inventory is the hotbar row plus three backpack rows", () => {
+    expect(HOTBAR_SLOT_COUNT).toBe(10);
+    expect(INVENTORY_CAPACITY).toBe(40);
   });
 });

@@ -8,6 +8,7 @@ import useMovementControls from "@/game/controls/useMovementControls";
 import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useChatStore from "@/stores/useChatStore";
+import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 
 function isEscapeKeyPressed(keys: KeyboardState): boolean {
   if (keys["Escape"] || keys["escape"]) {
@@ -51,11 +52,23 @@ export function useGameLoop(): void {
         Math.abs(Date.now() - chat.lastStateModification) <
         MENU_BUTTON_PRESS_COOLDOWN_MS;
 
+      // The inventory menu closes itself on Escape (it is a dialog); the
+      // same cooldown keeps that Escape from opening the game menu too.
+      const inventoryMenu = useInventoryOpenStore.getState();
+      const inventoryOpen: boolean = inventoryMenu.open;
+      const wasInventoryStateModifiedRecently: boolean =
+        Math.abs(Date.now() - inventoryMenu.lastStateModification) <
+        MENU_BUTTON_PRESS_COOLDOWN_MS;
+
       const wasMenuStateModifiedRecently: boolean =
         Math.abs(Date.now() - gameMenu.lastStateModification) <
         MENU_BUTTON_PRESS_COOLDOWN_MS;
       const canToggleMenu: boolean =
-        !chatOpen && !wasChatStateModifiedRecently && !wasMenuStateModifiedRecently;
+        !chatOpen &&
+        !wasChatStateModifiedRecently &&
+        !wasMenuStateModifiedRecently &&
+        !inventoryOpen &&
+        !wasInventoryStateModifiedRecently;
       if (!gameMenu.open && escape && canToggleMenu) {
         if (debug) {
           console.log("[useGameLoop] Opening game menu");
@@ -71,7 +84,8 @@ export function useGameLoop(): void {
       // Suppress movement while the menu or the chat input is open (keys
       // held before opening the chat would otherwise keep the player moving
       // while they type).
-      const shouldSendMovementInputs: boolean = !gameMenu.open && !chatOpen;
+      const shouldSendMovementInputs: boolean =
+        !gameMenu.open && !chatOpen && !inventoryOpen;
 
       // Handle movement. While the menu is open, keep the loop running with
       // no keys held: the server would otherwise keep applying the last

@@ -21,6 +21,7 @@ export { DOCS_DESCRIPTION } from "./description";
 export {
   buildItemWikiStats,
   describeItemUseAction,
+  listBlocksDroppingItem,
 } from "./item-wiki-stats";
 export {
   buildSpellWikiStats,

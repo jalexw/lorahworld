@@ -1,6 +1,12 @@
 import type { ItemTypeDefinition } from "./ItemTypeDefinition";
 import { itemTypeIds, type ItemTypeId } from "./ItemTypeId";
 
+/** Stack size for building blocks and other bulk items, Minecraft-style. */
+export const BULK_ITEM_MAX_STACK_SIZE = 64 as const satisfies number;
+
+/** Tools and weapons take a whole slot each. */
+export const TOOL_ITEM_MAX_STACK_SIZE = 1 as const satisfies number;
+
 /** Every item type in the game, keyed by its {@link ItemTypeId}. */
 export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   tree_stick: {
@@ -8,6 +14,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Tree Stick",
     description: "A sturdy stick fallen from a tree.",
     icon_path: "/items/tree_stick.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "melee" },
   },
   fire_staff: {
@@ -15,6 +22,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Fire Staff",
     description: "A gnarled staff crowned with an ember. Casts fireballs.",
     icon_path: "/items/fire_staff.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "fireball" },
   },
   dirt_block: {
@@ -22,6 +30,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Dirt Block",
     description: "A humble clod of earth, ready to be placed on the block grid.",
     icon_path: "/items/dirt_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "DIRT" },
   },
   sand_block: {
@@ -29,6 +38,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Sand Block",
     description: "Sun-bleached sand from the beaches and deserts.",
     icon_path: "/items/sand_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "SAND" },
   },
   stone_block: {
@@ -36,6 +46,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Stone Block",
     description: "Quarried stone — the same rock the cliffs show beneath the dirt.",
     icon_path: "/items/stone_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "STONE" },
   },
   wood_block: {
@@ -43,6 +54,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     display_name: "Wood Log",
     description: "A rough-hewn log, the same timber forest trees grow from.",
     icon_path: "/items/wood_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "WOOD_LOG" },
   },
   leaves_block: {
@@ -51,6 +63,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     description:
       "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
     icon_path: "/items/leaves_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "LEAVES" },
   },
   portal_block: {
@@ -59,6 +72,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     description:
       "A shimmering gateway attuned to another world. Choose where it leads before placing it, then step in to travel.",
     icon_path: "/items/portal_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "PORTAL" },
   },
   tall_grass: {
@@ -67,6 +81,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     description:
       "A tuft of wild grass, plucked from the plains. Plant it anywhere the ground looks too tidy.",
     icon_path: "/items/tall_grass.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "TALL_GRASS" },
   },
   flower: {
@@ -75,6 +90,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     description:
       "A wildflower with its roots still attached. Plants as a flower you can walk right through.",
     icon_path: "/items/flower.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "FLOWER" },
   },
   stones: {
@@ -83,6 +99,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     description:
       "A pocketful of loose stones. Scatters onto the ground as a little pile you can step over.",
     icon_path: "/items/stones.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "STONES" },
   },
 };

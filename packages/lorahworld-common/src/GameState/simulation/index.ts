@@ -18,6 +18,17 @@ export {
   resolveBreakBlock,
   type IBlockEditSimulationOpts,
 } from "./apply-block-edit";
+export {
+  spawnDroppedItem,
+  simulateDroppedItems,
+  collectDroppedItems,
+  type IDroppedItemSimulationOpts,
+  type ISpawnDroppedItemOpts,
+} from "./dropped-items";
+export {
+  resolveMoveInventoryItem,
+  resolveDropInventoryItem,
+} from "./apply-inventory-actions";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

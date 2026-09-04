@@ -214,6 +214,12 @@ function handleInput(msg: TWorldInputMessage): void {
     case "breakBlock":
       listeners.breakBlock(msg.request);
       return;
+    case "moveInventoryItem":
+      listeners.moveInventoryItem(msg.request);
+      return;
+    case "dropInventoryItem":
+      listeners.dropInventoryItem(msg.request);
+      return;
   }
 }
 

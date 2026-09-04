@@ -20,6 +20,9 @@ import type {
   AnnounceEntityDamagedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceInventoryUpdatedEvent,
+  AnnounceDroppedItemUpdatedEvent,
+  AnnounceDroppedItemRemovedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type {
   PlayerMovementEvent,
@@ -111,6 +114,24 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public blockBroken(e: AnnounceBlockBrokenEvent): void {
     this.post({ type: "broadcast", event: "blockBroken", payload: e });
+    return;
+  }
+
+  public inventoryUpdated(e: AnnounceInventoryUpdatedEvent, to_uid: string): void {
+    this.post({ type: "broadcast", event: "inventoryUpdated", payload: e, to_uid });
+    return;
+  }
+
+  public droppedItemUpdated(
+    e: AnnounceDroppedItemUpdatedEvent,
+    to_uid?: string,
+  ): void {
+    this.post({ type: "broadcast", event: "droppedItemUpdated", payload: e, to_uid });
+    return;
+  }
+
+  public droppedItemRemoved(e: AnnounceDroppedItemRemovedEvent): void {
+    this.post({ type: "broadcast", event: "droppedItemRemoved", payload: e });
     return;
   }
 

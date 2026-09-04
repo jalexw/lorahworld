@@ -8,6 +8,9 @@
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
 import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
+import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
+import type { IInventoryItem } from "@/Inventory/IInventoryItem";
+import type { TDropRoll } from "@/Inventory/block-drops";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
@@ -33,6 +36,14 @@ import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
 import { isSurfaceTerrainDefinition } from "@/Terrain";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
+import { getItemTypeDefinition } from "@/Inventory/item-type-registry";
+import { removeFromInventorySlot } from "@/Inventory/inventory-slots";
+import { rollBlockDrops } from "@/Inventory/block-drops";
+import {
+  BROKEN_BLOCK_DROP_POP_SPEED,
+  BROKEN_BLOCK_DROP_SCATTER_SPEED,
+} from "@/Inventory/DroppedItem";
+import { spawnDroppedItem } from "./dropped-items";
 
 /** What the block edit resolvers operate on; mirrors ICombatSimulationOpts. */
 export interface IBlockEditSimulationOpts {
@@ -44,6 +55,13 @@ export interface IBlockEditSimulationOpts {
   livingPlayers: readonly string[];
   /** Records a block edit for this tick's broadcast + persistence. */
   log: (entry: TBlockEditLogEntry) => void;
+  /**
+   * Records the inventory side of an edit: the stack a placement consumed
+   * from, and the drops a break scattered on the ground.
+   */
+  logInventory: (entry: TInventoryLogEntry) => void;
+  /** Random source for drop tables; injectable so tests can pin the roll. */
+  dropRoll?: TDropRoll;
 }
 
 /**
@@ -148,6 +166,23 @@ export function resolvePlaceBlock(
   if (!validateActor(opts, request.uid, cell)) {
     return;
   }
+  // The block comes out of the player's pocket: the named hotbar slot must
+  // hold an item that places this block type (the client says which slot
+  // is equipped; the server never trusts that it holds what was claimed)
+  const inventory = state.player_inventories[request.uid];
+  const held: IInventoryItem | null | undefined =
+    inventory?.slots[request.inventory_slot];
+  if (!inventory || !held) {
+    return;
+  }
+  const heldAction = getItemTypeDefinition(held.item_type_id).use_action;
+  if (
+    !heldAction ||
+    heldAction.kind !== "place_block" ||
+    heldAction.block_type !== request.block_type
+  ) {
+    return;
+  }
   if (getWorldBlock(state.blocks, cell)) {
     return; // cell already holds a block
   }
@@ -174,6 +209,13 @@ export function resolvePlaceBlock(
   );
   setWorldBlock(state.blocks, block, config.chunk_size);
   opts.log({ kind: "blockPlaced", block, by_uid: request.uid });
+  // Placed: one block leaves the stack it came from
+  inventory.slots = removeFromInventorySlot(
+    inventory.slots,
+    request.inventory_slot,
+    1,
+  ).slots;
+  opts.logInventory({ kind: "inventoryUpdated", uid: request.uid });
 }
 
 export function resolveBreakBlock(
@@ -199,4 +241,35 @@ export function resolveBreakBlock(
     return; // nothing there to break
   }
   opts.log({ kind: "blockBroken", position: cell, by_uid: request.uid });
+  // Minecraft-style: the block's drops pop out of the cell it occupied and
+  // scatter a little, so a burst of mining leaves a visible pile to walk over
+  const roll: TDropRoll = opts.dropRoll ?? Math.random;
+  const spawnPosition: [number, number, number] = [
+    blockCellCenter(cell[0]),
+    blockCellMinCorner(cell[1]) + BLOCK_SIZE * 0.5,
+    blockCellCenter(cell[2]),
+  ];
+  for (const drop of rollBlockDrops(removed.block_type, roll)) {
+    const scatterAngle: number = roll() * Math.PI * 2;
+    spawnDroppedItem(
+      {
+        state,
+        config,
+        logger: opts.logger,
+        livingPlayers: opts.livingPlayers,
+        log: opts.logInventory,
+      },
+      {
+        item_type_id: drop.item_type_id,
+        quantity: drop.quantity,
+        position: spawnPosition,
+        velocity: [
+          Math.cos(scatterAngle) * BROKEN_BLOCK_DROP_SCATTER_SPEED,
+          BROKEN_BLOCK_DROP_POP_SPEED,
+          Math.sin(scatterAngle) * BROKEN_BLOCK_DROP_SCATTER_SPEED,
+        ],
+        origin: "block",
+      },
+    );
+  }
 }

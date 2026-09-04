@@ -7,3 +7,6 @@ export { GameMenuDialog } from "./GameMenuDialog";
 
 // Inventory hotbar (bottom of screen; number keys equip slots)
 export { Hotbar } from "./Hotbar";
+
+// Full inventory menu (I key): organize slots, character panel
+export { default as InventoryDialog } from "./inventory/InventoryDialog";

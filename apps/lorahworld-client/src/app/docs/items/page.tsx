@@ -15,6 +15,7 @@ import {
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
 import {
+  HOTBAR_SLOT_COUNT,
   INVENTORY_CAPACITY,
   listItemTypeDefinitions,
   type ItemTypeDefinition,
@@ -108,16 +109,24 @@ export default function DocsItemsPage(): ReactElement {
     <article className="flex flex-col gap-6">
       <DocsArticleHeader title="Items" description={ITEMS_DESCRIPTION}>
         <p className="text-sm text-muted-foreground">
-          An inventory holds {INVENTORY_CAPACITY} slots, and the whole thing is
-          the hotbar for now: equip a slot with the number keys{" "}
+          Everyone spawns with empty pockets — items come from the world.
+          Breaking a block drops it on the ground, Minecraft-style, and
+          walking over a drop picks it up. An inventory holds{" "}
+          {INVENTORY_CAPACITY} slots: the first {HOTBAR_SLOT_COUNT} are the
+          hotbar, equipped with the number keys{" "}
           <kbd className="rounded border px-1 text-xs">1</kbd>–
           <kbd className="rounded border px-1 text-xs">9</kbd> and{" "}
-          <kbd className="rounded border px-1 text-xs">0</kbd>, or by clicking
-          it. Your character holds the equipped item, and clicking while the
-          pointer is locked uses it: left click attacks (swinging a weapon,
-          casting a spell, or — with a block item equipped — breaking the
-          block the crosshair points at) and right click places the held
-          block onto the block grid.
+          <kbd className="rounded border px-1 text-xs">0</kbd> or by clicking;
+          the rest is the backpack, opened with{" "}
+          <kbd className="rounded border px-1 text-xs">I</kbd>, where stacks
+          are rearranged by clicking one slot and then another.{" "}
+          <kbd className="rounded border px-1 text-xs">Q</kbd> throws one of
+          the held item away. Your character holds the equipped item, and
+          clicking while the pointer is locked uses it: left click attacks
+          (swinging a weapon, casting a spell, or — with anything else in
+          hand, an empty hand included — breaking the block the crosshair
+          points at) and right click places the held block onto the block
+          grid, taking one from the stack.
         </p>
       </DocsArticleHeader>
 

@@ -114,6 +114,7 @@ describe("placeBlock portal destination refinement", () => {
     type: "placeBlock",
     uid: "11111111-1111-4111-8111-111111111111",
     position: [1, 0, 1],
+    inventory_slot: 0,
     timestamp: 1,
   };
 

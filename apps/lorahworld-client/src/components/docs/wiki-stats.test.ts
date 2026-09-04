@@ -98,6 +98,17 @@ describe("buildItemWikiStats", () => {
       }
     }
   });
+
+  test("every item shows its stack size and, where a block drops it, the source", () => {
+    const stick = buildItemWikiStats(getItemTypeDefinition("tree_stick"));
+    expect(statValue(stick, "Stack size")).toBe("1");
+    expect(statValue(stick, "Dropped by")).toBe("Leaves (25% chance)");
+    const dirt = buildItemWikiStats(getItemTypeDefinition("dirt_block"));
+    expect(statValue(dirt, "Stack size")).toBe("64");
+    expect(statValue(dirt, "Dropped by")).toBe("Dirt Block");
+    const staff = buildItemWikiStats(getItemTypeDefinition("fire_staff"));
+    expect(staff.some((stat) => stat.label === "Dropped by")).toBe(false);
+  });
 });
 
 describe("spell wiki stats", () => {

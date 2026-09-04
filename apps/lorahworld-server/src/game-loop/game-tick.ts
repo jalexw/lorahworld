@@ -10,6 +10,7 @@ import StateBuilder, {
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
+import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
 import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
@@ -63,6 +64,10 @@ function gameTick({
   if (blockEdits.length > 0 && typeof opts.hooks?.onBlockEditsApplied === "function") {
     opts.hooks.onBlockEditsApplied(blockEdits);
   }
+  // Inventories changed while processing inputs (joins start one, block
+  // edits consume from / drop onto the ground, menu reorders, throws)
+  const inputInventoryLog: readonly TInventoryLogEntry[] =
+    stateBuilder.drainInventoryLog();
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
 
@@ -73,8 +78,11 @@ function gameTick({
   /**
    * All inputs / modifications from clients should have now been applied. Simulating one tick...
    */
-  const { state: nextState, combatLog: simulateCombatLog } =
-    simulateWithCombatLog(finalStateToSimulate, server_config, logger);
+  const {
+    state: nextState,
+    combatLog: simulateCombatLog,
+    inventoryLog: simulateInventoryLog,
+  } = simulateWithCombatLog(finalStateToSimulate, server_config, logger);
   if (server_tick + 1 !== nextState.server_tick) {
     throw new Error(
       "Expected game simulation step to have increased server time by 1!",
@@ -122,6 +130,7 @@ function gameTick({
     onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
     combatLog: [...inputCombatLog, ...simulateCombatLog],
     blockEdits,
+    inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
     terrain_generator: opts.terrain_generator,
   });
 

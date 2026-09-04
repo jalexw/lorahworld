@@ -2,6 +2,7 @@ import LorahworldServerGameStateBuilder, {
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
+import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 
@@ -12,6 +13,11 @@ export interface ISimulateResult {
    * impacts, mob deaths), for the post-tick broadcast to turn into events.
    */
   combatLog: readonly TCombatLogEntry[];
+  /**
+   * Inventory happenings from this tick's simulation (drops falling and
+   * landing, players collecting them, drops expiring).
+   */
+  inventoryLog: readonly TInventoryLogEntry[];
 }
 
 function simulate(
@@ -66,12 +72,19 @@ function simulateWithCombatLog(
   newState.updateProjectiles();
   newState.maybeSpawnMobs();
 
+  /**
+   * Items on the ground: fly / land the drops, then let players standing
+   * over collectable ones pocket them.
+   */
+  newState.updateDroppedItems();
+
   return {
     state: {
       ...newState.exportState(),
       server_tick: server_tick + 1,
     },
     combatLog: newState.drainCombatLog(),
+    inventoryLog: newState.drainInventoryLog(),
   };
 }
 

@@ -13,10 +13,14 @@ import {
   type BlockShape,
   type IBlockTypeDefinition,
 } from "@lorahworld/common/Blocks";
-import type {
-  ItemTypeDefinition,
-  ItemUseAction,
+import {
+  BLOCK_DROP_TABLES,
+  type IBlockDropEntry,
+  type ItemTypeDefinition,
+  type ItemTypeId,
+  type ItemUseAction,
 } from "@lorahworld/common/Inventory";
+import { BLOCK_TYPES } from "@lorahworld/common/Blocks";
 import type { WikiStat } from "./wiki-stat-list";
 import {
   formatDistance,
@@ -58,7 +62,64 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   rock_pile: "A few small stones scattered on the cell floor",
 };
 
+/** The blocks whose drop tables can leave this item on the ground. */
+export function listBlocksDroppingItem(
+  item_type_id: ItemTypeId,
+): { block: IBlockTypeDefinition; entry: IBlockDropEntry }[] {
+  const sources: { block: IBlockTypeDefinition; entry: IBlockDropEntry }[] = [];
+  for (const block_type of BLOCK_TYPES) {
+    for (const entry of BLOCK_DROP_TABLES[block_type]) {
+      if (entry.item_type_id === item_type_id) {
+        sources.push({ block: getBlockTypeDefinition(block_type), entry });
+      }
+    }
+  }
+  return sources;
+}
+
+/**
+ * Stats every item carries whatever it does: how it stacks, and which
+ * broken blocks drop it (players spawn with empty pockets, so this is how
+ * an item is found in the first place).
+ */
+function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
+  const stats: WikiStat[] = [
+    {
+      label: "Stack size",
+      value: String(definition.max_stack_size),
+      hint:
+        definition.max_stack_size > 1
+          ? "How many fit in one inventory slot"
+          : "Takes a whole inventory slot",
+    },
+  ];
+  const sources = listBlocksDroppingItem(definition.item_type_id);
+  if (sources.length > 0) {
+    stats.push({
+      label: "Dropped by",
+      value: sources
+        .map(({ block, entry }) =>
+          entry.chance >= 1
+            ? block.display_name
+            : `${block.display_name} (${Math.round(entry.chance * 100)}% chance)`,
+        )
+        .join(", "),
+      hint: "Break the block and the drop pops out; walk over it to pick it up",
+    });
+  }
+  return stats;
+}
+
 export function buildItemWikiStats(
+  definition: ItemTypeDefinition,
+): WikiStat[] {
+  return [
+    ...buildItemUseActionWikiStats(definition),
+    ...buildInventoryWikiStats(definition),
+  ];
+}
+
+function buildItemUseActionWikiStats(
   definition: ItemTypeDefinition,
 ): WikiStat[] {
   const use_action: ItemUseAction | undefined = definition.use_action;

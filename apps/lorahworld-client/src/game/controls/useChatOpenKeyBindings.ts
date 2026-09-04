@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import useChatStore from "@/stores/useChatStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import isTypingIntoField from "@/game/controls/isTypingIntoField";
 
 /**
@@ -46,6 +47,9 @@ export function useChatOpenKeyBindings(): void {
         return;
       }
       if (useGameMenuOpenStore.getState().open) {
+        return;
+      }
+      if (useInventoryOpenStore.getState().open) {
         return;
       }
       if (useChatStore.getState().open) {

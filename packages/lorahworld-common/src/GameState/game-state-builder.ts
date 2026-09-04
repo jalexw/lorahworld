@@ -9,6 +9,10 @@ import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
 import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
+import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
+import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
+import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
+import { createEmptyInventorySlots } from "@/Inventory/inventory-slots";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
@@ -20,6 +24,11 @@ import {
   resolveSpellCast,
   resolvePlaceBlock,
   resolveBreakBlock,
+  resolveMoveInventoryItem,
+  resolveDropInventoryItem,
+  simulateDroppedItems,
+  collectDroppedItems,
+  type IDroppedItemSimulationOpts,
   simulateMobs,
   simulateProjectiles,
   spawnMobsIfDue,
@@ -78,6 +87,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * applies block edit inputs; drained per tick for broadcast + persistence.
    */
   private blockEditLog: TBlockEditLogEntry[] = [];
+  /**
+   * Inventory and dropped-item happenings (slots changed, drops spawned /
+   * moved / collected); drained per tick for broadcast.
+   */
+  private inventoryLog: TInventoryLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -211,7 +225,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         ...state.player_appearances,
         [uid]: joinReq.character.appearance ?? DefaultCharacterAppearance,
       },
+      // Everyone starts with empty pockets: items come from the world
+      // (mined blocks, drops) rather than from the character sheet
+      player_inventories: {
+        ...state.player_inventories,
+        [uid]: { slots: createEmptyInventorySlots() },
+      },
     };
+    this.inventoryLog.push({ kind: "inventoryUpdated", uid });
   }
 
   public leaveGame(uid: string): void {
@@ -231,6 +252,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_character_ids[uid];
     delete this._state.player_character_names[uid];
     delete this._state.player_appearances[uid];
+    delete this._state.player_inventories[uid];
     this._state.users = this._state.users.filter((u) => u !== uid);
     this.logger.verbose(`Removed player '${uid}' from game state!`);
   }
@@ -595,7 +617,43 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       log: (entry: TBlockEditLogEntry): void => {
         this.blockEditLog.push(entry);
       },
+      logInventory: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
+      },
     };
+  }
+
+  /** Like combatSimulationOpts, but logging into the inventory log. */
+  protected droppedItemSimulationOpts(): IDroppedItemSimulationOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logger: this.logger,
+      livingPlayers: [...this.livingPlayers],
+      log: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
+      },
+    };
+  }
+
+  public applyMoveInventoryItem(request: MoveInventoryItemRequest): void {
+    resolveMoveInventoryItem(this.droppedItemSimulationOpts(), request);
+  }
+
+  public applyDropInventoryItem(request: DropInventoryItemRequest): void {
+    resolveDropInventoryItem(this.droppedItemSimulationOpts(), request);
+  }
+
+  /** Fly / land dropped items, then hand collectable ones to nearby players. */
+  public updateDroppedItems(): void {
+    simulateDroppedItems(this.droppedItemSimulationOpts());
+    collectDroppedItems(this.droppedItemSimulationOpts());
+  }
+
+  public drainInventoryLog(): readonly TInventoryLogEntry[] {
+    const entries: TInventoryLogEntry[] = this.inventoryLog;
+    this.inventoryLog = [];
+    return entries;
   }
 
   public applyPlaceBlock(request: PlaceBlockRequest): void {

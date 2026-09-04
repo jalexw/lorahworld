@@ -18,6 +18,7 @@ import useInventoryStore from "@/stores/useInventoryStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
@@ -53,14 +54,17 @@ const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
  * "attack" hand, right click is the "use" hand.
  *
  * Left click acts through the equipped hotbar item's {@link ItemUseAction}:
- * a melee weapon swings, a spell focus casts along the camera's aim, and a
- * block item mines — breaking the block the crosshair points at. Right
- * click places the equipped item's block into the aimed-at grid cell (it
- * does nothing for non-block items). Clicks only count while the pointer is
- * locked (the first click on the canvas acquires the lock instead) and the
- * menu is closed. Cooldowns, mana, reach, and cell rules are enforced
- * server-side; the local gates here just avoid spamming doomed requests and
- * keep the action animations honest.
+ * a melee weapon swings, a spell focus casts along the camera's aim, and
+ * anything else — a block item, an item with no use action, or an empty
+ * hand (players spawn with empty pockets, so bare-handed mining is how the
+ * first block is ever gathered) — mines, breaking the block the crosshair
+ * points at. Right click places the equipped item's block into the aimed-at
+ * grid cell (it does nothing for non-block items); the request names the
+ * equipped slot, since the server takes the block out of the inventory.
+ * Clicks only count while the pointer is locked (the first click on the
+ * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
+ * reach, and cell rules are enforced server-side; the local gates here just
+ * avoid spamming doomed requests and keep the action animations honest.
  */
 export default function useCombatControls(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -84,6 +88,9 @@ export default function useCombatControls(): void {
       if (useGameMenuOpenStore.getState().open) {
         return;
       }
+      if (useInventoryOpenStore.getState().open) {
+        return;
+      }
       const connection = connectionRef.current;
       if (!connection) {
         return;
@@ -95,24 +102,19 @@ export default function useCombatControls(): void {
       }
 
       const inventory = useInventoryStore.getState();
+      const equippedSlot: number = inventory.selectedSlotIndex;
       const equipped: IInventoryItem | null =
-        inventory.slots[inventory.selectedSlotIndex] ?? null;
-      if (!equipped) {
-        return;
-      }
-      const useAction: ItemUseAction | undefined = getItemTypeDefinition(
-        equipped.item_type_id,
-      ).use_action;
-      if (!useAction) {
-        return;
-      }
+        inventory.slots[equippedSlot] ?? null;
+      const useAction: ItemUseAction | undefined = equipped
+        ? getItemTypeDefinition(equipped.item_type_id).use_action
+        : undefined;
 
       const now: number = performance.now();
 
       // Right click: "use" the equipped item, Minecraft-style — for a block
       // item that means placing its block into the aimed-at cell.
       if (event.button === 2) {
-        if (useAction.kind !== "place_block") {
+        if (!useAction || useAction.kind !== "place_block") {
           return;
         }
         if (now < blockEditReadyAtMs) {
@@ -194,6 +196,7 @@ export default function useCombatControls(): void {
           uid,
           position: place_cell,
           block_type: useAction.block_type,
+          inventory_slot: equippedSlot,
           ...(portal_destination !== undefined ? { portal_destination } : {}),
           timestamp: Date.now(),
         });
@@ -201,6 +204,13 @@ export default function useCombatControls(): void {
       }
 
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
+
+      // Left click with anything but a weapon or spell focus (a block item,
+      // an inert item, or an empty hand) is the "attack" on blocks: mining.
+      if (!useAction || useAction.kind === "place_block") {
+        mineAimedBlock(now);
+        return;
+      }
 
       switch (useAction.kind) {
         case "melee": {
@@ -249,43 +259,46 @@ export default function useCombatControls(): void {
           return;
         }
 
-        // Left click with a block item is the "attack" on blocks: mining.
-        case "place_block": {
-          if (now < blockEditReadyAtMs) {
-            return;
-          }
-          const target = computeAimedWorldTarget(uid);
-          if (!target || target.kind !== "block") {
-            return;
-          }
-          // A cell whose own edit is still in flight (e.g. a just-placed
-          // block the server has not confirmed) cannot be edited again yet
-          if (isPendingBlockEditAtCell(...target.cell)) {
-            return;
-          }
-          blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
-          // Mining swings the arm just like a melee attack does
-          useLocalPlayerCombatStore
-            .getState()
-            .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
-          playSoundEffect("melee_attack");
-          // Remove the block immediately; blockBroken confirms (or the
-          // pending edit rolls back and restores it)
-          useBlocksStore.getState().optimisticBreakBlock(target.cell);
-          connection.breakBlock({
-            type: "breakBlock",
-            uid,
-            position: target.cell,
-            timestamp: Date.now(),
-          });
-          return;
-        }
-
         default: {
           const _exhaustive: never = useAction;
           void _exhaustive;
         }
       }
+    }
+
+    /** Break the block under the crosshair (the drop lands on the ground). */
+    function mineAimedBlock(now: number): void {
+      const connection = connectionRef.current;
+      if (!connection) {
+        return;
+      }
+      if (now < blockEditReadyAtMs) {
+        return;
+      }
+      const target = computeAimedWorldTarget(uid);
+      if (!target || target.kind !== "block") {
+        return;
+      }
+      // A cell whose own edit is still in flight (e.g. a just-placed
+      // block the server has not confirmed) cannot be edited again yet
+      if (isPendingBlockEditAtCell(...target.cell)) {
+        return;
+      }
+      blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+      // Mining swings the arm just like a melee attack does
+      useLocalPlayerCombatStore
+        .getState()
+        .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+      playSoundEffect("melee_attack");
+      // Remove the block immediately; blockBroken confirms (or the
+      // pending edit rolls back and restores it)
+      useBlocksStore.getState().optimisticBreakBlock(target.cell);
+      connection.breakBlock({
+        type: "breakBlock",
+        uid,
+        position: target.cell,
+        timestamp: Date.now(),
+      });
     }
 
     // While pointer-locked, right click is the break-block action; keep the

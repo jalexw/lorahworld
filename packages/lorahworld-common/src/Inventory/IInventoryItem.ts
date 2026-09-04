@@ -1,9 +1,15 @@
 import type { ItemTypeId } from "./ItemTypeId";
 
-/** A single item instance living in some inventory slot. */
+/**
+ * A single stack of items living in some inventory slot (or lying on the
+ * ground as a dropped item). Stacks of the same item type merge up to the
+ * type's `max_stack_size`, so ten mined dirt blocks take one slot, not ten.
+ */
 export interface IInventoryItem {
   type: 'item';
   item_id: string;
   created_at: number;
   item_type_id: ItemTypeId;
+  /** How many items this stack holds (always at least one). */
+  quantity: number;
 }

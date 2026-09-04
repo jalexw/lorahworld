@@ -13,7 +13,9 @@ import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
   BreakBlockRequest,
   CastSpellRequest,
+  DropInventoryItemRequest,
   MeleeAttackRequest,
+  MoveInventoryItemRequest,
   PlaceBlockRequest,
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -54,6 +56,8 @@ export class GameLoop implements IGameLoop {
     | CastSpellRequest
     | PlaceBlockRequest
     | BreakBlockRequest
+    | MoveInventoryItemRequest
+    | DropInventoryItemRequest
   )[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
@@ -114,6 +118,14 @@ export class GameLoop implements IGameLoop {
         return;
       },
       breakBlock: (request: BreakBlockRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      moveInventoryItem: (request: MoveInventoryItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      dropInventoryItem: (request: DropInventoryItemRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
+  HOTBAR_SLOT_COUNT,
   INVENTORY_CAPACITY,
+  createEmptyInventorySlots,
   createInventoryItem,
 } from "@lorahworld/common/Inventory";
 import useInventoryStore from "./useInventoryStore";
@@ -12,30 +14,21 @@ beforeEach(() => {
 });
 
 describe("useInventoryStore", () => {
-  test("starts with a full-size hotbar holding weapons and every buildable block", () => {
-    const { slots, selectedSlotIndex } = useInventoryStore.getState();
+  test("starts empty and unsynced: items come from the server, not the character sheet", () => {
+    const { slots, selectedSlotIndex, synced } = useInventoryStore.getState();
     expect(slots).toHaveLength(INVENTORY_CAPACITY);
-    expect(slots[0]?.item_type_id).toBe("tree_stick");
-    expect(slots[1]?.item_type_id).toBe("fire_staff");
-    expect(slots[2]?.item_type_id).toBe("dirt_block");
-    expect(slots[3]?.item_type_id).toBe("sand_block");
-    expect(slots[4]?.item_type_id).toBe("stone_block");
-    expect(slots[5]?.item_type_id).toBe("wood_block");
-    expect(slots[6]?.item_type_id).toBe("leaves_block");
-    expect(slots[7]?.item_type_id).toBe("portal_block");
-    expect(slots[8]?.item_type_id).toBe("tall_grass");
-    expect(slots[9]?.item_type_id).toBe("flower");
-    expect(slots.slice(10).every((slot) => slot === null)).toBe(true);
+    expect(slots.every((slot) => slot === null)).toBe(true);
     expect(selectedSlotIndex).toBe(0);
+    expect(synced).toBe(false);
   });
 
-  test("selectSlot equips valid slots and ignores out-of-range indices", () => {
+  test("selectSlot equips hotbar slots only and ignores out-of-range indices", () => {
     const { selectSlot } = useInventoryStore.getState();
 
     selectSlot(4);
     expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
 
-    selectSlot(INVENTORY_CAPACITY);
+    selectSlot(HOTBAR_SLOT_COUNT);
     expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
 
     selectSlot(-1);
@@ -45,24 +38,34 @@ describe("useInventoryStore", () => {
     expect(useInventoryStore.getState().selectedSlotIndex).toBe(4);
   });
 
-  test("setSlotItem places and clears items", () => {
-    const { setSlotItem } = useInventoryStore.getState();
+  test("setSlots mirrors a server snapshot and marks the inventory synced", () => {
+    const snapshot = createEmptyInventorySlots();
     const stick = createInventoryItem("tree_stick");
+    const dirt = createInventoryItem("dirt_block", 0, 12);
+    snapshot[3] = stick;
+    snapshot[HOTBAR_SLOT_COUNT + 2] = dirt;
 
-    setSlotItem(3, stick);
+    useInventoryStore.getState().setSlots(snapshot);
+    const state = useInventoryStore.getState();
+    expect(state.synced).toBe(true);
+    expect(state.slots[3]?.item_id).toBe(stick.item_id);
+    expect(state.slots[HOTBAR_SLOT_COUNT + 2]?.quantity).toBe(12);
+    // A copy, not the caller's array
+    snapshot[3] = null;
     expect(useInventoryStore.getState().slots[3]?.item_id).toBe(stick.item_id);
-
-    setSlotItem(3, null);
-    expect(useInventoryStore.getState().slots[3]).toBeNull();
-
-    setSlotItem(INVENTORY_CAPACITY, stick);
-    expect(useInventoryStore.getState().slots).toHaveLength(
-      INVENTORY_CAPACITY,
-    );
   });
 
-  test("the equipped item follows the selected slot", () => {
-    const { selectSlot } = useInventoryStore.getState();
+  test("setSlots rejects snapshots of the wrong size", () => {
+    useInventoryStore.getState().setSlots([createInventoryItem("tree_stick")]);
+    expect(useInventoryStore.getState().synced).toBe(false);
+    expect(useInventoryStore.getState().slots).toHaveLength(INVENTORY_CAPACITY);
+  });
+
+  test("the equipped item follows the selected slot and clearInventory empties it", () => {
+    const snapshot = createEmptyInventorySlots();
+    snapshot[0] = createInventoryItem("tree_stick");
+    snapshot[1] = createInventoryItem("fire_staff");
+    useInventoryStore.getState().setSlots(snapshot);
 
     const equippedAt = (): string | null => {
       const state = useInventoryStore.getState();
@@ -70,15 +73,14 @@ describe("useInventoryStore", () => {
     };
 
     expect(equippedAt()).toBe("tree_stick");
-    selectSlot(1);
+    useInventoryStore.getState().selectSlot(1);
     expect(equippedAt()).toBe("fire_staff");
-    selectSlot(2);
-    expect(equippedAt()).toBe("dirt_block");
-    selectSlot(9);
-    expect(equippedAt()).toBe("flower");
-    useInventoryStore.getState().setSlotItem(9, null);
+    useInventoryStore.getState().selectSlot(2);
     expect(equippedAt()).toBeNull();
-    selectSlot(0);
-    expect(equippedAt()).toBe("tree_stick");
+
+    useInventoryStore.getState().clearInventory();
+    useInventoryStore.getState().selectSlot(0);
+    expect(equippedAt()).toBeNull();
+    expect(useInventoryStore.getState().synced).toBe(false);
   });
 });

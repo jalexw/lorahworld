@@ -11,6 +11,8 @@ import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } fro
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
+import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
+import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -52,6 +54,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       next_mob_spawn_tick: validServerTickSchema.optional(),
       // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
       mob_spawning: createMobSpawningSettingSchema(z),
+      // uid => the player's inventory (hotbar + backpack slots); empty on join
+      player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
+      // dropped item id => item stack lying (or flying) in the world
+      dropped_items: z.record(uuidSchema, createServerDroppedItemStateSchema(z)),
     })
     .required({
       world: true,
@@ -69,6 +75,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mobs: true,
       projectiles: true,
       mob_spawning: true,
+      player_inventories: true,
+      dropped_items: true,
     })
     .strict();
   return lorahworldServerGameStateSchema;

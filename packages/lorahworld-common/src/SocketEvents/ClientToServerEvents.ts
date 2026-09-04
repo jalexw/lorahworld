@@ -10,6 +10,8 @@ import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
 import type { PlaceBlockRequest } from "./PlaceBlockRequest";
 import type { BreakBlockRequest } from "./BreakBlockRequest";
+import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
+import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
@@ -22,6 +24,10 @@ export interface ClientToServerEvents {
   castSpell: (request: CastSpellRequest) => void;
   placeBlock: (request: PlaceBlockRequest) => void;
   breakBlock: (request: BreakBlockRequest) => void;
+  /** Reorder the player's own inventory slots (inventory menu). */
+  moveInventoryItem: (request: MoveInventoryItemRequest) => void;
+  /** Throw items out of an inventory slot onto the ground. */
+  dropInventoryItem: (request: DropInventoryItemRequest) => void;
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;

@@ -2,6 +2,7 @@ import type { z as zod } from "zod";
 import { BLOCK_TYPES } from "@/Blocks/BlockType";
 import { createBlockCellPositionSchema } from "@/Blocks/Block";
 import { createWorldIdSchema } from "@/WorldDefinition";
+import { HOTBAR_SLOT_COUNT } from "@/Inventory/InventoryCapacity";
 
 /**
  * Client → server request to place a voxel block into a lattice cell.
@@ -14,6 +15,10 @@ import { createWorldIdSchema } from "@/WorldDefinition";
  * layer additionally verifies that world exists (and is not the world the
  * portal is placed in) before the request reaches the game loop, so a
  * placed portal always points somewhere real at placement time.
+ *
+ * The block is taken out of the player's inventory: `inventory_slot` names
+ * the equipped hotbar slot, and the placement is refused unless that slot
+ * holds an item that places `block_type` (one of which is consumed).
  */
 export function createPlaceBlockRequestSchema(z: typeof zod) {
   return z
@@ -23,6 +28,8 @@ export function createPlaceBlockRequestSchema(z: typeof zod) {
       /** Integer lattice cell to place into. */
       position: createBlockCellPositionSchema(z),
       block_type: z.enum(BLOCK_TYPES),
+      /** The equipped hotbar slot the block comes out of. */
+      inventory_slot: z.number().int().min(0).max(HOTBAR_SLOT_COUNT - 1),
       portal_destination: createWorldIdSchema(z)
         .optional()
         .describe(
@@ -35,6 +42,7 @@ export function createPlaceBlockRequestSchema(z: typeof zod) {
       uid: true,
       position: true,
       block_type: true,
+      inventory_slot: true,
       timestamp: true,
     })
     .strict()

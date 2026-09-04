@@ -5,6 +5,8 @@ export type { ItemTypeDefinition } from "./ItemTypeDefinition";
 export type { ItemUseAction } from "./ItemUseAction";
 export {
   ITEM_TYPES,
+  BULK_ITEM_MAX_STACK_SIZE,
+  TOOL_ITEM_MAX_STACK_SIZE,
   getItemTypeDefinition,
   listItemTypeDefinitions,
 } from "./item-type-registry";
@@ -12,6 +14,62 @@ export {
 export type { IInventoryItem } from "./IInventoryItem";
 export { Item, InventoryItem } from "./Item";
 export { createInventoryItem } from "./createInventoryItem";
+export {
+  createInventoryItemSchema,
+  createInventorySlotsSchema,
+  createInventoryStateSchema,
+} from "./InventoryItemSchema";
+export type { InventoryState } from "./InventoryItemSchema";
 
 export type { IInventory } from "./IInventory";
-export { INVENTORY_CAPACITY } from "./InventoryCapacity";
+export {
+  INVENTORY_CAPACITY,
+  HOTBAR_SLOT_COUNT,
+  INVENTORY_ROW_LENGTH,
+  isValidInventorySlotIndex,
+  isHotbarSlotIndex,
+} from "./InventoryCapacity";
+
+export {
+  createEmptyInventorySlots,
+  getItemMaxStackSize,
+  addItemToInventory,
+  moveInventoryItem,
+  removeFromInventorySlot,
+  countItemsOfType,
+  hotbarSlots,
+  backpackSlots,
+} from "./inventory-slots";
+export type {
+  InventorySlots,
+  IAddToInventoryResult,
+  IRemoveFromInventorySlotResult,
+} from "./inventory-slots";
+
+export {
+  BLOCK_DROP_TABLES,
+  LEAVES_STICK_DROP_CHANCE,
+  rollBlockDrops,
+  listBlockDropItemTypes,
+} from "./block-drops";
+export type { IBlockDropEntry, IRolledBlockDrop, TDropRoll } from "./block-drops";
+
+export {
+  createServerDroppedItemStateSchema,
+  DROPPED_ITEM_PICKUP_RADIUS,
+  DROPPED_ITEM_PICKUP_CENTER_HEIGHT,
+  DROPPED_ITEM_LIFETIME_SECONDS,
+  BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS,
+  THROWN_ITEM_PICKUP_DELAY_SECONDS,
+  DROPPED_ITEM_GRAVITY,
+  BROKEN_BLOCK_DROP_POP_SPEED,
+  BROKEN_BLOCK_DROP_SCATTER_SPEED,
+  THROWN_ITEM_FORWARD_SPEED,
+  THROWN_ITEM_UPWARD_SPEED,
+  THROWN_ITEM_RELEASE_HEIGHT,
+  DROPPED_ITEM_REST_SPEED,
+  DROPPED_ITEM_GROUND_FRICTION_PER_SECOND,
+} from "./DroppedItem";
+export type { ServerDroppedItemState } from "./DroppedItem";
+
+export type { TInventoryLogEntry } from "./InventoryLogEntry";

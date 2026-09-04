@@ -7,7 +7,9 @@ import type {
   CreateCharacterRequest,
   DeleteCharacterRequest,
   DeleteWorldResponse,
+  DropInventoryItemRequest,
   MeleeAttackRequest,
+  MoveInventoryItemRequest,
   PlaceBlockRequest,
   QueryWorldsResponse,
   SendChatMessageRequest,
@@ -179,6 +181,16 @@ class GameServerConnection {
 
   public breakBlock(request: BreakBlockRequest): void {
     this.io.emit("breakBlock", request);
+    return;
+  }
+
+  public moveInventoryItem(request: MoveInventoryItemRequest): void {
+    this.io.emit("moveInventoryItem", request);
+    return;
+  }
+
+  public dropInventoryItem(request: DropInventoryItemRequest): void {
+    this.io.emit("dropInventoryItem", request);
     return;
   }
 

@@ -5,12 +5,14 @@ import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
 import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
 import useCombatControls from "@/game/controls/useCombatControls";
+import useInventoryKeyBindings from "@/game/controls/useInventoryKeyBindings";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
 import ChatOverlay from "./ChatOverlay";
 import Crosshair from "./Crosshair";
 import DamageVignette from "./DamageVignette";
+import InventoryDialog from "./inventory/InventoryDialog";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -50,7 +52,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Ctrl to crouch · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · I opens your inventory · Q drops the held item · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -63,6 +65,9 @@ export function HeadsUpDisplay(): ReactElement {
 
   // Left click uses the equipped item: stick swings, fire staff casts
   useCombatControls();
+
+  // I opens the inventory menu, Q throws the held item on the ground
+  useInventoryKeyBindings();
 
   return (
     <>
@@ -80,6 +85,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Inventory hotbar */}
       <Hotbar />
+
+      {/* The full inventory (I key): organize slots, character panel */}
+      <InventoryDialog />
 
       {/* Minecraft-style chat (T or Enter to type, / for commands) */}
       <ChatOverlay />

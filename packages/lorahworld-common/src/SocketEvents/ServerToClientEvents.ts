@@ -30,6 +30,9 @@ import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
 import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
 import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
+import type { AnnounceInventoryUpdatedEvent } from "./AnnounceInventoryUpdatedEvent";
+import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
+import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -57,6 +60,10 @@ export interface ServerToClientEvents {
   entityDamaged: (event: AnnounceEntityDamagedEvent) => void;
   blockPlaced: (event: AnnounceBlockPlacedEvent) => void;
   blockBroken: (event: AnnounceBlockBrokenEvent) => void;
+  /** The recipient's own inventory, sent to them alone whenever it changes. */
+  inventoryUpdated: (event: AnnounceInventoryUpdatedEvent) => void;
+  droppedItemUpdated: (event: AnnounceDroppedItemUpdatedEvent) => void;
+  droppedItemRemoved: (event: AnnounceDroppedItemRemovedEvent) => void;
   playerDetails: (event: ReportPlayerDetailsEvent) => void;
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;

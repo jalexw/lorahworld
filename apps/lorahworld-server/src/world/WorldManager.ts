@@ -10,7 +10,9 @@ import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinG
 import type {
   BreakBlockRequest,
   CastSpellRequest,
+  DropInventoryItemRequest,
   MeleeAttackRequest,
+  MoveInventoryItemRequest,
   PlaceBlockRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -312,6 +314,38 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "breakBlock",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward an inventory reorder into the socket's world (uid stamped, as above). */
+  public moveInventoryItem(
+    socketId: string,
+    request: MoveInventoryItemRequest,
+  ): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "moveInventoryItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward an item drop into the socket's world (uid stamped, as above). */
+  public dropInventoryItem(
+    socketId: string,
+    request: DropInventoryItemRequest,
+  ): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "dropInventoryItem",
       request: { ...request, uid: association.uid },
     });
   }

@@ -10,6 +10,7 @@ import type { PlaceBlockRequest, BreakBlockRequest } from "@/SocketEvents";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import { DefaultCharacterAppearance } from "@/player";
+import giveInventoryItem from "@/tests/giveInventoryItem";
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const OTHER_UID = "22222222-2222-4222-8222-222222222222";
@@ -45,6 +46,10 @@ function spawnAt(
   builder.spawnPlayerImmediate(uid);
   const state = builder.exportState();
   state.player_positions[uid]!.position = position;
+  // Placements come out of the hotbar: stock slot 0 with the blocks the
+  // requests below place (DIRT unless a test overrides the block type)
+  giveInventoryItem(state, uid, "dirt_block", 64, 0);
+  giveInventoryItem(state, uid, "leaves_block", 64, 1);
 }
 
 function placeRequest(
@@ -56,6 +61,7 @@ function placeRequest(
     uid: UID,
     position,
     block_type: "DIRT",
+    inventory_slot: 0,
     timestamp: Date.now(),
     ...overrides,
   };
@@ -132,7 +138,7 @@ describe("applyPlaceBlock / applyBreakBlock", () => {
       getWorldBlock(builder.exportState().blocks, [3, 0, 0]),
     ).toBeUndefined();
     // ...but non-solid leaves may share the cell
-    builder.applyPlaceBlock(placeRequest([3, 0, 0], { block_type: "LEAVES" }));
+    builder.applyPlaceBlock(placeRequest([3, 0, 0], { block_type: "LEAVES", inventory_slot: 1 }));
     expect(
       getWorldBlock(builder.exportState().blocks, [3, 0, 0])?.block_type,
     ).toBe("LEAVES");

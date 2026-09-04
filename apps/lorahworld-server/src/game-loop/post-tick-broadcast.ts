@@ -14,6 +14,10 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import { getMobTypeDefinition, type TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
+import type {
+  ServerDroppedItemState,
+  TInventoryLogEntry,
+} from "@lorahworld/common/Inventory";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
 import printVector from "@/utils/printCoordinates";
@@ -59,6 +63,9 @@ export interface IPostTickBroadcastOptions {
   combatLog: readonly TCombatLogEntry[];
   // blocks placed/broken by players this tick
   blockEdits: readonly TBlockEditLogEntry[];
+  // inventories that changed and dropped items that moved / vanished this
+  // tick
+  inventoryLog: readonly TInventoryLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -389,9 +396,101 @@ export default function postTickBroadcast({
     }
   }
 
+  // Inventory log entries name *what* changed; the current inventory or
+  // dropped item is read out of the final state here, so however many times
+  // one inventory changed this tick its owner gets a single snapshot (and a
+  // drop that appeared and was collected within the tick is only reported
+  // as removed).
+  function broadcastInventoryLog(entries: readonly TInventoryLogEntry[]): void {
+    const inventoriesSent = new Set<string>();
+    const droppedItemsSent = new Set<string>();
+    for (const entry of entries) {
+      switch (entry.kind) {
+        case "inventoryUpdated": {
+          if (inventoriesSent.has(entry.uid)) {
+            continue;
+          }
+          inventoriesSent.add(entry.uid);
+          broadcastInventorySnapshot(entry.uid);
+          continue;
+        }
+        case "droppedItemUpdated": {
+          if (droppedItemsSent.has(entry.dropped_item_id)) {
+            continue;
+          }
+          droppedItemsSent.add(entry.dropped_item_id);
+          const dropped = state.dropped_items[entry.dropped_item_id];
+          if (dropped) {
+            broadcastDroppedItemSnapshot(dropped);
+          }
+          continue;
+        }
+        case "droppedItemRemoved":
+          broadcaster.droppedItemRemoved({
+            type: "droppedItemRemoved",
+            world: world_id,
+            dropped_item_id: entry.dropped_item_id,
+            position: entry.position,
+            reason: entry.reason,
+            ...(entry.picked_up_by_uid !== undefined
+              ? { picked_up_by_uid: entry.picked_up_by_uid }
+              : {}),
+            server_tick,
+          });
+          continue;
+        default: {
+          const _exhaustive: never = entry;
+          void _exhaustive;
+        }
+      }
+    }
+  }
+
+  function broadcastInventorySnapshot(uid: string): void {
+    const inventory = state.player_inventories[uid];
+    if (!inventory) {
+      return; // left this tick
+    }
+    broadcaster.inventoryUpdated(
+      {
+        type: "inventoryUpdated",
+        world: world_id,
+        uid,
+        slots: inventory.slots,
+        server_tick,
+      },
+      uid,
+    );
+  }
+
+  function broadcastDroppedItemSnapshot(
+    dropped: ServerDroppedItemState,
+    to_uid?: string,
+  ): void {
+    broadcaster.droppedItemUpdated(
+      {
+        type: "droppedItemUpdated",
+        world: world_id,
+        dropped_item: dropped,
+        server_tick,
+        server_timestamp: timestamp,
+      },
+      to_uid,
+    );
+  }
+
   broadcastMobStates();
   broadcastCombatLog(opts.combatLog);
   broadcastBlockEdits(opts.blockEdits);
+  broadcastInventoryLog(opts.inventoryLog);
+
+  // A player who just joined has never heard of the drops already lying
+  // around: catch them up with a snapshot of each, to their own room.
+  for (const uid of opts.justJoinedPlayers) {
+    for (const dropped of Object.values(state.dropped_items)) {
+      broadcastDroppedItemSnapshot(dropped, uid);
+    }
+  }
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {
     console.assert(

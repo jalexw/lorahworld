@@ -299,11 +299,12 @@ model's own joints to keep the hand-authored poses honest.
 - `ChunkTerrainGenerator/` - Terrain generator registry (`flat_v1` legacy flat world; `hills_v1` seeded value-noise hills; `biome_v1` biomes — the default for new worlds; shared border-sealing helpers in `chunk-border-helpers.ts`)
 - `TerrainMap.ts` - In-memory chunk → terrain map; lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` (used for DB persistence)
 - `Blocks/` - The voxel building layer (see Voxel blocks below)
+- `Inventory/` - Item types, stack rules, block drop tables, and the dropped-item state schema (see Inventory & Items below)
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type; a PORTAL placement additionally names its `portal_destination` world, which the socket layer verifies exists and is not the current world before the request reaches the game loop), `breakBlock` (lattice cell), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged), `swapWorld` (admin only: move the requester into another world, refusing unknown worlds unless `create` is passed; only initiates the swap — see World swapping & portals; acknowledged)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby), `worldSwapped` (sent to a player being moved into another world — admin `swapWorld` or portal contact; the client clears its world-scoped stores and rejoins in place, and the server routes that join into the destination)
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type + the equipped `inventory_slot` the block is taken from; a PORTAL placement additionally names its `portal_destination` world, which the socket layer verifies exists and is not the current world before the request reaches the game loop), `breakBlock` (lattice cell), `moveInventoryItem` (reorder the requester's own slots: from/to slot indices over the whole inventory), `dropInventoryItem` (throw items out of a slot onto the ground: slot + optional quantity + yaw), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged), `swapWorld` (admin only: move the requester into another world, refusing unknown worlds unless `create` is passed; only initiates the swap — see World swapping & portals; acknowledged)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `inventoryUpdated` (a snapshot of the recipient's own inventory slots, sent to their per-player room whenever they change — on join, pickup, placement, reorder, throw), `droppedItemUpdated` (a dropped item appeared, moved or shrank; per tick while it flies, once when it rests, and per existing drop to a joining player), `droppedItemRemoved` (picked up — naming who — or expired), `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby), `worldSwapped` (sent to a player being moved into another world — admin `swapWorld` or portal contact; the client clears its world-scoped stores and rejoins in place, and the server routes that join into the destination)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
 Blocks are unit cubes snapped to the world-aligned integer lattice (cell
@@ -374,7 +375,9 @@ reach — is marched from the character's side forward, so what the crosshair
 covers is what gets targeted and cells behind the player's back never are;
 hits are clamped by the server's own reach rule
 (`isBlockCellWithinInteractionReach`, shared with `apply-block-edit.ts`).
-Generated tree blocks are breakable like player-placed ones.
+Generated tree blocks are breakable like player-placed ones. Breaking a
+block drops its item on the ground and placing one consumes it from the
+inventory — see Inventory & Items.
 
 ### Terrain & block textures (`game/world/textures/`)
 There are no texture asset files: every surface is a hand-authored pixel-art
@@ -803,25 +806,90 @@ Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
 (`tree_stick` — the melee weapon —, `fire_staff`, which casts fireballs, and
 the buildable block items `dirt_block` … `portal_block`), a metadata
 registry (`ITEM_TYPES`: display name, description, pixel art `icon_path`
-under the client's `public/`, and the item's `use_action`), and
-`INVENTORY_CAPACITY` (10 — the whole inventory fits in the hotbar for now).
-`ItemUseAction` is what using the item does — `{ kind: "melee" }`,
+under the client's `public/`, the item's `use_action`, and its
+`max_stack_size` — tools stack to one, blocks Minecraft-style to 64), and
+the capacity constants: `HOTBAR_SLOT_COUNT` (10) and `INVENTORY_CAPACITY`
+(40 — the hotbar row plus three backpack rows; the hotbar is the first ten
+slots of the one inventory, so slot indices are shared). An
+`IInventoryItem` is a *stack* (`quantity`); the pure `inventory-slots.ts`
+(unit tested) is every slot operation both sides share —
+`addItemToInventory` tops up matching stacks hotbar-first before opening
+new ones and reports what did not fit, `moveInventoryItem` moves / merges /
+swaps, `removeFromInventorySlot` splits a partial take off as its own
+stack. `ItemUseAction` is what using the item does — `{ kind: "melee" }`,
 `{ kind: "spell", spell_id }`, or `{ kind: "place_block", block_type }` —
 which is how the combat controls stay generic: a new spell focus or block
-is a registry entry, not a branch in the click handler. The inventory is
-client-local
-(`@/stores/useInventoryStore`: 10 slots + the selected slot, seeded with the
-stick, the staff, and one of each block item; not yet synced to the
-server). The hotbar
-(`game/hud/Hotbar.tsx`) renders the slots with their icons; number keys 1-9/0
+is a registry entry, not a branch in the click handler.
+
+**The inventory is server-authoritative.** It lives in the game state
+(`player_inventories`, uid => `{ slots }`), created empty on `joinGame` —
+players spawn with empty pockets and everything comes from the world —
+and dropped on leave (nothing persists across leave/rejoin or a world swap
+yet). The builder records changes in an *inventory log*
+(`Inventory/InventoryLogEntry.ts`, drained per tick like the combat log)
+whose entries name *what* changed; the post-tick broadcast reads the
+current inventory out of the final state and unicasts one `inventoryUpdated`
+snapshot per changed inventory per tick to its owner's room. The client
+store (`@/stores/useInventoryStore`) simply mirrors the latest snapshot plus
+the locally selected hotbar slot; there is no optimistic inventory edit.
+`placeBlock` names the equipped `inventory_slot`: `apply-block-edit.ts`
+refuses the placement unless that slot holds an item whose `use_action`
+places the requested block type, and takes one from the stack on success
+(the socket layer's PORTAL gating is unchanged).
+
+**Item drops** (`Inventory/DroppedItem.ts` tuning + schema,
+`GameState/simulation/dropped-items.ts`): `dropped_items` in the game state
+holds every stack lying or flying in the world. Breaking a block rolls its
+drop table (`Inventory/block-drops.ts`: every block drops the item that
+places it back; leaves additionally shed a `tree_stick` a quarter of the
+time, which is how an empty-handed player finds a weapon — the fire staff
+has no drop source yet) and pops the drops out of the cell with a little
+scatter; `dropInventoryItem` (the Q key drops one of the equipped item, the
+inventory menu drops one or a whole picked stack) throws them forward from
+chest height. `simulateDroppedItems` runs each tick after the mobs and
+projectiles: gravity until the drop lands on the shared ground sampler
+(terrain + solid blocks — a drop on a placed block stays on it, one whose
+floor is mined out falls again), then friction to rest; only drops that
+moved are logged, so a resting field costs no bandwidth. Drops expire after
+`DROPPED_ITEM_LIFETIME_SECONDS`. `collectDroppedItems` then hands
+collectable drops (past their `pickup_ready_tick` — short for block drops,
+longer for thrown ones so a throw does not bounce straight back) to living
+players within `DROPPED_ITEM_PICKUP_RADIUS` of the drop; a partial fit
+shrinks the drop, a full inventory leaves it. Everything is broadcast
+through `droppedItemUpdated` / `droppedItemRemoved` (the update event is
+also the catch-up snapshot a joining player gets per existing drop), and
+the client keeps them in `@/stores/useDroppedItemsStore` and renders them
+with `game/world/items/DroppedItemsRenderer.tsx` — each drop is the item
+type's held model hovering and spinning Minecraft-style, dead-reckoned
+while flying like a mob and pinned to the snapshot once resting.
+
+On the client the hotbar (`game/hud/Hotbar.tsx`) renders the first row of
+slots with their icons and stack counts (`inventory/ItemSlotContents.tsx`,
+shared with the menu); number keys 1-9/0
 (`game/controls/useHotbarKeyBindings.ts`) or clicking equip a slot, and the
 equipped item is rendered into the character's right hand — each item type
 registers its own R3F model in `game/items/` (grip at origin, length along
 +Y), attached to the hand joint inside the animated arm rig so swings carry
 it. `game/items/HeldItemGrip.ts` holds the forward tilt each item is carried
 at — a shared default plus per-item-type overrides (`tree_stick` is held
-closer to perpendicular with the arm). The character editor's "Held item" selector previews any item in-hand
-without touching the inventory.
+closer to perpendicular with the arm). Left click with anything that is not
+a weapon or spell focus — a block item, or an empty hand — mines the aimed
+block (`useCombatControls`), so an empty-handed spawn can gather. The
+**inventory menu** (`game/hud/inventory/InventoryDialog.tsx`, toggled by the
+I key through `useInventoryOpenStore` + `useInventoryKeyBindings`, which
+also frees the pointer lock; the hotbar keys, chat keys, combat clicks and
+movement all pause while it is open, and the game loop's Escape handling
+treats it like the chat so closing it never opens the game menu) is a grid
+of `InventoryMenuPanel`s: a placeholder "Character" stats panel
+(`InventoryStatsPanel.tsx` — headshot, name, empty stat rows, to be filled
+in when player stats exist; a future panel is another entry in the grid)
+beside the "Items" panel, whose `InventorySlotGrid` shows the backpack rows
+over the hotbar row. Organizing is click-to-move — the pure
+`inventory-menu-selection.ts` picks a stack up on the first click and
+completes a `moveInventoryItem` on the second — and the footer's "Drop one"
+/ "Drop stack" throw the picked stack. The character editor's "Held item"
+selector previews any item in-hand without touching the inventory. The
+wiki's item entries show each item's stack size and the blocks that drop it.
 
 ### Character editor (`components/character-editor/`)
 The editor renders the 3D preview and the customization tabs side by side,

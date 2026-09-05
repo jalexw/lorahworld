@@ -7,6 +7,7 @@ import StateBuilder, {
   detectPortalContacts,
   type ILorahworldServerGameState,
   type IPortalContact,
+  type TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
@@ -68,6 +69,10 @@ function gameTick({
   // edits consume from / drop onto the ground, menu reorders, throws)
   const inputInventoryLog: readonly TInventoryLogEntry[] =
     stateBuilder.drainInventoryLog();
+  // Answers to the admin per-player commands applied while processing
+  // inputs; handed to the hook only after the broadcast below
+  const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
+    stateBuilder.drainAdminPlayerCommandResults();
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
 
@@ -133,6 +138,13 @@ function gameTick({
     inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
     terrain_generator: opts.terrain_generator,
   });
+
+  if (
+    adminPlayerCommandResults.length > 0 &&
+    typeof opts.hooks?.onAdminPlayerCommandResults === "function"
+  ) {
+    opts.hooks.onAdminPlayerCommandResults(adminPlayerCommandResults);
+  }
 
   /** onFinishTick Hook */
   if (typeof opts.hooks?.onFinishTick === "function") {

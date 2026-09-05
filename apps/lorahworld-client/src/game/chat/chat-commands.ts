@@ -8,10 +8,19 @@
 
 import { z } from "zod";
 import type GameServerConnection from "@/lib/GameServerConnection";
-import type {
-  SetTimeResponse,
-  SwapWorldResponse,
+import {
+  GIVE_ITEM_MAX_QUANTITY,
+  type GiveItemResponse,
+  type HealPlayerResponse,
+  type SetTimeResponse,
+  type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
+import {
+  getItemTypeDefinition,
+  isItemTypeId,
+  itemTypeIds,
+  type ItemTypeId,
+} from "@lorahworld/common/Inventory";
 import {
   createWorldIdSchema,
   type WorldId,
@@ -57,6 +66,12 @@ export const SET_TIME_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /world waits for the server's acknowledgement before giving up. */
 export const SWAP_WORLD_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/** How long /heal waits for the server's acknowledgement before giving up. */
+export const HEAL_PLAYER_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/** How long /item waits for the server's acknowledgement before giving up. */
+export const GIVE_ITEM_TIMEOUT_MS = 5_000 as const satisfies number;
 
 const worldIdSchema = createWorldIdSchema(z);
 
@@ -115,6 +130,45 @@ export function parseDaylightCycleArgument(arg: string): number | null {
 }
 
 /**
+ * The player a command acts on, from its trailing arguments: character names
+ * may contain spaces, so everything left is one name. Empty means "me".
+ */
+function parsePlayerTargetArgument(args: readonly string[]): string | undefined {
+  const target: string = args.join(" ").trim();
+  return target ? target : undefined;
+}
+
+export type TGiveItemArguments =
+  | { ok: true; quantity?: number; target?: string }
+  | { ok: false; error: string };
+
+/**
+ * Parse what follows /item's item id: an optional leading count, then the
+ * rest as the player to give to. A player whose character name is all
+ * digits can still be named by uid.
+ */
+export function parseGiveItemArguments(
+  args: readonly string[],
+): TGiveItemArguments {
+  const [first, ...rest] = args;
+  if (first === undefined) {
+    return { ok: true };
+  }
+  if (!/^\d+$/.test(first)) {
+    return { ok: true, target: parsePlayerTargetArgument(args) };
+  }
+  const quantity: number = Number(first);
+  if (quantity < 1 || quantity > GIVE_ITEM_MAX_QUANTITY) {
+    return {
+      ok: false,
+      error: `The quantity must be between 1 and ${GIVE_ITEM_MAX_QUANTITY}.`,
+    };
+  }
+  const target: string | undefined = parsePlayerTargetArgument(rest);
+  return { ok: true, quantity, ...(target === undefined ? {} : { target }) };
+}
+
+/**
  * Split a slash-command input ("/ping foo bar") into its name and arguments.
  * Returns null for input that is not a slash command (or is just "/").
  */
@@ -135,6 +189,8 @@ export function parseChatCommandInput(
 const TIME_USAGE: string = `/time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`;
 const WORLD_USAGE: string = "/world <world_id> [create]";
 const PORTAL_USAGE: string = "/portal <world_id|clear>";
+const HEAL_USAGE: string = "/heal [player]";
+const ITEM_USAGE: string = "/item <item> [quantity] [player]";
 
 const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   help: {
@@ -253,6 +309,98 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
         .catch((e: unknown): void => {
           addSystemMessage(
             `Swapping worlds failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
+  },
+  // Admin only; the server refuses the command for everyone else and the
+  // refusal is printed like any other result. The acknowledgement is the
+  // game loop's real outcome (healed, or why not — dead, not spawned...).
+  heal: {
+    usage: HEAL_USAGE,
+    description:
+      "Restore a player's health to full (admins only; yourself unless a player is named).",
+    run: (args, { connection, addSystemMessage }): void => {
+      const target: string | undefined = parsePlayerTargetArgument(args);
+      connection
+        .healPlayer(
+          target === undefined ? {} : { target },
+          HEAL_PLAYER_TIMEOUT_MS,
+        )
+        .then((response: HealPlayerResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not heal: ${response.reason}`);
+            return;
+          }
+          const who: string =
+            target === undefined ? "you" : response.target.character_name;
+          addSystemMessage(
+            `Healed ${who} to ${response.health}/${response.max_health}.`,
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Healing failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
+  },
+  // Admin only, as /heal. The item is named by its id (dirt_block, ...);
+  // an unknown one lists every id, so the command is its own reference.
+  item: {
+    usage: ITEM_USAGE,
+    description:
+      "Give a player items (admins only; one to yourself unless told otherwise).",
+    run: (args, { connection, addSystemMessage }): void => {
+      const [rawItem, ...rest] = args;
+      if (!rawItem) {
+        addSystemMessage(`Usage: ${ITEM_USAGE}`);
+        return;
+      }
+      const item: string = rawItem.toLowerCase();
+      if (!isItemTypeId(item)) {
+        addSystemMessage(
+          `Unknown item '${rawItem}'. Items: ${itemTypeIds.join(", ")}`,
+        );
+        return;
+      }
+      const item_type_id: ItemTypeId = item;
+      const parsed: TGiveItemArguments = parseGiveItemArguments(rest);
+      if (!parsed.ok) {
+        addSystemMessage(`${parsed.error} Usage: ${ITEM_USAGE}`);
+        return;
+      }
+      const { quantity, target } = parsed;
+      connection
+        .giveItem(
+          {
+            item_type_id,
+            ...(quantity === undefined ? {} : { quantity }),
+            ...(target === undefined ? {} : { target }),
+          },
+          GIVE_ITEM_TIMEOUT_MS,
+        )
+        .then((response: GiveItemResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not give the item: ${response.reason}`);
+            return;
+          }
+          const who: string =
+            target === undefined ? "you" : response.target.character_name;
+          const whose: string = target === undefined ? "your" : "their";
+          const name: string = getItemTypeDefinition(
+            response.item_type_id,
+          ).display_name;
+          addSystemMessage(
+            `Gave ${who} ${response.given} × ${name}.` +
+              (response.remaining > 0
+                ? ` ${response.remaining} did not fit — ${whose} inventory is full.`
+                : ""),
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Giving the item failed: ${e instanceof Error ? e.message : String(e)}`,
           );
         });
     },

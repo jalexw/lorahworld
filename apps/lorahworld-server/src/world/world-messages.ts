@@ -47,7 +47,11 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type { IPortalContact } from "@lorahworld/common/GameState";
+import type {
+  IPortalContact,
+  TAdminPlayerCommand,
+  TAdminPlayerCommandResult,
+} from "@lorahworld/common/GameState";
 import type {
   MobSpawningSetting,
   WorldId,
@@ -91,7 +95,11 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "placeBlock"; request: PlaceBlockRequest }
   | { type: "input"; kind: "breakBlock"; request: BreakBlockRequest }
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
-  | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest };
+  | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
+  // An admin per-player command (heal, give item), already resolved to the
+  // target's uid on the main thread; answered by an adminPlayerCommandResults
+  // message carrying the command's request_id.
+  | { type: "input"; kind: "adminPlayerCommand"; command: TAdminPlayerCommand };
 
 /**
  * Rebases the world's clock (an admin's `setTime` command). The main thread
@@ -186,6 +194,16 @@ export interface IWorldPortalContactsMessage {
   contacts: readonly IPortalContact[];
 }
 
+/**
+ * Answers to admin per-player commands the loop applied this tick, one per
+ * command (matched to it by request_id), so the main thread can acknowledge
+ * the admin's socket command with what actually happened.
+ */
+export interface IWorldAdminPlayerCommandResultsMessage {
+  type: "adminPlayerCommandResults";
+  results: readonly TAdminPlayerCommandResult[];
+}
+
 /** Sent in response to a "shutdown" once the loop has stopped scheduling ticks. */
 export interface IWorldStoppedMessage {
   type: "stopped";
@@ -196,4 +214,5 @@ export type TWorkerToMainMessage =
   | IWorldPersistChunkMessage
   | IWorldPersistBlockEditsMessage
   | IWorldPortalContactsMessage
+  | IWorldAdminPlayerCommandResultsMessage
   | IWorldStoppedMessage;

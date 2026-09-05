@@ -20,6 +20,7 @@ import type {
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type { TAdminPlayerCommand } from "@lorahworld/common/GameState";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -58,6 +59,7 @@ export class GameLoop implements IGameLoop {
     | BreakBlockRequest
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
+    | TAdminPlayerCommand
   )[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
@@ -127,6 +129,10 @@ export class GameLoop implements IGameLoop {
       },
       dropInventoryItem: (request: DropInventoryItemRequest): void => {
         this.actionInputQueue.push(request);
+        return;
+      },
+      adminPlayerCommand: (command: TAdminPlayerCommand): void => {
+        this.actionInputQueue.push(command);
         return;
       },
     };

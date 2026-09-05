@@ -303,7 +303,7 @@ model's own joints to keep the hand-authored poses honest.
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
-- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type + the equipped `inventory_slot` the block is taken from; a PORTAL placement additionally names its `portal_destination` world, which the socket layer verifies exists and is not the current world before the request reaches the game loop), `breakBlock` (lattice cell), `moveInventoryItem` (reorder the requester's own slots: from/to slot indices over the whole inventory), `dropInventoryItem` (throw items out of a slot onto the ground: slot + optional quantity + yaw), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged), `swapWorld` (admin only: move the requester into another world, refusing unknown worlds unless `create` is passed; only initiates the swap — see World swapping & portals; acknowledged)
+- **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type + the equipped `inventory_slot` the block is taken from; a PORTAL placement additionally names its `portal_destination` world, which the socket layer verifies exists and is not the current world before the request reaches the game loop), `breakBlock` (lattice cell), `moveInventoryItem` (reorder the requester's own slots: from/to slot indices over the whole inventory), `dropInventoryItem` (throw items out of a slot onto the ground: slot + optional quantity + yaw), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged), `swapWorld` (admin only: move the requester into another world, refusing unknown worlds unless `create` is passed; only initiates the swap — see World swapping & portals; acknowledged), `healPlayer` (admin only: restore a player's health to full — the requester, or a character name / uid in any world; acknowledged with the game loop's real outcome), `giveItem` (admin only: stack items into a player's inventory, target resolved like `healPlayer`; acknowledged with how many landed and how many did not fit)
 - **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `inventoryUpdated` (a snapshot of the recipient's own inventory slots, sent to their per-player room whenever they change — on join, pickup, placement, reorder, throw), `droppedItemUpdated` (a dropped item appeared, moved or shrank; per tick while it flies, once when it rests, and per existing drop to a joining player), `droppedItemRemoved` (picked up — naming who — or expired), `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby), `worldSwapped` (sent to a player being moved into another world — admin `swapWorld` or portal contact; the client clears its world-scoped stores and rejoins in place, and the server routes that join into the destination)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
@@ -613,6 +613,29 @@ public config like the game server password. On the client the command is the
 chat's `/time <sunrise|noon|sunset|midnight|0..1> [world]`
 (`game/chat/chat-commands.ts`), which prints the server's acknowledgement —
 including its refusal when the player is not an admin.
+
+Two more admin chat commands act on a *player* rather than a world:
+`/heal [player]` (the `healPlayer` socket command) tops a living player's
+health back up to their maximum, and `/item <item> [quantity] [player]`
+(`giveItem`) stacks items into their inventory Minecraft-style and reports
+what did not fit (never dropping it on the ground). The player is the
+requester when omitted, otherwise a character name (case-insensitive, spaces
+allowed — the rest of the line) or a uid, looked up across every world by
+`WorldManager.findConnectedPlayer`. Unlike `setTime`, the effect lives inside
+a world worker, so `admin/AdminPlayerCommandController.ts` resolves the
+target and runs the command through `WorldManager.runAdminPlayerCommand`,
+a request-id round trip: an `adminPlayerCommand` worker input → the state
+builder's `applyHealPlayer` / `applyGiveItem`
+(`GameState/simulation/apply-admin-player-commands.ts`, resolved with the
+other discrete actions and exempt from the leaving-player input filter so
+it is always answered) → the tick's `onAdminPlayerCommandResults` hook,
+fired after the broadcast so the effects reach clients first → an
+`adminPlayerCommandResults` worker message → `WorldHandle` settles the
+pending promise (or answers `timed_out` / `world_unavailable` itself). The
+game loop answers with failure *codes* (`dead`, `not_spawned`,
+`inventory_full`, ...) and the controller phrases them for the admin ("You
+are dead", "Bob's inventory is full"), so the chat prints what actually
+happened rather than that the command was queued.
 
 Admin status is also public: every `serverPlayerList` entry carries `is_admin`
 (resolved from one `IAdminStore.list()` per list, not a query per player), and

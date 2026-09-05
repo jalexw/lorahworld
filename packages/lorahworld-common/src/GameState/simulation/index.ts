@@ -29,6 +29,11 @@ export {
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
 } from "./apply-inventory-actions";
+export {
+  resolveHealPlayer,
+  resolveGiveItem,
+  type IAdminPlayerCommandOpts,
+} from "./apply-admin-player-commands";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

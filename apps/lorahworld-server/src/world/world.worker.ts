@@ -124,6 +124,17 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
         contacts: due,
       });
     },
+    onAdminPlayerCommandResults: (results): void => {
+      if (debug) {
+        LOGGER.verbose(
+          `[${world_id}] Answered ${results.length} admin player command(s).`,
+        );
+      }
+      postMessage({
+        type: "adminPlayerCommandResults",
+        results,
+      });
+    },
   };
 }
 
@@ -219,6 +230,9 @@ function handleInput(msg: TWorldInputMessage): void {
       return;
     case "dropInventoryItem":
       listeners.dropInventoryItem(msg.request);
+      return;
+    case "adminPlayerCommand":
+      listeners.adminPlayerCommand(msg.command);
       return;
   }
 }

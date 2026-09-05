@@ -23,10 +23,17 @@ import type {
   IWorldSwapController,
   TPortalPlacementVerdict,
 } from "@/world/WorldSwapController";
+import type {
+  IAdminPlayerCommandController,
+  IGiveItemOpts,
+  IHealPlayerOpts,
+} from "@/admin/AdminPlayerCommandController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
   DeleteWorldResponse,
+  GiveItemResponse,
+  HealPlayerResponse,
   PlaceBlockRequest,
   QueryWorldsResponse,
   SetTimeResponse,
@@ -204,6 +211,10 @@ function setup(
   worldDeletion: { kicked_players: number; failure: Error | null };
   /** swapWorld commands that made it past the admin check. */
   swapWorldCalls: ISwapConnectedPlayerOpts[];
+  /** healPlayer commands that made it past the admin check. */
+  healPlayerCalls: IHealPlayerOpts[];
+  /** giveItem commands that made it past the admin check. */
+  giveItemCalls: IGiveItemOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
   /** How the fake portal placement gate answers (mutate to seed). */
@@ -351,6 +362,40 @@ function setup(
     onPortalContact: (): void => {},
   };
 
+  // Fake admin player command controller: heals to full and gives
+  // everything asked for, echoing the target back as its own name.
+  const healPlayerCalls: IHealPlayerOpts[] = [];
+  const giveItemCalls: IGiveItemOpts[] = [];
+  const adminPlayerCommands: IAdminPlayerCommandController = {
+    healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
+      healPlayerCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        health: TEST_SERVER_CONFIG.max_health,
+        max_health: TEST_SERVER_CONFIG.max_health,
+      });
+    },
+    giveItem: (opts: IGiveItemOpts): Promise<GiveItemResponse> => {
+      giveItemCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        item_type_id: opts.item_type_id,
+        given: opts.quantity,
+        remaining: 0,
+      });
+    },
+  };
+
   const storedWorlds: WorldDefinition[] = [
     storedWorld("lorahworld", 1_000),
     storedWorld("other_world", 2_000),
@@ -374,6 +419,7 @@ function setup(
     worldTime,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
+    adminPlayerCommands,
     listWorlds,
     config: TEST_SERVER_CONFIG,
   });
@@ -400,6 +446,8 @@ function setup(
     deleteWorldCalls,
     worldDeletion,
     swapWorldCalls,
+    healPlayerCalls,
+    giveItemCalls,
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
@@ -1236,6 +1284,240 @@ describe("setupConnectionHandlers swapWorld", () => {
     await flush();
 
     expect(swapWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+});
+
+describe("setupConnectionHandlers healPlayer", () => {
+  function ackCollector(): {
+    ack: (response: HealPlayerResponse) => void;
+    responses: HealPlayerResponse[];
+  } {
+    const responses: HealPlayerResponse[] = [];
+    return {
+      ack: (response: HealPlayerResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("heals the requester for an admin when no target is named", async () => {
+    const { trigger, healPlayerCalls, socket } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", {}, ack);
+    await flush();
+
+    expect(healPlayerCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        target: {
+          uid: AUTHED_UID,
+          character_name: "player_one",
+          world: "lorahworld",
+        },
+        health: TEST_SERVER_CONFIG.max_health,
+        max_health: TEST_SERVER_CONFIG.max_health,
+      },
+    ]);
+  });
+
+  test("passes a named target through", async () => {
+    const { trigger, healPlayerCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", { target: "Bob the Builder" }, ack);
+    await flush();
+
+    expect(healPlayerCalls[0]?.target).toBe("Bob the Builder");
+    expect(responses[0]?.ok).toBe(true);
+  });
+
+  test("tolerates a client that sends only the acknowledgement", async () => {
+    const { trigger, healPlayerCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", ack);
+    await flush();
+
+    expect(healPlayerCalls).toHaveLength(1);
+    expect(healPlayerCalls[0]?.target).toBeUndefined();
+    expect(responses).toHaveLength(1);
+    expect(responses[0]?.ok).toBe(true);
+  });
+
+  test("treats a null target as 'me'", async () => {
+    const { trigger, healPlayerCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", { target: null }, ack);
+    await flush();
+
+    expect(healPlayerCalls).toHaveLength(1);
+    expect(healPlayerCalls[0]?.target).toBeUndefined();
+    expect(responses[0]?.ok).toBe(true);
+  });
+
+  test("refuses non-admins without consulting the controller", async () => {
+    const { trigger, healPlayerCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", {}, ack);
+    await flush();
+
+    expect(healPlayerCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can heal players." },
+    ]);
+  });
+
+  test("refuses an invalid target before the admin check", async () => {
+    const { trigger, healPlayerCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", { target: "x".repeat(200) }, ack);
+    await flush();
+
+    expect(healPlayerCalls).toHaveLength(0);
+    expect(responses).toHaveLength(1);
+    expect(responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, healPlayerCalls } = setup(undefined);
+    const { ack, responses } = ackCollector();
+    trigger("healPlayer", {}, ack);
+    await flush();
+
+    expect(healPlayerCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+});
+
+describe("setupConnectionHandlers giveItem", () => {
+  function ackCollector(): {
+    ack: (response: GiveItemResponse) => void;
+    responses: GiveItemResponse[];
+  } {
+    const responses: GiveItemResponse[] = [];
+    return {
+      ack: (response: GiveItemResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("gives one item to the requester for an admin by default", async () => {
+    const { trigger, giveItemCalls, socket } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("giveItem", { item_type_id: "dirt_block" }, ack);
+    await flush();
+
+    expect(giveItemCalls).toEqual([
+      {
+        socket_id: socket.id,
+        admin_uid: AUTHED_UID,
+        item_type_id: "dirt_block",
+        quantity: 1,
+      },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        target: {
+          uid: AUTHED_UID,
+          character_name: "player_one",
+          world: "lorahworld",
+        },
+        item_type_id: "dirt_block",
+        given: 1,
+        remaining: 0,
+      },
+    ]);
+  });
+
+  test("passes quantity and a named target through", async () => {
+    const { trigger, giveItemCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger(
+      "giveItem",
+      { item_type_id: "fire_staff", quantity: 3, target: "bob" },
+      ack,
+    );
+    await flush();
+
+    expect(giveItemCalls[0]).toMatchObject({
+      item_type_id: "fire_staff",
+      quantity: 3,
+      target: "bob",
+    });
+    expect(responses[0]).toMatchObject({ ok: true, given: 3 });
+  });
+
+  test("refuses an unknown item type before the admin check", async () => {
+    const { trigger, giveItemCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("giveItem", { item_type_id: "diamond_sword" }, ack);
+    await flush();
+
+    expect(giveItemCalls).toHaveLength(0);
+    expect(responses).toHaveLength(1);
+    expect(responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses a non-positive or fractional quantity", async () => {
+    const { trigger, giveItemCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const zero = ackCollector();
+    trigger("giveItem", { item_type_id: "dirt_block", quantity: 0 }, zero.ack);
+    const fraction = ackCollector();
+    trigger(
+      "giveItem",
+      { item_type_id: "dirt_block", quantity: 1.5 },
+      fraction.ack,
+    );
+    await flush();
+
+    expect(giveItemCalls).toHaveLength(0);
+    expect(zero.responses[0]?.ok).toBe(false);
+    expect(fraction.responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses non-admins without consulting the controller", async () => {
+    const { trigger, giveItemCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("giveItem", { item_type_id: "dirt_block" }, ack);
+    await flush();
+
+    expect(giveItemCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can give items." },
+    ]);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, giveItemCalls } = setup(undefined);
+    const { ack, responses } = ackCollector();
+    trigger("giveItem", { item_type_id: "dirt_block" }, ack);
+    await flush();
+
+    expect(giveItemCalls).toHaveLength(0);
     expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
   });
 });

@@ -9,6 +9,7 @@ import type {
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
+import type { TAdminPlayerCommand } from "@lorahworld/common/GameState";
 
 export interface ISetupGameLoopEventListeners {
   addToJoinQueue: (joinGameRequest: WorldJoinRequest) => void;
@@ -21,4 +22,10 @@ export interface ISetupGameLoopEventListeners {
   breakBlock: (request: BreakBlockRequest) => void;
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
+  /**
+   * Queue an admin per-player command (heal, give item). Its result comes
+   * back through the tick's `onAdminPlayerCommandResults` hook, keyed by the
+   * command's request_id.
+   */
+  adminPlayerCommand: (command: TAdminPlayerCommand) => void;
 }

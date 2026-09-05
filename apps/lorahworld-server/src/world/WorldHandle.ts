@@ -19,10 +19,33 @@ import type {
   TWorldBroadcastMessage,
 } from "./world-messages";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
-import type { IPortalContact } from "@lorahworld/common/GameState";
+import type {
+  IGiveItemCommand,
+  IHealPlayerCommand,
+  IPortalContact,
+  TAdminPlayerCommandResult,
+} from "@lorahworld/common/GameState";
 
 // How long to wait for a worker's graceful "stopped" ack before terminating it.
 const GRACEFUL_STOP_TIMEOUT_MS = 2_000 as const satisfies number;
+
+/**
+ * How long an admin per-player command waits for the world's answer before
+ * giving up. Generous: a command sent while the world is still spawning
+ * (loading terrain) is buffered until the loop starts and answered on its
+ * first tick.
+ */
+export const ADMIN_PLAYER_COMMAND_TIMEOUT_MS = 10_000 as const satisfies number;
+
+/** An admin per-player command as callers issue it — the handle mints the request_id. */
+export type TAdminPlayerCommandSpec =
+  | Omit<IHealPlayerCommand, "request_id">
+  | Omit<IGiveItemCommand, "request_id">;
+
+interface IPendingAdminPlayerCommand {
+  resolve: (result: TAdminPlayerCommandResult) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
 
 type TWorldHandleState = "spawning" | "ready" | "terminating" | "terminated";
 
@@ -57,6 +80,13 @@ export class WorldHandle {
   // flight.
   private resolveClosed!: () => void;
   private readonly closedPromise: Promise<void>;
+  // Admin per-player commands sent to the worker and not yet answered, by
+  // request_id; settled by the worker's adminPlayerCommandResults message,
+  // by timeout, or (as unavailable) when the worker goes away.
+  private readonly pendingAdminPlayerCommands: Map<
+    string,
+    IPendingAdminPlayerCommand
+  > = new Map();
 
   public constructor(opts: IWorldHandleOpts) {
     this.opts = opts;
@@ -145,6 +175,53 @@ export class WorldHandle {
   }
 
   /**
+   * Run an admin per-player command (heal, give item) in this world and
+   * resolve with the game loop's answer. Never rejects: a world that is
+   * going away answers `world_unavailable`, one that never answers
+   * `timed_out`, so the socket handler always has something to acknowledge
+   * with.
+   */
+  public runAdminPlayerCommand(
+    spec: TAdminPlayerCommandSpec,
+  ): Promise<TAdminPlayerCommandResult> {
+    const request_id: string = crypto.randomUUID();
+    if (!this.isActive) {
+      return Promise.resolve({
+        request_id,
+        ok: false,
+        code: "world_unavailable",
+      });
+    }
+    return new Promise<TAdminPlayerCommandResult>((resolve): void => {
+      const timer = setTimeout((): void => {
+        if (this.pendingAdminPlayerCommands.delete(request_id)) {
+          this.opts.logger.warn(
+            `World '${this.opts.worldId}' did not answer admin command '${spec.type}' (${request_id}) within ${ADMIN_PLAYER_COMMAND_TIMEOUT_MS}ms.`,
+          );
+          resolve({ request_id, ok: false, code: "timed_out" });
+        }
+      }, ADMIN_PLAYER_COMMAND_TIMEOUT_MS);
+      this.pendingAdminPlayerCommands.set(request_id, { resolve, timer });
+      this.sendInput({
+        type: "input",
+        kind: "adminPlayerCommand",
+        command: { ...spec, request_id },
+      });
+    });
+  }
+
+  private settleAdminPlayerCommand(result: TAdminPlayerCommandResult): void {
+    const pending = this.pendingAdminPlayerCommands.get(result.request_id);
+    if (!pending) {
+      // Already timed out, or an answer to nobody: nothing to do
+      return;
+    }
+    this.pendingAdminPlayerCommands.delete(result.request_id);
+    clearTimeout(pending.timer);
+    pending.resolve(result);
+  }
+
+  /**
    * Force this world down now (an admin deleting it), regardless of how many
    * players are still counted in it. Resolves once the worker is gone and
    * every queued terrain/block write has settled, so the caller can safely
@@ -226,6 +303,14 @@ export class WorldHandle {
       clearTimeout(this.idleTimer);
       this.idleTimer = null;
     }
+    // Nobody is left to answer the commands still in flight
+    for (const [request_id] of [...this.pendingAdminPlayerCommands]) {
+      this.settleAdminPlayerCommand({
+        request_id,
+        ok: false,
+        code: "world_unavailable",
+      });
+    }
     if (this.worker) {
       try {
         this.worker.terminate();
@@ -264,6 +349,11 @@ export class WorldHandle {
         return;
       case "portalContacts":
         this.opts.onPortalContacts?.(message.contacts);
+        return;
+      case "adminPlayerCommandResults":
+        for (const result of message.results) {
+          this.settleAdminPlayerCommand(result);
+        }
         return;
       case "stopped":
         this.finishTeardown();

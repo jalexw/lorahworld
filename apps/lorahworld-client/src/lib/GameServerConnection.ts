@@ -17,6 +17,10 @@ import type {
   SetTimeResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
+  HealPlayerRequest,
+  HealPlayerResponse,
+  GiveItemRequest,
+  GiveItemResponse,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
@@ -372,6 +376,63 @@ class GameServerConnection {
    * milliseconds once the server acknowledges the chatPing, or rejects if no
    * acknowledgement arrives within timeoutMs.
    */
+  /**
+   * Admin command: restore a player's health to full (the requester's when
+   * `request.target` is omitted). Resolves with the server's acknowledgement
+   * — the game loop's real outcome, or a refusal with a reason — and rejects
+   * if no acknowledgement arrives within `timeoutMs`.
+   */
+  public healPlayer(
+    request: HealPlayerRequest,
+    timeoutMs: number,
+  ): Promise<HealPlayerResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "healPlayer",
+          request,
+          (err: Error | null, response: HealPlayerResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: put items into a player's inventory (the requester's when
+   * `request.target` is omitted). Acknowledged like healPlayer, reporting how
+   * many items landed and how many did not fit.
+   */
+  public giveItem(
+    request: GiveItemRequest,
+    timeoutMs: number,
+  ): Promise<GiveItemResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "giveItem",
+          request,
+          (err: Error | null, response: GiveItemResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
   public ping(timeoutMs: number): Promise<number> {
     const started: number = performance.now();
     return new Promise((resolve, reject): void => {

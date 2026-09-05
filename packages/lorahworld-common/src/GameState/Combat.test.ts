@@ -18,9 +18,14 @@ import {
 } from "@/Combat/combat-constants";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { getSpellDefinition, type SpellDefinition } from "@/Combat/Spell";
+import {
+  createDefaultPlayerStats,
+  PLAYER_STAT_BASE_VALUE,
+} from "@/PlayerStats";
 
 const config = MockServerConfig;
 const FIREBALL: SpellDefinition = getSpellDefinition("fireball");
+const WATERBALL: SpellDefinition = getSpellDefinition("waterball");
 
 function joinRequestFor(uid: string, name: string): WorldJoinRequest {
   return {
@@ -91,15 +96,164 @@ function fireballCastFrom(
   yaw: number,
   pitch: number = 0,
 ): CastSpellRequest {
+  return spellCastFrom(uid, "fireball", yaw, pitch);
+}
+
+function spellCastFrom(
+  uid: string,
+  spell_id: SpellDefinition["spell_id"],
+  yaw: number,
+  pitch: number = 0,
+): CastSpellRequest {
   return {
     type: "castSpell",
     uid,
-    spell_id: "fireball",
+    spell_id,
     yaw,
     pitch,
     timestamp: 1,
   };
 }
+
+describe("Player stats", () => {
+  test("joining seeds the default stat block and leaving drops it", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+
+    expect(builder.exportState().player_stats[uid]).toEqual(
+      createDefaultPlayerStats(),
+    );
+    expect(builder.getPlayerStats(uid)).toEqual(createDefaultPlayerStats());
+
+    builder.leaveGame(uid);
+    expect(builder.exportState().player_stats[uid]).toBeUndefined();
+    expect(isValidGameState(builder.exportState())).toBeTrue();
+  });
+
+  test("stats survive death and respawn", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.attack = PLAYER_STAT_BASE_VALUE * 3;
+    state.player_states[uid]!.health = 0;
+
+    builder.spawnPlayerImmediate(uid);
+
+    expect(builder.exportState().player_stats[uid]!.attack).toBe(
+      PLAYER_STAT_BASE_VALUE * 3,
+    );
+    expect(isPlayerAlive(builder.exportState(), uid)).toBeTrue();
+  });
+
+  test("Attack scales melee damage", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.attack = PLAYER_STAT_BASE_VALUE * 2;
+    // Enough health to survive the doubled swing
+    const mob = slimeAt([0, 0, 2], { health: MELEE_ATTACK_DAMAGE * 10 });
+    state.mobs[mob.mob_id] = mob;
+
+    builder.applyMeleeAttack(meleeAttackFrom(uid, 0));
+
+    expect(state.mobs[mob.mob_id]!.health).toBe(
+      MELEE_ATTACK_DAMAGE * 10 - MELEE_ATTACK_DAMAGE * 2,
+    );
+    expect(builder.drainCombatLog()[0]).toMatchObject({
+      kind: "entityDamaged",
+      amount: MELEE_ATTACK_DAMAGE * 2,
+    });
+  });
+
+  test("Defense shrinks damage taken and the logged amount", () => {
+    const attacker = crypto.randomUUID();
+    const victim = crypto.randomUUID();
+    const builder = builderWithPlayerAt(attacker, [0, 0, 0]);
+    addPlayerAt(builder, victim, [0, 0, 1.5]);
+    const state = builder.exportState();
+    state.player_stats[victim]!.defense = PLAYER_STAT_BASE_VALUE * 2;
+
+    builder.applyMeleeAttack(meleeAttackFrom(attacker, 0));
+
+    expect(state.player_states[victim]!.health).toBe(
+      config.max_health - MELEE_ATTACK_DAMAGE / 2,
+    );
+    expect(builder.drainCombatLog()[0]).toMatchObject({
+      kind: "entityDamaged",
+      target: { kind: "player", uid: victim },
+      amount: MELEE_ATTACK_DAMAGE / 2,
+    });
+  });
+
+  test("Defense also shrinks a mob's bite", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.defense = PLAYER_STAT_BASE_VALUE * 2;
+    const slime = getMobTypeDefinition("slime");
+    const mob = slimeAt([0, 0, slime.attack_range * 0.5]);
+    state.mobs[mob.mob_id] = mob;
+
+    builder.updateMobs();
+
+    expect(state.player_states[uid]!.health).toBe(
+      config.max_health - slime.attack_damage / 2,
+    );
+  });
+
+  test("Stamina scales max health on spawn", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.stamina = PLAYER_STAT_BASE_VALUE * 2;
+    state.player_states[uid]!.health = 0;
+
+    builder.spawnPlayerImmediate(uid);
+
+    const respawned = builder.exportState().player_states[uid]!;
+    expect(respawned.max_health).toBe(config.max_health * 2);
+    expect(respawned.health).toBe(config.max_health * 2);
+  });
+
+  test("Fire Magic scales a fireball but not a waterball", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.fire_magic = PLAYER_STAT_BASE_VALUE * 2;
+
+    builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
+    const fireball = Object.values(state.projectiles)[0]!;
+    expect(fireball.projectile_type_id).toBe("fireball");
+    expect(fireball.damage).toBe(FIREBALL.projectile.damage * 2);
+
+    // Clear the cooldown so the second cast is not refused
+    state.player_states[uid]!.cast_ready_tick = 0;
+    state.player_states[uid]!.mana = config.max_mana;
+    builder.applyCastSpell(spellCastFrom(uid, "waterball", 0, 0));
+    const waterball = Object.values(state.projectiles).find(
+      (projectile) => projectile.projectile_type_id === "waterball",
+    )!;
+    expect(waterball).toBeDefined();
+    expect(waterball.damage).toBe(WATERBALL.projectile.damage);
+  });
+
+  test("Water Magic scales a waterball", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.water_magic = PLAYER_STAT_BASE_VALUE * 1.5;
+
+    builder.applyCastSpell(spellCastFrom(uid, "waterball", 0, 0));
+
+    const waterball = Object.values(state.projectiles)[0]!;
+    expect(waterball.projectile_type_id).toBe("waterball");
+    expect(waterball.damage).toBeCloseTo(WATERBALL.projectile.damage * 1.5, 9);
+    expect(state.player_states[uid]!.mana).toBe(
+      config.max_mana - WATERBALL.mana_cost,
+    );
+    expect(isValidGameState(state)).toBeTrue();
+  });
+});
 
 describe("Melee attacks", () => {
   test("a swing damages a mob in front of the attacker", () => {

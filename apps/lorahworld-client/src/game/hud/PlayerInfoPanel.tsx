@@ -136,13 +136,16 @@ export function PlayerInfoPanel(): ReactElement {
         <p className="max-w-40 truncate text-sm font-semibold text-white drop-shadow">
           {player.character_name}
         </p>
+        {/* The maximums ride on the state broadcast (Stamina scales max
+            health per player); the config's values only fill in until the
+            first broadcast lands */}
         <HealthBar
           health={playerState?.health ?? null}
-          maxHealth={config?.max_health ?? null}
+          maxHealth={playerState?.max_health ?? config?.max_health ?? null}
         />
         <ManaBar
           mana={playerState?.mana ?? null}
-          maxMana={config?.max_mana ?? null}
+          maxMana={playerState?.max_mana ?? config?.max_mana ?? null}
         />
       </div>
     </section>

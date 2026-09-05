@@ -17,10 +17,15 @@ import {
 } from "@lorahworld/common/Combat";
 import type { ItemTypeDefinition } from "@lorahworld/common/Inventory";
 import {
+  getPlayerStatDefinition,
+  type PlayerStatDefinition,
+} from "@lorahworld/common/PlayerStats";
+import {
   buildSpellWikiStats,
   DocsArticleHeader,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
+  playerStatWikiAnchorId,
   spellWikiAnchorId,
   WikiStatList,
   type WikiStat,
@@ -33,6 +38,9 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
   const stats: WikiStat[] = buildSpellWikiStats(spell);
   const casters: ItemTypeDefinition[] = listItemTypesCastingSpell(
     spell.spell_id,
+  );
+  const governingStat: PlayerStatDefinition = getPlayerStatDefinition(
+    spell.governing_stat,
   );
 
   return (
@@ -49,6 +57,12 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
           <CardDescription>{spell.description}</CardDescription>
           <div className="flex flex-row flex-wrap items-center gap-2">
             <Badge variant="default">{spell.mana_cost} mana</Badge>
+            <Link
+              href={`/docs/stats#${playerStatWikiAnchorId(spell.governing_stat)}`}
+              className="inline-flex"
+            >
+              <Badge variant="secondary">{governingStat.display_name}</Badge>
+            </Link>
             <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {spell.spell_id}
             </code>
@@ -98,7 +112,12 @@ export default function DocsSpellsPage(): ReactElement {
           aimed with the camera and launches a projectile that flies in a
           straight line until it hits an entity, hits the terrain, or runs out
           of time. The server checks your mana and cooldown, so a cast it
-          refuses simply never happens.
+          refuses simply never happens. Each spell is governed by one of the
+          caster&apos;s magic stats, which scales its damage — see{" "}
+          <Link href="/docs/stats" className="underline underline-offset-2">
+            Stats
+          </Link>
+          .
         </p>
       </DocsArticleHeader>
 

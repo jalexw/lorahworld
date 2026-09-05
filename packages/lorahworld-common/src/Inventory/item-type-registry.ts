@@ -25,6 +25,15 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "fireball" },
   },
+  water_staff: {
+    item_type_id: "water_staff",
+    display_name: "Water Staff",
+    description:
+      "A smooth driftwood staff cradling a sphere of ever-swirling water. Casts waterballs.",
+    icon_path: "/items/water_staff.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "spell", spell_id: "waterball" },
+  },
   dirt_block: {
     item_type_id: "dirt_block",
     display_name: "Dirt Block",

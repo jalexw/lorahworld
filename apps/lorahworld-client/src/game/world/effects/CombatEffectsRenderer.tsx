@@ -24,6 +24,13 @@ const EFFECT_STYLES = {
     durationMs: 450,
     lightIntensity: 14,
   },
+  waterball_impact: {
+    color: "#1ac8ff",
+    coreColor: "#c9f6ff",
+    radius: 1.3,
+    durationMs: 400,
+    lightIntensity: 8,
+  },
   mob_death: {
     color: "#b8f5c0",
     coreColor: "#ffffff",

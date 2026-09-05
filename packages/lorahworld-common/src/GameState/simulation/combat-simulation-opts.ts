@@ -2,6 +2,8 @@ import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
+import type { PlayerStats } from "@/PlayerStats/PlayerStatsSchema";
+import { createDefaultPlayerStats } from "@/PlayerStats/PlayerStatsSchema";
 
 /** What the damage helpers need: the state to mutate and somewhere to log. */
 export interface IApplyDamageOpts {
@@ -13,6 +15,18 @@ export interface IApplyDamageOpts {
    * are stamped by the post-tick broadcast.
    */
   log: (entry: TCombatLogEntry) => void;
+}
+
+/**
+ * The stat block the modifier formulas run on for a player: their record in
+ * the state, or the default block when they have none (a uid mid-leave), so
+ * damage is never scaled by a missing stat.
+ */
+export function getPlayerStatsForCombat(
+  state: ILorahworldServerGameState,
+  uid: string,
+): PlayerStats {
+  return state.player_stats[uid] ?? createDefaultPlayerStats();
 }
 
 /**

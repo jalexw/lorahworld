@@ -15,6 +15,7 @@ import useCombatEffectsStore from "@/stores/useCombatEffectsStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
+import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
 
 /**
  * Subscribes to every combat-related server event: per-tick mob snapshots,
@@ -55,11 +56,18 @@ export default function useHandleCombatEvents(): void {
 
     function onProjectileRemoved(event: AnnounceProjectileRemovedEvent): void {
       if (cancel) return;
+      // The removal names only the projectile; its type (and so which burst
+      // to play) comes from the spawn data still in the store
+      const projectile =
+        useProjectilesStore.getState().projectiles[event.projectile_id];
       useProjectilesStore.getState().removeProjectile(event.projectile_id);
-      if (event.reason === "hit") {
+      if (event.reason === "hit" && projectile) {
         useCombatEffectsStore
           .getState()
-          .spawnEffect("fireball_impact", event.position);
+          .spawnEffect(
+            getProjectileModel(projectile.projectile_type_id).impact_effect,
+            event.position,
+          );
       }
     }
 

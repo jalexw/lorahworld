@@ -5,6 +5,10 @@ import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
+/**
+ * What the server broadcasts about a player each tick: health and mana with
+ * their (stat-scaled, so per-player) maximums, plus the player's stat block.
+ */
 export interface PlayerStatesStoreItem
   extends Omit<PlayerStateUpdatedEvent, "type" | "uid"> {}
 
@@ -13,12 +17,7 @@ export interface PlayerStatesStoreState {
 }
 
 export interface PlayerMovementsStoreActions {
-  setPlayerState: (
-    uid: string,
-    server_tick: number,
-    health: number,
-    mana: number,
-  ) => void;
+  setPlayerState: (uid: string, playerState: PlayerStatesStoreItem) => void;
 
   clearPlayerState: (uid: string) => void;
 }
@@ -30,12 +29,7 @@ export interface PlayerStatesStore
 export const usePlayerStatesStore = create<PlayerStatesStore>()(
   subscribeWithSelector((set) => ({
     player_states: {},
-    setPlayerState: (
-      uid: string,
-      server_tick: number,
-      health: number,
-      mana: number,
-    ) => {
+    setPlayerState: (uid: string, playerState: PlayerStatesStoreItem) => {
       if (!isValidUuid(uid)) {
         throw new TypeError(
           "Expected first argument to setPlayerState to be a valid user ID!",
@@ -46,9 +40,12 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
         player_states: {
           ...state.player_states,
           [uid]: {
-            health,
-            mana,
-            server_tick,
+            server_tick: playerState.server_tick,
+            health: playerState.health,
+            max_health: playerState.max_health,
+            mana: playerState.mana,
+            max_mana: playerState.max_mana,
+            stats: playerState.stats,
           },
         },
       }))

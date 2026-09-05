@@ -19,7 +19,6 @@ import useCharacterMovementReference from "@/game/hooks/useCharacterMovementRefe
 import useCharacterSpawnFadeIn from "@/game/hooks/useCharacterSpawnFadeIn";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
-import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
@@ -89,10 +88,10 @@ function RemotePlayerHealthBar({
   const health: number | undefined = usePlayerStatesStore(
     (state) => state.player_states[uid]?.health,
   );
-  // Read off the config store (populated by the HUD's useGameServerConfig)
-  // rather than through the hook, which re-queries the server per mount.
-  const maxHealth: number | undefined = useGameServerConfigStore(
-    (state) => state.gameConfig?.max_health,
+  // The maximum rides on the same broadcast: it is per player, since the
+  // Stamina stat scales it.
+  const maxHealth: number | undefined = usePlayerStatesStore(
+    (state) => state.player_states[uid]?.max_health,
   );
 
   if (typeof health !== "number" || typeof maxHealth !== "number") {

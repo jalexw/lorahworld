@@ -114,7 +114,8 @@ its velocity, movement animation picked from velocity + broadcast crouch
 state — just without a physics engine to predict ahead with. Each remote
 player carries a billboard health bar above their head (the shared
 `BillboardHealthBar`, also used by mobs), fed by the per-tick
-`playerStateUpdated` broadcasts and the public config's `max_health`; the
+`playerStateUpdated` broadcasts — which carry each player's own
+`max_health`, since the Stamina stat scales it per player; the
 controlled player reads their own health off the HUD instead. Appearances
 ride on `playerJoinedWorld` for players who join while this client is
 connected, and on the world-scoped `worldPlayerList` event (broadcast on
@@ -300,11 +301,12 @@ model's own joints to keep the hand-authored poses honest.
 - `TerrainMap.ts` - In-memory chunk → terrain map; lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` (used for DB persistence)
 - `Blocks/` - The voxel building layer (see Voxel blocks below)
 - `Inventory/` - Item types, stack rules, block drop tables, and the dropped-item state schema (see Inventory & Items below)
+- `PlayerStats/` - The character stat registry, stat block schema, and the pure modifier formulas the simulation applies (see Player stats below)
 - `ChunkCoordinates/` - Chunk coordinate system (chunk y maps to world z)
 
 ### Socket.IO Events
 - **Client→Server**: `playerJoin` (uid + character_id), `playerMove` (movement keys + crouch + camera yaw), `meleeAttack`, `castSpell` (names the spell by id), `placeBlock` (lattice cell + block type + the equipped `inventory_slot` the block is taken from; a PORTAL placement additionally names its `portal_destination` world, which the socket layer verifies exists and is not the current world before the request reaches the game loop), `breakBlock` (lattice cell), `moveInventoryItem` (reorder the requester's own slots: from/to slot indices over the whole inventory), `dropInventoryItem` (throw items out of a slot onto the ground: slot + optional quantity + yaw), `playerLeave`, `queryMyCharacters`, `createCharacter`, `updateCharacterAppearance`, `deleteCharacter`, `queryTerrain` (answered to the requester only, clamped to `client_max_render_distance` chunks around their position — admins may query anywhere), `setTime` (admin only: daylight cycle + optional world, acknowledged), `queryWorlds` (admin only: every stored world with creation time and live loaded/player-count state, acknowledged), `deleteWorld` (admin only: permanently delete a world, kicking its players to the lobby; the default world is re-created from scratch afterwards; acknowledged), `swapWorld` (admin only: move the requester into another world, refusing unknown worlds unless `create` is passed; only initiates the swap — see World swapping & portals; acknowledged), `healPlayer` (admin only: restore a player's health to full — the requester, or a character name / uid in any world; acknowledged with the game loop's real outcome), `giveItem` (admin only: stack items into a player's inventory, target resolved like `healPlayer`; acknowledged with how many landed and how many did not fit)
-- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `inventoryUpdated` (a snapshot of the recipient's own inventory slots, sent to their per-player room whenever they change — on join, pickup, placement, reorder, throw), `droppedItemUpdated` (a dropped item appeared, moved or shrank; per tick while it flies, once when it rests, and per existing drop to a joining player), `droppedItemRemoved` (picked up — naming who — or expired), `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby), `worldSwapped` (sent to a player being moved into another world — admin `swapWorld` or portal contact; the client clears its world-scoped stores and rejoins in place, and the server routes that join into the destination)
+- **Server→Client**: `myCharacters`, `characterCreated`, `characterUpdated`, `characterDeleted`, `characterActionRejected`, `joinRejected`, `playerJoinedWorld`, `playerLeft`, `playerMoved` (position/velocity + crouch state), `playerSpawned`, `playerStateUpdated` (health + mana, each with its per-player maximum, plus the player's stat block), `mobStateUpdated`, `mobDespawned`, `projectileSpawned`, `projectileRemoved`, `entityDamaged`, `blockPlaced`, `blockBroken`, `inventoryUpdated` (a snapshot of the recipient's own inventory slots, sent to their per-player room whenever they change — on join, pickup, placement, reorder, throw), `droppedItemUpdated` (a dropped item appeared, moved or shrank; per tick while it flies, once when it rests, and per existing drop to a joining player), `droppedItemRemoved` (picked up — naming who — or expired), `timeSync`, `terrainLoaded` (chunk terrain + those chunks' blocks + the covered chunk coordinates; sent to the one player who needs the chunks, not the world), `worldDeleted` (sent to each kicked player once a world deletion completes, naming a destination — another world or the lobby; the client rejoins in place or returns to the lobby), `worldSwapped` (sent to a player being moved into another world — admin `swapWorld` or portal contact; the client clears its world-scoped stores and rejoins in place, and the server routes that join into the destination)
 
 ### Voxel blocks (`packages/lorahworld-common/src/Blocks/`)
 Blocks are unit cubes snapped to the world-aligned integer lattice (cell
@@ -487,13 +489,21 @@ and `projectiles` records in the game state. Player state carries
 **Spells are data, not events.** `Combat/Spell.ts` holds the `SpellId` union
 and a `SpellDefinition` per spell (mana cost, cooldown, a pixel art
 `icon_path` under the client's `public/spells/`, and a `projectile` config:
-projectile type, damage, speed, lifetime, hit radius). The wire
-protocol is generic — clients send one `castSpell` event naming a
+projectile type, damage, speed, lifetime, hit radius) and the
+`governing_stat` — the caster's magic stat that scales its damage
+(`fireball` → `fire_magic`, `waterball` → `water_magic`; see Player stats).
+The wire protocol is generic — clients send one `castSpell` event naming a
 `spell_id`, and the server resolves cost and behaviour from the registry —
 so adding a spell is a registry entry (plus a projectile type and client
 model if it needs a new one), not a new socket event. Spawned projectiles
-copy their damage and hit radius out of the spell definition, so projectile
-flight simulation is identical for every spell.
+copy their hit radius and their *stat-scaled* damage out of the spell
+definition at cast time, so projectile flight simulation is identical for
+every spell and never needs to know who cast it. Two spells exist: the
+fire staff's `fireball` and the water staff's `waterball` (cheaper, faster,
+softer). On the client each projectile type registers its in-flight model
+and impact burst in `game/world/projectiles/projectile-models.ts`
+(`PROJECTILE_MODELS`, the projectile counterpart of `mob-models.ts`), which
+`ProjectileRenderer` and `useHandleCombatEvents` both read.
 
 Combat actions are discrete socket events (movement inputs are coalesced to
 the latest per tick, so an "attack" flag would drop swings): the server
@@ -826,7 +836,8 @@ character is used as a fallback.
 
 ### Inventory & Items
 Item types live in `packages/lorahworld-common/src/Inventory/`: `ItemTypeId`
-(`tree_stick` — the melee weapon —, `fire_staff`, which casts fireballs, and
+(`tree_stick` — the melee weapon —, `fire_staff` and `water_staff`, which
+cast fireballs and waterballs, and
 the buildable block items `dirt_block` … `portal_block`), a metadata
 registry (`ITEM_TYPES`: display name, description, pixel art `icon_path`
 under the client's `public/`, the item's `use_action`, and its
@@ -865,8 +876,9 @@ places the requested block type, and takes one from the stack on success
 holds every stack lying or flying in the world. Breaking a block rolls its
 drop table (`Inventory/block-drops.ts`: every block drops the item that
 places it back; leaves additionally shed a `tree_stick` a quarter of the
-time, which is how an empty-handed player finds a weapon — the fire staff
-has no drop source yet) and pops the drops out of the cell with a little
+time, which is how an empty-handed player finds a weapon — the staves
+have no drop source yet, so they come from the admin `/item` command) and
+pops the drops out of the cell with a little
 scatter; `dropInventoryItem` (the Q key drops one of the equipped item, the
 inventory menu drops one or a whole picked stack) throws them forward from
 chest height. `simulateDroppedItems` runs each tick after the mobs and
@@ -903,9 +915,11 @@ I key through `useInventoryOpenStore` + `useInventoryKeyBindings`, which
 also frees the pointer lock; the hotbar keys, chat keys, combat clicks and
 movement all pause while it is open, and the game loop's Escape handling
 treats it like the chat so closing it never opens the game menu) is a grid
-of `InventoryMenuPanel`s: a placeholder "Character" stats panel
-(`InventoryStatsPanel.tsx` — headshot, name, empty stat rows, to be filled
-in when player stats exist; a future panel is another entry in the grid)
+of `InventoryMenuPanel`s: the "Character" sheet
+(`InventoryStatsPanel.tsx` — headshot, name, health and mana against their
+maximums, and one row per stat in the shared registry, read off the
+player's latest `playerStateUpdated` broadcast; a future panel is another
+entry in the grid)
 beside the "Items" panel, whose `InventorySlotGrid` shows the backpack rows
 over the hotbar row. Organizing is click-to-move — the pure
 `inventory-menu-selection.ts` picks a stack up on the first click and
@@ -913,6 +927,49 @@ completes a `moveInventoryItem` on the second — and the footer's "Drop one"
 / "Drop stack" throw the picked stack. The character editor's "Held item"
 selector previews any item in-hand without touching the inventory. The
 wiki's item entries show each item's stack size and the blocks that drop it.
+
+### Player stats (`packages/lorahworld-common/src/PlayerStats/`)
+Every character carries a stat block — `attack`, `defense`, `speed`,
+`stamina`, `fire_magic`, `water_magic` — defined like items and spells as
+a registry: `playerStatIds` types `PlayerStatId`, `PLAYER_STATS` holds each
+stat's display name, description, category and `base_value`, and
+`createPlayerStatsSchema` / `createDefaultPlayerStats` are built from the
+id list. Adding a stat is one id plus one registry entry: the game state
+schema, the `playerStateUpdated` wire schema, the inventory menu's
+character sheet and the wiki's `/docs/stats` page all walk the list.
+
+**Stats are ratios against `PLAYER_STAT_BASE_VALUE` (10)**, so a fresh
+character is a no-op and the shared tuning constants describe them exactly;
+20 doubles what a stat governs, 5 halves it. Values are clamped to
+`PLAYER_STAT_MIN_VALUE`..`PLAYER_STAT_MAX_VALUE` (1..100) so a ratio never
+degenerates. What each stat does lives in the pure, unit-tested
+`stat-modifiers.ts`, applied by the server simulation:
+- `attack` scales melee damage (`apply-melee-attack.ts`).
+- `defense` divides every hit a player takes — mob bites, swings and
+  projectiles alike (`apply-damage.ts`'s `damagePlayer`; the logged
+  `entityDamaged` amount is the mitigated number that really came off).
+- `speed` multiplies the movement force in the shared `updatePlayerPosition`
+  (a new optional trailing argument; `PhysicsEngine` keeps a per-player
+  multiplier behind `setPlayerMovementSpeedMultiplier`). The server passes
+  the stat's multiplier per player, and the client's
+  `useSyncLocalPlayerSpeedStat` mirrors the local player's stat into the
+  prediction engine — re-applied after `addPlayer`, which starts neutral —
+  so prediction and simulation agree.
+- `stamina` scales `max_health` when a player spawns (`scaleMaxHealth`),
+  which is why `playerStateUpdated` carries `max_health` / `max_mana` and the
+  HUD, character sheet and remote health bars read the maximums from the
+  broadcast rather than the public config.
+- `fire_magic` / `water_magic` scale the damage of the spells whose
+  `governing_stat` they are (`apply-cast-spell.ts` stamps the scaled damage
+  onto the projectile).
+
+The stat block lives in the game state as `player_stats` (uid => stats),
+seeded with the default block on `joinGame` and dropped on leave — it is
+keyed by the player rather than the spawn, so it survives death and
+respawn (`spawnPlayerFromSchedule` derives max health from it). Nothing
+raises a stat yet: every player plays at the base values, and the stats are
+not persisted with the character. The system is the hook for progression,
+abilities and stat-granting gear to plug into.
 
 ### Character editor (`components/character-editor/`)
 The editor renders the 3D preview and the customization tabs side by side,
@@ -946,7 +1003,10 @@ prose: `/docs/items` walks `ITEM_TYPES` (describing each item by its
 `use_action` — a melee weapon gets the shared melee tuning constants, a spell
 focus inherits the cost and damage of the spell it casts), `/docs/spells`
 walks `SPELLS`, listing the items that cast each spell by filtering the item
-registry, `/docs/mobs` walks `MOB_TYPES`, and `/docs/terrain-generators`
+registry and linking each spell's governing stat, `/docs/stats` walks
+`PLAYER_STATS` (base value, range, effect, and — derived from the spell
+registry's `governing_stat` — the spells a magic stat scales),
+`/docs/mobs` walks `MOB_TYPES`, and `/docs/terrain-generators`
 walks the terrain generator registry (`listTerrainGenerators` — each
 generator carries `display_name`/`description` metadata, and its wiki stats
 quote the generator's own tuning constants: height levels, biome list, spawn
@@ -955,9 +1015,9 @@ plaza radius, whether chunks come with voxel decorations), plus a separate
 (each tagged "Test only", with stats from its TestWorlds registry entry
 instead of tuning constants). The item and
 spell pages cross-link through per-entry anchors (`#item-<id>` /
-`#spell-<id>`; mob entries anchor as `#mob-<id>`, generators as
-`#terrain-generator-<id>`). Adding an item, a spell, a mob or a terrain
-generator therefore documents itself; adding a wiki *page* is a route under
+`#spell-<id>`; stat entries anchor as `#stat-<id>`, mob entries as
+`#mob-<id>`, generators as `#terrain-generator-<id>`). Adding an item, a
+spell, a stat, a mob or a terrain generator therefore documents itself; adding a wiki *page* is a route under
 `app/docs/` plus an entry in `components/docs/docs-navigation.ts` (which the
 sidebar and the wiki's landing page both render).
 

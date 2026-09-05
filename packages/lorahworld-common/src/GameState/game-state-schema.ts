@@ -13,6 +13,7 @@ import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
 import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
 import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
+import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -58,6 +59,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
       // dropped item id => item stack lying (or flying) in the world
       dropped_items: z.record(uuidSchema, createServerDroppedItemStateSchema(z)),
+      // uid => the player's stat block (attack, defense, ...); base values on join
+      player_stats: z.record(uuidSchema, createPlayerStatsSchema(z)),
     })
     .required({
       world: true,
@@ -77,6 +80,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mob_spawning: true,
       player_inventories: true,
       dropped_items: true,
+      player_stats: true,
     })
     .strict();
   return lorahworldServerGameStateSchema;

@@ -42,5 +42,12 @@ export {
   isTestWorldFixtureGenerator,
   terrainGeneratorWikiAnchorId,
 } from "./terrain-generator-wiki-stats";
+export {
+  buildPlayerStatWikiStats,
+  describePlayerStatEffect,
+  listSpellsGovernedByStat,
+  playerStatWikiAnchorId,
+  PLAYER_STAT_CATEGORY_LABELS,
+} from "./player-stat-wiki-stats";
 export { default as MobPreview } from "./mob-preview";
 export type { MobPreviewProps } from "./mob-preview";

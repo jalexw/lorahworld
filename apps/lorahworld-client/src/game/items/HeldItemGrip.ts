@@ -22,6 +22,9 @@ const HELD_ITEM_FORWARD_TILT_RADIANS: Partial<Record<ItemTypeId, number>> = {
   // Carried more upright than the default so the ember rides above the hand
   // like a torch.
   fire_staff: 0.35,
+  // Same carry as the fire staff, so switching staves does not change the
+  // hand's angle
+  water_staff: 0.35,
 };
 
 /** The forward tilt (in radians) an item of this type is held at. */

@@ -1,6 +1,7 @@
 /**
  * Every kind of item that can exist in an inventory: the humble tree stick
- * (a melee weapon), the fire staff (casts fireballs), and the buildable
+ * (a melee weapon), the fire and water staves (casting fireballs and
+ * waterballs respectively), and the buildable
  * voxel blocks (each places its block type onto the world's block grid —
  * including the portal block, which opens a gateway to another world, and
  * the ground decorations: grass tufts, wildflowers and loose stones).
@@ -8,6 +9,7 @@
 export const itemTypeIds = [
   "tree_stick",
   "fire_staff",
+  "water_staff",
   "dirt_block",
   "sand_block",
   "stone_block",

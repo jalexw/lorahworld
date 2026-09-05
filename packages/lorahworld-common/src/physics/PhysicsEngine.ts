@@ -11,6 +11,7 @@ interface PlayerPhysicsState {
   velocity: [number, number, number];
   input: ClientControlsInput | null;
   inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
+  movementSpeedMultiplier: number;
 }
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
@@ -30,6 +31,7 @@ export class PhysicsEngine implements IPhysicsEngine {
       velocity: [...velocity],
       input: null,
       inputBuffer: [],
+      movementSpeedMultiplier: 1,
     });
   }
 
@@ -45,6 +47,17 @@ export class PhysicsEngine implements IPhysicsEngine {
     const player = this.players.get(id);
     if (!player) return;
     player.input = input;
+  }
+
+  setPlayerMovementSpeedMultiplier(id: string, multiplier: number): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.movementSpeedMultiplier =
+      Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+  }
+
+  getPlayerMovementSpeedMultiplier(id: string): number {
+    return this.players.get(id)?.movementSpeedMultiplier ?? 1;
   }
 
   bufferInput(id: string, input: ClientControlsInput): void {
@@ -79,6 +92,7 @@ export class PhysicsEngine implements IPhysicsEngine {
         player.position,
         player.velocity,
         this.groundHeightSampler,
+        player.movementSpeedMultiplier,
       );
       player.position = newPos;
       player.velocity = newVel;
@@ -97,6 +111,7 @@ export class PhysicsEngine implements IPhysicsEngine {
           player.position,
           player.velocity,
           this.groundHeightSampler,
+          player.movementSpeedMultiplier,
         );
         player.position = newPos;
         player.velocity = newVel;

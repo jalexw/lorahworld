@@ -1,0 +1,123 @@
+---
+name: worlds-and-admin
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, the admins table and admin store, admin chat commands (/time, /heal, /item, /world) and their acknowledged socket commands, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+---
+
+# Worlds, time & admin
+
+## World time
+
+`packages/lorahworld-common/src/WorldTime.ts` turns "real time since the
+world's epoch" into a daylight cycle phase (0 sunrise, 0.25 noon, 0.5 sunset,
+0.75 midnight), broadcast every tick in `timeSync` and rendered by the
+client's `game/world/DayNightCycle.tsx`. `WorldDefinition.ts` is the world
+row shape (id, name, terrain generator, `time_epoch_ms`, override fields,
+`mob_spawning`).
+
+`setTime` (admin, acknowledged; no world = every world) never rewrites
+`time_epoch_ms`: the `worlds` row records the override
+(`time_override_phase` / `_at_ms` / `_by_uid`) and `resolveWorldTimeEpochMs`
+derives the effective epoch, so the clock keeps running from the new time
+and an unloaded world picks it up on boot.
+`apps/lorahworld-server/src/admin/WorldTimeController.ts` persists the
+override (`db/queries/worlds/setWorldTimeOverride.ts`) and pushes the
+resolved epoch into every live worker (`WorldManager.setWorldTimeEpoch` →
+`setWorldTimeEpoch` worker message → `GameLoop.setWorldTimeEpochMs`).
+
+## Admins
+
+`admin/IAdminStore.ts` (`DbAdminStore.ts` in production) reads the `admins`
+table; `ADMIN_UIDS` seeds rows on boot and `admin_uids` is stripped from the
+public config. Every `serverPlayerList` entry carries `is_admin` (one
+`list()` per list, not a query per player); the lobby shows an "Admin" badge
+and `hooks/useIsActiveUserAdmin.ts` gates admin-only links client-side (the
+gating that matters is the server's — pages just render its refusal).
+
+Admin socket commands all take an `ack` (see the `socket-events` skill) and
+the chat prints the server's real outcome, including refusals:
+
+| Chat command (`game/chat/chat-commands.ts`) | Socket command | Server |
+| --- | --- | --- |
+| `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
+| `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
+| `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
+| `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
+| (`/game/worlds` page) | `queryWorlds`, `deleteWorld` | `WorldManager`, `admin/WorldDeletionController.ts` |
+| `/portal <id\|clear>` (client-local) | — | sets `game/stores/usePortalDestinationStore.ts` |
+
+Player-targeted commands resolve the target on the main thread
+(`WorldManager.findConnectedPlayer`: the requester when omitted, else a
+case-insensitive character name — the rest of the line — or a uid, across
+every world), then run inside the world worker through
+`WorldManager.runAdminPlayerCommand` (request-id round trip →
+`GameState/simulation/apply-admin-player-commands.ts` → the tick's
+`onAdminPlayerCommandResults` hook, fired after the broadcast → `WorldHandle`
+settles the promise, or answers `timed_out` / `world_unavailable`). The loop
+answers with failure *codes* (`dead`, `not_spawned`, `inventory_full`, …) and
+the controller phrases them.
+
+## Worlds page
+
+`queryWorlds` lists every stored world plus a live `WorldManager` snapshot
+(loaded? player count?). The client renders it at `/game/worlds`
+(`app/(authenticated)/game/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
+Datatable: id, name, generator, creation time = `time_epoch_ms`, current
+in-game clock via the shared `getWorldDaylightCyclePhase` /
+`formatDaylightCycleClock`, status). The lobby links it ("Manage Worlds")
+for admins only.
+
+## Deleting a world
+
+`deleteWorld` runs `admin/WorldDeletionController.ts`, in this order:
+`WorldManager.closeWorld` silently kicks every player (associations removed,
+room left) and tears the worker down *awaiting* its queued writes → the
+world row is deleted (`world_terrain` / `world_blocks` cascade) → joins into
+that id are refused for the whole deletion. Deleting the **default** world
+immediately re-creates it from scratch with the currently configured
+`default_terrain_generator` (how production migrates to a new generator).
+Only then does each kicked socket get `worldDeleted` with a destination
+(`{ kind: "world", world }` into the regenerated default, or `{ kind: "lobby" }`,
+including on partial failure). Client: `game/hooks/useHandleWorldDeletedEvent.ts`
+clears the world-scoped stores (terrain, blocks, mobs, projectiles, player
+movements — a regenerated world reuses the id) and either returns to the
+lobby with a toast or rejoins in place by bumping `useWorldRejoinStore`'s
+generation counter, which keys the play page's provider subtree and remounts
+the whole game.
+
+## Swapping worlds & portals
+
+A swap is never a server-side teleport. `WorldManager.initiateWorldSwap`
+records a TTL'd pending destination per uid (consumed exactly once) and
+emits `worldSwapped`; the client (`useHandleWorldSwappedEvent.ts`) clears its
+world-scoped stores and leaves-and-rejoins in place (the same remount), and
+`WorldManager.join` routes that join into the pending destination (falling
+back to the default if it is mid-deletion). Everything needing the DB (does
+the destination exist? `create` passed?) lives in
+`world/WorldSwapController.ts`, shared by the chat command and portal
+contacts. The first join into an unknown world id creates its row, like the
+default world at boot.
+
+PORTAL blocks carry a `portal_destination` world id (on the block, the
+`world_blocks` row, `blockPlaced`, chunk payloads). The `portal_block` item
+places one; the destination rides on `placeBlock` from
+`usePortalDestinationStore`, and the socket layer refuses destinations that
+do not exist or name the current world. PORTAL is non-solid: contact means
+overlapping its cell. `GameState/simulation/detect-portal-contacts.ts` scans
+each tick (two body-height-scaled samples on the player's centre line); the
+tick's `onPortalContacts` hook → the worker throttles re-reports (~1/s) →
+`portalContacts` message → the swap controller cools down per player, checks
+the destination still exists (a dead portal never resurrects a deleted
+world) and initiates the same pending swap. Repeats while the client
+remounts are absorbed by the already-pending check.
+
+Tests: `admin/*.test.ts`, `world/WorldManager.test.ts`,
+`world/WorldSwapController.test.ts`, `game-loop/GameTickPortals.test.ts`,
+`game-loop/GameTickAdminCommands.test.ts`, common `GameState/PortalContacts.test.ts`
+and `AdminPlayerCommands.test.ts`.
+
+## Adding an admin command
+
+1. Request/response types + schema in `SocketEvents/`, signature with `ack` in `ClientToServerEvents.ts`.
+2. Gate on `IAdminStore.isAdmin` in `setup-connection-handlers.ts`; put DB work in an `admin/*Controller.ts`.
+3. If the effect lives in a world: add a `TAdminPlayerCommand` variant (`GameState/admin-player-commands.ts`), resolve it in `apply-admin-player-commands.ts` with a failure-code result, and phrase the codes in `AdminPlayerCommandController.ts`.
+4. Add the chat command in `game/chat/chat-commands.ts`, printing the acknowledgement.

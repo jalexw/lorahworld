@@ -1,0 +1,139 @@
+---
+name: character-and-camera
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, height scale and body type, hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, rig, body parts, appearance, height or body type, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+---
+
+# Character model, animation & camera
+
+All client paths are under `apps/lorahworld-client/src/`; shared appearance
+code is in `packages/lorahworld-common/src/player/`.
+
+## Appearance & rig
+
+| File | Role |
+| --- | --- |
+| `player/player-appearance-definition.ts`, `character-schema.ts`, `character-name-schema.ts` | Appearance schema (versioned via `CurrentCharacterAppearanceConfigVersion.ts`), the character (unique id + unique name + appearance). |
+| `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
+| `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
+| `player/PlayerModelShape.ts` | Joint layout; `{ bodyType }` narrows the shoulder joints for the female build. Joint heights are identical across body types, so body type never affects physics or combat. |
+| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx`, `Hair.tsx`, `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `Combat/character-metrics.ts` (common) | Cast height and hitbox scaled by height for the server. |
+
+Everything body-anchored is a scale-1 constant × the height scale: spell
+cast height and hitbox, the block-placement crush check (`PLAYER_BODY_HEIGHT`),
+first-person eye level, the third-person aim ray, block-targeting ray, and
+headshot framing. The uniform parent scale is what keeps hand-authored clips
+honest (their position tracks scale with the limbs) and scales held items
+with the hand.
+
+## Animations (`game/character/CharacterAnimations/`)
+
+Clips are keyframe configs in `clips/` (`idle`, `walking`, `running`,
+`jumping`, `crouching`, `crouch_walking`, one-shot `attacking`, `casting`),
+registered in `CharacterAnimationClipLoaders.ts` (which types
+`CharacterAnimationClipId`) and built into three.js `AnimationClip`s by
+`CharacterClipFactory/`. Registering a clip is enough for the character
+editor's preview selector; a `loop: false` clip also gets a "Play again"
+button (`preview-animation-replay.ts` playback counter).
+
+`getDesiredMovementAnimation.ts` picks the clip from velocity + crouch
+(airborne → jumping; crouching → crouching / crouch_walking; else idle /
+walking / running by horizontal speed with walk↔run hysteresis) and
+`game/hooks/useCharacterAnimationsController.ts` crossfades every frame
+(locally predicted velocity for the controlled player). One-shot combat
+clips (`clampWhenFinished`) override the movement pick for their duration:
+`useCombatControls` records the action in
+`game/stores/useLocalPlayerCombatStore.ts`.
+
+**Crouching** is a held input (Control / C) in `ClientControlsInput`;
+`updatePlayerPosition` scales the movement force by
+`CROUCH_MOVEMENT_SPEED_MULTIPLIER` on both sides; jumping still works. Crouch
+cannot be inferred from velocity, so it travels in `playerMoved`; remote
+players read it from the store, the controlled player reads
+`useLocalPlayerCrouchStore` (written by `useMovementControls`), which also
+eases the first-person camera down by `FIRST_PERSON_CROUCH_EYE_DROP`. Crouch
+clips drop the torso *and* both legs (siblings in the rig) by what the bent
+legs give back; `clips/crouch-pose.test.ts` re-derives the ankle height from
+the model's joints.
+
+## Remote players (`game/world/MultiPlayerRenderer.tsx`)
+
+Every other player renders through the same controller hooks
+(`game/hooks/useCharacterPositionController.ts`, `useCharacterRotationController.ts`
+— model faces its velocity —, `useCharacterAnimationsController.ts`) without
+a prediction engine, extrapolating from the latest `playerMoved`. Each has a
+`BillboardHealthBar` fed by `playerStateUpdated` (per-player `max_health`).
+Appearances arrive on `playerJoinedWorld` and on `worldPlayerList`
+(`useHandleWorldPlayerListEvent.ts` seeds the name/appearance stores and
+prunes departed players; `playerLeft` drops the movement entry, which
+despawns the model).
+
+## Camera (`lib/CameraPosition.ts`, `lib/CameraSettings.ts`, `game/camera.tsx`)
+
+Orientation: `game/stores/useCameraOrientationStore.ts` (one shared yaw, a
+pitch per view mode; `game/controls/usePointerLockMouseLook.ts`). Both modes
+are *aiming* views: the crosshair is at screen centre and left click fires
+along yaw/pitch, so screen centre must be what the player aims at.
+
+- `first_person`: camera at the character's eyes, model hidden.
+- `third_person`: a follow-behind / over-the-shoulder aiming camera. Distance, height and *signed* shoulder offset (positive = right shoulder) are player settings (game menu "Camera Settings", bounded by `THIRD_PERSON_*_RANGE`, persisted in `game/stores/useCameraSettingsStore.ts`). It looks *down the character's aim ray* — starting at `THIRD_PERSON_AIM_HEIGHT` = `SPELL_CAST_HEIGHT` (× height scale), so it is exactly the line a projectile flies — converging on `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE`, and is held at least `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the feet so aiming up never buries it. Defaults: centred, nine back, five up. Tests pin that ±1.25 shoulder offset clears the widest build.
+
+Movement input is camera-relative (`updatePlayerPosition` rotates it by the
+camera yaw); `useCharacterRotationController` still faces the model toward
+its velocity, not the camera. View mode toggling: `useCameraViewModeStore.ts`
++ `controls/useCameraViewKeyBindings.ts`.
+
+## First-person view model (`game/items/FirstPersonHeldItem.tsx`)
+
+The equipped item plus a fist and forearm (appearance skin/shirt colours) is
+mounted as a child of the camera while first person is active. Which corner
+it sits in is the "Primary Hand" setting (`lib/Handedness.ts`,
+`game/stores/useHandednessStore.ts`) — presentation only, never sent to the
+server, and not applied to the third-person rig (its clips are authored for
+the right arm). All motion is the pure `game/items/firstPersonHeldItemPose.ts`
+(unit tested): mirrored rest pose, walk bob paced by predicted speed,
+swing/cast arcs shaped by `sin(progress·π)` replaying the same
+`useLocalPlayerCombatStore` one-shot as the third-person rig, and the equip
+dip fed from the swap progress. Grip matches the third-person hand
+(`getHeldItemForwardTiltRadians`, negated because the camera looks down -Z).
+See `inventory-and-items` for held item models and the swap.
+
+## Headshots (`lib/character-headshot/`)
+
+`renderCharacterHeadshot.tsx` draws the **real** `CharacterModel` through one
+shared offscreen canvas / WebGL context / R3F root (`createRoot`, which must
+`extend(THREE)` itself; renders are queued one at a time because browsers
+cap contexts). The scene reports its commit through a `useLayoutEffect`
+(`flushSync` does not flush the initial mount) before one orthographic frame
+framed by `headshot-framing.ts` (bounding box top, shoulder joint bottom).
+`createCharacterHeadshotDataUrl.ts` is the async entry: cached by
+`characterAppearanceCacheKey.ts` (key-sorted) and lazily `import()`s the
+renderer to keep three.js out of non-game bundles.
+`components/character-headshot/` renders it pixelated (or "?" without a
+character); `serverPlayerList` carries `character_appearance` so the lobby's
+player list draws one per player (lobby-only players show "?" except the
+active user's locally selected character).
+
+## Character editor (`components/character-editor/`)
+
+3D preview + customization tabs (`editor-tabs/`), with "Preview Settings"
+and "Character Data" (appearance JSON + export/import validated by the
+shared schema, `lib/parseCharacterAppearanceJson.ts`) rows below.
+"Randomize Character" is the pure `lib/randomCharacterAppearance.ts`
+(injectable RNG) drawing from `lib/character-appearance-options.ts`, which
+the tabs also read, so a random character is always one the controls could
+build. `CharacterEditorMode.ts`: `online` (`/game/character-editor`, edits
+the selected character via `updateCharacterAppearance`, "Save and play") vs
+`offline` (`/offline-character-appearance-editor`, no auth or server, starts
+from the default, exports JSON only). The "Held item" selector previews any
+item in hand. Characters themselves (create/select/delete, ownership,
+`playerJoin` sending only `character_id`) are handled by the lobby
+(`app/(authenticated)/game/lobby/`) and the server's `characters/` store.
+
+## Adding an animation clip
+
+Author `clips/<name>.ts` targeting `CharacterBodyPartEnum` groups, register
+it in `CharacterAnimationClipLoaders.ts`, and (for movement) extend
+`getDesiredMovementAnimation.ts`; a one-shot combat clip also needs a
+`useLocalPlayerCombatStore` action and, for first person, an arc in
+`firstPersonHeldItemPose.ts`. Position tracks are in classic-rig units.

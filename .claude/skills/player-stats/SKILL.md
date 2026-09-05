@@ -92,7 +92,7 @@ state in a test, as `Combat.test.ts` does.
    - `PlayerStats/PlayerStats.test.ts`: add the formula to the "no-op at base" and "doubling" tests.
    - `GameState/Combat.test.ts` `describe("Player stats")`: one test that sets the stat on `state.player_stats[uid]` and asserts the scaled outcome. Give mobs enough health to survive a doubled swing (`slimeAt(pos, { health: ... })`).
    - Any test that hand-builds a stat block must include the new key — the schema is `.strict()` and every stat is required. Build blocks with `{ ...createDefaultPlayerStats(), <stat>: value }`.
-6. **Document it** in the "Player stats" section of `CLAUDE.md` (the effect list) and in this skill's effect list.
+6. **Document it** in this skill's effect list (CLAUDE.md only points here; do not grow it).
 
 Nothing else needs touching: the game state schema, the `playerStateUpdated`
 event, the server broadcast, the client store, `InventoryStatsPanel` and

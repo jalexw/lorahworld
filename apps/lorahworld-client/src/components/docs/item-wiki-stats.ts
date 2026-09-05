@@ -21,6 +21,7 @@ import {
   type ItemUseAction,
 } from "@lorahworld/common/Inventory";
 import { BLOCK_TYPES } from "@lorahworld/common/Blocks";
+import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
 import type { WikiStat } from "./wiki-stat-list";
 import {
   formatDistance,
@@ -129,7 +130,11 @@ function buildItemUseActionWikiStats(
 
   if (use_action.kind === "melee") {
     return [
-      { label: "Damage per swing", value: String(MELEE_ATTACK_DAMAGE) },
+      {
+        label: "Damage per swing",
+        value: String(MELEE_ATTACK_DAMAGE),
+        hint: `Scaled by the ${getPlayerStatDefinition("attack").display_name} stat`,
+      },
       { label: "Reach", value: formatDistance(MELEE_ATTACK_RANGE) },
       {
         label: "Swing arc",
@@ -178,7 +183,7 @@ function buildItemUseActionWikiStats(
     {
       label: "Damage on hit",
       value: String(spell.projectile.damage),
-      hint: `Dealt by the ${spell.display_name} projectile`,
+      hint: `Dealt by the ${spell.display_name} projectile, scaled by ${getPlayerStatDefinition(spell.governing_stat).display_name}`,
     },
   ];
 }

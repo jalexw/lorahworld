@@ -2,7 +2,10 @@
 
 import { create } from "zustand";
 
-export type CombatEffectKind = "fireball_impact" | "mob_death";
+export type CombatEffectKind =
+  | "fireball_impact"
+  | "waterball_impact"
+  | "mob_death";
 
 /** A short-lived visual effect playing at a fixed spot in the world. */
 export interface CombatEffect {

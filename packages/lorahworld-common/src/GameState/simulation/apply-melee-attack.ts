@@ -12,13 +12,18 @@ import { getPlayerHitboxRadius } from "@/Combat/character-metrics";
 import { isTargetInMeleeArc } from "@/Combat/combat-math";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
+import { scaleMeleeDamage } from "@/PlayerStats/stat-modifiers";
 import { damageMob, damagePlayer } from "./apply-damage";
-import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+import {
+  getPlayerStatsForCombat,
+  type ICombatSimulationOpts,
+} from "./combat-simulation-opts";
 
 /**
  * Resolve one melee swing: everything inside the arc in front of the
  * attacker takes damage — mobs and other players alike — and the attacker's
- * swing cooldown starts. Swings from dead or unspawned players, and swings
+ * swing cooldown starts. The swing deals the shared melee damage scaled by
+ * the attacker's Attack stat. Swings from dead or unspawned players, and swings
  * made before the cooldown elapses, hit nothing.
  *
  * A malformed request throws (the caller validated it against the wire
@@ -60,6 +65,10 @@ export function resolveMeleeAttack(
 
   const attack_yaw: number = Number.isFinite(attack.yaw) ? attack.yaw : 0;
   const attacker_position = movementData.position;
+  const damage: number = scaleMeleeDamage(
+    MELEE_ATTACK_DAMAGE,
+    getPlayerStatsForCombat(state, uid),
+  );
 
   for (const mob of Object.values(state.mobs)) {
     const definition = getMobTypeDefinition(mob.mob_type_id);
@@ -73,7 +82,7 @@ export function resolveMeleeAttack(
       vertical_reach: MELEE_ATTACK_VERTICAL_REACH,
     });
     if (inArc) {
-      damageMob(opts, mob.mob_id, MELEE_ATTACK_DAMAGE, {
+      damageMob(opts, mob.mob_id, damage, {
         kind: "player",
         uid,
       });
@@ -99,7 +108,7 @@ export function resolveMeleeAttack(
       vertical_reach: MELEE_ATTACK_VERTICAL_REACH,
     });
     if (inArc) {
-      damagePlayer(opts, otherUid, MELEE_ATTACK_DAMAGE, {
+      damagePlayer(opts, otherUid, damage, {
         kind: "player",
         uid,
       });

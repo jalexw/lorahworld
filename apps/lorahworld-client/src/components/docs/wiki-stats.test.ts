@@ -47,6 +47,16 @@ import {
   terrainGeneratorWikiAnchorId,
 } from "./terrain-generator-wiki-stats";
 import type { WikiStat } from "./wiki-stat-list";
+import {
+  getPlayerStatDefinition,
+  listPlayerStatDefinitions,
+  PLAYER_STAT_BASE_VALUE,
+} from "@lorahworld/common/PlayerStats";
+import {
+  buildPlayerStatWikiStats,
+  listSpellsGovernedByStat,
+  playerStatWikiAnchorId,
+} from "./player-stat-wiki-stats";
 
 function statValue(stats: readonly WikiStat[], label: string): unknown {
   const stat: WikiStat | undefined = stats.find(
@@ -130,6 +140,57 @@ describe("spell wiki stats", () => {
     expect(
       listItemTypesCastingSpell("fireball").map((item) => item.item_type_id),
     ).toEqual(["fire_staff"]);
+    expect(
+      listItemTypesCastingSpell("waterball").map((item) => item.item_type_id),
+    ).toEqual(["water_staff"]);
+  });
+
+  test("a spell names the stat that governs its damage", () => {
+    expect(
+      statValue(buildSpellWikiStats(getSpellDefinition("fireball")), "Governed by"),
+    ).toBe("Fire Magic");
+    expect(
+      statValue(buildSpellWikiStats(getSpellDefinition("waterball")), "Governed by"),
+    ).toBe("Water Magic");
+  });
+});
+
+describe("player stat wiki stats", () => {
+  test("every stat in the registry documents itself", () => {
+    for (const definition of listPlayerStatDefinitions()) {
+      const stats = buildPlayerStatWikiStats(definition);
+      expect(statValue(stats, "Base value")).toBe(String(definition.base_value));
+      expect(stats.length).toBeGreaterThan(0);
+      expect(playerStatWikiAnchorId(definition.stat_id)).toBe(
+        `stat-${definition.stat_id}`,
+      );
+    }
+  });
+
+  test("magic stats list the spells they govern, other stats do not", () => {
+    expect(
+      listSpellsGovernedByStat("fire_magic").map((spell) => spell.spell_id),
+    ).toEqual(["fireball"]);
+    expect(
+      listSpellsGovernedByStat("water_magic").map((spell) => spell.spell_id),
+    ).toEqual(["waterball"]);
+    expect(listSpellsGovernedByStat("attack")).toEqual([]);
+    expect(
+      statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("fire_magic")), "Governs"),
+    ).toBe("Fireball");
+    expect(
+      buildPlayerStatWikiStats(getPlayerStatDefinition("attack")).some(
+        (stat) => stat.label === "Governs",
+      ),
+    ).toBe(false);
+  });
+
+  test("the effect description quotes the base value", () => {
+    const effect = String(
+      statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("attack")), "Effect"),
+    );
+    expect(effect).toContain(String(PLAYER_STAT_BASE_VALUE));
+    expect(effect).toContain(String(PLAYER_STAT_BASE_VALUE * 2));
   });
 });
 

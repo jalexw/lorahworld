@@ -8,6 +8,7 @@ import {
   type SpellDefinition,
 } from "./Spell";
 import { projectileTypeIds } from "./ServerProjectileState";
+import { isPlayerStatId } from "@/PlayerStats/PlayerStatId";
 
 describe("Spell registry", () => {
   test("every registered spell is keyed by its own id", () => {
@@ -30,6 +31,7 @@ describe("Spell registry", () => {
       expect(definition.cooldown_seconds).toBeGreaterThan(0);
       expect(definition.display_name.length).toBeGreaterThan(0);
       expect(definition.icon_path.startsWith("/")).toBe(true);
+      expect(isPlayerStatId(definition.governing_stat)).toBeTrue();
 
       const { projectile } = definition;
       expect(projectileTypeIds).toContain(projectile.projectile_type_id);
@@ -42,10 +44,19 @@ describe("Spell registry", () => {
 
   test("isSpellId accepts registered ids and rejects anything else", () => {
     expect(isSpellId("fireball")).toBeTrue();
+    expect(isSpellId("waterball")).toBeTrue();
     expect(isSpellId("frostbolt")).toBeFalse();
     expect(isSpellId("")).toBeFalse();
     expect(isSpellId(null)).toBeFalse();
     expect(isSpellId(42)).toBeFalse();
+  });
+
+  test("fire and water spells are governed by their own magic stat", () => {
+    expect(getSpellDefinition("fireball").governing_stat).toBe("fire_magic");
+    expect(getSpellDefinition("waterball").governing_stat).toBe("water_magic");
+    expect(getSpellDefinition("waterball").projectile.projectile_type_id).toBe(
+      "waterball",
+    );
   });
 
   test("getSpellDefinition throws for an unregistered spell", () => {

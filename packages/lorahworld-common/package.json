@@ -121,6 +121,11 @@
       "import": "./dist/Inventory/index.js",
       "require": "./dist/Inventory/index.js"
     },
+    "./PlayerStats": {
+      "types": "./dist/PlayerStats/index.d.ts",
+      "import": "./dist/PlayerStats/index.js",
+      "require": "./dist/PlayerStats/index.js"
+    },
     "./Combat": {
       "types": "./dist/Combat/index.d.ts",
       "import": "./dist/Combat/index.js",

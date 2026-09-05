@@ -1,4 +1,5 @@
 import type { ProjectileTypeId } from "./ServerProjectileState";
+import type { PlayerStatId } from "@/PlayerStats/PlayerStatId";
 
 /**
  * Every spell a character can cast. Adding a spell is a registry entry here
@@ -6,7 +7,7 @@ import type { ProjectileTypeId } from "./ServerProjectileState";
  * wire protocol is generic: clients send `castSpell` naming the spell id, and
  * the server resolves its cost and behaviour from {@link SPELLS}.
  */
-export const spellIds = ["fireball"] as const satisfies readonly string[];
+export const spellIds = ["fireball", "waterball"] as const satisfies readonly string[];
 
 export type SpellId = (typeof spellIds)[number];
 
@@ -40,6 +41,13 @@ export interface SpellDefinition {
    * `icon_path`.
    */
   readonly icon_path: string;
+  /**
+   * The caster's stat that scales this spell's damage (see
+   * `PlayerStats/stat-modifiers.ts`): fire spells grow with Fire Magic,
+   * water spells with Water Magic. A spell's registry `damage` is what a
+   * caster with that stat at its base value deals.
+   */
+  readonly governing_stat: PlayerStatId;
   /** Mana spent per cast; a caster below this cannot cast the spell. */
   readonly mana_cost: number;
   /** Minimum time between casts of this spell. */
@@ -58,12 +66,30 @@ export const SPELLS: Record<SpellId, SpellDefinition> = {
     display_name: "Fireball",
     description: "Hurls a ball of fire that bursts on the first thing it hits.",
     icon_path: "/spells/fireball.png",
+    governing_stat: "fire_magic",
     mana_cost: 25,
     cooldown_seconds: 1.0,
     projectile: {
       projectile_type_id: "fireball",
       damage: 25,
       speed: 25,
+      lifetime_seconds: 2.5,
+      hit_radius: 0.45,
+    },
+  },
+  waterball: {
+    spell_id: "waterball",
+    display_name: "Waterball",
+    description:
+      "Flings a sphere of water that splashes apart on the first thing it hits. Cheaper and quicker than a fireball, but it hits softer.",
+    icon_path: "/spells/waterball.png",
+    governing_stat: "water_magic",
+    mana_cost: 18,
+    cooldown_seconds: 0.75,
+    projectile: {
+      projectile_type_id: "waterball",
+      damage: 18,
+      speed: 30,
       lifetime_seconds: 2.5,
       hit_radius: 0.45,
     },

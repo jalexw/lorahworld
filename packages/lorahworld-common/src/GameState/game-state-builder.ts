@@ -60,6 +60,14 @@ import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { MobSpawningSetting, WorldId } from "@/WorldDefinition";
 import { DefaultCharacterAppearance } from "@/player";
 import isValidUuid from "@/isValidUuid";
+import {
+  createDefaultPlayerStats,
+  type PlayerStats,
+} from "@/PlayerStats/PlayerStatsSchema";
+import {
+  getMovementSpeedMultiplier,
+  scaleMaxHealth,
+} from "@/PlayerStats/stat-modifiers";
 
 interface IBaseStateBuilderOpts {
   logger: ILogger;
@@ -243,8 +251,23 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         ...state.player_inventories,
         [uid]: { slots: createEmptyInventorySlots() },
       },
+      // Every stat starts at its base value; stats survive death (they are
+      // keyed by the player, not by the spawn) and are dropped on leave
+      player_stats: {
+        ...state.player_stats,
+        [uid]: createDefaultPlayerStats(),
+      },
     };
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
+  }
+
+  /**
+   * A player's stat block. Players who have joined always have one; the
+   * default block stands in for anyone else (e.g. a uid mid-leave), so the
+   * modifier formulas never see a missing record.
+   */
+  public getPlayerStats(uid: string): PlayerStats {
+    return this._state.player_stats[uid] ?? createDefaultPlayerStats();
   }
 
   public leaveGame(uid: string): void {
@@ -265,6 +288,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_character_names[uid];
     delete this._state.player_appearances[uid];
     delete this._state.player_inventories[uid];
+    delete this._state.player_stats[uid];
     this._state.users = this._state.users.filter((u) => u !== uid);
     this.logger.verbose(`Removed player '${uid}' from game state!`);
   }
@@ -306,8 +330,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       throw new Error(`Failed to load spawn location for player '${uid}'`);
     }
 
-    // Player state options
-    const max_health: number = this.config.max_health;
+    // Player state options. Max health is the configured maximum scaled by
+    // the player's Stamina stat (a no-op at the base value).
+    const max_health: number = scaleMaxHealth(
+      this.config.max_health,
+      this.getPlayerStats(uid),
+    );
     const spawn_health: number = max_health;
     const max_mana: number = this.config.max_mana;
     const spawn_mana: number = max_mana;
@@ -569,12 +597,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         const lastInput: ClientControlsInput | undefined =
           this.latest_player_inputs[uid];
 
-        // Update player position
+        // Update player position; the Speed stat scales the movement force
         const [newPosition, newVelocity] = updatePlayerPosition(
           lastInput ?? null,
           position,
           velocity,
           sampleGroundHeight,
+          getMovementSpeedMultiplier(this.getPlayerStats(uid)),
         );
         this._state.player_positions[uid] = {
           uid,

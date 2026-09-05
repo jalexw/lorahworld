@@ -12,8 +12,12 @@ import {
 import { getSpellCastHeight } from "@/Combat/character-metrics";
 import { aimDirection } from "@/Combat/combat-math";
 import isValidUuid from "@/isValidUuid";
+import { scaleSpellDamage } from "@/PlayerStats/stat-modifiers";
 import isPlayerAlive from "../isPlayerAlive";
-import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+import {
+  getPlayerStatsForCombat,
+  type ICombatSimulationOpts,
+} from "./combat-simulation-opts";
 
 /**
  * Resolve one spell cast: charge the caster its mana, start their cast
@@ -23,7 +27,11 @@ import type { ICombatSimulationOpts } from "./combat-simulation-opts";
  *
  * All of the spell's numbers (cost, cooldown, projectile damage/speed/reach)
  * come from the shared spell registry, and the spawned projectile carries
- * its damage and hit radius, so this is identical for every spell.
+ * its damage and hit radius, so this is identical for every spell. The
+ * damage stamped onto the projectile is the spell's registry damage scaled
+ * by the caster's governing magic stat (Fire Magic for a fireball, Water
+ * Magic for a waterball), so the flight simulation never needs to know who
+ * cast it.
  *
  * A malformed request throws (the caller validated it against the wire
  * schema); an ineffective cast is simply ignored.
@@ -94,7 +102,11 @@ export function resolveSpellCast(
       direction[1] * projectileConfig.speed,
       direction[2] * projectileConfig.speed,
     ],
-    damage: projectileConfig.damage,
+    damage: scaleSpellDamage(
+      projectileConfig.damage,
+      getPlayerStatsForCombat(state, uid),
+      spell.governing_stat,
+    ),
     hit_radius: projectileConfig.hit_radius,
     spawned_at_tick: server_tick,
     expires_at_tick:

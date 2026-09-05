@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const projectileTypeIds = ["fireball"] as const satisfies readonly string[];
+export const projectileTypeIds = ["fireball", "waterball"] as const satisfies readonly string[];
 
 export type ProjectileTypeId = (typeof projectileTypeIds)[number];
 

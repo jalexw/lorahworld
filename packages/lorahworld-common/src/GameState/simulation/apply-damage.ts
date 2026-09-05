@@ -4,12 +4,20 @@ import {
   type MobTypeDefinition,
 } from "@/Combat/MobType";
 import { getPlayerHitboxCenterHeight } from "@/Combat/character-metrics";
-import type { IApplyDamageOpts } from "./combat-simulation-opts";
+import { mitigateDamageByDefense } from "@/PlayerStats/stat-modifiers";
+import {
+  getPlayerStatsForCombat,
+  type IApplyDamageOpts,
+} from "./combat-simulation-opts";
 
 /**
  * Deal damage to a player. Already-dead (or unspawned) players are ignored,
  * and a killing blow records the death tick, which is what the respawn
  * scheduling in the next tick keys off.
+ *
+ * `amount` is the raw hit (a swing's or projectile's damage); what the
+ * player actually loses is that after their Defense stat, and the logged
+ * entry reports the mitigated amount — the number that really came off.
  */
 export function damagePlayer(
   { state, log }: IApplyDamageOpts,
@@ -22,13 +30,17 @@ export function damagePlayer(
   if (!playerState || !movementData || playerState.health <= 0) {
     return;
   }
-  const newHealth: number = Math.max(0, playerState.health - amount);
+  const mitigated: number = mitigateDamageByDefense(
+    amount,
+    getPlayerStatsForCombat(state, uid),
+  );
+  const newHealth: number = Math.max(0, playerState.health - mitigated);
   playerState.health = newHealth;
   log({
     kind: "entityDamaged",
     target: { kind: "player", uid },
     source,
-    amount,
+    amount: mitigated,
     position: [
       movementData.position[0],
       movementData.position[1] +

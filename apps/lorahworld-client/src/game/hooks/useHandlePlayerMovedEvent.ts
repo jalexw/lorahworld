@@ -10,6 +10,7 @@ import type { PlayerMovementEvent } from "@lorahworld/common/player";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import useUserId from "@/hooks/useActiveUserUid";
+import { applyLocalPlayerSpeedStat } from "@/game/hooks/useSyncLocalPlayerSpeedStat";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
@@ -44,6 +45,8 @@ function useHandleOnPlayerMovedEvent(): void {
             playerMoveEvent.position,
             playerMoveEvent.velocity,
           );
+          // addPlayer starts at the neutral speed; pick the stat back up
+          applyLocalPlayerSpeedStat(physicsEngine, uid);
         }
         physicsEngine.reconcile(
           uid,

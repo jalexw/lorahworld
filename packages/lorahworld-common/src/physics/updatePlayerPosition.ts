@@ -42,6 +42,7 @@ function updatePlayerPosition(
   position: [number, number, number],
   velocity: [number, number, number],
   sampleGroundHeight?: TGroundHeightSampler,
+  movementSpeedMultiplier: number = 1,
 ): [position: [number, number, number], velocity: [number, number, number]] {
   // Physics constants
   const BASE_MOVEMENT_SPEED = 50.0; // Increased for more responsive movement
@@ -73,11 +74,19 @@ function updatePlayerPosition(
   const rightX: number = -forwardZ;
   const rightZ: number = forwardX;
 
+  // The player's Speed stat scales the force they push off with (a
+  // non-finite or non-positive multiplier is treated as the neutral one
+  // rather than freezing or NaN-poisoning the simulation)
+  const speedMultiplier: number =
+    Number.isFinite(movementSpeedMultiplier) && movementSpeedMultiplier > 0
+      ? movementSpeedMultiplier
+      : 1;
   // Crouching players push themselves along with less force, so they both
   // accelerate more gently and top out at a slower speed
-  const MOVEMENT_SPEED: number = inputs?.crouch
-    ? BASE_MOVEMENT_SPEED * CROUCH_MOVEMENT_SPEED_MULTIPLIER
-    : BASE_MOVEMENT_SPEED;
+  const MOVEMENT_SPEED: number =
+    (inputs?.crouch
+      ? BASE_MOVEMENT_SPEED * CROUCH_MOVEMENT_SPEED_MULTIPLIER
+      : BASE_MOVEMENT_SPEED) * speedMultiplier;
 
   // Apply movement forces based on input
   if (inputs?.moveLeft) {

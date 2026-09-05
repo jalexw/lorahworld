@@ -4,6 +4,7 @@ import {
   type ItemTypeDefinition,
   type ItemTypeId,
 } from "@lorahworld/common/Inventory";
+import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
 import type { WikiStat } from "./wiki-stat-list";
 import {
   formatDistance,
@@ -24,7 +25,16 @@ export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
   return [
     { label: "Mana cost", value: String(spell.mana_cost) },
     { label: "Cooldown", value: formatSeconds(spell.cooldown_seconds) },
-    { label: "Damage on hit", value: String(spell.projectile.damage) },
+    {
+      label: "Damage on hit",
+      value: String(spell.projectile.damage),
+      hint: `With ${getPlayerStatDefinition(spell.governing_stat).display_name} at its base value`,
+    },
+    {
+      label: "Governed by",
+      value: getPlayerStatDefinition(spell.governing_stat).display_name,
+      hint: "The caster's stat that scales the damage",
+    },
     { label: "Projectile speed", value: formatSpeed(spell.projectile.speed) },
     {
       label: "Range",

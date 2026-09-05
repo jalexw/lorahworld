@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   Mountain,
   PawPrint,
@@ -42,6 +43,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every castable spell: mana cost, cooldown, and how its projectile flies.",
     icon: Sparkles,
+  },
+  {
+    href: "/docs/stats",
+    label: "Stats",
+    description:
+      "Every character stat, what it starts at, and which numbers it scales.",
+    icon: Activity,
   },
   {
     href: "/docs/mobs",

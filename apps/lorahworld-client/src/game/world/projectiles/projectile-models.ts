@@ -1,0 +1,39 @@
+import type { ComponentType } from "react";
+import type { ProjectileTypeId } from "@lorahworld/common/Combat";
+import type { CombatEffectKind } from "@/stores/useCombatEffectsStore";
+import FireballProjectile from "./FireballProjectile";
+import WaterballProjectile from "./WaterballProjectile";
+
+export interface ProjectileModelProps {
+  projectile_id: string;
+}
+
+/** How a projectile type is drawn in flight, and what it leaves on impact. */
+export interface ProjectileModelRegistryEntry {
+  readonly Model: ComponentType<ProjectileModelProps>;
+  /** The burst played where the projectile hit something. */
+  readonly impact_effect: CombatEffectKind;
+}
+
+/**
+ * The client-side half of the projectile registry: the flight numbers of
+ * every projectile type live on the spell that launches it (the server
+ * simulates them), and the model shown for each one — plus the impact
+ * effect — lives here. Adding a projectile type is an entry here next to
+ * its spell's registry entry.
+ */
+export const PROJECTILE_MODELS: Record<
+  ProjectileTypeId,
+  ProjectileModelRegistryEntry
+> = {
+  fireball: { Model: FireballProjectile, impact_effect: "fireball_impact" },
+  waterball: { Model: WaterballProjectile, impact_effect: "waterball_impact" },
+};
+
+export function getProjectileModel(
+  projectile_type_id: ProjectileTypeId,
+): ProjectileModelRegistryEntry {
+  return PROJECTILE_MODELS[projectile_type_id];
+}
+
+export default PROJECTILE_MODELS;

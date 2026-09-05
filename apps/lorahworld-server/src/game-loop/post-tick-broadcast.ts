@@ -1,5 +1,6 @@
 // post-tick-broadcast.ts
 
+import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type {
   PlayerAppearanceDefinition,
@@ -216,7 +217,12 @@ export default function postTickBroadcast({
         uid,
         server_tick,
         health: player_state.health,
+        max_health: player_state.max_health,
         mana: player_state.mana,
+        max_mana: player_state.max_mana,
+        // Every joined player has a stat block; the default stands in for
+        // the window between a leave being processed and the state pruned
+        stats: state.player_stats[uid] ?? createDefaultPlayerStats(),
       };
       broadcaster.playerStateUpdated(event);
     }

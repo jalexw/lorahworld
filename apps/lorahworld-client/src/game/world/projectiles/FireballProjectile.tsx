@@ -12,6 +12,7 @@ import {
 } from "three";
 import useProjectilesStore from "@/stores/useProjectilesStore";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
+import type { ProjectileModelProps } from "./projectile-models";
 
 extend({
   Mesh,
@@ -24,10 +25,6 @@ extend({
 const FIRE_CORE_COLOR = "#ffd23f";
 const FIRE_SHELL_COLOR = "#ff7a1a";
 
-export interface FireballProjectileProps {
-  projectile_id: string;
-}
-
 /**
  * A fireball in flight. Projectiles fly in a straight line at constant
  * velocity, so the position is extrapolated exactly from the spawn event —
@@ -35,7 +32,7 @@ export interface FireballProjectileProps {
  */
 export default function FireballProjectile({
   projectile_id,
-}: FireballProjectileProps): ReactElement | null {
+}: ProjectileModelProps): ReactElement | null {
   const groupRef = useRef<Group | null>(null);
   // Spawn data never changes for a projectile's lifetime
   const projectile = useProjectilesStore(

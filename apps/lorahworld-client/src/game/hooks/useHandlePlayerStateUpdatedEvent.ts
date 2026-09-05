@@ -28,12 +28,8 @@ export default function useHandlePlayerStateUpdatedEvent() {
         );
       }
 
-      setPlayerState(
-        playerStateUpdatedEvent.uid,
-        playerStateUpdatedEvent.server_tick,
-        playerStateUpdatedEvent.health,
-        playerStateUpdatedEvent.mana,
-      );
+      const { type: _type, uid, ...playerState } = playerStateUpdatedEvent;
+      setPlayerState(uid, playerState);
     }
 
     connection.io.on("playerStateUpdated", onPlayerStateUpdated);

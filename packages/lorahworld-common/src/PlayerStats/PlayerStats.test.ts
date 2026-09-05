@@ -1,0 +1,145 @@
+import { describe, expect, test } from "bun:test";
+import { z } from "zod";
+import {
+  PLAYER_STATS,
+  PLAYER_STAT_BASE_VALUE,
+  PLAYER_STAT_MAX_VALUE,
+  PLAYER_STAT_MIN_VALUE,
+  clampPlayerStatValue,
+  createDefaultPlayerStats,
+  createPlayerStatsSchema,
+  getMovementSpeedMultiplier,
+  getPlayerStatRatio,
+  isPlayerStatId,
+  listPlayerStatDefinitions,
+  mitigateDamageByDefense,
+  playerStatIds,
+  scaleMaxHealth,
+  scaleMeleeDamage,
+  scaleSpellDamage,
+  type PlayerStats,
+} from "./index";
+
+describe("Player stat registry", () => {
+  test("every registered stat is keyed by its own id", () => {
+    for (const stat_id of playerStatIds) {
+      expect(PLAYER_STATS[stat_id]!.stat_id).toBe(stat_id);
+      expect(PLAYER_STATS[stat_id]!.display_name.length).toBeGreaterThan(0);
+      expect(PLAYER_STATS[stat_id]!.description.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("listPlayerStatDefinitions returns one definition per stat id", () => {
+    expect(listPlayerStatDefinitions().map((d) => d.stat_id)).toEqual([
+      ...playerStatIds,
+    ]);
+  });
+
+  test("the six starting stats exist", () => {
+    for (const stat_id of [
+      "attack",
+      "defense",
+      "speed",
+      "stamina",
+      "fire_magic",
+      "water_magic",
+    ]) {
+      expect(isPlayerStatId(stat_id)).toBeTrue();
+    }
+    expect(isPlayerStatId("luck")).toBeFalse();
+    expect(isPlayerStatId(null)).toBeFalse();
+  });
+
+  test("base values sit inside the accepted range", () => {
+    for (const definition of listPlayerStatDefinitions()) {
+      expect(definition.base_value).toBeGreaterThanOrEqual(PLAYER_STAT_MIN_VALUE);
+      expect(definition.base_value).toBeLessThanOrEqual(PLAYER_STAT_MAX_VALUE);
+    }
+  });
+});
+
+describe("Player stats schema", () => {
+  const schema = createPlayerStatsSchema(z);
+
+  test("the default stat block validates and has every stat at its base", () => {
+    const stats: PlayerStats = createDefaultPlayerStats();
+    expect(schema.safeParse(stats).success).toBeTrue();
+    for (const stat_id of playerStatIds) {
+      expect(stats[stat_id]).toBe(PLAYER_STATS[stat_id]!.base_value);
+    }
+  });
+
+  test("a missing or unknown stat is rejected", () => {
+    const { attack: _attack, ...missing } = createDefaultPlayerStats();
+    expect(schema.safeParse(missing).success).toBeFalse();
+    expect(
+      schema.safeParse({ ...createDefaultPlayerStats(), luck: 5 }).success,
+    ).toBeFalse();
+  });
+
+  test("out-of-range values are rejected by the schema and fixed by the clamp", () => {
+    expect(
+      schema.safeParse({ ...createDefaultPlayerStats(), attack: 0 }).success,
+    ).toBeFalse();
+    expect(
+      schema.safeParse({
+        ...createDefaultPlayerStats(),
+        attack: PLAYER_STAT_MAX_VALUE + 1,
+      }).success,
+    ).toBeFalse();
+    expect(clampPlayerStatValue(0)).toBe(PLAYER_STAT_MIN_VALUE);
+    expect(clampPlayerStatValue(PLAYER_STAT_MAX_VALUE + 50)).toBe(
+      PLAYER_STAT_MAX_VALUE,
+    );
+    expect(clampPlayerStatValue(Number.NaN)).toBe(PLAYER_STAT_MIN_VALUE);
+    expect(clampPlayerStatValue(42)).toBe(42);
+  });
+});
+
+describe("Stat modifiers", () => {
+  const base: PlayerStats = createDefaultPlayerStats();
+
+  test("a fresh character is a no-op for every formula", () => {
+    expect(scaleMeleeDamage(10, base)).toBe(10);
+    expect(scaleSpellDamage(25, base, "fire_magic")).toBe(25);
+    expect(scaleSpellDamage(25, base, "water_magic")).toBe(25);
+    expect(mitigateDamageByDefense(8, base)).toBe(8);
+    expect(getMovementSpeedMultiplier(base)).toBe(1);
+    expect(scaleMaxHealth(100, base)).toBe(100);
+  });
+
+  test("doubling a stat doubles (or halves) what it governs", () => {
+    const doubled: PlayerStats = {
+      ...base,
+      attack: PLAYER_STAT_BASE_VALUE * 2,
+      defense: PLAYER_STAT_BASE_VALUE * 2,
+      speed: PLAYER_STAT_BASE_VALUE * 2,
+      stamina: PLAYER_STAT_BASE_VALUE * 2,
+      fire_magic: PLAYER_STAT_BASE_VALUE * 2,
+    };
+    expect(scaleMeleeDamage(10, doubled)).toBe(20);
+    expect(scaleSpellDamage(25, doubled, "fire_magic")).toBe(50);
+    // water magic was left at base, so water spells are unchanged
+    expect(scaleSpellDamage(25, doubled, "water_magic")).toBe(25);
+    expect(mitigateDamageByDefense(8, doubled)).toBe(4);
+    expect(getMovementSpeedMultiplier(doubled)).toBe(2);
+    expect(scaleMaxHealth(100, doubled)).toBe(200);
+  });
+
+  test("a stat below its base weakens what it governs", () => {
+    const weak: PlayerStats = {
+      ...base,
+      attack: PLAYER_STAT_BASE_VALUE / 2,
+      defense: PLAYER_STAT_BASE_VALUE / 2,
+    };
+    expect(scaleMeleeDamage(10, weak)).toBe(5);
+    expect(mitigateDamageByDefense(8, weak)).toBe(16);
+  });
+
+  test("the ratio never degenerates on a bad value", () => {
+    expect(getPlayerStatRatio({ ...base, defense: 0 }, "defense")).toBe(
+      PLAYER_STAT_MIN_VALUE / PLAYER_STAT_BASE_VALUE,
+    );
+    expect(getPlayerStatRatio({ ...base, speed: Number.NaN }, "speed")).toBe(1);
+  });
+});

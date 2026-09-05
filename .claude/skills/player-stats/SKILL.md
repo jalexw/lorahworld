@@ -82,7 +82,7 @@ state in a test, as `Combat.test.ts` does.
    `PlayerStats/index.ts`, and call it at the simulation site:
    - combat: read the stat with `getPlayerStatsForCombat(state, uid)` inside the relevant `GameState/simulation/*` function;
    - spawn-time values (max health, max mana): `spawnPlayerFromSchedule` in the builder, next to `scaleMaxHealth`;
-   - per-tick regen or movement: the builder's `regenerateMana` / `updatePlayerPositions`;
+   - per-tick regen or movement: the builder's `regenerateMana` / `regenerateHealth` (food-driven, see `inventory-and-items`) / `updatePlayerPositions`;
    - anything the client predicts (movement, jump) must also reach the prediction engine — mirror the `useSyncLocalPlayerSpeedStat` pattern and remember `PhysicsEngine.addPlayer` starts every player neutral, so re-apply after it.
    If the effect belongs to spells, prefer a `governing_stat` on the spell over a new formula (see below).
 4. **Wiki wording.** `describePlayerStatEffect` in

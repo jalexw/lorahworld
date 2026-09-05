@@ -12,6 +12,7 @@ import type { PlaceBlockRequest } from "./PlaceBlockRequest";
 import type { BreakBlockRequest } from "./BreakBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
+import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
@@ -30,6 +31,12 @@ export interface ClientToServerEvents {
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   /** Throw items out of an inventory slot onto the ground. */
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
+  /**
+   * Eat one food item out of an inventory slot, starting (or topping up)
+   * the player's health regeneration effect. Refused silently for dead
+   * players, non-food slots, and players already at full health.
+   */
+  consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;

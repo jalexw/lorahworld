@@ -7,6 +7,10 @@ export const BULK_ITEM_MAX_STACK_SIZE = 64 as const satisfies number;
 /** Tools and weapons take a whole slot each. */
 export const TOOL_ITEM_MAX_STACK_SIZE = 1 as const satisfies number;
 
+/** Health one handful of berries restores, and how long the mending takes. */
+export const BERRIES_HEAL_AMOUNT = 20 as const satisfies number;
+export const BERRIES_HEAL_DURATION_SECONDS = 5 as const satisfies number;
+
 /** Every item type in the game, keyed by its {@link ItemTypeId}. */
 export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   tree_stick: {
@@ -110,6 +114,37 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/stones.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "STONES" },
+  },
+  bush: {
+    item_type_id: "bush",
+    display_name: "Bush",
+    description:
+      "A leafy shrub, roots and all. Plants as a bush you can push through — it grows no berries of its own.",
+    icon_path: "/items/bush.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "BUSH" },
+  },
+  berry_bush: {
+    item_type_id: "berry_bush",
+    display_name: "Berry Bush",
+    description:
+      "A shrub heavy with ripe berries. Plants as a berry bush; breaking one yields its berries and the bare bush.",
+    icon_path: "/items/berry_bush.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "BERRY_BUSH" },
+  },
+  berries: {
+    item_type_id: "berries",
+    display_name: "Berries",
+    description:
+      "A handful of ripe berries picked from a bush. Eat them to slowly mend your wounds over the next few seconds.",
+    icon_path: "/items/berries.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: BERRIES_HEAL_AMOUNT,
+      heal_duration_seconds: BERRIES_HEAL_DURATION_SECONDS,
+    },
   },
 };
 

@@ -41,6 +41,8 @@ import { createWorldBlock } from "@lorahworld/common/Blocks";
  */
 const MELEE_ACTION_ANIMATION_SECONDS = 0.35;
 const CAST_ACTION_ANIMATION_SECONDS = 0.45;
+/** Eating raises the hand like a cast; also the local pacing between bites. */
+const EAT_ACTION_ANIMATION_SECONDS = 0.45;
 
 /**
  * Local pacing for block edits: the server enforces reach and cell rules,
@@ -58,9 +60,10 @@ const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
  * anything else — a block item, an item with no use action, or an empty
  * hand (players spawn with empty pockets, so bare-handed mining is how the
  * first block is ever gathered) — mines, breaking the block the crosshair
- * points at. Right click places the equipped item's block into the aimed-at
- * grid cell (it does nothing for non-block items); the request names the
- * equipped slot, since the server takes the block out of the inventory.
+ * points at. Right click "uses" the equipped item: it places a block item's
+ * block into the aimed-at grid cell, or eats one of a food item (it does
+ * nothing for anything else); the request names the equipped slot, since the
+ * server takes the block or the food out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
  * reach, and cell rules are enforced server-side; the local gates here just
@@ -76,6 +79,7 @@ export default function useCombatControls(): void {
     let meleeReadyAtMs: number = 0;
     let castReadyAtMs: number = 0;
     let blockEditReadyAtMs: number = 0;
+    let eatReadyAtMs: number = 0;
 
     function onMouseDown(event: MouseEvent): void {
       if (event.button !== 0 && event.button !== 2) {
@@ -112,8 +116,30 @@ export default function useCombatControls(): void {
       const now: number = performance.now();
 
       // Right click: "use" the equipped item, Minecraft-style — for a block
-      // item that means placing its block into the aimed-at cell.
+      // item that means placing its block into the aimed-at cell, for food
+      // it means eating one.
       if (event.button === 2) {
+        if (useAction?.kind === "consume") {
+          if (now < eatReadyAtMs) {
+            return;
+          }
+          // Skip bites the server would refuse anyway: nothing to mend
+          if (playerState && playerState.health >= playerState.max_health) {
+            return;
+          }
+          eatReadyAtMs = now + EAT_ACTION_ANIMATION_SECONDS * 1000;
+          useLocalPlayerCombatStore
+            .getState()
+            .triggerAction("casting", EAT_ACTION_ANIMATION_SECONDS * 1000);
+          playSoundEffect("eat_food");
+          connection.consumeInventoryItem({
+            type: "consumeInventoryItem",
+            uid,
+            slot: equippedSlot,
+            timestamp: Date.now(),
+          });
+          return;
+        }
         if (!useAction || useAction.kind !== "place_block") {
           return;
         }
@@ -206,8 +232,13 @@ export default function useCombatControls(): void {
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
 
       // Left click with anything but a weapon or spell focus (a block item,
-      // an inert item, or an empty hand) is the "attack" on blocks: mining.
-      if (!useAction || useAction.kind === "place_block") {
+      // food, an inert item, or an empty hand) is the "attack" on blocks:
+      // mining.
+      if (
+        !useAction ||
+        useAction.kind === "place_block" ||
+        useAction.kind === "consume"
+      ) {
         mineAimedBlock(now);
         return;
       }

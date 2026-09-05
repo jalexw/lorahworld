@@ -21,6 +21,11 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
        * it into prediction so it matches the server's simulation.
        */
       friction_multiplier: createPlayerFrictionMultiplierSchema(z),
+      /**
+       * Health still owed by an active regeneration effect (eaten food);
+       * absent when nothing is regenerating. Lets the HUD show mending.
+       */
+      health_regen_remaining: z.number().positive().optional(),
     })
     .required({
       type: true,

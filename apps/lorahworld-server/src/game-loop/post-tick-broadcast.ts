@@ -228,6 +228,10 @@ export default function postTickBroadcast({
         friction_multiplier:
           player_state.friction_multiplier ??
           DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+        // Only while food is still mending them, so the HUD can show it
+        ...(player_state.health_regen && player_state.health_regen.remaining > 0
+          ? { health_regen_remaining: player_state.health_regen.remaining }
+          : {}),
       };
       broadcaster.playerStateUpdated(event);
     }

@@ -3,6 +3,7 @@ import type {
   BreakBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
+  ConsumeInventoryItemRequest,
   MoveInventoryItemRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
@@ -22,6 +23,7 @@ export interface ISetupGameLoopEventListeners {
   breakBlock: (request: BreakBlockRequest) => void;
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
+  consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
   /**
    * Queue an admin per-player command (heal, give item). Its result comes
    * back through the tick's `onAdminPlayerCommandResults` hook, keyed by the

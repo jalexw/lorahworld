@@ -358,7 +358,7 @@ describe("BiomesTerrainGenerator", () => {
     expect(forestsWithTrees).toBeGreaterThan(0);
   });
 
-  it("scatters grass, flowers and stones over flat land chunks per biome, inside the chunk and on the surface", () => {
+  it("scatters grass, flowers, stones and bushes over flat land chunks per biome, inside the chunk and on the surface", () => {
     const seenKinds = new Set<string>();
     const seenBiomes = new Set<string>();
     for (let x = -25; x <= 25; x++) {
@@ -374,7 +374,7 @@ describe("BiomesTerrainGenerator", () => {
         const surface_y = level * TERRAIN_HEIGHT_STEP;
         const min_x = x * CHUNK_SIZE;
         const min_z = y * CHUNK_SIZE;
-        const counts = { TALL_GRASS: 0, FLOWER: 0, STONES: 0 };
+        const counts = { TALL_GRASS: 0, FLOWER: 0, STONES: 0, BUSH: 0, BERRY_BUSH: 0 };
         const cells = new Set<string>();
         for (const plan of plans) {
           seenKinds.add(plan.block_type);
@@ -391,7 +391,7 @@ describe("BiomesTerrainGenerator", () => {
         }
         if (plans.length > 0) seenBiomes.add(biome);
         // Never more than the biome's roll allows (collisions may yield fewer)
-        for (const kind of ["TALL_GRASS", "FLOWER", "STONES"] as const) {
+        for (const kind of ["TALL_GRASS", "FLOWER", "STONES", "BUSH", "BERRY_BUSH"] as const) {
           expect(counts[kind]).toBeLessThanOrEqual(
             BIOME_DECORATION_COUNTS[biome][kind][1],
           );
@@ -417,7 +417,24 @@ describe("BiomesTerrainGenerator", () => {
         }
       }
     }
-    expect([...seenKinds].sort()).toEqual(["FLOWER", "STONES", "TALL_GRASS"]);
+    expect([...seenKinds].sort()).toEqual([
+      "BERRY_BUSH",
+      "BUSH",
+      "FLOWER",
+      "STONES",
+      "TALL_GRASS",
+    ]);
+    // Berry bushes (the first food) only ever grow where plain bushes do,
+    // and rarer than them
+    for (const biome of Object.keys(BIOME_DECORATION_COUNTS) as (keyof typeof BIOME_DECORATION_COUNTS)[]) {
+      const counts = BIOME_DECORATION_COUNTS[biome];
+      if (counts.BUSH[1] === 0) {
+        expect(counts.BERRY_BUSH[1]).toBe(0);
+      } else {
+        expect(counts.BERRY_BUSH[1]).toBeLessThanOrEqual(counts.BUSH[1]);
+        expect(counts.BERRY_BUSH[1]).toBeGreaterThan(0);
+      }
+    }
     expect(seenBiomes.has("plains")).toBe(true);
     expect(seenBiomes.has("mountains")).toBe(true);
     // The spawn plaza stays clean

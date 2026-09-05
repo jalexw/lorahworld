@@ -19,6 +19,7 @@ import {
   DEFAULT_AIR_FRICTION,
   DEFAULT_GROUND_FRICTION,
 } from "@lorahworld/common/physics";
+import { FlatTestWorld } from "@lorahworld/common/TestWorlds";
 
 const server_config = ServerConfigLoader.load();
 
@@ -131,9 +132,19 @@ describe("Game tick world movement friction", () => {
   });
 
   test("the world's ground friction changes how fast a running player ends up", () => {
+    // Run on the endless flat test world from a fixed spot: the default
+    // world's random spawn can put a runner straight into a tree or bush
     const runFor = (ground_friction: number): number => {
       const uid = crypto.randomUUID();
-      let state = stateWithSpawnedPlayer(uid, { ground_friction });
+      const builder = LorahworldServerGameStateBuilder.fromGameState({
+        state: createDefaultGameState(FlatTestWorld.world_id, { ground_friction }),
+        config: server_config,
+        logger,
+      });
+      builder.joinGame(joinRequestFor(uid));
+      builder.spawnPlayerImmediate(uid);
+      let state = builder.exportState();
+      state.player_positions[uid]!.position = [0, 0, 0];
       for (let i = 0; i < server_config.tickrate * 3; i++) {
         state = gameTick({
           state,
@@ -154,7 +165,8 @@ describe("Game tick world movement friction", () => {
             },
           ],
           server_config,
-          world_id: DEFAULT_WORLD_ID,
+          world_id: FlatTestWorld.world_id,
+          terrain_generator: FlatTestWorld.terrain_generator.id,
           world_time_epoch_ms: Date.now(),
           broadcaster: createNoOpGameTickStateBroadcaster(),
           logger,

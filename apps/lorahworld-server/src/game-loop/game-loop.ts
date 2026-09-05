@@ -14,6 +14,7 @@ import type {
   BreakBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
+  ConsumeInventoryItemRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -59,6 +60,7 @@ export class GameLoop implements IGameLoop {
     | BreakBlockRequest
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
+    | ConsumeInventoryItemRequest
     | TAdminPlayerCommand
   )[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
@@ -128,6 +130,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       dropInventoryItem: (request: DropInventoryItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      consumeInventoryItem: (request: ConsumeInventoryItemRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

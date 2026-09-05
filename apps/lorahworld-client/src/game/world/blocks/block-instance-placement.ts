@@ -5,9 +5,9 @@
 // renderer's per-instance transforms are unit-testable:
 //
 //   - cubes fill their cell: centred, unrotated, unit scale;
-//   - cross-plane plants and rock piles stand on the cell floor, turned to a
-//     random yaw and slightly varied in size, so a meadow of one grass
-//     sprite never reads as a grid of copies. The variation hashes from the
+//   - cross-plane plants, rock piles and bushes stand on the cell floor,
+//     turned to a random yaw and slightly varied in size, so a meadow of one
+//     grass sprite never reads as a grid of copies. The variation hashes from the
 //     cell, so every client (and every re-render) agrees on it.
 //
 // Block types with several looks (flowers of different colours) also pick a

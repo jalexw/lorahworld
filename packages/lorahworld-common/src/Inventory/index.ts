@@ -7,6 +7,8 @@ export {
   ITEM_TYPES,
   BULK_ITEM_MAX_STACK_SIZE,
   TOOL_ITEM_MAX_STACK_SIZE,
+  BERRIES_HEAL_AMOUNT,
+  BERRIES_HEAL_DURATION_SECONDS,
   getItemTypeDefinition,
   listItemTypeDefinitions,
 } from "./item-type-registry";
@@ -48,7 +50,10 @@ export type {
 
 export {
   BLOCK_DROP_TABLES,
+  BLOCK_DROP_REPLACEMENTS,
   LEAVES_STICK_DROP_CHANCE,
+  BERRY_BUSH_BERRY_DROP_RANGE,
+  blockDropQuantityRange,
   rollBlockDrops,
   listBlockDropItemTypes,
 } from "./block-drops";

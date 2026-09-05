@@ -38,9 +38,11 @@ voxel trees per chunk), `mountains` (level ≥ 5, bare stone). Surfaces are
 flat tiles or ramps like `hills_v1`; the border-sealing cliff faces are
 split into geological layers — a topsoil band one level deep under the
 higher surface (DIRT under grass, SAND under sand, STONE under stone) with
-STONE below. Trees and ground decorations (`TALL_GRASS`, `FLOWER`, `STONES`
-on flat land, counts per biome in `BIOME_DECORATION_COUNTS`, planned by
-`planChunkDecorations`) are emitted as blocks by `generateChunkBlocks`,
+STONE below. Trees and ground decorations (`TALL_GRASS`, `FLOWER`, `STONES`,
+`BUSH` and `BERRY_BUSH` on flat land, counts per biome in
+`BIOME_DECORATION_COUNTS`, planned by `planChunkDecorations`; bushes grow on
+the plains and in forests, berry bushes — the first food — rarer than plain
+ones wherever bushes grow) are emitted as blocks by `generateChunkBlocks`,
 always fully inside their own chunk so generation stays per-chunk
 independent. The spawn plaza stays flat grass with nothing on it.
 

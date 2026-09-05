@@ -15,6 +15,8 @@ export const BLOCK_TYPES = [
   "TALL_GRASS",
   "FLOWER",
   "STONES",
+  "BUSH",
+  "BERRY_BUSH",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -35,12 +37,21 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `cross`: two crossed vertical sprite planes rising from the cell floor —
  *   the Minecraft-style plant shape used for grass tufts and flowers.
  * - `rock_pile`: a few small stones scattered on the cell floor.
+ * - `bush`: a rounded, leafy shrub of a few foliage lumps standing on the
+ *   cell floor.
+ * - `berry_bush`: the same shrub, studded with ripe berries.
  *
  * Shape is presentation: the client's block renderer picks its geometry from
  * it. Collision comes from `solid` alone, and every non-cubic shape is
  * non-solid — a decoration you walk through, never a ledge you stand on.
  */
-export const BLOCK_SHAPES = ["cube", "cross", "rock_pile"] as const satisfies readonly string[];
+export const BLOCK_SHAPES = [
+  "cube",
+  "cross",
+  "rock_pile",
+  "bush",
+  "berry_bush",
+] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
@@ -130,6 +141,22 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     description:
       "A scattering of loose stones. Small enough to step over without breaking stride.",
     shape: "rock_pile",
+    solid: false,
+  },
+  BUSH: {
+    block_type: "BUSH",
+    display_name: "Bush",
+    description:
+      "A leafy shrub rooted in the plains and forests. Nothing on it to eat — push straight through the foliage.",
+    shape: "bush",
+    solid: false,
+  },
+  BERRY_BUSH: {
+    block_type: "BERRY_BUSH",
+    display_name: "Berry Bush",
+    description:
+      "A shrub heavy with ripe berries. Break it to gather them — the first food a wanderer finds.",
+    shape: "berry_bush",
     solid: false,
   },
 };

@@ -430,3 +430,73 @@ export function renderStonesSprite(): IPixelImage {
     s: [96, 92, 88, 255],
   });
 }
+
+// Bushes (item icons for the bush blocks, which render as 3D foliage in the
+// world): a rounded mass of three greens with a shaded underside. `b` marks
+// where the berry bush's berries go — the plain bush paints them as foliage.
+const BUSH_PALETTE: SpritePalette = {
+  d: [36, 96, 30, 255],
+  g: [62, 142, 46, 255],
+  G: [96, 176, 66, 255],
+};
+
+/** Berry red and its highlight, shared by the berry bush and berries icons. */
+const BERRY_RGBA: RGBA = [200, 40, 60, 255];
+const BERRY_HIGHLIGHT_RGBA: RGBA = [240, 128, 138, 255];
+
+const BUSH_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  "................",
+  ".....gGGg.......",
+  "...gGGbGGGg.....",
+  "..gGGgGGGGbGg...",
+  ".gGbGGGGgGGGGg..",
+  ".gGgGGGbGGGGGGg.",
+  ".ggGGGGgGGbGgGg.",
+  ".dgggbGGGGgGGgd.",
+  ".dggggggGgbgggd.",
+  "..ddgggbgggggd..",
+  "...dddgggggdd...",
+  "....dddddddd....",
+  "................",
+  "................",
+];
+
+export function renderBushSprite(): IPixelImage {
+  return rasterizeSprite(BUSH_SPRITE, { ...BUSH_PALETTE, b: BUSH_PALETTE.G! });
+}
+
+export function renderBerryBushSprite(): IPixelImage {
+  return rasterizeSprite(BUSH_SPRITE, { ...BUSH_PALETTE, b: BERRY_RGBA });
+}
+
+// The berries item icon: a handful of berries, each with a highlight, and a
+// leaf still attached to the top of the bunch.
+const BERRIES_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  "......G.........",
+  ".....GGg........",
+  "....GGg.........",
+  "...bbb.gbb......",
+  "..bhbb.bhbb.....",
+  "..bbbb.bbbb.....",
+  "...bb...bb.bbb..",
+  "......bbb.bhbb..",
+  ".....bhbb.bbbb..",
+  ".....bbbb..bb...",
+  "......bb........",
+  "................",
+  "................",
+  "................",
+];
+
+export function renderBerriesSprite(): IPixelImage {
+  return rasterizeSprite(BERRIES_SPRITE, {
+    b: BERRY_RGBA,
+    h: BERRY_HIGHLIGHT_RGBA,
+    g: BUSH_PALETTE.g!,
+    G: BUSH_PALETTE.G!,
+  });
+}

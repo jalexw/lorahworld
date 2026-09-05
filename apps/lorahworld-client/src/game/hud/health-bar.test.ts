@@ -6,6 +6,7 @@ describe("getHealthBarFill", () => {
     expect(getHealthBarFill(100, 100)).toEqual({
       fraction: 1,
       colorClassName: "bg-green-500",
+      regenFraction: 1,
     });
   });
 
@@ -27,6 +28,7 @@ describe("getHealthBarFill", () => {
     expect(getHealthBarFill(0, 100)).toEqual({
       fraction: 0,
       colorClassName: "bg-red-500",
+      regenFraction: 0,
     });
   });
 
@@ -41,5 +43,14 @@ describe("getHealthBarFill", () => {
   test("treats a non-positive maximum as empty", () => {
     expect(getHealthBarFill(10, 0).fraction).toBe(0);
     expect(getHealthBarFill(10, -5).fraction).toBe(0);
+  });
+
+  test("shows how far food still mending the player will fill the bar", () => {
+    expect(getHealthBarFill(40, 100).regenFraction).toBe(0.4);
+    expect(getHealthBarFill(40, 100, 20).regenFraction).toBeCloseTo(0.6, 9);
+    // Never past full, never behind the current fill
+    expect(getHealthBarFill(90, 100, 50).regenFraction).toBe(1);
+    expect(getHealthBarFill(40, 100, -5).regenFraction).toBe(0.4);
+    expect(getHealthBarFill(40, 0, 20).regenFraction).toBe(0);
   });
 });

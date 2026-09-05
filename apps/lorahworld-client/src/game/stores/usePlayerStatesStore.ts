@@ -48,6 +48,7 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
             max_mana: playerState.max_mana,
             stats: playerState.stats,
             friction_multiplier: playerState.friction_multiplier,
+            health_regen_remaining: playerState.health_regen_remaining,
           },
         },
       }))

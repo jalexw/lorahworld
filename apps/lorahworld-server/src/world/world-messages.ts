@@ -28,6 +28,7 @@ import type {
   AnnounceBlockBrokenEvent,
   MoveInventoryItemRequest,
   DropInventoryItemRequest,
+  ConsumeInventoryItemRequest,
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -96,6 +97,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "breakBlock"; request: BreakBlockRequest }
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
+  | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
   // An admin per-player command (heal, give item), already resolved to the
   // target's uid on the main thread; answered by an adminPlayerCommandResults
   // message carrying the command's request_id.

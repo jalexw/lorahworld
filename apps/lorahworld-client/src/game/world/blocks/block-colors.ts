@@ -18,7 +18,17 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   TALL_GRASS: "#4EA030",
   FLOWER: "#D63434",
   STONES: "#8A8580",
+  BUSH: "#3E8E2E",
+  BERRY_BUSH: "#3E8E2E",
 };
+
+/**
+ * The foliage of both bush shapes (a touch darker than the tall grass so a
+ * shrub reads as a solid mass rather than more grass) and the berries
+ * studding a berry bush — the same red as the berries item's icon.
+ */
+export const BUSH_FOLIAGE_COLOR = BLOCK_TYPE_COLORS.BUSH;
+export const BERRY_COLOR = "#C8283C" as const satisfies string;
 
 /** Leaves render slightly translucent so canopies feel like foliage. */
 export const LEAVES_OPACITY = 0.85 as const satisfies number;

@@ -25,6 +25,7 @@ import {
   createBreakBlockRequestSchema,
   createMoveInventoryItemRequestSchema,
   createDropInventoryItemRequestSchema,
+  createConsumeInventoryItemRequestSchema,
   createSetTimeRequestSchema,
   createDeleteWorldRequestSchema,
   createSwapWorldRequestSchema,
@@ -40,6 +41,7 @@ import {
   type BreakBlockRequest,
   type MoveInventoryItemRequest,
   type DropInventoryItemRequest,
+  type ConsumeInventoryItemRequest,
   type SetTimeResponse,
   type QueryWorldsResponse,
   type WorldOverview,
@@ -89,6 +91,7 @@ const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
 const breakBlockRequestSchema = createBreakBlockRequestSchema(z);
 const moveInventoryItemRequestSchema = createMoveInventoryItemRequestSchema(z);
 const dropInventoryItemRequestSchema = createDropInventoryItemRequestSchema(z);
+const consumeInventoryItemRequestSchema = createConsumeInventoryItemRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
@@ -589,6 +592,27 @@ export default function setupConnectionHandlers({
         } catch (e: unknown) {
           error(
             `Error handling dropInventoryItem: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      },
+    );
+
+    socket.on(
+      "consumeInventoryItem",
+      (request: ConsumeInventoryItemRequest): void => {
+        const parsed = consumeInventoryItemRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid consumeInventoryItem request from socket '${socket.id}'`,
+          );
+          return;
+        }
+        try {
+          // WorldManager stamps the uid from the socket's world association
+          worlds.consumeInventoryItem(socket.id, parsed.data);
+        } catch (e: unknown) {
+          error(
+            `Error handling consumeInventoryItem: ${e instanceof Error ? e.message : String(e)}`,
           );
         }
       },

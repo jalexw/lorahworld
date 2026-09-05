@@ -19,7 +19,13 @@ describe("computeBlockInstancePlacement", () => {
   });
 
   it("stands non-cubic shapes on the cell floor with a hashed yaw and size", () => {
-    for (const block_type of ["TALL_GRASS", "FLOWER", "STONES"] as const) {
+    for (const block_type of [
+      "TALL_GRASS",
+      "FLOWER",
+      "STONES",
+      "BUSH",
+      "BERRY_BUSH",
+    ] as const) {
       const placement = computeBlockInstancePlacement(block_type, [3, 2, 7]);
       expect(placement.position).toEqual([3.5, 2, 7.5]);
       expect(placement.yaw).toBeGreaterThanOrEqual(0);

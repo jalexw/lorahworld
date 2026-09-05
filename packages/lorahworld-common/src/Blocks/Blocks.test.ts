@@ -49,6 +49,8 @@ describe("Block type registry", () => {
     }
     expect(definitions.some((d) => d.shape === "cross")).toBe(true);
     expect(definitions.some((d) => d.shape === "rock_pile")).toBe(true);
+    expect(definitions.some((d) => d.shape === "bush")).toBe(true);
+    expect(definitions.some((d) => d.shape === "berry_bush")).toBe(true);
   });
 
   it("ground decorations never raise the ground", () => {
@@ -56,10 +58,14 @@ describe("Block type registry", () => {
       createWorldBlock("TALL_GRASS", [0, 0, 0]),
       createWorldBlock("FLOWER", [1, 0, 0]),
       createWorldBlock("STONES", [2, 0, 0]),
+      createWorldBlock("BUSH", [3, 0, 0]),
+      createWorldBlock("BERRY_BUSH", [4, 0, 0]),
     ]);
     expect(sample(0.5, 0.5)).toBeNull();
     expect(sample(1.5, 0.5)).toBeNull();
     expect(sample(2.5, 0.5)).toBeNull();
+    expect(sample(3.5, 0.5)).toBeNull();
+    expect(sample(4.5, 0.5)).toBeNull();
   });
 });
 

@@ -1,7 +1,8 @@
 // render-item-icons.ts
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
-// (the grass tuft, the wildflower, the stones) into `public/items/*.png`,
+// (the grass tuft, the wildflower, the stones, the bushes and the berries)
+// into `public/items/*.png`,
 // so the hotbar icon of a decoration is exactly the sprite the block draws
 // with. Re-run after changing those sprites:
 //
@@ -14,6 +15,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  renderBerriesSprite,
+  renderBerryBushSprite,
+  renderBushSprite,
   renderFlowerSprite,
   renderStonesSprite,
   renderTallGrassSprite,
@@ -94,6 +98,9 @@ const ICONS: Record<string, () => IPixelImage> = {
   tall_grass: renderTallGrassSprite,
   flower: () => renderFlowerSprite("red"),
   stones: renderStonesSprite,
+  bush: renderBushSprite,
+  berry_bush: renderBerryBushSprite,
+  berries: renderBerriesSprite,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -18,9 +18,16 @@ interface HealthBarProps {
   health: number | null;
   /** Maximum health, or null until the server config has been announced. */
   maxHealth: number | null;
+  /** Health still owed by eaten food, or null/undefined when nothing is mending. */
+  regenRemaining?: number | null;
 }
 
-function HealthBar({ health, maxHealth }: HealthBarProps): ReactElement {
+function HealthBar({
+  health,
+  maxHealth,
+  regenRemaining,
+}: HealthBarProps): ReactElement {
+  const mending: boolean = (regenRemaining ?? 0) > 0;
   // "42 / 100", or null while either number is still unknown.
   const label: string | null =
     health !== null && maxHealth !== null
@@ -28,7 +35,7 @@ function HealthBar({ health, maxHealth }: HealthBarProps): ReactElement {
       : null;
   const fill: HealthBarFill | null =
     health !== null && maxHealth !== null
-      ? getHealthBarFill(health, maxHealth)
+      ? getHealthBarFill(health, maxHealth, regenRemaining ?? 0)
       : null;
 
   return (
@@ -39,23 +46,40 @@ function HealthBar({ health, maxHealth }: HealthBarProps): ReactElement {
         aria-valuemin={0}
         aria-valuemax={maxHealth ?? undefined}
         aria-valuenow={health ?? undefined}
-        aria-valuetext={label ?? undefined}
+        aria-valuetext={
+          label ? (mending ? `${label}, mending` : label) : undefined
+        }
         className={cn(
-          "h-3 w-40 overflow-hidden rounded-full",
+          "relative h-3 w-40 overflow-hidden rounded-full",
           "border border-gray-400/60 bg-black/40",
         )}
       >
+        {/* Ghost of where the food still being digested will take the bar */}
+        {fill && mending && (
+          <div
+            aria-hidden
+            className="absolute inset-y-0 left-0 animate-pulse rounded-full bg-green-300/40 transition-[width] duration-200"
+            style={{ width: `${fill.regenFraction * 100}%` }}
+          />
+        )}
         {fill && (
           <div
             className={cn(
-              "h-full rounded-full transition-[width] duration-200",
+              "relative h-full rounded-full transition-[width] duration-200",
               fill.colorClassName,
             )}
             style={{ width: `${fill.fraction * 100}%` }}
           />
         )}
       </div>
-      <p className="text-[10px] leading-none text-white/80">{label ?? "—"}</p>
+      <p className="text-[10px] leading-none text-white/80">
+        {label ?? "—"}
+        {mending && (
+          <span className="ml-1 text-green-300" title="Food is mending you">
+            +
+          </span>
+        )}
+      </p>
     </div>
   );
 }
@@ -142,6 +166,7 @@ export function PlayerInfoPanel(): ReactElement {
         <HealthBar
           health={playerState?.health ?? null}
           maxHealth={playerState?.max_health ?? config?.max_health ?? null}
+          regenRemaining={playerState?.health_regen_remaining ?? null}
         />
         <ManaBar
           mana={playerState?.mana ?? null}

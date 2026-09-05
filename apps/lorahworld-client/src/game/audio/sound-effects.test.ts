@@ -11,9 +11,10 @@ import {
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
 describe("SOUND_EFFECTS registry", () => {
-  test("covers the three combat sounds and the equip swish", () => {
+  test("covers the three combat sounds, the equip swish and eating", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "cast_spell",
+      "eat_food",
       "equip_swap",
       "melee_attack",
       "take_damage",

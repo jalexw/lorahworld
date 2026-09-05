@@ -9,8 +9,8 @@ import type { BlockType } from "@/Blocks/BlockType";
  *
  * Click mapping follows the Minecraft convention — left click is the
  * "attack" hand (melee swings, spell casts, and mining the aimed-at block
- * while a block item is held), right click is the "use" hand (placing the
- * held block item).
+ * while a block item or food is held), right click is the "use" hand
+ * (placing the held block item, eating the held food).
  *
  * Item types without a use action do nothing when clicked.
  */
@@ -24,4 +24,14 @@ export type ItemUseAction =
    * into the aimed-at lattice cell, left click breaks (mines) the aimed-at
    * block.
    */
-  | { readonly kind: "place_block"; readonly block_type: BlockType };
+  | { readonly kind: "place_block"; readonly block_type: BlockType }
+  /**
+   * Food: right click eats one from the stack, which starts (or tops up) a
+   * health regeneration effect restoring `heal_amount` health spread evenly
+   * over `heal_duration_seconds`. Left click mines, like any non-weapon.
+   */
+  | {
+      readonly kind: "consume";
+      readonly heal_amount: number;
+      readonly heal_duration_seconds: number;
+    };

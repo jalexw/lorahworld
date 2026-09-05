@@ -156,13 +156,17 @@ export default function processInputs({
         continue;
 
       // Inventory actions are discrete too: reordering slots from the
-      // inventory menu, and throwing an item onto the ground.
+      // inventory menu, throwing an item onto the ground, and eating food.
       case "moveInventoryItem":
         state.applyMoveInventoryItem(input);
         continue;
 
       case "dropInventoryItem":
         state.applyDropInventoryItem(input);
+        continue;
+
+      case "consumeInventoryItem":
+        state.applyConsumeInventoryItem(input);
         continue;
 
       // Admin per-player commands: resolved against the pre-simulation state

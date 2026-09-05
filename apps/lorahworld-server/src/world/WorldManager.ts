@@ -11,6 +11,7 @@ import type {
   BreakBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
+  ConsumeInventoryItemRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -359,6 +360,22 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "dropInventoryItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward an eat-item request into the socket's world (uid stamped, as above). */
+  public consumeInventoryItem(
+    socketId: string,
+    request: ConsumeInventoryItemRequest,
+  ): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "consumeInventoryItem",
       request: { ...request, uid: association.uid },
     });
   }

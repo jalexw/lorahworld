@@ -38,8 +38,9 @@ so an "attack" flag would drop swings): `meleeAttack` (camera yaw) and
 queued (see `socket-events`). Everything combat does goes into the combat
 log, which `post-tick-broadcast.ts` turns into `projectileSpawned` /
 `projectileRemoved` / `entityDamaged` / `mobStateUpdated` / `mobDespawned`
-and the per-tick `playerStateUpdated` (health + mana with per-player maxima
-and the stat block). **Spells are data, not events**: adding a spell never
+and the per-tick `playerStateUpdated` (health + mana with per-player maxima,
+the stat block, and `health_regen_remaining` while eaten food is still
+mending the player — see `inventory-and-items`). **Spells are data, not events**: adding a spell never
 adds a socket event.
 
 ## Client (`apps/lorahworld-client/src/`)

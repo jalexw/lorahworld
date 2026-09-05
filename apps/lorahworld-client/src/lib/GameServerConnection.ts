@@ -8,6 +8,7 @@ import type {
   DeleteCharacterRequest,
   DeleteWorldResponse,
   DropInventoryItemRequest,
+  ConsumeInventoryItemRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -195,6 +196,11 @@ class GameServerConnection {
 
   public dropInventoryItem(request: DropInventoryItemRequest): void {
     this.io.emit("dropInventoryItem", request);
+    return;
+  }
+
+  public consumeInventoryItem(request: ConsumeInventoryItemRequest): void {
+    this.io.emit("consumeInventoryItem", request);
     return;
   }
 

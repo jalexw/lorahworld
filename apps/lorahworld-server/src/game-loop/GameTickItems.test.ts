@@ -15,9 +15,13 @@ import type {
   AnnounceInventoryUpdatedEvent,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
+import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { createWorldBlock, setWorldBlock } from "@lorahworld/common/Blocks";
 import {
+  BERRIES_HEAL_AMOUNT,
+  BERRIES_HEAL_DURATION_SECONDS,
+  BERRY_BUSH_BERRY_DROP_RANGE,
   BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS,
   createInventoryItem,
   INVENTORY_CAPACITY,
@@ -216,5 +220,81 @@ describe("Game tick inventory pipeline", () => {
     // Thrown toward +X (yaw π/2)
     expect(drops[0]!.velocity[0]).toBeGreaterThan(0);
     expect(events.drops).toHaveLength(1);
+  });
+
+  test("breaking a berry bush drops berries and a bare bush", () => {
+    const uid = crypto.randomUUID();
+    let state = stateWithSpawnedPlayerAt(uid, [2.5, 0, 0.5]);
+    setWorldBlock(
+      state.blocks,
+      createWorldBlock("BERRY_BUSH", [2, 0, 0]),
+      server_config.chunk_size,
+    );
+    const { broadcaster } = capture();
+    state = gameTick({
+      state,
+      inputs: [
+        { type: "breakBlock", uid, position: [2, 0, 0], timestamp: Date.now() },
+      ],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster,
+      logger,
+    }).state;
+    expect(isValidGameState(state)).toBeTrue();
+    const drops = Object.values(state.dropped_items);
+    const berries = drops.find((drop) => drop.item.item_type_id === "berries");
+    expect(berries).toBeDefined();
+    expect(berries!.item.quantity).toBeGreaterThanOrEqual(BERRY_BUSH_BERRY_DROP_RANGE[0]);
+    expect(berries!.item.quantity).toBeLessThanOrEqual(BERRY_BUSH_BERRY_DROP_RANGE[1]);
+    expect(drops.map((drop) => drop.item.item_type_id).sort()).toEqual(["berries", "bush"]);
+  });
+
+  test("eating berries through the tick mends the player over the following seconds", () => {
+    const uid = crypto.randomUUID();
+    let state = stateWithSpawnedPlayerAt(uid, [0.5, 0, 0.5]);
+    state.player_inventories[uid]!.slots[3] = createInventoryItem("berries", 0, 2);
+    state.player_states[uid]!.health = 40;
+    const playerStates: PlayerStateUpdatedEvent[] = [];
+    const { events, broadcaster } = capture();
+    const capturing = {
+      ...broadcaster,
+      playerStateUpdated: (event: PlayerStateUpdatedEvent) => {
+        playerStates.push(event);
+      },
+    };
+    const tick = (inputs: Parameters<typeof gameTick>[0]["inputs"]) => {
+      state = gameTick({
+        state,
+        inputs,
+        server_config,
+        world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
+        broadcaster: capturing,
+        logger,
+      }).state;
+    };
+    tick([{ type: "consumeInventoryItem", uid, slot: 3, timestamp: Date.now() }]);
+    expect(isValidGameState(state)).toBeTrue();
+    expect(state.player_inventories[uid]!.slots[3]?.quantity).toBe(1);
+    expect(events.inventories).toHaveLength(1);
+    expect(events.inventories[0]!.event.slots[3]?.quantity).toBe(1);
+    // The first tick already pays out one slice of the healing, and the
+    // broadcast tells the eater they are mending
+    const first = playerStates.at(-1)!;
+    expect(first.health).toBeGreaterThan(40);
+    expect(first.health_regen_remaining).toBeDefined();
+    expect(first.health_regen_remaining!).toBeLessThan(BERRIES_HEAL_AMOUNT);
+
+    const healTicks = secondsToTicks(BERRIES_HEAL_DURATION_SECONDS, server_config.tickrate);
+    for (let i = 1; i < healTicks; i++) {
+      tick([]);
+    }
+    const done = playerStates.at(-1)!;
+    expect(done.health).toBeCloseTo(40 + BERRIES_HEAL_AMOUNT, 6);
+    expect(done.health_regen_remaining).toBeUndefined();
+    expect(state.player_states[uid]!.health_regen).toBeUndefined();
+    expect(isValidGameState(state)).toBeTrue();
   });
 });

@@ -223,6 +223,10 @@ export default function postTickBroadcast({
         // Every joined player has a stat block; the default stands in for
         // the window between a leave being processed and the state pruned
         stats: state.player_stats[uid] ?? createDefaultPlayerStats(),
+        // Only while food is still mending them, so the HUD can show it
+        ...(player_state.health_regen && player_state.health_regen.remaining > 0
+          ? { health_regen_remaining: player_state.health_regen.remaining }
+          : {}),
       };
       broadcaster.playerStateUpdated(event);
     }

@@ -1,0 +1,74 @@
+---
+name: combat-and-mobs
+description: Lorahworld's combat system — melee swings, the data-driven spell registry and projectiles, mana and cooldowns, the mob type registry with wander/aggro/chase AI and spawning (and the per-world peaceful setting), damage and the combat log, player hitboxes derived from character height, and the client's combat controls, effects and mob/projectile rendering. Use when the user mentions combat, melee, attacking, a spell, fireball/waterball, projectiles, mana, mobs, slimes or imps, mob AI, spawning, damage, health bars, hit detection, or adding a spell, mob or projectile type.
+---
+
+# Combat, mana & mobs
+
+Shared code: `packages/lorahworld-common/src/Combat/` (`@lorahworld/common/Combat`)
+and `GameState/simulation/`.
+
+| File | Role |
+| --- | --- |
+| `Combat/combat-constants.ts` | Tuning: melee damage/range/arc/cooldown, `SPELL_CAST_HEIGHT` + forward offset, `MANA_REGEN_PER_SECOND`, player hitbox, mob spawn caps/interval/radii, wander timings, `secondsToTicks`. |
+| `Combat/Spell.ts` | `SpellId` + `SPELLS`: per spell the mana cost, cooldown, `icon_path` (under the client's `public/spells/`), `projectile` config (type, damage, speed, lifetime, hit radius) and `governing_stat` (the caster's magic stat that scales its damage). |
+| `Combat/MobType.ts` | `MOB_TYPES` (`slime`, `imp`): stats only. |
+| `Combat/ServerMobState.ts`, `ServerProjectileState.ts` | Zod schemas for the `mobs` and `projectiles` records in the game state. |
+| `Combat/combat-math.ts` | Melee arc, projectile sweep and aim math. |
+| `Combat/character-metrics.ts` | Cast height and hitbox scaled by the character's height (reads `state.player_appearances`) — see the `character-and-camera` skill. |
+| `Combat/CombatLogEntry.ts` | The combat log the builder drains per tick. |
+| `GameState/simulation/apply-melee-attack.ts` | Arc in front of the attacker; hits mobs and players; Attack stat scaling. |
+| `GameState/simulation/apply-cast-spell.ts` | Mana + cooldown gated; spawns a straight-line projectile stamped with the spell's stat-scaled damage and hit radius, so flight simulation never knows who cast it. |
+| `GameState/simulation/simulate-mobs.ts` | Wander → aggro → chase → melee. |
+| `GameState/simulation/simulate-projectiles.ts` | Sweeps against entities/terrain/solid blocks. |
+| `GameState/simulation/spawn-mobs.ts` | Spawns near living players on an interval unless the world's `mob_spawning` is `peaceful` (from its `worlds` row; `DEFAULT_MOB_SPAWNING` for the default world). |
+| `GameState/simulation/apply-damage.ts` | Shared damage helpers; player damage is mitigated by Defense; deaths reuse the respawn flow. |
+| `GameState/simulation/combat-simulation-opts.ts` | `ICombatSimulationOpts`: state, config, living-player snapshot, `log` callback — every simulation function is a plain function of these so it can be tested alone; `game-state-builder.ts` keeps one-line methods handing it that context. |
+| `GameState/ground-sampler.ts` | Cached-per-terrain ground sampling shared by mobs, projectiles and players. |
+
+Player state carries `mana` / `max_mana` (config `max_mana`, scaled per player
+by stats) plus melee/cast cooldown ticks. Tests: `GameState/Combat.test.ts`,
+`Combat/Spell.test.ts`, `apps/lorahworld-server/src/game-loop/GameTickCombat.test.ts`.
+
+## Wire flow
+
+Combat actions are discrete socket events (movement is coalesced per tick,
+so an "attack" flag would drop swings): `meleeAttack` (camera yaw) and
+`castSpell` (`spell_id` + yaw + pitch) are validated, uid-stamped and
+queued (see `socket-events`). Everything combat does goes into the combat
+log, which `post-tick-broadcast.ts` turns into `projectileSpawned` /
+`projectileRemoved` / `entityDamaged` / `mobStateUpdated` / `mobDespawned`
+and the per-tick `playerStateUpdated` (health + mana with per-player maxima
+and the stat block). **Spells are data, not events**: adding a spell never
+adds a socket event.
+
+## Client (`apps/lorahworld-client/src/`)
+
+| File | Role |
+| --- | --- |
+| `game/controls/useCombatControls.ts` | Left click while pointer-locked uses the equipped item by its `use_action`: `melee` → `meleeAttack`, `spell` → `castSpell`, `place_block` / empty hand → block edits. Plays the sound and triggers the one-shot animation locally at click time. |
+| `game/hooks/useHandleCombatEvents.ts` | Feeds `game/stores/useMobsStore.ts`, `useProjectilesStore.ts`, `useCombatEffectsStore.ts`, `usePlayerStatesStore.ts`; flashes the damage vignette and plays `take_damage` when the local player is hit. |
+| `game/world/mobs/mob-models.ts` | Client mob model registry per mob type (`SlimeModel.tsx`, `ImpModel.tsx`), read by `MobRenderer.tsx` and the wiki's mob previews. Mobs dead-reckon like remote players and carry `MobHealthBar.tsx` (the shared `BillboardHealthBar`). |
+| `game/world/projectiles/projectile-models.ts` | `PROJECTILE_MODELS`: in-flight model + impact burst per projectile type, read by `ProjectileRenderer.tsx` and `useHandleCombatEvents`. Projectiles extrapolate straight-line flight from the single spawn event. |
+| `game/world/effects/CombatEffectsRenderer.tsx` | Impact bursts and hit flashes. |
+| `game/hud/` | `mana-bar.ts`, `health-bar.ts`, `Crosshair.tsx` (pointer-locked), `DamageVignette.tsx`. |
+
+Per-tick snapshots reach the frame loop through ref subscriptions, never
+React re-renders.
+
+## Recipes
+
+**Add a spell:** add the `SpellId` and a `SPELLS` entry in `Combat/Spell.ts`
+(mana cost, cooldown, icon under `public/spells/`, projectile config,
+`governing_stat`); add an item that casts it (`use_action: { kind: "spell", spell_id }`,
+see `inventory-and-items`); if it needs a new projectile type, add the state
+schema variant and a `PROJECTILE_MODELS` entry with a model component. The
+wiki's `/docs/spells` and the stat page derive everything else.
+
+**Add a mob:** add a `MOB_TYPES` entry (stats), a model component registered
+in `mob-models.ts`, and any AI difference in `simulate-mobs.ts`. `/docs/mobs`
+renders a live turntable from the registry.
+
+**Add a stat-scaled effect:** see the `player-stats` skill.
+
+Rebuild the common package before testing the apps.

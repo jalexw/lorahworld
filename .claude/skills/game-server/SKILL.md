@@ -1,0 +1,76 @@
+---
+name: game-server
+description: How the Lorahworld game server is put together — world workers and WorldManager, the tick-based authoritative game loop (input queues, simulate, post-tick broadcast, tick hooks), per-player rooms, the serialized world persistence queue, the Postgres tables and query modules, socket auth / insecure-dev auth / the game server password middleware, server config env vars, and the HTTP healthcheck routes. Use when the user mentions the game loop, ticks, a world worker, WorldManager, WorldHandle, persistence, the database schema or a table, migrations, auth middleware, the server password, config/env vars, or healthchecks.
+---
+
+# Game server (`apps/lorahworld-server/src/`)
+
+## Process layout
+
+```
+main thread: lorahworld-server.ts ── Socket.IO + Postgres + WorldManager
+   ├─ setup-game-server-password-middleware.ts   (runs first)
+   ├─ setup-auth-middleware.ts / setup-insecure-dev-auth-middleware.ts
+   ├─ setup-connection-handlers.ts               (socket.on per event)
+   └─ world/WorldManager.ts ──▶ world/WorldHandle.ts ──▶ world/world.worker.ts (one per world)
+                                                        └─ game-loop/GameLoop (ticks)
+```
+
+- `main.ts` boots: runs migrations, ensures the default world row exists (`WORLD_ID` env, default `lorahworld`; `DEFAULT_WORLD_ID` may name a test world — see the `terrain` skill), seeds admins from `ADMIN_UIDS`, starts the server.
+- `world/WorldManager.ts` owns socket ↔ world associations, joins (loading the character from Postgres and forwarding it into the worker), leaves, pending world swaps, closing worlds, and relaying worker broadcasts to rooms (`world/room-names.ts`: a world room plus a per-player room for heavy/private payloads).
+- `world/WorldHandle.ts` wraps one worker: posts `TMainToWorkerMessage`s, receives `TWorkerToMainMessage`s (`world/world-messages.ts`), settles admin-command promises (with `ADMIN_PLAYER_COMMAND_TIMEOUT_MS`), and awaits queued persistence on shutdown.
+- `world/world-runtime.ts` creates the worker and loads the world's persisted terrain + blocks into its init message. **Workers never touch the database**: anything needing Postgres (character ownership, admin checks, portal destination existence, world existence) is resolved on the main thread first.
+
+## Game loop (`game-loop/`)
+
+Default 40 ticks/sec. Per tick (`game-tick.ts`): process inputs → simulate → broadcast, plus chunk-border detection for streaming.
+
+| File | Role |
+| --- | --- |
+| `game-loop.ts` | The loop and its input queues (join, leave, latest movement per player, terrain queries, discrete action queue). |
+| `process-inputs.ts` | Dispatches inputs to the shared `GameStateBuilder` (`packages/lorahworld-common/src/GameState/game-state-builder.ts`); leaving players' inputs are filtered, except admin player commands, which are always answered. |
+| `simulate/simulate.ts` | Physics + combat + mobs + projectiles + dropped items + portal contact detection, all in the shared builder / `GameState/simulation/*`. |
+| `post-tick-broadcast.ts` | Turns state and the drained logs into socket events; streams chunks (unicast) to players who joined or crossed a chunk border; answers terrain queries. One `TerrainMap` per tick so a chunk is generated (and persisted) once. |
+| `broadcast-terrain-data.ts`, `load-user-chunk.ts`, `gather-players-who-changed-chunks.ts` | Chunk streaming helpers. |
+| `IGameTickHooks.ts` | Hooks the worker wires: `onChunkTerrainGenerated`, `onBlockEditsApplied` (→ persistence), `onPortalContacts` (→ swap controller), `onAdminPlayerCommandResults` (fired after the broadcast so effects reach clients first), plus start/finish lifecycle hooks. |
+| `tests/NoOpGameTickStateBroadcaster.ts` | Test broadcaster; the `GameTick*.test.ts` files run real ticks in-process. |
+
+Game logic itself lives in the common package so the client can predict with the same physics; see the `socket-events` skill for the input → simulation → broadcast wiring recipe.
+
+## Persistence
+
+All of a world's terrain/block writes go through `terrain/WorldPersistenceQueue.ts`: one serial queue per world, applied in game-loop order (so a break of a freshly generated tree block can never be overtaken by the chunk's INSERT and resurrect on reboot). Each chunk's terrain + generated blocks are one transaction; failed writes retry with backoff (writes are idempotent) before being dropped with an error. Chunks are deterministic from the world id + generator, so a chunk is only ever generated once.
+
+## Database (`db/`)
+
+Postgres via `@schemavaults/dbh` (Kysely). Migrations in `db/migrations/` (compiled by `build:migrations`; they import `sql` via the `@/sql` alias) — use the `database-migrations` skill for authoring them. Table typings in `db/tables/`, queries one-per-file under `db/queries/<table>/`.
+
+| Table | Contents |
+| --- | --- |
+| `worlds` | id, name, terrain generator the world was created with, `time_epoch_ms` (creation time; never rewritten), last manual time override (`time_override_*`), `mob_spawning` (`standard` \| `peaceful`). |
+| `world_terrain` | One row per terrain definition keyed `(world_id, chunk_x, chunk_y)`, definition as `jsonb`. |
+| `world_blocks` | One row per occupied voxel cell, PK `(world_id, x, y, z)` + denormalized chunk coords; `placed_by_uid` null for generated blocks; `portal_destination` (nullable, deliberately not a FK). Upsert on place, delete on break. |
+| `characters` | Playable characters: `owner_uid`, globally unique `name`, `appearance` `jsonb`. |
+| `admins` | One row per admin uid; seeded from `ADMIN_UIDS` on boot, authoritative afterwards. |
+
+Stores abstract the DB for the rest of the server: `characters/ICharacterStore.ts` (`DbCharacterStore`), `admin/IAdminStore.ts` (`DbAdminStore`).
+
+## Auth and the game server password
+
+- `setup-auth-middleware.ts` validates a SchemaVaults access token (`utils/validateAccessToken.ts`) and binds the uid to the socket (`SocketUserMap.ts`).
+- `setup-insecure-dev-auth-middleware.ts` (`DANGEROUSLY_ALLOW_INSECURE_UID_AUTH`) trusts the raw uid from the handshake; only honored in the `development`/`test` environments (`utils/config.ts` refuses to boot otherwise). See CLAUDE.md for the local-dev setup.
+- `setup-game-server-password-middleware.ts` runs **before** auth: with `GAME_SERVER_PASSWORD` set, a socket must present it (`auth.password`, or the `x-lorahworld-game-server-password` header for non-browser clients). Comparison via `utils/timingSafeCompare.ts`. The password and `admin_uids` are stripped from the public config in `toPublicServerConfig`. Client side: `lib/GameServerHandshakeAuth.ts`, the `/connect` form, and the remembered-passwords store (`hooks/useRememberedGameServerPasswordsStore.ts` + pure `lib/RememberedGameServerPasswords.ts`).
+
+`utils/config.ts` is the single place env vars are read and validated; the public subset reaches clients through the `serverConfig` event.
+
+## HTTP routes
+
+Paths in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`: the game server serves `/lorahworld.api-server-id` (auth audience discovery) and `/lorahworld.healthz`; the deploy webhook serves `/lorahworld.updater-healthz`; nginx answers `/lorahworld.nginx-healthz`. The client's `/connect` form probes all three (`lib/GameServerStatus.ts` + `useGameServerStatus`) to show online / updating / down / unreachable.
+
+## Verifying
+
+```bash
+cd packages/lorahworld-common && bun run build   # apps consume dist
+bun run test --filter apps/lorahworld-server
+bun test apps/lorahworld-server/src/game-loop/GameTickCombat.test.ts   # single file
+```

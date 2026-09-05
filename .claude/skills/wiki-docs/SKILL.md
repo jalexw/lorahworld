@@ -1,0 +1,38 @@
+---
+name: wiki-docs
+description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, mobs and terrain generators, per-entry anchors and cross-links, the navigation registry, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, or documenting a new item/spell/stat/mob/generator.
+---
+
+# Wiki (`apps/lorahworld-client/src/app/docs/` + `components/docs/`)
+
+`/docs` needs neither an account nor a game server (it sits outside the
+`(authenticated)` route group) and is rendered from the shared registries
+rather than hand-written prose — **adding a registry entry documents
+itself**; adding a wiki *page* is a route under `app/docs/` plus an entry in
+`components/docs/docs-navigation.ts` (rendered by both the sidebar and the
+landing page).
+
+| Page | Walks | Stats helper | Anchor |
+| --- | --- | --- | --- |
+| `/docs/items` | `ITEM_TYPES` — described by `use_action` (a melee weapon quotes the melee tuning, a spell focus inherits its spell's cost/damage); shows stack size and the blocks that drop it | `item-wiki-stats.ts` | `#item-<id>` |
+| `/docs/spells` | `SPELLS` — lists the items that cast each spell by filtering the item registry, links the governing stat | `spell-wiki-stats.ts` | `#spell-<id>` |
+| `/docs/stats` | `PLAYER_STATS` — base value, range, effect, and the spells a magic stat governs | `player-stat-wiki-stats.ts` | `#stat-<id>` |
+| `/docs/mobs` | `MOB_TYPES` — with a live 3D turntable | `mob-wiki-stats.ts` | `#mob-<id>` |
+| `/docs/terrain-generators` | `listTerrainGenerators()` (display name, description, tuning constants) plus a "Test world generators" section from `listTestWorldTerrainGenerators()` tagged "Test only" with TestWorlds registry stats | `terrain-generator-wiki-stats.ts` | `#terrain-generator-<id>` |
+
+Shared pieces: `docs-article-header.tsx`, `docs-sidebar-nav.tsx`,
+`wiki-stat-list.tsx`, `stat-formatting.ts`, `description.ts`.
+
+## Rules
+
+- The docs pages are **server components**, and `cn` from `@schemavaults/ui` is a client-only export — compose plain class strings instead.
+- Quote tuning from the registries and shared constants, never hard-code numbers in wiki text; that is what keeps a page true when a constant changes.
+- Cross-link through the per-entry anchors above.
+
+## Mob previews
+
+`mob-preview.tsx` dynamically imports the R3F `mob-preview-scene.tsx`, which
+draws the game's own model from `game/world/mobs/mob-models.ts`, framed by
+measuring its bounding box (`mob-preview-framing.ts`, the headshot trick).
+A preview only holds a WebGL context while near the viewport, since browsers
+cap contexts and the page draws one canvas per mob type.

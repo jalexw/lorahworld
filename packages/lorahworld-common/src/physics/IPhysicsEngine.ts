@@ -1,5 +1,6 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import type { IMovementFriction } from "./MovementFriction";
 
 export interface IPhysicsEngine {
   // Player lifecycle
@@ -14,6 +15,12 @@ export interface IPhysicsEngine {
   // base speed). Must match what the server simulates for prediction to hold.
   setPlayerMovementSpeedMultiplier(uid: string, multiplier: number): void;
   getPlayerMovementSpeedMultiplier(uid: string): number;
+
+  // The player's own friction multiplier (1 = the world's friction, 0 =
+  // frictionless, e.g. under a spell). Must match the server's
+  // `friction_multiplier` for prediction to hold.
+  setPlayerFrictionMultiplier(uid: string, multiplier: number): void;
+  getPlayerFrictionMultiplier(uid: string): number;
 
   // Prediction (client-style: buffer inputs with sequence numbers)
   bufferInput(uid: string, input: ClientControlsInput): void;
@@ -33,6 +40,12 @@ export interface IPhysicsEngine {
 
   // Terrain-aware ground height; pass null to fall back to flat ground at y=0
   setGroundHeightSampler(sampler: TGroundHeightSampler | null): void;
+
+  // The world's ground / air friction coefficients (per second; see
+  // MovementFriction.ts). The server broadcasts them on every timeSync, so
+  // the client predicts with exactly what the server simulates.
+  setMovementFriction(friction: IMovementFriction): void;
+  getMovementFriction(): IMovementFriction;
 
   // Bulk state management
   setPlayerState(uid: string, position: [number, number, number], velocity: [number, number, number]): void;

@@ -14,6 +14,7 @@ function playerStateAt(server_tick: number): PlayerStatesStoreItem {
     mana: 13,
     max_mana: 100,
     stats: createDefaultPlayerStats(),
+    friction_multiplier: 1,
   };
 }
 
@@ -27,6 +28,16 @@ describe("usePlayerStatesStore", () => {
 
     const state = usePlayerStatesStore.getState().player_states[UID];
     expect(state).toEqual(playerStateAt(7));
+  });
+
+  test("setPlayerState records the player's friction multiplier", () => {
+    usePlayerStatesStore
+      .getState()
+      .setPlayerState(UID, { ...playerStateAt(7), friction_multiplier: 0 });
+
+    expect(
+      usePlayerStatesStore.getState().player_states[UID]?.friction_multiplier,
+    ).toBe(0);
   });
 
   test("clearPlayerState removes the entry and notifies subscribers", () => {

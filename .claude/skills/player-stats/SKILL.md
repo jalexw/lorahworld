@@ -29,13 +29,14 @@ All paths are under `packages/lorahworld-common/src/` unless noted.
 | Combat lookup | `GameState/simulation/combat-simulation-opts.ts` | `getPlayerStatsForCombat(state, uid)` falls back to the default block so a uid mid-leave never scales by a missing record |
 | Combat sites | `GameState/simulation/apply-melee-attack.ts`, `apply-damage.ts`, `apply-cast-spell.ts` | Attack, Defense, and the spell's `governing_stat` are applied here |
 | Combat tests | `GameState/Combat.test.ts` (`describe("Player stats")`) | One test per stat effect |
-| Physics | `physics/updatePlayerPosition.ts`, `physics/PhysicsEngine.ts`, `physics/IPhysicsEngine.ts` | Optional trailing `movementSpeedMultiplier` argument; per-player multiplier behind `setPlayerMovementSpeedMultiplier` |
-| Physics tests | `physics/updatePlayerPositionSpeedStat.test.ts` | Top speed scales with the multiplier |
+| Physics | `physics/updatePlayerPosition.ts`, `physics/PhysicsEngine.ts`, `physics/IPhysicsEngine.ts` | Optional trailing `movementSpeedMultiplier` argument, then an `IPlayerMovementFrictionOpts` (the world's `ground_friction` / `air_friction` and the player's friction `multiplier`, see `physics/MovementFriction.ts`); per-player multipliers behind `setPlayerMovementSpeedMultiplier` / `setPlayerFrictionMultiplier`, world friction behind `setMovementFriction` |
+| Physics tests | `physics/updatePlayerPositionSpeedStat.test.ts`, `physics/updatePlayerPositionFriction.test.ts` | Top speed scales with the multiplier; friction caps / frees it |
 | Spell hook | `Combat/Spell.ts` | Every `SpellDefinition` names a `governing_stat: PlayerStatId` |
-| Wire event | `player/PlayerStateUpdatedEvent.ts` | `playerStateUpdated` carries `health`, `max_health`, `mana`, `max_mana`, `stats` per tick |
+| Wire event | `player/PlayerStateUpdatedEvent.ts` | `playerStateUpdated` carries `health`, `max_health`, `mana`, `max_mana`, `stats`, `friction_multiplier` per tick |
 | Server broadcast | `apps/lorahworld-server/src/game-loop/post-tick-broadcast.ts` | Reads `state.player_stats[uid]` into the event |
 | Client store | `apps/lorahworld-client/src/game/stores/usePlayerStatesStore.ts` | Mirrors the latest event per uid |
 | Client speed sync | `apps/lorahworld-client/src/game/hooks/useSyncLocalPlayerSpeedStat.ts` | Pushes the local player's Speed into the prediction engine (also re-applied after `addPlayer` in `useHandlePlayerMovedEvent.ts`) |
+| Client friction sync | `apps/lorahworld-client/src/game/hooks/useSyncLocalPlayerFrictionMultiplier.ts` | Same pattern for `friction_multiplier` (the world's own friction arrives on `timeSync` via `providers/TimeSyncProvider.tsx`) |
 | Character sheet | `apps/lorahworld-client/src/game/hud/inventory/InventoryStatsPanel.tsx` | One row per registry entry |
 | Wiki | `apps/lorahworld-client/src/app/docs/stats/page.tsx`, `components/docs/player-stat-wiki-stats.ts` | `/docs/stats`, entries anchored `#stat-<id>`; spells link their governing stat |
 

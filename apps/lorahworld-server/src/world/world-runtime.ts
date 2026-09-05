@@ -25,7 +25,10 @@ import loadWorldBlocks from "@/db/queries/world-blocks/loadWorldBlocks";
 import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
 import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
-import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldMovementFriction,
+} from "@lorahworld/common/WorldDefinition";
 import type {
   TMainToWorkerMessage,
   TWorkerToMainMessage,
@@ -76,6 +79,8 @@ export interface ILoadedWorldTerrain {
   // The world's mob spawning setting (DB row is authoritative; 'peaceful'
   // worlds never spawn mobs).
   mob_spawning: MobSpawningSetting;
+  // The world's ground / air movement friction (DB row is authoritative).
+  movement_friction: WorldMovementFriction;
 }
 
 export interface IWorldRuntime {
@@ -133,6 +138,10 @@ export function createWorldRuntime({
         name: worldId,
         terrain_generator: config.default_terrain_generator,
         mob_spawning: config.default_mob_spawning,
+        movement_friction: {
+          ground_friction: config.default_ground_friction,
+          air_friction: config.default_air_friction,
+        },
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       const blocks: IWorldBlockData = await loadWorldBlocks(
@@ -153,6 +162,10 @@ export function createWorldRuntime({
           time_override: world.time_override,
         }),
         mob_spawning: world.mob_spawning,
+        movement_friction: {
+          ground_friction: world.ground_friction,
+          air_friction: world.air_friction,
+        },
       };
     },
 

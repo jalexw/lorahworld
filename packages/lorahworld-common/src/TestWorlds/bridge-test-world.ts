@@ -34,6 +34,7 @@ import {
 } from "@/Blocks/Block";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
 import type { ITestWorldDefinition } from "./ITestWorldDefinition";
+import { DEFAULT_WORLD_MOVEMENT_FRICTION } from "@/WorldDefinition";
 
 export const BRIDGE_TEST_WORLD_GENERATOR_ID = "test_bridge_v1" as const;
 export const BRIDGE_TEST_WORLD_ID = "test-bridge" as const;
@@ -208,6 +209,7 @@ export const BridgeTestWorld: ITestWorldDefinition = {
   // Non-combat fixture: a randomly spawned mob must never shove a test's
   // player off (or into) the bridge crossing
   mob_spawning: "peaceful",
+  movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   terrain_generator: BridgeTestWorldTerrainGenerator,
 };
 

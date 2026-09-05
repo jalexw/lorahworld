@@ -55,6 +55,7 @@ import type {
 import type {
   MobSpawningSetting,
   WorldId,
+  WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
 
 // ---------------------------------------------------------------------------
@@ -78,6 +79,9 @@ export interface IWorldInitMessage {
   // The world's mob spawning setting (worlds row); defaults to 'standard'
   // when unset.
   mob_spawning?: MobSpawningSetting;
+  // The world's ground / air movement friction (worlds row); defaults to the
+  // shipped feel when unset.
+  movement_friction?: WorldMovementFriction;
 }
 
 /**

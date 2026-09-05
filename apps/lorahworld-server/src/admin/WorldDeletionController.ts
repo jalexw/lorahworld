@@ -84,6 +84,8 @@ export interface IWorldDeletionControllerConfig {
   default_world_id: WorldId;
   default_terrain_generator: string;
   default_mob_spawning: MobSpawningSetting;
+  default_ground_friction: number;
+  default_air_friction: number;
 }
 
 export interface IWorldDeletionControllerOpts {
@@ -124,6 +126,10 @@ export class WorldDeletionController implements IWorldDeletionController {
             name: config.default_world_id,
             terrain_generator: config.default_terrain_generator,
             mob_spawning: config.default_mob_spawning,
+            movement_friction: {
+              ground_friction: config.default_ground_friction,
+              air_friction: config.default_air_friction,
+            },
           });
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,

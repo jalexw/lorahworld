@@ -145,6 +145,7 @@ export class WorldHandle {
       terrain_generator: loaded.terrain_generator,
       world_time_epoch_ms: loaded.time_epoch_ms,
       mob_spawning: loaded.mob_spawning,
+      movement_friction: loaded.movement_friction,
     });
     this.state = "ready";
 

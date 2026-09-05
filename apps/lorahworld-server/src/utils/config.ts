@@ -14,11 +14,17 @@ import {
 import {
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_ID,
+  DEFAULT_WORLD_MOVEMENT_FRICTION,
   isValidMobSpawningSetting,
   MAX_WORLD_ID_LENGTH,
   MOB_SPAWNING_SETTINGS,
   type MobSpawningSetting,
+  type WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
+import {
+  isValidMovementFrictionCoefficient,
+  MAX_MOVEMENT_FRICTION,
+} from "@lorahworld/common/physics";
 import { resolveTestWorld } from "@lorahworld/common/TestWorlds";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
@@ -149,6 +155,65 @@ function parseMobSpawning(default_world_id: string): MobSpawningSetting {
 }
 
 /**
+ * Resolve the default movement friction (ground + air) from the environment.
+ * Pure so it can be unit tested.
+ *
+ * Mirrors {@link resolveDefaultMobSpawning}: each coefficient that is unset
+ * falls back to the test world's own friction when the default world id
+ * names one of the hardcoded test worlds, and otherwise to the shipped
+ * default (see packages/lorahworld-common/src/physics/MovementFriction.ts).
+ * A configured value must be a finite number in [0, MAX_MOVEMENT_FRICTION].
+ */
+export function resolveDefaultMovementFriction(opts: {
+  raw_ground_friction: string | undefined;
+  raw_air_friction: string | undefined;
+  default_world_id: string;
+}): WorldMovementFriction {
+  const testWorld = resolveTestWorld(opts.default_world_id);
+  const fallback: WorldMovementFriction =
+    testWorld?.movement_friction ?? DEFAULT_WORLD_MOVEMENT_FRICTION;
+
+  const parse = (
+    variable: "DEFAULT_GROUND_FRICTION" | "DEFAULT_AIR_FRICTION",
+    raw_value: string | undefined,
+    fallback_value: number,
+  ): number => {
+    const configured = raw_value?.trim();
+    if (!configured) {
+      return fallback_value;
+    }
+    const parsed: number = Number(configured);
+    if (!isValidMovementFrictionCoefficient(parsed)) {
+      throw new TypeError(
+        `Environment variable '${variable}' must be a number between 0 (frictionless) and ${MAX_MOVEMENT_FRICTION} (received '${configured}')!`,
+      );
+    }
+    return parsed;
+  };
+
+  return {
+    ground_friction: parse(
+      "DEFAULT_GROUND_FRICTION",
+      opts.raw_ground_friction,
+      fallback.ground_friction,
+    ),
+    air_friction: parse(
+      "DEFAULT_AIR_FRICTION",
+      opts.raw_air_friction,
+      fallback.air_friction,
+    ),
+  };
+}
+
+function parseMovementFriction(default_world_id: string): WorldMovementFriction {
+  return resolveDefaultMovementFriction({
+    raw_ground_friction: process.env.DEFAULT_GROUND_FRICTION,
+    raw_air_friction: process.env.DEFAULT_AIR_FRICTION,
+    default_world_id,
+  });
+}
+
+/**
  * Decide whether the DANGEROUSLY_ALLOW_INSECURE_UID_AUTH flag is honored.
  *
  * Pure so it can be unit tested. Throws plain Errors (never via the winston
@@ -273,6 +338,8 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
   // Parsed before the terrain generator: a default world id naming one of the
   // hardcoded test worlds implies that test world's fixture generator.
   const default_world_id: string = parseDefaultWorldId();
+  const default_movement_friction: WorldMovementFriction =
+    parseMovementFriction(default_world_id);
 
   const dangerously_allow_insecure_uid_auth: boolean = parseInsecureUidAuthFlag({
     environment,
@@ -316,6 +383,8 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_world_id,
     default_terrain_generator: parseTerrainGeneratorId(default_world_id),
     default_mob_spawning: parseMobSpawning(default_world_id),
+    default_ground_friction: default_movement_friction.ground_friction,
+    default_air_friction: default_movement_friction.air_friction,
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

@@ -76,6 +76,10 @@ interface IWorldTableRow {
   time_of_day_phase: number;
   /** Whether the world spawns mobs ('peaceful' worlds never do). */
   mob_spawning: MobSpawningSetting;
+  /** Per-second friction on players' horizontal velocity on the ground. */
+  ground_friction: number;
+  /** Per-second friction on players' horizontal velocity while airborne. */
+  air_friction: number;
   is_loaded: boolean;
   player_count: number;
 }
@@ -131,6 +135,18 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
       ),
   },
   {
+    accessorKey: "ground_friction",
+    header: "Friction (ground / air)",
+    cell: ({ row }): ReactElement => (
+      <span
+        className="font-mono"
+        title="Per-second friction on players' horizontal velocity while on the ground and while airborne (0 = frictionless)"
+      >
+        {row.original.ground_friction} / {row.original.air_friction}
+      </span>
+    ),
+  },
+  {
     accessorKey: "player_count",
     header: "Players",
     cell: ({ row }): ReactElement => (
@@ -158,6 +174,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   time_epoch_ms: true,
   time_of_day_phase: true,
   mob_spawning: true,
+  ground_friction: true,
   player_count: true,
   is_loaded: true,
   actions: true,
@@ -381,6 +398,8 @@ export default function GameWorldsView(): ReactElement {
           now_ms: fetchedAtMs,
         }),
         mob_spawning: overview.world.mob_spawning,
+        ground_friction: overview.world.ground_friction,
+        air_friction: overview.world.air_friction,
         is_loaded: overview.is_loaded,
         player_count: overview.player_count,
       }),

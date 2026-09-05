@@ -1,5 +1,6 @@
 import type { z as zod } from "zod";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
+import { createPlayerFrictionMultiplierSchema } from "@/physics/MovementFriction";
 
 export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
   return z
@@ -14,6 +15,12 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
       max_mana: z.number().nonnegative(),
       /** The player's current stat block (see the PlayerStats registry). */
       stats: createPlayerStatsSchema(z),
+      /**
+       * The player's own scale on the world's movement friction (1 = the
+       * world's friction, 0 = frictionless under a spell); the client feeds
+       * it into prediction so it matches the server's simulation.
+       */
+      friction_multiplier: createPlayerFrictionMultiplierSchema(z),
     })
     .required({
       type: true,
@@ -24,6 +31,7 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
       mana: true,
       max_mana: true,
       stats: true,
+      friction_multiplier: true,
     })
     .strict();
 }

@@ -40,6 +40,23 @@ export interface LorahworldWorldsTable {
    * database, so inserts may omit it.
    */
   mob_spawning: ColumnType<string, string | undefined, string>;
+  /**
+   * Per-second friction on players' horizontal velocity while on the ground
+   * (0 = frictionless). Defaults to 6 in the database, so inserts may omit
+   * it. Postgres double precision may surface as a string depending on the
+   * driver, so readers coerce with Number(...).
+   */
+  ground_friction: ColumnType<
+    string | number,
+    string | number | undefined,
+    string | number
+  >;
+  /** Per-second friction while airborne; defaults to 1.2 (see above). */
+  air_friction: ColumnType<
+    string | number,
+    string | number | undefined,
+    string | number
+  >;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

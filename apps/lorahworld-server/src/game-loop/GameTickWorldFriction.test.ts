@@ -1,0 +1,170 @@
+import { describe, expect, test } from "bun:test";
+import LorahworldServerGameStateBuilder, {
+  createDefaultGameState,
+  type ILorahworldServerGameState,
+  isValidGameState,
+} from "@lorahworld/common/GameState";
+import gameTick from "./game-tick";
+import ServerConfigLoader from "@/utils/config";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import type {
+  WorldJoinRequest,
+  WorldTimeSyncEvent,
+} from "@lorahworld/common/SocketEvents";
+import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import {
+  DEFAULT_AIR_FRICTION,
+  DEFAULT_GROUND_FRICTION,
+} from "@lorahworld/common/physics";
+
+const server_config = ServerConfigLoader.load();
+
+const logger: ILogger = {
+  log: () => {},
+  verbose: () => {},
+  warn: console.warn,
+  error: console.error,
+};
+
+function joinRequestFor(uid: string): WorldJoinRequest {
+  return {
+    type: "join",
+    uid,
+    character: {
+      character_id: crypto.randomUUID(),
+      owner_uid: uid,
+      name: "friction-tester",
+      appearance: DefaultCharacterAppearance,
+    },
+  };
+}
+
+function stateWithSpawnedPlayer(
+  uid: string,
+  world: { ground_friction?: number; air_friction?: number } = {},
+): ILorahworldServerGameState {
+  const builder = LorahworldServerGameStateBuilder.fromGameState({
+    state: createDefaultGameState(DEFAULT_WORLD_ID, world),
+    config: server_config,
+    logger,
+  });
+  builder.joinGame(joinRequestFor(uid));
+  builder.spawnPlayerImmediate(uid);
+  return builder.exportState();
+}
+
+describe("Game tick world movement friction", () => {
+  test("timeSync announces the world's friction from the game state", () => {
+    const timeSyncs: WorldTimeSyncEvent[] = [];
+    const result = gameTick({
+      state: createDefaultGameState(DEFAULT_WORLD_ID, {
+        ground_friction: 9,
+        air_friction: 3.5,
+      }),
+      inputs: [],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        timeSync: (e) => timeSyncs.push(e),
+      }),
+      logger,
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    expect(timeSyncs).toHaveLength(1);
+    expect(timeSyncs[0]!.ground_friction).toBe(9);
+    expect(timeSyncs[0]!.air_friction).toBe(3.5);
+  });
+
+  test("a world created without settings announces the shipped defaults", () => {
+    const timeSyncs: WorldTimeSyncEvent[] = [];
+    gameTick({
+      state: createDefaultGameState(DEFAULT_WORLD_ID),
+      inputs: [],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        timeSync: (e) => timeSyncs.push(e),
+      }),
+      logger,
+    });
+    expect(timeSyncs[0]!.ground_friction).toBe(DEFAULT_GROUND_FRICTION);
+    expect(timeSyncs[0]!.air_friction).toBe(DEFAULT_AIR_FRICTION);
+  });
+
+  test("playerStateUpdated carries a neutral friction multiplier by default and the player's own once set", () => {
+    const uid = crypto.randomUUID();
+    const state = stateWithSpawnedPlayer(uid);
+
+    const tick = (
+      input: ILorahworldServerGameState,
+    ): PlayerStateUpdatedEvent[] => {
+      const events: PlayerStateUpdatedEvent[] = [];
+      gameTick({
+        state: input,
+        inputs: [],
+        server_config,
+        world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
+        broadcaster: createNoOpGameTickStateBroadcaster({
+          playerStateUpdated: (e) => events.push(e),
+        }),
+        logger,
+      });
+      return events.filter((e) => e.uid === uid);
+    };
+
+    const neutral = tick(state);
+    expect(neutral).toHaveLength(1);
+    expect(neutral[0]!.friction_multiplier).toBe(1);
+
+    // What a frictionless spell would do to the player's state
+    state.player_states[uid]!.friction_multiplier = 0;
+    const frictionless = tick(state);
+    expect(frictionless).toHaveLength(1);
+    expect(frictionless[0]!.friction_multiplier).toBe(0);
+  });
+
+  test("the world's ground friction changes how fast a running player ends up", () => {
+    const runFor = (ground_friction: number): number => {
+      const uid = crypto.randomUUID();
+      let state = stateWithSpawnedPlayer(uid, { ground_friction });
+      for (let i = 0; i < server_config.tickrate * 3; i++) {
+        state = gameTick({
+          state,
+          inputs: [
+            {
+              type: "input",
+              uid,
+              socket_id: "sock",
+              sequence: i,
+              timestamp: Date.now(),
+              moveForward: true,
+              moveBackward: false,
+              moveLeft: false,
+              moveRight: false,
+              jump: false,
+              crouch: false,
+              cameraYaw: Math.PI,
+            },
+          ],
+          server_config,
+          world_id: DEFAULT_WORLD_ID,
+          world_time_epoch_ms: Date.now(),
+          broadcaster: createNoOpGameTickStateBroadcaster(),
+          logger,
+        }).state;
+      }
+      const [vx, , vz] = state.player_positions[uid]!.velocity;
+      return Math.hypot(vx, vz);
+    };
+    expect(runFor(DEFAULT_GROUND_FRICTION * 4)).toBeLessThan(
+      runFor(DEFAULT_GROUND_FRICTION),
+    );
+  });
+});

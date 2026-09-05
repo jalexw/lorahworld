@@ -13,7 +13,10 @@ export { serverPlayerStateSchema } from "./ServerPlayerState";
 
 export type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 
-export { createDefaultGameState } from "./createDefaultGameState";
+export {
+  createDefaultGameState,
+  type IDefaultGameStateWorldSettings,
+} from "./createDefaultGameState";
 
 export {
   detectPortalContacts,

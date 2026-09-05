@@ -180,14 +180,16 @@ function handleInit(msg: IWorldInitMessage): void {
   });
 
   // Start the world from the terrain + blocks loaded out of Postgres on the
-  // main thread. The mob spawning setting lives in the game state so the
-  // simulation (spawn gating) reads it without extra plumbing.
+  // main thread. The mob spawning setting and movement friction live in the
+  // game state so the simulation (spawn gating, player physics) reads them
+  // without extra plumbing.
   const state: ILorahworldServerGameState = {
     ...structuredClone(
-      LorahworldServerGameStateBuilder.defaultGameState(
-        world_id,
-        msg.mob_spawning,
-      ),
+      LorahworldServerGameStateBuilder.defaultGameState(world_id, {
+        mob_spawning: msg.mob_spawning,
+        ground_friction: msg.movement_friction?.ground_friction,
+        air_friction: msg.movement_friction?.air_friction,
+      }),
     ),
     terrain: msg.terrain,
     blocks: msg.blocks,

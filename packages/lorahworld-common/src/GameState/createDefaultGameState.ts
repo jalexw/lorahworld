@@ -1,13 +1,25 @@
 import {
   DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_WORLD_MOVEMENT_FRICTION,
   type MobSpawningSetting,
   type WorldId,
 } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 
+/**
+ * The per-world settings a fresh game state starts from (the world's `worlds`
+ * row on the server). Every field is optional: tests and tools that do not
+ * care get the defaults.
+ */
+export interface IDefaultGameStateWorldSettings {
+  mob_spawning?: MobSpawningSetting;
+  ground_friction?: number;
+  air_friction?: number;
+}
+
 export function createDefaultGameState(
   world: WorldId,
-  mob_spawning: MobSpawningSetting = DEFAULT_MOB_SPAWNING_SETTING,
+  settings: IDefaultGameStateWorldSettings = {},
 ) {
   if (typeof world !== 'string') {
     throw new TypeError("Expected 'world' to be a string!");
@@ -36,7 +48,12 @@ export function createDefaultGameState(
     player_character_names: {},
     mobs: {},
     projectiles: {},
-    mob_spawning,
+    mob_spawning: settings.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
+    ground_friction:
+      settings.ground_friction ??
+      DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,
+    air_friction:
+      settings.air_friction ?? DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction,
     player_inventories: {},
     dropped_items: {},
     player_stats: {},

@@ -79,7 +79,11 @@ function makeTestWorldHarness(world: ITestWorldDefinition): ITestWorldHarness {
     // Seeded with the test world's mob spawning setting, exactly as the
     // world worker seeds it from the worlds row on boot.
     state: structuredClone(
-      createDefaultGameState(world.world_id, world.mob_spawning),
+      createDefaultGameState(world.world_id, {
+        mob_spawning: world.mob_spawning,
+        ground_friction: world.movement_friction.ground_friction,
+        air_friction: world.movement_friction.air_friction,
+      }),
     ),
     uid,
     brokenEvents,

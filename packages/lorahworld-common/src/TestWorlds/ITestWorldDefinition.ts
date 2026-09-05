@@ -8,7 +8,11 @@
 // tests can rebuild the identical world in-process without a server.
 
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
-import type { MobSpawningSetting, WorldId } from "@/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldId,
+  WorldMovementFriction,
+} from "@/WorldDefinition";
 
 export interface ITestWorldDefinition {
   /** The fixed world id a server serves this test world under. */
@@ -23,6 +27,12 @@ export interface ITestWorldDefinition {
    * wander into (and flake) a test.
    */
   mob_spawning: MobSpawningSetting;
+  /**
+   * The world's ground / air movement friction (per second). Fixtures that
+   * walk players across exact coordinates should keep the defaults so a
+   * retune of the shipped feel never silently shifts their expectations.
+   */
+  movement_friction: WorldMovementFriction;
   /**
    * The hand-authored generator that produces the world. Test world
    * generators must be deterministic like every generator, and additionally

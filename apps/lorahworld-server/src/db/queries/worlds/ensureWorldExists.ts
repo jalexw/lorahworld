@@ -3,6 +3,7 @@ import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type {
   MobSpawningSetting,
   WorldDefinition,
+  WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
 import type { NewWorldsTableRow } from "@/db/tables/worlds";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
@@ -13,6 +14,8 @@ export interface IEnsureWorldExistsOpts {
   terrain_generator: string;
   /** Mob spawning setting for a newly created row (stored row wins). */
   mob_spawning: MobSpawningSetting;
+  /** Movement friction for a newly created row (stored row wins). */
+  movement_friction: WorldMovementFriction;
 }
 
 /**
@@ -31,6 +34,8 @@ export default async function ensureWorldExists(
     name: opts.name,
     terrain_generator: opts.terrain_generator,
     mob_spawning: opts.mob_spawning,
+    ground_friction: opts.movement_friction.ground_friction,
+    air_friction: opts.movement_friction.air_friction,
   };
   await db
     .insertInto("worlds")

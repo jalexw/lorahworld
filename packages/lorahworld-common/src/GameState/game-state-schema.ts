@@ -7,6 +7,7 @@ import {
   createMobSpawningSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
+import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
 import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
@@ -55,6 +56,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       next_mob_spawn_tick: validServerTickSchema.optional(),
       // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
       mob_spawning: createMobSpawningSettingSchema(z),
+      // the world's movement friction (per second, see MovementFriction.ts):
+      // what player physics simulates with, and what timeSync announces
+      ground_friction: createMovementFrictionCoefficientSchema(z),
+      air_friction: createMovementFrictionCoefficientSchema(z),
       // uid => the player's inventory (hotbar + backpack slots); empty on join
       player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
       // dropped item id => item stack lying (or flying) in the world
@@ -78,6 +83,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mobs: true,
       projectiles: true,
       mob_spawning: true,
+      ground_friction: true,
+      air_friction: true,
       player_inventories: true,
       dropped_items: true,
       player_stats: true,

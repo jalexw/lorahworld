@@ -1,5 +1,10 @@
 import type { z as zod } from "zod";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
+import {
+  createMovementFrictionCoefficientSchema,
+  DEFAULT_AIR_FRICTION,
+  DEFAULT_GROUND_FRICTION,
+} from "@/physics/MovementFriction";
 
 export const MAX_WORLD_ID_LENGTH: number = 32 as const;
 export const MAX_WORLD_NAME_LENGTH: number = 32 as const;
@@ -45,6 +50,42 @@ export function isValidMobSpawningSetting(
 export function createMobSpawningSettingSchema(z: typeof zod) {
   return z.enum(MOB_SPAWNING_SETTINGS);
 }
+
+/**
+ * Per-world movement friction, per second (see `physics/MovementFriction.ts`):
+ * how quickly a player's horizontal velocity bleeds away while they stand on
+ * the ground and while they are airborne. Lower is slipperier; 0 is
+ * frictionless. Together they set a player's top speed (the movement force
+ * balances against friction) and how much speed they keep when a slope or a
+ * jump takes them off the ground. Players' own `friction_multiplier` scales
+ * these, which is how a spell can make one player frictionless.
+ */
+export function createWorldMovementFrictionSchema(z: typeof zod) {
+  return z
+    .object({
+      ground_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "Per-second friction applied to a player's horizontal velocity while they are on the ground (0 = frictionless).",
+      ),
+      air_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "Per-second friction applied to a player's horizontal velocity while they are airborne (0 = frictionless).",
+      ),
+    })
+    .required({
+      ground_friction: true,
+      air_friction: true,
+    })
+    .strict();
+}
+
+export type WorldMovementFriction = zod.infer<
+  ReturnType<typeof createWorldMovementFrictionSchema>
+>;
+
+export const DEFAULT_WORLD_MOVEMENT_FRICTION: Readonly<WorldMovementFriction> =
+  Object.freeze({
+    ground_friction: DEFAULT_GROUND_FRICTION,
+    air_friction: DEFAULT_AIR_FRICTION,
+  });
 
 /**
  * The last time a world's clock was manually set by an admin (the `setTime`
@@ -105,6 +146,12 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       mob_spawning: createMobSpawningSettingSchema(z).describe(
         "Whether mobs spawn in this world: 'standard' spawns them near living players on the normal interval, 'peaceful' keeps the world free of damage-dealing mobs.",
       ),
+      ground_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "Per-second friction on players' horizontal velocity while on the ground (0 = frictionless); see createWorldMovementFrictionSchema.",
+      ),
+      air_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "Per-second friction on players' horizontal velocity while airborne (0 = frictionless); see createWorldMovementFrictionSchema.",
+      ),
     })
     .required({
       type: true,
@@ -114,6 +161,8 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       time_epoch_ms: true,
       time_override: true,
       mob_spawning: true,
+      ground_friction: true,
+      air_friction: true,
     })
     .strict();
 }

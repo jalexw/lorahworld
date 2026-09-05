@@ -75,7 +75,10 @@ writes them to `public/items` so hotbar icons match in-world sprites.
 
 Deterministic fixture worlds for e2e gameplay tests: each pairs a fixed world
 id with a seed-independent generator laying out an exact scene, declared
-`mob_spawning: "peaceful"`. `test-flat` (endless flat grass) and
+`mob_spawning: "peaceful"` and `movement_friction` (kept at
+`DEFAULT_WORLD_MOVEMENT_FRICTION` so a retune of the shipped feel never shifts
+a fixture's coordinates; a server booted into a test world takes it as the
+world's friction). `test-flat` (endless flat grass) and
 `test-bridge` (flat grass split by a north-south stone trench crossed by a
 one-block-wide stone walkway — crossing dry-shod requires block collision;
 `bridgeTestWorldLayout(chunk_size)` gives tests the geometry). They resolve

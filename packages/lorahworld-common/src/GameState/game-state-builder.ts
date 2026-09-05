@@ -42,7 +42,9 @@ import {
   type ICombatSimulationOpts,
   type IBlockEditSimulationOpts,
 } from "./simulation";
-import createDefaultGameState from "./createDefaultGameState";
+import createDefaultGameState, {
+  type IDefaultGameStateWorldSettings,
+} from "./createDefaultGameState";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import getPlayersWhoNeedSpawnScheduled from "./who-is-missing-on-spawn-schedule";
 import isPlayerAlive from "./isPlayerAlive";
@@ -57,7 +59,8 @@ import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-import type { MobSpawningSetting, WorldId } from "@/WorldDefinition";
+import type { WorldId } from "@/WorldDefinition";
+import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@/physics/MovementFriction";
 import { DefaultCharacterAppearance } from "@/player";
 import isValidUuid from "@/isValidUuid";
 import {
@@ -115,12 +118,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public static defaultGameState(
     world: WorldId,
-    mob_spawning?: MobSpawningSetting,
+    settings?: IDefaultGameStateWorldSettings,
   ): ILorahworldServerGameState {
     if (typeof world !== 'string') {
       throw new TypeError("Expected 'world' to be a string!");
     }
-    return createDefaultGameState(world, mob_spawning);
+    return createDefaultGameState(world, settings);
   }
 
   public static defaultGameStateBuilder({
@@ -597,13 +600,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         const lastInput: ClientControlsInput | undefined =
           this.latest_player_inputs[uid];
 
-        // Update player position; the Speed stat scales the movement force
+        // Update player position; the Speed stat scales the movement force,
+        // and the world's friction (scaled by the player's own multiplier,
+        // e.g. 0 under a frictionless spell) bleeds velocity away
         const [newPosition, newVelocity] = updatePlayerPosition(
           lastInput ?? null,
           position,
           velocity,
           sampleGroundHeight,
           getMovementSpeedMultiplier(this.getPlayerStats(uid)),
+          {
+            ground_friction: this._state.ground_friction,
+            air_friction: this._state.air_friction,
+            multiplier:
+              this._state.player_states[uid]?.friction_multiplier ??
+              DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+          },
         );
         this._state.player_positions[uid] = {
           uid,

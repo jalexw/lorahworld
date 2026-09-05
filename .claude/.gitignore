@@ -1,3 +1,4 @@
 settings.local.json
 
-skills/
+# Installed by the SessionStart hook (bun run install:skills), not authored here
+skills/database-migrations/

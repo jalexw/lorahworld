@@ -11,7 +11,7 @@ There are no audio asset files: every effect is a hand-authored synth recipe
 | File | Role |
 | --- | --- |
 | `SoundEffectDefinition.ts` | Recipe type: tone and noise layers with frequency sweeps and gain envelopes. |
-| `sound-effects.ts` | The registry (`SoundEffectId`: `melee_attack`, `cast_spell`, `take_damage`, `equip_swap`). `sound-effects.test.ts` pins invariants the API enforces at play time (e.g. exponential ramps need positive frequencies). |
+| `sound-effects.ts` | The registry (`SoundEffectId`: `melee_attack`, `cast_spell`, `take_damage`, `equip_swap`, `eat_food`). `sound-effects.test.ts` pins invariants the API enforces at play time (e.g. exponential ramps need positive frequencies). |
 | `scheduleSoundEffect.ts` | Interprets a recipe into a node graph against a narrow structural slice of the Web Audio API, so tests drive it with a recording fake context (bun tests have no DOM) and assert on the scheduled graph. |
 | `GameAudioPlayer.ts` | Lazily created shared `AudioContext`, master gain, and the looping white-noise buffer. `playSoundEffect(id)` is the whole public surface — a safe no-op without audio output (SSR). |
 | `../hooks/useGameAudioUnlock.ts` | Resumes the suspended context on the first click / key press (mounted by `GameLogicProvider`). |
@@ -23,6 +23,7 @@ Sounds are wired at the event sites, matching how the visual effects are poked:
 - `game/controls/useCombatControls.ts` plays `melee_attack` / `cast_spell` at click time alongside the local one-shot animation.
 - `game/hooks/useHandleCombatEvents.ts` plays `take_damage` when an `entityDamaged` event targets the local player (the branch that flashes the vignette).
 - `game/hooks/useHeldItemSwapSound.ts` plays `equip_swap` exactly at the swap handoff (timed from the pure `heldItemSwap.ts` timeline; wired once here rather than in the per-hand animation hook so it never doubles).
+- `game/controls/useCombatControls.ts` also plays `eat_food` (two soft crunches) when right click eats the equipped food.
 
 ## Adding a sound
 

@@ -15,6 +15,7 @@ import {
 } from "@lorahworld/common/Blocks";
 import {
   BLOCK_DROP_TABLES,
+  blockDropQuantityRange,
   type IBlockDropEntry,
   type ItemTypeDefinition,
   type ItemTypeId,
@@ -43,6 +44,8 @@ export function describeItemUseAction(
       return `Casts ${getSpellDefinition(use_action.spell_id).display_name}`;
     case "place_block":
       return `Places ${getBlockTypeDefinition(use_action.block_type).display_name}`;
+    case "consume":
+      return "Food";
   }
 }
 
@@ -55,13 +58,30 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   cube: "Cube",
   cross: "Plant",
   rock_pile: "Rock pile",
+  bush: "Bush",
+  berry_bush: "Berry bush",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   cube: "Fills its whole cell on the block grid",
   cross: "Crossed sprite planes standing on the cell floor, Minecraft-style",
   rock_pile: "A few small stones scattered on the cell floor",
+  bush: "A rounded leafy shrub standing on the cell floor",
+  berry_bush: "A rounded leafy shrub standing on the cell floor, studded with berries",
 };
+
+/** "Berry Bush (1–4)", "Leaves (25% chance)": one drop source for the wiki. */
+export function describeBlockDropSource(
+  block: IBlockTypeDefinition,
+  entry: IBlockDropEntry,
+): string {
+  const [min, max] = blockDropQuantityRange(entry);
+  const quantity: string =
+    max > min ? ` (${min}–${max})` : min > 1 ? ` (×${min})` : "";
+  const chance: string =
+    entry.chance >= 1 ? "" : ` (${Math.round(entry.chance * 100)}% chance)`;
+  return `${block.display_name}${quantity}${chance}`;
+}
 
 /** The blocks whose drop tables can leave this item on the ground. */
 export function listBlocksDroppingItem(
@@ -99,11 +119,7 @@ function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
     stats.push({
       label: "Dropped by",
       value: sources
-        .map(({ block, entry }) =>
-          entry.chance >= 1
-            ? block.display_name
-            : `${block.display_name} (${Math.round(entry.chance * 100)}% chance)`,
-        )
+        .map(({ block, entry }) => describeBlockDropSource(block, entry))
         .join(", "),
       hint: "Break the block and the drop pops out; walk over it to pick it up",
     });
@@ -172,6 +188,25 @@ function buildItemUseActionWikiStats(
         hint: block.solid
           ? "Stand on it; walk into it and it blocks you"
           : "Bodies pass straight through it",
+      },
+    ];
+  }
+
+  if (use_action.kind === "consume") {
+    return [
+      {
+        label: "Restores",
+        value: `${use_action.heal_amount} health`,
+        hint: "Right click eats one; the healing lands gradually rather than at once",
+      },
+      {
+        label: "Over",
+        value: formatSeconds(use_action.heal_duration_seconds),
+        hint: "Eating again while still mending adds to what is left to heal",
+      },
+      {
+        label: "Rate",
+        value: `${Math.round((use_action.heal_amount / use_action.heal_duration_seconds) * 10) / 10} health per second`,
       },
     ];
   }

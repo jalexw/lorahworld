@@ -4,7 +4,9 @@
  * waterballs respectively), and the buildable
  * voxel blocks (each places its block type onto the world's block grid —
  * including the portal block, which opens a gateway to another world, and
- * the ground decorations: grass tufts, wildflowers and loose stones).
+ * the ground decorations: grass tufts, wildflowers, loose stones, and plain
+ * or berry-laden bushes), plus the food: berries gathered from berry bushes,
+ * eaten to slowly mend wounds.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -19,6 +21,9 @@ export const itemTypeIds = [
   "tall_grass",
   "flower",
   "stones",
+  "bush",
+  "berry_bush",
+  "berries",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

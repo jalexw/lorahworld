@@ -3,9 +3,11 @@
 // What breaking a block leaves on the ground. Like the item registry this is
 // data: each block type lists the item stacks it may drop, each with a
 // chance, and the game state builder rolls them when a block breaks. Every
-// block drops the item that places it back, so building material is never
-// destroyed by mining it — and leaves sometimes shed a tree stick, which is
-// how a player who spawned with empty pockets finds their first weapon.
+// block drops a block item back, so building material is never destroyed by
+// mining it — leaves sometimes shed a tree stick, which is how a player who
+// spawned with empty pockets finds their first weapon, and a berry bush
+// drops its berries (the first food) plus the bare bush, so the berries a
+// world grew are finite rather than farmed by replanting.
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { ItemTypeId } from "./ItemTypeId";
@@ -14,12 +16,30 @@ export interface IBlockDropEntry {
   readonly item_type_id: ItemTypeId;
   /** Probability in (0, 1] that this entry drops when the block breaks. */
   readonly chance: number;
-  /** How many items the drop holds (defaults to one). */
-  readonly quantity?: number;
+  /**
+   * How many items the drop holds: a fixed count, or an inclusive
+   * `[min, max]` range rolled uniformly per break. Defaults to one.
+   */
+  readonly quantity?: number | readonly [min: number, max: number];
 }
 
 /** How often breaking leaves also drops a tree stick. */
 export const LEAVES_STICK_DROP_CHANCE = 0.25 as const satisfies number;
+
+/** How many berries a broken berry bush drops (inclusive range). */
+export const BERRY_BUSH_BERRY_DROP_RANGE = [1, 4] as const satisfies readonly [
+  number,
+  number,
+];
+
+/**
+ * Block types whose guaranteed block drop is a *different* block item than
+ * the one that places them (everything else drops itself). A berry bush,
+ * picked clean, leaves the bare bush behind.
+ */
+export const BLOCK_DROP_REPLACEMENTS: Partial<Record<BlockType, BlockType>> = {
+  BERRY_BUSH: "BUSH",
+};
 
 export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = {
   DIRT: [{ item_type_id: "dirt_block", chance: 1 }],
@@ -34,6 +54,11 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   TALL_GRASS: [{ item_type_id: "tall_grass", chance: 1 }],
   FLOWER: [{ item_type_id: "flower", chance: 1 }],
   STONES: [{ item_type_id: "stones", chance: 1 }],
+  BUSH: [{ item_type_id: "bush", chance: 1 }],
+  BERRY_BUSH: [
+    { item_type_id: "berries", chance: 1, quantity: BERRY_BUSH_BERRY_DROP_RANGE },
+    { item_type_id: "bush", chance: 1 },
+  ],
 };
 
 export interface IRolledBlockDrop {
@@ -44,10 +69,19 @@ export interface IRolledBlockDrop {
 /** Random source in [0, 1); injectable so tests can pin the roll. */
 export type TDropRoll = () => number;
 
+/** The smallest and largest stack an entry can drop. */
+export function blockDropQuantityRange(
+  entry: IBlockDropEntry,
+): [min: number, max: number] {
+  const quantity = entry.quantity ?? 1;
+  return typeof quantity === "number" ? [quantity, quantity] : [quantity[0], quantity[1]];
+}
+
 /**
  * Roll a block type's drop table into the item stacks it drops this time.
  * Entries with a chance of 1 always drop; the others drop when the roll
- * lands under their chance.
+ * lands under their chance. A ranged quantity spends one more roll, spread
+ * uniformly over the inclusive range.
  */
 export function rollBlockDrops(
   block_type: BlockType,
@@ -61,9 +95,12 @@ export function rollBlockDrops(
   const drops: IRolledBlockDrop[] = [];
   for (const entry of table) {
     if (entry.chance >= 1 || roll() < entry.chance) {
+      const [min, max] = blockDropQuantityRange(entry);
+      const quantity: number =
+        max > min ? min + Math.floor(roll() * (max - min + 1)) : min;
       drops.push({
         item_type_id: entry.item_type_id,
-        quantity: entry.quantity ?? 1,
+        quantity: Math.min(max, Math.max(min, quantity)),
       });
     }
   }

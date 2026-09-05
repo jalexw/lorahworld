@@ -30,6 +30,12 @@ export {
   resolveDropInventoryItem,
 } from "./apply-inventory-actions";
 export {
+  resolveConsumeInventoryItem,
+  regeneratePlayerHealth,
+  healthRegenForFood,
+  stackHealthRegen,
+} from "./apply-consume-item";
+export {
   resolveHealPlayer,
   resolveGiveItem,
   type IAdminPlayerCommandOpts,

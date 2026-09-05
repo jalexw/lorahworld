@@ -3,6 +3,7 @@ import type {
   BreakBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
+  ConsumeInventoryItemRequest,
   MoveInventoryItemRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
@@ -21,6 +22,7 @@ export type TGameTickInput =
   | BreakBlockRequest
   | MoveInventoryItemRequest
   | DropInventoryItemRequest
+  | ConsumeInventoryItemRequest
   // Admin per-player commands (heal, give item), answered through the
   // onAdminPlayerCommandResults hook
   | TAdminPlayerCommand;

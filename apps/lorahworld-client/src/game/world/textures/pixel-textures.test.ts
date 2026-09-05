@@ -9,6 +9,9 @@ import {
   TERRAIN_TEXTURE_WORLD_SPAN,
   rasterizeSprite,
   renderBlockFaceTexture,
+  renderBerriesSprite,
+  renderBerryBushSprite,
+  renderBushSprite,
   renderFlowerSprite,
   renderStonesSprite,
   renderSurfaceTexture,
@@ -160,6 +163,9 @@ describe("sprites", () => {
       renderTallGrassSprite(),
       ...FLOWER_VARIANTS.map((variant) => renderFlowerSprite(variant)),
       renderStonesSprite(),
+      renderBushSprite(),
+      renderBerryBushSprite(),
+      renderBerriesSprite(),
     ];
     for (const sprite of sprites) {
       expect(sprite.width).toBe(16);
@@ -174,6 +180,26 @@ describe("sprites", () => {
       expect(opaque).toBeGreaterThan(20);
       expect(opaque).toBeLessThan(200);
     }
+  });
+
+  it("draws the berry bush as the bush with berries on it", () => {
+    const bush = renderBushSprite();
+    const berryBush = renderBerryBushSprite();
+    let differing = 0;
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const a = pixelAt(bush, x, y);
+        const b = pixelAt(berryBush, x, y);
+        // Same silhouette
+        expect(a[3]).toBe(b[3]);
+        if (a.join(",") !== b.join(",")) {
+          differing++;
+          // ...and every difference is a berry (red dominates)
+          expect(b[0]!).toBeGreaterThan(b[1]! + b[2]!);
+        }
+      }
+    }
+    expect(differing).toBeGreaterThanOrEqual(5);
   });
 
   it("gives every flower variant its own petal colour", () => {

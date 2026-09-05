@@ -231,6 +231,9 @@ function handleInput(msg: TWorldInputMessage): void {
     case "dropInventoryItem":
       listeners.dropInventoryItem(msg.request);
       return;
+    case "consumeInventoryItem":
+      listeners.consumeInventoryItem(msg.request);
+      return;
     case "adminPlayerCommand":
       listeners.adminPlayerCommand(msg.command);
       return;

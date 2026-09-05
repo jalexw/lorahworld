@@ -134,6 +134,9 @@ export type { MoveInventoryItemRequest } from './MoveInventoryItemRequest';
 export { createDropInventoryItemRequestSchema } from './DropInventoryItemRequest';
 export type { DropInventoryItemRequest } from './DropInventoryItemRequest';
 
+export { createConsumeInventoryItemRequestSchema } from './ConsumeInventoryItemRequest';
+export type { ConsumeInventoryItemRequest } from './ConsumeInventoryItemRequest';
+
 export { createAnnounceInventoryUpdatedEventSchema } from './AnnounceInventoryUpdatedEvent';
 export type { AnnounceInventoryUpdatedEvent } from './AnnounceInventoryUpdatedEvent';
 

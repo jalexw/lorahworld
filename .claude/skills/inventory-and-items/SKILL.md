@@ -1,6 +1,6 @@
 ---
 name: inventory-and-items
-description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes), the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, and the pocket-swap equip animation and sound. Use when the user mentions items, an item type, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
+description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes), food and the health regeneration it starts, the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, and the pocket-swap equip animation and sound. Use when the user mentions items, an item type, food, eating, berries, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
 ---
 
 # Inventory & items
@@ -9,21 +9,44 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 
 | File | Role |
 | --- | --- |
-| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `fire_staff` / `water_staff` (spell foci), the block items `dirt_block` … `portal_block`, `tall_grass`, `flower`, `stones`. |
-| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools 1, blocks 64). |
-| `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id }` \| `{ kind: "place_block", block_type }` — what using the item does; the combat controls dispatch on this, never on the item id. |
+| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `fire_staff` / `water_staff` (spell foci), the block items `dirt_block` … `portal_block`, `tall_grass`, `flower`, `stones`, `bush`, `berry_bush`, and the food `berries`. |
+| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools 1, blocks and food 64). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`) lives here too. |
+| `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id }` \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` — what using the item does; the combat controls dispatch on this, never on the item id. |
 | `InventoryCapacity.ts` | `HOTBAR_SLOT_COUNT` (10), `INVENTORY_CAPACITY` (40 = hotbar row + three backpack rows; the hotbar is the first ten slots of one inventory). |
 | `IInventory.ts`, `IInventoryItem.ts`, `InventoryItemSchema.ts`, `createInventoryItem.ts` | An item is a *stack* with `quantity`. |
 | `inventory-slots.ts` | Every slot operation both sides share (unit tested): `addItemToInventory` (tops up matching stacks hotbar-first, reports what did not fit), `moveInventoryItem` (move / merge / swap), `removeFromInventorySlot` (splits partial takes). |
 | `InventoryLogEntry.ts` | The inventory log drained per tick. |
-| `block-drops.ts` | Drop tables: every block drops the item that places it; leaves additionally shed a `tree_stick` a quarter of the time. The staves have no drop source yet (admin `/item` command). |
+| `block-drops.ts` | Drop tables: every block drops a block item back — itself, or per `BLOCK_DROP_REPLACEMENTS` a substitute (a berry bush drops `berries`, `BERRY_BUSH_BERRY_DROP_RANGE` = 1–4 rolled uniformly, plus the bare `bush`, so berries are a finite world resource rather than farmed by replanting); leaves additionally shed a `tree_stick` a quarter of the time. Quantities are a number or an inclusive `[min, max]` (`blockDropQuantityRange`). The staves and the `berry_bush` item have no drop source (admin `/item` command). |
 | `DroppedItem.ts` | Dropped item tuning (pickup radius/delays, lifetime, gravity, pop/throw speeds, rest/friction) and the `dropped_items` state schema. |
 | `../GameState/simulation/apply-inventory-actions.ts` | `moveInventoryItem` / `dropInventoryItem` resolution. |
+| `../GameState/simulation/apply-consume-item.ts` | `consumeInventoryItem` resolution (`resolveConsumeInventoryItem`) and the per-tick `regeneratePlayerHealth` step — see "Food" below. |
 | `../GameState/simulation/dropped-items.ts` | `simulateDroppedItems` (gravity to the shared ground sampler — terrain + solid blocks —, friction to rest, expiry; only moved drops are logged) and `collectDroppedItems` (drops past `pickup_ready_tick` go to living players within `DROPPED_ITEM_PICKUP_RADIUS`; partial fits shrink the drop). |
 | `../tests/giveInventoryItem.ts` | Test helper for seeding an inventory. |
 
 Tests: `Inventory/*.test.ts`, `GameState/DroppedItems.test.ts`,
+`GameState/ConsumeItems.test.ts`,
 `apps/lorahworld-server/src/game-loop/GameTickItems.test.ts`.
+
+## Food and health regeneration
+
+Eating is the `consume` use action. Right click with food equipped sends
+`consumeInventoryItem` (slot + timestamp; uid stamped by the server), a
+discrete action-queue input like a drop. `resolveConsumeInventoryItem`
+takes one from the stack and writes a `health_regen` record
+(`{ remaining, per_tick }`, `ServerPlayerState.ts`) onto the player: the
+item's `heal_amount` spread evenly over `heal_duration_seconds` of ticks.
+It is ignored — the food kept — for dead players, non-food slots, and a
+player already at full health. Eating again while an effect runs *stacks*:
+the amounts add and the faster rate wins (`stackHealthRegen`), so nothing
+is wasted and nothing heals in one gulp. `regenerateHealth()` in the
+builder (called by the tick right after `regenerateMana`) pays the effect
+out per living player, capped at `max_health`; healing that would overflow
+is forfeited with the effect, and a respawn's fresh player state carries no
+effect. The tick's `playerStateUpdated` carries `health_regen_remaining`
+while an effect runs; the HUD health bar (`hud/health-bar.ts`,
+`PlayerInfoPanel.tsx`) draws a pulsing ghost ahead of the fill for it. The
+client plays the `eat_food` sound and the `casting` one-shot on a bite and
+paces bites locally; the server is the authority on everything else.
 
 ## The inventory is server-authoritative
 
@@ -62,7 +85,7 @@ pinned once resting).
 
 Each item type registers an R3F model (grip at origin, length along +Y):
 `TreeStickModel.tsx`, `FireStaffModel.tsx`, `WaterStaffModel.tsx`,
-`BlockItemModel.tsx`; `HeldItemModel.tsx` picks by item type and
+`BlockItemModel.tsx` (every block item, bushes included), `BerriesModel.tsx`; `HeldItemModel.tsx` picks by item type and
 `HeldItemGrip.ts` holds the per-type forward carry tilt
 (`getHeldItemForwardTiltRadians`). The equipped item is attached to the hand
 joint inside the animated arm rig (`SwappableHeldItem.tsx`, mounted by
@@ -86,5 +109,5 @@ stays mounted under the first-person view model.
 
 1. Add the id to `ItemTypeId.ts` and its `ITEM_TYPES` entry (name, description, icon under `public/items` or `public/spells`, `use_action`, `max_stack_size`).
 2. Add its model in `game/items/` and register it in `HeldItemModel.tsx` (block items reuse `BlockItemModel`); add a grip override in `HeldItemGrip.ts` if needed.
-3. Give it a source: a drop table entry in `block-drops.ts`, or it stays admin-only via `/item`.
+3. Give it a source: a drop table entry in `block-drops.ts`, or it stays admin-only via `/item`. For food, set `use_action: { kind: "consume", ... }` and nothing else is needed: the controls, server resolution, HUD and wiki all dispatch on the action.
 4. `/docs/items` documents it from the registry; the character editor's "Held item" selector previews it automatically.

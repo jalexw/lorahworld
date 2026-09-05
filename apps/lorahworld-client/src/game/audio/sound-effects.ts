@@ -5,13 +5,17 @@ export type SoundEffectId =
   | "melee_attack"
   | "cast_spell"
   | "take_damage"
-  | "equip_swap";
+  | "equip_swap"
+  | "eat_food";
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
  * from `start_hz` to `end_hz` over the layer's duration, so a falling sweep
  * reads as a swing or an impact and a rising one as a wind-up or a release.
  */
+/** Time between the two bites of the eating sound. */
+const EAT_FOOD_SECOND_BITE_DELAY_SECONDS = 0.16;
+
 export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   // A stick swung through the air: a downward band-passed noise whoosh with
   // a short low tone giving the swing some body.
@@ -120,6 +124,51 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
         peak_gain: 0.14,
       },
     ],
+  },
+
+  eat_food: {
+  // Eating berries: two quick, soft crunches — short low-passed noise bursts
+  // with a falling filter, the second a touch quieter — each with a muted
+  // low tone underneath so the bite has some body. Deliberately gentle: a
+  // snack, not a hit.
+  layers: [
+    {
+      kind: "noise",
+      filter_type: "lowpass",
+      filter_frequency: { start_hz: 2200, end_hz: 500 },
+      filter_q: 1.1,
+      duration_seconds: 0.09,
+      attack_seconds: 0.005,
+      peak_gain: 0.3,
+    },
+    {
+      kind: "tone",
+      waveform: "triangle",
+      frequency: { start_hz: 180, end_hz: 110 },
+      duration_seconds: 0.08,
+      attack_seconds: 0.005,
+      peak_gain: 0.1,
+    },
+    {
+      kind: "noise",
+      filter_type: "lowpass",
+      filter_frequency: { start_hz: 1900, end_hz: 450 },
+      filter_q: 1.1,
+      delay_seconds: EAT_FOOD_SECOND_BITE_DELAY_SECONDS,
+      duration_seconds: 0.09,
+      attack_seconds: 0.005,
+      peak_gain: 0.24,
+    },
+    {
+      kind: "tone",
+      waveform: "triangle",
+      frequency: { start_hz: 160, end_hz: 100 },
+      delay_seconds: EAT_FOOD_SECOND_BITE_DELAY_SECONDS,
+      duration_seconds: 0.08,
+      attack_seconds: 0.005,
+      peak_gain: 0.08,
+    },
+  ],
   },
 };
 

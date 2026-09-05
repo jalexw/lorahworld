@@ -6,6 +6,7 @@ import TreeStickModel from "./TreeStickModel";
 import FireStaffModel from "./FireStaffModel";
 import WaterStaffModel from "./WaterStaffModel";
 import BlockItemModel from "./BlockItemModel";
+import BerriesModel from "./BerriesModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -29,6 +30,9 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   tall_grass: () => <BlockItemModel block_type="TALL_GRASS" />,
   flower: () => <BlockItemModel block_type="FLOWER" />,
   stones: () => <BlockItemModel block_type="STONES" />,
+  bush: () => <BlockItemModel block_type="BUSH" />,
+  berry_bush: () => <BlockItemModel block_type="BERRY_BUSH" />,
+  berries: BerriesModel,
 };
 
 export interface HeldItemModelProps {

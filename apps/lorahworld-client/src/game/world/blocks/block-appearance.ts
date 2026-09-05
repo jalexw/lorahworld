@@ -13,6 +13,8 @@ import {
   Color,
   DodecahedronGeometry,
   DoubleSide,
+  Float32BufferAttribute,
+  IcosahedronGeometry,
   MeshStandardMaterial,
   PlaneGeometry,
 } from "three";
@@ -24,7 +26,9 @@ import {
   type BlockType,
 } from "@lorahworld/common/Blocks";
 import {
+  BERRY_COLOR,
   BLOCK_TYPE_COLORS,
+  BUSH_FOLIAGE_COLOR,
   LEAVES_OPACITY,
   PORTAL_EMISSIVE_COLOR,
   PORTAL_EMISSIVE_INTENSITY,
@@ -87,6 +91,95 @@ function createRockPileGeometry(): BufferGeometry {
   return merged;
 }
 
+/**
+ * Stamp one flat colour onto every vertex of a geometry, so lumps of
+ * different colours can be merged into a single geometry (one draw call per
+ * instanced mesh) and drawn with a `vertexColors` material.
+ */
+function paintGeometry(geometry: BufferGeometry, color: string): BufferGeometry {
+  const { r, g, b } = new Color(color);
+  const count: number = geometry.getAttribute("position").count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    colors[i * 3] = r;
+    colors[i * 3 + 1] = g;
+    colors[i * 3 + 2] = b;
+  }
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/**
+ * The foliage of a bush: a few overlapping rounded lumps, squashed a little,
+ * making a low shrub that stands on the origin plane and stays inside the
+ * unit cell footprint (the widest lump reaches 0.46 from the centre).
+ */
+const BUSH_FOLIAGE_LUMPS = [
+  { radius: 0.34, at: [0, 0.3, 0] },
+  { radius: 0.26, at: [0.2, 0.25, 0.12] },
+  { radius: 0.24, at: [-0.19, 0.24, -0.14] },
+  { radius: 0.22, at: [0.05, 0.27, -0.22] },
+  { radius: 0.2, at: [-0.13, 0.28, 0.2] },
+] as const;
+
+/** How much the foliage lumps are flattened vertically. */
+const BUSH_FOLIAGE_SQUASH = 0.85;
+
+/**
+ * Where the berries of a berry bush sit: on the outside of a foliage lump,
+ * given as the lump's index and a direction from its centre. Spread around
+ * the top and sides so the bush reads as berry-laden from every angle.
+ */
+const BUSH_BERRIES: readonly { lump: number; direction: readonly [number, number, number] }[] = [
+  { lump: 0, direction: [0.2, 1, 0.3] },
+  { lump: 0, direction: [-0.7, 0.6, 0.4] },
+  { lump: 0, direction: [0.3, 0.5, -0.9] },
+  { lump: 1, direction: [0.9, 0.5, 0.4] },
+  { lump: 1, direction: [0.4, 0.9, 0.7] },
+  { lump: 2, direction: [-0.9, 0.5, -0.3] },
+  { lump: 2, direction: [-0.3, 0.8, -0.8] },
+  { lump: 3, direction: [0.6, 0.7, -0.6] },
+  { lump: 4, direction: [-0.5, 0.8, 0.8] },
+];
+
+/** Radius of one berry on a berry bush. */
+const BUSH_BERRY_RADIUS = 0.05;
+
+/**
+ * A bush (foliage lumps in the foliage green) or a berry bush (the same
+ * foliage studded with red berries), merged into one vertex-coloured
+ * geometry standing on the origin plane.
+ */
+function createBushGeometry(berries: boolean): BufferGeometry {
+  const parts: BufferGeometry[] = BUSH_FOLIAGE_LUMPS.map(({ radius, at }) => {
+    const lump = new IcosahedronGeometry(radius, 1);
+    lump.scale(1, BUSH_FOLIAGE_SQUASH, 1);
+    lump.translate(at[0], at[1], at[2]);
+    return paintGeometry(lump, BUSH_FOLIAGE_COLOR);
+  });
+  if (berries) {
+    for (const { lump, direction } of BUSH_BERRIES) {
+      const { radius, at } = BUSH_FOLIAGE_LUMPS[lump]!;
+      const length = Math.hypot(direction[0], direction[1], direction[2]);
+      const berry = new IcosahedronGeometry(BUSH_BERRY_RADIUS, 0);
+      // Sit the berry just proud of the (squashed) lump surface
+      berry.translate(
+        at[0] + (direction[0] / length) * radius * 0.95,
+        at[1] + (direction[1] / length) * radius * BUSH_FOLIAGE_SQUASH * 0.95,
+        at[2] + (direction[2] / length) * radius * 0.95,
+      );
+      parts.push(paintGeometry(berry, BERRY_COLOR));
+    }
+  }
+  const merged = mergeGeometries(parts, false);
+  if (!merged) {
+    throw new Error("Failed to merge bush geometries");
+  }
+  parts.forEach((part) => part.dispose());
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 const geometries: Partial<Record<BlockShape, BufferGeometry>> = {};
 
 /**
@@ -107,6 +200,12 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "rock_pile":
         geometry = createRockPileGeometry();
         break;
+      case "bush":
+        geometry = createBushGeometry(false);
+        break;
+      case "berry_bush":
+        geometry = createBushGeometry(true);
+        break;
     }
     geometries[shape] = geometry;
   }
@@ -122,7 +221,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * A fresh material for one variant of a block type. Textured cubes carry
  * their pixel-art face texture (white tint, so the texture shows as
  * authored); untextured ones (the portal) their flat colour; plants their
- * cut-out sprite; stones a flat-shaded rock grey.
+ * cut-out sprite; stones a flat-shaded rock grey; bushes their baked-in
+ * vertex colours (foliage green, berry red).
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -149,6 +249,13 @@ export function createBlockMaterial(
   if (shape === "rock_pile") {
     return new MeshStandardMaterial({
       color: new Color(BLOCK_TYPE_COLORS[block_type]),
+      roughness: 0.9,
+      flatShading: true,
+    });
+  }
+  if (shape === "bush" || shape === "berry_bush") {
+    return new MeshStandardMaterial({
+      vertexColors: true,
       roughness: 0.9,
       flatShading: true,
     });

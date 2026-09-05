@@ -14,6 +14,11 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
       max_mana: z.number().nonnegative(),
       /** The player's current stat block (see the PlayerStats registry). */
       stats: createPlayerStatsSchema(z),
+      /**
+       * Health still owed by an active regeneration effect (eaten food);
+       * absent when nothing is regenerating. Lets the HUD show mending.
+       */
+      health_regen_remaining: z.number().positive().optional(),
     })
     .required({
       type: true,

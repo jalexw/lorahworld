@@ -11,6 +11,7 @@ import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
 import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
+import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import { createEmptyInventorySlots } from "@/Inventory/inventory-slots";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
@@ -31,6 +32,8 @@ import {
   resolveBreakBlock,
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
+  resolveConsumeInventoryItem,
+  regeneratePlayerHealth,
   resolveHealPlayer,
   resolveGiveItem,
   simulateDroppedItems,
@@ -685,6 +688,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     resolveDropInventoryItem(this.droppedItemSimulationOpts(), request);
   }
 
+  /** Eat one food item: starts (or tops up) the player's health regen. */
+  public applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void {
+    resolveConsumeInventoryItem(this.droppedItemSimulationOpts(), request);
+  }
+
   /** Fly / land dropped items, then hand collectable ones to nearby players. */
   public updateDroppedItems(): void {
     simulateDroppedItems(this.droppedItemSimulationOpts());
@@ -743,6 +751,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         playerState.mana + manaPerTick,
       );
     }
+  }
+
+  /** Pay out one tick of every living player's food-driven health regen. */
+  public regenerateHealth(): void {
+    regeneratePlayerHealth(this._state, [...this.livingPlayers]);
   }
 
   public updateProjectiles(): void {

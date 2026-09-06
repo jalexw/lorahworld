@@ -8,6 +8,7 @@
 import {
   createWorldDefinitionSchema,
   DEFAULT_MOB_SPAWNING_SETTING,
+  DEFAULT_WORLD_MOVEMENT_FRICTION,
   type WorldDefinition,
   type WorldTimeOverride,
 } from "@lorahworld/common/WorldDefinition";
@@ -24,6 +25,8 @@ export const WORLD_ROW_COLUMNS = [
   "time_override_at_ms",
   "time_override_by_uid",
   "mob_spawning",
+  "ground_friction",
+  "air_friction",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -39,6 +42,11 @@ export interface ISelectedWorldRow {
   // NOT NULL DEFAULT 'standard' since migration 00009; null tolerated for
   // rows read before the migration has been applied
   mob_spawning: string | null;
+  // NOT NULL with defaults since migration 00011; null tolerated for rows
+  // read before the migration has been applied. double precision may
+  // surface as a string depending on the driver.
+  ground_friction: string | number | null;
+  air_friction: string | number | null;
 }
 
 /**
@@ -82,6 +90,14 @@ export function parseWorldRow(
     time_epoch_ms: Number(row.time_epoch_ms),
     time_override: toWorldTimeOverride(row),
     mob_spawning: row.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
+    ground_friction:
+      row.ground_friction === null
+        ? DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction
+        : Number(row.ground_friction),
+    air_friction:
+      row.air_friction === null
+        ? DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction
+        : Number(row.air_friction),
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

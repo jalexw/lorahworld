@@ -7,6 +7,7 @@ import {
   createMobSpawningSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
+import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
 
 export const MIN_TICKRATE = 20 as const satisfies number;
 /**
@@ -86,6 +87,12 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_mob_spawning: createMobSpawningSettingSchema(z).describe(
         "Mob spawning setting used for the default world and new worlds without a setting specified ('peaceful' worlds never spawn mobs).",
       ),
+      default_ground_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "Per-second ground friction used for the default world and new worlds without one specified (see physics/MovementFriction.ts).",
+      ),
+      default_air_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "Per-second air friction used for the default world and new worlds without one specified (see physics/MovementFriction.ts).",
+      ),
 
     })
     .required({
@@ -106,6 +113,8 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_world_id: true,
       default_terrain_generator: true,
       default_mob_spawning: true,
+      default_ground_friction: true,
+      default_air_friction: true,
     })
     .strict();
 }

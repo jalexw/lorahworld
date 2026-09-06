@@ -11,6 +11,7 @@ import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import useUserId from "@/hooks/useActiveUserUid";
 import { applyLocalPlayerSpeedStat } from "@/game/hooks/useSyncLocalPlayerSpeedStat";
+import { applyLocalPlayerFrictionMultiplier } from "@/game/hooks/useSyncLocalPlayerFrictionMultiplier";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
@@ -45,8 +46,10 @@ function useHandleOnPlayerMovedEvent(): void {
             playerMoveEvent.position,
             playerMoveEvent.velocity,
           );
-          // addPlayer starts at the neutral speed; pick the stat back up
+          // addPlayer starts at the neutral speed and friction; pick the
+          // stat and the multiplier back up
           applyLocalPlayerSpeedStat(physicsEngine, uid);
+          applyLocalPlayerFrictionMultiplier(physicsEngine, uid);
         }
         physicsEngine.reconcile(
           uid,

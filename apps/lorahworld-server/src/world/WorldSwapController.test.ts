@@ -30,6 +30,8 @@ function storedWorld(id: string): WorldDefinition {
     time_epoch_ms: 1_000,
     time_override: null,
     mob_spawning: "standard",
+    ground_friction: 6,
+    air_friction: 1.2,
   };
 }
 

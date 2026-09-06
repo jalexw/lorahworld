@@ -12,7 +12,7 @@ world's epoch" into a daylight cycle phase (0 sunrise, 0.25 noon, 0.5 sunset,
 0.75 midnight), broadcast every tick in `timeSync` and rendered by the
 client's `game/world/DayNightCycle.tsx`. `WorldDefinition.ts` is the world
 row shape (id, name, terrain generator, `time_epoch_ms`, override fields,
-`mob_spawning`).
+`mob_spawning`, `ground_friction`, `air_friction`).
 
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override
@@ -23,6 +23,33 @@ and an unloaded world picks it up on boot.
 override (`db/queries/worlds/setWorldTimeOverride.ts`) and pushes the
 resolved epoch into every live worker (`WorldManager.setWorldTimeEpoch` →
 `setWorldTimeEpoch` worker message → `GameLoop.setWorldTimeEpochMs`).
+
+## Movement friction
+
+Each world stores `ground_friction` and `air_friction` (`worlds` row,
+migration 00011): per-second coefficients on players' horizontal velocity
+(`packages/lorahworld-common/src/physics/MovementFriction.ts` — each fixed
+1/60 s step keeps `1 - friction * dt`; 0 is frictionless, 60 stops a player in
+one step; the defaults 6 / 1.2 reproduce the original hardcoded 0.9 / 0.98).
+Ground friction sets the top speed the movement force balances against; air
+friction is what applies while jumping *or running down a slope steep enough
+to leave the ground* — the reason players used to pick up huge speed on
+hills. The values flow: `worlds` row → `ILoadedWorldTerrain.movement_friction`
+→ the worker `init` message → `createDefaultGameState(world, settings)` →
+`state.ground_friction` / `state.air_friction`, read by
+`updatePlayerPositions` and announced on every `timeSync` (the client's
+`TimeSyncProvider` pushes them into the prediction engine's
+`setMovementFriction`). New worlds take `DEFAULT_GROUND_FRICTION` /
+`DEFAULT_AIR_FRICTION` (`utils/config.ts`, `.env.example`; a default world
+naming a test world takes the fixture's `movement_friction`), and the worlds
+page shows them. Retuning an existing world today means updating its row and
+reloading the world; there is no admin command yet.
+
+Per-player friction is a separate multiplier: `ServerPlayerState.friction_multiplier`
+(absent = 1) scales the world's coefficients for that player alone and is
+broadcast in `playerStateUpdated` so `useSyncLocalPlayerFrictionMultiplier`
+keeps prediction in step. A frictionless spell or ability sets it to 0 (and
+restores it later) — nothing else needs touching.
 
 ## Admins
 

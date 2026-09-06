@@ -1,6 +1,7 @@
 // post-tick-broadcast.ts
 
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
+import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@lorahworld/common/physics";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import type {
   PlayerAppearanceDefinition,
@@ -223,6 +224,10 @@ export default function postTickBroadcast({
         // Every joined player has a stat block; the default stands in for
         // the window between a leave being processed and the state pruned
         stats: state.player_stats[uid] ?? createDefaultPlayerStats(),
+        // Neutral unless a spell/ability has scaled this player's friction
+        friction_multiplier:
+          player_state.friction_multiplier ??
+          DEFAULT_PLAYER_FRICTION_MULTIPLIER,
         // Only while food is still mending them, so the HUD can show it
         ...(player_state.health_regen && player_state.health_regen.remaining > 0
           ? { health_regen_remaining: player_state.health_regen.remaining }
@@ -353,6 +358,10 @@ export default function postTickBroadcast({
       // never report a negative world time.
       world_time: Math.max(0, timestamp - world_time_epoch_ms),
       day_length: getWorldDayLengthMs(config),
+      // The world's friction rides along so clients predict with the values
+      // the server simulates with (fresh on join, after a swap, or a retune)
+      ground_friction: state.ground_friction,
+      air_friction: state.air_friction,
     });
   }
   broadcastTime();

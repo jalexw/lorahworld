@@ -9,6 +9,7 @@ import type { TerrainDefinition } from "@/Terrain";
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import generateUniqueTerrainId from "@/Terrain/ChunkTerrainGenerator/generateUniqueTerrainId";
 import type { ITestWorldDefinition } from "./ITestWorldDefinition";
+import { DEFAULT_WORLD_MOVEMENT_FRICTION } from "@/WorldDefinition";
 
 export const FLAT_TEST_WORLD_GENERATOR_ID = "test_flat_v1" as const;
 export const FLAT_TEST_WORLD_ID = "test-flat" as const;
@@ -48,6 +49,7 @@ export const FlatTestWorld: ITestWorldDefinition = {
   description: FlatTestWorldTerrainGenerator.description,
   // Non-combat fixture: nothing may interrupt whatever a test is exercising
   mob_spawning: "peaceful",
+  movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   terrain_generator: FlatTestWorldTerrainGenerator,
 };
 

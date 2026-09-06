@@ -14,6 +14,7 @@ import TimeSyncProvider from "@/providers/TimeSyncProvider";
 import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents";
 import useHandlePlayerStateUpdatedEvent from "@/game/hooks/useHandlePlayerStateUpdatedEvent";
 import useSyncLocalPlayerSpeedStat from "@/game/hooks/useSyncLocalPlayerSpeedStat";
+import useSyncLocalPlayerFrictionMultiplier from "@/game/hooks/useSyncLocalPlayerFrictionMultiplier";
 import useHandleChatMessageEvent from "@/game/hooks/useHandleChatMessageEvent";
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
@@ -42,6 +43,7 @@ function GameLogicAfterControllerConnected({
   useHandlePlayerSpawnEvents();
   useHandlePlayerStateUpdatedEvent();
   useSyncLocalPlayerSpeedStat();
+  useSyncLocalPlayerFrictionMultiplier();
   useHandleChatMessageEvent();
   useHandleCombatEvents();
   useHandleBlockUpdateEvents();

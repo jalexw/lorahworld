@@ -71,6 +71,11 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
           : "Mobs spawn near living players on the normal interval",
     },
     {
+      label: "Movement friction",
+      value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
+      hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",
+    },
+    {
       label: "Determinism",
       value: "Seed-independent",
       hint: "Lays out the exact same scene whatever the world id, so tests can assert on exact coordinates",

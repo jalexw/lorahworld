@@ -1,4 +1,5 @@
 import { createWorldIdSchema } from "@/WorldDefinition";
+import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
 import type { z as zod } from "zod";
 
 export function createWorldTimeSyncEventSchema(z: typeof zod) {
@@ -17,6 +18,15 @@ export function createWorldTimeSyncEventSchema(z: typeof zod) {
         .number()
         .positive()
         .describe("Real milliseconds for one in-game day to pass in this world."),
+      // The world's movement friction rides along on the per-tick sync (like
+      // day_length) so a client always predicts with the live values — on
+      // join, after a world swap, and after an admin retunes them.
+      ground_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "The world's per-second ground friction on players' horizontal velocity (0 = frictionless).",
+      ),
+      air_friction: createMovementFrictionCoefficientSchema(z).describe(
+        "The world's per-second air friction on players' horizontal velocity (0 = frictionless).",
+      ),
       type: z.literal("timeSync"),
     })
     .required({
@@ -25,6 +35,8 @@ export function createWorldTimeSyncEventSchema(z: typeof zod) {
       world: true,
       world_time: true,
       day_length: true,
+      ground_friction: true,
+      air_friction: true,
       type: true,
     })
     .strict();

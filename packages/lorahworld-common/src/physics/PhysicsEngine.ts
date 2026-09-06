@@ -3,7 +3,14 @@ import type { IPhysicsEngine } from "./IPhysicsEngine";
 import {
   updatePlayerPosition,
   PHYSICS_FIXED_TIMESTEP,
+  type IPlayerMovementFrictionOpts,
 } from "./updatePlayerPosition";
+import {
+  DEFAULT_MOVEMENT_FRICTION,
+  DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+  sanitizeMovementFrictionCoefficient,
+  type IMovementFriction,
+} from "./MovementFriction";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 
 interface PlayerPhysicsState {
@@ -12,6 +19,7 @@ interface PlayerPhysicsState {
   input: ClientControlsInput | null;
   inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
   movementSpeedMultiplier: number;
+  frictionMultiplier: number;
 }
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
@@ -20,9 +28,35 @@ export class PhysicsEngine implements IPhysicsEngine {
   private players: Map<string, PlayerPhysicsState> = new Map();
   private accumulator: number = 0;
   private groundHeightSampler: TGroundHeightSampler | undefined = undefined;
+  private movementFriction: IMovementFriction = { ...DEFAULT_MOVEMENT_FRICTION };
 
   setGroundHeightSampler(sampler: TGroundHeightSampler | null): void {
     this.groundHeightSampler = sampler ?? undefined;
+  }
+
+  setMovementFriction(friction: IMovementFriction): void {
+    this.movementFriction = {
+      ground_friction: sanitizeMovementFrictionCoefficient(
+        friction.ground_friction,
+        DEFAULT_MOVEMENT_FRICTION.ground_friction,
+      ),
+      air_friction: sanitizeMovementFrictionCoefficient(
+        friction.air_friction,
+        DEFAULT_MOVEMENT_FRICTION.air_friction,
+      ),
+    };
+  }
+
+  getMovementFriction(): IMovementFriction {
+    return { ...this.movementFriction };
+  }
+
+  private frictionFor(player: PlayerPhysicsState): IPlayerMovementFrictionOpts {
+    return {
+      ground_friction: this.movementFriction.ground_friction,
+      air_friction: this.movementFriction.air_friction,
+      multiplier: player.frictionMultiplier,
+    };
   }
 
   addPlayer(id: string, position: [number, number, number], velocity: [number, number, number]): void {
@@ -32,6 +66,7 @@ export class PhysicsEngine implements IPhysicsEngine {
       input: null,
       inputBuffer: [],
       movementSpeedMultiplier: 1,
+      frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
     });
   }
 
@@ -58,6 +93,22 @@ export class PhysicsEngine implements IPhysicsEngine {
 
   getPlayerMovementSpeedMultiplier(id: string): number {
     return this.players.get(id)?.movementSpeedMultiplier ?? 1;
+  }
+
+  setPlayerFrictionMultiplier(id: string, multiplier: number): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.frictionMultiplier =
+      Number.isFinite(multiplier) && multiplier >= 0
+        ? multiplier
+        : DEFAULT_PLAYER_FRICTION_MULTIPLIER;
+  }
+
+  getPlayerFrictionMultiplier(id: string): number {
+    return (
+      this.players.get(id)?.frictionMultiplier ??
+      DEFAULT_PLAYER_FRICTION_MULTIPLIER
+    );
   }
 
   bufferInput(id: string, input: ClientControlsInput): void {
@@ -93,6 +144,7 @@ export class PhysicsEngine implements IPhysicsEngine {
         player.velocity,
         this.groundHeightSampler,
         player.movementSpeedMultiplier,
+        this.frictionFor(player),
       );
       player.position = newPos;
       player.velocity = newVel;
@@ -112,6 +164,7 @@ export class PhysicsEngine implements IPhysicsEngine {
           player.velocity,
           this.groundHeightSampler,
           player.movementSpeedMultiplier,
+          this.frictionFor(player),
         );
         player.position = newPos;
         player.velocity = newVel;

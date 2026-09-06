@@ -7,7 +7,8 @@ import { subscribeWithSelector } from "zustand/middleware";
 
 /**
  * What the server broadcasts about a player each tick: health and mana with
- * their (stat-scaled, so per-player) maximums, plus the player's stat block.
+ * their (stat-scaled, so per-player) maximums, the player's stat block, and
+ * their friction multiplier (1 unless a spell/ability has changed it).
  */
 export interface PlayerStatesStoreItem
   extends Omit<PlayerStateUpdatedEvent, "type" | "uid"> {}
@@ -46,6 +47,8 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
             mana: playerState.mana,
             max_mana: playerState.max_mana,
             stats: playerState.stats,
+            friction_multiplier: playerState.friction_multiplier,
+            health_regen_remaining: playerState.health_regen_remaining,
           },
         },
       }))

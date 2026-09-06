@@ -4,20 +4,20 @@ import {
   MAX_PLAYER_STEP_UP_HEIGHT,
   type TGroundHeightSampler,
 } from "@/Terrain/TerrainGeometry";
+import { PHYSICS_FIXED_TIMESTEP } from "./PhysicsTimestep";
+import {
+  DEFAULT_AIR_FRICTION,
+  DEFAULT_GROUND_FRICTION,
+  DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+  movementFrictionRetentionPerStep,
+  sanitizeMovementFrictionCoefficient,
+} from "./MovementFriction";
 
 const FLAT_WORLD_GROUND_SAMPLER: TGroundHeightSampler = () =>
   DEFAULT_GROUND_HEIGHT;
 
 /** Tolerance when deciding whether the player is standing on the ground */
 const ON_GROUND_EPSILON = 1e-3;
-
-/**
- * Fixed simulation timestep. Every call to updatePlayerPosition advances the
- * player by exactly this much simulated time, so anything driving the
- * simulation (the server tick loop, client-side prediction) must call it once
- * per elapsed 1/60s of real time for simulated time to track real time.
- */
-const PHYSICS_FIXED_TIMESTEP = 1 / 60;
 
 /**
  * Grounded players moving slower than this with no movement input held are
@@ -37,20 +37,53 @@ const STOP_SPEED = 0.5;
  */
 const CROUCH_MOVEMENT_SPEED_MULTIPLIER = 0.4;
 
+/**
+ * The friction a player's horizontal velocity is subject to this step: the
+ * world's per-second coefficients (see `MovementFriction.ts`; the defaults
+ * reproduce the original hardcoded feel) scaled by the player's own
+ * multiplier (1 = the world's friction, 0 = frictionless, e.g. under a
+ * spell). Every field is optional so callers that do not care get the
+ * defaults, and non-finite or negative values are treated as the default
+ * rather than poisoning the simulation.
+ */
+export interface IPlayerMovementFrictionOpts {
+  ground_friction?: number;
+  air_friction?: number;
+  multiplier?: number;
+}
+
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
   velocity: [number, number, number],
   sampleGroundHeight?: TGroundHeightSampler,
   movementSpeedMultiplier: number = 1,
+  friction: IPlayerMovementFrictionOpts = {},
 ): [position: [number, number, number], velocity: [number, number, number]] {
   // Physics constants
   const BASE_MOVEMENT_SPEED = 50.0; // Increased for more responsive movement
   const JUMP_FORCE = 8.0; // Slightly higher jump
   const GRAVITY = -25.0; // Slightly stronger gravity
-  const GROUND_FRICTION = 0.9; // Less aggressive friction
-  const AIR_FRICTION = 0.98; // Much less air resistance
   const DELTA_TIME = PHYSICS_FIXED_TIMESTEP;
+  // Fraction of horizontal velocity kept per step on the ground / in the air
+  const frictionMultiplier: number =
+    friction.multiplier ?? DEFAULT_PLAYER_FRICTION_MULTIPLIER;
+  const GROUND_FRICTION: number = movementFrictionRetentionPerStep(
+    sanitizeMovementFrictionCoefficient(
+      friction.ground_friction,
+      DEFAULT_GROUND_FRICTION,
+    ),
+    frictionMultiplier,
+    DELTA_TIME,
+  );
+  const AIR_FRICTION: number = movementFrictionRetentionPerStep(
+    sanitizeMovementFrictionCoefficient(
+      friction.air_friction,
+      DEFAULT_AIR_FRICTION,
+    ),
+    frictionMultiplier,
+    DELTA_TIME,
+  );
 
   const sampleGround: TGroundHeightSampler =
     sampleGroundHeight ?? FLAT_WORLD_GROUND_SAMPLER;
@@ -117,9 +150,9 @@ function updatePlayerPosition(
   vy += GRAVITY * DELTA_TIME;
 
   // Apply friction
-  const friction = onGround ? GROUND_FRICTION : AIR_FRICTION;
-  vx *= friction;
-  vz *= friction;
+  const retainedVelocity: number = onGround ? GROUND_FRICTION : AIR_FRICTION;
+  vx *= retainedVelocity;
+  vz *= retainedVelocity;
 
   // Come to a complete stop once slow enough with no movement input held
   const hasMovementInput: boolean = !!(

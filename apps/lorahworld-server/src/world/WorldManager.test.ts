@@ -105,6 +105,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
         terrain_generator: "hills_v1",
         time_epoch_ms: Date.now(),
         mob_spawning: "standard",
+        movement_friction: { ground_friction: 6, air_friction: 1.2 },
       };
     },
     createPersistenceQueue(worldId: string): WorldPersistenceQueue {

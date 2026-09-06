@@ -72,4 +72,10 @@ renders a live turntable from the registry.
 
 **Add a stat-scaled effect:** see the `player-stats` skill.
 
+**Add a movement effect (frictionless dash, ice skating, slow):** set the
+player's `friction_multiplier` in `state.player_states[uid]` (0 =
+frictionless, 1 = the world's friction; see the `worlds-and-admin` skill) and
+restore it when the effect ends; it already reaches the client's prediction
+engine through `playerStateUpdated`.
+
 Rebuild the common package before testing the apps.

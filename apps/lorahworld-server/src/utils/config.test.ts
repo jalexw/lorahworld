@@ -4,6 +4,7 @@ import {
   parseGameServerPassword,
   parseInsecureUidAuthFlag,
   resolveDefaultMobSpawning,
+  resolveDefaultMovementFriction,
   resolveDefaultTerrainGeneratorId,
   toPublicServerConfig,
   type LorahworldServerRuntimeConfig,
@@ -13,7 +14,12 @@ import {
   BRIDGE_TEST_WORLD_ID,
   FLAT_TEST_WORLD_GENERATOR_ID,
   FLAT_TEST_WORLD_ID,
+  resolveTestWorld,
 } from "@lorahworld/common/TestWorlds";
+import {
+  DEFAULT_AIR_FRICTION,
+  DEFAULT_GROUND_FRICTION,
+} from "@lorahworld/common/physics";
 import {
   DefaultChunkRenderDistance,
   DefaultClientMaxRenderDistance,
@@ -257,6 +263,81 @@ describe("resolveDefaultMobSpawning", () => {
   });
 });
 
+describe("resolveDefaultMovementFriction", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to the shipped friction for ordinary worlds when both variables are %p",
+    (raw_value) => {
+      expect(
+        resolveDefaultMovementFriction({
+          raw_ground_friction: raw_value,
+          raw_air_friction: raw_value,
+          default_world_id: "lorahworld",
+        }),
+      ).toEqual({
+        ground_friction: DEFAULT_GROUND_FRICTION,
+        air_friction: DEFAULT_AIR_FRICTION,
+      });
+    },
+  );
+
+  test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
+    "a default world id naming test world '%s' implies its own friction",
+    (world_id) => {
+      expect(
+        resolveDefaultMovementFriction({
+          raw_ground_friction: undefined,
+          raw_air_friction: undefined,
+          default_world_id: world_id,
+        }),
+      ).toEqual(resolveTestWorld(world_id)!.movement_friction);
+    },
+  );
+
+  test("each coefficient can be configured on its own", () => {
+    expect(
+      resolveDefaultMovementFriction({
+        raw_ground_friction: "12.5",
+        raw_air_friction: undefined,
+        default_world_id: "lorahworld",
+      }),
+    ).toEqual({ ground_friction: 12.5, air_friction: DEFAULT_AIR_FRICTION });
+    expect(
+      resolveDefaultMovementFriction({
+        raw_ground_friction: undefined,
+        raw_air_friction: "0",
+        default_world_id: BRIDGE_TEST_WORLD_ID,
+      }),
+    ).toEqual({
+      ground_friction: resolveTestWorld(BRIDGE_TEST_WORLD_ID)!.movement_friction
+        .ground_friction,
+      air_friction: 0,
+    });
+  });
+
+  test.each(["-1", "NaN", "Infinity", "sticky", "61"])(
+    "throws on the invalid ground friction %p",
+    (raw_ground_friction) => {
+      expect(() =>
+        resolveDefaultMovementFriction({
+          raw_ground_friction,
+          raw_air_friction: undefined,
+          default_world_id: "lorahworld",
+        }),
+      ).toThrow(/DEFAULT_GROUND_FRICTION/);
+    },
+  );
+
+  test("throws on an invalid air friction, naming its variable", () => {
+    expect(() =>
+      resolveDefaultMovementFriction({
+        raw_ground_friction: undefined,
+        raw_air_friction: "-0.5",
+        default_world_id: "lorahworld",
+      }),
+    ).toThrow(/DEFAULT_AIR_FRICTION/);
+  });
+});
+
 describe("toPublicServerConfig", () => {
   const runtimeConfig: LorahworldServerRuntimeConfig = {
     environment: "test",
@@ -279,6 +360,8 @@ describe("toPublicServerConfig", () => {
     default_world_id: "lorahworld",
     default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
     default_mob_spawning: "standard",
+    default_ground_friction: 6,
+    default_air_friction: 1.2,
   };
 
   test("strips the server-only fields and keeps everything else", () => {

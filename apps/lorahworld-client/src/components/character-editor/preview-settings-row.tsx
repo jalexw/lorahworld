@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@schemavaults/ui";
-import { Settings2 } from "lucide-react";
+import { Grid3x3, Rotate3d, Settings2 } from "lucide-react";
 import useShouldDisplayViewportGrid from "@/components/character-editor/hooks/useShouldDisplayViewportGrid";
 import useIsPreviewRotating, {
   useSetIsPreviewRotating,
@@ -20,7 +20,10 @@ function ViewportGridSetting(): ReactElement {
 
   return (
     <div className="flex items-center justify-between gap-4 rounded-md border p-3">
-      <label className="text-sm font-medium">Grid</label>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <Grid3x3 className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
+        Grid
+      </label>
       <Button
         variant={grid.showViewportGrid ? "default" : "outline"}
         size="sm"
@@ -40,7 +43,13 @@ function AutoRotateSetting(): ReactElement {
 
   return (
     <div className="flex items-center justify-between gap-4 rounded-md border p-3">
-      <label className="text-sm font-medium">Auto-rotate</label>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <Rotate3d
+          className="w-4 h-4 text-muted-foreground"
+          aria-hidden="true"
+        />
+        Auto-rotate
+      </label>
       <Button
         variant={isRotating ? "default" : "outline"}
         size="sm"

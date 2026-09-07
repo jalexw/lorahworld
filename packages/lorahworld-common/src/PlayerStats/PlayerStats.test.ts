@@ -35,7 +35,7 @@ describe("Player stat registry", () => {
     ]);
   });
 
-  test("the six starting stats exist", () => {
+  test("the eight starting stats exist", () => {
     for (const stat_id of [
       "attack",
       "defense",
@@ -43,6 +43,8 @@ describe("Player stat registry", () => {
       "stamina",
       "fire_magic",
       "water_magic",
+      "wind_magic",
+      "earth_magic",
     ]) {
       expect(isPlayerStatId(stat_id)).toBeTrue();
     }
@@ -103,6 +105,8 @@ describe("Stat modifiers", () => {
     expect(scaleMeleeDamage(10, base)).toBe(10);
     expect(scaleSpellDamage(25, base, "fire_magic")).toBe(25);
     expect(scaleSpellDamage(25, base, "water_magic")).toBe(25);
+    expect(scaleSpellDamage(25, base, "wind_magic")).toBe(25);
+    expect(scaleSpellDamage(25, base, "earth_magic")).toBe(25);
     expect(mitigateDamageByDefense(8, base)).toBe(8);
     expect(getMovementSpeedMultiplier(base)).toBe(1);
     expect(scaleMaxHealth(100, base)).toBe(100);
@@ -116,11 +120,14 @@ describe("Stat modifiers", () => {
       speed: PLAYER_STAT_BASE_VALUE * 2,
       stamina: PLAYER_STAT_BASE_VALUE * 2,
       fire_magic: PLAYER_STAT_BASE_VALUE * 2,
+      earth_magic: PLAYER_STAT_BASE_VALUE * 2,
     };
     expect(scaleMeleeDamage(10, doubled)).toBe(20);
     expect(scaleSpellDamage(25, doubled, "fire_magic")).toBe(50);
-    // water magic was left at base, so water spells are unchanged
+    expect(scaleSpellDamage(25, doubled, "earth_magic")).toBe(50);
+    // water and wind magic were left at base, so their spells are unchanged
     expect(scaleSpellDamage(25, doubled, "water_magic")).toBe(25);
+    expect(scaleSpellDamage(25, doubled, "wind_magic")).toBe(25);
     expect(mitigateDamageByDefense(8, doubled)).toBe(4);
     expect(getMovementSpeedMultiplier(doubled)).toBe(2);
     expect(scaleMaxHealth(100, doubled)).toBe(200);

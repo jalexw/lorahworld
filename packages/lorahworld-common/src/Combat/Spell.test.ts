@@ -45,18 +45,37 @@ describe("Spell registry", () => {
   test("isSpellId accepts registered ids and rejects anything else", () => {
     expect(isSpellId("fireball")).toBeTrue();
     expect(isSpellId("waterball")).toBeTrue();
+    expect(isSpellId("wind_gust")).toBeTrue();
+    expect(isSpellId("rock_blast")).toBeTrue();
     expect(isSpellId("frostbolt")).toBeFalse();
     expect(isSpellId("")).toBeFalse();
     expect(isSpellId(null)).toBeFalse();
     expect(isSpellId(42)).toBeFalse();
   });
 
-  test("fire and water spells are governed by their own magic stat", () => {
+  test("every elemental spell is governed by its own magic stat", () => {
     expect(getSpellDefinition("fireball").governing_stat).toBe("fire_magic");
     expect(getSpellDefinition("waterball").governing_stat).toBe("water_magic");
+    expect(getSpellDefinition("wind_gust").governing_stat).toBe("wind_magic");
+    expect(getSpellDefinition("rock_blast").governing_stat).toBe("earth_magic");
     expect(getSpellDefinition("waterball").projectile.projectile_type_id).toBe(
       "waterball",
     );
+    expect(getSpellDefinition("wind_gust").projectile.projectile_type_id).toBe(
+      "wind_gust",
+    );
+    expect(getSpellDefinition("rock_blast").projectile.projectile_type_id).toBe(
+      "rock_blast",
+    );
+  });
+
+  test("every projectile type is launched by exactly one spell", () => {
+    for (const projectile_type_id of projectileTypeIds) {
+      const launchers = listSpellDefinitions().filter(
+        (spell) => spell.projectile.projectile_type_id === projectile_type_id,
+      );
+      expect(launchers).toHaveLength(1);
+    }
   });
 
   test("getSpellDefinition throws for an unregistered spell", () => {

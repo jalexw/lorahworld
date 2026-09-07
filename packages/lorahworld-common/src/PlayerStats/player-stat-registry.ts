@@ -61,6 +61,20 @@ export const PLAYER_STATS: Record<PlayerStatId, PlayerStatDefinition> = {
     category: "magic",
     base_value: PLAYER_STAT_BASE_VALUE,
   },
+  wind_magic: {
+    stat_id: "wind_magic",
+    display_name: "Wind Magic",
+    description: "Scales the damage of wind spells.",
+    category: "magic",
+    base_value: PLAYER_STAT_BASE_VALUE,
+  },
+  earth_magic: {
+    stat_id: "earth_magic",
+    display_name: "Earth Magic",
+    description: "Scales the damage of earth spells.",
+    category: "magic",
+    base_value: PLAYER_STAT_BASE_VALUE,
+  },
 };
 
 export function getPlayerStatDefinition(

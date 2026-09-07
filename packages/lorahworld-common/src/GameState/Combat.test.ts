@@ -29,6 +29,8 @@ import {
 const config = MockServerConfig;
 const FIREBALL: SpellDefinition = getSpellDefinition("fireball");
 const WATERBALL: SpellDefinition = getSpellDefinition("waterball");
+const WIND_GUST: SpellDefinition = getSpellDefinition("wind_gust");
+const ROCK_BLAST: SpellDefinition = getSpellDefinition("rock_blast");
 
 function joinRequestFor(uid: string, name: string): WorldJoinRequest {
   return {
@@ -253,6 +255,50 @@ describe("Player stats", () => {
     expect(waterball.damage).toBeCloseTo(WATERBALL.projectile.damage * 1.5, 9);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - WATERBALL.mana_cost,
+    );
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("Wind Magic scales a wind gust but not a rock blast", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.wind_magic = PLAYER_STAT_BASE_VALUE * 2;
+
+    builder.applyCastSpell(spellCastFrom(uid, "wind_gust", 0, 0));
+    const gust = Object.values(state.projectiles)[0]!;
+    expect(gust.projectile_type_id).toBe("wind_gust");
+    expect(gust.damage).toBe(WIND_GUST.projectile.damage * 2);
+    expect(state.player_states[uid]!.mana).toBe(
+      config.max_mana - WIND_GUST.mana_cost,
+    );
+
+    // Clear the cooldown so the second cast is not refused
+    state.player_states[uid]!.cast_ready_tick = 0;
+    state.player_states[uid]!.mana = config.max_mana;
+    builder.applyCastSpell(spellCastFrom(uid, "rock_blast", 0, 0));
+    const rock = Object.values(state.projectiles).find(
+      (projectile) => projectile.projectile_type_id === "rock_blast",
+    )!;
+    expect(rock).toBeDefined();
+    expect(rock.damage).toBe(ROCK_BLAST.projectile.damage);
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("Earth Magic scales a rock blast", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.earth_magic = PLAYER_STAT_BASE_VALUE * 1.5;
+
+    builder.applyCastSpell(spellCastFrom(uid, "rock_blast", 0, 0));
+
+    const rock = Object.values(state.projectiles)[0]!;
+    expect(rock.projectile_type_id).toBe("rock_blast");
+    expect(rock.damage).toBeCloseTo(ROCK_BLAST.projectile.damage * 1.5, 9);
+    expect(rock.velocity[2]).toBeCloseTo(ROCK_BLAST.projectile.speed);
+    expect(state.player_states[uid]!.mana).toBe(
+      config.max_mana - ROCK_BLAST.mana_cost,
     );
     expect(isValidGameState(state)).toBeTrue();
   });

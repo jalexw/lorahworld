@@ -31,6 +31,22 @@ const EFFECT_STYLES = {
     durationMs: 400,
     lightIntensity: 8,
   },
+  // A gust scatters wide and fast, but there is little to light
+  wind_gust_impact: {
+    color: "#b8f5e6",
+    coreColor: "#f2fffb",
+    radius: 1.6,
+    durationMs: 320,
+    lightIntensity: 3,
+  },
+  // A boulder shatters into a tight, dusty burst with no glow of its own
+  rock_blast_impact: {
+    color: "#8c7351",
+    coreColor: "#d9c9a2",
+    radius: 1.2,
+    durationMs: 500,
+    lightIntensity: 2,
+  },
   mob_death: {
     color: "#b8f5c0",
     coreColor: "#ffffff",

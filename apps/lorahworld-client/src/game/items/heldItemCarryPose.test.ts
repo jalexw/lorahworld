@@ -42,6 +42,8 @@ describe("getHeldItemGrip", () => {
     for (const id of [
       "fire_staff",
       "water_staff",
+      "wind_staff",
+      "earth_staff",
       "stone_axe",
       "tree_stick",
     ] as const) {
@@ -51,9 +53,11 @@ describe("getHeldItemGrip", () => {
 
   test("swapping staves, or stick for axe, does not move the arm", () => {
     const fire = getHeldItemGrip("fire_staff");
-    const water = getHeldItemGrip("water_staff");
-    expect(water.shoulder_raise_radians).toBe(fire.shoulder_raise_radians);
-    expect(water.elbow_bend_radians).toBe(fire.elbow_bend_radians);
+    for (const id of ["water_staff", "wind_staff", "earth_staff"] as const) {
+      const staff = getHeldItemGrip(id);
+      expect(staff.shoulder_raise_radians).toBe(fire.shoulder_raise_radians);
+      expect(staff.elbow_bend_radians).toBe(fire.elbow_bend_radians);
+    }
     const stick = getHeldItemGrip("tree_stick");
     const axe = getHeldItemGrip("stone_axe");
     expect(axe.shoulder_raise_radians).toBe(stick.shoulder_raise_radians);

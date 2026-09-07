@@ -16,6 +16,8 @@ export const playerStatIds = [
   "stamina",
   "fire_magic",
   "water_magic",
+  "wind_magic",
+  "earth_magic",
 ] as const satisfies readonly string[];
 
 export type PlayerStatId = (typeof playerStatIds)[number];

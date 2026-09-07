@@ -3,6 +3,8 @@ import type { ProjectileTypeId } from "@lorahworld/common/Combat";
 import type { CombatEffectKind } from "@/stores/useCombatEffectsStore";
 import FireballProjectile from "./FireballProjectile";
 import WaterballProjectile from "./WaterballProjectile";
+import WindGustProjectile from "./WindGustProjectile";
+import RockBlastProjectile from "./RockBlastProjectile";
 
 export interface ProjectileModelProps {
   projectile_id: string;
@@ -28,6 +30,8 @@ export const PROJECTILE_MODELS: Record<
 > = {
   fireball: { Model: FireballProjectile, impact_effect: "fireball_impact" },
   waterball: { Model: WaterballProjectile, impact_effect: "waterball_impact" },
+  wind_gust: { Model: WindGustProjectile, impact_effect: "wind_gust_impact" },
+  rock_blast: { Model: RockBlastProjectile, impact_effect: "rock_blast_impact" },
 };
 
 export function getProjectileModel(

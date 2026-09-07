@@ -88,9 +88,10 @@ export function canItemMine(
  * mines when the crosshair is on a block and swings otherwise.
  *
  * Right click "uses" the equipped item: it places a block item's block into
- * the aimed-at grid cell, or eats one of a food item (it does nothing for
- * anything else); the request names the equipped slot, since the server
- * takes the block or the food out of the inventory.
+ * the aimed-at grid cell, eats one of a food item, or casts a spell focus's
+ * secondary spell (the healing staff's self-mend) if it has one — it does
+ * nothing for anything else. Block and food requests name the equipped
+ * slot, since the server takes the block or the food out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
  * reach, and cell rules are enforced server-side; the local gates here just
@@ -156,11 +157,55 @@ export default function useCombatControls(): void {
         : undefined;
 
       const now: number = performance.now();
+      const { yaw, pitchByMode } = useCameraOrientationStore.getState();
+
+      /**
+       * Cast one of the equipped focus's spells along the camera's aim. The
+       * server enforces mana, the shared cast cooldown and full health for a
+       * self-heal; the gates here just skip casts it would refuse anyway.
+       */
+      const castSpell = (spell: SpellDefinition): void => {
+        if (now < castReadyAtMs) {
+          return;
+        }
+        if (playerState && playerState.mana < spell.mana_cost) {
+          return;
+        }
+        // Nothing to mend: the server keeps the mana, so skip the cast
+        if (
+          spell.effect.kind === "self_heal" &&
+          playerState &&
+          playerState.health >= playerState.max_health
+        ) {
+          return;
+        }
+        castReadyAtMs = now + spell.cooldown_seconds * 1000;
+        const mode = useCameraViewModeStore.getState().mode;
+        useLocalPlayerCombatStore
+          .getState()
+          .triggerAction("casting", CAST_ACTION_ANIMATION_SECONDS * 1000);
+        playSoundEffect("cast_spell");
+        connection.castSpell({
+          type: "castSpell",
+          uid,
+          spell_id: spell.spell_id,
+          yaw,
+          pitch: pitchByMode[mode],
+          timestamp: Date.now(),
+        });
+      };
 
       // Right click: "use" the equipped item, Minecraft-style — for a block
       // item that means placing its block into the aimed-at cell, for food
-      // it means eating one.
+      // it means eating one, for a focus with a second spell it means
+      // casting that one (a self-mend).
       if (event.button === 2) {
+        if (useAction?.kind === "spell") {
+          if (useAction.secondary_spell_id !== undefined) {
+            castSpell(getSpellDefinition(useAction.secondary_spell_id));
+          }
+          return;
+        }
         if (useAction?.kind === "consume") {
           if (now < eatReadyAtMs) {
             return;
@@ -271,8 +316,6 @@ export default function useCombatControls(): void {
         return;
       }
 
-      const { yaw, pitchByMode } = useCameraOrientationStore.getState();
-
       // Left click with anything but a weapon or spell focus (a block item,
       // food, an inert item, or an empty hand) is the "attack" on blocks:
       // mining, for as long as the button is held. A melee tool (the axe)
@@ -317,30 +360,7 @@ export default function useCombatControls(): void {
         }
 
         case "spell": {
-          if (now < castReadyAtMs) {
-            return;
-          }
-          const spell: SpellDefinition = getSpellDefinition(
-            useAction.spell_id,
-          );
-          // Skip casts the server would refuse anyway for lack of mana
-          if (playerState && playerState.mana < spell.mana_cost) {
-            return;
-          }
-          castReadyAtMs = now + spell.cooldown_seconds * 1000;
-          const mode = useCameraViewModeStore.getState().mode;
-          useLocalPlayerCombatStore
-            .getState()
-            .triggerAction("casting", CAST_ACTION_ANIMATION_SECONDS * 1000);
-          playSoundEffect("cast_spell");
-          connection.castSpell({
-            type: "castSpell",
-            uid,
-            spell_id: spell.spell_id,
-            yaw,
-            pitch: pitchByMode[mode],
-            timestamp: Date.now(),
-          });
+          castSpell(getSpellDefinition(useAction.spell_id));
           return;
         }
 

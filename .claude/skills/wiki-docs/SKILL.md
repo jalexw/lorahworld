@@ -14,8 +14,8 @@ landing page).
 
 | Page | Walks | Stats helper | Anchor |
 | --- | --- | --- | --- |
-| `/docs/items` | `ITEM_TYPES` — described by `use_action` (a melee weapon quotes the melee tuning, a spell focus inherits its spell's cost/damage); shows stack size and the blocks that drop it | `item-wiki-stats.ts` | `#item-<id>` |
-| `/docs/spells` | `SPELLS` — lists the items that cast each spell by filtering the item registry, links the governing stat | `spell-wiki-stats.ts` | `#spell-<id>` |
+| `/docs/items` | `ITEM_TYPES` — described by `use_action` (a melee weapon quotes the melee tuning, a spell focus inherits its spell's cost and damage or healing — per click when it carries a `secondary_spell_id`); shows stack size and the blocks that drop it | `item-wiki-stats.ts` | `#item-<id>` |
+| `/docs/spells` | `SPELLS` — stats per `effect` kind (`describeSpellPower` / `describeSpellEffect`: damage or healing on hit plus flight numbers for a projectile, the target for a self-heal), lists the items that cast each spell on either click by filtering the item registry, links the governing stat | `spell-wiki-stats.ts` | `#spell-<id>` |
 | `/docs/stats` | `PLAYER_STATS` — base value, range, effect, and the spells a magic stat governs | `player-stat-wiki-stats.ts` | `#stat-<id>` |
 | `/docs/mobs` | `MOB_TYPES` — with a live 3D turntable | `mob-wiki-stats.ts` | `#mob-<id>` |
 | `/docs/terrain-generators` | `listTerrainGenerators()` (display name, description, tuning constants) plus a "Test world generators" section from `listTestWorldTerrainGenerators()` tagged "Test only" with TestWorlds registry stats | `terrain-generator-wiki-stats.ts` | `#terrain-generator-<id>` |

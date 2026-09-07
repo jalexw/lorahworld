@@ -22,6 +22,7 @@ export {
   getPlayerStatRatio,
   scaleMeleeDamage,
   scaleSpellDamage,
+  scaleSpellHealing,
   mitigateDamageByDefense,
   getMovementSpeedMultiplier,
   scaleMaxHealth,

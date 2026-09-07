@@ -17,6 +17,7 @@ import type {
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
+  AnnounceEntityHealedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
   AnnounceBlockBreakingStartedEvent,
@@ -41,6 +42,7 @@ export interface IGameTickStateBroadcaster {
   projectileSpawned(e: AnnounceProjectileSpawnedEvent): void;
   projectileRemoved(e: AnnounceProjectileRemovedEvent): void;
   entityDamaged(e: AnnounceEntityDamagedEvent): void;
+  entityHealed(e: AnnounceEntityHealedEvent): void;
   blockPlaced(e: AnnounceBlockPlacedEvent): void;
   blockBroken(e: AnnounceBlockBrokenEvent): void;
   blockBreakingStarted(e: AnnounceBlockBreakingStartedEvent): void;

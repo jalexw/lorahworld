@@ -61,7 +61,7 @@ const MELEE_TOOL_CARRY_POSE = {
 } as const;
 
 /**
- * The carry pose both staves share, so switching staves does not move the
+ * The carry pose every staff shares, so switching staves does not move the
  * arm: the arm held well out in front with the forearm raised toward
  * horizontal, planting the staff upright ahead of the character.
  */
@@ -104,6 +104,10 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
     ...STAFF_CARRY_POSE,
   },
   earth_staff: {
+    forward_tilt_radians: 0.2,
+    ...STAFF_CARRY_POSE,
+  },
+  healing_staff: {
     forward_tilt_radians: 0.2,
     ...STAFF_CARRY_POSE,
   },

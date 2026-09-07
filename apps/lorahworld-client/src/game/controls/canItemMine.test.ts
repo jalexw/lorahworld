@@ -20,5 +20,6 @@ describe("canItemMine", () => {
     expect(canItemMine(getItemTypeDefinition("water_staff"))).toBe(false);
     expect(canItemMine(getItemTypeDefinition("wind_staff"))).toBe(false);
     expect(canItemMine(getItemTypeDefinition("earth_staff"))).toBe(false);
+    expect(canItemMine(getItemTypeDefinition("healing_staff"))).toBe(false);
   });
 });

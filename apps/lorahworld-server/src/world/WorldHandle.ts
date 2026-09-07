@@ -410,6 +410,9 @@ export class WorldHandle {
       case "entityDamaged":
         room.emit("entityDamaged", message.payload);
         return;
+      case "entityHealed":
+        room.emit("entityHealed", message.payload);
+        return;
       case "blockPlaced":
         room.emit("blockPlaced", message.payload);
         return;

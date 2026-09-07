@@ -295,6 +295,17 @@ export default function postTickBroadcast({
             server_tick,
           });
           continue;
+        case "entityHealed":
+          broadcaster.entityHealed({
+            type: "entityHealed",
+            world: world_id,
+            target: entry.target,
+            source: entry.source,
+            amount: entry.amount,
+            position: entry.position,
+            server_tick,
+          });
+          continue;
         case "mobDespawned":
           broadcaster.mobDespawned({
             type: "mobDespawned",

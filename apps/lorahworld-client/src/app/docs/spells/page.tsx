@@ -22,6 +22,7 @@ import {
 } from "@lorahworld/common/PlayerStats";
 import {
   buildSpellWikiStats,
+  describeSpellEffect,
   DocsArticleHeader,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
@@ -32,7 +33,7 @@ import {
 } from "@/components/docs";
 
 const SPELLS_DESCRIPTION =
-  "Every spell a character can cast: what it costs, how often it can be cast, and how its projectile flies.";
+  "Every spell a character can cast: what it costs, how often it can be cast, and what it does — how its projectile flies, or whom it mends.";
 
 function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
   const stats: WikiStat[] = buildSpellWikiStats(spell);
@@ -57,6 +58,7 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
           <CardDescription>{spell.description}</CardDescription>
           <div className="flex flex-row flex-wrap items-center gap-2">
             <Badge variant="default">{spell.mana_cost} mana</Badge>
+            <Badge variant="outline">{describeSpellEffect(spell)}</Badge>
             <Link
               href={`/docs/stats#${playerStatWikiAnchorId(spell.governing_stat)}`}
               className="inline-flex"
@@ -108,12 +110,15 @@ export default function DocsSpellsPage(): ReactElement {
       <DocsArticleHeader title="Spells" description={SPELLS_DESCRIPTION}>
         <p className="text-sm text-muted-foreground">
           Casting spends mana, which refills on its own at{" "}
-          {MANA_REGEN_PER_SECOND} per second while you are alive. A cast is
-          aimed with the camera and launches a projectile that flies in a
+          {MANA_REGEN_PER_SECOND} per second while you are alive. Most spells
+          are aimed with the camera and launch a projectile that flies in a
           straight line until it hits an entity, hits the terrain, or runs out
-          of time. The server checks your mana and cooldown, so a cast it
+          of time — wounding what it strikes, or, for a healing orb, mending
+          it (a mob included, and never its own caster). A self-heal skips the
+          projectile and mends the caster on the spot, and cannot be cast at
+          full health. The server checks your mana and cooldown, so a cast it
           refuses simply never happens. Each spell is governed by one of the
-          caster&apos;s magic stats, which scales its damage — see{" "}
+          caster&apos;s magic stats, which scales its damage or healing — see{" "}
           <Link href="/docs/stats" className="underline underline-offset-2">
             Stats
           </Link>

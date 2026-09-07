@@ -10,15 +10,26 @@ import type { BlockType } from "@/Blocks/BlockType";
  * Click mapping follows the Minecraft convention — left click is the
  * "attack" hand (melee swings, spell casts, and mining the aimed-at block
  * while a block item or food is held), right click is the "use" hand
- * (placing the held block item, eating the held food).
+ * (placing the held block item, eating the held food, casting a spell
+ * focus's secondary spell).
  *
  * Item types without a use action do nothing when clicked.
  */
 export type ItemUseAction =
   /** Swing the item as a melee weapon (left click). */
   | { readonly kind: "melee" }
-  /** Cast the named spell (left click; see the shared spell registry). */
-  | { readonly kind: "spell"; readonly spell_id: SpellId }
+  /**
+   * Cast the named spell (left click; see the shared spell registry). A
+   * focus may carry a second spell for right click — the "use" hand — which
+   * is where a self-cast (a mend) belongs, so one staff can both send
+   * healing out along the aim and turn it on its bearer.
+   */
+  | {
+      readonly kind: "spell";
+      readonly spell_id: SpellId;
+      /** Cast on right click, if the focus has a second spell. */
+      readonly secondary_spell_id?: SpellId;
+    }
   /**
    * A buildable block: right click places a voxel block of the given type
    * into the aimed-at lattice cell, left click breaks (mines) the aimed-at

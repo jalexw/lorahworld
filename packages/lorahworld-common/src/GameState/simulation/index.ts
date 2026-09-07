@@ -11,6 +11,7 @@ export type {
 } from "./combat-simulation-opts";
 
 export { damagePlayer, damageMob } from "./apply-damage";
+export { healPlayer, healMob } from "./apply-healing";
 export { resolveMeleeAttack } from "./apply-melee-attack";
 export { resolveSpellCast } from "./apply-cast-spell";
 export {

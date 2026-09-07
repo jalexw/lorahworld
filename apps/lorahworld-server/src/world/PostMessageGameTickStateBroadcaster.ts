@@ -18,6 +18,7 @@ import type {
   AnnounceProjectileSpawnedEvent,
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
+  AnnounceEntityHealedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
   AnnounceBlockBreakingStartedEvent,
@@ -106,6 +107,11 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public entityDamaged(e: AnnounceEntityDamagedEvent): void {
     this.post({ type: "broadcast", event: "entityDamaged", payload: e });
+    return;
+  }
+
+  public entityHealed(e: AnnounceEntityHealedEvent): void {
+    this.post({ type: "broadcast", event: "entityHealed", payload: e });
     return;
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   SPELLS,
   getSpellDefinition,
+  getSpellProjectile,
   isSpellId,
   listSpellDefinitions,
   spellIds,
@@ -25,7 +26,7 @@ describe("Spell registry", () => {
     );
   });
 
-  test("every spell has a sane cost, cooldown, and projectile", () => {
+  test("every spell has a sane cost, cooldown, and effect", () => {
     for (const definition of listSpellDefinitions()) {
       expect(definition.mana_cost).toBeGreaterThanOrEqual(0);
       expect(definition.cooldown_seconds).toBeGreaterThan(0);
@@ -33,12 +34,23 @@ describe("Spell registry", () => {
       expect(definition.icon_path.startsWith("/")).toBe(true);
       expect(isPlayerStatId(definition.governing_stat)).toBeTrue();
 
-      const { projectile } = definition;
-      expect(projectileTypeIds).toContain(projectile.projectile_type_id);
-      expect(projectile.damage).toBeGreaterThan(0);
-      expect(projectile.speed).toBeGreaterThan(0);
-      expect(projectile.lifetime_seconds).toBeGreaterThan(0);
-      expect(projectile.hit_radius).toBeGreaterThan(0);
+      const { effect } = definition;
+      switch (effect.kind) {
+        case "projectile":
+          expect(projectileTypeIds).toContain(effect.projectile_type_id);
+          expect(effect.impact.amount).toBeGreaterThan(0);
+          expect(effect.speed).toBeGreaterThan(0);
+          expect(effect.lifetime_seconds).toBeGreaterThan(0);
+          expect(effect.hit_radius).toBeGreaterThan(0);
+          break;
+        case "self_heal":
+          expect(effect.heal_amount).toBeGreaterThan(0);
+          break;
+        default: {
+          const _exhaustive: never = effect;
+          throw new Error(`Unknown spell effect ${String(_exhaustive)}`);
+        }
+      }
     }
   });
 
@@ -47,32 +59,50 @@ describe("Spell registry", () => {
     expect(isSpellId("waterball")).toBeTrue();
     expect(isSpellId("wind_gust")).toBeTrue();
     expect(isSpellId("rock_blast")).toBeTrue();
+    expect(isSpellId("healing_orb")).toBeTrue();
+    expect(isSpellId("mend")).toBeTrue();
     expect(isSpellId("frostbolt")).toBeFalse();
     expect(isSpellId("")).toBeFalse();
     expect(isSpellId(null)).toBeFalse();
     expect(isSpellId(42)).toBeFalse();
   });
 
-  test("every elemental spell is governed by its own magic stat", () => {
-    expect(getSpellDefinition("fireball").governing_stat).toBe("fire_magic");
-    expect(getSpellDefinition("waterball").governing_stat).toBe("water_magic");
-    expect(getSpellDefinition("wind_gust").governing_stat).toBe("wind_magic");
-    expect(getSpellDefinition("rock_blast").governing_stat).toBe("earth_magic");
-    expect(getSpellDefinition("waterball").projectile.projectile_type_id).toBe(
-      "waterball",
-    );
-    expect(getSpellDefinition("wind_gust").projectile.projectile_type_id).toBe(
-      "wind_gust",
-    );
-    expect(getSpellDefinition("rock_blast").projectile.projectile_type_id).toBe(
-      "rock_blast",
-    );
+  test("every elemental spell is governed by its own magic stat and wounds on impact", () => {
+    for (const [spell_id, stat_id] of [
+      ["fireball", "fire_magic"],
+      ["waterball", "water_magic"],
+      ["wind_gust", "wind_magic"],
+      ["rock_blast", "earth_magic"],
+    ] as const) {
+      const spell = getSpellDefinition(spell_id);
+      expect(spell.governing_stat).toBe(stat_id);
+      const projectile = getSpellProjectile(spell);
+      expect(projectile).not.toBeNull();
+      expect(projectile!.projectile_type_id).toBe(spell_id);
+      expect(projectile!.impact.kind).toBe("damage");
+    }
+  });
+
+  test("the life spells are governed by Life Magic: the orb heals on impact, the mend heals the caster", () => {
+    const orb = getSpellDefinition("healing_orb");
+    expect(orb.governing_stat).toBe("life_magic");
+    expect(orb.effect).toMatchObject({
+      kind: "projectile",
+      projectile_type_id: "healing_orb",
+      impact: { kind: "heal" },
+    });
+
+    const mend = getSpellDefinition("mend");
+    expect(mend.governing_stat).toBe("life_magic");
+    expect(mend.effect.kind).toBe("self_heal");
+    expect(getSpellProjectile(mend)).toBeNull();
   });
 
   test("every projectile type is launched by exactly one spell", () => {
     for (const projectile_type_id of projectileTypeIds) {
       const launchers = listSpellDefinitions().filter(
-        (spell) => spell.projectile.projectile_type_id === projectile_type_id,
+        (spell) =>
+          getSpellProjectile(spell)?.projectile_type_id === projectile_type_id,
       );
       expect(launchers).toHaveLength(1);
     }

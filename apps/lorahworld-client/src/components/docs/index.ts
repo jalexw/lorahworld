@@ -29,6 +29,8 @@ export {
 } from "./item-wiki-stats";
 export {
   buildSpellWikiStats,
+  describeSpellEffect,
+  describeSpellPower,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
   spellProjectileRange,

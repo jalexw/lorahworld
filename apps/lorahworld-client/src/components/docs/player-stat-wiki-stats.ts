@@ -19,7 +19,7 @@ export const PLAYER_STAT_CATEGORY_LABELS: Record<PlayerStatCategory, string> = {
 };
 
 /**
- * The spells whose damage a stat governs. Derived from the spell registry
+ * The spells a stat governs — whose damage or healing it scales. Derived from the spell registry
  * (each spell names its `governing_stat`) rather than listed on the stat,
  * so a new spell shows up under its magic stat for free.
  */
@@ -79,7 +79,7 @@ export function buildPlayerStatWikiStats(
     stats.push({
       label: "Governs",
       value: spells.map((spell) => spell.display_name).join(", "),
-      hint: "Spells whose damage this stat scales",
+      hint: "Spells whose damage or healing this stat scales",
     });
   }
   return stats;

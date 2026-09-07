@@ -18,10 +18,13 @@ import {
   describeItemUseAction,
   describeMiningSpeed,
 } from "./item-wiki-stats";
+import { getSpellProjectile } from "@lorahworld/common/Combat";
 import { formatSeconds } from "./stat-formatting";
 import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import {
   buildSpellWikiStats,
+  describeSpellEffect,
+  describeSpellPower,
   listItemTypesCastingSpell,
   spellProjectileRange,
 } from "./spell-wiki-stats";
@@ -103,8 +106,29 @@ describe("buildItemWikiStats", () => {
     const stats = buildItemWikiStats(getItemTypeDefinition("fire_staff"));
     expect(statValue(stats, "Mana cost")).toBe(String(spell.mana_cost));
     expect(statValue(stats, "Damage on hit")).toBe(
-      String(spell.projectile.damage),
+      String(getSpellProjectile(spell)!.impact.amount),
     );
+  });
+
+  test("a focus with a spell on each click documents both, labelled by click", () => {
+    const orb = getSpellDefinition("healing_orb");
+    const mend = getSpellDefinition("mend");
+    if (mend.effect.kind !== "self_heal") throw new Error("mend heals the caster");
+    const stats = buildItemWikiStats(getItemTypeDefinition("healing_staff"));
+    expect(describeItemUseAction(getItemTypeDefinition("healing_staff").use_action)).toBe(
+      "Casts Healing Orb / Mend",
+    );
+    expect(statValue(stats, "Left click")).toBe("Casts Healing Orb");
+    expect(statValue(stats, "Left click: Mana cost")).toBe(String(orb.mana_cost));
+    expect(statValue(stats, "Left click: Healing on hit")).toBe(
+      String(getSpellProjectile(orb)!.impact.amount),
+    );
+    expect(statValue(stats, "Right click")).toBe("Casts Mend");
+    expect(statValue(stats, "Right click: Mana cost")).toBe(String(mend.mana_cost));
+    expect(statValue(stats, "Right click: Healing")).toBe(
+      String(mend.effect.heal_amount),
+    );
+    expect(stats.some((stat) => stat.label === "Damage on hit")).toBe(false);
   });
 
   test("every item type in the registry documents itself", () => {
@@ -159,10 +183,36 @@ describe("buildItemWikiStats", () => {
 describe("spell wiki stats", () => {
   test("range is the projectile's speed over its whole lifetime", () => {
     const spell = getSpellDefinition("fireball");
+    const projectile = getSpellProjectile(spell)!;
     expect(spellProjectileRange(spell)).toBeCloseTo(
-      spell.projectile.speed * spell.projectile.lifetime_seconds,
+      projectile.speed * projectile.lifetime_seconds,
     );
     expect(statValue(buildSpellWikiStats(spell), "Range")).toBe("62.5 units");
+    // A self-heal has no projectile, so no range
+    expect(spellProjectileRange(getSpellDefinition("mend"))).toBe(0);
+  });
+
+  test("a healing spell quotes its healing, not damage, and a self-heal has no flight stats", () => {
+    const orb = buildSpellWikiStats(getSpellDefinition("healing_orb"));
+    expect(statValue(orb, "Healing on hit")).toBe(
+      String(getSpellProjectile(getSpellDefinition("healing_orb"))!.impact.amount),
+    );
+    expect(orb.some((stat) => stat.label === "Damage on hit")).toBe(false);
+    expect(orb.some((stat) => stat.label === "Range")).toBe(true);
+    expect(describeSpellEffect(getSpellDefinition("healing_orb"))).toBe(
+      "Healing projectile",
+    );
+
+    const mend = buildSpellWikiStats(getSpellDefinition("mend"));
+    expect(statValue(mend, "Healing")).toBe("30");
+    expect(statValue(mend, "Target")).toBe("The caster");
+    expect(mend.some((stat) => stat.label === "Range")).toBe(false);
+    expect(mend.some((stat) => stat.label === "Projectile speed")).toBe(false);
+    expect(describeSpellEffect(getSpellDefinition("mend"))).toBe("Self-heal");
+    expect(describeSpellPower(getSpellDefinition("fireball"))).toEqual({
+      label: "Damage on hit",
+      value: "25",
+    });
   });
 
   test("every spell in the registry documents itself", () => {
@@ -184,6 +234,13 @@ describe("spell wiki stats", () => {
     expect(
       listItemTypesCastingSpell("rock_blast").map((item) => item.item_type_id),
     ).toEqual(["earth_staff"]);
+    // The healing staff casts both life spells, one per click
+    expect(
+      listItemTypesCastingSpell("healing_orb").map((item) => item.item_type_id),
+    ).toEqual(["healing_staff"]);
+    expect(
+      listItemTypesCastingSpell("mend").map((item) => item.item_type_id),
+    ).toEqual(["healing_staff"]);
   });
 
   test("a spell names the stat that governs its damage", () => {
@@ -199,6 +256,12 @@ describe("spell wiki stats", () => {
     expect(
       statValue(buildSpellWikiStats(getSpellDefinition("rock_blast")), "Governed by"),
     ).toBe("Earth Magic");
+    expect(
+      statValue(buildSpellWikiStats(getSpellDefinition("healing_orb")), "Governed by"),
+    ).toBe("Life Magic");
+    expect(
+      statValue(buildSpellWikiStats(getSpellDefinition("mend")), "Governed by"),
+    ).toBe("Life Magic");
   });
 });
 
@@ -227,6 +290,12 @@ describe("player stat wiki stats", () => {
     expect(
       listSpellsGovernedByStat("earth_magic").map((spell) => spell.spell_id),
     ).toEqual(["rock_blast"]);
+    expect(
+      listSpellsGovernedByStat("life_magic").map((spell) => spell.spell_id),
+    ).toEqual(["healing_orb", "mend"]);
+    expect(
+      statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("life_magic")), "Governs"),
+    ).toBe("Healing Orb, Mend");
     expect(listSpellsGovernedByStat("attack")).toEqual([]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("fire_magic")), "Governs"),

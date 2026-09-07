@@ -14,6 +14,7 @@ import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest";
+import type { SuicideRequest } from "./SuicideRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { SetWeatherResponse } from "./SetWeatherRequest";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
@@ -49,6 +50,14 @@ export interface ClientToServerEvents {
    * players, non-food slots, and players already at full health.
    */
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
+  /**
+   * Kill the player's own character (the chat's `/suicide`): they drop to
+   * zero health at once, unmitigated by Defense, and the ordinary respawn
+   * flow books their spawn. Announced like any death (entityDamaged with the
+   * player as both source and target, then playerSpawnScheduled). Refused
+   * silently for dead or unspawned players.
+   */
+  suicide: (request: SuicideRequest) => void;
   playerLeave: () => void;
   createCharacter: (request: CreateCharacterRequest) => void;
   updateCharacterAppearance: (request: UpdateCharacterAppearanceRequest) => void;

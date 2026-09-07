@@ -242,6 +242,9 @@ function handleInput(msg: TWorldInputMessage): void {
     case "consumeInventoryItem":
       listeners.consumeInventoryItem(msg.request);
       return;
+    case "suicide":
+      listeners.suicide(msg.request);
+      return;
     case "adminPlayerCommand":
       listeners.adminPlayerCommand(msg.command);
       return;

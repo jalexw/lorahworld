@@ -27,6 +27,7 @@ import {
   createMoveInventoryItemRequestSchema,
   createDropInventoryItemRequestSchema,
   createConsumeInventoryItemRequestSchema,
+  createSuicideRequestSchema,
   createSetTimeRequestSchema,
   createSetWeatherRequestSchema,
   createDeleteWorldRequestSchema,
@@ -45,6 +46,7 @@ import {
   type MoveInventoryItemRequest,
   type DropInventoryItemRequest,
   type ConsumeInventoryItemRequest,
+  type SuicideRequest,
   type SetTimeResponse,
   type SetWeatherResponse,
   type QueryWorldsResponse,
@@ -100,6 +102,7 @@ const stopBreakingBlockRequestSchema = createStopBreakingBlockRequestSchema(z);
 const moveInventoryItemRequestSchema = createMoveInventoryItemRequestSchema(z);
 const dropInventoryItemRequestSchema = createDropInventoryItemRequestSchema(z);
 const consumeInventoryItemRequestSchema = createConsumeInventoryItemRequestSchema(z);
+const suicideRequestSchema = createSuicideRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const setWeatherRequestSchema = createSetWeatherRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
@@ -654,6 +657,23 @@ export default function setupConnectionHandlers({
         }
       },
     );
+
+    socket.on("suicide", (request: SuicideRequest): void => {
+      const parsed = suicideRequestSchema.safeParse(request);
+      if (!parsed.success) {
+        error(`Received invalid suicide request from socket '${socket.id}'`);
+        return;
+      }
+      try {
+        // WorldManager stamps the uid from the socket's world association,
+        // so a player can only ever kill their own character
+        worlds.suicide(socket.id, parsed.data);
+      } catch (e: unknown) {
+        error(
+          `Error handling suicide: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    });
 
     socket.on("queryTerrain", (query: QueryTerrainRequest): void => {
       const parsed = queryTerrainRequestSchema.safeParse(query);

@@ -40,6 +40,7 @@ import type {
   GiveItemResponse,
   HealPlayerResponse,
   PlaceBlockRequest,
+  SuicideRequest,
   QueryWorldsResponse,
   SetTimeResponse,
   SetWeatherResponse,
@@ -237,6 +238,8 @@ function setup(
   portalPlacement: { verdict: TPortalPlacementVerdict };
   /** placeBlock requests forwarded into the fake WorldManager. */
   placeBlockCalls: PlaceBlockRequest[];
+  /** suicide requests forwarded into the fake WorldManager, with the socket. */
+  suicideCalls: { socket_id: string; request: SuicideRequest }[];
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -255,6 +258,7 @@ function setup(
     { isActive: boolean; playerCount: number }
   >();
   const placeBlockCalls: PlaceBlockRequest[] = [];
+  const suicideCalls: { socket_id: string; request: SuicideRequest }[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -265,6 +269,9 @@ function setup(
     getWorld: (worldId: string) => loadedWorlds.get(worldId),
     placeBlock: (_socketId: string, request: PlaceBlockRequest): void => {
       placeBlockCalls.push(request);
+    },
+    suicide: (socket_id: string, request: SuicideRequest): void => {
+      suicideCalls.push({ socket_id, request });
     },
   } as unknown as WorldManager;
 
@@ -498,6 +505,7 @@ function setup(
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
+    suicideCalls,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -1646,6 +1654,34 @@ describe("setupConnectionHandlers placeBlock portal gating", () => {
     await flush();
 
     expect(placeBlockCalls).toHaveLength(0);
+  });
+});
+
+describe("setupConnectionHandlers suicide", () => {
+  test("forwards a valid suicide request to the socket's world", () => {
+    const { trigger, suicideCalls, socket } = setup(AUTHED_UID);
+    trigger("suicide", { type: "suicide", uid: AUTHED_UID, timestamp: 1 });
+
+    expect(suicideCalls).toEqual([
+      {
+        socket_id: socket.id,
+        request: { type: "suicide", uid: AUTHED_UID, timestamp: 1 },
+      },
+    ]);
+  });
+
+  test("drops a malformed suicide request at the schema", () => {
+    const { trigger, suicideCalls } = setup(AUTHED_UID);
+    trigger("suicide", { type: "suicide", uid: "not-a-uuid", timestamp: 1 });
+    trigger("suicide", { type: "suicide", uid: AUTHED_UID });
+    trigger("suicide", {
+      type: "suicide",
+      uid: AUTHED_UID,
+      timestamp: 1,
+      target: OTHER_UID,
+    });
+
+    expect(suicideCalls).toHaveLength(0);
   });
 });
 

@@ -6,8 +6,10 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { cn } from "@schemavaults/ui";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
 import useChatOpenKeyBindings from "@/game/controls/useChatOpenKeyBindings";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
@@ -99,6 +101,8 @@ export function ChatOverlay(): ReactElement {
   useChatOpenKeyBindings();
 
   const connectionRef = useGameServerConnectionRef();
+  const uid: string = useActiveUserUid();
+  const router = useRouter();
   const messages = useChatStore((state) => state.messages);
   const open = useChatStore((state) => state.open);
   const draft = useChatStore((state) => state.draft);
@@ -128,7 +132,17 @@ export function ChatOverlay(): ReactElement {
       return;
     }
     if (text.startsWith("/")) {
-      runChatCommand(text, { connection, addSystemMessage });
+      runChatCommand(text, {
+        connection,
+        uid,
+        addSystemMessage,
+        // Same exit as the lobby's disconnect button: drop the socket and
+        // go back to the connect page
+        disconnect: (): void => {
+          connection.disconnect();
+          router.push("/connect");
+        },
+      });
       return;
     }
     connection.sendChatMessage({ type: "sendChatMessage", message: text });

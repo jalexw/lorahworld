@@ -5,6 +5,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  SuicideRequest,
   MoveInventoryItemRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
@@ -26,6 +27,8 @@ export interface ISetupGameLoopEventListeners {
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
+  /** Queue a player's request to kill their own character (the chat's /suicide). */
+  suicide: (request: SuicideRequest) => void;
   /**
    * Queue an admin per-player command (heal, give item). Its result comes
    * back through the tick's `onAdminPlayerCommandResults` hook, keyed by the

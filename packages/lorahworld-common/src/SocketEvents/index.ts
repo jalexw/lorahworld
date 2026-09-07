@@ -151,6 +151,9 @@ export type { DropInventoryItemRequest } from './DropInventoryItemRequest';
 export { createConsumeInventoryItemRequestSchema } from './ConsumeInventoryItemRequest';
 export type { ConsumeInventoryItemRequest } from './ConsumeInventoryItemRequest';
 
+export { createSuicideRequestSchema } from './SuicideRequest';
+export type { SuicideRequest } from './SuicideRequest';
+
 export { createAnnounceInventoryUpdatedEventSchema } from './AnnounceInventoryUpdatedEvent';
 export type { AnnounceInventoryUpdatedEvent } from './AnnounceInventoryUpdatedEvent';
 

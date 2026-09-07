@@ -158,7 +158,12 @@ active user's locally selected character).
 
 3D preview + customization tabs (`editor-tabs/`), with "Preview Settings"
 and "Character Data" (appearance JSON + export/import validated by the
-shared schema, `lib/parseCharacterAppearanceJson.ts`) rows below.
+shared schema, `lib/parseCharacterAppearanceJson.ts`) rows below. The
+preview card's header is kept to its title and action buttons so the
+viewport gets the height: everything that only configures the preview —
+the animation clip selector (plus the one-shot replay button), the "Held
+item" selector, the grid and auto-rotate toggles, and a second copy of the
+randomize/reset appearance buttons — lives in `preview-settings-row.tsx`.
 "Randomize Character" is the pure `lib/randomCharacterAppearance.ts`
 (injectable RNG) drawing from `lib/character-appearance-options.ts`, which
 the tabs also read, so a random character is always one the controls could

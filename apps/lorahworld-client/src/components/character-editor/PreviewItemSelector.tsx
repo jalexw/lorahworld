@@ -35,7 +35,7 @@ function PreviewItemSelector(): ReactElement {
         setActivePreviewItem(isItemTypeId(value) ? value : null);
       }}
     >
-      <SelectTrigger>
+      <SelectTrigger className="max-w-[12rem]">
         <SelectValue placeholder="Select an item" />
       </SelectTrigger>
       <SelectContent>

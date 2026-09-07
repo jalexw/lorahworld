@@ -31,6 +31,10 @@ import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
 import useApplyCharacterPreviewAnimation from "@/components/character-editor/hooks/useApplyCharacterPreviewAnimation";
 import useActivePreviewItem from "@/components/character-editor/hooks/useActivePreviewItem";
+import {
+  CHARACTER_PREVIEW_CAMERA_POSITION,
+  getCharacterPreviewOrbitTarget,
+} from "./character-preview-framing";
 
 extend({
   DirectionalLight,
@@ -106,14 +110,25 @@ function ProceduralStudioEnvironment(): null {
 
 function CharacterPreviewScene(): ReactElement {
   const grid = useShouldDisplayViewportGrid();
+  const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
+  // The character stands with its feet at the origin, so the camera is aimed
+  // at the middle of its torso instead: that is what sits at the centre of
+  // the viewport, and what the camera orbits around. It follows the height
+  // slider (the camera itself stays where the player left it, only re-aiming).
+  const orbitTarget: [number, number, number] =
+    getCharacterPreviewOrbitTarget(config);
 
   return (
     <>
-      <PerspectiveCamera position={[0, 4, 10]} fov={50} makeDefault />
+      <PerspectiveCamera
+        position={CHARACTER_PREVIEW_CAMERA_POSITION}
+        fov={50}
+        makeDefault
+      />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <CharacterPreviewComponent />
-      <OrbitControls enablePan={false} enableZoom={true} />
+      <OrbitControls target={orbitTarget} enablePan={false} enableZoom={true} />
       <ProceduralStudioEnvironment />
       {grid.showViewportGrid && <Grid cellSize={0.1} scale={10} />}
     </>

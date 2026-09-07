@@ -166,7 +166,13 @@ build. `CharacterEditorMode.ts`: `online` (`/game/character-editor`, edits
 the selected character via `updateCharacterAppearance`, "Save and play") vs
 `offline` (`/offline-character-appearance-editor`, no auth or server, starts
 from the default, exports JSON only). The "Held item" selector previews any
-item in hand. Characters themselves (create/select/delete, ownership,
+item in hand. The preview camera is aimed at the middle of the torso, not at
+the origin under the character's feet: `character-preview-framing.ts` measures
+the torso midpoint off `PlayerModelShape` and scales it by the height scale, so
+the orbit pivot (and the viewport centre) follows the height slider while the
+camera itself stays where the player orbited it.
+
+Characters themselves (create/select/delete, ownership,
 `playerJoin` sending only `character_id`) are handled by the lobby
 (`app/(authenticated)/game/lobby/`) and the server's `characters/` store.
 

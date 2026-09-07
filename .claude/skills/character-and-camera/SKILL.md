@@ -18,7 +18,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/PlayerModelShape.ts` | Joint layout; `{ bodyType }` narrows the shoulder joints for the female build. Joint heights are identical across body types, so body type never affects physics or combat. |
 | `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx` (head sphere + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`), `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
-| `game/character/CharacterModel/hair-style-registry.ts`, `hair-geometry.ts` | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
+| `game/character/CharacterModel/hair-style-registry.ts` (barrel over `hair-styles/`), `hair-geometry.ts` (barrel over `hair-geometry/`) | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
 | `Combat/character-metrics.ts` (common) | Cast height and hitbox scaled by height for the server. |
 
 Everything body-anchored is a scale-1 constant × the height scale: spell
@@ -68,7 +68,13 @@ has a definition. Each `HairStyleDefinition` has an `id`, the editor's button
 merged `BufferGeometry` (or null for `bald`) shared by everyone wearing the
 style (`dispose={null}`).
 
-`hair-geometry.ts` is the toolkit every style is built from:
+`hair-style-registry.ts` is only a barrel over `hair-styles/`: the
+`HairStyleDefinition` type and `memoizeGeometry`, `shared.ts` (the cap and
+flat shell radii, the gathered hairline, `buildCurlClumps`), **one module per
+style** (`short.ts`, `buzz.ts`, … `bald.ts`) and `registry.ts`, which keys
+them into the record. Likewise `hair-geometry.ts` is a barrel over
+`hair-geometry/` (`head-space`, `hairline`, `solid-sheet`, `shell`, `skirt`,
+`strands`, `tail`, `merge`) — the toolkit every style is built from:
 
 - `createHairShellGeometry` — a cap over the scalp with a `Hairline` (polar
   angle the hair reaches, per azimuth: `createSymmetricHairline` /
@@ -94,8 +100,9 @@ close to the eyes but never cover them. Ids are persisted in saved
 characters, so never rename or remove one.
 
 **Adding a hair style:** add the id to `valid-hair-styles.ts` (common; rebuild
-it), add a `HairStyleDefinition` to `HAIR_STYLE_REGISTRY` built from the
-toolkit, run the registry test. The editor's hair buttons read `HAIR_STYLES`
+it), add `hair-styles/<id>.ts` exporting a `HairStyleDefinition` built from
+the toolkit, key it into `hair-styles/registry.ts` and re-export it from the
+barrel, run the registry test. The editor's hair buttons read `HAIR_STYLES`
 (labels + descriptions) and "Randomize Character" walks `validHairTypes`.
 
 ## Animations (`game/character/CharacterAnimations/`)

@@ -20,10 +20,10 @@ import {
   EYE_SIZE_RANGE,
   EYE_TYPE_OPTIONS,
   HAIR_COLOR_PRESETS,
-  HAIR_STYLE_OPTIONS,
   HEAD_SCALE_RANGE,
   SKIN_COLOR_PRESETS,
 } from "@/lib/character-appearance-options";
+import { HAIR_STYLES } from "@/game/character/CharacterModel/hair-style-registry";
 
 export default function AppearanceTab(): ReactElement {
   const config = useCharacterEditorConfig();
@@ -40,6 +40,8 @@ export default function AppearanceTab(): ReactElement {
     config.hairColor ?? DefaultCharacterAppearance.hairColor;
   const eyeType: NonNullable<PlayerAppearanceDefinition["eyeType"]> =
     config.eyeType ?? DefaultCharacterAppearance.eyeType;
+  const hairStyle: NonNullable<PlayerAppearanceDefinition["hairStyle"]> =
+    config.hairStyle ?? DefaultCharacterAppearance.hairStyle;
 
   return (
     <TabsContent value="appearance" className="space-y-4">
@@ -135,17 +137,17 @@ export default function AppearanceTab(): ReactElement {
           <div>
             <label className="text-sm font-medium mb-2 block">Hair Style</label>
             <div className="grid grid-cols-2 gap-2">
-              {HAIR_STYLE_OPTIONS.map((style) => (
+              {HAIR_STYLES.map((style) => (
                 <Button
-                  key={style}
-                  variant={config.hairStyle === style ? "default" : "outline"}
+                  key={style.id}
+                  variant={hairStyle === style.id ? "default" : "outline"}
                   size="sm"
                   onClick={() =>
-                    dispatch((config) => ({ ...config, hairStyle: style }))
+                    dispatch((config) => ({ ...config, hairStyle: style.id }))
                   }
-                  className="capitalize"
+                  title={style.description}
                 >
-                  {style}
+                  {style.label}
                 </Button>
               ))}
             </div>

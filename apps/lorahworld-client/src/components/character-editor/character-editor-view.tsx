@@ -10,6 +10,7 @@ import CharacterPreviewView from "./character-preview-view";
 import ExitCharacterEditorWithoutSavingButton from "./exit-character-editor-without-saving";
 import PreviewSettingsRow from "./preview-settings-row";
 import CharacterAppearanceJsonRow from "./character-appearance-json-row";
+import CharacterAppearancePresetsRow from "./character-appearance-presets-row";
 import EditingCharacterName from "./editing-character-name";
 import useCharacterEditorMode from "./hooks/useCharacterEditorMode";
 import type { CharacterEditorMode } from "./CharacterEditorMode";
@@ -63,6 +64,8 @@ export function CharacterEditor({
             <PreviewSettingsRow />
 
             <CharacterAppearanceJsonRow />
+
+            <CharacterAppearancePresetsRow />
           </div>
         </div>
       </div>

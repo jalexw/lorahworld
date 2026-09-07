@@ -1,0 +1,71 @@
+import {
+  DefaultCharacterAppearance,
+  type PlayerAppearanceDefinition,
+} from "@lorahworld/common/player";
+
+/**
+ * A ready-made character the editor's "Presets" section offers. Choosing one
+ * replaces *every* appearance setting with the preset's, so each preset is a
+ * complete appearance rather than a partial override.
+ */
+export interface CharacterAppearancePreset {
+  /** Stable identifier (React keys, tests). */
+  readonly id: string;
+  /** The preset's name as the editor shows it. */
+  readonly name: string;
+  /** One line describing the look. */
+  readonly description: string;
+  readonly appearance: PlayerAppearanceDefinition;
+}
+
+const alex: CharacterAppearancePreset = {
+  id: "alex",
+  name: "Alex",
+  description: "A brown-eyed boy with curly brown hair.",
+  appearance: {
+    version: DefaultCharacterAppearance.version,
+    skinColor: "#f3d5ab",
+    bodyType: "male",
+    bodyScale: 1,
+    headScale: 1,
+    height: 1,
+    eyeColor: "#6b4423",
+    eyeSize: 1,
+    eyeType: "round",
+    hairColor: "#5a3a1e",
+    hairStyle: "curly",
+    shirtColor: "#10b981",
+    pantsColor: "#1f2937",
+    shoeColor: "#8b4513",
+    hasGlasses: false,
+  },
+};
+
+const lorah: CharacterAppearancePreset = {
+  id: "lorah",
+  name: "Lorah",
+  description: "A blue-eyed girl with long blonde hair.",
+  appearance: {
+    version: DefaultCharacterAppearance.version,
+    skinColor: "#fdbcb4",
+    bodyType: "female",
+    bodyScale: 1,
+    headScale: 1,
+    height: 0.95,
+    eyeColor: "#3b82f6",
+    eyeSize: 1.1,
+    eyeType: "oval",
+    hairColor: "#f5d76e",
+    hairStyle: "long",
+    shirtColor: "#8b5cf6",
+    pantsColor: "#3b82f6",
+    shoeColor: "#ffffff",
+    hasGlasses: false,
+  },
+};
+
+/** The presets in the order the editor lists them. */
+export const CHARACTER_APPEARANCE_PRESETS: readonly CharacterAppearancePreset[] =
+  [alex, lorah];
+
+export default CHARACTER_APPEARANCE_PRESETS;

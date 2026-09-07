@@ -863,6 +863,34 @@ describe("Distant mob despawning", () => {
     expect(log.every((entry) => entry.kind === "mobDespawned" && entry.reason === "despawned")).toBeTrue();
   });
 
+  test("a world set to never despawn keeps distant mobs, and carries no despawn clocks", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.mob_despawning = "never";
+    const mob = slimeAt([MOB_DESPAWN_DISTANCE * 4, 0, 0]);
+    state.mobs[mob.mob_id] = mob;
+
+    builder.maybeDespawnDistantMobs();
+    expect(mob.far_from_players_since_tick).toBeUndefined();
+    state.server_tick += despawnTicks * 10;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+    expect(builder.drainCombatLog()).toHaveLength(0);
+    expect(isValidGameState(state)).toBeTrue();
+
+    // A clock left over from before the world was switched is discarded, so
+    // switching back to 'distant' starts the timer fresh rather than
+    // culling the mob on the spot
+    mob.far_from_players_since_tick = 0;
+    builder.maybeDespawnDistantMobs();
+    expect(mob.far_from_players_since_tick).toBeUndefined();
+    state.mob_despawning = "distant";
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+    expect(mob.far_from_players_since_tick).toBe(state.server_tick);
+  });
+
   test("a despawned mob frees its slot under the cap for the next spawn", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);

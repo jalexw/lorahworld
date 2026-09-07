@@ -79,12 +79,15 @@ export default function DocsMobsPage(): ReactElement {
           a weighted roll, so the rarer types show up less often.
         </p>
         <p className="text-sm text-muted-foreground">
-          Mobs do not follow you forever. One that has been more than{" "}
-          {MOB_DESPAWN_DISTANCE} units from every player in the world for{" "}
-          {MOB_DESPAWN_AFTER_SECONDS} seconds straight quietly despawns,
-          freeing its slot for a fresh spawn near whoever is still playing;
-          wandering back within range before then resets its clock. A world
-          everyone has left drains its mobs the same way.
+          In the overworld, mobs do not follow you forever. One that has been
+          more than {MOB_DESPAWN_DISTANCE} units from every player in the
+          world for {MOB_DESPAWN_AFTER_SECONDS} seconds straight quietly
+          despawns, freeing its slot for a fresh spawn near whoever is still
+          playing; wandering back within range before then resets its clock.
+          A world everyone has left drains its mobs the same way. Each world
+          chooses this: dungeon-style worlds set to never despawn keep every
+          monster until someone kills it, so clearing the place means
+          clearing it.
         </p>
         <p className="text-sm text-muted-foreground">
           Each preview below is the mob&rsquo;s actual in-game model, rendered

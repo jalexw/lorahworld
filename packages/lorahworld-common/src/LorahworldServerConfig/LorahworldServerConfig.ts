@@ -5,6 +5,7 @@ import DefaultChunkSize from "./DefaultChunkSize";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 import {
   createMobSpawningSettingSchema,
+  createMobDespawningSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -87,6 +88,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_mob_spawning: createMobSpawningSettingSchema(z).describe(
         "Mob spawning setting used for the default world and new worlds without a setting specified ('peaceful' worlds never spawn mobs).",
       ),
+      default_mob_despawning: createMobDespawningSettingSchema(z).describe(
+        "Mob despawning setting used for the default world and new worlds without a setting specified ('never' keeps mobs until they are killed).",
+      ),
       default_ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second ground friction used for the default world and new worlds without one specified (see physics/MovementFriction.ts).",
       ),
@@ -113,6 +117,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_world_id: true,
       default_terrain_generator: true,
       default_mob_spawning: true,
+      default_mob_despawning: true,
       default_ground_friction: true,
       default_air_friction: true,
     })

@@ -50,11 +50,25 @@ function isAnyPlayerNear(
  *
  * A world with no players in it at all counts every mob as distant, so an
  * emptied world drains its mobs on the same timer.
+ *
+ * Worlds whose `mob_despawning` is `never` (dungeon-style maps that must be
+ * cleared) skip all of this: their mobs stay until killed, and carry no
+ * despawn clocks, so flipping such a world to `distant` starts every timer
+ * fresh rather than culling at once.
  */
 export function despawnDistantMobs(opts: ICombatSimulationOpts): void {
   const { state, config, logger, log } = opts;
   const mobIds: readonly string[] = Object.keys(state.mobs);
   if (mobIds.length === 0) {
+    return;
+  }
+  if (state.mob_despawning === "never") {
+    for (const mob_id of mobIds) {
+      const mob = state.mobs[mob_id];
+      if (mob) {
+        delete mob.far_from_players_since_tick;
+      }
+    }
     return;
   }
   const server_tick: number = state.server_tick;

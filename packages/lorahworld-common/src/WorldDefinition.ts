@@ -52,6 +52,37 @@ export function createMobSpawningSettingSchema(z: typeof zod) {
 }
 
 /**
+ * Per-world mob despawning setting:
+ * - "distant": a mob that stays farther than `MOB_DESPAWN_DISTANCE` from
+ *   every player for `MOB_DESPAWN_AFTER_SECONDS` is removed, freeing its slot
+ *   under the mob cap for a spawn near whoever is actually playing — the
+ *   right call for a roaming overworld.
+ * - "never": mobs stay until they are killed, however far players roam —
+ *   for dungeon-style worlds where clearing every monster is the point.
+ */
+export const MOB_DESPAWNING_SETTINGS = [
+  "distant",
+  "never",
+] as const satisfies readonly string[];
+
+export type MobDespawningSetting = (typeof MOB_DESPAWNING_SETTINGS)[number];
+
+export const DEFAULT_MOB_DESPAWNING_SETTING =
+  "distant" as const satisfies MobDespawningSetting;
+
+export function isValidMobDespawningSetting(
+  val: string,
+): val is MobDespawningSetting {
+  return (
+    MOB_DESPAWNING_SETTINGS satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createMobDespawningSettingSchema(z: typeof zod) {
+  return z.enum(MOB_DESPAWNING_SETTINGS);
+}
+
+/**
  * Per-world movement friction, per second (see `physics/MovementFriction.ts`):
  * how quickly a player's horizontal velocity bleeds away while they stand on
  * the ground and while they are airborne. Lower is slipperier; 0 is
@@ -146,6 +177,9 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       mob_spawning: createMobSpawningSettingSchema(z).describe(
         "Whether mobs spawn in this world: 'standard' spawns them near living players on the normal interval, 'peaceful' keeps the world free of damage-dealing mobs.",
       ),
+      mob_despawning: createMobDespawningSettingSchema(z).describe(
+        "Whether mobs left far from every player despawn: 'distant' removes them after a while (overworld), 'never' keeps them until killed (dungeon-style worlds that must be cleared).",
+      ),
       ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second friction on players' horizontal velocity while on the ground (0 = frictionless); see createWorldMovementFrictionSchema.",
       ),
@@ -161,6 +195,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       time_epoch_ms: true,
       time_override: true,
       mob_spawning: true,
+      mob_despawning: true,
       ground_friction: true,
       air_friction: true,
     })

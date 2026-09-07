@@ -57,6 +57,7 @@ import type {
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type {
+  MobDespawningSetting,
   MobSpawningSetting,
   WorldId,
   WorldMovementFriction,
@@ -83,6 +84,9 @@ export interface IWorldInitMessage {
   // The world's mob spawning setting (worlds row); defaults to 'standard'
   // when unset.
   mob_spawning?: MobSpawningSetting;
+  // The world's mob despawning setting (worlds row); defaults to 'distant'
+  // when unset.
+  mob_despawning?: MobDespawningSetting;
   // The world's ground / air movement friction (worlds row); defaults to the
   // shipped feel when unset.
   movement_friction?: WorldMovementFriction;

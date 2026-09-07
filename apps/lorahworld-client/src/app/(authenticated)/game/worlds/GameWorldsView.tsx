@@ -48,7 +48,10 @@ import {
   formatDaylightCycleClock,
   getWorldDaylightCyclePhase,
 } from "@lorahworld/common/WorldTime";
-import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobDespawningSetting,
+  MobSpawningSetting,
+} from "@lorahworld/common/WorldDefinition";
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -76,6 +79,8 @@ interface IWorldTableRow {
   time_of_day_phase: number;
   /** Whether the world spawns mobs ('peaceful' worlds never do). */
   mob_spawning: MobSpawningSetting;
+  /** Whether mobs left far from every player despawn ('never' keeps them). */
+  mob_despawning: MobDespawningSetting;
   /** Per-second friction on players' horizontal velocity on the ground. */
   ground_friction: number;
   /** Per-second friction on players' horizontal velocity while airborne. */
@@ -135,6 +140,26 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
       ),
   },
   {
+    accessorKey: "mob_despawning",
+    header: "Despawning",
+    cell: ({ row }): ReactElement =>
+      row.original.mob_despawning === "never" ? (
+        <Badge
+          variant="secondary"
+          title="Mobs stay until they are killed, however far players roam (dungeon-style)"
+        >
+          Never
+        </Badge>
+      ) : (
+        <Badge
+          variant="outline"
+          title="Mobs left far from every player for a while are removed"
+        >
+          Distant
+        </Badge>
+      ),
+  },
+  {
     accessorKey: "ground_friction",
     header: "Friction (ground / air)",
     cell: ({ row }): ReactElement => (
@@ -174,6 +199,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   time_epoch_ms: true,
   time_of_day_phase: true,
   mob_spawning: true,
+  mob_despawning: true,
   ground_friction: true,
   player_count: true,
   is_loaded: true,
@@ -398,6 +424,7 @@ export default function GameWorldsView(): ReactElement {
           now_ms: fetchedAtMs,
         }),
         mob_spawning: overview.world.mob_spawning,
+        mob_despawning: overview.world.mob_despawning,
         ground_friction: overview.world.ground_friction,
         air_friction: overview.world.air_friction,
         is_loaded: overview.is_loaded,

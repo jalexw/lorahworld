@@ -26,6 +26,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   default_world_id: "lorahworld",
   default_mob_spawning: "standard",
+  default_mob_despawning: "distant",
   default_ground_friction: DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,
   default_air_friction: DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction,
 };

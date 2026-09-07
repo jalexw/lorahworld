@@ -49,6 +49,7 @@ export const FlatTestWorld: ITestWorldDefinition = {
   description: FlatTestWorldTerrainGenerator.description,
   // Non-combat fixture: nothing may interrupt whatever a test is exercising
   mob_spawning: "peaceful",
+  mob_despawning: "never",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   terrain_generator: FlatTestWorldTerrainGenerator,
 };

@@ -43,6 +43,7 @@ import {
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
   simulateMobs,
+  despawnDistantMobs,
   simulateProjectiles,
   spawnMobsIfDue,
   type ICombatSimulationOpts,
@@ -803,6 +804,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public maybeSpawnMobs(): void {
     spawnMobsIfDue(this.combatSimulationOpts());
+  }
+
+  public maybeDespawnDistantMobs(): void {
+    despawnDistantMobs(this.combatSimulationOpts());
   }
 
   public get currentPlayers(): Set<string> {

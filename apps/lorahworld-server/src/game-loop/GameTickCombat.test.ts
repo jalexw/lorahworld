@@ -11,6 +11,7 @@ import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 import type {
   AnnounceEntityDamagedEvent,
+  AnnounceMobDespawnedEvent,
   AnnounceMobStateEvent,
   AnnounceProjectileSpawnedEvent,
   WorldJoinRequest,
@@ -20,8 +21,11 @@ import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import type { ServerMobState } from "@lorahworld/common/Combat";
 import {
   MELEE_ATTACK_DAMAGE,
+  MOB_DESPAWN_AFTER_SECONDS,
+  MOB_DESPAWN_DISTANCE,
   getMobTypeDefinition,
   getSpellDefinition,
+  secondsToTicks,
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
 
@@ -187,6 +191,50 @@ describe("Game tick combat pipeline", () => {
     expect(damagedEvents[0]!.source).toEqual({
       kind: "mob",
       mob_id: mob.mob_id,
+    });
+  });
+
+  test("a mob left far from every player is despawned by the tick loop and broadcast as such", () => {
+    const uid = crypto.randomUUID();
+    let state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+    const nearby = slimeAt([0, 0, 3]);
+    const distant = slimeAt([MOB_DESPAWN_DISTANCE + 20, 0, 0]);
+    state.mobs[nearby.mob_id] = nearby;
+    state.mobs[distant.mob_id] = distant;
+
+    const despawnEvents: AnnounceMobDespawnedEvent[] = [];
+    const broadcaster = createNoOpGameTickStateBroadcaster({
+      mobDespawned: (e) => despawnEvents.push(e),
+    });
+    const ticksToSimulate: number =
+      secondsToTicks(MOB_DESPAWN_AFTER_SECONDS, server_config.tickrate) + 2;
+    for (let tick = 0; tick < ticksToSimulate; tick++) {
+      // Keep the player pinned in place (the nearby slime keeps biting them,
+      // but a wandering mob must not be allowed to carry itself out of
+      // range by walking) so only the distant slime is ever far away.
+      state.player_positions[uid]!.position = [0, 0, 0];
+      state.player_states[uid]!.health = server_config.max_health;
+      state.mobs[nearby.mob_id]!.position = [0, 0, 3];
+      state = gameTick({
+        state,
+        inputs: [],
+        server_config,
+        world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
+        broadcaster,
+        logger,
+      }).state;
+    }
+
+    expect(isValidGameState(state)).toBeTrue();
+    expect(state.mobs[distant.mob_id]).toBeUndefined();
+    expect(state.mobs[nearby.mob_id]).toBeDefined();
+    expect(despawnEvents).toHaveLength(1);
+    expect(despawnEvents[0]).toMatchObject({
+      type: "mobDespawned",
+      mob_id: distant.mob_id,
+      mob_type_id: "slime",
+      reason: "despawned",
     });
   });
 });

@@ -10,10 +10,10 @@ and `GameState/simulation/`.
 
 | File | Role |
 | --- | --- |
-| `Combat/combat-constants.ts` | Tuning: melee damage/range/arc/cooldown, `SPELL_CAST_HEIGHT` + forward offset, `MANA_REGEN_PER_SECOND`, player hitbox, mob spawn caps/interval/radii, wander timings, `secondsToTicks`. |
+| `Combat/combat-constants.ts` | Tuning: melee damage/range/arc/cooldown, `SPELL_CAST_HEIGHT` + forward offset, `MANA_REGEN_PER_SECOND`, player hitbox, mob spawn caps/interval/radii, `MOB_DESPAWN_DISTANCE` + `MOB_DESPAWN_AFTER_SECONDS`, wander timings, `secondsToTicks`. |
 | `Combat/Spell.ts` | `SpellId` + `SPELLS`: per spell the mana cost, cooldown, `icon_path` (under the client's `public/spells/`), `projectile` config (type, damage, speed, lifetime, hit radius) and `governing_stat` (the caster's magic stat that scales its damage). |
 | `Combat/MobType.ts` | `MOB_TYPES` (`slime`, `imp`): stats only. |
-| `Combat/ServerMobState.ts`, `ServerProjectileState.ts` | Zod schemas for the `mobs` and `projectiles` records in the game state. |
+| `Combat/ServerMobState.ts`, `ServerProjectileState.ts` | Zod schemas for the `mobs` and `projectiles` records in the game state (a mob's optional `far_from_players_since_tick` is its despawn clock). |
 | `Combat/combat-math.ts` | Melee arc, projectile sweep and aim math. |
 | `Combat/character-metrics.ts` | Cast height and hitbox scaled by the character's height (reads `state.player_appearances`) — see the `character-and-camera` skill. |
 | `Combat/CombatLogEntry.ts` | The combat log the builder drains per tick. |
@@ -22,6 +22,7 @@ and `GameState/simulation/`.
 | `GameState/simulation/simulate-mobs.ts` | Wander → aggro → chase → melee. |
 | `GameState/simulation/simulate-projectiles.ts` | Sweeps against entities/terrain/solid blocks. |
 | `GameState/simulation/spawn-mobs.ts` | Spawns near living players on an interval unless the world's `mob_spawning` is `peaceful` (from its `worlds` row; `DEFAULT_MOB_SPAWNING` for the default world). |
+| `GameState/simulation/despawn-distant-mobs.ts` | Runs before spawning each tick: a mob farther than `MOB_DESPAWN_DISTANCE` (horizontally) from every player in the world — dead ones waiting to respawn included — starts a timer; back in range clears it; `MOB_DESPAWN_AFTER_SECONDS` of it logs `mobDespawned` with reason `despawned` (no death effect on the client) and frees the slot under the cap. An empty world drains its mobs the same way. |
 | `GameState/simulation/apply-damage.ts` | Shared damage helpers; player damage is mitigated by Defense; deaths reuse the respawn flow. |
 | `GameState/simulation/combat-simulation-opts.ts` | `ICombatSimulationOpts`: state, config, living-player snapshot, `log` callback — every simulation function is a plain function of these so it can be tested alone; `game-state-builder.ts` keeps one-line methods handing it that context. |
 | `GameState/ground-sampler.ts` | Cached-per-terrain ground sampling shared by mobs, projectiles and players. |

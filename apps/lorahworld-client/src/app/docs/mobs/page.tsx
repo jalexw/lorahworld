@@ -11,6 +11,8 @@ import {
 import {
   listMobTypeDefinitions,
   MAX_MOBS_PER_WORLD,
+  MOB_DESPAWN_AFTER_SECONDS,
+  MOB_DESPAWN_DISTANCE,
   MOB_SPAWN_INTERVAL_SECONDS,
   MOB_SPAWN_MAX_RADIUS,
   MOB_SPAWN_MIN_RADIUS,
@@ -75,6 +77,14 @@ export default function DocsMobsPage(): ReactElement {
           player strays inside its aggro radius, then chases them down and
           swings whenever it is in range and off cooldown. Which one spawns is
           a weighted roll, so the rarer types show up less often.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Mobs do not follow you forever. One that has been more than{" "}
+          {MOB_DESPAWN_DISTANCE} units from every player in the world for{" "}
+          {MOB_DESPAWN_AFTER_SECONDS} seconds straight quietly despawns,
+          freeing its slot for a fresh spawn near whoever is still playing;
+          wandering back within range before then resets its clock. A world
+          everyone has left drains its mobs the same way.
         </p>
         <p className="text-sm text-muted-foreground">
           Each preview below is the mob&rsquo;s actual in-game model, rendered

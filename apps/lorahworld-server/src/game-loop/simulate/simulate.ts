@@ -77,14 +77,17 @@ function simulateWithCombatLog(
   /**
    * Combat: regenerate mana, pay out the health regeneration of eaten food,
    * run mob AI (wander/chase/attack), fly projectiles into whatever they
-   * hit, and top up the mob population. Players killed here are seen as
-   * dead by the next tick's spawn scheduling, reusing the existing respawn
-   * flow.
+   * hit, cull mobs that have been far from every player for a while, and
+   * top up the mob population (despawning first, so a freed slot can be
+   * refilled near whoever is actually playing). Players killed here are
+   * seen as dead by the next tick's spawn scheduling, reusing the existing
+   * respawn flow.
    */
   newState.regenerateMana();
   newState.regenerateHealth();
   newState.updateMobs();
   newState.updateProjectiles();
+  newState.maybeDespawnDistantMobs();
   newState.maybeSpawnMobs();
 
   /**

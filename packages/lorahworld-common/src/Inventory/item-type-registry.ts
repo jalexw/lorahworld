@@ -58,6 +58,24 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "waterball" },
   },
+  wind_staff: {
+    item_type_id: "wind_staff",
+    display_name: "Wind Staff",
+    description:
+      "A slender staff of pale ash, a restless breeze forever circling its tip. Casts wind gusts.",
+    icon_path: "/items/wind_staff.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "spell", spell_id: "wind_gust" },
+  },
+  earth_staff: {
+    item_type_id: "earth_staff",
+    display_name: "Earth Staff",
+    description:
+      "A stout oaken staff clutching a chunk of raw bedrock in its roots. Casts rock blasts.",
+    icon_path: "/items/earth_staff.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "spell", spell_id: "rock_blast" },
+  },
   dirt_block: {
     item_type_id: "dirt_block",
     display_name: "Dirt Block",

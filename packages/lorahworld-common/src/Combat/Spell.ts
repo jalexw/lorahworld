@@ -7,7 +7,12 @@ import type { PlayerStatId } from "@/PlayerStats/PlayerStatId";
  * wire protocol is generic: clients send `castSpell` naming the spell id, and
  * the server resolves its cost and behaviour from {@link SPELLS}.
  */
-export const spellIds = ["fireball", "waterball"] as const satisfies readonly string[];
+export const spellIds = [
+  "fireball",
+  "waterball",
+  "wind_gust",
+  "rock_blast",
+] as const satisfies readonly string[];
 
 export type SpellId = (typeof spellIds)[number];
 
@@ -44,8 +49,9 @@ export interface SpellDefinition {
   /**
    * The caster's stat that scales this spell's damage (see
    * `PlayerStats/stat-modifiers.ts`): fire spells grow with Fire Magic,
-   * water spells with Water Magic. A spell's registry `damage` is what a
-   * caster with that stat at its base value deals.
+   * water spells with Water Magic, wind spells with Wind Magic and earth
+   * spells with Earth Magic. A spell's registry `damage` is what a caster
+   * with that stat at its base value deals.
    */
   readonly governing_stat: PlayerStatId;
   /** Mana spent per cast; a caster below this cannot cast the spell. */
@@ -92,6 +98,40 @@ export const SPELLS: Record<SpellId, SpellDefinition> = {
       speed: 30,
       lifetime_seconds: 2.5,
       hit_radius: 0.45,
+    },
+  },
+  wind_gust: {
+    spell_id: "wind_gust",
+    display_name: "Wind Gust",
+    description:
+      "Looses a whirling gust of air that scatters on the first thing it hits. The cheapest and fastest of the spells, and the lightest hitting.",
+    icon_path: "/spells/wind_gust.png",
+    governing_stat: "wind_magic",
+    mana_cost: 12,
+    cooldown_seconds: 0.5,
+    projectile: {
+      projectile_type_id: "wind_gust",
+      damage: 12,
+      speed: 40,
+      lifetime_seconds: 2.0,
+      hit_radius: 0.55,
+    },
+  },
+  rock_blast: {
+    spell_id: "rock_blast",
+    display_name: "Rock Blast",
+    description:
+      "Hurls a jagged boulder that shatters on the first thing it hits. Slow to fly and slow to recast, but nothing else hits as hard.",
+    icon_path: "/spells/rock_blast.png",
+    governing_stat: "earth_magic",
+    mana_cost: 35,
+    cooldown_seconds: 1.5,
+    projectile: {
+      projectile_type_id: "rock_blast",
+      damage: 40,
+      speed: 18,
+      lifetime_seconds: 3.0,
+      hit_radius: 0.5,
     },
   },
 };

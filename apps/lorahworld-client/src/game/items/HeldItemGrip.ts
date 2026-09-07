@@ -99,6 +99,14 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
     forward_tilt_radians: 0.2,
     ...STAFF_CARRY_POSE,
   },
+  wind_staff: {
+    forward_tilt_radians: 0.2,
+    ...STAFF_CARRY_POSE,
+  },
+  earth_staff: {
+    forward_tilt_radians: 0.2,
+    ...STAFF_CARRY_POSE,
+  },
 };
 
 /** How an item of this type is held. */

@@ -30,8 +30,8 @@ import {
  * its damage and hit radius, so this is identical for every spell. The
  * damage stamped onto the projectile is the spell's registry damage scaled
  * by the caster's governing magic stat (Fire Magic for a fireball, Water
- * Magic for a waterball), so the flight simulation never needs to know who
- * cast it.
+ * Magic for a waterball, and so on), so the flight simulation never needs
+ * to know who cast it.
  *
  * A malformed request throws (the caller validated it against the wire
  * schema); an ineffective cast is simply ignored.

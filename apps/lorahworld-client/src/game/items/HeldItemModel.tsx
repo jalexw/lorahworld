@@ -6,6 +6,8 @@ import TreeStickModel from "./TreeStickModel";
 import StoneAxeModel from "./StoneAxeModel";
 import FireStaffModel from "./FireStaffModel";
 import WaterStaffModel from "./WaterStaffModel";
+import WindStaffModel from "./WindStaffModel";
+import EarthStaffModel from "./EarthStaffModel";
 import BlockItemModel from "./BlockItemModel";
 import BerriesModel from "./BerriesModel";
 
@@ -23,6 +25,8 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   stone_axe: StoneAxeModel,
   fire_staff: FireStaffModel,
   water_staff: WaterStaffModel,
+  wind_staff: WindStaffModel,
+  earth_staff: EarthStaffModel,
   dirt_block: () => <BlockItemModel block_type="DIRT" />,
   sand_block: () => <BlockItemModel block_type="SAND" />,
   stone_block: () => <BlockItemModel block_type="STONE" />,

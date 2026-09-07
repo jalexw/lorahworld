@@ -1,6 +1,6 @@
 ---
 name: player-stats
-description: How Lorahworld's player stats system works (attack, defense, speed, stamina, fire magic, water magic) and the step-by-step recipe for adding a new stat, wiring a stat into the simulation, or giving a spell a governing stat. Use when the user mentions stats, a stat block, stat modifiers, character sheet rows, "governed by", scaling damage/speed/health by a stat, or adding a new stat or magic school.
+description: How Lorahworld's player stats system works (attack, defense, speed, stamina, fire/water/wind/earth magic) and the step-by-step recipe for adding a new stat, wiring a stat into the simulation, or giving a spell a governing stat. Use when the user mentions stats, a stat block, stat modifiers, character sheet rows, "governed by", scaling damage/speed/health by a stat, or adding a new stat or magic school.
 ---
 
 # Player stats
@@ -57,7 +57,7 @@ Current effects:
 - `defense` divides every hit a *player* takes, from mobs, swings and projectiles alike (`mitigateDamageByDefense` in `damagePlayer`; the logged `entityDamaged.amount` is the mitigated number).
 - `speed` multiplies the movement force (`getMovementSpeedMultiplier`), server-side and in client prediction.
 - `stamina` scales `max_health` at spawn (`scaleMaxHealth`).
-- `fire_magic` / `water_magic` scale the damage of spells whose `governing_stat` they are (`scaleSpellDamage` in `resolveSpellCast`, stamped onto the projectile).
+- `fire_magic` / `water_magic` / `wind_magic` / `earth_magic` scale the damage of spells whose `governing_stat` they are (`scaleSpellDamage` in `resolveSpellCast`, stamped onto the projectile): fireball, waterball, wind gust and rock blast respectively.
 
 Nothing raises a stat yet and stats are not persisted with the character:
 `player_stats` is seeded with defaults on join and dropped on leave. To test
@@ -102,7 +102,7 @@ event, the server broadcast, the client store, `InventoryStatsPanel` and
 ## Giving a spell a governing stat / adding a magic school
 
 - A spell names its stat in `Combat/Spell.ts` (`governing_stat`). `resolveSpellCast` scales `projectile.damage` by that stat and stamps the result on the projectile, so flight simulation never knows who cast it.
-- A new magic school (say `earth_magic`) is a new stat per the steps above with `category: "magic"` and no new formula: `scaleSpellDamage` takes the stat id. Then point the new spell's `governing_stat` at it. The wiki's `listSpellsGovernedByStat` derives the "Governs" row and the spell page's badge from the spell registry, and `Spell.test.ts` already checks every spell's `governing_stat` is a registered id.
+- A new magic school (say `ice_magic`) is a new stat per the steps above with `category: "magic"` and no new formula: `scaleSpellDamage` takes the stat id. Then point the new spell's `governing_stat` at it. The wiki's `listSpellsGovernedByStat` derives the "Governs" row and the spell page's badge from the spell registry, and `Spell.test.ts` already checks every spell's `governing_stat` is a registered id. The four existing schools (`fire_magic`, `water_magic`, `wind_magic`, `earth_magic`) each govern exactly one spell cast by its own staff; follow that pairing when adding a school.
 
 ## Verifying
 

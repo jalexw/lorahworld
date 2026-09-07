@@ -18,5 +18,7 @@ describe("canItemMine", () => {
   test("spell foci never mine", () => {
     expect(canItemMine(getItemTypeDefinition("fire_staff"))).toBe(false);
     expect(canItemMine(getItemTypeDefinition("water_staff"))).toBe(false);
+    expect(canItemMine(getItemTypeDefinition("wind_staff"))).toBe(false);
+    expect(canItemMine(getItemTypeDefinition("earth_staff"))).toBe(false);
   });
 });

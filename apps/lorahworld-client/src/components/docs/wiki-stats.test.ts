@@ -178,6 +178,12 @@ describe("spell wiki stats", () => {
     expect(
       listItemTypesCastingSpell("waterball").map((item) => item.item_type_id),
     ).toEqual(["water_staff"]);
+    expect(
+      listItemTypesCastingSpell("wind_gust").map((item) => item.item_type_id),
+    ).toEqual(["wind_staff"]);
+    expect(
+      listItemTypesCastingSpell("rock_blast").map((item) => item.item_type_id),
+    ).toEqual(["earth_staff"]);
   });
 
   test("a spell names the stat that governs its damage", () => {
@@ -187,6 +193,12 @@ describe("spell wiki stats", () => {
     expect(
       statValue(buildSpellWikiStats(getSpellDefinition("waterball")), "Governed by"),
     ).toBe("Water Magic");
+    expect(
+      statValue(buildSpellWikiStats(getSpellDefinition("wind_gust")), "Governed by"),
+    ).toBe("Wind Magic");
+    expect(
+      statValue(buildSpellWikiStats(getSpellDefinition("rock_blast")), "Governed by"),
+    ).toBe("Earth Magic");
   });
 });
 
@@ -209,6 +221,12 @@ describe("player stat wiki stats", () => {
     expect(
       listSpellsGovernedByStat("water_magic").map((spell) => spell.spell_id),
     ).toEqual(["waterball"]);
+    expect(
+      listSpellsGovernedByStat("wind_magic").map((spell) => spell.spell_id),
+    ).toEqual(["wind_gust"]);
+    expect(
+      listSpellsGovernedByStat("earth_magic").map((spell) => spell.spell_id),
+    ).toEqual(["rock_blast"]);
     expect(listSpellsGovernedByStat("attack")).toEqual([]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("fire_magic")), "Governs"),

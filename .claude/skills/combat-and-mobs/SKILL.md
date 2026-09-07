@@ -53,10 +53,36 @@ adds a socket event.
 | `game/world/mobs/mob-models.ts` | Client mob model registry per mob type (`SlimeModel.tsx`, `ImpModel.tsx`), read by `MobRenderer.tsx` and the wiki's mob previews. Mobs dead-reckon like remote players and carry `MobHealthBar.tsx` (the shared `BillboardHealthBar`). |
 | `game/world/projectiles/projectile-models.ts` | `PROJECTILE_MODELS`: in-flight model (`FireballProjectile.tsx`, `WaterballProjectile.tsx`, `WindGustProjectile.tsx`, `RockBlastProjectile.tsx`) + impact burst per projectile type, read by `ProjectileRenderer.tsx` and `useHandleCombatEvents`. Projectiles extrapolate straight-line flight from the single spawn event; the wind gust orients its whirl along its velocity, the rock blast tumbles and casts no light. |
 | `game/world/effects/CombatEffectsRenderer.tsx` | Impact bursts and hit flashes: `EFFECT_STYLES` has one entry per `CombatEffectKind` (`game/stores/useCombatEffectsStore.ts`) — an `<x>_impact` per projectile type plus `mob_death`. |
-| `game/hud/` | `mana-bar.ts`, `health-bar.ts`, `Crosshair.tsx` (pointer-locked), `DamageVignette.tsx`. |
+| `game/hud/` | `mana-bar.ts`, `health-bar.ts`, `Crosshair.tsx` (pointer-locked), `DamageVignette.tsx`, `DeathOverlay.tsx` + `respawn-countdown.ts` (the death screen, below). |
+| `game/hooks/usePlayerAlive.ts` | `usePlayerIsDead(uid)` / `usePlayerAlive(uid)`: boolean selectors over `usePlayerStatesStore` (re-render only on the death/respawn transitions). |
+| `game/hooks/useCharacterOpacityFade.ts` (+ `character-fade.ts`) | Fades a character model in on mount (spawn) and follows a `visible` flag afterwards: a dead body dissolves over `CHARACTER_DEATH_FADE_OUT_SECONDS`, a respawn materializes over `CHARACTER_SPAWN_FADE_IN_SECONDS`. Used by `PlayerRenderer.tsx` and `MultiPlayerRenderer.tsx` with `!usePlayerIsDead(uid)`. |
 
 Per-tick snapshots reach the frame loop through ref subscriptions, never
 React re-renders.
+
+### Player death
+
+There is no dedicated "player died" event. A killing blow leaves the player
+in `state.player_states` at health 0 (and records `player_last_death`); the
+next tick's `scheduleDeadPlayerSpawns` books a respawn `respawn_time` ticks
+out, and until it lands the server keeps broadcasting the dead player's
+`playerStateUpdated` (health 0) and `playerMoved` (the spot they fell) every
+tick, plus `playerSpawnScheduled` with the spawn tick. The respawn arrives
+as `playerSpawned` + a full-health state update in the same tick.
+
+The client derives everything from that: `usePlayerIsDead` is "state known
+and health ≤ 0". `DeathOverlay.tsx` (gated on the local player having
+spawned in the current world, so a stale entry from before a world swap
+never shows it) fades a dark red wash in over the HUD with a "You died"
+message and `RespawnTimer`, which reads the spawn tick from
+`usePlayerSpawnDetailsStore`, "now" from the latest state broadcast's
+`server_tick` (polled on an interval, not subscribed) and the tickrate from
+`useGameServerConfigStore` through `getRespawnCountdown` — "Respawn
+pending…" for the tick before the schedule lands, then whole seconds
+rounded up. Both character renderers dissolve the body through
+`useCharacterOpacityFade`, `useGameLoop` stops sending movement inputs
+(so prediction can't walk the corpse away and rubber-band), and
+`useCombatControls` already ignores clicks from a dead player.
 
 ## Recipes
 

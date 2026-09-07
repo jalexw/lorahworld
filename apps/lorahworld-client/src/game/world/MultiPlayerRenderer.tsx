@@ -16,7 +16,8 @@ import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimation
 import useCharacterRotationController from "@/game/hooks/useCharacterRotationController";
 import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
 import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
-import useCharacterSpawnFadeIn from "@/game/hooks/useCharacterSpawnFadeIn";
+import useCharacterOpacityFade from "@/game/hooks/useCharacterOpacityFade";
+import { usePlayerIsDead } from "@/game/hooks/usePlayerAlive";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
@@ -160,8 +161,11 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
   });
 
   // A remote player only mounts once their first movement broadcast places
-  // them, so mount time is spawn (or join) time — fade in right there.
-  useCharacterSpawnFadeIn(modelRef);
+  // them, so mount time is spawn (or join) time — fade in right there. Their
+  // body dissolves while they are dead (the server keeps broadcasting the
+  // spot they fell) and materializes again where they respawn.
+  const dead: boolean = usePlayerIsDead(uid);
+  useCharacterOpacityFade(modelRef, !dead);
 
   return (
     <CharacterModel

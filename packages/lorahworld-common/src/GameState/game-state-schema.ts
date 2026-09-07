@@ -17,6 +17,8 @@ import { createBlockBreakingStateSchema } from "@/Blocks/BlockBreaking";
 import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
 import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
+import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
+import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -68,6 +70,15 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),
       air_friction: createMovementFrictionCoefficientSchema(z),
+      // the world's atmosphere type (fixed per world): decides the sky, fog
+      // and light the client draws and which weather the world can have
+      atmosphere: createAtmosphereTypeIdSchema(z),
+      // the world's current weather; rolled forward by the simulation on the
+      // atmosphere's schedule and announced on every timeSync
+      weather: createWeatherConditionSchema(z),
+      // server tick the current spell of weather ends on (unset while the
+      // atmosphere's weather is fixed, or until the first tick schedules it)
+      next_weather_change_tick: validServerTickSchema.optional(),
       // uid => the player's inventory (hotbar + backpack slots); empty on join
       player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
       // dropped item id => item stack lying (or flying) in the world
@@ -95,6 +106,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mob_despawning: true,
       ground_friction: true,
       air_friction: true,
+      atmosphere: true,
+      weather: true,
       player_inventories: true,
       dropped_items: true,
       player_stats: true,

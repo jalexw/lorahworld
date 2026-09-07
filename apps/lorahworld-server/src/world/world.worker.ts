@@ -20,6 +20,7 @@ import PostMessageGameTickStateBroadcaster from "./PostMessageGameTickStateBroad
 import type {
   IWorldInitMessage,
   IWorldSetTimeEpochMessage,
+  IWorldSetWeatherMessage,
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
@@ -190,6 +191,7 @@ function handleInit(msg: IWorldInitMessage): void {
         mob_despawning: msg.mob_despawning,
         ground_friction: msg.movement_friction?.ground_friction,
         air_friction: msg.movement_friction?.air_friction,
+        atmosphere: msg.atmosphere,
       }),
     ),
     terrain: msg.terrain,
@@ -259,6 +261,14 @@ function handleSetWorldTimeEpoch(msg: IWorldSetTimeEpochMessage): void {
   gameLoop.setWorldTimeEpochMs(msg.world_time_epoch_ms);
 }
 
+function handleSetWeather(msg: IWorldSetWeatherMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn("World worker received a setWeather before init; dropping it.");
+    return;
+  }
+  gameLoop.setWeather(msg.weather);
+}
+
 function handleShutdown(): void {
   if (gameLoop) {
     // The loop bails before its next tick and fires onStopped(), which posts
@@ -280,6 +290,9 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "setWorldTimeEpoch":
       handleSetWorldTimeEpoch(msg);
+      return;
+    case "setWeather":
+      handleSetWeather(msg);
       return;
     case "shutdown":
       handleShutdown();

@@ -2,11 +2,13 @@
 //
 // Drives a headless Chromium (Playwright) against a locally running
 // Lorahworld stack and captures screenshots of the game lobby, the spawn
-// area, a two-player multiplayer shot, and the character editor. The stack
-// must be running in insecure dev mode
-// (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client and server)
-// so the bot can self-declare player uids without an auth server — see
-// "Local dev without the auth server" in the repo CLAUDE.md.
+// area, the overworld sky in each weather condition, a two-player
+// multiplayer shot, and the character editor. The stack must be running in
+// insecure dev mode (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client
+// and server) so the bot can self-declare player uids without an auth
+// server — see "Local dev without the auth server" in the repo CLAUDE.md —
+// and the bot's player uid must be listed in the server's ADMIN_UIDS so it
+// may switch the world's weather with the admin setWeather command.
 //
 // Environment:
 //   LORAHWORLD_CLIENT_URL       (default http://localhost:4268)
@@ -57,7 +59,31 @@ interface LorahworldGameDebugHandle {
   uid: string;
   getPlayerPositions: () => Record<string, [number, number, number]>;
   setCameraOrientation: (yaw: number, pitch?: number) => void;
+  getWorldWeather: () => {
+    world: string;
+    atmosphere: string;
+    weather: WeatherCondition;
+  } | null;
+  setWeather: (
+    weather: WeatherCondition,
+    world?: string,
+  ) => Promise<SetWeatherAck>;
 }
+
+/** The weather conditions the overworld atmosphere can be in (see @lorahworld/common/Atmosphere). */
+type WeatherCondition = "clear" | "cloudy" | "rain";
+
+/** The server's acknowledgement of a setWeather command, as far as the bot reads it. */
+type SetWeatherAck =
+  | { ok: true; weather: WeatherCondition; worlds: string[] }
+  | { ok: false; reason: string };
+
+/** The weather conditions captured, in shooting order (the last one is left in place). */
+const WEATHER_SHOTS = [
+  { weather: "clear", id: "weather-clear" },
+  { weather: "cloudy", id: "weather-cloudy" },
+  { weather: "rain", id: "weather-rain" },
+] as const satisfies readonly { weather: WeatherCondition; id: string }[];
 
 declare global {
   interface Window {
@@ -71,6 +97,20 @@ const VIEWPORT = { width: 1440, height: 810 } as const;
 /** Extra settle time on 3D scenes: terrain streaming, HDR/env loading, fonts. */
 const SCENE_SETTLE_MS = 10_000;
 const UI_SETTLE_MS = 4_000;
+/**
+ * How long a weather change takes to fully show once the client knows about
+ * it: the sky, light and rain ease toward the new condition over a couple of
+ * seconds.
+ */
+const WEATHER_SETTLE_MS = 6_000;
+/**
+ * How long to wait for a requested weather change to reach the client. The
+ * server switches on its next tick, but the page's main thread — which both
+ * the socket acknowledgement and the timeSync carrying the new weather have
+ * to get through — is starved for seconds at a time by software-rendered
+ * WebGL on a GPU-less runner, so this is a ceiling, not an expectation.
+ */
+const WEATHER_CHANGE_TIMEOUT_MS = 90_000;
 
 function log(message: string): void {
   console.log(`[capture] ${message}`);
@@ -160,6 +200,16 @@ function wirePageLogging(page: Page, label: string): void {
       console.error(`[${label}][console.error] ${msg.text().slice(0, 500)}`);
     }
   });
+  // The game socket is a WebSocket to the game server: log it opening and
+  // closing so a dropped connection (e.g. the server's ping timeout firing
+  // while software-rendered WebGL stalls the page) is visible in the CI log
+  // instead of surfacing much later as an opaque wait timeout.
+  page.on("websocket", (ws): void => {
+    log(`[${label}] websocket opened: ${ws.url()}`);
+    ws.on("close", (): void => {
+      log(`[${label}] websocket closed: ${ws.url()}`);
+    });
+  });
 }
 
 /**
@@ -227,6 +277,98 @@ async function captureCharacterEditor(page: Page): Promise<void> {
   await screenshot(page, "character-editor");
 }
 
+/**
+ * Switch the world's weather through the client's debug handle, which runs
+ * the admin setWeather command over the page's own socket, then wait until
+ * the client reports the world in that weather (its timeSync mirror) — the
+ * only signal that the change has reached the scene being screenshotted.
+ *
+ * The acknowledgement is read for its refusal (the bot's uid is not an
+ * admin, the world is not loaded), which fails the capture loudly so CI
+ * never posts a shot of the wrong weather. Its *timing* is not trusted: the
+ * ack callback runs on the page's main thread, which the software-rendered
+ * game loop starves on CI, so it can arrive long after the server switched;
+ * a timed-out ack is only logged and the observed weather decides.
+ */
+async function setWorldWeather(
+  page: Page,
+  weather: WeatherCondition,
+): Promise<void> {
+  const before = await page.evaluate(
+    () => window.__lorahworldDebug?.getWorldWeather() ?? null,
+  );
+  if (before?.weather === weather) {
+    log(`weather is already ${weather}`);
+    return;
+  }
+  log(`setting the weather to ${weather}...`);
+  const outcome: { kind: "ack"; ack: SetWeatherAck } | { kind: "timeout"; message: string } =
+    await page.evaluate(
+      async (
+        condition: WeatherCondition,
+      ): Promise<
+        { kind: "ack"; ack: SetWeatherAck } | { kind: "timeout"; message: string }
+      > => {
+        const debugHandle = window.__lorahworldDebug;
+        if (!debugHandle) {
+          throw new Error("window.__lorahworldDebug is not exposed!");
+        }
+        try {
+          return { kind: "ack", ack: await debugHandle.setWeather(condition) };
+        } catch (e: unknown) {
+          return { kind: "timeout", message: e instanceof Error ? e.message : String(e) };
+        }
+      },
+      weather,
+    );
+  if (outcome.kind === "ack") {
+    if (!outcome.ack.ok) {
+      throw new Error(
+        `The server refused to set the weather to ${weather}: ${outcome.ack.reason} ` +
+          "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
+      );
+    }
+    log(`server set the weather to ${outcome.ack.weather} in ${outcome.ack.worlds.join(", ")}`);
+  } else {
+    log(`no acknowledgement in time (${outcome.message}); waiting on the observed weather`);
+  }
+
+  await page.waitForFunction(
+    (condition: WeatherCondition): boolean =>
+      window.__lorahworldDebug?.getWorldWeather()?.weather === condition,
+    weather,
+    { timeout: WEATHER_CHANGE_TIMEOUT_MS, polling: 500 },
+  );
+  log(`client sees the weather as ${weather}`);
+}
+
+/**
+ * The overworld sky in each weather condition, from the first-person view
+ * captureSpawnArea leaves the page in (level at the horizon, so the sky
+ * fills the top of the frame). Each shot waits for the client to see the
+ * new condition and then for it to ease the sky, light and rain over.
+ *
+ * Ends by clearing the sky again and swapping back to third person: rain
+ * and the horizon-level first-person view are the heaviest things the
+ * software-rendered page draws, and the multiplayer capture that follows
+ * needs player one responsive (a page stalled for longer than the game
+ * socket's ping timeout gets dropped by the server), so it is handed the
+ * same clear-sky third-person world the spawn shot was taken in.
+ */
+async function captureWeather(page: Page): Promise<void> {
+  for (const shot of WEATHER_SHOTS) {
+    await setWorldWeather(page, shot.weather);
+    await page.waitForTimeout(WEATHER_SETTLE_MS);
+    await screenshot(page, shot.id);
+  }
+
+  await setWorldWeather(page, "clear");
+  await page.waitForTimeout(WEATHER_SETTLE_MS);
+  log("swapping back to the third-person view...");
+  await page.keyboard.press("KeyV");
+  await page.waitForTimeout(UI_SETTLE_MS);
+}
+
 async function captureSpawnArea(page: Page): Promise<void> {
   log("navigating to the game (spawn area)...");
   await page.goto(`${CLIENT_URL}/game/play`, {
@@ -251,6 +393,12 @@ async function captureSpawnArea(page: Page): Promise<void> {
   );
   log(`pointer lock ${pointerLocked ? "engaged" : "unavailable"}`);
 
+  // Weather rolls on its own on the server (clear → cloudy → rain spells a
+  // few minutes long), so pin it to clear before the spawn shots to keep
+  // them comparable between runs.
+  await setWorldWeather(page, "clear");
+  await page.waitForTimeout(WEATHER_SETTLE_MS);
+
   // Default view: behind-the-back third person.
   await screenshot(page, "spawn-area-third-person");
 
@@ -266,8 +414,8 @@ async function captureSpawnArea(page: Page): Promise<void> {
  * capture player one's view of them: the remote character (rendered by the
  * client's MultiPlayerRenderer) with its overhead health bar.
  *
- * Player one is already in the world (captureSpawnArea ran first, leaving the
- * view in first person). Spawn locations are randomized around the spawn
+ * Player one is already in the world (captureSpawnArea and captureWeather ran
+ * first; the latter leaves the sky clear and the view back in third person). Spawn locations are randomized around the spawn
  * plaza, so the relative bearing between the two players is unknown — the
  * capture reads both positions through the client's debug handle
  * (window.__lorahworldDebug, exposed in insecure-dev builds) and aims player
@@ -297,22 +445,39 @@ async function captureMultiplayer(
     // Player one learns about player two through the server's movement
     // broadcasts; wait until both positions are known to player one's client.
     log("waiting for player one to see player two's position...");
-    await playerOnePage.waitForFunction(
-      ([selfUid, otherUid]: readonly [string, string]): boolean => {
-        const debugHandle = window.__lorahworldDebug;
-        if (!debugHandle) return false;
-        const positions = debugHandle.getPlayerPositions();
-        return Boolean(positions[selfUid] && positions[otherUid]);
-      },
-      [PLAYER_UID, SECOND_PLAYER_UID] as const,
-      { timeout: PAGE_TIMEOUT_MS },
-    );
+    try {
+      await playerOnePage.waitForFunction(
+        ([selfUid, otherUid]: readonly [string, string]): boolean => {
+          const debugHandle = window.__lorahworldDebug;
+          if (!debugHandle) return false;
+          const positions = debugHandle.getPlayerPositions();
+          return Boolean(positions[selfUid] && positions[otherUid]);
+        },
+        [PLAYER_UID, SECOND_PLAYER_UID] as const,
+        { timeout: PAGE_TIMEOUT_MS },
+      );
+    } catch (e: unknown) {
+      // Say what player one could actually see before failing: whether the
+      // game is even mounted (the debug handle vanishes while the client is
+      // reconnecting) and which players it knows about.
+      const seen = await playerOnePage
+        .evaluate((): { mounted: boolean; players: string[] } => {
+          const debugHandle = window.__lorahworldDebug;
+          return {
+            mounted: Boolean(debugHandle),
+            players: debugHandle ? Object.keys(debugHandle.getPlayerPositions()) : [],
+          };
+        })
+        .catch((): { mounted: boolean; players: string[] } => ({ mounted: false, players: [] }));
+      console.error(
+        `[capture] player one never saw player two: game ${seen.mounted ? "mounted" : "NOT mounted"}, known players: ${seen.players.join(", ") || "none"}`,
+      );
+      throw e;
+    }
 
-    // Back to third person (captureSpawnArea left the view in first person),
-    // so the shot shows both characters: player one from behind, player two
-    // down the aim ray with their health bar.
-    log("swapping player one back to the third-person view...");
-    await playerOnePage.keyboard.press("KeyV");
+    // The view is already third person (captureWeather restored it), so the
+    // shot shows both characters: player one from behind, player two down
+    // the aim ray with their health bar.
 
     log("aiming player one's camera at player two...");
     await playerOnePage.evaluate(
@@ -380,6 +545,7 @@ async function main(): Promise<void> {
     await captureGameLobby(page);
     await captureCharacterEditor(page);
     await captureSpawnArea(page);
+    await captureWeather(page);
     await captureMultiplayer(browser, page);
   } finally {
     await browser.close();

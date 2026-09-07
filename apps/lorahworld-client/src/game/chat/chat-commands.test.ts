@@ -14,6 +14,7 @@ import {
   type HealPlayerRequest,
   type HealPlayerResponse,
   type SetTimeResponse,
+  type SetWeatherResponse,
   type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
@@ -111,6 +112,7 @@ describe("/help", () => {
       "/ping",
       "/portal",
       "/time",
+      "/weather",
       "/world",
     ]);
     for (const line of lines) {
@@ -544,5 +546,108 @@ describe("/portal", () => {
     runChatCommand(`/portal ${"x".repeat(64)}`, context);
     expect(usePortalDestinationStore.getState().destination).toBeNull();
     expect(context.systemMessages[0]).toContain("is not a valid world id");
+  });
+});
+
+describe("/weather", () => {
+  /** Capture what the command asks the connection to set. */
+  function setWeatherContext(response: SetWeatherResponse): ReturnType<
+    typeof fakeContext
+  > & {
+    calls: { weather: string; world: string | undefined }[];
+  } {
+    const calls: { weather: string; world: string | undefined }[] = [];
+    const context = fakeContext({
+      setWeather: (
+        weather: string,
+        world: string | undefined,
+      ): Promise<SetWeatherResponse> => {
+        calls.push({ weather, world });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("sets the weather in every loaded world", async () => {
+    const context = setWeatherContext({
+      ok: true,
+      weather: "rain",
+      worlds: ["lorahworld"],
+      unsupported_worlds: [],
+    });
+    runChatCommand("/weather rain", context);
+    await flush();
+
+    expect(context.calls).toEqual([{ weather: "rain", world: undefined }]);
+    expect(context.systemMessages).toEqual([
+      "Set the weather to rain in lorahworld.",
+    ]);
+  });
+
+  test("passes a named world through and lowercases the condition", async () => {
+    const context = setWeatherContext({
+      ok: true,
+      weather: "cloudy",
+      worlds: ["other_world"],
+      unsupported_worlds: [],
+    });
+    runChatCommand("/weather Cloudy other_world", context);
+    await flush();
+    expect(context.calls).toEqual([{ weather: "cloudy", world: "other_world" }]);
+  });
+
+  test("names the worlds whose atmosphere could not have the weather", async () => {
+    const context = setWeatherContext({
+      ok: true,
+      weather: "rain",
+      worlds: ["lorahworld"],
+      unsupported_worlds: ["dungeon"],
+    });
+    runChatCommand("/weather rain", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Set the weather to rain in lorahworld. Skipped dungeon: atmosphere cannot have rain.",
+    ]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = setWeatherContext({
+      ok: false,
+      reason: "Only admins can set the weather.",
+    });
+    runChatCommand("/weather clear", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not set the weather: Only admins can set the weather.",
+    ]);
+  });
+
+  test("explains itself when given no condition", async () => {
+    const context = setWeatherContext({ ok: false, reason: "unused" });
+    runChatCommand("/weather", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /weather");
+  });
+
+  test("rejects a condition it does not know without asking the server", async () => {
+    const context = setWeatherContext({ ok: false, reason: "unused" });
+    runChatCommand("/weather snow", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("snow");
+  });
+
+  test("reports a server that never answers", async () => {
+    const context = fakeContext({
+      setWeather: (): Promise<SetWeatherResponse> =>
+        Promise.reject(new Error("No response from the server within 5000ms.")),
+    });
+    runChatCommand("/weather rain", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Setting the weather failed: No response from the server within 5000ms.",
+    ]);
   });
 });

@@ -8,6 +8,7 @@
 // tests can rebuild the identical world in-process without a server.
 
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
+import type { AtmosphereTypeId } from "@/Atmosphere/AtmosphereType";
 import type {
   MobDespawningSetting,
   MobSpawningSetting,
@@ -40,6 +41,11 @@ export interface ITestWorldDefinition {
    * retune of the shipped feel never silently shifts their expectations.
    */
   movement_friction: WorldMovementFriction;
+  /**
+   * The world's atmosphere type. Fixtures should be "overworld": the open
+   * sky has no fog, so screenshots and visual checks see the whole scene.
+   */
+  atmosphere: AtmosphereTypeId;
   /**
    * The hand-authored generator that produces the world. Test world
    * generators must be deterministic like every generator, and additionally

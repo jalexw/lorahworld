@@ -1,5 +1,6 @@
 import {
   isAdminPlayerCommand,
+  isAdminWorldCommand,
   type IGameStateBuilder,
 } from "@lorahworld/common/GameState";
 import type { TGameTickInput } from "./TGameTickEvaluator";
@@ -88,7 +89,7 @@ function filterWastefulInputs(
     // An admin command names its *target* in `uid`, and the admin waiting on
     // it needs an answer either way — the builder reports the departed
     // player as not in the world rather than the command vanishing
-    if (isAdminPlayerCommand(input)) {
+    if (isAdminPlayerCommand(input) || isAdminWorldCommand(input)) {
       return true;
     }
     if (input.type !== "playerLeft") {
@@ -174,6 +175,12 @@ export default function processInputs({
 
       case "consumeInventoryItem":
         state.applyConsumeInventoryItem(input);
+        continue;
+
+      // Admin whole-world command: switch the weather (the main thread has
+      // already checked the world's atmosphere can have it)
+      case "setWeather":
+        state.applySetWeather(input);
         continue;
 
       // Admin per-player commands: resolved against the pre-simulation state

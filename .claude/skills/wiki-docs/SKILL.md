@@ -19,6 +19,7 @@ landing page).
 | `/docs/stats` | `PLAYER_STATS` — base value, range, effect, and the spells a magic stat governs | `player-stat-wiki-stats.ts` | `#stat-<id>` |
 | `/docs/mobs` | `MOB_TYPES` — with a live 3D turntable | `mob-wiki-stats.ts` | `#mob-<id>` |
 | `/docs/terrain-generators` | `listTerrainGenerators()` (display name, description, tuning constants) plus a "Test world generators" section from `listTestWorldTerrainGenerators()` tagged "Test only" with TestWorlds registry stats | `terrain-generator-wiki-stats.ts` | `#terrain-generator-<id>` |
+| `/docs/atmospheres` | `listAtmosphereTypeDefinitions()` (daylight cycle, possible weather and spell length, fog, day/night sky swatches) plus a "Weather conditions" section from `listWeatherConditionDefinitions()` | `atmosphere-wiki-stats.ts` | `#atmosphere-<id>`, `#weather-<id>` |
 
 Shared pieces: `docs-article-header.tsx`, `docs-sidebar-nav.tsx`,
 `wiki-stat-list.tsx`, `stat-formatting.ts`, `description.ts`.

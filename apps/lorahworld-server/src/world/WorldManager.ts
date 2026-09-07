@@ -39,6 +39,11 @@ import SocketUserMap from "@/SocketUserMap";
 import WorldHandle, { type TAdminPlayerCommandSpec } from "./WorldHandle";
 import { playerRoomName, worldRoomName } from "./room-names";
 import type { IWorldRuntime } from "./world-runtime";
+import {
+  atmosphereSupportsWeather,
+  getAtmosphereTypeDefinition,
+  type WeatherCondition,
+} from "@lorahworld/common/Atmosphere";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
 
@@ -685,6 +690,39 @@ export class WorldManager {
   /** Ids of worlds with a live (spawning or running) worker. */
   public get activeWorldIds(): readonly string[] {
     return [...this.worlds.keys()];
+  }
+
+  /** Ids of worlds whose worker is running and has loaded its row. */
+  public listLoadedWorldIds(): readonly string[] {
+    return [...this.worlds.values()]
+      .filter((handle) => handle.isActive && handle.atmosphere !== null)
+      .map((handle) => handle.worldId);
+  }
+
+  /**
+   * Switch a world's weather (an admin's `setWeather`), if that world has a
+   * running worker and its atmosphere can have the condition. Weather is
+   * live state, so there is nothing to persist for a world that is not
+   * loaded — it starts in its atmosphere's initial weather when it boots.
+   */
+  public setWorldWeather(
+    worldId: string,
+    weather: WeatherCondition,
+  ): "applied" | "unsupported" | "not_loaded" {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive || handle.atmosphere === null) {
+      return "not_loaded";
+    }
+    if (
+      !atmosphereSupportsWeather(
+        getAtmosphereTypeDefinition(handle.atmosphere),
+        weather,
+      )
+    ) {
+      return "unsupported";
+    }
+    handle.setWeather(weather);
+    return "applied";
   }
 
   public getWorld(worldId: string): WorldHandle | undefined {

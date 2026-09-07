@@ -63,6 +63,12 @@ export interface LorahworldWorldsTable {
     string | number | undefined,
     string | number
   >;
+  /**
+   * Per-world atmosphere type: 'overworld' (open sky, day/night cycle,
+   * weather) or 'cavern' (dark cave everywhere, no daylight, no weather).
+   * Defaults to 'overworld' in the database, so inserts may omit it.
+   */
+  atmosphere: ColumnType<string, string | undefined, string>;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

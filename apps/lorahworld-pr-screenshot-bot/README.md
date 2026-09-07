@@ -1,7 +1,8 @@
 # @lorahworld/pr-screenshot-bot
 
 Captures screenshots of the running Lorahworld game — the **game lobby**, the
-**spawn area** (in both third- and first-person views), a **two-player
+**spawn area** (in both third- and first-person views), the **overworld sky
+in each weather condition** (clear, cloudy, rain), a **two-player
 multiplayer shot**, and the **character editor** — and posts them as a
 single, continuously updated comment on pull requests.
 
@@ -15,7 +16,8 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    (`DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true` on both apps), so the bot can
    self-declare a player uid without a SchemaVaults auth server. This is the
    same opt-in flow described under "Local dev without the auth server" in the
-   repo `CLAUDE.md`.
+   repo `CLAUDE.md`. The bot's first player uid is also seeded into the game
+   server's `ADMIN_UIDS`, so it may run the admin `setWeather` command.
 2. `src/capture.ts` (Playwright + headless Chromium with software WebGL)
    seeds the client's persisted connection settings, then visits and
    screenshots:
@@ -28,6 +30,20 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      to engage pointer lock (hiding the mouse-look HUD hint) and captures the
      spawn twice: the default behind-the-back third-person view, and — after
      pressing `V` — the first-person view, which starts level at the horizon.
+     Weather rolls on its own on the server, so the bot first pins it to
+     clear (through the debug handle's `setWeather`, an admin command over
+     the page's own socket) to keep the spawn shots comparable between runs.
+   - **weather** — still in first person, the bot switches the world to
+     clear, cloudy and rain in turn. Each switch waits until the client
+     itself reports the world in that weather (the debug handle's
+     `getWorldWeather`, mirrored off the server's `timeSync`) rather than
+     trusting the acknowledgement's timing — the page's main thread is
+     starved by software-rendered WebGL on the runner, so an ack can land
+     seconds late — and then for the client to ease the sky, light and rain
+     streaks over before shooting. It ends by clearing the sky and swapping
+     back to third person, so the multiplayer shot runs in the same
+     conditions as the spawn shot (rain in first person is the heaviest
+     thing the software-rendered page draws).
    - **multiplayer** — a second browser context joins the same world as its
      own player (own uid + character). Spawn locations are randomized, so the
      capture reads both players' positions through the client's debug handle
@@ -60,11 +76,14 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
 
 Defined once in `src/screens.ts` (shared by capture + comment so they cannot
 drift): `game-lobby`, `spawn-area-third-person`, `spawn-area-first-person`,
-`multiplayer-two-players`, `character-editor`.
+`weather-clear`, `weather-cloudy`, `weather-rain`, `multiplayer-two-players`,
+`character-editor`.
 
 ## Running locally
 
-Start the stack (see `CLAUDE.md` → "Local dev without the auth server"), then:
+Start the stack (see `CLAUDE.md` → "Local dev without the auth server") with
+the bot's player uid in the server's `ADMIN_UIDS` (the default uid is
+`5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90`), then:
 
 ```bash
 cd apps/lorahworld-pr-screenshot-bot
@@ -92,5 +111,5 @@ Capture configuration (all optional):
 
 ## Future ideas
 
-- Capture additional screens (connect form, in-game HUD states, night time).
+- Capture additional screens (connect form, in-game HUD states, night time, a cavern world).
 - Visual diffing against the previous run to flag unexpected changes.

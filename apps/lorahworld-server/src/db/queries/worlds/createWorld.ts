@@ -29,6 +29,7 @@ export default async function createWorld(
     mob_despawning: newWorld.mob_despawning,
     ground_friction: newWorld.ground_friction,
     air_friction: newWorld.air_friction,
+    atmosphere: newWorld.atmosphere,
   };
 
   await db.insertInto('worlds').values(newWorldRow).execute()

@@ -14,6 +14,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -402,6 +403,23 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "consumeInventoryItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /**
+   * Forward a player's request to kill their own character into the
+   * socket's world (uid stamped, as above — a player can only ever kill
+   * themselves this way).
+   */
+  public suicide(socketId: string, request: SuicideRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "suicide",
       request: { ...request, uid: association.uid },
     });
   }

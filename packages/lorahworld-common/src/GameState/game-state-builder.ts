@@ -13,6 +13,7 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
+import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import { createEmptyInventorySlots } from "@/Inventory/inventory-slots";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
@@ -45,6 +46,7 @@ import {
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
   resolveConsumeInventoryItem,
+  resolveSuicide,
   regeneratePlayerHealth,
   resolveHealPlayer,
   resolveGiveItem,
@@ -687,6 +689,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyCastSpell(cast: CastSpellRequest): void {
     resolveSpellCast(this.combatSimulationOpts(), cast);
+  }
+
+  /** The chat's /suicide: the player kills their own character. */
+  public applySuicide(request: SuicideRequest): void {
+    resolveSuicide(this.combatSimulationOpts(), request);
   }
 
   /** Like combatSimulationOpts, but logging into the block edit log. */

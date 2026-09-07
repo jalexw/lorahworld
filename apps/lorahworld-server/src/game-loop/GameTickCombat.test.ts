@@ -14,6 +14,7 @@ import type {
   AnnounceEntityHealedEvent,
   AnnounceMobDespawnedEvent,
   AnnounceMobStateEvent,
+  AnnouncePlayerSpawnScheduledEvent,
   AnnounceProjectileSpawnedEvent,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
@@ -245,6 +246,89 @@ describe("Game tick combat pipeline", () => {
       kind: "mob",
       mob_id: mob.mob_id,
     });
+  });
+
+  test("a suicide input kills the player, who is then respawned by the ordinary flow", () => {
+    const uid = crypto.randomUUID();
+    let state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+    const health: number = state.player_states[uid]!.health;
+
+    const damagedEvents: AnnounceEntityDamagedEvent[] = [];
+    const spawnScheduledEvents: AnnouncePlayerSpawnScheduledEvent[] = [];
+    const broadcaster = createNoOpGameTickStateBroadcaster({
+      entityDamaged: (e) => damagedEvents.push(e),
+      playerSpawnScheduled: (e) => spawnScheduledEvents.push(e),
+    });
+    const tick = (inputs: Parameters<typeof gameTick>[0]["inputs"]): void => {
+      state = gameTick({
+        state,
+        inputs,
+        server_config,
+        world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
+        broadcaster,
+        logger,
+      }).state;
+    };
+
+    // Move past the immediate spawn's own tick first (a death on the very
+    // tick a spawn is scheduled for is re-spawned by that schedule)
+    tick([]);
+    tick([{ type: "suicide", uid, timestamp: Date.now() }]);
+
+    expect(isValidGameState(state)).toBeTrue();
+    expect(state.player_states[uid]!.health).toBe(0);
+    expect(damagedEvents).toHaveLength(1);
+    expect(damagedEvents[0]).toMatchObject({
+      target: { kind: "player", uid },
+      source: { kind: "player", uid },
+      amount: health,
+    });
+
+    // The death's tick books the respawn like any other death (and every
+    // tick until it lands re-announces it)...
+    expect(spawnScheduledEvents.length).toBeGreaterThanOrEqual(1);
+    expect(spawnScheduledEvents.at(-1)!.uid).toBe(uid);
+    const spawnTick: number = spawnScheduledEvents.at(-1)!.spawn_time;
+    expect(spawnTick).toBe(
+      state.player_last_death[uid]! + server_config.respawn_time,
+    );
+    expect(spawnTick).toBeGreaterThan(state.server_tick);
+
+    // ...and the player comes back at full health when it lands (the tick
+    // whose simulation runs at the spawn tick applies it)
+    while (state.server_tick <= spawnTick) {
+      tick([]);
+    }
+    expect(isValidGameState(state)).toBeTrue();
+    expect(state.player_states[uid]!.health).toBe(
+      state.player_states[uid]!.max_health,
+    );
+    expect(state.player_states[uid]!.health).toBeGreaterThan(0);
+  });
+
+  test("a suicide input from an already-dead player is ignored", () => {
+    const uid = crypto.randomUUID();
+    const state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+    state.server_tick += 1;
+    state.player_states[uid]!.health = 0;
+    state.player_last_death[uid] = state.server_tick;
+
+    const damagedEvents: AnnounceEntityDamagedEvent[] = [];
+    const result = gameTick({
+      state,
+      inputs: [{ type: "suicide", uid, timestamp: Date.now() }],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        entityDamaged: (e) => damagedEvents.push(e),
+      }),
+      logger,
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    expect(damagedEvents).toHaveLength(0);
   });
 
   test("a mob left far from every player is despawned by the tick loop and broadcast as such", () => {

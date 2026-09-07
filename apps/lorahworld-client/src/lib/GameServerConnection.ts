@@ -10,6 +10,7 @@ import type {
   DeleteWorldResponse,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -213,6 +214,12 @@ class GameServerConnection {
 
   public consumeInventoryItem(request: ConsumeInventoryItemRequest): void {
     this.io.emit("consumeInventoryItem", request);
+    return;
+  }
+
+  /** Kill our own character (the chat's /suicide); the server respawns us. */
+  public suicide(request: SuicideRequest): void {
+    this.io.emit("suicide", request);
     return;
   }
 

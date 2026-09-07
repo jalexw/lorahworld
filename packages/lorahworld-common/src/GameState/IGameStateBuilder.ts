@@ -9,6 +9,7 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
+import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
@@ -43,6 +44,7 @@ export interface IGameStateBuilder {
   updatePlayerPositions(): void;
   applyMeleeAttack(attack: MeleeAttackRequest): void;
   applyCastSpell(cast: CastSpellRequest): void;
+  applySuicide(request: SuicideRequest): void;
   applyPlaceBlock(request: PlaceBlockRequest): void;
   applyStartBreakingBlock(request: StartBreakingBlockRequest): void;
   applyStopBreakingBlock(request: StopBreakingBlockRequest): void;

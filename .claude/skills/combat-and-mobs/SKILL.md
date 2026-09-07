@@ -26,6 +26,7 @@ and `GameState/simulation/`.
 | `GameState/simulation/apply-set-mob-spawning.ts` | `applyMobSpawningSetting`: the admin `/mobs` command (`setMobSpawning`, see `worlds-and-admin`) applied in the tick — writes `state.mob_spawning`, resets the spawn timer, and for `peaceful` removes every mob, logging each as `mobDespawned` (`despawned`) so clients drop them without a death effect. |
 | `GameState/simulation/despawn-distant-mobs.ts` | Runs before spawning each tick in worlds whose `mob_despawning` is `distant` (the default; `never` worlds keep mobs until killed for dungeon-style clears): a mob farther than `MOB_DESPAWN_DISTANCE` (horizontally) from every player in the world — dead ones waiting to respawn included — starts a timer; back in range clears it; `MOB_DESPAWN_AFTER_SECONDS` of it logs `mobDespawned` with reason `despawned` (no death effect on the client) and frees the slot under the cap. An empty world drains its mobs the same way. The setting is plumbed exactly like `mob_spawning` (`DEFAULT_MOB_DESPAWNING` for the default world; see `worlds-and-admin`). |
 | `GameState/simulation/apply-damage.ts` | Shared damage helpers; player damage is mitigated by Defense; deaths reuse the respawn flow. |
+| `GameState/simulation/apply-suicide.ts` | The chat's `/suicide` (`suicide` event, discrete like combat): kills a living player outright, unmitigated by Defense; ignored for dead or unspawned players. |
 | `GameState/simulation/combat-simulation-opts.ts` | `ICombatSimulationOpts`: state, config, living-player snapshot, `log` callback — every simulation function is a plain function of these so it can be tested alone; `game-state-builder.ts` keeps one-line methods handing it that context. |
 | `GameState/ground-sampler.ts` | Cached-per-terrain ground sampling shared by mobs, projectiles and players. |
 
@@ -65,7 +66,11 @@ React re-renders.
 ### Player death
 
 There is no dedicated "player died" event. A killing blow leaves the player
-in `state.player_states` at health 0 (and records `player_last_death`); the
+in `state.player_states` at health 0 (and records `player_last_death`) — so
+does the chat's `/suicide` (`suicide` event → `simulation/apply-suicide.ts`,
+which drops a living player to 0 outright, skipping Defense, and logs an
+`entityDamaged` with the player as both source and target for the health
+they had, so the same death feedback plays); the
 next tick's `scheduleDeadPlayerSpawns` books a respawn `respawn_time` ticks
 out, and until it lands the server keeps broadcasting the dead player's
 `playerStateUpdated` (health 0) and `playerMoved` (the spot they fell) every

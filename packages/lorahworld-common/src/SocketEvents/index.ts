@@ -115,6 +115,8 @@ export type { AnnounceProjectileRemovedEvent } from './AnnounceProjectileRemoved
 
 export { createAnnounceEntityDamagedEventSchema } from './AnnounceEntityDamagedEvent';
 export type { AnnounceEntityDamagedEvent } from './AnnounceEntityDamagedEvent';
+export { createAnnounceEntityHealedEventSchema } from './AnnounceEntityHealedEvent';
+export type { AnnounceEntityHealedEvent } from './AnnounceEntityHealedEvent';
 
 export { createPlaceBlockRequestSchema } from './PlaceBlockRequest';
 export type { PlaceBlockRequest } from './PlaceBlockRequest';

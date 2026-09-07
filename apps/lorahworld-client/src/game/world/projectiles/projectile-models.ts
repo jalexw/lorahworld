@@ -5,6 +5,7 @@ import FireballProjectile from "./FireballProjectile";
 import WaterballProjectile from "./WaterballProjectile";
 import WindGustProjectile from "./WindGustProjectile";
 import RockBlastProjectile from "./RockBlastProjectile";
+import HealingOrbProjectile from "./HealingOrbProjectile";
 
 export interface ProjectileModelProps {
   projectile_id: string;
@@ -32,6 +33,10 @@ export const PROJECTILE_MODELS: Record<
   waterball: { Model: WaterballProjectile, impact_effect: "waterball_impact" },
   wind_gust: { Model: WindGustProjectile, impact_effect: "wind_gust_impact" },
   rock_blast: { Model: RockBlastProjectile, impact_effect: "rock_blast_impact" },
+  healing_orb: {
+    Model: HealingOrbProjectile,
+    impact_effect: "healing_orb_impact",
+  },
 };
 
 export function getProjectileModel(

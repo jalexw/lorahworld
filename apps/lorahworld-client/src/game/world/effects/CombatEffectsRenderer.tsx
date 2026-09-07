@@ -47,6 +47,23 @@ const EFFECT_STYLES = {
     durationMs: 500,
     lightIntensity: 2,
   },
+  // A healing orb bursts into a soft, slow green bloom wherever it lands
+  healing_orb_impact: {
+    color: "#5ee878",
+    coreColor: "#d8ffe0",
+    radius: 1.3,
+    durationMs: 480,
+    lightIntensity: 6,
+  },
+  // Healing landing on someone: a gentle glow blooming from their body,
+  // smaller and longer than a burst so it reads as mending, not an impact
+  heal_glow: {
+    color: "#8effa6",
+    coreColor: "#ffffff",
+    radius: 0.9,
+    durationMs: 650,
+    lightIntensity: 5,
+  },
   mob_death: {
     color: "#b8f5c0",
     coreColor: "#ffffff",

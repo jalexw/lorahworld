@@ -2,7 +2,9 @@
  * Every kind of item that can exist in an inventory: the humble tree stick
  * (a melee weapon), the stone axe (a melee weapon that is also the tool
  * for felling wood), the fire, water, wind and earth staves (casting
- * fireballs, waterballs, wind gusts and rock blasts respectively), and the buildable
+ * fireballs, waterballs, wind gusts and rock blasts respectively), the
+ * healing staff (a healing orb on left click, a self-mend on right click),
+ * and the buildable
  * voxel blocks (each places its block type onto the world's block grid —
  * including the portal block, which opens a gateway to another world, and
  * the ground decorations: grass tufts, wildflowers, loose stones, and plain
@@ -16,6 +18,7 @@ export const itemTypeIds = [
   "water_staff",
   "wind_staff",
   "earth_staff",
+  "healing_staff",
   "dirt_block",
   "sand_block",
   "stone_block",

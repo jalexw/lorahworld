@@ -76,6 +76,19 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "rock_blast" },
   },
+  healing_staff: {
+    item_type_id: "healing_staff",
+    display_name: "Healing Staff",
+    description:
+      "A living willow staff, still in leaf, with a warm glow cupped in its crown. Left click sends a healing orb along your aim; right click mends your own wounds.",
+    icon_path: "/items/healing_staff.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "spell",
+      spell_id: "healing_orb",
+      secondary_spell_id: "mend",
+    },
+  },
   dirt_block: {
     item_type_id: "dirt_block",
     display_name: "Dirt Block",

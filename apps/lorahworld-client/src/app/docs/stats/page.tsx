@@ -61,7 +61,7 @@ function PlayerStatWikiEntry({
         <WikiStatList stats={stats} />
         {spells.length > 0 && (
           <div className="flex flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>Scales the damage of:</span>
+            <span>Governs:</span>
             {spells.map((spell: SpellDefinition) => (
               <Link
                 key={spell.spell_id}

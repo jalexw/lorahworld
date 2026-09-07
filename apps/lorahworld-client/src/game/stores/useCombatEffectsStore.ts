@@ -7,6 +7,8 @@ export type CombatEffectKind =
   | "waterball_impact"
   | "wind_gust_impact"
   | "rock_blast_impact"
+  | "healing_orb_impact"
+  | "heal_glow"
   | "mob_death";
 
 /** A short-lived visual effect playing at a fixed spot in the world. */
@@ -25,7 +27,8 @@ export interface ICombatEffectsStore {
 }
 
 /**
- * Transient combat effects (fireball explosions, mob death poofs). Effects
+ * Transient combat effects (fireball explosions, heal glows, mob death
+ * poofs). Effects
  * are appended when combat events arrive and each effect component removes
  * itself once its animation has played out.
  */

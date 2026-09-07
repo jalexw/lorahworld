@@ -41,6 +41,19 @@ export function scaleSpellDamage(
 }
 
 /**
+ * Health restored by a spell, scaled by whichever magic stat governs it the
+ * same way {@link scaleSpellDamage} scales a damaging spell (a healing spell
+ * names Life Magic as its `governing_stat`).
+ */
+export function scaleSpellHealing(
+  baseHealing: number,
+  caster: PlayerStats,
+  governing_stat: PlayerStatId,
+): number {
+  return baseHealing * getPlayerStatRatio(caster, governing_stat);
+}
+
+/**
  * Damage a player actually takes from a hit, after their Defense stat: the
  * incoming amount divided by the defense ratio, so double the base defense
  * halves every hit and half of it doubles them.

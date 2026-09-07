@@ -9,10 +9,10 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 
 | File | Role |
 | --- | --- |
-| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `stone_axe` (melee *and* a tool: chops wood 4×, foliage 2× — admin `/item` only for now, like the staves), `fire_staff` / `water_staff` / `wind_staff` / `earth_staff` (spell foci, one per magic school), the block items `dirt_block` … `portal_block`, `tall_grass`, `flower`, `stones`, `bush`, `berry_bush`, and the food `berries`. |
+| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `stone_axe` (melee *and* a tool: chops wood 4×, foliage 2× — admin `/item` only for now, like the staves), `fire_staff` / `water_staff` / `wind_staff` / `earth_staff` (spell foci, one per elemental school), `healing_staff` (the life-magic focus: left click casts the healing orb, right click the self-mend), the block items `dirt_block` … `portal_block`, `tall_grass`, `flower`, `stones`, `bush`, `berry_bush`, and the food `berries`. |
 | `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools 1, blocks and food 64), and for tools an optional `mining_speed` (multiplier per block material — `STONE_AXE_MINING_SPEED`). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`) lives here too. |
 | `block-breaking.ts` | `getBlockBreakSeconds` / `getBlockBreakTicks` / `getMiningSpeedMultiplier`: a block's hardness divided by the held item's mining speed for its material (see the `voxel-blocks` skill, "Hardness and breaking"). |
-| `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id }` \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` — what using the item does; the combat controls dispatch on this, never on the item id. |
+| `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id, secondary_spell_id? }` (the optional second spell is cast on right click — the "use" hand — which is where a self-cast belongs) \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` — what using the item does; the combat controls dispatch on this, never on the item id. |
 | `InventoryCapacity.ts` | `HOTBAR_SLOT_COUNT` (10), `INVENTORY_CAPACITY` (40 = hotbar row + three backpack rows; the hotbar is the first ten slots of one inventory). |
 | `IInventory.ts`, `IInventoryItem.ts`, `InventoryItemSchema.ts`, `createInventoryItem.ts` | An item is a *stack* with `quantity`. |
 | `inventory-slots.ts` | Every slot operation both sides share (unit tested): `addItemToInventory` (tops up matching stacks hotbar-first, reports what did not fit), `moveInventoryItem` (move / merge / swap), `removeFromInventorySlot` (splits partial takes). |
@@ -85,12 +85,12 @@ pinned once resting).
 ## Held item models (`game/items/`)
 
 Each item type registers an R3F model (grip at origin, length along +Y):
-`TreeStickModel.tsx`, `StoneAxeModel.tsx`, `FireStaffModel.tsx`, `WaterStaffModel.tsx`, `WindStaffModel.tsx`, `EarthStaffModel.tsx`,
+`TreeStickModel.tsx`, `StoneAxeModel.tsx`, `FireStaffModel.tsx`, `WaterStaffModel.tsx`, `WindStaffModel.tsx`, `EarthStaffModel.tsx`, `HealingStaffModel.tsx`,
 `BlockItemModel.tsx` (every block item, bushes included), `BerriesModel.tsx`; `HeldItemModel.tsx` picks by item type and
 `HeldItemGrip.ts` holds the per-type grip (`getHeldItemGrip`): the item's
 `forward_tilt_radians` from vertical at rest, plus the third-person **carry
 pose** — `shoulder_raise_radians` and `elbow_bend_radians` the weapon arm
-holds the item out with (the four staves share `STAFF_CARRY_POSE` and the
+holds the item out with (the five staves share `STAFF_CARRY_POSE` and the
 melee tools `MELEE_TOOL_CARRY_POSE`, so swapping between them does not move the arm; blocks and food use
 the default with the arm hanging). Tune how an item is held there. The
 equipped item is attached to the hand joint inside the animated arm rig

@@ -142,7 +142,17 @@ describe("hair style registry", () => {
     for (const hairStyle of ["long", "bob", "ponytail", "pigtails"] as const) {
       expect(boundsOf(geometryOf(hairStyle)).min.y).toBeLessThan(-0.6);
     }
-    for (const hairStyle of ["short", "buzz", "swept", "spiky"] as const) {
+    for (const hairStyle of [
+      "short",
+      "buzz",
+      "fade",
+      "combover",
+      "undercut",
+      "slicked",
+      "quiff",
+      "swept",
+      "spiky",
+    ] as const) {
       expect(boundsOf(geometryOf(hairStyle)).min.y).toBeGreaterThan(-0.5);
     }
   });

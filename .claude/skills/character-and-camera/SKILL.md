@@ -91,9 +91,13 @@ them into the record. Likewise `hair-geometry.ts` is a barrel over
 - `forEachRingDirection` walks a `HairRing` (evenly spaced points at one
   polar angle, with a `frontalGap` that keeps clumps off the face).
 
-Styles: `short` (default), `buzz`, `swept` (asymmetric fringe), `spiky`,
-`curly`, `afro`, `dreads`, `mohawk`, `bob`, `long`, `ponytail`, `pigtails`,
-`bun`, `bald`. The registry test pins that every schema id has geometry, that
+Styles: `short` (default), `buzz`, the faded cuts `fade`, `combover`
+(parted, asymmetric top), `undercut` (disconnected top over stubble),
+`slicked` and `quiff` — all built on `shared.ts`'s `SIDEBURN_HAIRLINE` and
+`hair-geometry`'s `fadedRadius`, which thins a shell to `STUBBLE_RADIUS`
+between `FADE_START` and the hairline around the sides and back —, `swept`
+(asymmetric fringe), `spiky`, `curly`, `afro`, `dreads`, `mohawk`, `bob`,
+`long`, `ponytail`, `pigtails`, `bun`, `bald`. The registry test pins that every schema id has geometry, that
 it sits on the head (not floating above or sunk inside it) and that no
 *visible* vertex enters the eye zone in front of the face — a fringe may come
 close to the eyes but never cover them. Ids are persisted in saved
@@ -209,7 +213,8 @@ active user's locally selected character).
 "Character Data" (appearance JSON + export/import validated by the
 shared schema, `lib/parseCharacterAppearanceJson.ts`) and "Presets" rows
 below. Presets (`character-appearance-presets-row.tsx`) are the *complete*
-appearances in `lib/character-appearance-presets.ts` ("Alex", "Lorah"); each
+appearances in `lib/character-appearance-presets.ts` ("Alex", a comb over;
+"Lorah", long hair); each
 card draws a `CharacterHeadshot` of the preset and "Use preset"
 (`hooks/useApplyCharacterAppearancePreset.ts`) replaces every current editor
 setting with it. The test pins that each preset is a full appearance built

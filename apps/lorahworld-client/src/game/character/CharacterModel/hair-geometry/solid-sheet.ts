@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, type Vector3 } from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** A `[row][column]` grid of points, the raw material of a solid sheet. */
 export type Grid = Vector3[][];
@@ -96,12 +97,16 @@ export function buildSolidSheet(
     }
   }
 
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
+  const raw = new BufferGeometry();
+  raw.setAttribute(
     "position",
     new BufferAttribute(new Float32Array(positions), 3),
   );
-  geometry.setIndex(indices);
+  raw.setIndex(indices);
+  // Weld the duplicated wrap column (and the crown's stacked pole points) so
+  // the smoothed normals agree across the seam instead of showing a line.
+  const geometry: BufferGeometry = mergeVertices(raw);
+  raw.dispose();
   geometry.computeVertexNormals();
   return geometry;
 }

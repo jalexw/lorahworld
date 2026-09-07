@@ -17,6 +17,11 @@ export {
 
 export { shortHair } from "./hair-styles/short";
 export { buzzHair } from "./hair-styles/buzz";
+export { fadeHair } from "./hair-styles/fade";
+export { comboverHair } from "./hair-styles/combover";
+export { undercutHair } from "./hair-styles/undercut";
+export { slickedHair } from "./hair-styles/slicked";
+export { quiffHair } from "./hair-styles/quiff";
 export { sweptHair } from "./hair-styles/swept";
 export { spikyHair } from "./hair-styles/spiky";
 export { curlyHair } from "./hair-styles/curly";

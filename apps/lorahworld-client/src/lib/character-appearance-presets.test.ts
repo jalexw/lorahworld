@@ -83,10 +83,10 @@ describe("character appearance presets", () => {
     },
   );
 
-  test("Alex is a brown-eyed boy with curly hair and Lorah a blue-eyed girl with long hair", () => {
+  test("Alex is a brown-eyed boy with a comb over and Lorah a blue-eyed girl with long hair", () => {
     const [alex, lorah] = CHARACTER_APPEARANCE_PRESETS;
     expect(alex?.appearance.bodyType).toBe("male");
-    expect(alex?.appearance.hairStyle).toBe("curly");
+    expect(alex?.appearance.hairStyle).toBe("combover");
     expect(alex?.appearance.eyeColor).toBe("#6b4423");
     expect(lorah?.appearance.bodyType).toBe("female");
     expect(lorah?.appearance.hairStyle).toBe("long");

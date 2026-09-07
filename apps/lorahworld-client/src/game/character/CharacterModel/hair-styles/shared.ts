@@ -21,6 +21,39 @@ export const CAP_RADIUS: ShellRadius = domedRadius(HAIR_CAP_RADIUS, 0.05);
 /** Hair combed flat to the head (a buzz cut, a slicked-back tail or bun). */
 export const FLAT_RADIUS: ShellRadius = constantRadius(0.735);
 
+/** Hair clipped down to stubble: barely off the scalp. */
+export const STUBBLE_RADIUS: number = 0.71;
+
+/**
+ * The natural hairline with sideburns: in front of each ear the hair runs
+ * down to cheek level in a narrow strip.
+ */
+export const SIDEBURN_HAIRLINE: Hairline = createSymmetricHairline([
+  [0, 52],
+  [25, 54],
+  [45, 70],
+  [60, 92],
+  [68, 104],
+  [76, 114],
+  [86, 114],
+  [94, 102],
+  [110, 100],
+  [130, 108],
+  [180, 116],
+]);
+
+/**
+ * Where a faded cut starts thinning: just below the crown's curve at the
+ * sides and back, so the top keeps its length.
+ */
+export const FADE_START: Hairline = createSymmetricHairline([
+  [0, 58],
+  [40, 58],
+  [60, 62],
+  [90, 64],
+  [180, 66],
+]);
+
 /**
  * The hairline of hair gathered up at the back (a ponytail, a bun): pulled
  * back a touch from the forehead compared with a loose cut.

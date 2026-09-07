@@ -29,6 +29,7 @@ export {
   NATURAL_HAIRLINE,
   constantRadius,
   domedRadius,
+  fadedRadius,
 } from "./hair-geometry/hairline";
 
 export type { HairShellOptions } from "./hair-geometry/shell";

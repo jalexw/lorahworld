@@ -3,6 +3,11 @@ import { validHairTypes } from "@lorahworld/common/player";
 import type { HairStyleDefinition } from "./HairStyleDefinition";
 import { shortHair } from "./short";
 import { buzzHair } from "./buzz";
+import { fadeHair } from "./fade";
+import { comboverHair } from "./combover";
+import { undercutHair } from "./undercut";
+import { slickedHair } from "./slicked";
+import { quiffHair } from "./quiff";
 import { sweptHair } from "./swept";
 import { spikyHair } from "./spiky";
 import { curlyHair } from "./curly";
@@ -24,6 +29,11 @@ import { bald } from "./bald";
 export const HAIR_STYLE_REGISTRY: Readonly<Record<HairStyle, HairStyleDefinition>> = {
   short: shortHair,
   buzz: buzzHair,
+  fade: fadeHair,
+  combover: comboverHair,
+  undercut: undercutHair,
+  slicked: slickedHair,
+  quiff: quiffHair,
   swept: sweptHair,
   spiky: spikyHair,
   curly: curlyHair,

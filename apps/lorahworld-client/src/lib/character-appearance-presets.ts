@@ -21,7 +21,7 @@ export interface CharacterAppearancePreset {
 const alex: CharacterAppearancePreset = {
   id: "alex",
   name: "Alex",
-  description: "A brown-eyed boy with curly brown hair.",
+  description: "A brown-eyed boy with brown hair combed over faded sides.",
   appearance: {
     version: DefaultCharacterAppearance.version,
     skinColor: "#f3d5ab",
@@ -33,7 +33,7 @@ const alex: CharacterAppearancePreset = {
     eyeSize: 1,
     eyeType: "round",
     hairColor: "#5a3a1e",
-    hairStyle: "curly",
+    hairStyle: "combover",
     shirtColor: "#10b981",
     pantsColor: "#1f2937",
     shoeColor: "#8b4513",

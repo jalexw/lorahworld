@@ -11,6 +11,11 @@
 export const validHairTypes = [
   "short",
   "buzz",
+  "fade",
+  "combover",
+  "undercut",
+  "slicked",
+  "quiff",
   "swept",
   "spiky",
   "curly",

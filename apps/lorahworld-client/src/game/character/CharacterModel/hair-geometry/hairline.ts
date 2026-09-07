@@ -112,3 +112,32 @@ export function domedRadius(base: number, extraOnTop: number): ShellRadius {
     return base + extraOnTop * Math.max(0, cosTheta) * Math.max(0, cosTheta);
   };
 }
+
+/**
+ * A shell that is `full` thick over the top of the head and thins to
+ * `stubble` at the hairline around the sides and back — a faded cut. The
+ * taper starts at `fadeStart` (a polar angle per azimuth) and reaches the
+ * stubble radius exactly at `hairline`; in front of `fadeFromFace` (the
+ * forehead and fringe) the shell stays full to the hairline.
+ */
+export function fadedRadius(
+  full: ShellRadius,
+  stubble: number,
+  fadeStart: Hairline,
+  hairline: Hairline,
+  fadeFromFace: number = degrees(40),
+): ShellRadius {
+  return (theta: number, phi: number): number => {
+    const fullRadius: number = full(theta, phi);
+    if (angleFromFace(phi) < fadeFromFace) {
+      return fullRadius;
+    }
+    const start: number = fadeStart(phi);
+    const end: number = hairline(phi);
+    if (theta <= start || end <= start) {
+      return fullRadius;
+    }
+    const t: number = smoothstep((theta - start) / (end - start));
+    return fullRadius + (stubble - fullRadius) * t;
+  };
+}

@@ -2,11 +2,13 @@
 //
 // Drives a headless Chromium (Playwright) against a locally running
 // Lorahworld stack and captures screenshots of the game lobby, the spawn
-// area, a two-player multiplayer shot, and the character editor. The stack
-// must be running in insecure dev mode
-// (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client and server)
-// so the bot can self-declare player uids without an auth server — see
-// "Local dev without the auth server" in the repo CLAUDE.md.
+// area, the overworld sky in each weather condition, a two-player
+// multiplayer shot, and the character editor. The stack must be running in
+// insecure dev mode (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client
+// and server) so the bot can self-declare player uids without an auth
+// server — see "Local dev without the auth server" in the repo CLAUDE.md —
+// and the bot's player uid must be listed in the server's ADMIN_UIDS so it
+// may switch the world's weather with the admin setWeather command.
 //
 // Environment:
 //   LORAHWORLD_CLIENT_URL       (default http://localhost:4268)
@@ -57,7 +59,26 @@ interface LorahworldGameDebugHandle {
   uid: string;
   getPlayerPositions: () => Record<string, [number, number, number]>;
   setCameraOrientation: (yaw: number, pitch?: number) => void;
+  setWeather: (
+    weather: WeatherCondition,
+    world?: string,
+  ) => Promise<SetWeatherAck>;
 }
+
+/** The weather conditions the overworld atmosphere can be in (see @lorahworld/common/Atmosphere). */
+type WeatherCondition = "clear" | "cloudy" | "rain";
+
+/** The server's acknowledgement of a setWeather command, as far as the bot reads it. */
+type SetWeatherAck =
+  | { ok: true; weather: WeatherCondition; worlds: string[] }
+  | { ok: false; reason: string };
+
+/** The weather conditions captured, in shooting order (the last one is left in place). */
+const WEATHER_SHOTS = [
+  { weather: "clear", id: "weather-clear" },
+  { weather: "cloudy", id: "weather-cloudy" },
+  { weather: "rain", id: "weather-rain" },
+] as const satisfies readonly { weather: WeatherCondition; id: string }[];
 
 declare global {
   interface Window {
@@ -71,6 +92,11 @@ const VIEWPORT = { width: 1440, height: 810 } as const;
 /** Extra settle time on 3D scenes: terrain streaming, HDR/env loading, fonts. */
 const SCENE_SETTLE_MS = 10_000;
 const UI_SETTLE_MS = 4_000;
+/**
+ * How long a weather change takes to fully show: the client eases the sky,
+ * light and rain toward the new condition over a couple of seconds.
+ */
+const WEATHER_SETTLE_MS = 6_000;
 
 function log(message: string): void {
   console.log(`[capture] ${message}`);
@@ -227,6 +253,53 @@ async function captureCharacterEditor(page: Page): Promise<void> {
   await screenshot(page, "character-editor");
 }
 
+/**
+ * Switch the world's weather through the client's debug handle, which runs
+ * the admin setWeather command over the page's own socket, and wait for the
+ * server's acknowledgement. Fails loudly on a refusal (the bot's uid is not
+ * an admin, the world is not loaded) so CI never posts a shot of the wrong
+ * weather.
+ */
+async function setWorldWeather(
+  page: Page,
+  weather: WeatherCondition,
+): Promise<void> {
+  log(`setting the weather to ${weather}...`);
+  const ack: SetWeatherAck = await page.evaluate(
+    (condition: WeatherCondition): Promise<SetWeatherAck> => {
+      const debugHandle = window.__lorahworldDebug;
+      if (!debugHandle) {
+        throw new Error("window.__lorahworldDebug is not exposed!");
+      }
+      return debugHandle.setWeather(condition);
+    },
+    weather,
+  );
+  if (!ack.ok) {
+    throw new Error(
+      `The server refused to set the weather to ${weather}: ${ack.reason} ` +
+        "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
+    );
+  }
+  log(`weather set to ${ack.weather} in ${ack.worlds.join(", ")}`);
+}
+
+/**
+ * The overworld sky in each weather condition, from the first-person view
+ * captureSpawnArea leaves the page in (level at the horizon, so the sky
+ * fills the top of the frame). Each shot waits for the server's
+ * acknowledgement and then for the client to ease the sky, light and rain
+ * over to the new condition. The run ends on the last condition; the
+ * multiplayer capture switches back to clear before its own shot.
+ */
+async function captureWeather(page: Page): Promise<void> {
+  for (const shot of WEATHER_SHOTS) {
+    await setWorldWeather(page, shot.weather);
+    await page.waitForTimeout(WEATHER_SETTLE_MS);
+    await screenshot(page, shot.id);
+  }
+}
+
 async function captureSpawnArea(page: Page): Promise<void> {
   log("navigating to the game (spawn area)...");
   await page.goto(`${CLIENT_URL}/game/play`, {
@@ -251,6 +324,12 @@ async function captureSpawnArea(page: Page): Promise<void> {
   );
   log(`pointer lock ${pointerLocked ? "engaged" : "unavailable"}`);
 
+  // Weather rolls on its own on the server (clear → cloudy → rain spells a
+  // few minutes long), so pin it to clear before the spawn shots to keep
+  // them comparable between runs.
+  await setWorldWeather(page, "clear");
+  await page.waitForTimeout(WEATHER_SETTLE_MS);
+
   // Default view: behind-the-back third person.
   await screenshot(page, "spawn-area-third-person");
 
@@ -266,8 +345,9 @@ async function captureSpawnArea(page: Page): Promise<void> {
  * capture player one's view of them: the remote character (rendered by the
  * client's MultiPlayerRenderer) with its overhead health bar.
  *
- * Player one is already in the world (captureSpawnArea ran first, leaving the
- * view in first person). Spawn locations are randomized around the spawn
+ * Player one is already in the world (captureSpawnArea and captureWeather ran
+ * first, leaving the view in first person and the weather on the last
+ * condition captured, so it is switched back to clear here). Spawn locations are randomized around the spawn
  * plaza, so the relative bearing between the two players is unknown — the
  * capture reads both positions through the client's debug handle
  * (window.__lorahworldDebug, exposed in insecure-dev builds) and aims player
@@ -310,7 +390,8 @@ async function captureMultiplayer(
 
     // Back to third person (captureSpawnArea left the view in first person),
     // so the shot shows both characters: player one from behind, player two
-    // down the aim ray with their health bar.
+    // down the aim ray with their health bar — under a clear sky again.
+    await setWorldWeather(playerOnePage, "clear");
     log("swapping player one back to the third-person view...");
     await playerOnePage.keyboard.press("KeyV");
 
@@ -341,8 +422,9 @@ async function captureMultiplayer(
       [PLAYER_UID, SECOND_PLAYER_UID] as const,
     );
 
-    // Let player two's model fade in and both scenes settle before shooting.
-    await playerOnePage.waitForTimeout(UI_SETTLE_MS);
+    // Let player two's model fade in, the sky clear, and both scenes settle
+    // before shooting.
+    await playerOnePage.waitForTimeout(WEATHER_SETTLE_MS);
     await screenshot(playerOnePage, "multiplayer-two-players");
   } finally {
     await secondPlayerContext.close();
@@ -380,6 +462,7 @@ async function main(): Promise<void> {
     await captureGameLobby(page);
     await captureCharacterEditor(page);
     await captureSpawnArea(page);
+    await captureWeather(page);
     await captureMultiplayer(browser, page);
   } finally {
     await browser.close();

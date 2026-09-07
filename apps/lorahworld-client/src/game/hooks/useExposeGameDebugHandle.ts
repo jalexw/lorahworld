@@ -7,6 +7,13 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import { CAMERA_PITCH_LIMITS } from "@/lib/CameraSettings";
+import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
+import type { SetWeatherResponse } from "@lorahworld/common/SocketEvents";
+import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
+import type { WorldId } from "@lorahworld/common/WorldDefinition";
+
+/** How long the debug handle's admin commands wait for the server's acknowledgement. */
+const DEBUG_ADMIN_COMMAND_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /**
  * A small scripting surface for tooling that drives the game from outside
@@ -28,6 +35,17 @@ export interface ILorahworldGameDebugHandle {
    * limits.
    */
   setCameraOrientation: (yaw: number, pitch?: number) => void;
+  /**
+   * Run the admin `setWeather` command over this client's socket (the
+   * server refuses it unless the controlled player is an admin — the PR
+   * screenshot bot's uid is seeded into ADMIN_UIDS). Resolves with the
+   * server's acknowledgement, so a caller can wait for the switch before
+   * shooting; the weather then eases in over the next couple of seconds.
+   */
+  setWeather: (
+    weather: WeatherCondition,
+    world?: WorldId,
+  ) => Promise<SetWeatherResponse>;
 }
 
 declare global {
@@ -52,6 +70,7 @@ export default function useExposeGameDebugHandle(): void {
   const debug: boolean = useDebug();
   const insecureDevMode: boolean = useInsecureDevUidAuthIsAllowed();
   const uid: string = useActiveUserUid();
+  const connectionRef = useGameServerConnectionRef();
 
   useEffect(() => {
     if (!debug && !insecureDevMode) {
@@ -83,6 +102,22 @@ export default function useExposeGameDebugHandle(): void {
               : state.pitchByMode,
         }));
       },
+      setWeather: (
+        weather: WeatherCondition,
+        world?: WorldId,
+      ): Promise<SetWeatherResponse> => {
+        const connection = connectionRef.current;
+        if (!connection) {
+          return Promise.reject(
+            new Error("Game server connection is not ready!"),
+          );
+        }
+        return connection.setWeather(
+          weather,
+          world,
+          DEBUG_ADMIN_COMMAND_TIMEOUT_MS,
+        );
+      },
     };
 
     window.__lorahworldDebug = handle;
@@ -91,5 +126,5 @@ export default function useExposeGameDebugHandle(): void {
         delete window.__lorahworldDebug;
       }
     };
-  }, [debug, insecureDevMode, uid]);
+  }, [debug, insecureDevMode, uid, connectionRef]);
 }

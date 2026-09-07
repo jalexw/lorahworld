@@ -1,10 +1,12 @@
 name: PR Screenshots
 
 # Boots the full Lorahworld stack (Postgres + game server + client) in insecure
-# dev mode, captures screenshots of the game lobby, spawn area, a two-player
-# multiplayer scene, and the character editor with the
-# @lorahworld/pr-screenshot-bot workspace, publishes the PNGs
-# to the `pr-screenshots` branch, and upserts a single PR comment.
+# dev mode, captures screenshots of the game lobby, spawn area, the overworld
+# sky in each weather condition, a two-player multiplayer scene, and the
+# character editor with the @lorahworld/pr-screenshot-bot workspace,
+# publishes the PNGs to the `pr-screenshots` branch, and upserts a single PR
+# comment. The bot's player uid is seeded as a game server admin so it can
+# switch the weather with the admin setWeather command.
 #
 # On a public repository the comment embeds the images inline
 # (raw.githubusercontent.com URLs pinned to the published commit); on a
@@ -25,6 +27,10 @@ concurrency:
 
 env:
   BUN_VERSION: 1.4.0
+  # The bot's first player: declared once so the same uid is both granted
+  # admin rights on the game server (to set the weather) and used by the
+  # capture. Any uuid works in insecure dev mode.
+  SCREENSHOT_PLAYER_UID: 5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90
 
 jobs:
   screenshots:
@@ -88,6 +94,8 @@ jobs:
               TICKRATE=40 \
               DEFAULT_WORLD_ID=lorahworld \
               DEFAULT_TERRAIN_GENERATOR=biome_v1 \
+              DEFAULT_ATMOSPHERE=overworld \
+              ADMIN_UIDS="$SCREENSHOT_PLAYER_UID" \
               MIGRATIONS_DIRECTORY="$GITHUB_WORKSPACE/apps/lorahworld-server/dist-migrations/migrations" \
               POSTGRES_HOST=127.0.0.1 \
               POSTGRES_PORT=5432 \

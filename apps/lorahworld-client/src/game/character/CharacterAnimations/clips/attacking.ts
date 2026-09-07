@@ -13,6 +13,9 @@ const attacking: AnimationClipConfig<"attacking"> = {
   label: "Attacking",
   duration: 0.35,
   loop: false,
+  // The swing is authored from the rest pose; a raised carry arm would
+  // over-extend the strike
+  carriesHeldItem: false,
   keyframes: [
     {
       // Wind-up: weapon arm raised behind the head, torso coiled

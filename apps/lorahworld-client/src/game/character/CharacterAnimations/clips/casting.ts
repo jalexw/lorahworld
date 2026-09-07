@@ -12,6 +12,9 @@ const casting: AnimationClipConfig<"casting"> = {
   label: "Casting",
   duration: 0.45,
   loop: false,
+  // The cast is authored from the rest pose; a raised carry arm would
+  // over-extend the release thrust
+  carriesHeldItem: false,
   keyframes: [
     {
       // Gather: hands drawn back beside the hips, slight crouch of the torso

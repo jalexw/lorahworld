@@ -81,8 +81,6 @@ export default function FirstPersonHeldItem(): ReactElement | null {
   // The item on screen lags the equipped one by the stow half of a swap
   const { shownItemTypeId, itemGroupRef, swapRef } = useHeldItemSwapAnimation(
     equipped?.item_type_id ?? null,
-    // The carry tilt is negated below, so the pocket tuck is too
-    { tiltDirection: -1 },
   );
 
   const skinColor: string =
@@ -106,11 +104,15 @@ export default function FirstPersonHeldItem(): ReactElement | null {
       const movement =
         usePlayerMovementsStore.getState().player_positions[player.uid];
       if (movement) {
-        horizontalSpeed = Math.hypot(movement.velocity[0], movement.velocity[2]);
+        horizontalSpeed = Math.hypot(
+          movement.velocity[0],
+          movement.velocity[2],
+        );
       }
     }
     bobPhaseRef.current +=
-      delta * (BOB_IDLE_PHASE_RATE + BOB_PHASE_RATE_PER_SPEED * horizontalSpeed);
+      delta *
+      (BOB_IDLE_PHASE_RATE + BOB_PHASE_RATE_PER_SPEED * horizontalSpeed);
 
     const nowMs: number = performance.now();
 
@@ -198,16 +200,21 @@ export default function FirstPersonHeldItem(): ReactElement | null {
 
       {/** The item, gripped like the third-person hand grips it — grip at
           the origin, length along +Y, tipped forward by the item's carry
-          tilt (negated: the character tips toward +Z, the camera looks down
-          -Z). The swap animation scales and tucks the group around it. */}
-      <group ref={itemGroupRef}>
-        {shownItemTypeId && (
-          <group
-            rotation={[-getHeldItemForwardTiltRadians(shownItemTypeId), 0, 0]}
-          >
-            <HeldItemModel item_type_id={shownItemTypeId} />
-          </group>
-        )}
+          tilt. Item models face +Z (an axe's edge leads that way) while the
+          camera looks down -Z, so the whole grip is turned about to face
+          away from the camera first; inside it, forward is +Z exactly as in
+          the third-person hand. The swap animation scales and tucks the
+          group around the item. */}
+      <group rotation={[0, Math.PI, 0]}>
+        <group ref={itemGroupRef}>
+          {shownItemTypeId && (
+            <group
+              rotation={[getHeldItemForwardTiltRadians(shownItemTypeId), 0, 0]}
+            >
+              <HeldItemModel item_type_id={shownItemTypeId} />
+            </group>
+          )}
+        </group>
       </group>
     </group>
   );

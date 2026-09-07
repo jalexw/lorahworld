@@ -45,6 +45,14 @@ clips (`clampWhenFinished`) override the movement pick for their duration:
 `useCombatControls` records the action in
 `game/stores/useLocalPlayerCombatStore.ts`.
 
+A clip plays on top of the held item's *carry pose* (the weapon arm held out
+to carry a staff or an axe; see `inventory-and-items`) unless its config
+sets `carriesHeldItem: false` — jumping, attacking and casting do, so they
+play from the plain rest pose. `useCharacterAnimations` reports the blend's
+carry share as `heldItemCarryWeight` right after the mixer update; pass it
+to `CharacterModel` (`heldItemCarryWeightRef`) wherever a rig is animated,
+as `PlayerRenderer` and the editor preview do.
+
 **Crouching** is a held input (Control / C) in `ClientControlsInput`;
 `updatePlayerPosition` scales the movement force by
 `CROUCH_MOVEMENT_SPEED_MULTIPLIER` on both sides; jumping still works. Crouch
@@ -95,7 +103,9 @@ the right arm). All motion is the pure `game/items/firstPersonHeldItemPose.ts`
 swing/cast arcs shaped by `sin(progress·π)` replaying the same
 `useLocalPlayerCombatStore` one-shot as the third-person rig, and the equip
 dip fed from the swap progress. Grip matches the third-person hand
-(`getHeldItemForwardTiltRadians`, negated because the camera looks down -Z).
+(`getHeldItemForwardTiltRadians`), inside a group turned a half turn about
+Y so the item's +Z faces away from the camera — an axe's edge leads the
+way it does in third person. The carry pose is third-person only.
 See `inventory-and-items` for held item models and the swap.
 
 ## Headshots (`lib/character-headshot/`)

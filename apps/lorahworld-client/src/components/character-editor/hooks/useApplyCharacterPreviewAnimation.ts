@@ -11,9 +11,15 @@ import useActivePreviewAnimation from "./useActivePreviewAnimation";
 import { usePreviewAnimationPlayback } from "./useReplayPreviewAnimation";
 import useDebug from "@/hooks/useDebug";
 
+/**
+ * Plays the editor's selected preview clip on the character rig. Returns the
+ * animation's held item carry weight (see `useCharacterAnimations`) so the
+ * preview's `CharacterModel` drops the carry pose for one-shot clips the
+ * way the game does.
+ */
 export default function useApplyCharacterPreviewAnimation(
   character: RefObject<Group | null>,
-): void {
+): RefObject<number> {
   const characterAnimations =
     useCharacterAnimations<CharacterAnimationClipId>(character);
   const actionsRef = characterAnimations.actions;
@@ -78,4 +84,6 @@ export default function useApplyCharacterPreviewAnimation(
       }
     }
   }, [action_id, playback, actionsRef, debug]);
+
+  return characterAnimations.heldItemCarryWeight;
 }

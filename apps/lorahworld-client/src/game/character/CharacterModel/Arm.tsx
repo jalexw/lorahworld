@@ -4,7 +4,9 @@ import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import type { RefObject } from "react";
 import SwappableHeldItem from "@/game/items/SwappableHeldItem";
+import useHeldItemCarryPose from "@/game/items/useHeldItemCarryPose";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import { extend } from "@react-three/fiber";
@@ -32,6 +34,12 @@ export interface ArmProps {
   bodyType: BodyType;
   /** Item held in this arm's hand, if any. */
   heldItemTypeId?: ItemTypeId | null;
+  /**
+   * The animation's share of clips that keep the held item's carry pose
+   * (see `useCharacterAnimations`); taken as 1 when absent. Read from the
+   * frame loop, never subscribed to.
+   */
+  heldItemCarryWeightRef?: RefObject<number>;
 }
 
 /**
@@ -70,6 +78,12 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
  * so animation rotation tracks pivot the whole arm around the shoulder.
  * The forearm + hand live in a nested `lowerArm` group that pivots at the
  * elbow the same way.
+ *
+ * Around each animated group sits one more unanimated "carry" group, which
+ * `useHeldItemCarryPose` rotates to hold the equipped item out in front (the
+ * item type's grip decides how far); the clips compose on top of it, and a
+ * third carry group at the hand rotates the item back so it keeps its
+ * configured tilt.
  */
 function Arm({
   skinColor,
@@ -77,8 +91,13 @@ function Arm({
   name,
   bodyType,
   heldItemTypeId = null,
+  heldItemCarryWeightRef,
 }: ArmProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+  const carryPose = useHeldItemCarryPose(
+    heldItemTypeId,
+    heldItemCarryWeightRef,
+  );
 
   if (name !== BodyParts.armLeft && name !== BodyParts.armRight) {
     throw new TypeError(
@@ -137,91 +156,115 @@ function Arm({
   const handSphereRadius: number = 0.15;
   const jointSphereSegments: number = 12;
 
-  const lowerArmName = isLeft ? BodyParts.lowerArmLeft : BodyParts.lowerArmRight;
+  const lowerArmName = isLeft
+    ? BodyParts.lowerArmLeft
+    : BodyParts.lowerArmRight;
 
   return (
     <group position={[socketOffset.x, socketOffset.y, socketOffset.z]}>
-      <group name={name}>
-        {/** Shoulder joint: shirt-colored ball blending the arm into the torso */}
-        <mesh>
-          <sphereGeometry
-            args={[
-              shoulderSphereRadius,
-              jointSphereSegments,
-              jointSphereSegments,
-            ]}
-          />
-          <meshStandardMaterial color={shirtColor} />
-        </mesh>
-
-        {/** Upper Arm (shirt sleeve) */}
-        <mesh
-          position={[upperArmMidpoint.x, upperArmMidpoint.y, upperArmMidpoint.z]}
-          rotation={[upperArmRotation.x, upperArmRotation.y, upperArmRotation.z]}
-        >
-          <cylinderGeometry
-            args={[
-              armRadii.upperArmTop,
-              armRadii.upperArmBottom,
-              upperArmLength,
-              armCylinderSegments,
-            ]}
-          />
-          <meshStandardMaterial color={shirtColor} />
-        </mesh>
-
-        {/** Lower arm pivots at the elbow */}
-        <group position={[relativeElbow.x, relativeElbow.y, relativeElbow.z]}>
-          <group name={lowerArmName}>
-            {/** Elbow */}
-            <mesh>
-              <sphereGeometry
-                args={[
-                  elbowSphereRadius,
-                  jointSphereSegments,
-                  jointSphereSegments,
-                ]}
-              />
-              <meshStandardMaterial color={skinColor} />
-            </mesh>
-
-            {/** Forearm */}
-            <mesh
-              position={[
-                forearmMidpoint.x,
-                forearmMidpoint.y,
-                forearmMidpoint.z,
+      <group ref={carryPose.shoulderGroupRef}>
+        <group name={name}>
+          {/** Shoulder joint: shirt-colored ball blending the arm into the torso */}
+          <mesh>
+            <sphereGeometry
+              args={[
+                shoulderSphereRadius,
+                jointSphereSegments,
+                jointSphereSegments,
               ]}
-              rotation={[
-                forearmRotation.x,
-                forearmRotation.y,
-                forearmRotation.z,
-              ]}
-            >
-              <cylinderGeometry
-                args={[0.12, 0.1, forearmLength, armCylinderSegments]}
-              />
-              <meshStandardMaterial color={skinColor} />
-            </mesh>
-
-            {/** Hand */}
-            <mesh position={[relativeHand.x, relativeHand.y, relativeHand.z]}>
-              <sphereGeometry
-                args={[
-                  handSphereRadius,
-                  jointSphereSegments,
-                  jointSphereSegments,
-                ]}
-              />
-              <meshStandardMaterial color={skinColor} />
-            </mesh>
-
-            {/** Held item, gripped at the hand so arm swings carry it; swaps
-                play the pocket animation (SwappableHeldItem) */}
-            <SwappableHeldItem
-              item_type_id={heldItemTypeId}
-              position={[relativeHand.x, relativeHand.y, relativeHand.z]}
             />
+            <meshStandardMaterial color={shirtColor} />
+          </mesh>
+
+          {/** Upper Arm (shirt sleeve) */}
+          <mesh
+            position={[
+              upperArmMidpoint.x,
+              upperArmMidpoint.y,
+              upperArmMidpoint.z,
+            ]}
+            rotation={[
+              upperArmRotation.x,
+              upperArmRotation.y,
+              upperArmRotation.z,
+            ]}
+          >
+            <cylinderGeometry
+              args={[
+                armRadii.upperArmTop,
+                armRadii.upperArmBottom,
+                upperArmLength,
+                armCylinderSegments,
+              ]}
+            />
+            <meshStandardMaterial color={shirtColor} />
+          </mesh>
+
+          {/** Lower arm pivots at the elbow */}
+          <group position={[relativeElbow.x, relativeElbow.y, relativeElbow.z]}>
+            <group ref={carryPose.elbowGroupRef}>
+              <group name={lowerArmName}>
+                {/** Elbow */}
+                <mesh>
+                  <sphereGeometry
+                    args={[
+                      elbowSphereRadius,
+                      jointSphereSegments,
+                      jointSphereSegments,
+                    ]}
+                  />
+                  <meshStandardMaterial color={skinColor} />
+                </mesh>
+
+                {/** Forearm */}
+                <mesh
+                  position={[
+                    forearmMidpoint.x,
+                    forearmMidpoint.y,
+                    forearmMidpoint.z,
+                  ]}
+                  rotation={[
+                    forearmRotation.x,
+                    forearmRotation.y,
+                    forearmRotation.z,
+                  ]}
+                >
+                  <cylinderGeometry
+                    args={[0.12, 0.1, forearmLength, armCylinderSegments]}
+                  />
+                  <meshStandardMaterial color={skinColor} />
+                </mesh>
+
+                {/** Hand */}
+                <mesh
+                  position={[relativeHand.x, relativeHand.y, relativeHand.z]}
+                >
+                  <sphereGeometry
+                    args={[
+                      handSphereRadius,
+                      jointSphereSegments,
+                      jointSphereSegments,
+                    ]}
+                  />
+                  <meshStandardMaterial color={skinColor} />
+                </mesh>
+
+                {/** Held item, gripped at the hand so arm swings carry it; the
+                carry group undoes the arm's carry raise so the item keeps
+                its tilt, and swaps play the pocket animation
+                (SwappableHeldItem) */}
+                <group
+                  position={[relativeHand.x, relativeHand.y, relativeHand.z]}
+                >
+                  <group ref={carryPose.itemGroupRef}>
+                    <SwappableHeldItem
+                      item_type_id={heldItemTypeId}
+                      position={[0, 0, 0]}
+                    />
+                  </group>
+                </group>
+              </group>
+            </group>
           </group>
         </group>
       </group>

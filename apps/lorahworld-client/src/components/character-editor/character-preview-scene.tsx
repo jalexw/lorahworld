@@ -2,11 +2,7 @@
 
 import Character from "@/game/character";
 import { type PlayerAppearanceDefinition } from "@lorahworld/common/player";
-import {
-  OrbitControls,
-  PerspectiveCamera,
-  Grid,
-} from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera, Grid } from "@react-three/drei";
 import { Canvas, extend, useFrame, useThree } from "@react-three/fiber";
 import { cn } from "@schemavaults/ui";
 import {
@@ -64,7 +60,8 @@ function CharacterPreviewComponent(): ReactElement {
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const heldItemTypeId = useActivePreviewItem();
   useApplyCharacterRotationEffect(characterContainerRef);
-  useApplyCharacterPreviewAnimation(characterModelRef);
+  const heldItemCarryWeightRef =
+    useApplyCharacterPreviewAnimation(characterModelRef);
 
   return (
     <PlayableCharacterBaseModelProvider>
@@ -73,6 +70,7 @@ function CharacterPreviewComponent(): ReactElement {
           appearance={config}
           ref={characterModelRef}
           heldItemTypeId={heldItemTypeId}
+          heldItemCarryWeightRef={heldItemCarryWeightRef}
         />
       </group>
     </PlayableCharacterBaseModelProvider>
@@ -91,9 +89,10 @@ function ProceduralStudioEnvironment(): null {
 
   useEffect(() => {
     const pmremGenerator = new PMREMGenerator(gl);
-    const environmentMap = pmremGenerator
-      .fromScene(new RoomEnvironment(), 0.04)
-      .texture;
+    const environmentMap = pmremGenerator.fromScene(
+      new RoomEnvironment(),
+      0.04,
+    ).texture;
     scene.environment = environmentMap;
     return (): void => {
       scene.environment = null;

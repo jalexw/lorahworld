@@ -8,12 +8,21 @@
 // and server) so the bot can self-declare player uids without an auth
 // server — see "Local dev without the auth server" in the repo CLAUDE.md —
 // and the bot's player uid must be listed in the server's ADMIN_UIDS so it
-// may switch the world's weather with the admin setWeather command.
+// may run the admin setWeather and setMobSpawning commands: before any
+// in-world shot the bot pins the weather to clear and turns the world
+// peaceful, which stops mobs spawning and clears any already roaming, so a
+// slime wandering into frame (or biting player one mid-capture) cannot make
+// the screenshots differ between runs.
 //
 // Environment:
 //   LORAHWORLD_CLIENT_URL       (default http://localhost:4268)
 //   LORAHWORLD_GAME_SERVER_URL  (default http://localhost:4269)
 //   SCREENSHOTS_OUT_DIR         (default ./screenshots)
+//   SCREENSHOT_RENDER_DISTANCE  (default 10 chunks; seeded into the client's
+//                                persisted render distance setting so the
+//                                in-world shots show more terrain than the
+//                                default of 5 — the server clamps it to its
+//                                client_max_render_distance)
 //   SCREENSHOT_PLAYER_UID       (default fixed uuid; any uuid works)
 //   SCREENSHOT_SECOND_PLAYER_UID    (default fixed uuid; the second player
 //                                    for the multiplayer shot)
@@ -49,6 +58,30 @@ const SECOND_PLAYER_UID: string =
   "9f8a1c64-7d2e-4b5a-8c3f-2e6b9d0a4f11";
 const SECOND_CHARACTER_NAME: string =
   process.env.SCREENSHOT_SECOND_CHARACTER_NAME ?? "Screenshot Bot Two";
+/**
+ * The render distance (in chunks) both players stream and keep loaded —
+ * the game menu's slider, which the client persists under the
+ * "render-distance" localStorage key. Twice the client's default so the
+ * in-world shots show a real horizon; the client further clamps the value
+ * to the connected server's `client_max_render_distance`.
+ */
+const DEFAULT_RENDER_DISTANCE = 10 as const satisfies number;
+const RENDER_DISTANCE: number = parseRenderDistance(
+  process.env.SCREENSHOT_RENDER_DISTANCE,
+);
+
+function parseRenderDistance(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === "") {
+    return DEFAULT_RENDER_DISTANCE;
+  }
+  const parsed: number = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(
+      `SCREENSHOT_RENDER_DISTANCE must be a positive integer number of chunks (received '${raw}')`,
+    );
+  }
+  return parsed;
+}
 
 /**
  * The scripting surface the client exposes on `window.__lorahworldDebug` in
@@ -68,6 +101,32 @@ interface LorahworldGameDebugHandle {
     weather: WeatherCondition,
     world?: string,
   ) => Promise<SetWeatherAck>;
+  getMobPositions: () => Record<string, [number, number, number]>;
+  setMobSpawning: (
+    mob_spawning: MobSpawningSetting,
+    world?: string,
+  ) => Promise<SetMobSpawningAck>;
+  getTerrainStreaming: () => TerrainStreamingSnapshot | null;
+}
+
+/** The per-world mob spawning settings (see @lorahworld/common/WorldDefinition). */
+type MobSpawningSetting = "standard" | "peaceful";
+
+/** The server's acknowledgement of a setMobSpawning command, as far as the bot reads it. */
+type SetMobSpawningAck =
+  | {
+      ok: true;
+      mob_spawning: MobSpawningSetting;
+      worlds: string[];
+      live_worlds: string[];
+    }
+  | { ok: false; reason: string };
+
+/** How much of the terrain within render distance the client holds. */
+interface TerrainStreamingSnapshot {
+  render_distance: number;
+  loaded_chunks: number;
+  missing_chunks: number;
 }
 
 /** The weather conditions the overworld atmosphere can be in (see @lorahworld/common/Atmosphere). */
@@ -111,6 +170,20 @@ const WEATHER_SETTLE_MS = 6_000;
  * WebGL on a GPU-less runner, so this is a ceiling, not an expectation.
  */
 const WEATHER_CHANGE_TIMEOUT_MS = 90_000;
+/**
+ * How long to wait for the mobs of a world just turned peaceful to be gone
+ * from the client (the server clears them on its next tick; the despawn
+ * events then have to get through the same starved main thread).
+ */
+const MOB_CLEAR_TIMEOUT_MS = 90_000;
+/**
+ * How long to wait for every chunk within render distance to stream in
+ * before an in-world shot. A ceiling, not an expectation: the larger render
+ * distance is streamed in a handful of terrain queries, but each payload is
+ * applied on the page's main thread between software-rendered frames. A
+ * timeout is logged and the capture carries on with what has loaded.
+ */
+const TERRAIN_STREAMING_TIMEOUT_MS = 120_000;
 
 function log(message: string): void {
   console.log(`[capture] ${message}`);
@@ -155,6 +228,18 @@ async function screenshot(page: Page, id: string): Promise<void> {
 }
 
 /**
+ * Seed the client's persisted render distance store (the game menu's
+ * slider), exactly as the zustand persist middleware would have written it,
+ * so the in-world shots stream more terrain than the default.
+ */
+function renderDistanceSeed(renderDistance: number): string {
+  return JSON.stringify({
+    state: { renderDistance },
+    version: 1,
+  });
+}
+
+/**
  * Seed the client's persisted connection-settings store, exactly as the
  * /connect form would have written it, so /game/* routes can be visited
  * directly without driving the form UI.
@@ -172,17 +257,25 @@ function connectionSettingsSeed(playerUid: string): string {
   });
 }
 
-/** A browser context whose localStorage is pre-seeded for the given player. */
+/**
+ * A browser context whose localStorage is pre-seeded for the given player:
+ * the connection settings (server url + uid) and the render distance.
+ */
 async function newPlayerContext(
   browser: Browser,
   playerUid: string,
 ): Promise<BrowserContext> {
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addInitScript(
-    ([key, value]: readonly [string, string]): void => {
-      window.localStorage.setItem(key, value);
+    (entries: readonly (readonly [string, string])[]): void => {
+      for (const [key, value] of entries) {
+        window.localStorage.setItem(key, value);
+      }
     },
-    ["server-connection-settings", connectionSettingsSeed(playerUid)] as const,
+    [
+      ["server-connection-settings", connectionSettingsSeed(playerUid)],
+      ["render-distance", renderDistanceSeed(RENDER_DISTANCE)],
+    ] as const,
   );
   return context;
 }
@@ -343,6 +436,112 @@ async function setWorldWeather(
 }
 
 /**
+ * Turn the world peaceful through the client's debug handle (the admin
+ * setMobSpawning command over the page's own socket): the server stops
+ * spawning mobs and clears the ones already roaming on its next tick, and
+ * the client drops them as the despawn events arrive. Waiting for the
+ * client to see no mobs left — rather than for the acknowledgement — is
+ * what guarantees the scene being screenshotted is mob-free; a refusal
+ * (the bot's uid is not an admin) fails the capture loudly instead.
+ *
+ * Idempotent: the workflow already boots the world peaceful
+ * (DEFAULT_MOB_SPAWNING=peaceful), in which case this only confirms it.
+ * Against a persistent database whose world row still says standard, it is
+ * what makes the world peaceful — and the setting is persisted, so it
+ * sticks for later runs.
+ */
+async function makeWorldPeaceful(page: Page): Promise<void> {
+  log("turning the world peaceful (no mob spawns, existing mobs cleared)...");
+  const outcome:
+    | { kind: "ack"; ack: SetMobSpawningAck }
+    | { kind: "timeout"; message: string } = await page.evaluate(
+    async (): Promise<
+      | { kind: "ack"; ack: SetMobSpawningAck }
+      | { kind: "timeout"; message: string }
+    > => {
+      const debugHandle = window.__lorahworldDebug;
+      if (!debugHandle) {
+        throw new Error("window.__lorahworldDebug is not exposed!");
+      }
+      try {
+        return { kind: "ack", ack: await debugHandle.setMobSpawning("peaceful") };
+      } catch (e: unknown) {
+        return {
+          kind: "timeout",
+          message: e instanceof Error ? e.message : String(e),
+        };
+      }
+    },
+  );
+  if (outcome.kind === "ack") {
+    if (!outcome.ack.ok) {
+      throw new Error(
+        `The server refused to turn the world peaceful: ${outcome.ack.reason} ` +
+          "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
+      );
+    }
+    log(
+      `server set mob spawning to ${outcome.ack.mob_spawning} in ${outcome.ack.worlds.join(", ")}` +
+        ` (live: ${outcome.ack.live_worlds.join(", ") || "none"})`,
+    );
+  } else {
+    log(`no acknowledgement in time (${outcome.message}); waiting for the mobs to clear`);
+  }
+
+  await page.waitForFunction(
+    (): boolean => {
+      const debugHandle = window.__lorahworldDebug;
+      return (
+        Boolean(debugHandle) &&
+        Object.keys(debugHandle!.getMobPositions()).length === 0
+      );
+    },
+    undefined,
+    { timeout: MOB_CLEAR_TIMEOUT_MS, polling: 500 },
+  );
+  log("client sees no mobs in the world");
+}
+
+/**
+ * Wait for every chunk within render distance of the player to stream in,
+ * so a shot at the larger render distance is not taken over half-loaded
+ * terrain. Best-effort: a timeout is logged with what did load and the
+ * capture carries on.
+ */
+async function waitForTerrainToStream(page: Page, label: string): Promise<void> {
+  log(`[${label}] waiting for terrain within render distance to stream in...`);
+  try {
+    await page.waitForFunction(
+      (): boolean => {
+        const streaming = window.__lorahworldDebug?.getTerrainStreaming();
+        return Boolean(streaming) && streaming!.missing_chunks === 0;
+      },
+      undefined,
+      { timeout: TERRAIN_STREAMING_TIMEOUT_MS, polling: 1_000 },
+    );
+  } catch (e: unknown) {
+    const snapshot = await page
+      .evaluate(() => window.__lorahworldDebug?.getTerrainStreaming() ?? null)
+      .catch((): null => null);
+    log(
+      `[${label}] terrain did not fully stream in within ${TERRAIN_STREAMING_TIMEOUT_MS}ms ` +
+        `(${snapshot ? `${snapshot.loaded_chunks} loaded, ${snapshot.missing_chunks} missing at render distance ${snapshot.render_distance}` : "no snapshot"}); ` +
+        `continuing: ${e instanceof Error ? e.message : String(e)}`,
+    );
+    return;
+  }
+  const snapshot = await page.evaluate(
+    () => window.__lorahworldDebug?.getTerrainStreaming() ?? null,
+  );
+  log(
+    `[${label}] terrain streamed in` +
+      (snapshot
+        ? ` (${snapshot.loaded_chunks} chunks at render distance ${snapshot.render_distance})`
+        : ""),
+  );
+}
+
+/**
  * The overworld sky in each weather condition, from the first-person view
  * captureSpawnArea leaves the page in (level at the horizon, so the sky
  * fills the top of the frame). Each shot waits for the client to see the
@@ -381,6 +580,12 @@ async function captureSpawnArea(page: Page): Promise<void> {
     .locator("canvas")
     .first()
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+
+  // Nothing that moves on its own may be in frame: the world is made
+  // peaceful (spawns off, roaming mobs cleared) before anything is shot,
+  // and the larger render distance is given time to stream in.
+  await makeWorldPeaceful(page);
+  await waitForTerrainToStream(page, "capture");
   await page.waitForTimeout(SCENE_SETTLE_MS);
 
   // Click the canvas to engage pointer lock, which hides the "Click to look
@@ -441,6 +646,8 @@ async function captureMultiplayer(
       .locator("canvas")
       .first()
       .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    // The world is already peaceful (captureSpawnArea made it so), so
+    // player two joining spawns nothing that could wander into the shot.
 
     // Player one learns about player two through the server's movement
     // broadcasts; wait until both positions are known to player one's client.
@@ -518,6 +725,7 @@ async function main(): Promise<void> {
   log(`client: ${CLIENT_URL}`);
   log(`game server: ${GAME_SERVER_URL}`);
   log(`player uid: ${PLAYER_UID}`);
+  log(`render distance: ${RENDER_DISTANCE} chunks`);
 
   await mkdir(OUT_DIR, { recursive: true });
   await waitForHttp("game server", GAME_SERVER_URL);

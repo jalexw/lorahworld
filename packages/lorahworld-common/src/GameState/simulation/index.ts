@@ -48,6 +48,11 @@ export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";
 export { despawnDistantMobs } from "./despawn-distant-mobs";
 export {
+  applyMobSpawningSetting,
+  type IApplyMobSpawningSettingOpts,
+  type IApplyMobSpawningSettingResult,
+} from "./apply-set-mob-spawning";
+export {
   detectPortalContacts,
   type IPortalContact,
 } from "./detect-portal-contacts";

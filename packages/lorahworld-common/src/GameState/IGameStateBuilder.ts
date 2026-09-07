@@ -17,8 +17,12 @@ import type {
   IHealPlayerCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
-import type { ISetWeatherCommand } from "./admin-world-commands";
+import type {
+  ISetMobSpawningCommand,
+  ISetWeatherCommand,
+} from "./admin-world-commands";
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
+import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type TerrainMap from "@/Terrain/TerrainMap";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
@@ -58,6 +62,13 @@ export interface IGameStateBuilder {
   advanceWeather(): void;
   /** Admin `/weather`: switch the world's weather, if its atmosphere allows it. */
   applySetWeather(command: ISetWeatherCommand): TSetWeatherResult;
+  /**
+   * Admin `/mobs`: switch the world's mob spawning setting; `peaceful` also
+   * clears the mobs already in the world.
+   */
+  applySetMobSpawning(
+    command: ISetMobSpawningCommand,
+  ): IApplyMobSpawningSettingResult;
   drainCombatLog(): readonly TCombatLogEntry[];
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];

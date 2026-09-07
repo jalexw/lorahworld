@@ -21,7 +21,7 @@ import type {
   PlaceBlockRequest,
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type { MobSpawningSetting, WorldId } from "@lorahworld/common/WorldDefinition";
 import type { TAdminPlayerCommand, TAdminWorldCommand } from "@lorahworld/common/GameState";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 
@@ -215,6 +215,15 @@ export class GameLoop implements IGameLoop {
    */
   public setWeather(weather: WeatherCondition): void {
     this.actionInputQueue.push({ type: "setWeather", weather });
+  }
+
+  /**
+   * Switch the world's mob spawning setting (an admin's `setMobSpawning`):
+   * queued as a discrete action so it applies in game-loop order on the
+   * next tick, clearing the world's mobs when it is `peaceful`.
+   */
+  public setMobSpawning(mob_spawning: MobSpawningSetting): void {
+    this.actionInputQueue.push({ type: "setMobSpawning", mob_spawning });
   }
 
   /**

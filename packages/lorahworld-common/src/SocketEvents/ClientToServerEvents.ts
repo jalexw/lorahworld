@@ -17,6 +17,8 @@ import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest"
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { SetWeatherResponse } from "./SetWeatherRequest";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
+import type { SetMobSpawningResponse } from "./SetMobSpawningRequest";
+import type { MobSpawningSetting } from "@/WorldDefinition";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
@@ -98,6 +100,25 @@ export interface ClientToServerEvents {
     weather: WeatherCondition,
     world: WorldId | undefined,
     ack: (response: SetWeatherResponse) => void,
+  ) => void;
+  /**
+   * Admin command: switch a world's mob spawning setting (`standard` |
+   * `peaceful`). `world` names the world —
+   * leaving it unset (undefined) targets every world on the server. The
+   * setting is written to the world's row (so it survives the world being
+   * unloaded) and pushed into any running worker, where it applies on the
+   * next tick; switching a world to `peaceful` also removes every mob
+   * already in it (announced with `mobDespawned`, reason `despawned`), so
+   * the world is immediately free of damage-dealing mobs.
+   *
+   * Refused (with a reason on the acknowledgement) for players that are not
+   * listed in the server's admins table; the server tolerates a client that
+   * omits the acknowledgement.
+   */
+  setMobSpawning: (
+    mob_spawning: MobSpawningSetting,
+    world: WorldId | undefined,
+    ack: (response: SetMobSpawningResponse) => void,
   ) => void;
   /**
    * Admin command: list every world stored on the server, with creation time

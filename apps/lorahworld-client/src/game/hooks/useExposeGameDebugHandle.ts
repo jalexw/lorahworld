@@ -5,15 +5,29 @@ import useDebug from "@/hooks/useDebug";
 import useInsecureDevUidAuthIsAllowed from "@/hooks/useInsecureDevUidAuthIsAllowed";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import useMobsStore from "@/stores/useMobsStore";
+import useTerrainStore from "@/stores/useTerrainStore";
+import useRenderDistanceStore from "@/stores/useRenderDistanceStore";
+import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
+import { effectiveRenderDistance } from "@/lib/RenderDistance";
+import { chunkIdFromPair } from "@/lib/ChunkStreaming";
+import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
+import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import { CAMERA_PITCH_LIMITS } from "@/lib/CameraSettings";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useWorldAtmosphereStore, {
   type WorldAtmosphereSnapshot,
 } from "@/stores/useWorldAtmosphereStore";
-import type { SetWeatherResponse } from "@lorahworld/common/SocketEvents";
+import type {
+  SetMobSpawningResponse,
+  SetWeatherResponse,
+} from "@lorahworld/common/SocketEvents";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldId,
+} from "@lorahworld/common/WorldDefinition";
 
 /**
  * How long the debug handle's admin commands wait for the server's
@@ -25,9 +39,24 @@ import type { WorldId } from "@lorahworld/common/WorldDefinition";
 const DEBUG_ADMIN_COMMAND_TIMEOUT_MS = 30_000 as const satisfies number;
 
 /**
+ * How much of the terrain within the controlled player's render distance the
+ * client currently holds — what tooling polls to know a scene has finished
+ * streaming in before it is screenshotted.
+ */
+export interface ITerrainStreamingSnapshot {
+  /** The render distance in effect (the setting clamped to the server's cap). */
+  render_distance: number;
+  /** Chunks within that distance of the player's chunk whose payload has been applied. */
+  loaded_chunks: number;
+  /** Chunks within that distance still missing; 0 once the view has fully streamed in. */
+  missing_chunks: number;
+}
+
+/**
  * A small scripting surface for tooling that drives the game from outside
  * React — the PR screenshot bot uses it to aim one player's camera at
- * another before capturing the multiplayer shot.
+ * another before capturing the multiplayer shot, to pin the weather, to
+ * clear the world of mobs, and to wait for terrain to finish streaming.
  */
 export interface ILorahworldGameDebugHandle {
   /** The uid of the player this client controls. */
@@ -62,6 +91,28 @@ export interface ILorahworldGameDebugHandle {
     weather: WeatherCondition,
     world?: WorldId,
   ) => Promise<SetWeatherResponse>;
+  /**
+   * The latest server-broadcast position (world units) per mob id in the
+   * current world — empty once an admin has turned the world peaceful and
+   * the resulting despawns have reached the client.
+   */
+  getMobPositions: () => Record<string, [number, number, number]>;
+  /**
+   * Run the admin `setMobSpawning` command over this client's socket
+   * (admins only, like setWeather). `peaceful` stops spawning and clears the
+   * world's mobs on the server's next tick; poll {@link getMobPositions}
+   * to see the despawns land.
+   */
+  setMobSpawning: (
+    mob_spawning: MobSpawningSetting,
+    world?: WorldId,
+  ) => Promise<SetMobSpawningResponse>;
+  /**
+   * How much of the terrain around the controlled player is loaded, or null
+   * before the player's position is known. `missing_chunks` reaching 0 is
+   * the signal that the view has fully streamed in.
+   */
+  getTerrainStreaming: () => ITerrainStreamingSnapshot | null;
 }
 
 declare global {
@@ -120,6 +171,63 @@ export default function useExposeGameDebugHandle(): void {
       },
       getWorldWeather: (): WorldAtmosphereSnapshot | null =>
         useWorldAtmosphereStore.getState().current,
+      getMobPositions: (): Record<string, [number, number, number]> => {
+        const { mobs } = useMobsStore.getState();
+        const positions: Record<string, [number, number, number]> = {};
+        for (const [mob_id, mob] of Object.entries(mobs)) {
+          positions[mob_id] = [...mob.position];
+        }
+        return positions;
+      },
+      setMobSpawning: (
+        mob_spawning: MobSpawningSetting,
+        world?: WorldId,
+      ): Promise<SetMobSpawningResponse> => {
+        const connection = connectionRef.current;
+        if (!connection) {
+          return Promise.reject(
+            new Error("Game server connection is not ready!"),
+          );
+        }
+        return connection.setMobSpawning(
+          mob_spawning,
+          world,
+          DEBUG_ADMIN_COMMAND_TIMEOUT_MS,
+        );
+      },
+      getTerrainStreaming: (): ITerrainStreamingSnapshot | null => {
+        const movement = usePlayerMovementsStore.getState().player_positions[uid];
+        if (!movement) {
+          return null;
+        }
+        const render_distance: number = effectiveRenderDistance(
+          useRenderDistanceStore.getState().renderDistance,
+          useGameServerConfigStore.getState().gameConfig
+            ?.client_max_render_distance,
+        );
+        const chunk = ChunkCoordinates.fromWorldPositionTuple(
+          movement.position,
+          useGameServerConfigStore.getState().gameConfig?.chunk_size ??
+            DefaultChunkSize,
+        );
+        const { loaded_chunks } = useTerrainStore.getState();
+        let loaded = 0;
+        let missing = 0;
+        for (let x = chunk.x - render_distance; x <= chunk.x + render_distance; x++) {
+          for (let y = chunk.y - render_distance; y <= chunk.y + render_distance; y++) {
+            if (loaded_chunks[chunkIdFromPair(x, y)]) {
+              loaded += 1;
+            } else {
+              missing += 1;
+            }
+          }
+        }
+        return {
+          render_distance,
+          loaded_chunks: loaded,
+          missing_chunks: missing,
+        };
+      },
       setWeather: (
         weather: WeatherCondition,
         world?: WorldId,

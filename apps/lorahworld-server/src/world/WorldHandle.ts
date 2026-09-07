@@ -18,7 +18,7 @@ import type {
   TWorkerToMainMessage,
   TWorldBroadcastMessage,
 } from "./world-messages";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type { WorldId, MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
 import type {
   AtmosphereTypeId,
   WeatherCondition,
@@ -197,6 +197,16 @@ export class WorldHandle {
    */
   public setWeather(weather: WeatherCondition): void {
     this.sendInput({ type: "setWeather", weather });
+  }
+
+  /**
+   * Switch this world's mob spawning setting (an admin's `setMobSpawning`;
+   * the row has already been written). Buffered like any other message
+   * while the worker is still spawning, so it lands right after the init
+   * that carried the world's previous setting.
+   */
+  public setMobSpawning(mob_spawning: MobSpawningSetting): void {
+    this.sendInput({ type: "setMobSpawning", mob_spawning });
   }
 
   /**

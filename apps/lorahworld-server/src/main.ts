@@ -26,10 +26,12 @@ import DbAdminStore from "@/admin/DbAdminStore";
 import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldTimeController from "@/admin/WorldTimeController";
 import WorldWeatherController from "@/admin/WorldWeatherController";
+import WorldMobSpawningController from "@/admin/WorldMobSpawningController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
+import setWorldMobSpawning from "@/db/queries/worlds/setWorldMobSpawning";
 import listWorlds from "@/db/queries/worlds/listWorlds";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
 import getWorld from "@/db/queries/worlds/getWorld";
@@ -208,6 +210,13 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     logger: LOGGER,
   });
+  // Mob spawning is a persisted world setting that also applies live: the
+  // controller writes the row, then pushes it into any running worker.
+  const worldMobSpawningController = new WorldMobSpawningController({
+    persist: (mobSpawningOpts) => setWorldMobSpawning(dbh.db, mobSpawningOpts),
+    worlds: worldManager,
+    logger: LOGGER,
+  });
   const worldDeletionController = new WorldDeletionController({
     worlds: worldManager,
     deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
@@ -238,6 +247,7 @@ export default async function main(): Promise<void> {
     admins: adminStore,
     worldTime: worldTimeController,
     worldWeather: worldWeatherController,
+    worldMobSpawning: worldMobSpawningController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands: adminPlayerCommandController,

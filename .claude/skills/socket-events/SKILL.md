@@ -60,7 +60,7 @@ Client files (`apps/lorahworld-client/src/`):
 ## Conventions
 
 - **Movement vs. actions.** `playerMove` is coalesced (latest input wins per tick); anything that must not be dropped (attack, cast, place, break, inventory ops) is its own event queued into the action queue.
-- **Admin commands acknowledge.** `setTime`, `setWeather`, `queryWorlds`, `deleteWorld`, `swapWorld`, `healPlayer`, `giveItem` take an `ack` callback returning `{ ok, reason? , ... }` so the chat prints the server's real outcome (including refusals for non-admins). Commands whose effect lives inside a world worker (`healPlayer`, `giveItem`) go through a request-id round trip: `adminPlayerCommand` input → `onAdminPlayerCommandResults` tick hook → `adminPlayerCommandResults` worker message → `WorldHandle` settles the promise.
+- **Admin commands acknowledge.** `setTime`, `setWeather`, `setMobSpawning`, `queryWorlds`, `deleteWorld`, `swapWorld`, `healPlayer`, `giveItem` take an `ack` callback returning `{ ok, reason? , ... }` so the chat prints the server's real outcome (including refusals for non-admins). Commands whose effect lives inside a world worker (`healPlayer`, `giveItem`) go through a request-id round trip: `adminPlayerCommand` input → `onAdminPlayerCommandResults` tick hook → `adminPlayerCommandResults` worker message → `WorldHandle` settles the promise.
 - **Unicast where payloads are heavy or private.** Set `to_uid` on the broadcast message (`terrainLoaded`, `inventoryUpdated`, terrain query answers).
 - **Anything needing Postgres is decided on the main thread** before the input is forwarded (portal destination existence, character ownership, admin status).
 

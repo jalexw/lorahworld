@@ -6,6 +6,7 @@
 // socket -> { world_id, uid } association.
 
 import type { Socket } from "socket.io";
+import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   StartBreakingBlockRequest,
@@ -723,6 +724,25 @@ export class WorldManager {
     }
     handle.setWeather(weather);
     return "applied";
+  }
+
+  /**
+   * Push a new mob spawning setting into a world's running worker (an
+   * admin's `setMobSpawning`). Returns true when the world has a worker to
+   * push it into, false when it does not — the caller has already persisted
+   * the setting, so the world will start with it the next time it is
+   * loaded.
+   */
+  public setWorldMobSpawning(
+    worldId: string,
+    mob_spawning: MobSpawningSetting,
+  ): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.setMobSpawning(mob_spawning);
+    return true;
   }
 
   public getWorld(worldId: string): WorldHandle | undefined {

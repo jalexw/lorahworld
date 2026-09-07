@@ -19,6 +19,7 @@ import { useMemo, useRef, type ReactElement } from "react";
 import {
   Color,
   Fog,
+  SRGBColorSpace,
   type AmbientLight,
   type DirectionalLight,
 } from "three";
@@ -92,9 +93,12 @@ function WorldAtmosphere(): ReactElement {
   const ambientRef = useRef<AmbientLight>(null);
   const directionalRef = useRef<DirectionalLight>(null);
   // Mutable scene objects reused every frame: the sky color doubles as the
-  // fog color, and one Fog instance has its distances eased in place.
+  // fog color, and one Fog instance has its distances eased in place. The
+  // registry's sky colors are sRGB (hex), so they are tagged as such — the
+  // default setRGB reads its channels as linear working-space values, which
+  // would wash the sky out to a paler shade than the registry names.
   const skyColor = useMemo(
-    () => new Color().setRGB(...CONNECTING_LOOK.sky),
+    () => new Color().setRGB(...CONNECTING_LOOK.sky, SRGBColorSpace),
     [],
   );
   const fog = useMemo(
@@ -113,7 +117,7 @@ function WorldAtmosphere(): ReactElement {
     const look: IResolvedAtmosphereLook = resolveLookForTimeSync(latestTimeSync);
     const t: number = easeFactor(delta);
 
-    targetColor.setRGB(...look.sky);
+    targetColor.setRGB(...look.sky, SRGBColorSpace);
     skyColor.lerp(targetColor, t);
     scene.background = skyColor;
 

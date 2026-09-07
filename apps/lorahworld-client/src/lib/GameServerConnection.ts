@@ -1,7 +1,8 @@
 import { io, type Socket } from "socket.io-client";
 import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
-  BreakBlockRequest,
+  StartBreakingBlockRequest,
+  StopBreakingBlockRequest,
   CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
@@ -184,8 +185,13 @@ class GameServerConnection {
     return;
   }
 
-  public breakBlock(request: BreakBlockRequest): void {
-    this.io.emit("breakBlock", request);
+  public startBreakingBlock(request: StartBreakingBlockRequest): void {
+    this.io.emit("startBreakingBlock", request);
+    return;
+  }
+
+  public stopBreakingBlock(request: StopBreakingBlockRequest): void {
+    this.io.emit("stopBreakingBlock", request);
     return;
   }
 

@@ -11,7 +11,8 @@ import type { ISetupGameLoopEventListeners } from "./ISetupGameLoopEventListener
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
-  BreakBlockRequest,
+  StartBreakingBlockRequest,
+  StopBreakingBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -57,7 +58,8 @@ export class GameLoop implements IGameLoop {
     | MeleeAttackRequest
     | CastSpellRequest
     | PlaceBlockRequest
-    | BreakBlockRequest
+    | StartBreakingBlockRequest
+    | StopBreakingBlockRequest
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
@@ -121,7 +123,11 @@ export class GameLoop implements IGameLoop {
         this.actionInputQueue.push(request);
         return;
       },
-      breakBlock: (request: BreakBlockRequest): void => {
+      startBreakingBlock: (request: StartBreakingBlockRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      stopBreakingBlock: (request: StopBreakingBlockRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

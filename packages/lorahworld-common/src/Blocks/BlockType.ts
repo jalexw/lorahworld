@@ -55,6 +55,28 @@ export const BLOCK_SHAPES = [
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
+/**
+ * What a block is made of, for the purposes of *breaking* it: a tool that
+ * lists a material in its `mining_speed` breaks blocks of that material
+ * faster than a bare hand (an axe on wood, say). Every block belongs to
+ * exactly one material; the hand works on all of them at the base rate.
+ */
+export const BLOCK_MATERIALS = [
+  "earth",
+  "stone",
+  "wood",
+  "foliage",
+] as const satisfies readonly string[];
+
+export type BlockMaterial = (typeof BLOCK_MATERIALS)[number];
+
+export function isValidBlockMaterial(value: unknown): value is BlockMaterial {
+  return (
+    typeof value === "string" &&
+    (BLOCK_MATERIALS as readonly string[]).includes(value)
+  );
+}
+
 export interface IBlockTypeDefinition {
   readonly block_type: BlockType;
   readonly display_name: string;
@@ -69,6 +91,16 @@ export interface IBlockTypeDefinition {
    * engine that treats the world as a heightfield.
    */
   readonly solid: boolean;
+  /** What the block is made of; which tools speed up breaking it. */
+  readonly material: BlockMaterial;
+  /**
+   * Seconds of continuous mining a bare hand needs to break the block; the
+   * server ticks the breaking progress and only removes the block once the
+   * time is up (see `Inventory/block-breaking.ts` for how a tool shortens
+   * it). `0` breaks instantly — the decorations you brush aside rather than
+   * dig out.
+   */
+  readonly hardness: number;
 }
 
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
@@ -78,6 +110,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     description: "A humble clod of earth. The bedrock of every great castle.",
     shape: "cube",
     solid: true,
+    material: "earth",
+    hardness: 0.75,
   },
   SAND: {
     block_type: "SAND",
@@ -85,6 +119,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     description: "Sun-bleached sand scooped from a beach or desert dune.",
     shape: "cube",
     solid: true,
+    material: "earth",
+    hardness: 0.5,
   },
   STONE: {
     block_type: "STONE",
@@ -92,6 +128,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     description: "Quarried stone. Found beneath the dirt wherever cliffs show.",
     shape: "cube",
     solid: true,
+    material: "stone",
+    hardness: 3,
   },
   WOOD_LOG: {
     block_type: "WOOD_LOG",
@@ -99,6 +137,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     description: "A rough-hewn log, the same timber forest trees grow from.",
     shape: "cube",
     solid: true,
+    material: "wood",
+    hardness: 3,
   },
   LEAVES: {
     block_type: "LEAVES",
@@ -107,6 +147,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
     shape: "cube",
     solid: false,
+    material: "foliage",
+    hardness: 0.35,
   },
   // Deliberately non-solid: a portal teleports whoever *overlaps* its cell
   // (see GameState/simulation/detect-portal-contacts.ts), so bodies must be
@@ -118,6 +160,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A shimmering gateway attuned to another world. Step into it to travel there.",
     shape: "cube",
     solid: false,
+    material: "stone",
+    hardness: 1.5,
   },
   TALL_GRASS: {
     block_type: "TALL_GRASS",
@@ -126,6 +170,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A tuft of wild grass swaying on the plains. Walk straight through it.",
     shape: "cross",
     solid: false,
+    material: "foliage",
+    hardness: 0,
   },
   FLOWER: {
     block_type: "FLOWER",
@@ -134,6 +180,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A wildflower nodding on its stem, in whichever colour the meadow felt like that day.",
     shape: "cross",
     solid: false,
+    material: "foliage",
+    hardness: 0,
   },
   STONES: {
     block_type: "STONES",
@@ -142,6 +190,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A scattering of loose stones. Small enough to step over without breaking stride.",
     shape: "rock_pile",
     solid: false,
+    material: "stone",
+    hardness: 0,
   },
   BUSH: {
     block_type: "BUSH",
@@ -150,6 +200,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A leafy shrub rooted in the plains and forests. Nothing on it to eat — push straight through the foliage.",
     shape: "bush",
     solid: false,
+    material: "foliage",
+    hardness: 0,
   },
   BERRY_BUSH: {
     block_type: "BERRY_BUSH",
@@ -158,6 +210,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
       "A shrub heavy with ripe berries. Break it to gather them — the first food a wanderer finds.",
     shape: "berry_bush",
     solid: false,
+    material: "foliage",
+    hardness: 0,
   },
 };
 

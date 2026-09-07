@@ -1,11 +1,11 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
-import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
+import type { TPersistedBlockEdit } from "@lorahworld/common/Blocks";
 
 export interface IApplyBlockEditOpts {
   world_id: string;
   chunk_size: number;
-  edit: TBlockEditLogEntry;
+  edit: TPersistedBlockEdit;
 }
 
 /**

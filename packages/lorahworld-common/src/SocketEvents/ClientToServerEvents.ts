@@ -9,7 +9,8 @@ import type { SendChatMessageRequest } from "./SendChatMessageRequest";
 import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
 import type { PlaceBlockRequest } from "./PlaceBlockRequest";
-import type { BreakBlockRequest } from "./BreakBlockRequest";
+import type { StartBreakingBlockRequest } from "./StartBreakingBlockRequest";
+import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest";
@@ -26,7 +27,16 @@ export interface ClientToServerEvents {
   meleeAttack: (request: MeleeAttackRequest) => void;
   castSpell: (request: CastSpellRequest) => void;
   placeBlock: (request: PlaceBlockRequest) => void;
-  breakBlock: (request: BreakBlockRequest) => void;
+  /**
+   * Start breaking (mining) the aimed-at block with the item in the named
+   * hotbar slot. The block gives way after its hardness (shortened by the
+   * item's mining speed) worth of ticks, announced with blockBroken; the
+   * start itself is announced with blockBreakingStarted so everyone sees
+   * the cracks. A new start replaces the player's current break.
+   */
+  startBreakingBlock: (request: StartBreakingBlockRequest) => void;
+  /** Abandon the current break (progress forfeited); a no-op otherwise. */
+  stopBreakingBlock: (request: StopBreakingBlockRequest) => void;
   /** Reorder the player's own inventory slots (inventory menu). */
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   /** Throw items out of an inventory slot onto the ground. */

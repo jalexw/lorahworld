@@ -19,6 +19,8 @@ const HELD_ITEM_FORWARD_TILT_RADIANS: Partial<Record<ItemTypeId, number>> = {
   // Held closer to perpendicular with the arm, so the stick reads as carried
   // ready to swing rather than shouldered.
   tree_stick: 0.85,
+  // Carried like the stick, edge forward, ready to chop.
+  stone_axe: 0.85,
   // Carried more upright than the default so the ember rides above the hand
   // like a torch.
   fire_staff: 0.35,

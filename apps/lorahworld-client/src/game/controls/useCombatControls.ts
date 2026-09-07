@@ -5,6 +5,7 @@ import { useToast } from "@schemavaults/ui";
 import {
   getItemTypeDefinition,
   type IInventoryItem,
+  type ItemTypeDefinition,
   type ItemUseAction,
 } from "@lorahworld/common/Inventory";
 import {
@@ -13,6 +14,7 @@ import {
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
+import type GameServerConnection from "@/lib/GameServerConnection";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
@@ -25,9 +27,10 @@ import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import wouldSolidBlockOverlapLocalPlayer from "@/game/world/blocks/local-block-edit-checks";
-import useBlocksStore, {
-  isPendingBlockEditAtCell,
-} from "@/stores/useBlocksStore";
+import useBlocksStore from "@/stores/useBlocksStore";
+import createBlockMiningController, {
+  type IBlockMiningController,
+} from "./block-mining-controller";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
@@ -45,11 +48,31 @@ const CAST_ACTION_ANIMATION_SECONDS = 0.45;
 const EAT_ACTION_ANIMATION_SECONDS = 0.45;
 
 /**
- * Local pacing for block edits: the server enforces reach and cell rules,
- * this just avoids hammering it with a request per rendered frame while the
- * button autorepeats through a click storm.
+ * Local pacing for block placement: the server enforces reach and cell
+ * rules, this just avoids hammering it with a request per rendered frame
+ * while the button autorepeats through a click storm. (Breaking is paced by
+ * the block's hardness instead — see block-mining-controller.ts.)
  */
 const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
+
+/**
+ * Whether left click with this item (null = empty hand) mines blocks: an
+ * empty hand and anything that is not a weapon or spell focus always does,
+ * and a melee weapon does too when it doubles as a tool (it lists mining
+ * speeds). Spell foci never mine — their left click is the cast.
+ */
+export function canItemMine(
+  definition: Pick<ItemTypeDefinition, "use_action" | "mining_speed"> | null,
+): boolean {
+  const useAction = definition?.use_action;
+  if (!useAction || useAction.kind === "place_block" || useAction.kind === "consume") {
+    return true;
+  }
+  if (useAction.kind === "melee") {
+    return definition?.mining_speed !== undefined;
+  }
+  return false;
+}
 
 /**
  * Click handling follows the Minecraft convention: left click is the
@@ -59,11 +82,15 @@ const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
  * a melee weapon swings, a spell focus casts along the camera's aim, and
  * anything else — a block item, an item with no use action, or an empty
  * hand (players spawn with empty pockets, so bare-handed mining is how the
- * first block is ever gathered) — mines, breaking the block the crosshair
- * points at. Right click "uses" the equipped item: it places a block item's
- * block into the aimed-at grid cell, or eats one of a food item (it does
- * nothing for anything else); the request names the equipped slot, since the
- * server takes the block or the food out of the inventory.
+ * first block is ever gathered) — mines: *holding* the button breaks the
+ * block the crosshair points at once its hardness has been worked through
+ * (see block-mining-controller.ts). A tool that is also a weapon (the axe)
+ * mines when the crosshair is on a block and swings otherwise.
+ *
+ * Right click "uses" the equipped item: it places a block item's block into
+ * the aimed-at grid cell, or eats one of a food item (it does nothing for
+ * anything else); the request names the equipped slot, since the server
+ * takes the block or the food out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
  * reach, and cell rules are enforced server-side; the local gates here just
@@ -80,6 +107,21 @@ export default function useCombatControls(): void {
     let castReadyAtMs: number = 0;
     let blockEditReadyAtMs: number = 0;
     let eatReadyAtMs: number = 0;
+
+    // Hold-to-mine: begun on left mousedown, ended on mouseup. Each swing
+    // while mining plays the same arm clip as a melee attack plus a knock.
+    const mining: IBlockMiningController = createBlockMiningController({
+      uid,
+      getConnection: (): GameServerConnection | null => connectionRef.current,
+      onSwing: (): void => {
+        useLocalPlayerCombatStore
+          .getState()
+          .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+        playSoundEffect("mine_block");
+      },
+      canMineWith: (item_type_id): boolean =>
+        canItemMine(item_type_id ? getItemTypeDefinition(item_type_id) : null),
+    });
 
     function onMouseDown(event: MouseEvent): void {
       if (event.button !== 0 && event.button !== 2) {
@@ -233,13 +275,25 @@ export default function useCombatControls(): void {
 
       // Left click with anything but a weapon or spell focus (a block item,
       // food, an inert item, or an empty hand) is the "attack" on blocks:
-      // mining.
+      // mining, for as long as the button is held. A melee tool (the axe)
+      // mines too when the crosshair is on a block, and swings otherwise.
+      const definition = equipped
+        ? getItemTypeDefinition(equipped.item_type_id)
+        : null;
+      if (canItemMine(definition)) {
+        const aimedAtBlock: boolean =
+          computeAimedWorldTarget(uid)?.kind === "block";
+        if (useAction?.kind !== "melee" || aimedAtBlock) {
+          mining.begin();
+          return;
+        }
+      }
+      // Only weapons and spell foci reach this point (everything else mines)
       if (
         !useAction ||
         useAction.kind === "place_block" ||
         useAction.kind === "consume"
       ) {
-        mineAimedBlock(now);
         return;
       }
 
@@ -297,39 +351,11 @@ export default function useCombatControls(): void {
       }
     }
 
-    /** Break the block under the crosshair (the drop lands on the ground). */
-    function mineAimedBlock(now: number): void {
-      const connection = connectionRef.current;
-      if (!connection) {
-        return;
+    // Letting go of the left button abandons the break in progress
+    function onMouseUp(event: MouseEvent): void {
+      if (event.button === 0) {
+        mining.end();
       }
-      if (now < blockEditReadyAtMs) {
-        return;
-      }
-      const target = computeAimedWorldTarget(uid);
-      if (!target || target.kind !== "block") {
-        return;
-      }
-      // A cell whose own edit is still in flight (e.g. a just-placed
-      // block the server has not confirmed) cannot be edited again yet
-      if (isPendingBlockEditAtCell(...target.cell)) {
-        return;
-      }
-      blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
-      // Mining swings the arm just like a melee attack does
-      useLocalPlayerCombatStore
-        .getState()
-        .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
-      playSoundEffect("melee_attack");
-      // Remove the block immediately; blockBroken confirms (or the
-      // pending edit rolls back and restores it)
-      useBlocksStore.getState().optimisticBreakBlock(target.cell);
-      connection.breakBlock({
-        type: "breakBlock",
-        uid,
-        position: target.cell,
-        timestamp: Date.now(),
-      });
     }
 
     // While pointer-locked, right click is the break-block action; keep the
@@ -341,10 +367,13 @@ export default function useCombatControls(): void {
     }
 
     window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("contextmenu", onContextMenu);
     return function unsubscribe(): void {
       window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("contextmenu", onContextMenu);
+      mining.dispose();
     };
   }, [connectionRef, uid, toast]);
 }

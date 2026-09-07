@@ -4,9 +4,15 @@ import MockServerConfig from "@/tests/MockServerConfig";
 import logger from "@/tests/TestsLogger";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import createLorahworldGameStateSchema from "./game-state-schema";
-import { getWorldBlock } from "@/Blocks/WorldBlockData";
+import { getWorldBlock, setWorldBlock } from "@/Blocks/WorldBlockData";
+import { createWorldBlock } from "@/Blocks/Block";
 import { BLOCK_INTERACTION_REACH } from "@/Blocks/Block";
-import type { PlaceBlockRequest, BreakBlockRequest } from "@/SocketEvents";
+import type {
+  PlaceBlockRequest,
+  StartBreakingBlockRequest,
+} from "@/SocketEvents";
+import { getBlockBreakTicks, getBlockBreakSeconds } from "@/Inventory/block-breaking";
+import mineBlock from "@/tests/mineBlock";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import { DefaultCharacterAppearance } from "@/player";
@@ -67,16 +73,23 @@ function placeRequest(
   };
 }
 
-function breakRequest(position: [number, number, number]): BreakBlockRequest {
+function breakRequest(
+  position: [number, number, number],
+  inventory_slot: number = 0,
+): StartBreakingBlockRequest {
   return {
-    type: "breakBlock",
+    type: "startBreakingBlock",
     uid: UID,
     position,
+    inventory_slot,
     timestamp: Date.now(),
   };
 }
 
-describe("applyPlaceBlock / applyBreakBlock", () => {
+/** Slot 2 is empty in every test below: mining from it is bare-handed. */
+const BARE_HAND_SLOT = 2;
+
+describe("applyPlaceBlock / block breaking", () => {
   it("places a block within reach and logs + stores it", () => {
     const builder = makeBuilder();
     spawnAt(builder, UID, [0.5, 0, 0.5]);
@@ -150,24 +163,207 @@ describe("applyPlaceBlock / applyBreakBlock", () => {
     expect(getWorldBlock(builder.exportState().blocks, [2, 0, 0])).toBeUndefined();
   });
 
-  it("breaks an existing block within reach and logs it", () => {
+  it("breaks an existing block within reach after its hardness worth of ticks and logs it", () => {
     const builder = makeBuilder();
     spawnAt(builder, UID, [0.5, 0, 0.5]);
     builder.applyPlaceBlock(placeRequest([2, 0, 0]));
     builder.drainBlockEdits();
-    builder.applyBreakBlock(breakRequest([2, 0, 0]));
+    const expectedTicks = getBlockBreakTicks("DIRT", null, MockServerConfig.tickrate);
+    expect(expectedTicks).toBeGreaterThan(0);
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    // The start is announced (with the bare-hand duration) but nothing
+    // breaks until the ticks have been mined
+    const started = builder.drainBlockEdits();
+    expect(started).toEqual([
+      {
+        kind: "blockBreakingStarted",
+        position: [2, 0, 0],
+        by_uid: UID,
+        duration_seconds: getBlockBreakSeconds("DIRT", null),
+      },
+    ]);
+    expect(builder.exportState().block_breaking[UID]).toEqual({
+      position: [2, 0, 0],
+      inventory_slot: BARE_HAND_SLOT,
+      progress_ticks: 0,
+    });
+    for (let tick = 0; tick < expectedTicks - 1; tick++) {
+      builder.advanceBlockBreaking();
+      expect(getWorldBlock(builder.exportState().blocks, [2, 0, 0])).toBeDefined();
+    }
+    expect(builder.drainBlockEdits()).toHaveLength(0);
+    builder.advanceBlockBreaking();
     const state = builder.exportState();
     expect(getWorldBlock(state.blocks, [2, 0, 0])).toBeUndefined();
+    expect(state.block_breaking[UID]).toBeUndefined();
     const edits = builder.drainBlockEdits();
     expect(edits).toHaveLength(1);
     expect(edits[0]!.kind).toBe("blockBroken");
   });
 
+  it("keeps the game state schema-valid while a break is in progress", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    builder.applyPlaceBlock(placeRequest([2, 0, 0]));
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    builder.advanceBlockBreaking();
+    const schema = createLorahworldGameStateSchema(z);
+    expect(schema.safeParse(builder.exportState()).success).toBe(true);
+  });
+
+  it("breaks zero-hardness decorations the instant mining starts", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    const state = builder.exportState();
+    state.blocks.revision = 0;
+    giveInventoryItem(state, UID, "tall_grass", 1, 3);
+    builder.applyPlaceBlock(
+      placeRequest([2, 0, 0], { block_type: "TALL_GRASS", inventory_slot: 3 }),
+    );
+    builder.drainBlockEdits();
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    expect(getWorldBlock(builder.exportState().blocks, [2, 0, 0])).toBeUndefined();
+    expect(builder.exportState().block_breaking[UID]).toBeUndefined();
+    const edits = builder.drainBlockEdits();
+    expect(edits.map((edit) => edit.kind)).toEqual(["blockBroken"]);
+  });
+
+  it("a tool with a mining speed for the block's material breaks it faster", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    const state = builder.exportState();
+    giveInventoryItem(state, UID, "wood_block", 2, 3);
+    giveInventoryItem(state, UID, "stone_axe", 1, 4);
+    builder.applyPlaceBlock(
+      placeRequest([2, 0, 0], { block_type: "WOOD_LOG", inventory_slot: 3 }),
+    );
+    builder.applyPlaceBlock(
+      placeRequest([0, 0, 2], { block_type: "WOOD_LOG", inventory_slot: 3 }),
+    );
+    const bareHandTicks = mineBlock(builder, UID, [2, 0, 0], BARE_HAND_SLOT);
+    const axeTicks = mineBlock(builder, UID, [0, 0, 2], 4);
+    expect(bareHandTicks).toBe(
+      getBlockBreakTicks("WOOD_LOG", null, MockServerConfig.tickrate),
+    );
+    expect(axeTicks).toBe(
+      getBlockBreakTicks("WOOD_LOG", "stone_axe", MockServerConfig.tickrate),
+    );
+    expect(axeTicks).toBeLessThan(bareHandTicks);
+    // The axe is no help on stone: same ticks as a bare hand
+    expect(getBlockBreakTicks("STONE", "stone_axe", MockServerConfig.tickrate)).toBe(
+      getBlockBreakTicks("STONE", null, MockServerConfig.tickrate),
+    );
+  });
+
+  it("stopping forfeits the progress and is announced", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    builder.applyPlaceBlock(placeRequest([2, 0, 0]));
+    builder.drainBlockEdits();
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    builder.advanceBlockBreaking();
+    builder.advanceBlockBreaking();
+    builder.applyStopBreakingBlock({
+      type: "stopBreakingBlock",
+      uid: UID,
+      timestamp: Date.now(),
+    });
+    expect(builder.exportState().block_breaking[UID]).toBeUndefined();
+    expect(builder.drainBlockEdits().map((edit) => edit.kind)).toEqual([
+      "blockBreakingStarted",
+      "blockBreakingStopped",
+    ]);
+    // A stop with nothing in progress is harmless and silent
+    builder.applyStopBreakingBlock({
+      type: "stopBreakingBlock",
+      uid: UID,
+      timestamp: Date.now(),
+    });
+    expect(builder.drainBlockEdits()).toHaveLength(0);
+    // Starting again counts from zero
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    expect(builder.exportState().block_breaking[UID]!.progress_ticks).toBe(0);
+    expect(getWorldBlock(builder.exportState().blocks, [2, 0, 0])).toBeDefined();
+  });
+
+  it("starting on another block replaces the current break", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    builder.applyPlaceBlock(placeRequest([2, 0, 0]));
+    builder.applyPlaceBlock(placeRequest([0, 0, 2]));
+    builder.drainBlockEdits();
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    builder.advanceBlockBreaking();
+    builder.applyStartBreakingBlock(breakRequest([0, 0, 2], BARE_HAND_SLOT));
+    expect(builder.exportState().block_breaking[UID]).toEqual({
+      position: [0, 0, 2],
+      inventory_slot: BARE_HAND_SLOT,
+      progress_ticks: 0,
+    });
+    expect(builder.drainBlockEdits().map((edit) => edit.kind)).toEqual([
+      "blockBreakingStarted",
+      "blockBreakingStopped",
+      "blockBreakingStarted",
+    ]);
+  });
+
+  it("walking out of reach abandons the break", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    builder.applyPlaceBlock(placeRequest([2, 0, 0]));
+    builder.drainBlockEdits();
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    builder.advanceBlockBreaking();
+    builder.exportState().player_positions[UID]!.position = [
+      BLOCK_INTERACTION_REACH + 5,
+      0,
+      0.5,
+    ];
+    builder.advanceBlockBreaking();
+    expect(builder.exportState().block_breaking[UID]).toBeUndefined();
+    expect(getWorldBlock(builder.exportState().blocks, [2, 0, 0])).toBeDefined();
+    expect(builder.drainBlockEdits().map((edit) => edit.kind)).toEqual([
+      "blockBreakingStarted",
+      "blockBreakingStopped",
+    ]);
+  });
+
+  it("the break goes with a player who leaves", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    builder.applyPlaceBlock(placeRequest([2, 0, 0]));
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
+    builder.drainBlockEdits();
+    builder.leaveGame(UID);
+    expect(builder.exportState().block_breaking[UID]).toBeUndefined();
+    expect(builder.drainBlockEdits()).toEqual([
+      { kind: "blockBreakingStopped", position: [2, 0, 0], by_uid: UID },
+    ]);
+    builder.advanceBlockBreaking(); // nothing left to tick
+    expect(builder.drainBlockEdits()).toHaveLength(0);
+  });
+
   it("ignores breaking an empty cell", () => {
     const builder = makeBuilder();
     spawnAt(builder, UID, [0.5, 0, 0.5]);
-    builder.applyBreakBlock(breakRequest([2, 0, 0]));
+    builder.applyStartBreakingBlock(breakRequest([2, 0, 0], BARE_HAND_SLOT));
     expect(builder.drainBlockEdits()).toHaveLength(0);
+    expect(builder.exportState().block_breaking[UID]).toBeUndefined();
+  });
+
+  it("ignores breaking beyond the interaction reach", () => {
+    const builder = makeBuilder();
+    spawnAt(builder, UID, [0.5, 0, 0.5]);
+    const far = Math.ceil(BLOCK_INTERACTION_REACH) + 2;
+    const state = builder.exportState();
+    setWorldBlock(
+      state.blocks,
+      createWorldBlock("DIRT", [far, 0, 0]),
+      MockServerConfig.chunk_size,
+    );
+    builder.applyStartBreakingBlock(breakRequest([far, 0, 0], BARE_HAND_SLOT));
+    expect(builder.drainBlockEdits()).toHaveLength(0);
+    expect(getWorldBlock(state.blocks, [far, 0, 0])).toBeDefined();
   });
 
   it("solid placed blocks raise the ground; players walk into them like walls", () => {

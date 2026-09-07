@@ -43,6 +43,7 @@ export function createDefaultGameState(
       chunks: {},
       revision: 0,
     },
+    block_breaking: {},
     player_appearances: {},
     player_character_ids: {},
     player_character_names: {},

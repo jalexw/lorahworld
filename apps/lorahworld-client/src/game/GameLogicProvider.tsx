@@ -18,6 +18,7 @@ import useSyncLocalPlayerFrictionMultiplier from "@/game/hooks/useSyncLocalPlaye
 import useHandleChatMessageEvent from "@/game/hooks/useHandleChatMessageEvent";
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
+import useHandleBlockBreakingEvents from "@/game/hooks/useHandleBlockBreakingEvents";
 import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
 import useHeldItemSwapSound from "@/game/hooks/useHeldItemSwapSound";
@@ -47,6 +48,7 @@ function GameLogicAfterControllerConnected({
   useHandleChatMessageEvent();
   useHandleCombatEvents();
   useHandleBlockUpdateEvents();
+  useHandleBlockBreakingEvents();
   useHandleInventoryEvents();
   useGameAudioUnlock();
   useHeldItemSwapSound();

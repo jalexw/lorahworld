@@ -9,8 +9,9 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 
 | File | Role |
 | --- | --- |
-| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `fire_staff` / `water_staff` (spell foci), the block items `dirt_block` … `portal_block`, `tall_grass`, `flower`, `stones`, `bush`, `berry_bush`, and the food `berries`. |
-| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools 1, blocks and food 64). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`) lives here too. |
+| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `stone_axe` (melee *and* a tool: chops wood 4×, foliage 2× — admin `/item` only for now, like the staves), `fire_staff` / `water_staff` (spell foci), the block items `dirt_block` … `portal_block`, `tall_grass`, `flower`, `stones`, `bush`, `berry_bush`, and the food `berries`. |
+| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools 1, blocks and food 64), and for tools an optional `mining_speed` (multiplier per block material — `STONE_AXE_MINING_SPEED`). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`) lives here too. |
+| `block-breaking.ts` | `getBlockBreakSeconds` / `getBlockBreakTicks` / `getMiningSpeedMultiplier`: a block's hardness divided by the held item's mining speed for its material (see the `voxel-blocks` skill, "Hardness and breaking"). |
 | `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id }` \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` — what using the item does; the combat controls dispatch on this, never on the item id. |
 | `InventoryCapacity.ts` | `HOTBAR_SLOT_COUNT` (10), `INVENTORY_CAPACITY` (40 = hotbar row + three backpack rows; the hotbar is the first ten slots of one inventory). |
 | `IInventory.ts`, `IInventoryItem.ts`, `InventoryItemSchema.ts`, `createInventoryItem.ts` | An item is a *stack* with `quantity`. |
@@ -84,7 +85,7 @@ pinned once resting).
 ## Held item models (`game/items/`)
 
 Each item type registers an R3F model (grip at origin, length along +Y):
-`TreeStickModel.tsx`, `FireStaffModel.tsx`, `WaterStaffModel.tsx`,
+`TreeStickModel.tsx`, `StoneAxeModel.tsx`, `FireStaffModel.tsx`, `WaterStaffModel.tsx`,
 `BlockItemModel.tsx` (every block item, bushes included), `BerriesModel.tsx`; `HeldItemModel.tsx` picks by item type and
 `HeldItemGrip.ts` holds the per-type forward carry tilt
 (`getHeldItemForwardTiltRadians`). The equipped item is attached to the hand
@@ -107,7 +108,7 @@ stays mounted under the first-person view model.
 
 ## Adding an item
 
-1. Add the id to `ItemTypeId.ts` and its `ITEM_TYPES` entry (name, description, icon under `public/items` or `public/spells`, `use_action`, `max_stack_size`).
+1. Add the id to `ItemTypeId.ts` and its `ITEM_TYPES` entry (name, description, icon under `public/items` or `public/spells`, `use_action`, `max_stack_size`, and `mining_speed` if it is a tool — a melee item with a `mining_speed` mines when aimed at a block and swings otherwise). Icons derived from a sprite recipe (the decorations, the stone axe) are rendered by `scripts/render-item-icons.ts`.
 2. Add its model in `game/items/` and register it in `HeldItemModel.tsx` (block items reuse `BlockItemModel`); add a grip override in `HeldItemGrip.ts` if needed.
 3. Give it a source: a drop table entry in `block-drops.ts`, or it stays admin-only via `/item`. For food, set `use_action: { kind: "consume", ... }` and nothing else is needed: the controls, server resolution, HUD and wiki all dispatch on the action.
 4. `/docs/items` documents it from the registry; the character editor's "Held item" selector previews it automatically.

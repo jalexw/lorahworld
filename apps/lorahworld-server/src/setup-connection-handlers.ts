@@ -22,7 +22,8 @@ import {
   createMeleeAttackRequestSchema,
   createCastSpellRequestSchema,
   createPlaceBlockRequestSchema,
-  createBreakBlockRequestSchema,
+  createStartBreakingBlockRequestSchema,
+  createStopBreakingBlockRequestSchema,
   createMoveInventoryItemRequestSchema,
   createDropInventoryItemRequestSchema,
   createConsumeInventoryItemRequestSchema,
@@ -38,7 +39,8 @@ import {
   type MeleeAttackRequest,
   type CastSpellRequest,
   type PlaceBlockRequest,
-  type BreakBlockRequest,
+  type StartBreakingBlockRequest,
+  type StopBreakingBlockRequest,
   type MoveInventoryItemRequest,
   type DropInventoryItemRequest,
   type ConsumeInventoryItemRequest,
@@ -88,7 +90,9 @@ const sendChatMessageRequestSchema = createSendChatMessageRequestSchema(z);
 const meleeAttackRequestSchema = createMeleeAttackRequestSchema(z);
 const castSpellRequestSchema = createCastSpellRequestSchema(z);
 const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
-const breakBlockRequestSchema = createBreakBlockRequestSchema(z);
+const startBreakingBlockRequestSchema =
+  createStartBreakingBlockRequestSchema(z);
+const stopBreakingBlockRequestSchema = createStopBreakingBlockRequestSchema(z);
 const moveInventoryItemRequestSchema = createMoveInventoryItemRequestSchema(z);
 const dropInventoryItemRequestSchema = createDropInventoryItemRequestSchema(z);
 const consumeInventoryItemRequestSchema = createConsumeInventoryItemRequestSchema(z);
@@ -538,21 +542,46 @@ export default function setupConnectionHandlers({
       }
     });
 
-    socket.on("breakBlock", (request: BreakBlockRequest): void => {
-      const parsed = breakBlockRequestSchema.safeParse(request);
-      if (!parsed.success) {
-        error(`Received invalid breakBlock request from socket '${socket.id}'`);
-        return;
-      }
-      try {
-        // WorldManager stamps the uid from the socket's world association
-        worlds.breakBlock(socket.id, parsed.data);
-      } catch (e: unknown) {
-        error(
-          `Error handling breakBlock: ${e instanceof Error ? e.message : String(e)}`,
-        );
-      }
-    });
+    socket.on(
+      "startBreakingBlock",
+      (request: StartBreakingBlockRequest): void => {
+        const parsed = startBreakingBlockRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid startBreakingBlock request from socket '${socket.id}'`,
+          );
+          return;
+        }
+        try {
+          // WorldManager stamps the uid from the socket's world association
+          worlds.startBreakingBlock(socket.id, parsed.data);
+        } catch (e: unknown) {
+          error(
+            `Error handling startBreakingBlock: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      },
+    );
+
+    socket.on(
+      "stopBreakingBlock",
+      (request: StopBreakingBlockRequest): void => {
+        const parsed = stopBreakingBlockRequestSchema.safeParse(request);
+        if (!parsed.success) {
+          error(
+            `Received invalid stopBreakingBlock request from socket '${socket.id}'`,
+          );
+          return;
+        }
+        try {
+          worlds.stopBreakingBlock(socket.id, parsed.data);
+        } catch (e: unknown) {
+          error(
+            `Error handling stopBreakingBlock: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      },
+    );
 
     socket.on(
       "moveInventoryItem",

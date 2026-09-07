@@ -102,7 +102,8 @@ export function parseBlockCellKey(key: BlockCellKey): BlockCellPosition {
  * Whether a block cell is close enough to a player standing at `position`
  * for them to place or break it — the distance from the player's position to
  * the cell's center, against {@link BLOCK_INTERACTION_REACH}. This is the
- * server's rule for resolving placeBlock/breakBlock, shared so the client's
+ * server's rule for resolving placeBlock / startBreakingBlock (re-checked every
+ * tick of the break), shared so the client's
  * crosshair targeting can refuse exactly the cells the server would.
  */
 export function isBlockCellWithinInteractionReach(

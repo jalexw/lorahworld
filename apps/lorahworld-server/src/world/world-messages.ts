@@ -18,7 +18,8 @@ import type {
   MeleeAttackRequest,
   CastSpellRequest,
   PlaceBlockRequest,
-  BreakBlockRequest,
+  StartBreakingBlockRequest,
+  StopBreakingBlockRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
   AnnounceProjectileSpawnedEvent,
@@ -26,6 +27,8 @@ import type {
   AnnounceEntityDamagedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceBlockBreakingStartedEvent,
+  AnnounceBlockBreakingStoppedEvent,
   MoveInventoryItemRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -41,7 +44,7 @@ import type {
 } from "@lorahworld/common/Terrain";
 import type {
   IWorldBlockData,
-  TBlockEditLogEntry,
+  TPersistedBlockEdit,
   WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
 import type {
@@ -98,7 +101,8 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
   | { type: "input"; kind: "castSpell"; cast: CastSpellRequest }
   | { type: "input"; kind: "placeBlock"; request: PlaceBlockRequest }
-  | { type: "input"; kind: "breakBlock"; request: BreakBlockRequest }
+  | { type: "input"; kind: "startBreakingBlock"; request: StartBreakingBlockRequest }
+  | { type: "input"; kind: "stopBreakingBlock"; request: StopBreakingBlockRequest }
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
@@ -163,6 +167,8 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }
   | { type: "broadcast"; event: "blockPlaced"; payload: AnnounceBlockPlacedEvent }
   | { type: "broadcast"; event: "blockBroken"; payload: AnnounceBlockBrokenEvent }
+  | { type: "broadcast"; event: "blockBreakingStarted"; payload: AnnounceBlockBreakingStartedEvent }
+  | { type: "broadcast"; event: "blockBreakingStopped"; payload: AnnounceBlockBreakingStoppedEvent }
   | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
@@ -182,10 +188,13 @@ export interface IWorldPersistChunkMessage {
   blocks: readonly WorldBlockDefinition[];
 }
 
-/** Blocks placed/broken by players this tick, to persist on the main thread. */
+/**
+ * Blocks placed/broken by players this tick, to persist on the main thread
+ * (breaking starts/stops change nothing on disk and are not forwarded).
+ */
 export interface IWorldPersistBlockEditsMessage {
   type: "persistBlockEdits";
-  edits: readonly TBlockEditLogEntry[];
+  edits: readonly TPersistedBlockEdit[];
 }
 
 /**

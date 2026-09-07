@@ -250,3 +250,15 @@ export function isPendingBlockEditAtCell(
 }
 
 export default useBlocksStore;
+
+/**
+ * Whether any optimistic *break* is still awaiting the server's blockBroken.
+ * The mining controls wait for it before starting on the next block, so a
+ * new start can never overtake the confirmation of the last (a player breaks
+ * one block at a time server-side: a start would replace the unfinished one).
+ */
+export function hasPendingBlockBreak(): boolean {
+  return Object.values(useBlocksStore.getState().pending_edits).some(
+    (pending) => pending.kind === "break",
+  );
+}

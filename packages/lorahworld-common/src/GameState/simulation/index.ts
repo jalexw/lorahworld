@@ -15,7 +15,9 @@ export { resolveMeleeAttack } from "./apply-melee-attack";
 export { resolveSpellCast } from "./apply-cast-spell";
 export {
   resolvePlaceBlock,
-  resolveBreakBlock,
+  resolveStartBreakingBlock,
+  resolveStopBreakingBlock,
+  advanceBlockBreaking,
   type IBlockEditSimulationOpts,
 } from "./apply-block-edit";
 export {

@@ -10,7 +10,11 @@ import StateBuilder, {
   type TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
-import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
+import {
+  isPersistedBlockEdit,
+  type TBlockEditLogEntry,
+  type TPersistedBlockEdit,
+} from "@lorahworld/common/Blocks";
 import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
 import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
@@ -59,12 +63,10 @@ function gameTick({
   // Combat resolved while processing inputs (melee swings, spell casts)
   const inputCombatLog: readonly TCombatLogEntry[] =
     stateBuilder.drainCombatLog();
-  // Blocks placed/broken while processing inputs
-  const blockEdits: readonly TBlockEditLogEntry[] =
+  // Blocks placed / breaks begun or abandoned while processing inputs (and
+  // zero-hardness blocks broken outright)
+  const inputBlockEdits: readonly TBlockEditLogEntry[] =
     stateBuilder.drainBlockEdits();
-  if (blockEdits.length > 0 && typeof opts.hooks?.onBlockEditsApplied === "function") {
-    opts.hooks.onBlockEditsApplied(blockEdits);
-  }
   // Inventories changed while processing inputs (joins start one, block
   // edits consume from / drop onto the ground, menu reorders, throws)
   const inputInventoryLog: readonly TInventoryLogEntry[] =
@@ -87,7 +89,23 @@ function gameTick({
     state: nextState,
     combatLog: simulateCombatLog,
     inventoryLog: simulateInventoryLog,
+    blockEdits: simulateBlockEdits,
   } = simulateWithCombatLog(finalStateToSimulate, server_config, logger);
+  // Every block happening this tick, in order: the input pass's edits, then
+  // the breaks the simulation carried to completion (or abandoned). Only the
+  // placements and breaks change the world and go to persistence.
+  const blockEdits: readonly TBlockEditLogEntry[] = [
+    ...inputBlockEdits,
+    ...simulateBlockEdits,
+  ];
+  const persistedBlockEdits: readonly TPersistedBlockEdit[] =
+    blockEdits.filter(isPersistedBlockEdit);
+  if (
+    persistedBlockEdits.length > 0 &&
+    typeof opts.hooks?.onBlockEditsApplied === "function"
+  ) {
+    opts.hooks.onBlockEditsApplied(persistedBlockEdits);
+  }
   if (server_tick + 1 !== nextState.server_tick) {
     throw new Error(
       "Expected game simulation step to have increased server time by 1!",

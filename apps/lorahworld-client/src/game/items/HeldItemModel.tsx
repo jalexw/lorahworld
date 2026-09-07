@@ -3,6 +3,7 @@
 import type { ComponentType, ReactElement } from "react";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import TreeStickModel from "./TreeStickModel";
+import StoneAxeModel from "./StoneAxeModel";
 import FireStaffModel from "./FireStaffModel";
 import WaterStaffModel from "./WaterStaffModel";
 import BlockItemModel from "./BlockItemModel";
@@ -19,6 +20,7 @@ import BerriesModel from "./BerriesModel";
  */
 const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   tree_stick: TreeStickModel,
+  stone_axe: StoneAxeModel,
   fire_staff: FireStaffModel,
   water_staff: WaterStaffModel,
   dirt_block: () => <BlockItemModel block_type="DIRT" />,

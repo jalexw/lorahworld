@@ -9,14 +9,18 @@ import {
 } from "@lorahworld/common/Combat";
 import {
   BLOCK_INTERACTION_REACH,
+  BLOCK_MATERIALS,
   getBlockTypeDefinition,
+  type BlockMaterial,
   type BlockShape,
   type IBlockTypeDefinition,
 } from "@lorahworld/common/Blocks";
 import {
   BLOCK_DROP_TABLES,
   blockDropQuantityRange,
+  getBlockBreakSeconds,
   type IBlockDropEntry,
+  listItemTypeDefinitions,
   type ItemTypeDefinition,
   type ItemTypeId,
   type ItemUseAction,
@@ -26,6 +30,7 @@ import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
 import type { WikiStat } from "./wiki-stat-list";
 import {
   formatDistance,
+  formatNumber,
   formatRadiansAsDegrees,
   formatSeconds,
 } from "./stat-formatting";
@@ -69,6 +74,53 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   bush: "A rounded leafy shrub standing on the cell floor",
   berry_bush: "A rounded leafy shrub standing on the cell floor, studded with berries",
 };
+
+export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {
+  earth: "Earth",
+  stone: "Stone",
+  wood: "Wood",
+  foliage: "Foliage",
+};
+
+/** "Instant" or the bare-hand break time, e.g. "3s". */
+export function describeBlockHardness(block: IBlockTypeDefinition): string {
+  return block.hardness <= 0 ? "Instant" : formatSeconds(block.hardness);
+}
+
+/**
+ * The tools that break a block faster than a bare hand, fastest first:
+ * "Stone Axe (4×, 0.75s)". Empty when only bare hands will do.
+ */
+export function listToolsForBlock(
+  block: IBlockTypeDefinition,
+): { item: ItemTypeDefinition; multiplier: number; seconds: number }[] {
+  const tools: { item: ItemTypeDefinition; multiplier: number; seconds: number }[] = [];
+  for (const item of listItemTypeDefinitions()) {
+    const multiplier: number | undefined = item.mining_speed?.[block.material];
+    if (multiplier !== undefined && multiplier !== 1) {
+      tools.push({
+        item,
+        multiplier,
+        seconds: getBlockBreakSeconds(block.block_type, item.item_type_id),
+      });
+    }
+  }
+  return tools.sort((a, b) => b.multiplier - a.multiplier);
+}
+
+/** "4× on Wood, 2× on Foliage": a tool's mining speeds, fastest first. */
+export function describeMiningSpeed(
+  mining_speed: NonNullable<ItemTypeDefinition["mining_speed"]>,
+): string {
+  return BLOCK_MATERIALS.filter((material) => mining_speed[material] !== undefined)
+    .map((material) => ({ material, multiplier: mining_speed[material]! }))
+    .sort((a, b) => b.multiplier - a.multiplier)
+    .map(
+      ({ material, multiplier }) =>
+        `${formatNumber(multiplier)}× on ${BLOCK_MATERIAL_LABELS[material]}`,
+    )
+    .join(", ");
+}
 
 /** "Berry Bush (1–4)", "Leaves (25% chance)": one drop source for the wiki. */
 export function describeBlockDropSource(
@@ -114,6 +166,13 @@ function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
           : "Takes a whole inventory slot",
     },
   ];
+  if (definition.mining_speed) {
+    stats.push({
+      label: "Mining speed",
+      value: describeMiningSpeed(definition.mining_speed),
+      hint: "How much faster than a bare hand it breaks blocks of these materials; hold left click on a block to mine it",
+    });
+  }
   const sources = listBlocksDroppingItem(definition.item_type_id);
   if (sources.length > 0) {
     stats.push({
@@ -189,6 +248,32 @@ function buildItemUseActionWikiStats(
           ? "Stand on it; walk into it and it blocks you"
           : "Bodies pass straight through it",
       },
+      {
+        label: "Hardness",
+        value: describeBlockHardness(block),
+        hint:
+          block.hardness <= 0
+            ? "Breaks the moment you strike it"
+            : "How long holding left click on it with bare hands takes to break it",
+      },
+      {
+        label: "Material",
+        value: BLOCK_MATERIAL_LABELS[block.material],
+        hint: "Tools with a mining speed for this material break it faster",
+      },
+      ...(block.hardness > 0 && listToolsForBlock(block).length > 0
+        ? [
+            {
+              label: "Best tools",
+              value: listToolsForBlock(block)
+                .map(
+                  ({ item, multiplier, seconds }) =>
+                    `${item.display_name} (${formatNumber(multiplier)}×, ${formatSeconds(seconds)})`,
+                )
+                .join(", "),
+            },
+          ]
+        : []),
     ];
   }
 

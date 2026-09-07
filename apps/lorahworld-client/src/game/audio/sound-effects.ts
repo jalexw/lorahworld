@@ -6,7 +6,8 @@ export type SoundEffectId =
   | "cast_spell"
   | "take_damage"
   | "equip_swap"
-  | "eat_food";
+  | "eat_food"
+  | "mine_block";
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -17,6 +18,31 @@ export type SoundEffectId =
 const EAT_FOOD_SECOND_BITE_DELAY_SECONDS = 0.16;
 
 export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
+  // A hand or tool knocking on a block, once per mining swing: a short,
+  // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
+  // since it repeats every swing for as long as the button is held.
+  mine_block: {
+    layers: [
+      {
+        kind: "noise",
+        filter_type: "lowpass",
+        filter_frequency: { start_hz: 900, end_hz: 200 },
+        filter_q: 0.9,
+        duration_seconds: 0.08,
+        attack_seconds: 0.004,
+        peak_gain: 0.28,
+      },
+      {
+        kind: "tone",
+        waveform: "sine",
+        frequency: { start_hz: 150, end_hz: 70 },
+        duration_seconds: 0.09,
+        attack_seconds: 0.004,
+        peak_gain: 0.14,
+      },
+    ],
+  },
+
   // A stick swung through the air: a downward band-passed noise whoosh with
   // a short low tone giving the swing some body.
   melee_attack: {

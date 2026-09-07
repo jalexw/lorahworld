@@ -18,7 +18,7 @@
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import type {
-  TBlockEditLogEntry,
+  TPersistedBlockEdit,
   WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -29,7 +29,7 @@ export type TSaveChunkTerrainFn = (
   blocks: readonly WorldBlockDefinition[],
 ) => Promise<void>;
 
-export type TPersistBlockEditFn = (edit: TBlockEditLogEntry) => Promise<void>;
+export type TPersistBlockEditFn = (edit: TPersistedBlockEdit) => Promise<void>;
 
 /**
  * Waits between retry attempts for a failed write. Chosen to ride out a
@@ -89,7 +89,7 @@ export class WorldPersistenceQueue {
   }
 
   /** Persist player block edits, in the order the game loop applied them. */
-  public enqueueBlockEdits(edits: readonly TBlockEditLogEntry[]): void {
+  public enqueueBlockEdits(edits: readonly TPersistedBlockEdit[]): void {
     for (const edit of edits) {
       const where =
         edit.kind === "blockPlaced" ? edit.block.position : edit.position;

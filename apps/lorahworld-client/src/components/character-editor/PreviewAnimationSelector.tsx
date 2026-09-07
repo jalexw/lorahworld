@@ -46,7 +46,7 @@ function PreviewAnimationSelector(): ReactElement {
         return;
       }}
     >
-      <SelectTrigger>
+      <SelectTrigger className="max-w-[12rem]">
         <SelectValue placeholder="Select an animation" />
       </SelectTrigger>
       <SelectContent>

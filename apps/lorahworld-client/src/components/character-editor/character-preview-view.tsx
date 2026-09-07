@@ -11,15 +11,12 @@ import {
   useToast,
   Button,
 } from "@schemavaults/ui";
-import { User, Play, Hand } from "lucide-react";
+import { User, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useAvailableCharacterPreviewAnimations,
   useSetAvailableCharacterPreviewAnimations,
 } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
-import PreviewAnimationSelector from "./PreviewAnimationSelector";
-import PreviewAnimationReplayButton from "./PreviewAnimationReplayButton";
-import PreviewItemSelector from "./PreviewItemSelector";
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
@@ -105,24 +102,6 @@ function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtoProps): ReactElement 
   );
 }
 
-function PreviewAnimationSelectorButtons(): ReactElement {
-  return (
-    <div className="flex flex-wrap gap-2 mt-3">
-      <span className="text-sm font-medium flex items-center gap-2">
-        <Play className="w-4 h-4" />
-        Animations:
-      </span>
-      <PreviewAnimationSelector />
-      <PreviewAnimationReplayButton />
-      <span className="text-sm font-medium flex items-center gap-2">
-        <Hand className="w-4 h-4" />
-        Held item:
-      </span>
-      <PreviewItemSelector />
-    </div>
-  );
-}
-
 export interface CharacterPreviewViewProps {
   resumeHref: string;
 }
@@ -140,7 +119,7 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
 
   return (
     <div className="lg:col-span-2">
-      <Card className="h-[600px]">
+      <Card className="h-[760px]">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
@@ -157,9 +136,8 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
               )}
             </div>
           </div>
-          <PreviewAnimationSelectorButtons />
         </CardHeader>
-        <CardContent className="relative h-[500px] p-0 overflow-hidden">
+        <CardContent className="relative h-[700px] p-0 overflow-hidden">
           <CharacterHeadshotPreview />
           <DynamicCharacterPreview />
         </CardContent>

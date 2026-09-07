@@ -41,6 +41,12 @@ export interface LorahworldWorldsTable {
    */
   mob_spawning: ColumnType<string, string | undefined, string>;
   /**
+   * Per-world mob despawning setting: 'distant' culls mobs left far from
+   * every player, 'never' keeps them until killed. Defaults to 'distant' in
+   * the database, so inserts may omit it.
+   */
+  mob_despawning: ColumnType<string, string | undefined, string>;
+  /**
    * Per-second friction on players' horizontal velocity while on the ground
    * (0 = frictionless). Defaults to 6 in the database, so inserts may omit
    * it. Postgres double precision may surface as a string depending on the

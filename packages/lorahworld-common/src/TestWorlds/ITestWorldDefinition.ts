@@ -9,6 +9,7 @@
 
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import type {
+  MobDespawningSetting,
   MobSpawningSetting,
   WorldId,
   WorldMovementFriction,
@@ -27,6 +28,12 @@ export interface ITestWorldDefinition {
    * wander into (and flake) a test.
    */
   mob_spawning: MobSpawningSetting;
+  /**
+   * The world's mob despawning setting. Fixtures should be "never": a test
+   * that places mobs by hand and walks its player away must find them where
+   * it left them, not culled by the distant-mob timer.
+   */
+  mob_despawning: MobDespawningSetting;
   /**
    * The world's ground / air movement friction (per second). Fixtures that
    * walk players across exact coordinates should keep the defaults so a

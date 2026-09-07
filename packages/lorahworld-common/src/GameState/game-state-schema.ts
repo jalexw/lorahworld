@@ -5,6 +5,7 @@ import { serverPlayerMovementDataSchema } from "./ServerPlayerMovementData";
 import TerrainMap from "@/Terrain/TerrainMap";
 import {
   createMobSpawningSettingSchema,
+  createMobDespawningSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -60,6 +61,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       next_mob_spawn_tick: validServerTickSchema.optional(),
       // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
       mob_spawning: createMobSpawningSettingSchema(z),
+      // the world's mob despawning setting ('never' keeps mobs however far
+      // players roam; 'distant' culls the ones nobody is near)
+      mob_despawning: createMobDespawningSettingSchema(z),
       // the world's movement friction (per second, see MovementFriction.ts):
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),
@@ -88,6 +92,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mobs: true,
       projectiles: true,
       mob_spawning: true,
+      mob_despawning: true,
       ground_friction: true,
       air_friction: true,
       player_inventories: true,

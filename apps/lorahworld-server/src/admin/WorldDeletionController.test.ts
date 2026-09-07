@@ -32,6 +32,7 @@ function storedWorld(
     time_epoch_ms: 1_700_000_000_000,
     time_override: null,
     mob_spawning: "standard",
+    mob_despawning: "distant",
     ground_friction: 6,
     air_friction: 1.2,
   };
@@ -104,6 +105,7 @@ function setup(opts: ISetupOpts = {}) {
       default_world_id: DEFAULT_WORLD_ID,
       default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
       default_mob_spawning: "standard",
+      default_mob_despawning: "distant",
       default_ground_friction: 6,
       default_air_friction: 1.2,
     },
@@ -185,6 +187,7 @@ describe("WorldDeletionController", () => {
         name: DEFAULT_WORLD_ID,
         terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
         mob_spawning: "standard",
+        mob_despawning: "distant",
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
       },
     ]);

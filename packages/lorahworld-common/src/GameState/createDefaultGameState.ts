@@ -1,6 +1,8 @@
 import {
+  DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  type MobDespawningSetting,
   type MobSpawningSetting,
   type WorldId,
 } from "@/WorldDefinition";
@@ -13,6 +15,7 @@ import type { ILorahworldServerGameState } from "./game-state-schema";
  */
 export interface IDefaultGameStateWorldSettings {
   mob_spawning?: MobSpawningSetting;
+  mob_despawning?: MobDespawningSetting;
   ground_friction?: number;
   air_friction?: number;
 }
@@ -50,6 +53,8 @@ export function createDefaultGameState(
     mobs: {},
     projectiles: {},
     mob_spawning: settings.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
+    mob_despawning:
+      settings.mob_despawning ?? DEFAULT_MOB_DESPAWNING_SETTING,
     ground_friction:
       settings.ground_friction ??
       DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,

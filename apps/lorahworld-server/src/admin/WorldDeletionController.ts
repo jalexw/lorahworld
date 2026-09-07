@@ -24,6 +24,7 @@
 
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
+  MobDespawningSetting,
   MobSpawningSetting,
   WorldDefinition,
   WorldId,
@@ -84,6 +85,7 @@ export interface IWorldDeletionControllerConfig {
   default_world_id: WorldId;
   default_terrain_generator: string;
   default_mob_spawning: MobSpawningSetting;
+  default_mob_despawning: MobDespawningSetting;
   default_ground_friction: number;
   default_air_friction: number;
 }
@@ -126,6 +128,7 @@ export class WorldDeletionController implements IWorldDeletionController {
             name: config.default_world_id,
             terrain_generator: config.default_terrain_generator,
             mob_spawning: config.default_mob_spawning,
+            mob_despawning: config.default_mob_despawning,
             movement_friction: {
               ground_friction: config.default_ground_friction,
               air_friction: config.default_air_friction,

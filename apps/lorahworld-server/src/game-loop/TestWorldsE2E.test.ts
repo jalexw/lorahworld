@@ -82,6 +82,7 @@ function makeTestWorldHarness(world: ITestWorldDefinition): ITestWorldHarness {
     state: structuredClone(
       createDefaultGameState(world.world_id, {
         mob_spawning: world.mob_spawning,
+        mob_despawning: world.mob_despawning,
         ground_friction: world.movement_friction.ground_friction,
         air_friction: world.movement_friction.air_friction,
       }),

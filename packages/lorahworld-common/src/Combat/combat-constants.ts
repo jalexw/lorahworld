@@ -68,6 +68,27 @@ export const MOB_SPAWN_INTERVAL_SECONDS = 4 as const satisfies number;
 export const MOB_SPAWN_MIN_RADIUS = 10 as const satisfies number;
 export const MOB_SPAWN_MAX_RADIUS = 22 as const satisfies number;
 
+/**
+ * A mob farther than this (horizontally) from every player in the world is
+ * "distant": nobody is around to fight it, so it is living on borrowed time.
+ * Sits beyond the default chunk render distance (5 chunks of 10 units) and
+ * far outside the spawn ring and every aggro radius, so a mob only counts as
+ * distant once its player has genuinely walked away from it, and a mob you
+ * can still see on the horizon is never culled in front of you.
+ *
+ * Only worlds whose `mob_despawning` setting is `distant` cull mobs at all
+ * (see `WorldDefinition.ts`); `never` worlds keep them until killed.
+ */
+export const MOB_DESPAWN_DISTANCE = 72 as const satisfies number;
+
+/**
+ * How long a mob must stay distant from every player, without interruption,
+ * before a `distant` world despawns it (freeing its slot under the mob cap
+ * for a spawn near whoever is actually playing). Coming back within
+ * `MOB_DESPAWN_DISTANCE` resets the timer.
+ */
+export const MOB_DESPAWN_AFTER_SECONDS = 30 as const satisfies number;
+
 /** Wandering mobs pick a new heading every so often (random in this range). */
 export const MOB_WANDER_CHANGE_MIN_SECONDS = 2 as const satisfies number;
 export const MOB_WANDER_CHANGE_MAX_SECONDS = 5 as const satisfies number;

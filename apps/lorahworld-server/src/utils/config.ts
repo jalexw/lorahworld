@@ -12,12 +12,16 @@ import {
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
+  DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_ID,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  isValidMobDespawningSetting,
   isValidMobSpawningSetting,
   MAX_WORLD_ID_LENGTH,
+  MOB_DESPAWNING_SETTINGS,
   MOB_SPAWNING_SETTINGS,
+  type MobDespawningSetting,
   type MobSpawningSetting,
   type WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
@@ -150,6 +154,42 @@ export function resolveDefaultMobSpawning(opts: {
 function parseMobSpawning(default_world_id: string): MobSpawningSetting {
   return resolveDefaultMobSpawning({
     raw_value: process.env.DEFAULT_MOB_SPAWNING,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default mob despawning setting from the environment. Pure so
+ * it can be unit tested.
+ *
+ * Mirrors {@link resolveDefaultMobSpawning}: when DEFAULT_MOB_DESPAWNING is
+ * unset and the default world id names one of the hardcoded test worlds, the
+ * test world's own setting wins (fixtures never cull hand-placed mobs) —
+ * otherwise worlds default to 'distant'.
+ */
+export function resolveDefaultMobDespawning(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): MobDespawningSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.mob_despawning;
+    }
+    return DEFAULT_MOB_DESPAWNING_SETTING;
+  }
+  if (!isValidMobDespawningSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_MOB_DESPAWNING' must be one of: ${MOB_DESPAWNING_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseMobDespawning(default_world_id: string): MobDespawningSetting {
+  return resolveDefaultMobDespawning({
+    raw_value: process.env.DEFAULT_MOB_DESPAWNING,
     default_world_id,
   });
 }
@@ -383,6 +423,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_world_id,
     default_terrain_generator: parseTerrainGeneratorId(default_world_id),
     default_mob_spawning: parseMobSpawning(default_world_id),
+    default_mob_despawning: parseMobDespawning(default_world_id),
     default_ground_friction: default_movement_friction.ground_friction,
     default_air_friction: default_movement_friction.air_friction,
   } as const satisfies LorahworldServerRuntimeConfig;

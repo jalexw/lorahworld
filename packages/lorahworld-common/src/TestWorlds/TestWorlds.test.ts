@@ -4,6 +4,7 @@ import MockServerConfig from "@/tests/MockServerConfig";
 import {
   createWorldIdSchema,
   createWorldNameSchema,
+  isValidMobDespawningSetting,
   isValidMobSpawningSetting,
 } from "@/WorldDefinition";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
@@ -93,12 +94,18 @@ describe("test world registry", () => {
       expect(isTestWorldId(world.world_id)).toBe(true);
       expect(resolveTestWorld(world.world_id)).toBe(world);
       expect(isValidMobSpawningSetting(world.mob_spawning)).toBe(true);
+      expect(isValidMobDespawningSetting(world.mob_despawning)).toBe(true);
     }
   });
 
   test("the non-combat fixtures are peaceful, so mobs can never flake a test", () => {
     expect(FlatTestWorld.mob_spawning).toBe("peaceful");
     expect(BridgeTestWorld.mob_spawning).toBe("peaceful");
+  });
+
+  test("fixtures never despawn hand-placed mobs, so a test finds them where it left them", () => {
+    expect(FlatTestWorld.mob_despawning).toBe("never");
+    expect(BridgeTestWorld.mob_despawning).toBe("never");
   });
 
   test("ordinary world ids are not test worlds", () => {

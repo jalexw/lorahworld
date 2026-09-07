@@ -26,6 +26,7 @@ import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
 import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
+  MobDespawningSetting,
   MobSpawningSetting,
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
@@ -79,6 +80,9 @@ export interface ILoadedWorldTerrain {
   // The world's mob spawning setting (DB row is authoritative; 'peaceful'
   // worlds never spawn mobs).
   mob_spawning: MobSpawningSetting;
+  // The world's mob despawning setting (DB row is authoritative; 'never'
+  // worlds keep mobs until killed).
+  mob_despawning: MobDespawningSetting;
   // The world's ground / air movement friction (DB row is authoritative).
   movement_friction: WorldMovementFriction;
 }
@@ -138,6 +142,7 @@ export function createWorldRuntime({
         name: worldId,
         terrain_generator: config.default_terrain_generator,
         mob_spawning: config.default_mob_spawning,
+        mob_despawning: config.default_mob_despawning,
         movement_friction: {
           ground_friction: config.default_ground_friction,
           air_friction: config.default_air_friction,
@@ -162,6 +167,7 @@ export function createWorldRuntime({
           time_override: world.time_override,
         }),
         mob_spawning: world.mob_spawning,
+        mob_despawning: world.mob_despawning,
         movement_friction: {
           ground_friction: world.ground_friction,
           air_friction: world.air_friction,

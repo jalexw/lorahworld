@@ -80,6 +80,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_world_id: "lorahworld",
   default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   default_mob_spawning: "standard",
+  default_mob_despawning: "distant",
   default_ground_friction: 6,
   default_air_friction: 1.2,
 };
@@ -99,6 +100,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     time_epoch_ms,
     time_override: null,
     mob_spawning: "standard",
+    mob_despawning: "distant",
     ground_friction: 6,
     air_friction: 1.2,
   };
@@ -301,6 +303,7 @@ function setup(
             applied_by_uid: opts.admin_uid,
           },
           mob_spawning: "standard",
+          mob_despawning: "distant",
           ground_friction: 6,
           air_friction: 1.2,
         })),

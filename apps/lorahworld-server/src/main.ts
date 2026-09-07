@@ -95,6 +95,7 @@ export default async function main(): Promise<void> {
     name: defaultTestWorld?.display_name ?? config.default_world_id,
     terrain_generator: config.default_terrain_generator,
     mob_spawning: config.default_mob_spawning,
+    mob_despawning: config.default_mob_despawning,
     movement_friction: {
       ground_friction: config.default_ground_friction,
       air_friction: config.default_air_friction,

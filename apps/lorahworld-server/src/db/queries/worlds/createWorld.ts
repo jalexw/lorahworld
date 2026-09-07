@@ -26,6 +26,7 @@ export default async function createWorld(
     terrain_generator: newWorld.terrain_generator,
     time_epoch_ms: newWorld.time_epoch_ms,
     mob_spawning: newWorld.mob_spawning,
+    mob_despawning: newWorld.mob_despawning,
     ground_friction: newWorld.ground_friction,
     air_friction: newWorld.air_friction,
   };

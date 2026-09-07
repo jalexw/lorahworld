@@ -22,6 +22,12 @@ export const serverMobStateSchema = z
     wander_yaw: z.number(),
     /** Server tick at which a wandering mob picks a new heading. */
     next_wander_tick: z.number().nonnegative().int(),
+    /**
+     * Server tick since which this mob has continuously been farther than
+     * `MOB_DESPAWN_DISTANCE` from every player. Absent while a player is
+     * near; once it is `MOB_DESPAWN_AFTER_SECONDS` old the mob despawns.
+     */
+    far_from_players_since_tick: z.number().nonnegative().int().optional(),
   })
   .required({
     mob_id: true,

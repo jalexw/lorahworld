@@ -14,7 +14,10 @@ import {
   MANA_REGEN_PER_SECOND,
   MAX_MOBS_PER_WORLD,
   MELEE_ATTACK_DAMAGE,
+  MOB_DESPAWN_AFTER_SECONDS,
+  MOB_DESPAWN_DISTANCE,
   SPELL_CAST_HEIGHT,
+  secondsToTicks,
 } from "@/Combat/combat-constants";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { getSpellDefinition, type SpellDefinition } from "@/Combat/Spell";
@@ -720,5 +723,197 @@ describe("Mob spawning", () => {
     state.server_tick = 1000;
     builder.maybeSpawnMobs();
     expect(Object.keys(state.mobs)).toHaveLength(0);
+  });
+});
+
+describe("Distant mob despawning", () => {
+  const despawnTicks = secondsToTicks(
+    MOB_DESPAWN_AFTER_SECONDS,
+    config.tickrate,
+  );
+
+  test("a mob far from every player despawns once the timer runs out, not before", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const mob = slimeAt([MOB_DESPAWN_DISTANCE + 1, 0, 0]);
+    state.mobs[mob.mob_id] = mob;
+
+    // First sighting only starts the clock
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+    expect(mob.far_from_players_since_tick).toBe(state.server_tick);
+    expect(isValidGameState(state)).toBeTrue();
+
+    // One tick short of the timeout the mob is still there
+    state.server_tick += despawnTicks - 1;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+    expect(builder.drainCombatLog()).toHaveLength(0);
+
+    state.server_tick += 1;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeUndefined();
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "mobDespawned",
+      mob_id: mob.mob_id,
+      mob_type_id: "slime",
+      reason: "despawned",
+    });
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("a mob near any player never despawns, and coming back resets the timer", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const near = slimeAt([MOB_DESPAWN_DISTANCE - 1, 0, 0]);
+    // Height never counts: a mob on a cliff over its player is still near
+    const above = slimeAt([0, 100, 0]);
+    const far = slimeAt([0, 0, MOB_DESPAWN_DISTANCE + 5]);
+    for (const mob of [near, above, far]) {
+      state.mobs[mob.mob_id] = mob;
+    }
+
+    builder.maybeDespawnDistantMobs();
+    expect(near.far_from_players_since_tick).toBeUndefined();
+    expect(above.far_from_players_since_tick).toBeUndefined();
+    expect(far.far_from_players_since_tick).toBe(state.server_tick);
+
+    // Halfway through the far mob's timer the player walks over to it ...
+    state.server_tick += Math.floor(despawnTicks / 2);
+    state.player_positions[uid]!.position = [0, 0, MOB_DESPAWN_DISTANCE];
+    builder.maybeDespawnDistantMobs();
+    expect(far.far_from_players_since_tick).toBeUndefined();
+
+    // ... and walks away again: the clock restarts from scratch
+    state.server_tick += 1;
+    state.player_positions[uid]!.position = [0, 0, 0];
+    builder.maybeDespawnDistantMobs();
+    expect(far.far_from_players_since_tick).toBe(state.server_tick);
+    state.server_tick += despawnTicks - 1;
+    builder.maybeDespawnDistantMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(3);
+
+    state.server_tick += 1;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[far.mob_id]).toBeUndefined();
+    expect(state.mobs[near.mob_id]).toBeDefined();
+    expect(state.mobs[above.mob_id]).toBeDefined();
+    expect(builder.drainCombatLog()).toHaveLength(1);
+  });
+
+  test("a second player nearby keeps a mob alive that is far from the first", () => {
+    const first = crypto.randomUUID();
+    const second = crypto.randomUUID();
+    const builder = builderWithPlayerAt(first, [0, 0, 0]);
+    addPlayerAt(builder, second, [200, 0, 200]);
+    const state = builder.exportState();
+    const mob = slimeAt([195, 0, 200]);
+    state.mobs[mob.mob_id] = mob;
+
+    state.server_tick += despawnTicks * 3;
+    builder.maybeDespawnDistantMobs();
+    expect(mob.far_from_players_since_tick).toBeUndefined();
+    state.server_tick += despawnTicks * 3;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+  });
+
+  test("a dead player still counts as near while they wait to respawn", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const killer = slimeAt([0, 0, 1]);
+    state.mobs[killer.mob_id] = killer;
+    state.player_states[uid]!.health = 1;
+    builder.updateMobs();
+    expect(isPlayerAlive(state, uid)).toBeFalse();
+    builder.drainCombatLog();
+
+    state.server_tick += despawnTicks * 2;
+    builder.maybeDespawnDistantMobs();
+    state.server_tick += despawnTicks * 2;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[killer.mob_id]).toBeDefined();
+    expect(builder.drainCombatLog()).toHaveLength(0);
+  });
+
+  test("a world with no players at all drains its mobs on the timer", () => {
+    const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
+      world_id: "example",
+      config,
+      logger,
+    }) as LorahworldServerGameStateBuilder;
+    const state = builder.exportState();
+    const mobs = [slimeAt([0, 0, 0]), slimeAt([5, 0, 5])];
+    for (const mob of mobs) {
+      state.mobs[mob.mob_id] = mob;
+    }
+
+    builder.maybeDespawnDistantMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(2);
+    state.server_tick += despawnTicks;
+    builder.maybeDespawnDistantMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(0);
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(2);
+    expect(log.every((entry) => entry.kind === "mobDespawned" && entry.reason === "despawned")).toBeTrue();
+  });
+
+  test("a world set to never despawn keeps distant mobs, and carries no despawn clocks", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.mob_despawning = "never";
+    const mob = slimeAt([MOB_DESPAWN_DISTANCE * 4, 0, 0]);
+    state.mobs[mob.mob_id] = mob;
+
+    builder.maybeDespawnDistantMobs();
+    expect(mob.far_from_players_since_tick).toBeUndefined();
+    state.server_tick += despawnTicks * 10;
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+    expect(builder.drainCombatLog()).toHaveLength(0);
+    expect(isValidGameState(state)).toBeTrue();
+
+    // A clock left over from before the world was switched is discarded, so
+    // switching back to 'distant' starts the timer fresh rather than
+    // culling the mob on the spot
+    mob.far_from_players_since_tick = 0;
+    builder.maybeDespawnDistantMobs();
+    expect(mob.far_from_players_since_tick).toBeUndefined();
+    state.mob_despawning = "distant";
+    builder.maybeDespawnDistantMobs();
+    expect(state.mobs[mob.mob_id]).toBeDefined();
+    expect(mob.far_from_players_since_tick).toBe(state.server_tick);
+  });
+
+  test("a despawned mob frees its slot under the cap for the next spawn", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    for (let index = 0; index < MAX_MOBS_PER_WORLD; index++) {
+      const filler = slimeAt([MOB_DESPAWN_DISTANCE + 10 + index, 0, 0]);
+      state.mobs[filler.mob_id] = filler;
+    }
+    builder.maybeSpawnMobs(); // schedules the first spawn attempt
+    builder.maybeDespawnDistantMobs(); // starts every filler's timer
+
+    state.server_tick = Math.max(
+      state.next_mob_spawn_tick!,
+      state.server_tick + despawnTicks,
+    );
+    builder.maybeDespawnDistantMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(0);
+    builder.maybeSpawnMobs();
+    expect(Object.keys(state.mobs)).toHaveLength(1);
+    const spawned = Object.values(state.mobs)[0]!;
+    expect(Math.hypot(spawned.position[0], spawned.position[2])).toBeLessThan(
+      MOB_DESPAWN_DISTANCE,
+    );
+    expect(spawned.far_from_players_since_tick).toBeUndefined();
   });
 });

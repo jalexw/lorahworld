@@ -43,6 +43,7 @@ function worldWithOverride(
     time_epoch_ms: 1,
     time_override: { phase, applied_at_ms, applied_by_uid: ADMIN_UID },
     mob_spawning: "standard",
+    mob_despawning: "distant",
     ground_friction: 6,
     air_friction: 1.2,
   };

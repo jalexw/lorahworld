@@ -1,6 +1,7 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type {
+  MobDespawningSetting,
   MobSpawningSetting,
   WorldDefinition,
   WorldMovementFriction,
@@ -14,6 +15,8 @@ export interface IEnsureWorldExistsOpts {
   terrain_generator: string;
   /** Mob spawning setting for a newly created row (stored row wins). */
   mob_spawning: MobSpawningSetting;
+  /** Mob despawning setting for a newly created row (stored row wins). */
+  mob_despawning: MobDespawningSetting;
   /** Movement friction for a newly created row (stored row wins). */
   movement_friction: WorldMovementFriction;
 }
@@ -34,6 +37,7 @@ export default async function ensureWorldExists(
     name: opts.name,
     terrain_generator: opts.terrain_generator,
     mob_spawning: opts.mob_spawning,
+    mob_despawning: opts.mob_despawning,
     ground_friction: opts.movement_friction.ground_friction,
     air_friction: opts.movement_friction.air_friction,
   };

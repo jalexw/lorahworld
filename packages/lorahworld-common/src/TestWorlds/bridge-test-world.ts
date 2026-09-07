@@ -209,6 +209,7 @@ export const BridgeTestWorld: ITestWorldDefinition = {
   // Non-combat fixture: a randomly spawned mob must never shove a test's
   // player off (or into) the bridge crossing
   mob_spawning: "peaceful",
+  mob_despawning: "never",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   terrain_generator: BridgeTestWorldTerrainGenerator,
 };

@@ -105,6 +105,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
         terrain_generator: "hills_v1",
         time_epoch_ms: Date.now(),
         mob_spawning: "standard",
+        mob_despawning: "distant",
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
       };
     },

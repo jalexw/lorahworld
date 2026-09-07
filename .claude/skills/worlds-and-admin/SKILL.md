@@ -12,7 +12,20 @@ world's epoch" into a daylight cycle phase (0 sunrise, 0.25 noon, 0.5 sunset,
 0.75 midnight), broadcast every tick in `timeSync` and rendered by the
 client's `game/world/DayNightCycle.tsx`. `WorldDefinition.ts` is the world
 row shape (id, name, terrain generator, `time_epoch_ms`, override fields,
-`mob_spawning`, `ground_friction`, `air_friction`).
+`mob_spawning`, `mob_despawning`, `ground_friction`, `air_friction`).
+`mob_spawning` (`standard` | `peaceful`) and `mob_despawning` (`distant` |
+`never`, the latter for dungeon-style worlds that must be cleared) are fixed
+per world: the row is seeded from `DEFAULT_MOB_SPAWNING` /
+`DEFAULT_MOB_DESPAWNING` (or the test world's own values) when the world is
+first created, the stored row wins afterwards, and both ride into the world
+worker's game state through the `init` message. Adding such a setting
+touches `WorldDefinition.ts`, the game state schema and
+`createDefaultGameState`, `LorahworldServerConfig` + `utils/config.ts`, a
+`worlds` migration + `tables/worlds.ts` + `world-row-mapping.ts` +
+`createWorld` / `ensureWorldExists`, `world-runtime` / `WorldHandle` /
+`world-messages` / `world.worker`, `WorldDeletionController`,
+`ITestWorldDefinition`, the admin worlds page and the wiki's test world
+stats.
 
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override

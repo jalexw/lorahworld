@@ -7,6 +7,7 @@
 
 import {
   createWorldDefinitionSchema,
+  DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
   type WorldDefinition,
@@ -25,6 +26,7 @@ export const WORLD_ROW_COLUMNS = [
   "time_override_at_ms",
   "time_override_by_uid",
   "mob_spawning",
+  "mob_despawning",
   "ground_friction",
   "air_friction",
 ] as const;
@@ -42,6 +44,9 @@ export interface ISelectedWorldRow {
   // NOT NULL DEFAULT 'standard' since migration 00009; null tolerated for
   // rows read before the migration has been applied
   mob_spawning: string | null;
+  // NOT NULL DEFAULT 'distant' since migration 00012; null tolerated for
+  // rows read before the migration has been applied
+  mob_despawning: string | null;
   // NOT NULL with defaults since migration 00011; null tolerated for rows
   // read before the migration has been applied. double precision may
   // surface as a string depending on the driver.
@@ -90,6 +95,7 @@ export function parseWorldRow(
     time_epoch_ms: Number(row.time_epoch_ms),
     time_override: toWorldTimeOverride(row),
     mob_spawning: row.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
+    mob_despawning: row.mob_despawning ?? DEFAULT_MOB_DESPAWNING_SETTING,
     ground_friction:
       row.ground_friction === null
         ? DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction

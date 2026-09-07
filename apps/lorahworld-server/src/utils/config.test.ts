@@ -3,6 +3,7 @@ import {
   parseAdminUids,
   parseGameServerPassword,
   parseInsecureUidAuthFlag,
+  resolveDefaultMobDespawning,
   resolveDefaultMobSpawning,
   resolveDefaultMovementFriction,
   resolveDefaultTerrainGeneratorId,
@@ -263,6 +264,59 @@ describe("resolveDefaultMobSpawning", () => {
   });
 });
 
+describe("resolveDefaultMobDespawning", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to 'distant' for ordinary worlds when the variable is %p",
+    (raw_value) => {
+      expect(
+        resolveDefaultMobDespawning({
+          raw_value,
+          default_world_id: "lorahworld",
+        }),
+      ).toBe("distant");
+    },
+  );
+
+  test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
+    "a default world id naming test world '%s' implies its never-despawn setting",
+    (world_id) => {
+      expect(
+        resolveDefaultMobDespawning({
+          raw_value: undefined,
+          default_world_id: world_id,
+        }),
+      ).toBe("never");
+    },
+  );
+
+  test("an explicitly configured setting wins over the test world's", () => {
+    expect(
+      resolveDefaultMobDespawning({
+        raw_value: "distant",
+        default_world_id: BRIDGE_TEST_WORLD_ID,
+      }),
+    ).toBe("distant");
+  });
+
+  test("'never' can be configured for any world (dungeon-style maps)", () => {
+    expect(
+      resolveDefaultMobDespawning({
+        raw_value: "never",
+        default_world_id: "lorahworld",
+      }),
+    ).toBe("never");
+  });
+
+  test("throws on an unknown setting", () => {
+    expect(() =>
+      resolveDefaultMobDespawning({
+        raw_value: "sometimes",
+        default_world_id: "lorahworld",
+      }),
+    ).toThrow(/DEFAULT_MOB_DESPAWNING/);
+  });
+});
+
 describe("resolveDefaultMovementFriction", () => {
   test.each([undefined, "", "   "])(
     "defaults to the shipped friction for ordinary worlds when both variables are %p",
@@ -360,6 +414,7 @@ describe("toPublicServerConfig", () => {
     default_world_id: "lorahworld",
     default_terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
     default_mob_spawning: "standard",
+    default_mob_despawning: "distant",
     default_ground_friction: 6,
     default_air_friction: 1.2,
   };

@@ -71,6 +71,14 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
           : "Mobs spawn near living players on the normal interval",
     },
     {
+      label: "Mob despawning",
+      value: world.mob_despawning === "never" ? "Never" : "Distant",
+      hint:
+        world.mob_despawning === "never"
+          ? "Hand-placed mobs stay where a test left them, however far its player walks"
+          : "Mobs left far from every player for a while are removed",
+    },
+    {
       label: "Movement friction",
       value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
       hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",

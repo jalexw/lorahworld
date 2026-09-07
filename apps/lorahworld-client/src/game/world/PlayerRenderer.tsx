@@ -8,7 +8,8 @@ import useCharacterRotationController from "@/game/hooks/useCharacterRotationCon
 import useCharacterPositionController from "@/game/hooks/useCharacterPositionController";
 import type Player from "@/lib/Player";
 import useCharacterMovementReference from "@/game/hooks/useCharacterMovementReference";
-import useCharacterSpawnFadeIn from "@/game/hooks/useCharacterSpawnFadeIn";
+import useCharacterOpacityFade from "@/game/hooks/useCharacterOpacityFade";
+import { usePlayerIsDead } from "@/game/hooks/usePlayerAlive";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import { useEquippedItem } from "@/stores/useInventoryStore";
@@ -59,8 +60,10 @@ export default function PlayerRenderer({
 
   // PlayerRenderer only mounts once the player's spawn position is known
   // (SinglePlayerRenderer gates on it), so fade the character in from
-  // transparent right where they spawned.
-  useCharacterSpawnFadeIn(modelRef);
+  // transparent right where they spawned; dissolve the body while they are
+  // dead and materialize it again where they respawn.
+  const dead: boolean = usePlayerIsDead(uid);
+  useCharacterOpacityFade(modelRef, !dead);
 
   return (
     <CharacterModel

@@ -12,6 +12,7 @@ import PlayerInfoPanel from "./PlayerInfoPanel";
 import ChatOverlay from "./ChatOverlay";
 import Crosshair from "./Crosshair";
 import DamageVignette from "./DamageVignette";
+import DeathOverlay from "./DeathOverlay";
 import InventoryDialog from "./inventory/InventoryDialog";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
@@ -73,6 +74,9 @@ export function HeadsUpDisplay(): ReactElement {
     <>
       {/* Red edge flash when the local player takes damage */}
       <DamageVignette />
+
+      {/* "You died" wash with the respawn countdown, while dead */}
+      <DeathOverlay />
 
       {/* Aiming dot while the pointer is locked */}
       <Crosshair />

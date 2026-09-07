@@ -100,7 +100,10 @@ Every other player renders through the same controller hooks
 (`game/hooks/useCharacterPositionController.ts`, `useCharacterRotationController.ts`
 — model faces its velocity —, `useCharacterAnimationsController.ts`) without
 a prediction engine, extrapolating from the latest `playerMoved`. Each has a
-`BillboardHealthBar` fed by `playerStateUpdated` (per-player `max_health`).
+`BillboardHealthBar` fed by `playerStateUpdated` (per-player `max_health`),
+and fades in on mount / dissolves while dead / materializes on respawn via
+`game/hooks/useCharacterOpacityFade.ts` (see `combat-and-mobs`, "Player
+death").
 Appearances arrive on `playerJoinedWorld` and on `worldPlayerList`
 (`useHandleWorldPlayerListEvent.ts` seeds the name/appearance stores and
 prunes departed players; `playerLeft` drops the movement entry, which

@@ -9,6 +9,8 @@ import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useChatStore from "@/stores/useChatStore";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
+import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
 
 function isEscapeKeyPressed(keys: KeyboardState): boolean {
   if (keys["Escape"] || keys["escape"]) {
@@ -26,6 +28,7 @@ export function useGameLoop(): void {
   const { getKeys } = useKeyboardInput();
   const { handleMovement } = useMovementControls();
   const gameMenu = useGameMenuOpenStore();
+  const uid: string = useActiveUserUid();
 
   useEffect(() => {
     const gameLoop = (currentTime: number) => {
@@ -81,11 +84,19 @@ export function useGameLoop(): void {
         gameMenu.closeMenu();
       }
 
+      // A dead player can't move: the server drops their inputs, so
+      // predicting from held keys would only walk the fading body away and
+      // rubber-band it back on every broadcast. (undefined = no state
+      // broadcast yet, i.e. not spawned rather than dead.)
+      const localPlayerState = usePlayerStatesStore.getState().player_states[uid];
+      const dead: boolean =
+        localPlayerState !== undefined && localPlayerState.health <= 0;
+
       // Suppress movement while the menu or the chat input is open (keys
       // held before opening the chat would otherwise keep the player moving
-      // while they type).
+      // while they type), and while dead.
       const shouldSendMovementInputs: boolean =
-        !gameMenu.open && !chatOpen && !inventoryOpen;
+        !gameMenu.open && !chatOpen && !inventoryOpen && !dead;
 
       // Handle movement. While the menu is open, keep the loop running with
       // no keys held: the server would otherwise keep applying the last
@@ -105,5 +116,5 @@ export function useGameLoop(): void {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [getKeys, handleMovement, debug, gameMenu.openMenu, gameMenu.open]);
+  }, [getKeys, handleMovement, debug, gameMenu.openMenu, gameMenu.open, uid]);
 }

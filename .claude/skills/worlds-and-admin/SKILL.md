@@ -68,7 +68,12 @@ intensities, fog distances, precipitation) and eases `scene.background`,
 `scene.fog` and the two lights toward it each frame, so weather changes and
 world swaps fade instead of popping. `RainRenderer.tsx` draws rain as a box
 of streaks following the camera, faded by the eased rain intensity and
-hidden when dry.
+hidden when dry. `TimeSyncProvider` also mirrors the atmosphere + weather
+into `game/stores/useWorldAtmosphereStore.ts` (written only on change) for
+anything that reacts to the weather rather than sampling it per frame —
+the debug handle's `getWorldWeather()` / `setWeather()`
+(`hooks/useExposeGameDebugHandle.ts`) are what the PR screenshot bot uses
+to switch and then confirm the weather before shooting.
 
 **Admin `/weather <clear|cloudy|rain> [world]`** → `setWeather` (ack) →
 `admin/WorldWeatherController.ts`, which targets the named world or every

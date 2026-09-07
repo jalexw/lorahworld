@@ -59,6 +59,11 @@ interface LorahworldGameDebugHandle {
   uid: string;
   getPlayerPositions: () => Record<string, [number, number, number]>;
   setCameraOrientation: (yaw: number, pitch?: number) => void;
+  getWorldWeather: () => {
+    world: string;
+    atmosphere: string;
+    weather: WeatherCondition;
+  } | null;
   setWeather: (
     weather: WeatherCondition,
     world?: string,
@@ -93,10 +98,19 @@ const VIEWPORT = { width: 1440, height: 810 } as const;
 const SCENE_SETTLE_MS = 10_000;
 const UI_SETTLE_MS = 4_000;
 /**
- * How long a weather change takes to fully show: the client eases the sky,
- * light and rain toward the new condition over a couple of seconds.
+ * How long a weather change takes to fully show once the client knows about
+ * it: the sky, light and rain ease toward the new condition over a couple of
+ * seconds.
  */
 const WEATHER_SETTLE_MS = 6_000;
+/**
+ * How long to wait for a requested weather change to reach the client. The
+ * server switches on its next tick, but the page's main thread — which both
+ * the socket acknowledgement and the timeSync carrying the new weather have
+ * to get through — is starved for seconds at a time by software-rendered
+ * WebGL on a GPU-less runner, so this is a ceiling, not an expectation.
+ */
+const WEATHER_CHANGE_TIMEOUT_MS = 90_000;
 
 function log(message: string): void {
   console.log(`[capture] ${message}`);
@@ -255,33 +269,67 @@ async function captureCharacterEditor(page: Page): Promise<void> {
 
 /**
  * Switch the world's weather through the client's debug handle, which runs
- * the admin setWeather command over the page's own socket, and wait for the
- * server's acknowledgement. Fails loudly on a refusal (the bot's uid is not
- * an admin, the world is not loaded) so CI never posts a shot of the wrong
- * weather.
+ * the admin setWeather command over the page's own socket, then wait until
+ * the client reports the world in that weather (its timeSync mirror) — the
+ * only signal that the change has reached the scene being screenshotted.
+ *
+ * The acknowledgement is read for its refusal (the bot's uid is not an
+ * admin, the world is not loaded), which fails the capture loudly so CI
+ * never posts a shot of the wrong weather. Its *timing* is not trusted: the
+ * ack callback runs on the page's main thread, which the software-rendered
+ * game loop starves on CI, so it can arrive long after the server switched;
+ * a timed-out ack is only logged and the observed weather decides.
  */
 async function setWorldWeather(
   page: Page,
   weather: WeatherCondition,
 ): Promise<void> {
-  log(`setting the weather to ${weather}...`);
-  const ack: SetWeatherAck = await page.evaluate(
-    (condition: WeatherCondition): Promise<SetWeatherAck> => {
-      const debugHandle = window.__lorahworldDebug;
-      if (!debugHandle) {
-        throw new Error("window.__lorahworldDebug is not exposed!");
-      }
-      return debugHandle.setWeather(condition);
-    },
-    weather,
+  const before = await page.evaluate(
+    () => window.__lorahworldDebug?.getWorldWeather() ?? null,
   );
-  if (!ack.ok) {
-    throw new Error(
-      `The server refused to set the weather to ${weather}: ${ack.reason} ` +
-        "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
-    );
+  if (before?.weather === weather) {
+    log(`weather is already ${weather}`);
+    return;
   }
-  log(`weather set to ${ack.weather} in ${ack.worlds.join(", ")}`);
+  log(`setting the weather to ${weather}...`);
+  const outcome: { kind: "ack"; ack: SetWeatherAck } | { kind: "timeout"; message: string } =
+    await page.evaluate(
+      async (
+        condition: WeatherCondition,
+      ): Promise<
+        { kind: "ack"; ack: SetWeatherAck } | { kind: "timeout"; message: string }
+      > => {
+        const debugHandle = window.__lorahworldDebug;
+        if (!debugHandle) {
+          throw new Error("window.__lorahworldDebug is not exposed!");
+        }
+        try {
+          return { kind: "ack", ack: await debugHandle.setWeather(condition) };
+        } catch (e: unknown) {
+          return { kind: "timeout", message: e instanceof Error ? e.message : String(e) };
+        }
+      },
+      weather,
+    );
+  if (outcome.kind === "ack") {
+    if (!outcome.ack.ok) {
+      throw new Error(
+        `The server refused to set the weather to ${weather}: ${outcome.ack.reason} ` +
+          "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
+      );
+    }
+    log(`server set the weather to ${outcome.ack.weather} in ${outcome.ack.worlds.join(", ")}`);
+  } else {
+    log(`no acknowledgement in time (${outcome.message}); waiting on the observed weather`);
+  }
+
+  await page.waitForFunction(
+    (condition: WeatherCondition): boolean =>
+      window.__lorahworldDebug?.getWorldWeather()?.weather === condition,
+    weather,
+    { timeout: WEATHER_CHANGE_TIMEOUT_MS, polling: 500 },
+  );
+  log(`client sees the weather as ${weather}`);
 }
 
 /**

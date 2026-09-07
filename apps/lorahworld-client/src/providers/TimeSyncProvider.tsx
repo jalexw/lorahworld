@@ -5,6 +5,7 @@ import useHandleWorldTimeSyncEvent from "@/game/hooks/useHandleWorldTimeSyncEven
 import useDebug from "@/hooks/useDebug";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import TimeSyncEventsStore from "@/lib/TimeSyncEventsStore";
+import useWorldAtmosphereStore from "@/stores/useWorldAtmosphereStore";
 import type { WorldTimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import {
   useCallback,
@@ -34,6 +35,13 @@ export default function TimeSyncProvider({
         );
       }
       storeRef.current.storeEvent(e);
+      // Mirror the world's atmosphere + weather for subscribers that react
+      // to changes (HUD, the debug handle); a no-op while they stay the same
+      useWorldAtmosphereStore.getState().syncFromServer({
+        world: e.world,
+        atmosphere: e.atmosphere,
+        weather: e.weather,
+      });
       // The sync also carries the world's movement friction: hand it to the
       // prediction engine so the client simulates with the values the
       // server does (fresh on join, after a world swap, or after a retune)

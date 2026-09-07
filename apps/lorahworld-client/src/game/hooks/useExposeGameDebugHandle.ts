@@ -8,12 +8,21 @@ import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import { CAMERA_PITCH_LIMITS } from "@/lib/CameraSettings";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
+import useWorldAtmosphereStore, {
+  type WorldAtmosphereSnapshot,
+} from "@/stores/useWorldAtmosphereStore";
 import type { SetWeatherResponse } from "@lorahworld/common/SocketEvents";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 
-/** How long the debug handle's admin commands wait for the server's acknowledgement. */
-const DEBUG_ADMIN_COMMAND_TIMEOUT_MS = 5_000 as const satisfies number;
+/**
+ * How long the debug handle's admin commands wait for the server's
+ * acknowledgement. Generous on purpose: the ack callback runs on the page's
+ * main thread, which a software-rendered game loop (CI runners have no GPU)
+ * can starve for seconds at a time, so a short timeout would race the frame
+ * loop rather than the server.
+ */
+const DEBUG_ADMIN_COMMAND_TIMEOUT_MS = 30_000 as const satisfies number;
 
 /**
  * A small scripting surface for tooling that drives the game from outside
@@ -35,6 +44,13 @@ export interface ILorahworldGameDebugHandle {
    * limits.
    */
   setCameraOrientation: (yaw: number, pitch?: number) => void;
+  /**
+   * The current world's atmosphere type and live weather as last announced
+   * by the server, or null before the first timeSync. Polling this is how
+   * tooling knows a requested weather change has actually reached the
+   * client (the acknowledgement only says the server accepted it).
+   */
+  getWorldWeather: () => WorldAtmosphereSnapshot | null;
   /**
    * Run the admin `setWeather` command over this client's socket (the
    * server refuses it unless the controlled player is an admin — the PR
@@ -102,6 +118,8 @@ export default function useExposeGameDebugHandle(): void {
               : state.pitchByMode,
         }));
       },
+      getWorldWeather: (): WorldAtmosphereSnapshot | null =>
+        useWorldAtmosphereStore.getState().current,
       setWeather: (
         weather: WeatherCondition,
         world?: WorldId,

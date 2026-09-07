@@ -34,9 +34,13 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      clear (through the debug handle's `setWeather`, an admin command over
      the page's own socket) to keep the spawn shots comparable between runs.
    - **weather** — still in first person, the bot switches the world to
-     clear, cloudy and rain in turn, waiting for the server's acknowledgement
-     and for the client to ease the sky, light and rain streaks over to each
-     condition before shooting.
+     clear, cloudy and rain in turn. Each switch waits until the client
+     itself reports the world in that weather (the debug handle's
+     `getWorldWeather`, mirrored off the server's `timeSync`) rather than
+     trusting the acknowledgement's timing — the page's main thread is
+     starved by software-rendered WebGL on the runner, so an ack can land
+     seconds late — and then for the client to ease the sky, light and rain
+     streaks over before shooting.
    - **multiplayer** — a second browser context joins the same world as its
      own player (own uid + character). Spawn locations are randomized, so the
      capture reads both players' positions through the client's debug handle

@@ -15,6 +15,15 @@ export interface AnimationClipConfig<TName extends string = string> {
   label: string;
   duration: number;
   loop: boolean;
+  /**
+   * Whether the weapon arm keeps the equipped item's carry pose (held out in
+   * front, as the item type's grip configures — see `HeldItemGrip`) while
+   * this clip plays; the pose composes with the clip's own arm motion.
+   * Defaults to `true`. Set `false` on clips that take the arm somewhere
+   * else entirely (a jump, a swing, a cast), which then play from the rig's
+   * plain rest pose; the pose eases back in as the clip crossfades out.
+   */
+  carriesHeldItem?: boolean;
   keyframes: AnimationKeyframe[]
 }
 

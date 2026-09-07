@@ -7,12 +7,50 @@ import createCharacterActionFromClipConfig from "./createCharacterActionFromClip
 
 export class CharacterAnimationActions<TClipNames extends string> {
   private actions: Map<TClipNames, AnimationAction>;
+  /** Clip ids whose config opts out of the held item carry pose. */
+  private clipsWithoutCarryPose: Set<TClipNames>;
 
   public constructor(mixer: CharacterAnimationMixer, clipsStore: CharacterAnimationClipsStore<TClipNames>) {
     this.actions = new Map();
+    this.clipsWithoutCarryPose = new Set();
     for (const clipConfig of clipsStore) {
       this.actions.set(clipConfig.id, createCharacterActionFromClipConfig(mixer, clipConfig))
+      if (clipConfig.carriesHeldItem === false) {
+        this.clipsWithoutCarryPose.add(clipConfig.id);
+      }
     }
+  }
+
+  /**
+   * How much of what the mixer is currently blending keeps the held item's
+   * carry pose (`AnimationClipConfig.carriesHeldItem`): 1 while only
+   * carrying clips play, 0 while only opted-out ones do, in between across
+   * a crossfade — and 1 when nothing plays at all. Read after the mixer's
+   * update so the fade weights are this frame's.
+   */
+  public getHeldItemCarryWeight(): number {
+    let total: number = 0;
+    let carrying: number = 0;
+    for (const [action_id, action] of this.actions) {
+      // Only actions the mixer is blending: playing, scheduled, or a
+      // finished one-shot holding its last pose (paused) — a faded-out
+      // action is disabled, a never-played one is none of these.
+      if (
+        !action.enabled ||
+        !(action.isRunning() || action.isScheduled() || action.paused)
+      ) {
+        continue;
+      }
+      const weight: number = action.getEffectiveWeight();
+      total += weight;
+      if (!this.clipsWithoutCarryPose.has(action_id)) {
+        carrying += weight;
+      }
+    }
+    if (total <= 0) {
+      return 1;
+    }
+    return Math.min(1, Math.max(0, carrying / total));
   }
 
   public getAction(action_id: TClipNames): AnimationAction {

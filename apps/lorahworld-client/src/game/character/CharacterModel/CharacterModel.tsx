@@ -28,6 +28,13 @@ export interface CharacterModelProps {
   /** Item the character is holding in their right hand, if any. */
   heldItemTypeId?: ItemTypeId | null;
   /**
+   * The animation's share of clips that keep the held item's carry pose —
+   * `useCharacterAnimations` reports it — so the weapon arm holds the item
+   * out in front while idling or walking but not through a swing, a cast
+   * or a jump. Omitted (an unanimated rig) means the full carry pose.
+   */
+  heldItemCarryWeightRef?: RefObject<number>;
+  /**
    * Extra scene nodes carried by the character's root group (which the
    * position/rotation controllers drive), e.g. an overhead health bar. Not
    * part of the animated rig.
@@ -66,6 +73,7 @@ function CharacterModel({
   appearance,
   ref,
   heldItemTypeId = null,
+  heldItemCarryWeightRef,
   children,
 }: CharacterModelProps) {
   // Character sizes
@@ -148,6 +156,7 @@ function CharacterModel({
                 name={BodyParts.armRight}
                 bodyType={bodyType}
                 heldItemTypeId={heldItemTypeId}
+                heldItemCarryWeightRef={heldItemCarryWeightRef}
               />
             </group>
           </group>

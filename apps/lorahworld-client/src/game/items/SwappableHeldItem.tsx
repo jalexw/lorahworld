@@ -15,7 +15,10 @@ export interface SwappableHeldItemProps {
 
 /**
  * The item in a character's (third-person) hand, gripped at `position` with
- * the item type's carry tilt — and animated through the pocket swap
+ * the item type's carry tilt (the arm's carry pose, which would otherwise
+ * swing the item with the raised arm, is undone by `Arm` around this
+ * component so the tilt is the item's angle at rest) — and animated
+ * through the pocket swap
  * whenever `item_type_id` changes: the old item shrinks down into the
  * pocket, then the new one grows out of it (see {@link heldItemSwap}).
  *

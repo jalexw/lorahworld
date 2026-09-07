@@ -19,16 +19,6 @@ import {
  */
 const MIN_RENDER_SCALE = 1e-3;
 
-export interface UseHeldItemSwapAnimationOpts {
-  /**
-   * Which way the hand's carry tilt tips items, so the pocket tuck tips them
-   * further the same way: +1 for the third-person hand (toward +Z, the way
-   * the character faces), -1 for the first-person view model (the camera
-   * looks down -Z, so `FirstPersonHeldItem` negates the tilt). Default +1.
-   */
-  tiltDirection?: 1 | -1;
-}
-
 export interface HeldItemSwapAnimation {
   /**
    * The item type to render in the hand right now: the item that was held
@@ -62,12 +52,15 @@ export interface HeldItemSwapAnimation {
  * Timing is read off `performance.now()` in the frame loop, like the one-shot
  * combat actions, so the only React re-render a swap causes is the one at
  * its handoff that switches the rendered item model.
+ *
+ * The pocket tuck tips the item further the way its carry tilt does, toward
+ * +Z: both hands mount the group in a frame whose +Z is the way the
+ * character faces (the first-person view model turns its grip about to get
+ * there).
  */
 export function useHeldItemSwapAnimation(
   itemTypeId: ItemTypeId | null,
-  opts: UseHeldItemSwapAnimationOpts = {},
 ): HeldItemSwapAnimation {
-  const tiltDirection: 1 | -1 = opts.tiltDirection ?? 1;
   const itemGroupRef = useRef<Group>(null);
   const swapRef = useRef<HeldItemSwap | null>(null);
   const [shownItemTypeId, setShownItemTypeId] = useState<ItemTypeId | null>(
@@ -108,7 +101,7 @@ export function useHeldItemSwapAnimation(
       const scale: number = Math.max(pose.scale, MIN_RENDER_SCALE);
       group.scale.setScalar(scale);
       group.position.set(0, -pose.pocketDrop, 0);
-      group.rotation.set(tiltDirection * pose.tuckRadians, 0, 0);
+      group.rotation.set(pose.tuckRadians, 0, 0);
     }
 
     if (progress >= 1) {

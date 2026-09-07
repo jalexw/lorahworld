@@ -13,6 +13,13 @@ import useDebug from '@/hooks/useDebug';
 export interface IUseCharacterAnimationsOutput<TClipNames extends string> {
   mixer: RefObject<CharacterAnimationMixer | null>;
   actions: RefObject<CharacterAnimationActions<TClipNames> | null>;
+  /**
+   * The mixer's share of clips that keep the held item's carry pose this
+   * frame (see `CharacterAnimationActions.getHeldItemCarryWeight`), updated
+   * right after the mixer. Hand it to `CharacterModel` so the weapon arm
+   * drops the carry pose for swings, casts and jumps.
+   */
+  heldItemCarryWeight: RefObject<number>;
 }
 
 export function useCharacterAnimations<TClipNames extends string>(
@@ -22,6 +29,7 @@ export function useCharacterAnimations<TClipNames extends string>(
 
   const mixerRef = useRef<CharacterAnimationMixer>(null);
   const actionsRef = useRef<CharacterAnimationActions<TClipNames>>(null);
+  const heldItemCarryWeightRef = useRef<number>(1);
 
   // Create Three.js AnimationClips from our config
   const clips = useCharacterClipsStore<TClipNames>();
@@ -62,11 +70,16 @@ export function useCharacterAnimations<TClipNames extends string>(
     if (mixerRef.current) {
       mixerRef.current.update(delta)
     }
+    // With the fade weights fresh, report how much of the blend keeps the
+    // held item carry pose (everything, while no actions exist yet)
+    heldItemCarryWeightRef.current =
+      actionsRef.current?.getHeldItemCarryWeight() ?? 1;
   })
 
   return {
     mixer: mixerRef,
-    actions: actionsRef
+    actions: actionsRef,
+    heldItemCarryWeight: heldItemCarryWeightRef,
   }
 }
 

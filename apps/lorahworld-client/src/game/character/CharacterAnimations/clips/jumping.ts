@@ -9,6 +9,8 @@ const jumping: AnimationClipConfig<"jumping"> = {
   label: "Jumping",
   duration: 1.0,
   loop: true,
+  // The arms fly up overhead: a raised carry arm would only over-extend it
+  carriesHeldItem: false,
   keyframes: [
     {
       time: 0,

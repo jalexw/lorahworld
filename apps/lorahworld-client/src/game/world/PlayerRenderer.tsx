@@ -29,7 +29,7 @@ export default function PlayerRenderer({
   // players' held items are not synced to this client (yet).
   const equippedItem = useEquippedItem();
 
-  const { actions } = useCharacterAnimations(modelRef);
+  const { actions, heldItemCarryWeight } = useCharacterAnimations(modelRef);
 
   const movementRef = useCharacterMovementReference(uid);
 
@@ -66,7 +66,10 @@ export default function PlayerRenderer({
     <CharacterModel
       ref={modelRef}
       appearance={appearance}
-      heldItemTypeId={isLocalPlayer ? (equippedItem?.item_type_id ?? null) : null}
+      heldItemTypeId={
+        isLocalPlayer ? (equippedItem?.item_type_id ?? null) : null
+      }
+      heldItemCarryWeightRef={heldItemCarryWeight}
     />
   );
 }

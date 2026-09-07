@@ -40,7 +40,10 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      trusting the acknowledgement's timing — the page's main thread is
      starved by software-rendered WebGL on the runner, so an ack can land
      seconds late — and then for the client to ease the sky, light and rain
-     streaks over before shooting.
+     streaks over before shooting. It ends by clearing the sky and swapping
+     back to third person, so the multiplayer shot runs in the same
+     conditions as the spawn shot (rain in first person is the heaviest
+     thing the software-rendered page draws).
    - **multiplayer** — a second browser context joins the same world as its
      own player (own uid + character). Spawn locations are randomized, so the
      capture reads both players' positions through the client's debug handle

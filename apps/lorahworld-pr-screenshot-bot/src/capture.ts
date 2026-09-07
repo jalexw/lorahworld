@@ -200,6 +200,16 @@ function wirePageLogging(page: Page, label: string): void {
       console.error(`[${label}][console.error] ${msg.text().slice(0, 500)}`);
     }
   });
+  // The game socket is a WebSocket to the game server: log it opening and
+  // closing so a dropped connection (e.g. the server's ping timeout firing
+  // while software-rendered WebGL stalls the page) is visible in the CI log
+  // instead of surfacing much later as an opaque wait timeout.
+  page.on("websocket", (ws): void => {
+    log(`[${label}] websocket opened: ${ws.url()}`);
+    ws.on("close", (): void => {
+      log(`[${label}] websocket closed: ${ws.url()}`);
+    });
+  });
 }
 
 /**
@@ -335,10 +345,15 @@ async function setWorldWeather(
 /**
  * The overworld sky in each weather condition, from the first-person view
  * captureSpawnArea leaves the page in (level at the horizon, so the sky
- * fills the top of the frame). Each shot waits for the server's
- * acknowledgement and then for the client to ease the sky, light and rain
- * over to the new condition. The run ends on the last condition; the
- * multiplayer capture switches back to clear before its own shot.
+ * fills the top of the frame). Each shot waits for the client to see the
+ * new condition and then for it to ease the sky, light and rain over.
+ *
+ * Ends by clearing the sky again and swapping back to third person: rain
+ * and the horizon-level first-person view are the heaviest things the
+ * software-rendered page draws, and the multiplayer capture that follows
+ * needs player one responsive (a page stalled for longer than the game
+ * socket's ping timeout gets dropped by the server), so it is handed the
+ * same clear-sky third-person world the spawn shot was taken in.
  */
 async function captureWeather(page: Page): Promise<void> {
   for (const shot of WEATHER_SHOTS) {
@@ -346,6 +361,12 @@ async function captureWeather(page: Page): Promise<void> {
     await page.waitForTimeout(WEATHER_SETTLE_MS);
     await screenshot(page, shot.id);
   }
+
+  await setWorldWeather(page, "clear");
+  await page.waitForTimeout(WEATHER_SETTLE_MS);
+  log("swapping back to the third-person view...");
+  await page.keyboard.press("KeyV");
+  await page.waitForTimeout(UI_SETTLE_MS);
 }
 
 async function captureSpawnArea(page: Page): Promise<void> {
@@ -394,8 +415,7 @@ async function captureSpawnArea(page: Page): Promise<void> {
  * client's MultiPlayerRenderer) with its overhead health bar.
  *
  * Player one is already in the world (captureSpawnArea and captureWeather ran
- * first, leaving the view in first person and the weather on the last
- * condition captured, so it is switched back to clear here). Spawn locations are randomized around the spawn
+ * first; the latter leaves the sky clear and the view back in third person). Spawn locations are randomized around the spawn
  * plaza, so the relative bearing between the two players is unknown — the
  * capture reads both positions through the client's debug handle
  * (window.__lorahworldDebug, exposed in insecure-dev builds) and aims player
@@ -425,23 +445,39 @@ async function captureMultiplayer(
     // Player one learns about player two through the server's movement
     // broadcasts; wait until both positions are known to player one's client.
     log("waiting for player one to see player two's position...");
-    await playerOnePage.waitForFunction(
-      ([selfUid, otherUid]: readonly [string, string]): boolean => {
-        const debugHandle = window.__lorahworldDebug;
-        if (!debugHandle) return false;
-        const positions = debugHandle.getPlayerPositions();
-        return Boolean(positions[selfUid] && positions[otherUid]);
-      },
-      [PLAYER_UID, SECOND_PLAYER_UID] as const,
-      { timeout: PAGE_TIMEOUT_MS },
-    );
+    try {
+      await playerOnePage.waitForFunction(
+        ([selfUid, otherUid]: readonly [string, string]): boolean => {
+          const debugHandle = window.__lorahworldDebug;
+          if (!debugHandle) return false;
+          const positions = debugHandle.getPlayerPositions();
+          return Boolean(positions[selfUid] && positions[otherUid]);
+        },
+        [PLAYER_UID, SECOND_PLAYER_UID] as const,
+        { timeout: PAGE_TIMEOUT_MS },
+      );
+    } catch (e: unknown) {
+      // Say what player one could actually see before failing: whether the
+      // game is even mounted (the debug handle vanishes while the client is
+      // reconnecting) and which players it knows about.
+      const seen = await playerOnePage
+        .evaluate((): { mounted: boolean; players: string[] } => {
+          const debugHandle = window.__lorahworldDebug;
+          return {
+            mounted: Boolean(debugHandle),
+            players: debugHandle ? Object.keys(debugHandle.getPlayerPositions()) : [],
+          };
+        })
+        .catch((): { mounted: boolean; players: string[] } => ({ mounted: false, players: [] }));
+      console.error(
+        `[capture] player one never saw player two: game ${seen.mounted ? "mounted" : "NOT mounted"}, known players: ${seen.players.join(", ") || "none"}`,
+      );
+      throw e;
+    }
 
-    // Back to third person (captureSpawnArea left the view in first person),
-    // so the shot shows both characters: player one from behind, player two
-    // down the aim ray with their health bar — under a clear sky again.
-    await setWorldWeather(playerOnePage, "clear");
-    log("swapping player one back to the third-person view...");
-    await playerOnePage.keyboard.press("KeyV");
+    // The view is already third person (captureWeather restored it), so the
+    // shot shows both characters: player one from behind, player two down
+    // the aim ray with their health bar.
 
     log("aiming player one's camera at player two...");
     await playerOnePage.evaluate(
@@ -470,9 +506,8 @@ async function captureMultiplayer(
       [PLAYER_UID, SECOND_PLAYER_UID] as const,
     );
 
-    // Let player two's model fade in, the sky clear, and both scenes settle
-    // before shooting.
-    await playerOnePage.waitForTimeout(WEATHER_SETTLE_MS);
+    // Let player two's model fade in and both scenes settle before shooting.
+    await playerOnePage.waitForTimeout(UI_SETTLE_MS);
     await screenshot(playerOnePage, "multiplayer-two-players");
   } finally {
     await secondPlayerContext.close();

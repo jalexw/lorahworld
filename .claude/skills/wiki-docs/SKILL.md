@@ -23,6 +23,19 @@ landing page).
 Shared pieces: `docs-article-header.tsx`, `docs-sidebar-nav.tsx`,
 `wiki-stat-list.tsx`, `stat-formatting.ts`, `description.ts`.
 
+## "Play now" button
+
+`app/docs/layout.tsx` renders `docs-play-now-fab.tsx` (a client component
+wrapping `@schemavaults/ui`'s `FloatingActionButton` in a `next/link`) on
+every wiki page. `play-now-href.ts` decides the target: the connect form
+(`authed_on_unauthed_redirect_uri` from the auth provider) when signed in or
+when insecure dev uid auth is enabled, otherwise the auth provider's
+`login_uri`. The signed-in user only exists in the browser's auth cache, so
+the anchor carries `suppressHydrationWarning` — the label is constant and
+only the href can differ between the server and first client render. The
+FAB is `position="static"` inside the fixed link because the component's
+`asChild` mode cannot wrap a Link (it hands Slot two children).
+
 ## Rules
 
 - The docs pages are **server components**, and `cn` from `@schemavaults/ui` is a client-only export — compose plain class strings instead.

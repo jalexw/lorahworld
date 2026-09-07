@@ -4,13 +4,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@schemavaults/ui";
 import { House } from "lucide-react";
-import { DOCS_DESCRIPTION, DocsSidebarNav } from "@/components/docs";
+import {
+  DOCS_DESCRIPTION,
+  DocsPlayNowFab,
+  DocsSidebarNav,
+} from "@/components/docs";
 
 /**
  * The wiki shell: a header that gets back to the index page and the page list
  * beside the article. The wiki needs neither an account nor a game server —
  * every number it shows comes from the shared game data compiled into the
- * client — so it lives outside the `(authenticated)` route group.
+ * client — so it lives outside the `(authenticated)` route group. A floating
+ * "Play now" button offers the way into the game from every wiki page.
  */
 export default function DocsLayout({
   children,
@@ -40,9 +45,10 @@ export default function DocsLayout({
 
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-8">
           <DocsSidebarNav />
-          <main className="min-w-0 grow pb-12">{children}</main>
+          <main className="min-w-0 grow pb-24">{children}</main>
         </div>
       </div>
+      <DocsPlayNowFab />
     </div>
   );
 }

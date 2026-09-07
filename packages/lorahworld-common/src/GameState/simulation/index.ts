@@ -38,6 +38,7 @@ export {
   healthRegenForFood,
   stackHealthRegen,
 } from "./apply-consume-item";
+export { resolveSuicide } from "./apply-suicide";
 export {
   resolveHealPlayer,
   resolveGiveItem,

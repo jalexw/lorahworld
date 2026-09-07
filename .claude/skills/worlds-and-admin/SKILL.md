@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /world) and their acknowledged socket commands, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /world) and their acknowledged socket commands, the player chat commands (/suicide, /exit alias /disconnect) and chat command aliases, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -147,6 +147,16 @@ the chat prints the server's real outcome, including refusals:
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
 | (`/game/worlds` page) | `queryWorlds`, `deleteWorld` | `WorldManager`, `admin/WorldDeletionController.ts` |
 | `/portal <id\|clear>` (client-local) | — | sets `game/stores/usePortalDestinationStore.ts` |
+
+Player commands (no admin gating) live in the same registry: `/suicide` →
+the fire-and-forget `suicide` event (`WorldManager.suicide` stamps the uid,
+the loop's `applySuicide` kills the player outright, unmitigated by Defense,
+and the ordinary respawn flow takes over — see the `combat-and-mobs` skill);
+`/exit` (alias `/disconnect`) is client-local: the chat context's
+`disconnect()` closes the socket (the server treats it as a `playerLeave`)
+and routes to `/connect`, exactly like the lobby's disconnect button. A
+command's `aliases` are resolved by `runChatCommand` and printed on the
+command's own `/help` line rather than as separate entries.
 
 Player-targeted commands resolve the target on the main thread
 (`WorldManager.findConnectedPlayer`: the requester when omitted, else a

@@ -33,6 +33,7 @@ import type {
   MoveInventoryItemRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  SuicideRequest,
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -118,6 +119,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
+  | { type: "input"; kind: "suicide"; request: SuicideRequest }
   // An admin per-player command (heal, give item), already resolved to the
   // target's uid on the main thread; answered by an adminPlayerCommandResults
   // message carrying the command's request_id.

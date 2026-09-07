@@ -16,6 +16,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -64,6 +65,7 @@ export class GameLoop implements IGameLoop {
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
+    | SuicideRequest
     | TAdminPlayerCommand
     | TAdminWorldCommand
   )[];
@@ -142,6 +144,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       consumeInventoryItem: (request: ConsumeInventoryItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      suicide: (request: SuicideRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

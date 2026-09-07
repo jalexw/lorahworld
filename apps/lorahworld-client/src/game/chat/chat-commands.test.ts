@@ -9,6 +9,7 @@ import {
 } from "./chat-commands";
 import {
   GIVE_ITEM_MAX_QUANTITY,
+  type SuicideRequest,
   type GiveItemRequest,
   type GiveItemResponse,
   type HealPlayerRequest,
@@ -27,17 +28,25 @@ import {
 const flush = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
 
+const LOCAL_UID = "11111111-1111-4111-8111-111111111111";
+
 function fakeContext(
   connection: Partial<GameServerConnection> = {},
-): IChatCommandContext & { systemMessages: string[] } {
+): IChatCommandContext & { systemMessages: string[]; disconnects: number } {
   const systemMessages: string[] = [];
-  return {
+  const context = {
     connection: connection as GameServerConnection,
+    uid: LOCAL_UID,
     addSystemMessage: (text: string): void => {
       systemMessages.push(text);
     },
+    disconnect: (): void => {
+      context.disconnects += 1;
+    },
     systemMessages,
+    disconnects: 0,
   };
+  return context;
 }
 
 describe("parseChatCommandInput", () => {
@@ -106,11 +115,13 @@ describe("/help", () => {
     const lines: string[] = context.systemMessages.slice(1);
     // One line per command, alphabetical, each "usage — description".
     expect(lines.map((line) => line.split(" ")[0])).toEqual([
+      "/exit",
       "/heal",
       "/help",
       "/item",
       "/ping",
       "/portal",
+      "/suicide",
       "/time",
       "/weather",
       "/world",
@@ -118,6 +129,56 @@ describe("/help", () => {
     for (const line of lines) {
       expect(line).toContain(" — ");
     }
+  });
+
+  test("prints a command's aliases on its own line instead of as entries", () => {
+    const context = fakeContext();
+    runChatCommand("/help", context);
+    const lines: string[] = context.systemMessages.slice(1);
+    expect(lines.find((line) => line.startsWith("/exit "))).toBe(
+      "/exit (alias: /disconnect) — Disconnect from the game server.",
+    );
+    expect(lines.some((line) => line.startsWith("/disconnect"))).toBeFalse();
+  });
+});
+
+describe("/suicide", () => {
+  test("asks the server to kill the local player and says so", () => {
+    const requests: SuicideRequest[] = [];
+    const context = fakeContext({
+      suicide: (request: SuicideRequest): void => {
+        requests.push(request);
+      },
+    });
+    const before: number = Date.now();
+    runChatCommand("/suicide", context);
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.type).toBe("suicide");
+    expect(requests[0]!.uid).toBe(LOCAL_UID);
+    expect(requests[0]!.timestamp).toBeGreaterThanOrEqual(before);
+    expect(context.systemMessages).toEqual(["Respawning..."]);
+    expect(context.disconnects).toBe(0);
+  });
+});
+
+describe("/exit", () => {
+  test("disconnects from the game server", () => {
+    const context = fakeContext();
+    runChatCommand("/exit", context);
+    expect(context.disconnects).toBe(1);
+    expect(context.systemMessages).toEqual([
+      "Disconnecting from the game server...",
+    ]);
+  });
+
+  test("/disconnect is an alias", () => {
+    const context = fakeContext();
+    runChatCommand("/Disconnect", context);
+    expect(context.disconnects).toBe(1);
+    expect(context.systemMessages).toEqual([
+      "Disconnecting from the game server...",
+    ]);
   });
 });
 

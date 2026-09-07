@@ -177,6 +177,12 @@ export default function processInputs({
         state.applyConsumeInventoryItem(input);
         continue;
 
+      // A player killing their own character: discrete like combat, and
+      // resolved at once so the respawn is booked on the very next tick.
+      case "suicide":
+        state.applySuicide(input);
+        continue;
+
       // Admin whole-world command: switch the weather (the main thread has
       // already checked the world's atmosphere can have it)
       case "setWeather":

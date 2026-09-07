@@ -4,7 +4,8 @@
 // and dispatched here instead of being sent to the server as a chat message.
 // Register new commands by adding an entry to CHAT_COMMANDS; the usage and
 // description on each entry are what /help prints, so a registered command
-// documents itself.
+// documents itself. A command may list `aliases` (other names that run it);
+// /help prints them on the command's own line rather than as entries.
 
 import { z } from "zod";
 import type GameServerConnection from "@/lib/GameServerConnection";
@@ -40,8 +41,16 @@ import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 
 export interface IChatCommandContext {
   connection: GameServerConnection;
+  /** The local player's uid, for requests the wire schema stamps it on. */
+  uid: string;
   /** Print a line only the local player sees (e.g. a command's result). */
   addSystemMessage: (text: string) => void;
+  /**
+   * Close the connection to the game server and leave the game (the
+   * `/exit` command). The server treats the dropped socket like a
+   * `playerLeave`, so nothing is sent first.
+   */
+  disconnect: () => void;
 }
 
 export type ChatCommandRunner = (
@@ -54,6 +63,8 @@ export interface IChatCommandDefinition {
   usage: string;
   /** One-line summary of what the command does, shown by /help. */
   description: string;
+  /** Other names (without the slash) that run this same command. */
+  aliases?: readonly string[];
   run: ChatCommandRunner;
 }
 
@@ -200,6 +211,8 @@ const WORLD_USAGE: string = "/world <world_id> [create]";
 const PORTAL_USAGE: string = "/portal <world_id|clear>";
 const HEAL_USAGE: string = "/heal [player]";
 const ITEM_USAGE: string = "/item <item> [quantity] [player]";
+const EXIT_USAGE: string = "/exit";
+const SUICIDE_USAGE: string = "/suicide";
 
 const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   help: {
@@ -210,7 +223,11 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
       for (const [, command] of Object.entries(CHAT_COMMANDS).sort(([a], [b]) =>
         a.localeCompare(b),
       )) {
-        addSystemMessage(`${command.usage} — ${command.description}`);
+        const aliases: string =
+          command.aliases && command.aliases.length > 0
+            ? ` (alias: ${command.aliases.map((alias) => `/${alias}`).join(", ")})`
+            : "";
+        addSystemMessage(`${command.usage}${aliases} — ${command.description}`);
       }
     },
   },
@@ -460,6 +477,29 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
         });
     },
   },
+  // Fire and forget: the server drops us to zero health and the ordinary
+  // death screen and respawn countdown follow from its broadcasts, so there
+  // is nothing to print beyond confirming the request went out.
+  suicide: {
+    usage: SUICIDE_USAGE,
+    description: "Kill your character and respawn.",
+    run: (_args, { connection, uid, addSystemMessage }): void => {
+      connection.suicide({ type: "suicide", uid, timestamp: Date.now() });
+      addSystemMessage("Respawning...");
+    },
+  },
+  // Closes the socket outright rather than walking back to the lobby: the
+  // server treats the dropped connection like a playerLeave, and the
+  // client lands on the connect page to pick a server again.
+  exit: {
+    usage: EXIT_USAGE,
+    description: "Disconnect from the game server.",
+    aliases: ["disconnect"],
+    run: (_args, { addSystemMessage, disconnect }): void => {
+      addSystemMessage("Disconnecting from the game server...");
+      disconnect();
+    },
+  },
   // Local only: chooses what the portal blocks this player places will point
   // at. The server still verifies the destination exists when the portal is
   // actually placed.
@@ -495,6 +535,24 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   },
 };
 
+/**
+ * Every name a command answers to (its own and its aliases) → the command.
+ * Built once; an alias colliding with a command name is a programming error.
+ */
+const CHAT_COMMANDS_BY_NAME: ReadonlyMap<string, IChatCommandDefinition> =
+  (() => {
+    const byName = new Map<string, IChatCommandDefinition>();
+    for (const [name, command] of Object.entries(CHAT_COMMANDS)) {
+      for (const alias of [name, ...(command.aliases ?? [])]) {
+        if (byName.has(alias)) {
+          throw new Error(`Chat command name '/${alias}' is registered twice!`);
+        }
+        byName.set(alias, command);
+      }
+    }
+    return byName;
+  })();
+
 export function runChatCommand(
   input: string,
   context: IChatCommandContext,
@@ -504,7 +562,7 @@ export function runChatCommand(
     return;
   }
   const command: IChatCommandDefinition | undefined =
-    CHAT_COMMANDS[parsed.command];
+    CHAT_COMMANDS_BY_NAME.get(parsed.command);
   if (!command) {
     context.addSystemMessage(`Unknown command: /${parsed.command} (try /help)`);
     return;

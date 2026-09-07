@@ -1,5 +1,8 @@
 export { default as DocsSidebarNav } from "./docs-sidebar-nav";
 export { default as DocsArticleHeader } from "./docs-article-header";
+export { default as DocsPlayNowFab } from "./docs-play-now-fab";
+export { resolvePlayNowHref } from "./play-now-href";
+export type { ResolvePlayNowHrefOptions } from "./play-now-href";
 export type { DocsArticleHeaderProps } from "./docs-article-header";
 export { default as WikiStatList } from "./wiki-stat-list";
 export type { WikiStat, WikiStatListProps } from "./wiki-stat-list";

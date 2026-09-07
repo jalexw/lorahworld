@@ -5,7 +5,11 @@ import type { ReactElement } from "react";
 import WorldOriginPositionHelper from "./WorldOriginPositionHelper";
 import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStore";
 import TerrainRenderer from "./terrain";
-import { BlocksRenderer, BlockPlacementPreview } from "./blocks";
+import {
+  BlocksRenderer,
+  BlockPlacementPreview,
+  BlockBreakingOverlay,
+} from "./blocks";
 
 function WorldRenderer(): ReactElement {
   const { grid } = useShouldRenderGridLinesStore();
@@ -15,6 +19,7 @@ function WorldRenderer(): ReactElement {
       <TerrainRenderer />
       <BlocksRenderer />
       <BlockPlacementPreview />
+      <BlockBreakingOverlay />
       {grid && <WorldOriginPositionHelper />}
     </>
   );

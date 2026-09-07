@@ -9,6 +9,7 @@ export {
   TOOL_ITEM_MAX_STACK_SIZE,
   BERRIES_HEAL_AMOUNT,
   BERRIES_HEAL_DURATION_SECONDS,
+  STONE_AXE_MINING_SPEED,
   getItemTypeDefinition,
   listItemTypeDefinitions,
 } from "./item-type-registry";
@@ -58,6 +59,13 @@ export {
   listBlockDropItemTypes,
 } from "./block-drops";
 export type { IBlockDropEntry, IRolledBlockDrop, TDropRoll } from "./block-drops";
+
+export {
+  getMiningSpeedMultiplier,
+  getBlockBreakSeconds,
+  getBlockBreakTicks,
+} from "./block-breaking";
+export type { MiningSpeedTable } from "./block-breaking";
 
 export {
   createServerDroppedItemStateSchema,

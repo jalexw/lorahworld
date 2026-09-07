@@ -8,7 +8,7 @@ import type {
 /**
  * One row per occupied voxel block cell on a world's integer lattice. Rows
  * are written by chunk generation (trees) and by players building
- * (placeBlock / breakBlock); (world_id, x, y, z) is the primary key because
+ * (placeBlock, and startBreakingBlock once the break completes); (world_id, x, y, z) is the primary key because
  * a cell holds at most one block. chunk_x / chunk_y are denormalized so a
  * chunk's blocks can be gathered with the same lookup shape as its terrain.
  */

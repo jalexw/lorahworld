@@ -4,7 +4,8 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
-import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
+import type { StartBreakingBlockRequest } from "@/SocketEvents/StartBreakingBlockRequest";
+import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -37,7 +38,9 @@ export interface IGameStateBuilder {
   applyMeleeAttack(attack: MeleeAttackRequest): void;
   applyCastSpell(cast: CastSpellRequest): void;
   applyPlaceBlock(request: PlaceBlockRequest): void;
-  applyBreakBlock(request: BreakBlockRequest): void;
+  applyStartBreakingBlock(request: StartBreakingBlockRequest): void;
+  applyStopBreakingBlock(request: StopBreakingBlockRequest): void;
+  advanceBlockBreaking(): void;
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;
   applyDropInventoryItem(request: DropInventoryItemRequest): void;
   applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void;

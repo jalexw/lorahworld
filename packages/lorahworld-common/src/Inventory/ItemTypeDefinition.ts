@@ -1,5 +1,6 @@
 import type { ItemTypeId } from "./ItemTypeId";
 import type { ItemUseAction } from "./ItemUseAction";
+import type { MiningSpeedTable } from "./block-breaking";
 
 /**
  * Static metadata shared by every item of a given type.
@@ -29,4 +30,10 @@ export interface ItemTypeDefinition {
    * that do nothing on use.
    */
   use_action?: ItemUseAction;
+  /**
+   * How many times faster than a bare hand this item breaks blocks of each
+   * material it lists (an axe on wood). Materials it does not list break at
+   * the bare-hand rate; omitted entirely for items that are not tools.
+   */
+  mining_speed?: MiningSpeedTable;
 }

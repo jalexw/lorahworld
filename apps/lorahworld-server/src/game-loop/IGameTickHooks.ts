@@ -9,7 +9,7 @@ import type {
 } from "@lorahworld/common/GameState";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
-import type { TBlockEditLogEntry, WorldBlockDefinition } from "@lorahworld/common/Blocks";
+import type { TPersistedBlockEdit, WorldBlockDefinition } from "@lorahworld/common/Blocks";
 
 export interface IGameTickHooks {
   onStartTick?: (state: ILorahworldServerGameState) => void;
@@ -27,9 +27,10 @@ export interface IGameTickHooks {
     terrains: readonly TerrainDefinition[],
     blocks: readonly WorldBlockDefinition[],
   ) => void;
-  // Whenever players placed/broke blocks this tick
-  // (e.g. to persist the edits to the database)
-  onBlockEditsApplied?: (edits: readonly TBlockEditLogEntry[]) => void;
+  // Whenever players placed/broke blocks this tick (e.g. to persist the
+  // edits to the database); breaks merely begun or abandoned change nothing
+  // on disk and are broadcast only
+  onBlockEditsApplied?: (edits: readonly TPersistedBlockEdit[]) => void;
   // Whenever living players are standing inside a portal block after this
   // tick's simulation (e.g. to move them to the portal's destination world).
   // Fired every tick they remain inside, so the consumer must deduplicate.

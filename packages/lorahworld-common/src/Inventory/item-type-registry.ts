@@ -1,5 +1,6 @@
 import type { ItemTypeDefinition } from "./ItemTypeDefinition";
 import { itemTypeIds, type ItemTypeId } from "./ItemTypeId";
+import type { MiningSpeedTable } from "./block-breaking";
 
 /** Stack size for building blocks and other bulk items, Minecraft-style. */
 export const BULK_ITEM_MAX_STACK_SIZE = 64 as const satisfies number;
@@ -11,6 +12,15 @@ export const TOOL_ITEM_MAX_STACK_SIZE = 1 as const satisfies number;
 export const BERRIES_HEAL_AMOUNT = 20 as const satisfies number;
 export const BERRIES_HEAL_DURATION_SECONDS = 5 as const satisfies number;
 
+/**
+ * How many times faster than a bare hand the stone axe breaks each block
+ * material it is good for: wood above all, foliage a little.
+ */
+export const STONE_AXE_MINING_SPEED = {
+  wood: 4,
+  foliage: 2,
+} as const satisfies MiningSpeedTable;
+
 /** Every item type in the game, keyed by its {@link ItemTypeId}. */
 export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   tree_stick: {
@@ -20,6 +30,16 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/tree_stick.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "melee" },
+  },
+  stone_axe: {
+    item_type_id: "stone_axe",
+    display_name: "Stone Axe",
+    description:
+      "A chipped flint head lashed to a stout haft. Swings like a club, and fells logs far faster than bare hands.",
+    icon_path: "/items/stone_axe.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "melee" },
+    mining_speed: STONE_AXE_MINING_SPEED,
   },
   fire_staff: {
     item_type_id: "fire_staff",

@@ -1,12 +1,17 @@
 // apply-block-edit.ts
 //
-// Server-side resolution of placeBlock / breakBlock inputs. Like the combat
+// Server-side resolution of placeBlock / startBreakingBlock /
+// stopBreakingBlock inputs, and the per-tick step that carries a break to
+// completion. Like the combat
 // actions, a malformed request throws (the socket layer already validated
 // the wire schema), while an ineffective request — out of reach, cell
 // occupied/empty, would crush a player — is simply ignored.
 
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
-import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
+import type { StartBreakingBlockRequest } from "@/SocketEvents/StartBreakingBlockRequest";
+import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockRequest";
+import type { BlockBreakingState } from "@/Blocks/BlockBreaking";
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { IInventoryItem } from "@/Inventory/IInventoryItem";
@@ -39,6 +44,10 @@ import isPlayerAlive from "../isPlayerAlive";
 import { getItemTypeDefinition } from "@/Inventory/item-type-registry";
 import { removeFromInventorySlot } from "@/Inventory/inventory-slots";
 import { rollBlockDrops } from "@/Inventory/block-drops";
+import {
+  getBlockBreakSeconds,
+  getBlockBreakTicks,
+} from "@/Inventory/block-breaking";
 import {
   BROKEN_BLOCK_DROP_POP_SPEED,
   BROKEN_BLOCK_DROP_SCATTER_SPEED,
@@ -218,29 +227,21 @@ export function resolvePlaceBlock(
   opts.logInventory({ kind: "inventoryUpdated", uid: request.uid });
 }
 
-export function resolveBreakBlock(
+/**
+ * Remove the block in a cell and scatter its drops: the shared tail of a
+ * completed break, whatever started it. Returns false if the cell was empty.
+ */
+function breakBlockAt(
   opts: IBlockEditSimulationOpts,
-  request: BreakBlockRequest,
-): void {
+  uid: string,
+  cell: BlockCellPosition,
+): boolean {
   const { state, config } = opts;
-  if (request.type !== "breakBlock") {
-    throw new TypeError(
-      "Invalid request instance for block breaking! type !== 'breakBlock'",
-    );
-  }
-  const cell: BlockCellPosition = [
-    request.position[0],
-    request.position[1],
-    request.position[2],
-  ];
-  if (!validateActor(opts, request.uid, cell)) {
-    return;
-  }
   const removed = removeWorldBlock(state.blocks, cell, config.chunk_size);
   if (!removed) {
-    return; // nothing there to break
+    return false; // nothing there to break
   }
-  opts.log({ kind: "blockBroken", position: cell, by_uid: request.uid });
+  opts.log({ kind: "blockBroken", position: cell, by_uid: uid });
   // Minecraft-style: the block's drops pop out of the cell it occupied and
   // scatter a little, so a burst of mining leaves a visible pile to walk over
   const roll: TDropRoll = opts.dropRoll ?? Math.random;
@@ -271,5 +272,146 @@ export function resolveBreakBlock(
         origin: "block",
       },
     );
+  }
+  return true;
+}
+
+/** The item type in a player's hotbar slot, or null for a bare hand. */
+function heldItemTypeInSlot(
+  state: ILorahworldServerGameState,
+  uid: string,
+  inventory_slot: number,
+): ItemTypeId | null {
+  return state.player_inventories[uid]?.slots[inventory_slot]?.item_type_id ?? null;
+}
+
+/**
+ * Drop a player's in-progress break (if any), announcing it so other clients
+ * clear the cracks they were drawing. Progress is forfeited.
+ */
+function abandonBlockBreaking(opts: IBlockEditSimulationOpts, uid: string): void {
+  const breaking: BlockBreakingState | undefined = opts.state.block_breaking[uid];
+  if (!breaking) {
+    return;
+  }
+  delete opts.state.block_breaking[uid];
+  opts.log({
+    kind: "blockBreakingStopped",
+    position: breaking.position,
+    by_uid: uid,
+  });
+}
+
+/**
+ * Start breaking the block in a cell. A block with no hardness gives way at
+ * once (this tick's blockBroken); anything sturdier becomes the player's
+ * in-progress break, ticked forward by {@link advanceBlockBreaking} until it
+ * has been mined for the block's break time with whatever is in the named
+ * hotbar slot. A player breaks one block at a time: starting another
+ * abandons the current one, as does an ineffective start (out of reach,
+ * empty cell). The optimistic client draws its cracks from the same break
+ * time, so the server never needs to announce progress, only the start.
+ */
+export function resolveStartBreakingBlock(
+  opts: IBlockEditSimulationOpts,
+  request: StartBreakingBlockRequest,
+): void {
+  const { state, config } = opts;
+  if (request.type !== "startBreakingBlock") {
+    throw new TypeError(
+      "Invalid request instance for block breaking! type !== 'startBreakingBlock'",
+    );
+  }
+  const cell: BlockCellPosition = [
+    request.position[0],
+    request.position[1],
+    request.position[2],
+  ];
+  // Whatever was being broken before, this request supersedes it
+  abandonBlockBreaking(opts, request.uid);
+  if (!validateActor(opts, request.uid, cell)) {
+    return;
+  }
+  const block = getWorldBlock(state.blocks, cell);
+  if (!block) {
+    return; // nothing there to break
+  }
+  const held: ItemTypeId | null = heldItemTypeInSlot(
+    state,
+    request.uid,
+    request.inventory_slot,
+  );
+  const required_ticks: number = getBlockBreakTicks(
+    block.block_type,
+    held,
+    config.tickrate,
+  );
+  if (required_ticks <= 0) {
+    breakBlockAt(opts, request.uid, cell);
+    return;
+  }
+  state.block_breaking[request.uid] = {
+    position: cell,
+    inventory_slot: request.inventory_slot,
+    progress_ticks: 0,
+  };
+  opts.log({
+    kind: "blockBreakingStarted",
+    position: cell,
+    by_uid: request.uid,
+    duration_seconds: getBlockBreakSeconds(block.block_type, held),
+  });
+}
+
+/** Give up on the current break (button released, crosshair moved off). */
+export function resolveStopBreakingBlock(
+  opts: IBlockEditSimulationOpts,
+  request: StopBreakingBlockRequest,
+): void {
+  if (request.type !== "stopBreakingBlock") {
+    throw new TypeError(
+      "Invalid request instance for block breaking! type !== 'stopBreakingBlock'",
+    );
+  }
+  if (!isValidUuid(request.uid)) {
+    throw new TypeError("Invalid user ID for block edit!");
+  }
+  abandonBlockBreaking(opts, request.uid);
+}
+
+/**
+ * One tick of mining for every player mid-break. The break is re-validated
+ * every tick — the player must still be alive and within reach and the
+ * block still there — and abandoned (announced as stopped) otherwise, so a
+ * player cannot bank progress on a block they walked away from. The item in
+ * the hotbar slot is re-read each tick, so swapping tools mid-break changes
+ * the pace from then on. Once the banked ticks reach the break time, the
+ * block gives way like any other break: removed, drops scattered,
+ * blockBroken logged.
+ */
+export function advanceBlockBreaking(opts: IBlockEditSimulationOpts): void {
+  const { state, config } = opts;
+  for (const [uid, breaking] of Object.entries(state.block_breaking)) {
+    const cell: BlockCellPosition = [
+      breaking.position[0],
+      breaking.position[1],
+      breaking.position[2],
+    ];
+    const block = getWorldBlock(state.blocks, cell);
+    if (!block || !validateActor(opts, uid, cell)) {
+      abandonBlockBreaking(opts, uid);
+      continue;
+    }
+    breaking.progress_ticks += 1;
+    const required_ticks: number = getBlockBreakTicks(
+      block.block_type,
+      heldItemTypeInSlot(state, uid, breaking.inventory_slot),
+      config.tickrate,
+    );
+    if (breaking.progress_ticks < required_ticks) {
+      continue;
+    }
+    delete state.block_breaking[uid];
+    breakBlockAt(opts, uid, cell);
   }
 }

@@ -8,7 +8,8 @@
 import type { Socket } from "socket.io";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
-  BreakBlockRequest,
+  StartBreakingBlockRequest,
+  StopBreakingBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -319,15 +320,34 @@ export class WorldManager {
     });
   }
 
-  /** Forward a block break into the socket's world (uid stamped, as above). */
-  public breakBlock(socketId: string, request: BreakBlockRequest): void {
+  /** Forward the start of a block break into the socket's world (uid stamped, as above). */
+  public startBreakingBlock(
+    socketId: string,
+    request: StartBreakingBlockRequest,
+  ): void {
     const association = this.sockets.getAssociation(socketId);
     if (!association) {
       return;
     }
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
-      kind: "breakBlock",
+      kind: "startBreakingBlock",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a block break being abandoned into the socket's world (uid stamped, as above). */
+  public stopBreakingBlock(
+    socketId: string,
+    request: StopBreakingBlockRequest,
+  ): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "stopBreakingBlock",
       request: { ...request, uid: association.uid },
     });
   }

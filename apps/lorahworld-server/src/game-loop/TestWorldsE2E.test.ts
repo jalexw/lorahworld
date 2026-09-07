@@ -22,6 +22,7 @@ import type { TGameTickInput } from "./TGameTickEvaluator";
 import type { AnnounceBlockBrokenEvent } from "@lorahworld/common/SocketEvents";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { getWorldBlock } from "@lorahworld/common/Blocks";
+import { getBlockBreakTicks } from "@lorahworld/common/Inventory";
 import {
   MOB_SPAWN_INTERVAL_SECONDS,
   secondsToTicks,
@@ -252,14 +253,25 @@ describe("voxel bridge test world e2e", () => {
     harness.teleport(standingOn);
     expect(getWorldBlock(harness.state.blocks, deckCell)).toBeDefined();
 
+    // Hold the button: the start input, then empty ticks until the stone
+    // deck block gives way (bare-handed, from the hotbar's empty last slot)
     harness.runTick([
       {
-        type: "breakBlock",
+        type: "startBreakingBlock",
         uid: harness.uid,
         position: [...deckCell],
+        inventory_slot: 9,
         timestamp: Date.now(),
       },
     ]);
+    const breakTicks = getBlockBreakTicks("STONE", null, server_config.tickrate);
+    for (
+      let tick = 0;
+      getWorldBlock(harness.state.blocks, deckCell) && tick < breakTicks + 5;
+      tick++
+    ) {
+      harness.runTick();
+    }
     expect(getWorldBlock(harness.state.blocks, deckCell)).toBeUndefined();
     expect(harness.brokenEvents).toHaveLength(1);
     expect(harness.brokenEvents[0]!.position).toEqual([...deckCell]);

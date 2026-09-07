@@ -119,14 +119,23 @@ export type { AnnounceEntityDamagedEvent } from './AnnounceEntityDamagedEvent';
 export { createPlaceBlockRequestSchema } from './PlaceBlockRequest';
 export type { PlaceBlockRequest } from './PlaceBlockRequest';
 
-export { createBreakBlockRequestSchema } from './BreakBlockRequest';
-export type { BreakBlockRequest } from './BreakBlockRequest';
+export { createStartBreakingBlockRequestSchema } from './StartBreakingBlockRequest';
+export type { StartBreakingBlockRequest } from './StartBreakingBlockRequest';
+
+export { createStopBreakingBlockRequestSchema } from './StopBreakingBlockRequest';
+export type { StopBreakingBlockRequest } from './StopBreakingBlockRequest';
 
 export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
 export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';
 
 export { createAnnounceBlockBrokenEventSchema } from './AnnounceBlockBrokenEvent';
 export type { AnnounceBlockBrokenEvent } from './AnnounceBlockBrokenEvent';
+
+export { createAnnounceBlockBreakingStartedEventSchema } from './AnnounceBlockBreakingStartedEvent';
+export type { AnnounceBlockBreakingStartedEvent } from './AnnounceBlockBreakingStartedEvent';
+
+export { createAnnounceBlockBreakingStoppedEventSchema } from './AnnounceBlockBreakingStoppedEvent';
+export type { AnnounceBlockBreakingStoppedEvent } from './AnnounceBlockBreakingStoppedEvent';
 
 export { createMoveInventoryItemRequestSchema } from './MoveInventoryItemRequest';
 export type { MoveInventoryItemRequest } from './MoveInventoryItemRequest';

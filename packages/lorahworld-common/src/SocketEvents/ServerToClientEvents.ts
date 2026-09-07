@@ -28,6 +28,8 @@ import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemoved
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
 import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
+import type { AnnounceBlockBreakingStartedEvent } from "./AnnounceBlockBreakingStartedEvent";
+import type { AnnounceBlockBreakingStoppedEvent } from "./AnnounceBlockBreakingStoppedEvent";
 import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
 import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
 import type { AnnounceInventoryUpdatedEvent } from "./AnnounceInventoryUpdatedEvent";
@@ -60,6 +62,10 @@ export interface ServerToClientEvents {
   entityDamaged: (event: AnnounceEntityDamagedEvent) => void;
   blockPlaced: (event: AnnounceBlockPlacedEvent) => void;
   blockBroken: (event: AnnounceBlockBrokenEvent) => void;
+  /** A player began breaking a block (draw the cracks, paced to its duration). */
+  blockBreakingStarted: (event: AnnounceBlockBreakingStartedEvent) => void;
+  /** A player gave up on a block before it broke (clear their cracks). */
+  blockBreakingStopped: (event: AnnounceBlockBreakingStoppedEvent) => void;
   /** The recipient's own inventory, sent to them alone whenever it changes. */
   inventoryUpdated: (event: AnnounceInventoryUpdatedEvent) => void;
   droppedItemUpdated: (event: AnnounceDroppedItemUpdatedEvent) => void;

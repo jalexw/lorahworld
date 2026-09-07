@@ -9,6 +9,7 @@ import ServerConfigLoader from "@/utils/config";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import mineBlockThroughTicks from "@/tests/mineBlockThroughTicks";
 import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceDroppedItemUpdatedEvent,
@@ -128,14 +129,12 @@ describe("Game tick inventory pipeline", () => {
       server_config.chunk_size,
     );
     const { events, broadcaster } = capture();
-    state = gameTick({
+    state = mineBlockThroughTicks({
       state,
-      inputs: [
-        { type: "breakBlock", uid, position: [2, 0, 0], timestamp: Date.now() },
-      ],
+      uid,
+      position: [2, 0, 0],
       server_config,
       world_id: DEFAULT_WORLD_ID,
-      world_time_epoch_ms: Date.now(),
       broadcaster,
       logger,
     }).state;
@@ -231,14 +230,12 @@ describe("Game tick inventory pipeline", () => {
       server_config.chunk_size,
     );
     const { broadcaster } = capture();
-    state = gameTick({
+    state = mineBlockThroughTicks({
       state,
-      inputs: [
-        { type: "breakBlock", uid, position: [2, 0, 0], timestamp: Date.now() },
-      ],
+      uid,
+      position: [2, 0, 0],
       server_config,
       world_id: DEFAULT_WORLD_ID,
-      world_time_epoch_ms: Date.now(),
       broadcaster,
       logger,
     }).state;

@@ -2,6 +2,7 @@ import { describe, it, expect } from "bun:test";
 import MockServerConfig from "@/tests/MockServerConfig";
 import logger from "@/tests/TestsLogger";
 import giveInventoryItem from "@/tests/giveInventoryItem";
+import mineBlock from "@/tests/mineBlock";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
@@ -101,12 +102,7 @@ describe("breaking blocks drops items", () => {
       MockServerConfig.chunk_size,
     );
     builder.drainInventoryLog();
-    builder.applyBreakBlock({
-      type: "breakBlock",
-      uid: UID,
-      position: [2, 0, 0],
-      timestamp: Date.now(),
-    });
+    mineBlock(builder, UID, [2, 0, 0]);
     expect(getWorldBlock(state.blocks, [2, 0, 0])).toBeUndefined();
     const drops = Object.values(state.dropped_items);
     expect(drops).toHaveLength(1);
@@ -138,12 +134,7 @@ describe("breaking blocks drops items", () => {
       createWorldBlock("DIRT", [2, 1, 0]),
       MockServerConfig.chunk_size,
     );
-    builder.applyBreakBlock({
-      type: "breakBlock",
-      uid: UID,
-      position: [2, 1, 0],
-      timestamp: Date.now(),
-    });
+    mineBlock(builder, UID, [2, 1, 0]);
     // Reach was checked against the player at break time; now stand far
     // away so nothing gets picked up while it falls
     state.player_positions[UID]!.position = [50, 0, 50];
@@ -169,12 +160,7 @@ describe("breaking blocks drops items", () => {
       createWorldBlock("SAND", [2, 0, 0]),
       MockServerConfig.chunk_size,
     );
-    builder.applyBreakBlock({
-      type: "breakBlock",
-      uid: UID,
-      position: [2, 0, 0],
-      timestamp: Date.now(),
-    });
+    mineBlock(builder, UID, [2, 0, 0]);
     builder.drainInventoryLog();
     const dropId = Object.keys(state.dropped_items)[0]!;
     // Not yet: the pickup delay keeps it on the ground for a moment
@@ -208,12 +194,7 @@ describe("breaking blocks drops items", () => {
       createWorldBlock("DIRT", [2, 0, 0]),
       MockServerConfig.chunk_size,
     );
-    builder.applyBreakBlock({
-      type: "breakBlock",
-      uid: UID,
-      position: [2, 0, 0],
-      timestamp: Date.now(),
-    });
+    mineBlock(builder, UID, [2, 0, 0]);
     advance(builder, ticks(BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS) + 5);
     expect(Object.keys(state.dropped_items)).toHaveLength(1);
   });
@@ -227,12 +208,7 @@ describe("breaking blocks drops items", () => {
       createWorldBlock("DIRT", [5, 0, 0]),
       MockServerConfig.chunk_size,
     );
-    builder.applyBreakBlock({
-      type: "breakBlock",
-      uid: UID,
-      position: [5, 0, 0],
-      timestamp: Date.now(),
-    });
+    mineBlock(builder, UID, [5, 0, 0]);
     state.player_positions[UID]!.position = [50, 0, 50];
     const dropId = Object.keys(state.dropped_items)[0]!;
     state.server_tick = state.dropped_items[dropId]!.expires_at_tick;

@@ -16,3 +16,7 @@ export * from "./block-raycast";
 export type * from "./block-raycast";
 
 export type * from "./BlockEditLogEntry";
+export { isPersistedBlockEdit } from "./BlockEditLogEntry";
+
+export * from "./BlockBreaking";
+export type * from "./BlockBreaking";

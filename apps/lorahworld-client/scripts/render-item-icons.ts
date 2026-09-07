@@ -1,7 +1,8 @@
 // render-item-icons.ts
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
-// (the grass tuft, the wildflower, the stones, the bushes and the berries)
+// (the grass tuft, the wildflower, the stones, the bushes, the berries and
+// the stone axe)
 // into `public/items/*.png`,
 // so the hotbar icon of a decoration is exactly the sprite the block draws
 // with. Re-run after changing those sprites:
@@ -20,6 +21,7 @@ import {
   renderBushSprite,
   renderFlowerSprite,
   renderStonesSprite,
+  renderStoneAxeSprite,
   renderTallGrassSprite,
   type IPixelImage,
 } from "../src/game/world/textures/pixel-textures";
@@ -101,6 +103,7 @@ const ICONS: Record<string, () => IPixelImage> = {
   bush: renderBushSprite,
   berry_bush: renderBerryBushSprite,
   berries: renderBerriesSprite,
+  stone_axe: renderStoneAxeSprite,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

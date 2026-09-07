@@ -1,6 +1,7 @@
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
-  BreakBlockRequest,
+  StartBreakingBlockRequest,
+  StopBreakingBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -19,7 +20,8 @@ export type TGameTickInput =
   | MeleeAttackRequest
   | CastSpellRequest
   | PlaceBlockRequest
-  | BreakBlockRequest
+  | StartBreakingBlockRequest
+  | StopBreakingBlockRequest
   | MoveInventoryItemRequest
   | DropInventoryItemRequest
   | ConsumeInventoryItemRequest

@@ -1,6 +1,6 @@
 ---
 name: voxel-blocks
-description: Lorahworld's voxel building layer — the block type registry (cube / cross / rock_pile / bush / berry_bush shapes, solid flag, PORTAL), the per-world block record, block collision folded into the shared heightfield physics, block raycasting, the placeBlock/breakBlock wire flow and server-side validation, block edit persistence, the client's instanced block rendering, the placement preview, and optimistic local edits. Use when the user mentions blocks, voxels, placing or breaking, mining, a block type, block collision, instanced meshes, ground decorations (tall grass, flowers, stones, bushes, berry bushes), or portals as blocks.
+description: Lorahworld's voxel building layer — the block type registry (cube / cross / rock_pile / bush / berry_bush shapes, solid flag, PORTAL), the per-world block record, block collision folded into the shared heightfield physics, block raycasting, block hardness and materials, tool mining speeds, the placeBlock / startBreakingBlock / stopBreakingBlock wire flow and server-side validation, the server-timed hold-to-mine break with its crack overlay, block edit persistence, the client's instanced block rendering, the placement preview, and optimistic local edits. Use when the user mentions blocks, voxels, placing or breaking, mining, hardness, cracks or the breaking animation, tools or an axe, a block type, block collision, instanced meshes, ground decorations (tall grass, flowers, stones, bushes, berry bushes), or portals as blocks.
 ---
 
 # Voxel blocks
@@ -9,25 +9,41 @@ Shared code: `packages/lorahworld-common/src/Blocks/` (`@lorahworld/common/Block
 
 | File | Role |
 | --- | --- |
-| `BlockType.ts` | The registry: `BLOCK_TYPES` (`DIRT`, `SAND`, `STONE`, `WOOD_LOG`, `LEAVES`, `PORTAL`, `TALL_GRASS`, `FLOWER`, `STONES`, `BUSH`, `BERRY_BUSH`), `BLOCK_TYPE_DEFINITIONS` with a `solid` flag and a `shape` (`cube`, `cross` for crossed sprite planes, `rock_pile`, `bush`, `berry_bush` — the same shrub studded with berries). Every non-cubic shape is non-solid. |
+| `BlockType.ts` | The registry: `BLOCK_TYPES` (`DIRT`, `SAND`, `STONE`, `WOOD_LOG`, `LEAVES`, `PORTAL`, `TALL_GRASS`, `FLOWER`, `STONES`, `BUSH`, `BERRY_BUSH`), `BLOCK_TYPE_DEFINITIONS` with a `solid` flag, a `shape` (`cube`, `cross` for crossed sprite planes, `rock_pile`, `bush`, `berry_bush` — the same shrub studded with berries), a `material` (`BLOCK_MATERIALS`: `earth`, `stone`, `wood`, `foliage` — what tools speed up) and a `hardness` (bare-hand seconds to break; `0` = instant, the decorations). Every non-cubic shape is non-solid. |
+| `BlockBreaking.ts` | The server's per-player in-progress break record (`block_breaking` in the game state: cell, hotbar slot mined with, `progress_ticks`). |
+| `../Inventory/block-breaking.ts` | `getBlockBreakSeconds(block_type, item_type_id \| null)` / `getBlockBreakTicks(..., tickrate)`: hardness divided by the held item's `mining_speed` for the block's material (1 for a bare hand or a material the item does not list). Both sides use it — the server to time the break, the client to pace the cracks. |
 | `Block.ts` | A block definition: lattice cell `(x, y, z)` (spanning `[x, x+1)` per axis, independent of the terrain surface), type, `placed_by_uid`, and `portal_destination` (valid only on PORTAL). |
 | `WorldBlockData.ts` | Per-world record in the game state beside the terrain: cell-keyed blocks + chunk index + a monotonic `revision` the ground-sampler caches invalidate on. |
 | `block-collision.ts` | `createWorldGroundHeightSampler` folds solid blocks into the heightfield: the top of the tallest solid block in a column becomes ground, identically in server simulation, client prediction, mob AI and projectile sweeps. Non-solid blocks (leaves, decorations, PORTAL) never collide. |
 | `block-raycast.ts` | Ray-marches an aim ray against blocks and the terrain surface for place/break targeting. |
-| `BlockEditLogEntry.ts` | The edit log the builder drains per tick. |
-| `../GameState/simulation/apply-block-edit.ts` | Resolves `placeBlock`/`breakBlock`: reach (`isBlockCellWithinInteractionReach`), cell occupancy, world-y bounds, no burying below the terrain, no placing a solid block through a player, and (for placement) that the named `inventory_slot` holds an item whose `use_action` places that block type — taking one from the stack on success. Breaking rolls the drop table (see `inventory-and-items`). |
+| `BlockEditLogEntry.ts` | The edit log the builder drains per tick: `blockPlaced` / `blockBroken` (persisted, `TPersistedBlockEdit`) plus `blockBreakingStarted` / `blockBreakingStopped` (broadcast only; `isPersistedBlockEdit` narrows). |
+| `../GameState/simulation/apply-block-edit.ts` | Resolves `placeBlock` / `startBreakingBlock` / `stopBreakingBlock` and the per-tick `advanceBlockBreaking`: reach (`isBlockCellWithinInteractionReach`), cell occupancy, world-y bounds, no burying below the terrain, no placing a solid block through a player, and (for placement) that the named `inventory_slot` holds an item whose `use_action` places that block type — taking one from the stack on success. A completed break rolls the drop table (see `inventory-and-items`). |
 | `../Inventory/block-drops.ts` | Drop tables (fixed or `[min, max]` quantities; `BLOCK_DROP_REPLACEMENTS` names the blocks that drop a *different* block item back — a berry bush drops berries plus the bare bush). |
 
-Tests: `GameState/BlockEdits.test.ts`, `apps/lorahworld-server/src/game-loop/GameTickBlocks.test.ts`.
+Tests: `GameState/BlockEdits.test.ts`, `Inventory/block-breaking.test.ts`, `apps/lorahworld-server/src/game-loop/GameTickBlocks.test.ts`. Test helpers `tests/mineBlock.ts` (builder) and the server's `tests/mineBlockThroughTicks.ts` (whole ticks) break a block the way a held button does.
+
+## Hardness and breaking
+
+Breaking takes time, Minecraft-style, and the server is the clock:
+
+1. Holding left click sends `startBreakingBlock` (cell + equipped hotbar slot). The server validates the actor and the cell, then either breaks a zero-hardness block on the spot or records `block_breaking[uid] = { position, inventory_slot, progress_ticks: 0 }` and logs `blockBreakingStarted` with the break time in seconds. A player breaks one block at a time: a new start replaces (and announces the stop of) the old one.
+2. Every tick, `advanceBlockBreaking` (called in `simulate.ts` right after `updatePlayerPositions`) re-validates each break — alive, still within reach, block still there — banks one tick, re-reads the item in the slot (a swap mid-break changes the pace from then on) and, once `progress_ticks` reaches `getBlockBreakTicks`, removes the block exactly like an instant break: `blockBroken` + drops. A failed validation abandons the break with `blockBreakingStopped`; so does `stopBreakingBlock` (button released, crosshair moved) and leaving the world.
+3. `game-tick.ts` merges the input pass's edits with the simulation's (`ISimulateResult.blockEdits`) for the broadcast, and hands only the persisted kinds to `onBlockEditsApplied`.
+
+Tools: an item's optional `mining_speed` (`Partial<Record<BlockMaterial, number>>`, e.g. the `stone_axe` is 4× on wood, 2× on foliage) divides the block's hardness. A bare hand is the baseline for every material — there is no "wrong tool can't break it" rule.
+
+Tuning is all in `BlockType.ts` (hardness, material) and the item registry (mining speeds); the wiki's item entries show hardness, material, the best tools per block and each tool's speeds (`components/docs/item-wiki-stats.ts`).
 
 ## Wire flow
 
-`placeBlock` / `breakBlock` are discrete inputs like combat actions (see the
-`socket-events` skill): validated and uid-stamped in
-`setup-connection-handlers.ts` / `WorldManager`, queued into the game loop,
-resolved by the builder, and the drained edit log becomes
-`blockPlaced` / `blockBroken` events plus `onBlockEditsApplied` → the
-world's persistence queue (`world_blocks` upsert on place, delete on break).
+`placeBlock` / `startBreakingBlock` / `stopBreakingBlock` are discrete inputs
+like combat actions (see the `socket-events` skill): validated and
+uid-stamped in `setup-connection-handlers.ts` / `WorldManager`, queued into
+the game loop, resolved by the builder, and the drained edit log becomes
+`blockPlaced` / `blockBroken` / `blockBreakingStarted` /
+`blockBreakingStopped` events plus (placements and breaks only)
+`onBlockEditsApplied` → the world's persistence queue (`world_blocks` upsert
+on place, delete on break).
 Chunk streaming sends each chunk's blocks with its terrain in `terrainLoaded`.
 Generated tree/decoration blocks are breakable like player-placed ones.
 
@@ -40,7 +56,9 @@ swapping are covered by the `worlds-and-admin` skill.
 
 | File | Role |
 | --- | --- |
-| `../../stores/useBlocksStore.ts` | Cell-keyed store with **optimistic** local edits: the place/break shows immediately with a pending edit that the confirming `blockPlaced`/`blockBroken` settles, or that rolls back after `PENDING_BLOCK_EDIT_TTL_MS`. Chunk snapshots never overwrite a cell with an edit in flight. |
+| `../../stores/useBlocksStore.ts` | Cell-keyed store with **optimistic** local edits: the place (immediately) / break (when the local break timer runs out) shows with a pending edit that the confirming `blockPlaced`/`blockBroken` settles, or that rolls back after `PENDING_BLOCK_EDIT_TTL_MS`. Chunk snapshots never overwrite a cell with an edit in flight. `hasPendingBlockBreak()` is what keeps the mining loop from starting the next block before the last is confirmed. |
+| `../../stores/useBlockBreakingStore.ts` | uid → the block that player is breaking (`position`, `started_at_ms`, `duration_ms`); pure `blockBreakingProgress` / `crackStageForProgress` (`BLOCK_CRACK_STAGE_COUNT` = 10 stages). The local player's entry is written by the mining controller; others' come from `hooks/useHandleBlockBreakingEvents.ts` (`blockBreakingStarted` / `blockBreakingStopped`, `blockBroken` clears the cell, `playerLeft` clears the player). |
+| `BlockBreakingOverlay.tsx` | The Minecraft-style crack animation: one translucent shell cube per breaking entry (scaled a hair over the block, polygon-offset over its faces), its texture swapped through the destroy stages on the frame loop. Textures come from `../textures/crack-textures.ts` (a deterministic recipe: fissures radiating from the face centre, revealed further per stage, branches from the halfway stage; unit-tested to only ever grow) via `getCrackStageTexture`. |
 | `BlocksRenderer.tsx` | One `InstancedMesh` per block type *variant*; instance buffers grow in allocation steps, matrices written in a layout effect so growth never flashes. |
 | `block-instance-mesh.ts` | Writes instance matrices and recomputes the mesh bounding sphere (three.js computes it lazily once and never refreshes, so without this later chunks were frustum-culled with the first). |
 | `block-appearance.ts`, `block-colors.ts` | Shared geometry per shape and per-type materials (textured cube faces from the terrain texture recipes, alpha-tested plant sprites, flat grey stones, vertex-coloured bushes — foliage lumps merged with red berry lumps for `berry_bush`, so one instanced draw carries both colours). `block-appearance.test.ts` pins every standing shape inside its cell. |
@@ -49,18 +67,22 @@ swapping are covered by the `worlds-and-admin` skill.
 | `local-block-edit-checks.ts` | Mirrors the server's "no solid block through yourself" check so doomed placements are skipped rather than flashed. |
 | `../../items/BlockItemModel.tsx` | Held/dropped miniature of a block using the same geometry and material. |
 | `../../hooks/useHandleBlockUpdateEvents.ts` | Applies `blockPlaced`/`blockBroken` events. |
+| `../../controls/block-mining-controller.ts` | Hold-to-mine. While the left button is held, a frame loop keeps the break pointed at the block under the crosshair: a new target (or a hotbar change) sends `startBreakingBlock` and starts the local cracks paced by `getBlockBreakSeconds`; looking away / menus / pointer unlock / death / release sends `stopBreakingBlock`; each `MINING_SWING_INTERVAL_MS` plays the arm swing and the `mine_block` knock; when the local timer completes the block is broken optimistically and the loop waits for the server's `blockBroken` before starting the next block (the server breaks one block per player at a time, so an early start would replace an unfinished break). |
 
 Controls (`game/controls/useCombatControls.ts`): with a block item equipped,
-left click breaks the aimed block and right click places the held one
-(Minecraft convention); with anything that is not a weapon or spell focus
-(food, an inert item, or an empty hand) left click mines. Right click with
-food eats it (see `inventory-and-items`). Block edits trigger the
-`attacking` one-shot animation in both views.
+holding left click breaks the aimed block and right click places the held
+one (Minecraft convention); with anything that is not a weapon or spell
+focus (food, an inert item, or an empty hand) left click mines. `canItemMine`
+is the rule: a melee weapon that is also a tool (it has `mining_speed`, e.g.
+the axe) mines when the crosshair is on a block and swings otherwise; a
+plain weapon (the stick) always swings. Right click with food eats it (see
+`inventory-and-items`). Block edits trigger the `attacking` one-shot
+animation in both views.
 
 ## Adding a block type
 
-1. Add the id to `BLOCK_TYPES` and its definition (`solid`, `shape`) in `BlockType.ts`.
+1. Add the id to `BLOCK_TYPES` and its definition (`solid`, `shape`, `material`, `hardness`) in `BlockType.ts`.
 2. Give it a texture/sprite recipe in `game/world/textures/pixel-textures.ts` and a material case in `block-appearance.ts` (and a colour in `block-colors.ts` if flat-shaded); a new *shape* also needs a geometry case there (keep it inside the unit cell, standing on y = 0) and labels in `components/docs/item-wiki-stats.ts`. Re-run `scripts/render-item-icons.ts` if it has a sprite icon.
 3. Add the item that places it (`ItemTypeId` + registry entry with `use_action: { kind: "place_block", block_type }`) and its drop table entry in `block-drops.ts` — see the `inventory-and-items` skill.
 4. If a generator should emit it, extend `generateChunkBlocks` / `planChunkDecorations` in the `biome_v1` generator (see the `terrain` skill).
-5. Rebuild the common package and run `BlockEdits.test.ts`, `GameTickBlocks.test.ts` and the client block tests.
+5. Rebuild the common package and run `BlockEdits.test.ts`, `block-breaking.test.ts`, `GameTickBlocks.test.ts` and the client block tests.

@@ -8,7 +8,8 @@ import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
-import type { BreakBlockRequest } from "@/SocketEvents/BreakBlockRequest";
+import type { StartBreakingBlockRequest } from "@/SocketEvents/StartBreakingBlockRequest";
+import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -29,7 +30,9 @@ import {
   resolveMeleeAttack,
   resolveSpellCast,
   resolvePlaceBlock,
-  resolveBreakBlock,
+  resolveStartBreakingBlock,
+  resolveStopBreakingBlock,
+  advanceBlockBreaking,
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
   resolveConsumeInventoryItem,
@@ -295,6 +298,17 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_appearances[uid];
     delete this._state.player_inventories[uid];
     delete this._state.player_stats[uid];
+    // A break in progress goes with the player; tell the room to clear
+    // the cracks it was drawing for them
+    const breaking = this._state.block_breaking[uid];
+    if (breaking) {
+      delete this._state.block_breaking[uid];
+      this.blockEditLog.push({
+        kind: "blockBreakingStopped",
+        position: breaking.position,
+        by_uid: uid,
+      });
+    }
     this._state.users = this._state.users.filter((u) => u !== uid);
     this.logger.verbose(`Removed player '${uid}' from game state!`);
   }
@@ -741,8 +755,17 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     resolvePlaceBlock(this.blockEditSimulationOpts(), request);
   }
 
-  public applyBreakBlock(request: BreakBlockRequest): void {
-    resolveBreakBlock(this.blockEditSimulationOpts(), request);
+  public applyStartBreakingBlock(request: StartBreakingBlockRequest): void {
+    resolveStartBreakingBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  public applyStopBreakingBlock(request: StopBreakingBlockRequest): void {
+    resolveStopBreakingBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  /** One tick of mining for every player mid-break; completed breaks are logged. */
+  public advanceBlockBreaking(): void {
+    advanceBlockBreaking(this.blockEditSimulationOpts());
   }
 
   public drainBlockEdits(): readonly TBlockEditLogEntry[] {

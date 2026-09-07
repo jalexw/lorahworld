@@ -1,0 +1,22 @@
+import { describe, expect, test } from "bun:test";
+import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
+import { canItemMine } from "./useCombatControls";
+
+describe("canItemMine", () => {
+  test("an empty hand, block items and food mine", () => {
+    expect(canItemMine(null)).toBe(true);
+    expect(canItemMine(getItemTypeDefinition("dirt_block"))).toBe(true);
+    expect(canItemMine(getItemTypeDefinition("berries"))).toBe(true);
+    expect(canItemMine({ use_action: undefined })).toBe(true);
+  });
+
+  test("a plain melee weapon swings instead of mining, a melee tool mines", () => {
+    expect(canItemMine(getItemTypeDefinition("tree_stick"))).toBe(false);
+    expect(canItemMine(getItemTypeDefinition("stone_axe"))).toBe(true);
+  });
+
+  test("spell foci never mine", () => {
+    expect(canItemMine(getItemTypeDefinition("fire_staff"))).toBe(false);
+    expect(canItemMine(getItemTypeDefinition("water_staff"))).toBe(false);
+  });
+});

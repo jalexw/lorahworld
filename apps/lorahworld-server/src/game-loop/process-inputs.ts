@@ -151,8 +151,15 @@ export default function processInputs({
         state.applyPlaceBlock(input);
         continue;
 
-      case "breakBlock":
-        state.applyBreakBlock(input);
+      // Breaking takes time: the start records the player's in-progress
+      // break (or breaks a zero-hardness block at once) and the simulation
+      // ticks it to completion; the stop abandons it.
+      case "startBreakingBlock":
+        state.applyStartBreakingBlock(input);
+        continue;
+
+      case "stopBreakingBlock":
+        state.applyStopBreakingBlock(input);
         continue;
 
       // Inventory actions are discrete too: reordering slots from the

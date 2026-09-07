@@ -20,6 +20,8 @@ import type {
   AnnounceEntityDamagedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceBlockBreakingStartedEvent,
+  AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -114,6 +116,16 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public blockBroken(e: AnnounceBlockBrokenEvent): void {
     this.post({ type: "broadcast", event: "blockBroken", payload: e });
+    return;
+  }
+
+  public blockBreakingStarted(e: AnnounceBlockBreakingStartedEvent): void {
+    this.post({ type: "broadcast", event: "blockBreakingStarted", payload: e });
+    return;
+  }
+
+  public blockBreakingStopped(e: AnnounceBlockBreakingStoppedEvent): void {
+    this.post({ type: "broadcast", event: "blockBreakingStopped", payload: e });
     return;
   }
 

@@ -8,10 +8,18 @@ import {
   type MobTypeDefinition,
 } from "@lorahworld/common/Combat";
 import {
+  getBlockBreakSeconds,
   getItemTypeDefinition,
   listItemTypeDefinitions,
+  STONE_AXE_MINING_SPEED,
 } from "@lorahworld/common/Inventory";
-import { buildItemWikiStats, describeItemUseAction } from "./item-wiki-stats";
+import {
+  buildItemWikiStats,
+  describeItemUseAction,
+  describeMiningSpeed,
+} from "./item-wiki-stats";
+import { formatSeconds } from "./stat-formatting";
+import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import {
   buildSpellWikiStats,
   listItemTypesCastingSpell,
@@ -107,6 +115,33 @@ describe("buildItemWikiStats", () => {
         expect(buildItemWikiStats(definition).length).toBeGreaterThan(0);
       }
     }
+  });
+
+  test("a block item shows its hardness, material and the tools that speed it up", () => {
+    const wood = buildItemWikiStats(getItemTypeDefinition("wood_block"));
+    expect(statValue(wood, "Hardness")).toBe(
+      formatSeconds(getBlockTypeDefinition("WOOD_LOG").hardness),
+    );
+    expect(statValue(wood, "Material")).toBe("Wood");
+    expect(statValue(wood, "Best tools")).toBe(
+      `Stone Axe (${STONE_AXE_MINING_SPEED.wood}×, ${formatSeconds(getBlockBreakSeconds("WOOD_LOG", "stone_axe"))})`,
+    );
+    // Nothing speeds up stone yet, and grass is brushed aside instantly
+    const stone = buildItemWikiStats(getItemTypeDefinition("stone_block"));
+    expect(stone.some((stat) => stat.label === "Best tools")).toBe(false);
+    const grass = buildItemWikiStats(getItemTypeDefinition("tall_grass"));
+    expect(statValue(grass, "Hardness")).toBe("Instant");
+    expect(grass.some((stat) => stat.label === "Best tools")).toBe(false);
+  });
+
+  test("a tool lists its mining speeds, fastest first", () => {
+    const axe = buildItemWikiStats(getItemTypeDefinition("stone_axe"));
+    expect(statValue(axe, "Mining speed")).toBe("4× on Wood, 2× on Foliage");
+    expect(describeMiningSpeed({ foliage: 2, wood: 4 })).toBe(
+      "4× on Wood, 2× on Foliage",
+    );
+    const stick = buildItemWikiStats(getItemTypeDefinition("tree_stick"));
+    expect(stick.some((stat) => stat.label === "Mining speed")).toBe(false);
   });
 
   test("every item shows its stack size and, where a block drops it, the source", () => {

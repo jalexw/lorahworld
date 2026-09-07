@@ -12,6 +12,7 @@ import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } fro
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
+import { createBlockBreakingStateSchema } from "@/Blocks/BlockBreaking";
 import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
 import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
@@ -43,6 +44,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       terrain: TerrainMap.schema(z),
       // voxel blocks on the world lattice (generated trees + player builds)
       blocks: createWorldBlockDataSchema(z),
+      // uid => the block that player is currently breaking and how far along
+      // they are; ticked by the simulation, gone once the block gives way
+      block_breaking: z.record(uuidSchema, createBlockBreakingStateSchema(z)),
       // uid => id of the character the user is playing
       player_character_ids: z.record(uuidSchema, uuidSchema),
       // uid => name of the character the user is playing
@@ -77,6 +81,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_states: true,
       terrain: true,
       blocks: true,
+      block_breaking: true,
       player_appearances: true,
       player_character_ids: true,
       player_character_names: true,

@@ -3,6 +3,7 @@ import LorahworldServerGameStateBuilder, {
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
+import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 
@@ -18,6 +19,11 @@ export interface ISimulateResult {
    * landing, players collecting them, drops expiring).
    */
   inventoryLog: readonly TInventoryLogEntry[];
+  /**
+   * Block happenings from this tick's simulation: breaks that completed
+   * (the block gave way) or were abandoned (the player walked off, died).
+   */
+  blockEdits: readonly TBlockEditLogEntry[];
 }
 
 function simulate(
@@ -62,6 +68,13 @@ function simulateWithCombatLog(
   newState.updatePlayerPositions();
 
   /**
+   * Mining: one tick of progress on every block a player is breaking, from
+   * where they now stand (walking out of reach abandons the break); blocks
+   * that give way drop their items for the step below to fly and land.
+   */
+  newState.advanceBlockBreaking();
+
+  /**
    * Combat: regenerate mana, pay out the health regeneration of eaten food,
    * run mob AI (wander/chase/attack), fly projectiles into whatever they
    * hit, and top up the mob population. Players killed here are seen as
@@ -87,6 +100,7 @@ function simulateWithCombatLog(
     },
     combatLog: newState.drainCombatLog(),
     inventoryLog: newState.drainInventoryLog(),
+    blockEdits: newState.drainBlockEdits(),
   };
 }
 

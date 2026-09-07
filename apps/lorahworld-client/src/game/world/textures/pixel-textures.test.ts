@@ -10,6 +10,7 @@ import {
   rasterizeSprite,
   renderBlockFaceTexture,
   renderBerriesSprite,
+  renderStoneAxeSprite,
   renderBerryBushSprite,
   renderBushSprite,
   renderFlowerSprite,
@@ -166,6 +167,7 @@ describe("sprites", () => {
       renderBushSprite(),
       renderBerryBushSprite(),
       renderBerriesSprite(),
+      renderStoneAxeSprite(),
     ];
     for (const sprite of sprites) {
       expect(sprite.width).toBe(16);

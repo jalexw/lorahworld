@@ -63,7 +63,7 @@ export interface IPostTickBroadcastOptions {
   onChunkGenerated?: TOnChunkTerrainGenerated;
   // combat happenings from this tick (damage, projectiles, mob deaths)
   combatLog: readonly TCombatLogEntry[];
-  // blocks placed/broken by players this tick
+  // blocks placed/broken by players this tick, and breaks begun/abandoned
   blockEdits: readonly TBlockEditLogEntry[];
   // inventories that changed and dropped items that moved / vanished this
   // tick
@@ -400,6 +400,27 @@ export default function postTickBroadcast({
         case "blockBroken":
           broadcaster.blockBroken({
             type: "blockBroken",
+            world: world_id,
+            position: entry.position,
+            by_uid: entry.by_uid,
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
+        case "blockBreakingStarted":
+          broadcaster.blockBreakingStarted({
+            type: "blockBreakingStarted",
+            world: world_id,
+            position: entry.position,
+            by_uid: entry.by_uid,
+            duration_seconds: entry.duration_seconds,
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
+        case "blockBreakingStopped":
+          broadcaster.blockBreakingStopped({
+            type: "blockBreakingStopped",
             world: world_id,
             position: entry.position,
             by_uid: entry.by_uid,

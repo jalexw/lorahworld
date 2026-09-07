@@ -27,6 +27,7 @@ import {
   type FlowerVariant,
   type IPixelImage,
 } from "./pixel-textures";
+import { renderCrackStageTexture } from "./crack-textures";
 
 export interface IPixelTextureOptions {
   /** Repeat (terrain, block faces) or clamp (sprites) beyond [0, 1]. */
@@ -73,6 +74,7 @@ const terrainTextures = new Map<TerrainType, DataTexture>();
 const blockFaceTextures = new Map<BlockType, DataTexture | null>();
 const flowerTextures = new Map<FlowerVariant, DataTexture>();
 let tallGrassTexture: DataTexture | null = null;
+const crackStageTextures = new Map<number, DataTexture>();
 
 /** The tiling ground texture of a terrain type (see TERRAIN_TEXTURE_WORLD_SPAN). */
 export function getTerrainTexture(terrain_type: TerrainType): DataTexture {
@@ -117,6 +119,23 @@ export function getFlowerTexture(variant: FlowerVariant): DataTexture {
       mipmaps: false,
     });
     flowerTextures.set(variant, texture);
+  }
+  return texture;
+}
+
+/**
+ * The crack overlay of one block-breaking stage (see crack-textures.ts).
+ * Clamped, unmipmapped: it is draped over a single block at a time and read
+ * up close, so the pixel art should stay crisp.
+ */
+export function getCrackStageTexture(stage: number): DataTexture {
+  let texture = crackStageTextures.get(stage);
+  if (!texture) {
+    texture = createPixelTexture(renderCrackStageTexture(stage), {
+      wrap: "clamp",
+      mipmaps: false,
+    });
+    crackStageTextures.set(stage, texture);
   }
   return texture;
 }

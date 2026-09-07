@@ -19,6 +19,8 @@ import type {
   AnnounceEntityDamagedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceBlockBreakingStartedEvent,
+  AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -41,6 +43,8 @@ export interface IGameTickStateBroadcaster {
   entityDamaged(e: AnnounceEntityDamagedEvent): void;
   blockPlaced(e: AnnounceBlockPlacedEvent): void;
   blockBroken(e: AnnounceBlockBrokenEvent): void;
+  blockBreakingStarted(e: AnnounceBlockBreakingStartedEvent): void;
+  blockBreakingStopped(e: AnnounceBlockBreakingStoppedEvent): void;
   /**
    * A player's inventory is theirs alone, so the snapshot always goes to
    * that player's room.

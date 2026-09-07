@@ -9,6 +9,7 @@ export type { WikiStat, WikiStatListProps } from "./wiki-stat-list";
 export {
   DOCS_HOME_HREF,
   DOCS_NAVIGATION,
+  DOCS_TOOL_LINKS,
   isDocsNavigationEntryActive,
   listDocsArticleEntries,
 } from "./docs-navigation";

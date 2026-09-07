@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   Mountain,
+  Palette,
   PawPrint,
   Sparkles,
   Swords,
@@ -9,9 +10,10 @@ import {
 } from "lucide-react";
 
 /**
- * One page of the in-client wiki. The docs sidebar and the wiki's landing
- * page both render this list, so adding a wiki page is an entry here plus the
- * route under `app/docs/`.
+ * One destination in the wiki's navigation: a wiki page (`DOCS_NAVIGATION`)
+ * or a tool the wiki links out to (`DOCS_TOOL_LINKS`). The docs sidebar and
+ * the wiki's landing page both render these lists, so adding a wiki page is
+ * an entry here plus the route under `app/docs/`.
  */
 export interface DocsNavigationEntry {
   readonly href: string;
@@ -64,6 +66,21 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every way a world's landscape can be rolled, from the flat legacy plains to biomes.",
     icon: Mountain,
+  },
+];
+
+/**
+ * Pages outside the wiki that every wiki page links out to. Like the wiki
+ * itself these need neither an account nor a game server, so they are offered
+ * to a reader who has not signed in.
+ */
+export const DOCS_TOOL_LINKS: readonly DocsNavigationEntry[] = [
+  {
+    href: "/offline-character-appearance-editor",
+    label: "Character Editor",
+    description:
+      "Design a character's appearance in 3D without signing in, and carry it out as JSON.",
+    icon: Palette,
   },
 ];
 

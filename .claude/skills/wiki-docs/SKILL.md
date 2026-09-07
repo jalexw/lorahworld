@@ -23,6 +23,17 @@ landing page).
 Shared pieces: `docs-article-header.tsx`, `docs-sidebar-nav.tsx`,
 `wiki-stat-list.tsx`, `stat-formatting.ts`, `description.ts`.
 
+## Tool links
+
+`DOCS_TOOL_LINKS` in `docs-navigation.ts` is the second, smaller list beside
+`DOCS_NAVIGATION`: pages **outside** `/docs` that the wiki links out to
+because, like the wiki, they need neither an account nor a game server —
+today just the offline character editor
+(`/offline-character-appearance-editor`). They share the
+`DocsNavigationEntry` shape, so the sidebar renders them after a divider at
+the end of the page list and the landing page renders them as cards under
+"Try it yourself" (no entry count, since they document no registry).
+
 ## "Play now" button
 
 `app/docs/layout.tsx` renders `docs-play-now-fab.tsx` (a client component

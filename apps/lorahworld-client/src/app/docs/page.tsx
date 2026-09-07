@@ -18,6 +18,7 @@ import { listTestWorldTerrainGenerators } from "@lorahworld/common/TestWorlds";
 import { listPlayerStatDefinitions } from "@lorahworld/common/PlayerStats";
 import {
   DocsArticleHeader,
+  DOCS_TOOL_LINKS,
   listDocsArticleEntries,
   type DocsNavigationEntry,
 } from "@/components/docs";
@@ -43,6 +44,35 @@ function articleEntryCounts(): Record<string, string> {
   };
 }
 
+/** One navigation entry as a linked card. */
+function DocsEntryCard({
+  entry,
+  count,
+}: {
+  entry: DocsNavigationEntry;
+  count?: string | undefined;
+}): ReactElement {
+  const Icon = entry.icon;
+  return (
+    <Link href={entry.href} className="flex">
+      <Card className="w-full transition-colors hover:border-foreground/30 hover:bg-muted/40">
+        <CardHeader>
+          <CardTitle className="flex flex-row items-center gap-2 text-lg">
+            <Icon className="h-5 w-5 shrink-0" aria-hidden />
+            {entry.label}
+            {count && (
+              <span className="ml-auto text-sm font-normal text-muted-foreground">
+                {count}
+              </span>
+            )}
+          </CardTitle>
+          <CardDescription>{entry.description}</CardDescription>
+        </CardHeader>
+      </Card>
+    </Link>
+  );
+}
+
 export default function DocsIndexPage(): ReactElement {
   const counts: Record<string, string> = articleEntryCounts();
 
@@ -54,28 +84,22 @@ export default function DocsIndexPage(): ReactElement {
       />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {listDocsArticleEntries().map((entry: DocsNavigationEntry) => {
-          const Icon = entry.icon;
-          const count: string | undefined = counts[entry.href];
-          return (
-            <Link key={entry.href} href={entry.href} className="flex">
-              <Card className="w-full transition-colors hover:border-foreground/30 hover:bg-muted/40">
-                <CardHeader>
-                  <CardTitle className="flex flex-row items-center gap-2 text-lg">
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden />
-                    {entry.label}
-                    {count && (
-                      <span className="ml-auto text-sm font-normal text-muted-foreground">
-                        {count}
-                      </span>
-                    )}
-                  </CardTitle>
-                  <CardDescription>{entry.description}</CardDescription>
-                </CardHeader>
-              </Card>
-            </Link>
-          );
-        })}
+        {listDocsArticleEntries().map((entry: DocsNavigationEntry) => (
+          <DocsEntryCard
+            key={entry.href}
+            entry={entry}
+            count={counts[entry.href]}
+          />
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Try it yourself</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {DOCS_TOOL_LINKS.map((entry: DocsNavigationEntry) => (
+            <DocsEntryCard key={entry.href} entry={entry} />
+          ))}
+        </div>
       </section>
 
       <section className="flex flex-col gap-2">

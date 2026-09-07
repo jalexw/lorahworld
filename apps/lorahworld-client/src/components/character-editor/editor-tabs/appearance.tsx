@@ -104,7 +104,7 @@ export default function AppearanceTab(): ReactElement {
 
           <div>
             <label className="text-sm font-medium mb-2 block">Eye Style</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {EYE_TYPE_OPTIONS.map((type) => (
                 <Button
                   key={type}

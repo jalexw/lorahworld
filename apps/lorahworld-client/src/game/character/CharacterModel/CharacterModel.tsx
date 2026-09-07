@@ -96,6 +96,7 @@ function CharacterModel({
     appearance.eyeColor ?? DefaultCharacterAppearance.eyeColor;
   const eyeType: EyeType =
     appearance.eyeType ?? DefaultCharacterAppearance.eyeType;
+  const hasGlasses: boolean = appearance.hasGlasses ?? false;
 
   // Hair styles
   const hairStyle: HairStyle =
@@ -140,6 +141,7 @@ function CharacterModel({
                 eyeColor={eyeColor}
                 eyeType={eyeType}
                 eyeSize={eyeSize}
+                hasGlasses={hasGlasses}
                 hairStyle={hairStyle}
                 hairColor={hairColor}
               />

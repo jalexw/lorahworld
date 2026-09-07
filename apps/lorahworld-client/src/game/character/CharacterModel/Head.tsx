@@ -7,6 +7,8 @@ import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoi
 import { extend } from "@react-three/fiber";
 import { MeshStandardMaterial, SphereGeometry } from "three";
 import Hair from "./Hair";
+import Eyes from "./Eyes";
+import Glasses from "./Glasses";
 
 extend({
   MeshStandardMaterial,
@@ -19,19 +21,29 @@ export interface HeadProps {
   eyeSize: number;
   eyeColor: string;
   eyeType: EyeType;
+  hasGlasses: boolean;
   hairStyle: HairStyle;
   hairColor: string;
 }
 
 /**
- * Head, eyes, and hair, parented inside the animated `torso` group.
+ * Head, eyes, glasses, and hair, parented inside the animated `torso` group.
  *
  * The outer group is an unanimated "socket" placed at the head joint (relative
  * to the torso bottom); the named `head` group inside rests at the origin so
  * animation rotation tracks nod/turn the head around its joint — and the head
  * follows torso bobs and leans automatically.
  */
-function Head({ headScale, skinColor, eyeSize, eyeColor, eyeType, hairStyle, hairColor }: HeadProps): ReactElement {
+function Head({
+  headScale,
+  skinColor,
+  eyeSize,
+  eyeColor,
+  eyeType,
+  hasGlasses,
+  hairStyle,
+  hairColor,
+}: HeadProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
   const headPosition = jointPositions.head;
@@ -52,36 +64,15 @@ function Head({ headScale, skinColor, eyeSize, eyeColor, eyeType, hairStyle, hai
             <meshStandardMaterial color={skinColor} />
           </mesh>
 
-          {/** Eyes */}
-          <group name={BodyParts.eyes}>
-            {/* Left Eye */}
-            <mesh position={[-0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]} name={BodyParts.eyeLeft}>
-              {eyeType === "round" && <sphereGeometry args={[0.15, 8, 8]} />}
-              {eyeType === "oval" && <sphereGeometry args={[0.12, 8, 6]} />}
-              {eyeType === "star" && <sphereGeometry args={[0.15, 5, 5]} />}
-              <meshStandardMaterial color={eyeColor} />
-            </mesh>
+          <Eyes
+            eyeType={eyeType}
+            eyeColor={eyeColor}
+            eyeSize={eyeSize}
+            skinColor={skinColor}
+          />
 
-            {/* Right Eye */}
-            <mesh position={[0.25, 0.1, 0.6]} scale={[eyeSize, eyeSize, eyeSize]} name={BodyParts.eyeRight}>
-              {eyeType === "round" && <sphereGeometry args={[0.15, 8, 8]} />}
-              {eyeType === "oval" && <sphereGeometry args={[0.12, 8, 6]} />}
-              {eyeType === "star" && <sphereGeometry args={[0.15, 5, 5]} />}
-              <meshStandardMaterial color={eyeColor} />
-            </mesh>
+          {hasGlasses && <Glasses eyeType={eyeType} eyeSize={eyeSize} />}
 
-            {/* Eye pupils */}
-            <mesh position={[-0.25, 0.1, 0.65]} name={BodyParts.eyePupilLeft}>
-              <sphereGeometry args={[0.08, 8, 8]} />
-              <meshStandardMaterial color="#000000" />
-            </mesh>
-            <mesh position={[0.25, 0.1, 0.65]} name={BodyParts.eyePupilRight}>
-              <sphereGeometry args={[0.08, 8, 8]} />
-              <meshStandardMaterial color="#000000" />
-            </mesh>
-          </group>
-
-          {/* Hair */}
           <Hair
             hairStyle={hairStyle}
             hairColor={hairColor}

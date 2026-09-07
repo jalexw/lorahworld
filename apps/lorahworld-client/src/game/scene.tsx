@@ -10,7 +10,7 @@ import MobRenderer from "./world/mobs/MobRenderer";
 import ProjectileRenderer from "./world/projectiles/ProjectileRenderer";
 import DroppedItemsRenderer from "./world/items/DroppedItemsRenderer";
 import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
-import DayNightCycle from "./world/DayNightCycle";
+import WorldAtmosphere from "./world/atmosphere/WorldAtmosphere";
 import { useGameLoop } from "./hooks/useGameLoop";
 
 extend({ AmbientLight, DirectionalLight });
@@ -20,8 +20,8 @@ function Scene(): ReactElement {
 
   return (
     <>
-      {/** Sky color + world lighting, following the world's day/night cycle */}
-      <DayNightCycle />
+      {/** Sky, fog, lighting and rain, from the world's atmosphere, weather and clock */}
+      <WorldAtmosphere />
       {/** Renders static objects in the world */}
       <WorldRenderer />
       {/** Renders the user's character */}

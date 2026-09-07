@@ -22,7 +22,8 @@ import type {
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
-import type { TAdminPlayerCommand } from "@lorahworld/common/GameState";
+import type { TAdminPlayerCommand, TAdminWorldCommand } from "@lorahworld/common/GameState";
+import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -64,6 +65,7 @@ export class GameLoop implements IGameLoop {
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
     | TAdminPlayerCommand
+    | TAdminWorldCommand
   )[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
@@ -205,6 +207,14 @@ export class GameLoop implements IGameLoop {
       shouldStop: (): boolean => this.stopped,
       onStopped: this.onStopped,
     });
+  }
+
+  /**
+   * Switch the world's weather (an admin's `setWeather`): queued as a
+   * discrete action so it applies in game-loop order on the next tick.
+   */
+  public setWeather(weather: WeatherCondition): void {
+    this.actionInputQueue.push({ type: "setWeather", weather });
   }
 
   /**

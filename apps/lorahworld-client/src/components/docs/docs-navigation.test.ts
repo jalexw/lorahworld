@@ -27,6 +27,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/stats",
       "/docs/mobs",
       "/docs/terrain-generators",
+      "/docs/atmospheres",
     ]);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
@@ -46,6 +47,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/stats",
       "/docs/mobs",
       "/docs/terrain-generators",
+      "/docs/atmospheres",
     ]);
   });
 });

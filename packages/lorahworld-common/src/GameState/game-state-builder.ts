@@ -25,6 +25,12 @@ import type {
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
+import {
+  advanceWeather,
+  setWeather,
+  type TSetWeatherResult,
+} from "@/Atmosphere/weather-simulation";
+import type { ISetWeatherCommand } from "./admin-world-commands";
 import { groundSamplerForGameState } from "./ground-sampler";
 import {
   resolveMeleeAttack,
@@ -808,6 +814,38 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public maybeDespawnDistantMobs(): void {
     despawnDistantMobs(this.combatSimulationOpts());
+  }
+
+  /** Roll the world's weather forward one tick (see Atmosphere/weather-simulation.ts). */
+  public advanceWeather(): void {
+    const result = advanceWeather({
+      state: this._state,
+      tickrate: this.config.tickrate,
+    });
+    if (result.changed) {
+      this.logger.verbose(
+        `Weather in world '${this.world_id}' changed from ${result.changed.from} to ${result.changed.to}.`,
+      );
+    }
+  }
+
+  /** Admin `/weather`: switch the weather and start a fresh spell of it. */
+  public applySetWeather(command: ISetWeatherCommand): TSetWeatherResult {
+    const result = setWeather({
+      state: this._state,
+      tickrate: this.config.tickrate,
+      weather: command.weather,
+    });
+    if (result.ok) {
+      this.logger.log(
+        `Weather in world '${this.world_id}' set to ${result.weather} by an admin (was ${result.previous}).`,
+      );
+    } else {
+      this.logger.warn(
+        `Ignoring setWeather '${command.weather}' for world '${this.world_id}': its atmosphere '${this._state.atmosphere}' cannot have that weather.`,
+      );
+    }
+    return result;
   }
 
   public get currentPlayers(): Set<string> {

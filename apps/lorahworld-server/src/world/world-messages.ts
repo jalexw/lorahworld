@@ -62,6 +62,10 @@ import type {
   WorldId,
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
+import type {
+  AtmosphereTypeId,
+  WeatherCondition,
+} from "@lorahworld/common/Atmosphere";
 
 // ---------------------------------------------------------------------------
 // Main thread -> Worker
@@ -90,6 +94,9 @@ export interface IWorldInitMessage {
   // The world's ground / air movement friction (worlds row); defaults to the
   // shipped feel when unset.
   movement_friction?: WorldMovementFriction;
+  // The world's atmosphere type (worlds row); defaults to 'overworld' when
+  // unset. The world boots in the atmosphere's initial weather.
+  atmosphere?: AtmosphereTypeId;
 }
 
 /**
@@ -125,6 +132,16 @@ export interface IWorldSetTimeEpochMessage {
   world_time_epoch_ms: number;
 }
 
+/**
+ * Switches the world's weather (an admin's `setWeather` command). The main
+ * thread has already checked the world's atmosphere allows the condition;
+ * the loop applies it in game-loop order like any other discrete action.
+ */
+export interface IWorldSetWeatherMessage {
+  type: "setWeather";
+  weather: WeatherCondition;
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -134,6 +151,7 @@ export type TMainToWorkerMessage =
   | IWorldInitMessage
   | TWorldInputMessage
   | IWorldSetTimeEpochMessage
+  | IWorldSetWeatherMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------

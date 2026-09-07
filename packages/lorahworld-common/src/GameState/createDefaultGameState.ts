@@ -7,6 +7,12 @@ import {
   type WorldId,
 } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "./game-state-schema";
+import {
+  DEFAULT_ATMOSPHERE_TYPE_ID,
+  getAtmosphereTypeDefinition,
+  type AtmosphereTypeId,
+} from "@/Atmosphere/AtmosphereType";
+import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 
 /**
  * The per-world settings a fresh game state starts from (the world's `worlds`
@@ -18,6 +24,9 @@ export interface IDefaultGameStateWorldSettings {
   mob_despawning?: MobDespawningSetting;
   ground_friction?: number;
   air_friction?: number;
+  atmosphere?: AtmosphereTypeId;
+  /** Starting weather; defaults to the atmosphere type's initial condition. */
+  weather?: WeatherCondition;
 }
 
 export function createDefaultGameState(
@@ -27,6 +36,8 @@ export function createDefaultGameState(
   if (typeof world !== 'string') {
     throw new TypeError("Expected 'world' to be a string!");
   }
+  const atmosphere: AtmosphereTypeId =
+    settings.atmosphere ?? DEFAULT_ATMOSPHERE_TYPE_ID;
   const defaultGameState: ILorahworldServerGameState = {
     world,
     server_tick: 0,
@@ -60,6 +71,9 @@ export function createDefaultGameState(
       DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,
     air_friction:
       settings.air_friction ?? DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction,
+    atmosphere,
+    weather:
+      settings.weather ?? getAtmosphereTypeDefinition(atmosphere).weather.initial,
     player_inventories: {},
     dropped_items: {},
     player_stats: {},

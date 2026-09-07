@@ -7,6 +7,7 @@ import type {
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
 import type { NewWorldsTableRow } from "@/db/tables/worlds";
+import type { AtmosphereTypeId } from "@lorahworld/common/Atmosphere";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
 export interface IEnsureWorldExistsOpts {
@@ -19,6 +20,8 @@ export interface IEnsureWorldExistsOpts {
   mob_despawning: MobDespawningSetting;
   /** Movement friction for a newly created row (stored row wins). */
   movement_friction: WorldMovementFriction;
+  /** Atmosphere type for a newly created row (stored row wins). */
+  atmosphere: AtmosphereTypeId;
 }
 
 /**
@@ -40,6 +43,7 @@ export default async function ensureWorldExists(
     mob_despawning: opts.mob_despawning,
     ground_friction: opts.movement_friction.ground_friction,
     air_friction: opts.movement_friction.air_friction,
+    atmosphere: opts.atmosphere,
   };
   await db
     .insertInto("worlds")

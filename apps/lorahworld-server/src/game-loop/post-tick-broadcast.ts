@@ -362,6 +362,9 @@ export default function postTickBroadcast({
       // the server simulates with (fresh on join, after a swap, or a retune)
       ground_friction: state.ground_friction,
       air_friction: state.air_friction,
+      // ...as do the atmosphere and live weather the client draws from
+      atmosphere: state.atmosphere,
+      weather: state.weather,
     });
   }
   broadcastTime();

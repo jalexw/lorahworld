@@ -1,5 +1,7 @@
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
+import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
+import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
 import type { z as zod } from "zod";
 
 export function createWorldTimeSyncEventSchema(z: typeof zod) {
@@ -27,6 +29,14 @@ export function createWorldTimeSyncEventSchema(z: typeof zod) {
       air_friction: createMovementFrictionCoefficientSchema(z).describe(
         "The world's per-second air friction on players' horizontal velocity (0 = frictionless).",
       ),
+      // The world's atmosphere type and live weather ride on the per-tick
+      // sync too: the client draws sky, fog, light and rain from them.
+      atmosphere: createAtmosphereTypeIdSchema(z).describe(
+        "The world's atmosphere type (fixed per world; see Atmosphere/AtmosphereType.ts).",
+      ),
+      weather: createWeatherConditionSchema(z).describe(
+        "The world's current weather condition.",
+      ),
       type: z.literal("timeSync"),
     })
     .required({
@@ -37,6 +47,8 @@ export function createWorldTimeSyncEventSchema(z: typeof zod) {
       day_length: true,
       ground_friction: true,
       air_friction: true,
+      atmosphere: true,
+      weather: true,
       type: true,
     })
     .strict();

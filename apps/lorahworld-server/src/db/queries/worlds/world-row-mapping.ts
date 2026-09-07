@@ -14,6 +14,7 @@ import {
   type WorldTimeOverride,
 } from "@lorahworld/common/WorldDefinition";
 import { z } from "zod";
+import { DEFAULT_ATMOSPHERE_TYPE_ID } from "@lorahworld/common/Atmosphere";
 
 const worldDefinitionSchema = createWorldDefinitionSchema(z);
 
@@ -29,6 +30,7 @@ export const WORLD_ROW_COLUMNS = [
   "mob_despawning",
   "ground_friction",
   "air_friction",
+  "atmosphere",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -52,6 +54,9 @@ export interface ISelectedWorldRow {
   // surface as a string depending on the driver.
   ground_friction: string | number | null;
   air_friction: string | number | null;
+  // NOT NULL DEFAULT 'overworld' since migration 00013; null tolerated for
+  // rows read before the migration has been applied
+  atmosphere: string | null;
 }
 
 /**
@@ -104,6 +109,7 @@ export function parseWorldRow(
       row.air_friction === null
         ? DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction
         : Number(row.air_friction),
+    atmosphere: row.atmosphere ?? DEFAULT_ATMOSPHERE_TYPE_ID,
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

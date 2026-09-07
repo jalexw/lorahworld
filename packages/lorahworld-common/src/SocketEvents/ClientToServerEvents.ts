@@ -15,6 +15,8 @@ import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
+import type { SetWeatherResponse } from "./SetWeatherRequest";
+import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
@@ -79,6 +81,23 @@ export interface ClientToServerEvents {
     daylight_cycle: number,
     world: WorldId | undefined,
     ack: (response: SetTimeResponse) => void,
+  ) => void;
+  /**
+   * Admin command: switch a world's weather (`clear`, `cloudy`, `rain`) and
+   * start a fresh spell of it. `world` names the world — leaving it unset
+   * (undefined) targets every loaded world. Weather is live state, not
+   * persisted, so only worlds with a running worker are affected, and a
+   * world whose atmosphere can never have the condition (a cavern) is
+   * skipped and reported in `unsupported_worlds`.
+   *
+   * Refused (with a reason on the acknowledgement) for players that are not
+   * listed in the server's admins table; the server tolerates a client that
+   * omits the acknowledgement.
+   */
+  setWeather: (
+    weather: WeatherCondition,
+    world: WorldId | undefined,
+    ack: (response: SetWeatherResponse) => void,
   ) => void;
   /**
    * Admin command: list every world stored on the server, with creation time

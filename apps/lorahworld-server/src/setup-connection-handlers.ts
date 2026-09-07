@@ -28,6 +28,7 @@ import {
   createDropInventoryItemRequestSchema,
   createConsumeInventoryItemRequestSchema,
   createSetTimeRequestSchema,
+  createSetWeatherRequestSchema,
   createDeleteWorldRequestSchema,
   createSwapWorldRequestSchema,
   createHealPlayerRequestSchema,
@@ -45,6 +46,7 @@ import {
   type DropInventoryItemRequest,
   type ConsumeInventoryItemRequest,
   type SetTimeResponse,
+  type SetWeatherResponse,
   type QueryWorldsResponse,
   type WorldOverview,
   type DeleteWorldResponse,
@@ -69,6 +71,8 @@ import type { WorldManager } from "./world/WorldManager";
 import type { ICharacterStore } from "./characters/ICharacterStore";
 import type { IAdminStore } from "./admin/IAdminStore";
 import type { IWorldTimeController } from "./admin/WorldTimeController";
+import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
+import { isValidWeatherCondition, WEATHER_CONDITIONS } from "@lorahworld/common/Atmosphere";
 import type {
   IWorldDeletionController,
   IWorldDeletionResult,
@@ -97,6 +101,7 @@ const moveInventoryItemRequestSchema = createMoveInventoryItemRequestSchema(z);
 const dropInventoryItemRequestSchema = createDropInventoryItemRequestSchema(z);
 const consumeInventoryItemRequestSchema = createConsumeInventoryItemRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
+const setWeatherRequestSchema = createSetWeatherRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
 const healPlayerRequestSchema = createHealPlayerRequestSchema(z);
@@ -170,6 +175,8 @@ export interface ISetupConnectionHandlersOpts {
   admins: IAdminStore;
   /** Applies the admin setTime command (persistence + live worlds). */
   worldTime: IWorldTimeController;
+  /** Applies the admin setWeather command (live worlds only). */
+  worldWeather: IWorldWeatherController;
   /** Applies the admin deleteWorld command (kick + delete + regenerate). */
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */
@@ -191,6 +198,7 @@ export default function setupConnectionHandlers({
   characters,
   admins,
   worldTime,
+  worldWeather,
   worldDeletion,
   worldSwap,
   adminPlayerCommands,
@@ -812,6 +820,108 @@ export default function setupConnectionHandlers({
               `Error handling setTime: ${e instanceof Error ? e.message : String(e)}`,
             );
             respond({ ok: false, reason: "Failed to set the time." });
+          });
+      },
+    );
+
+    // Admin command: switch a world's weather (or every loaded world's when
+    // none is named). Weather is live state, so unloaded worlds are simply
+    // reported as such, and a world whose atmosphere cannot have the
+    // condition is skipped and named in the acknowledgement. Absorbs the
+    // same wire quirks as setTime (ack in the world's place, null for an
+    // explicit undefined).
+    socket.on(
+      "setWeather",
+      (
+        weather: string,
+        world?: WorldId | null | ((response: SetWeatherResponse) => void),
+        maybeAck?: (response: SetWeatherResponse) => void,
+      ): void => {
+        const ack: ((response: SetWeatherResponse) => void) | undefined =
+          typeof world === "function" ? world : maybeAck;
+        const world_id: WorldId | undefined =
+          world === undefined || world === null || typeof world === "function"
+            ? undefined
+            : world;
+        const respond = (response: SetWeatherResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(`Ignoring setWeather from socket '${socket.id}': no authenticated uid.`);
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+
+        const parsed = setWeatherRequestSchema.safeParse({
+          weather,
+          // `strict()` refuses an explicit undefined key, so only pass it when set
+          ...(world_id === undefined ? {} : { world: world_id }),
+        });
+        if (!parsed.success) {
+          error(`Received invalid setWeather request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason:
+              typeof weather === "string" && !isValidWeatherCondition(weather)
+                ? `Unknown weather '${weather}': expected one of ${WEATHER_CONDITIONS.join(", ")}.`
+                : "Invalid setWeather request.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then((isAdmin: boolean): void => {
+            if (!isAdmin) {
+              log(
+                `Refusing setWeather from player '${uid}': they are not an admin.`,
+              );
+              respond({
+                ok: false,
+                reason: "Only admins can set the weather.",
+              });
+              return;
+            }
+            const result = worldWeather.setWorldWeather({
+              weather: parsed.data.weather,
+              world: parsed.data.world ?? null,
+              admin_uid: uid,
+            });
+            if (result.applied.length === 0) {
+              if (parsed.data.world && result.not_loaded.length > 0) {
+                respond({
+                  ok: false,
+                  reason: `World '${parsed.data.world}' is not loaded; weather only applies to running worlds.`,
+                });
+              } else if (result.unsupported.length > 0) {
+                respond({
+                  ok: false,
+                  reason: `${result.unsupported.join(", ")} cannot have ${parsed.data.weather} weather (its atmosphere does not allow it).`,
+                });
+              } else {
+                respond({
+                  ok: false,
+                  reason: "There are no loaded worlds to set the weather in.",
+                });
+              }
+              return;
+            }
+            respond({
+              ok: true,
+              weather: parsed.data.weather,
+              worlds: [...result.applied],
+              unsupported_worlds: [...result.unsupported],
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling setWeather: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to set the weather." });
           });
       },
     );

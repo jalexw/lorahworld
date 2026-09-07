@@ -11,7 +11,10 @@ import type {
   PlayerLeftEvent,
   WorldJoinRequest,
 } from "@lorahworld/common/SocketEvents";
-import type { TAdminPlayerCommand } from "@lorahworld/common/GameState";
+import type {
+  TAdminPlayerCommand,
+  TAdminWorldCommand,
+} from "@lorahworld/common/GameState";
 
 export type TGameTickInput =
   | WorldJoinRequest
@@ -27,4 +30,6 @@ export type TGameTickInput =
   | ConsumeInventoryItemRequest
   // Admin per-player commands (heal, give item), answered through the
   // onAdminPlayerCommandResults hook
-  | TAdminPlayerCommand;
+  | TAdminPlayerCommand
+  // Admin whole-world commands (set weather), applied in queue order
+  | TAdminWorldCommand;

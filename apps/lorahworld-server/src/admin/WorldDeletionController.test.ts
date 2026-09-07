@@ -35,6 +35,7 @@ function storedWorld(
     mob_despawning: "distant",
     ground_friction: 6,
     air_friction: 1.2,
+    atmosphere: "overworld",
   };
 }
 
@@ -108,6 +109,7 @@ function setup(opts: ISetupOpts = {}) {
       default_mob_despawning: "distant",
       default_ground_friction: 6,
       default_air_friction: 1.2,
+      default_atmosphere: "overworld",
     },
     logger: noopLogger,
   });
@@ -189,6 +191,7 @@ describe("WorldDeletionController", () => {
         mob_spawning: "standard",
         mob_despawning: "distant",
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
+        atmosphere: "overworld",
       },
     ]);
     expect(notifications).toEqual([

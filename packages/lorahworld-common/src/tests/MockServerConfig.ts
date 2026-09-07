@@ -7,6 +7,7 @@ import {
 } from "@/LorahworldServerConfig";
 import { DEFAULT_TERRAIN_GENERATOR_ID } from "@/Terrain/ChunkTerrainGenerator";
 import { DEFAULT_WORLD_MOVEMENT_FRICTION } from "@/WorldDefinition";
+import { DEFAULT_ATMOSPHERE_TYPE_ID } from "@/Atmosphere/AtmosphereType";
 
 export const MockServerConfig: LorahworldServerConfig = {
   environment: 'test',
@@ -29,6 +30,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   default_mob_despawning: "distant",
   default_ground_friction: DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,
   default_air_friction: DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction,
+  default_atmosphere: DEFAULT_ATMOSPHERE_TYPE_ID,
 };
 
 export default MockServerConfig;

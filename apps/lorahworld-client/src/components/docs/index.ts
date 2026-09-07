@@ -46,6 +46,14 @@ export {
   terrainGeneratorWikiAnchorId,
 } from "./terrain-generator-wiki-stats";
 export {
+  atmosphereWikiAnchorId,
+  buildAtmosphereWikiStats,
+  buildWeatherConditionWikiStats,
+  describePossibleWeather,
+  isDefaultAtmosphere,
+  weatherConditionWikiAnchorId,
+} from "./atmosphere-wiki-stats";
+export {
   buildPlayerStatWikiStats,
   describePlayerStatEffect,
   listSpellsGovernedByStat,

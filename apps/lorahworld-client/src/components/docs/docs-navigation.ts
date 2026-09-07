@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  CloudRain,
   Mountain,
   PawPrint,
   Sparkles,
@@ -64,6 +65,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every way a world's landscape can be rolled, from the flat legacy plains to biomes.",
     icon: Mountain,
+  },
+  {
+    href: "/docs/atmospheres",
+    label: "Atmospheres",
+    description:
+      "Every atmosphere a world can have — open sky with weather, or a dark cavern — and the weather that rolls through it.",
+    icon: CloudRain,
   },
 ];
 

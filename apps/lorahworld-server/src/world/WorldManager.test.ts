@@ -107,6 +107,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
         mob_spawning: "standard",
         mob_despawning: "distant",
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
+        atmosphere: "overworld",
       };
     },
     createPersistenceQueue(worldId: string): WorldPersistenceQueue {

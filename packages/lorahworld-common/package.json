@@ -171,6 +171,16 @@
       "import": "./dist/WorldTime.js",
       "require": "./dist/WorldTime.js"
     },
+    "./Atmosphere": {
+      "types": "./dist/Atmosphere/index.d.ts",
+      "import": "./dist/Atmosphere/index.js",
+      "require": "./dist/Atmosphere/index.js"
+    },
+    "./Atmosphere/*": {
+      "types": "./dist/Atmosphere/*.d.ts",
+      "import": "./dist/Atmosphere/*.js",
+      "require": "./dist/Atmosphere/*.js"
+    },
     "./GameServerHttpRoutes": {
       "types": "./dist/GameServerHttpRoutes.d.ts",
       "import": "./dist/GameServerHttpRoutes.js",

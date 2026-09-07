@@ -4,6 +4,7 @@ import {
   parseGameServerPassword,
   parseInsecureUidAuthFlag,
   resolveDefaultMobDespawning,
+  resolveDefaultAtmosphere,
   resolveDefaultMobSpawning,
   resolveDefaultMovementFriction,
   resolveDefaultTerrainGeneratorId,
@@ -317,6 +318,41 @@ describe("resolveDefaultMobDespawning", () => {
   });
 });
 
+describe("resolveDefaultAtmosphere", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to the overworld for ordinary worlds when the variable is %p",
+    (raw_value) => {
+      expect(
+        resolveDefaultAtmosphere({ raw_value, default_world_id: "lorahworld" }),
+      ).toBe("overworld");
+    },
+  );
+
+  test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
+    "a default world id naming test world '%s' implies its own atmosphere",
+    (world_id) => {
+      expect(
+        resolveDefaultAtmosphere({ raw_value: undefined, default_world_id: world_id }),
+      ).toBe(resolveTestWorld(world_id)!.atmosphere);
+    },
+  );
+
+  test("'cavern' can be configured for any world (dungeon-style maps)", () => {
+    expect(
+      resolveDefaultAtmosphere({ raw_value: "cavern", default_world_id: "lorahworld" }),
+    ).toBe("cavern");
+    expect(
+      resolveDefaultAtmosphere({ raw_value: " cavern ", default_world_id: FLAT_TEST_WORLD_ID }),
+    ).toBe("cavern");
+  });
+
+  test("throws on an unknown atmosphere", () => {
+    expect(() =>
+      resolveDefaultAtmosphere({ raw_value: "underwater", default_world_id: "lorahworld" }),
+    ).toThrow(/DEFAULT_ATMOSPHERE/);
+  });
+});
+
 describe("resolveDefaultMovementFriction", () => {
   test.each([undefined, "", "   "])(
     "defaults to the shipped friction for ordinary worlds when both variables are %p",
@@ -417,6 +453,7 @@ describe("toPublicServerConfig", () => {
     default_mob_despawning: "distant",
     default_ground_friction: 6,
     default_air_friction: 1.2,
+    default_atmosphere: "overworld",
   };
 
   test("strips the server-only fields and keeps everything else", () => {

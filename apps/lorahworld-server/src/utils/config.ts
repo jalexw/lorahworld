@@ -30,6 +30,12 @@ import {
   MAX_MOVEMENT_FRICTION,
 } from "@lorahworld/common/physics";
 import { resolveTestWorld } from "@lorahworld/common/TestWorlds";
+import {
+  ATMOSPHERE_TYPE_IDS,
+  DEFAULT_ATMOSPHERE_TYPE_ID,
+  isValidAtmosphereTypeId,
+  type AtmosphereTypeId,
+} from "@lorahworld/common/Atmosphere";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
 
@@ -190,6 +196,42 @@ export function resolveDefaultMobDespawning(opts: {
 function parseMobDespawning(default_world_id: string): MobDespawningSetting {
   return resolveDefaultMobDespawning({
     raw_value: process.env.DEFAULT_MOB_DESPAWNING,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default atmosphere type from the environment. Pure so it can
+ * be unit tested.
+ *
+ * Mirrors {@link resolveDefaultMobSpawning}: when DEFAULT_ATMOSPHERE is unset
+ * and the default world id names one of the hardcoded test worlds, the test
+ * world's own atmosphere wins — otherwise worlds default to the open-sky
+ * 'overworld'.
+ */
+export function resolveDefaultAtmosphere(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): AtmosphereTypeId {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.atmosphere;
+    }
+    return DEFAULT_ATMOSPHERE_TYPE_ID;
+  }
+  if (!isValidAtmosphereTypeId(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_ATMOSPHERE' must be one of: ${ATMOSPHERE_TYPE_IDS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseAtmosphere(default_world_id: string): AtmosphereTypeId {
+  return resolveDefaultAtmosphere({
+    raw_value: process.env.DEFAULT_ATMOSPHERE,
     default_world_id,
   });
 }
@@ -426,6 +468,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_mob_despawning: parseMobDespawning(default_world_id),
     default_ground_friction: default_movement_friction.ground_friction,
     default_air_friction: default_movement_friction.air_friction,
+    default_atmosphere: parseAtmosphere(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

@@ -25,6 +25,7 @@ import DbCharacterStore from "@/characters/DbCharacterStore";
 import DbAdminStore from "@/admin/DbAdminStore";
 import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldTimeController from "@/admin/WorldTimeController";
+import WorldWeatherController from "@/admin/WorldWeatherController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
@@ -100,6 +101,7 @@ export default async function main(): Promise<void> {
       ground_friction: config.default_ground_friction,
       air_friction: config.default_air_friction,
     },
+    atmosphere: config.default_atmosphere,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(
@@ -201,6 +203,11 @@ export default async function main(): Promise<void> {
     config,
     logger: LOGGER,
   });
+  // Weather is live state: the controller only talks to loaded workers.
+  const worldWeatherController = new WorldWeatherController({
+    worlds: worldManager,
+    logger: LOGGER,
+  });
   const worldDeletionController = new WorldDeletionController({
     worlds: worldManager,
     deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
@@ -230,6 +237,7 @@ export default async function main(): Promise<void> {
     characters: characterStore,
     admins: adminStore,
     worldTime: worldTimeController,
+    worldWeather: worldWeatherController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands: adminPlayerCommandController,

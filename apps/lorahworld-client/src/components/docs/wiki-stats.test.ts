@@ -1,5 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
+  getAtmosphereTypeDefinition,
+  getWeatherConditionDefinition,
+  listAtmosphereTypeDefinitions,
+} from "@lorahworld/common/Atmosphere";
+import {
+  atmosphereWikiAnchorId,
+  buildAtmosphereWikiStats,
+  buildWeatherConditionWikiStats,
+  isDefaultAtmosphere,
+  weatherConditionWikiAnchorId,
+} from "./atmosphere-wiki-stats";
+import {
   getMobTypeDefinition,
   getSpellDefinition,
   listMobTypeDefinitions,
@@ -305,6 +317,7 @@ describe("terrain generator wiki stats", () => {
     );
     expect(statValue(stats, "Serves test world")).toBe(BRIDGE_TEST_WORLD_ID);
     expect(statValue(stats, "Mob spawning")).toBe("Peaceful");
+    expect(statValue(stats, "Atmosphere")).toBe("Overworld");
     // The bridge deck is generated voxel blocks
     expect(statValue(stats, "Voxel decorations")).toBe("Yes");
   });
@@ -336,5 +349,49 @@ describe("terrain generator wiki stats", () => {
     );
     expect(statValue(stats, "Surface")).toBe("One flat plane at height 0");
     expect(statValue(stats, "Voxel decorations")).toBe("None");
+  });
+});
+
+describe("buildAtmosphereWikiStats", () => {
+  test("every atmosphere type documents its daylight cycle, weather and fog", () => {
+    for (const atmosphere of listAtmosphereTypeDefinitions()) {
+      const stats = buildAtmosphereWikiStats(atmosphere);
+      expect(statValue(stats, "Daylight cycle")).toBeDefined();
+      expect(statValue(stats, "Weather")).toBeDefined();
+      expect(statValue(stats, "Fog")).toBeDefined();
+      expect(atmosphereWikiAnchorId(atmosphere.id)).toBe(`atmosphere-${atmosphere.id}`);
+    }
+  });
+
+  test("the overworld is the default, follows the clock and cycles through every condition", () => {
+    const overworld = getAtmosphereTypeDefinition("overworld");
+    expect(isDefaultAtmosphere(overworld)).toBe(true);
+    const stats = buildAtmosphereWikiStats(overworld);
+    expect(statValue(stats, "Daylight cycle")).toBe("Follows the world clock");
+    expect(statValue(stats, "Weather")).toBe("Clear, Cloudy, Rain");
+    expect(statValue(stats, "Weather spell length")).toBeDefined();
+    expect(statValue(stats, "Fog")).toBe("None");
+  });
+
+  test("a cavern has no daylight, fixed weather and fog", () => {
+    const cavern = getAtmosphereTypeDefinition("cavern");
+    expect(isDefaultAtmosphere(cavern)).toBe(false);
+    const stats = buildAtmosphereWikiStats(cavern);
+    expect(statValue(stats, "Daylight cycle")).toBe("None");
+    expect(statValue(stats, "Weather")).toBe("Clear");
+    expect(stats.some((stat) => stat.label === "Weather spell length")).toBe(false);
+    expect(statValue(stats, "Fog")).not.toBe("None");
+  });
+
+  test("weather conditions quote their registry modifiers", () => {
+    const rain = buildWeatherConditionWikiStats(getWeatherConditionDefinition("rain"));
+    expect(statValue(rain, "Precipitation")).toBe("Rain");
+    expect(statValue(rain, "Light")).toBe(
+      `${Math.round(getWeatherConditionDefinition("rain").light_multiplier * 100)}%`,
+    );
+    const clear = buildWeatherConditionWikiStats(getWeatherConditionDefinition("clear"));
+    expect(statValue(clear, "Precipitation")).toBe("None");
+    expect(statValue(clear, "Overcast")).toBe("0%");
+    expect(weatherConditionWikiAnchorId("rain")).toBe("weather-rain");
   });
 });

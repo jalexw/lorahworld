@@ -1,0 +1,129 @@
+import { describe, expect, test } from "bun:test";
+import { Box3, type BufferGeometry } from "three";
+import { validEyeTypes, type EyeType } from "@lorahworld/common/player";
+import {
+  createHeartShape,
+  createStarShape,
+  EYE_STYLE_REGISTRY,
+  EYE_STYLES,
+  getEyeStyle,
+} from "./eye-style-registry";
+import { EYE_FRONT_Z, EYE_SOCKET_X } from "./eye-layout";
+
+function boundsOf(geometry: BufferGeometry): Box3 {
+  geometry.computeBoundingBox();
+  return geometry.boundingBox!.clone();
+}
+
+describe("eye style registry", () => {
+  test("draws every eye style the shared schema allows", () => {
+    for (const eyeType of validEyeTypes) {
+      expect(getEyeStyle(eyeType).id).toBe(eyeType);
+    }
+    expect(EYE_STYLES.map((style) => style.id)).toEqual([...validEyeTypes]);
+  });
+
+  test.each([...validEyeTypes])(
+    "%s: the pupil pokes out in front of the eyeball",
+    (eyeType: EyeType) => {
+      const style = EYE_STYLE_REGISTRY[eyeType];
+      const eyeFront: number = boundsOf(style.getEyeGeometry()).max.z;
+      const pupilFront: number =
+        style.pupilZ + boundsOf(style.getPupilGeometry()).max.z;
+
+      // A pupil buried inside the eyeball is invisible — which is what the
+      // old fixed-size pupil did once the eye grew past it.
+      expect(pupilFront).toBeGreaterThan(eyeFront);
+      // ...but it stays a feature on the eye's surface, not a nose.
+      expect(pupilFront - eyeFront).toBeLessThan(0.08);
+    },
+  );
+
+  test.each([...validEyeTypes])(
+    "%s: the eyeball reaches the shared front plane the pupil and glasses are fitted to",
+    (eyeType: EyeType) => {
+      const bounds: Box3 = boundsOf(EYE_STYLE_REGISTRY[eyeType].getEyeGeometry());
+      expect(bounds.max.z).toBeCloseTo(EYE_FRONT_Z, 2);
+      // The back of the eyeball stays inside the head.
+      expect(bounds.min.z).toBeLessThan(0);
+    },
+  );
+
+  test.each([...validEyeTypes])(
+    "%s: `extent` is the eyeball's true reach from the socket, and it clears the other eye",
+    (eyeType: EyeType) => {
+      const style = EYE_STYLE_REGISTRY[eyeType];
+      const bounds: Box3 = boundsOf(style.getEyeGeometry());
+      const reach: number = Math.max(
+        Math.abs(bounds.min.x),
+        Math.abs(bounds.max.x),
+        Math.abs(bounds.min.y),
+        Math.abs(bounds.max.y),
+      );
+
+      expect(style.extent).toBeGreaterThanOrEqual(reach - 0.01);
+      expect(style.extent).toBeLessThanOrEqual(reach + 0.03);
+      // Two size-1 eyes never touch across the nose.
+      expect(style.extent).toBeLessThan(EYE_SOCKET_X);
+    },
+  );
+
+  test("the eye styles are visibly different shapes", () => {
+    const round = boundsOf(EYE_STYLE_REGISTRY.round.getEyeGeometry());
+    const oval = boundsOf(EYE_STYLE_REGISTRY.oval.getEyeGeometry());
+    const star = boundsOf(EYE_STYLE_REGISTRY.star.getEyeGeometry());
+
+    // An oval is taller than it is wide; a round eye is not.
+    expect(oval.max.y - oval.min.y).toBeGreaterThan(oval.max.x - oval.min.x);
+    expect(round.max.y - round.min.y).toBeCloseTo(round.max.x - round.min.x, 5);
+    // A star is a flat plate: much wider than it is deep.
+    expect(star.max.x - star.min.x).toBeGreaterThan(star.max.z - star.min.z);
+  });
+
+  test("the sleepy lid covers the top of the eyeball and leaves the bottom showing", () => {
+    const sleepy = EYE_STYLE_REGISTRY.sleepy;
+    const lid: Box3 = boundsOf(sleepy.getLidGeometry!());
+    const eye: Box3 = boundsOf(sleepy.getEyeGeometry());
+
+    expect(lid.max.y).toBeGreaterThanOrEqual(eye.max.y);
+    expect(lid.min.y).toBeLessThan(0);
+    expect(lid.min.y).toBeGreaterThan(eye.min.y);
+    // The lid sits on the outside of the eyeball.
+    expect(lid.max.z).toBeGreaterThan(eye.max.z);
+  });
+
+  test("geometry is built once per style and shared", () => {
+    for (const style of EYE_STYLES) {
+      expect(style.getEyeGeometry()).toBe(style.getEyeGeometry());
+      expect(style.getPupilGeometry()).toBe(style.getPupilGeometry());
+    }
+  });
+});
+
+describe("eye outlines", () => {
+  test("a star has five points, the first straight up", () => {
+    const points = createStarShape(1, 0.5).getPoints(1);
+    // 10 corners plus the closing point back at the start.
+    expect(points).toHaveLength(11);
+    expect(points[0]!.x).toBeCloseTo(0);
+    expect(points[0]!.y).toBeCloseTo(1);
+    const outer = points.filter((_, index) => index % 2 === 0 && index < 10);
+    for (const corner of outer) {
+      expect(Math.hypot(corner.x, corner.y)).toBeCloseTo(1);
+    }
+  });
+
+  test("a heart is symmetric, with its point at the bottom", () => {
+    const points = createHeartShape(0.4, 0.4).getPoints(6);
+    const xs = points.map((point) => point.x);
+    const ys = points.map((point) => point.y);
+
+    expect(Math.min(...xs)).toBeCloseTo(-0.2, 2);
+    expect(Math.max(...xs)).toBeCloseTo(0.2, 2);
+    expect(Math.min(...ys)).toBeCloseTo(-0.2, 2);
+    expect(Math.max(...ys)).toBeCloseTo(0.2, 2);
+    // The lowest point is on the centre line.
+    const lowest = points.reduce((a, b) => (a.y < b.y ? a : b));
+    expect(lowest.x).toBeCloseTo(0);
+  });
+});

@@ -16,7 +16,8 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
 | `player/PlayerModelShape.ts` | Joint layout; `{ bodyType }` narrows the shoulder joints for the female build. Joint heights are identical across body types, so body type never affects physics or combat. |
-| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx`, `Hair.tsx`, `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx` (head sphere + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`), `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
 | `Combat/character-metrics.ts` (common) | Cast height and hitbox scaled by height for the server. |
 
 Everything body-anchored is a scale-1 constant × the height scale: spell
@@ -25,6 +26,35 @@ first-person eye level, the third-person aim ray, block-targeting ray, and
 headshot framing. The uniform parent scale is what keeps hand-authored clips
 honest (their position tracks scale with the limbs) and scales held items
 with the hand.
+
+### Eyes and glasses
+
+Eye sockets live in `eye-layout.ts` (`EYE_SOCKET_*`, head space, +z is the
+face). Every style in `eye-style-registry.ts` is authored in *unit eye
+space* — an eye of size 1 centred on its socket whose eyeball reaches
+`EYE_FRONT_Z` — as memoized, shared geometry: an eyeball (eye colour), a
+pupil placed at the style's `pupilZ` (black), an optional skin-coloured lid
+(`sleepy`), and an `extent` (how far the eyeball reaches from the socket).
+`Eyes.tsx` scales that whole space by the appearance's `eyeSize`, so the
+pupil stays on the surface of a big eye instead of sinking inside it (the
+old fixed-size pupil did). `EYE_STYLE_REGISTRY` is a `Record<EyeType, …>`,
+so a new id in common's `valid-eye-styles.ts` is a client type error until
+it has a definition; the registry test then pins that the pupil pokes out
+past the eyeball, that the eyeball reaches the shared front plane, and that
+`extent` is honest. Styles: `round`, `oval`, `star`, `heart` (flat extruded
+outlines), `cat` (slit pupil), `square` (blocky), `sleepy` (drooping lid).
+
+`hasGlasses` draws `Glasses.tsx`: `getGlassesLayout` sizes the lens rings
+from the style's `extent × eyeSize` (capped at `MAX_LENS_RADIUS` so they
+never cross the nose) and floats the lens plane just in front of the
+eyeballs; the frame (rings, bridge, temples back to the sides of the head)
+and the tinted lens discs are merged geometries built per character and
+disposed on change. The editor's glasses toggle is in the "Extra" tab.
+
+**Adding an eye style:** add the id to `valid-eye-styles.ts` (common; rebuild
+it), add an `EyeStyleDefinition` to `EYE_STYLE_REGISTRY`, run the registry
+test. The editor's style buttons and "Randomize Character" walk
+`validEyeTypes`, so nothing else changes.
 
 ## Animations (`game/character/CharacterAnimations/`)
 

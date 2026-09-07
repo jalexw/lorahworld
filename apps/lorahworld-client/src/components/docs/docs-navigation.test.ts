@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   DOCS_HOME_HREF,
   DOCS_NAVIGATION,
+  DOCS_TOOL_LINKS,
   isDocsNavigationEntryActive,
   listDocsArticleEntries,
   type DocsNavigationEntry,
@@ -47,6 +48,27 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/mobs",
       "/docs/terrain-generators",
     ]);
+  });
+});
+
+describe("DOCS_TOOL_LINKS", () => {
+  test("offers the offline character editor", () => {
+    expect(DOCS_TOOL_LINKS.map((entry) => entry.href)).toEqual([
+      "/offline-character-appearance-editor",
+    ]);
+  });
+
+  test("every tool link leads out of the wiki and is described", () => {
+    const pageHrefs: Set<string> = new Set(
+      DOCS_NAVIGATION.map((entry) => entry.href),
+    );
+    for (const entry of DOCS_TOOL_LINKS) {
+      expect(entry.href.startsWith("/")).toBe(true);
+      expect(entry.href.startsWith(DOCS_HOME_HREF)).toBe(false);
+      expect(pageHrefs.has(entry.href)).toBe(false);
+      expect(entry.label.length).toBeGreaterThan(0);
+      expect(entry.description.length).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type {
   AnnounceEntityDamagedEvent,
+  AnnounceEntityHealedEvent,
   AnnounceMobDespawnedEvent,
   AnnounceMobStateEvent,
   AnnounceProjectileRemovedEvent,
@@ -19,9 +20,10 @@ import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
 
 /**
  * Subscribes to every combat-related server event: per-tick mob snapshots,
- * mob despawns, projectile spawns/removals, and damage notifications. State
- * flows into the mob/projectile/effect stores, which the scene renders from;
- * damage to the local player additionally plays the take-damage sound.
+ * mob despawns, projectile spawns/removals, and damage and healing
+ * notifications. State flows into the mob/projectile/effect stores, which
+ * the scene renders from; damage to the local player additionally plays the
+ * take-damage sound, and healing landing on them the heal chime.
  */
 export default function useHandleCombatEvents(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -81,11 +83,21 @@ export default function useHandleCombatEvents(): void {
       }
     }
 
+    function onEntityHealed(event: AnnounceEntityHealedEvent): void {
+      if (cancel) return;
+      // A glow blooms from whoever was mended, mob or player alike
+      useCombatEffectsStore.getState().spawnEffect("heal_glow", event.position);
+      if (event.target.kind === "player" && event.target.uid === uid) {
+        playSoundEffect("healed");
+      }
+    }
+
     connection.io.on("mobStateUpdated", onMobStateUpdated);
     connection.io.on("mobDespawned", onMobDespawned);
     connection.io.on("projectileSpawned", onProjectileSpawned);
     connection.io.on("projectileRemoved", onProjectileRemoved);
     connection.io.on("entityDamaged", onEntityDamaged);
+    connection.io.on("entityHealed", onEntityHealed);
 
     return function unsubscribe(): void {
       cancel = true;
@@ -94,6 +106,7 @@ export default function useHandleCombatEvents(): void {
       connection.io.off("projectileSpawned", onProjectileSpawned);
       connection.io.off("projectileRemoved", onProjectileRemoved);
       connection.io.off("entityDamaged", onEntityDamaged);
+      connection.io.off("entityHealed", onEntityHealed);
     };
   }, [connectionRef, uid]);
 }

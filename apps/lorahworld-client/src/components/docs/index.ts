@@ -29,6 +29,8 @@ export {
 } from "./item-wiki-stats";
 export {
   buildSpellWikiStats,
+  describeSpellEffect,
+  describeSpellPower,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
   spellProjectileRange,
@@ -46,6 +48,14 @@ export {
   isTestWorldFixtureGenerator,
   terrainGeneratorWikiAnchorId,
 } from "./terrain-generator-wiki-stats";
+export {
+  atmosphereWikiAnchorId,
+  buildAtmosphereWikiStats,
+  buildWeatherConditionWikiStats,
+  describePossibleWeather,
+  isDefaultAtmosphere,
+  weatherConditionWikiAnchorId,
+} from "./atmosphere-wiki-stats";
 export {
   buildPlayerStatWikiStats,
   describePlayerStatEffect,

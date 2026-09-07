@@ -13,8 +13,13 @@ import {
   type GiveItemResponse,
   type HealPlayerResponse,
   type SetTimeResponse,
+  type SetWeatherResponse,
   type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
+import {
+  isValidWeatherCondition,
+  WEATHER_CONDITIONS,
+} from "@lorahworld/common/Atmosphere";
 import {
   getItemTypeDefinition,
   isItemTypeId,
@@ -63,6 +68,9 @@ export const CHAT_PING_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /time waits for the server's acknowledgement before giving up. */
 export const SET_TIME_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/** How long /weather waits for the server's acknowledgement before giving up. */
+export const SET_WEATHER_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /world waits for the server's acknowledgement before giving up. */
 export const SWAP_WORLD_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -187,6 +195,7 @@ export function parseChatCommandInput(
 }
 
 const TIME_USAGE: string = `/time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`;
+const WEATHER_USAGE: string = `/weather <${WEATHER_CONDITIONS.join("|")}> [world]`;
 const WORLD_USAGE: string = "/world <world_id> [create]";
 const PORTAL_USAGE: string = "/portal <world_id|clear>";
 const HEAL_USAGE: string = "/heal [player]";
@@ -261,6 +270,52 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
         .catch((e: unknown): void => {
           addSystemMessage(
             `Setting the time failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
+  },
+  // Admin only; the server refuses the command for everyone else and the
+  // refusal is printed like any other result. Weather is live state: only
+  // loaded worlds are affected, and a world whose atmosphere cannot have the
+  // condition (a cavern) is skipped and named in the result.
+  weather: {
+    usage: WEATHER_USAGE,
+    description:
+      "Set the weather (admins only; every loaded world unless one is named).",
+    run: (args, { connection, addSystemMessage }): void => {
+      const [rawWeather, world] = args;
+      if (!rawWeather) {
+        addSystemMessage(`Usage: ${WEATHER_USAGE}`);
+        return;
+      }
+      const weather: string = rawWeather.toLowerCase();
+      if (!isValidWeatherCondition(weather)) {
+        addSystemMessage(
+          `'${rawWeather}' is not a weather condition: expected one of ${WEATHER_CONDITIONS.join(", ")}.`,
+        );
+        return;
+      }
+      connection
+        .setWeather(
+          weather,
+          world as WorldId | undefined,
+          SET_WEATHER_TIMEOUT_MS,
+        )
+        .then((response: SetWeatherResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not set the weather: ${response.reason}`);
+            return;
+          }
+          addSystemMessage(
+            `Set the weather to ${response.weather} in ${response.worlds.join(", ")}.` +
+              (response.unsupported_worlds.length > 0
+                ? ` Skipped ${response.unsupported_worlds.join(", ")}: atmosphere cannot have ${response.weather}.`
+                : ""),
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Setting the weather failed: ${e instanceof Error ? e.message : String(e)}`,
           );
         });
     },

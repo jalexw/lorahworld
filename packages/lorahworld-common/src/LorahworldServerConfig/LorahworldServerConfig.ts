@@ -9,6 +9,7 @@ import {
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
+import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 
 export const MIN_TICKRATE = 20 as const satisfies number;
 /**
@@ -97,6 +98,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_air_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second air friction used for the default world and new worlds without one specified (see physics/MovementFriction.ts).",
       ),
+      default_atmosphere: createAtmosphereTypeIdSchema(z).describe(
+        "Atmosphere type used for the default world and new worlds without one specified ('overworld' open sky with weather, 'cavern' dark cave with none).",
+      ),
 
     })
     .required({
@@ -120,6 +124,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_mob_despawning: true,
       default_ground_friction: true,
       default_air_friction: true,
+      default_atmosphere: true,
     })
     .strict();
 }

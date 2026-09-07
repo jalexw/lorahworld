@@ -11,16 +11,17 @@ and `GameState/simulation/`.
 | File | Role |
 | --- | --- |
 | `Combat/combat-constants.ts` | Tuning: melee damage/range/arc/cooldown, `SPELL_CAST_HEIGHT` + forward offset, `MANA_REGEN_PER_SECOND`, player hitbox, mob spawn caps/interval/radii, `MOB_DESPAWN_DISTANCE` + `MOB_DESPAWN_AFTER_SECONDS`, wander timings, `secondsToTicks`. |
-| `Combat/Spell.ts` | `SpellId` + `SPELLS` (`fireball`, `waterball`, `wind_gust`, `rock_blast` — one per magic school): per spell the mana cost, cooldown, `icon_path` (under the client's `public/spells/`), `projectile` config (type, damage, speed, lifetime, hit radius) and `governing_stat` (the caster's magic stat that scales its damage). The four are tuned as a spread: the wind gust is the cheapest, fastest and weakest, the rock blast the dearest, slowest and hardest hitting, fire and water in between. |
+| `Combat/Spell.ts` | `SpellId` + `SPELLS`: per spell the mana cost, cooldown, `icon_path` (under the client's `public/spells/`), `governing_stat` (the caster's magic stat that scales its damage or healing) and an `effect` — a `SpellEffect` union: `{ kind: "projectile", projectile_type_id, impact, speed, lifetime_seconds, hit_radius }` (the `impact` is `{ kind: "damage" \| "heal", amount }`) or `{ kind: "self_heal", heal_amount }`. `getSpellProjectile(spell)` narrows to the projectile config or `null`. The elemental four (`fireball`, `waterball`, `wind_gust`, `rock_blast`, one per school) are damaging projectiles tuned as a spread: the wind gust is the cheapest, fastest and weakest, the rock blast the dearest, slowest and hardest hitting, fire and water in between. Life magic has two spells sharing one school: `healing_orb` (a *healing* projectile that mends the first entity it touches, mob or player, never its caster) and `mend` (a self-heal, refused at full health so the mana is kept). |
 | `Combat/MobType.ts` | `MOB_TYPES` (`slime`, `imp`): stats only. |
-| `Combat/ServerMobState.ts`, `ServerProjectileState.ts` | Zod schemas for the `mobs` and `projectiles` records in the game state (a mob's optional `far_from_players_since_tick` is its despawn clock); `projectileTypeIds` lists one projectile type per spell. |
+| `Combat/ServerMobState.ts`, `ServerProjectileState.ts` | Zod schemas for the `mobs` and `projectiles` records in the game state (a mob's optional `far_from_players_since_tick` is its despawn clock); `projectileTypeIds` lists one projectile type per projectile spell, and `projectileImpactSchema` is the damage-or-heal payload a projectile carries. |
 | `Combat/combat-math.ts` | Melee arc, projectile sweep and aim math. |
 | `Combat/character-metrics.ts` | Cast height and hitbox scaled by the character's height (reads `state.player_appearances`) — see the `character-and-camera` skill. |
 | `Combat/CombatLogEntry.ts` | The combat log the builder drains per tick. |
 | `GameState/simulation/apply-melee-attack.ts` | Arc in front of the attacker; hits mobs and players; Attack stat scaling. |
-| `GameState/simulation/apply-cast-spell.ts` | Mana + cooldown gated; spawns a straight-line projectile stamped with the spell's stat-scaled damage and hit radius, so flight simulation never knows who cast it. |
+| `GameState/simulation/apply-cast-spell.ts` | Mana + cooldown gated, then switches on the spell's `effect`: a projectile spell spawns a straight-line projectile stamped with its stat-scaled `impact` (damage or healing) and hit radius, so flight simulation never knows who cast it; a self-heal calls `healPlayer` on the caster (ignored, mana kept, at full health). |
+| `GameState/simulation/apply-healing.ts` | `healPlayer` / `healMob`: the counterparts of the damage helpers — restore up to the amount, capped at the target's maximum (a mob's from its type), log `entityHealed` only when something was actually restored, and return it. Defense plays no part. |
 | `GameState/simulation/simulate-mobs.ts` | Wander → aggro → chase → melee. |
-| `GameState/simulation/simulate-projectiles.ts` | Sweeps against entities/terrain/solid blocks. |
+| `GameState/simulation/simulate-projectiles.ts` | Sweeps against entities/terrain/solid blocks; the first entity struck gets the projectile's `impact` (`applyProjectileImpact`: damage or heal, mob or player). |
 | `GameState/simulation/spawn-mobs.ts` | Spawns near living players on an interval unless the world's `mob_spawning` is `peaceful` (from its `worlds` row; `DEFAULT_MOB_SPAWNING` for the default world). |
 | `GameState/simulation/despawn-distant-mobs.ts` | Runs before spawning each tick in worlds whose `mob_despawning` is `distant` (the default; `never` worlds keep mobs until killed for dungeon-style clears): a mob farther than `MOB_DESPAWN_DISTANCE` (horizontally) from every player in the world — dead ones waiting to respawn included — starts a timer; back in range clears it; `MOB_DESPAWN_AFTER_SECONDS` of it logs `mobDespawned` with reason `despawned` (no death effect on the client) and frees the slot under the cap. An empty world drains its mobs the same way. The setting is plumbed exactly like `mob_spawning` (`DEFAULT_MOB_DESPAWNING` for the default world; see `worlds-and-admin`). |
 | `GameState/simulation/apply-damage.ts` | Shared damage helpers; player damage is mitigated by Defense; deaths reuse the respawn flow. |
@@ -38,7 +39,7 @@ so an "attack" flag would drop swings): `meleeAttack` (camera yaw) and
 `castSpell` (`spell_id` + yaw + pitch) are validated, uid-stamped and
 queued (see `socket-events`). Everything combat does goes into the combat
 log, which `post-tick-broadcast.ts` turns into `projectileSpawned` /
-`projectileRemoved` / `entityDamaged` / `mobStateUpdated` / `mobDespawned`
+`projectileRemoved` / `entityDamaged` / `entityHealed` / `mobStateUpdated` / `mobDespawned`
 and the per-tick `playerStateUpdated` (health + mana with per-player maxima,
 the stat block, and `health_regen_remaining` while eaten food is still
 mending the player — see `inventory-and-items`). **Spells are data, not events**: adding a spell never
@@ -48,11 +49,11 @@ adds a socket event.
 
 | File | Role |
 | --- | --- |
-| `game/controls/useCombatControls.ts` | Left click while pointer-locked uses the equipped item by its `use_action`: `melee` → `meleeAttack`, `spell` → `castSpell`, `place_block` / empty hand → block edits. Plays the sound and triggers the one-shot animation locally at click time. |
-| `game/hooks/useHandleCombatEvents.ts` | Feeds `game/stores/useMobsStore.ts`, `useProjectilesStore.ts`, `useCombatEffectsStore.ts`, `usePlayerStatesStore.ts`; flashes the damage vignette and plays `take_damage` when the local player is hit. |
+| `game/controls/useCombatControls.ts` | Left click while pointer-locked uses the equipped item by its `use_action`: `melee` → `meleeAttack`, `spell` → `castSpell`, `place_block` / empty hand → block edits. Right click casts a spell focus's `secondary_spell_id` if it has one (the healing staff's mend; skipped locally at full health, as the server would refuse it). Both clicks share one local cast cooldown, mirroring the server's single `cast_ready_tick`. Plays the sound and triggers the one-shot animation locally at click time. |
+| `game/hooks/useHandleCombatEvents.ts` | Feeds `game/stores/useMobsStore.ts`, `useProjectilesStore.ts`, `useCombatEffectsStore.ts`, `usePlayerStatesStore.ts`; flashes the damage vignette and plays `take_damage` when the local player is hit; on `entityHealed` spawns a `heal_glow` on whoever was mended and plays `healed` when that is the local player. |
 | `game/world/mobs/mob-models.ts` | Client mob model registry per mob type (`SlimeModel.tsx`, `ImpModel.tsx`), read by `MobRenderer.tsx` and the wiki's mob previews. Mobs dead-reckon like remote players and carry `MobHealthBar.tsx` (the shared `BillboardHealthBar`). |
-| `game/world/projectiles/projectile-models.ts` | `PROJECTILE_MODELS`: in-flight model (`FireballProjectile.tsx`, `WaterballProjectile.tsx`, `WindGustProjectile.tsx`, `RockBlastProjectile.tsx`) + impact burst per projectile type, read by `ProjectileRenderer.tsx` and `useHandleCombatEvents`. Projectiles extrapolate straight-line flight from the single spawn event; the wind gust orients its whirl along its velocity, the rock blast tumbles and casts no light. |
-| `game/world/effects/CombatEffectsRenderer.tsx` | Impact bursts and hit flashes: `EFFECT_STYLES` has one entry per `CombatEffectKind` (`game/stores/useCombatEffectsStore.ts`) — an `<x>_impact` per projectile type plus `mob_death`. |
+| `game/world/projectiles/projectile-models.ts` | `PROJECTILE_MODELS`: in-flight model (`FireballProjectile.tsx`, `WaterballProjectile.tsx`, `WindGustProjectile.tsx`, `RockBlastProjectile.tsx`, `HealingOrbProjectile.tsx`) + impact burst per projectile type, read by `ProjectileRenderer.tsx` and `useHandleCombatEvents`. Projectiles extrapolate straight-line flight from the single spawn event; the wind gust orients its whirl along its velocity, the rock blast tumbles and casts no light, the healing orb breathes with a halo of motes. |
+| `game/world/effects/CombatEffectsRenderer.tsx` | Impact bursts and hit flashes: `EFFECT_STYLES` has one entry per `CombatEffectKind` (`game/stores/useCombatEffectsStore.ts`) — an `<x>_impact` per projectile type, `heal_glow` (the bloom on a mended entity) and `mob_death`. |
 | `game/hud/` | `mana-bar.ts`, `health-bar.ts`, `Crosshair.tsx` (pointer-locked), `DamageVignette.tsx`, `DeathOverlay.tsx` + `respawn-countdown.ts` (the death screen, below). |
 | `game/hooks/usePlayerAlive.ts` | `usePlayerIsDead(uid)` / `usePlayerAlive(uid)`: boolean selectors over `usePlayerStatesStore` (re-render only on the death/respawn transitions). |
 | `game/hooks/useCharacterOpacityFade.ts` (+ `character-fade.ts`) | Fades a character model in on mount (spawn) and follows a `visible` flag afterwards: a dead body dissolves over `CHARACTER_DEATH_FADE_OUT_SECONDS`, a respawn materializes over `CHARACTER_SPAWN_FADE_IN_SECONDS`. Used by `PlayerRenderer.tsx` and `MultiPlayerRenderer.tsx` with `!usePlayerIsDead(uid)`. |
@@ -87,14 +88,19 @@ rounded up. Both character renderers dissolve the body through
 ## Recipes
 
 **Add a spell:** add the `SpellId` and a `SPELLS` entry in `Combat/Spell.ts`
-(mana cost, cooldown, icon under `public/spells/`, projectile config,
-`governing_stat`); add an item that casts it (`use_action: { kind: "spell", spell_id }`,
-see `inventory-and-items`); if it needs a new projectile type, add the id to
+(mana cost, cooldown, icon under `public/spells/`, `governing_stat`, and its
+`effect`: a projectile config with a damage or heal `impact`, or a
+`self_heal`); add an item that casts it (`use_action: { kind: "spell", spell_id }`,
+or as a focus's right-click `secondary_spell_id`, see `inventory-and-items`);
+if it needs a new projectile type, add the id to
 `projectileTypeIds` in `ServerProjectileState.ts`, a `CombatEffectKind` for
 its impact with an `EFFECT_STYLES` entry, and a `PROJECTILE_MODELS` entry
-with a model component. Spell icons are 16×16 pixel-art PNGs under
-`public/spells/` (the existing four share one comet silhouette recolored per
-element). The wiki's `/docs/spells` and the stat page derive everything else.
+with a model component. A new *kind* of effect (a buff, an area effect) is a
+new member of the `SpellEffect` union plus a `case` in `resolveSpellCast`
+and in the wiki's `describeSpellPower` / `describeSpellEffect`. Spell icons
+are 16×16 pixel-art PNGs under `public/spells/` (the elemental four and the
+healing orb share one comet silhouette recolored per element; the mend is a
+heart). The wiki's `/docs/spells` and the stat page derive everything else.
 
 **Add a mob:** add a `MOB_TYPES` entry (stats), a model component registered
 in `mob-models.ts`, and any AI difference in `simulate-mobs.ts`. `/docs/mobs`

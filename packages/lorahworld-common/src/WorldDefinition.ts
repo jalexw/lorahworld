@@ -5,6 +5,7 @@ import {
   DEFAULT_AIR_FRICTION,
   DEFAULT_GROUND_FRICTION,
 } from "@/physics/MovementFriction";
+import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 
 export const MAX_WORLD_ID_LENGTH: number = 32 as const;
 export const MAX_WORLD_NAME_LENGTH: number = 32 as const;
@@ -186,6 +187,9 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       air_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second friction on players' horizontal velocity while airborne (0 = frictionless); see createWorldMovementFrictionSchema.",
       ),
+      atmosphere: createAtmosphereTypeIdSchema(z).describe(
+        "The world's atmosphere type (see Atmosphere/AtmosphereType.ts): 'overworld' has an open sky following the day/night cycle with clear, cloudy and rainy weather; 'cavern' is a dark cave everywhere with no daylight and no weather.",
+      ),
     })
     .required({
       type: true,
@@ -198,6 +202,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       mob_despawning: true,
       ground_friction: true,
       air_friction: true,
+      atmosphere: true,
     })
     .strict();
 }

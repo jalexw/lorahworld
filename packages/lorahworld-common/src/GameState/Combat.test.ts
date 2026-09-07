@@ -20,7 +20,12 @@ import {
   secondsToTicks,
 } from "@/Combat/combat-constants";
 import { getMobTypeDefinition } from "@/Combat/MobType";
-import { getSpellDefinition, type SpellDefinition } from "@/Combat/Spell";
+import {
+  getSpellDefinition,
+  getSpellProjectile,
+  type SpellDefinition,
+  type SpellProjectileConfig,
+} from "@/Combat/Spell";
 import {
   createDefaultPlayerStats,
   PLAYER_STAT_BASE_VALUE,
@@ -31,6 +36,17 @@ const FIREBALL: SpellDefinition = getSpellDefinition("fireball");
 const WATERBALL: SpellDefinition = getSpellDefinition("waterball");
 const WIND_GUST: SpellDefinition = getSpellDefinition("wind_gust");
 const ROCK_BLAST: SpellDefinition = getSpellDefinition("rock_blast");
+const HEALING_ORB: SpellDefinition = getSpellDefinition("healing_orb");
+const MEND: SpellDefinition = getSpellDefinition("mend");
+
+/** The projectile config of a spell the test knows launches one. */
+function projectileOf(spell: SpellDefinition): SpellProjectileConfig {
+  const projectile = getSpellProjectile(spell);
+  if (!projectile) {
+    throw new Error(`${spell.spell_id} launches no projectile`);
+  }
+  return projectile;
+}
 
 function joinRequestFor(uid: string, name: string): WorldJoinRequest {
   return {
@@ -229,7 +245,7 @@ describe("Player stats", () => {
     builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
     const fireball = Object.values(state.projectiles)[0]!;
     expect(fireball.projectile_type_id).toBe("fireball");
-    expect(fireball.damage).toBe(FIREBALL.projectile.damage * 2);
+    expect(fireball.impact.amount).toBe(projectileOf(FIREBALL).impact.amount * 2);
 
     // Clear the cooldown so the second cast is not refused
     state.player_states[uid]!.cast_ready_tick = 0;
@@ -239,7 +255,7 @@ describe("Player stats", () => {
       (projectile) => projectile.projectile_type_id === "waterball",
     )!;
     expect(waterball).toBeDefined();
-    expect(waterball.damage).toBe(WATERBALL.projectile.damage);
+    expect(waterball.impact.amount).toBe(projectileOf(WATERBALL).impact.amount);
   });
 
   test("Water Magic scales a waterball", () => {
@@ -252,7 +268,7 @@ describe("Player stats", () => {
 
     const waterball = Object.values(state.projectiles)[0]!;
     expect(waterball.projectile_type_id).toBe("waterball");
-    expect(waterball.damage).toBeCloseTo(WATERBALL.projectile.damage * 1.5, 9);
+    expect(waterball.impact.amount).toBeCloseTo(projectileOf(WATERBALL).impact.amount * 1.5, 9);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - WATERBALL.mana_cost,
     );
@@ -268,7 +284,7 @@ describe("Player stats", () => {
     builder.applyCastSpell(spellCastFrom(uid, "wind_gust", 0, 0));
     const gust = Object.values(state.projectiles)[0]!;
     expect(gust.projectile_type_id).toBe("wind_gust");
-    expect(gust.damage).toBe(WIND_GUST.projectile.damage * 2);
+    expect(gust.impact.amount).toBe(projectileOf(WIND_GUST).impact.amount * 2);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - WIND_GUST.mana_cost,
     );
@@ -281,7 +297,7 @@ describe("Player stats", () => {
       (projectile) => projectile.projectile_type_id === "rock_blast",
     )!;
     expect(rock).toBeDefined();
-    expect(rock.damage).toBe(ROCK_BLAST.projectile.damage);
+    expect(rock.impact.amount).toBe(projectileOf(ROCK_BLAST).impact.amount);
     expect(isValidGameState(state)).toBeTrue();
   });
 
@@ -295,11 +311,211 @@ describe("Player stats", () => {
 
     const rock = Object.values(state.projectiles)[0]!;
     expect(rock.projectile_type_id).toBe("rock_blast");
-    expect(rock.damage).toBeCloseTo(ROCK_BLAST.projectile.damage * 1.5, 9);
-    expect(rock.velocity[2]).toBeCloseTo(ROCK_BLAST.projectile.speed);
+    expect(rock.impact.amount).toBeCloseTo(projectileOf(ROCK_BLAST).impact.amount * 1.5, 9);
+    expect(rock.velocity[2]).toBeCloseTo(projectileOf(ROCK_BLAST).speed);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - ROCK_BLAST.mana_cost,
     );
+    expect(isValidGameState(state)).toBeTrue();
+  });
+});
+
+describe("Life magic and healing", () => {
+  test("Mend restores the caster's health at once, scaled by Life Magic", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.life_magic = PLAYER_STAT_BASE_VALUE * 2;
+    state.player_states[uid]!.health = 10;
+    if (MEND.effect.kind !== "self_heal") throw new Error("mend heals the caster");
+
+    builder.applyCastSpell(spellCastFrom(uid, "mend", 0, 0));
+
+    expect(state.player_states[uid]!.health).toBe(
+      10 + MEND.effect.heal_amount * 2,
+    );
+    expect(state.player_states[uid]!.mana).toBe(config.max_mana - MEND.mana_cost);
+    expect(state.player_states[uid]!.cast_ready_tick).toBeGreaterThan(
+      state.server_tick,
+    );
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    const log = builder.drainCombatLog();
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "entityHealed",
+      target: { kind: "player", uid },
+      source: { kind: "player", uid },
+      amount: MEND.effect.heal_amount * 2,
+    });
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("Mend never heals past the maximum, and is refused at full health", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_states[uid]!.health = config.max_health - 1;
+
+    builder.applyCastSpell(spellCastFrom(uid, "mend", 0, 0));
+    expect(state.player_states[uid]!.health).toBe(config.max_health);
+    expect(state.player_states[uid]!.mana).toBe(config.max_mana - MEND.mana_cost);
+    expect(builder.drainCombatLog()[0]).toMatchObject({
+      kind: "entityHealed",
+      amount: 1,
+    });
+
+    // Already whole: the cast is ignored and the mana kept
+    state.player_states[uid]!.cast_ready_tick = 0;
+    builder.applyCastSpell(spellCastFrom(uid, "mend", 0, 0));
+    expect(state.player_states[uid]!.mana).toBe(config.max_mana - MEND.mana_cost);
+    expect(builder.drainCombatLog()).toHaveLength(0);
+  });
+
+  test("Mend ignores dead casters and casters who cannot afford it", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_states[uid]!.health = 10;
+    state.player_states[uid]!.mana = MEND.mana_cost - 1;
+    builder.applyCastSpell(spellCastFrom(uid, "mend", 0, 0));
+    expect(state.player_states[uid]!.health).toBe(10);
+    expect(builder.drainCombatLog()).toHaveLength(0);
+
+    state.player_states[uid]!.mana = config.max_mana;
+    state.player_states[uid]!.health = 0;
+    builder.applyCastSpell(spellCastFrom(uid, "mend", 0, 0));
+    expect(state.player_states[uid]!.health).toBe(0);
+    expect(builder.drainCombatLog()).toHaveLength(0);
+  });
+
+  test("a healing orb carries a heal impact scaled by Life Magic, not by Fire Magic", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_stats[uid]!.life_magic = PLAYER_STAT_BASE_VALUE * 1.5;
+    state.player_stats[uid]!.fire_magic = PLAYER_STAT_BASE_VALUE * 3;
+
+    builder.applyCastSpell(spellCastFrom(uid, "healing_orb", 0, 0));
+
+    const orb = Object.values(state.projectiles)[0]!;
+    expect(orb.projectile_type_id).toBe("healing_orb");
+    expect(orb.impact.kind).toBe("heal");
+    expect(orb.impact.amount).toBeCloseTo(
+      projectileOf(HEALING_ORB).impact.amount * 1.5,
+      9,
+    );
+    expect(orb.velocity[2]).toBeCloseTo(projectileOf(HEALING_ORB).speed);
+    expect(state.player_states[uid]!.mana).toBe(
+      config.max_mana - HEALING_ORB.mana_cost,
+    );
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("a healing orb mends another player it strikes, capped at their maximum", () => {
+    const caster = crypto.randomUUID();
+    const ally = crypto.randomUUID();
+    const builder = builderWithPlayerAt(caster, [0, 0, 0]);
+    addPlayerAt(builder, ally, [0, 0, 5]);
+    const state = builder.exportState();
+    state.player_states[ally]!.health = 50;
+    builder.applyCastSpell(spellCastFrom(caster, "healing_orb", 0, 0));
+    builder.drainCombatLog();
+
+    for (let tick = 0; tick < config.tickrate; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(state.player_states[ally]!.health).toBe(
+      50 + projectileOf(HEALING_ORB).impact.amount,
+    );
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    const log = builder.drainCombatLog();
+    expect(log.map((entry) => entry.kind).sort()).toEqual([
+      "entityHealed",
+      "projectileRemoved",
+    ]);
+    expect(log.find((entry) => entry.kind === "entityHealed")).toMatchObject({
+      target: { kind: "player", uid: ally },
+      source: { kind: "player", uid: caster },
+      amount: projectileOf(HEALING_ORB).impact.amount,
+    });
+
+    // A second orb into a nearly whole ally only closes the gap
+    state.player_states[ally]!.health = config.max_health - 3;
+    state.player_states[caster]!.cast_ready_tick = 0;
+    builder.applyCastSpell(spellCastFrom(caster, "healing_orb", 0, 0));
+    builder.drainCombatLog();
+    for (let tick = 0; tick < config.tickrate; tick++) {
+      builder.updateProjectiles();
+    }
+    expect(state.player_states[ally]!.health).toBe(config.max_health);
+    expect(
+      builder.drainCombatLog().find((entry) => entry.kind === "entityHealed"),
+    ).toMatchObject({ amount: 3 });
+  });
+
+  test("a healing orb bursting on a whole ally logs no healing", () => {
+    const caster = crypto.randomUUID();
+    const ally = crypto.randomUUID();
+    const builder = builderWithPlayerAt(caster, [0, 0, 0]);
+    addPlayerAt(builder, ally, [0, 0, 5]);
+    builder.applyCastSpell(spellCastFrom(caster, "healing_orb", 0, 0));
+    builder.drainCombatLog();
+
+    const state = builder.exportState();
+    for (let tick = 0; tick < config.tickrate; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(state.player_states[ally]!.health).toBe(config.max_health);
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    expect(builder.drainCombatLog().map((entry) => entry.kind)).toEqual([
+      "projectileRemoved",
+    ]);
+  });
+
+  test("a healing orb never turns back on its caster", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    state.player_states[uid]!.health = 10;
+    // Straight up: the orb rises through the caster's own hitbox
+    builder.applyCastSpell(spellCastFrom(uid, "healing_orb", 0, Math.PI / 2));
+    for (let tick = 0; tick < 5; tick++) {
+      builder.updateProjectiles();
+    }
+    expect(state.player_states[uid]!.health).toBe(10);
+    expect(Object.keys(state.projectiles)).toHaveLength(1);
+  });
+
+  test("a healing orb mends a mob it strikes, never past its type's maximum", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayerAt(uid, [0, 0, 0]);
+    const state = builder.exportState();
+    const slimeMax: number = getMobTypeDefinition("slime").max_health;
+    const mob = slimeAt([0, 0, 6], { health: slimeMax - 5 });
+    state.mobs[mob.mob_id] = mob;
+    builder.applyCastSpell(spellCastFrom(uid, "healing_orb", 0, 0));
+    builder.drainCombatLog();
+
+    const maxTicks = Math.ceil(
+      (8 / projectileOf(HEALING_ORB).speed) * config.tickrate,
+    );
+    for (let tick = 0; tick < maxTicks; tick++) {
+      builder.updateProjectiles();
+    }
+
+    expect(state.mobs[mob.mob_id]!.health).toBe(slimeMax);
+    expect(Object.keys(state.projectiles)).toHaveLength(0);
+    const log = builder.drainCombatLog();
+    expect(log.map((entry) => entry.kind).sort()).toEqual([
+      "entityHealed",
+      "projectileRemoved",
+    ]);
+    expect(log.find((entry) => entry.kind === "entityHealed")).toMatchObject({
+      target: { kind: "mob", mob_id: mob.mob_id },
+      amount: 5,
+    });
     expect(isValidGameState(state)).toBeTrue();
   });
 });
@@ -426,7 +642,7 @@ describe("Spell casts", () => {
     // Aimed flat along +z at full speed
     expect(projectile.velocity[0]).toBeCloseTo(0);
     expect(projectile.velocity[1]).toBeCloseTo(0);
-    expect(projectile.velocity[2]).toBeCloseTo(FIREBALL.projectile.speed);
+    expect(projectile.velocity[2]).toBeCloseTo(projectileOf(FIREBALL).speed);
     const log = builder.drainCombatLog();
     expect(log).toHaveLength(1);
     expect(log[0]!.kind).toBe("projectileSpawned");
@@ -500,13 +716,13 @@ describe("Projectile simulation", () => {
     builder.drainCombatLog();
 
     // Enough ticks for ~6 units of flight
-    const maxTicks = Math.ceil((8 / FIREBALL.projectile.speed) * config.tickrate);
+    const maxTicks = Math.ceil((8 / projectileOf(FIREBALL).speed) * config.tickrate);
     for (let tick = 0; tick < maxTicks; tick++) {
       builder.updateProjectiles();
     }
 
     expect(Object.keys(state.projectiles)).toHaveLength(0);
-    expect(state.mobs[mob.mob_id]!.health).toBe(100 - FIREBALL.projectile.damage);
+    expect(state.mobs[mob.mob_id]!.health).toBe(100 - projectileOf(FIREBALL).impact.amount);
     const log = builder.drainCombatLog();
     expect(log.map((entry) => entry.kind).sort()).toEqual([
       "entityDamaged",
@@ -588,7 +804,7 @@ describe("Projectile simulation", () => {
     }
 
     expect(state.player_states[victim]!.health).toBe(
-      config.max_health - FIREBALL.projectile.damage,
+      config.max_health - projectileOf(FIREBALL).impact.amount,
     );
     expect(Object.keys(state.projectiles)).toHaveLength(0);
   });

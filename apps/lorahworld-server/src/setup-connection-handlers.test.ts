@@ -14,6 +14,11 @@ import type {
   IWorldTimeController,
 } from "@/admin/WorldTimeController";
 import type {
+  ISetWorldWeatherOpts,
+  ISetWorldWeatherResult,
+  IWorldWeatherController,
+} from "@/admin/WorldWeatherController";
+import type {
   IDeleteWorldOpts,
   IWorldDeletionController,
   IWorldDeletionResult,
@@ -37,6 +42,7 @@ import type {
   PlaceBlockRequest,
   QueryWorldsResponse,
   SetTimeResponse,
+  SetWeatherResponse,
   SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -83,6 +89,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_mob_despawning: "distant",
   default_ground_friction: 6,
   default_air_friction: 1.2,
+  default_atmosphere: "overworld",
 };
 
 const joinRequest = (uid: string): JoinGameRequest => ({
@@ -103,6 +110,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     mob_despawning: "distant",
     ground_friction: 6,
     air_friction: 1.2,
+    atmosphere: "overworld",
   };
 }
 
@@ -211,6 +219,8 @@ function setup(
   setTimeCalls: ISetWorldTimeOpts[];
   /** World ids the fake world time controller reports as existing. */
   existingWorlds: Set<string>;
+  /** setWeather commands that made it past the admin check. */
+  setWeatherCalls: ISetWorldWeatherOpts[];
   /** deleteWorld commands that made it past the admin check. */
   deleteWorldCalls: IDeleteWorldOpts[];
   /** How the fake world deletion controller behaves (mutate to seed). */
@@ -306,8 +316,34 @@ function setup(
           mob_despawning: "distant",
           ground_friction: 6,
           air_friction: 1.2,
+          atmosphere: "overworld",
         })),
       );
+    },
+  };
+
+  // Fake weather controller: 'lorahworld' is a loaded overworld, 'dungeon' a
+  // loaded cavern (clear only), anything else is not loaded.
+  const setWeatherCalls: ISetWorldWeatherOpts[] = [];
+  const worldWeather: IWorldWeatherController = {
+    setWorldWeather: (opts: ISetWorldWeatherOpts): ISetWorldWeatherResult => {
+      setWeatherCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? [opts.world]
+        : ["lorahworld", "dungeon"];
+      const applied: string[] = [];
+      const unsupported: string[] = [];
+      const not_loaded: string[] = [];
+      for (const world of targets) {
+        if (world === "lorahworld") {
+          applied.push(world);
+        } else if (world === "dungeon") {
+          (opts.weather === "clear" ? applied : unsupported).push(world);
+        } else {
+          not_loaded.push(world);
+        }
+      }
+      return { applied, unsupported, not_loaded };
     },
   };
 
@@ -426,6 +462,7 @@ function setup(
     characters: store,
     admins,
     worldTime,
+    worldWeather,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands,
@@ -452,6 +489,7 @@ function setup(
     broadcasts,
     setTimeCalls,
     existingWorlds,
+    setWeatherCalls,
     deleteWorldCalls,
     worldDeletion,
     swapWorldCalls,
@@ -1608,5 +1646,112 @@ describe("setupConnectionHandlers placeBlock portal gating", () => {
     await flush();
 
     expect(placeBlockCalls).toHaveLength(0);
+  });
+});
+
+describe("setupConnectionHandlers setWeather", () => {
+  function ackCollector(): {
+    ack: (response: SetWeatherResponse) => void;
+    responses: SetWeatherResponse[];
+  } {
+    const responses: SetWeatherResponse[] = [];
+    return {
+      ack: (response: SetWeatherResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("sets the weather in every loaded world when no world is named, reporting the ones that cannot have it", async () => {
+    const { trigger, setWeatherCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "rain", undefined, ack);
+    await flush();
+
+    expect(setWeatherCalls).toEqual([
+      { weather: "rain", world: null, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, weather: "rain", worlds: ["lorahworld"], unsupported_worlds: ["dungeon"] },
+    ]);
+  });
+
+  test("sets the weather in a single named world", async () => {
+    const { trigger, setWeatherCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "cloudy", "lorahworld", ack);
+    await flush();
+
+    expect(setWeatherCalls).toEqual([
+      { weather: "cloudy", world: "lorahworld", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, weather: "cloudy", worlds: ["lorahworld"], unsupported_worlds: [] },
+    ]);
+  });
+
+  test("accepts the acknowledgement in the world's place (Socket.IO strips a trailing callback)", async () => {
+    const { trigger, setWeatherCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "clear", ack);
+    await flush();
+
+    expect(setWeatherCalls[0]!.world).toBeNull();
+    expect(responses[0]).toMatchObject({ ok: true, worlds: ["lorahworld", "dungeon"] });
+  });
+
+  test("refuses a world whose atmosphere cannot have the weather", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "rain", "dungeon", ack);
+    await flush();
+
+    expect(responses).toHaveLength(1);
+    expect(responses[0]).toMatchObject({ ok: false });
+    expect((responses[0] as { reason: string }).reason).toContain("dungeon");
+  });
+
+  test("refuses a world that is not loaded", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "rain", "unloaded_world", ack);
+    await flush();
+
+    expect(responses[0]).toMatchObject({ ok: false });
+    expect((responses[0] as { reason: string }).reason).toContain("not loaded");
+  });
+
+  test("rejects an unknown weather condition without consulting the controller", async () => {
+    const { trigger, setWeatherCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "snow", undefined, ack);
+    await flush();
+
+    expect(setWeatherCalls).toHaveLength(0);
+    expect(responses[0]).toMatchObject({ ok: false });
+    expect((responses[0] as { reason: string }).reason).toContain("snow");
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setWeatherCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "rain", undefined, ack);
+    await flush();
+
+    expect(setWeatherCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can set the weather." },
+    ]);
+  });
+
+  test("refuses an unauthenticated socket", async () => {
+    const { trigger, setWeatherCalls } = setup(undefined, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setWeather", "rain", undefined, ack);
+    await flush();
+
+    expect(setWeatherCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
   });
 });

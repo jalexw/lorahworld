@@ -1,6 +1,6 @@
 ---
 name: player-stats
-description: How Lorahworld's player stats system works (attack, defense, speed, stamina, fire/water/wind/earth magic) and the step-by-step recipe for adding a new stat, wiring a stat into the simulation, or giving a spell a governing stat. Use when the user mentions stats, a stat block, stat modifiers, character sheet rows, "governed by", scaling damage/speed/health by a stat, or adding a new stat or magic school.
+description: How Lorahworld's player stats system works (attack, defense, speed, stamina, fire/water/wind/earth/life magic) and the step-by-step recipe for adding a new stat, wiring a stat into the simulation, or giving a spell a governing stat. Use when the user mentions stats, a stat block, stat modifiers, character sheet rows, "governed by", scaling damage/speed/health by a stat, or adding a new stat or magic school.
 ---
 
 # Player stats
@@ -21,17 +21,17 @@ All paths are under `packages/lorahworld-common/src/` unless noted.
 | Definition shape | `PlayerStats/PlayerStatDefinition.ts` | `display_name`, `description`, `category` (`combat` / `body` / `magic`), `base_value` |
 | Registry | `PlayerStats/player-stat-registry.ts` | `PLAYER_STATS`, `PLAYER_STAT_BASE_VALUE` (10), `PLAYER_STAT_MIN_VALUE` (1), `PLAYER_STAT_MAX_VALUE` (100), `getPlayerStatDefinition`, `listPlayerStatDefinitions` |
 | Schema + defaults | `PlayerStats/PlayerStatsSchema.ts` | `createPlayerStatsSchema(z)` (strict, built from the id list), `createDefaultPlayerStats()`, `clampPlayerStatValue`, `PlayerStats` type |
-| Modifier formulas | `PlayerStats/stat-modifiers.ts` | Pure functions: `getPlayerStatRatio`, `scaleMeleeDamage`, `scaleSpellDamage`, `mitigateDamageByDefense`, `getMovementSpeedMultiplier`, `scaleMaxHealth` |
+| Modifier formulas | `PlayerStats/stat-modifiers.ts` | Pure functions: `getPlayerStatRatio`, `scaleMeleeDamage`, `scaleSpellDamage`, `scaleSpellHealing`, `mitigateDamageByDefense`, `getMovementSpeedMultiplier`, `scaleMaxHealth` |
 | Public exports | `PlayerStats/index.ts` | Consumed as `@lorahworld/common/PlayerStats` (export mapped in the package's `package.json`) |
 | Tests | `PlayerStats/PlayerStats.test.ts` | Registry invariants, schema, formulas |
 | Game state | `GameState/game-state-schema.ts` | `player_stats: Record<uid, PlayerStats>` |
 | Lifecycle | `GameState/game-state-builder.ts` | Seeded with defaults in `joinGame`, deleted in `leaveGame`, read by `getPlayerStats(uid)`; `spawnPlayerFromSchedule` derives `max_health` from Stamina; `updatePlayerPositions` passes the Speed multiplier into physics |
 | Combat lookup | `GameState/simulation/combat-simulation-opts.ts` | `getPlayerStatsForCombat(state, uid)` falls back to the default block so a uid mid-leave never scales by a missing record |
-| Combat sites | `GameState/simulation/apply-melee-attack.ts`, `apply-damage.ts`, `apply-cast-spell.ts` | Attack, Defense, and the spell's `governing_stat` are applied here |
+| Combat sites | `GameState/simulation/apply-melee-attack.ts`, `apply-damage.ts`, `apply-cast-spell.ts` | Attack, Defense, and the spell's `governing_stat` (damage *and* healing) are applied here; `apply-healing.ts` applies no stat of the target's |
 | Combat tests | `GameState/Combat.test.ts` (`describe("Player stats")`) | One test per stat effect |
 | Physics | `physics/updatePlayerPosition.ts`, `physics/PhysicsEngine.ts`, `physics/IPhysicsEngine.ts` | Optional trailing `movementSpeedMultiplier` argument, then an `IPlayerMovementFrictionOpts` (the world's `ground_friction` / `air_friction` and the player's friction `multiplier`, see `physics/MovementFriction.ts`); per-player multipliers behind `setPlayerMovementSpeedMultiplier` / `setPlayerFrictionMultiplier`, world friction behind `setMovementFriction` |
 | Physics tests | `physics/updatePlayerPositionSpeedStat.test.ts`, `physics/updatePlayerPositionFriction.test.ts` | Top speed scales with the multiplier; friction caps / frees it |
-| Spell hook | `Combat/Spell.ts` | Every `SpellDefinition` names a `governing_stat: PlayerStatId` |
+| Spell hook | `Combat/Spell.ts` | Every `SpellDefinition` names a `governing_stat: PlayerStatId`, scaling its projectile `impact.amount` or its `self_heal` amount |
 | Wire event | `player/PlayerStateUpdatedEvent.ts` | `playerStateUpdated` carries `health`, `max_health`, `mana`, `max_mana`, `stats`, `friction_multiplier` per tick |
 | Server broadcast | `apps/lorahworld-server/src/game-loop/post-tick-broadcast.ts` | Reads `state.player_stats[uid]` into the event |
 | Client store | `apps/lorahworld-client/src/game/stores/usePlayerStatesStore.ts` | Mirrors the latest event per uid |
@@ -57,7 +57,8 @@ Current effects:
 - `defense` divides every hit a *player* takes, from mobs, swings and projectiles alike (`mitigateDamageByDefense` in `damagePlayer`; the logged `entityDamaged.amount` is the mitigated number).
 - `speed` multiplies the movement force (`getMovementSpeedMultiplier`), server-side and in client prediction.
 - `stamina` scales `max_health` at spawn (`scaleMaxHealth`).
-- `fire_magic` / `water_magic` / `wind_magic` / `earth_magic` scale the damage of spells whose `governing_stat` they are (`scaleSpellDamage` in `resolveSpellCast`, stamped onto the projectile): fireball, waterball, wind gust and rock blast respectively.
+- `fire_magic` / `water_magic` / `wind_magic` / `earth_magic` scale the damage of spells whose `governing_stat` they are (`scaleSpellDamage` in `resolveSpellCast`, stamped onto the projectile's `impact`): fireball, waterball, wind gust and rock blast respectively.
+- `life_magic` scales the healing of the life spells the same way (`scaleSpellHealing`): the healing orb's heal impact and the mend's self-heal. A target's own stats never change how much healing lands (Defense only mitigates damage).
 
 Nothing raises a stat yet and stats are not persisted with the character:
 `player_stats` is seeded with defaults on join and dropped on leave. To test
@@ -101,8 +102,8 @@ event, the server broadcast, the client store, `InventoryStatsPanel` and
 
 ## Giving a spell a governing stat / adding a magic school
 
-- A spell names its stat in `Combat/Spell.ts` (`governing_stat`). `resolveSpellCast` scales `projectile.damage` by that stat and stamps the result on the projectile, so flight simulation never knows who cast it.
-- A new magic school (say `ice_magic`) is a new stat per the steps above with `category: "magic"` and no new formula: `scaleSpellDamage` takes the stat id. Then point the new spell's `governing_stat` at it. The wiki's `listSpellsGovernedByStat` derives the "Governs" row and the spell page's badge from the spell registry, and `Spell.test.ts` already checks every spell's `governing_stat` is a registered id. The four existing schools (`fire_magic`, `water_magic`, `wind_magic`, `earth_magic`) each govern exactly one spell cast by its own staff; follow that pairing when adding a school.
+- A spell names its stat in `Combat/Spell.ts` (`governing_stat`). `resolveSpellCast` scales the projectile `impact.amount` (`scaleSpellDamage` for a damage impact, `scaleSpellHealing` for a heal impact) by that stat and stamps the result on the projectile, so flight simulation never knows who cast it; a `self_heal` amount is scaled by `scaleSpellHealing` and applied at once.
+- A new magic school (say `ice_magic`) is a new stat per the steps above with `category: "magic"` and no new formula: `scaleSpellDamage` / `scaleSpellHealing` take the stat id. Then point the new spell's `governing_stat` at it. The wiki's `listSpellsGovernedByStat` derives the "Governs" row and the spell page's badge from the spell registry, and `Spell.test.ts` already checks every spell's `governing_stat` is a registered id. The four elemental schools (`fire_magic`, `water_magic`, `wind_magic`, `earth_magic`) each govern exactly one spell cast by its own staff; `life_magic` governs both life spells, cast by the one healing staff (left click the orb, right click the mend). Follow one of those pairings when adding a school.
 
 ## Verifying
 

@@ -21,6 +21,7 @@ import {
   type ITestWorldDefinition,
 } from "@lorahworld/common/TestWorlds";
 import type { WikiStat } from "./wiki-stat-list";
+import { getAtmosphereTypeDefinition } from "@lorahworld/common/Atmosphere";
 
 /** Whether new worlds are created with this generator. */
 export function isDefaultTerrainGenerator(
@@ -82,6 +83,11 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
       label: "Movement friction",
       value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
       hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",
+    },
+    {
+      label: "Atmosphere",
+      value: getAtmosphereTypeDefinition(world.atmosphere).display_name,
+      hint: getAtmosphereTypeDefinition(world.atmosphere).description,
     },
     {
       label: "Determinism",

@@ -17,6 +17,7 @@ import type {
   SendChatMessageRequest,
   ServerToClientEvents,
   SetTimeResponse,
+  SetWeatherResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
   HealPlayerRequest,
@@ -28,6 +29,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 import {
   withGameServerPassword,
   type GameServerHandshakeAuthPayload,
@@ -281,6 +283,38 @@ class GameServerConnection {
           daylight_cycle,
           world,
           (err: Error | null, response: SetTimeResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: switch the weather (clear, cloudy, rain) in the named
+   * world, or in every loaded world when none is named. Resolves with the
+   * server's answer — a refusal when the player is not an admin, the world is
+   * not loaded, or its atmosphere cannot have that weather — or rejects if
+   * the server never answers.
+   */
+  public setWeather(
+    weather: WeatherCondition,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetWeatherResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setWeather",
+          weather,
+          world,
+          (err: Error | null, response: SetWeatherResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

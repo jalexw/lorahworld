@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, the admins table and admin store, admin chat commands (/time, /heal, /item, /world) and their acknowledged socket commands, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /world) and their acknowledged socket commands, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -10,9 +10,10 @@ description: Lorahworld's multi-world and admin features — per-world clocks an
 `packages/lorahworld-common/src/WorldTime.ts` turns "real time since the
 world's epoch" into a daylight cycle phase (0 sunrise, 0.25 noon, 0.5 sunset,
 0.75 midnight), broadcast every tick in `timeSync` and rendered by the
-client's `game/world/DayNightCycle.tsx`. `WorldDefinition.ts` is the world
-row shape (id, name, terrain generator, `time_epoch_ms`, override fields,
-`mob_spawning`, `mob_despawning`, `ground_friction`, `air_friction`).
+client's `game/world/atmosphere/WorldAtmosphere.tsx` (see "Atmosphere &
+weather" below). `WorldDefinition.ts` is the world row shape (id, name,
+terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
+`mob_despawning`, `ground_friction`, `air_friction`, `atmosphere`).
 `mob_spawning` (`standard` | `peaceful`) and `mob_despawning` (`distant` |
 `never`, the latter for dungeon-style worlds that must be cleared) are fixed
 per world: the row is seeded from `DEFAULT_MOB_SPAWNING` /
@@ -25,7 +26,68 @@ touches `WorldDefinition.ts`, the game state schema and
 `createWorld` / `ensureWorldExists`, `world-runtime` / `WorldHandle` /
 `world-messages` / `world.worker`, `WorldDeletionController`,
 `ITestWorldDefinition`, the admin worlds page and the wiki's test world
-stats.
+stats. (`atmosphere`, migration 00013, followed exactly this path.)
+
+## Atmosphere & weather
+
+A world's **atmosphere type** is fixed per world (`worlds.atmosphere`,
+`DEFAULT_ATMOSPHERE` env / `default_atmosphere` config for new worlds, a
+test world's own `atmosphere` field) and is an entry in the registry
+`packages/lorahworld-common/src/Atmosphere/AtmosphereType.ts`:
+
+| Id | Daylight cycle | Look | Weather |
+| --- | --- | --- | --- |
+| `overworld` (default) | follows the clock | blue day sky → near-black night, no fog | clear / cloudy / rain spells rolling on the transition table |
+| `cavern` | none (night look around the clock) | near-black sky, dense dark fog, dim light | fixed clear (no transitions) — for dungeon worlds |
+
+Each entry carries its `look` (day/night sky colors, ambient and directional
+intensities, fog distances or null), and a `weather` pattern (`initial`,
+spell length range in seconds, and per-condition weighted `transitions`; an
+empty table means fixed weather). `WeatherCondition.ts` is the second
+registry: `clear` / `cloudy` / `rain`, each with the modifiers it applies to
+whatever atmosphere it happens in (`overcast` grey blend, light and fog
+multipliers, `precipitation`). Adding a weather condition or an atmosphere
+type is adding an entry: the simulation, the wire, the client renderer, the
+worlds page and the `/docs/atmospheres` wiki page all walk the tables.
+
+**Weather is live, server-authoritative state, never persisted.** The game
+state holds `atmosphere`, `weather` and `next_weather_change_tick`;
+`createDefaultGameState` starts a world in its atmosphere's `initial`
+condition. `Atmosphere/weather-simulation.ts` is the pure step
+(`advanceWeather`: schedule the end of the current spell, draw the next
+condition when it is up; `setWeather`: the admin override, which starts a
+fresh spell so it is not rolled away a tick later) called from the builder's
+`advanceWeather()` in `game-loop/simulate/simulate.ts`. Every `timeSync`
+carries `atmosphere` and `weather` next to `world_time`.
+
+**Client.** `game/world/atmosphere/WorldAtmosphere.tsx` (mounted by
+`scene.tsx`, replacing the old `DayNightCycle`) reads the latest `timeSync`,
+derives the daylight factor from the clock and calls the pure
+`resolveAtmosphereLook` (`Atmosphere/atmosphere-look.ts`: sky color, light
+intensities, fog distances, precipitation) and eases `scene.background`,
+`scene.fog` and the two lights toward it each frame, so weather changes and
+world swaps fade instead of popping. `RainRenderer.tsx` draws rain as a box
+of streaks following the camera, faded by the eased rain intensity and
+hidden when dry. `TimeSyncProvider` also mirrors the atmosphere + weather
+into `game/stores/useWorldAtmosphereStore.ts` (written only on change) for
+anything that reacts to the weather rather than sampling it per frame —
+the debug handle's `getWorldWeather()` / `setWeather()`
+(`hooks/useExposeGameDebugHandle.ts`) are what the PR screenshot bot uses
+to switch and then confirm the weather before shooting.
+
+**Admin `/weather <clear|cloudy|rain> [world]`** → `setWeather` (ack) →
+`admin/WorldWeatherController.ts`, which targets the named world or every
+loaded world through `WorldManager.setWorldWeather` — the handle remembers
+the atmosphere it loaded with, so a world whose atmosphere cannot have the
+condition is reported as `unsupported` (the ack lists them) and an unloaded
+world as `not_loaded`; nothing is written to the database. Applied ones go
+`setWeather` worker message → `GameLoop.setWeather` → the discrete action
+queue as a `TAdminWorldCommand` (`GameState/admin-world-commands.ts`) →
+`process-inputs.ts` → `applySetWeather`. Tests: common
+`Atmosphere/Atmosphere.test.ts`, server `game-loop/GameTickWeather.test.ts`,
+`admin/WorldWeatherController.test.ts`, the `setWeather` block of
+`setup-connection-handlers.test.ts`, client `chat-commands.test.ts` and
+`wiki-stats.test.ts`.
 
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override
@@ -79,6 +141,7 @@ the chat prints the server's real outcome, including refusals:
 | Chat command (`game/chat/chat-commands.ts`) | Socket command | Server |
 | --- | --- | --- |
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
+| `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
@@ -103,7 +166,7 @@ the controller phrases them.
 (`app/(authenticated)/game/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
 Datatable: id, name, generator, creation time = `time_epoch_ms`, current
 in-game clock via the shared `getWorldDaylightCyclePhase` /
-`formatDaylightCycleClock`, status). The lobby links it ("Manage Worlds")
+`formatDaylightCycleClock`, mob settings, friction, atmosphere, status). The lobby links it ("Manage Worlds")
 for admins only.
 
 ## Deleting a world

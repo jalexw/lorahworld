@@ -5,19 +5,45 @@ export const projectileTypeIds = [
   "waterball",
   "wind_gust",
   "rock_blast",
+  "healing_orb",
 ] as const satisfies readonly string[];
 
 export type ProjectileTypeId = (typeof projectileTypeIds)[number];
+
+/**
+ * What a projectile does to the first entity it strikes: wound it, or mend
+ * it. Either way the projectile bursts on contact — a healing orb that
+ * touches a mob heals the mob, so aim with care.
+ */
+export const projectileImpactSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("damage"),
+      /** Damage dealt to the entity struck. */
+      amount: z.number().nonnegative(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("heal"),
+      /** Health restored to the entity struck, never past its maximum. */
+      amount: z.number().nonnegative(),
+    })
+    .strict(),
+]);
+
+export type ProjectileImpact = z.infer<typeof projectileImpactSchema>;
 
 /**
  * One projectile in flight in the server game state. Projectiles fly in a
  * straight line at constant velocity, so clients can extrapolate their
  * position exactly from the spawn event without per-tick updates.
  *
- * Damage and hit radius are copied onto the projectile when it is spawned
- * (from the casting spell's definition) rather than looked up as it flies,
- * so the flight simulation is the same for every spell — and so a projectile
- * launched by something other than a spell would work unchanged.
+ * The impact (damage or healing, and how much) and hit radius are copied
+ * onto the projectile when it is spawned (from the casting spell's
+ * definition) rather than looked up as it flies, so the flight simulation
+ * is the same for every spell — and so a projectile launched by something
+ * other than a spell would work unchanged.
  */
 export const serverProjectileStateSchema = z
   .object({
@@ -27,8 +53,8 @@ export const serverProjectileStateSchema = z
     owner_uid: z.string().uuid(),
     position: z.tuple([z.number(), z.number(), z.number()]),
     velocity: z.tuple([z.number(), z.number(), z.number()]),
-    /** Damage dealt to the first entity this projectile strikes. */
-    damage: z.number().nonnegative(),
+    /** What striking an entity does, and by how much. */
+    impact: projectileImpactSchema,
     /** Collision radius of the projectile itself. */
     hit_radius: z.number().positive(),
     spawned_at_tick: z.number().nonnegative().int(),
@@ -41,7 +67,7 @@ export const serverProjectileStateSchema = z
     owner_uid: true,
     position: true,
     velocity: true,
-    damage: true,
+    impact: true,
     hit_radius: true,
     spawned_at_tick: true,
     expires_at_tick: true,

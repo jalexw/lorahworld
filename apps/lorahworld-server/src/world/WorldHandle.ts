@@ -20,6 +20,10 @@ import type {
 } from "./world-messages";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type {
+  AtmosphereTypeId,
+  WeatherCondition,
+} from "@lorahworld/common/Atmosphere";
+import type {
   IGiveItemCommand,
   IHealPlayerCommand,
   IPortalContact,
@@ -73,6 +77,10 @@ export class WorldHandle {
   // Inputs that arrive while the worker is still spawning (terrain loading).
   private readonly inputBuffer: TMainToWorkerMessage[] = [];
   private players: number = 0;
+  // The atmosphere type the world loaded with (worlds row), once known, so
+  // the main thread can answer "can this world have that weather?" without
+  // asking the worker.
+  private loadedAtmosphere: AtmosphereTypeId | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
   // Resolved once the worker is torn down AND the persistence queue has
@@ -107,6 +115,11 @@ export class WorldHandle {
   /** True while the worker is spawning or running (i.e. usable for new joins). */
   public get isActive(): boolean {
     return this.state === "spawning" || this.state === "ready";
+  }
+
+  /** The world's atmosphere type, or null until its row has been loaded. */
+  public get atmosphere(): AtmosphereTypeId | null {
+    return this.loadedAtmosphere;
   }
 
   /** Create the worker, load terrain, and start the loop. */
@@ -147,7 +160,9 @@ export class WorldHandle {
       mob_spawning: loaded.mob_spawning,
       mob_despawning: loaded.mob_despawning,
       movement_friction: loaded.movement_friction,
+      atmosphere: loaded.atmosphere,
     });
+    this.loadedAtmosphere = loaded.atmosphere;
     this.state = "ready";
 
     // Flush inputs that arrived during spawn, preserving order.
@@ -174,6 +189,14 @@ export class WorldHandle {
    */
   public setWorldTimeEpoch(world_time_epoch_ms: number): void {
     this.sendInput({ type: "setWorldTimeEpoch", world_time_epoch_ms });
+  }
+
+  /**
+   * Switch this world's weather (an admin's `setWeather`). Buffered like any
+   * other message while the worker is still spawning.
+   */
+  public setWeather(weather: WeatherCondition): void {
+    this.sendInput({ type: "setWeather", weather });
   }
 
   /**
@@ -409,6 +432,9 @@ export class WorldHandle {
         return;
       case "entityDamaged":
         room.emit("entityDamaged", message.payload);
+        return;
+      case "entityHealed":
+        room.emit("entityHealed", message.payload);
         return;
       case "blockPlaced":
         room.emit("blockPlaced", message.payload);

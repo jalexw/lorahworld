@@ -30,6 +30,7 @@ import type {
   MobSpawningSetting,
   WorldMovementFriction,
 } from "@lorahworld/common/WorldDefinition";
+import type { AtmosphereTypeId } from "@lorahworld/common/Atmosphere";
 import type {
   TMainToWorkerMessage,
   TWorkerToMainMessage,
@@ -85,6 +86,9 @@ export interface ILoadedWorldTerrain {
   mob_despawning: MobDespawningSetting;
   // The world's ground / air movement friction (DB row is authoritative).
   movement_friction: WorldMovementFriction;
+  // The world's atmosphere type (DB row is authoritative): sky, fog, light
+  // and which weather the world can have.
+  atmosphere: AtmosphereTypeId;
 }
 
 export interface IWorldRuntime {
@@ -147,6 +151,7 @@ export function createWorldRuntime({
           ground_friction: config.default_ground_friction,
           air_friction: config.default_air_friction,
         },
+        atmosphere: config.default_atmosphere,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       const blocks: IWorldBlockData = await loadWorldBlocks(
@@ -172,6 +177,7 @@ export function createWorldRuntime({
           ground_friction: world.ground_friction,
           air_friction: world.air_friction,
         },
+        atmosphere: world.atmosphere,
       };
     },
 

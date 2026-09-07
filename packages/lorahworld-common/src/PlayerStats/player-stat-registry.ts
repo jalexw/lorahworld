@@ -75,6 +75,13 @@ export const PLAYER_STATS: Record<PlayerStatId, PlayerStatDefinition> = {
     category: "magic",
     base_value: PLAYER_STAT_BASE_VALUE,
   },
+  life_magic: {
+    stat_id: "life_magic",
+    display_name: "Life Magic",
+    description: "Scales the healing of life spells.",
+    category: "magic",
+    base_value: PLAYER_STAT_BASE_VALUE,
+  },
 };
 
 export function getPlayerStatDefinition(

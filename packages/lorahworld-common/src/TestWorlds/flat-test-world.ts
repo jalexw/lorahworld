@@ -51,6 +51,7 @@ export const FlatTestWorld: ITestWorldDefinition = {
   mob_spawning: "peaceful",
   mob_despawning: "never",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
+  atmosphere: "overworld",
   terrain_generator: FlatTestWorldTerrainGenerator,
 };
 

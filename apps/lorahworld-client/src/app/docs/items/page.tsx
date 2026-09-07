@@ -40,10 +40,17 @@ function ItemWikiEntry({
 }): ReactElement {
   const stats: WikiStat[] = buildItemWikiStats(definition);
   const use_action = definition.use_action;
-  const spell: SpellDefinition | undefined =
+  // Every spell the item casts: the left-click spell and, for a focus that
+  // carries one, the right-click spell
+  const spells: SpellDefinition[] =
     use_action?.kind === "spell"
-      ? getSpellDefinition(use_action.spell_id)
-      : undefined;
+      ? [
+          getSpellDefinition(use_action.spell_id),
+          ...(use_action.secondary_spell_id !== undefined
+            ? [getSpellDefinition(use_action.secondary_spell_id)]
+            : []),
+        ]
+      : [];
 
   return (
     <Card id={itemWikiAnchorId(definition.item_type_id)} className="scroll-mt-4">
@@ -75,26 +82,29 @@ function ItemWikiEntry({
             Nothing happens when this item is used.
           </p>
         )}
-        {spell && (
+        {spells.length > 0 && (
           <div className="flex flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span>
-              Casting is aimed with the camera. For how its projectile flies,
-              read the spell&rsquo;s entry:
+              Casting is aimed with the camera. For what each spell does and
+              how its projectile flies, read the spell&rsquo;s entry:
             </span>
-            <Link
-              href={`/docs/spells#${spellWikiAnchorId(spell.spell_id)}`}
-              className="flex flex-row items-center gap-1.5 rounded-md border px-2 py-1 transition-colors hover:bg-muted/60"
-            >
-              <img
-                src={spell.icon_path}
-                alt=""
-                aria-hidden
-                className="h-5 w-5 select-none object-contain [image-rendering:pixelated]"
-              />
-              <span className="font-medium text-foreground">
-                {spell.display_name}
-              </span>
-            </Link>
+            {spells.map((spell: SpellDefinition) => (
+              <Link
+                key={spell.spell_id}
+                href={`/docs/spells#${spellWikiAnchorId(spell.spell_id)}`}
+                className="flex flex-row items-center gap-1.5 rounded-md border px-2 py-1 transition-colors hover:bg-muted/60"
+              >
+                <img
+                  src={spell.icon_path}
+                  alt=""
+                  aria-hidden
+                  className="h-5 w-5 select-none object-contain [image-rendering:pixelated]"
+                />
+                <span className="font-medium text-foreground">
+                  {spell.display_name}
+                </span>
+              </Link>
+            ))}
           </div>
         )}
       </CardContent>
@@ -125,8 +135,9 @@ export default function DocsItemsPage(): ReactElement {
           clicking while the pointer is locked uses it: left click attacks
           (swinging a weapon, casting a spell, or — with anything else in
           hand, an empty hand included — breaking the block the crosshair
-          points at) and right click places the held block onto the block
-          grid, taking one from the stack.
+          points at) and right click &ldquo;uses&rdquo; it: placing the held
+          block onto the block grid (taking one from the stack), eating the
+          held food, or casting a staff&rsquo;s second spell if it has one.
         </p>
       </DocsArticleHeader>
 

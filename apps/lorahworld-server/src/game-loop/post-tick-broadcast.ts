@@ -295,6 +295,17 @@ export default function postTickBroadcast({
             server_tick,
           });
           continue;
+        case "entityHealed":
+          broadcaster.entityHealed({
+            type: "entityHealed",
+            world: world_id,
+            target: entry.target,
+            source: entry.source,
+            amount: entry.amount,
+            position: entry.position,
+            server_tick,
+          });
+          continue;
         case "mobDespawned":
           broadcaster.mobDespawned({
             type: "mobDespawned",
@@ -362,6 +373,9 @@ export default function postTickBroadcast({
       // the server simulates with (fresh on join, after a swap, or a retune)
       ground_friction: state.ground_friction,
       air_friction: state.air_friction,
+      // ...as do the atmosphere and live weather the client draws from
+      atmosphere: state.atmosphere,
+      weather: state.weather,
     });
   }
   broadcastTime();

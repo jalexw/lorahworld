@@ -29,6 +29,7 @@ import type {
   WorldDefinition,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
+import type { AtmosphereTypeId } from "@lorahworld/common/Atmosphere";
 import type { WorldDeletedDestination } from "@lorahworld/common/SocketEvents";
 import type { IEnsureWorldExistsOpts } from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldManager } from "@/world/WorldManager";
@@ -88,6 +89,7 @@ export interface IWorldDeletionControllerConfig {
   default_mob_despawning: MobDespawningSetting;
   default_ground_friction: number;
   default_air_friction: number;
+  default_atmosphere: AtmosphereTypeId;
 }
 
 export interface IWorldDeletionControllerOpts {
@@ -133,6 +135,7 @@ export class WorldDeletionController implements IWorldDeletionController {
               ground_friction: config.default_ground_friction,
               air_friction: config.default_air_friction,
             },
+            atmosphere: config.default_atmosphere,
           });
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,

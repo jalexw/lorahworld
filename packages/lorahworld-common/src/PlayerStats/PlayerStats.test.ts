@@ -17,6 +17,7 @@ import {
   scaleMaxHealth,
   scaleMeleeDamage,
   scaleSpellDamage,
+  scaleSpellHealing,
   type PlayerStats,
 } from "./index";
 
@@ -35,7 +36,7 @@ describe("Player stat registry", () => {
     ]);
   });
 
-  test("the eight starting stats exist", () => {
+  test("the nine starting stats exist", () => {
     for (const stat_id of [
       "attack",
       "defense",
@@ -45,6 +46,7 @@ describe("Player stat registry", () => {
       "water_magic",
       "wind_magic",
       "earth_magic",
+      "life_magic",
     ]) {
       expect(isPlayerStatId(stat_id)).toBeTrue();
     }
@@ -107,6 +109,7 @@ describe("Stat modifiers", () => {
     expect(scaleSpellDamage(25, base, "water_magic")).toBe(25);
     expect(scaleSpellDamage(25, base, "wind_magic")).toBe(25);
     expect(scaleSpellDamage(25, base, "earth_magic")).toBe(25);
+    expect(scaleSpellHealing(20, base, "life_magic")).toBe(20);
     expect(mitigateDamageByDefense(8, base)).toBe(8);
     expect(getMovementSpeedMultiplier(base)).toBe(1);
     expect(scaleMaxHealth(100, base)).toBe(100);
@@ -121,6 +124,7 @@ describe("Stat modifiers", () => {
       stamina: PLAYER_STAT_BASE_VALUE * 2,
       fire_magic: PLAYER_STAT_BASE_VALUE * 2,
       earth_magic: PLAYER_STAT_BASE_VALUE * 2,
+      life_magic: PLAYER_STAT_BASE_VALUE * 2,
     };
     expect(scaleMeleeDamage(10, doubled)).toBe(20);
     expect(scaleSpellDamage(25, doubled, "fire_magic")).toBe(50);
@@ -128,6 +132,9 @@ describe("Stat modifiers", () => {
     // water and wind magic were left at base, so their spells are unchanged
     expect(scaleSpellDamage(25, doubled, "water_magic")).toBe(25);
     expect(scaleSpellDamage(25, doubled, "wind_magic")).toBe(25);
+    expect(scaleSpellHealing(20, doubled, "life_magic")).toBe(40);
+    // healing scales by the governing stat handed in, whichever it is
+    expect(scaleSpellHealing(20, doubled, "wind_magic")).toBe(20);
     expect(mitigateDamageByDefense(8, doubled)).toBe(4);
     expect(getMovementSpeedMultiplier(doubled)).toBe(2);
     expect(scaleMaxHealth(100, doubled)).toBe(200);
@@ -138,8 +145,10 @@ describe("Stat modifiers", () => {
       ...base,
       attack: PLAYER_STAT_BASE_VALUE / 2,
       defense: PLAYER_STAT_BASE_VALUE / 2,
+      life_magic: PLAYER_STAT_BASE_VALUE / 2,
     };
     expect(scaleMeleeDamage(10, weak)).toBe(5);
+    expect(scaleSpellHealing(20, weak, "life_magic")).toBe(10);
     expect(mitigateDamageByDefense(8, weak)).toBe(16);
   });
 

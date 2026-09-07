@@ -91,6 +91,12 @@ function simulateWithCombatLog(
   newState.maybeSpawnMobs();
 
   /**
+   * Weather: roll the current spell forward on the schedule the world's
+   * atmosphere allows (a cavern never changes).
+   */
+  newState.advanceWeather();
+
+  /**
    * Items on the ground: fly / land the drops, then let players standing
    * over collectable ones pocket them.
    */

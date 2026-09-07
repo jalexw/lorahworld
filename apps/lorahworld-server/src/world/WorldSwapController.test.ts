@@ -33,6 +33,7 @@ function storedWorld(id: string): WorldDefinition {
     mob_despawning: "distant",
     ground_friction: 6,
     air_friction: 1.2,
+    atmosphere: "overworld",
   };
 }
 

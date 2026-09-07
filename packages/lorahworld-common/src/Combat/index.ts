@@ -42,8 +42,15 @@ export {
   SPELLS,
   getSpellDefinition,
   listSpellDefinitions,
+  getSpellProjectile,
 } from "./Spell";
-export type { SpellId, SpellDefinition, SpellProjectileConfig } from "./Spell";
+export type {
+  SpellId,
+  SpellDefinition,
+  SpellEffect,
+  SpellProjectileConfig,
+  SpellSelfHealConfig,
+} from "./Spell";
 
 export {
   isTargetInMeleeArc,
@@ -56,7 +63,15 @@ export type { IMeleeArcTestOpts } from "./combat-math";
 export { serverMobStateSchema } from "./ServerMobState";
 export type { ServerMobState } from "./ServerMobState";
 
-export { serverProjectileStateSchema, projectileTypeIds } from "./ServerProjectileState";
-export type { ServerProjectileState, ProjectileTypeId } from "./ServerProjectileState";
+export {
+  serverProjectileStateSchema,
+  projectileImpactSchema,
+  projectileTypeIds,
+} from "./ServerProjectileState";
+export type {
+  ServerProjectileState,
+  ProjectileImpact,
+  ProjectileTypeId,
+} from "./ServerProjectileState";
 
 export type { TCombatLogEntry, TCombatEntityRef } from "./CombatLogEntry";

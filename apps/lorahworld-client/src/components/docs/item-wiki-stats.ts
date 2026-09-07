@@ -28,6 +28,7 @@ import {
 import { BLOCK_TYPES } from "@lorahworld/common/Blocks";
 import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
 import type { WikiStat } from "./wiki-stat-list";
+import { describeSpellPower } from "./spell-wiki-stats";
 import {
   formatDistance,
   formatNumber,
@@ -45,8 +46,13 @@ export function describeItemUseAction(
   switch (use_action.kind) {
     case "melee":
       return "Melee weapon";
-    case "spell":
-      return `Casts ${getSpellDefinition(use_action.spell_id).display_name}`;
+    case "spell": {
+      const primary: string = getSpellDefinition(use_action.spell_id).display_name;
+      if (use_action.secondary_spell_id === undefined) {
+        return `Casts ${primary}`;
+      }
+      return `Casts ${primary} / ${getSpellDefinition(use_action.secondary_spell_id).display_name}`;
+    }
     case "place_block":
       return `Places ${getBlockTypeDefinition(use_action.block_type).display_name}`;
     case "consume":
@@ -297,13 +303,43 @@ function buildItemUseActionWikiStats(
   }
 
   const spell: SpellDefinition = getSpellDefinition(use_action.spell_id);
+  const secondary: SpellDefinition | undefined =
+    use_action.secondary_spell_id !== undefined
+      ? getSpellDefinition(use_action.secondary_spell_id)
+      : undefined;
   return [
-    { label: "Mana cost", value: String(spell.mana_cost) },
-    { label: "Cooldown", value: formatSeconds(spell.cooldown_seconds) },
+    ...buildSpellFocusWikiStats(spell, secondary ? "Left click" : undefined),
+    ...(secondary ? buildSpellFocusWikiStats(secondary, "Right click") : []),
+  ];
+}
+
+/**
+ * What a focus inherits from one of its spells: its cost, cooldown and the
+ * damage or healing it lands. Labels are prefixed with the click that casts
+ * it when the focus carries a spell on each button.
+ */
+function buildSpellFocusWikiStats(
+  spell: SpellDefinition,
+  click: "Left click" | "Right click" | undefined,
+): WikiStat[] {
+  const prefix: string = click ? `${click}: ` : "";
+  const power = describeSpellPower(spell);
+  const governing: string = getPlayerStatDefinition(
+    spell.governing_stat,
+  ).display_name;
+  return [
+    ...(click
+      ? [{ label: `${click}`, value: `Casts ${spell.display_name}` }]
+      : []),
+    { label: `${prefix}Mana cost`, value: String(spell.mana_cost) },
+    { label: `${prefix}Cooldown`, value: formatSeconds(spell.cooldown_seconds) },
     {
-      label: "Damage on hit",
-      value: String(spell.projectile.damage),
-      hint: `Dealt by the ${spell.display_name} projectile, scaled by ${getPlayerStatDefinition(spell.governing_stat).display_name}`,
+      label: `${prefix}${power.label}`,
+      value: power.value,
+      hint:
+        spell.effect.kind === "projectile"
+          ? `${power.label === "Damage on hit" ? "Dealt" : "Restored"} by the ${spell.display_name} projectile, scaled by ${governing}`
+          : `Restored to the caster by ${spell.display_name}, scaled by ${governing}`,
     },
   ];
 }

@@ -11,6 +11,7 @@ import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 import type {
   AnnounceEntityDamagedEvent,
+  AnnounceEntityHealedEvent,
   AnnounceMobDespawnedEvent,
   AnnounceMobStateEvent,
   AnnounceProjectileSpawnedEvent,
@@ -31,6 +32,7 @@ import {
 
 const server_config = ServerConfigLoader.load();
 const FIREBALL: SpellDefinition = getSpellDefinition("fireball");
+const MEND: SpellDefinition = getSpellDefinition("mend");
 
 const logger: ILogger = {
   log: () => {},
@@ -158,6 +160,57 @@ describe("Game tick combat pipeline", () => {
     // worth of regeneration on top of the deduction.
     expect(playerEvent!.mana).toBeGreaterThanOrEqual(
       server_config.max_mana - FIREBALL.mana_cost,
+    );
+    expect(playerEvent!.mana).toBeLessThan(server_config.max_mana);
+  });
+
+  test("a castSpell input for a self-heal broadcasts entityHealed and the mended health", () => {
+    const uid = crypto.randomUUID();
+    const state = stateWithSpawnedPlayerAt(uid, [0, 0, 0]);
+    state.player_states[uid]!.health = 20;
+    if (MEND.effect.kind !== "self_heal") throw new Error("mend heals the caster");
+
+    const healedEvents: AnnounceEntityHealedEvent[] = [];
+    const projectileEvents: AnnounceProjectileSpawnedEvent[] = [];
+    const playerStateEvents: PlayerStateUpdatedEvent[] = [];
+    const result = gameTick({
+      state,
+      inputs: [
+        {
+          type: "castSpell",
+          uid,
+          spell_id: "mend",
+          yaw: 0,
+          pitch: 0,
+          timestamp: Date.now(),
+        },
+      ],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: createNoOpGameTickStateBroadcaster({
+        entityHealed: (e) => healedEvents.push(e),
+        projectileSpawned: (e) => projectileEvents.push(e),
+        playerStateUpdated: (e) => playerStateEvents.push(e),
+      }),
+      logger,
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    expect(projectileEvents).toHaveLength(0);
+    expect(healedEvents).toHaveLength(1);
+    expect(healedEvents[0]).toMatchObject({
+      type: "entityHealed",
+      world: DEFAULT_WORLD_ID,
+      target: { kind: "player", uid },
+      source: { kind: "player", uid },
+      amount: MEND.effect.heal_amount,
+    });
+    const playerEvent = playerStateEvents.find((e) => e.uid === uid);
+    expect(playerEvent).toBeDefined();
+    expect(playerEvent!.health).toBe(20 + MEND.effect.heal_amount);
+    expect(playerEvent!.mana).toBeGreaterThanOrEqual(
+      server_config.max_mana - MEND.mana_cost,
     );
     expect(playerEvent!.mana).toBeLessThan(server_config.max_mana);
   });

@@ -17,6 +17,8 @@ import type {
   IHealPlayerCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
+import type { ISetWeatherCommand } from "./admin-world-commands";
+import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type TerrainMap from "@/Terrain/TerrainMap";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
@@ -52,6 +54,10 @@ export interface IGameStateBuilder {
   updateMobs(): void;
   updateProjectiles(): void;
   maybeSpawnMobs(): void;
+  /** One tick of weather: roll the current spell forward on the atmosphere's schedule. */
+  advanceWeather(): void;
+  /** Admin `/weather`: switch the world's weather, if its atmosphere allows it. */
+  applySetWeather(command: ISetWeatherCommand): TSetWeatherResult;
   drainCombatLog(): readonly TCombatLogEntry[];
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];

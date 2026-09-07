@@ -12,7 +12,8 @@ export type TCombatEntityRef =
 
 /**
  * Combat happenings recorded by the game state builder during a tick
- * (attacks resolved, projectiles spawned/removed, mobs dying). These are
+ * (attacks resolved, healing landed, projectiles spawned/removed, mobs
+ * dying). These are
  * transient — they are drained by the tick pipeline after each phase and
  * turned into broadcast events by the post-tick broadcast, which stamps the
  * world id, server tick, and wall-clock timestamp. Keeping them free of
@@ -33,6 +34,15 @@ export type TCombatLogEntry =
       kind: "entityDamaged";
       target: TCombatEntityRef;
       source: TCombatEntityRef;
+      amount: number;
+      position: [number, number, number];
+    }
+  | {
+      kind: "entityHealed";
+      target: TCombatEntityRef;
+      /** Who cast the healing (the caster of a healing orb, or the self-healer). */
+      source: TCombatEntityRef;
+      /** Health actually restored (never past the target's maximum). */
       amount: number;
       position: [number, number, number];
     }

@@ -1,4 +1,6 @@
+import type { TCombatEntityRef } from "@/Combat/CombatLogEntry";
 import { getMobTypeDefinition } from "@/Combat/MobType";
+import type { ServerProjectileState } from "@/Combat/ServerProjectileState";
 import {
   getPlayerHitboxRadius,
   getPlayerHitboxCenterHeight,
@@ -7,6 +9,7 @@ import { distancePointToSegment } from "@/Combat/combat-math";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { groundSamplerForGameState } from "../ground-sampler";
 import { damageMob, damagePlayer } from "./apply-damage";
+import { healMob, healPlayer } from "./apply-healing";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 
 function pointAlongSegment(
@@ -21,6 +24,36 @@ function pointAlongSegment(
   ];
 }
 
+/** Land a projectile's impact — its damage or healing — on the entity it struck. */
+function applyProjectileImpact(
+  opts: ICombatSimulationOpts,
+  projectile: ServerProjectileState,
+  target: TCombatEntityRef,
+): void {
+  const source: TCombatEntityRef = { kind: "player", uid: projectile.owner_uid };
+  const { impact } = projectile;
+  switch (impact.kind) {
+    case "damage":
+      if (target.kind === "mob") {
+        damageMob(opts, target.mob_id, impact.amount, source);
+      } else {
+        damagePlayer(opts, target.uid, impact.amount, source);
+      }
+      return;
+    case "heal":
+      if (target.kind === "mob") {
+        healMob(opts, target.mob_id, impact.amount, source);
+      } else {
+        healPlayer(opts, target.uid, impact.amount, source);
+      }
+      return;
+    default: {
+      const _exhaustive: never = impact;
+      void _exhaustive;
+    }
+  }
+}
+
 /**
  * Fly every projectile one tick along its straight-line path and resolve
  * what it runs into. Each projectile's travel for the tick is swept against
@@ -28,8 +61,10 @@ function pointAlongSegment(
  * projectile cannot tunnel through a target between ticks; projectiles also
  * burst on terrain and fizzle out once their lifetime elapses.
  *
- * Damage and hit radius come from the projectile itself (copied from the
- * casting spell when it spawned), so this is identical for every spell.
+ * The impact (damage or healing) and hit radius come from the projectile
+ * itself (copied from the casting spell when it spawned), so this is
+ * identical for every spell: a healing orb bursts on the first entity it
+ * touches exactly like a fireball, it just mends instead of wounding.
  */
 export function simulateProjectiles(opts: ICombatSimulationOpts): void {
   const { state, config, livingPlayers } = opts;
@@ -82,10 +117,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
           t,
           position: pointAlongSegment(from, to, t),
           apply: () =>
-            damageMob(opts, mob_id, projectile.damage, {
-              kind: "player",
-              uid: projectile.owner_uid,
-            }),
+            applyProjectileImpact(opts, projectile, { kind: "mob", mob_id }),
         };
       }
     }
@@ -116,9 +148,9 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
           t,
           position: pointAlongSegment(from, to, t),
           apply: () =>
-            damagePlayer(opts, otherUid, projectile.damage, {
+            applyProjectileImpact(opts, projectile, {
               kind: "player",
-              uid: projectile.owner_uid,
+              uid: otherUid,
             }),
         };
       }

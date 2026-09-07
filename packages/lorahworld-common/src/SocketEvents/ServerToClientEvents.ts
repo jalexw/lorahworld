@@ -26,6 +26,7 @@ import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
 import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawnedEvent";
 import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemovedEvent";
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
+import type { AnnounceEntityHealedEvent } from "./AnnounceEntityHealedEvent";
 import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
 import type { AnnounceBlockBreakingStartedEvent } from "./AnnounceBlockBreakingStartedEvent";
@@ -60,6 +61,8 @@ export interface ServerToClientEvents {
   projectileSpawned: (event: AnnounceProjectileSpawnedEvent) => void;
   projectileRemoved: (event: AnnounceProjectileRemovedEvent) => void;
   entityDamaged: (event: AnnounceEntityDamagedEvent) => void;
+  /** Healing landed on a player or mob (a healing orb burst, a self-heal). */
+  entityHealed: (event: AnnounceEntityHealedEvent) => void;
   blockPlaced: (event: AnnounceBlockPlacedEvent) => void;
   blockBroken: (event: AnnounceBlockBrokenEvent) => void;
   /** A player began breaking a block (draw the cracks, paced to its duration). */

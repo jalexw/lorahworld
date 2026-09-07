@@ -52,6 +52,10 @@ import type {
   MobDespawningSetting,
   MobSpawningSetting,
 } from "@lorahworld/common/WorldDefinition";
+import {
+  getAtmosphereTypeDefinition,
+  type AtmosphereTypeId,
+} from "@lorahworld/common/Atmosphere";
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -85,6 +89,8 @@ interface IWorldTableRow {
   ground_friction: number;
   /** Per-second friction on players' horizontal velocity while airborne. */
   air_friction: number;
+  /** The world's atmosphere type (sky, fog, light, and the weather it can have). */
+  atmosphere: AtmosphereTypeId;
   is_loaded: boolean;
   player_count: number;
 }
@@ -172,6 +178,21 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
     ),
   },
   {
+    accessorKey: "atmosphere",
+    header: "Atmosphere",
+    cell: ({ row }): ReactElement => {
+      const atmosphere = getAtmosphereTypeDefinition(row.original.atmosphere);
+      return (
+        <Badge
+          variant={atmosphere.daylight_cycle ? "outline" : "secondary"}
+          title={atmosphere.description}
+        >
+          {atmosphere.display_name}
+        </Badge>
+      );
+    },
+  },
+  {
     accessorKey: "player_count",
     header: "Players",
     cell: ({ row }): ReactElement => (
@@ -201,6 +222,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   mob_spawning: true,
   mob_despawning: true,
   ground_friction: true,
+  atmosphere: true,
   player_count: true,
   is_loaded: true,
   actions: true,
@@ -427,6 +449,7 @@ export default function GameWorldsView(): ReactElement {
         mob_despawning: overview.world.mob_despawning,
         ground_friction: overview.world.ground_friction,
         air_friction: overview.world.air_friction,
+        atmosphere: overview.world.atmosphere,
         is_loaded: overview.is_loaded,
         player_count: overview.player_count,
       }),

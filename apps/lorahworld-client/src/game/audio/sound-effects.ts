@@ -7,7 +7,8 @@ export type SoundEffectId =
   | "take_damage"
   | "equip_swap"
   | "eat_food"
-  | "mine_block";
+  | "mine_block"
+  | "healed";
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -148,6 +149,41 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
         duration_seconds: 0.1,
         attack_seconds: 0.01,
         peak_gain: 0.14,
+      },
+    ],
+  },
+
+  // Healing landing on you: two soft sine chimes rising a fifth apart, the
+  // second a little late, over a faint airy shimmer — warm and rounded, the
+  // opposite of the take_damage crack.
+  healed: {
+    layers: [
+      {
+        kind: "tone",
+        waveform: "sine",
+        frequency: { start_hz: 440, end_hz: 660 },
+        duration_seconds: 0.32,
+        attack_seconds: 0.03,
+        peak_gain: 0.24,
+      },
+      {
+        kind: "tone",
+        waveform: "sine",
+        frequency: { start_hz: 660, end_hz: 990 },
+        delay_seconds: 0.1,
+        duration_seconds: 0.36,
+        attack_seconds: 0.03,
+        peak_gain: 0.18,
+      },
+      {
+        kind: "noise",
+        filter_type: "highpass",
+        filter_frequency: { start_hz: 2400, end_hz: 5200 },
+        filter_q: 0.8,
+        delay_seconds: 0.05,
+        duration_seconds: 0.4,
+        attack_seconds: 0.1,
+        peak_gain: 0.06,
       },
     ],
   },

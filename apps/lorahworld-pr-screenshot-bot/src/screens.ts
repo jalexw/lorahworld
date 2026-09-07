@@ -31,6 +31,24 @@ export const SCREENS = [
       "`/game/play` — the same spawn seen through the character's eyes after swapping views with the V key.",
   },
   {
+    id: "weather-clear",
+    title: "Weather — Clear",
+    description:
+      "`/game/play` — the overworld sky in clear weather, first person at the horizon, after the bot (an admin on the CI server) runs the `setWeather` command.",
+  },
+  {
+    id: "weather-cloudy",
+    title: "Weather — Cloudy",
+    description:
+      "`/game/play` — the same view after switching the world to cloudy weather: the sky greys over and the light softens.",
+  },
+  {
+    id: "weather-rain",
+    title: "Weather — Rain",
+    description:
+      "`/game/play` — the same view in rain: dark overcast sky, dimmer light, and falling rain streaks around the camera.",
+  },
+  {
     id: "multiplayer-two-players",
     title: "Multiplayer — Two Players",
     description:

@@ -1,6 +1,6 @@
 ---
 name: combat-and-mobs
-description: Lorahworld's combat system — melee swings, the data-driven spell registry and projectiles, mana and cooldowns, the mob type registry with wander/aggro/chase AI and spawning (and the per-world peaceful setting), damage and the combat log, player hitboxes derived from character height, and the client's combat controls, effects and mob/projectile rendering. Use when the user mentions combat, melee, attacking, a spell, fireball/waterball/wind gust/rock blast, projectiles, mana, mobs, slimes or imps, mob AI, spawning, damage, health bars, hit detection, or adding a spell, mob or projectile type.
+description: Lorahworld's combat system — melee swings, the data-driven spell registry and projectiles, mana and cooldowns, the mob type registry with wander/aggro/chase AI and spawning (and the per-world peaceful setting), damage and the combat log, player hitboxes derived from character height, and the client's combat controls, effects and mob/projectile rendering. Use when the user mentions combat, melee, attacking, a spell, fireball/waterball/wind gust/rock blast, projectiles, mana, mobs, slimes, imps or goblins, mob AI, spawning, damage, health bars, hit detection, or adding a spell, mob or projectile type.
 ---
 
 # Combat, mana & mobs
@@ -12,7 +12,7 @@ and `GameState/simulation/`.
 | --- | --- |
 | `Combat/combat-constants.ts` | Tuning: melee damage/range/arc/cooldown, `SPELL_CAST_HEIGHT` + forward offset, `MANA_REGEN_PER_SECOND`, player hitbox, mob spawn caps/interval/radii, `MOB_DESPAWN_DISTANCE` + `MOB_DESPAWN_AFTER_SECONDS`, wander timings, `secondsToTicks`. |
 | `Combat/Spell.ts` | `SpellId` + `SPELLS`: per spell the mana cost, cooldown, `icon_path` (under the client's `public/spells/`), `governing_stat` (the caster's magic stat that scales its damage or healing) and an `effect` — a `SpellEffect` union: `{ kind: "projectile", projectile_type_id, impact, speed, lifetime_seconds, hit_radius }` (the `impact` is `{ kind: "damage" \| "heal", amount }`) or `{ kind: "self_heal", heal_amount }`. `getSpellProjectile(spell)` narrows to the projectile config or `null`. The elemental four (`fireball`, `waterball`, `wind_gust`, `rock_blast`, one per school) are damaging projectiles tuned as a spread: the wind gust is the cheapest, fastest and weakest, the rock blast the dearest, slowest and hardest hitting, fire and water in between. Life magic has two spells sharing one school: `healing_orb` (a *healing* projectile that mends the first entity it touches, mob or player, never its caster) and `mend` (a self-heal, refused at full health so the mana is kept). |
-| `Combat/MobType.ts` | `MOB_TYPES` (`slime`, `imp`): stats only. |
+| `Combat/MobType.ts` | `MOB_TYPES` (`slime`, `imp`, `goblin`): stats only. The goblin wears the player rig, so its `hit_radius` / `hitbox_center_height` are derived from `Combat/goblin-appearance.ts` (`GOBLIN_APPEARANCE`, a complete `PlayerAppearanceDefinition`: green skin, cat eyes, bald, height at the rig's minimum) through the same `character-metrics.ts` helpers a player's hitbox uses. |
 | `Combat/ServerMobState.ts`, `ServerProjectileState.ts` | Zod schemas for the `mobs` and `projectiles` records in the game state (a mob's optional `far_from_players_since_tick` is its despawn clock); `projectileTypeIds` lists one projectile type per projectile spell, and `projectileImpactSchema` is the damage-or-heal payload a projectile carries. |
 | `Combat/combat-math.ts` | Melee arc, projectile sweep and aim math. |
 | `Combat/character-metrics.ts` | Cast height and hitbox scaled by the character's height (reads `state.player_appearances`) — see the `character-and-camera` skill. |
@@ -53,7 +53,8 @@ adds a socket event.
 | --- | --- |
 | `game/controls/useCombatControls.ts` | Left click while pointer-locked uses the equipped item by its `use_action`: `melee` → `meleeAttack`, `spell` → `castSpell`, `place_block` / empty hand → block edits. Right click casts a spell focus's `secondary_spell_id` if it has one (the healing staff's mend; skipped locally at full health, as the server would refuse it). Both clicks share one local cast cooldown, mirroring the server's single `cast_ready_tick`. Plays the sound and triggers the one-shot animation locally at click time. |
 | `game/hooks/useHandleCombatEvents.ts` | Feeds `game/stores/useMobsStore.ts`, `useProjectilesStore.ts`, `useCombatEffectsStore.ts`, `usePlayerStatesStore.ts`; flashes the damage vignette and plays `take_damage` when the local player is hit; on `entityHealed` spawns a `heal_glow` on whoever was mended and plays `healed` when that is the local player. |
-| `game/world/mobs/mob-models.ts` | Client mob model registry per mob type (`SlimeModel.tsx`, `ImpModel.tsx`), read by `MobRenderer.tsx` and the wiki's mob previews. Mobs dead-reckon like remote players and carry `MobHealthBar.tsx` (the shared `BillboardHealthBar`). |
+| `game/world/mobs/mob-models.ts` | Client mob model registry per mob type (`SlimeModel.tsx`, `ImpModel.tsx`, `GoblinModel.tsx`), read by `MobRenderer.tsx` and the wiki's mob previews. Mobs dead-reckon like remote players and carry `MobHealthBar.tsx` (the shared `BillboardHealthBar`). `MobModelProps` gives a model the `bodyMaterialRef` to flash on damage and, in the game scene, a `movementRef` (the mob's latest snapshot) for models that animate with movement. |
+| `game/world/mobs/GoblinModel.tsx` | A mob wearing the **player character rig**: renders `CharacterModel` with `GOBLIN_APPEARANCE`, hangs `GoblinHorns.tsx` in the rig's `headAccessory` slot (horns laid out in head space by the pure `goblin-rig.ts`, which also derives `GOBLIN_HEALTH_BAR_HEIGHT` to clear the horn tips) and points the `headMaterialRef` at the mob's `bodyMaterialRef` so the head flashes. When given a `movementRef` it mounts `MobRigAnimator.tsx` — `useCharacterAnimations` + `useCharacterAnimationsController` — so the goblin idles, walks and runs with the character's own clips; the wiki preview (no clips store, no ref) shows it at rest. See `character-and-camera` for the rig's accessory slot. |
 | `game/world/projectiles/projectile-models.ts` | `PROJECTILE_MODELS`: in-flight model (`FireballProjectile.tsx`, `WaterballProjectile.tsx`, `WindGustProjectile.tsx`, `RockBlastProjectile.tsx`, `HealingOrbProjectile.tsx`) + impact burst per projectile type, read by `ProjectileRenderer.tsx` and `useHandleCombatEvents`. Projectiles extrapolate straight-line flight from the single spawn event; the wind gust orients its whirl along its velocity, the rock blast tumbles and casts no light, the healing orb breathes with a halo of motes. |
 | `game/world/effects/CombatEffectsRenderer.tsx` | Impact bursts and hit flashes: `EFFECT_STYLES` has one entry per `CombatEffectKind` (`game/stores/useCombatEffectsStore.ts`) — an `<x>_impact` per projectile type, `heal_glow` (the bloom on a mended entity) and `mob_death`. |
 | `game/hud/` | `mana-bar.ts`, `health-bar.ts`, `Crosshair.tsx` (pointer-locked), `DamageVignette.tsx`, `DeathOverlay.tsx` + `respawn-countdown.ts` (the death screen, below). |
@@ -110,7 +111,12 @@ heart). The wiki's `/docs/spells` and the stat page derive everything else.
 
 **Add a mob:** add a `MOB_TYPES` entry (stats), a model component registered
 in `mob-models.ts`, and any AI difference in `simulate-mobs.ts`. `/docs/mobs`
-renders a live turntable from the registry.
+renders a live turntable from the registry, and `wiki-stats.test.ts` pins the
+spawn shares, so adjust it when weights change. A humanoid mob can reuse the
+player rig the way the goblin does: define its appearance in common (so the
+hitbox derives from its height), render `CharacterModel` with it, put any
+extra geometry in `headAccessory`, and mount `MobRigAnimator` when a
+`movementRef` is supplied.
 
 **Add a stat-scaled effect:** see the `player-stats` skill.
 

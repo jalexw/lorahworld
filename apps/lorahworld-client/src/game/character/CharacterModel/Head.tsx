@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { EyeType, HairStyle, IPlayerModelShape } from "@lorahworld/common/player";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
@@ -24,6 +24,17 @@ export interface HeadProps {
   hasGlasses: boolean;
   hairStyle: HairStyle;
   hairColor: string;
+  /**
+   * The head sphere's material, exposed so whoever wears this rig as a mob
+   * can flash it when the mob takes damage.
+   */
+  headMaterialRef?: RefObject<MeshStandardMaterial | null>;
+  /**
+   * Extra nodes worn on the head (a mob's horns, say), authored in head
+   * space like the hair: the head is a sphere of radius 0.7 at the origin
+   * and +z is the face. They scale with `headScale` and follow head nods.
+   */
+  accessory?: ReactNode;
 }
 
 /**
@@ -43,6 +54,8 @@ function Head({
   hasGlasses,
   hairStyle,
   hairColor,
+  headMaterialRef,
+  accessory,
 }: HeadProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
 
@@ -61,7 +74,7 @@ function Head({
           {/** Head */}
           <mesh>
             <sphereGeometry args={[0.7, 16, 16]} />
-            <meshStandardMaterial color={skinColor} />
+            <meshStandardMaterial ref={headMaterialRef} color={skinColor} />
           </mesh>
 
           <Eyes
@@ -77,6 +90,8 @@ function Head({
             hairStyle={hairStyle}
             hairColor={hairColor}
           />
+
+          {accessory}
         </group>
       </group>
     </group>

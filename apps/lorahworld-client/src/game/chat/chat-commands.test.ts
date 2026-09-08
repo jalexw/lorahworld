@@ -16,6 +16,7 @@ import {
   type HealPlayerResponse,
   type SetTimeResponse,
   type SetWeatherResponse,
+  type SetMobSpawningResponse,
   type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
@@ -119,6 +120,7 @@ describe("/help", () => {
       "/heal",
       "/help",
       "/item",
+      "/mobs",
       "/ping",
       "/portal",
       "/suicide",
@@ -607,6 +609,97 @@ describe("/portal", () => {
     runChatCommand(`/portal ${"x".repeat(64)}`, context);
     expect(usePortalDestinationStore.getState().destination).toBeNull();
     expect(context.systemMessages[0]).toContain("is not a valid world id");
+  });
+});
+
+describe("/mobs", () => {
+  /** Capture what the command asks the connection to set. */
+  function setMobSpawningContext(response: SetMobSpawningResponse): ReturnType<
+    typeof fakeContext
+  > & {
+    calls: { mob_spawning: string; world: string | undefined }[];
+  } {
+    const calls: { mob_spawning: string; world: string | undefined }[] = [];
+    const context = fakeContext({
+      setMobSpawning: (
+        mob_spawning: string,
+        world: string | undefined,
+      ): Promise<SetMobSpawningResponse> => {
+        calls.push({ mob_spawning, world });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("sets mob spawning in every world", async () => {
+    const context = setMobSpawningContext({
+      ok: true,
+      mob_spawning: "peaceful",
+      worlds: ["lorahworld"],
+      live_worlds: ["lorahworld"],
+    });
+    runChatCommand("/mobs peaceful", context);
+    await flush();
+
+    expect(context.calls).toEqual([{ mob_spawning: "peaceful", world: undefined }]);
+    expect(context.systemMessages).toEqual([
+      "Set mob spawning to peaceful in lorahworld.",
+    ]);
+  });
+
+  test("passes a named world through and lowercases the setting", async () => {
+    const context = setMobSpawningContext({
+      ok: true,
+      mob_spawning: "standard",
+      worlds: ["other_world"],
+      live_worlds: ["other_world"],
+    });
+    runChatCommand("/mobs Standard other_world", context);
+    await flush();
+    expect(context.calls).toEqual([{ mob_spawning: "standard", world: "other_world" }]);
+  });
+
+  test("names the worlds that were not loaded", async () => {
+    const context = setMobSpawningContext({
+      ok: true,
+      mob_spawning: "peaceful",
+      worlds: ["lorahworld", "dungeon"],
+      live_worlds: ["lorahworld"],
+    });
+    runChatCommand("/mobs peaceful", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Set mob spawning to peaceful in lorahworld, dungeon. dungeon is not loaded and will start that way.",
+    ]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = setMobSpawningContext({
+      ok: false,
+      reason: "Only admins can set mob spawning.",
+    });
+    runChatCommand("/mobs peaceful", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not set mob spawning: Only admins can set mob spawning.",
+    ]);
+  });
+
+  test("explains itself when given no setting", async () => {
+    const context = setMobSpawningContext({ ok: false, reason: "unused" });
+    runChatCommand("/mobs", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /mobs");
+  });
+
+  test("rejects a setting it does not know without asking the server", async () => {
+    const context = setMobSpawningContext({ ok: false, reason: "unused" });
+    runChatCommand("/mobs hostile", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("hostile");
   });
 });
 

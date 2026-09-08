@@ -19,6 +19,7 @@ import type {
   ServerToClientEvents,
   SetTimeResponse,
   SetWeatherResponse,
+  SetMobSpawningResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
   HealPlayerRequest,
@@ -29,7 +30,10 @@ import type {
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
-import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  MobSpawningSetting,
+  WorldId,
+} from "@lorahworld/common/WorldDefinition";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 import {
   withGameServerPassword,
@@ -322,6 +326,39 @@ class GameServerConnection {
           weather,
           world,
           (err: Error | null, response: SetWeatherResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: switch a world's mob spawning setting (`standard` |
+   * `peaceful`), or every world's when `world` is undefined. The setting is
+   * persisted and pushed into running worlds, where `peaceful` also clears
+   * the mobs already there. Resolves with the server's answer — a refusal
+   * when the player is not an admin or the world is unknown — or rejects if
+   * the server never answers.
+   */
+  public setMobSpawning(
+    mob_spawning: MobSpawningSetting,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetMobSpawningResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setMobSpawning",
+          mob_spawning,
+          world,
+          (err: Error | null, response: SetMobSpawningResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

@@ -21,6 +21,7 @@ import type {
   IWorldInitMessage,
   IWorldSetTimeEpochMessage,
   IWorldSetWeatherMessage,
+  IWorldSetMobSpawningMessage,
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
@@ -272,6 +273,16 @@ function handleSetWeather(msg: IWorldSetWeatherMessage): void {
   gameLoop.setWeather(msg.weather);
 }
 
+function handleSetMobSpawning(msg: IWorldSetMobSpawningMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn(
+      "World worker received a setMobSpawning before init; dropping it.",
+    );
+    return;
+  }
+  gameLoop.setMobSpawning(msg.mob_spawning);
+}
+
 function handleShutdown(): void {
   if (gameLoop) {
     // The loop bails before its next tick and fires onStopped(), which posts
@@ -296,6 +307,9 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "setWeather":
       handleSetWeather(msg);
+      return;
+    case "setMobSpawning":
+      handleSetMobSpawning(msg);
       return;
     case "shutdown":
       handleShutdown();

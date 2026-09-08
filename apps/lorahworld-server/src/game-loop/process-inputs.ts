@@ -189,6 +189,12 @@ export default function processInputs({
         state.applySetWeather(input);
         continue;
 
+      // Admin whole-world command: switch mob spawning (the row is already
+      // written); 'peaceful' also clears the world's mobs this tick
+      case "setMobSpawning":
+        state.applySetMobSpawning(input);
+        continue;
+
       // Admin per-player commands: resolved against the pre-simulation state
       // like the actions above, each answered with exactly one result
       case "healPlayer":

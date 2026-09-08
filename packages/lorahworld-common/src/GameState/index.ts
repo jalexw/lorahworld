@@ -26,8 +26,13 @@ export {
 export { isAdminWorldCommand } from "./admin-world-commands";
 export type {
   ISetWeatherCommand,
+  ISetMobSpawningCommand,
   TAdminWorldCommand,
 } from "./admin-world-commands";
+export {
+  applyMobSpawningSetting,
+  type IApplyMobSpawningSettingResult,
+} from "./simulation/apply-set-mob-spawning";
 
 export { isAdminPlayerCommand } from "./admin-player-commands";
 export type {

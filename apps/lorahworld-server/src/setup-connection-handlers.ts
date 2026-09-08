@@ -30,6 +30,7 @@ import {
   createSuicideRequestSchema,
   createSetTimeRequestSchema,
   createSetWeatherRequestSchema,
+  createSetMobSpawningRequestSchema,
   createDeleteWorldRequestSchema,
   createSwapWorldRequestSchema,
   createHealPlayerRequestSchema,
@@ -49,6 +50,7 @@ import {
   type SuicideRequest,
   type SetTimeResponse,
   type SetWeatherResponse,
+  type SetMobSpawningResponse,
   type QueryWorldsResponse,
   type WorldOverview,
   type DeleteWorldResponse,
@@ -65,7 +67,12 @@ import {
 } from "@lorahworld/common/Terrain";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEvents";
-import type { WorldDefinition, WorldId } from "@lorahworld/common/WorldDefinition";
+import {
+  isValidMobSpawningSetting,
+  MOB_SPAWNING_SETTINGS,
+  type WorldDefinition,
+  type WorldId,
+} from "@lorahworld/common/WorldDefinition";
 import { normalizeDaylightCyclePhase } from "@lorahworld/common/WorldTime";
 import { z } from "zod";
 import type LorahworldServer from "./lorahworld-server";
@@ -74,6 +81,7 @@ import type { ICharacterStore } from "./characters/ICharacterStore";
 import type { IAdminStore } from "./admin/IAdminStore";
 import type { IWorldTimeController } from "./admin/WorldTimeController";
 import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
+import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
 import { isValidWeatherCondition, WEATHER_CONDITIONS } from "@lorahworld/common/Atmosphere";
 import type {
   IWorldDeletionController,
@@ -105,6 +113,7 @@ const consumeInventoryItemRequestSchema = createConsumeInventoryItemRequestSchem
 const suicideRequestSchema = createSuicideRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const setWeatherRequestSchema = createSetWeatherRequestSchema(z);
+const setMobSpawningRequestSchema = createSetMobSpawningRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
 const healPlayerRequestSchema = createHealPlayerRequestSchema(z);
@@ -180,6 +189,8 @@ export interface ISetupConnectionHandlersOpts {
   worldTime: IWorldTimeController;
   /** Applies the admin setWeather command (live worlds only). */
   worldWeather: IWorldWeatherController;
+  /** Applies the admin setMobSpawning command (persistence + live worlds). */
+  worldMobSpawning: IWorldMobSpawningController;
   /** Applies the admin deleteWorld command (kick + delete + regenerate). */
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */
@@ -202,6 +213,7 @@ export default function setupConnectionHandlers({
   admins,
   worldTime,
   worldWeather,
+  worldMobSpawning,
   worldDeletion,
   worldSwap,
   adminPlayerCommands,
@@ -942,6 +954,97 @@ export default function setupConnectionHandlers({
               `Error handling setWeather: ${e instanceof Error ? e.message : String(e)}`,
             );
             respond({ ok: false, reason: "Failed to set the weather." });
+          });
+      },
+    );
+
+    // Admin command: switch a world's mob spawning setting (or every
+    // world's when none is named). Persisted like setTime and pushed into
+    // running workers, where 'peaceful' also clears the world's mobs.
+    // Absorbs the same wire quirks as setTime (ack in the world's place,
+    // null for an explicit undefined).
+    socket.on(
+      "setMobSpawning",
+      (
+        mob_spawning: string,
+        world?: WorldId | null | ((response: SetMobSpawningResponse) => void),
+        maybeAck?: (response: SetMobSpawningResponse) => void,
+      ): void => {
+        const ack: ((response: SetMobSpawningResponse) => void) | undefined =
+          typeof world === "function" ? world : maybeAck;
+        const world_id: WorldId | undefined =
+          world === undefined || world === null || typeof world === "function"
+            ? undefined
+            : world;
+        const respond = (response: SetMobSpawningResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(`Ignoring setMobSpawning from socket '${socket.id}': no authenticated uid.`);
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+
+        const parsed = setMobSpawningRequestSchema.safeParse({
+          mob_spawning,
+          // `strict()` refuses an explicit undefined key, so only pass it when set
+          ...(world_id === undefined ? {} : { world: world_id }),
+        });
+        if (!parsed.success) {
+          error(`Received invalid setMobSpawning request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason:
+              typeof mob_spawning === "string" && !isValidMobSpawningSetting(mob_spawning)
+                ? `Unknown mob spawning setting '${mob_spawning}': expected one of ${MOB_SPAWNING_SETTINGS.join(", ")}.`
+                : "Invalid setMobSpawning request.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing setMobSpawning from player '${uid}': they are not an admin.`,
+              );
+              respond({
+                ok: false,
+                reason: "Only admins can set mob spawning.",
+              });
+              return;
+            }
+            const result = await worldMobSpawning.setWorldMobSpawning({
+              mob_spawning: parsed.data.mob_spawning,
+              world: parsed.data.world ?? null,
+              admin_uid: uid,
+            });
+            if (result.updated.length === 0) {
+              respond({
+                ok: false,
+                reason: parsed.data.world
+                  ? `Unknown world '${parsed.data.world}'.`
+                  : "There are no worlds to set mob spawning in.",
+              });
+              return;
+            }
+            respond({
+              ok: true,
+              mob_spawning: parsed.data.mob_spawning,
+              worlds: result.updated.map((updatedWorld): WorldId => updatedWorld.id),
+              live_worlds: [...result.live],
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling setMobSpawning: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to set mob spawning." });
           });
       },
     );

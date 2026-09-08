@@ -19,6 +19,11 @@ import type {
   IWorldWeatherController,
 } from "@/admin/WorldWeatherController";
 import type {
+  ISetWorldMobSpawningCommandOpts,
+  ISetWorldMobSpawningResult,
+  IWorldMobSpawningController,
+} from "@/admin/WorldMobSpawningController";
+import type {
   IDeleteWorldOpts,
   IWorldDeletionController,
   IWorldDeletionResult,
@@ -44,6 +49,7 @@ import type {
   QueryWorldsResponse,
   SetTimeResponse,
   SetWeatherResponse,
+  SetMobSpawningResponse,
   SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -222,6 +228,8 @@ function setup(
   existingWorlds: Set<string>;
   /** setWeather commands that made it past the admin check. */
   setWeatherCalls: ISetWorldWeatherOpts[];
+  /** setMobSpawning commands that made it past the admin check. */
+  setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[];
   /** deleteWorld commands that made it past the admin check. */
   deleteWorldCalls: IDeleteWorldOpts[];
   /** How the fake world deletion controller behaves (mutate to seed). */
@@ -326,6 +334,41 @@ function setup(
           atmosphere: "overworld",
         })),
       );
+    },
+  };
+
+  // Fake mob spawning controller: the worlds in `existingWorlds` exist (and
+  // are updated), only 'lorahworld' has a running worker.
+  const setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[] = [];
+  const worldMobSpawning: IWorldMobSpawningController = {
+    setWorldMobSpawning: (
+      opts: ISetWorldMobSpawningCommandOpts,
+    ): Promise<ISetWorldMobSpawningResult> => {
+      setMobSpawningCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      const updated: WorldDefinition[] = targets.map(
+        (id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: null,
+          mob_spawning: opts.mob_spawning,
+          mob_despawning: "distant",
+          ground_friction: 6,
+          air_friction: 1.2,
+          atmosphere: "overworld",
+        }),
+      );
+      return Promise.resolve({
+        updated,
+        live: targets.filter((id) => id === "lorahworld"),
+      });
     },
   };
 
@@ -470,6 +513,7 @@ function setup(
     admins,
     worldTime,
     worldWeather,
+    worldMobSpawning,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands,
@@ -497,6 +541,7 @@ function setup(
     setTimeCalls,
     existingWorlds,
     setWeatherCalls,
+    setMobSpawningCalls,
     deleteWorldCalls,
     worldDeletion,
     swapWorldCalls,
@@ -1654,6 +1699,106 @@ describe("setupConnectionHandlers placeBlock portal gating", () => {
     await flush();
 
     expect(placeBlockCalls).toHaveLength(0);
+  });
+});
+
+describe("setupConnectionHandlers setMobSpawning", () => {
+  function ackCollector(): {
+    ack: (response: SetMobSpawningResponse) => void;
+    responses: SetMobSpawningResponse[];
+  } {
+    const responses: SetMobSpawningResponse[] = [];
+    return {
+      ack: (response: SetMobSpawningResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("sets mob spawning in every world when no world is named, reporting which were live", async () => {
+    const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "peaceful", undefined, ack);
+    await flush();
+
+    expect(setMobSpawningCalls).toEqual([
+      { mob_spawning: "peaceful", world: null, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        mob_spawning: "peaceful",
+        worlds: ["lorahworld", "other_world"],
+        live_worlds: ["lorahworld"],
+      },
+    ]);
+  });
+
+  test("sets mob spawning in a single named world", async () => {
+    const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "standard", "other_world", ack);
+    await flush();
+
+    expect(setMobSpawningCalls).toEqual([
+      { mob_spawning: "standard", world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, mob_spawning: "standard", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
+  test("accepts the acknowledgement in the world's place (Socket.IO strips a trailing callback)", async () => {
+    const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "peaceful", ack);
+    await flush();
+
+    expect(setMobSpawningCalls[0]!.world).toBeNull();
+    expect(responses[0]).toMatchObject({ ok: true, worlds: ["lorahworld", "other_world"] });
+  });
+
+  test("refuses an unknown world", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "peaceful", "nowhere", ack);
+    await flush();
+
+    expect(responses).toEqual([{ ok: false, reason: "Unknown world 'nowhere'." }]);
+  });
+
+  test("rejects an unknown setting without consulting the controller", async () => {
+    const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "hostile", undefined, ack);
+    await flush();
+
+    expect(setMobSpawningCalls).toHaveLength(0);
+    expect(responses[0]).toMatchObject({ ok: false });
+    expect((responses[0] as { reason: string }).reason).toContain("hostile");
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "peaceful", undefined, ack);
+    await flush();
+
+    expect(setMobSpawningCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can set mob spawning." },
+    ]);
+  });
+
+  test("refuses an unauthenticated socket", async () => {
+    const { trigger, setMobSpawningCalls } = setup(undefined, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "peaceful", undefined, ack);
+    await flush();
+
+    expect(setMobSpawningCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
   });
 });
 

@@ -1,0 +1,102 @@
+import { describe, expect, test } from "bun:test";
+import {
+  createDefaultGameState,
+  type ILorahworldServerGameState,
+  isValidGameState,
+} from "@lorahworld/common/GameState";
+import type { ServerMobState } from "@lorahworld/common/Combat";
+import { getMobTypeDefinition } from "@lorahworld/common/Combat";
+import gameTick from "./game-tick";
+import ServerConfigLoader from "@/utils/config";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import type { AnnounceMobDespawnedEvent } from "@lorahworld/common/SocketEvents";
+import type { TGameTickInput } from "./TGameTickInput";
+
+const server_config = ServerConfigLoader.load();
+
+const logger: ILogger = {
+  log: () => {},
+  verbose: () => {},
+  warn: () => {},
+  error: console.error,
+};
+
+function slimeAt(position: [number, number, number]): ServerMobState {
+  return {
+    mob_id: crypto.randomUUID(),
+    mob_type_id: "slime",
+    position,
+    velocity: [0, 0, 0],
+    health: getMobTypeDefinition("slime").max_health,
+    facing_yaw: 0,
+    wander_yaw: 0,
+    next_wander_tick: 0,
+  };
+}
+
+function tick(
+  state: ILorahworldServerGameState,
+  inputs: readonly TGameTickInput[] = [],
+): {
+  state: ILorahworldServerGameState;
+  despawns: AnnounceMobDespawnedEvent[];
+} {
+  const despawns: AnnounceMobDespawnedEvent[] = [];
+  const result = gameTick({
+    state,
+    inputs,
+    server_config,
+    world_id: DEFAULT_WORLD_ID,
+    world_time_epoch_ms: Date.now(),
+    broadcaster: createNoOpGameTickStateBroadcaster({
+      mobDespawned: (e) => despawns.push(e),
+    }),
+    logger,
+  });
+  expect(isValidGameState(result.state)).toBeTrue();
+  return { state: result.state, despawns };
+}
+
+describe("Game tick admin setMobSpawning", () => {
+  test("switching to peaceful clears the world's mobs that same tick and announces each despawn", () => {
+    const initial = createDefaultGameState(DEFAULT_WORLD_ID, {
+      mob_spawning: "standard",
+    });
+    const mobs = [slimeAt([2, 0, 2]), slimeAt([-3, 0, 1])];
+    for (const mob of mobs) {
+      initial.mobs[mob.mob_id] = mob;
+    }
+
+    const { state, despawns } = tick(initial, [
+      { type: "setMobSpawning", mob_spawning: "peaceful" },
+    ]);
+
+    expect(state.mob_spawning).toBe("peaceful");
+    expect(state.mobs).toEqual({});
+    expect(despawns.map((e) => e.mob_id).sort()).toEqual(
+      mobs.map((mob) => mob.mob_id).sort(),
+    );
+    for (const despawn of despawns) {
+      expect(despawn.reason).toBe("despawned");
+      expect(despawn.world).toBe(DEFAULT_WORLD_ID);
+    }
+  });
+
+  test("switching to standard keeps the mobs in place", () => {
+    const initial = createDefaultGameState(DEFAULT_WORLD_ID, {
+      mob_spawning: "peaceful",
+    });
+    const mob = slimeAt([2, 0, 2]);
+    initial.mobs[mob.mob_id] = mob;
+
+    const { state, despawns } = tick(initial, [
+      { type: "setMobSpawning", mob_spawning: "standard" },
+    ]);
+
+    expect(state.mob_spawning).toBe("standard");
+    expect(Object.keys(state.mobs)).toEqual([mob.mob_id]);
+    expect(despawns).toHaveLength(0);
+  });
+});

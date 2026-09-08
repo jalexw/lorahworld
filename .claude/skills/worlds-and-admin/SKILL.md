@@ -15,11 +15,13 @@ weather" below). `WorldDefinition.ts` is the world row shape (id, name,
 terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
 `mob_despawning`, `ground_friction`, `air_friction`, `atmosphere`).
 `mob_spawning` (`standard` | `peaceful`) and `mob_despawning` (`distant` |
-`never`, the latter for dungeon-style worlds that must be cleared) are fixed
-per world: the row is seeded from `DEFAULT_MOB_SPAWNING` /
+`never`, the latter for dungeon-style worlds that must be cleared) are
+per-world settings: the row is seeded from `DEFAULT_MOB_SPAWNING` /
 `DEFAULT_MOB_DESPAWNING` (or the test world's own values) when the world is
 first created, the stored row wins afterwards, and both ride into the world
-worker's game state through the `init` message. Adding such a setting
+worker's game state through the `init` message. `mob_spawning` can be
+switched later by an admin (`/mobs`, below); `mob_despawning` has no
+command yet. Adding such a setting
 touches `WorldDefinition.ts`, the game state schema and
 `createDefaultGameState`, `LorahworldServerConfig` + `utils/config.ts`, a
 `worlds` migration + `tables/worlds.ts` + `world-row-mapping.ts` +
@@ -89,6 +91,27 @@ queue as a `TAdminWorldCommand` (`GameState/admin-world-commands.ts`) →
 `setup-connection-handlers.test.ts`, client `chat-commands.test.ts` and
 `wiki-stats.test.ts`.
 
+**Admin `/mobs <standard|peaceful> [world]`** → `setMobSpawning` (ack) →
+`admin/WorldMobSpawningController.ts`, which follows `setTime`'s shape:
+persist first (`db/queries/worlds/setWorldMobSpawning.ts` writes the
+`worlds.mob_spawning` column of the named world, or every world, and
+returns the updated rows), then push into each updated world that has a
+running worker (`WorldManager.setWorldMobSpawning` → `setMobSpawning`
+worker message → `GameLoop.setMobSpawning` → the discrete action queue as a
+`TAdminWorldCommand` → `process-inputs.ts` → `applySetMobSpawning` →
+`GameState/simulation/apply-set-mob-spawning.ts`). Inside the tick,
+`peaceful` also **clears every mob in the world**, logging each as a
+`mobDespawned` with reason `despawned` (clients drop them with no death
+effect), and either setting resets the spawn timer so a world turned back
+to `standard` starts its interval fresh. The ack lists the worlds written
+and the `live_worlds` subset that had a worker; an unloaded world boots
+with the new setting. The PR screenshot bot uses this (through the debug
+handle's `setMobSpawning` / `getMobPositions`) to keep mobs out of its
+shots. Tests: common `GameState/MobSpawningSetting.test.ts`, server
+`game-loop/GameTickMobSpawning.test.ts`,
+`admin/WorldMobSpawningController.test.ts`, the `setMobSpawning` block of
+`setup-connection-handlers.test.ts`, client `chat-commands.test.ts`.
+
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override
 (`time_override_phase` / `_at_ms` / `_by_uid`) and `resolveWorldTimeEpochMs`
@@ -142,6 +165,7 @@ the chat prints the server's real outcome, including refusals:
 | --- | --- | --- |
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
 | `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
+| `/mobs <standard\|peaceful> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears mobs) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |

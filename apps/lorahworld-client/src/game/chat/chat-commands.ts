@@ -15,6 +15,7 @@ import {
   type HealPlayerResponse,
   type SetTimeResponse,
   type SetWeatherResponse,
+  type SetMobSpawningResponse,
   type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -29,6 +30,8 @@ import {
 } from "@lorahworld/common/Inventory";
 import {
   createWorldIdSchema,
+  isValidMobSpawningSetting,
+  MOB_SPAWNING_SETTINGS,
   type WorldId,
 } from "@lorahworld/common/WorldDefinition";
 import {
@@ -82,6 +85,9 @@ export const SET_TIME_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /weather waits for the server's acknowledgement before giving up. */
 export const SET_WEATHER_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/** How long /mobs waits for the server's acknowledgement before giving up. */
+export const SET_MOB_SPAWNING_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /world waits for the server's acknowledgement before giving up. */
 export const SWAP_WORLD_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -207,6 +213,7 @@ export function parseChatCommandInput(
 
 const TIME_USAGE: string = `/time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`;
 const WEATHER_USAGE: string = `/weather <${WEATHER_CONDITIONS.join("|")}> [world]`;
+const MOBS_USAGE: string = `/mobs <${MOB_SPAWNING_SETTINGS.join("|")}> [world]`;
 const WORLD_USAGE: string = "/world <world_id> [create]";
 const PORTAL_USAGE: string = "/portal <world_id|clear>";
 const HEAL_USAGE: string = "/heal [player]";
@@ -333,6 +340,55 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
         .catch((e: unknown): void => {
           addSystemMessage(
             `Setting the weather failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
+  },
+  // Admin only; the server refuses the command for everyone else and the
+  // refusal is printed like any other result. The setting is persisted, so
+  // it also reaches worlds that are not loaded when they next boot; a
+  // loaded world turned peaceful drops its mobs at once.
+  mobs: {
+    usage: MOBS_USAGE,
+    description:
+      "Set mob spawning (admins only; every world unless one is named). 'peaceful' also clears existing mobs.",
+    run: (args, { connection, addSystemMessage }): void => {
+      const [rawSetting, world] = args;
+      if (!rawSetting) {
+        addSystemMessage(`Usage: ${MOBS_USAGE}`);
+        return;
+      }
+      const mob_spawning: string = rawSetting.toLowerCase();
+      if (!isValidMobSpawningSetting(mob_spawning)) {
+        addSystemMessage(
+          `'${rawSetting}' is not a mob spawning setting: expected one of ${MOB_SPAWNING_SETTINGS.join(", ")}.`,
+        );
+        return;
+      }
+      connection
+        .setMobSpawning(
+          mob_spawning,
+          world as WorldId | undefined,
+          SET_MOB_SPAWNING_TIMEOUT_MS,
+        )
+        .then((response: SetMobSpawningResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not set mob spawning: ${response.reason}`);
+            return;
+          }
+          const notLoaded: string[] = response.worlds.filter(
+            (id) => !response.live_worlds.includes(id),
+          );
+          addSystemMessage(
+            `Set mob spawning to ${response.mob_spawning} in ${response.worlds.join(", ")}.` +
+              (notLoaded.length > 0
+                ? ` ${notLoaded.join(", ")} ${notLoaded.length === 1 ? "is" : "are"} not loaded and will start that way.`
+                : ""),
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Setting mob spawning failed: ${e instanceof Error ? e.message : String(e)}`,
           );
         });
     },

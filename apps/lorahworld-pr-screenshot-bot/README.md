@@ -17,22 +17,34 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    self-declare a player uid without a SchemaVaults auth server. This is the
    same opt-in flow described under "Local dev without the auth server" in the
    repo `CLAUDE.md`. The bot's first player uid is also seeded into the game
-   server's `ADMIN_UIDS`, so it may run the admin `setWeather` command.
+   server's `ADMIN_UIDS`, so it may run the admin `setWeather` and
+   `setMobSpawning` commands, and the world is created **peaceful**
+   (`DEFAULT_MOB_SPAWNING=peaceful`) so no mob ever spawns on the runner.
 2. `src/capture.ts` (Playwright + headless Chromium with software WebGL)
-   seeds the client's persisted connection settings, then visits and
-   screenshots:
+   seeds the client's persisted connection settings and its render distance
+   setting (`SCREENSHOT_RENDER_DISTANCE`, default 10 chunks — twice the
+   client's default, so the in-world shots show a real horizon), then visits
+   and screenshots:
    - `/game/lobby` — waits for the server's `serverConfig` announcement, then
      creates (or re-selects) the bot's character, which persists as the
      selected character,
    - `/game/character-editor` — waits for the 3D preview canvas,
    - `/game/play` — waits for the game canvas, which only mounts after every
-     loading gate (connection, join, spawn, terrain, …) is ready, then clicks
-     to engage pointer lock (hiding the mouse-look HUD hint) and captures the
-     spawn twice: the default behind-the-back third-person view, and — after
-     pressing `V` — the first-person view, which starts level at the horizon.
-     Weather rolls on its own on the server, so the bot first pins it to
-     clear (through the debug handle's `setWeather`, an admin command over
-     the page's own socket) to keep the spawn shots comparable between runs.
+     loading gate (connection, join, spawn, terrain, …) is ready. Before
+     anything in the world is shot it removes the two things that could make
+     a shot differ between runs: it turns the world **peaceful** through the
+     debug handle's `setMobSpawning` (an admin command over the page's own
+     socket, which stops spawns and clears any mob already roaming — a
+     slime wandering into frame, or biting player one mid-capture, was a
+     source of flaky diffs) and waits until the client reports no mobs
+     left (`getMobPositions`); then waits for every chunk within the larger
+     render distance to stream in (`getTerrainStreaming`, best-effort with
+     a timeout). It then clicks to engage pointer lock (hiding the
+     mouse-look HUD hint) and captures the spawn twice: the default
+     behind-the-back third-person view, and — after pressing `V` — the
+     first-person view, which starts level at the horizon. Weather rolls on
+     its own on the server, so the bot also pins it to clear (the debug
+     handle's `setWeather`) to keep the spawn shots comparable between runs.
    - **weather** — still in first person, the bot switches the world to
      clear, cloudy and rain in turn. Each switch waits until the client
      itself reports the world in that weather (the debug handle's
@@ -85,6 +97,10 @@ Start the stack (see `CLAUDE.md` → "Local dev without the auth server") with
 the bot's player uid in the server's `ADMIN_UIDS` (the default uid is
 `5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90`), then:
 
+Note that the capture turns the world it joins peaceful, and the setting is
+persisted to the world's row — run `/mobs standard` in the game chat (as an
+admin) afterwards if you want mobs back in a local world.
+
 ```bash
 cd apps/lorahworld-pr-screenshot-bot
 
@@ -103,6 +119,7 @@ Capture configuration (all optional):
 | `LORAHWORLD_CLIENT_URL`      | `http://localhost:4268`  |
 | `LORAHWORLD_GAME_SERVER_URL` | `http://localhost:4269`  |
 | `SCREENSHOTS_OUT_DIR`        | `./screenshots`          |
+| `SCREENSHOT_RENDER_DISTANCE` | `10` (chunks)            |
 | `SCREENSHOT_PLAYER_UID`      | fixed uuid               |
 | `SCREENSHOT_CHARACTER_NAME`  | `Screenshot Bot`         |
 | `SCREENSHOT_SECOND_PLAYER_UID` | fixed uuid             |

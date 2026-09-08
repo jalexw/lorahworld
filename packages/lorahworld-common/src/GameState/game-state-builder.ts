@@ -31,7 +31,10 @@ import {
   setWeather,
   type TSetWeatherResult,
 } from "@/Atmosphere/weather-simulation";
-import type { ISetWeatherCommand } from "./admin-world-commands";
+import type {
+  ISetMobSpawningCommand,
+  ISetWeatherCommand,
+} from "./admin-world-commands";
 import { groundSamplerForGameState } from "./ground-sampler";
 import {
   resolveMeleeAttack,
@@ -54,6 +57,8 @@ import {
   despawnDistantMobs,
   simulateProjectiles,
   spawnMobsIfDue,
+  applyMobSpawningSetting,
+  type IApplyMobSpawningSettingResult,
   type ICombatSimulationOpts,
   type IBlockEditSimulationOpts,
 } from "./simulation";
@@ -852,6 +857,28 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         `Ignoring setWeather '${command.weather}' for world '${this.world_id}': its atmosphere '${this._state.atmosphere}' cannot have that weather.`,
       );
     }
+    return result;
+  }
+
+  /**
+   * Admin `/mobs`: switch the world's mob spawning setting. Switching to
+   * peaceful clears every mob already in the world in the same tick.
+   */
+  public applySetMobSpawning(
+    command: ISetMobSpawningCommand,
+  ): IApplyMobSpawningSettingResult {
+    const opts: ICombatSimulationOpts = this.combatSimulationOpts();
+    const result = applyMobSpawningSetting({
+      state: opts.state,
+      log: opts.log,
+      mob_spawning: command.mob_spawning,
+    });
+    this.logger.log(
+      `Mob spawning in world '${this.world_id}' set to ${result.mob_spawning} by an admin (was ${result.previous})` +
+        (result.cleared_mob_ids.length > 0
+          ? `; cleared ${result.cleared_mob_ids.length} mob(s).`
+          : "."),
+    );
     return result;
   }
 

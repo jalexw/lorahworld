@@ -145,6 +145,17 @@ export interface IWorldSetWeatherMessage {
   weather: WeatherCondition;
 }
 
+/**
+ * Switches the world's mob spawning setting (an admin's `setMobSpawning`
+ * command). The main thread has already written it to the world's row; the
+ * loop applies it in game-loop order, clearing the world's mobs when the
+ * new setting is `peaceful`.
+ */
+export interface IWorldSetMobSpawningMessage {
+  type: "setMobSpawning";
+  mob_spawning: MobSpawningSetting;
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -155,6 +166,7 @@ export type TMainToWorkerMessage =
   | TWorldInputMessage
   | IWorldSetTimeEpochMessage
   | IWorldSetWeatherMessage
+  | IWorldSetMobSpawningMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------

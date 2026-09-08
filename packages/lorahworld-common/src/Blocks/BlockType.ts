@@ -9,6 +9,7 @@ import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
  * `flower-block-types.ts`.
  */
 export const BLOCK_TYPES = [
+  // The temperate set (the flowers are grouped in flower-block-types.ts)...
   "DIRT",
   "SAND",
   "STONE",
@@ -25,6 +26,12 @@ export const BLOCK_TYPES = [
   "SUNFLOWER",
   "DAISY",
   "BLUEBELL",
+  // ...and the blocks of the cold and hot climates.
+  "SNOW",
+  "ICE",
+  "GRAVEL",
+  "CACTUS",
+  "DEAD_BUSH",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -209,6 +216,56 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     description:
       "A shrub heavy with ripe berries. Break it to gather them — the first food a wanderer finds.",
     shape: "berry_bush",
+    solid: false,
+    material: "foliage",
+    hardness: 0,
+  },
+  SNOW: {
+    block_type: "SNOW",
+    display_name: "Snow Block",
+    description:
+      "Packed snow from the tundra and the taiga. Cold, soft and quick to dig.",
+    shape: "cube",
+    solid: true,
+    material: "earth",
+    hardness: 0.4,
+  },
+  ICE: {
+    block_type: "ICE",
+    display_name: "Ice Block",
+    description:
+      "A block of clear blue ice hewn from a frozen sea. Hard as stone and twice as cold.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
+    hardness: 1.25,
+  },
+  GRAVEL: {
+    block_type: "GRAVEL",
+    display_name: "Gravel Block",
+    description:
+      "Loose grey shingle from a cold, stony shore. Crunches underfoot and shovels easily.",
+    shape: "cube",
+    solid: true,
+    material: "earth",
+    hardness: 0.6,
+  },
+  CACTUS: {
+    block_type: "CACTUS",
+    display_name: "Cactus",
+    description:
+      "A ribbed green cactus segment bristling with spines. Grows in columns in the hot deserts.",
+    shape: "cube",
+    solid: true,
+    material: "foliage",
+    hardness: 0.5,
+  },
+  DEAD_BUSH: {
+    block_type: "DEAD_BUSH",
+    display_name: "Dead Bush",
+    description:
+      "A tangle of dry, leafless twigs clinging to the dust of deserts, savannas and tundra. Brushes aside at a touch.",
+    shape: "cross",
     solid: false,
     material: "foliage",
     hardness: 0,

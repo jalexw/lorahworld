@@ -64,6 +64,11 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
     { item_type_id: "berries", chance: 1, quantity: BERRY_BUSH_BERRY_DROP_RANGE },
     { item_type_id: "bush", chance: 1 },
   ],
+  SNOW: [{ item_type_id: "snow_block", chance: 1 }],
+  ICE: [{ item_type_id: "ice_block", chance: 1 }],
+  GRAVEL: [{ item_type_id: "gravel_block", chance: 1 }],
+  CACTUS: [{ item_type_id: "cactus", chance: 1 }],
+  DEAD_BUSH: [{ item_type_id: "dead_bush", chance: 1 }],
 };
 
 export interface IRolledBlockDrop {

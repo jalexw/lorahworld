@@ -17,20 +17,26 @@ import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import { hashStringToSeed } from "./noise";
 import BiomesTerrainGenerator, {
   BIOMES_TERRAIN_GENERATOR_ID,
+  BIOME_IDS,
+  BIOME_DEFINITIONS,
   biomeChunkHeightLevel,
   biomeSurfaceTerrainType,
   biomeTopsoilTerrainType,
   chunkBiome,
+  chunkClimateBand,
   describeBiomeChunkSurface,
   planChunkTrees,
-  treeBlocks,
+  getTreeKindDefinition,
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
   OCEAN_HEIGHT_LEVEL,
   MOUNTAINS_MIN_HEIGHT_LEVEL,
 } from "./biomes-terrain-generator";
-import { SPAWN_PLAZA_CHUNK_RADIUS } from "./hills-terrain-generator";
+import {
+  isSpawnPlazaChunk,
+  SPAWN_PLAZA_CHUNK_RADIUS,
+} from "./hills-terrain-generator";
 import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
 
@@ -122,40 +128,58 @@ describe("BiomesTerrainGenerator", () => {
 
   it("produces every biome somewhere in the world", () => {
     const seen = new Set<string>();
-    for (let x = -40; x <= 40 && seen.size < 6; x++) {
-      for (let y = -40; y <= 40 && seen.size < 6; y++) {
+    for (let x = -60; x <= 60 && seen.size < BIOME_IDS.length; x++) {
+      for (let y = -60; y <= 60 && seen.size < BIOME_IDS.length; y++) {
         seen.add(chunkBiome(SEED, x, y));
       }
     }
-    expect([...seen].sort()).toEqual([
-      "beach",
-      "desert",
-      "forest",
-      "mountains",
-      "ocean",
-      "plains",
-    ]);
+    expect([...seen].sort()).toEqual([...BIOME_IDS].sort());
   });
 
-  it("matches surface materials to biomes", () => {
-    for (let x = -20; x <= 20; x++) {
-      for (let y = -20; y <= 20; y++) {
+  it("matches surface materials to biomes and climates", () => {
+    for (let x = -30; x <= 30; x++) {
+      for (let y = -30; y <= 30; y++) {
+        if (isSpawnPlazaChunk(x, y)) {
+          continue; // forced plains whatever the climate (tested above)
+        }
         const biome = chunkBiome(SEED, x, y);
+        const definition = BIOME_DEFINITIONS[biome];
+        const climate = chunkClimateBand(SEED, x, y);
+        const level = biomeChunkHeightLevel(SEED, x, y);
         const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
         expect(surface.terrain_type).toBe(biomeSurfaceTerrainType(biome));
-        if (biome === "ocean") {
+        if (definition.is_water) {
           expect(surface.geometry_type).toBe("flat");
           expect(surface.origin[1]).toBe(
             OCEAN_HEIGHT_LEVEL * TERRAIN_HEIGHT_STEP,
           );
+          expect(biome).toBe(climate === "cold" ? "frozen_ocean" : "ocean");
+        } else {
+          expect(level).toBeGreaterThanOrEqual(0);
         }
-        if (biome === "mountains") {
-          expect(
-            biomeChunkHeightLevel(SEED, x, y),
-          ).toBeGreaterThanOrEqual(MOUNTAINS_MIN_HEIGHT_LEVEL);
+        if (biome === "mountains" || biome === "snowy_mountains") {
+          expect(level).toBeGreaterThanOrEqual(MOUNTAINS_MIN_HEIGHT_LEVEL);
+          expect(biome).toBe(
+            climate === "cold" ? "snowy_mountains" : "mountains",
+          );
+        } else if (!definition.is_water) {
+          expect(level).toBeLessThan(MOUNTAINS_MIN_HEIGHT_LEVEL);
         }
         if (biome === "beach") {
           expect(surface.terrain_type).toBe("SAND");
+          expect(climate).not.toBe("cold");
+        }
+        if (biome === "stony_shore") {
+          expect(surface.terrain_type).toBe("GRAVEL");
+          expect(climate).toBe("cold");
+        }
+        // The cold biomes are the snowy / icy / gravelly ones and vice versa
+        const cold_surface = ["SNOW", "ICE", "GRAVEL"].includes(
+          surface.terrain_type,
+        );
+        expect(cold_surface).toBe(climate === "cold");
+        if (climate === "hot") {
+          expect(["desert", "savanna", "jungle", "beach", "mountains", "ocean"]).toContain(biome);
         }
       }
     }
@@ -305,22 +329,26 @@ describe("BiomesTerrainGenerator", () => {
     expect(deepFacesChecked).toBeGreaterThan(0);
   });
 
-  it("grows trees in forests: schema-valid blocks inside the chunk, rooted on the surface", () => {
-    let forestsWithTrees = 0;
-    for (let x = -25; x <= 25; x++) {
-      for (let y = -25; y <= 25; y++) {
+  it("grows each biome's trees: schema-valid blocks inside the chunk, rooted on the surface", () => {
+    const biomesWithTrees = new Set<string>();
+    for (let x = -40; x <= 40; x++) {
+      for (let y = -40; y <= 40; y++) {
         // Trees only; the ground decorations have their own test below
         const blocks = generateBlocks(x, y).filter(
           (block) =>
-            block.block_type === "WOOD_LOG" || block.block_type === "LEAVES",
+            block.block_type === "WOOD_LOG" ||
+            block.block_type === "LEAVES" ||
+            block.block_type === "CACTUS",
         );
         if (blocks.length === 0) continue;
 
         const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
         expect(surface.geometry_type).toBe("flat");
         const biome = chunkBiome(SEED, x, y);
-        expect(["forest", "plains"]).toContain(biome);
-        if (biome === "forest") forestsWithTrees++;
+        const trees = BIOME_DEFINITIONS[biome].trees;
+        expect(trees).not.toBeNull();
+        biomesWithTrees.add(biome);
+        const kind = getTreeKindDefinition(trees!.kind);
 
         const level = biomeChunkHeightLevel(SEED, x, y);
         const surface_y = level * TERRAIN_HEIGHT_STEP;
@@ -336,10 +364,10 @@ describe("BiomesTerrainGenerator", () => {
           expect(bz).toBeGreaterThanOrEqual(min_z);
           expect(bz).toBeLessThan(min_z + CHUNK_SIZE);
           expect(by).toBeGreaterThanOrEqual(surface_y);
-          if (block.block_type === "WOOD_LOG") {
+          if (block.block_type === kind.trunk_block) {
             trunkCells.add(`${bx},${bz}`);
           } else {
-            expect(block.block_type).toBe("LEAVES");
+            expect(block.block_type).toBe(kind.canopy_block!);
           }
         }
         // Every tree trunk starts at the surface (rooted, not floating)
@@ -347,27 +375,36 @@ describe("BiomesTerrainGenerator", () => {
           const [bx, bz] = cell.split(",").map(Number);
           const hasRoot = blocks.some(
             (block) =>
-              block.block_type === "WOOD_LOG" &&
+              block.block_type === kind.trunk_block &&
               block.position[0] === bx &&
               block.position[2] === bz &&
               block.position[1] === surface_y,
           );
           expect(hasRoot).toBe(true);
         }
+        // Trees never share a cell (or a chunk) with another kind
+        const plans = planChunkTrees(SEED, x, y, CHUNK_SIZE);
+        expect(plans.length).toBeGreaterThan(0);
+        expect(plans.every((plan) => plan.kind === trees!.kind)).toBe(true);
       }
     }
-    expect(forestsWithTrees).toBeGreaterThan(0);
+    // Every wooded biome grows its trees somewhere in the sample
+    for (const biome of BIOME_IDS) {
+      if (BIOME_DEFINITIONS[biome].trees) {
+        expect(biomesWithTrees.has(biome)).toBe(true);
+      }
+    }
   });
 
   it("scatters grass, flowers, stones and bushes over flat land chunks per biome, inside the chunk and on the surface", () => {
     const seenKinds = new Set<string>();
     const seenBiomes = new Set<string>();
-    for (let x = -25; x <= 25; x++) {
-      for (let y = -25; y <= 25; y++) {
+    for (let x = -40; x <= 40; x++) {
+      for (let y = -40; y <= 40; y++) {
         const plans = planChunkDecorations(SEED, x, y, CHUNK_SIZE);
         const biome = chunkBiome(SEED, x, y);
         const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
-        if (surface.geometry_type !== "flat" || biome === "ocean") {
+        if (surface.geometry_type !== "flat" || BIOME_DEFINITIONS[biome].is_water) {
           expect(plans).toHaveLength(0);
           continue;
         }
@@ -435,6 +472,7 @@ describe("BiomesTerrainGenerator", () => {
     }
     expect(seenBiomes.has("plains")).toBe(true);
     expect(seenBiomes.has("mountains")).toBe(true);
+    expect(seenBiomes.has("tundra")).toBe(true);
     // The spawn plaza stays clean
     expect(planChunkDecorations(SEED, 0, 0, CHUNK_SIZE)).toHaveLength(0);
   });

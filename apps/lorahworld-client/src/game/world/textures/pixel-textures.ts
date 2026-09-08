@@ -181,6 +181,41 @@ export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe>
     flecks: [{ chance: 0.02, color: [214, 240, 246] }], // glints
     cracks: { color: [170, 222, 236], width: 0.05 }, // wave crests
   },
+  SNOW: {
+    seed: 0x5a0e,
+    base: [236, 240, 246],
+    contrast: 0.06,
+    flecks: [
+      { chance: 0.04, color: [255, 255, 255] }, // sparkle
+      { chance: 0.03, color: [206, 216, 232] }, // drifts in shadow
+    ],
+  },
+  ICE: {
+    seed: 0x1ce0,
+    base: [160, 208, 236],
+    contrast: 0.14,
+    flecks: [{ chance: 0.03, color: [222, 242, 252] }], // glints
+    cracks: { color: [118, 172, 214], width: 0.04 }, // fissures
+  },
+  GRAVEL: {
+    seed: 0x64a7,
+    base: [132, 128, 122],
+    contrast: 0.16,
+    flecks: [
+      { chance: 0.1, color: [168, 162, 154] }, // pale pebbles
+      { chance: 0.08, color: [92, 88, 84] }, // dark pebbles
+      { chance: 0.03, color: [150, 132, 110] }, // the odd brown one
+    ],
+  },
+  DRY_GRASS: {
+    seed: 0xd276,
+    base: [176, 160, 74],
+    contrast: 0.2,
+    flecks: [
+      { chance: 0.06, color: [214, 196, 104] }, // sun-bleached blades
+      { chance: 0.05, color: [128, 112, 50] }, // dry stalks
+    ],
+  },
 };
 
 /**
@@ -208,6 +243,18 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
       { chance: 0.08, color: [22, 84, 34] }, // gaps between leaves
       { chance: 0.06, color: [96, 190, 92] }, // sunlit leaves
     ],
+  },
+  SNOW: TERRAIN_TEXTURE_RECIPES.SNOW,
+  ICE: TERRAIN_TEXTURE_RECIPES.ICE,
+  GRAVEL: TERRAIN_TEXTURE_RECIPES.GRAVEL,
+  // Ribbed like bark, spined like nothing else: dark vertical grooves
+  // between the ribs and pale spines flecked across the green.
+  CACTUS: {
+    seed: 0xcac7,
+    base: [72, 142, 58],
+    contrast: 0.12,
+    bark: { color: [40, 92, 34], period: 4 },
+    flecks: [{ chance: 0.05, color: [226, 232, 190] }],
   },
 };
 
@@ -320,6 +367,34 @@ const TALL_GRASS_SPRITE: readonly string[] = [
 
 export function renderTallGrassSprite(): IPixelImage {
   return rasterizeSprite(TALL_GRASS_SPRITE, GRASS_PALETTE);
+}
+
+// A dead bush: a tangle of dry, leafless twigs branching up from a short
+// stem, in two browns.
+const DEAD_BUSH_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  "................",
+  "..t.........t...",
+  "...t...t....t...",
+  "...t..tT...t....",
+  "....t.tT..t.....",
+  ".t...tT..t..t...",
+  "..t..tT.tT.t....",
+  "...t.tTtT.t.....",
+  "....tTTTTt......",
+  "......TT........",
+  "......TT........",
+  "......TT........",
+  ".....TTTT.......",
+  "................",
+];
+
+export function renderDeadBushSprite(): IPixelImage {
+  return rasterizeSprite(DEAD_BUSH_SPRITE, {
+    t: [146, 104, 58, 255], // twigs
+    T: [104, 72, 38, 255], // the stem and shaded branches
+  });
 }
 
 // The stones item icon: three rounded pebbles in a pile.

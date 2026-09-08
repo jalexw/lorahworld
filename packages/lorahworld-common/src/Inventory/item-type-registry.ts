@@ -175,6 +175,51 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "BERRY_BUSH" },
   },
+  snow_block: {
+    item_type_id: "snow_block",
+    display_name: "Snow Block",
+    description:
+      "Packed snow scooped from the tundra. Places as a cold white block that digs out in moments.",
+    icon_path: "/items/snow_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "SNOW" },
+  },
+  ice_block: {
+    item_type_id: "ice_block",
+    display_name: "Ice Block",
+    description:
+      "A block of clear blue ice hewn from a frozen sea. Builds walls that glint in the sun.",
+    icon_path: "/items/ice_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "ICE" },
+  },
+  gravel_block: {
+    item_type_id: "gravel_block",
+    display_name: "Gravel Block",
+    description:
+      "A block of loose grey shingle from a cold, stony shore. Paves a path that crunches underfoot.",
+    icon_path: "/items/gravel_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "GRAVEL" },
+  },
+  cactus: {
+    item_type_id: "cactus",
+    display_name: "Cactus",
+    description:
+      "A spiny cactus segment cut from a desert column. Plants as a solid green block — mind the spines.",
+    icon_path: "/items/cactus.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CACTUS" },
+  },
+  dead_bush: {
+    item_type_id: "dead_bush",
+    display_name: "Dead Bush",
+    description:
+      "A bundle of dry, leafless twigs. Plants as a dead bush you can walk straight through, for that parched look.",
+    icon_path: "/items/dead_bush.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "DEAD_BUSH" },
+  },
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

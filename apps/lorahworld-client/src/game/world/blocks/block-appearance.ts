@@ -24,12 +24,12 @@ import {
   getBlockTypeDefinition,
   type BlockShape,
   type BlockType,
-  isFlowerBlockType,
 } from "@lorahworld/common/Blocks";
 import {
   BERRY_COLOR,
   BLOCK_TYPE_COLORS,
   BUSH_FOLIAGE_COLOR,
+  ICE_OPACITY,
   LEAVES_OPACITY,
   PORTAL_EMISSIVE_COLOR,
   PORTAL_EMISSIVE_INTENSITY,
@@ -37,8 +37,7 @@ import {
 } from "./block-colors";
 import {
   getBlockFaceTexture,
-  getFlowerBlockTexture,
-  getTallGrassTexture,
+  getCrossSpriteTexture,
 } from "../textures/texture-factory";
 
 /**
@@ -222,7 +221,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * their pixel-art face texture (white tint, so the texture shows as
  * authored); untextured ones (the portal) their flat colour; plants their
  * cut-out sprite; stones a flat-shaded rock grey; bushes their baked-in
- * vertex colours (foliage green, berry red).
+ * vertex colours (foliage green, berry red). Ice is a little translucent
+ * and glossy.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -230,11 +230,8 @@ export function createBlockMaterial(
 ): MeshStandardMaterial {
   const { shape } = getBlockTypeDefinition(block_type);
   if (shape === "cross") {
-    const map = isFlowerBlockType(block_type)
-      ? getFlowerBlockTexture(block_type, variant)
-      : getTallGrassTexture();
     return new MeshStandardMaterial({
-      map,
+      map: getCrossSpriteTexture(block_type, variant),
       // Cut the sky out of the sprite instead of blending it: alpha-tested
       // geometry needs no sorting and never shows a see-through halo.
       alphaTest: 0.5,
@@ -259,13 +256,22 @@ export function createBlockMaterial(
   }
   const isLeaves: boolean = block_type === "LEAVES";
   const isPortal: boolean = block_type === "PORTAL";
+  const isIce: boolean = block_type === "ICE";
   const map = getBlockFaceTexture(block_type);
+  const opacity: number = isLeaves
+    ? LEAVES_OPACITY
+    : isPortal
+      ? PORTAL_OPACITY
+      : isIce
+        ? ICE_OPACITY
+        : 1;
   const material = new MeshStandardMaterial({
     color: map ? new Color("#FFFFFF") : new Color(BLOCK_TYPE_COLORS[block_type]),
     map,
-    roughness: isPortal ? 0.4 : 0.95,
-    transparent: isLeaves || isPortal,
-    opacity: isLeaves ? LEAVES_OPACITY : isPortal ? PORTAL_OPACITY : 1,
+    // Ice is glossy; the portal glassy; everything else matte
+    roughness: isPortal ? 0.4 : isIce ? 0.3 : 0.95,
+    transparent: opacity < 1,
+    opacity,
   });
   if (isPortal) {
     // Self-lit so gateways glow through the night (see block-colors.ts)

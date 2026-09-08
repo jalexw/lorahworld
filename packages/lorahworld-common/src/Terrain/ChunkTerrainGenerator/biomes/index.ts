@@ -1,0 +1,56 @@
+// The biome_v1 terrain generator, split into its climate fields, biome
+// registry, surface geometry, tree shapes and planners, ground decorations
+// and the generator entry. See the `terrain` skill for the overview.
+
+export {
+  BIOMES_TERRAIN_GENERATOR_ID,
+  OCEAN_HEIGHT_LEVEL,
+  MAX_LAND_HEIGHT_LEVEL,
+  MOUNTAINS_MIN_HEIGHT_LEVEL,
+  BEACH_MAX_HEIGHT_LEVEL,
+  DESERT_MAX_MOISTURE,
+  FOREST_MIN_MOISTURE,
+  COLD_MAX_TEMPERATURE,
+  HOT_MIN_TEMPERATURE,
+  TEMPERATURE_LAPSE_PER_LEVEL,
+} from "./constants";
+export {
+  biomeChunkHeightLevel,
+  chunkMoisture,
+  chunkSeaLevelTemperature,
+  chunkTemperature,
+  chunkClimateBand,
+  climateBandForTemperature,
+  moistureBandForMoisture,
+  chunkBiome,
+  CLIMATE_BANDS,
+  MOISTURE_BANDS,
+  CLIMATE_LAND_BIOMES,
+} from "./climate";
+export type { ClimateBand, MoistureBand } from "./climate";
+export {
+  BIOME_IDS,
+  BIOME_DEFINITIONS,
+  getBiomeDefinition,
+  listBiomeDefinitions,
+  biomeSurfaceTerrainType,
+  biomeTopsoilTerrainType,
+} from "./biome-registry";
+export type { BiomeId, IBiomeDefinition, IBiomeTreeRoll } from "./biome-registry";
+export { describeBiomeChunkSurface } from "./surface";
+export {
+  TREE_KINDS,
+  TREE_KIND_DEFINITIONS,
+  TREE_CHUNK_EDGE_MARGIN,
+  getTreeKindDefinition,
+  treeBlocks,
+} from "./tree-shapes";
+export type { TreeKind, ITreeKindDefinition, ICanopyLayer, ITreePlan } from "./tree-shapes";
+export { planChunkTrees, treeCountForChunk, treeCountForRoll } from "./trees";
+export {
+  planChunkDecorations,
+  BIOME_DECORATION_COUNTS,
+  DECORATION_ORDER,
+} from "./decorations";
+export type { DecorationBlockType, IDecorationPlan } from "./decorations";
+export { BiomesTerrainGenerator, default } from "./generator";

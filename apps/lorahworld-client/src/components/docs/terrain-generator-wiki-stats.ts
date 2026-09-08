@@ -2,6 +2,14 @@ import {
   BEACH_MAX_HEIGHT_LEVEL,
   BIOME_IDS,
   BIOMES_MAX_LAND_HEIGHT_LEVEL,
+  COLD_MAX_TEMPERATURE,
+  DESERT_MAX_MOISTURE,
+  FOREST_MIN_MOISTURE,
+  HOT_MIN_TEMPERATURE,
+  listBiomeDefinitions,
+  TEMPERATURE_LAPSE_PER_LEVEL,
+  TREE_KIND_DEFINITIONS,
+  TREE_KINDS,
   BIOMES_OCEAN_HEIGHT_LEVEL,
   BIOMES_TERRAIN_GENERATOR_ID,
   DEFAULT_TERRAIN_GENERATOR_ID,
@@ -151,7 +159,28 @@ export function buildTerrainGeneratorWikiStats(
         {
           label: "Biomes",
           value: String(BIOME_IDS.length),
-          hint: BIOME_IDS.join(", "),
+          hint: listBiomeDefinitions()
+            .map((biome) => biome.display_name)
+            .join(", "),
+        },
+        {
+          label: "Climates",
+          value: "Cold, temperate, hot",
+          hint:
+            `A seeded temperature field: below ${COLD_MAX_TEMPERATURE} is cold (snow, ice, tundra, taiga), ` +
+            `${HOT_MIN_TEMPERATURE} and above is hot (desert, savanna, jungle), between is temperate (plains, forest, desert)`,
+        },
+        {
+          label: "Moisture",
+          value: "Dry, moderate, wet",
+          hint:
+            `A second field: below ${DESERT_MAX_MOISTURE} is dry (desert or tundra), ` +
+            `${FOREST_MIN_MOISTURE} and above is wet (forest, jungle or taiga), between is plains, savanna or tundra`,
+        },
+        {
+          label: "Cooling per level",
+          value: String(TEMPERATURE_LAPSE_PER_LEVEL),
+          hint: "Temperature lost for every height level above sea level, so high plateaus turn to tundra and peaks to snow",
         },
         {
           label: "Height levels",
@@ -161,12 +190,20 @@ export function buildTerrainGeneratorWikiStats(
         {
           label: "Mountains from level",
           value: String(MOUNTAINS_MIN_HEIGHT_LEVEL),
-          hint: "Land this high up is the bare-stone mountains biome",
+          hint: "Land this high up is bare stone — or snow-capped in a cold climate",
         },
         {
-          label: "Beaches up to level",
+          label: "Shores up to level",
           value: String(BEACH_MAX_HEIGHT_LEVEL),
-          hint: "Low land bordering the ocean turns to sand",
+          hint: "Low land bordering the ocean turns to a sandy beach, or a gravel shore in the cold",
+        },
+        {
+          label: "Tree kinds",
+          value: String(TREE_KINDS.length),
+          hint: TREE_KINDS.map(
+            (kind) =>
+              `${TREE_KIND_DEFINITIONS[kind].display_name} (${TREE_KIND_DEFINITIONS[kind].trunk_height.join("-")} tall)`,
+          ).join(", "),
         },
         spawnPlazaStat(),
       );
@@ -177,7 +214,7 @@ export function buildTerrainGeneratorWikiStats(
     label: "Voxel decorations",
     value: generator.generateChunkBlocks ? "Yes" : "None",
     hint: generator.generateChunkBlocks
-      ? "Generated chunks come with voxel blocks (trees, grass tufts, flowers — wildflowers, roses, tulips, sunflowers, daisies and bluebells — stones, bushes and berry bushes), breakable like player-placed ones"
+      ? "Generated chunks come with voxel blocks (trees and cactus columns, grass tufts, flowers — wildflowers, roses, tulips, sunflowers, daisies and bluebells — stones, bushes, berry bushes and dead bushes), breakable like player-placed ones"
       : "Generated chunks contain terrain only",
   });
 

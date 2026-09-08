@@ -4,18 +4,29 @@ import { type RefObject, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { CharacterAnimationActions } from "@/game/character";
 import { getDesiredMovementAnimation } from "@/game/character/CharacterAnimations/getDesiredMovementAnimation";
-import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import useLocalPlayerCombatStore, {
   type LocalPlayerCombatAction,
 } from "@/stores/useLocalPlayerCombatStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 
+/**
+ * The slice of a movement snapshot the animation pick depends on. A player's
+ * movement store entry has it; so does a mob's, which is how a mob wearing
+ * the character rig walks with the same clips.
+ */
+export interface ICharacterMovementSnapshot {
+  readonly velocity: readonly [number, number, number];
+  /** Absent for characters that cannot crouch (mobs). */
+  readonly crouching?: boolean;
+}
+
 export interface IUseCharacterAnimationsControllerInputs {
   // Actions interface that allows control over character animations
   actions: RefObject<CharacterAnimationActions<string> | null>;
-  movementRef: RefObject<PlayerMovementsStoreItem | null>;
-  uid: string;
+  movementRef: RefObject<ICharacterMovementSnapshot | null>;
+  /** The player animated; only needed to read the local player's prediction. */
+  uid?: string;
   /**
    * When set for the locally-controlled player, the animation follows the
    * predicted velocity instead of waiting on the next server broadcast, and
@@ -70,6 +81,7 @@ export function useCharacterAnimationsController(
     if (
       opts.isLocalPlayer &&
       opts.physicsEngine &&
+      opts.uid !== undefined &&
       opts.physicsEngine.hasPlayer(opts.uid)
     ) {
       velocity = opts.physicsEngine.getVelocity(opts.uid);

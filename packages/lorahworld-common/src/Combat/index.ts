@@ -36,6 +36,8 @@ export {
 } from "./MobType";
 export type { MobTypeId, MobTypeDefinition } from "./MobType";
 
+export { GOBLIN_APPEARANCE } from "./goblin-appearance";
+
 export {
   spellIds,
   isSpellId,

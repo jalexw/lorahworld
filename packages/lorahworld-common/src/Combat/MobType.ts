@@ -5,7 +5,17 @@
  * and the 3D model shown for each mob type is registered client-side.
  */
 
-export const mobTypeIds = ["slime", "imp"] as const satisfies readonly string[];
+import {
+  getPlayerHitboxCenterHeight,
+  getPlayerHitboxRadius,
+} from "./character-metrics";
+import { GOBLIN_APPEARANCE } from "./goblin-appearance";
+
+export const mobTypeIds = [
+  "slime",
+  "imp",
+  "goblin",
+] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
 
@@ -68,6 +78,22 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     hit_radius: 0.6,
     hitbox_center_height: 0.9,
     spawn_weight: 3,
+  },
+  goblin: {
+    mob_type_id: "goblin",
+    display_name: "Goblin",
+    max_health: 30,
+    move_speed: 4.5,
+    wander_speed: 1.8,
+    attack_damage: 7,
+    attack_range: 1.8,
+    attack_cooldown_seconds: 0.9,
+    aggro_radius: 12,
+    // A goblin wears the player rig, so it is exactly as big a target as a
+    // player of its height would be
+    hit_radius: getPlayerHitboxRadius(GOBLIN_APPEARANCE),
+    hitbox_center_height: getPlayerHitboxCenterHeight(GOBLIN_APPEARANCE),
+    spawn_weight: 4,
   },
 };
 

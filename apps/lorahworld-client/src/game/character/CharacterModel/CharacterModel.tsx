@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, type ReactNode, type RefObject } from "react";
-import type { Group } from "three";
+import type { Group, MeshStandardMaterial } from "three";
 import {
   getCharacterHeightScale,
   PlayerModelShape,
@@ -34,6 +34,17 @@ export interface CharacterModelProps {
    * or a jump. Omitted (an unanimated rig) means the full carry pose.
    */
   heldItemCarryWeightRef?: RefObject<number>;
+  /**
+   * Nodes worn on the head, authored in head space (see `Head`): a mob
+   * reusing the rig hangs its horns here so they follow head nods and scale
+   * with the head. Players wear nothing.
+   */
+  headAccessory?: ReactNode;
+  /**
+   * The head sphere's material, for a mob wearing this rig to flash red on
+   * damage the way the other mob models flash their bodies.
+   */
+  headMaterialRef?: RefObject<MeshStandardMaterial | null>;
   /**
    * Extra scene nodes carried by the character's root group (which the
    * position/rotation controllers drive), e.g. an overhead health bar. Not
@@ -74,6 +85,8 @@ function CharacterModel({
   ref,
   heldItemTypeId = null,
   heldItemCarryWeightRef,
+  headAccessory,
+  headMaterialRef,
   children,
 }: CharacterModelProps) {
   // Character sizes
@@ -144,6 +157,8 @@ function CharacterModel({
                 hasGlasses={hasGlasses}
                 hairStyle={hairStyle}
                 hairColor={hairColor}
+                headMaterialRef={headMaterialRef}
+                accessory={headAccessory}
               />
 
               <Arm

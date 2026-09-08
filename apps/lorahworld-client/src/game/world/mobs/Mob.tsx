@@ -112,7 +112,7 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
 
   return (
     <group ref={groupRef}>
-      <Model bodyMaterialRef={bodyMaterialRef} />
+      <Model bodyMaterialRef={bodyMaterialRef} movementRef={mobRef} />
       <MobHealthBarIfKnown
         health={health}
         max_health={max_health}

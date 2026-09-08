@@ -16,7 +16,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
 | `player/PlayerModelShape.ts` | Joint layout; `{ bodyType }` narrows the shoulder joints for the female build. Joint heights are identical across body types, so body type never affects physics or combat. |
-| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx` (head sphere + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`), `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx` (head sphere + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, plus an `accessory` slot in head space and a `headMaterialRef` on the head sphere — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
 | `game/character/CharacterModel/hair-style-registry.ts` (barrel over `hair-styles/`), `hair-geometry.ts` (barrel over `hair-geometry/`) | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
 | `Combat/character-metrics.ts` (common) | Cast height and hitbox scaled by height for the server. |
@@ -123,7 +123,10 @@ button (`preview-animation-replay.ts` playback counter).
 (airborne → jumping; crouching → crouching / crouch_walking; else idle /
 walking / running by horizontal speed with walk↔run hysteresis) and
 `game/hooks/useCharacterAnimationsController.ts` crossfades every frame
-(locally predicted velocity for the controlled player). One-shot combat
+(locally predicted velocity for the controlled player). The controller only
+needs an `ICharacterMovementSnapshot` (velocity, optional crouch) behind its
+`movementRef`, so a mob wearing the rig animates through the same hook
+(`game/world/mobs/MobRigAnimator.tsx`). One-shot combat
 clips (`clampWhenFinished`) override the movement pick for their duration:
 `useCombatControls` records the action in
 `game/stores/useLocalPlayerCombatStore.ts`.

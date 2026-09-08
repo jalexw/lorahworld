@@ -348,8 +348,9 @@ describe("mob wiki stats", () => {
   test("spawn shares are the registry's weights, and add up to everything", () => {
     const shares: number[] = listMobTypeDefinitions().map(mobSpawnShare);
     expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
-    expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(0.7);
-    expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(0.3);
+    expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
+    expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
+    expect(mobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 14);
   });
 
   test("every mob type in the registry documents itself", () => {

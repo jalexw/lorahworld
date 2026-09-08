@@ -10,20 +10,21 @@
 //     grass sprite never reads as a grid of copies. The variation hashes from the
 //     cell, so every client (and every re-render) agrees on it.
 //
-// Block types with several looks (flowers of different colours) also pick a
-// *variant* per instance the same way; the renderer draws each variant as
-// its own instanced mesh.
+// Block types with several looks (wildflowers and tulips of different
+// colours) also pick a *variant* per instance the same way; the renderer
+// draws each variant as its own instanced mesh.
 
 import {
   blockCellCenter,
   blockCellMinCorner,
   getBlockTypeDefinition,
+  isFlowerBlockType,
   type BlockCellPosition,
   type BlockShape,
   type BlockType,
 } from "@lorahworld/common/Blocks";
 import { hashLatticePoint } from "@lorahworld/common/Terrain";
-import { FLOWER_VARIANTS } from "../textures/pixel-textures";
+import { getFlowerBlockVariantCount } from "../textures/flower-sprites";
 
 export interface IBlockInstancePlacement {
   /** World-space anchor of the instance: the cell centre for cubes, the centre of the cell floor otherwise. */
@@ -40,7 +41,9 @@ const PLACEMENT_SEED = 0xb10c_5eed;
 
 /** Number of distinct looks a block type renders with. */
 export function getBlockVariantCount(block_type: BlockType): number {
-  return block_type === "FLOWER" ? FLOWER_VARIANTS.length : 1;
+  return isFlowerBlockType(block_type)
+    ? getFlowerBlockVariantCount(block_type)
+    : 1;
 }
 
 /** Range of the size variation of the non-cubic shapes. */

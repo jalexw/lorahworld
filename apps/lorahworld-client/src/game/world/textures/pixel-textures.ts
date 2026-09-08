@@ -18,6 +18,7 @@
 import type { TerrainType } from "@lorahworld/common/Terrain";
 import { hashLatticePoint } from "@lorahworld/common/Terrain";
 import type { BlockType } from "@lorahworld/common/Blocks";
+import { rasterizeSprite, type SpritePalette } from "./sprite-raster";
 
 /** Texels per world unit — the pixel-art density every texture shares. */
 export const PIXELS_PER_WORLD_UNIT = 16 as const satisfies number;
@@ -285,46 +286,11 @@ export function renderBlockFaceTexture(block_type: BlockType): IPixelImage | nul
 }
 
 // ---------------------------------------------------------------------------
-// Sprites: the crossed-plane plants and the item icons
+// Sprites: the crossed-plane plants and the item icons (rasterized by
+// sprite-raster.ts; the flowers live in flower-sprites.ts)
 // ---------------------------------------------------------------------------
 
-/** A 16-colour-style palette key → RGBA lookup for hand-drawn sprites. */
-type SpritePalette = Readonly<Record<string, RGBA>>;
-
-/**
- * Rasterizes rows of palette keys into an RGBA image. `.` is transparent;
- * every other character must be in the palette. Rows are top-first, like
- * the image.
- */
-export function rasterizeSprite(
-  rows: readonly string[],
-  palette: SpritePalette,
-): IPixelImage {
-  const height = rows.length;
-  const width = rows[0]?.length ?? 0;
-  const data = new Uint8ClampedArray(width * height * 4);
-  rows.forEach((row, y): void => {
-    if (row.length !== width) {
-      throw new Error(`Sprite row ${y} has width ${row.length}, expected ${width}`);
-    }
-    for (let x = 0; x < width; x++) {
-      const key = row[x]!;
-      if (key === ".") {
-        continue;
-      }
-      const color = palette[key];
-      if (!color) {
-        throw new Error(`Sprite uses unknown palette key '${key}'`);
-      }
-      const offset = (y * width + x) * 4;
-      data[offset] = color[0];
-      data[offset + 1] = color[1];
-      data[offset + 2] = color[2];
-      data[offset + 3] = color[3];
-    }
-  });
-  return { width, height, data };
-}
+export { rasterizeSprite } from "./sprite-raster";
 
 const GRASS_PALETTE: SpritePalette = {
   g: [62, 158, 46, 255],
@@ -352,55 +318,8 @@ const TALL_GRASS_SPRITE: readonly string[] = [
   "...ggggggggg....",
 ];
 
-export const FLOWER_PETAL_COLORS = {
-  red: [214, 52, 52, 255],
-  yellow: [244, 206, 62, 255],
-  blue: [88, 118, 226, 255],
-  white: [238, 238, 232, 255],
-} as const satisfies Record<string, RGBA>;
-
-export type FlowerVariant = keyof typeof FLOWER_PETAL_COLORS;
-export const FLOWER_VARIANTS = Object.keys(
-  FLOWER_PETAL_COLORS,
-) as readonly FlowerVariant[];
-
-// One flower: a wobbly stem with two leaves and a five-petal head. `p` is
-// the petal colour of the variant, `c` the centre.
-const FLOWER_SPRITE: readonly string[] = [
-  "................",
-  "......ppp.......",
-  ".....ppppp......",
-  ".....ppcpp......",
-  ".....ppppp......",
-  "......ppp.......",
-  ".......s........",
-  ".......s........",
-  "......Gs........",
-  ".....GGs........",
-  ".......sG.......",
-  ".......sGG......",
-  ".......s........",
-  ".......s........",
-  ".......s........",
-  "................",
-];
-
 export function renderTallGrassSprite(): IPixelImage {
   return rasterizeSprite(TALL_GRASS_SPRITE, GRASS_PALETTE);
-}
-
-export function renderFlowerSprite(variant: FlowerVariant): IPixelImage {
-  const petal: RGBA = FLOWER_PETAL_COLORS[variant];
-  // A white flower gets a yellow heart, everything else a dark one, so the
-  // centre always reads against its petals.
-  const center: RGBA =
-    variant === "white" ? [244, 206, 62, 255] : [58, 36, 20, 255];
-  return rasterizeSprite(FLOWER_SPRITE, {
-    p: petal,
-    c: center,
-    s: [58, 132, 44, 255],
-    G: [96, 190, 66, 255],
-  });
 }
 
 // The stones item icon: three rounded pebbles in a pile.

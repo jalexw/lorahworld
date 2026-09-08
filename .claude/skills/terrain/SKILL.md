@@ -38,9 +38,14 @@ voxel trees per chunk), `mountains` (level ≥ 5, bare stone). Surfaces are
 flat tiles or ramps like `hills_v1`; the border-sealing cliff faces are
 split into geological layers — a topsoil band one level deep under the
 higher surface (DIRT under grass, SAND under sand, STONE under stone) with
-STONE below. Trees and ground decorations (`TALL_GRASS`, `FLOWER`, `STONES`,
+STONE below. Trees and ground decorations (`TALL_GRASS`, the flowers —
+`FLOWER`, `ROSE`, `TULIP`, `SUNFLOWER`, `DAISY`, `BLUEBELL` — `STONES`,
 `BUSH` and `BERRY_BUSH` on flat land, counts per biome in
-`BIOME_DECORATION_COUNTS`, planned by `planChunkDecorations`; bushes grow on
+`BIOME_DECORATION_COUNTS`, planned by `planChunkDecorations` in
+`DECORATION_ORDER` — each kind's hashes are salted by its index there, so new
+kinds are appended to keep existing worlds' decorations in place; wildflowers,
+daisies, tulips and the odd rose or sunflower grow on the plains, bluebells
+in forests, bushes grow on
 the plains and in forests, berry bushes — the first food — rarer than plain
 ones wherever bushes grow) are emitted as blocks by `generateChunkBlocks`,
 always fully inside their own chunk so generation stays per-chunk

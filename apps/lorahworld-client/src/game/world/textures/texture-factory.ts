@@ -18,15 +18,14 @@ import {
   UnsignedByteType,
 } from "three";
 import type { TerrainType } from "@lorahworld/common/Terrain";
-import type { BlockType } from "@lorahworld/common/Blocks";
+import type { BlockType, FlowerBlockType } from "@lorahworld/common/Blocks";
 import {
   renderBlockFaceTexture,
-  renderFlowerSprite,
   renderTallGrassSprite,
   renderTerrainTexture,
-  type FlowerVariant,
   type IPixelImage,
 } from "./pixel-textures";
+import { renderFlowerBlockSprite } from "./flower-sprites";
 import { renderCrackStageTexture } from "./crack-textures";
 
 export interface IPixelTextureOptions {
@@ -72,7 +71,7 @@ export function createPixelTexture(
 
 const terrainTextures = new Map<TerrainType, DataTexture>();
 const blockFaceTextures = new Map<BlockType, DataTexture | null>();
-const flowerTextures = new Map<FlowerVariant, DataTexture>();
+const flowerTextures = new Map<string, DataTexture>();
 let tallGrassTexture: DataTexture | null = null;
 const crackStageTextures = new Map<number, DataTexture>();
 
@@ -111,14 +110,19 @@ export function getTallGrassTexture(): DataTexture {
   return tallGrassTexture;
 }
 
-export function getFlowerTexture(variant: FlowerVariant): DataTexture {
-  let texture = flowerTextures.get(variant);
+/** The sprite of one look (`variant`) of a flower block type. */
+export function getFlowerBlockTexture(
+  block_type: FlowerBlockType,
+  variant: number = 0,
+): DataTexture {
+  const key = `${block_type}#${variant}`;
+  let texture = flowerTextures.get(key);
   if (!texture) {
-    texture = createPixelTexture(renderFlowerSprite(variant), {
+    texture = createPixelTexture(renderFlowerBlockSprite(block_type, variant), {
       wrap: "clamp",
       mipmaps: false,
     });
-    flowerTextures.set(variant, texture);
+    flowerTextures.set(key, texture);
   }
   return texture;
 }

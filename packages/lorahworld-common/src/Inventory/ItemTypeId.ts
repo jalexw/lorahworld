@@ -7,8 +7,9 @@
  * and the buildable
  * voxel blocks (each places its block type onto the world's block grid —
  * including the portal block, which opens a gateway to another world, and
- * the ground decorations: grass tufts, wildflowers, loose stones, and plain
- * or berry-laden bushes), plus the food: berries gathered from berry bushes,
+ * the ground decorations: grass tufts, the flowers — wildflowers, roses,
+ * tulips, sunflowers, daisies and bluebells — loose stones, and plain or
+ * berry-laden bushes), plus the food: berries gathered from berry bushes,
  * eaten to slowly mend wounds.
  */
 export const itemTypeIds = [
@@ -27,6 +28,11 @@ export const itemTypeIds = [
   "portal_block",
   "tall_grass",
   "flower",
+  "rose",
+  "tulip",
+  "sunflower",
+  "daisy",
+  "bluebell",
   "stones",
   "bush",
   "berry_bush",

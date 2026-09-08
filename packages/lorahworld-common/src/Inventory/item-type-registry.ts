@@ -1,12 +1,10 @@
 import type { ItemTypeDefinition } from "./ItemTypeDefinition";
 import { itemTypeIds, type ItemTypeId } from "./ItemTypeId";
 import type { MiningSpeedTable } from "./block-breaking";
+import { FLOWER_ITEM_TYPES } from "./flower-item-types";
+import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
-/** Stack size for building blocks and other bulk items, Minecraft-style. */
-export const BULK_ITEM_MAX_STACK_SIZE = 64 as const satisfies number;
-
-/** Tools and weapons take a whole slot each. */
-export const TOOL_ITEM_MAX_STACK_SIZE = 1 as const satisfies number;
+export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
 
 /** Health one handful of berries restores, and how long the mending takes. */
 export const BERRIES_HEAL_AMOUNT = 20 as const satisfies number;
@@ -148,15 +146,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "TALL_GRASS" },
   },
-  flower: {
-    item_type_id: "flower",
-    display_name: "Wildflower",
-    description:
-      "A wildflower with its roots still attached. Plants as a flower you can walk right through.",
-    icon_path: "/items/flower.png",
-    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
-    use_action: { kind: "place_block", block_type: "FLOWER" },
-  },
+  // The flowers (flower, rose, tulip, ...) live in flower-item-types.ts.
+  ...FLOWER_ITEM_TYPES,
   stones: {
     item_type_id: "stones",
     display_name: "Stones",

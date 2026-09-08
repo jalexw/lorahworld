@@ -5,6 +5,7 @@ import {
   getBlockTypeDefinition,
   isValidBlockMaterial,
 } from "@/Blocks/BlockType";
+import { FLOWER_BLOCK_TYPES } from "@/Blocks/flower-block-types";
 import { itemTypeIds } from "./ItemTypeId";
 import { getItemTypeDefinition, STONE_AXE_MINING_SPEED } from "./item-type-registry";
 import {
@@ -24,7 +25,13 @@ describe("block hardness registry", () => {
   });
 
   test("decorations you brush aside break instantly; building blocks take time", () => {
-    for (const block_type of ["TALL_GRASS", "FLOWER", "STONES", "BUSH", "BERRY_BUSH"] as const) {
+    for (const block_type of [
+      "TALL_GRASS",
+      "STONES",
+      "BUSH",
+      "BERRY_BUSH",
+      ...FLOWER_BLOCK_TYPES,
+    ] as const) {
       expect(getBlockBreakSeconds(block_type, null)).toBe(0);
       expect(getBlockBreakTicks(block_type, null, 40)).toBe(0);
     }

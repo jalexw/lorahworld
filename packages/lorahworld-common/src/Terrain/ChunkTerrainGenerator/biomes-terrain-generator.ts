@@ -27,11 +27,12 @@
 // Trees are emitted as voxel blocks (WOOD_LOG trunks, LEAVES canopies) via
 // generateChunkBlocks, entirely within their own chunk so chunk generation
 // stays independent and deterministic. The same pass scatters ground
-// decorations — non-solid, non-cubic blocks (TALL_GRASS tufts, FLOWERs,
-// STONES, and BUSHes, some of them BERRY_BUSHes) — across flat land chunks,
-// with a per-biome mix: meadows of grass and flowers on the plains, sparser
-// undergrowth but more shrubs in forests, loose stones on beaches, deserts
-// and mountains. Berry bushes are the world's first source of food, so they
+// decorations — non-solid, non-cubic blocks (TALL_GRASS tufts, the flowers
+// — FLOWER, ROSE, TULIP, SUNFLOWER, DAISY, BLUEBELL — STONES, and BUSHes,
+// some of them BERRY_BUSHes) — across flat land chunks, with a per-biome
+// mix: meadows of grass, wildflowers, daisies, tulips and the odd rose or
+// sunflower on the plains, sparser undergrowth but more shrubs and bluebells
+// in forests, loose stones on beaches, deserts and mountains. Berry bushes are the world's first source of food, so they
 // grow wherever bushes do, rarer than the plain kind.
 
 import {
@@ -425,8 +426,36 @@ export function treeBlocks(plan: ITreePlan): WorldBlockDefinition[] {
 /** A block type the generator may scatter on a chunk's surface. */
 export type DecorationBlockType = Extract<
   BlockType,
-  "TALL_GRASS" | "FLOWER" | "STONES" | "BUSH" | "BERRY_BUSH"
+  | "TALL_GRASS"
+  | "FLOWER"
+  | "STONES"
+  | "BUSH"
+  | "BERRY_BUSH"
+  | "ROSE"
+  | "TULIP"
+  | "SUNFLOWER"
+  | "DAISY"
+  | "BLUEBELL"
 >;
+
+/** A chunk of a biome rolls none of a decoration. */
+const NONE = [0, 0] as const satisfies readonly [number, number];
+
+/** The biomes where nothing grows roll none of anything. */
+const BARE_DECORATIONS: Readonly<
+  Record<DecorationBlockType, readonly [min: number, max: number]>
+> = {
+  TALL_GRASS: NONE,
+  FLOWER: NONE,
+  STONES: NONE,
+  BUSH: NONE,
+  BERRY_BUSH: NONE,
+  ROSE: NONE,
+  TULIP: NONE,
+  SUNFLOWER: NONE,
+  DAISY: NONE,
+  BLUEBELL: NONE,
+};
 
 /**
  * How many of each decoration a chunk of a biome rolls, as inclusive
@@ -436,20 +465,51 @@ export const BIOME_DECORATION_COUNTS: Record<
   BiomeId,
   Readonly<Record<DecorationBlockType, readonly [min: number, max: number]>>
 > = {
-  ocean: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [0, 0], BUSH: [0, 0], BERRY_BUSH: [0, 0] },
-  beach: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [0, 2], BUSH: [0, 0], BERRY_BUSH: [0, 0] },
-  desert: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [0, 2], BUSH: [0, 0], BERRY_BUSH: [0, 0] },
-  plains: { TALL_GRASS: [6, 10], FLOWER: [1, 3], STONES: [0, 1], BUSH: [1, 3], BERRY_BUSH: [0, 1] },
-  forest: { TALL_GRASS: [3, 6], FLOWER: [0, 2], STONES: [0, 2], BUSH: [2, 4], BERRY_BUSH: [0, 2] },
-  mountains: { TALL_GRASS: [0, 0], FLOWER: [0, 0], STONES: [2, 4], BUSH: [0, 0], BERRY_BUSH: [0, 0] },
+  ocean: BARE_DECORATIONS,
+  beach: { ...BARE_DECORATIONS, STONES: [0, 2] },
+  desert: { ...BARE_DECORATIONS, STONES: [0, 2] },
+  plains: {
+    ...BARE_DECORATIONS,
+    TALL_GRASS: [6, 10],
+    FLOWER: [1, 3],
+    STONES: [0, 1],
+    BUSH: [1, 3],
+    BERRY_BUSH: [0, 1],
+    ROSE: [0, 1],
+    TULIP: [0, 2],
+    SUNFLOWER: [0, 1],
+    DAISY: [1, 2],
+  },
+  forest: {
+    ...BARE_DECORATIONS,
+    TALL_GRASS: [3, 6],
+    FLOWER: [0, 2],
+    STONES: [0, 2],
+    BUSH: [2, 4],
+    BERRY_BUSH: [0, 2],
+    DAISY: [0, 1],
+    BLUEBELL: [1, 3],
+  },
+  mountains: { ...BARE_DECORATIONS, STONES: [2, 4] },
 };
 
-const DECORATION_ORDER: readonly DecorationBlockType[] = [
+/**
+ * The order the kinds roll in — and, since each kind's hashes are salted by
+ * its index here, part of a world's seed: the newer flowers are appended so
+ * that adding them left every previously generated tuft, stone and bush
+ * exactly where it was.
+ */
+export const DECORATION_ORDER: readonly DecorationBlockType[] = [
   "TALL_GRASS",
   "FLOWER",
   "STONES",
   "BUSH",
   "BERRY_BUSH",
+  "ROSE",
+  "TULIP",
+  "SUNFLOWER",
+  "DAISY",
+  "BLUEBELL",
 ];
 
 export interface IDecorationPlan {
@@ -459,8 +519,8 @@ export interface IDecorationPlan {
 }
 
 /**
- * Deterministic ground decoration plans for a chunk: grass tufts, flowers,
- * stones and bushes scattered over flat land chunks per
+ * Deterministic ground decoration plans for a chunk: grass tufts, the
+ * flowers, stones and bushes scattered over flat land chunks per
  * {@link BIOME_DECORATION_COUNTS}.
  * Like trees they never grow on ramps (a tuft would float off the slope) or
  * on the spawn plaza, and a cell already rooting a tree trunk is skipped.
@@ -544,7 +604,7 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
   description:
     "Two seeded noise fields shape every chunk: elevation carves oceans, " +
     "beaches and stone mountains while moisture splits the land into desert, " +
-    "plains and forest — with voxel trees, meadows of grass and wildflowers, " +
+    "plains and forest — with voxel trees, meadows of grass and flowers, " +
     "loose stones, and layered cliffs showing the stone beneath the topsoil.",
   generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;

@@ -53,6 +53,11 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   PORTAL: [{ item_type_id: "portal_block", chance: 1 }],
   TALL_GRASS: [{ item_type_id: "tall_grass", chance: 1 }],
   FLOWER: [{ item_type_id: "flower", chance: 1 }],
+  ROSE: [{ item_type_id: "rose", chance: 1 }],
+  TULIP: [{ item_type_id: "tulip", chance: 1 }],
+  SUNFLOWER: [{ item_type_id: "sunflower", chance: 1 }],
+  DAISY: [{ item_type_id: "daisy", chance: 1 }],
+  BLUEBELL: [{ item_type_id: "bluebell", chance: 1 }],
   STONES: [{ item_type_id: "stones", chance: 1 }],
   BUSH: [{ item_type_id: "bush", chance: 1 }],
   BERRY_BUSH: [

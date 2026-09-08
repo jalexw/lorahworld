@@ -1,7 +1,7 @@
 // render-item-icons.ts
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
-// (the grass tuft, the wildflower, the stones, the bushes, the berries and
+// (the grass tuft, the flowers, the stones, the bushes, the berries and
 // the stone axe)
 // into `public/items/*.png`,
 // so the hotbar icon of a decoration is exactly the sprite the block draws
@@ -19,12 +19,17 @@ import {
   renderBerriesSprite,
   renderBerryBushSprite,
   renderBushSprite,
-  renderFlowerSprite,
   renderStonesSprite,
   renderStoneAxeSprite,
   renderTallGrassSprite,
   type IPixelImage,
 } from "../src/game/world/textures/pixel-textures";
+import { isFlowerBlockType } from "@lorahworld/common/Blocks";
+import {
+  FLOWER_ITEM_TYPES,
+  getItemTypeDefinition,
+} from "@lorahworld/common/Inventory";
+import { renderFlowerBlockSprite } from "../src/game/world/textures/flower-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -96,9 +101,23 @@ export function encodePng(image: IPixelImage): Uint8Array {
   return png;
 }
 
+// Every flower item's icon is the first look of the flower it plants.
+const FLOWER_ICONS: Record<string, () => IPixelImage> = Object.fromEntries(
+  Object.keys(FLOWER_ITEM_TYPES).map((item_type_id) => {
+    const { use_action } = getItemTypeDefinition(
+      item_type_id as keyof typeof FLOWER_ITEM_TYPES,
+    );
+    if (use_action?.kind !== "place_block" || !isFlowerBlockType(use_action.block_type)) {
+      throw new Error(`Flower item ${item_type_id} does not place a flower`);
+    }
+    const block_type = use_action.block_type;
+    return [item_type_id, () => renderFlowerBlockSprite(block_type, 0)];
+  }),
+);
+
 const ICONS: Record<string, () => IPixelImage> = {
   tall_grass: renderTallGrassSprite,
-  flower: () => renderFlowerSprite("red"),
+  ...FLOWER_ICONS,
   stones: renderStonesSprite,
   bush: renderBushSprite,
   berry_bush: renderBerryBushSprite,

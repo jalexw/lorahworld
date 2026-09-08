@@ -3,7 +3,6 @@ import { TERRAIN_TYPES } from "@lorahworld/common/Terrain";
 import { BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import {
   BLOCK_FACE_TEXTURE_SIZE,
-  FLOWER_VARIANTS,
   PIXELS_PER_WORLD_UNIT,
   TERRAIN_TEXTURE_SIZE,
   TERRAIN_TEXTURE_WORLD_SPAN,
@@ -13,7 +12,6 @@ import {
   renderStoneAxeSprite,
   renderBerryBushSprite,
   renderBushSprite,
-  renderFlowerSprite,
   renderStonesSprite,
   renderSurfaceTexture,
   renderTallGrassSprite,
@@ -21,6 +19,7 @@ import {
   tileableValueNoise,
   type IPixelImage,
 } from "./pixel-textures";
+import { FLOWER_VARIANTS, renderFlowerSprite } from "./flower-sprites";
 
 function pixelAt(image: IPixelImage, x: number, y: number): number[] {
   const offset = (y * image.width + x) * 4;
@@ -202,12 +201,5 @@ describe("sprites", () => {
       }
     }
     expect(differing).toBeGreaterThanOrEqual(5);
-  });
-
-  it("gives every flower variant its own petal colour", () => {
-    const heads = FLOWER_VARIANTS.map((variant) =>
-      pixelAt(renderFlowerSprite(variant), 6, 2).join(","),
-    );
-    expect(new Set(heads).size).toBe(FLOWER_VARIANTS.length);
   });
 });

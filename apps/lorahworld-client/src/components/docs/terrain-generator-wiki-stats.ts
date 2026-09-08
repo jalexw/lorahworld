@@ -177,7 +177,7 @@ export function buildTerrainGeneratorWikiStats(
     label: "Voxel decorations",
     value: generator.generateChunkBlocks ? "Yes" : "None",
     hint: generator.generateChunkBlocks
-      ? "Generated chunks come with voxel blocks (trees, grass tufts, wildflowers, stones, bushes and berry bushes), breakable like player-placed ones"
+      ? "Generated chunks come with voxel blocks (trees, grass tufts, flowers — wildflowers, roses, tulips, sunflowers, daisies and bluebells — stones, bushes and berry bushes), breakable like player-placed ones"
       : "Generated chunks contain terrain only",
   });
 

@@ -24,6 +24,7 @@ import {
   getBlockTypeDefinition,
   type BlockShape,
   type BlockType,
+  isFlowerBlockType,
 } from "@lorahworld/common/Blocks";
 import {
   BERRY_COLOR,
@@ -34,10 +35,9 @@ import {
   PORTAL_EMISSIVE_INTENSITY,
   PORTAL_OPACITY,
 } from "./block-colors";
-import { FLOWER_VARIANTS } from "../textures/pixel-textures";
 import {
   getBlockFaceTexture,
-  getFlowerTexture,
+  getFlowerBlockTexture,
   getTallGrassTexture,
 } from "../textures/texture-factory";
 
@@ -230,12 +230,9 @@ export function createBlockMaterial(
 ): MeshStandardMaterial {
   const { shape } = getBlockTypeDefinition(block_type);
   if (shape === "cross") {
-    const map =
-      block_type === "FLOWER"
-        ? getFlowerTexture(
-            FLOWER_VARIANTS[variant] ?? FLOWER_VARIANTS[0]!,
-          )
-        : getTallGrassTexture();
+    const map = isFlowerBlockType(block_type)
+      ? getFlowerBlockTexture(block_type, variant)
+      : getTallGrassTexture();
     return new MeshStandardMaterial({
       map,
       // Cut the sky out of the sprite instead of blending it: alpha-tested

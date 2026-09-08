@@ -1,9 +1,12 @@
+import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
+
 /**
  * Every kind of voxel block that can exist in the world — either generated
  * with the terrain (tree trunks, canopies) or placed by players on the block
  * grid. Block types are data, like item types and spells: adding one is a
  * registry entry here (plus a colour/texture entry in the client's block
- * appearance modules), not a new code path.
+ * appearance modules), not a new code path. The flowers are grouped in
+ * `flower-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   "DIRT",
@@ -17,6 +20,11 @@ export const BLOCK_TYPES = [
   "STONES",
   "BUSH",
   "BERRY_BUSH",
+  "ROSE",
+  "TULIP",
+  "SUNFLOWER",
+  "DAISY",
+  "BLUEBELL",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -104,6 +112,8 @@ export interface IBlockTypeDefinition {
 }
 
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
+  // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts.
+  ...FLOWER_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",
@@ -168,16 +178,6 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     display_name: "Tall Grass",
     description:
       "A tuft of wild grass swaying on the plains. Walk straight through it.",
-    shape: "cross",
-    solid: false,
-    material: "foliage",
-    hardness: 0,
-  },
-  FLOWER: {
-    block_type: "FLOWER",
-    display_name: "Wildflower",
-    description:
-      "A wildflower nodding on its stem, in whichever colour the meadow felt like that day.",
     shape: "cross",
     solid: false,
     material: "foliage",

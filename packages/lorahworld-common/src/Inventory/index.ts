@@ -13,6 +13,8 @@ export {
   getItemTypeDefinition,
   listItemTypeDefinitions,
 } from "./item-type-registry";
+export { FLOWER_ITEM_TYPE_IDS, FLOWER_ITEM_TYPES } from "./flower-item-types";
+export type { FlowerItemTypeId } from "./flower-item-types";
 
 export type { IInventoryItem } from "./IInventoryItem";
 export { Item, InventoryItem } from "./Item";

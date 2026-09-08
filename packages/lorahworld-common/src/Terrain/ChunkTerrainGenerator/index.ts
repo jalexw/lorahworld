@@ -43,6 +43,7 @@ export {
   treeBlocks,
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,
+  DECORATION_ORDER,
 } from "./biomes-terrain-generator";
 export type {
   BiomeId,

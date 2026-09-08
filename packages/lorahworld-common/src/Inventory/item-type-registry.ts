@@ -220,6 +220,33 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "DEAD_BUSH" },
   },
+  pine_log: {
+    item_type_id: "pine_log",
+    display_name: "Pine Log",
+    description:
+      "A resinous pine log from the taiga: dark flaky bark around pale wood.",
+    icon_path: "/items/pine_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "PINE_LOG" },
+  },
+  acacia_log: {
+    item_type_id: "acacia_log",
+    display_name: "Acacia Log",
+    description:
+      "A grey-barked acacia log from the savanna, orange heartwood at the ends.",
+    icon_path: "/items/acacia_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "ACACIA_LOG" },
+  },
+  jungle_log: {
+    item_type_id: "jungle_log",
+    display_name: "Jungle Log",
+    description:
+      "A moss-flecked log from a jungle giant, tight growth rings at the ends.",
+    icon_path: "/items/jungle_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "JUNGLE_LOG" },
+  },
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

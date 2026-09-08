@@ -1,8 +1,9 @@
 // tree-shapes.ts
 //
-// The kinds of tree the biome generator grows, as data: a trunk block, a
-// canopy block, a trunk height range and a stack of square canopy layers
-// relative to the trunk top. `treeBlocks` turns a planned tree into its
+// The kinds of tree the biome generator grows, as data: a trunk block (each
+// kind has its own log, with its own bark and end-grain textures on the
+// client), a canopy block, a trunk height range and a stack of square
+// canopy layers relative to the trunk top. `treeBlocks` turns a planned tree into its
 // voxel blocks; the shape registry is what a biome's tree roll names.
 
 import {
@@ -67,7 +68,7 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
   pine: {
     kind: "pine",
     display_name: "Pine",
-    trunk_block: "WOOD_LOG",
+    trunk_block: "PINE_LOG",
     canopy_block: "LEAVES",
     trunk_height: [5, 6],
     canopy: [
@@ -82,7 +83,7 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
   acacia: {
     kind: "acacia",
     display_name: "Acacia",
-    trunk_block: "WOOD_LOG",
+    trunk_block: "ACACIA_LOG",
     canopy_block: "LEAVES",
     trunk_height: [4, 5],
     canopy: [
@@ -94,7 +95,7 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
   jungle: {
     kind: "jungle",
     display_name: "Jungle tree",
-    trunk_block: "WOOD_LOG",
+    trunk_block: "JUNGLE_LOG",
     canopy_block: "LEAVES",
     trunk_height: [5, 7],
     canopy: [

@@ -13,11 +13,11 @@
 // 4-unit terrain texture repeated across a chunk and a 1-unit block face cut
 // from the same recipe look like one continuous material. Terrain and block
 // faces therefore share recipes — a dirt block matches the dirt cliff band
-// it was quarried from.
+// it was quarried from. The cube blocks' own recipes (per face where a
+// block differs top from side, like a log) live in block-face-textures.ts.
 
 import type { TerrainType } from "@lorahworld/common/Terrain";
 import { hashLatticePoint } from "@lorahworld/common/Terrain";
-import type { BlockType } from "@lorahworld/common/Blocks";
 import { rasterizeSprite, type SpritePalette } from "./sprite-raster";
 
 /** Texels per world unit — the pixel-art density every texture shares. */
@@ -133,6 +133,14 @@ export interface ISurfaceTextureRecipe {
   readonly cracks?: { color: RGB; width: number };
   /** Vertical bark stripes (wood) — darker columns wobbled by the noise. */
   readonly bark?: { color: RGB; period: number };
+  /**
+   * Growth rings around the centre of the image (the cut end of a log, the
+   * flesh of a cactus): a ring every `spacing` pixels, wobbled by the noise
+   * up to `wobble` pixels so they are not perfect circles, inside a `rim`
+   * one pixel wide where the bark shows. For 1-unit block faces, not the
+   * tiling terrain — a ring pattern does not repeat.
+   */
+  readonly rings?: { color: RGB; spacing: number; wobble: number; rim: RGB };
 }
 
 export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe> = {
@@ -219,46 +227,6 @@ export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe>
 };
 
 /**
- * Cube block faces render from the terrain recipe of the material they are
- * made of, plus recipes for the block-only materials.
- */
-export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
-  Record<BlockType, ISurfaceTextureRecipe>
-> = {
-  DIRT: TERRAIN_TEXTURE_RECIPES.DIRT,
-  SAND: TERRAIN_TEXTURE_RECIPES.SAND,
-  STONE: TERRAIN_TEXTURE_RECIPES.STONE,
-  WOOD_LOG: {
-    seed: 0x0b3c,
-    base: [110, 74, 36],
-    contrast: 0.12,
-    bark: { color: [78, 50, 22], period: 4 },
-    flecks: [{ chance: 0.03, color: [136, 96, 52] }],
-  },
-  LEAVES: {
-    seed: 0x1eaf,
-    base: [46, 139, 61],
-    contrast: 0.28,
-    flecks: [
-      { chance: 0.08, color: [22, 84, 34] }, // gaps between leaves
-      { chance: 0.06, color: [96, 190, 92] }, // sunlit leaves
-    ],
-  },
-  SNOW: TERRAIN_TEXTURE_RECIPES.SNOW,
-  ICE: TERRAIN_TEXTURE_RECIPES.ICE,
-  GRAVEL: TERRAIN_TEXTURE_RECIPES.GRAVEL,
-  // Ribbed like bark, spined like nothing else: dark vertical grooves
-  // between the ribs and pale spines flecked across the green.
-  CACTUS: {
-    seed: 0xcac7,
-    base: [72, 142, 58],
-    contrast: 0.12,
-    bark: { color: [40, 92, 34], period: 4 },
-    flecks: [{ chance: 0.05, color: [226, 232, 190] }],
-  },
-};
-
-/**
  * Renders a surface recipe into a tileable `size`×`size` RGBA image. The
  * noise wraps at the image edge, so both the 4-unit terrain tile and the
  * 1-unit block face of one recipe are seamless and, at the shared pixel
@@ -283,6 +251,18 @@ export function renderSurfaceTexture(
         const column = (x + wobble + size) % recipe.bark.period;
         if (column < 1) {
           color = mix(color, recipe.bark.color, 0.8);
+        }
+      }
+      if (recipe.rings) {
+        const { spacing, wobble, rim } = recipe.rings;
+        const radius = Math.abs(
+          Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) +
+            (noise - 0.5) * 2 * wobble,
+        );
+        if (radius >= size / 2 - 1) {
+          color = mix(color, rim, 0.85);
+        } else if (radius % spacing < 1) {
+          color = mix(color, recipe.rings.color, 0.75);
         }
       }
       if (recipe.cracks) {
@@ -321,15 +301,6 @@ export function renderTerrainTexture(terrain_type: TerrainType): IPixelImage {
     TERRAIN_TEXTURE_RECIPES[terrain_type],
     TERRAIN_TEXTURE_SIZE,
   );
-}
-
-/** The 1-unit face texture of a cube block, or null for untextured cubes. */
-export function renderBlockFaceTexture(block_type: BlockType): IPixelImage | null {
-  const recipe = BLOCK_FACE_TEXTURE_RECIPES[block_type];
-  if (!recipe) {
-    return null;
-  }
-  return renderSurfaceTexture(recipe, BLOCK_FACE_TEXTURE_SIZE);
 }
 
 // ---------------------------------------------------------------------------

@@ -27,6 +27,7 @@ import BiomesTerrainGenerator, {
   describeBiomeChunkSurface,
   planChunkTrees,
   getTreeKindDefinition,
+  TREE_KINDS,
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
@@ -334,11 +335,13 @@ describe("BiomesTerrainGenerator", () => {
     for (let x = -40; x <= 40; x++) {
       for (let y = -40; y <= 40; y++) {
         // Trees only; the ground decorations have their own test below
-        const blocks = generateBlocks(x, y).filter(
-          (block) =>
-            block.block_type === "WOOD_LOG" ||
-            block.block_type === "LEAVES" ||
-            block.block_type === "CACTUS",
+        const blocks = generateBlocks(x, y).filter((block) =>
+          TREE_KINDS.some((tree_kind) => {
+            const { trunk_block, canopy_block } = getTreeKindDefinition(tree_kind);
+            return (
+              block.block_type === trunk_block || block.block_type === canopy_block
+            );
+          }),
         );
         if (blocks.length === 0) continue;
 

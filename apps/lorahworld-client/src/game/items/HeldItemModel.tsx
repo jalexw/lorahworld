@@ -50,6 +50,9 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   gravel_block: () => <BlockItemModel block_type="GRAVEL" />,
   cactus: () => <BlockItemModel block_type="CACTUS" />,
   dead_bush: () => <BlockItemModel block_type="DEAD_BUSH" />,
+  pine_log: () => <BlockItemModel block_type="PINE_LOG" />,
+  acacia_log: () => <BlockItemModel block_type="ACACIA_LOG" />,
+  jungle_log: () => <BlockItemModel block_type="JUNGLE_LOG" />,
   berries: BerriesModel,
 };
 

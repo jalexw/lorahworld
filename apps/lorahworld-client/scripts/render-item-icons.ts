@@ -19,7 +19,6 @@ import { fileURLToPath } from "node:url";
 import {
   renderBerriesSprite,
   renderBerryBushSprite,
-  renderBlockFaceTexture,
   renderBushSprite,
   renderDeadBushSprite,
   renderStonesSprite,
@@ -27,6 +26,7 @@ import {
   renderTallGrassSprite,
   type IPixelImage,
 } from "../src/game/world/textures/pixel-textures";
+import { renderBlockFaceTexture } from "../src/game/world/textures/block-face-textures";
 import type { BlockType } from "@lorahworld/common/Blocks";
 import { isFlowerBlockType } from "@lorahworld/common/Blocks";
 import {
@@ -119,7 +119,7 @@ const FLOWER_ICONS: Record<string, () => IPixelImage> = Object.fromEntries(
   }),
 );
 
-/** A cube block item's icon: one face of the block, at icon size. */
+/** A cube block item's icon: one side face of the block, at icon size. */
 function blockFaceIcon(block_type: BlockType): () => IPixelImage {
   return (): IPixelImage => {
     const image = renderBlockFaceTexture(block_type);
@@ -143,6 +143,9 @@ const ICONS: Record<string, () => IPixelImage> = {
   ice_block: blockFaceIcon("ICE"),
   gravel_block: blockFaceIcon("GRAVEL"),
   cactus: blockFaceIcon("CACTUS"),
+  pine_log: blockFaceIcon("PINE_LOG"),
+  acacia_log: blockFaceIcon("ACACIA_LOG"),
+  jungle_log: blockFaceIcon("JUNGLE_LOG"),
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

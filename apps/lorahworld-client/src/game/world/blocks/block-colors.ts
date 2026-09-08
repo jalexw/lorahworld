@@ -30,6 +30,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   GRAVEL: "#84807A",
   CACTUS: "#488E3A",
   DEAD_BUSH: "#92683A",
+  PINE_LOG: "#5C3A22",
+  ACACIA_LOG: "#685C4E",
+  JUNGLE_LOG: "#604E28",
 };
 
 /**

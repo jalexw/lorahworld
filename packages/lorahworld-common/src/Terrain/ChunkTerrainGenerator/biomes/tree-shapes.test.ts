@@ -51,6 +51,15 @@ describe("tree shapes", () => {
     expect(blocks).toHaveLength(3 + 18);
   });
 
+  it("gives every tree kind its own log", () => {
+    const trunks = TREE_KINDS.map((kind) => TREE_KIND_DEFINITIONS[kind].trunk_block);
+    expect(new Set(trunks).size).toBe(trunks.length);
+    expect(TREE_KIND_DEFINITIONS.oak.trunk_block).toBe("WOOD_LOG");
+    expect(TREE_KIND_DEFINITIONS.pine.trunk_block).toBe("PINE_LOG");
+    expect(TREE_KIND_DEFINITIONS.acacia.trunk_block).toBe("ACACIA_LOG");
+    expect(TREE_KIND_DEFINITIONS.jungle.trunk_block).toBe("JUNGLE_LOG");
+  });
+
   it("builds a cactus as a bare column", () => {
     const blocks = treeBlocks({
       kind: "cactus",

@@ -17,8 +17,10 @@ import {
 import useBlocksStore from "@/stores/useBlocksStore";
 import {
   createBlockMaterial,
+  disposeBlockMaterial,
   doesBlockShapeCastShadow,
   getBlockShapeGeometry,
+  type BlockMaterial,
 } from "./block-appearance";
 import { computeBlockInstancePlacement } from "./block-instance-placement";
 import { writeBlockInstances } from "./block-instance-mesh";
@@ -64,12 +66,12 @@ function BlockTypeInstances({
   const geometry = getBlockShapeGeometry(shape);
 
   const material = useMemo(
-    (): MeshStandardMaterial => createBlockMaterial(block_type, variant),
+    (): BlockMaterial => createBlockMaterial(block_type, variant),
     [block_type, variant],
   );
   useEffect(() => {
     return (): void => {
-      material.dispose();
+      disposeBlockMaterial(material);
     };
   }, [material]);
 

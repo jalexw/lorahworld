@@ -1,8 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { Box3, Color } from "three";
+import { Box3, Color, type MeshStandardMaterial } from "three";
 import { BLOCK_SHAPES, BLOCK_SIZE } from "@lorahworld/common/Blocks";
 import {
   createBlockMaterial,
+  disposeBlockMaterial,
   doesBlockShapeCastShadow,
   getBlockShapeGeometry,
 } from "./block-appearance";
@@ -56,9 +57,34 @@ describe("block shape geometry", () => {
     }
   });
 
+  it("draws logs with one material per face group, sides shared, ends distinct", () => {
+    for (const block_type of ["WOOD_LOG", "PINE_LOG", "ACACIA_LOG", "JUNGLE_LOG", "CACTUS"] as const) {
+      const material = createBlockMaterial(block_type);
+      expect(Array.isArray(material)).toBe(true);
+      const faces = material as MeshStandardMaterial[];
+      // BoxGeometry groups: +x, -x, +y, -y, +z, -z
+      expect(faces).toHaveLength(6);
+      expect(faces[1]).toBe(faces[0]!);
+      expect(faces[4]).toBe(faces[0]!);
+      expect(faces[5]).toBe(faces[0]!);
+      expect(faces[2]).not.toBe(faces[0]!);
+      expect(faces[3]).not.toBe(faces[0]!);
+      expect(faces[2]!.map).not.toBe(faces[0]!.map);
+      const disposed: MeshStandardMaterial[] = [];
+      for (const face of new Set(faces)) {
+        face.addEventListener("dispose", () => disposed.push(face));
+      }
+      disposeBlockMaterial(material);
+      expect(disposed).toHaveLength(3);
+    }
+    const dirt = createBlockMaterial("DIRT");
+    expect(Array.isArray(dirt)).toBe(false);
+    disposeBlockMaterial(dirt);
+  });
+
   it("draws bushes with their vertex colours and shadows", () => {
     for (const block_type of ["BUSH", "BERRY_BUSH"] as const) {
-      const material = createBlockMaterial(block_type);
+      const material = createBlockMaterial(block_type) as MeshStandardMaterial;
       expect(material.vertexColors).toBe(true);
       material.dispose();
     }

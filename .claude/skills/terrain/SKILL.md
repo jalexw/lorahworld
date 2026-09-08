@@ -55,9 +55,11 @@ biome's `topsoil`) with STONE below. Water biomes stay flat and grow nothing.
 
 Trees are data too (`tree-shapes.ts`): `TREE_KIND_DEFINITIONS` gives each
 kind a trunk block, canopy block, trunk height range and a stack of square
-canopy layers relative to the trunk top — `oak` (plains, forest), `pine`
-(taiga, tiered), `acacia` (savanna, flat crown), `jungle` (tall, broad) and
-`cactus` (desert: a bare CACTUS column, no canopy). Every canopy radius is
+canopy layers relative to the trunk top — `oak` (plains, forest, `WOOD_LOG`),
+`pine` (taiga, tiered, `PINE_LOG`), `acacia` (savanna, flat crown,
+`ACACIA_LOG`), `jungle` (tall, broad, `JUNGLE_LOG`) and `cactus` (desert: a
+bare CACTUS column, no canopy). Every log draws bark on its sides and growth
+rings at its ends (see the `voxel-blocks` skill on per-face textures). Every canopy radius is
 at most `TREE_CHUNK_EDGE_MARGIN` (2), the distance trunks keep from chunk
 edges, so trees stay fully inside their own chunk. `planChunkTrees` keeps
 the oak hashes exactly as they were, so temperate chunks generate the same
@@ -110,7 +112,8 @@ Rendering: `game/world/terrain/TerrainRenderer.tsx` + `TerrainQuadMesh.tsx`, col
 
 No texture assets: every surface is a pixel-art *recipe* in
 `pixel-textures.ts` (base colour, noise contrast, flecks, cracks, bark
-stripes) rendered deterministically into an RGBA buffer by tileable value
+stripes, growth rings — the cube blocks' own recipes, per face where a
+block's top differs from its sides, are in `block-face-textures.ts`) rendered deterministically into an RGBA buffer by tileable value
 noise — pure, DOM-free, unit tested. `texture-factory.ts` wraps buffers in
 cached three.js `DataTexture`s (nearest-neighbour magnification). Everything
 is authored at `PIXELS_PER_WORLD_UNIT` (16); terrain tiles span

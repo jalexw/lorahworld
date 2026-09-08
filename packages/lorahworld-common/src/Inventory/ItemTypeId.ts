@@ -11,7 +11,8 @@
  * tulips, sunflowers, daisies and bluebells — loose stones, and plain or
  * berry-laden bushes), plus the food: berries gathered from berry bushes,
  * eaten to slowly mend wounds — and the blocks of the colder and hotter
- * climates: snow, ice and gravel, the desert cactus and the dead bush.
+ * climates: snow, ice and gravel, the desert cactus and the dead bush, and
+ * the logs of the pine, acacia and jungle trees.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -43,6 +44,9 @@ export const itemTypeIds = [
   "gravel_block",
   "cactus",
   "dead_bush",
+  "pine_log",
+  "acacia_log",
+  "jungle_log",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

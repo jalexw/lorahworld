@@ -32,6 +32,10 @@ export const BLOCK_TYPES = [
   "GRAVEL",
   "CACTUS",
   "DEAD_BUSH",
+  // The logs of the climate trees (WOOD_LOG above is the oak's).
+  "PINE_LOG",
+  "ACACIA_LOG",
+  "JUNGLE_LOG",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -151,7 +155,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   WOOD_LOG: {
     block_type: "WOOD_LOG",
     display_name: "Wood Log",
-    description: "A rough-hewn log, the same timber forest trees grow from.",
+    description:
+      "A rough-hewn oak log, the same timber forest trees grow from — bark on the sides, growth rings at the ends.",
     shape: "cube",
     solid: true,
     material: "wood",
@@ -259,6 +264,36 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: true,
     material: "foliage",
     hardness: 0.5,
+  },
+  PINE_LOG: {
+    block_type: "PINE_LOG",
+    display_name: "Pine Log",
+    description:
+      "A resinous log of dark, flaky bark from the taiga pines, pale wood showing at the cut ends.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 3,
+  },
+  ACACIA_LOG: {
+    block_type: "ACACIA_LOG",
+    display_name: "Acacia Log",
+    description:
+      "A grey-barked log from a savanna acacia, its heartwood a warm orange where it was felled.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 3,
+  },
+  JUNGLE_LOG: {
+    block_type: "JUNGLE_LOG",
+    display_name: "Jungle Log",
+    description:
+      "A moss-flecked log from a jungle giant, the growth rings packed tight at the ends.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 3,
   },
   DEAD_BUSH: {
     block_type: "DEAD_BUSH",

@@ -147,6 +147,7 @@ const ICONS: Record<string, () => IPixelImage> = {
   acacia_log: blockFaceIcon("ACACIA_LOG"),
   jungle_log: blockFaceIcon("JUNGLE_LOG"),
   cherry_log: blockFaceIcon("CHERRY_LOG"),
+  dead_log: blockFaceIcon("DEAD_LOG"),
   pine_leaves: blockFaceIcon("PINE_LEAVES"),
   acacia_leaves: blockFaceIcon("ACACIA_LEAVES"),
   jungle_leaves: blockFaceIcon("JUNGLE_LEAVES"),

@@ -19,8 +19,8 @@ import BiomesTerrainGenerator, {
   BIOMES_TERRAIN_GENERATOR_ID,
   BIOME_IDS,
   BIOME_DEFINITIONS,
-  CHERRY_GROVE_MIN_HEIGHT_LEVEL,
   biomeChunkHeightLevel,
+  chunkSpookinessBand,
   biomeSurfaceTerrainType,
   biomeTopsoilTerrainType,
   chunkBiome,
@@ -175,13 +175,24 @@ describe("BiomesTerrainGenerator", () => {
           expect(surface.terrain_type).toBe("GRAVEL");
           expect(climate).toBe("cold");
         }
+        const spookiness = chunkSpookinessBand(SEED, x, y);
         if (biome === "cherry_grove") {
           expect(climate).toBe("temperate");
-          expect(level).toBeGreaterThanOrEqual(CHERRY_GROVE_MIN_HEIGHT_LEVEL);
-          expect(level).toBeLessThan(MOUNTAINS_MIN_HEIGHT_LEVEL);
+          expect(spookiness).toBe("serene");
+          expect(surface.terrain_type).toBe("GRASS");
         }
-        if ((biome === "plains" || biome === "forest") && climate === "temperate") {
-          expect(level).toBeLessThan(CHERRY_GROVE_MIN_HEIGHT_LEVEL);
+        if (biome === "dead_forest") {
+          expect(climate).toBe("temperate");
+          expect(spookiness).toBe("spooky");
+          expect(surface.terrain_type).toBe("DIRT");
+        }
+        if (biome === "plains" || biome === "forest") {
+          // Serene land blossoms and spooky land withers; only ordinary
+          // land keeps the everyday temperate biomes
+          expect(spookiness).toBe("ordinary");
+        }
+        if (biome === "desert" && climate === "temperate") {
+          expect(spookiness).not.toBe("spooky");
         }
         // The cold biomes are the snowy / icy / gravelly ones and vice versa
         const cold_surface = ["SNOW", "ICE", "GRAVEL"].includes(

@@ -21,6 +21,7 @@ export const TREE_KINDS = [
   "acacia",
   "jungle",
   "cherry",
+  "dead",
   "cactus",
 ] as const satisfies readonly string[];
 
@@ -118,6 +119,15 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
       { dy: 0, radius: 2 },
       { dy: 1, radius: 1 },
     ],
+  },
+  // A dead tree: a tall, leafless grey trunk in the dead forest.
+  dead: {
+    kind: "dead",
+    display_name: "Dead tree",
+    trunk_block: "DEAD_LOG",
+    canopy_block: null,
+    trunk_height: [4, 6],
+    canopy: [],
   },
   // Not a tree at all: a column of cactus segments in the desert.
   cactus: {

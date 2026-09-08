@@ -11,7 +11,8 @@ import {
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
-import { biomeChunkHeightLevel, chunkBiome } from "./climate";
+import { chunkBiome } from "./climate";
+import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS } from "./biome-registry";
 
 // Surface descriptors carry a placeholder id so they can be evaluated

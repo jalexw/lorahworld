@@ -10,7 +10,8 @@ import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { DECORATION_SEED_OFFSET } from "./constants";
-import { biomeChunkHeightLevel, chunkBiome } from "./climate";
+import { chunkBiome } from "./climate";
+import { biomeChunkHeightLevel } from "./noise-fields";
 import type { BiomeId } from "./biome-registry";
 import { describeBiomeChunkSurface } from "./surface";
 import { planChunkTrees } from "./trees";
@@ -95,6 +96,7 @@ export const BIOME_DECORATION_COUNTS: Record<BiomeId, DecorationCounts> = {
     BUSH: [0, 2],
     BERRY_BUSH: [0, 1],
   },
+  dead_forest: { ...BARE_DECORATIONS, STONES: [1, 3], DEAD_BUSH: [2, 5] },
   savanna: {
     ...BARE_DECORATIONS,
     TALL_GRASS: [4, 8],

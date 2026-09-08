@@ -2,7 +2,9 @@ import {
   BEACH_MAX_HEIGHT_LEVEL,
   BIOME_IDS,
   BIOMES_MAX_LAND_HEIGHT_LEVEL,
+  CHERRY_GROVE_MAX_SPOOKINESS,
   COLD_MAX_TEMPERATURE,
+  DEAD_FOREST_MIN_SPOOKINESS,
   DESERT_MAX_MOISTURE,
   FOREST_MIN_MOISTURE,
   HOT_MIN_TEMPERATURE,
@@ -176,6 +178,13 @@ export function buildTerrainGeneratorWikiStats(
           hint:
             `A second field: below ${DESERT_MAX_MOISTURE} is dry (desert or tundra), ` +
             `${FOREST_MIN_MOISTURE} and above is wet (forest, jungle or taiga), between is plains, savanna or tundra`,
+        },
+        {
+          label: "Spookiness",
+          value: "Serene, ordinary, spooky",
+          hint:
+            `A fourth field over temperate land: below ${CHERRY_GROVE_MAX_SPOOKINESS} is serene (cherry groves, unless dry), ` +
+            `${DEAD_FOREST_MIN_SPOOKINESS} and above is spooky (dead forest), between is the ordinary plains, forest and desert`,
         },
         {
           label: "Cooling per level",

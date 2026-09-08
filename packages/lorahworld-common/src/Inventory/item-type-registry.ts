@@ -256,6 +256,15 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "CHERRY_LOG" },
   },
+  dead_log: {
+    item_type_id: "dead_log",
+    display_name: "Dead Log",
+    description:
+      "A grey, weather-bleached log from a dead forest. Builds a wall with a haunted look.",
+    icon_path: "/items/dead_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "DEAD_LOG" },
+  },
   pine_leaves: {
     item_type_id: "pine_leaves",
     display_name: "Pine Needles",

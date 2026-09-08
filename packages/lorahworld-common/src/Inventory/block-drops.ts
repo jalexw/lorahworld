@@ -87,6 +87,7 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   ACACIA_LOG: [{ item_type_id: "acacia_log", chance: 1 }],
   JUNGLE_LOG: [{ item_type_id: "jungle_log", chance: 1 }],
   CHERRY_LOG: [{ item_type_id: "cherry_log", chance: 1 }],
+  DEAD_LOG: [{ item_type_id: "dead_log", chance: 1 }],
 };
 
 export interface IRolledBlockDrop {

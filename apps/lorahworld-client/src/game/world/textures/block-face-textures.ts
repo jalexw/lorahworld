@@ -188,6 +188,15 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
     grain: [206, 150, 136],
     ring: [150, 92, 84],
   }),
+  // The dead log: bleached grey bark, dry grey wood, faint rings.
+  DEAD_LOG: logRecipes({
+    seed: 0xdead,
+    bark: [118, 112, 104],
+    bark_stripe: [78, 72, 66],
+    bark_flecks: [{ chance: 0.04, color: [150, 144, 136] }],
+    grain: [176, 168, 156],
+    ring: [128, 120, 110],
+  }),
   ...LEAF_RECIPES,
   // Ribbed like bark, spined like nothing else: dark vertical grooves
   // between the ribs and pale spines flecked across the green on the

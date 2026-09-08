@@ -19,11 +19,7 @@ export const MAX_LAND_HEIGHT_LEVEL = 8 as const satisfies number;
 export const MOUNTAINS_MIN_HEIGHT_LEVEL = 5 as const satisfies number;
 /** Land at or below this level bordering the ocean becomes a shore */
 export const BEACH_MAX_HEIGHT_LEVEL = 1 as const satisfies number;
-/**
- * Temperate land from this level up to the mountains, unless it is dry,
- * is a cherry grove: the blossom meadows of the high plateaus.
- */
-export const CHERRY_GROVE_MIN_HEIGHT_LEVEL = 3 as const satisfies number;
+
 
 export const MIN_RAW_HEIGHT_LEVEL = -2;
 export const HEIGHT_LEVEL_BAND_COUNT =
@@ -52,6 +48,14 @@ export const TEMPERATURE_NOISE_OCTAVES: readonly INoiseOctave[] = [
   { period: 6, amplitude: 0.25 },
 ];
 
+// Spookiness varies as slowly as temperature: a serene region blossoms
+// with cherry groves and a spooky one withers into dead forest, each wide
+// enough to wander through.
+export const SPOOKINESS_NOISE_OCTAVES: readonly INoiseOctave[] = [
+  { period: 16, amplitude: 0.75 },
+  { period: 5, amplitude: 0.25 },
+];
+
 /** Moisture below this is dry (desert / tundra); at or above FOREST_MIN it is wet. */
 export const DESERT_MAX_MOISTURE = 0.42 as const satisfies number;
 export const FOREST_MIN_MOISTURE = 0.58 as const satisfies number;
@@ -65,6 +69,15 @@ export const COLD_MAX_TEMPERATURE = 0.42 as const satisfies number;
 export const HOT_MIN_TEMPERATURE = 0.58 as const satisfies number;
 
 /**
+ * Spookiness below this is serene: temperate land that is not dry blossoms
+ * into cherry groves. At or above DEAD_FOREST_MIN it is spooky: temperate
+ * land withers into dead forest, whatever its moisture. In between the
+ * ordinary climate biomes apply.
+ */
+export const CHERRY_GROVE_MAX_SPOOKINESS = 0.42 as const satisfies number;
+export const DEAD_FOREST_MIN_SPOOKINESS = 0.58 as const satisfies number;
+
+/**
  * How much colder every height level above sea level is (the lapse rate):
  * high plateaus in a mild climate turn to tundra and the tallest peaks are
  * snow-capped, while the same noise value at sea level stays temperate.
@@ -75,9 +88,11 @@ export const TEMPERATURE_LAPSE_PER_LEVEL = 0.02 as const satisfies number;
 // mountain peaks actually appear.
 export const NOISE_CONTRAST = 2.4;
 
-// Decorrelate the moisture and temperature fields and the per-chunk tree /
-// decoration hashes from the elevation field (which uses the seed as-is).
+// Decorrelate the moisture, temperature and spookiness fields and the
+// per-chunk tree / decoration hashes from the elevation field (which uses
+// the seed as-is).
 export const MOISTURE_SEED_OFFSET = 0x5eed_b10b;
 export const TEMPERATURE_SEED_OFFSET = 0x7e4d_c01d;
+export const SPOOKINESS_SEED_OFFSET = 0x5b00_c1e5;
 export const TREE_SEED_OFFSET = 0x7ee5_eed5;
 export const DECORATION_SEED_OFFSET = 0x0dec_0a7e;

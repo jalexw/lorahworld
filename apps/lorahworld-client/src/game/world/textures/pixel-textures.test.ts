@@ -147,6 +147,7 @@ describe("block textures", () => {
       "ACACIA_LOG",
       "JUNGLE_LOG",
       "CHERRY_LOG",
+      "DEAD_LOG",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");

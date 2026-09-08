@@ -10,7 +10,8 @@ import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { TREE_SEED_OFFSET } from "./constants";
-import { biomeChunkHeightLevel, chunkBiome } from "./climate";
+import { chunkBiome } from "./climate";
+import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS, type IBiomeTreeRoll } from "./biome-registry";
 import { describeBiomeChunkSurface } from "./surface";
 import {

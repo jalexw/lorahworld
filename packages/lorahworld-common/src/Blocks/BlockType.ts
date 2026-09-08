@@ -38,6 +38,7 @@ export const BLOCK_TYPES = [
   "ACACIA_LOG",
   "JUNGLE_LOG",
   "CHERRY_LOG",
+  "DEAD_LOG",
   // ...and their canopies (LEAVES above is the oak's; see leaf-block-types.ts).
   "PINE_LEAVES",
   "ACACIA_LEAVES",
@@ -293,6 +294,16 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: true,
     material: "wood",
     hardness: 3,
+  },
+  DEAD_LOG: {
+    block_type: "DEAD_LOG",
+    display_name: "Dead Log",
+    description:
+      "A leafless, grey, weather-bleached log from the dead forests. Dry and brittle — it splits easier than living wood.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 2,
   },
   CHERRY_LOG: {
     block_type: "CHERRY_LOG",

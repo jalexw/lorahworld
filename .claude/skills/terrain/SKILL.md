@@ -30,22 +30,26 @@ their generator when the default changes.
 
 ## `biome_v1`
 
-Three seeded noise fields decide each chunk (`biomes/climate.ts`):
-elevation quantizes into height levels (-2..8; below 0 is ocean),
-**temperature** — cooled by `TEMPERATURE_LAPSE_PER_LEVEL` for every level
-above sea level, so peaks are colder than lowlands — bands into cold /
-temperate / hot climates (`COLD_MAX_TEMPERATURE`, `HOT_MIN_TEMPERATURE`),
-and moisture into dry / moderate / wet (`DESERT_MAX_MOISTURE`,
-`FOREST_MIN_MOISTURE`). `CLIMATE_LAND_BIOMES` is the (climate × moisture)
+Four seeded noise fields decide each chunk (`biomes/noise-fields.ts`, cut
+into bands and a biome by `biomes/climate.ts`): elevation quantizes into
+height levels (-2..8; below 0 is ocean), **temperature** — cooled by
+`TEMPERATURE_LAPSE_PER_LEVEL` for every level above sea level, so peaks are
+colder than lowlands — bands into cold / temperate / hot climates
+(`COLD_MAX_TEMPERATURE`, `HOT_MIN_TEMPERATURE`), moisture into dry /
+moderate / wet (`DESERT_MAX_MOISTURE`, `FOREST_MIN_MOISTURE`), and
+**spookiness** into serene / ordinary / spooky (`CHERRY_GROVE_MAX_SPOOKINESS`,
+`DEAD_FOREST_MIN_SPOOKINESS`). `CLIMATE_LAND_BIOMES` is the (climate × moisture)
 table of land biomes; the temperate row is the pre-climate world (desert /
 plains / forest), the cold row tundra / tundra / taiga, the hot row desert /
 savanna / jungle. The level-derived biomes come first and swap to their
 cold variant in a cold climate: `ocean` → `frozen_ocean` (ICE), `beach`
 (low land bordering ocean, SAND) → `stony_shore` (GRAVEL), `mountains`
 (level ≥ 5, STONE) → `snowy_mountains` (SNOW over STONE). Tundra and taiga
-are SNOW over DIRT, savanna DRY_GRASS. One more level-derived biome:
-temperate land that is not dry from `CHERRY_GROVE_MIN_HEIGHT_LEVEL` (3) up
-to the mountains is a `cherry_grove` (grass meadows of cherry trees).
+are SNOW over DIRT, savanna DRY_GRASS. Spookiness then overrides the
+temperate row: serene temperate land that is not dry is a `cherry_grove`
+(grass meadows of cherry trees), spooky temperate land is a `dead_forest`
+(bare DIRT, dead bushes and stones under leafless grey trunks), and only
+ordinary land keeps plains / forest / desert.
 
 `biomes/biome-registry.ts` is the registry: `BIOME_DEFINITIONS` gives each
 biome its `display_name`, `surface`, `topsoil`, `is_water` and its tree
@@ -61,7 +65,8 @@ canopy layers relative to the trunk top — `oak` (plains, forest, `WOOD_LOG`),
 `pine` (taiga, tiered, `PINE_LOG` / `PINE_LEAVES`), `acacia` (savanna, flat
 crown, `ACACIA_LOG` / `ACACIA_LEAVES`), `jungle` (tall, broad, `JUNGLE_LOG`
 / `JUNGLE_LEAVES`), `cherry` (cherry grove, a rounded cloud of `CHERRY_LEAVES`
-blossom on a `CHERRY_LOG`) and `cactus` (desert: a bare CACTUS column, no
+blossom on a `CHERRY_LOG`), `dead` (dead forest: a tall bare `DEAD_LOG`
+trunk, no canopy) and `cactus` (desert: a bare CACTUS column, no
 canopy). Every log draws bark on its sides and growth rings at its ends
 (see the `voxel-blocks` skill on per-face textures) and every canopy has
 its own leaf block (`leaf-block-types.ts`). Every canopy radius is
@@ -95,7 +100,9 @@ and keep what they have.
    to `TREE_KIND_DEFINITIONS` if none fits) and its row to
    `BIOME_DECORATION_COUNTS`.
 2. Route to it: a cell of `CLIMATE_LAND_BIOMES`, or a new branch of the
-   level-derived cases in `chunkBiome`.
+   level- or spookiness-derived cases in `chunkBiome`; a new field is a
+   function in `noise-fields.ts` (its own seed offset and octaves in
+   `constants.ts`) and a band function in `climate.ts`.
 3. A new surface terrain type needs `TERRAIN_TYPES`, a recipe in the
    client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`.
 4. `BiomesTerrainGenerator.test.ts` requires every biome to appear in the

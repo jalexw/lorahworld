@@ -58,7 +58,7 @@ describe("block shape geometry", () => {
   });
 
   it("draws logs with one material per face group, sides shared, ends distinct", () => {
-    for (const block_type of ["WOOD_LOG", "PINE_LOG", "ACACIA_LOG", "JUNGLE_LOG", "CHERRY_LOG", "CACTUS"] as const) {
+    for (const block_type of ["WOOD_LOG", "PINE_LOG", "ACACIA_LOG", "JUNGLE_LOG", "CHERRY_LOG", "DEAD_LOG", "CACTUS"] as const) {
       const material = createBlockMaterial(block_type);
       expect(Array.isArray(material)).toBe(true);
       const faces = material as MeshStandardMaterial[];

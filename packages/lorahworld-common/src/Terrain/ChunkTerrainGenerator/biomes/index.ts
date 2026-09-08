@@ -8,7 +8,8 @@ export {
   MAX_LAND_HEIGHT_LEVEL,
   MOUNTAINS_MIN_HEIGHT_LEVEL,
   BEACH_MAX_HEIGHT_LEVEL,
-  CHERRY_GROVE_MIN_HEIGHT_LEVEL,
+  CHERRY_GROVE_MAX_SPOOKINESS,
+  DEAD_FOREST_MIN_SPOOKINESS,
   DESERT_MAX_MOISTURE,
   FOREST_MIN_MOISTURE,
   COLD_MAX_TEMPERATURE,
@@ -20,15 +21,21 @@ export {
   chunkMoisture,
   chunkSeaLevelTemperature,
   chunkTemperature,
+  chunkSpookiness,
+} from "./noise-fields";
+export {
   chunkClimateBand,
+  chunkSpookinessBand,
   climateBandForTemperature,
   moistureBandForMoisture,
+  spookinessBandForSpookiness,
   chunkBiome,
   CLIMATE_BANDS,
   MOISTURE_BANDS,
+  SPOOKINESS_BANDS,
   CLIMATE_LAND_BIOMES,
 } from "./climate";
-export type { ClimateBand, MoistureBand } from "./climate";
+export type { ClimateBand, MoistureBand, SpookinessBand } from "./climate";
 export {
   BIOME_IDS,
   BIOME_DEFINITIONS,

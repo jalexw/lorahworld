@@ -59,6 +59,8 @@ describe("tree shapes", () => {
     expect(TREE_KIND_DEFINITIONS.acacia.trunk_block).toBe("ACACIA_LOG");
     expect(TREE_KIND_DEFINITIONS.jungle.trunk_block).toBe("JUNGLE_LOG");
     expect(TREE_KIND_DEFINITIONS.cherry.trunk_block).toBe("CHERRY_LOG");
+    expect(TREE_KIND_DEFINITIONS.dead.trunk_block).toBe("DEAD_LOG");
+    expect(TREE_KIND_DEFINITIONS.dead.canopy_block).toBeNull();
   });
 
   it("gives every leafy tree kind its own canopy block", () => {

@@ -59,6 +59,7 @@ export const SKIN_COLOR_PRESETS: readonly string[] = [
 
 export const EYE_COLOR_PRESETS: readonly string[] = [
   "#3b82f6",
+  "#6b4423",
   "#10b981",
   "#8b5cf6",
   "#f59e0b",
@@ -67,7 +68,9 @@ export const EYE_COLOR_PRESETS: readonly string[] = [
 
 export const HAIR_COLOR_PRESETS: readonly string[] = [
   "#8b4513",
+  "#5a3a1e",
   "#000000",
+  "#f5d76e",
   "#fbbf24",
   "#ef4444",
   "#8b5cf6",

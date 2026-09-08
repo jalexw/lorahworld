@@ -1,0 +1,95 @@
+import { describe, expect, test } from "bun:test";
+import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
+import {
+  BODY_SCALE_RANGE,
+  CHARACTER_HEIGHT_RANGE,
+  EYE_COLOR_PRESETS,
+  EYE_SIZE_RANGE,
+  HAIR_COLOR_PRESETS,
+  HEAD_SCALE_RANGE,
+  PANTS_COLOR_PRESETS,
+  SHIRT_COLOR_PRESETS,
+  SHOE_COLOR_PRESETS,
+  SKIN_COLOR_PRESETS,
+} from "@/lib/character-appearance-options";
+import CHARACTER_APPEARANCE_PRESETS, {
+  type CharacterAppearancePreset,
+} from "@/lib/character-appearance-presets";
+
+describe("character appearance presets", () => {
+  test("offers Alex and Lorah", () => {
+    expect(CHARACTER_APPEARANCE_PRESETS.map((preset) => preset.name)).toEqual([
+      "Alex",
+      "Lorah",
+    ]);
+  });
+
+  test("has unique ids and names", () => {
+    const ids = new Set(CHARACTER_APPEARANCE_PRESETS.map((preset) => preset.id));
+    const names = new Set(
+      CHARACTER_APPEARANCE_PRESETS.map((preset) => preset.name),
+    );
+    expect(ids.size).toBe(CHARACTER_APPEARANCE_PRESETS.length);
+    expect(names.size).toBe(CHARACTER_APPEARANCE_PRESETS.length);
+  });
+
+  test.each(CHARACTER_APPEARANCE_PRESETS.map((preset) => [preset.id, preset]))(
+    "%s: is a complete appearance the shared schema accepts",
+    (_id: string, preset: CharacterAppearancePreset) => {
+      const parsed = playerAppearanceDefinitionSchema.safeParse(preset.appearance);
+      expect(parsed.success).toBe(true);
+
+      // Every setting the editor exposes is spelled out, so choosing the
+      // preset overrides all of the current settings rather than leaving
+      // some of the previous character behind.
+      const { appearance } = preset;
+      expect(appearance.skinColor).toBeDefined();
+      expect(appearance.bodyType).toBeDefined();
+      expect(appearance.bodyScale).toBeDefined();
+      expect(appearance.headScale).toBeDefined();
+      expect(appearance.height).toBeDefined();
+      expect(appearance.eyeColor).toBeDefined();
+      expect(appearance.eyeSize).toBeDefined();
+      expect(appearance.eyeType).toBeDefined();
+      expect(appearance.hairColor).toBeDefined();
+      expect(appearance.hairStyle).toBeDefined();
+      expect(appearance.shirtColor).toBeDefined();
+      expect(appearance.pantsColor).toBeDefined();
+      expect(appearance.shoeColor).toBeDefined();
+      expect(appearance.hasGlasses).toBeDefined();
+    },
+  );
+
+  test.each(CHARACTER_APPEARANCE_PRESETS.map((preset) => [preset.id, preset]))(
+    "%s: only uses values the editor's own controls offer",
+    (_id: string, { appearance }: CharacterAppearancePreset) => {
+      expect(SKIN_COLOR_PRESETS).toContain(appearance.skinColor!);
+      expect(EYE_COLOR_PRESETS).toContain(appearance.eyeColor!);
+      expect(HAIR_COLOR_PRESETS).toContain(appearance.hairColor!);
+      expect(SHIRT_COLOR_PRESETS).toContain(appearance.shirtColor!);
+      expect(PANTS_COLOR_PRESETS).toContain(appearance.pantsColor!);
+      expect(SHOE_COLOR_PRESETS).toContain(appearance.shoeColor!);
+
+      expect(appearance.bodyScale!).toBeGreaterThanOrEqual(BODY_SCALE_RANGE.min);
+      expect(appearance.bodyScale!).toBeLessThanOrEqual(BODY_SCALE_RANGE.max);
+      expect(appearance.headScale!).toBeGreaterThanOrEqual(HEAD_SCALE_RANGE.min);
+      expect(appearance.headScale!).toBeLessThanOrEqual(HEAD_SCALE_RANGE.max);
+      expect(appearance.eyeSize!).toBeGreaterThanOrEqual(EYE_SIZE_RANGE.min);
+      expect(appearance.eyeSize!).toBeLessThanOrEqual(EYE_SIZE_RANGE.max);
+      expect(appearance.height!).toBeGreaterThanOrEqual(
+        CHARACTER_HEIGHT_RANGE.min,
+      );
+      expect(appearance.height!).toBeLessThanOrEqual(CHARACTER_HEIGHT_RANGE.max);
+    },
+  );
+
+  test("Alex is a brown-eyed boy with a comb over and Lorah a blue-eyed girl with long hair", () => {
+    const [alex, lorah] = CHARACTER_APPEARANCE_PRESETS;
+    expect(alex?.appearance.bodyType).toBe("male");
+    expect(alex?.appearance.hairStyle).toBe("combover");
+    expect(alex?.appearance.eyeColor).toBe("#6b4423");
+    expect(lorah?.appearance.bodyType).toBe("female");
+    expect(lorah?.appearance.hairStyle).toBe("long");
+    expect(lorah?.appearance.eyeColor).toBe("#3b82f6");
+  });
+});

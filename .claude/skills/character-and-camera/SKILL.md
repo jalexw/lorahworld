@@ -18,6 +18,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/PlayerModelShape.ts` | Joint layout; `{ bodyType }` narrows the shoulder joints for the female build. Joint heights are identical across body types, so body type never affects physics or combat. |
 | `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx` (head sphere + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`), `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
+| `game/character/CharacterModel/hair-style-registry.ts` (barrel over `hair-styles/`), `hair-geometry.ts` (barrel over `hair-geometry/`) | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
 | `Combat/character-metrics.ts` (common) | Cast height and hitbox scaled by height for the server. |
 
 Everything body-anchored is a scale-1 constant × the height scale: spell
@@ -55,6 +56,58 @@ disposed on change. The editor's glasses toggle is in the "Extra" tab.
 it), add an `EyeStyleDefinition` to `EYE_STYLE_REGISTRY`, run the registry
 test. The editor's style buttons and "Randomize Character" walk
 `validEyeTypes`, so nothing else changes.
+
+### Hair
+
+Hair is authored in *head space* (the head is a sphere of radius 0.7 at the
+origin, +z is the face) and rendered by `Hair.tsx` as **one mesh per
+character** from `HAIR_STYLE_REGISTRY` — a `Record<HairStyle, …>` keyed by
+common's `valid-hair-styles.ts`, so a new id is a client type error until it
+has a definition. Each `HairStyleDefinition` has an `id`, the editor's button
+`label`, a one-line `description` and a memoized `getGeometry` returning one
+merged `BufferGeometry` (or null for `bald`) shared by everyone wearing the
+style (`dispose={null}`).
+
+`hair-style-registry.ts` is only a barrel over `hair-styles/`: the
+`HairStyleDefinition` type and `memoizeGeometry`, `shared.ts` (the cap and
+flat shell radii, the gathered hairline, `buildCurlClumps`), **one module per
+style** (`short.ts`, `buzz.ts`, … `bald.ts`) and `registry.ts`, which keys
+them into the record. Likewise `hair-geometry.ts` is a barrel over
+`hair-geometry/` (`head-space`, `hairline`, `solid-sheet`, `shell`, `skirt`,
+`strands`, `tail`, `merge`) — the toolkit every style is built from:
+
+- `createHairShellGeometry` — a cap over the scalp with a `Hairline` (polar
+  angle the hair reaches, per azimuth: `createSymmetricHairline` /
+  `createAsymmetricHairline` from degree keyframes; `NATURAL_HAIRLINE` is the
+  forehead-temples-nape default) and a `ShellRadius` (`constantRadius`,
+  `domedRadius` for volume on top, or any `(theta, phi) => r`). The shell is a
+  solid slab (outer face, buried inner face, walled edge) so the cut never
+  shows an open rim. An `arc` restricts it to a strip (the mohawk's crest).
+- `createHairSkirtGeometry` — hair hanging from the hairline around the
+  sides and back (`bob`, `long`), with per-azimuth bottom height/radius.
+- `createHairSpikeGeometry`, `createHairStrandGeometry`,
+  `createHairClumpGeometry`, `createHairTailGeometry` (beads along a
+  Catmull-Rom curve) — spikes, dreadlocks, curls, ponytails/pigtails/bun.
+- `forEachRingDirection` walks a `HairRing` (evenly spaced points at one
+  polar angle, with a `frontalGap` that keeps clumps off the face).
+
+Styles: `short` (default), `buzz`, the faded cuts `fade`, `combover`
+(parted, asymmetric top), `undercut` (disconnected top over stubble),
+`slicked` and `quiff` — all built on `shared.ts`'s `SIDEBURN_HAIRLINE` and
+`hair-geometry`'s `fadedRadius`, which thins a shell to `STUBBLE_RADIUS`
+between `FADE_START` and the hairline around the sides and back —, `swept`
+(asymmetric fringe), `spiky`, `curly`, `afro`, `dreads`, `mohawk`, `bob`,
+`long`, `ponytail`, `pigtails`, `bun`, `bald`. The registry test pins that every schema id has geometry, that
+it sits on the head (not floating above or sunk inside it) and that no
+*visible* vertex enters the eye zone in front of the face — a fringe may come
+close to the eyes but never cover them. Ids are persisted in saved
+characters, so never rename or remove one.
+
+**Adding a hair style:** add the id to `valid-hair-styles.ts` (common; rebuild
+it), add `hair-styles/<id>.ts` exporting a `HairStyleDefinition` built from
+the toolkit, key it into `hair-styles/registry.ts` and re-export it from the
+barrel, run the registry test. The editor's hair buttons read `HAIR_STYLES`
+(labels + descriptions) and "Randomize Character" walks `validHairTypes`.
 
 ## Animations (`game/character/CharacterAnimations/`)
 
@@ -159,9 +212,16 @@ active user's locally selected character).
 
 ## Character editor (`components/character-editor/`)
 
-3D preview + customization tabs (`editor-tabs/`), with "Preview Settings"
-and "Character Data" (appearance JSON + export/import validated by the
-shared schema, `lib/parseCharacterAppearanceJson.ts`) rows below. The
+3D preview + customization tabs (`editor-tabs/`), with "Preview Settings",
+"Character Data" (appearance JSON + export/import validated by the
+shared schema, `lib/parseCharacterAppearanceJson.ts`) and "Presets" rows
+below. Presets (`character-appearance-presets-row.tsx`) are the *complete*
+appearances in `lib/character-appearance-presets.ts` ("Alex", a comb over;
+"Lorah", long hair); each
+card draws a `CharacterHeadshot` of the preset and "Use preset"
+(`hooks/useApplyCharacterAppearancePreset.ts`) replaces every current editor
+setting with it. The test pins that each preset is a full appearance built
+only from the editor's own swatches and slider ranges. The
 preview card's header is kept to its title and action buttons so the
 viewport gets the height: everything that only configures the preview —
 the animation clip selector (plus the one-shot replay button), the "Held

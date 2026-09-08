@@ -1,0 +1,51 @@
+/**
+ * Building blocks for the hair styles in `hair-styles/` (re-exported by
+ * `hair-style-registry.ts`).
+ *
+ * This module is only a barrel. The pieces live in `hair-geometry/`:
+ * `head-space.ts` (the frame styles are authored in), `hairline.ts`
+ * (hairlines and shell radius profiles), `solid-sheet.ts` (the slab builder
+ * shells and skirts share), `shell.ts`, `skirt.ts`, `strands.ts` (rings,
+ * clumps, spikes, strands), `tail.ts` (beads along a spline) and `merge.ts`.
+ */
+export {
+  HEAD_RADIUS,
+  HAIR_CAP_RADIUS,
+  HAIR_INNER_RADIUS,
+  UP,
+  degrees,
+  headDirection,
+  signedAngleFromFace,
+  angleFromFace,
+  horizontalDirection,
+  mirrorX,
+} from "./hair-geometry/head-space";
+
+export type { Keyframe, Hairline, ShellRadius } from "./hair-geometry/hairline";
+export {
+  interpolateKeyframes,
+  createSymmetricHairline,
+  createAsymmetricHairline,
+  NATURAL_HAIRLINE,
+  constantRadius,
+  domedRadius,
+  fadedRadius,
+} from "./hair-geometry/hairline";
+
+export type { HairShellOptions } from "./hair-geometry/shell";
+export { createHairShellGeometry } from "./hair-geometry/shell";
+
+export type { HairSkirtOptions } from "./hair-geometry/skirt";
+export { createHairSkirtGeometry } from "./hair-geometry/skirt";
+
+export type { HairRing } from "./hair-geometry/strands";
+export {
+  forEachRingDirection,
+  createHairClumpGeometry,
+  createHairSpikeGeometry,
+  createHairStrandGeometry,
+} from "./hair-geometry/strands";
+
+export { createHairTailGeometry } from "./hair-geometry/tail";
+
+export { mergeHairParts } from "./hair-geometry/merge";

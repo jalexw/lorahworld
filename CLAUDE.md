@@ -101,5 +101,6 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | `client-audio` | Synthesized sound effects: recipe format, registry, playback, and where sounds are triggered. |
 | `wiki-docs` | The in-client `/docs` wiki: registry-driven pages, anchors, navigation, and mob previews. |
 | `database-migrations` | Authoring and running `@schemavaults/dbh` Kysely migrations (installed by the SessionStart hook). |
+| `small-modules` | Keeping files under ~200 lines: splitting a module into a folder of sub-modules behind a barrel, one registry entry per file, and writing logic as standalone, testable pure functions. |
 
 When you change how a subsystem works, update its skill rather than growing this file.

@@ -9,6 +9,7 @@ import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useChatStore from "@/stores/useChatStore";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
+import useMapOpenStore from "@/stores/useMapOpenStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 
@@ -63,6 +64,13 @@ export function useGameLoop(): void {
         Math.abs(Date.now() - inventoryMenu.lastStateModification) <
         MENU_BUTTON_PRESS_COOLDOWN_MS;
 
+      // Likewise the full-screen map (M), also a dialog closed by Escape.
+      const mapDialog = useMapOpenStore.getState();
+      const mapOpen: boolean = mapDialog.open;
+      const wasMapStateModifiedRecently: boolean =
+        Math.abs(Date.now() - mapDialog.lastStateModification) <
+        MENU_BUTTON_PRESS_COOLDOWN_MS;
+
       const wasMenuStateModifiedRecently: boolean =
         Math.abs(Date.now() - gameMenu.lastStateModification) <
         MENU_BUTTON_PRESS_COOLDOWN_MS;
@@ -71,7 +79,9 @@ export function useGameLoop(): void {
         !wasChatStateModifiedRecently &&
         !wasMenuStateModifiedRecently &&
         !inventoryOpen &&
-        !wasInventoryStateModifiedRecently;
+        !wasInventoryStateModifiedRecently &&
+        !mapOpen &&
+        !wasMapStateModifiedRecently;
       if (!gameMenu.open && escape && canToggleMenu) {
         if (debug) {
           console.log("[useGameLoop] Opening game menu");
@@ -96,7 +106,7 @@ export function useGameLoop(): void {
       // held before opening the chat would otherwise keep the player moving
       // while they type), and while dead.
       const shouldSendMovementInputs: boolean =
-        !gameMenu.open && !chatOpen && !inventoryOpen && !dead;
+        !gameMenu.open && !chatOpen && !inventoryOpen && !mapOpen && !dead;
 
       // Handle movement. While the menu is open, keep the loop running with
       // no keys held: the server would otherwise keep applying the last

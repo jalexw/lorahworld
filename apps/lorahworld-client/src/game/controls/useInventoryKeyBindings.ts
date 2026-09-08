@@ -3,41 +3,21 @@
 import { useEffect } from "react";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useInventoryStore from "@/stores/useInventoryStore";
-import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
-import useChatStore from "@/stores/useChatStore";
+import useMapOpenStore from "@/stores/useMapOpenStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import isTypingIntoField from "@/game/controls/isTypingIntoField";
+import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
 
 /** How long the throw gesture (the melee swing) overrides the movement clip. */
 const THROW_ACTION_ANIMATION_SECONDS = 0.35;
 
 /**
- * Whether a key press should be ignored because some other UI owns the
- * keyboard right now (typing, the game menu, the chat input).
- */
-function isKeyboardClaimedElsewhere(event: KeyboardEvent): boolean {
-  if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
-    return true;
-  }
-  if (isTypingIntoField(event.target)) {
-    return true;
-  }
-  if (useGameMenuOpenStore.getState().open) {
-    return true;
-  }
-  if (useChatStore.getState().open) {
-    return true;
-  }
-  return false;
-}
-
-/**
  * Inventory keys, Minecraft-style: I opens (and closes) the inventory menu,
  * freeing the mouse while it is open; Q throws one of the equipped item on
- * the ground in front of the character.
+ * the ground in front of the character. Neither does anything while the
+ * full-screen map is open.
  */
 export default function useInventoryKeyBindings(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -47,6 +27,9 @@ export default function useInventoryKeyBindings(): void {
     function handleKeyDown(event: KeyboardEvent): void {
       if (isKeyboardClaimedElsewhere(event)) {
         return;
+      }
+      if (useMapOpenStore.getState().open) {
+        return; // one dialog at a time: M or Esc closes the map first
       }
       const inventoryMenu = useInventoryOpenStore.getState();
       if (event.code === "KeyI") {

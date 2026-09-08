@@ -18,13 +18,18 @@ import {
   UnsignedByteType,
 } from "three";
 import type { TerrainType } from "@lorahworld/common/Terrain";
-import type { BlockType, FlowerBlockType } from "@lorahworld/common/Blocks";
 import {
-  renderBlockFaceTexture,
+  isFlowerBlockType,
+  type BlockType,
+  type FlowerBlockType,
+} from "@lorahworld/common/Blocks";
+import {
+  renderDeadBushSprite,
   renderTallGrassSprite,
   renderTerrainTexture,
   type IPixelImage,
 } from "./pixel-textures";
+import { renderBlockFaceTexture, type BlockFace } from "./block-face-textures";
 import { renderFlowerBlockSprite } from "./flower-sprites";
 import { renderCrackStageTexture } from "./crack-textures";
 
@@ -70,9 +75,10 @@ export function createPixelTexture(
 }
 
 const terrainTextures = new Map<TerrainType, DataTexture>();
-const blockFaceTextures = new Map<BlockType, DataTexture | null>();
+const blockFaceTextures = new Map<`${BlockType}#${BlockFace}`, DataTexture | null>();
 const flowerTextures = new Map<string, DataTexture>();
 let tallGrassTexture: DataTexture | null = null;
+let deadBushTexture: DataTexture | null = null;
 const crackStageTextures = new Map<number, DataTexture>();
 
 /** The tiling ground texture of a terrain type (see TERRAIN_TEXTURE_WORLD_SPAN). */
@@ -88,16 +94,23 @@ export function getTerrainTexture(terrain_type: TerrainType): DataTexture {
   return texture;
 }
 
-/** The face texture of a cube block type, or null for untextured cubes. */
-export function getBlockFaceTexture(block_type: BlockType): DataTexture | null {
-  if (!blockFaceTextures.has(block_type)) {
-    const image = renderBlockFaceTexture(block_type);
+/**
+ * The texture of one face of a cube block type (the side unless asked
+ * otherwise), or null for untextured cubes.
+ */
+export function getBlockFaceTexture(
+  block_type: BlockType,
+  face: BlockFace = "side",
+): DataTexture | null {
+  const key = `${block_type}#${face}` as const;
+  if (!blockFaceTextures.has(key)) {
+    const image = renderBlockFaceTexture(block_type, face);
     blockFaceTextures.set(
-      block_type,
+      key,
       image ? createPixelTexture(image, { wrap: "repeat", mipmaps: true }) : null,
     );
   }
-  return blockFaceTextures.get(block_type) ?? null;
+  return blockFaceTextures.get(key) ?? null;
 }
 
 export function getTallGrassTexture(): DataTexture {
@@ -108,6 +121,33 @@ export function getTallGrassTexture(): DataTexture {
     });
   }
   return tallGrassTexture;
+}
+
+export function getDeadBushTexture(): DataTexture {
+  if (!deadBushTexture) {
+    deadBushTexture = createPixelTexture(renderDeadBushSprite(), {
+      wrap: "clamp",
+      mipmaps: false,
+    });
+  }
+  return deadBushTexture;
+}
+
+/**
+ * The sprite a `cross`-shaped block draws with: a flower's look, the dead
+ * bush, or (for everything else) the grass tuft.
+ */
+export function getCrossSpriteTexture(
+  block_type: BlockType,
+  variant: number = 0,
+): DataTexture {
+  if (isFlowerBlockType(block_type)) {
+    return getFlowerBlockTexture(block_type, variant);
+  }
+  if (block_type === "DEAD_BUSH") {
+    return getDeadBushTexture();
+  }
+  return getTallGrassTexture();
 }
 
 /** The sprite of one look (`variant`) of a flower block type. */

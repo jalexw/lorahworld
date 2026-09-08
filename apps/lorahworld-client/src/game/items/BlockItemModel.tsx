@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, type ReactElement } from "react";
 import { extend } from "@react-three/fiber";
-import { Mesh, type MeshStandardMaterial } from "three";
+import { Mesh } from "three";
 import { getBlockTypeDefinition, type BlockType } from "@lorahworld/common/Blocks";
 import {
   createBlockMaterial,
+  disposeBlockMaterial,
   getBlockShapeGeometry,
+  type BlockMaterial,
 } from "@/game/world/blocks/block-appearance";
 
 extend({ Mesh });
@@ -34,12 +36,12 @@ export default function BlockItemModel({
   const shape = getBlockTypeDefinition(block_type).shape;
   const geometry = getBlockShapeGeometry(shape);
   const material = useMemo(
-    (): MeshStandardMaterial => createBlockMaterial(block_type),
+    (): BlockMaterial => createBlockMaterial(block_type),
     [block_type],
   );
   useEffect(() => {
     return (): void => {
-      material.dispose();
+      disposeBlockMaterial(material);
     };
   }, [material]);
 

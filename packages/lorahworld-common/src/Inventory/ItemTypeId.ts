@@ -10,7 +10,10 @@
  * the ground decorations: grass tufts, the flowers — wildflowers, roses,
  * tulips, sunflowers, daisies and bluebells — loose stones, and plain or
  * berry-laden bushes), plus the food: berries gathered from berry bushes,
- * eaten to slowly mend wounds.
+ * eaten to slowly mend wounds — and the blocks of the colder and hotter
+ * climates: snow, ice and gravel, the desert cactus and the dead bush, and
+ * the logs and leaves of the pine, acacia, jungle and cherry trees, and the
+ * grey dead log of the dead forests.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -37,6 +40,20 @@ export const itemTypeIds = [
   "bush",
   "berry_bush",
   "berries",
+  "snow_block",
+  "ice_block",
+  "gravel_block",
+  "cactus",
+  "dead_bush",
+  "pine_log",
+  "acacia_log",
+  "jungle_log",
+  "cherry_log",
+  "dead_log",
+  "pine_leaves",
+  "acacia_leaves",
+  "jungle_leaves",
+  "cherry_leaves",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

@@ -1,11 +1,12 @@
 // render-item-icons.ts
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
-// (the grass tuft, the flowers, the stones, the bushes, the berries and
-// the stone axe)
-// into `public/items/*.png`,
-// so the hotbar icon of a decoration is exactly the sprite the block draws
-// with. Re-run after changing those sprites:
+// (the grass tuft, the flowers, the dead bush, the stones, the bushes, the
+// berries and the stone axe) and from block face textures (the snow, ice,
+// gravel and cactus blocks, the climate trees' logs and leaves — one face
+// of the block, so the icon is the block's own material) into `public/items/*.png`, so the hotbar icon of a
+// block is exactly what the block draws with. Re-run after changing those
+// sprites or recipes:
 //
 //   bun scripts/render-item-icons.ts        (from apps/lorahworld-client)
 //
@@ -19,11 +20,14 @@ import {
   renderBerriesSprite,
   renderBerryBushSprite,
   renderBushSprite,
+  renderDeadBushSprite,
   renderStonesSprite,
   renderStoneAxeSprite,
   renderTallGrassSprite,
   type IPixelImage,
 } from "../src/game/world/textures/pixel-textures";
+import { renderBlockFaceTexture } from "../src/game/world/textures/block-face-textures";
+import type { BlockType } from "@lorahworld/common/Blocks";
 import { isFlowerBlockType } from "@lorahworld/common/Blocks";
 import {
   FLOWER_ITEM_TYPES,
@@ -115,6 +119,17 @@ const FLOWER_ICONS: Record<string, () => IPixelImage> = Object.fromEntries(
   }),
 );
 
+/** A cube block item's icon: one side face of the block, at icon size. */
+function blockFaceIcon(block_type: BlockType): () => IPixelImage {
+  return (): IPixelImage => {
+    const image = renderBlockFaceTexture(block_type);
+    if (!image) {
+      throw new Error(`Block ${block_type} has no face texture to render an icon from`);
+    }
+    return image;
+  };
+}
+
 const ICONS: Record<string, () => IPixelImage> = {
   tall_grass: renderTallGrassSprite,
   ...FLOWER_ICONS,
@@ -123,6 +138,20 @@ const ICONS: Record<string, () => IPixelImage> = {
   berry_bush: renderBerryBushSprite,
   berries: renderBerriesSprite,
   stone_axe: renderStoneAxeSprite,
+  dead_bush: renderDeadBushSprite,
+  snow_block: blockFaceIcon("SNOW"),
+  ice_block: blockFaceIcon("ICE"),
+  gravel_block: blockFaceIcon("GRAVEL"),
+  cactus: blockFaceIcon("CACTUS"),
+  pine_log: blockFaceIcon("PINE_LOG"),
+  acacia_log: blockFaceIcon("ACACIA_LOG"),
+  jungle_log: blockFaceIcon("JUNGLE_LOG"),
+  cherry_log: blockFaceIcon("CHERRY_LOG"),
+  dead_log: blockFaceIcon("DEAD_LOG"),
+  pine_leaves: blockFaceIcon("PINE_LEAVES"),
+  acacia_leaves: blockFaceIcon("ACACIA_LEAVES"),
+  jungle_leaves: blockFaceIcon("JUNGLE_LEAVES"),
+  cherry_leaves: blockFaceIcon("CHERRY_LEAVES"),
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

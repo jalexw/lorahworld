@@ -266,6 +266,13 @@ async function newPlayerContext(
   playerUid: string,
 ): Promise<BrowserContext> {
   const context = await browser.newContext({ viewport: VIEWPORT });
+  // Every wait in the capture already allows PAGE_TIMEOUT_MS, but plain
+  // actions (fill, click) fall back to Playwright's 30s default. On the
+  // GPU-less runner a page can stall for the better part of a minute while
+  // the other player's software-rendered game page has the CPU (the lobby
+  // has been seen to take 45s to settle before the create-character form
+  // could be used), so give actions the same generous allowance.
+  context.setDefaultTimeout(PAGE_TIMEOUT_MS);
   await context.addInitScript(
     (entries: readonly (readonly [string, string])[]): void => {
       for (const [key, value] of entries) {

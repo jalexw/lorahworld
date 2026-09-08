@@ -123,7 +123,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     item_type_id: "leaves_block",
     display_name: "Leaves",
     description:
-      "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
+      "A rustling clump of oak foliage. Too flimsy to stand on — bodies pass right through.",
     icon_path: "/items/leaves_block.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "LEAVES" },
@@ -174,6 +174,132 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/berry_bush.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "BERRY_BUSH" },
+  },
+  snow_block: {
+    item_type_id: "snow_block",
+    display_name: "Snow Block",
+    description:
+      "Packed snow scooped from the tundra. Places as a cold white block that digs out in moments.",
+    icon_path: "/items/snow_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "SNOW" },
+  },
+  ice_block: {
+    item_type_id: "ice_block",
+    display_name: "Ice Block",
+    description:
+      "A block of clear blue ice hewn from a frozen sea. Builds walls that glint in the sun.",
+    icon_path: "/items/ice_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "ICE" },
+  },
+  gravel_block: {
+    item_type_id: "gravel_block",
+    display_name: "Gravel Block",
+    description:
+      "A block of loose grey shingle from a cold, stony shore. Paves a path that crunches underfoot.",
+    icon_path: "/items/gravel_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "GRAVEL" },
+  },
+  cactus: {
+    item_type_id: "cactus",
+    display_name: "Cactus",
+    description:
+      "A spiny cactus segment cut from a desert column. Plants as a solid green block — mind the spines.",
+    icon_path: "/items/cactus.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CACTUS" },
+  },
+  dead_bush: {
+    item_type_id: "dead_bush",
+    display_name: "Dead Bush",
+    description:
+      "A bundle of dry, leafless twigs. Plants as a dead bush you can walk straight through, for that parched look.",
+    icon_path: "/items/dead_bush.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "DEAD_BUSH" },
+  },
+  pine_log: {
+    item_type_id: "pine_log",
+    display_name: "Pine Log",
+    description:
+      "A resinous pine log from the taiga: dark flaky bark around pale wood.",
+    icon_path: "/items/pine_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "PINE_LOG" },
+  },
+  acacia_log: {
+    item_type_id: "acacia_log",
+    display_name: "Acacia Log",
+    description:
+      "A grey-barked acacia log from the savanna, orange heartwood at the ends.",
+    icon_path: "/items/acacia_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "ACACIA_LOG" },
+  },
+  jungle_log: {
+    item_type_id: "jungle_log",
+    display_name: "Jungle Log",
+    description:
+      "A moss-flecked log from a jungle giant, tight growth rings at the ends.",
+    icon_path: "/items/jungle_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "JUNGLE_LOG" },
+  },
+  cherry_log: {
+    item_type_id: "cherry_log",
+    display_name: "Cherry Log",
+    description:
+      "A glossy dark cherry log from the blossom groves, rosy wood at the ends.",
+    icon_path: "/items/cherry_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CHERRY_LOG" },
+  },
+  dead_log: {
+    item_type_id: "dead_log",
+    display_name: "Dead Log",
+    description:
+      "A grey, weather-bleached log from a dead forest. Builds a wall with a haunted look.",
+    icon_path: "/items/dead_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "DEAD_LOG" },
+  },
+  pine_leaves: {
+    item_type_id: "pine_leaves",
+    display_name: "Pine Needles",
+    description:
+      "A dark-green bough of pine needles. Places as a canopy block you can walk through.",
+    icon_path: "/items/pine_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "PINE_LEAVES" },
+  },
+  acacia_leaves: {
+    item_type_id: "acacia_leaves",
+    display_name: "Acacia Leaves",
+    description:
+      "A spread of small olive acacia leaves. Places as a canopy block you can walk through.",
+    icon_path: "/items/acacia_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "ACACIA_LEAVES" },
+  },
+  jungle_leaves: {
+    item_type_id: "jungle_leaves",
+    display_name: "Jungle Leaves",
+    description:
+      "A lush clump of broad jungle leaves. Places as a canopy block you can walk through.",
+    icon_path: "/items/jungle_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "JUNGLE_LEAVES" },
+  },
+  cherry_leaves: {
+    item_type_id: "cherry_leaves",
+    display_name: "Cherry Blossoms",
+    description:
+      "A cloud of pink cherry blossom. Places as a canopy block you can walk through — spring, wherever you want it.",
+    icon_path: "/items/cherry_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CHERRY_LEAVES" },
   },
   berries: {
     item_type_id: "berries",

@@ -1,13 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import { TERRAIN_TYPES } from "@lorahworld/common/Terrain";
-import { BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import {
+  BLOCK_TYPES,
+  LEAF_BLOCK_TYPES,
+  getBlockTypeDefinition,
+} from "@lorahworld/common/Blocks";
 import {
   BLOCK_FACE_TEXTURE_SIZE,
   PIXELS_PER_WORLD_UNIT,
   TERRAIN_TEXTURE_SIZE,
   TERRAIN_TEXTURE_WORLD_SPAN,
   rasterizeSprite,
-  renderBlockFaceTexture,
   renderBerriesSprite,
   renderStoneAxeSprite,
   renderBerryBushSprite,
@@ -20,6 +23,11 @@ import {
   type IPixelImage,
 } from "./pixel-textures";
 import { FLOWER_VARIANTS, renderFlowerSprite } from "./flower-sprites";
+import {
+  BLOCK_FACES,
+  hasPerFaceTextures,
+  renderBlockFaceTexture,
+} from "./block-face-textures";
 
 function pixelAt(image: IPixelImage, x: number, y: number): number[] {
   const offset = (y * image.width + x) * 4;
@@ -122,7 +130,75 @@ describe("block textures", () => {
       expect(image).not.toBeNull();
       expect(image!.width).toBe(BLOCK_FACE_TEXTURE_SIZE);
       expect(distinctColors(image!)).toBeGreaterThan(4);
+      for (const face of BLOCK_FACES) {
+        expect(renderBlockFaceTexture(block_type, face)!.width).toBe(
+          BLOCK_FACE_TEXTURE_SIZE,
+        );
+      }
     }
+  });
+
+  it("gives logs and cacti different textures top and side, and the same all round otherwise", () => {
+    const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
+    expect(perFace).toEqual([
+      "WOOD_LOG",
+      "CACTUS",
+      "PINE_LOG",
+      "ACACIA_LOG",
+      "JUNGLE_LOG",
+      "CHERRY_LOG",
+      "DEAD_LOG",
+    ]);
+    for (const block_type of BLOCK_TYPES) {
+      const image = renderBlockFaceTexture(block_type, "side");
+      if (!image) continue;
+      const top = renderBlockFaceTexture(block_type, "top")!;
+      const bottom = renderBlockFaceTexture(block_type, "bottom")!;
+      // A missing bottom recipe reuses the top: the cut ends of a log match
+      expect(bottom.data).toEqual(top.data);
+      if (hasPerFaceTextures(block_type)) {
+        expect(top.data).not.toEqual(image.data);
+      } else {
+        expect(top.data).toEqual(image.data);
+      }
+    }
+  });
+
+  it("gives every tree's canopy its own leaf texture", () => {
+    const images = LEAF_BLOCK_TYPES.map((block_type) => renderBlockFaceTexture(block_type)!);
+    for (let i = 0; i < images.length; i++) {
+      for (let j = i + 1; j < images.length; j++) {
+        expect(images[i]!.data).not.toEqual(images[j]!.data);
+      }
+    }
+    // Cherry blossom is pink: red leads green everywhere on average
+    const cherry = renderBlockFaceTexture("CHERRY_LEAVES")!;
+    let red = 0, green = 0;
+    for (let i = 0; i < cherry.data.length; i += 4) {
+      red += cherry.data[i]!;
+      green += cherry.data[i + 1]!;
+    }
+    expect(red).toBeGreaterThan(green);
+  });
+
+  it("draws growth rings on a log's end grain inside a bark rim", () => {
+    const end = renderBlockFaceTexture("WOOD_LOG", "top")!;
+    const size = end.width;
+    // The outermost pixels are bark-dark; the centre is pale wood.
+    const corner = pixelAt(end, 0, 0);
+    const centre = pixelAt(end, size / 2, size / 2);
+    expect(corner[0]! + corner[1]! + corner[2]!).toBeLessThan(
+      centre[0]! + centre[1]! + centre[2]!,
+    );
+    // Walking out from the centre crosses alternating light and dark
+    // bands: several ring pixels darker than the wood between them.
+    const row: number[] = [];
+    for (let x = size / 2; x < size - 1; x++) {
+      const [r, g, b] = pixelAt(end, x, size / 2);
+      row.push(r! + g! + b!);
+    }
+    const darkBands = row.filter((sum, i) => i > 0 && sum < row[i - 1]! - 30);
+    expect(darkBands.length).toBeGreaterThanOrEqual(2);
   });
 
   it("cuts block faces from the same recipe as the matching terrain", () => {

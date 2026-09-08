@@ -25,6 +25,20 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   STONES: "#8A8580",
   BUSH: "#3E8E2E",
   BERRY_BUSH: "#3E8E2E",
+  SNOW: "#ECF0F6",
+  ICE: "#A0D0EC",
+  GRAVEL: "#84807A",
+  CACTUS: "#488E3A",
+  DEAD_BUSH: "#92683A",
+  PINE_LOG: "#5C3A22",
+  ACACIA_LOG: "#685C4E",
+  JUNGLE_LOG: "#604E28",
+  CHERRY_LOG: "#4E302C",
+  DEAD_LOG: "#767068",
+  PINE_LEAVES: "#26603E",
+  ACACIA_LEAVES: "#708E36",
+  JUNGLE_LEAVES: "#289634",
+  CHERRY_LEAVES: "#EC9EBE",
 };
 
 /**
@@ -35,8 +49,11 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
 export const BUSH_FOLIAGE_COLOR = BLOCK_TYPE_COLORS.BUSH;
 export const BERRY_COLOR = "#C8283C" as const satisfies string;
 
-/** Leaves render slightly translucent so canopies feel like foliage. */
+/** Leaves (every tree's canopy) render slightly translucent so canopies feel like foliage. */
 export const LEAVES_OPACITY = 0.85 as const satisfies number;
+
+/** Ice lets a little light through, so a wall of it reads as ice, not paint. */
+export const ICE_OPACITY = 0.9 as const satisfies number;
 
 /**
  * Portals render translucent and self-lit: a gateway should read as energy

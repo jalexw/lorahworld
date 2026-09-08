@@ -22,14 +22,15 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   BLOCK_SIZE,
   getBlockTypeDefinition,
+  isLeafBlockType,
   type BlockShape,
   type BlockType,
-  isFlowerBlockType,
 } from "@lorahworld/common/Blocks";
 import {
   BERRY_COLOR,
   BLOCK_TYPE_COLORS,
   BUSH_FOLIAGE_COLOR,
+  ICE_OPACITY,
   LEAVES_OPACITY,
   PORTAL_EMISSIVE_COLOR,
   PORTAL_EMISSIVE_INTENSITY,
@@ -37,9 +38,29 @@ import {
 } from "./block-colors";
 import {
   getBlockFaceTexture,
-  getFlowerBlockTexture,
-  getTallGrassTexture,
+  getCrossSpriteTexture,
 } from "../textures/texture-factory";
+import {
+  hasPerFaceTextures,
+  type BlockFace,
+} from "../textures/block-face-textures";
+
+/**
+ * What a block draws with: one material, or — for cubes whose faces differ
+ * (a log's bark and end grain) — one per face group of the box geometry,
+ * in three.js's group order +x, -x, +y, -y, +z, -z. Materials of a set may
+ * be shared between groups (the four sides are one instance), so dispose
+ * with {@link disposeBlockMaterial}.
+ */
+export type BlockMaterial = MeshStandardMaterial | MeshStandardMaterial[];
+
+/** Disposes every distinct material of a block material (set). */
+export function disposeBlockMaterial(material: BlockMaterial): void {
+  const distinct = new Set(Array.isArray(material) ? material : [material]);
+  for (const entry of distinct) {
+    entry.dispose();
+  }
+}
 
 /**
  * Two unit quads crossed at right angles, standing on the origin (y from 0
@@ -218,23 +239,22 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
 }
 
 /**
- * A fresh material for one variant of a block type. Textured cubes carry
- * their pixel-art face texture (white tint, so the texture shows as
- * authored); untextured ones (the portal) their flat colour; plants their
- * cut-out sprite; stones a flat-shaded rock grey; bushes their baked-in
- * vertex colours (foliage green, berry red).
+ * A fresh material (set) for one variant of a block type. Textured cubes
+ * carry their pixel-art face texture (white tint, so the texture shows as
+ * authored) — one material per face where the faces differ, see
+ * {@link BlockMaterial}; untextured ones (the portal) their flat colour;
+ * plants their cut-out sprite; stones a flat-shaded rock grey; bushes their
+ * baked-in vertex colours (foliage green, berry red). Ice is a little
+ * translucent and glossy.
  */
 export function createBlockMaterial(
   block_type: BlockType,
   variant: number = 0,
-): MeshStandardMaterial {
+): BlockMaterial {
   const { shape } = getBlockTypeDefinition(block_type);
   if (shape === "cross") {
-    const map = isFlowerBlockType(block_type)
-      ? getFlowerBlockTexture(block_type, variant)
-      : getTallGrassTexture();
     return new MeshStandardMaterial({
-      map,
+      map: getCrossSpriteTexture(block_type, variant),
       // Cut the sky out of the sprite instead of blending it: alpha-tested
       // geometry needs no sorting and never shows a see-through halo.
       alphaTest: 0.5,
@@ -257,20 +277,37 @@ export function createBlockMaterial(
       flatShading: true,
     });
   }
-  const isLeaves: boolean = block_type === "LEAVES";
+  const isLeaves: boolean = isLeafBlockType(block_type);
   const isPortal: boolean = block_type === "PORTAL";
-  const map = getBlockFaceTexture(block_type);
-  const material = new MeshStandardMaterial({
-    color: map ? new Color("#FFFFFF") : new Color(BLOCK_TYPE_COLORS[block_type]),
-    map,
-    roughness: isPortal ? 0.4 : 0.95,
-    transparent: isLeaves || isPortal,
-    opacity: isLeaves ? LEAVES_OPACITY : isPortal ? PORTAL_OPACITY : 1,
-  });
-  if (isPortal) {
-    // Self-lit so gateways glow through the night (see block-colors.ts)
-    material.emissive = new Color(PORTAL_EMISSIVE_COLOR);
-    material.emissiveIntensity = PORTAL_EMISSIVE_INTENSITY;
+  const isIce: boolean = block_type === "ICE";
+  const opacity: number = isLeaves
+    ? LEAVES_OPACITY
+    : isPortal
+      ? PORTAL_OPACITY
+      : isIce
+        ? ICE_OPACITY
+        : 1;
+  const faceMaterial = (face: BlockFace): MeshStandardMaterial => {
+    const map = getBlockFaceTexture(block_type, face);
+    const material = new MeshStandardMaterial({
+      color: map ? new Color("#FFFFFF") : new Color(BLOCK_TYPE_COLORS[block_type]),
+      map,
+      // Ice is glossy; the portal glassy; everything else matte
+      roughness: isPortal ? 0.4 : isIce ? 0.3 : 0.95,
+      transparent: opacity < 1,
+      opacity,
+    });
+    if (isPortal) {
+      // Self-lit so gateways glow through the night (see block-colors.ts)
+      material.emissive = new Color(PORTAL_EMISSIVE_COLOR);
+      material.emissiveIntensity = PORTAL_EMISSIVE_INTENSITY;
+    }
+    return material;
+  };
+  if (!hasPerFaceTextures(block_type)) {
+    return faceMaterial("side");
   }
-  return material;
+  // BoxGeometry face groups: +x, -x, +y (top), -y (bottom), +z, -z
+  const side = faceMaterial("side");
+  return [side, side, faceMaterial("top"), faceMaterial("bottom"), side, side];
 }

@@ -4,12 +4,13 @@
 // data: each block type lists the item stacks it may drop, each with a
 // chance, and the game state builder rolls them when a block breaks. Every
 // block drops a block item back, so building material is never destroyed by
-// mining it — leaves sometimes shed a tree stick, which is how a player who
+// mining it — leaves (of every tree) sometimes shed a tree stick, which is how a player who
 // spawned with empty pockets finds their first weapon, and a berry bush
 // drops its berries (the first food) plus the bare bush, so the berries a
 // world grew are finite rather than farmed by replanting.
 
 import type { BlockType } from "@/Blocks/BlockType";
+import type { LeafBlockType } from "@/Blocks/leaf-block-types";
 import type { ItemTypeId } from "./ItemTypeId";
 
 export interface IBlockDropEntry {
@@ -23,8 +24,24 @@ export interface IBlockDropEntry {
   readonly quantity?: number | readonly [min: number, max: number];
 }
 
-/** How often breaking leaves also drops a tree stick. */
+/** How often breaking leaves (of any tree) also drops a tree stick. */
 export const LEAVES_STICK_DROP_CHANCE = 0.25 as const satisfies number;
+
+/** A canopy block drops its own item and, sometimes, a stick. */
+function leafDrops(item_type_id: ItemTypeId): readonly IBlockDropEntry[] {
+  return [
+    { item_type_id, chance: 1 },
+    { item_type_id: "tree_stick", chance: LEAVES_STICK_DROP_CHANCE },
+  ];
+}
+
+const LEAF_DROP_TABLES: Record<LeafBlockType, readonly IBlockDropEntry[]> = {
+  LEAVES: leafDrops("leaves_block"),
+  PINE_LEAVES: leafDrops("pine_leaves"),
+  ACACIA_LEAVES: leafDrops("acacia_leaves"),
+  JUNGLE_LEAVES: leafDrops("jungle_leaves"),
+  CHERRY_LEAVES: leafDrops("cherry_leaves"),
+};
 
 /** How many berries a broken berry bush drops (inclusive range). */
 export const BERRY_BUSH_BERRY_DROP_RANGE = [1, 4] as const satisfies readonly [
@@ -46,10 +63,7 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   SAND: [{ item_type_id: "sand_block", chance: 1 }],
   STONE: [{ item_type_id: "stone_block", chance: 1 }],
   WOOD_LOG: [{ item_type_id: "wood_block", chance: 1 }],
-  LEAVES: [
-    { item_type_id: "leaves_block", chance: 1 },
-    { item_type_id: "tree_stick", chance: LEAVES_STICK_DROP_CHANCE },
-  ],
+  ...LEAF_DROP_TABLES,
   PORTAL: [{ item_type_id: "portal_block", chance: 1 }],
   TALL_GRASS: [{ item_type_id: "tall_grass", chance: 1 }],
   FLOWER: [{ item_type_id: "flower", chance: 1 }],
@@ -64,6 +78,16 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
     { item_type_id: "berries", chance: 1, quantity: BERRY_BUSH_BERRY_DROP_RANGE },
     { item_type_id: "bush", chance: 1 },
   ],
+  SNOW: [{ item_type_id: "snow_block", chance: 1 }],
+  ICE: [{ item_type_id: "ice_block", chance: 1 }],
+  GRAVEL: [{ item_type_id: "gravel_block", chance: 1 }],
+  CACTUS: [{ item_type_id: "cactus", chance: 1 }],
+  DEAD_BUSH: [{ item_type_id: "dead_bush", chance: 1 }],
+  PINE_LOG: [{ item_type_id: "pine_log", chance: 1 }],
+  ACACIA_LOG: [{ item_type_id: "acacia_log", chance: 1 }],
+  JUNGLE_LOG: [{ item_type_id: "jungle_log", chance: 1 }],
+  CHERRY_LOG: [{ item_type_id: "cherry_log", chance: 1 }],
+  DEAD_LOG: [{ item_type_id: "dead_log", chance: 1 }],
 };
 
 export interface IRolledBlockDrop {

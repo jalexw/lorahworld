@@ -11,13 +11,13 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 
 | File | Role |
 | --- | --- |
-| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`. |
+| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
 | `TerrainGeometry.ts` | Surface-height / corner math and the ground height sampler (ramps are walkable, cliffs act as walls). |
 | `TerrainMap.ts` | In-memory chunk → terrain map. Lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` for persistence. |
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`. |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts`, `trees.ts`, `decorations.ts`, `generator.ts`). |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts` | Shared border sealing (cliff faces between height levels) and seeded noise / `hashLatticePoint`. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `../ChunkCoordinates/` | Chunk coordinate system (chunk y maps to world z). |
@@ -30,26 +30,89 @@ their generator when the default changes.
 
 ## `biome_v1`
 
-Two seeded noise fields decide each chunk: elevation quantizes into height
-levels (-2..8; below 0 is ocean) and moisture splits land into desert /
-plains / forest. Derived biomes: `ocean`, `beach` (low land bordering ocean,
-sand), `desert`, `plains` (grass, rare lone trees), `forest` (grass, 1-2
-voxel trees per chunk), `mountains` (level ≥ 5, bare stone). Surfaces are
-flat tiles or ramps like `hills_v1`; the border-sealing cliff faces are
-split into geological layers — a topsoil band one level deep under the
-higher surface (DIRT under grass, SAND under sand, STONE under stone) with
-STONE below. Trees and ground decorations (`TALL_GRASS`, the flowers —
-`FLOWER`, `ROSE`, `TULIP`, `SUNFLOWER`, `DAISY`, `BLUEBELL` — `STONES`,
-`BUSH` and `BERRY_BUSH` on flat land, counts per biome in
-`BIOME_DECORATION_COUNTS`, planned by `planChunkDecorations` in
-`DECORATION_ORDER` — each kind's hashes are salted by its index there, so new
-kinds are appended to keep existing worlds' decorations in place; wildflowers,
-daisies, tulips and the odd rose or sunflower grow on the plains, bluebells
-in forests, bushes grow on
-the plains and in forests, berry bushes — the first food — rarer than plain
-ones wherever bushes grow) are emitted as blocks by `generateChunkBlocks`,
-always fully inside their own chunk so generation stays per-chunk
-independent. The spawn plaza stays flat grass with nothing on it.
+Four seeded noise fields decide each chunk (`biomes/noise-fields.ts`, cut
+into bands and a biome by `biomes/climate.ts`): elevation quantizes into
+height levels (-2..`MAX_LAND_HEIGHT_LEVEL` = 16; below 0 is ocean — the
+contrast-stretched noise is cut into `HEIGHT_LEVEL_BAND_COUNT` = 11 fixed
+bands over -2..8, the world's original range, and instead of clipping at
+8 it keeps stepping up towards 16, so mountains climb gradually through
+ramps and one-level cliffs rather than ending in a flat plateau; every
+level below 8 keeps exactly the footprint it always had), **temperature** — cooled by
+`TEMPERATURE_LAPSE_PER_LEVEL` for every level above sea level, so peaks are
+colder than lowlands — bands into cold / temperate / hot climates
+(`COLD_MAX_TEMPERATURE`, `HOT_MIN_TEMPERATURE`), moisture into dry /
+moderate / wet (`DESERT_MAX_MOISTURE`, `FOREST_MIN_MOISTURE`), and
+**spookiness** into serene / ordinary / spooky (`CHERRY_GROVE_MAX_SPOOKINESS`,
+`DEAD_FOREST_MIN_SPOOKINESS`). `CLIMATE_LAND_BIOMES` is the (climate × moisture)
+table of land biomes; the temperate row is the pre-climate world (desert /
+plains / forest), the cold row tundra / tundra / taiga, the hot row desert /
+savanna / jungle. The level-derived biomes come first and swap to their
+cold variant in a cold climate: `ocean` → `frozen_ocean` (ICE), `beach`
+(low land bordering ocean, SAND) → `stony_shore` (GRAVEL), `mountains`
+(level ≥ 5, STONE) → `snowy_mountains` (SNOW over STONE). Tundra and taiga
+are SNOW over DIRT, savanna DRY_GRASS. Spookiness then overrides the
+temperate row: serene temperate land that is not dry is a `cherry_grove`
+(grass meadows of cherry trees), spooky temperate land is a `dead_forest`
+(bare DIRT, dead bushes and stones under leafless grey trunks), and only
+ordinary land keeps plains / forest / desert.
+
+`biomes/biome-registry.ts` is the registry: `BIOME_DEFINITIONS` gives each
+biome its `display_name`, `surface`, `topsoil`, `is_water` and its tree
+roll (`{ kind, chance, count: [min, max] }`); `BIOME_DECORATION_COUNTS`
+(`decorations.ts`) its decoration mix. Surfaces are flat tiles or ramps
+like `hills_v1`; the border-sealing cliff faces are split into geological
+layers — a topsoil band one level deep under the higher surface (the
+biome's `topsoil`) with STONE below. Water biomes stay flat and grow nothing.
+
+Trees are data too (`tree-shapes.ts`): `TREE_KIND_DEFINITIONS` gives each
+kind a trunk block, canopy block, trunk height range and a stack of square
+canopy layers relative to the trunk top — `oak` (plains, forest, `WOOD_LOG`),
+`pine` (taiga, tiered, `PINE_LOG` / `PINE_LEAVES`), `acacia` (savanna, flat
+crown, `ACACIA_LOG` / `ACACIA_LEAVES`), `jungle` (tall, broad, `JUNGLE_LOG`
+/ `JUNGLE_LEAVES`), `cherry` (cherry grove, a rounded cloud of `CHERRY_LEAVES`
+blossom on a `CHERRY_LOG`), `dead` (dead forest: a tall bare `DEAD_LOG`
+trunk, no canopy) and `cactus` (desert: a bare CACTUS column, no
+canopy). Every log draws bark on its sides and growth rings at its ends
+(see the `voxel-blocks` skill on per-face textures) and every canopy has
+its own leaf block (`leaf-block-types.ts`). Every canopy radius is
+at most `TREE_CHUNK_EDGE_MARGIN` (2), the distance trunks keep from chunk
+edges, so trees stay fully inside their own chunk. `planChunkTrees` keeps
+the oak hashes exactly as they were, so temperate chunks generate the same
+trees as before climates existed.
+
+Ground decorations (`TALL_GRASS`, the flowers — `FLOWER`, `ROSE`, `TULIP`,
+`SUNFLOWER`, `DAISY`, `BLUEBELL` — `STONES`, `BUSH`, `BERRY_BUSH` and
+`DEAD_BUSH` on flat land, planned by `planChunkDecorations` in
+`DECORATION_ORDER` — each kind's hashes are salted by its index there, so
+new kinds are appended to keep existing worlds' decorations in place) are
+emitted as blocks by `generateChunkBlocks`, always fully inside their own
+chunk so generation stays per-chunk independent. Meadows of grass and
+flowers on the plains and in the jungle, sparser undergrowth with bluebells
+in forests, dead bushes in deserts, savannas and tundra, loose stones on
+shores and mountains; berry bushes — the first food — grow wherever bushes
+do, rarer than plain ones. The spawn plaza stays flat grass with nothing on
+it whatever the climate.
+
+Changing the climate table or thresholds changes which biome an
+*ungenerated* chunk of an existing world gets (heights, and so cliffs, are
+untouched, so the seams are only cosmetic); generated chunks are persisted
+and keep what they have.
+
+### Adding a biome
+
+1. Add the id to `BIOME_IDS` and its definition to `BIOME_DEFINITIONS`
+   (surface / topsoil terrain types, water flag, tree roll — add a tree kind
+   to `TREE_KIND_DEFINITIONS` if none fits) and its row to
+   `BIOME_DECORATION_COUNTS`.
+2. Route to it: a cell of `CLIMATE_LAND_BIOMES`, or a new branch of the
+   level- or spookiness-derived cases in `chunkBiome`; a new field is a
+   function in `noise-fields.ts` (its own seed offset and octaves in
+   `constants.ts`) and a band function in `climate.ts`.
+3. A new surface terrain type needs `TERRAIN_TYPES`, a recipe in the
+   client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`.
+4. `BiomesTerrainGenerator.test.ts` requires every biome to appear in the
+   sample and every wooded biome to grow its trees; the wiki lists the
+   biomes and tree kinds from the registries.
 
 ## Streaming and render distance
 
@@ -66,7 +129,8 @@ Rendering: `game/world/terrain/TerrainRenderer.tsx` + `TerrainQuadMesh.tsx`, col
 
 No texture assets: every surface is a pixel-art *recipe* in
 `pixel-textures.ts` (base colour, noise contrast, flecks, cracks, bark
-stripes) rendered deterministically into an RGBA buffer by tileable value
+stripes, growth rings — the cube blocks' own recipes, per face where a
+block's top differs from its sides, are in `block-face-textures.ts`) rendered deterministically into an RGBA buffer by tileable value
 noise — pure, DOM-free, unit tested. `texture-factory.ts` wraps buffers in
 cached three.js `DataTexture`s (nearest-neighbour magnification). Everything
 is authored at `PIXELS_PER_WORLD_UNIT` (16); terrain tiles span

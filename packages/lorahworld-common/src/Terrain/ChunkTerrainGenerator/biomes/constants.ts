@@ -13,8 +13,13 @@ export const BIOMES_TERRAIN_GENERATOR_ID = "biome_v1" as const;
 
 /** All water is one level below the lowest land and stays flat */
 export const OCEAN_HEIGHT_LEVEL = -1 as const satisfies number;
-/** Highest land plateau level the generator will produce */
-export const MAX_LAND_HEIGHT_LEVEL = 8 as const satisfies number;
+/**
+ * Highest land level the generator will produce. The elevation field is
+ * quantized in bands of a fixed width (see HEIGHT_LEVEL_BAND_COUNT), so
+ * raising this ceiling only lets the peaks climb further — every level
+ * below the old ceiling keeps exactly the footprint it had.
+ */
+export const MAX_LAND_HEIGHT_LEVEL = 16 as const satisfies number;
 /** Land at or above this level belongs to the mountain biomes */
 export const MOUNTAINS_MIN_HEIGHT_LEVEL = 5 as const satisfies number;
 /** Land at or below this level bordering the ocean becomes a shore */
@@ -22,8 +27,15 @@ export const BEACH_MAX_HEIGHT_LEVEL = 1 as const satisfies number;
 
 
 export const MIN_RAW_HEIGHT_LEVEL = -2;
-export const HEIGHT_LEVEL_BAND_COUNT =
-  MAX_LAND_HEIGHT_LEVEL - MIN_RAW_HEIGHT_LEVEL + 1;
+/**
+ * How many height levels the contrast-stretched elevation noise's [0, 1)
+ * range is cut into. This is the band width the world has always used
+ * (eleven bands over -2..8), kept fixed so the lowlands, shores and hills
+ * of existing worlds do not move: noise beyond the eleventh band, which
+ * used to clip into one flat plateau at level 8, now keeps stepping up
+ * towards MAX_LAND_HEIGHT_LEVEL — the gradual mountains.
+ */
+export const HEIGHT_LEVEL_BAND_COUNT = 11 as const satisfies number;
 
 // Elevation octaves are measured in chunks: the large octave shapes
 // continents and mountain ranges spanning many chunks, the small one adds

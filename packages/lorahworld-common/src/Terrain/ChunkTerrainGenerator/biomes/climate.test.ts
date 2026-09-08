@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { hashStringToSeed } from "../noise";
+import { fractalValueNoise2d, hashStringToSeed } from "../noise";
 import {
   BIOME_DEFINITIONS,
   BIOME_IDS,
@@ -10,6 +10,8 @@ import {
   DEAD_FOREST_MIN_SPOOKINESS,
   HOT_MIN_TEMPERATURE,
   MOISTURE_BANDS,
+  MAX_LAND_HEIGHT_LEVEL,
+  OCEAN_HEIGHT_LEVEL,
   TEMPERATURE_LAPSE_PER_LEVEL,
   biomeChunkHeightLevel,
   chunkClimateBand,
@@ -106,6 +108,42 @@ describe("biome climate", () => {
         );
       }
     }
+  });
+
+  it("keeps every level below the old ceiling of 8 exactly where it was, and lets peaks climb past it", () => {
+    // The generator's original mapping: eleven bands over -2..8 with the
+    // stretched noise clamped, so everything above the eleventh band was
+    // one flat plateau at level 8.
+    const OLD_MAX = 8;
+    const oldLevel = (x: number, y: number): number => {
+      const noise = fractalValueNoise2d(SEED, x, y, [
+        { period: 12, amplitude: 0.6 },
+        { period: 4, amplitude: 0.4 },
+      ]);
+      const shaped = Math.min(Math.max((noise - 0.5) * 2.4 + 0.5, 0), 0.999999);
+      const level = Math.floor(shaped * 11) - 2;
+      return level < 0 ? OCEAN_HEIGHT_LEVEL : Math.min(level, OLD_MAX);
+    };
+    let above_old_ceiling = 0;
+    let highest = 0;
+    for (let x = -80; x <= 80; x++) {
+      for (let y = -80; y <= 80; y++) {
+        if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue; // spawn plaza
+        const level = biomeChunkHeightLevel(SEED, x, y);
+        const old = oldLevel(x, y);
+        expect(level).toBeLessThanOrEqual(MAX_LAND_HEIGHT_LEVEL);
+        if (old < OLD_MAX) {
+          expect(level).toBe(old);
+        } else {
+          expect(level).toBeGreaterThanOrEqual(OLD_MAX);
+          if (level > OLD_MAX) above_old_ceiling++;
+          highest = Math.max(highest, level);
+        }
+      }
+    }
+    // The old plateaus now climb on: most of them above 8, some well above
+    expect(above_old_ceiling).toBeGreaterThan(0);
+    expect(highest).toBeGreaterThanOrEqual(12);
   });
 
   it("is deterministic in the seed", () => {

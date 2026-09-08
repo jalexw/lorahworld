@@ -32,7 +32,12 @@ their generator when the default changes.
 
 Four seeded noise fields decide each chunk (`biomes/noise-fields.ts`, cut
 into bands and a biome by `biomes/climate.ts`): elevation quantizes into
-height levels (-2..8; below 0 is ocean), **temperature** — cooled by
+height levels (-2..`MAX_LAND_HEIGHT_LEVEL` = 16; below 0 is ocean — the
+contrast-stretched noise is cut into `HEIGHT_LEVEL_BAND_COUNT` = 11 fixed
+bands over -2..8, the world's original range, and instead of clipping at
+8 it keeps stepping up towards 16, so mountains climb gradually through
+ramps and one-level cliffs rather than ending in a flat plateau; every
+level below 8 keeps exactly the footprint it always had), **temperature** — cooled by
 `TEMPERATURE_LAPSE_PER_LEVEL` for every level above sea level, so peaks are
 colder than lowlands — bands into cold / temperate / hot climates
 (`COLD_MAX_TEMPERATURE`, `HOT_MIN_TEMPERATURE`), moisture into dry /

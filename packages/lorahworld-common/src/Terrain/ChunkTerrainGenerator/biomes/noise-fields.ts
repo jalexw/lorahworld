@@ -47,10 +47,11 @@ export function biomeChunkHeightLevel(
     chunk_y,
     ELEVATION_NOISE_OCTAVES,
   );
-  const shaped = Math.min(
-    Math.max((noise - 0.5) * NOISE_CONTRAST + 0.5, 0),
-    0.999999,
-  );
+  // Stretch the contrast so oceans and peaks appear, then cut the result
+  // into fixed-width bands. Only the floor is clamped: the stretched noise
+  // may run past 1, and those chunks climb on above the eleventh band into
+  // the mountains rather than flattening into one plateau.
+  const shaped = Math.max((noise - 0.5) * NOISE_CONTRAST + 0.5, 0);
   const level =
     Math.floor(shaped * HEIGHT_LEVEL_BAND_COUNT) + MIN_RAW_HEIGHT_LEVEL;
   if (level < 0) {

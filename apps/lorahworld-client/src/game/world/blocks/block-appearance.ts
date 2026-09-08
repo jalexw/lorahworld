@@ -22,6 +22,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   BLOCK_SIZE,
   getBlockTypeDefinition,
+  isLeafBlockType,
   type BlockShape,
   type BlockType,
 } from "@lorahworld/common/Blocks";
@@ -276,7 +277,7 @@ export function createBlockMaterial(
       flatShading: true,
     });
   }
-  const isLeaves: boolean = block_type === "LEAVES";
+  const isLeaves: boolean = isLeafBlockType(block_type);
   const isPortal: boolean = block_type === "PORTAL";
   const isIce: boolean = block_type === "ICE";
   const opacity: number = isLeaves

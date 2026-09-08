@@ -7,9 +7,11 @@
 // cut ends, a cactus its ribbed skin on the sides and its flesh on top. The
 // renderer draws such a block with one material per face group of the box
 // geometry (see `blocks/block-appearance.ts`), so the same block placed
-// any way up reads correctly.
+// any way up reads correctly. Every tree kind's log and canopy get their
+// own recipes here, so a taiga reads dark and needled and a cherry grove
+// pink from a distance.
 
-import type { BlockType } from "@lorahworld/common/Blocks";
+import type { BlockType, LeafBlockType } from "@lorahworld/common/Blocks";
 import {
   BLOCK_FACE_TEXTURE_SIZE,
   TERRAIN_TEXTURE_RECIPES,
@@ -70,6 +72,65 @@ function logRecipes(look: ILogLook): IBlockFaceTextureRecipes {
   };
 }
 
+interface ILeafLook {
+  readonly seed: number;
+  /** The foliage colour, the shaded gaps between leaves, and the sunlit tips. */
+  readonly base: RGB;
+  readonly shade: RGB;
+  readonly light: RGB;
+}
+
+/** A canopy block: mottled foliage with dark gaps and sunlit flecks. */
+function leafRecipe(look: ILeafLook): ISurfaceTextureRecipe {
+  return {
+    seed: look.seed,
+    base: look.base,
+    contrast: 0.28,
+    flecks: [
+      { chance: 0.08, color: look.shade },
+      { chance: 0.06, color: look.light },
+    ],
+  };
+}
+
+const LEAF_RECIPES: Record<LeafBlockType, ISurfaceTextureRecipe> = {
+  // The oak's leaves, as they have always been.
+  LEAVES: leafRecipe({
+    seed: 0x1eaf,
+    base: [46, 139, 61],
+    shade: [22, 84, 34],
+    light: [96, 190, 92],
+  }),
+  // Pine needles: dark, blue-tinged green.
+  PINE_LEAVES: leafRecipe({
+    seed: 0x91ee,
+    base: [38, 96, 62],
+    shade: [18, 54, 36],
+    light: [72, 138, 94],
+  }),
+  // Acacia: small olive leaves, sun-bleached.
+  ACACIA_LEAVES: leafRecipe({
+    seed: 0xaca1,
+    base: [112, 142, 54],
+    shade: [66, 90, 30],
+    light: [166, 190, 92],
+  }),
+  // Jungle: lush, saturated, broad leaves.
+  JUNGLE_LEAVES: leafRecipe({
+    seed: 0x1a9f,
+    base: [40, 150, 52],
+    shade: [16, 88, 30],
+    light: [110, 210, 96],
+  }),
+  // Cherry blossom: pink petals over a deeper rose.
+  CHERRY_LEAVES: leafRecipe({
+    seed: 0xc4e2,
+    base: [236, 158, 190],
+    shade: [196, 102, 146],
+    light: [252, 214, 230],
+  }),
+};
+
 export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   Record<BlockType, BlockFaceTextureRecipe>
 > = {
@@ -118,15 +179,16 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
     grain: [170, 132, 84],
     ring: [118, 88, 50],
   }),
-  LEAVES: {
-    seed: 0x1eaf,
-    base: [46, 139, 61],
-    contrast: 0.28,
-    flecks: [
-      { chance: 0.08, color: [22, 84, 34] }, // gaps between leaves
-      { chance: 0.06, color: [96, 190, 92] }, // sunlit leaves
-    ],
-  },
+  // The cherry: glossy dark bark banded with pale lenticels, rosy heartwood.
+  CHERRY_LOG: logRecipes({
+    seed: 0xc4e1,
+    bark: [78, 48, 44],
+    bark_stripe: [50, 30, 28],
+    bark_flecks: [{ chance: 0.05, color: [150, 118, 104] }],
+    grain: [206, 150, 136],
+    ring: [150, 92, 84],
+  }),
+  ...LEAF_RECIPES,
   // Ribbed like bark, spined like nothing else: dark vertical grooves
   // between the ribs and pale spines flecked across the green on the
   // sides; on top, the pale flesh of a cut segment ringed by its skin.

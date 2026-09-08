@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { TERRAIN_TYPES } from "@lorahworld/common/Terrain";
-import { BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import {
+  BLOCK_TYPES,
+  LEAF_BLOCK_TYPES,
+  getBlockTypeDefinition,
+} from "@lorahworld/common/Blocks";
 import {
   BLOCK_FACE_TEXTURE_SIZE,
   PIXELS_PER_WORLD_UNIT,
@@ -142,6 +146,7 @@ describe("block textures", () => {
       "PINE_LOG",
       "ACACIA_LOG",
       "JUNGLE_LOG",
+      "CHERRY_LOG",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");
@@ -156,6 +161,23 @@ describe("block textures", () => {
         expect(top.data).toEqual(image.data);
       }
     }
+  });
+
+  it("gives every tree's canopy its own leaf texture", () => {
+    const images = LEAF_BLOCK_TYPES.map((block_type) => renderBlockFaceTexture(block_type)!);
+    for (let i = 0; i < images.length; i++) {
+      for (let j = i + 1; j < images.length; j++) {
+        expect(images[i]!.data).not.toEqual(images[j]!.data);
+      }
+    }
+    // Cherry blossom is pink: red leads green everywhere on average
+    const cherry = renderBlockFaceTexture("CHERRY_LEAVES")!;
+    let red = 0, green = 0;
+    for (let i = 0; i < cherry.data.length; i += 4) {
+      red += cherry.data[i]!;
+      green += cherry.data[i + 1]!;
+    }
+    expect(red).toBeGreaterThan(green);
   });
 
   it("draws growth rings on a log's end grain inside a bark rim", () => {

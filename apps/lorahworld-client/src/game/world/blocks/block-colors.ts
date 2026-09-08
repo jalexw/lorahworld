@@ -33,6 +33,11 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   PINE_LOG: "#5C3A22",
   ACACIA_LOG: "#685C4E",
   JUNGLE_LOG: "#604E28",
+  CHERRY_LOG: "#4E302C",
+  PINE_LEAVES: "#26603E",
+  ACACIA_LEAVES: "#708E36",
+  JUNGLE_LEAVES: "#289634",
+  CHERRY_LEAVES: "#EC9EBE",
 };
 
 /**
@@ -43,7 +48,7 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
 export const BUSH_FOLIAGE_COLOR = BLOCK_TYPE_COLORS.BUSH;
 export const BERRY_COLOR = "#C8283C" as const satisfies string;
 
-/** Leaves render slightly translucent so canopies feel like foliage. */
+/** Leaves (every tree's canopy) render slightly translucent so canopies feel like foliage. */
 export const LEAVES_OPACITY = 0.85 as const satisfies number;
 
 /** Ice lets a little light through, so a wall of it reads as ice, not paint. */

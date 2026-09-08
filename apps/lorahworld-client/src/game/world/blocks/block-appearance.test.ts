@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { Box3, Color, type MeshStandardMaterial } from "three";
-import { BLOCK_SHAPES, BLOCK_SIZE } from "@lorahworld/common/Blocks";
+import { BLOCK_SHAPES, BLOCK_SIZE, LEAF_BLOCK_TYPES } from "@lorahworld/common/Blocks";
 import {
   createBlockMaterial,
   disposeBlockMaterial,
   doesBlockShapeCastShadow,
   getBlockShapeGeometry,
 } from "./block-appearance";
-import { BERRY_COLOR } from "./block-colors";
+import { BERRY_COLOR, LEAVES_OPACITY } from "./block-colors";
 
 describe("block shape geometry", () => {
   it("keeps every standing shape inside its cell footprint and on the floor", () => {
@@ -58,7 +58,7 @@ describe("block shape geometry", () => {
   });
 
   it("draws logs with one material per face group, sides shared, ends distinct", () => {
-    for (const block_type of ["WOOD_LOG", "PINE_LOG", "ACACIA_LOG", "JUNGLE_LOG", "CACTUS"] as const) {
+    for (const block_type of ["WOOD_LOG", "PINE_LOG", "ACACIA_LOG", "JUNGLE_LOG", "CHERRY_LOG", "CACTUS"] as const) {
       const material = createBlockMaterial(block_type);
       expect(Array.isArray(material)).toBe(true);
       const faces = material as MeshStandardMaterial[];
@@ -80,6 +80,16 @@ describe("block shape geometry", () => {
     const dirt = createBlockMaterial("DIRT");
     expect(Array.isArray(dirt)).toBe(false);
     disposeBlockMaterial(dirt);
+  });
+
+  it("draws every tree's canopy translucent", () => {
+    for (const block_type of LEAF_BLOCK_TYPES) {
+      const material = createBlockMaterial(block_type) as MeshStandardMaterial;
+      expect(Array.isArray(material)).toBe(false);
+      expect(material.transparent).toBe(true);
+      expect(material.opacity).toBe(LEAVES_OPACITY);
+      material.dispose();
+    }
   });
 
   it("draws bushes with their vertex colours and shadows", () => {

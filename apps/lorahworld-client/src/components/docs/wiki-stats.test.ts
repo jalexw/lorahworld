@@ -32,7 +32,9 @@ import {
 } from "./item-wiki-stats";
 import { getSpellProjectile } from "@lorahworld/common/Combat";
 import { formatSeconds } from "./stat-formatting";
-import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import { getBlockTypeDefinition,
+  LEAF_BLOCK_TYPES,
+} from "@lorahworld/common/Blocks";
 import {
   buildSpellWikiStats,
   describeSpellEffect,
@@ -183,7 +185,12 @@ describe("buildItemWikiStats", () => {
   test("every item shows its stack size and, where a block drops it, the source", () => {
     const stick = buildItemWikiStats(getItemTypeDefinition("tree_stick"));
     expect(statValue(stick, "Stack size")).toBe("1");
-    expect(statValue(stick, "Dropped by")).toBe("Leaves (25% chance)");
+    // Every tree's canopy sheds a stick
+    expect(statValue(stick, "Dropped by")).toBe(
+      LEAF_BLOCK_TYPES.map(
+        (block_type) => `${getBlockTypeDefinition(block_type).display_name} (25% chance)`,
+      ).join(", "),
+    );
     const dirt = buildItemWikiStats(getItemTypeDefinition("dirt_block"));
     expect(statValue(dirt, "Stack size")).toBe("64");
     expect(statValue(dirt, "Dropped by")).toBe("Dirt Block");

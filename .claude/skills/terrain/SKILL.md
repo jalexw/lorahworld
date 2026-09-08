@@ -43,7 +43,9 @@ savanna / jungle. The level-derived biomes come first and swap to their
 cold variant in a cold climate: `ocean` → `frozen_ocean` (ICE), `beach`
 (low land bordering ocean, SAND) → `stony_shore` (GRAVEL), `mountains`
 (level ≥ 5, STONE) → `snowy_mountains` (SNOW over STONE). Tundra and taiga
-are SNOW over DIRT, savanna DRY_GRASS.
+are SNOW over DIRT, savanna DRY_GRASS. One more level-derived biome:
+temperate land that is not dry from `CHERRY_GROVE_MIN_HEIGHT_LEVEL` (3) up
+to the mountains is a `cherry_grove` (grass meadows of cherry trees).
 
 `biomes/biome-registry.ts` is the registry: `BIOME_DEFINITIONS` gives each
 biome its `display_name`, `surface`, `topsoil`, `is_water` and its tree
@@ -56,10 +58,13 @@ biome's `topsoil`) with STONE below. Water biomes stay flat and grow nothing.
 Trees are data too (`tree-shapes.ts`): `TREE_KIND_DEFINITIONS` gives each
 kind a trunk block, canopy block, trunk height range and a stack of square
 canopy layers relative to the trunk top — `oak` (plains, forest, `WOOD_LOG`),
-`pine` (taiga, tiered, `PINE_LOG`), `acacia` (savanna, flat crown,
-`ACACIA_LOG`), `jungle` (tall, broad, `JUNGLE_LOG`) and `cactus` (desert: a
-bare CACTUS column, no canopy). Every log draws bark on its sides and growth
-rings at its ends (see the `voxel-blocks` skill on per-face textures). Every canopy radius is
+`pine` (taiga, tiered, `PINE_LOG` / `PINE_LEAVES`), `acacia` (savanna, flat
+crown, `ACACIA_LOG` / `ACACIA_LEAVES`), `jungle` (tall, broad, `JUNGLE_LOG`
+/ `JUNGLE_LEAVES`), `cherry` (cherry grove, a rounded cloud of `CHERRY_LEAVES`
+blossom on a `CHERRY_LOG`) and `cactus` (desert: a bare CACTUS column, no
+canopy). Every log draws bark on its sides and growth rings at its ends
+(see the `voxel-blocks` skill on per-face textures) and every canopy has
+its own leaf block (`leaf-block-types.ts`). Every canopy radius is
 at most `TREE_CHUNK_EDGE_MARGIN` (2), the distance trunks keep from chunk
 edges, so trees stay fully inside their own chunk. `planChunkTrees` keeps
 the oak hashes exactly as they were, so temperate chunks generate the same

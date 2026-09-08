@@ -1,4 +1,5 @@
 import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
+import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -6,7 +7,7 @@ import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
  * grid. Block types are data, like item types and spells: adding one is a
  * registry entry here (plus a colour/texture entry in the client's block
  * appearance modules), not a new code path. The flowers are grouped in
- * `flower-block-types.ts`.
+ * `flower-block-types.ts` and the leaves in `leaf-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -36,6 +37,12 @@ export const BLOCK_TYPES = [
   "PINE_LOG",
   "ACACIA_LOG",
   "JUNGLE_LOG",
+  "CHERRY_LOG",
+  // ...and their canopies (LEAVES above is the oak's; see leaf-block-types.ts).
+  "PINE_LEAVES",
+  "ACACIA_LEAVES",
+  "JUNGLE_LEAVES",
+  "CHERRY_LEAVES",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -123,8 +130,10 @@ export interface IBlockTypeDefinition {
 }
 
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
-  // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts.
+  // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts and
+  // the leaves (LEAVES, PINE_LEAVES, ...) in leaf-block-types.ts.
   ...FLOWER_BLOCK_TYPE_DEFINITIONS,
+  ...LEAF_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",
@@ -161,16 +170,6 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: true,
     material: "wood",
     hardness: 3,
-  },
-  LEAVES: {
-    block_type: "LEAVES",
-    display_name: "Leaves",
-    description:
-      "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
-    shape: "cube",
-    solid: false,
-    material: "foliage",
-    hardness: 0.35,
   },
   // Deliberately non-solid: a portal teleports whoever *overlaps* its cell
   // (see GameState/simulation/detect-portal-contacts.ts), so bodies must be
@@ -290,6 +289,16 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     display_name: "Jungle Log",
     description:
       "A moss-flecked log from a jungle giant, the growth rings packed tight at the ends.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 3,
+  },
+  CHERRY_LOG: {
+    block_type: "CHERRY_LOG",
+    display_name: "Cherry Log",
+    description:
+      "A log of glossy, dark cherry bark from the blossom groves, rosy wood showing at the ends.",
     shape: "cube",
     solid: true,
     material: "wood",

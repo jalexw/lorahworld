@@ -16,6 +16,7 @@ export const BIOME_IDS = [
   "desert",
   "plains",
   "forest",
+  "cherry_grove",
   "savanna",
   "jungle",
   "tundra",
@@ -114,6 +115,16 @@ export const BIOME_DEFINITIONS: Record<BiomeId, IBiomeDefinition> = {
     topsoil: "DIRT",
     is_water: false,
     trees: { kind: "oak", chance: 1, count: [1, 2] },
+  },
+  cherry_grove: {
+    biome: "cherry_grove",
+    display_name: "Cherry Grove",
+    description:
+      "High temperate meadows below the mountains, blooming with cherry trees.",
+    surface: "GRASS",
+    topsoil: "DIRT",
+    is_water: false,
+    trees: { kind: "cherry", chance: 1, count: [1, 2] },
   },
   savanna: {
     biome: "savanna",

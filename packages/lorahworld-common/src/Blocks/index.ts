@@ -6,6 +6,9 @@ export type * from "./BlockType";
 export * from "./flower-block-types";
 export type * from "./flower-block-types";
 
+export * from "./leaf-block-types";
+export type * from "./leaf-block-types";
+
 export * from "./Block";
 export type * from "./Block";
 

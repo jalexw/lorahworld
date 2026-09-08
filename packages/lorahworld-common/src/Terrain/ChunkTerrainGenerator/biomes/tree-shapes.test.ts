@@ -58,6 +58,19 @@ describe("tree shapes", () => {
     expect(TREE_KIND_DEFINITIONS.pine.trunk_block).toBe("PINE_LOG");
     expect(TREE_KIND_DEFINITIONS.acacia.trunk_block).toBe("ACACIA_LOG");
     expect(TREE_KIND_DEFINITIONS.jungle.trunk_block).toBe("JUNGLE_LOG");
+    expect(TREE_KIND_DEFINITIONS.cherry.trunk_block).toBe("CHERRY_LOG");
+  });
+
+  it("gives every leafy tree kind its own canopy block", () => {
+    const canopies = TREE_KINDS.map((kind) => TREE_KIND_DEFINITIONS[kind].canopy_block).filter(
+      (block) => block !== null,
+    );
+    expect(new Set(canopies).size).toBe(canopies.length);
+    expect(TREE_KIND_DEFINITIONS.oak.canopy_block).toBe("LEAVES");
+    expect(TREE_KIND_DEFINITIONS.pine.canopy_block).toBe("PINE_LEAVES");
+    expect(TREE_KIND_DEFINITIONS.acacia.canopy_block).toBe("ACACIA_LEAVES");
+    expect(TREE_KIND_DEFINITIONS.jungle.canopy_block).toBe("JUNGLE_LEAVES");
+    expect(TREE_KIND_DEFINITIONS.cherry.canopy_block).toBe("CHERRY_LEAVES");
   });
 
   it("builds a cactus as a bare column", () => {

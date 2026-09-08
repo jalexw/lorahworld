@@ -20,6 +20,7 @@ export const TREE_KINDS = [
   "pine",
   "acacia",
   "jungle",
+  "cherry",
   "cactus",
 ] as const satisfies readonly string[];
 
@@ -69,7 +70,7 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
     kind: "pine",
     display_name: "Pine",
     trunk_block: "PINE_LOG",
-    canopy_block: "LEAVES",
+    canopy_block: "PINE_LEAVES",
     trunk_height: [5, 6],
     canopy: [
       { dy: -3, radius: 2 },
@@ -84,7 +85,7 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
     kind: "acacia",
     display_name: "Acacia",
     trunk_block: "ACACIA_LOG",
-    canopy_block: "LEAVES",
+    canopy_block: "ACACIA_LEAVES",
     trunk_height: [4, 5],
     canopy: [
       { dy: 0, radius: 2 },
@@ -96,13 +97,26 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition> = {
     kind: "jungle",
     display_name: "Jungle tree",
     trunk_block: "JUNGLE_LOG",
-    canopy_block: "LEAVES",
+    canopy_block: "JUNGLE_LEAVES",
     trunk_height: [5, 7],
     canopy: [
       { dy: -1, radius: 2 },
       { dy: 0, radius: 2 },
       { dy: 1, radius: 1 },
       { dy: 2, radius: 0 },
+    ],
+  },
+  // The cherry: a short trunk under a broad, rounded cloud of blossom.
+  cherry: {
+    kind: "cherry",
+    display_name: "Cherry",
+    trunk_block: "CHERRY_LOG",
+    canopy_block: "CHERRY_LEAVES",
+    trunk_height: [3, 4],
+    canopy: [
+      { dy: -1, radius: 2 },
+      { dy: 0, radius: 2 },
+      { dy: 1, radius: 1 },
     ],
   },
   // Not a tree at all: a column of cactus segments in the desert.

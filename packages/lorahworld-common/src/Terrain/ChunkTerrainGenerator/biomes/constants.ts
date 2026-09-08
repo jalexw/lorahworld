@@ -19,6 +19,11 @@ export const MAX_LAND_HEIGHT_LEVEL = 8 as const satisfies number;
 export const MOUNTAINS_MIN_HEIGHT_LEVEL = 5 as const satisfies number;
 /** Land at or below this level bordering the ocean becomes a shore */
 export const BEACH_MAX_HEIGHT_LEVEL = 1 as const satisfies number;
+/**
+ * Temperate land from this level up to the mountains, unless it is dry,
+ * is a cherry grove: the blossom meadows of the high plateaus.
+ */
+export const CHERRY_GROVE_MIN_HEIGHT_LEVEL = 3 as const satisfies number;
 
 export const MIN_RAW_HEIGHT_LEVEL = -2;
 export const HEIGHT_LEVEL_BAND_COUNT =

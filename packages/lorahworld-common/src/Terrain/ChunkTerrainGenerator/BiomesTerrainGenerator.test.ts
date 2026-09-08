@@ -19,6 +19,7 @@ import BiomesTerrainGenerator, {
   BIOMES_TERRAIN_GENERATOR_ID,
   BIOME_IDS,
   BIOME_DEFINITIONS,
+  CHERRY_GROVE_MIN_HEIGHT_LEVEL,
   biomeChunkHeightLevel,
   biomeSurfaceTerrainType,
   biomeTopsoilTerrainType,
@@ -173,6 +174,14 @@ describe("BiomesTerrainGenerator", () => {
         if (biome === "stony_shore") {
           expect(surface.terrain_type).toBe("GRAVEL");
           expect(climate).toBe("cold");
+        }
+        if (biome === "cherry_grove") {
+          expect(climate).toBe("temperate");
+          expect(level).toBeGreaterThanOrEqual(CHERRY_GROVE_MIN_HEIGHT_LEVEL);
+          expect(level).toBeLessThan(MOUNTAINS_MIN_HEIGHT_LEVEL);
+        }
+        if ((biome === "plains" || biome === "forest") && climate === "temperate") {
+          expect(level).toBeLessThan(CHERRY_GROVE_MIN_HEIGHT_LEVEL);
         }
         // The cold biomes are the snowy / icy / gravelly ones and vice versa
         const cold_surface = ["SNOW", "ICE", "GRAVEL"].includes(

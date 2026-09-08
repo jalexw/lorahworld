@@ -12,7 +12,7 @@
  * berry-laden bushes), plus the food: berries gathered from berry bushes,
  * eaten to slowly mend wounds — and the blocks of the colder and hotter
  * climates: snow, ice and gravel, the desert cactus and the dead bush, and
- * the logs of the pine, acacia and jungle trees.
+ * the logs and leaves of the pine, acacia, jungle and cherry trees.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -47,6 +47,11 @@ export const itemTypeIds = [
   "pine_log",
   "acacia_log",
   "jungle_log",
+  "cherry_log",
+  "pine_leaves",
+  "acacia_leaves",
+  "jungle_leaves",
+  "cherry_leaves",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

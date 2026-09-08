@@ -123,7 +123,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     item_type_id: "leaves_block",
     display_name: "Leaves",
     description:
-      "A rustling clump of foliage. Too flimsy to stand on — bodies pass right through.",
+      "A rustling clump of oak foliage. Too flimsy to stand on — bodies pass right through.",
     icon_path: "/items/leaves_block.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "LEAVES" },
@@ -246,6 +246,51 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     icon_path: "/items/jungle_log.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "JUNGLE_LOG" },
+  },
+  cherry_log: {
+    item_type_id: "cherry_log",
+    display_name: "Cherry Log",
+    description:
+      "A glossy dark cherry log from the blossom groves, rosy wood at the ends.",
+    icon_path: "/items/cherry_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CHERRY_LOG" },
+  },
+  pine_leaves: {
+    item_type_id: "pine_leaves",
+    display_name: "Pine Needles",
+    description:
+      "A dark-green bough of pine needles. Places as a canopy block you can walk through.",
+    icon_path: "/items/pine_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "PINE_LEAVES" },
+  },
+  acacia_leaves: {
+    item_type_id: "acacia_leaves",
+    display_name: "Acacia Leaves",
+    description:
+      "A spread of small olive acacia leaves. Places as a canopy block you can walk through.",
+    icon_path: "/items/acacia_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "ACACIA_LEAVES" },
+  },
+  jungle_leaves: {
+    item_type_id: "jungle_leaves",
+    display_name: "Jungle Leaves",
+    description:
+      "A lush clump of broad jungle leaves. Places as a canopy block you can walk through.",
+    icon_path: "/items/jungle_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "JUNGLE_LEAVES" },
+  },
+  cherry_leaves: {
+    item_type_id: "cherry_leaves",
+    display_name: "Cherry Blossoms",
+    description:
+      "A cloud of pink cherry blossom. Places as a canopy block you can walk through — spring, wherever you want it.",
+    icon_path: "/items/cherry_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CHERRY_LEAVES" },
   },
   berries: {
     item_type_id: "berries",

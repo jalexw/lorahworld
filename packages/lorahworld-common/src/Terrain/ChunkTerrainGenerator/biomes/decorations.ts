@@ -86,6 +86,15 @@ export const BIOME_DECORATION_COUNTS: Record<BiomeId, DecorationCounts> = {
     DAISY: [0, 1],
     BLUEBELL: [1, 3],
   },
+  cherry_grove: {
+    ...BARE_DECORATIONS,
+    TALL_GRASS: [4, 8],
+    FLOWER: [1, 3],
+    TULIP: [0, 2],
+    DAISY: [0, 2],
+    BUSH: [0, 2],
+    BERRY_BUSH: [0, 1],
+  },
   savanna: {
     ...BARE_DECORATIONS,
     TALL_GRASS: [4, 8],

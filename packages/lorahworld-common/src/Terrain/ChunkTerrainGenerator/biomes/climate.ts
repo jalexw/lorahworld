@@ -13,7 +13,8 @@
 //
 // The climate table at the bottom turns (climate, moisture) into a land
 // biome; the ocean, shore and mountain biomes come from the height level
-// and turn to ice, gravel and snow in the cold.
+// and turn to ice, gravel and snow in the cold, and the high temperate
+// plateaus just below the mountains bloom into cherry groves.
 
 import { TERRAIN_DIRECTIONS } from "@/Terrain";
 import { fractalValueNoise2d } from "../noise";
@@ -22,6 +23,7 @@ import { neighbourChunkCoords } from "../chunk-border-helpers";
 import type { BiomeId } from "./biome-registry";
 import {
   BEACH_MAX_HEIGHT_LEVEL,
+  CHERRY_GROVE_MIN_HEIGHT_LEVEL,
   COLD_MAX_TEMPERATURE,
   DESERT_MAX_MOISTURE,
   ELEVATION_NOISE_OCTAVES,
@@ -198,5 +200,12 @@ export function chunkBiome(
   const moisture = moistureBandForMoisture(
     chunkMoisture(seed, chunk_x, chunk_y),
   );
+  if (
+    climate === "temperate" &&
+    moisture !== "dry" &&
+    level >= CHERRY_GROVE_MIN_HEIGHT_LEVEL
+  ) {
+    return "cherry_grove";
+  }
   return CLIMATE_LAND_BIOMES[climate][moisture];
 }

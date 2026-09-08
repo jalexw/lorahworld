@@ -10,6 +10,7 @@ import {
 import {
   BLOCK_INTERACTION_REACH,
   BLOCK_MATERIALS,
+  getBlockDisplayScale,
   getBlockTypeDefinition,
   type BlockMaterial,
   type BlockShape,
@@ -247,6 +248,15 @@ function buildItemUseActionWikiStats(
         value: BLOCK_SHAPE_LABELS[block.shape],
         hint: BLOCK_SHAPE_HINTS[block.shape],
       },
+      ...(getBlockDisplayScale(block.block_type) !== 1
+        ? [
+            {
+              label: "Display size",
+              value: `${formatNumber(getBlockDisplayScale(block.block_type))}×`,
+              hint: "Drawn this much larger than its shape's authored size; it still occupies one cell",
+            },
+          ]
+        : []),
       {
         label: "Solid",
         value: block.solid ? "Yes" : "No",

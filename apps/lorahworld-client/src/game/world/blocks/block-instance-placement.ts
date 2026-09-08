@@ -8,7 +8,10 @@
 //   - cross-plane plants, rock piles and bushes stand on the cell floor,
 //     turned to a random yaw and slightly varied in size, so a meadow of one
 //     grass sprite never reads as a grid of copies. The variation hashes from the
-//     cell, so every client (and every re-render) agrees on it.
+//     cell, so every client (and every re-render) agrees on it;
+//   - every shape is then multiplied by its type's `display_scale` (the
+//     bushes are drawn larger than their authored geometry) about the same
+//     anchor, so a scaled-up shrub still stands on its cell floor.
 //
 // Block types with several looks (wildflowers and tulips of different
 // colours) also pick a *variant* per instance the same way; the renderer
@@ -17,6 +20,7 @@
 import {
   blockCellCenter,
   blockCellMinCorner,
+  getBlockDisplayScale,
   getBlockTypeDefinition,
   isFlowerBlockType,
   type BlockCellPosition,
@@ -31,7 +35,7 @@ export interface IBlockInstancePlacement {
   position: [number, number, number];
   /** Rotation about the vertical axis, radians. */
   yaw: number;
-  /** Uniform scale. */
+  /** Uniform scale: the type's display scale times any per-cell size variation. */
   scale: number;
   /** Which of the type's looks to draw, in [0, variant count). */
   variant: number;
@@ -46,7 +50,7 @@ export function getBlockVariantCount(block_type: BlockType): number {
     : 1;
 }
 
-/** Range of the size variation of the non-cubic shapes. */
+/** Range of the per-cell size variation of the non-cubic shapes (multiplied by the type's display scale). */
 export const DECORATION_MIN_SCALE = 0.8 as const satisfies number;
 export const DECORATION_MAX_SCALE = 1 as const satisfies number;
 
@@ -64,12 +68,13 @@ export function computeBlockInstancePlacement(
   cell: BlockCellPosition,
 ): IBlockInstancePlacement {
   const shape: BlockShape = getBlockTypeDefinition(block_type).shape;
+  const display_scale: number = getBlockDisplayScale(block_type);
   const [x, y, z] = cell;
   if (shape === "cube") {
     return {
       position: [blockCellCenter(x), blockCellCenter(y), blockCellCenter(z)],
       yaw: 0,
-      scale: 1,
+      scale: display_scale,
       variant: 0,
     };
   }
@@ -78,8 +83,9 @@ export function computeBlockInstancePlacement(
     position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
     yaw: cellHash(cell, 1) * Math.PI * 2,
     scale:
-      DECORATION_MIN_SCALE +
-      cellHash(cell, 2) * (DECORATION_MAX_SCALE - DECORATION_MIN_SCALE),
+      display_scale *
+      (DECORATION_MIN_SCALE +
+        cellHash(cell, 2) * (DECORATION_MAX_SCALE - DECORATION_MIN_SCALE)),
     variant: Math.min(
       variant_count - 1,
       Math.floor(cellHash(cell, 3) * variant_count),

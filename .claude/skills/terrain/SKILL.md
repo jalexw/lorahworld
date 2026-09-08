@@ -125,6 +125,29 @@ Client state: `game/stores/useTerrainStore.ts` marks covered chunks loaded (re-s
 
 Rendering: `game/world/terrain/TerrainRenderer.tsx` + `TerrainQuadMesh.tsx`, colours in `terrain-colors.ts`.
 
+## Overhead map (`apps/lorahworld-client/src/game/hud/map/`)
+
+The HUD's top-right minimap (wide viewports only — `Minimap.tsx` mounts
+behind a `(min-width: 1024px)` media query, Tailwind's `lg`) and the
+full-screen map dialog (`MapDialog.tsx`, toggled by M via
+`controls/useMapKeyBindings.ts` and `stores/useMapOpenStore.ts`; the game
+loop treats it like the inventory dialog for the Escape cooldown and
+movement suppression) both draw the loaded terrain from above.
+`overhead-terrain-raster.ts` is the pure part: it rasterizes the terrain
+store's definitions into an RGBA buffer covering their bounding footprint,
+north (-z) up, one `TERRAIN_TYPE_COLORS` swatch per surface lightened by
+height (`heightShade`), ramps graded per pixel with
+`terrainSurfaceHeightAt`, and cliffs as one-pixel dark seams; resolution is
+`OVERHEAD_MAP_PIXELS_PER_WORLD_UNIT` (2), coarsened past
+`MAX_OVERHEAD_RASTER_SIDE_PX`. `useOverheadTerrainRaster.ts` caches one
+raster per terrain-map snapshot (the store replaces the map object on every
+change), shared by both views. `map-view.ts` is the viewport math (where the
+raster and world points land on a player-centred canvas, `fitWorldSpan` for
+the full-screen fit, the camera-yaw marker rotation), and
+`OverheadTerrainCanvas.tsx` blits the raster to a canvas, redrawing at most
+once per animation frame as the player moves or turns. A new terrain type
+needs nothing here beyond its `terrain-colors.ts` swatch.
+
 ## Textures (`apps/lorahworld-client/src/game/world/textures/`)
 
 No texture assets: every surface is a pixel-art *recipe* in

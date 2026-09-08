@@ -6,6 +6,7 @@ import useDebug from "@/hooks/useDebug";
 import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
 import useCombatControls from "@/game/controls/useCombatControls";
 import useInventoryKeyBindings from "@/game/controls/useInventoryKeyBindings";
+import useMapKeyBindings from "@/game/controls/useMapKeyBindings";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
@@ -14,6 +15,8 @@ import Crosshair from "./Crosshair";
 import DamageVignette from "./DamageVignette";
 import DeathOverlay from "./DeathOverlay";
 import InventoryDialog from "./inventory/InventoryDialog";
+import Minimap from "./map/Minimap";
+import MapDialog from "./map/MapDialog";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -25,7 +28,7 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
   const { position, velocity } = localPlayerMovement;
 
   return (
-    <div className="absolute top-4 right-4 bg-black bg-opacity-50 text-white p-4 rounded">
+    <div className="bg-black bg-opacity-50 text-white p-4 rounded">
       <h4 className="text-sm font-bold">Debug Info</h4>
       {position && (
         <p className="text-xs">
@@ -53,7 +56,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Hold to mine a block · I opens your inventory · Q drops the held item · Ctrl to crouch · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · Hold to mine a block · I opens your inventory · M opens the map · Q drops the held item · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -70,6 +73,9 @@ export function HeadsUpDisplay(): ReactElement {
   // I opens the inventory menu, Q throws the held item on the ground
   useInventoryKeyBindings();
 
+  // M opens the full-screen map
+  useMapKeyBindings();
+
   return (
     <>
       {/* Red edge flash when the local player takes damage */}
@@ -81,8 +87,11 @@ export function HeadsUpDisplay(): ReactElement {
       {/* Aiming dot while the pointer is locked */}
       <Crosshair />
 
-      {/* Debug info */}
-      {debug && <LocalPlayerMovementDebugPanel />}
+      {/* Top-right column: the minimap (wide viewports only) and debug info */}
+      <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+        <Minimap />
+        {debug && <LocalPlayerMovementDebugPanel />}
+      </div>
 
       {/* Character name, headshot, and health */}
       <PlayerInfoPanel />
@@ -92,6 +101,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* The full inventory (I key): organize slots, character panel */}
       <InventoryDialog />
+
+      {/* The full-screen world map (M key) */}
+      <MapDialog />
 
       {/* Minecraft-style chat (T or Enter to type, / for commands) */}
       <ChatOverlay />

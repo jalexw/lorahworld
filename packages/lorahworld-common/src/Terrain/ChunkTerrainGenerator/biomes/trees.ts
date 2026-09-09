@@ -13,7 +13,6 @@ import { TREE_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS, type IBiomeTreeRoll } from "./biome-registry";
-import type { IBiomeNoiseTuning } from "./noise-tuning";
 import { describeBiomeChunkSurface } from "./surface";
 import {
   getTreeKindDefinition,
@@ -42,12 +41,11 @@ export function treeCountForChunk(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): number {
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return 0;
   }
-  const biome = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y, tuning)];
+  const biome = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y)];
   const roll = hashLatticePoint(
     (seed + TREE_SEED_OFFSET) >>> 0,
     chunk_x,
@@ -65,28 +63,20 @@ export function planChunkTrees(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
-  tuning: IBiomeNoiseTuning,
 ): ITreePlan[] {
-  const count = treeCountForChunk(seed, chunk_x, chunk_y, tuning);
+  const count = treeCountForChunk(seed, chunk_x, chunk_y);
   if (count === 0) {
     return [];
   }
-  const trees =
-    BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y, tuning)].trees;
+  const trees = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y)].trees;
   if (!trees) {
     return [];
   }
-  const surface = describeBiomeChunkSurface(
-    seed,
-    chunk_x,
-    chunk_y,
-    chunk_size,
-    tuning,
-  );
+  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
   if (surface.geometry_type !== "flat") {
     return [];
   }
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y, tuning);
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
   const [min_height, max_height] = getTreeKindDefinition(trees.kind).trunk_height;
   const margin = TREE_CHUNK_EDGE_MARGIN;
   const span = chunk_size - margin * 2;

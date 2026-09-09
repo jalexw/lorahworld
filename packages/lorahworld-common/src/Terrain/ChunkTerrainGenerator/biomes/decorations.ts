@@ -13,7 +13,6 @@ import { DECORATION_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import type { BiomeId } from "./biome-registry";
-import type { IBiomeNoiseTuning } from "./noise-tuning";
 import { describeBiomeChunkSurface } from "./surface";
 import { planChunkTrees } from "./trees";
 
@@ -165,36 +164,23 @@ export function planChunkDecorations(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
-  tuning: IBiomeNoiseTuning,
 ): IDecorationPlan[] {
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return [];
   }
-  const biome = chunkBiome(seed, chunk_x, chunk_y, tuning);
+  const biome = chunkBiome(seed, chunk_x, chunk_y);
   const counts = BIOME_DECORATION_COUNTS[biome];
   if (DECORATION_ORDER.every((kind) => counts[kind][1] === 0)) {
     return [];
   }
-  const surface = describeBiomeChunkSurface(
-    seed,
-    chunk_x,
-    chunk_y,
-    chunk_size,
-    tuning,
-  );
+  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
   if (surface.geometry_type !== "flat") {
     return [];
   }
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y, tuning);
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
   const surface_cell_y = blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP);
   const taken = new Set<string>();
-  for (const tree of planChunkTrees(
-    seed,
-    chunk_x,
-    chunk_y,
-    chunk_size,
-    tuning,
-  )) {
+  for (const tree of planChunkTrees(seed, chunk_x, chunk_y, chunk_size)) {
     taken.add(`${tree.trunk_x - chunk_x * chunk_size},${tree.trunk_z - chunk_y * chunk_size}`);
   }
   const decoration_seed = (seed + DECORATION_SEED_OFFSET) >>> 0;

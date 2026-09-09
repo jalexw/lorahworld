@@ -3,15 +3,12 @@ import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import FlatTerrainGenerator from "./flat-terrain-generator";
 import HillsTerrainGenerator from "./hills-terrain-generator";
 import BiomesTerrainGenerator, {
-  BiomesV2TerrainGenerator,
-  BIOMES_V2_TERRAIN_GENERATOR_ID,
+  BIOMES_TERRAIN_GENERATOR_ID,
 } from "./biomes-terrain-generator";
 import { listTestWorldTerrainGenerators } from "@/TestWorlds/registry";
 
-// New worlds roll the large-scale biomes; worlds created under an earlier
-// default keep the generator stored on their row.
 export const DEFAULT_TERRAIN_GENERATOR_ID: TerrainGeneratorId =
-  BIOMES_V2_TERRAIN_GENERATOR_ID;
+  BIOMES_TERRAIN_GENERATOR_ID;
 
 function toGeneratorMap(
   generators: readonly IChunkTerrainGenerator[],
@@ -31,7 +28,6 @@ const TERRAIN_GENERATORS: ReadonlyMap<TerrainGeneratorId, IChunkTerrainGenerator
     FlatTerrainGenerator,
     HillsTerrainGenerator,
     BiomesTerrainGenerator,
-    BiomesV2TerrainGenerator,
   ]);
 
 // The hardcoded test worlds' fixture generators (see @/TestWorlds): fully

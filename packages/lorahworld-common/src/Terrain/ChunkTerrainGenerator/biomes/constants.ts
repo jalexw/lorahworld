@@ -1,10 +1,8 @@
 // constants.ts
 //
-// The tuning of the biome generators: their height range, the noise fields
-// (elevation, moisture, temperature, spookiness) at biome_v1's scale —
-// biome_v2 reads the same octaves stretched by BIOME_V2_NOISE_SCALE, see
-// noise-tuning.ts — and the thresholds that cut those fields into climates.
-// Exported so the wiki can quote them.
+// The tuning of the biome_v1 generator: its height range, the noise fields
+// (elevation, moisture, temperature) and the thresholds that cut those
+// fields into climates. Exported so the wiki can quote them.
 
 import type { INoiseOctave } from "../noise";
 
@@ -12,12 +10,6 @@ import type { INoiseOctave } from "../noise";
 // which (like base64url proper) rejects lengths of 4n+1 — hence "biome_v1"
 // (8 chars), not "biomes_v1" (9).
 export const BIOMES_TERRAIN_GENERATOR_ID = "biome_v1" as const;
-/**
- * The same biomes at BIOME_V2_NOISE_SCALE times the scale (larger, calmer
- * biome regions) — the default for new worlds. Existing worlds keep the
- * generator stored on their row.
- */
-export const BIOMES_V2_TERRAIN_GENERATOR_ID = "biome_v2" as const;
 
 /** All water is one level below the lowest land and stays flat */
 export const OCEAN_HEIGHT_LEVEL = -1 as const satisfies number;
@@ -45,35 +37,46 @@ export const MIN_RAW_HEIGHT_LEVEL = -2;
  */
 export const HEIGHT_LEVEL_BAND_COUNT = 11 as const satisfies number;
 
-// Elevation octaves are measured in chunks (at biome_v1's scale): the large
-// octave shapes continents and mountain ranges spanning many chunks, the
-// small one adds local ledges and cliffs.
+// Noise periods are measured in chunks. Every field below is the world's
+// original tuning stretched BIOME_NOISE_SCALE times (the same lattice
+// values spread wider, so the world is the old one stretched, not a new
+// design): at the original scale the median biome region was two chunks
+// and two chunks in five bordered a different biome — a patchwork — while
+// at 3× the median land region is 15-25 chunks and about one chunk in six
+// sits on a border, with every biome still within a hundred chunks of the
+// spawn (biome-scale.test.ts guards this). A period or amplitude change
+// moves the heights of every ungenerated chunk, so an existing world must
+// be regenerated (delete it from Manage Worlds) rather than extended.
+export const BIOME_NOISE_SCALE = 3 as const satisfies number;
+
+// Elevation: the large octave shapes continents and mountain ranges
+// spanning many chunks, the small one adds local ledges and cliffs.
 export const ELEVATION_NOISE_OCTAVES: readonly INoiseOctave[] = [
-  { period: 12, amplitude: 0.6 },
-  { period: 4, amplitude: 0.4 },
+  { period: 12 * BIOME_NOISE_SCALE, amplitude: 0.6 },
+  { period: 4 * BIOME_NOISE_SCALE, amplitude: 0.4 },
 ];
 
 // Moisture varies slowly so deserts and forests form coherent regions
 // rather than a per-chunk checkerboard.
 export const MOISTURE_NOISE_OCTAVES: readonly INoiseOctave[] = [
-  { period: 14, amplitude: 0.7 },
-  { period: 5, amplitude: 0.3 },
+  { period: 14 * BIOME_NOISE_SCALE, amplitude: 0.7 },
+  { period: 5 * BIOME_NOISE_SCALE, amplitude: 0.3 },
 ];
 
 // Temperature varies slowest of all: climates are continents-wide bands of
 // cold, temperate and hot, with just enough fine detail that their edges
 // wander rather than run straight.
 export const TEMPERATURE_NOISE_OCTAVES: readonly INoiseOctave[] = [
-  { period: 18, amplitude: 0.75 },
-  { period: 6, amplitude: 0.25 },
+  { period: 18 * BIOME_NOISE_SCALE, amplitude: 0.75 },
+  { period: 6 * BIOME_NOISE_SCALE, amplitude: 0.25 },
 ];
 
 // Spookiness varies as slowly as temperature: a serene region blossoms
 // with cherry groves and a spooky one withers into dead forest, each wide
 // enough to wander through.
 export const SPOOKINESS_NOISE_OCTAVES: readonly INoiseOctave[] = [
-  { period: 16, amplitude: 0.75 },
-  { period: 5, amplitude: 0.25 },
+  { period: 16 * BIOME_NOISE_SCALE, amplitude: 0.75 },
+  { period: 5 * BIOME_NOISE_SCALE, amplitude: 0.25 },
 ];
 
 /** Moisture below this is dry (desert / tundra); at or above FOREST_MIN it is wet. */

@@ -1,7 +1,7 @@
 // climate.ts
 //
 // From the noise fields (noise-fields.ts) to a chunk's biome, as a pure
-// function of (seed, chunk coordinates, noise tuning):
+// function of (seed, chunk coordinates):
 //
 //   - the height level picks the ocean, shore and mountain biomes, which
 //     turn to ice, gravel and snow in a cold climate,
@@ -32,7 +32,6 @@ import {
   chunkSpookiness,
   chunkTemperature,
 } from "./noise-fields";
-import type { IBiomeNoiseTuning } from "./noise-tuning";
 
 export const CLIMATE_BANDS = ["cold", "temperate", "hot"] as const;
 export type ClimateBand = (typeof CLIMATE_BANDS)[number];
@@ -78,11 +77,8 @@ export function chunkSpookinessBand(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): SpookinessBand {
-  return spookinessBandForSpookiness(
-    chunkSpookiness(seed, chunk_x, chunk_y, tuning),
-  );
+  return spookinessBandForSpookiness(chunkSpookiness(seed, chunk_x, chunk_y));
 }
 
 /** The climate band a chunk falls in (deterministic in the seed). */
@@ -90,11 +86,8 @@ export function chunkClimateBand(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): ClimateBand {
-  return climateBandForTemperature(
-    chunkTemperature(seed, chunk_x, chunk_y, tuning),
-  );
+  return climateBandForTemperature(chunkTemperature(seed, chunk_x, chunk_y));
 }
 
 /**
@@ -111,18 +104,16 @@ export const CLIMATE_LAND_BIOMES: Readonly<
 };
 
 /**
- * The biome of a chunk. Pure in (seed, chunk coordinates, tuning): both
- * sides of any chunk border agree on each other's biome without generating
- * each other.
+ * The biome of a chunk. Pure in (seed, chunk coordinates): both sides of any
+ * chunk border agree on each other's biome without generating each other.
  */
 export function chunkBiome(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): BiomeId {
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y, tuning);
-  const cold = chunkClimateBand(seed, chunk_x, chunk_y, tuning) === "cold";
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const cold = chunkClimateBand(seed, chunk_x, chunk_y) === "cold";
   if (level === OCEAN_HEIGHT_LEVEL) {
     return cold ? "frozen_ocean" : "ocean";
   }
@@ -135,20 +126,18 @@ export function chunkBiome(
   if (level <= BEACH_MAX_HEIGHT_LEVEL) {
     const touches_ocean = TERRAIN_DIRECTIONS.some((side): boolean => {
       const [nx, ny] = neighbourChunkCoords(chunk_x, chunk_y, side);
-      return (
-        biomeChunkHeightLevel(seed, nx, ny, tuning) === OCEAN_HEIGHT_LEVEL
-      );
+      return biomeChunkHeightLevel(seed, nx, ny) === OCEAN_HEIGHT_LEVEL;
     });
     if (touches_ocean) {
       return cold ? "stony_shore" : "beach";
     }
   }
-  const climate = chunkClimateBand(seed, chunk_x, chunk_y, tuning);
+  const climate = chunkClimateBand(seed, chunk_x, chunk_y);
   const moisture = moistureBandForMoisture(
-    chunkMoisture(seed, chunk_x, chunk_y, tuning),
+    chunkMoisture(seed, chunk_x, chunk_y),
   );
   if (climate === "temperate") {
-    const spookiness = chunkSpookinessBand(seed, chunk_x, chunk_y, tuning);
+    const spookiness = chunkSpookinessBand(seed, chunk_x, chunk_y);
     if (spookiness === "spooky") {
       return "dead_forest";
     }

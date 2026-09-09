@@ -1,11 +1,9 @@
-// The biome_v1 and biome_v2 terrain generators (one biome world at two
-// noise scales), split into the noise tunings, climate fields, biome
+// The biome_v1 terrain generator, split into its climate fields, biome
 // registry, surface geometry, tree shapes and planners, ground decorations
-// and the generator factory. See the `terrain` skill for the overview.
+// and the generator entry. See the `terrain` skill for the overview.
 
 export {
   BIOMES_TERRAIN_GENERATOR_ID,
-  BIOMES_V2_TERRAIN_GENERATOR_ID,
   OCEAN_HEIGHT_LEVEL,
   MAX_LAND_HEIGHT_LEVEL,
   MOUNTAINS_MIN_HEIGHT_LEVEL,
@@ -17,15 +15,12 @@ export {
   COLD_MAX_TEMPERATURE,
   HOT_MIN_TEMPERATURE,
   TEMPERATURE_LAPSE_PER_LEVEL,
+  BIOME_NOISE_SCALE,
+  ELEVATION_NOISE_OCTAVES,
+  MOISTURE_NOISE_OCTAVES,
+  TEMPERATURE_NOISE_OCTAVES,
+  SPOOKINESS_NOISE_OCTAVES,
 } from "./constants";
-export {
-  BIOME_V1_NOISE_TUNING,
-  BIOME_V2_NOISE_TUNING,
-  BIOME_V2_NOISE_SCALE,
-  scaleNoiseOctaves,
-  scaleBiomeNoiseTuning,
-} from "./noise-tuning";
-export type { IBiomeNoiseTuning } from "./noise-tuning";
 export {
   biomeChunkHeightLevel,
   chunkMoisture,
@@ -71,14 +66,4 @@ export {
   DECORATION_ORDER,
 } from "./decorations";
 export type { DecorationBlockType, IDecorationPlan } from "./decorations";
-export { createBiomesTerrainGenerator } from "./generator";
-export type { IBiomeGeneratorVariant } from "./generator";
-export {
-  BiomesTerrainGenerator,
-  BiomesV2TerrainGenerator,
-  BIOME_GENERATOR_VARIANTS,
-  BIOME_V1_GENERATOR_VARIANT,
-  BIOME_V2_GENERATOR_VARIANT,
-  biomeNoiseTuningForGenerator,
-  default,
-} from "./generators";
+export { BiomesTerrainGenerator, default } from "./generator";

@@ -100,7 +100,7 @@ jobs:
               DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true \
               TICKRATE=40 \
               DEFAULT_WORLD_ID=lorahworld \
-              DEFAULT_TERRAIN_GENERATOR=biome_v2 \
+              DEFAULT_TERRAIN_GENERATOR=biome_v1 \
               DEFAULT_ATMOSPHERE=overworld \
               DEFAULT_MOB_SPAWNING=peaceful \
               ADMIN_UIDS="$SCREENSHOT_PLAYER_UID" \

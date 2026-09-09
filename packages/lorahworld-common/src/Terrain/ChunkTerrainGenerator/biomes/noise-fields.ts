@@ -1,10 +1,9 @@
 // noise-fields.ts
 //
-// The seeded noise fields every chunk of the biome generators is read from.
-// Each is a pure function of (seed, chunk coordinates, noise tuning), so
-// both sides of any chunk border agree on each other's values without
-// generating each other; the tuning (noise-tuning.ts) carries the octaves
-// of every field, which is all that separates biome_v1 from biome_v2:
+// The seeded noise fields every chunk of the biome generator is read from.
+// Each is a pure function of (seed, chunk coordinates), so both sides of
+// any chunk border agree on each other's values without generating each
+// other:
 //
 //   - elevation quantizes into height levels (ocean below 0, mountains
 //     from MOUNTAINS_MIN_HEIGHT_LEVEL up),
@@ -18,24 +17,26 @@
 import { fractalValueNoise2d } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import {
+  ELEVATION_NOISE_OCTAVES,
   HEIGHT_LEVEL_BAND_COUNT,
   MAX_LAND_HEIGHT_LEVEL,
   MIN_RAW_HEIGHT_LEVEL,
+  MOISTURE_NOISE_OCTAVES,
   MOISTURE_SEED_OFFSET,
   NOISE_CONTRAST,
   OCEAN_HEIGHT_LEVEL,
+  SPOOKINESS_NOISE_OCTAVES,
   SPOOKINESS_SEED_OFFSET,
   TEMPERATURE_LAPSE_PER_LEVEL,
+  TEMPERATURE_NOISE_OCTAVES,
   TEMPERATURE_SEED_OFFSET,
 } from "./constants";
-import type { IBiomeNoiseTuning } from "./noise-tuning";
 
 /** Quantized terrain height level for a chunk (deterministic in the seed) */
 export function biomeChunkHeightLevel(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): number {
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return 0;
@@ -44,7 +45,7 @@ export function biomeChunkHeightLevel(
     seed,
     chunk_x,
     chunk_y,
-    tuning.elevation,
+    ELEVATION_NOISE_OCTAVES,
   );
   // Stretch the contrast so oceans and peaks appear, then cut the result
   // into fixed-width bands. Only the floor is clamped: the stretched noise
@@ -64,13 +65,12 @@ export function chunkMoisture(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): number {
   return fractalValueNoise2d(
     (seed + MOISTURE_SEED_OFFSET) >>> 0,
     chunk_x,
     chunk_y,
-    tuning.moisture,
+    MOISTURE_NOISE_OCTAVES,
   );
 }
 
@@ -83,13 +83,12 @@ export function chunkSeaLevelTemperature(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): number {
   return fractalValueNoise2d(
     (seed + TEMPERATURE_SEED_OFFSET) >>> 0,
     chunk_x,
     chunk_y,
-    tuning.temperature,
+    TEMPERATURE_NOISE_OCTAVES,
   );
 }
 
@@ -103,14 +102,10 @@ export function chunkTemperature(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): number {
-  const level = Math.max(
-    0,
-    biomeChunkHeightLevel(seed, chunk_x, chunk_y, tuning),
-  );
+  const level = Math.max(0, biomeChunkHeightLevel(seed, chunk_x, chunk_y));
   return (
-    chunkSeaLevelTemperature(seed, chunk_x, chunk_y, tuning) -
+    chunkSeaLevelTemperature(seed, chunk_x, chunk_y) -
     level * TEMPERATURE_LAPSE_PER_LEVEL
   );
 }
@@ -120,12 +115,11 @@ export function chunkSpookiness(
   seed: number,
   chunk_x: number,
   chunk_y: number,
-  tuning: IBiomeNoiseTuning,
 ): number {
   return fractalValueNoise2d(
     (seed + SPOOKINESS_SEED_OFFSET) >>> 0,
     chunk_x,
     chunk_y,
-    tuning.spookiness,
+    SPOOKINESS_NOISE_OCTAVES,
   );
 }

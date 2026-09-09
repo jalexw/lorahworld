@@ -45,6 +45,9 @@ import {
 import {
   BIOME_IDS,
   BIOMES_TERRAIN_GENERATOR_ID,
+  BIOMES_V2_TERRAIN_GENERATOR_ID,
+  BIOME_V2_NOISE_SCALE,
+  BIOME_V2_NOISE_TUNING,
   DEFAULT_TERRAIN_GENERATOR_ID,
   FLAT_TERRAIN_GENERATOR_ID,
   HILLS_TERRAIN_GENERATOR_ID,
@@ -435,6 +438,22 @@ describe("terrain generator wiki stats", () => {
       resolveTerrainGenerator(BIOMES_TERRAIN_GENERATOR_ID),
     );
     expect(statValue(stats, "Biomes")).toBe(String(BIOME_IDS.length));
+    expect(statValue(stats, "Noise scale")).toBe("1×");
+    expect(statValue(stats, "Voxel decorations")).toBe("Yes");
+  });
+
+  test("the large biomes generator is the default and quotes its scale and noise periods", () => {
+    const generator = resolveTerrainGenerator(BIOMES_V2_TERRAIN_GENERATOR_ID);
+    expect(isDefaultTerrainGenerator(generator)).toBe(true);
+    const stats: WikiStat[] = buildTerrainGeneratorWikiStats(generator);
+    expect(statValue(stats, "Biomes")).toBe(String(BIOME_IDS.length));
+    expect(statValue(stats, "Noise scale")).toBe(
+      `${BIOME_V2_NOISE_SCALE}× Biomes`,
+    );
+    const hint = stats.find((stat) => stat.label === "Noise scale")?.hint;
+    expect(hint).toContain(
+      `elevation ${BIOME_V2_NOISE_TUNING.elevation.map((o) => o.period).join(" / ")} chunks`,
+    );
     expect(statValue(stats, "Voxel decorations")).toBe("Yes");
   });
 

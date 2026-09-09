@@ -14,6 +14,9 @@ import {
   TREE_KINDS,
   BIOMES_OCEAN_HEIGHT_LEVEL,
   BIOMES_TERRAIN_GENERATOR_ID,
+  BIOMES_V2_TERRAIN_GENERATOR_ID,
+  BIOME_V2_NOISE_SCALE,
+  biomeNoiseTuningForGenerator,
   DEFAULT_TERRAIN_GENERATOR_ID,
   FLAT_TERRAIN_GENERATOR_ID,
   HILLS_TERRAIN_GENERATOR_ID,
@@ -23,6 +26,7 @@ import {
   SPAWN_PLAZA_CHUNK_RADIUS,
   STONE_MIN_HEIGHT_LEVEL,
   type IChunkTerrainGenerator,
+  type INoiseOctave,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { TerrainGeneratorId } from "@lorahworld/common/Terrain/TerrainGeneratorId";
 import {
@@ -51,7 +55,36 @@ export function isTestWorldFixtureGenerator(
   return isTestWorldTerrainGeneratorId(generator.id);
 }
 
-/** Both noise generators keep the same flat area around the world origin. */
+/** "36 / 12 chunks": the periods of a noise field's octaves, largest first. */
+function noisePeriods(octaves: readonly INoiseOctave[]): string {
+  return `${octaves.map((octave) => octave.period).join(" / ")} chunks`;
+}
+
+/**
+ * How far a biome generator's features stretch: the periods of every noise
+ * field, and for the large-biomes generator its scale over the original.
+ */
+function biomeNoiseScaleStat(generator: IChunkTerrainGenerator): WikiStat {
+  const tuning = biomeNoiseTuningForGenerator(generator.id);
+  const scale =
+    generator.id === BIOMES_V2_TERRAIN_GENERATOR_ID
+      ? `${BIOME_V2_NOISE_SCALE}× Biomes`
+      : "1×";
+  return {
+    label: "Noise scale",
+    value: scale,
+    hint: tuning
+      ? "Noise periods, largest octave first — " +
+        `elevation ${noisePeriods(tuning.elevation)}, ` +
+        `moisture ${noisePeriods(tuning.moisture)}, ` +
+        `temperature ${noisePeriods(tuning.temperature)}, ` +
+        `spookiness ${noisePeriods(tuning.spookiness)}; ` +
+        "the wider the periods, the larger every ocean, mountain range and biome region"
+      : "The scale of this generator's noise features",
+  };
+}
+
+/** Every noise generator keeps the same flat area around the world origin. */
 function spawnPlazaStat(): WikiStat {
   return {
     label: "Spawn plaza radius",
@@ -157,6 +190,7 @@ export function buildTerrainGeneratorWikiStats(
       );
       break;
     case BIOMES_TERRAIN_GENERATOR_ID:
+    case BIOMES_V2_TERRAIN_GENERATOR_ID:
       stats.push(
         {
           label: "Biomes",
@@ -165,6 +199,7 @@ export function buildTerrainGeneratorWikiStats(
             .map((biome) => biome.display_name)
             .join(", "),
         },
+        biomeNoiseScaleStat(generator),
         {
           label: "Climates",
           value: "Cold, temperate, hot",

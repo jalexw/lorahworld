@@ -1,4 +1,4 @@
-import type { TerrainDefinition, TerrainType } from "@/Terrain";
+import type { TerrainDefinition, TerrainType } from "@/Terrain/Terrain";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";
 import generateUniqueTerrainId from "./generateUniqueTerrainId";
 

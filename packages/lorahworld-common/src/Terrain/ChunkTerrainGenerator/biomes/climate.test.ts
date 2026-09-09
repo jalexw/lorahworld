@@ -3,6 +3,7 @@ import { fractalValueNoise2d, hashStringToSeed } from "../noise";
 import {
   BIOME_DEFINITIONS,
   BIOME_IDS,
+  BIOME_V1_NOISE_TUNING,
   CLIMATE_BANDS,
   CHERRY_GROVE_MAX_SPOOKINESS,
   CLIMATE_LAND_BIOMES,
@@ -25,6 +26,8 @@ import {
 } from "./index";
 
 const SEED = hashStringToSeed("example");
+// The climate logic is the same at every scale; these run at biome_v1's.
+const TUNING = BIOME_V1_NOISE_TUNING;
 
 describe("biome climate", () => {
   it("bands temperature into cold / temperate / hot at the thresholds", () => {
@@ -71,9 +74,9 @@ describe("biome climate", () => {
     const spooky_pairs = new Set<string>();
     for (let x = -50; x <= 50; x++) {
       for (let y = -50; y <= 50; y++) {
-        const moisture = chunkMoisture(SEED, x, y);
-        const temperature = chunkSeaLevelTemperature(SEED, x, y);
-        const spookiness = chunkSpookiness(SEED, x, y);
+        const moisture = chunkMoisture(SEED, x, y, TUNING);
+        const temperature = chunkSeaLevelTemperature(SEED, x, y, TUNING);
+        const spookiness = chunkSpookiness(SEED, x, y, TUNING);
         expect(moisture).toBeGreaterThanOrEqual(0);
         expect(moisture).toBeLessThan(1);
         expect(temperature).toBeGreaterThanOrEqual(0);
@@ -97,14 +100,14 @@ describe("biome climate", () => {
   it("cools the temperature by the lapse rate for every level above sea level", () => {
     for (let x = -20; x <= 20; x++) {
       for (let y = -20; y <= 20; y++) {
-        const level = Math.max(0, biomeChunkHeightLevel(SEED, x, y));
-        expect(chunkTemperature(SEED, x, y)).toBeCloseTo(
-          chunkSeaLevelTemperature(SEED, x, y) -
+        const level = Math.max(0, biomeChunkHeightLevel(SEED, x, y, TUNING));
+        expect(chunkTemperature(SEED, x, y, TUNING)).toBeCloseTo(
+          chunkSeaLevelTemperature(SEED, x, y, TUNING) -
             level * TEMPERATURE_LAPSE_PER_LEVEL,
           9,
         );
-        expect(chunkClimateBand(SEED, x, y)).toBe(
-          climateBandForTemperature(chunkTemperature(SEED, x, y)),
+        expect(chunkClimateBand(SEED, x, y, TUNING)).toBe(
+          climateBandForTemperature(chunkTemperature(SEED, x, y, TUNING)),
         );
       }
     }
@@ -129,7 +132,7 @@ describe("biome climate", () => {
     for (let x = -80; x <= 80; x++) {
       for (let y = -80; y <= 80; y++) {
         if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue; // spawn plaza
-        const level = biomeChunkHeightLevel(SEED, x, y);
+        const level = biomeChunkHeightLevel(SEED, x, y, TUNING);
         const old = oldLevel(x, y);
         expect(level).toBeLessThanOrEqual(MAX_LAND_HEIGHT_LEVEL);
         if (old < OLD_MAX) {
@@ -147,9 +150,9 @@ describe("biome climate", () => {
   });
 
   it("is deterministic in the seed", () => {
-    expect(chunkTemperature(SEED, 12, -7)).toBe(chunkTemperature(SEED, 12, -7));
-    expect(chunkTemperature(SEED + 1, 12, -7)).not.toBe(
-      chunkTemperature(SEED, 12, -7),
+    expect(chunkTemperature(SEED, 12, -7, TUNING)).toBe(chunkTemperature(SEED, 12, -7, TUNING));
+    expect(chunkTemperature(SEED + 1, 12, -7, TUNING)).not.toBe(
+      chunkTemperature(SEED, 12, -7, TUNING),
     );
   });
 });

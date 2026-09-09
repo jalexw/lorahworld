@@ -1,7 +1,7 @@
 // climate.ts
 //
 // From the noise fields (noise-fields.ts) to a chunk's biome, as a pure
-// function of (seed, chunk coordinates):
+// function of (seed, chunk coordinates, noise tuning):
 //
 //   - the height level picks the ocean, shore and mountain biomes, which
 //     turn to ice, gravel and snow in a cold climate,
@@ -11,7 +11,7 @@
 //     that is not dry blossoms into cherry groves and spooky temperate land
 //     withers into dead forest; ordinary land follows the climate table.
 
-import { TERRAIN_DIRECTIONS } from "@/Terrain";
+import { TERRAIN_DIRECTIONS } from "@/Terrain/Terrain";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { neighbourChunkCoords } from "../chunk-border-helpers";
 import type { BiomeId } from "./biome-registry";
@@ -32,6 +32,7 @@ import {
   chunkSpookiness,
   chunkTemperature,
 } from "./noise-fields";
+import type { IBiomeNoiseTuning } from "./noise-tuning";
 
 export const CLIMATE_BANDS = ["cold", "temperate", "hot"] as const;
 export type ClimateBand = (typeof CLIMATE_BANDS)[number];
@@ -77,8 +78,11 @@ export function chunkSpookinessBand(
   seed: number,
   chunk_x: number,
   chunk_y: number,
+  tuning: IBiomeNoiseTuning,
 ): SpookinessBand {
-  return spookinessBandForSpookiness(chunkSpookiness(seed, chunk_x, chunk_y));
+  return spookinessBandForSpookiness(
+    chunkSpookiness(seed, chunk_x, chunk_y, tuning),
+  );
 }
 
 /** The climate band a chunk falls in (deterministic in the seed). */
@@ -86,8 +90,11 @@ export function chunkClimateBand(
   seed: number,
   chunk_x: number,
   chunk_y: number,
+  tuning: IBiomeNoiseTuning,
 ): ClimateBand {
-  return climateBandForTemperature(chunkTemperature(seed, chunk_x, chunk_y));
+  return climateBandForTemperature(
+    chunkTemperature(seed, chunk_x, chunk_y, tuning),
+  );
 }
 
 /**
@@ -104,16 +111,18 @@ export const CLIMATE_LAND_BIOMES: Readonly<
 };
 
 /**
- * The biome of a chunk. Pure in (seed, chunk coordinates): both sides of any
- * chunk border agree on each other's biome without generating each other.
+ * The biome of a chunk. Pure in (seed, chunk coordinates, tuning): both
+ * sides of any chunk border agree on each other's biome without generating
+ * each other.
  */
 export function chunkBiome(
   seed: number,
   chunk_x: number,
   chunk_y: number,
+  tuning: IBiomeNoiseTuning,
 ): BiomeId {
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
-  const cold = chunkClimateBand(seed, chunk_x, chunk_y) === "cold";
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y, tuning);
+  const cold = chunkClimateBand(seed, chunk_x, chunk_y, tuning) === "cold";
   if (level === OCEAN_HEIGHT_LEVEL) {
     return cold ? "frozen_ocean" : "ocean";
   }
@@ -126,18 +135,20 @@ export function chunkBiome(
   if (level <= BEACH_MAX_HEIGHT_LEVEL) {
     const touches_ocean = TERRAIN_DIRECTIONS.some((side): boolean => {
       const [nx, ny] = neighbourChunkCoords(chunk_x, chunk_y, side);
-      return biomeChunkHeightLevel(seed, nx, ny) === OCEAN_HEIGHT_LEVEL;
+      return (
+        biomeChunkHeightLevel(seed, nx, ny, tuning) === OCEAN_HEIGHT_LEVEL
+      );
     });
     if (touches_ocean) {
       return cold ? "stony_shore" : "beach";
     }
   }
-  const climate = chunkClimateBand(seed, chunk_x, chunk_y);
+  const climate = chunkClimateBand(seed, chunk_x, chunk_y, tuning);
   const moisture = moistureBandForMoisture(
-    chunkMoisture(seed, chunk_x, chunk_y),
+    chunkMoisture(seed, chunk_x, chunk_y, tuning),
   );
   if (climate === "temperate") {
-    const spookiness = chunkSpookinessBand(seed, chunk_x, chunk_y);
+    const spookiness = chunkSpookinessBand(seed, chunk_x, chunk_y, tuning);
     if (spookiness === "spooky") {
       return "dead_forest";
     }

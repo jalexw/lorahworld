@@ -1,6 +1,6 @@
 ---
 name: terrain
-description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the default biome_v1 with biomes, geological cliff layers, trees and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
+description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the biome generators biome_v1 and the default large-scale biome_v2 with biomes, geological cliff layers, trees and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
 ---
 
 # Terrain
@@ -17,7 +17,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`. |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts`, `trees.ts`, `decorations.ts`, `generator.ts`). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), and the biome generators `biome_v1` / `biome_v2` (default) — a barrel over the `biomes/` folder: `constants.ts` tuning, `noise-tuning.ts` the per-generator noise octaves, `noise-fields.ts` / `climate.ts` the noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts`, `trees.ts`, `decorations.ts`, `generator.ts` the factory, `generators.ts` the two registered variants. |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts` | Shared border sealing (cliff faces between height levels) and seeded noise / `hashLatticePoint`. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `../ChunkCoordinates/` | Chunk coordinate system (chunk y maps to world z). |
@@ -28,7 +28,31 @@ generated once. Each world runs the generator stored on its `worlds` row
 (falling back to `config.default_terrain_generator`), so existing worlds keep
 their generator when the default changes.
 
-## `biome_v1`
+## The biome generators: `biome_v1` and `biome_v2`
+
+One biome world at two scales. Every pure function of the `biomes/` module
+takes `(seed, chunk_x, chunk_y, [chunk_size,] tuning)`, where the
+`IBiomeNoiseTuning` (`noise-tuning.ts`) is the octaves of the four noise
+fields; `generator.ts` is `createBiomesTerrainGenerator(variant)` and
+`generators.ts` registers the two variants. `BIOME_V1_NOISE_TUNING` is the
+world's original octaves (`constants.ts`); `BIOME_V2_NOISE_TUNING` is the
+same octaves with every period multiplied by `BIOME_V2_NOISE_SCALE` (3), so
+oceans, mountain ranges and climate regions all stretch three times as far
+— at the original scale the median biome region was two chunks and two
+chunks in five bordered another biome, at 3× the median land region is
+15-25 chunks and about one chunk in six is on a border, with every biome
+still within a hundred chunks of spawn (`noise-tuning.test.ts` asserts
+the fragmentation drop). Scaling a period by k is exactly evaluating the
+original noise at (x / k, y / k), so v2 is v1 stretched, not a new world.
+`biome_v2` ("Large Biomes") is `DEFAULT_TERRAIN_GENERATOR_ID`; `biome_v1`
+stays registered because a world keeps the generator on its row, and
+**a new scale is always a new generator id**: retuning the elevation
+octaves in place would move the persisted heights of an existing world's
+unexplored chunks against its generated ones. A long-lived server moves to
+the new scale by deleting its default world (see the `worlds-and-admin`
+skill and `README.md`). `biomeNoiseTuningForGenerator(id)` gives the wiki
+each variant's periods. The rest of this section describes the shared
+world (periods quoted at `biome_v1`'s scale; `biome_v2` triples them).
 
 Four seeded noise fields decide each chunk (`biomes/noise-fields.ts`, cut
 into bands and a biome by `biomes/climate.ts`): elevation quantizes into
@@ -96,7 +120,9 @@ it whatever the climate.
 Changing the climate table or thresholds changes which biome an
 *ungenerated* chunk of an existing world gets (heights, and so cliffs, are
 untouched, so the seams are only cosmetic); generated chunks are persisted
-and keep what they have.
+and keep what they have. Changing any noise *octave* (a period or
+amplitude, in `constants.ts` or a tuning) moves heights too — do that as a
+new generator variant in `generators.ts` with its own id, never in place.
 
 ### Adding a biome
 
@@ -110,9 +136,11 @@ and keep what they have.
    `constants.ts`) and a band function in `climate.ts`.
 3. A new surface terrain type needs `TERRAIN_TYPES`, a recipe in the
    client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`.
-4. `BiomesTerrainGenerator.test.ts` requires every biome to appear in the
-   sample and every wooded biome to grow its trees; the wiki lists the
-   biomes and tree kinds from the registries.
+4. `BiomesTerrainGenerator.test.ts` runs every check against both
+   variants and requires every biome to appear within each variant's
+   sample radius (60 chunks for v1, 100 for v2) and every wooded biome to
+   grow its trees; the wiki lists the biomes and tree kinds from the
+   registries.
 
 ## Streaming and render distance
 
@@ -188,7 +216,7 @@ world is one fixture module (world + generator) plus a `registry.ts` entry.
 
 ## Adding a terrain generator
 
-1. Implement `IChunkTerrainGenerator` in `ChunkTerrainGenerator/<name>-terrain-generator.ts` with `display_name` / `description`; seal chunk borders with `chunk-border-helpers.ts`; keep generation per-chunk independent (trees/decorations must not cross into neighbouring chunks).
+1. Implement `IChunkTerrainGenerator` in `ChunkTerrainGenerator/<name>-terrain-generator.ts` with `display_name` / `description`; seal chunk borders with `chunk-border-helpers.ts`; keep generation per-chunk independent (trees/decorations must not cross into neighbouring chunks). A retuned biome world is a new `IBiomeGeneratorVariant` in `biomes/generators.ts` instead. Import terrain schemas from `@/Terrain/Terrain`, not the `@/Terrain` barrel — the barrel re-exports the generator registry, and the cycle breaks any test file that loads a generator module first.
 2. Register it in `registry.ts` (id must pass `TerrainGeneratorId.ts`'s schema).
 3. Add its wiki stats in `apps/lorahworld-client/src/components/docs/terrain-generator-wiki-stats.ts` (quote the generator's own tuning constants).
 4. Tests live beside the generator (`*.test.ts`); `GameTickTerrain.test.ts` covers streaming.

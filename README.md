@@ -305,7 +305,9 @@ terrain rather than being dropped at the lobby). That is the supported way
 to move a long-lived server off a legacy world: a server whose default world
 was generated with `hills_v1` keeps that generator forever (the generator is
 stored per world), so deleting the default world from "Manage Worlds"
-regenerates it with the current default generator (`biome_v1`).
+regenerates it with the current default generator (`biome_v2`, the
+large-scale biomes; a world generated with `biome_v1` keeps its smaller
+biomes until it is regenerated).
 
 ### Healthcheck endpoints
 

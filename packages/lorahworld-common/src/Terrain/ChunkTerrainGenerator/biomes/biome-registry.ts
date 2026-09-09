@@ -5,7 +5,7 @@
 // climate table in climate.ts picks a biome; everything downstream
 // (surfaces, cliff layers, trees, the wiki) reads it from here.
 
-import type { TerrainType } from "@/Terrain";
+import type { TerrainType } from "@/Terrain/Terrain";
 import type { TreeKind } from "./tree-shapes";
 
 export const BIOME_IDS = [

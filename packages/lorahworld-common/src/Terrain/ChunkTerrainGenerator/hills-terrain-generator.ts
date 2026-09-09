@@ -15,7 +15,7 @@ import {
   type TerrainDefinition,
   type TerrainDirection,
   type TerrainType,
-} from "@/Terrain";
+} from "@/Terrain/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { fractalValueNoise2d, type INoiseOctave } from "./noise";
 import type { IChunkTerrainGenerator } from "./IChunkTerrainGenerator";

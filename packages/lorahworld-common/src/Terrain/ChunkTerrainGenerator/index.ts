@@ -25,7 +25,17 @@ export {
 } from "./hills-terrain-generator";
 export {
   BiomesTerrainGenerator,
+  BiomesV2TerrainGenerator,
   BIOMES_TERRAIN_GENERATOR_ID,
+  BIOMES_V2_TERRAIN_GENERATOR_ID,
+  BIOME_GENERATOR_VARIANTS,
+  BIOME_V1_NOISE_TUNING,
+  BIOME_V2_NOISE_TUNING,
+  BIOME_V2_NOISE_SCALE,
+  biomeNoiseTuningForGenerator,
+  createBiomesTerrainGenerator,
+  scaleNoiseOctaves,
+  scaleBiomeNoiseTuning,
   BIOME_IDS,
   BIOME_DEFINITIONS,
   getBiomeDefinition,
@@ -74,6 +84,8 @@ export {
 } from "./biomes";
 export type {
   BiomeId,
+  IBiomeNoiseTuning,
+  IBiomeGeneratorVariant,
   IBiomeDefinition,
   IBiomeTreeRoll,
   ClimateBand,

@@ -1,8 +1,10 @@
 // constants.ts
 //
-// The tuning of the biome_v1 generator: its height range, the noise fields
-// (elevation, moisture, temperature) and the thresholds that cut those
-// fields into climates. Exported so the wiki can quote them.
+// The tuning of the biome generators: their height range, the noise fields
+// (elevation, moisture, temperature, spookiness) at biome_v1's scale —
+// biome_v2 reads the same octaves stretched by BIOME_V2_NOISE_SCALE, see
+// noise-tuning.ts — and the thresholds that cut those fields into climates.
+// Exported so the wiki can quote them.
 
 import type { INoiseOctave } from "../noise";
 
@@ -10,6 +12,12 @@ import type { INoiseOctave } from "../noise";
 // which (like base64url proper) rejects lengths of 4n+1 — hence "biome_v1"
 // (8 chars), not "biomes_v1" (9).
 export const BIOMES_TERRAIN_GENERATOR_ID = "biome_v1" as const;
+/**
+ * The same biomes at BIOME_V2_NOISE_SCALE times the scale (larger, calmer
+ * biome regions) — the default for new worlds. Existing worlds keep the
+ * generator stored on their row.
+ */
+export const BIOMES_V2_TERRAIN_GENERATOR_ID = "biome_v2" as const;
 
 /** All water is one level below the lowest land and stays flat */
 export const OCEAN_HEIGHT_LEVEL = -1 as const satisfies number;
@@ -37,9 +45,9 @@ export const MIN_RAW_HEIGHT_LEVEL = -2;
  */
 export const HEIGHT_LEVEL_BAND_COUNT = 11 as const satisfies number;
 
-// Elevation octaves are measured in chunks: the large octave shapes
-// continents and mountain ranges spanning many chunks, the small one adds
-// local ledges and cliffs.
+// Elevation octaves are measured in chunks (at biome_v1's scale): the large
+// octave shapes continents and mountain ranges spanning many chunks, the
+// small one adds local ledges and cliffs.
 export const ELEVATION_NOISE_OCTAVES: readonly INoiseOctave[] = [
   { period: 12, amplitude: 0.6 },
   { period: 4, amplitude: 0.4 },

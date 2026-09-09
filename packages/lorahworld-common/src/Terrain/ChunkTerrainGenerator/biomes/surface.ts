@@ -7,13 +7,14 @@ import {
   TERRAIN_DIRECTIONS,
   type SurfaceTerrainDefinition,
   type TerrainDirection,
-} from "@/Terrain";
+} from "@/Terrain/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS } from "./biome-registry";
+import type { IBiomeNoiseTuning } from "./noise-tuning";
 
 // Surface descriptors carry a placeholder id so they can be evaluated
 // geometrically before a real unique id is assigned.
@@ -21,8 +22,8 @@ const PLACEHOLDER_TERRAIN_ID = BLANK_EXAMPLE_UUID;
 
 /**
  * The walkable surface (flat or ramp) of a chunk, with a placeholder id.
- * Pure function of the seed and chunk coordinates, so neighbouring chunks
- * can be described without generating them. Ramp logic matches the hills
+ * Pure function of the seed, chunk coordinates and noise tuning, so
+ * neighbouring chunks can be described without generating them. Ramp logic matches the hills
  * generator: exactly one unambiguous climb of 1-2 levels becomes a ramp;
  * everything else stays flat and is sealed with layered cliff faces.
  */
@@ -31,9 +32,10 @@ export function describeBiomeChunkSurface(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  tuning: IBiomeNoiseTuning,
 ): SurfaceTerrainDefinition {
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
-  const biome = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y)];
+  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y, tuning);
+  const biome = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y, tuning)];
   const terrain_type = biome.surface;
   const base = {
     type: "terrain",
@@ -57,10 +59,10 @@ export function describeBiomeChunkSurface(
   }
 
   const neighbourLevels: Record<TerrainDirection, number> = {
-    north: biomeChunkHeightLevel(seed, chunk_x, chunk_y - 1),
-    south: biomeChunkHeightLevel(seed, chunk_x, chunk_y + 1),
-    east: biomeChunkHeightLevel(seed, chunk_x + 1, chunk_y),
-    west: biomeChunkHeightLevel(seed, chunk_x - 1, chunk_y),
+    north: biomeChunkHeightLevel(seed, chunk_x, chunk_y - 1, tuning),
+    south: biomeChunkHeightLevel(seed, chunk_x, chunk_y + 1, tuning),
+    east: biomeChunkHeightLevel(seed, chunk_x + 1, chunk_y, tuning),
+    west: biomeChunkHeightLevel(seed, chunk_x - 1, chunk_y, tuning),
   };
 
   const rampDirections = TERRAIN_DIRECTIONS.filter((direction): boolean => {

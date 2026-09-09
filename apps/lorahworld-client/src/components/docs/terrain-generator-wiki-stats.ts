@@ -14,6 +14,10 @@ import {
   TREE_KINDS,
   BIOMES_OCEAN_HEIGHT_LEVEL,
   BIOMES_TERRAIN_GENERATOR_ID,
+  ELEVATION_NOISE_OCTAVES,
+  MOISTURE_NOISE_OCTAVES,
+  SPOOKINESS_NOISE_OCTAVES,
+  TEMPERATURE_NOISE_OCTAVES,
   DEFAULT_TERRAIN_GENERATOR_ID,
   FLAT_TERRAIN_GENERATOR_ID,
   HILLS_TERRAIN_GENERATOR_ID,
@@ -23,6 +27,7 @@ import {
   SPAWN_PLAZA_CHUNK_RADIUS,
   STONE_MIN_HEIGHT_LEVEL,
   type IChunkTerrainGenerator,
+  type INoiseOctave,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { TerrainGeneratorId } from "@lorahworld/common/Terrain/TerrainGeneratorId";
 import {
@@ -49,6 +54,11 @@ export function isTestWorldFixtureGenerator(
   generator: IChunkTerrainGenerator,
 ): boolean {
   return isTestWorldTerrainGeneratorId(generator.id);
+}
+
+/** "36 / 12 chunks": the periods of a noise field's octaves, largest first. */
+function noisePeriods(octaves: readonly INoiseOctave[]): string {
+  return `${octaves.map((octave) => octave.period).join(" / ")} chunks`;
 }
 
 /** Both noise generators keep the same flat area around the world origin. */
@@ -164,6 +174,15 @@ export function buildTerrainGeneratorWikiStats(
           hint: listBiomeDefinitions()
             .map((biome) => biome.display_name)
             .join(", "),
+        },
+        {
+          label: "Noise periods",
+          value: `Elevation ${noisePeriods(ELEVATION_NOISE_OCTAVES)}`,
+          hint:
+            "Largest octave first; the wider the periods, the larger every ocean, mountain range and biome region — " +
+            `moisture ${noisePeriods(MOISTURE_NOISE_OCTAVES)}, ` +
+            `temperature ${noisePeriods(TEMPERATURE_NOISE_OCTAVES)}, ` +
+            `spookiness ${noisePeriods(SPOOKINESS_NOISE_OCTAVES)}`,
         },
         {
           label: "Climates",

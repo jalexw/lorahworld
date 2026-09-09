@@ -48,6 +48,8 @@ const blockDefinitionSchema = createWorldBlockDefinitionSchema(z);
 const world_id = "example" as const;
 const SEED = hashStringToSeed(world_id);
 const CHUNK_SIZE = MockServerConfig.chunk_size;
+/** Every biome (and every tree kind) appears within this many chunks of spawn. */
+const EVERY_BIOME_CHUNK_RADIUS = 100;
 
 function makeContext(): IGenerateChunkTerrainContext {
   return {
@@ -129,9 +131,12 @@ describe("BiomesTerrainGenerator", () => {
   });
 
   it("produces every biome somewhere in the world", () => {
+    // Biome regions span tens of chunks, so the whole set needs a wide
+    // window; the wiki promises every biome within a hundred chunks.
     const seen = new Set<string>();
-    for (let x = -60; x <= 60 && seen.size < BIOME_IDS.length; x++) {
-      for (let y = -60; y <= 60 && seen.size < BIOME_IDS.length; y++) {
+    const R = EVERY_BIOME_CHUNK_RADIUS;
+    for (let x = -R; x <= R && seen.size < BIOME_IDS.length; x++) {
+      for (let y = -R; y <= R && seen.size < BIOME_IDS.length; y++) {
         seen.add(chunkBiome(SEED, x, y));
       }
     }
@@ -411,7 +416,16 @@ describe("BiomesTerrainGenerator", () => {
         expect(plans.every((plan) => plan.kind === trees!.kind)).toBe(true);
       }
     }
-    // Every wooded biome grows its trees somewhere in the sample
+    // Every wooded biome grows its trees somewhere in the world (planned,
+    // cheaply, over the wide window the biomes need)
+    const R = EVERY_BIOME_CHUNK_RADIUS;
+    for (let x = -R; x <= R; x++) {
+      for (let y = -R; y <= R; y++) {
+        if (planChunkTrees(SEED, x, y, CHUNK_SIZE).length > 0) {
+          biomesWithTrees.add(chunkBiome(SEED, x, y));
+        }
+      }
+    }
     for (const biome of BIOME_IDS) {
       if (BIOME_DEFINITIONS[biome].trees) {
         expect(biomesWithTrees.has(biome)).toBe(true);

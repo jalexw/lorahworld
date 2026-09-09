@@ -46,6 +46,7 @@ import {
   BIOME_IDS,
   BIOMES_TERRAIN_GENERATOR_ID,
   DEFAULT_TERRAIN_GENERATOR_ID,
+  ELEVATION_NOISE_OCTAVES,
   FLAT_TERRAIN_GENERATOR_ID,
   HILLS_TERRAIN_GENERATOR_ID,
   listTerrainGenerators,
@@ -435,6 +436,9 @@ describe("terrain generator wiki stats", () => {
       resolveTerrainGenerator(BIOMES_TERRAIN_GENERATOR_ID),
     );
     expect(statValue(stats, "Biomes")).toBe(String(BIOME_IDS.length));
+    expect(statValue(stats, "Noise periods")).toBe(
+      `Elevation ${ELEVATION_NOISE_OCTAVES.map((o) => o.period).join(" / ")} chunks`,
+    );
     expect(statValue(stats, "Voxel decorations")).toBe("Yes");
   });
 

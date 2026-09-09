@@ -39,6 +39,11 @@ export {
   COLD_MAX_TEMPERATURE,
   HOT_MIN_TEMPERATURE,
   TEMPERATURE_LAPSE_PER_LEVEL,
+  BIOME_NOISE_SCALE,
+  ELEVATION_NOISE_OCTAVES,
+  MOISTURE_NOISE_OCTAVES,
+  TEMPERATURE_NOISE_OCTAVES,
+  SPOOKINESS_NOISE_OCTAVES,
   // The biomes generator's height range clashes by name with the hills
   // generator's (exported above), so it is re-exported under aliased names.
   OCEAN_HEIGHT_LEVEL as BIOMES_OCEAN_HEIGHT_LEVEL,

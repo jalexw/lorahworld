@@ -30,6 +30,18 @@ their generator when the default changes.
 
 ## `biome_v1`
 
+Noise periods are in chunks and every field is the world's original tuning
+stretched `BIOME_NOISE_SCALE` (3) times (`constants.ts`): elevation
+36 / 12, moisture 42 / 15, temperature 54 / 18, spookiness 48 / 15. At the
+original scale the median biome region was two chunks and two chunks in
+five bordered a different biome — a patchwork; at 3× the median land
+region is 15-25 chunks, about one chunk in six sits on a border, and every
+biome still appears within a hundred chunks of spawn
+(`biomes/biome-scale.test.ts` guards the fragmentation,
+`BiomesTerrainGenerator.test.ts` the coverage). Scaling a period by k is
+exactly evaluating the original noise at (x / k, y / k), so the world is
+the old one stretched rather than a new design.
+
 Four seeded noise fields decide each chunk (`biomes/noise-fields.ts`, cut
 into bands and a biome by `biomes/climate.ts`): elevation quantizes into
 height levels (-2..`MAX_LAND_HEIGHT_LEVEL` = 16; below 0 is ocean — the
@@ -96,7 +108,11 @@ it whatever the climate.
 Changing the climate table or thresholds changes which biome an
 *ungenerated* chunk of an existing world gets (heights, and so cliffs, are
 untouched, so the seams are only cosmetic); generated chunks are persisted
-and keep what they have.
+and keep what they have. Changing a noise octave (a period, an amplitude
+or `BIOME_NOISE_SCALE`) moves heights too, so an existing world's
+unexplored chunks would no longer meet its generated ones: regenerate the
+world (delete it from Manage Worlds, see the `worlds-and-admin` skill)
+after such a change.
 
 ### Adding a biome
 
@@ -110,9 +126,9 @@ and keep what they have.
    `constants.ts`) and a band function in `climate.ts`.
 3. A new surface terrain type needs `TERRAIN_TYPES`, a recipe in the
    client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`.
-4. `BiomesTerrainGenerator.test.ts` requires every biome to appear in the
-   sample and every wooded biome to grow its trees; the wiki lists the
-   biomes and tree kinds from the registries.
+4. `BiomesTerrainGenerator.test.ts` requires every biome to appear within
+   a hundred chunks of spawn and every wooded biome to grow its trees; the
+   wiki lists the biomes and tree kinds from the registries.
 
 ## Streaming and render distance
 

@@ -7,6 +7,7 @@ import {
   CHERRY_GROVE_MAX_SPOOKINESS,
   CLIMATE_LAND_BIOMES,
   COLD_MAX_TEMPERATURE,
+  ELEVATION_NOISE_OCTAVES,
   DEAD_FOREST_MIN_SPOOKINESS,
   HOT_MIN_TEMPERATURE,
   MOISTURE_BANDS,
@@ -69,8 +70,10 @@ describe("biome climate", () => {
   it("keeps the noise fields in [0, 1) and independent of each other", () => {
     const pairs = new Set<string>();
     const spooky_pairs = new Set<string>();
-    for (let x = -50; x <= 50; x++) {
-      for (let y = -50; y <= 50; y++) {
+    // Climate regions span tens of chunks: sample wide enough to meet
+    // every combination
+    for (let x = -150; x <= 150; x++) {
+      for (let y = -150; y <= 150; y++) {
         const moisture = chunkMoisture(SEED, x, y);
         const temperature = chunkSeaLevelTemperature(SEED, x, y);
         const spookiness = chunkSpookiness(SEED, x, y);
@@ -110,16 +113,13 @@ describe("biome climate", () => {
     }
   });
 
-  it("keeps every level below the old ceiling of 8 exactly where it was, and lets peaks climb past it", () => {
+  it("keeps every level below the old ceiling of 8 on the eleven-band mapping, and lets peaks climb past it", () => {
     // The generator's original mapping: eleven bands over -2..8 with the
     // stretched noise clamped, so everything above the eleventh band was
     // one flat plateau at level 8.
     const OLD_MAX = 8;
     const oldLevel = (x: number, y: number): number => {
-      const noise = fractalValueNoise2d(SEED, x, y, [
-        { period: 12, amplitude: 0.6 },
-        { period: 4, amplitude: 0.4 },
-      ]);
+      const noise = fractalValueNoise2d(SEED, x, y, ELEVATION_NOISE_OCTAVES);
       const shaped = Math.min(Math.max((noise - 0.5) * 2.4 + 0.5, 0), 0.999999);
       const level = Math.floor(shaped * 11) - 2;
       return level < 0 ? OCEAN_HEIGHT_LEVEL : Math.min(level, OLD_MAX);

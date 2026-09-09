@@ -11,7 +11,7 @@
 //     that is not dry blossoms into cherry groves and spooky temperate land
 //     withers into dead forest; ordinary land follows the climate table.
 
-import { TERRAIN_DIRECTIONS } from "@/Terrain/Terrain";
+import { TERRAIN_DIRECTIONS } from "@/Terrain";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { neighbourChunkCoords } from "../chunk-border-helpers";
 import type { BiomeId } from "./biome-registry";

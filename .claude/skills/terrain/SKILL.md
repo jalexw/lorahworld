@@ -204,7 +204,7 @@ world is one fixture module (world + generator) plus a `registry.ts` entry.
 
 ## Adding a terrain generator
 
-1. Implement `IChunkTerrainGenerator` in `ChunkTerrainGenerator/<name>-terrain-generator.ts` with `display_name` / `description`; seal chunk borders with `chunk-border-helpers.ts`; keep generation per-chunk independent (trees/decorations must not cross into neighbouring chunks). Import terrain schemas from `@/Terrain/Terrain`, not the `@/Terrain` barrel — the barrel re-exports the generator registry, and that cycle breaks any test file that loads a generator module first.
+1. Implement `IChunkTerrainGenerator` in `ChunkTerrainGenerator/<name>-terrain-generator.ts` with `display_name` / `description`; seal chunk borders with `chunk-border-helpers.ts`; keep generation per-chunk independent (trees/decorations must not cross into neighbouring chunks).
 2. Register it in `registry.ts` (id must pass `TerrainGeneratorId.ts`'s schema).
 3. Add its wiki stats in `apps/lorahworld-client/src/components/docs/terrain-generator-wiki-stats.ts` (quote the generator's own tuning constants).
 4. Tests live beside the generator (`*.test.ts`); `GameTickTerrain.test.ts` covers streaming.

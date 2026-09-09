@@ -18,7 +18,7 @@ import {
   TERRAIN_DIRECTIONS,
   type SurfaceTerrainDefinition,
   type TerrainDefinition,
-} from "@/Terrain/Terrain";
+} from "@/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import generateUniqueTerrainId from "@/Terrain/ChunkTerrainGenerator/generateUniqueTerrainId";

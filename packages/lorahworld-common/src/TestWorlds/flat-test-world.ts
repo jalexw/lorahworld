@@ -5,7 +5,7 @@
 // tests of mechanics that want terrain out of the picture entirely (movement,
 // combat, block building on level ground).
 
-import type { TerrainDefinition } from "@/Terrain/Terrain";
+import type { TerrainDefinition } from "@/Terrain";
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import generateUniqueTerrainId from "@/Terrain/ChunkTerrainGenerator/generateUniqueTerrainId";
 import type { ITestWorldDefinition } from "./ITestWorldDefinition";

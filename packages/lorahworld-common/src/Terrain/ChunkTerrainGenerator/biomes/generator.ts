@@ -5,7 +5,7 @@
 // deep with STONE below), and the chunk's trees and ground decorations as
 // voxel blocks.
 
-import { TERRAIN_DIRECTIONS, type TerrainDefinition } from "@/Terrain/Terrain";
+import { TERRAIN_DIRECTIONS, type TerrainDefinition } from "@/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import {
   blockCellKey,

@@ -1,6 +1,6 @@
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ChunkCoordinates } from "@/ChunkCoordinates";
-import type { TerrainDefinition } from "@/Terrain/Terrain";
+import type { TerrainDefinition } from "@/Terrain";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
 

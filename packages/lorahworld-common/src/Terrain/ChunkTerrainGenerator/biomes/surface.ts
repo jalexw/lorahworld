@@ -7,7 +7,7 @@ import {
   TERRAIN_DIRECTIONS,
   type SurfaceTerrainDefinition,
   type TerrainDirection,
-} from "@/Terrain/Terrain";
+} from "@/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";

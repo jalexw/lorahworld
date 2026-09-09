@@ -10,7 +10,7 @@ import {
   type CliffTerrainDefinition,
   type SurfaceTerrainDefinition,
   type TerrainDirection,
-} from "@/Terrain/Terrain";
+} from "@/Terrain";
 import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
 
 export interface IChunkBorderSegment {

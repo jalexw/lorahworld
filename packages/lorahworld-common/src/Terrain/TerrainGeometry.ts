@@ -9,7 +9,7 @@ import {
   type CliffTerrainDefinition,
   type SurfaceTerrainDefinition,
   type TerrainDefinition,
-} from "@/Terrain/Terrain";
+} from "@/Terrain";
 
 /** World units of elevation per terrain height level */
 export const TERRAIN_HEIGHT_STEP = 1 as const satisfies number;

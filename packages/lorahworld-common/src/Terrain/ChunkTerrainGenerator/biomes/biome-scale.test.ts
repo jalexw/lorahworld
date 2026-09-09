@@ -1,13 +1,16 @@
 import { describe, it, expect } from "bun:test";
-import { hashStringToSeed } from "../noise";
-import { chunkBiome } from "./climate";
+// Imported through the ChunkTerrainGenerator barrel so the generator
+// registry loads before the generator modules (which import the @/Terrain
+// barrel that re-exports the registry) when this file runs on its own.
 import {
   BIOME_NOISE_SCALE,
+  chunkBiome,
   ELEVATION_NOISE_OCTAVES,
+  hashStringToSeed,
   MOISTURE_NOISE_OCTAVES,
   SPOOKINESS_NOISE_OCTAVES,
   TEMPERATURE_NOISE_OCTAVES,
-} from "./constants";
+} from "@/Terrain/ChunkTerrainGenerator";
 
 const SEED = hashStringToSeed("example");
 

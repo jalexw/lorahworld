@@ -128,7 +128,28 @@ export interface IBlockTypeDefinition {
    * dig out.
    */
   readonly hardness: number;
+  /**
+   * How much larger (or smaller) than its shape's authored geometry the
+   * block is drawn, as a uniform multiplier; omitted means `1`. Purely
+   * presentation, like `shape`: the client scales each instance about its
+   * anchor (the cell floor for the standing shapes) so a shrub authored to
+   * fit its cell can be shown at a more imposing size. Collision, placement,
+   * breaking and persistence stay on the one-cell block grid regardless —
+   * meant for the non-solid decorations, whose foliage may spill a little
+   * into neighbouring cells without anyone bumping into it.
+   */
+  readonly display_scale?: number;
 }
+
+/** The uniform multiplier a block type is drawn at (see `display_scale`). */
+export const DEFAULT_BLOCK_DISPLAY_SCALE = 1 as const satisfies number;
+
+/**
+ * The bushes are authored to fit their cell (about half a block tall) and
+ * read as scrub at that size; drawn this much larger they stand nearly a
+ * block tall, a proper shrub you notice from across the meadow.
+ */
+export const BUSH_DISPLAY_SCALE = 1.6 as const satisfies number;
 
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts and
@@ -214,6 +235,7 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: false,
     material: "foliage",
     hardness: 0,
+    display_scale: BUSH_DISPLAY_SCALE,
   },
   BERRY_BUSH: {
     block_type: "BERRY_BUSH",
@@ -224,6 +246,7 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: false,
     material: "foliage",
     hardness: 0,
+    display_scale: BUSH_DISPLAY_SCALE,
   },
   SNOW: {
     block_type: "SNOW",
@@ -336,6 +359,17 @@ export function getBlockTypeDefinition(
     throw new Error(`Unknown block type: ${block_type}`);
   }
   return definition;
+}
+
+/**
+ * The uniform scale a block type's instances are drawn at:
+ * its `display_scale`, or {@link DEFAULT_BLOCK_DISPLAY_SCALE} when unset.
+ */
+export function getBlockDisplayScale(block_type: BlockType): number {
+  return (
+    getBlockTypeDefinition(block_type).display_scale ??
+    DEFAULT_BLOCK_DISPLAY_SCALE
+  );
 }
 
 export function listBlockTypeDefinitions(): IBlockTypeDefinition[] {

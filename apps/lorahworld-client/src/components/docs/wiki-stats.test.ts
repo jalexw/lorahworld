@@ -62,6 +62,19 @@ import {
   mobWikiAnchorId,
 } from "./mob-wiki-stats";
 import {
+  buildStructureWikiStats,
+  countStructureBlocks,
+  describeStructureBiomes,
+  describeStructureGarrison,
+  listGarrisonOnlyMobTypes,
+  listStructuresGarrisonedBy,
+  structureWikiAnchorId,
+} from "./structure-wiki-stats";
+import {
+  getStructureDefinition,
+  listStructureDefinitions,
+} from "@lorahworld/common/Structures";
+import {
   BRIDGE_TEST_WORLD_GENERATOR_ID,
   BRIDGE_TEST_WORLD_ID,
   listTestWorldTerrainGenerators,
@@ -359,6 +372,25 @@ describe("mob wiki stats", () => {
     expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
     expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
     expect(mobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 14);
+    // The evil wizard only ever guards a wizard totem
+    expect(mobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
+  });
+
+  test("garrison-only mobs document where they spawn instead of a share, and ranged mobs their projectile", () => {
+    const wizard = buildMobWikiStats(getMobTypeDefinition("evil_wizard"));
+    expect(wizard.find((stat) => stat.label === "Spawns at")?.value).toBe("Wizard Totem");
+    expect(wizard.some((stat) => stat.label === "Spawn share")).toBeFalse();
+    expect(wizard.find((stat) => stat.label === "Ranged attack")?.value).toBe(
+      "Fireball projectile",
+    );
+    expect(wizard.some((stat) => stat.label === "Projectile damage")).toBeTrue();
+    expect(listGarrisonOnlyMobTypes().map((mob) => mob.mob_type_id)).toEqual(["evil_wizard"]);
+    expect(listStructuresGarrisonedBy("goblin").map((s) => s.structure_id)).toEqual([
+      "goblin_camp",
+    ]);
+    const goblin = buildMobWikiStats(getMobTypeDefinition("goblin"));
+    expect(goblin.some((stat) => stat.label === "Spawn share")).toBeTrue();
+    expect(goblin.some((stat) => stat.label === "Attack range")).toBeTrue();
   });
 
   test("every mob type in the registry documents itself", () => {
@@ -492,5 +524,39 @@ describe("buildAtmosphereWikiStats", () => {
     expect(statValue(clear, "Precipitation")).toBe("None");
     expect(statValue(clear, "Overcast")).toBe("0%");
     expect(weatherConditionWikiAnchorId("rain")).toBe("weather-rain");
+  });
+});
+
+describe("structure wiki stats", () => {
+  test("every structure documents its garrison, trigger radius, blocks and biomes", () => {
+    for (const definition of listStructureDefinitions()) {
+      const stats = buildStructureWikiStats(definition);
+      const labels = stats.map((stat) => stat.label);
+      expect(labels).toEqual([
+        "Garrison",
+        "Trigger radius",
+        "Respawn time",
+        "Footprint",
+        "Built from",
+        "Found in",
+      ]);
+      expect(describeStructureBiomes(definition.structure_id)).not.toBe("");
+      expect(structureWikiAnchorId(definition.structure_id)).toBe(
+        `structure-${definition.structure_id}`,
+      );
+      const counted = countStructureBlocks(definition).reduce((sum, b) => sum + b.count, 0);
+      expect(counted).toBe(definition.blocks.length);
+    }
+  });
+
+  test("the garrison and blocks are spelled out in words", () => {
+    expect(describeStructureGarrison(getStructureDefinition("goblin_camp"))).toBe("3 Goblins");
+    expect(describeStructureGarrison(getStructureDefinition("wizard_totem"))).toBe(
+      "2 Evil Wizards",
+    );
+    expect(countStructureBlocks(getStructureDefinition("goblin_camp"))[0]?.block_type).toBe(
+      "WOOD_LOG",
+    );
+    expect(describeStructureBiomes("goblin_camp")).toContain("Plains (5% of chunks)");
   });
 });

@@ -76,6 +76,11 @@ export {
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
+  planChunkStructures,
+  structureForRoll,
+  listBiomesBuildingStructure,
+  BIOME_STRUCTURE_CHANCES,
+  STRUCTURE_ORDER,
 } from "./biomes";
 export type {
   BiomeId,

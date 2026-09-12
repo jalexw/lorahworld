@@ -16,8 +16,8 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | `TerrainMap.ts` | In-memory chunk → terrain map. Lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` for persistence. |
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
-| `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`. |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts`, `trees.ts`, `decorations.ts`, `generator.ts`). |
+| `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`, optional `planChunkStructures` (the structures the chunk's blocks were built from, so the server can garrison them — see `world-structures`). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts`, `trees.ts`, `decorations.ts`, `structures.ts`, `generator.ts`). |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts` | Shared border sealing (cliff faces between height levels) and seeded noise / `hashLatticePoint`. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `../ChunkCoordinates/` | Chunk coordinate system (chunk y maps to world z). |
@@ -104,6 +104,13 @@ in forests, dead bushes in deserts, savannas and tundra, loose stones on
 shores and mountains; berry bushes — the first food — grow wherever bushes
 do, rarer than plain ones. The spawn plaza stays flat grass with nothing on
 it whatever the climate.
+
+Structures (goblin camps, wizard totems — `biomes/structures.ts`,
+`BIOME_STRUCTURE_CHANCES`, `planChunkStructures`) are rolled at most one
+per flat chunk, anchored their `clear_radius` in from the chunk edges, and
+emitted first by `generateChunkBlocks`; trees rooted in a structure's
+clearing and decorations inside it are dropped, while their planners keep
+rolling exactly as before so nothing else moves. See `world-structures`.
 
 Changing the climate table or thresholds changes which biome an
 *ungenerated* chunk of an existing world gets (heights, and so cliffs, are

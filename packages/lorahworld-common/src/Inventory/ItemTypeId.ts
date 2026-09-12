@@ -13,7 +13,9 @@
  * eaten to slowly mend wounds — and the blocks of the colder and hotter
  * climates: snow, ice and gravel, the desert cactus and the dead bush, and
  * the logs and leaves of the pine, acacia, jungle and cherry trees, and the
- * grey dead log of the dead forests.
+ * grey dead log of the dead forests — and the structure blocks, the
+ * campfire and the wizard totem, that the world's goblin camps and wizard
+ * totems are built from.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -54,6 +56,8 @@ export const itemTypeIds = [
   "acacia_leaves",
   "jungle_leaves",
   "cherry_leaves",
+  "campfire",
+  "wizard_totem",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

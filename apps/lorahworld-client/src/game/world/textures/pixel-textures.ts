@@ -489,6 +489,38 @@ const STONE_AXE_SPRITE: readonly string[] = [
   "................",
 ];
 
+// A campfire: two crossed charred logs over a ring of grey stones, flames
+// licking up in orange and yellow. Drawn here so the hotbar icon shares
+// the campfire block's palette.
+const CAMPFIRE_SPRITE: readonly string[] = [
+  "................",
+  "................",
+  ".......y........",
+  "......yy........",
+  "......yyo.......",
+  ".....oyyo.......",
+  ".....oyyoo..o...",
+  "....ooyyyo.oo...",
+  "...oooyyyooooo..",
+  "...ooooyyoooo...",
+  "..s.ooooooooo.s.",
+  ".ss.dLLdddLLd.ss",
+  ".sssdddLLLdddss.",
+  "..ssLLLdddLLLs..",
+  "....ssssssss....",
+  "................",
+];
+
+export function renderCampfireSprite(): IPixelImage {
+  return rasterizeSprite(CAMPFIRE_SPRITE, {
+    o: [224, 122, 34, 255], // flame
+    y: [255, 210, 74, 255], // flame core
+    d: [74, 49, 32, 255], // charred log
+    L: [110, 74, 36, 255], // log, lit side
+    s: [110, 106, 100, 255], // ring of stones
+  });
+}
+
 export function renderStoneAxeSprite(): IPixelImage {
   return rasterizeSprite(STONE_AXE_SPRITE, {
     w: [138, 90, 43, 255], // haft

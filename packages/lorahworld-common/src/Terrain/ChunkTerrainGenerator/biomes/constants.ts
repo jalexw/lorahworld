@@ -119,3 +119,4 @@ export const TEMPERATURE_SEED_OFFSET = 0x7e4d_c01d;
 export const SPOOKINESS_SEED_OFFSET = 0x5b00_c1e5;
 export const TREE_SEED_OFFSET = 0x7ee5_eed5;
 export const DECORATION_SEED_OFFSET = 0x0dec_0a7e;
+export const STRUCTURE_SEED_OFFSET = 0x57ac_7a1e;

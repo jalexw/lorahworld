@@ -1,9 +1,11 @@
 import {
+  getSpellDefinition,
   listMobTypeDefinitions,
   type MobTypeDefinition,
   type MobTypeId,
 } from "@lorahworld/common/Combat";
 import type { WikiStat } from "./wiki-stat-list";
+import { listStructuresGarrisonedBy } from "./structure-wiki-stats";
 import {
   formatDistance,
   formatNumber,
@@ -37,20 +39,51 @@ export function mobDamagePerSecond(definition: MobTypeDefinition): number {
   return definition.attack_damage / definition.attack_cooldown_seconds;
 }
 
+/**
+ * Where a mob comes from: the weighted ambient roll, or — for a type with
+ * no spawn weight — only as the garrison of the structures that post it.
+ */
+export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
+  const structures = listStructuresGarrisonedBy(definition.mob_type_id);
+  if (definition.spawn_weight <= 0 && structures.length > 0) {
+    return {
+      label: "Spawns at",
+      value: structures.map((structure) => structure.display_name).join(", "),
+      hint: "Never a random spawn: only appears to guard these structures",
+    };
+  }
+  return {
+    label: "Spawn share",
+    value: `${formatNumber(mobSpawnShare(definition) * 100, 0)}%`,
+    hint: `Spawn weight ${definition.spawn_weight}`,
+  };
+}
+
 /** The stats the wiki shows for a mob type, straight from the registry. */
 export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
+  const ranged = definition.ranged_attack;
   return [
     { label: "Health", value: String(definition.max_health) },
     {
-      label: "Attack damage",
+      label: ranged ? "Projectile damage" : "Attack damage",
       value: String(definition.attack_damage),
       hint: `${formatNumber(mobDamagePerSecond(definition))} per second while in range`,
     },
-    {
-      label: "Attack range",
-      value: formatDistance(definition.attack_range),
-      hint: `Attacks every ${formatSeconds(definition.attack_cooldown_seconds)}`,
-    },
+    ...(ranged
+      ? [
+          {
+            label: "Ranged attack",
+            value: `${getSpellDefinition(ranged.spell_id).display_name} projectile`,
+            hint: `Fires from up to ${formatDistance(definition.attack_range)} away every ${formatSeconds(definition.attack_cooldown_seconds)}, and backs off from anyone closer than ${formatDistance(ranged.keep_distance)}`,
+          },
+        ]
+      : [
+          {
+            label: "Attack range",
+            value: formatDistance(definition.attack_range),
+            hint: `Attacks every ${formatSeconds(definition.attack_cooldown_seconds)}`,
+          },
+        ]),
     {
       label: "Aggro radius",
       value: formatDistance(definition.aggro_radius),
@@ -67,11 +100,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
       value: formatDistance(definition.hit_radius),
       hint: "How wide a target it is for swings and projectiles",
     },
-    {
-      label: "Spawn share",
-      value: `${formatNumber(mobSpawnShare(definition) * 100, 0)}%`,
-      hint: `Spawn weight ${definition.spawn_weight}`,
-    },
+    describeMobSpawn(definition),
   ];
 }
 

@@ -267,7 +267,7 @@ export default function postTickBroadcast({
             world: world_id,
             projectile_id: entry.projectile.projectile_id,
             projectile_type_id: entry.projectile.projectile_type_id,
-            owner_uid: entry.projectile.owner_uid,
+            owner: entry.projectile.owner,
             position: entry.projectile.position,
             velocity: entry.projectile.velocity,
             server_tick,

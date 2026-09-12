@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createCombatEntityRefSchema } from "./CombatEntityRef";
 
 export const projectileTypeIds = [
   "fireball",
@@ -43,14 +44,16 @@ export type ProjectileImpact = z.infer<typeof projectileImpactSchema>;
  * onto the projectile when it is spawned (from the casting spell's
  * definition) rather than looked up as it flies, so the flight simulation
  * is the same for every spell — and so a projectile launched by something
- * other than a spell would work unchanged.
+ * other than a player's spell (an evil wizard's fireball) works unchanged:
+ * the owner is whichever entity launched it, player or mob, and is the one
+ * entity the projectile can never strike.
  */
 export const serverProjectileStateSchema = z
   .object({
     projectile_id: z.string().uuid(),
     projectile_type_id: z.enum(projectileTypeIds),
-    /** The player who cast this projectile (immune to it). */
-    owner_uid: z.string().uuid(),
+    /** The entity (player or mob) that launched this projectile; immune to it. */
+    owner: createCombatEntityRefSchema(z),
     position: z.tuple([z.number(), z.number(), z.number()]),
     velocity: z.tuple([z.number(), z.number(), z.number()]),
     /** What striking an entity does, and by how much. */
@@ -64,7 +67,7 @@ export const serverProjectileStateSchema = z
   .required({
     projectile_id: true,
     projectile_type_id: true,
-    owner_uid: true,
+    owner: true,
     position: true,
     velocity: true,
     impact: true,

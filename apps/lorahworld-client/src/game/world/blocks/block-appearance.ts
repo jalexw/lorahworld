@@ -11,6 +11,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   Color,
+  ConeGeometry,
   DodecahedronGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -30,11 +31,17 @@ import {
   BERRY_COLOR,
   BLOCK_TYPE_COLORS,
   BUSH_FOLIAGE_COLOR,
+  CAMPFIRE_FLAME_COLOR,
+  CAMPFIRE_FLAME_CORE_COLOR,
+  CAMPFIRE_FLAME_EMISSIVE_INTENSITY,
+  CAMPFIRE_LOG_COLOR,
+  CAMPFIRE_STONE_COLOR,
   ICE_OPACITY,
   LEAVES_OPACITY,
   PORTAL_EMISSIVE_COLOR,
   PORTAL_EMISSIVE_INTENSITY,
   PORTAL_OPACITY,
+  WIZARD_TOTEM_EMISSIVE_INTENSITY,
 } from "./block-colors";
 import {
   getBlockFaceTexture,
@@ -201,6 +208,85 @@ function createBushGeometry(berries: boolean): BufferGeometry {
   return merged;
 }
 
+/** The campfire's logs: two charred lengths crossed on the ground. */
+const CAMPFIRE_LOG_LENGTH = 0.66;
+const CAMPFIRE_LOG_THICKNESS = 0.11;
+
+/** How many stones ring the fire, and how far out they sit. */
+const CAMPFIRE_STONE_COUNT = 7;
+const CAMPFIRE_STONE_RING_RADIUS = 0.4;
+const CAMPFIRE_STONE_RADIUS = 0.075;
+
+/** The flames: a tall core tongue and two shorter ones leaning off it. */
+const CAMPFIRE_FLAMES = [
+  { radius: 0.16, height: 0.5, at: [0, 0] },
+  { radius: 0.1, height: 0.32, at: [0.11, -0.06] },
+  { radius: 0.09, height: 0.28, at: [-0.1, 0.08] },
+] as const;
+/** How high above the ground the flames rise from (the top of the logs). */
+const CAMPFIRE_FLAME_BASE_Y = 0.1;
+
+/**
+ * Geometry group indices of the campfire: everything vertex-coloured and
+ * matte first, then the flames, which get their own self-lit material.
+ */
+export const CAMPFIRE_BODY_GROUP = 0;
+export const CAMPFIRE_FLAME_GROUP = 1;
+
+/**
+ * A campfire: two charred logs crossed on the cell floor inside a ring of
+ * small stones, with tongues of flame rising from the crossing. Merged
+ * into one geometry of two groups (the matte body, the emissive flames)
+ * so an instanced mesh draws a whole camp in two draw calls. Everything
+ * stays inside the unit cell footprint and on or above the floor.
+ */
+function createCampfireGeometry(): BufferGeometry {
+  const body: BufferGeometry[] = [];
+  for (const yaw of [Math.PI / 4, -Math.PI / 4]) {
+    // Non-indexed like the polyhedra, so the parts can be merged
+    const log = new BoxGeometry(
+      CAMPFIRE_LOG_THICKNESS,
+      CAMPFIRE_LOG_THICKNESS,
+      CAMPFIRE_LOG_LENGTH,
+    ).toNonIndexed();
+    log.translate(0, CAMPFIRE_LOG_THICKNESS / 2, 0);
+    log.rotateY(yaw);
+    body.push(paintGeometry(log, CAMPFIRE_LOG_COLOR));
+  }
+  for (let i = 0; i < CAMPFIRE_STONE_COUNT; i++) {
+    const angle = (i / CAMPFIRE_STONE_COUNT) * Math.PI * 2;
+    const stone = new DodecahedronGeometry(CAMPFIRE_STONE_RADIUS, 0);
+    stone.scale(1, 0.6, 1);
+    // Resting on the ground: the squashed stone's lowest point is 0.6r down
+    stone.translate(
+      Math.sin(angle) * CAMPFIRE_STONE_RING_RADIUS,
+      CAMPFIRE_STONE_RADIUS * 0.6,
+      Math.cos(angle) * CAMPFIRE_STONE_RING_RADIUS,
+    );
+    body.push(paintGeometry(stone, CAMPFIRE_STONE_COLOR));
+  }
+  const flames: BufferGeometry[] = CAMPFIRE_FLAMES.map(({ radius, height, at }, index) => {
+    const flame = new ConeGeometry(radius, height, 6).toNonIndexed();
+    flame.translate(at[0], CAMPFIRE_FLAME_BASE_Y + height / 2, at[1]);
+    return paintGeometry(
+      flame,
+      index === 0 ? CAMPFIRE_FLAME_CORE_COLOR : CAMPFIRE_FLAME_COLOR,
+    );
+  });
+  const mergedBody = mergeGeometries(body, false);
+  const mergedFlames = mergeGeometries(flames, false);
+  if (!mergedBody || !mergedFlames) {
+    throw new Error("Failed to merge campfire geometries");
+  }
+  const merged = mergeGeometries([mergedBody, mergedFlames], true);
+  if (!merged) {
+    throw new Error("Failed to merge campfire geometry groups");
+  }
+  [...body, ...flames, mergedBody, mergedFlames].forEach((part) => part.dispose());
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 const geometries: Partial<Record<BlockShape, BufferGeometry>> = {};
 
 /**
@@ -227,6 +313,9 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "berry_bush":
         geometry = createBushGeometry(true);
         break;
+      case "campfire":
+        geometry = createCampfireGeometry();
+        break;
     }
     geometries[shape] = geometry;
   }
@@ -244,8 +333,10 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * authored) — one material per face where the faces differ, see
  * {@link BlockMaterial}; untextured ones (the portal) their flat colour;
  * plants their cut-out sprite; stones a flat-shaded rock grey; bushes their
- * baked-in vertex colours (foliage green, berry red). Ice is a little
- * translucent and glossy.
+ * baked-in vertex colours (foliage green, berry red); a campfire its
+ * vertex-coloured logs and stones plus a self-lit material for its flames
+ * (one per geometry group, see {@link CAMPFIRE_FLAME_GROUP}). Ice is a
+ * little translucent and glossy, and a wizard totem's runes glow.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -277,6 +368,26 @@ export function createBlockMaterial(
       flatShading: true,
     });
   }
+  if (shape === "campfire") {
+    const materials: MeshStandardMaterial[] = [];
+    materials[CAMPFIRE_BODY_GROUP] = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.95,
+      flatShading: true,
+    });
+    materials[CAMPFIRE_FLAME_GROUP] = new MeshStandardMaterial({
+      vertexColors: true,
+      // The flames are lit by their own colour: white emissive scaled by
+      // the vertex colours through the (absent) emissive map is not a
+      // thing, so glow the flame colour and let the yellow core read
+      // brighter through its albedo.
+      emissive: new Color(CAMPFIRE_FLAME_COLOR),
+      emissiveIntensity: CAMPFIRE_FLAME_EMISSIVE_INTENSITY,
+      roughness: 1,
+      flatShading: true,
+    });
+    return materials;
+  }
   const isLeaves: boolean = isLeafBlockType(block_type);
   const isPortal: boolean = block_type === "PORTAL";
   const isIce: boolean = block_type === "ICE";
@@ -301,6 +412,13 @@ export function createBlockMaterial(
       // Self-lit so gateways glow through the night (see block-colors.ts)
       material.emissive = new Color(PORTAL_EMISSIVE_COLOR);
       material.emissiveIntensity = PORTAL_EMISSIVE_INTENSITY;
+    }
+    if (block_type === "WIZARD_TOTEM" && map) {
+      // The runes glow: the face texture doubles as the emissive map, so
+      // its bright runes shine and its dark stone does not
+      material.emissive = new Color("#FFFFFF");
+      material.emissiveMap = map;
+      material.emissiveIntensity = WIZARD_TOTEM_EMISSIVE_INTENSITY;
     }
     return material;
   };

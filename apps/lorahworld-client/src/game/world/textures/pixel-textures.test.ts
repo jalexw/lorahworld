@@ -138,7 +138,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs and cacti different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti and the wizard totem different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -148,6 +148,7 @@ describe("block textures", () => {
       "JUNGLE_LOG",
       "CHERRY_LOG",
       "DEAD_LOG",
+      "WIZARD_TOTEM",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");

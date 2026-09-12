@@ -8,13 +8,19 @@
 import {
   getPlayerHitboxCenterHeight,
   getPlayerHitboxRadius,
+  getSpellCastHeight,
 } from "./character-metrics";
 import { GOBLIN_APPEARANCE } from "./goblin-appearance";
+import { EVIL_WIZARD_APPEARANCE } from "./evil-wizard-appearance";
+import type { SpellId } from "./Spell";
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+import type { PlayerAppearanceDefinition } from "@/player/player-appearance-definition";
 
 export const mobTypeIds = [
   "slime",
   "imp",
   "goblin",
+  "evil_wizard",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
@@ -23,6 +29,23 @@ export function isMobTypeId(value: unknown): value is MobTypeId {
   return (
     typeof value === "string" && (mobTypeIds as readonly string[]).includes(value)
   );
+}
+
+/**
+ * A mob that fights at range: instead of a melee swing, an attack launches
+ * the named spell's projectile at the target (flying, bursting and drawn
+ * exactly like a player's cast of it), carrying the mob's `attack_damage`.
+ * The mob closes to its `attack_range`, then holds off — and backs away
+ * from anyone closer than `keep_distance`, so it is never a sitting duck
+ * for a melee rush.
+ */
+export interface IMobRangedAttack {
+  /** The spell whose projectile the mob launches (must be a projectile spell). */
+  readonly spell_id: SpellId;
+  /** Height above the mob's feet its projectiles leave from. */
+  readonly cast_height: number;
+  /** Closer than this and the mob retreats to keep its distance. */
+  readonly keep_distance: number;
 }
 
 export interface MobTypeDefinition {
@@ -46,8 +69,24 @@ export interface MobTypeDefinition {
   readonly hit_radius: number;
   /** Height above the mob's ground position of its hitbox centre. */
   readonly hitbox_center_height: number;
-  /** Relative chance of this type being picked when a mob spawns. */
+  /**
+   * Relative chance of this type being picked when the world spawns a mob
+   * near a player. `0` for mobs that only ever appear as a structure's
+   * garrison (see @/Structures).
+   */
   readonly spawn_weight: number;
+  /**
+   * Set for mobs that fight at range (see {@link IMobRangedAttack}); a mob
+   * without it swings in melee at `attack_range`.
+   */
+  readonly ranged_attack?: IMobRangedAttack;
+  /**
+   * For mobs wearing the player character rig: the appearance the client
+   * draws them with, which their hitbox is derived from here.
+   */
+  readonly appearance?: PlayerAppearanceDefinition;
+  /** For rig-wearing mobs: the item drawn in the mob's hand. */
+  readonly held_item_type_id?: ItemTypeId;
 }
 
 export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
@@ -94,6 +133,31 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     hit_radius: getPlayerHitboxRadius(GOBLIN_APPEARANCE),
     hitbox_center_height: getPlayerHitboxCenterHeight(GOBLIN_APPEARANCE),
     spawn_weight: 4,
+    appearance: GOBLIN_APPEARANCE,
+  },
+  evil_wizard: {
+    mob_type_id: "evil_wizard",
+    display_name: "Evil Wizard",
+    max_health: 45,
+    move_speed: 4,
+    wander_speed: 1.5,
+    // The damage its fireballs carry (unscaled by any stat)
+    attack_damage: 14,
+    // How far it will lob a fireball
+    attack_range: 16,
+    attack_cooldown_seconds: 1.8,
+    aggro_radius: 18,
+    hit_radius: getPlayerHitboxRadius(EVIL_WIZARD_APPEARANCE),
+    hitbox_center_height: getPlayerHitboxCenterHeight(EVIL_WIZARD_APPEARANCE),
+    // Never a random spawn: wizards only appear at their totems
+    spawn_weight: 0,
+    ranged_attack: {
+      spell_id: "fireball",
+      cast_height: getSpellCastHeight(EVIL_WIZARD_APPEARANCE),
+      keep_distance: 6,
+    },
+    appearance: EVIL_WIZARD_APPEARANCE,
+    held_item_type_id: "fire_staff",
   },
 };
 

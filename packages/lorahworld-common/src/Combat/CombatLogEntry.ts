@@ -1,14 +1,8 @@
 import type { ServerProjectileState } from "./ServerProjectileState";
 import type { MobTypeId } from "./MobType";
+import type { TCombatEntityRef } from "./CombatEntityRef";
 
-/**
- * Reference to a damageable entity — either a player (by uid) or a mob (by
- * mob instance id). Used in combat log entries and the entityDamaged wire
- * event.
- */
-export type TCombatEntityRef =
-  | { kind: "player"; uid: string }
-  | { kind: "mob"; mob_id: string };
+export type { TCombatEntityRef } from "./CombatEntityRef";
 
 /**
  * Combat happenings recorded by the game state builder during a tick

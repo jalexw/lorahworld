@@ -9,6 +9,7 @@ import {
   BlocksRenderer,
   BlockPlacementPreview,
   BlockBreakingOverlay,
+  CampfireLights,
 } from "./blocks";
 
 function WorldRenderer(): ReactElement {
@@ -20,6 +21,7 @@ function WorldRenderer(): ReactElement {
       <BlocksRenderer />
       <BlockPlacementPreview />
       <BlockBreakingOverlay />
+      <CampfireLights />
       {grid && <WorldOriginPositionHelper />}
     </>
   );

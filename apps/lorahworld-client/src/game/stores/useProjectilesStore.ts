@@ -36,7 +36,7 @@ export const useProjectilesStore = create<ProjectilesStore>()(
           [event.projectile_id]: {
             projectile_id: event.projectile_id,
             projectile_type_id: event.projectile_type_id,
-            owner_uid: event.owner_uid,
+            owner: event.owner,
             position: event.position,
             velocity: event.velocity,
             server_tick: event.server_tick,

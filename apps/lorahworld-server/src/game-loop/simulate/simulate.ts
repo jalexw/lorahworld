@@ -77,11 +77,12 @@ function simulateWithCombatLog(
   /**
    * Combat: regenerate mana, pay out the health regeneration of eaten food,
    * run mob AI (wander/chase/attack), fly projectiles into whatever they
-   * hit, cull mobs that have been far from every player for a while, and
-   * top up the mob population (despawning first, so a freed slot can be
-   * refilled near whoever is actually playing). Players killed here are
-   * seen as dead by the next tick's spawn scheduling, reusing the existing
-   * respawn flow.
+   * hit, cull mobs that have been far from every player for a while, top
+   * up the mob population (despawning first, so a freed slot can be
+   * refilled near whoever is actually playing), and man the structures
+   * (goblin camps, wizard totems) players are approaching. Players killed
+   * here are seen as dead by the next tick's spawn scheduling, reusing the
+   * existing respawn flow.
    */
   newState.regenerateMana();
   newState.regenerateHealth();
@@ -89,6 +90,7 @@ function simulateWithCombatLog(
   newState.updateProjectiles();
   newState.maybeDespawnDistantMobs();
   newState.maybeSpawnMobs();
+  newState.maybeSpawnStructureGarrisons();
 
   /**
    * Weather: roll the current spell forward on the schedule the world's

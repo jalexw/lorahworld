@@ -28,6 +28,17 @@ export const serverMobStateSchema = z
      * near; once it is `MOB_DESPAWN_AFTER_SECONDS` old the mob despawns.
      */
     far_from_players_since_tick: z.number().nonnegative().int().optional(),
+    /**
+     * Where a structure's guard was posted. A mob with a home wanders no
+     * farther than `STRUCTURE_GUARD_LEASH_RADIUS` from it before heading
+     * back; chasing a player is never leashed.
+     */
+    home_position: z.tuple([z.number(), z.number(), z.number()]).optional(),
+    /**
+     * The structure site this mob garrisons (see `structure_sites` in the
+     * game state): its death counts towards clearing the site.
+     */
+    structure_site_key: z.string().optional(),
   })
   .required({
     mob_id: true,

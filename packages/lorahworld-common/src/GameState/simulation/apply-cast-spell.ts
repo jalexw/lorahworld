@@ -159,7 +159,7 @@ function launchSpellProjectile(
   const projectile: ServerProjectileState = {
     projectile_id: crypto.randomUUID(),
     projectile_type_id: projectileConfig.projectile_type_id,
-    owner_uid: uid,
+    owner: { kind: "player", uid },
     position: [
       movementData.position[0] + direction[0] * SPELL_CAST_FORWARD_OFFSET,
       movementData.position[1] +

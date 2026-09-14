@@ -19,6 +19,8 @@ import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
+import { createStructureSiteStateSchema } from "@/Structures/StructureSiteState";
+import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -45,6 +47,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_states: z.record(uuidSchema, serverPlayerStateSchema),
       player_last_death: z.record(uuidSchema, validServerTickSchema),
       terrain: TerrainMap.schema(z),
+      // the terrain generator the world is stored with; the simulation
+      // resolves it to find the structures near players (absent = the
+      // config's default generator)
+      terrain_generator: createTerrainGeneratorIdSchema(z).optional(),
       // voxel blocks on the world lattice (generated trees + player builds)
       blocks: createWorldBlockDataSchema(z),
       // uid => the block that player is currently breaking and how far along
@@ -61,6 +67,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       projectiles: z.record(uuidSchema, serverProjectileStateSchema),
       // server tick at which the world next tries to spawn a mob
       next_mob_spawn_tick: validServerTickSchema.optional(),
+      // structure site key => the garrison roused there (see @/Structures)
+      structure_sites: z.record(z.string(), createStructureSiteStateSchema(z)),
+      // server tick at which the world next looks for structures near players
+      next_structure_garrison_check_tick: validServerTickSchema.optional(),
       // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
       mob_spawning: createMobSpawningSettingSchema(z),
       // the world's mob despawning setting ('never' keeps mobs however far
@@ -102,6 +112,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_character_names: true,
       mobs: true,
       projectiles: true,
+      structure_sites: true,
       mob_spawning: true,
       mob_despawning: true,
       ground_friction: true,

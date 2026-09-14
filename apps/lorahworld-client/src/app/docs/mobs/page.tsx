@@ -18,11 +18,15 @@ import {
   MOB_SPAWN_MIN_RADIUS,
   type MobTypeDefinition,
 } from "@lorahworld/common/Combat";
+import Link from "next/link";
 import {
   buildMobWikiStats,
   DocsArticleHeader,
+  listGarrisonOnlyMobTypes,
+  listStructuresGarrisonedBy,
   MobPreview,
   mobWikiAnchorId,
+  structureWikiAnchorId,
   WikiStatList,
   type WikiStat,
 } from "@/components/docs";
@@ -36,6 +40,7 @@ function MobWikiEntry({
   definition: MobTypeDefinition;
 }): ReactElement {
   const stats: WikiStat[] = buildMobWikiStats(definition);
+  const structures = listStructuresGarrisonedBy(definition.mob_type_id);
 
   return (
     <Card id={mobWikiAnchorId(definition.mob_type_id)} className="scroll-mt-4">
@@ -46,6 +51,16 @@ function MobWikiEntry({
           <Badge variant="secondary">
             {definition.attack_damage} damage per hit
           </Badge>
+          {definition.ranged_attack && <Badge variant="outline">Ranged</Badge>}
+          {structures.map((structure) => (
+            <Link
+              key={structure.structure_id}
+              href={`/docs/structures#${structureWikiAnchorId(structure.structure_id)}`}
+              className="text-xs underline-offset-4 hover:underline"
+            >
+              Guards {structure.display_name}s
+            </Link>
+          ))}
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
             {definition.mob_type_id}
           </code>
@@ -64,6 +79,7 @@ function MobWikiEntry({
 
 export default function DocsMobsPage(): ReactElement {
   const mobs: readonly MobTypeDefinition[] = listMobTypeDefinitions();
+  const garrisonOnly: readonly MobTypeDefinition[] = listGarrisonOnlyMobTypes();
 
   return (
     <article className="flex flex-col gap-6">
@@ -75,8 +91,19 @@ export default function DocsMobsPage(): ReactElement {
           player — close enough to find you, far enough not to land on your
           head. Empty worlds spawn nothing. A mob wanders aimlessly until a
           player strays inside its aggro radius, then chases them down and
-          swings whenever it is in range and off cooldown. Which one spawns is
-          a weighted roll, so the rarer types show up less often.
+          swings whenever it is in range and off cooldown — or, for a ranged
+          mob, hurls a projectile and keeps its distance. Which one spawns is
+          a weighted roll, so the rarer types show up less often
+          {garrisonOnly.length > 0 && (
+            <>
+              ; {garrisonOnly.map((mob) => `${mob.display_name}s`).join(" and ")}{" "}
+              never spawn at random at all, only as the garrison of a{" "}
+              <Link href="/docs/structures" className="underline underline-offset-4">
+                structure
+              </Link>
+            </>
+          )}
+          .
         </p>
         <p className="text-sm text-muted-foreground">
           In the overworld, mobs do not follow you forever. One that has been

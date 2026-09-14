@@ -59,6 +59,8 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   acacia_leaves: () => <BlockItemModel block_type="ACACIA_LEAVES" />,
   jungle_leaves: () => <BlockItemModel block_type="JUNGLE_LEAVES" />,
   cherry_leaves: () => <BlockItemModel block_type="CHERRY_LEAVES" />,
+  campfire: () => <BlockItemModel block_type="CAMPFIRE" />,
+  wizard_totem: () => <BlockItemModel block_type="WIZARD_TOTEM" />,
   berries: BerriesModel,
 };
 

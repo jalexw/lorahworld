@@ -39,6 +39,8 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   ACACIA_LEAVES: "#708E36",
   JUNGLE_LEAVES: "#289634",
   CHERRY_LEAVES: "#EC9EBE",
+  CAMPFIRE: "#E07A22",
+  WIZARD_TOTEM: "#3E2A5A",
 };
 
 /**
@@ -63,3 +65,22 @@ export const ICE_OPACITY = 0.9 as const satisfies number;
 export const PORTAL_OPACITY = 0.75 as const satisfies number;
 export const PORTAL_EMISSIVE_COLOR = "#B24CFF" as const satisfies string;
 export const PORTAL_EMISSIVE_INTENSITY = 0.6 as const satisfies number;
+
+/**
+ * The campfire's parts, baked into its vertex colours: the charred logs,
+ * the ring of stones, and the flames — a two-tone blaze, the core drawn
+ * self-lit so a camp glows through the night (the campfire lights around
+ * the scene use the same flame colour).
+ */
+export const CAMPFIRE_LOG_COLOR = "#4A3120" as const satisfies string;
+export const CAMPFIRE_STONE_COLOR = "#6E6A64" as const satisfies string;
+export const CAMPFIRE_FLAME_COLOR = BLOCK_TYPE_COLORS.CAMPFIRE;
+export const CAMPFIRE_FLAME_CORE_COLOR = "#FFD24A" as const satisfies string;
+export const CAMPFIRE_FLAME_EMISSIVE_INTENSITY = 1.4 as const satisfies number;
+
+/**
+ * A wizard totem's runes glow: the face texture is fed back as its own
+ * emissive map at this intensity, so the bright runes shine through the
+ * dark while the stone between them stays dark.
+ */
+export const WIZARD_TOTEM_EMISSIVE_INTENSITY = 0.45 as const satisfies number;

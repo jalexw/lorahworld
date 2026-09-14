@@ -44,6 +44,10 @@ export const BLOCK_TYPES = [
   "ACACIA_LEAVES",
   "JUNGLE_LEAVES",
   "CHERRY_LEAVES",
+  // The structure blocks: what the goblin camps and wizard totems are built
+  // of (see @/Structures), also placeable by players.
+  "CAMPFIRE",
+  "WIZARD_TOTEM",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -67,6 +71,8 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `bush`: a rounded, leafy shrub of a few foliage lumps standing on the
  *   cell floor.
  * - `berry_bush`: the same shrub, studded with ripe berries.
+ * - `campfire`: a ring of stones around crossed logs with flames licking up
+ *   from them, standing on the cell floor — the heart of a goblin camp.
  *
  * Shape is presentation: the client's block renderer picks its geometry from
  * it. Collision comes from `solid` alone, and every non-cubic shape is
@@ -78,6 +84,7 @@ export const BLOCK_SHAPES = [
   "rock_pile",
   "bush",
   "berry_bush",
+  "campfire",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
@@ -336,6 +343,26 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     shape: "cube",
     solid: true,
     material: "wood",
+    hardness: 3,
+  },
+  CAMPFIRE: {
+    block_type: "CAMPFIRE",
+    display_name: "Campfire",
+    description:
+      "Crossed logs burning inside a ring of stones. Goblins gather round these in their camps; the flames light the night but never burn you — walk straight through if you dare.",
+    shape: "campfire",
+    solid: false,
+    material: "wood",
+    hardness: 1,
+  },
+  WIZARD_TOTEM: {
+    block_type: "WIZARD_TOTEM",
+    display_name: "Wizard Totem",
+    description:
+      "A block of dark stone carved with glowing arcane runes, stacked into the totem poles evil wizards raise on their plinths. Solid, and as hard as the stone it was cut from.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
     hardness: 3,
   },
   DEAD_BUSH: {

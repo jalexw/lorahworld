@@ -1,5 +1,6 @@
 import type { z as zod } from "zod";
 import { createWorldIdSchema } from "@/WorldDefinition";
+import { createCombatEntityRefSchema } from "@/Combat/CombatEntityRef";
 
 /**
  * A discrete instance of damage dealt to a player or mob. Health totals
@@ -8,20 +9,7 @@ import { createWorldIdSchema } from "@/WorldDefinition";
  * the moment and place damage lands.
  */
 export function createAnnounceEntityDamagedEventSchema(z: typeof zod) {
-  const entityRefSchema = z.discriminatedUnion("kind", [
-    z
-      .object({
-        kind: z.literal("player"),
-        uid: z.string().uuid(),
-      })
-      .strict(),
-    z
-      .object({
-        kind: z.literal("mob"),
-        mob_id: z.string().uuid(),
-      })
-      .strict(),
-  ]);
+  const entityRefSchema = createCombatEntityRefSchema(z);
 
   return z
     .object({

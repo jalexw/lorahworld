@@ -153,7 +153,7 @@ describe("Game tick combat pipeline", () => {
 
     expect(isValidGameState(result.state)).toBeTrue();
     expect(projectileEvents).toHaveLength(1);
-    expect(projectileEvents[0]!.owner_uid).toBe(uid);
+    expect(projectileEvents[0]!.owner).toEqual({ kind: "player", uid });
     expect(Object.keys(result.state.projectiles)).toHaveLength(1);
     const playerEvent = playerStateEvents.find((e) => e.uid === uid);
     expect(playerEvent).toBeDefined();

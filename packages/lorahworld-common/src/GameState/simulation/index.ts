@@ -49,6 +49,12 @@ export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";
 export { despawnDistantMobs } from "./despawn-distant-mobs";
 export {
+  spawnStructureGarrisonsIfDue,
+  listStructuresNear,
+  structureGarrisonSize,
+} from "./spawn-structure-garrisons";
+export { launchMobProjectile } from "./mob-ranged-attack";
+export {
   applyMobSpawningSetting,
   type IApplyMobSpawningSettingOpts,
   type IApplyMobSpawningSettingResult,

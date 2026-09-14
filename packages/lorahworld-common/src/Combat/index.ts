@@ -34,9 +34,18 @@ export {
   getMobTypeDefinition,
   listMobTypeDefinitions,
 } from "./MobType";
-export type { MobTypeId, MobTypeDefinition } from "./MobType";
+export type {
+  MobTypeId,
+  MobTypeDefinition,
+  IMobRangedAttack,
+} from "./MobType";
 
 export { GOBLIN_APPEARANCE } from "./goblin-appearance";
+export { EVIL_WIZARD_APPEARANCE } from "./evil-wizard-appearance";
+export {
+  createCombatEntityRefSchema,
+  isSameCombatEntity,
+} from "./CombatEntityRef";
 
 export {
   spellIds,

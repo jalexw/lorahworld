@@ -27,6 +27,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/spells",
       "/docs/stats",
       "/docs/mobs",
+      "/docs/structures",
       "/docs/terrain-generators",
       "/docs/atmospheres",
     ]);
@@ -47,6 +48,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/spells",
       "/docs/stats",
       "/docs/mobs",
+      "/docs/structures",
       "/docs/terrain-generators",
       "/docs/atmospheres",
     ]);

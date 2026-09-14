@@ -638,7 +638,7 @@ describe("Spell casts", () => {
     const projectiles = Object.values(state.projectiles);
     expect(projectiles).toHaveLength(1);
     const projectile = projectiles[0]!;
-    expect(projectile.owner_uid).toBe(uid);
+    expect(projectile.owner).toEqual({ kind: "player", uid });
     // Aimed flat along +z at full speed
     expect(projectile.velocity[0]).toBeCloseTo(0);
     expect(projectile.velocity[1]).toBeCloseTo(0);

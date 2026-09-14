@@ -57,6 +57,7 @@ import {
   despawnDistantMobs,
   simulateProjectiles,
   spawnMobsIfDue,
+  spawnStructureGarrisonsIfDue,
   applyMobSpawningSetting,
   type IApplyMobSpawningSettingResult,
   type ICombatSimulationOpts,
@@ -826,6 +827,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public maybeDespawnDistantMobs(): void {
     despawnDistantMobs(this.combatSimulationOpts());
+  }
+
+  /** Post the garrisons of structures players have come near (see @/Structures). */
+  public maybeSpawnStructureGarrisons(): void {
+    spawnStructureGarrisonsIfDue(this.combatSimulationOpts());
   }
 
   /** Roll the world's weather forward one tick (see Atmosphere/weather-simulation.ts). */

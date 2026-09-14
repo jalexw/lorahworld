@@ -38,10 +38,20 @@ export {
 } from "./spell-wiki-stats";
 export {
   buildMobWikiStats,
+  describeMobSpawn,
   mobDamagePerSecond,
   mobSpawnShare,
   mobWikiAnchorId,
 } from "./mob-wiki-stats";
+export {
+  buildStructureWikiStats,
+  countStructureBlocks,
+  describeStructureBiomes,
+  describeStructureGarrison,
+  listGarrisonOnlyMobTypes,
+  listStructuresGarrisonedBy,
+  structureWikiAnchorId,
+} from "./structure-wiki-stats";
 export {
   buildTerrainGeneratorWikiStats,
   isDefaultTerrainGenerator,

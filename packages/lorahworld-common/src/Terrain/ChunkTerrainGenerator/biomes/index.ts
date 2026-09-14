@@ -20,6 +20,7 @@ export {
   MOISTURE_NOISE_OCTAVES,
   TEMPERATURE_NOISE_OCTAVES,
   SPOOKINESS_NOISE_OCTAVES,
+  STRUCTURE_SEED_OFFSET,
 } from "./constants";
 export {
   biomeChunkHeightLevel,
@@ -66,4 +67,11 @@ export {
   DECORATION_ORDER,
 } from "./decorations";
 export type { DecorationBlockType, IDecorationPlan } from "./decorations";
+export {
+  planChunkStructures,
+  structureForRoll,
+  listBiomesBuildingStructure,
+  BIOME_STRUCTURE_CHANCES,
+  STRUCTURE_ORDER,
+} from "./structures";
 export { BiomesTerrainGenerator, default } from "./generator";

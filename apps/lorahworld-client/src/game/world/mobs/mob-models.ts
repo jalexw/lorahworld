@@ -4,6 +4,7 @@ import type { MobModelProps } from "./MobModelProps";
 import SlimeModel from "./SlimeModel";
 import ImpModel from "./ImpModel";
 import GoblinModel, { GOBLIN_HEALTH_BAR_HEIGHT } from "./GoblinModel";
+import EvilWizardModel, { EVIL_WIZARD_HEALTH_BAR_HEIGHT } from "./EvilWizardModel";
 
 /** How a mob type is drawn, and how tall the thing drawn is. */
 export interface MobModelRegistryEntry {
@@ -22,6 +23,10 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
   slime: { Model: SlimeModel, health_bar_height: 1.15 },
   imp: { Model: ImpModel, health_bar_height: 1.65 },
   goblin: { Model: GoblinModel, health_bar_height: GOBLIN_HEALTH_BAR_HEIGHT },
+  evil_wizard: {
+    Model: EvilWizardModel,
+    health_bar_height: EVIL_WIZARD_HEALTH_BAR_HEIGHT,
+  },
 };
 
 export function getMobModel(mob_type_id: MobTypeId): MobModelRegistryEntry {

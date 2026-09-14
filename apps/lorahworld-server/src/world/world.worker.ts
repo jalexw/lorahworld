@@ -26,6 +26,7 @@ import type {
   TWorldInputMessage,
 } from "./world-messages";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import { isKnownTerrainGeneratorId } from "@lorahworld/common/ChunkTerrainGenerator";
 
 // Captured from GameLoop's setupListeners callback when the loop is built.
 let listeners: ISetupGameLoopEventListeners | null = null;
@@ -182,9 +183,10 @@ function handleInit(msg: IWorldInitMessage): void {
   });
 
   // Start the world from the terrain + blocks loaded out of Postgres on the
-  // main thread. The mob spawning / despawning settings and movement
-  // friction live in the game state so the simulation (spawn and despawn
-  // gating, player physics) reads them without extra plumbing.
+  // main thread. The mob spawning / despawning settings, movement friction
+  // and terrain generator live in the game state so the simulation (spawn
+  // and despawn gating, player physics, structure garrisons) reads them
+  // without extra plumbing.
   const state: ILorahworldServerGameState = {
     ...structuredClone(
       LorahworldServerGameStateBuilder.defaultGameState(world_id, {
@@ -193,6 +195,9 @@ function handleInit(msg: IWorldInitMessage): void {
         ground_friction: msg.movement_friction?.ground_friction,
         air_friction: msg.movement_friction?.air_friction,
         atmosphere: msg.atmosphere,
+        ...(msg.terrain_generator && isKnownTerrainGeneratorId(msg.terrain_generator)
+          ? { terrain_generator: msg.terrain_generator }
+          : {}),
       }),
     ),
     terrain: msg.terrain,

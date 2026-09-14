@@ -198,6 +198,32 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
     ring: [128, 120, 110],
   }),
   ...LEAF_RECIPES,
+  // The wizard totem: dark violet stone, its carved runes picked out where
+  // the noise seams run (drawn as bright "cracks") and the odd glinting
+  // fleck; on top, the crystal the pole is capped with — a brighter
+  // violet with pale glints. Both glow in the dark (see block-appearance.ts).
+  WIZARD_TOTEM: {
+    side: {
+      seed: 0x7e73,
+      base: [62, 42, 90],
+      contrast: 0.16,
+      cracks: { color: [196, 120, 255], width: 0.035 },
+      flecks: [
+        { chance: 0.03, color: [150, 96, 210] },
+        { chance: 0.02, color: [34, 22, 52] },
+      ],
+    },
+    top: {
+      seed: 0x7e74,
+      base: [150, 92, 220],
+      contrast: 0.2,
+      flecks: [
+        { chance: 0.06, color: [236, 210, 255] },
+        { chance: 0.04, color: [92, 52, 150] },
+      ],
+      cracks: { color: [236, 210, 255], width: 0.03 },
+    },
+  },
   // Ribbed like bark, spined like nothing else: dark vertical grooves
   // between the ribs and pale spines flecked across the green on the
   // sides; on top, the pale flesh of a cut segment ringed by its skin.

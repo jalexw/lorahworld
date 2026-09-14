@@ -41,6 +41,8 @@ import {
 } from "./hills-terrain-generator";
 import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
+import { planChunkStructures } from "./biomes/structures";
+import { isCellInAnyStructureClearing } from "@/Structures";
 
 const terrainDefinitionSchema = createTerrainDefinitionSchema(z);
 const blockDefinitionSchema = createWorldBlockDefinitionSchema(z);
@@ -359,8 +361,12 @@ describe("BiomesTerrainGenerator", () => {
     const biomesWithTrees = new Set<string>();
     for (let x = -40; x <= 40; x++) {
       for (let y = -40; y <= 40; y++) {
-        // Trees only; the ground decorations have their own test below
+        // Trees only; the ground decorations have their own test below,
+        // and a structure's blocks (a camp's oak logs in a taiga, say)
+        // stay inside its clearing, which no tree is rooted in
+        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
         const blocks = generateBlocks(x, y).filter((block) =>
+          !isCellInAnyStructureClearing(structures, block.position[0], block.position[2]) &&
           TREE_KINDS.some((tree_kind) => {
             const { trunk_block, canopy_block } = getTreeKindDefinition(tree_kind);
             return (
@@ -478,8 +484,13 @@ describe("BiomesTerrainGenerator", () => {
           expect(cells.has(`${tree.trunk_x},${tree.trunk_z}`)).toBe(false);
         }
         // ...and the generated chunk carries every planned decoration
+        // (except those a structure's clearing keeps bare)
         const generated = generateBlocks(x, y);
+        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
         for (const plan of plans) {
+          if (isCellInAnyStructureClearing(structures, plan.cell[0], plan.cell[2])) {
+            continue;
+          }
           expect(
             generated.some(
               (block) =>

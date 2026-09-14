@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   CloudRain,
+  Flame,
   Mountain,
   Palette,
   PawPrint,
@@ -60,6 +61,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every creature that spawns in the world, in 3D, with the stats it fights you with.",
     icon: PawPrint,
+  },
+  {
+    href: "/docs/structures",
+    label: "Structures",
+    description:
+      "The goblin camps and wizard totems scattered across the world, who guards them, and where they stand.",
+    icon: Flame,
   },
   {
     href: "/docs/terrain-generators",

@@ -6,6 +6,7 @@ import {
   getPlayerHitboxCenterHeight,
 } from "@/Combat/character-metrics";
 import { distancePointToSegment } from "@/Combat/combat-math";
+import { isSameCombatEntity } from "@/Combat/CombatEntityRef";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { groundSamplerForGameState } from "../ground-sampler";
 import { damageMob, damagePlayer } from "./apply-damage";
@@ -30,7 +31,7 @@ function applyProjectileImpact(
   projectile: ServerProjectileState,
   target: TCombatEntityRef,
 ): void {
-  const source: TCombatEntityRef = { kind: "player", uid: projectile.owner_uid };
+  const source: TCombatEntityRef = projectile.owner;
   const { impact } = projectile;
   switch (impact.kind) {
     case "damage":
@@ -101,6 +102,10 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
     } | null = null;
 
     for (const mob of Object.values(state.mobs)) {
+      // A mob's own ranged attack never strikes it
+      if (isSameCombatEntity(projectile.owner, { kind: "mob", mob_id: mob.mob_id })) {
+        continue;
+      }
       const definition = getMobTypeDefinition(mob.mob_type_id);
       const center: [number, number, number] = [
         mob.position[0],
@@ -124,7 +129,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
 
     for (const otherUid of livingPlayers) {
       // Casters are immune to their own projectiles
-      if (otherUid === projectile.owner_uid) {
+      if (isSameCombatEntity(projectile.owner, { kind: "player", uid: otherUid })) {
         continue;
       }
       const otherMovement = state.player_positions[otherUid];

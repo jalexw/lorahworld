@@ -2,8 +2,8 @@
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the dead bush, the stones, the bushes, the
-// berries and the stone axe) and from block face textures (the snow, ice,
-// gravel and cactus blocks, the climate trees' logs and leaves — one face
+// berries, the campfire and the stone axe) and from block face textures (the snow, ice,
+// gravel, cactus and wizard totem blocks, the climate trees' logs and leaves — one face
 // of the block, so the icon is the block's own material) into `public/items/*.png`, so the hotbar icon of a
 // block is exactly what the block draws with. Re-run after changing those
 // sprites or recipes:
@@ -20,6 +20,7 @@ import {
   renderBerriesSprite,
   renderBerryBushSprite,
   renderBushSprite,
+  renderCampfireSprite,
   renderDeadBushSprite,
   renderStonesSprite,
   renderStoneAxeSprite,
@@ -152,6 +153,8 @@ const ICONS: Record<string, () => IPixelImage> = {
   acacia_leaves: blockFaceIcon("ACACIA_LEAVES"),
   jungle_leaves: blockFaceIcon("JUNGLE_LEAVES"),
   cherry_leaves: blockFaceIcon("CHERRY_LEAVES"),
+  campfire: renderCampfireSprite,
+  wizard_totem: blockFaceIcon("WIZARD_TOTEM"),
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

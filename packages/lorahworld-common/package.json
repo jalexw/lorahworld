@@ -141,6 +141,16 @@
       "import": "./dist/Inventory/*.js",
       "require": "./dist/Inventory/*.js"
     },
+    "./Structures": {
+      "types": "./dist/Structures/index.d.ts",
+      "import": "./dist/Structures/index.js",
+      "require": "./dist/Structures/index.js"
+    },
+    "./Structures/*": {
+      "types": "./dist/Structures/*.d.ts",
+      "import": "./dist/Structures/*.js",
+      "require": "./dist/Structures/*.js"
+    },
     "./TestWorlds": {
       "types": "./dist/TestWorlds/index.d.ts",
       "import": "./dist/TestWorlds/index.js",

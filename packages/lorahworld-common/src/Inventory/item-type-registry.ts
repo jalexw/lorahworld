@@ -301,6 +301,24 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "CHERRY_LEAVES" },
   },
+  campfire: {
+    item_type_id: "campfire",
+    display_name: "Campfire",
+    description:
+      "Crossed logs and a ring of stones, ready to light. Places as a burning campfire you can walk through — it warms and lights the night but does no harm.",
+    icon_path: "/items/campfire.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "CAMPFIRE" },
+  },
+  wizard_totem: {
+    item_type_id: "wizard_totem",
+    display_name: "Wizard Totem",
+    description:
+      "A block of dark stone carved with glowing runes, pried from a wizard's totem pole. Places as a solid block; stack a few for a totem of your own.",
+    icon_path: "/items/wizard_totem.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "WIZARD_TOTEM" },
+  },
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

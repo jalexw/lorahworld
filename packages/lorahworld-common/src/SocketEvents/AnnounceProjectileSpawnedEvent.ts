@@ -1,6 +1,7 @@
 import type { z as zod } from "zod";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { projectileTypeIds } from "@/Combat/ServerProjectileState";
+import { createCombatEntityRefSchema } from "@/Combat/CombatEntityRef";
 
 /**
  * A projectile started flying. Projectiles travel in a straight line at
@@ -15,7 +16,8 @@ export function createAnnounceProjectileSpawnedEventSchema(z: typeof zod) {
       world: createWorldIdSchema(z),
       projectile_id: z.string().uuid(),
       projectile_type_id: z.enum(projectileTypeIds),
-      owner_uid: z.string().uuid(),
+      /** Who launched it: a player casting a spell, or a mob's ranged attack. */
+      owner: createCombatEntityRefSchema(z),
       position: z.tuple([z.number(), z.number(), z.number()]),
       velocity: z.tuple([z.number(), z.number(), z.number()]),
       server_tick: z.number().nonnegative().int(),
@@ -26,7 +28,7 @@ export function createAnnounceProjectileSpawnedEventSchema(z: typeof zod) {
       world: true,
       projectile_id: true,
       projectile_type_id: true,
-      owner_uid: true,
+      owner: true,
       position: true,
       velocity: true,
       server_tick: true,

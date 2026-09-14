@@ -84,6 +84,13 @@ export function damageMob(
   });
   if (newHealth <= 0) {
     delete state.mobs[mob_id];
+    // A structure's guard falling counts towards clearing its site
+    const site = mob.structure_site_key
+      ? state.structure_sites[mob.structure_site_key]
+      : undefined;
+    if (site) {
+      site.slain += 1;
+    }
     log({
       kind: "mobDespawned",
       mob_id,

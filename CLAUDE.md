@@ -70,7 +70,7 @@ healthcheck endpoints are documented for operators in `README.md`.
 - **apps/lorahworld-server** — Bun + Socket.IO authoritative game server (port 4269). Each world runs in its own worker; see the `game-server` skill.
 - **apps/lorahworld-deploy-webhook** — zero-dependency Bun sidecar on the production VM (port 4270, loopback) that redeploys on push to main; see `README.md` ("Automatic deploys").
 - **apps/lorahworld-pr-screenshot-bot** — Playwright bot behind `.github/workflows/pr-screenshots.yml`; boots the stack in insecure dev mode on PR builds (the world peaceful, the bot's uid seeded as an admin so it can run `setWeather` and `setMobSpawning` — it turns the world peaceful and waits for the mobs to clear before any in-world shot, and streams a larger render distance than the client's default), screenshots the lobby / spawn / the overworld sky in each weather condition / a two-player scene / the character editor, pushes the PNGs to the `pr-screenshots` branch, and upserts one PR comment embedding them.
-- **packages/lorahworld-common** — shared types, Zod schemas, and game logic (`@lorahworld/common/*`, exports mapped in its `package.json`): `GameState/` (schema + builder + `simulation/`), `SocketEvents/`, `player/`, `physics/`, `Terrain/`, `Blocks/`, `Inventory/`, `Combat/`, `PlayerStats/`, `TestWorlds/`, `Atmosphere/`, `WorldTime.ts`, `WorldDefinition.ts`, `GameServerHttpRoutes.ts`.
+- **packages/lorahworld-common** — shared types, Zod schemas, and game logic (`@lorahworld/common/*`, exports mapped in its `package.json`): `GameState/` (schema + builder + `simulation/`), `SocketEvents/`, `player/`, `physics/`, `Terrain/`, `Blocks/`, `Inventory/`, `Combat/`, `PlayerStats/`, `Structures/`, `TestWorlds/`, `Atmosphere/`, `WorldTime.ts`, `WorldDefinition.ts`, `GameServerHttpRoutes.ts`.
 
 Both client and server use `@/*` for `./src/*`.
 
@@ -97,6 +97,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | `inventory-and-items` | Item types and use actions, the server-authoritative inventory, dropped items, the hotbar and inventory menu, held item models and the equip swap animation. |
 | `player-stats` | The stat block, stat modifier formulas, and adding a stat or magic school. |
 | `worlds-and-admin` | Per-world clocks and `setTime`, per-world atmosphere types and live weather (`setWeather`), the admins table and admin chat commands, the worlds admin page, world deletion, world swapping and portals. |
+| `world-structures` | Generated structures: the structure registry (goblin camps, wizard totems), their block layouts and the campfire / wizard totem blocks, where `biome_v1` places them, the server's structure sites and the garrisons posted when a player comes near, guard leashes, and the wiki's structures page. |
 | `character-and-camera` | The character rig, height and body type, keyframe animation clips, crouching, the camera view modes, the first-person view model, character headshots, and the character editor. |
 | `client-audio` | Synthesized sound effects: recipe format, registry, playback, and where sounds are triggered. |
 | `wiki-docs` | The in-client `/docs` wiki: registry-driven pages, anchors, navigation, and mob previews. |

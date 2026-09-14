@@ -3,6 +3,7 @@ import type { ChunkCoordinates } from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
+import type { IStructurePlan } from "@/Structures/StructureType";
 
 export interface IGenerateChunkTerrainContext {
   config: LorahworldServerConfig;
@@ -24,6 +25,12 @@ export interface IGenerateChunkTerrainContext {
  * tree trunks and canopies) via generateChunkBlocks; every returned block's
  * cell must lie inside the chunk footprint, and generation must be
  * deterministic in the seed just like the terrain.
+ *
+ * A generator that builds structures (goblin camps, wizard totems — see
+ * @/Structures) also reports *where* through planChunkStructures, so the
+ * server can rouse a structure's garrison when a player comes near without
+ * re-reading the chunk's blocks; the same plans must be what
+ * generateChunkBlocks built from.
  */
 export interface IChunkTerrainGenerator {
   id: TerrainGeneratorId;
@@ -39,4 +46,8 @@ export interface IChunkTerrainGenerator {
     chunkCoords: ChunkCoordinates,
     context: IGenerateChunkTerrainContext,
   ) => WorldBlockDefinition[];
+  planChunkStructures?: (
+    chunkCoords: ChunkCoordinates,
+    context: IGenerateChunkTerrainContext,
+  ) => IStructurePlan[];
 }

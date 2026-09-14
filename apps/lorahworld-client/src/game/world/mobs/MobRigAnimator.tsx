@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import useCharacterAnimationsController, {
@@ -12,6 +13,12 @@ export interface MobRigAnimatorProps {
   modelRef: RefObject<Group | null>;
   /** The mob's latest server snapshot, read from the frame loop. */
   movementRef: RefObject<ICharacterMovementSnapshot | null>;
+  /**
+   * For a mob holding an item: written every frame with the animation's
+   * share of clips that keep the carry pose (see `CharacterModel`'s prop
+   * of the same name), so the item rides the arm the way a player's does.
+   */
+  heldItemCarryWeightRef?: RefObject<number>;
 }
 
 /**
@@ -24,13 +31,19 @@ export interface MobRigAnimatorProps {
 export default function MobRigAnimator({
   modelRef,
   movementRef,
+  heldItemCarryWeightRef,
 }: MobRigAnimatorProps): null {
-  const { actions } = useCharacterAnimations(modelRef);
+  const { actions, heldItemCarryWeight } = useCharacterAnimations(modelRef);
   useCharacterAnimationsController({
     actions,
     movementRef,
     isLocalPlayer: false,
     physicsEngine: null,
+  });
+  useFrame((): void => {
+    if (heldItemCarryWeightRef) {
+      heldItemCarryWeightRef.current = heldItemCarryWeight.current;
+    }
   });
   return null;
 }

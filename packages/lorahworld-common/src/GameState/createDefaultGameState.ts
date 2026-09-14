@@ -13,6 +13,7 @@ import {
   type AtmosphereTypeId,
 } from "@/Atmosphere/AtmosphereType";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
+import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 
 /**
  * The per-world settings a fresh game state starts from (the world's `worlds`
@@ -27,6 +28,12 @@ export interface IDefaultGameStateWorldSettings {
   atmosphere?: AtmosphereTypeId;
   /** Starting weather; defaults to the atmosphere type's initial condition. */
   weather?: WeatherCondition;
+  /**
+   * The generator the world's terrain is rolled with (its `worlds` row);
+   * unset means the config's default. The simulation reads it to find the
+   * structures whose garrisons a player is approaching.
+   */
+  terrain_generator?: TerrainGeneratorId;
 }
 
 export function createDefaultGameState(
@@ -63,6 +70,10 @@ export function createDefaultGameState(
     player_character_names: {},
     mobs: {},
     projectiles: {},
+    structure_sites: {},
+    ...(settings.terrain_generator
+      ? { terrain_generator: settings.terrain_generator }
+      : {}),
     mob_spawning: settings.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
     mob_despawning:
       settings.mob_despawning ?? DEFAULT_MOB_DESPAWNING_SETTING,

@@ -120,3 +120,15 @@ export const SPOOKINESS_SEED_OFFSET = 0x5b00_c1e5;
 export const TREE_SEED_OFFSET = 0x7ee5_eed5;
 export const DECORATION_SEED_OFFSET = 0x0dec_0a7e;
 export const STRUCTURE_SEED_OFFSET = 0x57ac_7a1e;
+
+/**
+ * How many chunks apart (Chebyshev, so a square) any two structures stand:
+ * a chunk that rolls a structure only builds it if it out-ranks every other
+ * chunk that rolled one this close. Structures are landmarks, and six of
+ * them huddled in one valley is neither a landmark nor a fair fight — this
+ * is the floor on the distance between them, whatever the biome's odds.
+ */
+export const STRUCTURE_MIN_CHUNK_DISTANCE = 8 as const satisfies number;
+
+/** Decorrelates a chunk's structure priority from its structure roll. */
+export const STRUCTURE_PRIORITY_SEED_OFFSET = 0x1a7e_5170;

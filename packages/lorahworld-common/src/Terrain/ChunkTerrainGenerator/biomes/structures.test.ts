@@ -7,16 +7,20 @@ import {
   getStructureDefinition,
   structureBlocks,
   structureTypeIds,
+  type IStructurePlan,
   type StructureTypeId,
 } from "@/Structures";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { blockCellIndexAtSurface } from "@/Blocks/Block";
 import {
   BIOME_STRUCTURE_CHANCES,
+  chunkDistanceFromSpawn,
+  chunkStructureCandidate,
   listBiomesBuildingStructure,
   planChunkStructures,
   structureForRoll,
 } from "./structures";
+import { STRUCTURE_MIN_CHUNK_DISTANCE } from "./constants";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import { describeBiomeChunkSurface } from "./surface";
@@ -61,7 +65,26 @@ describe("structureForRoll", () => {
   });
 });
 
+/** Every structure the default generator builds within `SEARCH_RADIUS` chunks. */
+function collectBuiltStructures(): {
+  plan: IStructurePlan;
+  chunk_x: number;
+  chunk_y: number;
+}[] {
+  const built: { plan: IStructurePlan; chunk_x: number; chunk_y: number }[] = [];
+  for (let x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
+    for (let y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
+      for (const plan of planChunkStructures(SEED, x, y, CHUNK_SIZE)) {
+        built.push({ plan, chunk_x: x, chunk_y: y });
+      }
+    }
+  }
+  return built;
+}
+
 describe("planChunkStructures", () => {
+  const built = collectBuiltStructures();
+
   test("is deterministic, builds at most one structure per chunk, never on the plaza, ramps or water, and keeps every block inside the chunk", () => {
     const seen = new Set<StructureTypeId>();
     for (let x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
@@ -101,10 +124,66 @@ describe("planChunkStructures", () => {
     expect([...seen].sort()).toEqual([...structureTypeIds].sort());
   });
 
+  test("keeps the starting lands clear of garrisoned structures", () => {
+    expect(built.length).toBeGreaterThan(0);
+    for (const { plan, chunk_x, chunk_y } of built) {
+      const { spawn_exclusion_chunk_radius } = getStructureDefinition(
+        plan.structure_id,
+      );
+      expect(spawn_exclusion_chunk_radius).toBeGreaterThan(0);
+      expect(chunkDistanceFromSpawn(chunk_x, chunk_y)).toBeGreaterThanOrEqual(
+        spawn_exclusion_chunk_radius,
+      );
+    }
+    // ...and nothing at all stands within the widest exclusion
+    const nearest = Math.min(
+      ...built.map(({ chunk_x, chunk_y }) => chunkDistanceFromSpawn(chunk_x, chunk_y)),
+    );
+    expect(nearest).toBeGreaterThanOrEqual(
+      Math.min(
+        ...structureTypeIds.map(
+          (id) => getStructureDefinition(id).spawn_exclusion_chunk_radius,
+        ),
+      ),
+    );
+  });
+
+  test("never builds two structures within the minimum spacing of each other", () => {
+    expect(built.length).toBeGreaterThan(1);
+    for (let i = 0; i < built.length; i++) {
+      for (let j = i + 1; j < built.length; j++) {
+        const a = built[i]!;
+        const b = built[j]!;
+        const separation: number = Math.max(
+          Math.abs(a.chunk_x - b.chunk_x),
+          Math.abs(a.chunk_y - b.chunk_y),
+        );
+        expect(separation).toBeGreaterThanOrEqual(STRUCTURE_MIN_CHUNK_DISTANCE);
+      }
+    }
+  });
+
+  test("the spacing rule actually turns candidates away", () => {
+    let candidates = 0;
+    let crowded_out = 0;
+    for (let x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++) {
+      for (let y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
+        if (!chunkStructureCandidate(SEED, x, y, CHUNK_SIZE)) continue;
+        candidates++;
+        if (planChunkStructures(SEED, x, y, CHUNK_SIZE).length === 0) {
+          crowded_out++;
+        }
+      }
+    }
+    expect(candidates).toBeGreaterThan(built.length);
+    expect(crowded_out).toBe(candidates - built.length);
+  });
+
   test("the generated chunk carries every structure block and keeps its clearing free of trees and decorations", () => {
     let checked = 0;
-    for (let x = -40; x <= 40 && checked < 12; x++) {
-      for (let y = -40; y <= 40 && checked < 12; y++) {
+    // Structures only stand outside the starting lands, so look there
+    for (let x = 50; x <= SEARCH_RADIUS && checked < 12; x++) {
+      for (let y = 50; y <= SEARCH_RADIUS && checked < 12; y++) {
         const plans = planChunkStructures(SEED, x, y, CHUNK_SIZE);
         if (plans.length === 0) continue;
         checked++;

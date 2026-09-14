@@ -6,7 +6,13 @@ import MockServerConfig from "@/tests/MockServerConfig";
 import logger from "@/tests/TestsLogger";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import { DefaultCharacterAppearance } from "@/player";
-import { STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS, getStructureDefinition, structureSiteKey, type IStructurePlan } from "@/Structures";
+import {
+  HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS,
+  STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS,
+  getStructureDefinition,
+  structureSiteKey,
+  type IStructurePlan,
+} from "@/Structures";
 import { secondsToTicks } from "@/Combat/combat-constants";
 import { hashStringToSeed, resolveTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator";
 import { BIOMES_TERRAIN_GENERATOR_ID } from "@/Terrain/ChunkTerrainGenerator/biomes/constants";
@@ -33,21 +39,37 @@ function joinRequestFor(uid: string): WorldJoinRequest {
   };
 }
 
-/** The nearest planned structure of a kind to the world origin. */
+const nearest_structures = new Map<string, IStructurePlan>();
+
+/**
+ * The nearest planned structure of a kind to the world origin. Garrisoned
+ * structures keep out of the starting lands, so the search starts at the
+ * edge of the exclusion and widens until it finds one (the scan is not
+ * cheap, so each kind is looked up once).
+ */
 function findStructure(structure_id: IStructurePlan["structure_id"]): IStructurePlan {
-  const plans = listStructuresNear(
-    GENERATOR,
-    { config, seed: SEED, isTerrainIdTaken: () => false },
-    [0, 0, 0],
-    600,
-  ).filter((plan) => plan.structure_id === structure_id);
-  const nearest = plans.sort(
-    (a, b) => Math.hypot(a.anchor[0], a.anchor[2]) - Math.hypot(b.anchor[0], b.anchor[2]),
-  )[0];
-  if (!nearest) {
-    throw new Error(`No ${structure_id} within 600 units of spawn`);
+  const cached = nearest_structures.get(structure_id);
+  if (cached) {
+    return cached;
   }
-  return nearest;
+  const exclusion: number =
+    HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS * config.chunk_size;
+  for (let radius = exclusion * 1.5; radius <= exclusion * 8; radius *= 2) {
+    const plans = listStructuresNear(
+      GENERATOR,
+      { config, seed: SEED, isTerrainIdTaken: () => false },
+      [0, 0, 0],
+      radius,
+    ).filter((plan) => plan.structure_id === structure_id);
+    const nearest = plans.sort(
+      (a, b) => Math.hypot(a.anchor[0], a.anchor[2]) - Math.hypot(b.anchor[0], b.anchor[2]),
+    )[0];
+    if (nearest) {
+      nearest_structures.set(structure_id, nearest);
+      return nearest;
+    }
+  }
+  throw new Error(`No ${structure_id} within reach of spawn`);
 }
 
 function builderWithPlayerAt(

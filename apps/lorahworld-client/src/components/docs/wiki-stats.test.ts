@@ -54,6 +54,7 @@ import {
   OCEAN_HEIGHT_LEVEL,
   resolveTerrainGenerator,
   STONE_MIN_HEIGHT_LEVEL,
+  STRUCTURE_MIN_CHUNK_DISTANCE,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
   buildMobWikiStats,
@@ -539,7 +540,15 @@ describe("structure wiki stats", () => {
         "Footprint",
         "Built from",
         "Found in",
+        "Kept apart by",
+        "Kept from spawn by",
       ]);
+      const spacing = stats.find((stat) => stat.label === "Kept apart by");
+      expect(spacing?.value).toBe(`${STRUCTURE_MIN_CHUNK_DISTANCE} chunks`);
+      const exclusion = stats.find((stat) => stat.label === "Kept from spawn by");
+      expect(exclusion?.value).toBe(
+        `${definition.spawn_exclusion_chunk_radius} chunks`,
+      );
       expect(describeStructureBiomes(definition.structure_id)).not.toBe("");
       expect(structureWikiAnchorId(definition.structure_id)).toBe(
         `structure-${definition.structure_id}`,
@@ -557,6 +566,6 @@ describe("structure wiki stats", () => {
     expect(countStructureBlocks(getStructureDefinition("goblin_camp"))[0]?.block_type).toBe(
       "WOOD_LOG",
     );
-    expect(describeStructureBiomes("goblin_camp")).toContain("Plains (5% of chunks)");
+    expect(describeStructureBiomes("goblin_camp")).toContain("Plains (2.5% of chunks)");
   });
 });

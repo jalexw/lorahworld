@@ -1,4 +1,5 @@
 import type { IStructureBlock, IStructureDefinition } from "../StructureType";
+import { HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS } from "../structure-constants";
 
 /** How many rune-carved blocks tall the totem pole stands. */
 export const WIZARD_TOTEM_HEIGHT = 4 as const satisfies number;
@@ -40,6 +41,7 @@ export const WIZARD_TOTEM: IStructureDefinition = {
     "A pole of dark stone carved with glowing runes, raised on a plinth between four brazier-topped pillars. Evil wizards keep the fires burning — and hurl fireballs at anyone who comes near.",
   blocks: wizardTotemBlocks(),
   clear_radius: 3,
+  spawn_exclusion_chunk_radius: HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS,
   garrison: [{ mob_type_id: "evil_wizard", count: 2 }],
   trigger_radius: 24,
   garrison_spawn_radius: 4,

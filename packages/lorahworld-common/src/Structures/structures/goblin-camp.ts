@@ -1,4 +1,5 @@
 import type { IStructureBlock, IStructureDefinition } from "../StructureType";
+import { HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS } from "../structure-constants";
 
 /**
  * Where the camp's furniture stands around the fire: four log seats at the
@@ -43,6 +44,7 @@ export const GOBLIN_CAMP: IStructureDefinition = {
     "A campfire burning in a ring of log seats and scattered stones, with a leafy lean-to at its edge. Goblins gather here — come close and they rush out to defend it.",
   blocks: goblinCampBlocks(),
   clear_radius: 3,
+  spawn_exclusion_chunk_radius: HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS,
   garrison: [{ mob_type_id: "goblin", count: 3 }],
   trigger_radius: 20,
   garrison_spawn_radius: 3,

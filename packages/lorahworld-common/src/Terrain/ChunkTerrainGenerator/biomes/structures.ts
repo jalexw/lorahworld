@@ -1,16 +1,25 @@
 // structures.ts
 //
 // Where the structures of the biome generator stand: at most one per chunk,
-// rolled per biome from BIOME_STRUCTURE_CHANCES, on flat land only, never
-// on the spawn plaza, and anchored far enough from the chunk edges that the
-// whole structure (its `clear_radius` square) lies inside its chunk — so
-// chunk generation stays independent, exactly like trees.
+// rolled per biome from BIOME_STRUCTURE_CHANCES, on flat land only, never on
+// the spawn plaza, never in the starting lands a guarded structure keeps
+// clear of, never within STRUCTURE_MIN_CHUNK_DISTANCE chunks of another
+// structure, and anchored far enough from the chunk edges that the whole
+// structure (its `clear_radius` square) lies inside its chunk — so chunk
+// generation stays independent, exactly like trees.
+//
+// The spacing rule is settled per chunk without generating a single
+// neighbour: every chunk that rolls a structure is a *candidate*, each
+// candidate draws a priority from the same hash lattice, and a candidate is
+// only built if it out-ranks every other candidate within the spacing
+// square. Two candidates that close can never both win, whatever order the
+// chunks are generated in — and a candidate that loses frees nothing up, so
+// the answer never depends on what has been generated already.
 
 import { blockCellIndexAtSurface } from "@/Blocks/Block";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import {
   getStructureDefinition,
-  structureTypeIds,
   type IStructurePlan,
   type StructureTypeId,
 } from "@/Structures";
@@ -19,77 +28,108 @@ import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { STRUCTURE_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
-import { BIOME_DEFINITIONS, type BiomeId } from "./biome-registry";
+import { BIOME_DEFINITIONS } from "./biome-registry";
 import { describeBiomeChunkSurface } from "./surface";
+import {
+  BIOME_STRUCTURE_CHANCES,
+  MAX_BIOME_STRUCTURE_CHANCE,
+  structureForRoll,
+} from "./structure-chances";
+import { outranksNearbyStructureCandidates } from "./structure-spacing";
 
-type StructureChances = Readonly<Partial<Record<StructureTypeId, number>>>;
+export {
+  BIOME_STRUCTURE_CHANCES,
+  MAX_BIOME_STRUCTURE_CHANCE,
+  STRUCTURE_ORDER,
+  listBiomesBuildingStructure,
+  structureForRoll,
+} from "./structure-chances";
+export type { StructureChances } from "./structure-chances";
+export {
+  chunkStructurePriority,
+  outranksNearbyStructureCandidates,
+} from "./structure-spacing";
+export type { TIsStructureCandidate } from "./structure-spacing";
 
-/** Water and the shores build nothing. */
-const NO_STRUCTURES: StructureChances = {};
-
-/**
- * The chance, per chunk of a biome, that it is built on — one structure at
- * most, the roll shared between the kinds in `STRUCTURE_ORDER`. Exported so
- * the wiki can quote which biomes each structure haunts. Goblins camp in
- * the greener lowlands; wizards raise their totems in bleaker places.
- */
-export const BIOME_STRUCTURE_CHANCES: Record<BiomeId, StructureChances> = {
-  ocean: NO_STRUCTURES,
-  frozen_ocean: NO_STRUCTURES,
-  beach: NO_STRUCTURES,
-  stony_shore: NO_STRUCTURES,
-  desert: { wizard_totem: 0.03 },
-  plains: { goblin_camp: 0.05, wizard_totem: 0.02 },
-  forest: { goblin_camp: 0.04, wizard_totem: 0.02 },
-  cherry_grove: { goblin_camp: 0.02 },
-  dead_forest: { goblin_camp: 0.05, wizard_totem: 0.06 },
-  savanna: { goblin_camp: 0.05, wizard_totem: 0.02 },
-  jungle: { goblin_camp: 0.03 },
-  tundra: { wizard_totem: 0.04 },
-  taiga: { goblin_camp: 0.03, wizard_totem: 0.02 },
-  mountains: { wizard_totem: 0.04 },
-  snowy_mountains: { wizard_totem: 0.03 },
-};
-
-/**
- * The order the kinds share a chunk's roll in. Part of a world's seed like
- * `DECORATION_ORDER`: append new kinds so existing worlds' structures stay
- * where they are.
- */
-export const STRUCTURE_ORDER: readonly StructureTypeId[] = structureTypeIds;
-
-/** The biomes a structure can be rolled in (for the wiki). */
-export function listBiomesBuildingStructure(
-  structure_id: StructureTypeId,
-): BiomeId[] {
-  return (Object.keys(BIOME_STRUCTURE_CHANCES) as BiomeId[]).filter(
-    (biome) => (BIOME_STRUCTURE_CHANCES[biome][structure_id] ?? 0) > 0,
-  );
+/** The roll that decides which structure (if any) a chunk wants to build. */
+function chunkStructureRoll(
+  structure_seed: number,
+  chunk_x: number,
+  chunk_y: number,
+): number {
+  return hashLatticePoint(structure_seed, chunk_x * 61 + 7, chunk_y * 67 - 11);
 }
 
 /**
- * Which structure (if any) a roll in [0, 1) builds for a biome: the kinds
- * in `STRUCTURE_ORDER` each take their chance's slice of the roll in turn.
+ * How far (in chunks) a chunk lies from the world spawn, as the crow flies:
+ * a structure with a `spawn_exclusion_chunk_radius` this big or bigger is
+ * not built here.
  */
-export function structureForRoll(
-  chances: StructureChances,
-  roll: number,
+export function chunkDistanceFromSpawn(
+  chunk_x: number,
+  chunk_y: number,
+): number {
+  return Math.hypot(chunk_x, chunk_y);
+}
+
+/**
+ * A chunk's structure before the spacing rule is applied: what it would
+ * build if it stood alone. Everything that depends on the chunk itself —
+ * its biome, its distance from spawn, its surface — is decided here, so the
+ * spacing rule only ever compares chunks that really would build something.
+ */
+export function chunkStructureCandidate(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
 ): StructureTypeId | null {
-  let threshold = 0;
-  for (const structure_id of STRUCTURE_ORDER) {
-    threshold += chances[structure_id] ?? 0;
-    if (roll < threshold) {
-      return structure_id;
-    }
+  const structure_seed: number = (seed + STRUCTURE_SEED_OFFSET) >>> 0;
+  const roll: number = chunkStructureRoll(structure_seed, chunk_x, chunk_y);
+  // One hash rules out all but a few chunks in a hundred, which is what
+  // makes scanning a neighbour's candidacy cheap enough to do per chunk.
+  if (roll >= MAX_BIOME_STRUCTURE_CHANCE) {
+    return null;
   }
-  return null;
+  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
+    return null;
+  }
+  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  if (BIOME_DEFINITIONS[biome].is_water) {
+    return null;
+  }
+  const structure_id: StructureTypeId | null = structureForRoll(
+    BIOME_STRUCTURE_CHANCES[biome],
+    roll,
+  );
+  if (!structure_id) {
+    return null;
+  }
+  const definition = getStructureDefinition(structure_id);
+  if (
+    chunkDistanceFromSpawn(chunk_x, chunk_y) <
+    definition.spawn_exclusion_chunk_radius
+  ) {
+    return null;
+  }
+  if (chunk_size - definition.clear_radius * 2 <= 0) {
+    return null;
+  }
+  if (
+    describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size)
+      .geometry_type !== "flat"
+  ) {
+    return null;
+  }
+  return structure_id;
 }
 
 /**
  * Deterministic structure plans for a chunk: none or one, of a kind the
  * biome rolls, anchored on the chunk's flat surface with its whole clearing
- * inside the chunk. Ramps, water, the spawn plaza and chunks too small to
- * hold the structure build nothing.
+ * inside the chunk. Ramps, water, the spawn plaza, the starting lands,
+ * chunks too small to hold the structure and chunks crowded by a
+ * better-ranked neighbour all build nothing.
  */
 export function planChunkStructures(
   seed: number,
@@ -97,31 +137,26 @@ export function planChunkStructures(
   chunk_y: number,
   chunk_size: number,
 ): IStructurePlan[] {
-  if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
-    return [];
-  }
-  const biome = chunkBiome(seed, chunk_x, chunk_y);
-  if (BIOME_DEFINITIONS[biome].is_water) {
-    return [];
-  }
-  const structure_seed = (seed + STRUCTURE_SEED_OFFSET) >>> 0;
-  const roll = hashLatticePoint(structure_seed, chunk_x * 61 + 7, chunk_y * 67 - 11);
-  const structure_id = structureForRoll(BIOME_STRUCTURE_CHANCES[biome], roll);
+  const structure_id: StructureTypeId | null = chunkStructureCandidate(
+    seed,
+    chunk_x,
+    chunk_y,
+    chunk_size,
+  );
   if (!structure_id) {
     return [];
   }
-  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
-  if (surface.geometry_type !== "flat") {
+  const isCandidate = (nx: number, ny: number): boolean =>
+    chunkStructureCandidate(seed, nx, ny, chunk_size) !== null;
+  if (!outranksNearbyStructureCandidates(seed, chunk_x, chunk_y, isCandidate)) {
     return [];
   }
-  const margin = getStructureDefinition(structure_id).clear_radius;
-  const span = chunk_size - margin * 2;
-  if (span <= 0) {
-    return [];
-  }
+  const structure_seed: number = (seed + STRUCTURE_SEED_OFFSET) >>> 0;
+  const margin: number = getStructureDefinition(structure_id).clear_radius;
+  const span: number = chunk_size - margin * 2;
   const hx = hashLatticePoint(structure_seed, chunk_x * 71 + 3, chunk_y * 73 + 5);
   const hz = hashLatticePoint(structure_seed, chunk_y * 79 - 5, chunk_x * 83 - 3);
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const level: number = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
   return [
     {
       structure_id,

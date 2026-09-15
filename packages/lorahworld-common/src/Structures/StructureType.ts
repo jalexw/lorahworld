@@ -56,6 +56,14 @@ export interface IStructureDefinition {
    * every chunk edge so the whole structure sits in one chunk.
    */
   readonly clear_radius: number;
+  /**
+   * How many chunks from the world spawn the generator keeps the structure
+   * away: a chunk nearer than this to chunk (0, 0) never builds it. A
+   * structure with a hostile garrison uses
+   * `HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS` so the starting lands stay
+   * quiet; a harmless one can set `0` and stand anywhere off the plaza.
+   */
+  readonly spawn_exclusion_chunk_radius: number;
   /** The mobs that appear to defend the structure when a player comes near. */
   readonly garrison: readonly IStructureGarrison[];
   /**

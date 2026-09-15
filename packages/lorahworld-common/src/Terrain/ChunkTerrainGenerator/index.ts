@@ -77,10 +77,16 @@ export {
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
   planChunkStructures,
+  chunkStructureCandidate,
+  chunkDistanceFromSpawn,
+  chunkStructurePriority,
+  outranksNearbyStructureCandidates,
   structureForRoll,
   listBiomesBuildingStructure,
   BIOME_STRUCTURE_CHANCES,
+  MAX_BIOME_STRUCTURE_CHANCE,
   STRUCTURE_ORDER,
+  STRUCTURE_MIN_CHUNK_DISTANCE,
 } from "./biomes";
 export type {
   BiomeId,

@@ -21,6 +21,8 @@ export {
   TEMPERATURE_NOISE_OCTAVES,
   SPOOKINESS_NOISE_OCTAVES,
   STRUCTURE_SEED_OFFSET,
+  STRUCTURE_MIN_CHUNK_DISTANCE,
+  STRUCTURE_PRIORITY_SEED_OFFSET,
 } from "./constants";
 export {
   biomeChunkHeightLevel,
@@ -69,9 +71,15 @@ export {
 export type { DecorationBlockType, IDecorationPlan } from "./decorations";
 export {
   planChunkStructures,
+  chunkStructureCandidate,
+  chunkDistanceFromSpawn,
+  chunkStructurePriority,
+  outranksNearbyStructureCandidates,
   structureForRoll,
   listBiomesBuildingStructure,
   BIOME_STRUCTURE_CHANCES,
+  MAX_BIOME_STRUCTURE_CHANCE,
   STRUCTURE_ORDER,
 } from "./structures";
+export type { StructureChances, TIsStructureCandidate } from "./structures";
 export { BiomesTerrainGenerator, default } from "./generator";

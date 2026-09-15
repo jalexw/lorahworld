@@ -18,6 +18,7 @@ import {
   BIOME_DEFINITIONS,
   BIOME_STRUCTURE_CHANCES,
   listBiomesBuildingStructure,
+  STRUCTURE_MIN_CHUNK_DISTANCE,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { WikiStat } from "./wiki-stat-list";
 import { formatDistance, formatNumber, formatSeconds } from "./stat-formatting";
@@ -113,7 +114,20 @@ export function buildStructureWikiStats(
     {
       label: "Found in",
       value: describeStructureBiomes(definition.structure_id),
-      hint: "The biomes of the default generator that roll it, and how often per flat chunk (never on the spawn plaza)",
+      hint: "The biomes of the default generator that roll it, and how often per flat chunk (never on the spawn plaza). Far fewer are built than are rolled: only one structure stands in any neighbourhood",
+    },
+    {
+      label: "Kept apart by",
+      value: `${formatNumber(STRUCTURE_MIN_CHUNK_DISTANCE)} chunks`,
+      hint: "No two structures of any kind are built closer together than this, however often their biome rolls them",
+    },
+    {
+      label: "Kept from spawn by",
+      value:
+        definition.spawn_exclusion_chunk_radius > 0
+          ? `${formatNumber(definition.spawn_exclusion_chunk_radius)} chunks`
+          : "Nothing",
+      hint: "How far out from the world spawn the nearest one can stand — the starting lands are left free of guarded places",
     },
   ];
 }

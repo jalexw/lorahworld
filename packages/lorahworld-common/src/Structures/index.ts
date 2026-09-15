@@ -29,6 +29,7 @@ export {
 export {
   STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS,
   STRUCTURE_GUARD_LEASH_RADIUS,
+  HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS,
 } from "./structure-constants";
 export { createStructureSiteStateSchema } from "./StructureSiteState";
 export type { StructureSiteState } from "./StructureSiteState";

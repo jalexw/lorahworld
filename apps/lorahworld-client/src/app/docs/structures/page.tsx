@@ -16,6 +16,7 @@ import {
   type IStructureDefinition,
 } from "@lorahworld/common/Structures";
 import { getMobTypeDefinition } from "@lorahworld/common/Combat";
+import { STRUCTURE_MIN_CHUNK_DISTANCE } from "@lorahworld/common/ChunkTerrainGenerator";
 import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import {
   BLOCK_DROP_TABLES,
@@ -113,6 +114,14 @@ export default function DocsStructuresPage(): ReactElement {
           the world&rsquo;s seed, persisted with the chunk, and mineable block
           by block. Each one keeps a clearing around itself free of trees and
           undergrowth.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          They are landmarks, so they are kept well apart: a chunk that rolls
+          a structure only builds it if no other chunk within{" "}
+          {STRUCTURE_MIN_CHUNK_DISTANCE} chunks rolled one too, and a
+          structure with a garrison keeps its distance from the world spawn
+          as well — the starting lands are yours to find your feet in, and
+          finding a camp or a totem means going looking for one.
         </p>
         <p className="text-sm text-muted-foreground">
           A structure stands empty until a living player comes within its

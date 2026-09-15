@@ -16,3 +16,14 @@ export const STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS = 1.5 as const satisfies 
  * a camp is never found deserted because its goblins strolled off.
  */
 export const STRUCTURE_GUARD_LEASH_RADIUS = 8 as const satisfies number;
+
+/**
+ * How many chunks of quiet starting land the generator keeps between the
+ * world spawn and any structure that posts a garrison of hostile mobs.
+ * Every structure so far is guarded, so this is the radius of the peaceful
+ * lands a new player begins in: they can find their feet, gather and build
+ * without a camp of goblins or a pair of evil wizards a short walk away,
+ * and going looking for one is a deliberate expedition. (Ordinary wandering
+ * mobs still spawn near spawn — this only holds back the structures.)
+ */
+export const HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS = 50 as const satisfies number;

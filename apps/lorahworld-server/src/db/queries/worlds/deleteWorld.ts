@@ -2,12 +2,16 @@
 //
 // Permanently deletes a world row. The world's terrain (world_terrain) and
 // blocks (world_blocks) reference worlds.id with ON DELETE CASCADE, so this
-// single delete removes everything the world ever persisted.
+// single delete removes everything the world ever persisted. Characters who
+// last stood in the world forget that spot (character_states keeps their
+// inventory and stats) so a world regenerated under the same id spawns them
+// fresh.
 
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
+import clearCharacterStateLocationsInWorld from "@/db/queries/character-states/clearCharacterStateLocationsInWorld";
 
 /**
  * Delete the world (and, via cascade, its terrain and blocks) and return the
@@ -19,6 +23,7 @@ export default async function deleteWorld(
     | Transaction<LorahworldServerDatabaseTables>,
   world_id: string,
 ): Promise<WorldDefinition | null> {
+  await clearCharacterStateLocationsInWorld(db, world_id);
   const row = await db
     .deleteFrom("worlds")
     .where("id", "=", world_id)

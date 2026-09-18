@@ -30,8 +30,9 @@ export interface IScheduleNextTick {
   // Checked before every tick; when it returns true the loop stops scheduling.
   // Used to halt a worker's loop on graceful shutdown.
   shouldStop?: () => boolean;
-  // Invoked once when the loop stops because shouldStop() returned true.
-  onStopped?: () => void;
+  // Invoked once when the loop stops because shouldStop() returned true,
+  // with the state the loop stopped on (players still in it included).
+  onStopped?: (state: ILorahworldServerGameState) => void;
 }
 
 export function scheduleNextTick({
@@ -57,7 +58,7 @@ export function scheduleNextTick({
     if (shouldStop && shouldStop()) {
       logger.verbose("Stop requested; halting game loop scheduling.");
       if (onStopped) {
-        onStopped();
+        onStopped(state);
       }
       return;
     }

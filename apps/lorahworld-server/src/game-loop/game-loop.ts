@@ -39,8 +39,9 @@ export interface IGameLoopConstructorOpts {
   hooks?: IGameTickHooks;
   setupListeners: (listeners: ISetupGameLoopEventListeners) => void;
   logger: ILogger;
-  // Invoked once the loop has actually stopped scheduling ticks after stop().
-  onStopped?: () => void;
+  // Invoked once the loop has actually stopped scheduling ticks after
+  // stop(), with the state it stopped on.
+  onStopped?: (state: ILorahworldServerGameState) => void;
 }
 
 export class GameLoop implements IGameLoop {
@@ -71,7 +72,9 @@ export class GameLoop implements IGameLoop {
   )[];
   private readonly gameLoopLifecycleHooks: IGameTickHooks | undefined;
   private readonly logger: ILogger;
-  private readonly onStopped: (() => void) | undefined;
+  private readonly onStopped:
+    | ((state: ILorahworldServerGameState) => void)
+    | undefined;
   private stopped: boolean = false;
 
   public constructor({

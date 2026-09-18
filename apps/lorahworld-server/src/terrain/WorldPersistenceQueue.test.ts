@@ -54,6 +54,13 @@ function makeRecordingQueue(opts?: {
       }
       writes.push(label);
     },
+    persistPlayerState: async (snapshot) => {
+      const label = `playerState:${snapshot.character_id}`;
+      if (opts?.failWrites?.(label)) {
+        throw new Error("database unavailable");
+      }
+      writes.push(label);
+    },
     persistBlockEdit: async (edit) => {
       const where =
         edit.kind === "blockPlaced" ? edit.block.position : edit.position;
@@ -160,5 +167,42 @@ describe("WorldPersistenceQueue", () => {
     expect(errors[0]).toContain("(1,0)");
     expect(errors[0]).toContain("database unavailable");
     expect(queue.pendingWrites).toBe(0);
+  });
+});
+
+describe("WorldPersistenceQueue player state", () => {
+  function snapshotFor(character_id: string) {
+    return {
+      uid: crypto.randomUUID(),
+      character_id,
+      state: {
+        inventory: { slots: [] },
+        stats: {},
+        vitals: null,
+        location: null,
+      },
+    } as unknown as Parameters<WorldPersistenceQueue["enqueuePlayerState"]>[0];
+  }
+
+  test("enqueuePlayerState resolves once that write has landed, in queue order", async () => {
+    const { queue, writes } = makeRecordingQueue();
+    queue.enqueueChunk(makeChunk(0, 0), [makeTerrain()]);
+    const saved = queue.enqueuePlayerState(snapshotFor("char-a"));
+    expect(queue.pendingWrites).toBe(2);
+    await saved;
+    expect(writes).toEqual(["chunk:(0,0)", "playerState:char-a"]);
+  });
+
+  test("enqueuePlayerState resolves (never rejects) once a failing write is dropped", async () => {
+    const errors: string[] = [];
+    const { queue, writes } = makeRecordingQueue({
+      failWrites: (label) => label === "playerState:char-b",
+      errors,
+      retryDelaysMs: [0],
+    });
+    await queue.enqueuePlayerState(snapshotFor("char-b"));
+    expect(writes).toEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("char-b");
   });
 });

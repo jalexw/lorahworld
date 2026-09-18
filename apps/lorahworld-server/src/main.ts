@@ -22,6 +22,7 @@ import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
 } from "@/world/WorldManager";
 import DbCharacterStore from "@/characters/DbCharacterStore";
+import DbCharacterStateStore from "@/characters/DbCharacterStateStore";
 import DbAdminStore from "@/admin/DbAdminStore";
 import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldTimeController from "@/admin/WorldTimeController";
@@ -179,6 +180,10 @@ export default async function main(): Promise<void> {
   // connection handlers (CRUD) and the world manager (join resolution) share
   // the same store.
   const characterStore = new DbCharacterStore(dbh.db);
+  // What each character carries between visits (inventory, stats, vitals,
+  // location): loaded on join here, written by the world persistence queue
+  // as players leave (see world-runtime.ts).
+  const characterStateStore = new DbCharacterStateStore(dbh.db);
 
   const worldManager = new WorldManager({
     server,
@@ -186,6 +191,7 @@ export default async function main(): Promise<void> {
     defaultWorldId: defaultWorld.id,
     runtime,
     characters: characterStore,
+    characterStates: characterStateStore,
     logger: LOGGER,
     idleShutdownMs: parseIdleShutdownMs(),
     // Players standing in a portal block are moved to its destination world.

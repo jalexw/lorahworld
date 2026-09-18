@@ -10,6 +10,7 @@ import {
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
 import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
+import { createPlayerResumeStateSchema } from "./PlayerResumeState";
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
@@ -95,6 +96,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       dropped_items: z.record(uuidSchema, createServerDroppedItemStateSchema(z)),
       // uid => the player's stat block (attack, defense, ...); base values on join
       player_stats: z.record(uuidSchema, createPlayerStatsSchema(z)),
+      // uid => what the player's first spawn after joining resumes from
+      // (their persisted vitals and position); consumed by that spawn
+      player_resume_states: z.record(uuidSchema, createPlayerResumeStateSchema(z)),
     })
     .required({
       world: true,
@@ -122,6 +126,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_inventories: true,
       dropped_items: true,
       player_stats: true,
+      player_resume_states: true,
     })
     .strict();
   return lorahworldServerGameStateSchema;

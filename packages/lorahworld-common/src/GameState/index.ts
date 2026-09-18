@@ -10,6 +10,17 @@ export type { ILorahworldServerGameState } from "./game-state-schema";
 export type { ServerPlayerState } from "./ServerPlayerState";
 export type { IGameStateBuilder } from "./game-state-builder";
 export { serverPlayerStateSchema } from "./ServerPlayerState";
+export { createPlayerResumeStateSchema } from "./PlayerResumeState";
+export type { PlayerResumeState } from "./PlayerResumeState";
+export {
+  snapshotPlayerState,
+  snapshotAllPlayerStates,
+  restoreJoinRecords,
+} from "./player-persistence";
+export type {
+  IPlayerStateSnapshot,
+  IRestoredJoinRecords,
+} from "./player-persistence";
 
 export type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 

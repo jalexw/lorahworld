@@ -10,6 +10,7 @@ import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type WorldPersistenceQueue from "@/terrain/WorldPersistenceQueue";
+import PendingPlayerStateSaves from "./PendingPlayerStateSaves";
 import { playerRoomName } from "./room-names";
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { IWorldRuntime, IWorldWorker } from "./world-runtime";
@@ -40,6 +41,13 @@ const GRACEFUL_STOP_TIMEOUT_MS = 2_000 as const satisfies number;
  * first tick.
  */
 export const ADMIN_PLAYER_COMMAND_TIMEOUT_MS = 10_000 as const satisfies number;
+
+/**
+ * How long a departed player's next join waits for this world to report
+ * (and the queue to write) the state they carried out. Normally a tick plus
+ * one database write; the cap only matters if the world never reports them.
+ */
+export const PLAYER_STATE_SAVE_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** An admin per-player command as callers issue it — the handle mints the request_id. */
 export type TAdminPlayerCommandSpec =
@@ -95,10 +103,21 @@ export class WorldHandle {
     string,
     IPendingAdminPlayerCommand
   > = new Map();
+  // Departed players whose carried-out state this world has yet to report
+  // (and the queue to write); their next join waits on it.
+  private readonly pendingPlayerStateSaves: PendingPlayerStateSaves;
 
   public constructor(opts: IWorldHandleOpts) {
     this.opts = opts;
     this.persistence = opts.runtime.createPersistenceQueue(opts.worldId);
+    this.pendingPlayerStateSaves = new PendingPlayerStateSaves({
+      timeoutMs: PLAYER_STATE_SAVE_TIMEOUT_MS,
+      onTimeout: (uid: string): void => {
+        this.opts.logger.warn(
+          `World '${this.opts.worldId}' did not report the state of departed player '${uid}' within ${PLAYER_STATE_SAVE_TIMEOUT_MS}ms; their next join loads what was last saved.`,
+        );
+      },
+    });
     this.closedPromise = new Promise<void>((resolve): void => {
       this.resolveClosed = resolve;
     });
@@ -267,6 +286,18 @@ export class WorldHandle {
     return this.closedPromise;
   }
 
+  /**
+   * Resolves once the state a departing player carried out of this world
+   * has been written (or the wait gave up), so their next join loads it
+   * rather than the row from before. Call right after sending their leave.
+   */
+  public awaitPlayerStateSaved(uid: string): Promise<void> {
+    if (this.state === "terminated") {
+      return Promise.resolve();
+    }
+    return this.pendingPlayerStateSaves.expect(uid);
+  }
+
   /** A player joined this world. Cancels any pending idle teardown. */
   public addPlayer(): void {
     this.players++;
@@ -357,10 +388,12 @@ export class WorldHandle {
       }
       this.worker = null;
     }
-    // Flush any terrain/block writes still queued; failures are logged by
-    // the queue. close() resolves only once the flush settles.
+    // Flush any terrain/block/player writes still queued; failures are
+    // logged by the queue. close() resolves only once the flush settles.
     void this.persistence.flush().then((): void => {
       this.resolveClosed();
+      // Nobody is left to report the departed players not yet reported
+      this.pendingPlayerStateSaves.settleAll();
     });
     this.opts.logger.log(`World '${this.opts.worldId}' worker torn down.`);
   }
@@ -381,6 +414,14 @@ export class WorldHandle {
       }
       case "persistBlockEdits":
         this.persistence.enqueueBlockEdits(message.edits);
+        return;
+      case "persistPlayerStates":
+        for (const snapshot of message.snapshots) {
+          this.pendingPlayerStateSaves.settle(
+            snapshot.uid,
+            this.persistence.enqueuePlayerState(snapshot),
+          );
+        }
         return;
       case "portalContacts":
         this.opts.onPortalContacts?.(message.contacts);

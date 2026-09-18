@@ -18,8 +18,13 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { Character, PlayerMovementEvent } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
+import type { ICharacterStateStore } from "@/characters/ICharacterStateStore";
+import type { IPlayerStateSnapshot } from "@lorahworld/common/GameState";
+import type { PersistedCharacterState } from "@lorahworld/common/player";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import { createEmptyInventorySlots, createInventoryItem } from "@lorahworld/common/Inventory";
+import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -30,13 +35,45 @@ const noopLogger: ILogger = {
   verbose: () => {},
 };
 
+/** What a character who has never played carries: nothing. */
+function freshPersistedState(): PersistedCharacterState {
+  return {
+    inventory: { slots: createEmptyInventorySlots() },
+    stats: createDefaultPlayerStats(),
+    vitals: null,
+    location: null,
+  };
+}
+
 class FakeWorker implements IWorldWorker {
   public readonly posted: TMainToWorkerMessage[] = [];
   public terminated = false;
+  // Like the real worker, report the state of every player who leaves
+  // (on the "next tick", i.e. asynchronously) — unless a test wants to
+  // drive the report itself.
+  public reportLeaves = true;
+  private readonly characterIds = new Map<string, string>();
   private readonly listeners: ((event: { data: TWorkerToMainMessage }) => void)[] = [];
 
   public postMessage(message: TMainToWorkerMessage): void {
     this.posted.push(message);
+    if (message.type !== "input") {
+      return;
+    }
+    if (message.kind === "join") {
+      this.characterIds.set(message.req.uid, message.req.character.character_id);
+    } else if (message.kind === "leave" && this.reportLeaves) {
+      const uid: string = message.uid;
+      const character_id: string | undefined = this.characterIds.get(uid);
+      if (character_id) {
+        queueMicrotask((): void => {
+          this.emit({
+            type: "persistPlayerStates",
+            snapshots: [{ uid, character_id, state: freshPersistedState() }],
+          });
+        });
+      }
+    }
   }
   public terminate(): void {
     this.terminated = true;
@@ -74,9 +111,18 @@ interface IBroadcast {
   payload: unknown;
 }
 
-function setup(opts?: { idleShutdownMs?: number }) {
+function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean }) {
   const workers: FakeWorker[] = [];
   const saved: ISavedChunk[] = [];
+  const savedPlayerStates: IPlayerStateSnapshot[] = [];
+  // With holdPlayerStateSaves, player state writes block until released
+  // (to test that a rejoin waits for them).
+  const heldPlayerStateSaves: (() => void)[] = [];
+  const releasePlayerStateSaves = (): void => {
+    for (const release of heldPlayerStateSaves.splice(0)) {
+      release();
+    }
+  };
   const broadcasts: IBroadcast[] = [];
   const portalContacts: IPortalWorldSwapRequest[] = [];
   // Sockets connected to the fake server's main namespace, so closeWorld can
@@ -121,6 +167,15 @@ function setup(opts?: { idleShutdownMs?: number }) {
           });
         },
         persistBlockEdit: async () => {},
+        persistPlayerState: async (snapshot) => {
+          if (opts?.holdPlayerStateSaves) {
+            await new Promise<void>((resolve): void => {
+              heldPlayerStateSaves.push(resolve);
+            });
+          }
+          savedPlayerStates.push(snapshot);
+          await characterStateStore.save(snapshot.character_id, snapshot.state);
+        },
         logger: noopLogger,
         retryDelaysMs: [],
       });
@@ -133,6 +188,7 @@ function setup(opts?: { idleShutdownMs?: number }) {
     defaultWorldId: DEFAULT_WORLD_ID,
     runtime,
     characters: characterStore,
+    characterStates: characterStateStore,
     logger: noopLogger,
     idleShutdownMs: opts?.idleShutdownMs ?? 15_000,
     onPortalContact: (contact: IPortalWorldSwapRequest): void => {
@@ -145,7 +201,16 @@ function setup(opts?: { idleShutdownMs?: number }) {
     return socket;
   };
 
-  return { manager, workers, saved, broadcasts, portalContacts, connectSocket };
+  return {
+    manager,
+    workers,
+    saved,
+    savedPlayerStates,
+    releasePlayerStateSaves,
+    broadcasts,
+    portalContacts,
+    connectSocket,
+  };
 }
 
 interface IFakeSocket extends Socket {
@@ -187,6 +252,22 @@ const characterStore: ICharacterStore = {
     Promise.reject(new Error("not implemented")),
 };
 
+// Persisted character states the manager's state store answers with,
+// keyed by character id (tests seed it; nothing seeded = never played).
+const PERSISTED_CHARACTER_STATES = new Map<string, PersistedCharacterState>();
+
+const characterStateStore: ICharacterStateStore = {
+  get: (character_id: string): Promise<PersistedCharacterState | null> =>
+    Promise.resolve(PERSISTED_CHARACTER_STATES.get(character_id) ?? null),
+  save: (
+    character_id: string,
+    state: PersistedCharacterState,
+  ): Promise<void> => {
+    PERSISTED_CHARACTER_STATES.set(character_id, state);
+    return Promise.resolve();
+  },
+};
+
 function joinReq(name: string): JoinGameRequest {
   const character: Character = {
     character_id: crypto.randomUUID(),
@@ -211,6 +292,126 @@ function moveInput(uid: string): ClientControlsInput {
     timestamp: 1,
   } as unknown as ClientControlsInput;
 }
+
+describe("WorldManager player state persistence", () => {
+  function joinMessagesOf(worker: FakeWorker) {
+    return worker.posted.filter(
+      (m): m is Extract<TMainToWorkerMessage, { type: "input"; kind: "join" }> =>
+        m.type === "input" && m.kind === "join",
+    );
+  }
+
+  test("a join hands the worker what the character last saved", async () => {
+    const { manager, workers } = setup();
+    const join = joinReq("alice");
+    const persisted: PersistedCharacterState = freshPersistedState();
+    persisted.inventory.slots[0] = createInventoryItem("berries", 1, 3);
+    persisted.vitals = { health: 42, mana: 7 };
+    persisted.location = { world_id: DEFAULT_WORLD_ID, position: [1, 2, 3] };
+    PERSISTED_CHARACTER_STATES.set(join.character_id, persisted);
+
+    await manager.join(fakeSocket("s1"), join);
+    await flush();
+
+    const [joinMessage] = joinMessagesOf(workers[0]!);
+    expect(joinMessage?.req.persisted_state).toEqual(persisted);
+  });
+
+  test("a character that never played joins with nothing persisted", async () => {
+    const { manager, workers } = setup();
+    await manager.join(fakeSocket("s1"), joinReq("newcomer"));
+    await flush();
+    const [joinMessage] = joinMessagesOf(workers[0]!);
+    expect(joinMessage?.req.persisted_state).toBeNull();
+  });
+
+  test("a state store failure is logged and the join proceeds fresh", async () => {
+    const { manager, workers } = setup();
+    const join = joinReq("unlucky");
+    const originalGet = characterStateStore.get;
+    characterStateStore.get = (): Promise<PersistedCharacterState | null> =>
+      Promise.reject(new Error("database unavailable"));
+    try {
+      await manager.join(fakeSocket("s1"), join);
+      await flush();
+    } finally {
+      characterStateStore.get = originalGet;
+    }
+    const [joinMessage] = joinMessagesOf(workers[0]!);
+    expect(joinMessage).toBeDefined();
+    expect(joinMessage?.req.persisted_state).toBeNull();
+  });
+
+  test("the state a world reports for a departed player is persisted for their character", async () => {
+    const { manager, workers, savedPlayerStates } = setup();
+    const join = joinReq("bob");
+    const socket = fakeSocket("s1");
+    await manager.join(socket, join);
+    await flush();
+
+    const worker = workers[0]!;
+    worker.reportLeaves = false;
+    manager.leave(socket);
+    expect(worker.inputKinds()).toContain("leave");
+
+    const carried: PersistedCharacterState = freshPersistedState();
+    carried.inventory.slots[2] = createInventoryItem("stone_axe", 1, 1);
+    carried.vitals = { health: 10, mana: 20 };
+    carried.location = { world_id: DEFAULT_WORLD_ID, position: [5, 0, 5] };
+    worker.emit({
+      type: "persistPlayerStates",
+      snapshots: [{ uid: join.uid, character_id: join.character_id, state: carried }],
+    });
+    await flush();
+
+    expect(savedPlayerStates).toHaveLength(1);
+    expect(savedPlayerStates[0]?.character_id).toBe(join.character_id);
+    expect(PERSISTED_CHARACTER_STATES.get(join.character_id)).toEqual(carried);
+  });
+
+  test("a rejoin waits for the departed player's save so it never loads a stale row", async () => {
+    const { manager, workers, releasePlayerStateSaves } = setup({
+      holdPlayerStateSaves: true,
+    });
+    const join = joinReq("carol");
+    const socket = fakeSocket("s1");
+    await manager.join(socket, join);
+    await flush();
+
+    const worker = workers[0]!;
+    worker.reportLeaves = false;
+    manager.leave(socket);
+    const carried: PersistedCharacterState = freshPersistedState();
+    carried.inventory.slots[0] = createInventoryItem("dirt_block", 1, 12);
+    worker.emit({
+      type: "persistPlayerStates",
+      snapshots: [{ uid: join.uid, character_id: join.character_id, state: carried }],
+    });
+
+    // The rejoin is held while the save is still in flight...
+    let rejoined = false;
+    const rejoin = manager
+      .join(fakeSocket("s2"), {
+        type: "join",
+        uid: join.uid,
+        character_id: join.character_id,
+      })
+      .then((): void => {
+        rejoined = true;
+      });
+    await flush();
+    expect(rejoined).toBeFalse();
+    expect(joinMessagesOf(worker)).toHaveLength(1);
+
+    // ...and lands with the freshly written state once it settles.
+    releasePlayerStateSaves();
+    await rejoin;
+    await flush();
+    const joins = joinMessagesOf(worker);
+    expect(joins).toHaveLength(2);
+    expect(joins[1]?.req.persisted_state).toEqual(carried);
+  });
+});
 
 describe("WorldManager", () => {
   test("spawns a worker on first join and forwards init then the join input", async () => {

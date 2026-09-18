@@ -1,0 +1,36 @@
+import type { Kysely, Transaction } from "@schemavaults/dbh";
+import type { LorahworldServerDatabaseTables } from "@/db/tables";
+import type { PersistedCharacterState } from "@lorahworld/common/player";
+
+export interface ISaveCharacterStateOpts {
+  character_id: string;
+  state: PersistedCharacterState;
+}
+
+/**
+ * Upsert what a character carries between visits. The whole row is
+ * replaced: a character that left dead loses their stored vitals and
+ * location (null) but keeps their inventory and stats. Idempotent, so the
+ * persistence queue may retry it.
+ */
+export default async function saveCharacterState(
+  db:
+    | Kysely<LorahworldServerDatabaseTables>
+    | Transaction<LorahworldServerDatabaseTables>,
+  { character_id, state }: ISaveCharacterStateOpts,
+): Promise<void> {
+  const columns = {
+    inventory: JSON.stringify(state.inventory),
+    stats: JSON.stringify(state.stats),
+    health: state.vitals?.health ?? null,
+    mana: state.vitals?.mana ?? null,
+    world_id: state.location?.world_id ?? null,
+    position: state.location ? JSON.stringify(state.location.position) : null,
+    saved_at: new Date().toISOString(),
+  };
+  await db
+    .insertInto("character_states")
+    .values({ character_id, ...columns })
+    .onConflict((oc) => oc.column("character_id").doUpdateSet(columns))
+    .execute();
+}

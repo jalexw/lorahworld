@@ -24,6 +24,7 @@ import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
 import loadWorldBlocks from "@/db/queries/world-blocks/loadWorldBlocks";
 import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
 import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
+import saveCharacterState from "@/db/queries/character-states/saveCharacterState";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
   MobDespawningSetting,
@@ -95,9 +96,10 @@ export interface IWorldRuntime {
   createWorker(): IWorldWorker;
   loadTerrain(worldId: string): Promise<ILoadedWorldTerrain>;
   /**
-   * The world's single background write queue (generated chunks AND player
-   * block edits) — one queue so writes apply in game-loop order and a block
-   * edit can never race the insert of the chunk it edits.
+   * The world's single background write queue (generated chunks, player
+   * block edits AND departing players' state) — one queue so writes apply
+   * in game-loop order and a block edit can never race the insert of the
+   * chunk it edits.
    */
   createPersistenceQueue(worldId: string): WorldPersistenceQueue;
 }
@@ -208,6 +210,12 @@ export function createWorldRuntime({
             world_id: worldId,
             chunk_size: config.chunk_size,
             edit,
+          }),
+        // What a departing player carries out, keyed by their character
+        persistPlayerState: (snapshot) =>
+          saveCharacterState(db, {
+            character_id: snapshot.character_id,
+            state: snapshot.state,
           }),
         logger,
       });

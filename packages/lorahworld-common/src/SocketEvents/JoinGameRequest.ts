@@ -1,4 +1,5 @@
 import { createCharacterSchema } from "@/player";
+import { createPersistedCharacterStateSchema } from "@/player/persisted-character-state";
 import type { z as zod } from "zod";
 
 /**
@@ -29,7 +30,9 @@ export type JoinGameRequest = zod.infer<
 /**
  * A join request after the server has resolved the requested character. This
  * is what flows into the world worker's game loop; it never crosses the
- * client/server boundary.
+ * client/server boundary. `persisted_state` is what the character saved on
+ * their last leave (inventory, stats, vitals, location), loaded on the main
+ * thread; absent or null for a character that has never played.
  */
 export function createWorldJoinRequestSchema(z: typeof zod) {
   return z
@@ -37,6 +40,9 @@ export function createWorldJoinRequestSchema(z: typeof zod) {
       type: z.literal("join"),
       uid: z.string().uuid(),
       character: createCharacterSchema(z),
+      persisted_state: createPersistedCharacterStateSchema(z)
+        .nullable()
+        .optional(),
     })
     .required({
       type: true,

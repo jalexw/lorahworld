@@ -1,0 +1,120 @@
+// player-persistence.ts
+//
+// The pure halves of carrying a character across a leave and a join: taking
+// a snapshot of what a player has (to persist when they leave, or when the
+// world stops with them in it) and turning a persisted snapshot back into
+// the records a join writes into the game state.
+
+import type { ILorahworldServerGameState } from "./game-state-schema";
+import type { PersistedCharacterState } from "@/player/persisted-character-state";
+import type { PlayerResumeState } from "./PlayerResumeState";
+import type { InventoryState } from "@/Inventory/InventoryItemSchema";
+import { createEmptyInventorySlots } from "@/Inventory/inventory-slots";
+import {
+  createDefaultPlayerStats,
+  type PlayerStats,
+} from "@/PlayerStats/PlayerStatsSchema";
+import isPlayerAlive from "./isPlayerAlive";
+
+/** A player's persistable state, addressed to the character they play. */
+export interface IPlayerStateSnapshot {
+  uid: string;
+  character_id: string;
+  state: PersistedCharacterState;
+}
+
+/**
+ * Snapshot a joined player's persistable state: their inventory and stats
+ * always, their vitals and where they stand only while alive (a dead or
+ * respawning player comes back as a fresh spawn). Null for a uid that is
+ * not in the game.
+ */
+export function snapshotPlayerState(
+  state: ILorahworldServerGameState,
+  uid: string,
+): IPlayerStateSnapshot | null {
+  const character_id: string | undefined = state.player_character_ids[uid];
+  if (!state.users.includes(uid) || !character_id) {
+    return null;
+  }
+  const inventory: InventoryState = state.player_inventories[uid] ?? {
+    slots: createEmptyInventorySlots(),
+  };
+  const stats: PlayerStats = state.player_stats[uid] ?? createDefaultPlayerStats();
+  const alive: boolean = isPlayerAlive(state, uid);
+  const playerState = state.player_states[uid];
+  const movement = state.player_positions[uid];
+  return {
+    uid,
+    character_id,
+    state: {
+      inventory: { slots: [...inventory.slots] },
+      stats: { ...stats },
+      vitals:
+        alive && playerState
+          ? { health: playerState.health, mana: playerState.mana }
+          : null,
+      location:
+        alive && movement
+          ? { world_id: state.world, position: [...movement.position] }
+          : null,
+    },
+  };
+}
+
+/** Snapshots of every player in the game (e.g. when the world stops). */
+export function snapshotAllPlayerStates(
+  state: ILorahworldServerGameState,
+): IPlayerStateSnapshot[] {
+  const snapshots: IPlayerStateSnapshot[] = [];
+  for (const uid of state.users) {
+    const snapshot = snapshotPlayerState(state, uid);
+    if (snapshot) {
+      snapshots.push(snapshot);
+    }
+  }
+  return snapshots;
+}
+
+/** The records a join writes for a player, restored or fresh. */
+export interface IRestoredJoinRecords {
+  inventory: InventoryState;
+  stats: PlayerStats;
+  /** What the first spawn resumes from; null for a fresh spawn. */
+  resume: PlayerResumeState | null;
+}
+
+/**
+ * Turn a character's persisted state into what their join records: their
+ * inventory and stats as saved, and — if they were alive on the way out —
+ * the vitals their first spawn resumes with, plus the spot they stood on
+ * when that was in this very world. Nothing persisted means empty pockets,
+ * base stats and a fresh spawn.
+ */
+export function restoreJoinRecords(
+  persisted: PersistedCharacterState | null | undefined,
+  world_id: string,
+): IRestoredJoinRecords {
+  if (!persisted) {
+    return {
+      inventory: { slots: createEmptyInventorySlots() },
+      stats: createDefaultPlayerStats(),
+      resume: null,
+    };
+  }
+  const position: [number, number, number] | undefined =
+    persisted.location && persisted.location.world_id === world_id
+      ? [...persisted.location.position]
+      : undefined;
+  return {
+    inventory: { slots: [...persisted.inventory.slots] },
+    stats: { ...persisted.stats },
+    resume: persisted.vitals
+      ? {
+          health: persisted.vitals.health,
+          mana: persisted.vitals.mana,
+          ...(position ? { position } : {}),
+        }
+      : null,
+  };
+}

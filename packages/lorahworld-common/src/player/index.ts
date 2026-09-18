@@ -32,3 +32,14 @@ export type { PlayerStateUpdatedEvent } from "./PlayerStateUpdatedEvent";
 
 export { createReportPlayerDetailsEventSchema } from './ReportPlayerDetailsEvent';
 export type { ReportPlayerDetailsEvent } from './ReportPlayerDetailsEvent';
+
+export {
+  createPersistedCharacterStateSchema,
+  createPersistedCharacterLocationSchema,
+  createPersistedCharacterVitalsSchema,
+} from "./persisted-character-state";
+export type {
+  PersistedCharacterState,
+  PersistedCharacterLocation,
+  PersistedCharacterVitals,
+} from "./persisted-character-state";

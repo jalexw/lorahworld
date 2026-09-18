@@ -11,6 +11,7 @@ import { GameLoop } from "@/game-loop";
 import type { IGameTickHooks } from "@/game-loop";
 import type { ISetupGameLoopEventListeners } from "@/game-loop";
 import LorahworldServerGameStateBuilder, {
+  snapshotAllPlayerStates,
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
@@ -97,6 +98,17 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
         edits,
       });
     },
+    onPlayerStateSnapshots: (snapshots): void => {
+      if (debug) {
+        LOGGER.verbose(
+          `[${world_id}] ${snapshots.length} player(s) left; requesting persistence of their state...`,
+        );
+      }
+      postMessage({
+        type: "persistPlayerStates",
+        snapshots,
+      });
+    },
     onPortalContacts: (contacts): void => {
       // Contacts re-fire every tick a player stays inside a portal; only
       // forward each (player, destination) pair once per report interval.
@@ -177,7 +189,17 @@ function handleInit(msg: IWorldInitMessage): void {
       listeners = l;
     },
     logger: LOGGER,
-    onStopped: (): void => {
+    onStopped: (state: ILorahworldServerGameState): void => {
+      // Anyone still in the world (a deletion kicks players without a
+      // leave; a graceful stop can beat a queued leave) carries their
+      // state out now, ahead of the ack so the writes flush with the world
+      const snapshots = snapshotAllPlayerStates(state);
+      if (snapshots.length > 0) {
+        LOGGER.verbose(
+          `[${world_id}] Persisting the state of ${snapshots.length} player(s) still in the world at shutdown.`,
+        );
+        postMessage({ type: "persistPlayerStates", snapshots });
+      }
       postMessage({ type: "stopped" });
     },
   });

@@ -51,10 +51,11 @@ paces bites locally; the server is the authority on everything else.
 
 ## The inventory is server-authoritative
 
-`player_inventories` (uid → `{ slots }`) in the game state is created empty
-on `joinGame` — players spawn with empty pockets and everything comes from
-the world — and dropped on leave (nothing persists across leave/rejoin or a
-world swap yet). The builder logs *what* changed; `post-tick-broadcast.ts`
+`player_inventories` (uid → `{ slots }`) in the game state is written on
+`joinGame` from the character's persisted state (see "Persistence across
+leave and join" below) — a character that has never played spawns with
+empty pockets and everything comes from the world — and dropped on leave,
+after being snapshotted for persistence. The builder logs *what* changed; `post-tick-broadcast.ts`
 reads the final inventory out of state and unicasts one `inventoryUpdated`
 snapshot per changed inventory to its owner's room. The client store
 (`game/stores/useInventoryStore.ts`) mirrors the latest snapshot plus the
@@ -71,6 +72,29 @@ a picked stack) throws forward from chest height. Broadcast through
 `game/stores/useDroppedItemsStore.ts`, `game/world/items/DroppedItemsRenderer.tsx`
 (the item's held model hovering and spinning; dead-reckoned while flying,
 pinned once resting).
+
+## Persistence across leave and join
+
+A character keeps their inventory, stat block, vitals and position across a
+leave and a rejoin, a world swap, and a server restart. Shared shape:
+`player/persisted-character-state.ts` (`PersistedCharacterState`:
+`inventory`, `stats`, `vitals: { health, mana } | null`,
+`location: { world_id, position } | null` — both null when the character
+was dead or mid-respawn on the way out, so they come back as a fresh spawn
+with their things). Pure halves in `GameState/player-persistence.ts`:
+`snapshotPlayerState` (what `leaveGame` records before deleting the player,
+drained by `drainPlayerStateSnapshots`), `snapshotAllPlayerStates` (the
+worker calls it on the state the loop stops on, so a world deletion or a
+graceful shutdown saves everyone still inside), and `restoreJoinRecords`
+(what `joinGame` writes: the inventory and stats as saved, plus a
+`player_resume_states[uid]` record — `GameState/PlayerResumeState.ts` —
+that the first spawn consumes: `schedulePlayerSpawn` spawns at the saved
+position when the location's `world_id` is this world, and
+`spawnPlayerFromSchedule` restores the vitals capped at the maximums). The
+server side (table `character_states`, the `persistPlayerStates` worker
+message, the join waiting for the previous world's save) is in the
+`game-server` skill. Tests: `GameState/PlayerPersistence.test.ts`,
+`apps/lorahworld-server/src/game-loop/GameTickPlayerPersistence.test.ts`.
 
 ## Client HUD (`apps/lorahworld-client/src/game/`)
 

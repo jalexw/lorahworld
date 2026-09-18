@@ -4,6 +4,7 @@
 
 import type {
   ILorahworldServerGameState,
+  IPlayerStateSnapshot,
   IPortalContact,
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
@@ -31,6 +32,9 @@ export interface IGameTickHooks {
   // edits to the database); breaks merely begun or abandoned change nothing
   // on disk and are broadcast only
   onBlockEditsApplied?: (edits: readonly TPersistedBlockEdit[]) => void;
+  // Whenever players left this tick: what each carried out (inventory,
+  // stats, vitals, location), e.g. to persist for the character's next join
+  onPlayerStateSnapshots?: (snapshots: readonly IPlayerStateSnapshot[]) => void;
   // Whenever living players are standing inside a portal block after this
   // tick's simulation (e.g. to move them to the portal's destination world).
   // Fired every tick they remain inside, so the consumer must deduplicate.

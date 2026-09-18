@@ -54,6 +54,7 @@ import type {
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
 import type {
+  IPlayerStateSnapshot,
   IPortalContact,
   TAdminPlayerCommand,
   TAdminPlayerCommandResult,
@@ -236,6 +237,17 @@ export interface IWorldPersistBlockEditsMessage {
 }
 
 /**
+ * What players who left this tick carried out (and, when the world stops,
+ * what every player still in it carries), to persist on the main thread
+ * for each character's next join. Posted before the "stopped" ack on
+ * shutdown so the writes are queued before the handle flushes.
+ */
+export interface IWorldPersistPlayerStatesMessage {
+  type: "persistPlayerStates";
+  snapshots: readonly IPlayerStateSnapshot[];
+}
+
+/**
  * Players standing inside a portal block, reported so the main thread can
  * move them to the portal's destination world (the swap needs the database
  * and Socket.IO, which the worker never touches). Contacts are intent, not
@@ -266,6 +278,7 @@ export type TWorkerToMainMessage =
   | TWorldBroadcastMessage
   | IWorldPersistChunkMessage
   | IWorldPersistBlockEditsMessage
+  | IWorldPersistPlayerStatesMessage
   | IWorldPortalContactsMessage
   | IWorldAdminPlayerCommandResultsMessage
   | IWorldStoppedMessage;

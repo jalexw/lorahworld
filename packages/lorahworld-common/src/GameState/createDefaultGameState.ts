@@ -88,6 +88,7 @@ export function createDefaultGameState(
     player_inventories: {},
     dropped_items: {},
     player_stats: {},
+    player_resume_states: {},
   };
   return defaultGameState;
 }

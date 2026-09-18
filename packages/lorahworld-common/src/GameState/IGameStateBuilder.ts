@@ -25,6 +25,7 @@ import type {
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
+import type { IPlayerStateSnapshot } from "./player-persistence";
 import type TerrainMap from "@/Terrain/TerrainMap";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 
@@ -75,6 +76,7 @@ export interface IGameStateBuilder {
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];
   drainAdminPlayerCommandResults(): readonly TAdminPlayerCommandResult[];
+  drainPlayerStateSnapshots(): readonly IPlayerStateSnapshot[];
   currentPlayers: Set<string>;
   terrain: TerrainMap;
   chunk_size: number;

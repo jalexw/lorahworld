@@ -49,7 +49,7 @@ Postgres via `@schemavaults/dbh` (Kysely). Migrations in `db/migrations/` (compi
 
 | Table | Contents |
 | --- | --- |
-| `worlds` | id, name, terrain generator the world was created with, `time_epoch_ms` (creation time; never rewritten), last manual time override (`time_override_*`), `mob_spawning` (`standard` \| `peaceful`), `mob_despawning` (`distant` \| `never`), `ground_friction` / `air_friction` (per-second movement friction, see the `worlds-and-admin` skill). |
+| `worlds` | id, name, terrain generator the world was created with, `time_epoch_ms` (creation time; never rewritten), last manual time override (`time_override_*`), `mob_spawning` (`standard` \| `peaceful`), `mob_despawning` (`distant` \| `never`), `inventory_on_death` (`keep_all` \| `drop_all` \| `keep_equipment`, what a killed player's pockets do), `ground_friction` / `air_friction` (per-second movement friction, see the `worlds-and-admin` skill). |
 | `world_terrain` | One row per terrain definition keyed `(world_id, chunk_x, chunk_y)`, definition as `jsonb`. |
 | `world_blocks` | One row per occupied voxel cell, PK `(world_id, x, y, z)` + denormalized chunk coords; `placed_by_uid` null for generated blocks; `portal_destination` (nullable, deliberately not a FK). Upsert on place, delete on break. |
 | `characters` | Playable characters: `owner_uid`, globally unique `name`, `appearance` `jsonb`. |

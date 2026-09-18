@@ -1,3 +1,4 @@
+import type { SetInventoryOnDeathResponse } from "@lorahworld/common/SocketEvents";
 import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import {
@@ -121,6 +122,7 @@ describe("/help", () => {
       "/help",
       "/item",
       "/mobs",
+      "/ondeath",
       "/ping",
       "/portal",
       "/suicide",
@@ -803,5 +805,85 @@ describe("/weather", () => {
     expect(context.systemMessages).toEqual([
       "Setting the weather failed: No response from the server within 5000ms.",
     ]);
+  });
+});
+
+describe("/ondeath", () => {
+  /** Capture what the command asks the connection to set. */
+  function setInventoryOnDeathContext(
+    response: SetInventoryOnDeathResponse,
+  ): ReturnType<typeof fakeContext> & {
+    calls: { inventory_on_death: string; world: string | undefined }[];
+  } {
+    const calls: { inventory_on_death: string; world: string | undefined }[] = [];
+    const context = fakeContext({
+      setInventoryOnDeath: (
+        inventory_on_death: string,
+        world: string | undefined,
+      ): Promise<SetInventoryOnDeathResponse> => {
+        calls.push({ inventory_on_death, world });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("sets the rule in every world", async () => {
+    const context = setInventoryOnDeathContext({
+      ok: true,
+      inventory_on_death: "drop_all",
+      worlds: ["lorahworld"],
+      live_worlds: ["lorahworld"],
+    });
+    runChatCommand("/ondeath drop_all", context);
+    await flush();
+
+    expect(context.calls).toEqual([{ inventory_on_death: "drop_all", world: undefined }]);
+    expect(context.systemMessages).toEqual([
+      "Set inventory on death to drop_all in lorahworld.",
+    ]);
+  });
+
+  test("passes a named world through and lowercases the rule", async () => {
+    const context = setInventoryOnDeathContext({
+      ok: true,
+      inventory_on_death: "keep_equipment",
+      worlds: ["other_world"],
+      live_worlds: [],
+    });
+    runChatCommand("/ondeath Keep_Equipment other_world", context);
+    await flush();
+    expect(context.calls).toEqual([{ inventory_on_death: "keep_equipment", world: "other_world" }]);
+    expect(context.systemMessages).toEqual([
+      "Set inventory on death to keep_equipment in other_world. other_world is not loaded and will start that way.",
+    ]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = setInventoryOnDeathContext({
+      ok: false,
+      reason: "Only admins can set what happens to inventories on death.",
+    });
+    runChatCommand("/ondeath drop_all", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not set inventory on death: Only admins can set what happens to inventories on death.",
+    ]);
+  });
+
+  test("explains itself when given no rule", async () => {
+    const context = setInventoryOnDeathContext({ ok: false, reason: "unused" });
+    runChatCommand("/ondeath", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /ondeath");
+  });
+
+  test("rejects a rule it does not know without asking the server", async () => {
+    const context = setInventoryOnDeathContext({ ok: false, reason: "unused" });
+    runChatCommand("/ondeath drop_some", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("drop_some");
   });
 });

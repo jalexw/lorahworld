@@ -60,6 +60,7 @@ import type {
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldId,
@@ -100,6 +101,9 @@ export interface IWorldInitMessage {
   // The world's atmosphere type (worlds row); defaults to 'overworld' when
   // unset. The world boots in the atmosphere's initial weather.
   atmosphere?: AtmosphereTypeId;
+  // What a killed player's inventory does (worlds row); defaults to
+  // 'keep_all' when unset.
+  inventory_on_death?: InventoryOnDeathSetting;
 }
 
 /**
@@ -157,6 +161,17 @@ export interface IWorldSetMobSpawningMessage {
   mob_spawning: MobSpawningSetting;
 }
 
+/**
+ * Switches what a killed player's inventory does (an admin's
+ * `setInventoryOnDeath` command). The main thread has already written it to
+ * the world's row; the loop applies it in game-loop order, so it decides
+ * the next death and touches nothing already dropped or carried.
+ */
+export interface IWorldSetInventoryOnDeathMessage {
+  type: "setInventoryOnDeath";
+  inventory_on_death: InventoryOnDeathSetting;
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -168,6 +183,7 @@ export type TMainToWorkerMessage =
   | IWorldSetTimeEpochMessage
   | IWorldSetWeatherMessage
   | IWorldSetMobSpawningMessage
+  | IWorldSetInventoryOnDeathMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------

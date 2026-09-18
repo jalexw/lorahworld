@@ -6,6 +6,7 @@ import TerrainMap from "@/Terrain/TerrainMap";
 import {
   createMobSpawningSettingSchema,
   createMobDespawningSettingSchema,
+  createInventoryOnDeathSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -77,6 +78,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // the world's mob despawning setting ('never' keeps mobs however far
       // players roam; 'distant' culls the ones nobody is near)
       mob_despawning: createMobDespawningSettingSchema(z),
+      // the world's inventory-on-death rule: what a killed player's pockets
+      // do (kept, all spilled where they fell, or only the gear kept)
+      inventory_on_death: createInventoryOnDeathSettingSchema(z),
       // the world's movement friction (per second, see MovementFriction.ts):
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),
@@ -119,6 +123,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       structure_sites: true,
       mob_spawning: true,
       mob_despawning: true,
+      inventory_on_death: true,
       ground_friction: true,
       air_friction: true,
       atmosphere: true,

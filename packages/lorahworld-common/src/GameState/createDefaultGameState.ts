@@ -1,7 +1,9 @@
 import {
+  DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
   type WorldId,
@@ -23,6 +25,8 @@ import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 export interface IDefaultGameStateWorldSettings {
   mob_spawning?: MobSpawningSetting;
   mob_despawning?: MobDespawningSetting;
+  /** What a killed player's pockets do; defaults to keeping everything. */
+  inventory_on_death?: InventoryOnDeathSetting;
   ground_friction?: number;
   air_friction?: number;
   atmosphere?: AtmosphereTypeId;
@@ -77,6 +81,8 @@ export function createDefaultGameState(
     mob_spawning: settings.mob_spawning ?? DEFAULT_MOB_SPAWNING_SETTING,
     mob_despawning:
       settings.mob_despawning ?? DEFAULT_MOB_DESPAWNING_SETTING,
+    inventory_on_death:
+      settings.inventory_on_death ?? DEFAULT_INVENTORY_ON_DEATH_SETTING,
     ground_friction:
       settings.ground_friction ??
       DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,

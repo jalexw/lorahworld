@@ -28,11 +28,13 @@ import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldTimeController from "@/admin/WorldTimeController";
 import WorldWeatherController from "@/admin/WorldWeatherController";
 import WorldMobSpawningController from "@/admin/WorldMobSpawningController";
+import WorldInventoryOnDeathController from "@/admin/WorldInventoryOnDeathController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import setWorldMobSpawning from "@/db/queries/worlds/setWorldMobSpawning";
+import setWorldInventoryOnDeath from "@/db/queries/worlds/setWorldInventoryOnDeath";
 import listWorlds from "@/db/queries/worlds/listWorlds";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
 import getWorld from "@/db/queries/worlds/getWorld";
@@ -105,6 +107,7 @@ export default async function main(): Promise<void> {
       air_friction: config.default_air_friction,
     },
     atmosphere: config.default_atmosphere,
+    inventory_on_death: config.default_inventory_on_death,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(
@@ -223,6 +226,15 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     logger: LOGGER,
   });
+  // What a killed player's inventory does is a persisted world rule that
+  // also applies live: the controller writes the row, then pushes it into
+  // any running worker, where it decides the next death.
+  const worldInventoryOnDeathController = new WorldInventoryOnDeathController({
+    persist: (inventoryOnDeathOpts) =>
+      setWorldInventoryOnDeath(dbh.db, inventoryOnDeathOpts),
+    worlds: worldManager,
+    logger: LOGGER,
+  });
   const worldDeletionController = new WorldDeletionController({
     worlds: worldManager,
     deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
@@ -254,6 +266,7 @@ export default async function main(): Promise<void> {
     worldTime: worldTimeController,
     worldWeather: worldWeatherController,
     worldMobSpawning: worldMobSpawningController,
+    worldInventoryOnDeath: worldInventoryOnDeathController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands: adminPlayerCommandController,

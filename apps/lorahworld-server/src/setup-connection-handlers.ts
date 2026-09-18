@@ -31,6 +31,7 @@ import {
   createSetTimeRequestSchema,
   createSetWeatherRequestSchema,
   createSetMobSpawningRequestSchema,
+  createSetInventoryOnDeathRequestSchema,
   createDeleteWorldRequestSchema,
   createSwapWorldRequestSchema,
   createHealPlayerRequestSchema,
@@ -51,6 +52,7 @@ import {
   type SetTimeResponse,
   type SetWeatherResponse,
   type SetMobSpawningResponse,
+  type SetInventoryOnDeathResponse,
   type QueryWorldsResponse,
   type WorldOverview,
   type DeleteWorldResponse,
@@ -70,6 +72,8 @@ import type { AnnounceServerPlayerListEvent } from "@lorahworld/common/SocketEve
 import {
   isValidMobSpawningSetting,
   MOB_SPAWNING_SETTINGS,
+  isValidInventoryOnDeathSetting,
+  INVENTORY_ON_DEATH_SETTINGS,
   type WorldDefinition,
   type WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -82,6 +86,7 @@ import type { IAdminStore } from "./admin/IAdminStore";
 import type { IWorldTimeController } from "./admin/WorldTimeController";
 import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
 import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
+import type { IWorldInventoryOnDeathController } from "@/admin/WorldInventoryOnDeathController";
 import { isValidWeatherCondition, WEATHER_CONDITIONS } from "@lorahworld/common/Atmosphere";
 import type {
   IWorldDeletionController,
@@ -114,6 +119,7 @@ const suicideRequestSchema = createSuicideRequestSchema(z);
 const setTimeRequestSchema = createSetTimeRequestSchema(z);
 const setWeatherRequestSchema = createSetWeatherRequestSchema(z);
 const setMobSpawningRequestSchema = createSetMobSpawningRequestSchema(z);
+const setInventoryOnDeathRequestSchema = createSetInventoryOnDeathRequestSchema(z);
 const deleteWorldRequestSchema = createDeleteWorldRequestSchema(z);
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
 const healPlayerRequestSchema = createHealPlayerRequestSchema(z);
@@ -191,6 +197,8 @@ export interface ISetupConnectionHandlersOpts {
   worldWeather: IWorldWeatherController;
   /** Applies the admin setMobSpawning command (persistence + live worlds). */
   worldMobSpawning: IWorldMobSpawningController;
+  /** Applies the admin setInventoryOnDeath command (persistence + live worlds). */
+  worldInventoryOnDeath: IWorldInventoryOnDeathController;
   /** Applies the admin deleteWorld command (kick + delete + regenerate). */
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */
@@ -214,6 +222,7 @@ export default function setupConnectionHandlers({
   worldTime,
   worldWeather,
   worldMobSpawning,
+  worldInventoryOnDeath,
   worldDeletion,
   worldSwap,
   adminPlayerCommands,
@@ -1045,6 +1054,98 @@ export default function setupConnectionHandlers({
               `Error handling setMobSpawning: ${e instanceof Error ? e.message : String(e)}`,
             );
             respond({ ok: false, reason: "Failed to set mob spawning." });
+          });
+      },
+    );
+
+    // Admin command: switch what a killed player's inventory does in a world
+    // (or every world when none is named). Persisted like setMobSpawning
+    // and pushed into running workers, where it decides the next death.
+    // Absorbs the same wire quirks (ack in the world's place, null for an
+    // explicit undefined).
+    socket.on(
+      "setInventoryOnDeath",
+      (
+        inventory_on_death: string,
+        world?: WorldId | null | ((response: SetInventoryOnDeathResponse) => void),
+        maybeAck?: (response: SetInventoryOnDeathResponse) => void,
+      ): void => {
+        const ack: ((response: SetInventoryOnDeathResponse) => void) | undefined =
+          typeof world === "function" ? world : maybeAck;
+        const world_id: WorldId | undefined =
+          world === undefined || world === null || typeof world === "function"
+            ? undefined
+            : world;
+        const respond = (response: SetInventoryOnDeathResponse): void => {
+          if (typeof ack === "function") {
+            ack(response);
+          }
+        };
+
+        const uid: string | undefined = socket.data.uid;
+        if (!uid) {
+          error(`Ignoring setInventoryOnDeath from socket '${socket.id}': no authenticated uid.`);
+          respond({ ok: false, reason: "Not authenticated." });
+          return;
+        }
+
+        const parsed = setInventoryOnDeathRequestSchema.safeParse({
+          inventory_on_death,
+          // `strict()` refuses an explicit undefined key, so only pass it when set
+          ...(world_id === undefined ? {} : { world: world_id }),
+        });
+        if (!parsed.success) {
+          error(`Received invalid setInventoryOnDeath request from socket '${socket.id}'`);
+          respond({
+            ok: false,
+            reason:
+              typeof inventory_on_death === "string" &&
+              !isValidInventoryOnDeathSetting(inventory_on_death)
+                ? `Unknown inventory-on-death rule '${inventory_on_death}': expected one of ${INVENTORY_ON_DEATH_SETTINGS.join(", ")}.`
+                : "Invalid setInventoryOnDeath request.",
+          });
+          return;
+        }
+
+        admins
+          .isAdmin(uid)
+          .then(async (isAdmin: boolean): Promise<void> => {
+            if (!isAdmin) {
+              log(
+                `Refusing setInventoryOnDeath from player '${uid}': they are not an admin.`,
+              );
+              respond({
+                ok: false,
+                reason: "Only admins can set what happens to inventories on death.",
+              });
+              return;
+            }
+            const result = await worldInventoryOnDeath.setWorldInventoryOnDeath({
+              inventory_on_death: parsed.data.inventory_on_death,
+              world: parsed.data.world ?? null,
+              admin_uid: uid,
+            });
+            if (result.updated.length === 0) {
+              respond({
+                ok: false,
+                reason: parsed.data.world
+                  ? `Unknown world '${parsed.data.world}'.`
+                  : "There are no worlds to set the rule in.",
+              });
+              return;
+            }
+            respond({
+              ok: true,
+              inventory_on_death: parsed.data.inventory_on_death,
+              worlds: result.updated.map((updatedWorld): WorldId => updatedWorld.id),
+              live_worlds: [...result.live],
+            });
+          })
+          .catch((e: unknown): void => {
+            error(
+              `Error handling setInventoryOnDeath: ${e instanceof Error ? e.message : String(e)}`,
+            );
+            respond({ ok: false, reason: "Failed to set what happens to inventories on death." });
           });
       },
     );

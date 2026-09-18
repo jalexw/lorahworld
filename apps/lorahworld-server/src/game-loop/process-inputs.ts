@@ -195,6 +195,12 @@ export default function processInputs({
         state.applySetMobSpawning(input);
         continue;
 
+      // Admin whole-world command: switch what a killed player's inventory
+      // does (the row is already written); decides the next death
+      case "setInventoryOnDeath":
+        state.applySetInventoryOnDeath(input);
+        continue;
+
       // Admin per-player commands: resolved against the pre-simulation state
       // like the actions above, each answered with exactly one result
       case "healPlayer":

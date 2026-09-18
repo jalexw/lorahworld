@@ -20,6 +20,7 @@ import type {
   SetTimeResponse,
   SetWeatherResponse,
   SetMobSpawningResponse,
+  SetInventoryOnDeathResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
   HealPlayerRequest,
@@ -31,6 +32,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 import type {
+  InventoryOnDeathSetting,
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -359,6 +361,38 @@ class GameServerConnection {
           mob_spawning,
           world,
           (err: Error | null, response: SetMobSpawningResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Run the admin `setInventoryOnDeath` command: switch what a killed
+   * player's inventory does in the named world (or every world when
+   * `world` is undefined). Resolves with the server's acknowledgement —
+   * including a refusal when the player is not an admin or the world is
+   * unknown — or rejects if the server never answers.
+   */
+  public setInventoryOnDeath(
+    inventory_on_death: InventoryOnDeathSetting,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetInventoryOnDeathResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setInventoryOnDeath",
+          inventory_on_death,
+          world,
+          (err: Error | null, response: SetInventoryOnDeathResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

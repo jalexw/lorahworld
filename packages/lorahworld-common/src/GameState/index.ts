@@ -38,8 +38,17 @@ export { isAdminWorldCommand } from "./admin-world-commands";
 export type {
   ISetWeatherCommand,
   ISetMobSpawningCommand,
+  ISetInventoryOnDeathCommand,
   TAdminWorldCommand,
 } from "./admin-world-commands";
+export {
+  applyInventoryOnDeathSetting,
+  type IApplyInventoryOnDeathSettingResult,
+} from "./simulation/apply-set-inventory-on-death";
+export {
+  dropInventoryOnDeath,
+  type IDeathDrops,
+} from "./simulation/apply-death-drops";
 export {
   applyMobSpawningSetting,
   type IApplyMobSpawningSettingResult,

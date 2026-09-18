@@ -27,6 +27,7 @@ import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
 import saveCharacterState from "@/db/queries/character-states/saveCharacterState";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldMovementFriction,
@@ -90,6 +91,8 @@ export interface ILoadedWorldTerrain {
   // The world's atmosphere type (DB row is authoritative): sky, fog, light
   // and which weather the world can have.
   atmosphere: AtmosphereTypeId;
+  // What a killed player's inventory does (DB row is authoritative).
+  inventory_on_death: InventoryOnDeathSetting;
 }
 
 export interface IWorldRuntime {
@@ -154,6 +157,7 @@ export function createWorldRuntime({
           air_friction: config.default_air_friction,
         },
         atmosphere: config.default_atmosphere,
+        inventory_on_death: config.default_inventory_on_death,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       const blocks: IWorldBlockData = await loadWorldBlocks(
@@ -180,6 +184,7 @@ export function createWorldRuntime({
           air_friction: world.air_friction,
         },
         atmosphere: world.atmosphere,
+        inventory_on_death: world.inventory_on_death,
       };
     },
 

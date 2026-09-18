@@ -20,11 +20,12 @@ import {
  * entry reports the mitigated amount — the number that really came off.
  */
 export function damagePlayer(
-  { state, log }: IApplyDamageOpts,
+  opts: IApplyDamageOpts,
   uid: string,
   amount: number,
   source: TCombatEntityRef,
 ): void {
+  const { state, log } = opts;
   const playerState = state.player_states[uid];
   const movementData = state.player_positions[uid];
   if (!playerState || !movementData || playerState.health <= 0) {
@@ -50,6 +51,7 @@ export function damagePlayer(
   });
   if (newHealth <= 0) {
     state.player_last_death[uid] = state.server_tick;
+    opts.onPlayerKilled?.(uid);
   }
 }
 

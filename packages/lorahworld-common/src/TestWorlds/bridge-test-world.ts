@@ -210,6 +210,7 @@ export const BridgeTestWorld: ITestWorldDefinition = {
   // player off (or into) the bridge crossing
   mob_spawning: "peaceful",
   mob_despawning: "never",
+  inventory_on_death: "keep_all",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   atmosphere: "overworld",
   terrain_generator: BridgeTestWorldTerrainGenerator,

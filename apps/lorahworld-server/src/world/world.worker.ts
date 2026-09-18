@@ -23,6 +23,7 @@ import type {
   IWorldSetTimeEpochMessage,
   IWorldSetWeatherMessage,
   IWorldSetMobSpawningMessage,
+  IWorldSetInventoryOnDeathMessage,
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
@@ -217,6 +218,7 @@ function handleInit(msg: IWorldInitMessage): void {
         ground_friction: msg.movement_friction?.ground_friction,
         air_friction: msg.movement_friction?.air_friction,
         atmosphere: msg.atmosphere,
+        inventory_on_death: msg.inventory_on_death,
         ...(msg.terrain_generator && isKnownTerrainGeneratorId(msg.terrain_generator)
           ? { terrain_generator: msg.terrain_generator }
           : {}),
@@ -310,6 +312,16 @@ function handleSetMobSpawning(msg: IWorldSetMobSpawningMessage): void {
   gameLoop.setMobSpawning(msg.mob_spawning);
 }
 
+function handleSetInventoryOnDeath(msg: IWorldSetInventoryOnDeathMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn(
+      "World worker received a setInventoryOnDeath before init; dropping it.",
+    );
+    return;
+  }
+  gameLoop.setInventoryOnDeath(msg.inventory_on_death);
+}
+
 function handleShutdown(): void {
   if (gameLoop) {
     // The loop bails before its next tick and fires onStopped(), which posts
@@ -337,6 +349,9 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "setMobSpawning":
       handleSetMobSpawning(msg);
+      return;
+    case "setInventoryOnDeath":
+      handleSetInventoryOnDeath(msg);
       return;
     case "shutdown":
       handleShutdown();

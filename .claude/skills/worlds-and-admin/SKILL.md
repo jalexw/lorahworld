@@ -13,14 +13,18 @@ world's epoch" into a daylight cycle phase (0 sunrise, 0.25 noon, 0.5 sunset,
 client's `game/world/atmosphere/WorldAtmosphere.tsx` (see "Atmosphere &
 weather" below). `WorldDefinition.ts` is the world row shape (id, name,
 terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
-`mob_despawning`, `ground_friction`, `air_friction`, `atmosphere`).
-`mob_spawning` (`standard` | `peaceful`) and `mob_despawning` (`distant` |
-`never`, the latter for dungeon-style worlds that must be cleared) are
-per-world settings: the row is seeded from `DEFAULT_MOB_SPAWNING` /
-`DEFAULT_MOB_DESPAWNING` (or the test world's own values) when the world is
-first created, the stored row wins afterwards, and both ride into the world
-worker's game state through the `init` message. `mob_spawning` can be
-switched later by an admin (`/mobs`, below); `mob_despawning` has no
+`mob_despawning`, `inventory_on_death`, `ground_friction`, `air_friction`,
+`atmosphere`).
+`mob_spawning` (`standard` | `peaceful`), `mob_despawning` (`distant` |
+`never`, the latter for dungeon-style worlds that must be cleared) and
+`inventory_on_death` (`keep_all` | `drop_all` | `keep_equipment`: what a
+killed player's pockets do — see the `inventory-and-items` skill, "Death")
+are per-world settings: the row is seeded from `DEFAULT_MOB_SPAWNING` /
+`DEFAULT_MOB_DESPAWNING` / `DEFAULT_INVENTORY_ON_DEATH` (or the test
+world's own values) when the world is first created, the stored row wins
+afterwards, and all three ride into the world worker's game state through
+the `init` message. `mob_spawning` and `inventory_on_death` can be switched
+later by an admin (`/mobs` and `/ondeath`, below); `mob_despawning` has no
 command yet. Adding such a setting
 touches `WorldDefinition.ts`, the game state schema and
 `createDefaultGameState`, `LorahworldServerConfig` + `utils/config.ts`, a
@@ -28,7 +32,9 @@ touches `WorldDefinition.ts`, the game state schema and
 `createWorld` / `ensureWorldExists`, `world-runtime` / `WorldHandle` /
 `world-messages` / `world.worker`, `WorldDeletionController`,
 `ITestWorldDefinition`, the admin worlds page and the wiki's test world
-stats. (`atmosphere`, migration 00013, followed exactly this path.)
+stats. (`atmosphere`, migration 00013, followed exactly this path;
+`inventory_on_death`, migration 00015, followed it with an admin command
+on top — copy that pair of changes for the next switchable setting.)
 
 ## Atmosphere & weather
 
@@ -112,6 +118,25 @@ shots. Tests: common `GameState/MobSpawningSetting.test.ts`, server
 `admin/WorldMobSpawningController.test.ts`, the `setMobSpawning` block of
 `setup-connection-handlers.test.ts`, client `chat-commands.test.ts`.
 
+**Admin `/ondeath <keep_all|drop_all|keep_equipment> [world]`** →
+`setInventoryOnDeath` (ack) → `admin/WorldInventoryOnDeathController.ts`,
+the `/mobs` shape exactly: persist first
+(`db/queries/worlds/setWorldInventoryOnDeath.ts` writes the
+`worlds.inventory_on_death` column of the named world, or every world, and
+returns the updated rows), then push into each updated world with a running
+worker (`WorldManager.setWorldInventoryOnDeath` → `setInventoryOnDeath`
+worker message → `GameLoop.setInventoryOnDeath` → the discrete action queue
+as a `TAdminWorldCommand` → `process-inputs.ts` → `applySetInventoryOnDeath`
+→ `GameState/simulation/apply-set-inventory-on-death.ts`). The rule is one
+field the killing blow reads (`inventory-and-items`, "Death"), so switching
+it decides the *next* death and touches nothing already dropped or carried.
+The ack lists the worlds written and the `live_worlds` subset that had a
+worker; an unloaded world boots with the new rule. Tests: common
+`GameState/InventoryOnDeath.test.ts`, server
+`game-loop/GameTickDeathDrops.test.ts`,
+`admin/WorldInventoryOnDeathController.test.ts`, the `setInventoryOnDeath`
+block of `setup-connection-handlers.test.ts`, client `chat-commands.test.ts`.
+
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override
 (`time_override_phase` / `_at_ms` / `_by_uid`) and `resolveWorldTimeEpochMs`
@@ -166,6 +191,7 @@ the chat prints the server's real outcome, including refusals:
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
 | `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
 | `/mobs <standard\|peaceful> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears mobs) |
+| `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
@@ -200,7 +226,7 @@ the controller phrases them.
 (`app/(authenticated)/game/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
 Datatable: id, name, generator, creation time = `time_epoch_ms`, current
 in-game clock via the shared `getWorldDaylightCyclePhase` /
-`formatDaylightCycleClock`, mob settings, friction, atmosphere, status). The lobby links it ("Manage Worlds")
+`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, status). The lobby links it ("Manage Worlds")
 for admins only.
 
 ## Deleting a world

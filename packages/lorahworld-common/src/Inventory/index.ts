@@ -76,6 +76,10 @@ export {
   DROPPED_ITEM_LIFETIME_SECONDS,
   BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS,
   THROWN_ITEM_PICKUP_DELAY_SECONDS,
+  DEATH_DROP_PICKUP_DELAY_SECONDS,
+  DEATH_DROP_POP_SPEED,
+  DEATH_DROP_SCATTER_SPEED,
+  DEATH_DROP_RELEASE_HEIGHT,
   DROPPED_ITEM_GRAVITY,
   BROKEN_BLOCK_DROP_POP_SPEED,
   BROKEN_BLOCK_DROP_SCATTER_SPEED,
@@ -88,3 +92,6 @@ export {
 export type { ServerDroppedItemState } from "./DroppedItem";
 
 export type { TInventoryLogEntry } from "./InventoryLogEntry";
+
+export { isEquipmentItemType } from "./equipment";
+export { selectInventorySlotsDroppedOnDeath } from "./death-drops";

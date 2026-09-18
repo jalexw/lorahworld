@@ -47,6 +47,7 @@ function worldWithOverride(
     ground_friction: 6,
     air_friction: 1.2,
     atmosphere: "overworld",
+    inventory_on_death: "keep_all",
   };
 }
 

@@ -37,6 +37,7 @@ import {
   type TSetWeatherResult,
 } from "@/Atmosphere/weather-simulation";
 import type {
+  ISetInventoryOnDeathCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -65,6 +66,9 @@ import {
   spawnStructureGarrisonsIfDue,
   applyMobSpawningSetting,
   type IApplyMobSpawningSettingResult,
+  applyInventoryOnDeathSetting,
+  type IApplyInventoryOnDeathSettingResult,
+  dropInventoryOnDeath,
   type ICombatSimulationOpts,
   type IBlockEditSimulationOpts,
 } from "./simulation";
@@ -729,7 +733,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       log: (entry: TCombatLogEntry): void => {
         this.combatLog.push(entry);
       },
+      // A killing blow spills the victim's pockets per the world's
+      // inventory-on-death rule, right where the body fell
+      onPlayerKilled: (uid: string): void => {
+        this.spillInventoryOnDeath(uid);
+      },
     };
+  }
+
+  /** See simulation/apply-death-drops.ts; fired by the damage helpers. */
+  protected spillInventoryOnDeath(uid: string): void {
+    const drops = dropInventoryOnDeath(this.droppedItemSimulationOpts(), uid);
+    if (drops) {
+      this.logger.verbose(
+        `Player '${uid}' died and dropped ${drops.dropped_item_ids.length} stack(s) (${this._state.inventory_on_death}).`,
+      );
+    }
   }
 
   public applyMeleeAttack(attack: MeleeAttackRequest): void {
@@ -791,6 +810,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public updateDroppedItems(): void {
     simulateDroppedItems(this.droppedItemSimulationOpts());
     collectDroppedItems(this.droppedItemSimulationOpts());
+  }
+
+  /** Admin `/ondeath`: switch what a killed player's inventory does. */
+  public applySetInventoryOnDeath(
+    command: ISetInventoryOnDeathCommand,
+  ): IApplyInventoryOnDeathSettingResult {
+    const result = applyInventoryOnDeathSetting({
+      state: this._state,
+      inventory_on_death: command.inventory_on_death,
+    });
+    this.logger.log(
+      `Inventory on death in world '${this.world_id}' set to ${result.inventory_on_death} by an admin (was ${result.previous}).`,
+    );
+    return result;
   }
 
   /** Snapshots of the players who left since the last drain (to persist). */

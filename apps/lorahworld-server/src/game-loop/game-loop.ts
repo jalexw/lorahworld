@@ -22,7 +22,11 @@ import type {
   PlaceBlockRequest,
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
-import type { MobSpawningSetting, WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  InventoryOnDeathSetting,
+  MobSpawningSetting,
+  WorldId,
+} from "@lorahworld/common/WorldDefinition";
 import type { TAdminPlayerCommand, TAdminWorldCommand } from "@lorahworld/common/GameState";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 
@@ -233,6 +237,15 @@ export class GameLoop implements IGameLoop {
    */
   public setMobSpawning(mob_spawning: MobSpawningSetting): void {
     this.actionInputQueue.push({ type: "setMobSpawning", mob_spawning });
+  }
+
+  /**
+   * Switch what a killed player's inventory does (an admin's
+   * `setInventoryOnDeath`): queued as a discrete action so it applies in
+   * game-loop order on the next tick and decides the next death.
+   */
+  public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
+    this.actionInputQueue.push({ type: "setInventoryOnDeath", inventory_on_death });
   }
 
   /**

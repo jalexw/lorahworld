@@ -10,6 +10,7 @@
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import type { AtmosphereTypeId } from "@/Atmosphere/AtmosphereType";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldId,
@@ -35,6 +36,12 @@ export interface ITestWorldDefinition {
    * it left them, not culled by the distant-mob timer.
    */
   mob_despawning: MobDespawningSetting;
+  /**
+   * What a player's inventory does when they die in the world. Fixtures
+   * should be "keep_all": a test that kills its player must not litter the
+   * scene with drops it did not ask for.
+   */
+  inventory_on_death: InventoryOnDeathSetting;
   /**
    * The world's ground / air movement friction (per second). Fixtures that
    * walk players across exact coordinates should keep the defaults so a

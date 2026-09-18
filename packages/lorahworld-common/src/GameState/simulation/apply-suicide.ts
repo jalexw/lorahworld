@@ -16,9 +16,10 @@ import isPlayerAlive from "../isPlayerAlive";
 import type { IApplyDamageOpts } from "./combat-simulation-opts";
 
 export function resolveSuicide(
-  { state, log }: IApplyDamageOpts,
+  opts: IApplyDamageOpts,
   request: SuicideRequest,
 ): void {
+  const { state, log } = opts;
   if (request.type !== "suicide") {
     throw new TypeError(
       "Invalid request instance for suicide! type !== 'suicide'",
@@ -51,4 +52,5 @@ export function resolveSuicide(
       movementData.position[2],
     ],
   });
+  opts.onPlayerKilled?.(uid);
 }

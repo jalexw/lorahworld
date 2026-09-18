@@ -29,6 +29,24 @@ export const BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS = 0.4 as const satisfies num
  */
 export const THROWN_ITEM_PICKUP_DELAY_SECONDS = 2 as const satisfies number;
 
+/**
+ * Grace period before the stacks a dead player spilled can be collected
+ * (by anyone), so they are seen leaving the body first.
+ */
+export const DEATH_DROP_PICKUP_DELAY_SECONDS = 1 as const satisfies number;
+
+/** Upward speed a dead player's stacks pop out of the body with. */
+export const DEATH_DROP_POP_SPEED = 3 as const satisfies number;
+
+/** Sideways scatter speed of a dead player's stacks. */
+export const DEATH_DROP_SCATTER_SPEED = 1.5 as const satisfies number;
+
+/**
+ * Height above a dead player's feet their stacks spill out from (scaled by
+ * the character's height): roughly the hips of the fallen body.
+ */
+export const DEATH_DROP_RELEASE_HEIGHT = 0.9 as const satisfies number;
+
 /** Gravity applied to falling drops (matches player gravity). */
 export const DROPPED_ITEM_GRAVITY = -25 as const satisfies number;
 

@@ -19,7 +19,11 @@ import type {
   TWorkerToMainMessage,
   TWorldBroadcastMessage,
 } from "./world-messages";
-import type { WorldId, MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
+import type {
+  InventoryOnDeathSetting,
+  MobSpawningSetting,
+  WorldId,
+} from "@lorahworld/common/WorldDefinition";
 import type {
   AtmosphereTypeId,
   WeatherCondition,
@@ -180,6 +184,7 @@ export class WorldHandle {
       mob_despawning: loaded.mob_despawning,
       movement_friction: loaded.movement_friction,
       atmosphere: loaded.atmosphere,
+      inventory_on_death: loaded.inventory_on_death,
     });
     this.loadedAtmosphere = loaded.atmosphere;
     this.state = "ready";
@@ -226,6 +231,15 @@ export class WorldHandle {
    */
   public setMobSpawning(mob_spawning: MobSpawningSetting): void {
     this.sendInput({ type: "setMobSpawning", mob_spawning });
+  }
+
+  /**
+   * Switch what a killed player's inventory does in this world (an admin's
+   * `setInventoryOnDeath`; the row has already been written). Buffered like
+   * any other message while the worker is still spawning.
+   */
+  public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
+    this.sendInput({ type: "setInventoryOnDeath", inventory_on_death });
   }
 
   /**

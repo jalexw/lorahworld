@@ -6,7 +6,10 @@
 // socket -> { world_id, uid } association.
 
 import type { Socket } from "socket.io";
-import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
+import type {
+  InventoryOnDeathSetting,
+  MobSpawningSetting,
+} from "@lorahworld/common/WorldDefinition";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   StartBreakingBlockRequest,
@@ -807,6 +810,25 @@ export class WorldManager {
       return false;
     }
     handle.setMobSpawning(mob_spawning);
+    return true;
+  }
+
+  /**
+   * Push a new inventory-on-death rule into a world's running worker (an
+   * admin's `setInventoryOnDeath`). Returns true when the world has a
+   * worker to push it into, false when it does not — the caller has already
+   * persisted the rule, so the world will start with it the next time it
+   * is loaded.
+   */
+  public setWorldInventoryOnDeath(
+    worldId: string,
+    inventory_on_death: InventoryOnDeathSetting,
+  ): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.setInventoryOnDeath(inventory_on_death);
     return true;
   }
 

@@ -24,6 +24,7 @@
 
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldDefinition,
@@ -87,6 +88,7 @@ export interface IWorldDeletionControllerConfig {
   default_terrain_generator: string;
   default_mob_spawning: MobSpawningSetting;
   default_mob_despawning: MobDespawningSetting;
+  default_inventory_on_death: InventoryOnDeathSetting;
   default_ground_friction: number;
   default_air_friction: number;
   default_atmosphere: AtmosphereTypeId;
@@ -136,6 +138,7 @@ export class WorldDeletionController implements IWorldDeletionController {
               air_friction: config.default_air_friction,
             },
             atmosphere: config.default_atmosphere,
+            inventory_on_death: config.default_inventory_on_death,
           });
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,

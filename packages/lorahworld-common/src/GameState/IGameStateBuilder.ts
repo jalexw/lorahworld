@@ -19,11 +19,13 @@ import type {
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import type {
+  ISetInventoryOnDeathCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
+import type { IApplyInventoryOnDeathSettingResult } from "./simulation/apply-set-inventory-on-death";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type { IPlayerStateSnapshot } from "./player-persistence";
 import type TerrainMap from "@/Terrain/TerrainMap";
@@ -72,6 +74,10 @@ export interface IGameStateBuilder {
   applySetMobSpawning(
     command: ISetMobSpawningCommand,
   ): IApplyMobSpawningSettingResult;
+  /** Admin `/ondeath`: switch what a killed player's inventory does. */
+  applySetInventoryOnDeath(
+    command: ISetInventoryOnDeathCommand,
+  ): IApplyInventoryOnDeathSettingResult;
   drainCombatLog(): readonly TCombatLogEntry[];
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];

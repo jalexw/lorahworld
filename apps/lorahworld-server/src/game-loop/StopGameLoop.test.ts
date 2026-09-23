@@ -27,6 +27,7 @@ describe("game loop stop signal", () => {
     let calls = 0;
     let stop = false;
     let stoppedCount = 0;
+    let stoppedOnTick: number | undefined = undefined;
 
     const initialState: ILorahworldServerGameState = {
       ...structuredClone(LorahworldServerGameStateBuilder.defaultGameState(DEFAULT_WORLD_ID)),
@@ -52,8 +53,9 @@ describe("game loop stop signal", () => {
         };
       },
       shouldStop: () => stop,
-      onStopped: () => {
+      onStopped: (state) => {
         stoppedCount++;
+        stoppedOnTick = state.server_tick;
       },
     });
 
@@ -68,5 +70,7 @@ describe("game loop stop signal", () => {
 
     expect(calls).toBe(callsBeforeStop);
     expect(stoppedCount).toBe(1);
+    // The loop hands over the state it stopped on (the last tick's output)
+    expect(stoppedOnTick as number | undefined).toBe(callsBeforeStop);
   });
 });

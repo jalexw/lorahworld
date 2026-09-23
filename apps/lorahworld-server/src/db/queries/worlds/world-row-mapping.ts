@@ -7,6 +7,7 @@
 
 import {
   createWorldDefinitionSchema,
+  DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
@@ -31,6 +32,7 @@ export const WORLD_ROW_COLUMNS = [
   "ground_friction",
   "air_friction",
   "atmosphere",
+  "inventory_on_death",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -57,6 +59,9 @@ export interface ISelectedWorldRow {
   // NOT NULL DEFAULT 'overworld' since migration 00013; null tolerated for
   // rows read before the migration has been applied
   atmosphere: string | null;
+  // NOT NULL DEFAULT 'keep_all' since migration 00015; null tolerated for
+  // rows read before the migration has been applied
+  inventory_on_death: string | null;
 }
 
 /**
@@ -110,6 +115,8 @@ export function parseWorldRow(
         ? DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction
         : Number(row.air_friction),
     atmosphere: row.atmosphere ?? DEFAULT_ATMOSPHERE_TYPE_ID,
+    inventory_on_death:
+      row.inventory_on_death ?? DEFAULT_INVENTORY_ON_DEATH_SETTING,
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

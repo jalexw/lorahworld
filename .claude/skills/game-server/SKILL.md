@@ -17,7 +17,7 @@ main thread: lorahworld-server.ts ── Socket.IO + Postgres + WorldManager
 ```
 
 - `main.ts` boots: runs migrations, ensures the default world row exists (`WORLD_ID` env, default `lorahworld`; `DEFAULT_WORLD_ID` may name a test world — see the `terrain` skill), seeds admins from `ADMIN_UIDS`, starts the server.
-- `world/WorldManager.ts` owns socket ↔ world associations, joins (loading the character from Postgres and forwarding it into the worker), leaves, pending world swaps, closing worlds, and relaying worker broadcasts to rooms (`world/room-names.ts`: a world room plus a per-player room for heavy/private payloads).
+- `world/WorldManager.ts` owns socket ↔ world associations, joins (loading the character and its persisted state from Postgres and forwarding both into the worker), leaves, pending world swaps, closing worlds, and relaying worker broadcasts to rooms (`world/room-names.ts`: a world room plus a per-player room for heavy/private payloads).
 - `world/WorldHandle.ts` wraps one worker: posts `TMainToWorkerMessage`s, receives `TWorkerToMainMessage`s (`world/world-messages.ts`), settles admin-command promises (with `ADMIN_PLAYER_COMMAND_TIMEOUT_MS`), and awaits queued persistence on shutdown.
 - `world/world-runtime.ts` creates the worker and loads the world's persisted terrain + blocks into its init message. **Workers never touch the database**: anything needing Postgres (character ownership, admin checks, portal destination existence, world existence) is resolved on the main thread first.
 
@@ -32,14 +32,16 @@ Default 40 ticks/sec. Per tick (`game-tick.ts`): process inputs → simulate →
 | `simulate/simulate.ts` | Physics + combat + mobs + projectiles + dropped items + portal contact detection, all in the shared builder / `GameState/simulation/*`. |
 | `post-tick-broadcast.ts` | Turns state and the drained logs into socket events; streams chunks (unicast) to players who joined or crossed a chunk border; answers terrain queries. One `TerrainMap` per tick so a chunk is generated (and persisted) once. |
 | `broadcast-terrain-data.ts`, `load-user-chunk.ts`, `gather-players-who-changed-chunks.ts` | Chunk streaming helpers. |
-| `IGameTickHooks.ts` | Hooks the worker wires: `onChunkTerrainGenerated`, `onBlockEditsApplied` (→ persistence), `onPortalContacts` (→ swap controller), `onAdminPlayerCommandResults` (fired after the broadcast so effects reach clients first), plus start/finish lifecycle hooks. |
+| `IGameTickHooks.ts` | Hooks the worker wires: `onChunkTerrainGenerated`, `onBlockEditsApplied` (→ persistence), `onPlayerStateSnapshots` (what players who left this tick carried → persistence), `onPortalContacts` (→ swap controller), `onAdminPlayerCommandResults` (fired after the broadcast so effects reach clients first), plus start/finish lifecycle hooks. The loop's `onStopped(state)` receives the state it stopped on, which the worker snapshots so everyone still inside a world that is deleted or shut down is saved too. |
 | `tests/NoOpGameTickStateBroadcaster.ts` | Test broadcaster; the `GameTick*.test.ts` files run real ticks in-process. |
 
 Game logic itself lives in the common package so the client can predict with the same physics; see the `socket-events` skill for the input → simulation → broadcast wiring recipe.
 
 ## Persistence
 
-All of a world's terrain/block writes go through `terrain/WorldPersistenceQueue.ts`: one serial queue per world, applied in game-loop order (so a break of a freshly generated tree block can never be overtaken by the chunk's INSERT and resurrect on reboot). Each chunk's terrain + generated blocks are one transaction; failed writes retry with backoff (writes are idempotent) before being dropped with an error. Chunks are deterministic from the world id + generator, so a chunk is only ever generated once.
+All of a world's terrain/block writes — and the state of players leaving it — go through `terrain/WorldPersistenceQueue.ts`: one serial queue per world, applied in game-loop order (so a break of a freshly generated tree block can never be overtaken by the chunk's INSERT and resurrect on reboot). Each chunk's terrain + generated blocks are one transaction; failed writes retry with backoff (writes are idempotent) before being dropped with an error. Chunks are deterministic from the world id + generator, so a chunk is only ever generated once.
+
+**Player state across leave and join.** When a player leaves, the builder snapshots what they carried (inventory, stats, and — if alive — vitals and position; shared shape and pure helpers in the `inventory-and-items` skill, "Persistence across leave and join"); the tick hands the snapshots to `onPlayerStateSnapshots`, the worker posts a `persistPlayerStates` message, and the handle queues one `saveCharacterState` upsert per snapshot (keyed by character id, `character_states` table). On shutdown the worker snapshots everyone still in the state before acking `stopped`, so the writes flush with the world (`WorldHandle.close()` resolves after that flush — a deletion saves the kicked players before their world's rows go). On join, `WorldManager.join` loads the row through `characters/ICharacterStateStore.ts` and sends it as `WorldJoinRequest.persisted_state`. Because a leave is only processed on the world's next tick and the write lands later still, the manager first awaits the departed player's save (`WorldHandle.awaitPlayerStateSaved`, bookkeeping in `world/PendingPlayerStateSaves.ts`, capped by `PLAYER_STATE_SAVE_TIMEOUT_MS`): a world swap is exactly a leave followed by an immediate rejoin, and without the wait it would load the row from before the save. A row that fails to load or validate (say an item type that no longer exists) is logged and the join proceeds fresh rather than locking the character out.
 
 ## Database (`db/`)
 
@@ -47,13 +49,14 @@ Postgres via `@schemavaults/dbh` (Kysely). Migrations in `db/migrations/` (compi
 
 | Table | Contents |
 | --- | --- |
-| `worlds` | id, name, terrain generator the world was created with, `time_epoch_ms` (creation time; never rewritten), last manual time override (`time_override_*`), `mob_spawning` (`standard` \| `peaceful`), `mob_despawning` (`distant` \| `never`), `ground_friction` / `air_friction` (per-second movement friction, see the `worlds-and-admin` skill). |
+| `worlds` | id, name, terrain generator the world was created with, `time_epoch_ms` (creation time; never rewritten), last manual time override (`time_override_*`), `mob_spawning` (`standard` \| `peaceful`), `mob_despawning` (`distant` \| `never`), `inventory_on_death` (`keep_all` \| `drop_all` \| `keep_equipment`, what a killed player's pockets do), `ground_friction` / `air_friction` (per-second movement friction, see the `worlds-and-admin` skill). |
 | `world_terrain` | One row per terrain definition keyed `(world_id, chunk_x, chunk_y)`, definition as `jsonb`. |
 | `world_blocks` | One row per occupied voxel cell, PK `(world_id, x, y, z)` + denormalized chunk coords; `placed_by_uid` null for generated blocks; `portal_destination` (nullable, deliberately not a FK). Upsert on place, delete on break. |
 | `characters` | Playable characters: `owner_uid`, globally unique `name`, `appearance` `jsonb`. |
+| `character_states` | What a character carries between visits, one row per character that has left a world (PK `character_id` → `characters.id` ON DELETE CASCADE): `inventory` and `stats` `jsonb`, nullable `health` / `mana` / `world_id` / `position` (null when they left dead). `world_id` is deliberately not a FK: `deleteWorld` clears the locations in that world (`clearCharacterStateLocationsInWorld`) so a regenerated world spawns them fresh with their things. |
 | `admins` | One row per admin uid; seeded from `ADMIN_UIDS` on boot, authoritative afterwards. |
 
-Stores abstract the DB for the rest of the server: `characters/ICharacterStore.ts` (`DbCharacterStore`), `admin/IAdminStore.ts` (`DbAdminStore`).
+Stores abstract the DB for the rest of the server: `characters/ICharacterStore.ts` (`DbCharacterStore`), `characters/ICharacterStateStore.ts` (`DbCharacterStateStore`, reads only — writes go through the persistence queue), `admin/IAdminStore.ts` (`DbAdminStore`).
 
 ## Auth and the game server password
 

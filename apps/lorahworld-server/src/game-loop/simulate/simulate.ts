@@ -82,7 +82,10 @@ function simulateWithCombatLog(
    * refilled near whoever is actually playing), and man the structures
    * (goblin camps, wizard totems) players are approaching. Players killed
    * here are seen as dead by the next tick's spawn scheduling, reusing the
-   * existing respawn flow.
+   * existing respawn flow; a killing blow (here or while processing the
+   * inputs) spills the victim's pockets per the world's inventory-on-death
+   * rule the moment it lands, so those drops fly and land with the others
+   * below.
    */
   newState.regenerateMana();
   newState.regenerateHealth();

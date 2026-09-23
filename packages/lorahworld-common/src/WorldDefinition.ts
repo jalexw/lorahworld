@@ -84,6 +84,39 @@ export function createMobDespawningSettingSchema(z: typeof zod) {
 }
 
 /**
+ * Per-world rule for what happens to a player's inventory when they die:
+ * - "keep_all": nothing is lost; the player respawns with everything.
+ * - "drop_all": every stack spills out where the player fell, to be picked
+ *   up again (by anyone) before it expires like any other drop.
+ * - "keep_equipment": blocks, food and other resources spill out, but gear —
+ *   weapons, tools and spell foci (see `Inventory/equipment.ts`) — stays in
+ *   the player's pockets.
+ */
+export const INVENTORY_ON_DEATH_SETTINGS = [
+  "keep_all",
+  "drop_all",
+  "keep_equipment",
+] as const satisfies readonly string[];
+
+export type InventoryOnDeathSetting =
+  (typeof INVENTORY_ON_DEATH_SETTINGS)[number];
+
+export const DEFAULT_INVENTORY_ON_DEATH_SETTING =
+  "keep_all" as const satisfies InventoryOnDeathSetting;
+
+export function isValidInventoryOnDeathSetting(
+  val: string,
+): val is InventoryOnDeathSetting {
+  return (
+    INVENTORY_ON_DEATH_SETTINGS satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createInventoryOnDeathSettingSchema(z: typeof zod) {
+  return z.enum(INVENTORY_ON_DEATH_SETTINGS);
+}
+
+/**
  * Per-world movement friction, per second (see `physics/MovementFriction.ts`):
  * how quickly a player's horizontal velocity bleeds away while they stand on
  * the ground and while they are airborne. Lower is slipperier; 0 is
@@ -181,6 +214,9 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       mob_despawning: createMobDespawningSettingSchema(z).describe(
         "Whether mobs left far from every player despawn: 'distant' removes them after a while (overworld), 'never' keeps them until killed (dungeon-style worlds that must be cleared).",
       ),
+      inventory_on_death: createInventoryOnDeathSettingSchema(z).describe(
+        "What happens to a player's inventory when they die: 'keep_all' loses nothing, 'drop_all' drops every stack where they fell, 'keep_equipment' drops blocks and resources but keeps weapons, tools and spell foci.",
+      ),
       ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second friction on players' horizontal velocity while on the ground (0 = frictionless); see createWorldMovementFrictionSchema.",
       ),
@@ -200,6 +236,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       time_override: true,
       mob_spawning: true,
       mob_despawning: true,
+      inventory_on_death: true,
       ground_friction: true,
       air_friction: true,
       atmosphere: true,

@@ -24,8 +24,10 @@ import saveChunkTerrain from "@/db/queries/world-terrain/saveChunkTerrain";
 import loadWorldBlocks from "@/db/queries/world-blocks/loadWorldBlocks";
 import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
 import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
+import saveCharacterState from "@/db/queries/character-states/saveCharacterState";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldMovementFriction,
@@ -89,15 +91,18 @@ export interface ILoadedWorldTerrain {
   // The world's atmosphere type (DB row is authoritative): sky, fog, light
   // and which weather the world can have.
   atmosphere: AtmosphereTypeId;
+  // What a killed player's inventory does (DB row is authoritative).
+  inventory_on_death: InventoryOnDeathSetting;
 }
 
 export interface IWorldRuntime {
   createWorker(): IWorldWorker;
   loadTerrain(worldId: string): Promise<ILoadedWorldTerrain>;
   /**
-   * The world's single background write queue (generated chunks AND player
-   * block edits) — one queue so writes apply in game-loop order and a block
-   * edit can never race the insert of the chunk it edits.
+   * The world's single background write queue (generated chunks, player
+   * block edits AND departing players' state) — one queue so writes apply
+   * in game-loop order and a block edit can never race the insert of the
+   * chunk it edits.
    */
   createPersistenceQueue(worldId: string): WorldPersistenceQueue;
 }
@@ -152,6 +157,7 @@ export function createWorldRuntime({
           air_friction: config.default_air_friction,
         },
         atmosphere: config.default_atmosphere,
+        inventory_on_death: config.default_inventory_on_death,
       });
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       const blocks: IWorldBlockData = await loadWorldBlocks(
@@ -178,6 +184,7 @@ export function createWorldRuntime({
           air_friction: world.air_friction,
         },
         atmosphere: world.atmosphere,
+        inventory_on_death: world.inventory_on_death,
       };
     },
 
@@ -208,6 +215,12 @@ export function createWorldRuntime({
             world_id: worldId,
             chunk_size: config.chunk_size,
             edit,
+          }),
+        // What a departing player carries out, keyed by their character
+        persistPlayerState: (snapshot) =>
+          saveCharacterState(db, {
+            character_id: snapshot.character_id,
+            state: snapshot.state,
           }),
         logger,
       });

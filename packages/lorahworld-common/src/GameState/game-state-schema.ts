@@ -6,10 +6,12 @@ import TerrainMap from "@/Terrain/TerrainMap";
 import {
   createMobSpawningSettingSchema,
   createMobDespawningSettingSchema,
+  createInventoryOnDeathSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
 import { createCharacterNameSchema, createPlayerAppearanceDefinitionSchema } from "@/player";
+import { createPlayerResumeStateSchema } from "./PlayerResumeState";
 import { serverMobStateSchema } from "@/Combat/ServerMobState";
 import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
@@ -76,6 +78,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // the world's mob despawning setting ('never' keeps mobs however far
       // players roam; 'distant' culls the ones nobody is near)
       mob_despawning: createMobDespawningSettingSchema(z),
+      // the world's inventory-on-death rule: what a killed player's pockets
+      // do (kept, all spilled where they fell, or only the gear kept)
+      inventory_on_death: createInventoryOnDeathSettingSchema(z),
       // the world's movement friction (per second, see MovementFriction.ts):
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),
@@ -95,6 +100,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       dropped_items: z.record(uuidSchema, createServerDroppedItemStateSchema(z)),
       // uid => the player's stat block (attack, defense, ...); base values on join
       player_stats: z.record(uuidSchema, createPlayerStatsSchema(z)),
+      // uid => what the player's first spawn after joining resumes from
+      // (their persisted vitals and position); consumed by that spawn
+      player_resume_states: z.record(uuidSchema, createPlayerResumeStateSchema(z)),
     })
     .required({
       world: true,
@@ -115,6 +123,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       structure_sites: true,
       mob_spawning: true,
       mob_despawning: true,
+      inventory_on_death: true,
       ground_friction: true,
       air_friction: true,
       atmosphere: true,
@@ -122,6 +131,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_inventories: true,
       dropped_items: true,
       player_stats: true,
+      player_resume_states: true,
     })
     .strict();
   return lorahworldServerGameStateSchema;

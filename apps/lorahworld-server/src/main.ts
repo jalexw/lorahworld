@@ -22,16 +22,19 @@ import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
 } from "@/world/WorldManager";
 import DbCharacterStore from "@/characters/DbCharacterStore";
+import DbCharacterStateStore from "@/characters/DbCharacterStateStore";
 import DbAdminStore from "@/admin/DbAdminStore";
 import AdminPlayerCommandController from "@/admin/AdminPlayerCommandController";
 import WorldTimeController from "@/admin/WorldTimeController";
 import WorldWeatherController from "@/admin/WorldWeatherController";
 import WorldMobSpawningController from "@/admin/WorldMobSpawningController";
+import WorldInventoryOnDeathController from "@/admin/WorldInventoryOnDeathController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import setWorldMobSpawning from "@/db/queries/worlds/setWorldMobSpawning";
+import setWorldInventoryOnDeath from "@/db/queries/worlds/setWorldInventoryOnDeath";
 import listWorlds from "@/db/queries/worlds/listWorlds";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
 import getWorld from "@/db/queries/worlds/getWorld";
@@ -104,6 +107,7 @@ export default async function main(): Promise<void> {
       air_friction: config.default_air_friction,
     },
     atmosphere: config.default_atmosphere,
+    inventory_on_death: config.default_inventory_on_death,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(
@@ -179,6 +183,10 @@ export default async function main(): Promise<void> {
   // connection handlers (CRUD) and the world manager (join resolution) share
   // the same store.
   const characterStore = new DbCharacterStore(dbh.db);
+  // What each character carries between visits (inventory, stats, vitals,
+  // location): loaded on join here, written by the world persistence queue
+  // as players leave (see world-runtime.ts).
+  const characterStateStore = new DbCharacterStateStore(dbh.db);
 
   const worldManager = new WorldManager({
     server,
@@ -186,6 +194,7 @@ export default async function main(): Promise<void> {
     defaultWorldId: defaultWorld.id,
     runtime,
     characters: characterStore,
+    characterStates: characterStateStore,
     logger: LOGGER,
     idleShutdownMs: parseIdleShutdownMs(),
     // Players standing in a portal block are moved to its destination world.
@@ -214,6 +223,15 @@ export default async function main(): Promise<void> {
   // controller writes the row, then pushes it into any running worker.
   const worldMobSpawningController = new WorldMobSpawningController({
     persist: (mobSpawningOpts) => setWorldMobSpawning(dbh.db, mobSpawningOpts),
+    worlds: worldManager,
+    logger: LOGGER,
+  });
+  // What a killed player's inventory does is a persisted world rule that
+  // also applies live: the controller writes the row, then pushes it into
+  // any running worker, where it decides the next death.
+  const worldInventoryOnDeathController = new WorldInventoryOnDeathController({
+    persist: (inventoryOnDeathOpts) =>
+      setWorldInventoryOnDeath(dbh.db, inventoryOnDeathOpts),
     worlds: worldManager,
     logger: LOGGER,
   });
@@ -248,6 +266,7 @@ export default async function main(): Promise<void> {
     worldTime: worldTimeController,
     worldWeather: worldWeatherController,
     worldMobSpawning: worldMobSpawningController,
+    worldInventoryOnDeath: worldInventoryOnDeathController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands: adminPlayerCommandController,

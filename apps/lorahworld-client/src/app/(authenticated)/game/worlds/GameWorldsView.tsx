@@ -49,6 +49,7 @@ import {
   getWorldDaylightCyclePhase,
 } from "@lorahworld/common/WorldTime";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
 } from "@lorahworld/common/WorldDefinition";
@@ -85,6 +86,8 @@ interface IWorldTableRow {
   mob_spawning: MobSpawningSetting;
   /** Whether mobs left far from every player despawn ('never' keeps them). */
   mob_despawning: MobDespawningSetting;
+  /** What a killed player's inventory does (kept, dropped, or only the gear kept). */
+  inventory_on_death: InventoryOnDeathSetting;
   /** Per-second friction on players' horizontal velocity on the ground. */
   ground_friction: number;
   /** Per-second friction on players' horizontal velocity while airborne. */
@@ -166,6 +169,41 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
       ),
   },
   {
+    accessorKey: "inventory_on_death",
+    header: "On death",
+    cell: ({ row }): ReactElement => {
+      switch (row.original.inventory_on_death) {
+        case "drop_all":
+          return (
+            <Badge
+              variant="destructive"
+              title="A killed player's whole inventory spills out where they fell"
+            >
+              Drop all
+            </Badge>
+          );
+        case "keep_equipment":
+          return (
+            <Badge
+              variant="secondary"
+              title="Blocks, food and other resources spill out; weapons, tools and spell foci stay"
+            >
+              Keep equipment
+            </Badge>
+          );
+        default:
+          return (
+            <Badge
+              variant="outline"
+              title="A killed player respawns with everything they carried"
+            >
+              Keep all
+            </Badge>
+          );
+      }
+    },
+  },
+  {
     accessorKey: "ground_friction",
     header: "Friction (ground / air)",
     cell: ({ row }): ReactElement => (
@@ -221,6 +259,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   time_of_day_phase: true,
   mob_spawning: true,
   mob_despawning: true,
+  inventory_on_death: true,
   ground_friction: true,
   atmosphere: true,
   player_count: true,
@@ -447,6 +486,7 @@ export default function GameWorldsView(): ReactElement {
         }),
         mob_spawning: overview.world.mob_spawning,
         mob_despawning: overview.world.mob_despawning,
+        inventory_on_death: overview.world.inventory_on_death,
         ground_friction: overview.world.ground_friction,
         air_friction: overview.world.air_friction,
         atmosphere: overview.world.atmosphere,

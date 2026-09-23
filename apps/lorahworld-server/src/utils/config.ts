@@ -12,15 +12,19 @@ import {
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
+  DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_ID,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  INVENTORY_ON_DEATH_SETTINGS,
+  isValidInventoryOnDeathSetting,
   isValidMobDespawningSetting,
   isValidMobSpawningSetting,
   MAX_WORLD_ID_LENGTH,
   MOB_DESPAWNING_SETTINGS,
   MOB_SPAWNING_SETTINGS,
+  type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
   type WorldMovementFriction,
@@ -160,6 +164,43 @@ export function resolveDefaultMobSpawning(opts: {
 function parseMobSpawning(default_world_id: string): MobSpawningSetting {
   return resolveDefaultMobSpawning({
     raw_value: process.env.DEFAULT_MOB_SPAWNING,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default inventory-on-death rule from the environment. Pure so
+ * it can be unit tested.
+ *
+ * Mirrors {@link resolveDefaultMobSpawning}: when DEFAULT_INVENTORY_ON_DEATH
+ * is unset and the default world id names one of the hardcoded test worlds,
+ * the test world's own rule wins (the fixtures keep everything, so a killed
+ * test player never litters the scene) — otherwise worlds default to
+ * 'keep_all'.
+ */
+export function resolveDefaultInventoryOnDeath(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): InventoryOnDeathSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.inventory_on_death;
+    }
+    return DEFAULT_INVENTORY_ON_DEATH_SETTING;
+  }
+  if (!isValidInventoryOnDeathSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_INVENTORY_ON_DEATH' must be one of: ${INVENTORY_ON_DEATH_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseInventoryOnDeath(default_world_id: string): InventoryOnDeathSetting {
+  return resolveDefaultInventoryOnDeath({
+    raw_value: process.env.DEFAULT_INVENTORY_ON_DEATH,
     default_world_id,
   });
 }
@@ -469,6 +510,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_ground_friction: default_movement_friction.ground_friction,
     default_air_friction: default_movement_friction.air_friction,
     default_atmosphere: parseAtmosphere(default_world_id),
+    default_inventory_on_death: parseInventoryOnDeath(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

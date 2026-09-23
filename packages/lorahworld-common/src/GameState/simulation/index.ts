@@ -63,3 +63,14 @@ export {
   detectPortalContacts,
   type IPortalContact,
 } from "./detect-portal-contacts";
+
+export {
+  applyInventoryOnDeathSetting,
+  type IApplyInventoryOnDeathSettingOpts,
+  type IApplyInventoryOnDeathSettingResult,
+} from "./apply-set-inventory-on-death";
+export {
+  dropInventoryOnDeath,
+  type IApplyDeathDropsOpts,
+  type IDeathDrops,
+} from "./apply-death-drops";

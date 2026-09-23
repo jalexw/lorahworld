@@ -1,3 +1,9 @@
+import type {
+  IWorldInventoryOnDeathController,
+  ISetWorldInventoryOnDeathCommandOpts,
+  ISetWorldInventoryOnDeathResult,
+} from "@/admin/WorldInventoryOnDeathController";
+import type { SetInventoryOnDeathResponse } from "@lorahworld/common/SocketEvents";
 import { describe, expect, test } from "bun:test";
 import setupConnectionHandlers from "./setup-connection-handlers";
 import type { LorahworldServer } from "@/lorahworld-server";
@@ -97,6 +103,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_ground_friction: 6,
   default_air_friction: 1.2,
   default_atmosphere: "overworld",
+  default_inventory_on_death: "keep_all",
 };
 
 const joinRequest = (uid: string): JoinGameRequest => ({
@@ -118,6 +125,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     ground_friction: 6,
     air_friction: 1.2,
     atmosphere: "overworld",
+    inventory_on_death: "keep_all",
   };
 }
 
@@ -230,6 +238,8 @@ function setup(
   setWeatherCalls: ISetWorldWeatherOpts[];
   /** setMobSpawning commands that made it past the admin check. */
   setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[];
+  /** setInventoryOnDeath commands that made it past the admin check. */
+  setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[];
   /** deleteWorld commands that made it past the admin check. */
   deleteWorldCalls: IDeleteWorldOpts[];
   /** How the fake world deletion controller behaves (mutate to seed). */
@@ -332,11 +342,43 @@ function setup(
           ground_friction: 6,
           air_friction: 1.2,
           atmosphere: "overworld",
+          inventory_on_death: "keep_all",
         })),
       );
     },
   };
 
+  // Fake inventory-on-death controller: like the mob spawning one below.
+  const setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[] = [];
+  const worldInventoryOnDeath: IWorldInventoryOnDeathController = {
+    setWorldInventoryOnDeath: (
+      opts: ISetWorldInventoryOnDeathCommandOpts,
+    ): Promise<ISetWorldInventoryOnDeathResult> => {
+      setInventoryOnDeathCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      return Promise.resolve({
+        updated: targets.map((id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: null,
+          mob_spawning: "standard",
+          mob_despawning: "distant",
+          inventory_on_death: opts.inventory_on_death,
+          ground_friction: 6,
+          air_friction: 1.2,
+          atmosphere: "overworld",
+        })),
+        live: targets.filter((id: string): boolean => id === "lorahworld"),
+      });
+    },
+  };
   // Fake mob spawning controller: the worlds in `existingWorlds` exist (and
   // are updated), only 'lorahworld' has a running worker.
   const setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[] = [];
@@ -363,6 +405,7 @@ function setup(
           ground_friction: 6,
           air_friction: 1.2,
           atmosphere: "overworld",
+          inventory_on_death: "keep_all",
         }),
       );
       return Promise.resolve({
@@ -514,6 +557,7 @@ function setup(
     worldTime,
     worldWeather,
     worldMobSpawning,
+    worldInventoryOnDeath,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands,
@@ -542,6 +586,7 @@ function setup(
     existingWorlds,
     setWeatherCalls,
     setMobSpawningCalls,
+    setInventoryOnDeathCalls,
     deleteWorldCalls,
     worldDeletion,
     swapWorldCalls,
@@ -1934,5 +1979,95 @@ describe("setupConnectionHandlers setWeather", () => {
 
     expect(setWeatherCalls).toHaveLength(0);
     expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+});
+
+describe("setupConnectionHandlers setInventoryOnDeath", () => {
+  function ackCollector(): {
+    ack: (response: SetInventoryOnDeathResponse) => void;
+    responses: SetInventoryOnDeathResponse[];
+  } {
+    const responses: SetInventoryOnDeathResponse[] = [];
+    return {
+      ack: (response: SetInventoryOnDeathResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("sets the rule in every world when no world is named, reporting which were live", async () => {
+    const { trigger, setInventoryOnDeathCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setInventoryOnDeath", "drop_all", undefined, ack);
+    await flush();
+
+    expect(setInventoryOnDeathCalls).toEqual([
+      { inventory_on_death: "drop_all", world: null, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        inventory_on_death: "drop_all",
+        worlds: ["lorahworld", "other_world"],
+        live_worlds: ["lorahworld"],
+      },
+    ]);
+  });
+
+  test("sets the rule in a single named world", async () => {
+    const { trigger, setInventoryOnDeathCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setInventoryOnDeath", "keep_equipment", "other_world", ack);
+    await flush();
+
+    expect(setInventoryOnDeathCalls).toEqual([
+      { inventory_on_death: "keep_equipment", world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, inventory_on_death: "keep_equipment", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
+  test("accepts the acknowledgement in the world's place", async () => {
+    const { trigger, setInventoryOnDeathCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setInventoryOnDeath", "keep_all", ack);
+    await flush();
+
+    expect(setInventoryOnDeathCalls[0]!.world).toBeNull();
+    expect(responses[0]).toMatchObject({ ok: true, worlds: ["lorahworld", "other_world"] });
+  });
+
+  test("refuses an unknown world", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setInventoryOnDeath", "drop_all", "nowhere", ack);
+    await flush();
+
+    expect(responses).toEqual([{ ok: false, reason: "Unknown world 'nowhere'." }]);
+  });
+
+  test("rejects an unknown rule without consulting the controller", async () => {
+    const { trigger, setInventoryOnDeathCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setInventoryOnDeath", "drop_some", undefined, ack);
+    await flush();
+
+    expect(setInventoryOnDeathCalls).toHaveLength(0);
+    expect(responses[0]).toMatchObject({ ok: false });
+    expect((responses[0] as { reason: string }).reason).toContain("drop_some");
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setInventoryOnDeathCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setInventoryOnDeath", "drop_all", undefined, ack);
+    await flush();
+
+    expect(setInventoryOnDeathCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can set what happens to inventories on death." },
+    ]);
   });
 });

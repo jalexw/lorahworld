@@ -19,7 +19,11 @@ import type { SetTimeResponse } from "./SetTimeRequest";
 import type { SetWeatherResponse } from "./SetWeatherRequest";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { SetMobSpawningResponse } from "./SetMobSpawningRequest";
-import type { MobSpawningSetting } from "@/WorldDefinition";
+import type { SetInventoryOnDeathResponse } from "./SetInventoryOnDeathRequest";
+import type {
+  InventoryOnDeathSetting,
+  MobSpawningSetting,
+} from "@/WorldDefinition";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
@@ -128,6 +132,19 @@ export interface ClientToServerEvents {
     mob_spawning: MobSpawningSetting,
     world: WorldId | undefined,
     ack: (response: SetMobSpawningResponse) => void,
+  ) => void;
+  /**
+   * Admin command: switch what a killed player's inventory does in the named
+   * world (or every world when `world` is undefined): 'keep_all',
+   * 'drop_all' or 'keep_equipment'. Persisted to the world's row and pushed
+   * into any running worker, where it decides the next death. Answered
+   * through the acknowledgement — a refusal with a reason for players that
+   * are not listed in the server's admins table.
+   */
+  setInventoryOnDeath: (
+    inventory_on_death: InventoryOnDeathSetting,
+    world: WorldId | undefined,
+    ack: (response: SetInventoryOnDeathResponse) => void,
   ) => void;
   /**
    * Admin command: list every world stored on the server, with creation time

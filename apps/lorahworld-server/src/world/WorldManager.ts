@@ -6,7 +6,10 @@
 // socket -> { world_id, uid } association.
 
 import type { Socket } from "socket.io";
-import type { MobSpawningSetting } from "@lorahworld/common/WorldDefinition";
+import type {
+  InventoryOnDeathSetting,
+  MobSpawningSetting,
+} from "@lorahworld/common/WorldDefinition";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   StartBreakingBlockRequest,
@@ -33,10 +36,12 @@ import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServer
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
   Character,
+  PersistedCharacterState,
   PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import type { LorahworldServer } from "@/lorahworld-server";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
+import type { ICharacterStateStore } from "@/characters/ICharacterStateStore";
 import SocketUserMap from "@/SocketUserMap";
 import WorldHandle, { type TAdminPlayerCommandSpec } from "./WorldHandle";
 import { playerRoomName, worldRoomName } from "./room-names";
@@ -109,6 +114,9 @@ export interface IWorldManagerOpts {
   runtime: IWorldRuntime;
   // Resolves the character a join request names (and enforces ownership).
   characters: ICharacterStore;
+  // What the character carried out of their last world (inventory, stats,
+  // vitals, location), handed to the worker with the join.
+  characterStates: ICharacterStateStore;
   logger: ILogger;
   // Grace period after the last player leaves before the worker is torn down.
   idleShutdownMs?: number;
@@ -136,6 +144,11 @@ export class WorldManager {
   // uid rather than socket id because the swap spans a leave-and-rejoin —
   // and may even span a reconnect on a fresh socket.
   private readonly pendingSwaps: Map<string, IPendingWorldSwap> = new Map();
+  // uid => the save of the state that player carried out of the world they
+  // just left; their next join waits on it so a quick rejoin (a world swap)
+  // never loads the row from before the save.
+  private readonly pendingPlayerStateSaves: Map<string, Promise<void>> =
+    new Map();
 
   public constructor(opts: IWorldManagerOpts) {
     this.opts = opts;
@@ -229,6 +242,9 @@ export class WorldManager {
       return;
     }
 
+    const persisted_state: PersistedCharacterState | null =
+      await this.loadPersistedCharacterState(req.uid, character.character_id);
+
     let worldId: string =
       this.takePendingSwapDestination(req.uid) ?? this.opts.defaultWorldId;
     // A swap destination that is mid-deletion falls back to the default
@@ -263,6 +279,7 @@ export class WorldManager {
       type: "join",
       uid: req.uid,
       character,
+      persisted_state,
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
     // The world room receives world-wide broadcasts; the per-player room
@@ -272,6 +289,29 @@ export class WorldManager {
     this.opts.logger.log(
       `Player '${req.uid}' joined world '${worldId}' as character '${character.name}' (socket '${socket.id}').`,
     );
+  }
+
+  /**
+   * What the character carried out of their last world, for the join to
+   * resume from: waits for the save of the world they just left (if any)
+   * so a rejoin never loads a stale row. A row that cannot be read (or
+   * fails validation) is logged and treated as nothing persisted, so a
+   * bad row never locks a character out of the game.
+   */
+  private async loadPersistedCharacterState(
+    uid: string,
+    character_id: string,
+  ): Promise<PersistedCharacterState | null> {
+    await this.pendingPlayerStateSaves.get(uid);
+    try {
+      return await this.opts.characterStates.get(character_id);
+    } catch (e: unknown) {
+      const message: string = e instanceof Error ? e.message : String(e);
+      this.opts.logger.error(
+        `Failed to load the persisted state of character '${character_id}' for player '${uid}'; joining with a fresh state: ${message}`,
+      );
+      return null;
+    }
   }
 
   public move(socketId: string, input: ClientControlsInput): void {
@@ -459,6 +499,16 @@ export class WorldManager {
     if (!handle) {
       return;
     }
+    // Their next join waits for what they carried out to be written;
+    // registered before the leave is sent so the world's report can never
+    // beat the wait
+    const saved: Promise<void> = handle.awaitPlayerStateSaved(association.uid);
+    this.pendingPlayerStateSaves.set(association.uid, saved);
+    void saved.finally((): void => {
+      if (this.pendingPlayerStateSaves.get(association.uid) === saved) {
+        this.pendingPlayerStateSaves.delete(association.uid);
+      }
+    });
     handle.sendInput({
       type: "input",
       kind: "leave",
@@ -760,6 +810,25 @@ export class WorldManager {
       return false;
     }
     handle.setMobSpawning(mob_spawning);
+    return true;
+  }
+
+  /**
+   * Push a new inventory-on-death rule into a world's running worker (an
+   * admin's `setInventoryOnDeath`). Returns true when the world has a
+   * worker to push it into, false when it does not — the caller has already
+   * persisted the rule, so the world will start with it the next time it
+   * is loaded.
+   */
+  public setWorldInventoryOnDeath(
+    worldId: string,
+    inventory_on_death: InventoryOnDeathSetting,
+  ): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.setInventoryOnDeath(inventory_on_death);
     return true;
   }
 

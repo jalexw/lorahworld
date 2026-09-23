@@ -18,7 +18,10 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 | `inventory-slots.ts` | Every slot operation both sides share (unit tested): `addItemToInventory` (tops up matching stacks hotbar-first, reports what did not fit), `moveInventoryItem` (move / merge / swap), `removeFromInventorySlot` (splits partial takes). |
 | `InventoryLogEntry.ts` | The inventory log drained per tick. |
 | `block-drops.ts` | Drop tables: every block drops a block item back — itself, or per `BLOCK_DROP_REPLACEMENTS` a substitute (a berry bush drops `berries`, `BERRY_BUSH_BERRY_DROP_RANGE` = 1–4 rolled uniformly, plus the bare `bush`, so berries are a finite world resource rather than farmed by replanting); leaves additionally shed a `tree_stick` a quarter of the time. Quantities are a number or an inclusive `[min, max]` (`blockDropQuantityRange`). The staves and the `berry_bush` item have no drop source (admin `/item` command). |
-| `DroppedItem.ts` | Dropped item tuning (pickup radius/delays, lifetime, gravity, pop/throw speeds, rest/friction) and the `dropped_items` state schema. |
+| `DroppedItem.ts` | Dropped item tuning (pickup radius/delays, lifetime, gravity, pop/throw speeds, rest/friction, the `DEATH_DROP_*` pop and delay of a killed player's stacks) and the `dropped_items` state schema. |
+| `equipment.ts` | `isEquipmentItemType`: gear (the `melee` and `spell` use actions — weapons, tools, spell foci) versus resources (blocks, food, anything without a use action), derived from the registry so a new staff or tool is gear for free. |
+| `death-drops.ts` | `selectInventorySlotsDroppedOnDeath(slots, rule)`: the occupied slots a world's `inventory_on_death` rule spills (none / all / the resources). Pure. |
+| `../GameState/simulation/apply-death-drops.ts` | `dropInventoryOnDeath`: turns those slots into drops popping out of the body — see "Death" below. |
 | `../GameState/simulation/apply-inventory-actions.ts` | `moveInventoryItem` / `dropInventoryItem` resolution. |
 | `../GameState/simulation/apply-consume-item.ts` | `consumeInventoryItem` resolution (`resolveConsumeInventoryItem`) and the per-tick `regeneratePlayerHealth` step — see "Food" below. |
 | `../GameState/simulation/dropped-items.ts` | `simulateDroppedItems` (gravity to the shared ground sampler — terrain + solid blocks —, friction to rest, expiry; only moved drops are logged) and `collectDroppedItems` (drops past `pickup_ready_tick` go to living players within `DROPPED_ITEM_PICKUP_RADIUS`; partial fits shrink the drop). |
@@ -51,10 +54,11 @@ paces bites locally; the server is the authority on everything else.
 
 ## The inventory is server-authoritative
 
-`player_inventories` (uid → `{ slots }`) in the game state is created empty
-on `joinGame` — players spawn with empty pockets and everything comes from
-the world — and dropped on leave (nothing persists across leave/rejoin or a
-world swap yet). The builder logs *what* changed; `post-tick-broadcast.ts`
+`player_inventories` (uid → `{ slots }`) in the game state is written on
+`joinGame` from the character's persisted state (see "Persistence across
+leave and join" below) — a character that has never played spawns with
+empty pockets and everything comes from the world — and dropped on leave,
+after being snapshotted for persistence. The builder logs *what* changed; `post-tick-broadcast.ts`
 reads the final inventory out of state and unicasts one `inventoryUpdated`
 snapshot per changed inventory to its owner's room. The client store
 (`game/stores/useInventoryStore.ts`) mirrors the latest snapshot plus the
@@ -71,6 +75,56 @@ a picked stack) throws forward from chest height. Broadcast through
 `game/stores/useDroppedItemsStore.ts`, `game/world/items/DroppedItemsRenderer.tsx`
 (the item's held model hovering and spinning; dead-reckoned while flying,
 pinned once resting).
+
+## Death
+
+What a killed player's pockets do is a per-world rule, `inventory_on_death`
+(`WorldDefinition.ts`: `keep_all`, the default and how every world always
+behaved; `drop_all`; `keep_equipment` — resources spill out, gear stays).
+The rule lives in the world's `worlds` row and game state and is switched
+live by the admin `/ondeath` (plumbing in the `worlds-and-admin` skill).
+The spill itself happens the moment the killing blow lands, whatever dealt
+it: `damagePlayer` (a swing, a spell, a mob, a projectile) and
+`resolveSuicide` fire the optional `onPlayerKilled` hook on
+`IApplyDamageOpts` (`combat-simulation-opts.ts`) right after recording
+`player_last_death`, and the builder's `combatSimulationOpts()` wires it to
+`spillInventoryOnDeath` → `dropInventoryOnDeath` (`apply-death-drops.ts`):
+`selectInventorySlotsDroppedOnDeath` picks the slots, each occupied one
+becomes a single drop of the whole stack (`spawnDroppedItem` with
+`origin: "death"`, `dropped_by_uid` the victim) popping out of the body at
+`DEATH_DROP_RELEASE_HEIGHT` (scaled by character height) with
+`DEATH_DROP_POP_SPEED` / `DEATH_DROP_SCATTER_SPEED`, collectable by anyone
+after `DEATH_DROP_PICKUP_DELAY_SECONDS`, and the emptied slots go out as
+one `inventoryUpdated`. Doing it on the blow rather than in a per-tick pass
+means the body is still where it fell, no respawn can have intervened, and
+a dead player is never spilled twice (the damage helper ignores corpses).
+The dead player's persisted snapshot (below) is therefore post-spill, and a
+respawn brings nothing back. Tests: `Inventory/death-drops.test.ts`,
+`GameState/InventoryOnDeath.test.ts`,
+`apps/lorahworld-server/src/game-loop/GameTickDeathDrops.test.ts`.
+
+## Persistence across leave and join
+
+A character keeps their inventory, stat block, vitals and position across a
+leave and a rejoin, a world swap, and a server restart. Shared shape:
+`player/persisted-character-state.ts` (`PersistedCharacterState`:
+`inventory`, `stats`, `vitals: { health, mana } | null`,
+`location: { world_id, position } | null` — both null when the character
+was dead or mid-respawn on the way out, so they come back as a fresh spawn
+with their things). Pure halves in `GameState/player-persistence.ts`:
+`snapshotPlayerState` (what `leaveGame` records before deleting the player,
+drained by `drainPlayerStateSnapshots`), `snapshotAllPlayerStates` (the
+worker calls it on the state the loop stops on, so a world deletion or a
+graceful shutdown saves everyone still inside), and `restoreJoinRecords`
+(what `joinGame` writes: the inventory and stats as saved, plus a
+`player_resume_states[uid]` record — `GameState/PlayerResumeState.ts` —
+that the first spawn consumes: `schedulePlayerSpawn` spawns at the saved
+position when the location's `world_id` is this world, and
+`spawnPlayerFromSchedule` restores the vitals capped at the maximums). The
+server side (table `character_states`, the `persistPlayerStates` worker
+message, the join waiting for the previous world's save) is in the
+`game-server` skill. Tests: `GameState/PlayerPersistence.test.ts`,
+`apps/lorahworld-server/src/game-loop/GameTickPlayerPersistence.test.ts`.
 
 ## Client HUD (`apps/lorahworld-client/src/game/`)
 

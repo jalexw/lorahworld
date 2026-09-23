@@ -1,3 +1,4 @@
+import { resolveDefaultInventoryOnDeath } from "./config";
 import { describe, expect, test } from "bun:test";
 import {
   parseAdminUids,
@@ -454,6 +455,7 @@ describe("toPublicServerConfig", () => {
     default_ground_friction: 6,
     default_air_friction: 1.2,
     default_atmosphere: "overworld",
+    default_inventory_on_death: "keep_all",
   };
 
   test("strips the server-only fields and keeps everything else", () => {
@@ -482,5 +484,52 @@ describe("toPublicServerConfig", () => {
     expect(JSON.stringify(publicConfig)).not.toContain(
       "correct-horse-battery-staple",
     );
+  });
+});
+
+describe("resolveDefaultInventoryOnDeath", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to 'keep_all' for ordinary worlds when the variable is %p",
+    (raw_value) => {
+      expect(
+        resolveDefaultInventoryOnDeath({
+          raw_value,
+          default_world_id: "lorahworld",
+        }),
+      ).toBe("keep_all");
+    },
+  );
+
+  test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
+    "a default world id naming test world '%s' implies its keep_all rule",
+    (world_id) => {
+      expect(
+        resolveDefaultInventoryOnDeath({
+          raw_value: undefined,
+          default_world_id: world_id,
+        }),
+      ).toBe("keep_all");
+    },
+  );
+
+  test.each(["keep_all", "drop_all", "keep_equipment"])(
+    "accepts the configured rule '%s'",
+    (raw_value) => {
+      expect(
+        resolveDefaultInventoryOnDeath({
+          raw_value: ` ${raw_value} `,
+          default_world_id: "lorahworld",
+        }),
+      ).toBe(raw_value);
+    },
+  );
+
+  test("rejects an unknown rule", () => {
+    expect(() =>
+      resolveDefaultInventoryOnDeath({
+        raw_value: "drop_some",
+        default_world_id: "lorahworld",
+      }),
+    ).toThrow(/DEFAULT_INVENTORY_ON_DEATH/);
   });
 });

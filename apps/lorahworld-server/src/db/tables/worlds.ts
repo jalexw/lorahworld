@@ -69,6 +69,13 @@ export interface LorahworldWorldsTable {
    * Defaults to 'overworld' in the database, so inserts may omit it.
    */
   atmosphere: ColumnType<string, string | undefined, string>;
+  /**
+   * Per-world inventory-on-death rule: 'keep_all' (nothing lost),
+   * 'drop_all' (everything spills out where the player fell) or
+   * 'keep_equipment' (resources spill out, gear stays). Defaults to
+   * 'keep_all' in the database, so inserts may omit it.
+   */
+  inventory_on_death: ColumnType<string, string | undefined, string>;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

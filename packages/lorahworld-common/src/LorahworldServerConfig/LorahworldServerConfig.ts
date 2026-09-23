@@ -6,6 +6,7 @@ import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 import {
   createMobSpawningSettingSchema,
   createMobDespawningSettingSchema,
+  createInventoryOnDeathSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -92,6 +93,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_mob_despawning: createMobDespawningSettingSchema(z).describe(
         "Mob despawning setting used for the default world and new worlds without a setting specified ('never' keeps mobs until they are killed).",
       ),
+      default_inventory_on_death: createInventoryOnDeathSettingSchema(z).describe(
+        "Inventory-on-death rule used for the default world and new worlds without one specified: 'keep_all' loses nothing on death, 'drop_all' drops everything where the player fell, 'keep_equipment' drops resources but keeps gear.",
+      ),
       default_ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second ground friction used for the default world and new worlds without one specified (see physics/MovementFriction.ts).",
       ),
@@ -122,6 +126,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_terrain_generator: true,
       default_mob_spawning: true,
       default_mob_despawning: true,
+      default_inventory_on_death: true,
       default_ground_friction: true,
       default_air_friction: true,
       default_atmosphere: true,

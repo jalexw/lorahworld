@@ -15,6 +15,7 @@ import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import {
   BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS,
+  DEATH_DROP_PICKUP_DELAY_SECONDS,
   DROPPED_ITEM_GRAVITY,
   DROPPED_ITEM_GROUND_FRICTION_PER_SECOND,
   DROPPED_ITEM_LIFETIME_SECONDS,
@@ -45,9 +46,13 @@ export interface ISpawnDroppedItemOpts {
   quantity: number;
   position: [number, number, number];
   velocity: [number, number, number];
-  /** "block" drops become collectable almost at once; "thrown" ones wait. */
-  origin: "block" | "thrown";
-  /** The player who threw it, for thrown drops. */
+  /**
+   * "block" drops become collectable almost at once; "thrown" ones wait
+   * longest; "death" drops (a killed player's pockets spilling out) wait a
+   * moment so they are seen leaving the body.
+   */
+  origin: "block" | "thrown" | "death";
+  /** The player who threw it (or died holding it), for player drops. */
   dropped_by_uid?: string;
 }
 
@@ -62,7 +67,9 @@ export function spawnDroppedItem(
   const pickupDelaySeconds: number =
     spawn.origin === "thrown"
       ? THROWN_ITEM_PICKUP_DELAY_SECONDS
-      : BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS;
+      : spawn.origin === "death"
+        ? DEATH_DROP_PICKUP_DELAY_SECONDS
+        : BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS;
   const dropped: ServerDroppedItemState = {
     dropped_item_id: crypto.randomUUID(),
     item: createInventoryItem(spawn.item_type_id, Date.now(), spawn.quantity),

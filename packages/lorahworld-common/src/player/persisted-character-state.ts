@@ -1,0 +1,66 @@
+import type { z as zod } from "zod";
+import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
+import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
+import { createWorldIdSchema } from "@/WorldDefinition";
+
+/**
+ * Where a character last stood: the world they were in and their position
+ * there. Only honoured when the character rejoins that same world (a swap
+ * to another world spawns them fresh there); a world that has since been
+ * deleted clears it.
+ */
+export function createPersistedCharacterLocationSchema(z: typeof zod) {
+  return z
+    .object({
+      world_id: createWorldIdSchema(z),
+      position: z.tuple([z.number(), z.number(), z.number()]),
+    })
+    .required({ world_id: true, position: true })
+    .strict();
+}
+
+/** The health and mana a living character left with. */
+export function createPersistedCharacterVitalsSchema(z: typeof zod) {
+  return z
+    .object({
+      health: z.number().positive(),
+      mana: z.number().nonnegative(),
+    })
+    .required({ health: true, mana: true })
+    .strict();
+}
+
+/**
+ * Everything about a character that survives leaving a game server and
+ * joining again (or swapping worlds): their inventory, their stat block,
+ * and — when they were alive on the way out — their vitals and where they
+ * stood. A character that was dead (or mid-respawn) on the way out keeps
+ * their pockets and stats but rejoins as a fresh spawn: `vitals` and
+ * `location` are null.
+ */
+export function createPersistedCharacterStateSchema(z: typeof zod) {
+  return z
+    .object({
+      inventory: createInventoryStateSchema(z),
+      stats: createPlayerStatsSchema(z),
+      vitals: createPersistedCharacterVitalsSchema(z).nullable(),
+      location: createPersistedCharacterLocationSchema(z).nullable(),
+    })
+    .required({
+      inventory: true,
+      stats: true,
+      vitals: true,
+      location: true,
+    })
+    .strict();
+}
+
+export type PersistedCharacterLocation = zod.infer<
+  ReturnType<typeof createPersistedCharacterLocationSchema>
+>;
+export type PersistedCharacterVitals = zod.infer<
+  ReturnType<typeof createPersistedCharacterVitalsSchema>
+>;
+export type PersistedCharacterState = zod.infer<
+  ReturnType<typeof createPersistedCharacterStateSchema>
+>;

@@ -28,6 +28,7 @@ export const MockServerConfig: LorahworldServerConfig = {
   default_world_id: "lorahworld",
   default_mob_spawning: "standard",
   default_mob_despawning: "distant",
+  default_inventory_on_death: "keep_all",
   default_ground_friction: DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,
   default_air_friction: DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction,
   default_atmosphere: DEFAULT_ATMOSPHERE_TYPE_ID,

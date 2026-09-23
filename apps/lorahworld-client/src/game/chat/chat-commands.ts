@@ -16,6 +16,7 @@ import {
   type SetTimeResponse,
   type SetWeatherResponse,
   type SetMobSpawningResponse,
+  type SetInventoryOnDeathResponse,
   type SwapWorldResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -32,6 +33,8 @@ import {
   createWorldIdSchema,
   isValidMobSpawningSetting,
   MOB_SPAWNING_SETTINGS,
+  isValidInventoryOnDeathSetting,
+  INVENTORY_ON_DEATH_SETTINGS,
   type WorldId,
 } from "@lorahworld/common/WorldDefinition";
 import {
@@ -88,6 +91,9 @@ export const SET_WEATHER_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /mobs waits for the server's acknowledgement before giving up. */
 export const SET_MOB_SPAWNING_TIMEOUT_MS = 5_000 as const satisfies number;
+
+/** How long /ondeath waits for the server's acknowledgement before giving up. */
+export const SET_INVENTORY_ON_DEATH_TIMEOUT_MS = 5_000 as const satisfies number;
 
 /** How long /world waits for the server's acknowledgement before giving up. */
 export const SWAP_WORLD_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -214,6 +220,7 @@ export function parseChatCommandInput(
 const TIME_USAGE: string = `/time <${Object.keys(NAMED_TIMES_OF_DAY).join("|")}|0..1> [world]`;
 const WEATHER_USAGE: string = `/weather <${WEATHER_CONDITIONS.join("|")}> [world]`;
 const MOBS_USAGE: string = `/mobs <${MOB_SPAWNING_SETTINGS.join("|")}> [world]`;
+const ONDEATH_USAGE: string = `/ondeath <${INVENTORY_ON_DEATH_SETTINGS.join("|")}> [world]`;
 const WORLD_USAGE: string = "/world <world_id> [create]";
 const PORTAL_USAGE: string = "/portal <world_id|clear>";
 const HEAL_USAGE: string = "/heal [player]";
@@ -389,6 +396,55 @@ const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
         .catch((e: unknown): void => {
           addSystemMessage(
             `Setting mob spawning failed: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
+    },
+  },
+  // Admin only; the server refuses the command for everyone else and the
+  // refusal is printed like any other result. The rule is persisted, so it
+  // also reaches worlds that are not loaded when they next boot; a loaded
+  // world applies it to its very next death.
+  ondeath: {
+    usage: ONDEATH_USAGE,
+    description:
+      "Set what a player's inventory does when they die (admins only; every world unless one is named): keep_all, drop_all, or keep_equipment (resources drop, gear stays).",
+    run: (args, { connection, addSystemMessage }): void => {
+      const [rawSetting, world] = args;
+      if (!rawSetting) {
+        addSystemMessage(`Usage: ${ONDEATH_USAGE}`);
+        return;
+      }
+      const inventory_on_death: string = rawSetting.toLowerCase();
+      if (!isValidInventoryOnDeathSetting(inventory_on_death)) {
+        addSystemMessage(
+          `'${rawSetting}' is not an inventory-on-death rule: expected one of ${INVENTORY_ON_DEATH_SETTINGS.join(", ")}.`,
+        );
+        return;
+      }
+      connection
+        .setInventoryOnDeath(
+          inventory_on_death,
+          world as WorldId | undefined,
+          SET_INVENTORY_ON_DEATH_TIMEOUT_MS,
+        )
+        .then((response: SetInventoryOnDeathResponse): void => {
+          if (!response.ok) {
+            addSystemMessage(`Could not set inventory on death: ${response.reason}`);
+            return;
+          }
+          const notLoaded: string[] = response.worlds.filter(
+            (id) => !response.live_worlds.includes(id),
+          );
+          addSystemMessage(
+            `Set inventory on death to ${response.inventory_on_death} in ${response.worlds.join(", ")}.` +
+              (notLoaded.length > 0
+                ? ` ${notLoaded.join(", ")} ${notLoaded.length === 1 ? "is" : "are"} not loaded and will start that way.`
+                : ""),
+          );
+        })
+        .catch((e: unknown): void => {
+          addSystemMessage(
+            `Setting inventory on death failed: ${e instanceof Error ? e.message : String(e)}`,
           );
         });
     },

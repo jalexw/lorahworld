@@ -15,6 +15,14 @@ export interface IApplyDamageOpts {
    * are stamped by the post-tick broadcast.
    */
   log: (entry: TCombatLogEntry) => void;
+  /**
+   * Told the moment a player's killing blow lands, whatever dealt it, with
+   * the body still where it fell and before any respawn — the builder
+   * spills the player's inventory here per the world's inventory-on-death
+   * rule (see apply-death-drops.ts). Optional so tests that only deal
+   * damage need not care.
+   */
+  onPlayerKilled?: (uid: string) => void;
 }
 
 /**

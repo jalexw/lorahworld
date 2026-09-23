@@ -36,6 +36,7 @@ function storedWorld(
     ground_friction: 6,
     air_friction: 1.2,
     atmosphere: "overworld",
+    inventory_on_death: "keep_all",
   };
 }
 
@@ -110,6 +111,7 @@ function setup(opts: ISetupOpts = {}) {
       default_ground_friction: 6,
       default_air_friction: 1.2,
       default_atmosphere: "overworld",
+      default_inventory_on_death: "keep_all",
     },
     logger: noopLogger,
   });
@@ -192,6 +194,7 @@ describe("WorldDeletionController", () => {
         mob_despawning: "distant",
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
         atmosphere: "overworld",
+        inventory_on_death: "keep_all",
       },
     ]);
     expect(notifications).toEqual([

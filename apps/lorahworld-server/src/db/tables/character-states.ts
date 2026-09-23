@@ -1,0 +1,35 @@
+import type {
+  ColumnType,
+  Insertable,
+  JSONColumnType,
+  Selectable,
+  Updateable,
+} from "@schemavaults/dbh";
+import type { InventoryState } from "@lorahworld/common/Inventory";
+import type { PlayerStats } from "@lorahworld/common/PlayerStats";
+
+/**
+ * One row per character that has left a game world: what they carry back in
+ * on their next join (see packages/lorahworld-common/src/player/
+ * persisted-character-state.ts). `health` / `mana` / `world_id` / `position`
+ * are null for a character that was dead on the way out. Upserted on every
+ * leave; deleted with the character (ON DELETE CASCADE).
+ */
+export interface CharacterStatesTable {
+  /** Character UUID (characters.id) */
+  character_id: string;
+  /** The character's inventory document ({ slots }) */
+  inventory: JSONColumnType<InventoryState>;
+  /** The character's stat block document */
+  stats: JSONColumnType<PlayerStats>;
+  health: number | null;
+  mana: number | null;
+  /** The world the position refers to; no foreign key (deletions clear it). */
+  world_id: string | null;
+  position: JSONColumnType<[number, number, number]> | null;
+  saved_at: ColumnType<Date, string | undefined, string | undefined>;
+}
+
+export type CharacterStatesTableRow = Selectable<CharacterStatesTable>;
+export type NewCharacterStatesTableRow = Insertable<CharacterStatesTable>;
+export type CharacterStatesTableRowUpdate = Updateable<CharacterStatesTable>;

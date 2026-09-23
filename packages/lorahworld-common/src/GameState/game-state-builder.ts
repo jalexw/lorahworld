@@ -15,7 +15,12 @@ import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemR
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
-import { createEmptyInventorySlots } from "@/Inventory/inventory-slots";
+import {
+  restoreJoinRecords,
+  snapshotPlayerState,
+  type IPlayerStateSnapshot,
+} from "./player-persistence";
+import type { PlayerResumeState } from "./PlayerResumeState";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ServerPlayerMovementData } from "./ServerPlayerMovementData";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
@@ -32,6 +37,7 @@ import {
   type TSetWeatherResult,
 } from "@/Atmosphere/weather-simulation";
 import type {
+  ISetInventoryOnDeathCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -60,6 +66,9 @@ import {
   spawnStructureGarrisonsIfDue,
   applyMobSpawningSetting,
   type IApplyMobSpawningSettingResult,
+  applyInventoryOnDeathSetting,
+  type IApplyInventoryOnDeathSettingResult,
+  dropInventoryOnDeath,
   type ICombatSimulationOpts,
   type IBlockEditSimulationOpts,
 } from "./simulation";
@@ -136,6 +145,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * item); drained per tick and routed back to the admin who asked.
    */
   private adminPlayerCommandResults: TAdminPlayerCommandResult[] = [];
+  /**
+   * What departing players carried (inventory, stats, vitals, location),
+   * recorded as they leave; drained per tick so the server can persist it
+   * for the character's next join.
+   */
+  private playerStateSnapshots: IPlayerStateSnapshot[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -254,6 +269,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
     users.add(uid);
 
+    // A character comes back with what they left with (see
+    // player-persistence.ts): their inventory and stats as persisted, and
+    // the vitals / spot their first spawn resumes from. A character that
+    // has never played starts with empty pockets — items come from the
+    // world (mined blocks, drops), not from the character sheet — and every
+    // stat at its base value. Stats survive death (they are keyed by the
+    // player, not by the spawn); everything is dropped on leave.
+    const restored = restoreJoinRecords(joinReq.persisted_state, state.world);
+    const player_resume_states: Record<string, PlayerResumeState> = {
+      ...state.player_resume_states,
+    };
+    delete player_resume_states[uid];
+    if (restored.resume) {
+      player_resume_states[uid] = restored.resume;
+    }
+
     this.state = {
       ...state,
       users: [...users.values()],
@@ -269,18 +300,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         ...state.player_appearances,
         [uid]: joinReq.character.appearance ?? DefaultCharacterAppearance,
       },
-      // Everyone starts with empty pockets: items come from the world
-      // (mined blocks, drops) rather than from the character sheet
       player_inventories: {
         ...state.player_inventories,
-        [uid]: { slots: createEmptyInventorySlots() },
+        [uid]: restored.inventory,
       },
-      // Every stat starts at its base value; stats survive death (they are
-      // keyed by the player, not by the spawn) and are dropped on leave
       player_stats: {
         ...state.player_stats,
-        [uid]: createDefaultPlayerStats(),
+        [uid]: restored.stats,
       },
+      player_resume_states,
     };
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
   }
@@ -300,9 +328,18 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         "Invalid user ID to remove from game!",
       );
     }
+    // What they carried goes to persistence before it leaves the state
+    const snapshot: IPlayerStateSnapshot | null = snapshotPlayerState(
+      this._state,
+      uid,
+    );
+    if (snapshot) {
+      this.playerStateSnapshots.push(snapshot);
+    }
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }
+    delete this._state.player_resume_states[uid];
     delete this._state.player_positions[uid];
     delete this._state.player_spawn_locations[uid];
     delete this._state.player_scheduled_spawns[uid];
@@ -371,12 +408,25 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       this.config.max_health,
       this.getPlayerStats(uid),
     );
-    const spawn_health: number = max_health;
     const max_mana: number = this.config.max_mana;
-    const spawn_mana: number = max_mana;
+    // A rejoining character's first spawn resumes the vitals they left
+    // with (capped by their maximum); every other spawn is a full one
+    const resume: PlayerResumeState | undefined =
+      state.player_resume_states[uid];
+    const spawn_health: number = resume
+      ? Math.min(resume.health, max_health)
+      : max_health;
+    const spawn_mana: number = resume
+      ? Math.min(resume.mana, max_mana)
+      : max_mana;
+    const player_resume_states: Record<string, PlayerResumeState> = {
+      ...state.player_resume_states,
+    };
+    delete player_resume_states[uid];
 
     this.state = {
       ...this.state,
+      player_resume_states,
       player_positions: {
         ...this.state.player_positions,
         [uid]: {
@@ -422,8 +472,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       );
     }
 
+    // A rejoining character comes back where they stood (see
+    // player_resume_states); anyone else gets a random spawn
     const spawn_location: [number, number, number] =
-      generateRandomSpawnLocation();
+      state.player_resume_states[uid]?.position ?? generateRandomSpawnLocation();
 
     this.logger.verbose(
       `Generated spawn location for player '${uid}':` +
@@ -681,7 +733,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       log: (entry: TCombatLogEntry): void => {
         this.combatLog.push(entry);
       },
+      // A killing blow spills the victim's pockets per the world's
+      // inventory-on-death rule, right where the body fell
+      onPlayerKilled: (uid: string): void => {
+        this.spillInventoryOnDeath(uid);
+      },
     };
+  }
+
+  /** See simulation/apply-death-drops.ts; fired by the damage helpers. */
+  protected spillInventoryOnDeath(uid: string): void {
+    const drops = dropInventoryOnDeath(this.droppedItemSimulationOpts(), uid);
+    if (drops) {
+      this.logger.verbose(
+        `Player '${uid}' died and dropped ${drops.dropped_item_ids.length} stack(s) (${this._state.inventory_on_death}).`,
+      );
+    }
   }
 
   public applyMeleeAttack(attack: MeleeAttackRequest): void {
@@ -743,6 +810,27 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public updateDroppedItems(): void {
     simulateDroppedItems(this.droppedItemSimulationOpts());
     collectDroppedItems(this.droppedItemSimulationOpts());
+  }
+
+  /** Admin `/ondeath`: switch what a killed player's inventory does. */
+  public applySetInventoryOnDeath(
+    command: ISetInventoryOnDeathCommand,
+  ): IApplyInventoryOnDeathSettingResult {
+    const result = applyInventoryOnDeathSetting({
+      state: this._state,
+      inventory_on_death: command.inventory_on_death,
+    });
+    this.logger.log(
+      `Inventory on death in world '${this.world_id}' set to ${result.inventory_on_death} by an admin (was ${result.previous}).`,
+    );
+    return result;
+  }
+
+  /** Snapshots of the players who left since the last drain (to persist). */
+  public drainPlayerStateSnapshots(): readonly IPlayerStateSnapshot[] {
+    const snapshots: IPlayerStateSnapshot[] = this.playerStateSnapshots;
+    this.playerStateSnapshots = [];
+    return snapshots;
   }
 
   public drainInventoryLog(): readonly TInventoryLogEntry[] {

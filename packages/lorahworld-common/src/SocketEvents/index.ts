@@ -74,6 +74,8 @@ export { createSetWeatherRequestSchema, createSetWeatherResponseSchema } from '.
 export type { SetWeatherRequest, SetWeatherResponse } from './SetWeatherRequest';
 export { createSetMobSpawningRequestSchema, createSetMobSpawningResponseSchema } from './SetMobSpawningRequest';
 export type { SetMobSpawningRequest, SetMobSpawningResponse } from './SetMobSpawningRequest';
+export { createSetInventoryOnDeathRequestSchema, createSetInventoryOnDeathResponseSchema } from './SetInventoryOnDeathRequest';
+export type { SetInventoryOnDeathRequest, SetInventoryOnDeathResponse } from './SetInventoryOnDeathRequest';
 
 export { createWorldOverviewSchema, createQueryWorldsResponseSchema } from './QueryWorldsRequest';
 export type { WorldOverview, QueryWorldsResponse } from './QueryWorldsRequest';

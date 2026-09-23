@@ -100,6 +100,21 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
           : "Mobs left far from every player for a while are removed",
     },
     {
+      label: "Inventory on death",
+      value:
+        world.inventory_on_death === "drop_all"
+          ? "Drop all"
+          : world.inventory_on_death === "keep_equipment"
+            ? "Keep equipment"
+            : "Keep all",
+      hint:
+        world.inventory_on_death === "keep_all"
+          ? "A killed test player respawns with everything, so nothing litters the fixture"
+          : world.inventory_on_death === "drop_all"
+            ? "A killed player's whole inventory spills out where they fell"
+            : "Resources spill out on death; weapons, tools and spell foci stay",
+    },
+    {
       label: "Movement friction",
       value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
       hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",

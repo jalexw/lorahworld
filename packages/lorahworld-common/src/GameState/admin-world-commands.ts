@@ -2,7 +2,8 @@
 //
 // Privileged commands an admin runs against a whole world's live game state
 // rather than one player in it — switching the world's weather (the chat's
-// `/weather`) or its mob spawning setting (`/mobs`). They ride the game
+// `/weather`), its mob spawning setting (`/mobs`) or its inventory-on-death
+// rule (`/ondeath`). They ride the game
 // loop's discrete action queue like
 // the per-player commands in `admin-player-commands.ts`, so they apply in
 // game-loop order, but need no request-id round trip: whether a world can
@@ -11,7 +12,10 @@
 // before the command is forwarded, so the loop's answer is never a surprise.
 
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
-import type { MobSpawningSetting } from "@/WorldDefinition";
+import type {
+  InventoryOnDeathSetting,
+  MobSpawningSetting,
+} from "@/WorldDefinition";
 
 /** Switch the world's weather and start a fresh spell of it. */
 export interface ISetWeatherCommand {
@@ -28,7 +32,20 @@ export interface ISetMobSpawningCommand {
   mob_spawning: MobSpawningSetting;
 }
 
-export type TAdminWorldCommand = ISetWeatherCommand | ISetMobSpawningCommand;
+/**
+ * Switch what a killed player's inventory does in the world (see
+ * apply-set-inventory-on-death.ts); decides the next death, touches nothing
+ * already dropped or carried.
+ */
+export interface ISetInventoryOnDeathCommand {
+  type: "setInventoryOnDeath";
+  inventory_on_death: InventoryOnDeathSetting;
+}
+
+export type TAdminWorldCommand =
+  | ISetWeatherCommand
+  | ISetMobSpawningCommand
+  | ISetInventoryOnDeathCommand;
 
 export function isAdminWorldCommand(
   input: unknown,
@@ -36,5 +53,9 @@ export function isAdminWorldCommand(
   if (typeof input !== "object" || input === null || !("type" in input)) {
     return false;
   }
-  return input.type === "setWeather" || input.type === "setMobSpawning";
+  return (
+    input.type === "setWeather" ||
+    input.type === "setMobSpawning" ||
+    input.type === "setInventoryOnDeath"
+  );
 }

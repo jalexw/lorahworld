@@ -6,6 +6,7 @@ import type {
 import StateBuilder, {
   detectPortalContacts,
   type ILorahworldServerGameState,
+  type IPlayerStateSnapshot,
   type IPortalContact,
   type TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
@@ -75,6 +76,16 @@ function gameTick({
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
     stateBuilder.drainAdminPlayerCommandResults();
+  // What the players who left this tick carried out, handed to the hook at
+  // once so their persistence is queued in game-loop order
+  const playerStateSnapshots: readonly IPlayerStateSnapshot[] =
+    stateBuilder.drainPlayerStateSnapshots();
+  if (
+    playerStateSnapshots.length > 0 &&
+    typeof opts.hooks?.onPlayerStateSnapshots === "function"
+  ) {
+    opts.hooks.onPlayerStateSnapshots(playerStateSnapshots);
+  }
   const finalStateToSimulate: ILorahworldServerGameState =
     stateBuilder.exportState();
 

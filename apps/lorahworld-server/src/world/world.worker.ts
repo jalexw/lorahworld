@@ -11,6 +11,7 @@ import { GameLoop } from "@/game-loop";
 import type { IGameTickHooks } from "@/game-loop";
 import type { ISetupGameLoopEventListeners } from "@/game-loop";
 import LorahworldServerGameStateBuilder, {
+  snapshotAllPlayerStates,
   type ILorahworldServerGameState,
 } from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
@@ -22,6 +23,7 @@ import type {
   IWorldSetTimeEpochMessage,
   IWorldSetWeatherMessage,
   IWorldSetMobSpawningMessage,
+  IWorldSetInventoryOnDeathMessage,
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
@@ -95,6 +97,17 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
       postMessage({
         type: "persistBlockEdits",
         edits,
+      });
+    },
+    onPlayerStateSnapshots: (snapshots): void => {
+      if (debug) {
+        LOGGER.verbose(
+          `[${world_id}] ${snapshots.length} player(s) left; requesting persistence of their state...`,
+        );
+      }
+      postMessage({
+        type: "persistPlayerStates",
+        snapshots,
       });
     },
     onPortalContacts: (contacts): void => {
@@ -177,7 +190,17 @@ function handleInit(msg: IWorldInitMessage): void {
       listeners = l;
     },
     logger: LOGGER,
-    onStopped: (): void => {
+    onStopped: (state: ILorahworldServerGameState): void => {
+      // Anyone still in the world (a deletion kicks players without a
+      // leave; a graceful stop can beat a queued leave) carries their
+      // state out now, ahead of the ack so the writes flush with the world
+      const snapshots = snapshotAllPlayerStates(state);
+      if (snapshots.length > 0) {
+        LOGGER.verbose(
+          `[${world_id}] Persisting the state of ${snapshots.length} player(s) still in the world at shutdown.`,
+        );
+        postMessage({ type: "persistPlayerStates", snapshots });
+      }
       postMessage({ type: "stopped" });
     },
   });
@@ -195,6 +218,7 @@ function handleInit(msg: IWorldInitMessage): void {
         ground_friction: msg.movement_friction?.ground_friction,
         air_friction: msg.movement_friction?.air_friction,
         atmosphere: msg.atmosphere,
+        inventory_on_death: msg.inventory_on_death,
         ...(msg.terrain_generator && isKnownTerrainGeneratorId(msg.terrain_generator)
           ? { terrain_generator: msg.terrain_generator }
           : {}),
@@ -288,6 +312,16 @@ function handleSetMobSpawning(msg: IWorldSetMobSpawningMessage): void {
   gameLoop.setMobSpawning(msg.mob_spawning);
 }
 
+function handleSetInventoryOnDeath(msg: IWorldSetInventoryOnDeathMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn(
+      "World worker received a setInventoryOnDeath before init; dropping it.",
+    );
+    return;
+  }
+  gameLoop.setInventoryOnDeath(msg.inventory_on_death);
+}
+
 function handleShutdown(): void {
   if (gameLoop) {
     // The loop bails before its next tick and fires onStopped(), which posts
@@ -315,6 +349,9 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "setMobSpawning":
       handleSetMobSpawning(msg);
+      return;
+    case "setInventoryOnDeath":
+      handleSetInventoryOnDeath(msg);
       return;
     case "shutdown":
       handleShutdown();

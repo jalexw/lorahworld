@@ -54,11 +54,13 @@ import type {
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
 import type {
+  IPlayerStateSnapshot,
   IPortalContact,
   TAdminPlayerCommand,
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type {
+  InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldId,
@@ -99,6 +101,9 @@ export interface IWorldInitMessage {
   // The world's atmosphere type (worlds row); defaults to 'overworld' when
   // unset. The world boots in the atmosphere's initial weather.
   atmosphere?: AtmosphereTypeId;
+  // What a killed player's inventory does (worlds row); defaults to
+  // 'keep_all' when unset.
+  inventory_on_death?: InventoryOnDeathSetting;
 }
 
 /**
@@ -156,6 +161,17 @@ export interface IWorldSetMobSpawningMessage {
   mob_spawning: MobSpawningSetting;
 }
 
+/**
+ * Switches what a killed player's inventory does (an admin's
+ * `setInventoryOnDeath` command). The main thread has already written it to
+ * the world's row; the loop applies it in game-loop order, so it decides
+ * the next death and touches nothing already dropped or carried.
+ */
+export interface IWorldSetInventoryOnDeathMessage {
+  type: "setInventoryOnDeath";
+  inventory_on_death: InventoryOnDeathSetting;
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -167,6 +183,7 @@ export type TMainToWorkerMessage =
   | IWorldSetTimeEpochMessage
   | IWorldSetWeatherMessage
   | IWorldSetMobSpawningMessage
+  | IWorldSetInventoryOnDeathMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------
@@ -236,6 +253,17 @@ export interface IWorldPersistBlockEditsMessage {
 }
 
 /**
+ * What players who left this tick carried out (and, when the world stops,
+ * what every player still in it carries), to persist on the main thread
+ * for each character's next join. Posted before the "stopped" ack on
+ * shutdown so the writes are queued before the handle flushes.
+ */
+export interface IWorldPersistPlayerStatesMessage {
+  type: "persistPlayerStates";
+  snapshots: readonly IPlayerStateSnapshot[];
+}
+
+/**
  * Players standing inside a portal block, reported so the main thread can
  * move them to the portal's destination world (the swap needs the database
  * and Socket.IO, which the worker never touches). Contacts are intent, not
@@ -266,6 +294,7 @@ export type TWorkerToMainMessage =
   | TWorldBroadcastMessage
   | IWorldPersistChunkMessage
   | IWorldPersistBlockEditsMessage
+  | IWorldPersistPlayerStatesMessage
   | IWorldPortalContactsMessage
   | IWorldAdminPlayerCommandResultsMessage
   | IWorldStoppedMessage;

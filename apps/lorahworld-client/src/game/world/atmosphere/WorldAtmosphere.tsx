@@ -13,7 +13,9 @@
 // scene toward it every frame so a weather change or a world swap fades in
 // rather than popping. Until the world's time is known (still connecting /
 // not yet spawned) it shows a clear overworld day, which is what the scene
-// rendered before it had a day/night cycle.
+// rendered before it had a day/night cycle; the first look resolved from the
+// world's clock replaces it outright, so a player joining at night does not
+// watch the sky dim down from that placeholder.
 
 import { useMemo, useRef, type ReactElement } from "react";
 import {
@@ -37,30 +39,11 @@ import {
 } from "@lorahworld/common/Atmosphere";
 import type { WorldTimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import RainRenderer from "./RainRenderer";
-
-/**
- * How quickly the scene converges on the resolved look, as the fraction of
- * the remaining difference closed per second. Fast enough that the daylight
- * cycle (minutes long) tracks exactly; slow enough that a weather change or
- * a swap between worlds fades over a couple of seconds.
- */
-const ATMOSPHERE_EASE_PER_SECOND = 1.5 as const satisfies number;
+import { atmosphereBlendFactor, moveToward } from "./atmosphere-easing";
 
 /** Where fog is parked while an atmosphere has none, so it fades out rather than vanishing. */
 const NO_FOG_NEAR = 400 as const satisfies number;
 const NO_FOG_FAR = 1000 as const satisfies number;
-
-/**
- * Fraction of the remaining gap to close this frame for an exponential ease
- * (frame-rate independent).
- */
-function easeFactor(delta_seconds: number): number {
-  return 1 - Math.exp(-ATMOSPHERE_EASE_PER_SECOND * delta_seconds);
-}
-
-function moveToward(current: number, target: number, t: number): number {
-  return current + (target - current) * t;
-}
 
 /** The look shown before the world's first timeSync arrives. */
 const CONNECTING_LOOK: IResolvedAtmosphereLook = resolveAtmosphereLook({
@@ -107,6 +90,9 @@ function WorldAtmosphere(): ReactElement {
   );
   // Rain fades in and out instead of switching on and off.
   const rainIntensityRef = useRef<number>(0);
+  // Whether the scene has shown a look resolved from the world's clock yet;
+  // until it has, it is still on the connecting placeholder.
+  const hasShownWorldLookRef = useRef<boolean>(false);
   const targetColor = useMemo(() => new Color(), []);
 
   useFrame(({ scene }, delta) => {
@@ -115,7 +101,13 @@ function WorldAtmosphere(): ReactElement {
         ? timeSyncStoreRef.current.getLatestEvent(world)
         : null;
     const look: IResolvedAtmosphereLook = resolveLookForTimeSync(latestTimeSync);
-    const t: number = easeFactor(delta);
+    const t: number = atmosphereBlendFactor(
+      delta,
+      latestTimeSync !== null && !hasShownWorldLookRef.current,
+    );
+    if (latestTimeSync) {
+      hasShownWorldLookRef.current = true;
+    }
 
     targetColor.setRGB(...look.sky, SRGBColorSpace);
     skyColor.lerp(targetColor, t);

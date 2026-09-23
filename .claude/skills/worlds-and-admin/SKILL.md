@@ -74,7 +74,11 @@ derives the daylight factor from the clock and calls the pure
 `resolveAtmosphereLook` (`Atmosphere/atmosphere-look.ts`: sky color, light
 intensities, fog distances, precipitation) and eases `scene.background`,
 `scene.fog` and the two lights toward it each frame, so weather changes and
-world swaps fade instead of popping. `RainRenderer.tsx` draws rain as a box
+world swaps fade instead of popping. The one exception is the first look
+resolved from the world's clock after the scene mounts (i.e. on join): it
+replaces the clear-day connecting placeholder outright, so joining at night
+opens on the night sky instead of dimming down to it
+(`atmosphere-easing.ts`, `atmosphereBlendFactor`, tested beside it). `RainRenderer.tsx` draws rain as a box
 of streaks following the camera, faded by the eased rain intensity and
 hidden when dry. `TimeSyncProvider` also mirrors the atmosphere + weather
 into `game/stores/useWorldAtmosphereStore.ts` (written only on change) for

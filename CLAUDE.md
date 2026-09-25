@@ -100,6 +100,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | `world-structures` | Generated structures: the structure registry (goblin camps, wizard totems), their block layouts and the campfire / wizard totem blocks, where `biome_v1` places them, the server's structure sites and the garrisons posted when a player comes near, guard leashes, and the wiki's structures page. |
 | `character-and-camera` | The character rig, height and body type, keyframe animation clips, crouching, the camera view modes, the first-person view model, character headshots, and the character editor. |
 | `client-audio` | Synthesized sound effects: recipe format, registry, playback, and where sounds are triggered. |
+| `client-performance` | The client frame profiler: dropped-frame attribution, the F3 performance overlay, the debug handle's performance report, adding a span, and the known causes of hitches. |
 | `wiki-docs` | The in-client `/docs` wiki: registry-driven pages, anchors, navigation, and mob previews. |
 | `database-migrations` | Authoring and running `@schemavaults/dbh` Kysely migrations (installed by the SessionStart hook). |
 | `small-modules` | Keeping files under ~200 lines: splitting a module into a folder of sub-modules behind a barrel, one registry entry per file, and writing logic as standalone, testable pure functions. |

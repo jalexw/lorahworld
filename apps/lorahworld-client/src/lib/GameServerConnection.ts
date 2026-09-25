@@ -41,6 +41,11 @@ import {
   withGameServerPassword,
   type GameServerHandshakeAuthPayload,
 } from "./GameServerHandshakeAuth";
+import { getFrameProfiler } from "@/game/perf/frame-profiler-instance";
+import {
+  instrumentSocketEventDispatch,
+  type IEventDispatchingSocket,
+} from "@/game/perf/socket-event-profiling";
 
 /**
  * Resolves a fresh access token (JWT string) scoped to the game server's
@@ -134,6 +139,12 @@ class GameServerConnection {
         );
       });
     }
+    // Time every incoming event's handlers (and the React re-render they
+    // trigger) for the frame profiler — see game/perf.
+    instrumentSocketEventDispatch(
+      this.server as unknown as IEventDispatchingSocket,
+      getFrameProfiler(),
+    );
     // Always reported (not just in debug mode): a rejected handshake — wrong
     // game server password, bad access token — is otherwise invisible, and the
     // client would sit on the loading screen forever.

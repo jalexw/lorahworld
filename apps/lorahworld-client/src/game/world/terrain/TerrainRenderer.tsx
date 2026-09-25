@@ -142,7 +142,7 @@ const TerrainPiece = memo(function TerrainPiece({
 });
 
 function TerrainRenderer(): ReactElement {
-  const { terrain_map } = useTerrainStore();
+  const terrain_map = useTerrainStore((store) => store.terrain_map);
   const terrains: readonly TerrainDefinition[] = Object.values(terrain_map);
   return (
     <>

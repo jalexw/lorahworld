@@ -12,6 +12,7 @@ import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import useUserId from "@/hooks/useActiveUserUid";
 import { applyLocalPlayerSpeedStat } from "@/game/hooks/useSyncLocalPlayerSpeedStat";
 import { applyLocalPlayerFrictionMultiplier } from "@/game/hooks/useSyncLocalPlayerFrictionMultiplier";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
 
@@ -21,7 +22,10 @@ function useHandleOnPlayerMovedEvent(): void {
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
   const uid: string = useUserId()
-  const { setPlayerMovement } = usePlayerMovementsStore();
+  // The action only: the store itself changes on every movement broadcast.
+  const setPlayerMovement = usePlayerMovementsStore(
+    (store) => store.setPlayerMovement,
+  );
   const physicsEngine = usePhysicsEngine();
 
   useEffect(() => {
@@ -51,11 +55,13 @@ function useHandleOnPlayerMovedEvent(): void {
           applyLocalPlayerSpeedStat(physicsEngine, uid);
           applyLocalPlayerFrictionMultiplier(physicsEngine, uid);
         }
-        physicsEngine.reconcile(
-          uid,
-          playerMoveEvent.position,
-          playerMoveEvent.velocity,
-          playerMoveEvent.last_input_sequence,
+        measurePerf("physics.reconcile", (): void =>
+          physicsEngine.reconcile(
+            uid,
+            playerMoveEvent.position,
+            playerMoveEvent.velocity,
+            playerMoveEvent.last_input_sequence,
+          ),
         );
       }
 

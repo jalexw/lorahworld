@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import usePlayerStatesStore, {
+  reuseIfShallowEqual,
   type PlayerStatesStoreItem,
 } from "./usePlayerStatesStore";
 
@@ -69,5 +70,34 @@ describe("usePlayerStatesStore", () => {
     expect(() =>
       usePlayerStatesStore.getState().clearPlayerState("not-a-uuid"),
     ).toThrow(TypeError);
+  });
+});
+
+describe("stat block identity across broadcasts", () => {
+  beforeEach(() => {
+    usePlayerStatesStore.setState({ player_states: {} });
+  });
+
+  test("an unchanged stat block keeps its identity, so selectors reading it skip re-rendering", () => {
+    const { setPlayerState } = usePlayerStatesStore.getState();
+    setPlayerState(UID, playerStateAt(1));
+    const first = usePlayerStatesStore.getState().player_states[UID]!.stats;
+    // Every broadcast carries a freshly parsed (equal) stat block
+    setPlayerState(UID, playerStateAt(2));
+    expect(usePlayerStatesStore.getState().player_states[UID]!.stats).toBe(first);
+
+    const changed = { ...playerStateAt(3), stats: { ...createDefaultPlayerStats(), attack: 99 } };
+    setPlayerState(UID, changed);
+    expect(usePlayerStatesStore.getState().player_states[UID]!.stats).toBe(changed.stats);
+  });
+
+  test("reuseIfShallowEqual compares keys and values", () => {
+    const previous = { a: 1, b: 2 };
+    expect(reuseIfShallowEqual(previous, { a: 1, b: 2 })).toBe(previous);
+    const next = { a: 1, b: 3 };
+    expect(reuseIfShallowEqual(previous, next)).toBe(next);
+    const wider = { a: 1, b: 2, c: 3 };
+    expect(reuseIfShallowEqual(previous, wider)).toBe(wider);
+    expect(reuseIfShallowEqual(undefined, next)).toBe(next);
   });
 });

@@ -28,6 +28,12 @@ import type {
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
+import {
+  getPerformanceReport,
+  resetFrameProfiler,
+} from "@/game/perf/frame-profiler-instance";
+import type { IPerformanceReport } from "@/game/perf/performance-report";
+import usePerfOverlayStore from "@/stores/usePerfOverlayStore";
 
 /**
  * How long the debug handle's admin commands wait for the server's
@@ -113,6 +119,17 @@ export interface ILorahworldGameDebugHandle {
    * the signal that the view has fully streamed in.
    */
   getTerrainStreaming: () => ITerrainStreamingSnapshot | null;
+  /**
+   * The frame profiler's report: frame-time percentiles, every recent
+   * dropped frame with what ran while it was on screen, the heaviest
+   * measured work since the last reset, and renderer / scene / world
+   * context (see game/perf). JSON-serializable; NaN marks unmeasured values.
+   */
+  getPerformanceReport: () => IPerformanceReport;
+  /** Clear the profiler's history, e.g. right before a scripted scenario. */
+  resetPerformanceStats: () => void;
+  /** Show or hide the performance overlay (it also enables GPU timer queries). */
+  setPerformanceOverlayOpen: (open: boolean) => void;
 }
 
 declare global {
@@ -228,6 +245,10 @@ export default function useExposeGameDebugHandle(): void {
           missing_chunks: missing,
         };
       },
+      getPerformanceReport,
+      resetPerformanceStats: resetFrameProfiler,
+      setPerformanceOverlayOpen: (open: boolean): void =>
+        usePerfOverlayStore.getState().setOpen(open),
       setWeather: (
         weather: WeatherCondition,
         world?: WorldId,

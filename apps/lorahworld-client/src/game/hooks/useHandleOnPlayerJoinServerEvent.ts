@@ -19,8 +19,12 @@ function useHandleOnPlayerJoinServerEvent(): void {
   const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
-  const { setPlayerAppearance } = usePlayerAppearancesStore();
-  const { setPlayerCharacterName } = usePlayerCharacterNamesStore();
+  const setPlayerAppearance = usePlayerAppearancesStore(
+    (store) => store.setPlayerAppearance,
+  );
+  const setPlayerCharacterName = usePlayerCharacterNamesStore(
+    (store) => store.setPlayerCharacterName,
+  );
   useEffect(() => {
     if (!connectionRef.current) {
       return;

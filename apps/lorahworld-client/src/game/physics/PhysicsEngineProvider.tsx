@@ -9,6 +9,7 @@ import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
 import { createWorldGroundHeightSampler } from "@lorahworld/common/Blocks";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -46,13 +47,15 @@ export function PhysicsEngineProvider({
     let cancelled = false;
     let scheduled: number | null = null;
     const applyWorldCollision = (): void => {
-      engine.setGroundHeightSampler(
-        createWorldGroundHeightSampler(
-          Object.values(useTerrainStore.getState().terrain_map),
-          Object.values(useBlocksStore.getState().block_map),
-          DefaultChunkSize,
-        ),
-      );
+      measurePerf("physics.groundSampler", (): void => {
+        engine.setGroundHeightSampler(
+          createWorldGroundHeightSampler(
+            Object.values(useTerrainStore.getState().terrain_map),
+            Object.values(useBlocksStore.getState().block_map),
+            DefaultChunkSize,
+          ),
+        );
+      });
     };
     const hasRaf = typeof requestAnimationFrame === "function";
     const scheduleApplyWorldCollision = (): void => {

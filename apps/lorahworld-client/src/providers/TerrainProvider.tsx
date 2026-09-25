@@ -29,6 +29,8 @@ import {
   useEffect,
 } from "react";
 import type GameServerConnection from "@/lib/GameServerConnection";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
+import { createIdleCoalescer } from "@/lib/scheduleIdleTask";
 
 /**
  * How many chunks beyond the streamed radius stay loaded before eviction.
@@ -173,6 +175,17 @@ export default function TerrainProvider({
     const connection = connectionRef.current;
 
     let lastChunkId: string | null = null;
+    // Eviction walks every loaded block and terrain piece, and nothing is
+    // waiting on it: run it when the main thread is idle rather than in the
+    // same beat as the border crossing's streaming, and fold consecutive
+    // crossings into one pass around wherever the player is by then.
+    const eviction = createIdleCoalescer((): void => {
+      const position =
+        usePlayerMovementsStore.getState().player_positions[uid]?.position;
+      if (position) {
+        measurePerf("terrain.evict", (): void => evictAroundPosition(position));
+      }
+    }, 2_000);
     const maybeQueryAroundPosition = (
       position: [number, number, number] | undefined,
     ): void => {
@@ -183,10 +196,12 @@ export default function TerrainProvider({
       );
       if (chunk.chunk_id === lastChunkId) return;
       lastChunkId = chunk.chunk_id;
-      queryMissingChunksAround(connection, world_id, position, {
-        excludeServerPush: true,
-      });
-      evictAroundPosition(position);
+      measurePerf("terrain.queryMissing", (): void =>
+        queryMissingChunksAround(connection, world_id, position, {
+          excludeServerPush: true,
+        }),
+      );
+      eviction.request();
     };
 
     maybeQueryAroundPosition(
@@ -196,7 +211,10 @@ export default function TerrainProvider({
       (store) => store.player_positions[uid]?.position,
       maybeQueryAroundPosition,
     );
-    return unsubscribe;
+    return (): void => {
+      unsubscribe();
+      eviction.cancel();
+    };
   }, [uid, world_id, renderDistanceSetting]);
 
   return <>{children}</>;

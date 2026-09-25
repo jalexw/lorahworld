@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -9,11 +10,7 @@ import {
 } from "react";
 import { extend } from "@react-three/fiber";
 import { DynamicDrawUsage, InstancedMesh, MeshStandardMaterial } from "three";
-import {
-  getBlockTypeDefinition,
-  type BlockType,
-  type WorldBlockDefinition,
-} from "@lorahworld/common/Blocks";
+import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import useBlocksStore from "@/stores/useBlocksStore";
 import {
   createBlockMaterial,
@@ -22,8 +19,13 @@ import {
   getBlockShapeGeometry,
   type BlockMaterial,
 } from "./block-appearance";
-import { computeBlockInstancePlacement } from "./block-instance-placement";
 import { writeBlockInstances } from "./block-instance-mesh";
+import {
+  groupBlocksForInstancing,
+  instanceGroupKey,
+  type IBlockInstanceGroup,
+} from "./block-instance-groups";
+import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
 
 extend({ InstancedMesh, MeshStandardMaterial });
 
@@ -43,21 +45,16 @@ function instanceCapacityFor(count: number): number {
   );
 }
 
-/** A group of blocks drawn with one geometry + material: a type's variant. */
-interface IBlockInstanceGroup {
-  block_type: BlockType;
-  variant: number;
-  blocks: WorldBlockDefinition[];
-}
-
-type InstanceGroupKey = `${BlockType}#${number}`;
-
 interface IBlockTypeInstancesProps {
   group: IBlockInstanceGroup;
 }
 
-/** One InstancedMesh drawing every block of a single type variant. */
-function BlockTypeInstances({
+/**
+ * One InstancedMesh drawing every block of a single type variant. Memoized
+ * on the group object, which the grouping reuses while the group's blocks
+ * are unchanged — so editing one block rewrites only that block's group.
+ */
+const BlockTypeInstances = memo(function BlockTypeInstances({
   group,
 }: IBlockTypeInstancesProps): ReactElement | null {
   const { block_type, variant, blocks } = group;
@@ -89,8 +86,11 @@ function BlockTypeInstances({
     if (!mesh) {
       return;
     }
-    writeBlockInstances(mesh, block_type, blocks);
-  }, [block_type, blocks]);
+    measurePerf("blocks.writeInstances", (): void =>
+      writeBlockInstances(mesh, blocks),
+    );
+    countPerfEvent("blocks.instancesWritten", blocks.length);
+  }, [blocks]);
 
   if (blocks.length === 0) {
     return null;
@@ -113,7 +113,7 @@ function BlockTypeInstances({
       receiveShadow
     />
   );
-}
+});
 
 /**
  * Draws every voxel block the client knows about: one InstancedMesh per
@@ -124,37 +124,21 @@ function BlockTypeInstances({
  */
 export default function BlocksRenderer(): ReactElement {
   const block_map = useBlocksStore((store) => store.block_map);
+  const previousGroupsRef = useRef<readonly IBlockInstanceGroup[]>([]);
 
   const groups = useMemo((): IBlockInstanceGroup[] => {
-    const grouped = new Map<InstanceGroupKey, IBlockInstanceGroup>();
-    for (const block of Object.values(block_map)) {
-      const { variant } = computeBlockInstancePlacement(
-        block.block_type,
-        block.position,
-      );
-      const key: InstanceGroupKey = `${block.block_type}#${variant}`;
-      const group = grouped.get(key);
-      if (group) {
-        group.blocks.push(block);
-      } else {
-        grouped.set(key, {
-          block_type: block.block_type,
-          variant,
-          blocks: [block],
-        });
-      }
-    }
-    return [...grouped.values()];
+    const next = measurePerf("blocks.group", () =>
+      groupBlocksForInstancing(Object.values(block_map), previousGroupsRef.current),
+    );
+    previousGroupsRef.current = next;
+    return next;
   }, [block_map]);
 
   return (
     <group>
       {groups.map(
         (group): ReactElement => (
-          <BlockTypeInstances
-            key={`${group.block_type}#${group.variant}`}
-            group={group}
-          />
+          <BlockTypeInstances key={instanceGroupKey(group)} group={group} />
         ),
       )}
     </group>

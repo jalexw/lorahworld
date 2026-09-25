@@ -148,7 +148,7 @@ Two unicast paths (server files in `apps/lorahworld-server/src/game-loop/`):
 1. The server pushes the `chunk_render_distance` square around a player on join and on every chunk border cross (`gather-players-who-changed-chunks.ts`, `load-user-chunk.ts`, `broadcast-terrain-data.ts`, `post-tick-broadcast.ts`). Payloads go to the player's own room; one `TerrainMap` per tick so a chunk is generated once.
 2. The client's `providers/TerrainProvider.tsx` queries (`queryTerrain`, clamped to `client_max_render_distance`; admins may query anywhere) whatever its possibly larger render distance still needs — `lib/ChunkStreaming.ts` computes the missing ranges, skipping chunks already held and the square the server is about to push.
 
-Client state: `game/stores/useTerrainStore.ts` marks covered chunks loaded (re-streamed payloads are dropped; loaded chunks stay current through live block events) and evicts chunks beyond render distance + a buffer (un-marking them so re-approach accepts a fresh payload). The render distance is a game-menu slider persisted in `game/stores/useRenderDistanceStore.ts`, bounded by the public config's `client_max_render_distance`. `game/physics/PhysicsEngineProvider.tsx` coalesces ground-sampler rebuilds to one per animation frame.
+Client state: `game/stores/useTerrainStore.ts` marks covered chunks loaded (re-streamed payloads are dropped; loaded chunks stay current through live block events) and evicts chunks beyond render distance + a buffer (un-marking them so re-approach accepts a fresh payload). `providers/TerrainProvider.tsx` runs that eviction at the next idle moment (`lib/scheduleIdleTask.ts`'s coalescer, around wherever the player is by then) rather than in the border crossing's own beat — it walks every loaded block and terrain piece. The render distance is a game-menu slider persisted in `game/stores/useRenderDistanceStore.ts`, bounded by the public config's `client_max_render_distance`. `game/physics/PhysicsEngineProvider.tsx` coalesces ground-sampler rebuilds to one per animation frame.
 
 Rendering: `game/world/terrain/TerrainRenderer.tsx` + `TerrainQuadMesh.tsx`, colours in `terrain-colors.ts`.
 
@@ -168,7 +168,10 @@ height (`heightShade`), ramps graded per pixel with
 `OVERHEAD_MAP_PIXELS_PER_WORLD_UNIT` (2), coarsened past
 `MAX_OVERHEAD_RASTER_SIDE_PX`. `useOverheadTerrainRaster.ts` caches one
 raster per terrain-map snapshot (the store replaces the map object on every
-change), shared by both views. `map-view.ts` is the viewport math (where the
+change), shared by both views, and rebuilds it at the next idle moment
+(`scheduleIdleTask`) — the old raster stays up meanwhile, and the burst of
+map changes a chunk border crossing makes costs one rebuild, not one per
+change inside the streaming commit. `map-view.ts` is the viewport math (where the
 raster and world points land on a player-centred canvas, `fitWorldSpan` for
 the full-screen fit, the camera-yaw marker rotation), and
 `OverheadTerrainCanvas.tsx` blits the raster to a canvas, redrawing at most

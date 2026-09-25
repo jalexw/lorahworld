@@ -7,6 +7,7 @@ import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
 import useCombatControls from "@/game/controls/useCombatControls";
 import useInventoryKeyBindings from "@/game/controls/useInventoryKeyBindings";
 import useMapKeyBindings from "@/game/controls/useMapKeyBindings";
+import usePerfOverlayKeyBinding from "@/game/controls/usePerfOverlayKeyBinding";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
@@ -17,6 +18,7 @@ import DeathOverlay from "./DeathOverlay";
 import InventoryDialog from "./inventory/InventoryDialog";
 import Minimap from "./map/Minimap";
 import MapDialog from "./map/MapDialog";
+import PerfOverlay from "./perf/PerfOverlay";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -76,6 +78,9 @@ export function HeadsUpDisplay(): ReactElement {
   // M opens the full-screen map
   useMapKeyBindings();
 
+  // F3 shows frame timing and what caused recent dropped frames
+  usePerfOverlayKeyBinding();
+
   return (
     <>
       {/* Red edge flash when the local player takes damage */}
@@ -110,6 +115,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Mouse-look pointer lock hint */}
       <MouseLookHint />
+
+      {/* Frame timing / hitch attribution (F3) */}
+      <PerfOverlay />
     </>
   );
 }

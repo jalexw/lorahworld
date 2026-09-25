@@ -1,9 +1,6 @@
 import { InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
-import type {
-  BlockType,
-  WorldBlockDefinition,
-} from "@lorahworld/common/Blocks";
-import { computeBlockInstancePlacement } from "./block-instance-placement";
+import type { WorldBlockDefinition } from "@lorahworld/common/Blocks";
+import { blockInstancePlacementOf } from "./block-instance-groups";
 
 const _matrix = new Matrix4();
 const _position = new Vector3();
@@ -13,8 +10,9 @@ const _up = new Vector3(0, 1, 0);
 
 /**
  * Write one instance per block into the mesh — placement from
- * `computeBlockInstancePlacement` — set its draw count, and recompute its
- * bounding sphere from the instances actually written.
+ * `computeBlockInstancePlacement`, cached per block definition — set its
+ * draw count, and recompute its bounding sphere from the instances actually
+ * written.
  *
  * The bounding sphere is what three.js frustum-culls the *whole* mesh
  * against. An InstancedMesh computes it lazily, once, from whatever
@@ -26,15 +24,11 @@ const _up = new Vector3(0, 1, 0);
  */
 export function writeBlockInstances(
   mesh: InstancedMesh,
-  block_type: BlockType,
   blocks: readonly WorldBlockDefinition[],
 ): void {
   const count = blocks.length;
   for (let i = 0; i < count; i++) {
-    const placement = computeBlockInstancePlacement(
-      block_type,
-      blocks[i]!.position,
-    );
+    const placement = blockInstancePlacementOf(blocks[i]!);
     _position.set(...placement.position);
     _rotation.setFromAxisAngle(_up, placement.yaw);
     _scale.setScalar(placement.scale);

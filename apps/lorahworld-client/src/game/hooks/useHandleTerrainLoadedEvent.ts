@@ -16,13 +16,17 @@ import useBlocksStore from "@/stores/useBlocksStore";
 import { chunkIdFromPair } from "@/lib/ChunkStreaming";
 import { blockCellChunkId } from "@lorahworld/common/Blocks";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
   const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const dispatchLoading = useGameLoadingStateDispatch();
-  const { saveTerrainDefinitions, markChunksLoaded } = useTerrainStore();
+  const saveTerrainDefinitions = useTerrainStore(
+    (store) => store.saveTerrainDefinitions,
+  );
+  const markChunksLoaded = useTerrainStore((store) => store.markChunksLoaded);
   useEffect(() => {
     if (!connectionRef.current) {
       return;
@@ -88,9 +92,11 @@ export default function useHandleTerrainLoadedEvent(): void {
           ],
       );
 
-      saveTerrainDefinitions(newTerrain);
+      measurePerf("terrain.save", (): void => saveTerrainDefinitions(newTerrain));
       if (newBlocks.length > 0) {
-        useBlocksStore.getState().saveBlocks(newBlocks);
+        measurePerf("blocks.save", (): void =>
+          useBlocksStore.getState().saveBlocks(newBlocks),
+        );
       }
       const payloadChunks = terrainLoadedEvent.chunks ?? [];
       if (payloadChunks.length > 0) {

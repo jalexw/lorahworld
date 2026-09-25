@@ -24,9 +24,18 @@ function useHandlePlayerSpawnEvents(): void {
   const loading = useGameLoadingState();
   const setLoading = useGameLoadingStateDispatch();
   const myUid: string = useActiveUserUid();
-  const { player_spawn_details, setSpawnDetails } =
-    usePlayerSpawnDetailsStore();
-  const { setPlayerMovement } = usePlayerMovementsStore();
+  // Selected, not the whole store: the movement store changes on every
+  // server tick, and a whole-store subscription here re-rendered the game
+  // logic provider (and everything it re-creates) at the tick rate.
+  const player_spawn_details = usePlayerSpawnDetailsStore(
+    (store) => store.player_spawn_details,
+  );
+  const setSpawnDetails = usePlayerSpawnDetailsStore(
+    (store) => store.setSpawnDetails,
+  );
+  const setPlayerMovement = usePlayerMovementsStore(
+    (store) => store.setPlayerMovement,
+  );
   const spawns = useMemo(() => player_spawn_details, [player_spawn_details]);
 
   const setSpawn = useEffectEvent(

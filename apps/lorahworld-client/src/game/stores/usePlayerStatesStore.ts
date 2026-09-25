@@ -27,6 +27,30 @@ export interface PlayerStatesStore
   extends PlayerStatesStoreState,
     PlayerMovementsStoreActions {}
 
+/**
+ * `previous` when it holds exactly the same keys and values as `next`, else
+ * `next`. The stat block rides on every tick's broadcast but rarely changes;
+ * keeping its identity lets selectors that read it skip re-rendering.
+ */
+export function reuseIfShallowEqual<T extends Record<string, unknown>>(
+  previous: T | undefined,
+  next: T,
+): T {
+  if (!previous) {
+    return next;
+  }
+  const previousKeys = Object.keys(previous);
+  if (previousKeys.length !== Object.keys(next).length) {
+    return next;
+  }
+  for (const key of previousKeys) {
+    if (!Object.is(previous[key], next[key])) {
+      return next;
+    }
+  }
+  return previous;
+}
+
 export const usePlayerStatesStore = create<PlayerStatesStore>()(
   subscribeWithSelector((set) => ({
     player_states: {},
@@ -46,7 +70,10 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
             max_health: playerState.max_health,
             mana: playerState.mana,
             max_mana: playerState.max_mana,
-            stats: playerState.stats,
+            stats: reuseIfShallowEqual(
+              state.player_states[uid]?.stats,
+              playerState.stats,
+            ),
             friction_multiplier: playerState.friction_multiplier,
             health_regen_remaining: playerState.health_regen_remaining,
           },

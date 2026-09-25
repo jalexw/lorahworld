@@ -9,7 +9,8 @@ import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef"
 export default function useHandlePlayerStateUpdatedEvent() {
   const debug = useDebug();
   const connectionRef = useGameServerConnectionRef();
-  const { setPlayerState } = usePlayerStatesStore();
+  // The action only: the store itself changes every tick.
+  const setPlayerState = usePlayerStatesStore((store) => store.setPlayerState);
   useEffect(() => {
     if (!connectionRef.current) {
       return;

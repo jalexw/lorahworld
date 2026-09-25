@@ -1,14 +1,13 @@
 "use client";
 
 import type { ReactElement } from "react";
+import { useShallow } from "zustand/react/shallow";
 import {
   listPlayerStatDefinitions,
   type PlayerStatDefinition,
 } from "@lorahworld/common/PlayerStats";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
-import usePlayerStatesStore, {
-  type PlayerStatesStoreItem,
-} from "@/stores/usePlayerStatesStore";
+import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import CharacterHeadshot from "@/components/character-headshot";
 import InventoryMenuPanel from "./InventoryMenuPanel";
 
@@ -28,8 +27,20 @@ export function formatPlayerStatValue(value: number | undefined): string {
  */
 export default function InventoryStatsPanel(): ReactElement {
   const player = useControlledPlayer();
-  const playerState: PlayerStatesStoreItem | undefined = usePlayerStatesStore(
-    (state) => state.player_states[player.uid],
+  // Only what the sheet shows, compared shallowly (the store keeps the
+  // stats object's identity while the values hold), so the open sheet does
+  // not re-render on every tick's broadcast.
+  const playerState = usePlayerStatesStore(
+    useShallow((state) => {
+      const current = state.player_states[player.uid];
+      return {
+        health: current?.health,
+        max_health: current?.max_health,
+        mana: current?.mana,
+        max_mana: current?.max_mana,
+        stats: current?.stats,
+      };
+    }),
   );
   const stats: readonly PlayerStatDefinition[] = listPlayerStatDefinitions();
 
@@ -44,18 +55,18 @@ export default function InventoryStatsPanel(): ReactElement {
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-sm font-medium">{player.character_name}</p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            Health {formatPlayerStatValue(playerState?.health)} /{" "}
-            {formatPlayerStatValue(playerState?.max_health)}
+            Health {formatPlayerStatValue(playerState.health)} /{" "}
+            {formatPlayerStatValue(playerState.max_health)}
           </p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            Mana {formatPlayerStatValue(playerState?.mana)} /{" "}
-            {formatPlayerStatValue(playerState?.max_mana)}
+            Mana {formatPlayerStatValue(playerState.mana)} /{" "}
+            {formatPlayerStatValue(playerState.max_mana)}
           </p>
         </div>
       </div>
       <dl className="flex flex-col gap-1.5 text-xs text-muted-foreground">
         {stats.map((stat: PlayerStatDefinition) => {
-          const value: number | undefined = playerState?.stats[stat.stat_id];
+          const value: number | undefined = playerState.stats?.[stat.stat_id];
           return (
             <div
               key={stat.stat_id}

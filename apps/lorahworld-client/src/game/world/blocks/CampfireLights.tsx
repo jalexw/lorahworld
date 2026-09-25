@@ -11,6 +11,7 @@ import {
   selectCampfireLights,
   type ICampfireLightPlacement,
 } from "./campfire-lights";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 extend({ PointLight });
 
@@ -54,11 +55,13 @@ export default function CampfireLights(): ReactElement {
   const camera = useThree((state) => state.camera);
   const placements = useMemo(
     (): ICampfireLightPlacement[] =>
-      selectCampfireLights(Object.values(block_map), [
-        camera.position.x,
-        camera.position.y,
-        camera.position.z,
-      ]),
+      measurePerf("blocks.campfireLights", () =>
+        selectCampfireLights(Object.values(block_map), [
+          camera.position.x,
+          camera.position.y,
+          camera.position.z,
+        ]),
+      ),
     [block_map, camera],
   );
   return (

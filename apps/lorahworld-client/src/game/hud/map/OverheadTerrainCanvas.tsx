@@ -15,6 +15,7 @@ import {
   type OverheadMapViewport,
 } from "./map-view";
 import useOverheadTerrainRaster from "./useOverheadTerrainRaster";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 export interface OverheadTerrainCanvasProps {
   widthPx: number;
@@ -64,10 +65,12 @@ export default function OverheadTerrainCanvas({
     if (!context) {
       return;
     }
-    const terrainImage = raster ? rasterToCanvas(raster) : null;
+    const terrainImage = raster
+      ? measurePerf("map.rasterToCanvas", () => rasterToCanvas(raster))
+      : null;
 
     let frame = 0;
-    const draw = (): void => {
+    const draw = (): void => measurePerf("map.draw", (): void => {
       frame = 0;
       const position =
         usePlayerMovementsStore.getState().player_positions[uid]?.position;
@@ -91,7 +94,7 @@ export default function OverheadTerrainCanvas({
         const yaw = useCameraOrientationStore.getState().yaw;
         markerRef.current.style.transform = `translate(-50%, -50%) rotate(${playerMarkerRotationDegrees(yaw)}deg)`;
       }
-    };
+    });
     const schedule = (): void => {
       if (!frame) {
         frame = requestAnimationFrame(draw);

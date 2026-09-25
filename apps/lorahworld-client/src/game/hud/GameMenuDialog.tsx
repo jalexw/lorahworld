@@ -36,6 +36,7 @@ import {
 } from "@/lib/CameraSettings";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
 import useRenderDistanceStore from "@/stores/useRenderDistanceStore";
+import usePerfOverlayStore from "@/stores/usePerfOverlayStore";
 import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
 import {
   MIN_RENDER_DISTANCE,
@@ -58,6 +59,8 @@ function GameMenuDialog(): ReactElement {
   } = useCameraSettingsStore();
   const { handedness, setHandedness } = useHandednessStore();
   const { renderDistance, setRenderDistance } = useRenderDistanceStore();
+  const perfOverlayOpen = usePerfOverlayStore((store) => store.open);
+  const setPerfOverlayOpen = usePerfOverlayStore((store) => store.setOpen);
   // The slider's ceiling is the connected server's cap on terrain queries
   // (it would refuse to stream farther chunks anyway)
   const maxRenderDistance =
@@ -87,6 +90,16 @@ function GameMenuDialog(): ReactElement {
               name="render-grid"
               checked={grid}
               onCheckedChange={setGridVisible}
+            />
+          </div>
+          {/* Frame timing and hitch attribution (also toggled with F3) */}
+          <div className="flex flex-row justify-between items-center">
+            <Label htmlFor="perf-overlay">Performance Overlay (F3)</Label>
+            <Checkbox
+              id="perf-overlay"
+              name="perf-overlay"
+              checked={perfOverlayOpen}
+              onCheckedChange={(checked): void => setPerfOverlayOpen(checked === true)}
             />
           </div>
           {/* Which hand carries the equipped item — this is what mirrors the

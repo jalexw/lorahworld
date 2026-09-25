@@ -12,6 +12,7 @@ import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useMapOpenStore from "@/stores/useMapOpenStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 function isEscapeKeyPressed(keys: KeyboardState): boolean {
   if (keys["Escape"] || keys["escape"]) {
@@ -111,7 +112,9 @@ export function useGameLoop(): void {
       // Handle movement. While the menu is open, keep the loop running with
       // no keys held: the server would otherwise keep applying the last
       // input it received (e.g. a held movement key) forever.
-      handleMovement(shouldSendMovementInputs ? keys : {}, clampedDeltaTime);
+      measurePerf("input.movement", (): void =>
+        handleMovement(shouldSendMovementInputs ? keys : {}, clampedDeltaTime),
+      );
 
       // Schedule next frame
       animationFrameRef.current = requestAnimationFrame(gameLoop);

@@ -2,14 +2,13 @@
 
 import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
+import { useShallow } from "zustand/react/shallow";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import CharacterHeadshot from "@/components/character-headshot";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
 import type ControlledPlayer from "@/lib/ControlledPlayer";
 import useGameServerConfig from "@/hooks/useGameServerConfig";
-import usePlayerStatesStore, {
-  type PlayerStatesStoreItem,
-} from "@/stores/usePlayerStatesStore";
+import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import { getHealthBarFill, type HealthBarFill } from "./health-bar";
 import { getManaBarFill, type ManaBarFill } from "./mana-bar";
 
@@ -135,9 +134,21 @@ export function PlayerInfoPanel(): ReactElement {
   const player: ControlledPlayer = useControlledPlayer();
   const config: LorahworldServerConfig | null = useGameServerConfig();
   // Broadcast every tick for every player in the world, so this is only
-  // briefly null right after joining.
-  const playerState: PlayerStatesStoreItem | undefined = usePlayerStatesStore(
-    (state) => state.player_states[player.uid],
+  // briefly null right after joining. The store rebuilds the player's entry
+  // on every broadcast, so select just the values drawn here (compared
+  // shallowly): the panel re-renders when health or mana change, not at the
+  // server's tick rate.
+  const playerState = usePlayerStatesStore(
+    useShallow((state) => {
+      const current = state.player_states[player.uid];
+      return {
+        health: current?.health,
+        max_health: current?.max_health,
+        mana: current?.mana,
+        max_mana: current?.max_mana,
+        health_regen_remaining: current?.health_regen_remaining,
+      };
+    }),
   );
 
   return (
@@ -164,13 +175,13 @@ export function PlayerInfoPanel(): ReactElement {
             health per player); the config's values only fill in until the
             first broadcast lands */}
         <HealthBar
-          health={playerState?.health ?? null}
-          maxHealth={playerState?.max_health ?? config?.max_health ?? null}
-          regenRemaining={playerState?.health_regen_remaining ?? null}
+          health={playerState.health ?? null}
+          maxHealth={playerState.max_health ?? config?.max_health ?? null}
+          regenRemaining={playerState.health_regen_remaining ?? null}
         />
         <ManaBar
-          mana={playerState?.mana ?? null}
-          maxMana={playerState?.max_mana ?? config?.max_mana ?? null}
+          mana={playerState.mana ?? null}
+          maxMana={playerState.max_mana ?? config?.max_mana ?? null}
         />
       </div>
     </section>

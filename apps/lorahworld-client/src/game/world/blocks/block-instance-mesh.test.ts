@@ -41,7 +41,7 @@ function frustumLookingAt(eye: Vector3, target: Vector3): Frustum {
 describe("writeBlockInstances", () => {
   it("writes one instance per block and sets the draw count", () => {
     const mesh = createMesh(8);
-    writeBlockInstances(mesh, "WOOD_LOG", [block(0, 0, 0), block(5, 1, -3)]);
+    writeBlockInstances(mesh, [block(0, 0, 0), block(5, 1, -3)]);
     expect(mesh.count).toBe(2);
     const matrix = new Matrix4();
     const position = new Vector3();
@@ -61,13 +61,13 @@ describe("writeBlockInstances", () => {
     const east = frustumLookingAt(new Vector3(30, 2, 0), new Vector3(60, 0, 0));
 
     // First chunk to arrive: only the spawn tree — correctly out of view.
-    writeBlockInstances(mesh, "WOOD_LOG", [block(0, 0, 0)]);
+    writeBlockInstances(mesh, [block(0, 0, 0)]);
     expect(east.intersectsObject(mesh)).toBe(false);
 
     // A later chunk adds the far tree. With the sphere left as three.js
     // computed it for the first write, the whole mesh — far tree included —
     // would still be culled here; the rewrite must widen it.
-    writeBlockInstances(mesh, "WOOD_LOG", [block(0, 0, 0), block(60, 0, 0)]);
+    writeBlockInstances(mesh, [block(0, 0, 0), block(60, 0, 0)]);
     expect(east.intersectsObject(mesh)).toBe(true);
 
     // Culling still works: from well past both trees, looking further away,
@@ -82,8 +82,8 @@ describe("writeBlockInstances", () => {
   it("shrinks the bounding sphere back when blocks are removed", () => {
     const mesh = createMesh(8);
     mesh.updateMatrixWorld(true);
-    writeBlockInstances(mesh, "WOOD_LOG", [block(0, 0, 0), block(60, 0, 0)]);
-    writeBlockInstances(mesh, "WOOD_LOG", [block(0, 0, 0)]);
+    writeBlockInstances(mesh, [block(0, 0, 0), block(60, 0, 0)]);
+    writeBlockInstances(mesh, [block(0, 0, 0)]);
     expect(mesh.boundingSphere).not.toBeNull();
     expect(mesh.boundingSphere!.radius).toBeLessThan(2);
     expect(mesh.boundingSphere!.center.toArray()).toEqual([0.5, 0.5, 0.5]);

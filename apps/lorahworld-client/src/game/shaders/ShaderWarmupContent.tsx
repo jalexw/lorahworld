@@ -17,6 +17,10 @@ import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
 import { ProjectilePreviewContext } from "@/game/world/projectiles/useProjectile";
 import { ExplosionEffect } from "@/game/world/effects/CombatEffectsRenderer";
 import HeldItemModel from "@/game/items/HeldItemModel";
+import TerrainQuadMesh, {
+  type TerrainQuadCorners,
+} from "@/game/world/terrain/TerrainQuadMesh";
+import { getTerrainTexture } from "@/game/world/textures/texture-factory";
 import {
   createBlockMaterial,
   disposeBlockMaterial,
@@ -46,6 +50,14 @@ const SPENT_EFFECT: CombatEffect = {
 
 function ignoreFinished(): void {}
 
+/** A unit quad for the terrain's two looks: sunlit surfaces and cliff faces. */
+const TERRAIN_QUAD: TerrainQuadCorners = [
+  [0, 0, 0],
+  [0, 0, 1],
+  [1, 0, 0],
+  [1, 0, 1],
+];
+
 /** One instanced mesh per block type, as `BlocksRenderer` draws them. */
 function BlockTypeWarmup({ block_type }: { block_type: BlockType }): ReactElement {
   const material = useMemo(
@@ -54,16 +66,18 @@ function BlockTypeWarmup({ block_type }: { block_type: BlockType }): ReactElemen
   );
   useEffect(() => (): void => disposeBlockMaterial(material), [material]);
   const geometry = getBlockShapeGeometry(getBlockTypeDefinition(block_type).shape);
-  return <instancedMesh args={[geometry, material, 1]} count={0} />;
+  return <instancedMesh args={[geometry, material, 1]} />;
 }
 
 /**
  * One of everything that can appear mid-game with materials of its own:
  * every mob model (a garrison's first goblin or wizard), every held item
  * model (a staff equipped, dropped or carried by a mob), every projectile
- * (the first fireball) and impact blast, and every block type (the first
- * campfire or totem rune). Drawn by `ShaderWarmup`, hidden, only long
- * enough to compile the shaders they need.
+ * (the first fireball) and impact blast, every block type (the first
+ * campfire or totem rune) and both kinds of terrain quad (in case no cliff
+ * has streamed in yet). Drawn by `ShaderWarmup` — hidden while it compiles,
+ * then shrunk to nothing for a few frames — only long enough for their
+ * shaders to be compiled, linked and drawn once.
  */
 export default function ShaderWarmupContent(): ReactElement {
   return (
@@ -90,6 +104,13 @@ export default function ShaderWarmupContent(): ReactElement {
       {BLOCK_TYPES.map((block_type) => (
         <BlockTypeWarmup key={block_type} block_type={block_type} />
       ))}
+      <TerrainQuadMesh corners={TERRAIN_QUAD} color="#ffffff" map={getTerrainTexture("GRASS")} />
+      <TerrainQuadMesh
+        corners={TERRAIN_QUAD}
+        color="#ffffff"
+        map={getTerrainTexture("GRASS")}
+        doubleSided
+      />
     </>
   );
 }

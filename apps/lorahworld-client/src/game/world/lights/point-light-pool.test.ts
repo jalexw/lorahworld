@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   choosePointLightSources,
   createPointLightSlots,
+  litPointLightExtent,
   litPointLightSources,
   POINT_LIGHT_HANDOVER_MARGIN,
   POINT_LIGHT_RELEVANCE_MARGIN,
@@ -106,5 +107,19 @@ describe("easing the pool's lights between sources", () => {
     expect(slots[0]).toEqual({ source_id: 1, weight: 1 });
     stepPointLightSlots(slots, [2], 0, 0, 0);
     expect(slots[0]).toEqual({ source_id: 2, weight: 1 });
+  });
+
+  it("lends only the usable slots, moving a source down out of the rest", () => {
+    const slots = createPointLightSlots(3);
+    stepPointLightSlots(slots, [1, 2, 3], 1, 0.1, 0.1);
+    expect(litPointLightExtent(slots)).toBe(3);
+    // Shrinking to one usable light: source 3 is dropped, and source 2
+    // (the one still chosen) must leave slot 1 for slot 0
+    stepPointLightSlots(slots, [2], 0.05, 0.1, 0.1, 1);
+    expect(slots.map((slot) => slot.source_id)).toEqual([1, 2, 3]);
+    stepPointLightSlots(slots, [2], 0.05, 0.1, 0.1, 1);
+    // Slot 0 went dark and was handed to source 2 in the same step
+    expect(slots.map((slot) => slot.source_id)).toEqual([2, null, null]);
+    expect(litPointLightExtent(slots)).toBe(1);
   });
 });

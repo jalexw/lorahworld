@@ -5,3 +5,4 @@ export {
   type PooledPointLightProps,
 } from "./PooledPointLight";
 export * from "./point-light-pool";
+export * from "./point-light-pool-activity";

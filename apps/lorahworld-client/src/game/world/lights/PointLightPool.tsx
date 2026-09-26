@@ -3,18 +3,24 @@
 import { useMemo, useRef, type ReactElement, type ReactNode } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import { PointLight, Vector3 } from "three";
-import { measurePerf } from "@/game/perf/frame-profiler-instance";
+import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
 import {
   choosePointLightSources,
   createPointLightSlots,
+  litPointLightExtent,
   litPointLightSources,
   POINT_LIGHT_POOL_SIZE,
   stepPointLightSlots,
   type IPointLightCandidate,
 } from "./point-light-pool";
 import {
+  createPointLightPoolActivity,
+  stepPointLightPoolActivity,
+} from "./point-light-pool-activity";
+import {
   createPointLightRegistry,
   PointLightPoolContext,
+  POINT_LIGHT_POOL_LIGHT_TAG,
   type IPointLightRegistry,
 } from "./point-light-registry";
 
@@ -29,10 +35,12 @@ export interface PointLightPoolProps {
 /**
  * The game scene's point lights: a fixed set, always mounted, lent each
  * frame to the `<PooledPointLight>` sources nearest the camera (see
- * `point-light-pool.ts`). Unused lights stay in the scene at intensity 0,
- * so the scene's light count — which three.js compiles into every lit
- * shader — never changes while playing. Wrap everything that may render a
- * `<PooledPointLight>`.
+ * `point-light-pool.ts`). Only as many of them as the nearby glow needs are
+ * in the scene, in a few fixed sizes (`point-light-pool-activity.ts`; none
+ * while nothing glowing is near), and unlent ones sit at intensity 0 — so
+ * the scene's point light count, which three.js compiles into every
+ * shader, only ever takes the values the shader warm-up compiled for.
+ * Wrap everything that may render a `<PooledPointLight>`.
  */
 export default function PointLightPool({
   children,
@@ -46,6 +54,8 @@ export default function PointLightPool({
   const baseIntensities = useMemo(() => new Float32Array(size), [size]);
   const viewer = useMemo(() => new Vector3(), []);
   const candidates = useRef<IPointLightCandidate[]>([]);
+  const activity = useMemo(createPointLightPoolActivity, []);
+  const sizeRef = useRef<number>(0);
 
   useFrame(({ camera }, delta: number): void => {
     measurePerf("lights.pool", (): void => {
@@ -69,7 +79,26 @@ export default function PointLightPool({
         litPointLightSources(slots),
         slots.length,
       );
-      stepPointLightSlots(slots, chosen, delta);
+      stepPointLightPoolActivity(
+        activity,
+        chosen.length,
+        litPointLightExtent(slots),
+        delta,
+      );
+      stepPointLightSlots(
+        slots,
+        chosen.slice(0, activity.usable),
+        delta,
+        undefined,
+        undefined,
+        activity.usable,
+      );
+      const size: number = registry.forced_size ?? activity.size;
+      if (size !== sizeRef.current) {
+        // Each resize re-picks every lit material's (precompiled) shader
+        countPerfEvent(`lights.poolSize${size}`, 1);
+        sizeRef.current = size;
+      }
 
       for (let i = 0; i < slots.length; i++) {
         const light: PointLight | null | undefined = lightsRef.current[i];
@@ -77,6 +106,7 @@ export default function PointLightPool({
         if (!light || !slot) {
           continue;
         }
+        light.visible = i < size;
         const source =
           slot.source_id !== null ? registry.sources.get(slot.source_id) : undefined;
         if (source) {
@@ -102,6 +132,8 @@ export default function PointLightPool({
           }}
           intensity={0}
           decay={2}
+          visible={false}
+          userData={{ [POINT_LIGHT_POOL_LIGHT_TAG]: index }}
         />
       ))}
       {children}

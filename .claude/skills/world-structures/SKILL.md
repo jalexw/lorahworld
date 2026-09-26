@@ -45,7 +45,7 @@ the client's `structure wiki stats` in `wiki-stats.test.ts`.
 asks for a flickering point light over the `MAX_CAMPFIRE_LIGHTS` (6)
 campfire blocks nearest the camera whenever the block map changes
 (`campfire-lights.ts` is the pure selection and flicker); the scene's
-fixed point light pool (`game/world/lights/`) lends its few lights to the
+point light pool (`game/world/lights/`) lends its few lights to the
 nearest of those and of the other glowing things — the evil wizards'
 staffs, their fireballs and the blasts. Approaching a garrison used to
 stall the client for seconds on shader compiles (the totem's braziers,

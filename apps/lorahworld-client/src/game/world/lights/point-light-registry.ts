@@ -26,6 +26,12 @@ export interface IPointLightSource {
 
 export interface IPointLightRegistry {
   readonly sources: ReadonlyMap<number, IPointLightSource>;
+  /**
+   * Holds the pool at this many lights regardless of its sources — how the
+   * shader warm-up draws the scene at every size while loading. Null
+   * leaves the pool to decide.
+   */
+  forced_size: number | null;
   /** A new source, not yet registered. */
   create: () => IPointLightSource;
   add: (source: IPointLightSource) => void;
@@ -37,6 +43,7 @@ export function createPointLightRegistry(): IPointLightRegistry {
   let nextId = 1;
   return {
     sources,
+    forced_size: null,
     create: (): IPointLightSource => ({
       id: nextId++,
       anchor: null,
@@ -54,6 +61,12 @@ export function createPointLightRegistry(): IPointLightRegistry {
     },
   };
 }
+
+/**
+ * Set in the `userData` of the pool's own lights (to their index), so the
+ * shader warm-up can find them and compile the scene at every pool size.
+ */
+export const POINT_LIGHT_POOL_LIGHT_TAG = "pointLightPoolLight" as const;
 
 /**
  * The game scene's pool, provided by `<PointLightPool>`. Absent in other

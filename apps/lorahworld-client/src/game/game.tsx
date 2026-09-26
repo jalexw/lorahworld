@@ -18,9 +18,10 @@ function Game(): ReactElement {
         <PointLightPool>
           <Scene />
           <Camera />
+          {/* Shaders compile while loading, at every pool size (see shaders/) */}
+          <ShaderWarmup />
         </PointLightPool>
-        {/* Shaders compile while loading and outlive the materials that come and go (see shaders/) */}
-        <ShaderWarmup />
+        {/* Compiled shaders outlive the materials that come and go */}
         <ShaderProgramRetainer />
         {/* Frame timing for the performance overlay (F3) and debug reports */}
         <FrameProfilerProbe />

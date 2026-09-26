@@ -1,20 +1,23 @@
 // point-light-pool.ts
 //
 // Which glowing things get one of the scene's few real point lights. three.js
-// compiles the number of point lights into every lit material's shader, so a
-// light mounting or unmounting (a campfire streaming in, a wizard's staff, a
-// fireball, an impact flash) recompiles every lit program in view — tens to
-// hundreds of milliseconds, and several at once when a garrison shows up.
-// The scene therefore keeps a fixed pool of always-mounted point lights and
-// lends them, frame by frame, to the sources that matter most to the viewer;
-// a slot with nobody to light sits at intensity zero. The light count never
-// changes, so neither do the shaders.
+// compiles the number of point lights into every lit material's shader (and
+// into the key of every other one), so a light mounting or unmounting (a
+// campfire streaming in, a wizard's staff, a fireball, an impact flash)
+// recompiled every lit program in view — hundreds of milliseconds, and
+// several times over when a garrison showed up. The scene instead keeps a
+// fixed pool of always-mounted point lights and lends them, frame by frame,
+// to the sources that matter most to the viewer; a slot with nobody to light
+// sits at intensity zero. How many of the pool's lights are in the scene
+// follows demand in a few fixed sizes (`point-light-pool-activity.ts`), and
+// the shader warm-up compiles every size, so the light count only ever
+// takes values whose shaders already exist.
 //
 // This module is the pure part: ranking the sources and easing lights between
 // them so a handover fades instead of popping. `PointLightPool.tsx` feeds it
 // from the frame loop.
 
-/** How many point lights the scene keeps mounted, lit or not. */
+/** How many point lights the pool has; at most this many are lit at once. */
 export const POINT_LIGHT_POOL_SIZE = 4 as const satisfies number;
 
 /**
@@ -105,7 +108,9 @@ export function choosePointLightSources(
  * fade in, the rest fade out and free their slot once dark, and chosen
  * sources without a light take a free slot (starting dark, so they fade in
  * too). A chosen source waits for a slot while every light is still busy
- * fading out, which is what keeps a handover from ever popping.
+ * fading out, which is what keeps a handover from ever popping. Only the
+ * first `usable` slots are lent; a source in a later one fades out there
+ * (and back in lower down) — how the pool empties lights it is removing.
  */
 export function stepPointLightSlots(
   slots: IPointLightSlot[],
@@ -113,17 +118,22 @@ export function stepPointLightSlots(
   deltaSeconds: number,
   fadeInSeconds: number = POINT_LIGHT_FADE_IN_SECONDS,
   fadeOutSeconds: number = POINT_LIGHT_FADE_OUT_SECONDS,
+  usable: number = slots.length,
 ): void {
   const delta: number = Math.max(0, deltaSeconds);
   const fadeIn: number = fadeInSeconds > 0 ? delta / fadeInSeconds : 1;
   const fadeOut: number = fadeOutSeconds > 0 ? delta / fadeOutSeconds : 1;
   const wanted = new Set<number>(chosen);
   const placed = new Set<number>();
-  for (const slot of slots) {
+  for (const [index, slot] of slots.entries()) {
     if (slot.source_id === null) {
       continue;
     }
-    if (wanted.has(slot.source_id) && !placed.has(slot.source_id)) {
+    if (
+      index < usable &&
+      wanted.has(slot.source_id) &&
+      !placed.has(slot.source_id)
+    ) {
       placed.add(slot.source_id);
       slot.weight = Math.min(1, slot.weight + fadeIn);
       continue;
@@ -138,7 +148,7 @@ export function stepPointLightSlots(
       continue;
     }
     const free: IPointLightSlot | undefined = slots.find(
-      (slot) => slot.source_id === null,
+      (slot, index) => index < usable && slot.source_id === null,
     );
     if (!free) {
       return;
@@ -160,4 +170,15 @@ export function litPointLightSources(
     }
   }
   return lit;
+}
+
+/** How many leading slots it takes to cover every slot still lent out. */
+export function litPointLightExtent(slots: readonly IPointLightSlot[]): number {
+  let extent = 0;
+  slots.forEach((slot, index) => {
+    if (slot.source_id !== null) {
+      extent = index + 1;
+    }
+  });
+  return extent;
 }

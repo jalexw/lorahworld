@@ -58,6 +58,8 @@ mobs) numbers read when the report is taken.
 | `renderer-perf-context.ts`, `world-perf-context.ts` | Context providers. |
 | `performance-report.ts`, `perf-context.ts` | Snapshot / JSON report builders; the context provider registry. |
 | `../hud/perf/*`, `../stores/usePerfOverlayStore.ts`, `../controls/usePerfOverlayKeyBinding.ts` | The overlay, its persisted open state, F3. |
+| `../shaders/ShaderWarmup.tsx`, `ShaderWarmupContent.tsx`, `compile-scene-programs.ts`, `ShaderProgramRetainer.tsx`, `retain-shader-programs.ts` | Load-time shader warm-up and program retention (see "Shader compiles" below): spans `shaders.warmup` / `shaders.warmupFirstUse`, counts `shaders.warmupPrograms` / `shaders.retained`. |
+| `../world/lights/PointLightPool.tsx`, `PooledPointLight.tsx`, `point-light-pool.ts`, `point-light-pool-activity.ts`, `point-light-registry.ts` | The point light pool (see "Shader compiles" below): per-frame work `lights.pool`, resizes `lights.poolSize<n>`. |
 
 ## Adding a measurement
 
@@ -80,19 +82,55 @@ tight per-instance loops; measure the loop.
   `socket.<event>.commit` climbing with player count is the symptom — it
   was ~2 ms per tick before `PlayerInfoPanel` and the game-logic hooks were
   fixed.
-- **Shader compiles on light count changes.** three.js compiles the number
-  of lights into every lit material's program, so the first frame with a
-  new point-light count (a fireball or explosion mounting, a staff
-  equipped, a campfire streaming into `CampfireLights`' selection)
-  recompiles every lit program in view: measured at 110–170 ms under
-  SwiftShader, five programs each. Counts already seen are cheap (2–8 ms).
-  A fixed pool of always-mounted lights removes the compiles but costs
-  every lit fragment every light, always (3× slower frames under software
-  rendering with 10); pre-warming counts at load is the other option.
-  The first appearance of any new material variant compiles too (a biome's
-  block and terrain textures streaming in for the first time, the first mob
-  of a type): 40–60 ms, three programs, seen mid-walk. Look for
-  `programs_compiled` > 0 / `render.programsCompiled`.
+- **Shader compiles.** three.js compiles a material's program the first
+  frame it is drawn, on the main thread (hundreds of ms each under
+  SwiftShader; slow on Windows/ANGLE too), keyed by the material's settings
+  *and the scene's light counts* (every program's key, lit or not, carries
+  the point light count). Walking up to a wizard totem used to compile
+  40–60 programs — 5–8 s of stalls headless, frames up to 2 s — and each
+  fireball after a quiet spell compiled its programs again. Three rules keep
+  compiles out of play (`game/world/lights/`, `game/shaders/`):
+  - **The point light count only takes a few precompiled values.** Every
+    glowing thing (campfires, staff embers, projectiles, impact blasts)
+    renders a `<PooledPointLight>`, never a raw `<pointLight>`; the game
+    canvas's `<PointLightPool>` owns `POINT_LIGHT_POOL_SIZE` (4) real lights
+    and lends them each frame to the sources whose lit sphere reaches
+    nearest the camera (`point-light-pool.ts`: pure ranking with a handover
+    margin, fade in / fade out; unlent lights sit at intensity 0). Only as
+    many lights as the nearby glow needs are in the scene, rounded up to
+    `POINT_LIGHT_POOL_SIZES` (0, 1, 4 — none in the open world, one for a
+    lone campfire or a staff in hand, all four at a wizard totem;
+    `point-light-pool-activity.ts`): every light in the scene costs every
+    lit pixel whether lit or not (4 idle lights measured +50% frame time
+    under SwiftShader). The pool grows at once and shrinks after
+    `POINT_LIGHT_POOL_IDLE_SECONDS` of lower demand; resizes count as
+    `lights.poolSize<n>` and each re-picks every lit material's precompiled
+    program. Adding a size costs another full set of programs in the
+    warm-up. Outside the game canvas (character editor, wiki previews) a
+    `<PooledPointLight>` is a plain light.
+  - **Programs outlive their materials.** three.js destroys a program when
+    its last material is disposed, so the next fireball or goblin compiled
+    it again. `ShaderProgramRetainer` takes one extra use of every program
+    after each render (`retain-shader-programs.ts`); the set is small and
+    bounded (one per material variant and pool size).
+  - **Everything that can appear mid-game is prepared while loading.**
+    `ShaderWarmup` (inside the pool) mounts one of every mob model, held
+    item model, projectile model (through `ProjectilePreviewContext`),
+    impact blast, block type and terrain quad (`ShaderWarmupContent.tsx`),
+    hidden; compiles the whole scene at every pool size
+    (`compile-scene-programs.ts`, span `shaders.warmup`); waits for the
+    driver's parallel link, then uses each program once, a few per frame
+    (`shaders.warmupFirstUse` — `renderer.compile` alone only *requests* a
+    link, and without `KHR_parallel_shader_compile` the link blocked the
+    first draw instead); then draws the content shrunk to nothing in front
+    of the camera for a few frames at each pool size
+    (`registry.forced_size`), and unmounts. A new mob, item,
+    projectile or block needs nothing more than its registry entry, but
+    anything else drawn mid-game with a new material setting belongs in
+    the warm-up content.
+  Look for `programs_compiled` > 0 / `render.programsCompiled`; after the
+  warm-up a totem approach headless compiles nothing, and a count that
+  rises names a material the warm-up misses.
 - **Chunk border crossings** trigger streaming (`socket.terrainLoaded` and
   its commit: terrain meshes, block instance rewrites, campfire selection),
   the ground-sampler rebuild, eviction and the minimap re-raster. The last

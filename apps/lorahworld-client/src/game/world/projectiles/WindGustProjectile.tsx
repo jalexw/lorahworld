@@ -13,7 +13,7 @@ import {
   Vector3,
   type Group,
 } from "three";
-import useProjectilesStore from "@/stores/useProjectilesStore";
+import useProjectile from "./useProjectile";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import type { ProjectileModelProps } from "./projectile-models";
 
@@ -45,9 +45,7 @@ export default function WindGustProjectile({
   const groupRef = useRef<Group | null>(null);
   const whirlRef = useRef<Group | null>(null);
   // Spawn data never changes for a projectile's lifetime
-  const projectile = useProjectilesStore(
-    (state) => state.projectiles[projectile_id],
-  );
+  const projectile = useProjectile(projectile_id);
 
   // Orient the gust so its whirl spins around its own line of flight
   const flightQuaternion = useMemo<Quaternion | null>(() => {

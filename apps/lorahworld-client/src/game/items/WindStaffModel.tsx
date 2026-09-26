@@ -6,11 +6,11 @@ import {
   CylinderGeometry,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
   SphereGeometry,
   TorusGeometry,
   type Group,
 } from "three";
+import PooledPointLight from "@/game/world/lights/PooledPointLight";
 
 extend({
   CylinderGeometry,
@@ -18,7 +18,6 @@ extend({
   TorusGeometry,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
 });
 
 // Palette mirrors the hotbar pixel art icon (public/items/wind_staff.png):
@@ -126,7 +125,7 @@ export default function WindStaffModel(): ReactElement {
       </group>
 
       {/* A faint cool glow; air gives off far less light than an ember */}
-      <pointLight
+      <PooledPointLight
         position={[0, orbY, 0]}
         color={WIND_COLOR}
         intensity={0.4}

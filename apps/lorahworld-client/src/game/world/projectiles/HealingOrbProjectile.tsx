@@ -6,12 +6,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PointLight,
   SphereGeometry,
   TorusGeometry,
   type Group,
 } from "three";
-import useProjectilesStore from "@/stores/useProjectilesStore";
+import PooledPointLight from "@/game/world/lights/PooledPointLight";
+import useProjectile from "./useProjectile";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import type { ProjectileModelProps } from "./projectile-models";
 
@@ -19,7 +19,6 @@ extend({
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PointLight,
   SphereGeometry,
   TorusGeometry,
 });
@@ -39,9 +38,7 @@ export default function HealingOrbProjectile({
   const groupRef = useRef<Group | null>(null);
   const haloRef = useRef<Group | null>(null);
   // Spawn data never changes for a projectile's lifetime
-  const projectile = useProjectilesStore(
-    (state) => state.projectiles[projectile_id],
-  );
+  const projectile = useProjectile(projectile_id);
 
   useFrame((state) => {
     const group = groupRef.current;
@@ -112,7 +109,7 @@ export default function HealingOrbProjectile({
         ))}
       </group>
       {/* Warm light cast onto the world as it drifts past */}
-      <pointLight
+      <PooledPointLight
         color={LIFE_SHELL_COLOR}
         intensity={4}
         distance={6}

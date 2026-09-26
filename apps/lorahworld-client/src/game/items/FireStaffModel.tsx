@@ -6,16 +6,15 @@ import {
   CylinderGeometry,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
   SphereGeometry,
 } from "three";
+import PooledPointLight from "@/game/world/lights/PooledPointLight";
 
 extend({
   CylinderGeometry,
   SphereGeometry,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
 });
 
 // Palette mirrors the hotbar pixel art icon (public/items/fire_staff.png)
@@ -86,7 +85,7 @@ export default function FireStaffModel(): ReactElement {
       </mesh>
 
       {/* A soft glow thrown onto the character and nearby ground */}
-      <pointLight
+      <PooledPointLight
         position={[0, shaftTopY + 0.12, 0]}
         color={EMBER_COLOR}
         intensity={0.8}

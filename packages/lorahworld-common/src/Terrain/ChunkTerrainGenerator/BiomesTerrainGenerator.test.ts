@@ -28,7 +28,17 @@ import BiomesTerrainGenerator, {
   describeBiomeChunkSurface,
   planChunkTrees,
   getTreeKindDefinition,
+  getTreeVariant,
+  listTreeVariants,
+  treeBlocks,
+  treeCells,
   TREE_KINDS,
+  planChunkBoulders,
+  boulderBlocks,
+  boulderCells,
+  BIOME_BOULDER_ROLLS,
+  BOULDER_KINDS,
+  BOULDER_KIND_DEFINITIONS,
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
@@ -361,20 +371,8 @@ describe("BiomesTerrainGenerator", () => {
     const biomesWithTrees = new Set<string>();
     for (let x = -40; x <= 40; x++) {
       for (let y = -40; y <= 40; y++) {
-        // Trees only; the ground decorations have their own test below,
-        // and a structure's blocks (a camp's oak logs in a taiga, say)
-        // stay inside its clearing, which no tree is rooted in
-        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
-        const blocks = generateBlocks(x, y).filter((block) =>
-          !isCellInAnyStructureClearing(structures, block.position[0], block.position[2]) &&
-          TREE_KINDS.some((tree_kind) => {
-            const { trunk_block, canopy_block } = getTreeKindDefinition(tree_kind);
-            return (
-              block.block_type === trunk_block || block.block_type === canopy_block
-            );
-          }),
-        );
-        if (blocks.length === 0) continue;
+        const plans = planChunkTrees(SEED, x, y, CHUNK_SIZE);
+        if (plans.length === 0) continue;
 
         const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
         expect(surface.geometry_type).toBe("flat");
@@ -382,53 +380,75 @@ describe("BiomesTerrainGenerator", () => {
         const trees = BIOME_DEFINITIONS[biome].trees;
         expect(trees).not.toBeNull();
         biomesWithTrees.add(biome);
-        const kind = getTreeKindDefinition(trees!.kind);
 
         const level = biomeChunkHeightLevel(SEED, x, y);
         const surface_y = level * TERRAIN_HEIGHT_STEP;
         const min_x = x * CHUNK_SIZE;
         const min_z = y * CHUNK_SIZE;
-        const trunkCells = new Set<string>();
-        for (const block of blocks) {
-          expect(blockDefinitionSchema.safeParse(block).success).toBe(true);
-          const [bx, by, bz] = block.position;
-          // Entirely inside the generating chunk
-          expect(bx).toBeGreaterThanOrEqual(min_x);
-          expect(bx).toBeLessThan(min_x + CHUNK_SIZE);
-          expect(bz).toBeGreaterThanOrEqual(min_z);
-          expect(bz).toBeLessThan(min_z + CHUNK_SIZE);
-          expect(by).toBeGreaterThanOrEqual(surface_y);
-          if (block.block_type === kind.trunk_block) {
-            trunkCells.add(`${bx},${bz}`);
-          } else {
-            expect(block.block_type).toBe(kind.canopy_block!);
+        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
+        const generated = new Map(
+          generateBlocks(x, y).map((block) => [block.position.join(","), block]),
+        );
+        const woodColumns = new Set<string>();
+        for (const plan of plans) {
+          // One of the biome's kinds, and one of that kind's variants
+          expect(trees!.kinds.map((entry) => entry.kind)).toContain(plan.kind);
+          const [min_height, max_height] = getTreeVariant(plan.kind, plan.variant).trunk_height;
+          expect(plan.trunk_height).toBeGreaterThanOrEqual(min_height);
+          expect(plan.trunk_height).toBeLessThanOrEqual(max_height);
+          expect(plan.base_y).toBe(surface_y);
+          const { trunk_block, canopy_block } = getTreeKindDefinition(plan.kind);
+          const blocks = treeBlocks(plan);
+          for (const block of blocks) {
+            expect(blockDefinitionSchema.safeParse(block).success).toBe(true);
+            const [bx, by, bz] = block.position;
+            // Entirely inside the generating chunk
+            expect(bx).toBeGreaterThanOrEqual(min_x);
+            expect(bx).toBeLessThan(min_x + CHUNK_SIZE);
+            expect(bz).toBeGreaterThanOrEqual(min_z);
+            expect(bz).toBeLessThan(min_z + CHUNK_SIZE);
+            expect(by).toBeGreaterThanOrEqual(surface_y);
+            expect([trunk_block, canopy_block]).toContain(block.block_type);
+            if (block.block_type === trunk_block) {
+              // No two trees share a column of wood
+              const column = `${bx},${bz}`;
+              expect(woodColumns.has(column)).toBe(false);
+            }
+          }
+          for (const block of blocks) {
+            if (block.block_type === trunk_block) {
+              woodColumns.add(`${block.position[0]},${block.position[2]}`);
+            }
+          }
+          const inClearing = blocks.some(
+            ({ position: [bx, by, bz] }) =>
+              by === surface_y && isCellInAnyStructureClearing(structures, bx, bz),
+          );
+          if (inClearing) continue; // the structure keeps its clearing
+          // The generated trunk stands whole from the surface up: rooted,
+          // not floating
+          for (let dy = 0; dy < plan.trunk_height; dy++) {
+            const cell = [plan.trunk_x, surface_y + dy, plan.trunk_z].join(",");
+            expect(generated.get(cell)?.block_type).toBe(trunk_block);
           }
         }
-        // Every tree trunk starts at the surface (rooted, not floating)
-        for (const cell of trunkCells) {
-          const [bx, bz] = cell.split(",").map(Number);
-          const hasRoot = blocks.some(
-            (block) =>
-              block.block_type === kind.trunk_block &&
-              block.position[0] === bx &&
-              block.position[2] === bz &&
-              block.position[1] === surface_y,
-          );
-          expect(hasRoot).toBe(true);
-        }
-        // Trees never share a cell (or a chunk) with another kind
-        const plans = planChunkTrees(SEED, x, y, CHUNK_SIZE);
-        expect(plans.length).toBeGreaterThan(0);
-        expect(plans.every((plan) => plan.kind === trees!.kind)).toBe(true);
       }
     }
-    // Every wooded biome grows its trees somewhere in the world (planned,
-    // cheaply, over the wide window the biomes need)
+    // Every wooded biome grows its trees somewhere in the world, and every
+    // kind and variant of tree grows somewhere (planned, cheaply, over the
+    // wide window the biomes need)
+    const kinds = new Set<string>();
+    const variants = new Set<string>();
     const R = EVERY_BIOME_CHUNK_RADIUS;
     for (let x = -R; x <= R; x++) {
       for (let y = -R; y <= R; y++) {
-        if (planChunkTrees(SEED, x, y, CHUNK_SIZE).length > 0) {
+        const plans = planChunkTrees(SEED, x, y, CHUNK_SIZE);
+        if (plans.length > 0) {
           biomesWithTrees.add(chunkBiome(SEED, x, y));
+        }
+        for (const plan of plans) {
+          kinds.add(plan.kind);
+          variants.add(plan.variant);
         }
       }
     }
@@ -437,6 +457,76 @@ describe("BiomesTerrainGenerator", () => {
         expect(biomesWithTrees.has(biome)).toBe(true);
       }
     }
+    expect([...kinds].sort()).toEqual([...TREE_KINDS].sort());
+    expect([...variants].sort()).toEqual(
+      listTreeVariants().map(({ variant }) => variant.id).sort(),
+    );
+  });
+
+  it("lays each biome's boulders on flat land: solid, stacked from the ground, clear of the trees", () => {
+    const seenKinds = new Set<string>();
+    for (let x = -40; x <= 40; x++) {
+      for (let y = -40; y <= 40; y++) {
+        const plans = planChunkBoulders(SEED, x, y, CHUNK_SIZE);
+        if (plans.length === 0) continue;
+        const biome = chunkBiome(SEED, x, y);
+        const roll = BIOME_BOULDER_ROLLS[biome];
+        expect(roll).not.toBeNull();
+        expect(plans.length).toBeLessThanOrEqual(roll!.count[1]);
+        const surface = describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE);
+        expect(surface.geometry_type).toBe("flat");
+        const surface_y = biomeChunkHeightLevel(SEED, x, y) * TERRAIN_HEIGHT_STEP;
+        const min_x = x * CHUNK_SIZE;
+        const min_z = y * CHUNK_SIZE;
+        const treeCellKeys = new Set(
+          planChunkTrees(SEED, x, y, CHUNK_SIZE).flatMap((plan) =>
+            treeBlocks(plan).map((block) => block.position.join(",")),
+          ),
+        );
+        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
+        const generated = new Map(
+          generateBlocks(x, y).map((block) => [block.position.join(","), block]),
+        );
+        const boulderCellKeys = new Set<string>();
+        for (const plan of plans) {
+          expect(plan.kind).toBe(roll!.kind);
+          seenKinds.add(plan.kind);
+          const { body_block, accent } = BOULDER_KIND_DEFINITIONS[plan.kind];
+          const blocks = boulderBlocks(plan);
+          const keys = new Set(blocks.map((block) => block.position.join(",")));
+          expect(blocks.length).toBeGreaterThanOrEqual(2);
+          const inClearing = blocks.some(({ position: [bx, , bz] }) =>
+            isCellInAnyStructureClearing(structures, bx, bz),
+          );
+          for (const block of blocks) {
+            const [bx, by, bz] = block.position;
+            expect(bx).toBeGreaterThanOrEqual(min_x);
+            expect(bx).toBeLessThan(min_x + CHUNK_SIZE);
+            expect(bz).toBeGreaterThanOrEqual(min_z);
+            expect(bz).toBeLessThan(min_z + CHUNK_SIZE);
+            expect(by).toBeGreaterThanOrEqual(surface_y);
+            expect([body_block, accent?.block]).toContain(block.block_type);
+            expect(getBlockTypeDefinition(block.block_type).solid).toBe(true);
+            // Stacked from the ground: nothing hangs over open air
+            if (by > surface_y) {
+              expect(keys.has([bx, by - 1, bz].join(","))).toBe(true);
+            }
+            // Clear of the trees and the chunk's other boulders
+            const key = block.position.join(",");
+            expect(treeCellKeys.has(key)).toBe(false);
+            expect(boulderCellKeys.has(key)).toBe(false);
+            if (!inClearing) {
+              expect(generated.get(key)?.block_type).toBe(block.block_type);
+            }
+          }
+          for (const key of keys) boulderCellKeys.add(key);
+        }
+      }
+    }
+    expect([...seenKinds].sort()).toEqual([...BOULDER_KINDS].sort());
+    // Water lays none, and the spawn plaza stays clean
+    expect(BIOME_BOULDER_ROLLS.ocean).toBeNull();
+    expect(planChunkBoulders(SEED, 0, 0, CHUNK_SIZE)).toHaveLength(0);
   });
 
   it("scatters grass, flowers, stones and bushes over flat land chunks per biome, inside the chunk and on the surface", () => {
@@ -479,9 +569,21 @@ describe("BiomesTerrainGenerator", () => {
             BIOME_DECORATION_COUNTS[biome][kind][1],
           );
         }
-        // Decorations never share a cell with a tree trunk
+        // Decorations never share a cell with a tree's trunk, stems or
+        // roots, or with a boulder
         for (const tree of planChunkTrees(SEED, x, y, CHUNK_SIZE)) {
-          expect(cells.has(`${tree.trunk_x},${tree.trunk_z}`)).toBe(false);
+          for (const { dx, dy, dz } of treeCells(tree)) {
+            if (dy === 0) {
+              expect(cells.has(`${tree.trunk_x + dx},${tree.trunk_z + dz}`)).toBe(false);
+            }
+          }
+        }
+        for (const boulder of planChunkBoulders(SEED, x, y, CHUNK_SIZE)) {
+          for (const { dx, dy, dz } of boulderCells(boulder)) {
+            if (dy === 0) {
+              expect(cells.has(`${boulder.center_x + dx},${boulder.center_z + dz}`)).toBe(false);
+            }
+          }
         }
         // ...and the generated chunk carries every planned decoration
         // (except those a structure's clearing keeps bare)

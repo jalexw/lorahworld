@@ -1,6 +1,7 @@
 import {
   BEACH_MAX_HEIGHT_LEVEL,
   BIOME_IDS,
+  BIOME_DEFINITIONS,
   BIOMES_MAX_LAND_HEIGHT_LEVEL,
   CHERRY_GROVE_MAX_SPOOKINESS,
   COLD_MAX_TEMPERATURE,
@@ -12,6 +13,11 @@ import {
   TEMPERATURE_LAPSE_PER_LEVEL,
   TREE_KIND_DEFINITIONS,
   TREE_KINDS,
+  listTreeVariants,
+  treeKindTrunkHeightRange,
+  BOULDER_KINDS,
+  BOULDER_KIND_DEFINITIONS,
+  listBiomesWithBoulderKind,
   BIOMES_OCEAN_HEIGHT_LEVEL,
   BIOMES_TERRAIN_GENERATOR_ID,
   ELEVATION_NOISE_OCTAVES,
@@ -245,8 +251,27 @@ export function buildTerrainGeneratorWikiStats(
           value: String(TREE_KINDS.length),
           hint: TREE_KINDS.map(
             (kind) =>
-              `${TREE_KIND_DEFINITIONS[kind].display_name} (${TREE_KIND_DEFINITIONS[kind].trunk_height.join("-")} tall)`,
+              `${TREE_KIND_DEFINITIONS[kind].display_name} (${treeKindTrunkHeightRange(kind).join("-")} tall)`,
           ).join(", "),
+        },
+        {
+          label: "Tree shapes",
+          value: String(listTreeVariants().length),
+          hint:
+            "Each tree rolls one of its kind's shapes, and the procedural ones (every shape but the classics) roll their crowns, stems and roots from the tree's own seed — " +
+            listTreeVariants()
+              .map(({ variant }) => variant.display_name)
+              .join(", "),
+        },
+        {
+          label: "Boulders",
+          value: String(BOULDER_KINDS.length),
+          hint: BOULDER_KINDS.map(
+            (kind) =>
+              `${BOULDER_KIND_DEFINITIONS[kind].display_name} (${listBiomesWithBoulderKind(kind)
+                .map((biome) => BIOME_DEFINITIONS[biome].display_name)
+                .join(", ")})`,
+          ).join("; "),
         },
         spawnPlazaStat(),
       );
@@ -257,7 +282,7 @@ export function buildTerrainGeneratorWikiStats(
     label: "Voxel decorations",
     value: generator.generateChunkBlocks ? "Yes" : "None",
     hint: generator.generateChunkBlocks
-      ? "Generated chunks come with voxel blocks (trees and cactus columns, grass tufts, flowers — wildflowers, roses, tulips, sunflowers, daisies and bluebells — stones, bushes, berry bushes and dead bushes), breakable like player-placed ones"
+      ? "Generated chunks come with voxel blocks (trees and cactus columns, boulders, grass tufts, flowers — wildflowers, roses, tulips, sunflowers, daisies and bluebells — ferns, mushrooms, stones, bushes, berry bushes and dead bushes), breakable like player-placed ones"
       : "Generated chunks contain terrain only",
   });
 

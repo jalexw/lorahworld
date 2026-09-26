@@ -1,6 +1,6 @@
 ---
 name: terrain
-description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the default biome_v1 with biomes, geological cliff layers, trees and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
+description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the default biome_v1 with biomes, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
 ---
 
 # Terrain
@@ -17,8 +17,8 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`, optional `planChunkStructures` (the structures the chunk's blocks were built from, so the server can garrison them — see `world-structures`). |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts`, `trees.ts`, `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `generator.ts`). |
-| `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts` | Shared border sealing (cliff faces between height levels) and seeded noise / `hashLatticePoint`. |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `generator.ts`). |
+| `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts`, `seeded-random.ts` | Shared border sealing (cliff faces between height levels), seeded noise / `hashLatticePoint`, and the deterministic random stream (`createSeededRandom`, mulberry32) plus `hashLatticeSeed`, `integerInRange` and `pickWeighted` that the procedural trees and boulders roll from. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `../ChunkCoordinates/` | Chunk coordinate system (chunk y maps to world z). |
 | `../LorahworldServerConfig/` | `chunk_size`, `chunk_render_distance`, `client_max_render_distance` defaults. |
@@ -70,46 +70,112 @@ ordinary land keeps plains / forest / desert.
 
 `biomes/biome-registry.ts` is the registry: `BIOME_DEFINITIONS` gives each
 biome its `display_name`, `surface`, `topsoil`, `is_water` and its tree
-roll (`{ kind, chance, count: [min, max] }`); `BIOME_DECORATION_COUNTS`
-(`decorations.ts`) its decoration mix. Surfaces are flat tiles or ramps
+roll (`{ kinds: [{ kind, weight }], chance, count: [min, max] }` — a forest
+mixes oaks and birches, a taiga pines with the odd birch);
+`BIOME_DECORATION_COUNTS` (`decoration-counts.ts`) its decoration mix and
+`BIOME_BOULDER_ROLLS` (`boulder-kinds.ts`) its boulders. Surfaces are flat tiles or ramps
 like `hills_v1`; the border-sealing cliff faces are split into geological
 layers — a topsoil band one level deep under the higher surface (the
 biome's `topsoil`) with STONE below. Water biomes stay flat and grow nothing.
 
-Trees are data too (`tree-shapes.ts`): `TREE_KIND_DEFINITIONS` gives each
-kind a trunk block, canopy block, trunk height range and a stack of square
-canopy layers relative to the trunk top — `oak` (plains, forest, `WOOD_LOG`),
-`pine` (taiga, tiered, `PINE_LOG` / `PINE_LEAVES`), `acacia` (savanna, flat
-crown, `ACACIA_LOG` / `ACACIA_LEAVES`), `jungle` (tall, broad, `JUNGLE_LOG`
-/ `JUNGLE_LEAVES`), `cherry` (cherry grove, a rounded cloud of `CHERRY_LEAVES`
-blossom on a `CHERRY_LOG`), `dead` (dead forest: a tall bare `DEAD_LOG`
-trunk, no canopy) and `cactus` (desert: a bare CACTUS column, no
-canopy). Every log draws bark on its sides and growth rings at its ends
-(see the `voxel-blocks` skill on per-face textures) and every canopy has
-its own leaf block (`leaf-block-types.ts`). Every canopy radius is
-at most `TREE_CHUNK_EDGE_MARGIN` (2), the distance trunks keep from chunk
-edges, so trees stay fully inside their own chunk. `planChunkTrees` keeps
-the oak hashes exactly as they were, so temperate chunks generate the same
-trees as before climates existed.
+Trees are data too (`tree-shapes/`, behind the `tree-shapes.ts` barrel).
+`TREE_KIND_DEFINITIONS` (`tree-shapes/registry.ts`, one module per kind in
+`tree-shapes/kinds/`) gives each kind a trunk block, a canopy block and a
+weighted list of **variants**; each variant (`ITreeVariant`: unique `id`,
+`display_name`, `weight`, `trunk_height` range) has a **shape** — one of
+the forms in `tree-shapes/TreeShape.ts`, each drawn by a pure builder in
+`tree-shapes/shapes/`:
+
+- `layered` — the classic fixed stack of square canopy layers relative to
+  the trunk top. Every kind's first variant is its classic shape, kept
+  exactly as before (`oak`, `pine`, `acacia`, `jungle`, `cherry`, the bare
+  `dead` trunk, the plain `cactus` column).
+- `round` — a trunk up into a ragged ellipsoid crown (`bushy_oak`,
+  `birch`, `tall_birch`).
+- `spreading` — a tall trunk (1×1, or 2×2 for `jungle_giant`), optional
+  buttress roots, a broad crown with satellite leaf clusters bulging out
+  round the compass at different heights (`great_oak`, `great_cherry`,
+  `jungle_giant`).
+- `conifer` — a spire of alternating tiers widening towards the ground
+  (`spruce`).
+- `forked` — the trunk splits at the ground into 1–2 shorter stems, each
+  with its own crown: flat discs (`forked_acacia`), little balls
+  (`birch_clump`) or none (`gnarled_snag`, with roots).
+- `saguaro` — a cactus column with arms turning out from its first
+  segment (`saguaro`).
+
+The kinds: `oak` (plains, forest, `WOOD_LOG`), `birch` (forest, plains,
+taiga, `BIRCH_LOG` / `BIRCH_LEAVES`), `pine` (taiga, `PINE_LOG` /
+`PINE_LEAVES`), `acacia` (savanna), `jungle`, `cherry` (cherry grove),
+`dead` (dead forest, no canopy) and `cactus` (desert, no canopy). Every
+log draws bark on its sides and growth rings at its ends (see the
+`voxel-blocks` skill on per-face textures) and every canopy has its own
+leaf block (`leaf-block-types.ts`).
+
+`planChunkTrees` rolls each tree's kind (by the biome's weights) and
+variant (by the kind's weights) from their own hashes, and carries a
+per-tree `seed` in the plan (`ITreePlan: kind, variant, trunk_x/z, base_y,
+trunk_height, seed`); `treeCells(plan)` / `treeBlocks(plan)` draw the
+shape from that seed on the relative sketchpad of `tree-builder.ts`
+(`tree-parts.ts` holds the trunk, root, leaf blob and leaf disc helpers),
+so a chunk's trees are identical every time it is generated. The position
+and height hashes are the ones trees always used, so a classic variant
+stands exactly where its tree always stood. Rules the tests
+(`tree-shapes.test.ts`) hold every variant to:
+
+- **Reach.** Each form reports how far (Chebyshev) it can reach from its
+  trunk (`treeShapeReach`), at most `TREE_MAX_REACH` (3); a trunk keeps
+  `max(TREE_CHUNK_EDGE_MARGIN (2), reach)` from every chunk edge
+  (`treeVariantEdgeMargin`) and the builder clips anything beyond the
+  reach, so trees stay fully inside their own chunk.
+- **Grounded wood.** The physics is a heightfield — a column's ground is
+  the top of its highest solid block — so a log floating over open air
+  would make an invisible wall of the space beneath it. Wood only stands
+  in grounded columns (trunks, stems, roots; a saguaro arm's one-cell gap
+  is too low to walk through); spread comes from foliage, never limbs.
+- Leaves never sit on the ground (dy ≥ 1) and never overwrite wood; the
+  classic `layered` shapes are fixed, the procedural ones vary per seed.
+- Two trees in a chunk never share a column of wood (the planner drops a
+  tree whose trunk, stems or roots land on an earlier one's), and where
+  crowns overlap the generator lets wood win over another tree's leaves.
+
+Boulders (`boulder-kinds.ts`, `boulder-shape.ts`, `boulders.ts`) are
+lumpy domes of solid blocks: `BOULDER_KIND_DEFINITIONS` gives each kind a
+body block and an optional accent that grows over its exposed cells
+(`stone`; `mossy` — STONE with MOSSY_STONE on top and flanks; `sandstone`;
+`snowy` — STONE capped with SNOW), `BIOME_BOULDER_ROLLS` each biome's kind,
+chance and count. `planChunkBoulders` rolls the centre (at least
+`BOULDER_MAX_RADIUS` from the chunk edges), the x/z radii (1–2), the height
+(`BOULDER_MIN_HEIGHT`..min radius + 1) and a shape seed; `boulderCells`
+draws each layer as a ragged ellipse inside the layer beneath it (no
+overhangs, so collision matches what you see). Boulders rest only on flat
+land away from the spawn plaza, and the planner drops any that would run
+into one of the chunk's trees or an earlier boulder; the generator also
+drops those touching a structure's clearing.
 
 Ground decorations (`TALL_GRASS`, the flowers — `FLOWER`, `ROSE`, `TULIP`,
-`SUNFLOWER`, `DAISY`, `BLUEBELL` — `STONES`, `BUSH`, `BERRY_BUSH` and
-`DEAD_BUSH` on flat land, planned by `planChunkDecorations` in
-`DECORATION_ORDER` — each kind's hashes are salted by its index there, so
-new kinds are appended to keep existing worlds' decorations in place) are
-emitted as blocks by `generateChunkBlocks`, always fully inside their own
-chunk so generation stays per-chunk independent. Meadows of grass and
-flowers on the plains and in the jungle, sparser undergrowth with bluebells
-in forests, dead bushes in deserts, savannas and tundra, loose stones on
-shores and mountains; berry bushes — the first food — grow wherever bushes
+`SUNFLOWER`, `DAISY`, `BLUEBELL` — `STONES`, `BUSH`, `BERRY_BUSH`,
+`DEAD_BUSH` and the woodland undergrowth `FERN` and `MUSHROOM` on flat
+land, planned by `planChunkDecorations` in `DECORATION_ORDER` — each
+kind's hashes are salted by its index there, so new kinds are appended to
+keep existing worlds' decorations in place; the tables live in
+`decoration-counts.ts`) are emitted as blocks by `generateChunkBlocks`,
+always fully inside their own chunk so generation stays per-chunk
+independent. A cell a tree stands in (trunk, stem or root) or a boulder
+rests on is skipped. Meadows of grass and
+flowers on the plains and in the jungle, sparser undergrowth with bluebells,
+ferns and mushrooms in forests, ferns carpeting the jungle and taiga,
+toadstools in the dead forest, dead bushes in deserts, savannas and
+tundra, loose stones on shores and mountains; berry bushes — the first food — grow wherever bushes
 do, rarer than plain ones. The spawn plaza stays flat grass with nothing on
 it whatever the climate.
 
 Structures (goblin camps, wizard totems — `biomes/structures.ts`,
 `structure-chances.ts`, `structure-spacing.ts`, `planChunkStructures`) are
 rolled at most one per flat chunk, anchored their `clear_radius` in from
-the chunk edges, and emitted first by `generateChunkBlocks`; trees rooted
-in a structure's clearing and decorations inside it are dropped, while
+the chunk edges, and emitted first by `generateChunkBlocks` (then trees,
+boulders and decorations); trees with any ground cell in a structure's
+clearing, boulders touching it and decorations inside it are dropped, while
 their planners keep rolling exactly as before so nothing else moves. A
 rolled structure is only built if it stands
 `STRUCTURE_MIN_CHUNK_DISTANCE` chunks clear of every other candidate and
@@ -128,9 +194,9 @@ after such a change.
 ### Adding a biome
 
 1. Add the id to `BIOME_IDS` and its definition to `BIOME_DEFINITIONS`
-   (surface / topsoil terrain types, water flag, tree roll — add a tree kind
-   to `TREE_KIND_DEFINITIONS` if none fits) and its row to
-   `BIOME_DECORATION_COUNTS`.
+   (surface / topsoil terrain types, water flag, tree roll — weighted
+   kinds; add a tree kind module under `tree-shapes/kinds/` if none fits)
+   and its rows to `BIOME_DECORATION_COUNTS` and `BIOME_BOULDER_ROLLS`.
 2. Route to it: a cell of `CLIMATE_LAND_BIOMES`, or a new branch of the
    level- or spookiness-derived cases in `chunkBiome`; a new field is a
    function in `noise-fields.ts` (its own seed offset and octaves in
@@ -138,8 +204,20 @@ after such a change.
 3. A new surface terrain type needs `TERRAIN_TYPES`, a recipe in the
    client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`.
 4. `BiomesTerrainGenerator.test.ts` requires every biome to appear within
-   a hundred chunks of spawn and every wooded biome to grow its trees; the
-   wiki lists the biomes and tree kinds from the registries.
+   a hundred chunks of spawn, every wooded biome to grow its trees, every
+   tree kind and variant to grow somewhere, and every boulder kind to be
+   laid; the wiki lists the biomes, tree kinds, tree shapes and boulders
+   from the registries.
+
+### Adding a tree variant
+
+Add an entry (unique `id`, `display_name`, `weight`, `trunk_height`,
+`shape`) to its kind's module in `tree-shapes/kinds/`. A new *form* is a
+member of the `TreeShape` union, a builder in `tree-shapes/shapes/` (draw
+through the builder, keep wood in grounded columns, report an honest
+`reach` of at most `TREE_MAX_REACH`) and an entry in `tree-blocks.ts`'s
+`TREE_SHAPE_BUILDERS`. A new *kind* is a module plus a `TREE_KINDS` entry,
+a log and a leaf block, and a place in some biome's `kinds`.
 
 ## Streaming and render distance
 
@@ -182,7 +260,7 @@ needs nothing here beyond its `terrain-colors.ts` swatch.
 
 No texture assets: every surface is a pixel-art *recipe* in
 `pixel-textures.ts` (base colour, noise contrast, flecks, cracks, bark
-stripes, growth rings — the cube blocks' own recipes, per face where a
+stripes, horizontal strata, growth rings — the cube blocks' own recipes, per face where a
 block's top differs from its sides, are in `block-face-textures.ts`) rendered deterministically into an RGBA buffer by tileable value
 noise — pure, DOM-free, unit tested. `texture-factory.ts` wraps buffers in
 cached three.js `DataTexture`s (nearest-neighbour magnification). Everything

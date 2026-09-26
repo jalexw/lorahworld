@@ -14,8 +14,8 @@
 //     anchor, so a scaled-up shrub still stands on its cell floor.
 //
 // Block types with several looks (wildflowers and tulips of different
-// colours) also pick a *variant* per instance the same way; the renderer
-// draws each variant as its own instanced mesh.
+// colours, red and brown mushrooms) also pick a *variant* per instance the
+// same way; the renderer draws each variant as its own instanced mesh.
 
 import {
   blockCellCenter,
@@ -23,12 +23,14 @@ import {
   getBlockDisplayScale,
   getBlockTypeDefinition,
   isFlowerBlockType,
+  isUndergrowthBlockType,
   type BlockCellPosition,
   type BlockShape,
   type BlockType,
 } from "@lorahworld/common/Blocks";
 import { hashLatticePoint } from "@lorahworld/common/Terrain";
 import { getFlowerBlockVariantCount } from "../textures/flower-sprites";
+import { getUndergrowthBlockVariantCount } from "../textures/undergrowth-sprites";
 
 export interface IBlockInstancePlacement {
   /** World-space anchor of the instance: the cell centre for cubes, the centre of the cell floor otherwise. */
@@ -45,9 +47,13 @@ const PLACEMENT_SEED = 0xb10c_5eed;
 
 /** Number of distinct looks a block type renders with. */
 export function getBlockVariantCount(block_type: BlockType): number {
-  return isFlowerBlockType(block_type)
-    ? getFlowerBlockVariantCount(block_type)
-    : 1;
+  if (isFlowerBlockType(block_type)) {
+    return getFlowerBlockVariantCount(block_type);
+  }
+  if (isUndergrowthBlockType(block_type)) {
+    return getUndergrowthBlockVariantCount(block_type);
+  }
+  return 1;
 }
 
 /** Range of the per-cell size variation of the non-cubic shapes (multiplied by the type's display scale). */

@@ -1,7 +1,7 @@
 // biome-registry.ts
 //
 // The biomes as data: what each one's surface and topsoil are made of,
-// whether it is water, and which tree kind it rolls and how often. The
+// whether it is water, and which tree kinds it rolls and how often. The
 // climate table in climate.ts picks a biome; everything downstream
 // (surfaces, cliff layers, trees, the wiki) reads it from here.
 
@@ -28,9 +28,24 @@ export const BIOME_IDS = [
 
 export type BiomeId = (typeof BIOME_IDS)[number];
 
+/** One kind of tree a biome grows, and how often relative to its others. */
+export interface IBiomeTreeKindWeight {
+  readonly kind: TreeKind;
+  readonly weight: number;
+}
+
+/**
+ * A biome whose woods are all one kind of tree (each tree still rolls one
+ * of the kind's variants).
+ */
+function only(kind: TreeKind): readonly IBiomeTreeKindWeight[] {
+  return [{ kind, weight: 1 }];
+}
+
 /** How a biome rolls its trees per chunk (see `trees.ts`). */
 export interface IBiomeTreeRoll {
-  readonly kind: TreeKind;
+  /** The kinds each tree is rolled from, by weight. */
+  readonly kinds: readonly IBiomeTreeKindWeight[];
   /** Probability in (0, 1] that a chunk grows any trees at all. */
   readonly chance: number;
   /** Inclusive count range for a chunk that does. */
@@ -93,29 +108,43 @@ export const BIOME_DEFINITIONS: Record<BiomeId, IBiomeDefinition> = {
   desert: {
     biome: "desert",
     display_name: "Desert",
-    description: "Dry sand dunes studded with cactus columns and dead bushes.",
+    description: "Dry sand dunes studded with cactus columns, saguaros and dead bushes.",
     surface: "SAND",
     topsoil: "SAND",
     is_water: false,
-    trees: { kind: "cactus", chance: 0.6, count: [1, 2] },
+    trees: { kinds: only("cactus"), chance: 0.6, count: [1, 2] },
   },
   plains: {
     biome: "plains",
     display_name: "Plains",
-    description: "Temperate grass meadows with the occasional lone oak.",
+    description: "Temperate grass meadows with the occasional lone oak or birch.",
     surface: "GRASS",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "oak", chance: 0.2, count: [1, 1] },
+    trees: {
+      kinds: [
+        { kind: "oak", weight: 3 },
+        { kind: "birch", weight: 1 },
+      ],
+      chance: 0.2,
+      count: [1, 1],
+    },
   },
   forest: {
     biome: "forest",
     display_name: "Forest",
-    description: "Wet temperate land covered in oaks.",
+    description: "Wet temperate land covered in oaks and birches, great and small.",
     surface: "GRASS",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "oak", chance: 1, count: [1, 2] },
+    trees: {
+      kinds: [
+        { kind: "oak", weight: 3 },
+        { kind: "birch", weight: 2 },
+      ],
+      chance: 1,
+      count: [1, 2],
+    },
   },
   cherry_grove: {
     biome: "cherry_grove",
@@ -125,35 +154,35 @@ export const BIOME_DEFINITIONS: Record<BiomeId, IBiomeDefinition> = {
     surface: "GRASS",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "cherry", chance: 1, count: [1, 2] },
+    trees: { kinds: only("cherry"), chance: 1, count: [1, 2] },
   },
   dead_forest: {
     biome: "dead_forest",
     display_name: "Dead Forest",
     description:
-      "Spooky temperate land of bare earth, dead bushes and leafless, grey trunks.",
+      "Spooky temperate land of bare earth, dead bushes and toadstools under leafless grey trunks and gnarled snags.",
     surface: "DIRT",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "dead", chance: 1, count: [2, 4] },
+    trees: { kinds: only("dead"), chance: 1, count: [2, 4] },
   },
   savanna: {
     biome: "savanna",
     display_name: "Savanna",
-    description: "Hot, sun-scorched grassland dotted with flat-topped acacias.",
+    description: "Hot, sun-scorched grassland dotted with flat-topped and leaning acacias.",
     surface: "DRY_GRASS",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "acacia", chance: 0.6, count: [1, 1] },
+    trees: { kinds: only("acacia"), chance: 0.6, count: [1, 1] },
   },
   jungle: {
     biome: "jungle",
     display_name: "Jungle",
-    description: "Hot, wet land under a dense canopy of towering trees.",
+    description: "Hot, wet land under a dense canopy of towering trees and buttressed jungle giants.",
     surface: "GRASS",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "jungle", chance: 1, count: [2, 3] },
+    trees: { kinds: only("jungle"), chance: 1, count: [2, 3] },
   },
   tundra: {
     biome: "tundra",
@@ -167,11 +196,18 @@ export const BIOME_DEFINITIONS: Record<BiomeId, IBiomeDefinition> = {
   taiga: {
     biome: "taiga",
     display_name: "Taiga",
-    description: "Cold, wet snowfields under a forest of pines.",
+    description: "Cold, wet snowfields under a forest of pines and tall spruces, with the odd birch.",
     surface: "SNOW",
     topsoil: "DIRT",
     is_water: false,
-    trees: { kind: "pine", chance: 1, count: [1, 3] },
+    trees: {
+      kinds: [
+        { kind: "pine", weight: 4 },
+        { kind: "birch", weight: 1 },
+      ],
+      chance: 1,
+      count: [1, 3],
+    },
   },
   mountains: {
     biome: "mountains",

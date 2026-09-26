@@ -41,6 +41,12 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   CHERRY_LEAVES: "#EC9EBE",
   CAMPFIRE: "#E07A22",
   WIZARD_TOTEM: "#3E2A5A",
+  BIRCH_LOG: "#DAD6CA",
+  BIRCH_LEAVES: "#68A43A",
+  MOSSY_STONE: "#787C70",
+  SANDSTONE: "#DAC084",
+  FERN: "#3C8C34",
+  MUSHROOM: "#C8322C",
 };
 
 /**

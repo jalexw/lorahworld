@@ -1,13 +1,17 @@
 // trees.ts
 //
-// Where the trees (and cactus columns) of a chunk stand. Trees only grow on
-// flat chunks (ramps would leave trunks floating off the slope), and trunks
-// stay TREE_CHUNK_EDGE_MARGIN cells from every chunk edge so no canopy
-// crosses into a neighbouring chunk — chunk generation stays independent.
+// Where the trees (and cactus columns) of a chunk stand, and which kind and
+// variant each one is. Trees only grow on flat chunks (ramps would leave
+// trunks floating off the slope), and every trunk keeps at least its
+// variant's reach from each chunk edge so no stem, root or canopy crosses
+// into a neighbouring chunk — chunk generation stays independent. Two trees
+// never share a column of wood: a tree whose trunk, stems or roots would
+// stand where an earlier one's do is not planted.
 
 import { blockCellIndexAtSurface } from "@/Blocks/Block";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { hashLatticePoint } from "../noise";
+import { hashLatticeSeed, integerInRange, pickWeighted } from "../seeded-random";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { TREE_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
@@ -16,7 +20,8 @@ import { BIOME_DEFINITIONS, type IBiomeTreeRoll } from "./biome-registry";
 import { describeBiomeChunkSurface } from "./surface";
 import {
   getTreeKindDefinition,
-  TREE_CHUNK_EDGE_MARGIN,
+  treeCells,
+  treeVariantEdgeMargin,
   type ITreePlan,
 } from "./tree-shapes";
 
@@ -55,8 +60,9 @@ export function treeCountForChunk(
 }
 
 /**
- * Deterministic tree plans for a chunk, of the biome's tree kind, rooted on
- * the chunk's surface.
+ * Deterministic tree plans for a chunk, each of one of the biome's tree
+ * kinds (rolled by weight) and one of that kind's variants (likewise),
+ * rooted on the chunk's surface.
  */
 export function planChunkTrees(
   seed: number,
@@ -77,37 +83,54 @@ export function planChunkTrees(
     return [];
   }
   const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
-  const [min_height, max_height] = getTreeKindDefinition(trees.kind).trunk_height;
-  const margin = TREE_CHUNK_EDGE_MARGIN;
-  const span = chunk_size - margin * 2;
-  if (span <= 0) {
-    return [];
-  }
   const tree_seed = (seed + TREE_SEED_OFFSET) >>> 0;
   const plans: ITreePlan[] = [];
-  const taken = new Set<string>();
+  // World (x, z) columns already holding an earlier tree's wood
+  const wood_columns = new Set<string>();
   for (let i = 0; i < count; i++) {
     // Salt the lattice hash per tree with coordinates far from any real
-    // chunk so plans stay decorrelated but deterministic.
+    // chunk so plans stay decorrelated but deterministic. The position and
+    // height hashes are the ones trees have always used, so a classic
+    // variant stands exactly where its tree always stood.
     const hx = hashLatticePoint(tree_seed, chunk_x * 31 + i, chunk_y * 17 - i);
     const hz = hashLatticePoint(tree_seed, chunk_y * 13 - i, chunk_x * 29 + i);
-    const local_x = margin + Math.floor(hx * span);
-    const local_z = margin + Math.floor(hz * span);
-    const key = `${local_x},${local_z}`;
-    if (taken.has(key)) {
-      continue; // two trees rolled the same cell; keep just one
-    }
-    taken.add(key);
     const hh = hashLatticePoint(tree_seed, chunk_x * 7 + i * 3, chunk_y * 11 + i);
-    plans.push({
-      kind: trees.kind,
-      trunk_x: chunk_x * chunk_size + local_x,
-      trunk_z: chunk_y * chunk_size + local_z,
+    const { kind } = pickWeighted(
+      trees.kinds,
+      hashLatticePoint(tree_seed, chunk_x * 19 + i * 7, chunk_y * 23 - i * 5),
+    );
+    const variant = pickWeighted(
+      getTreeKindDefinition(kind).variants,
+      hashLatticePoint(tree_seed, chunk_y * 37 + i * 13, chunk_x * 41 - i * 11),
+    );
+    // A tree that reaches further stands further in from the chunk edges
+    const margin = treeVariantEdgeMargin(variant);
+    const span = chunk_size - margin * 2;
+    if (span <= 0) {
+      continue; // the chunk is too small for this tree
+    }
+    const plan: ITreePlan = {
+      kind,
+      variant: variant.id,
+      trunk_x: chunk_x * chunk_size + margin + Math.floor(hx * span),
+      trunk_z: chunk_y * chunk_size + margin + Math.floor(hz * span),
       // Root the trunk in the lattice cell resting on the chunk's surface
       base_y: blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP),
-      trunk_height:
-        min_height + Math.floor(hh * (max_height - min_height + 1)),
-    });
+      trunk_height: integerInRange(variant.trunk_height, hh),
+      seed: hashLatticeSeed(tree_seed, chunk_x * 43 + i * 17, chunk_y * 47 - i * 19),
+    };
+    const columns = new Set(
+      treeCells(plan)
+        .filter((cell) => cell.part === "trunk")
+        .map(({ dx, dz }) => `${plan.trunk_x + dx},${plan.trunk_z + dz}`),
+    );
+    if ([...columns].some((column) => wood_columns.has(column))) {
+      continue; // it would grow into an earlier tree's wood; keep just that one
+    }
+    for (const column of columns) {
+      wood_columns.add(column);
+    }
+    plans.push(plan);
   }
   return plans;
 }

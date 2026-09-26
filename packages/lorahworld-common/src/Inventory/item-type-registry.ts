@@ -2,6 +2,7 @@ import type { ItemTypeDefinition } from "./ItemTypeDefinition";
 import { itemTypeIds, type ItemTypeId } from "./ItemTypeId";
 import type { MiningSpeedTable } from "./block-breaking";
 import { FLOWER_ITEM_TYPES } from "./flower-item-types";
+import { UNDERGROWTH_ITEM_TYPES } from "./undergrowth-item-types";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
 export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
@@ -319,6 +320,44 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "WIZARD_TOTEM" },
   },
+  birch_log: {
+    item_type_id: "birch_log",
+    display_name: "Birch Log",
+    description:
+      "A slender birch log: white bark scored with black around pale cream wood.",
+    icon_path: "/items/birch_log.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "BIRCH_LOG" },
+  },
+  birch_leaves: {
+    item_type_id: "birch_leaves",
+    display_name: "Birch Leaves",
+    description:
+      "A bright spray of yellow-green birch leaves. Places as a canopy block you can walk through.",
+    icon_path: "/items/birch_leaves.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "BIRCH_LEAVES" },
+  },
+  mossy_stone_block: {
+    item_type_id: "mossy_stone_block",
+    display_name: "Mossy Stone",
+    description:
+      "Moss-furred stone broken from a woodland boulder. Builds walls that look a century old on the day they go up.",
+    icon_path: "/items/mossy_stone_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "MOSSY_STONE" },
+  },
+  sandstone_block: {
+    item_type_id: "sandstone_block",
+    display_name: "Sandstone",
+    description:
+      "A block of warm, banded sandstone chipped from a desert boulder. Softer than stone and quicker to quarry.",
+    icon_path: "/items/sandstone_block.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "place_block", block_type: "SANDSTONE" },
+  },
+  // The fern and the mushroom live in undergrowth-item-types.ts.
+  ...UNDERGROWTH_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

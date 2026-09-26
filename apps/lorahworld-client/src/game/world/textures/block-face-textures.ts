@@ -4,7 +4,8 @@
 // material all round (a dirt block is the dirt terrain recipe on every
 // face), but a block may give its `top`, `bottom` and `side` faces
 // different recipes: a log shows bark on its sides and growth rings at its
-// cut ends, a cactus its ribbed skin on the sides and its flesh on top. The
+// cut ends, a cactus its ribbed skin on the sides and its flesh on top, a
+// sandstone block its bedding on the sides and its smooth face on top. The
 // renderer draws such a block with one material per face group of the box
 // geometry (see `blocks/block-appearance.ts`), so the same block placed
 // any way up reads correctly. Every tree kind's log and canopy get their
@@ -129,6 +130,13 @@ const LEAF_RECIPES: Record<LeafBlockType, ISurfaceTextureRecipe> = {
     shade: [196, 102, 146],
     light: [252, 214, 230],
   }),
+  // Birch: small, bright yellow-green leaves.
+  BIRCH_LEAVES: leafRecipe({
+    seed: 0xb1c4,
+    base: [104, 164, 58],
+    shade: [58, 108, 30],
+    light: [168, 206, 92],
+  }),
 };
 
 export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
@@ -197,7 +205,52 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
     grain: [176, 168, 156],
     ring: [128, 120, 110],
   }),
+  // The birch: papery white bark scored with black, pale cream wood.
+  BIRCH_LOG: logRecipes({
+    seed: 0xb1c3,
+    bark: [218, 214, 202],
+    bark_stripe: [180, 174, 164],
+    bark_flecks: [
+      { chance: 0.09, color: [44, 40, 38] }, // the black scores
+      { chance: 0.03, color: [150, 142, 132] },
+    ],
+    grain: [224, 208, 172],
+    ring: [180, 158, 118],
+  }),
   ...LEAF_RECIPES,
+  // Mossy stone: the stone's grey, green moss speckled over it and
+  // creeping along its seams.
+  MOSSY_STONE: {
+    seed: 0x5055,
+    base: [120, 124, 112],
+    contrast: 0.2,
+    flecks: [
+      { chance: 0.16, color: [74, 118, 48] }, // moss
+      { chance: 0.08, color: [104, 150, 62] }, // sunlit moss
+      { chance: 0.03, color: [150, 146, 140] }, // bare stone
+    ],
+    cracks: { color: [62, 96, 44], width: 0.05 },
+  },
+  // Sandstone: warm, sandy rock laid down in beds — meandering darker
+  // bands on the sides, the smooth face of a bed on top.
+  SANDSTONE: {
+    side: {
+      seed: 0x5a57,
+      base: [218, 192, 132],
+      contrast: 0.1,
+      strata: { color: [182, 150, 96], period: 4 },
+      flecks: [{ chance: 0.04, color: [238, 218, 166] }],
+    },
+    top: {
+      seed: 0x5a58,
+      base: [226, 202, 144],
+      contrast: 0.08,
+      flecks: [
+        { chance: 0.05, color: [240, 222, 172] },
+        { chance: 0.03, color: [194, 166, 110] },
+      ],
+    },
+  },
   // The wizard totem: dark violet stone, its carved runes picked out where
   // the noise seams run (drawn as bright "cracks") and the odd glinting
   // fleck; on top, the crystal the pole is capped with — a brighter

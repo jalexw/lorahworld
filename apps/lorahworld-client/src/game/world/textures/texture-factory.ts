@@ -20,8 +20,10 @@ import {
 import type { TerrainType } from "@lorahworld/common/Terrain";
 import {
   isFlowerBlockType,
+  isUndergrowthBlockType,
   type BlockType,
   type FlowerBlockType,
+  type UndergrowthBlockType,
 } from "@lorahworld/common/Blocks";
 import {
   renderDeadBushSprite,
@@ -31,6 +33,7 @@ import {
 } from "./pixel-textures";
 import { renderBlockFaceTexture, type BlockFace } from "./block-face-textures";
 import { renderFlowerBlockSprite } from "./flower-sprites";
+import { renderUndergrowthBlockSprite } from "./undergrowth-sprites";
 import { renderCrackStageTexture } from "./crack-textures";
 
 export interface IPixelTextureOptions {
@@ -77,6 +80,7 @@ export function createPixelTexture(
 const terrainTextures = new Map<TerrainType, DataTexture>();
 const blockFaceTextures = new Map<`${BlockType}#${BlockFace}`, DataTexture | null>();
 const flowerTextures = new Map<string, DataTexture>();
+const undergrowthTextures = new Map<string, DataTexture>();
 let tallGrassTexture: DataTexture | null = null;
 let deadBushTexture: DataTexture | null = null;
 const crackStageTextures = new Map<number, DataTexture>();
@@ -134,8 +138,8 @@ export function getDeadBushTexture(): DataTexture {
 }
 
 /**
- * The sprite a `cross`-shaped block draws with: a flower's look, the dead
- * bush, or (for everything else) the grass tuft.
+ * The sprite a `cross`-shaped block draws with: a flower's look, a fern or
+ * mushroom's, the dead bush, or (for everything else) the grass tuft.
  */
 export function getCrossSpriteTexture(
   block_type: BlockType,
@@ -143,6 +147,9 @@ export function getCrossSpriteTexture(
 ): DataTexture {
   if (isFlowerBlockType(block_type)) {
     return getFlowerBlockTexture(block_type, variant);
+  }
+  if (isUndergrowthBlockType(block_type)) {
+    return getUndergrowthBlockTexture(block_type, variant);
   }
   if (block_type === "DEAD_BUSH") {
     return getDeadBushTexture();
@@ -163,6 +170,23 @@ export function getFlowerBlockTexture(
       mipmaps: false,
     });
     flowerTextures.set(key, texture);
+  }
+  return texture;
+}
+
+/** The sprite of one look (`variant`) of an undergrowth block type. */
+export function getUndergrowthBlockTexture(
+  block_type: UndergrowthBlockType,
+  variant: number = 0,
+): DataTexture {
+  const key = `${block_type}#${variant}`;
+  let texture = undergrowthTextures.get(key);
+  if (!texture) {
+    texture = createPixelTexture(renderUndergrowthBlockSprite(block_type, variant), {
+      wrap: "clamp",
+      mipmaps: false,
+    });
+    undergrowthTextures.set(key, texture);
   }
   return texture;
 }

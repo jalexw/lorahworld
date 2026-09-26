@@ -1,6 +1,6 @@
 // The biome_v1 terrain generator, split into its climate fields, biome
-// registry, surface geometry, tree shapes and planners, ground decorations
-// and the generator entry. See the `terrain` skill for the overview.
+// registry, surface geometry, tree shapes and planners, boulders, ground
+// decorations and the generator entry. See the `terrain` skill for the overview.
 
 export {
   BIOMES_TERRAIN_GENERATOR_ID,
@@ -52,16 +52,39 @@ export {
   biomeSurfaceTerrainType,
   biomeTopsoilTerrainType,
 } from "./biome-registry";
-export type { BiomeId, IBiomeDefinition, IBiomeTreeRoll } from "./biome-registry";
+export type {
+  BiomeId,
+  IBiomeDefinition,
+  IBiomeTreeRoll,
+  IBiomeTreeKindWeight,
+} from "./biome-registry";
 export { describeBiomeChunkSurface } from "./surface";
 export {
   TREE_KINDS,
   TREE_KIND_DEFINITIONS,
   TREE_CHUNK_EDGE_MARGIN,
+  TREE_MAX_REACH,
   getTreeKindDefinition,
+  getTreeVariant,
+  listTreeVariants,
+  treeKindTrunkHeightRange,
+  treeShapeReach,
+  treeVariantReach,
+  treeVariantEdgeMargin,
+  treeCells,
   treeBlocks,
 } from "./tree-shapes";
-export type { TreeKind, ITreeKindDefinition, ICanopyLayer, ITreePlan } from "./tree-shapes";
+export type {
+  TreeKind,
+  TreeForm,
+  TreeShape,
+  ITreeKindDefinition,
+  ITreeVariant,
+  ICanopyLayer,
+  ITreePlan,
+  ITreeCell,
+  TreePart,
+} from "./tree-shapes";
 export { planChunkTrees, treeCountForChunk, treeCountForRoll } from "./trees";
 export {
   planChunkDecorations,
@@ -69,6 +92,26 @@ export {
   DECORATION_ORDER,
 } from "./decorations";
 export type { DecorationBlockType, IDecorationPlan } from "./decorations";
+export {
+  BOULDER_KINDS,
+  BOULDER_KIND_DEFINITIONS,
+  BIOME_BOULDER_ROLLS,
+  listBiomesWithBoulderKind,
+} from "./boulder-kinds";
+export type {
+  BoulderKind,
+  IBoulderKindDefinition,
+  IBoulderAccent,
+  IBiomeBoulderRoll,
+} from "./boulder-kinds";
+export {
+  BOULDER_MAX_RADIUS,
+  BOULDER_MIN_HEIGHT,
+  boulderCells,
+  boulderBlocks,
+} from "./boulder-shape";
+export type { IBoulderPlan, IBoulderCell } from "./boulder-shape";
+export { planChunkBoulders, boulderCountForRoll } from "./boulders";
 export {
   planChunkStructures,
   chunkStructureCandidate,

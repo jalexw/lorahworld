@@ -91,7 +91,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | --- | --- |
 | `socket-events` | The Socket.IO protocol: where request/event types and schemas live, server handlers, client handler hooks, admin acknowledged commands, and how to add an event end-to-end. |
 | `game-server` | Server runtime: world workers and `WorldManager`, the game loop and post-tick broadcast, per-player rooms, persistence queue, database tables and queries, auth / game-server-password middleware, HTTP healthcheck routes. |
-| `terrain` | Terrain schemas and geometry, chunk terrain generators (`biome_v1` default), `TerrainMap`, chunk streaming and render distance, procedural textures, and the deterministic test worlds. |
+| `terrain` | Terrain schemas and geometry, chunk terrain generators (`biome_v1` default, with its procedural tree variants and boulders), `TerrainMap`, chunk streaming and render distance, procedural textures, and the deterministic test worlds. |
 | `voxel-blocks` | The block registry, block collision and raycasting, place/break wire flow and validation, client instanced rendering, and optimistic edits. |
 | `combat-and-mobs` | Melee, spells and projectiles, mana, mob AI and spawning, the combat log, and the client's combat rendering. |
 | `inventory-and-items` | Item types and use actions, the server-authoritative inventory, dropped items, the hotbar and inventory menu, held item models and the equip swap animation. |

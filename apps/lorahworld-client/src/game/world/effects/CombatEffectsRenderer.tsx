@@ -5,15 +5,17 @@ import { extend, useFrame } from "@react-three/fiber";
 import {
   Mesh,
   MeshBasicMaterial,
-  PointLight,
   SphereGeometry,
   type Group,
 } from "three";
 import useCombatEffectsStore, {
   type CombatEffect,
 } from "@/stores/useCombatEffectsStore";
+import PooledPointLight, {
+  type IPointLightHandle,
+} from "@/game/world/lights/PooledPointLight";
 
-extend({ Mesh, MeshBasicMaterial, PointLight, SphereGeometry });
+extend({ Mesh, MeshBasicMaterial, SphereGeometry });
 
 /** Look of each effect kind: color, final blast radius, and duration. */
 const EFFECT_STYLES = {
@@ -73,29 +75,41 @@ const EFFECT_STYLES = {
   },
 } as const;
 
-interface ExplosionEffectProps {
+export interface ExplosionEffectProps {
   effect: CombatEffect;
+  /**
+   * Called once the animation has played out (and again as a fallback if
+   * frames stop); defaults to removing the effect from the store.
+   */
+  onFinished?: (effect_id: string) => void;
+}
+
+function clearEffectFromStore(effect_id: string): void {
+  useCombatEffectsStore.getState().clearEffect(effect_id);
 }
 
 /**
  * A one-shot expanding, fading blast sphere. Removes itself from the store
  * once its animation has played out.
  */
-function ExplosionEffect({ effect }: ExplosionEffectProps): ReactElement {
+export function ExplosionEffect({
+  effect,
+  onFinished = clearEffectFromStore,
+}: ExplosionEffectProps): ReactElement {
   const groupRef = useRef<Group | null>(null);
   const shellMaterialRef = useRef<MeshBasicMaterial | null>(null);
   const coreMaterialRef = useRef<MeshBasicMaterial | null>(null);
-  const lightRef = useRef<PointLight | null>(null);
+  const lightRef = useRef<IPointLightHandle | null>(null);
   const style = EFFECT_STYLES[effect.kind];
 
   // Guarantee cleanup even if the tab is backgrounded and frames stop
   useEffect(() => {
     const timeout = setTimeout(
-      () => useCombatEffectsStore.getState().clearEffect(effect.effect_id),
+      () => onFinished(effect.effect_id),
       style.durationMs + 250,
     );
     return () => clearTimeout(timeout);
-  }, [effect.effect_id, style.durationMs]);
+  }, [effect.effect_id, style.durationMs, onFinished]);
 
   useFrame(() => {
     const group = groupRef.current;
@@ -118,7 +132,7 @@ function ExplosionEffect({ effect }: ExplosionEffectProps): ReactElement {
       lightRef.current.intensity = style.lightIntensity * fade;
     }
     if (progress >= 1) {
-      useCombatEffectsStore.getState().clearEffect(effect.effect_id);
+      onFinished(effect.effect_id);
     }
   });
 
@@ -144,7 +158,7 @@ function ExplosionEffect({ effect }: ExplosionEffectProps): ReactElement {
           />
         </mesh>
       </group>
-      <pointLight
+      <PooledPointLight
         ref={lightRef}
         color={style.color}
         intensity={style.lightIntensity}

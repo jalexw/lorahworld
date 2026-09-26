@@ -58,6 +58,8 @@ mobs) numbers read when the report is taken.
 | `renderer-perf-context.ts`, `world-perf-context.ts` | Context providers. |
 | `performance-report.ts`, `perf-context.ts` | Snapshot / JSON report builders; the context provider registry. |
 | `../hud/perf/*`, `../stores/usePerfOverlayStore.ts`, `../controls/usePerfOverlayKeyBinding.ts` | The overlay, its persisted open state, F3. |
+| `../shaders/ShaderWarmup.tsx`, `ShaderWarmupContent.tsx`, `ShaderProgramRetainer.tsx`, `retain-shader-programs.ts` | Load-time shader compiles and program retention (see "Shader compiles" below); the warm-up is measured as `shaders.warmup`, retention counted as `shaders.retained`. |
+| `../world/lights/PointLightPool.tsx`, `PooledPointLight.tsx`, `point-light-pool.ts`, `point-light-registry.ts` | The fixed point light pool (see "Shader compiles" below); its per-frame work is `lights.pool`. |
 
 ## Adding a measurement
 
@@ -80,19 +82,38 @@ tight per-instance loops; measure the loop.
   `socket.<event>.commit` climbing with player count is the symptom — it
   was ~2 ms per tick before `PlayerInfoPanel` and the game-logic hooks were
   fixed.
-- **Shader compiles on light count changes.** three.js compiles the number
-  of lights into every lit material's program, so the first frame with a
-  new point-light count (a fireball or explosion mounting, a staff
-  equipped, a campfire streaming into `CampfireLights`' selection)
-  recompiles every lit program in view: measured at 110–170 ms under
-  SwiftShader, five programs each. Counts already seen are cheap (2–8 ms).
-  A fixed pool of always-mounted lights removes the compiles but costs
-  every lit fragment every light, always (3× slower frames under software
-  rendering with 10); pre-warming counts at load is the other option.
-  The first appearance of any new material variant compiles too (a biome's
-  block and terrain textures streaming in for the first time, the first mob
-  of a type): 40–60 ms, three programs, seen mid-walk. Look for
-  `programs_compiled` > 0 / `render.programsCompiled`.
+- **Shader compiles.** three.js compiles a material's program the first
+  frame it is drawn, on the main thread (110–170 ms each under SwiftShader;
+  slow on Windows/ANGLE too), keyed by the material's settings *and the
+  scene's light counts*. Three rules keep them out of play (`game/shaders/`,
+  `game/world/lights/`):
+  - **The point light count never changes.** Every glowing thing (campfires,
+    staff embers, projectiles, impact blasts) renders a
+    `<PooledPointLight>` instead of a `<pointLight>`; the game canvas's
+    `<PointLightPool>` keeps `POINT_LIGHT_POOL_SIZE` (4) real lights mounted
+    and lends them each frame to the sources whose lit sphere reaches
+    nearest the camera (`point-light-pool.ts`: pure ranking with a handover
+    margin, fade in / fade out). Unlent lights sit at intensity 0. Before
+    the pool a wizard totem (4 braziers, 2 wizards' staffs, fireballs,
+    blasts) swung the count between 4 and 8 and recompiled every lit
+    program in view on each new count. Never mount a raw `<pointLight>` in
+    the game scene; outside it (character editor, wiki previews) a
+    `<PooledPointLight>` falls back to a plain light.
+  - **Programs outlive their materials.** three.js destroys a program when
+    its last material is disposed, so the next fireball or goblin compiled
+    it again. `ShaderProgramRetainer` takes one extra use of every program
+    after each render (`retain-shader-programs.ts`); the set is small and
+    bounded (one per material variant).
+  - **Everything that can appear mid-game is compiled while loading.**
+    `ShaderWarmup` mounts one of every mob model, held item model,
+    projectile model (through `ProjectilePreviewContext`), impact blast and
+    block type (`ShaderWarmupContent.tsx`), hidden, waits for the scene's
+    fog and lights, `compileAsync`s them against the scene and unmounts. A
+    new mob, item, projectile or block shape with a new material setting
+    needs nothing more than its registry entry — but anything drawn
+    mid-game outside those registries should be added to the warm-up.
+  Look for `programs_compiled` > 0 / `render.programsCompiled`; a count
+  that rises again after the warm-up names a material the warm-up misses.
 - **Chunk border crossings** trigger streaming (`socket.terrainLoaded` and
   its commit: terrain meshes, block instance rewrites, campfire selection),
   the ground-sampler rebuild, eviction and the minimap re-raster. The last

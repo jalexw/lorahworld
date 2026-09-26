@@ -42,9 +42,17 @@ the client's `structure wiki stats` in `wiki-stats.test.ts`.
 ## Client
 
 `CampfireLights.tsx` (`game/world/blocks/`, mounted by `WorldRenderer`)
-puts a flickering point light over the `MAX_CAMPFIRE_LIGHTS` (6) campfire
-blocks nearest the camera whenever the block map changes
-(`campfire-lights.ts` is the pure selection and flicker). The campfire
+asks for a flickering point light over the `MAX_CAMPFIRE_LIGHTS` (6)
+campfire blocks nearest the camera whenever the block map changes
+(`campfire-lights.ts` is the pure selection and flicker); the scene's
+fixed point light pool (`game/world/lights/`) lends its few lights to the
+nearest of those and of the other glowing things — the evil wizards'
+staffs, their fireballs and the blasts. Approaching a garrison used to
+stall the client for seconds on shader compiles (the totem's braziers,
+the wizards' first appearance, every new light count); the light pool and
+the load-time shader warm-up keep it compile-free — see
+`client-performance`, "Shader compiles", before adding anything that
+glows or a structure with new materials. The campfire
 shape and the totem's glowing rune faces are in `block-appearance.ts` /
 `block-face-textures.ts` (see `voxel-blocks`); the evil wizard model is
 in `combat-and-mobs`. `/docs/structures` (`structure-wiki-stats.ts`) lists

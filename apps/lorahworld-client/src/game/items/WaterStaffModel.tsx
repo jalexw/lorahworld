@@ -6,11 +6,11 @@ import {
   CylinderGeometry,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
   SphereGeometry,
   TorusGeometry,
   type Group,
 } from "three";
+import PooledPointLight from "@/game/world/lights/PooledPointLight";
 
 extend({
   CylinderGeometry,
@@ -18,7 +18,6 @@ extend({
   TorusGeometry,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
 });
 
 // Palette mirrors the hotbar pixel art icon (public/items/water_staff.png):
@@ -116,7 +115,7 @@ export default function WaterStaffModel(): ReactElement {
       </group>
 
       {/* A cool glow thrown onto the character and nearby ground */}
-      <pointLight
+      <PooledPointLight
         position={[0, orbY, 0]}
         color={WATER_COLOR}
         intensity={0.7}

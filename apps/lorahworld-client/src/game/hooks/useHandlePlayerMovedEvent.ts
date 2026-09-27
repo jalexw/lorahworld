@@ -55,12 +55,25 @@ function useHandleOnPlayerMovedEvent(): void {
           applyLocalPlayerSpeedStat(physicsEngine, uid);
           applyLocalPlayerFrictionMultiplier(physicsEngine, uid);
         }
+        // Stamina is predicted like the velocity: adopt the server's pool
+        // and what was left as of the acknowledged input, then replay
+        if (playerMoveEvent.max_stamina !== undefined) {
+          physicsEngine.setPlayerMaxStamina(uid, playerMoveEvent.max_stamina);
+        }
+        const serverStamina =
+          playerMoveEvent.stamina !== undefined
+            ? {
+                stamina: playerMoveEvent.stamina,
+                exhausted: playerMoveEvent.stamina_exhausted ?? false,
+              }
+            : undefined;
         measurePerf("physics.reconcile", (): void =>
           physicsEngine.reconcile(
             uid,
             playerMoveEvent.position,
             playerMoveEvent.velocity,
             playerMoveEvent.last_input_sequence,
+            serverStamina,
           ),
         );
       }
@@ -76,6 +89,11 @@ function useHandleOnPlayerMovedEvent(): void {
         playerMoveEvent.last_input_sequence,
         playerMoveEvent.crouching,
         playerMoveEvent.sprinting,
+        {
+          stamina: playerMoveEvent.stamina,
+          max_stamina: playerMoveEvent.max_stamina,
+          stamina_exhausted: playerMoveEvent.stamina_exhausted,
+        },
       );
     }
 

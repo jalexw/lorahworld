@@ -82,11 +82,11 @@ import {
   gatherLivingAndDeadPlayers,
   type IGatherLivingAndDeadPlayersResult,
 } from "./gatherLivingAndDeadPlayers";
+import { stepPlayerMovement, PHYSICS_FIXED_TIMESTEP } from "@/Physics";
 import {
-  updatePlayerPosition,
-  PHYSICS_FIXED_TIMESTEP,
-  isSprintingInput,
-} from "@/Physics";
+  getPlayerMaxStamina,
+  getPlayerSprintStamina,
+} from "./simulation/player-stamina";
 import {
   enqueuePlayerInputs,
   takeNextPlayerInput,
@@ -722,8 +722,6 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
             `Failed to resolve movement data for player '${uid}'`,
           );
         }
-        const position: [number, number, number] = movementData.position;
-        const velocity: [number, number, number] = movementData.velocity;
         // Each fixed step consumes the next queued input (the one the
         // client predicted this very step with), holding the last one
         // when the queue has run dry
@@ -733,30 +731,41 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           latest[uid] = lastInput;
         }
 
-        // Update player position; the Speed stat scales the movement force,
+        // Update player position; a sprint only runs while the player's
+        // stamina pays for it, the Speed stat scales the movement force,
         // and the world's friction (scaled by the player's own multiplier,
         // e.g. 0 under a frictionless spell) bleeds velocity away
-        const [newPosition, newVelocity] = updatePlayerPosition(
+        const step = stepPlayerMovement(
           lastInput ?? null,
-          position,
-          velocity,
-          sampleGroundHeight,
-          getMovementSpeedMultiplier(this.getPlayerStats(uid)),
           {
-            ground_friction: this._state.ground_friction,
-            air_friction: this._state.air_friction,
-            multiplier:
-              this._state.player_states[uid]?.friction_multiplier ??
-              DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+            position: movementData.position,
+            velocity: movementData.velocity,
+            stamina: getPlayerSprintStamina(this._state, uid),
+          },
+          {
+            sampleGroundHeight,
+            movementSpeedMultiplier: getMovementSpeedMultiplier(
+              this.getPlayerStats(uid),
+            ),
+            friction: {
+              ground_friction: this._state.ground_friction,
+              air_friction: this._state.air_friction,
+              multiplier:
+                this._state.player_states[uid]?.friction_multiplier ??
+                DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+            },
+            maxStamina: getPlayerMaxStamina(this._state, uid),
           },
         );
         this._state.player_positions[uid] = {
           uid,
-          position: newPosition,
-          velocity: newVelocity,
+          position: step.position,
+          velocity: step.velocity,
           last_input_sequence: lastInput?.sequence,
           crouching: lastInput?.crouch ?? false,
-          sprinting: isSprintingInput(lastInput ?? null),
+          sprinting: step.sprinting,
+          stamina: step.stamina.stamina,
+          stamina_exhausted: step.stamina.exhausted,
         };
       }
     }

@@ -21,11 +21,11 @@ All paths are under `packages/lorahworld-common/src/` unless noted.
 | Definition shape | `PlayerStats/PlayerStatDefinition.ts` | `display_name`, `description`, `category` (`combat` / `body` / `magic`), `base_value` |
 | Registry | `PlayerStats/player-stat-registry.ts` | `PLAYER_STATS`, `PLAYER_STAT_BASE_VALUE` (10), `PLAYER_STAT_MIN_VALUE` (1), `PLAYER_STAT_MAX_VALUE` (100), `getPlayerStatDefinition`, `listPlayerStatDefinitions` |
 | Schema + defaults | `PlayerStats/PlayerStatsSchema.ts` | `createPlayerStatsSchema(z)` (strict, built from the id list), `createDefaultPlayerStats()`, `clampPlayerStatValue`, `PlayerStats` type |
-| Modifier formulas | `PlayerStats/stat-modifiers.ts` | Pure functions: `getPlayerStatRatio`, `scaleMeleeDamage`, `scaleSpellDamage`, `scaleSpellHealing`, `mitigateDamageByDefense`, `getMovementSpeedMultiplier`, `scaleMaxHealth` |
+| Modifier formulas | `PlayerStats/stat-modifiers.ts` | Pure functions: `getPlayerStatRatio`, `scaleMeleeDamage`, `scaleSpellDamage`, `scaleSpellHealing`, `mitigateDamageByDefense`, `getMovementSpeedMultiplier`, `scaleMaxHealth`, `scaleMaxStamina` |
 | Public exports | `PlayerStats/index.ts` | Consumed as `@lorahworld/common/PlayerStats` (export mapped in the package's `package.json`) |
 | Tests | `PlayerStats/PlayerStats.test.ts` | Registry invariants, schema, formulas |
 | Game state | `GameState/game-state-schema.ts` | `player_stats: Record<uid, PlayerStats>` |
-| Lifecycle | `GameState/game-state-builder.ts` | Seeded with defaults in `joinGame`, deleted in `leaveGame`, read by `getPlayerStats(uid)`; `spawnPlayerFromSchedule` derives `max_health` from Stamina; `updatePlayerPositions` passes the Speed multiplier into physics |
+| Lifecycle | `GameState/game-state-builder.ts` | Seeded with defaults in `joinGame`, deleted in `leaveGame`, read by `getPlayerStats(uid)`; `spawnPlayerFromSchedule` derives `max_health` from Stamina; `updatePlayerPositions` passes the Speed multiplier and the Stamina-scaled sprint pool (`getPlayerMaxStamina` in `GameState/simulation/player-stamina.ts`) into physics |
 | Combat lookup | `GameState/simulation/combat-simulation-opts.ts` | `getPlayerStatsForCombat(state, uid)` falls back to the default block so a uid mid-leave never scales by a missing record |
 | Combat sites | `GameState/simulation/apply-melee-attack.ts`, `apply-damage.ts`, `apply-cast-spell.ts` | Attack, Defense, and the spell's `governing_stat` (damage *and* healing) are applied here; `apply-healing.ts` applies no stat of the target's |
 | Combat tests | `GameState/Combat.test.ts` (`describe("Player stats")`) | One test per stat effect |
@@ -56,7 +56,7 @@ Current effects:
 - `attack` scales melee damage (`scaleMeleeDamage`).
 - `defense` divides every hit a *player* takes, from mobs, swings and projectiles alike (`mitigateDamageByDefense` in `damagePlayer`; the logged `entityDamaged.amount` is the mitigated number).
 - `speed` multiplies the movement force (`getMovementSpeedMultiplier`), server-side and in client prediction.
-- `stamina` scales `max_health` at spawn (`scaleMaxHealth`).
+- `stamina` scales `max_health` at spawn (`scaleMaxHealth`) and the sprint stamina pool (`scaleMaxStamina` on `SPRINT_STAMINA_BASE_MAX`), read every physics step, so double the base stat sprints twice as long; the drain and refill *time* are fixed (see `physics/SprintStamina.ts` and the `character-and-camera` skill). The pool reaches the client as `max_stamina` on `playerMoved`, which the prediction engine adopts on every reconcile.
 - `fire_magic` / `water_magic` / `wind_magic` / `earth_magic` scale the damage of spells whose `governing_stat` they are (`scaleSpellDamage` in `resolveSpellCast`, stamped onto the projectile's `impact`): fireball, waterball, wind gust and rock blast respectively.
 - `life_magic` scales the healing of the life spells the same way (`scaleSpellHealing`): the healing orb's heal impact and the mend's self-heal. A target's own stats never change how much healing lands (Defense only mitigates damage).
 

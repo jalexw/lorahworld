@@ -24,6 +24,27 @@ export {
 } from "./PlayerMovementTuning";
 
 export {
+  SPRINT_STAMINA_BASE_MAX,
+  SPRINT_STAMINA_DRAIN_PER_SECOND,
+  SPRINT_STAMINA_REFILL_SECONDS,
+  SPRINT_STAMINA_RECOVERY_FRACTION,
+  sanitizeMaxSprintStamina,
+  fullSprintStamina,
+  resolveSprintStamina,
+  stepSprintStamina,
+  type ISprintStamina,
+  type ISprintStaminaStep,
+} from "./SprintStamina";
+
+export {
+  stepPlayerMovement,
+  sprintGatedInput,
+  type IPlayerMovementStepState,
+  type IPlayerMovementStepOpts,
+  type IPlayerMovementStepResult,
+} from "./stepPlayerMovement";
+
+export {
   DEFAULT_GROUND_FRICTION,
   DEFAULT_AIR_FRICTION,
   DEFAULT_MOVEMENT_FRICTION,

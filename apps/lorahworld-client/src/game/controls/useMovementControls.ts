@@ -11,12 +11,13 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
-import { isSprintingInput } from "@lorahworld/common/physics";
+import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
   const uid = useActiveUserUid();
   const loading = useGameLoadingState();
+  const physicsEngine = usePhysicsEngine();
 
   // const { updateLocalPlayerAnimation, setLocalPlayerMoving } = usePlayerStore();
 
@@ -88,14 +89,21 @@ export function useMovementControls() {
       };
 
       // The character this client controls animates from its own input rather
-      // than waiting for the server to echo the crouch / sprint back
+      // than waiting for the server to echo the crouch back
       useLocalPlayerCrouchStore.getState().setCrouching(Crouch);
-      useLocalPlayerSprintStore.getState().setSprinting(isSprintingInput(inputs));
 
-      // Send to server
+      // Send to server (this also runs the prediction's fixed steps)
       sendMovement(inputs, deltaTime);
+
+      // ...and runs for as long as the predicted sprint does: holding Shift
+      // only sprints while there is stamina to pay for it
+      useLocalPlayerSprintStore
+        .getState()
+        .setSprinting(
+          physicsEngine.hasPlayer(uid) && physicsEngine.isPlayerSprinting(uid),
+        );
     },
-    [sendMovement, debug, loading, uid],
+    [sendMovement, debug, loading, uid, physicsEngine],
   );
 
   return { handleMovement };

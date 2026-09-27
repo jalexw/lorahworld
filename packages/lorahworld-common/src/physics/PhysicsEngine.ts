@@ -1,10 +1,13 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { IPhysicsEngine } from "./IPhysicsEngine";
+import { PHYSICS_FIXED_TIMESTEP } from "./PhysicsTimestep";
 import {
-  updatePlayerPosition,
-  PHYSICS_FIXED_TIMESTEP,
-  type IPlayerMovementFrictionOpts,
-} from "./updatePlayerPosition";
+  SPRINT_STAMINA_BASE_MAX,
+  fullSprintStamina,
+  resolveSprintStamina,
+  sanitizeMaxSprintStamina,
+  type ISprintStamina,
+} from "./SprintStamina";
 import {
   DEFAULT_MOVEMENT_FRICTION,
   DEFAULT_PLAYER_FRICTION_MULTIPLIER,
@@ -18,24 +21,12 @@ import {
   smoothedCorrectionAfterReconcile,
   type TVector3,
 } from "./PredictionSmoothing";
+import {
+  advancePlayerPhysicsState,
+  createPlayerPhysicsState,
+  type PlayerPhysicsState,
+} from "./PlayerPhysicsState";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-
-interface PlayerPhysicsState {
-  position: TVector3;
-  /** Where the player was before the latest fixed step, for interpolation. */
-  previousPosition: TVector3;
-  velocity: TVector3;
-  input: ClientControlsInput | null;
-  inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
-  movementSpeedMultiplier: number;
-  frictionMultiplier: number;
-  /**
-   * What is still shown of the last reconciliation's correction: added to
-   * the rendered position and bled away over the following steps so a small
-   * misprediction glides away instead of popping.
-   */
-  correction: TVector3;
-}
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
 
@@ -66,25 +57,8 @@ export class PhysicsEngine implements IPhysicsEngine {
     return { ...this.movementFriction };
   }
 
-  private frictionFor(player: PlayerPhysicsState): IPlayerMovementFrictionOpts {
-    return {
-      ground_friction: this.movementFriction.ground_friction,
-      air_friction: this.movementFriction.air_friction,
-      multiplier: player.frictionMultiplier,
-    };
-  }
-
   addPlayer(id: string, position: TVector3, velocity: TVector3): void {
-    this.players.set(id, {
-      position: [...position],
-      previousPosition: [...position],
-      velocity: [...velocity],
-      input: null,
-      inputBuffer: [],
-      movementSpeedMultiplier: 1,
-      frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
-      correction: [0, 0, 0],
-    });
+    this.players.set(id, createPlayerPhysicsState(position, velocity));
   }
 
   removePlayer(id: string): void {
@@ -128,6 +102,28 @@ export class PhysicsEngine implements IPhysicsEngine {
     );
   }
 
+  setPlayerMaxStamina(id: string, maxStamina: number): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.maxStamina = sanitizeMaxSprintStamina(maxStamina);
+    player.stamina = resolveSprintStamina(player.stamina, player.maxStamina);
+  }
+
+  getPlayerStamina(id: string): ISprintStamina & { max_stamina: number } {
+    const player = this.players.get(id);
+    if (!player) {
+      return {
+        ...fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
+        max_stamina: SPRINT_STAMINA_BASE_MAX,
+      };
+    }
+    return { ...player.stamina, max_stamina: player.maxStamina };
+  }
+
+  isPlayerSprinting(id: string): boolean {
+    return this.players.get(id)?.sprinting ?? false;
+  }
+
   bufferInput(id: string, input: ClientControlsInput): void {
     const player = this.players.get(id);
     if (!player) return;
@@ -140,6 +136,7 @@ export class PhysicsEngine implements IPhysicsEngine {
     serverPosition: TVector3,
     serverVelocity: TVector3,
     lastProcessedSequence: number,
+    serverStamina?: ISprintStamina,
   ): void {
     const player = this.players.get(id);
     if (!player) return;
@@ -149,6 +146,9 @@ export class PhysicsEngine implements IPhysicsEngine {
     // Set to server's authoritative state
     player.position = [...serverPosition];
     player.velocity = [...serverVelocity];
+    if (serverStamina) {
+      player.stamina = resolveSprintStamina(serverStamina, player.maxStamina);
+    }
 
     // Discard acknowledged inputs
     player.inputBuffer = player.inputBuffer.filter(
@@ -177,16 +177,12 @@ export class PhysicsEngine implements IPhysicsEngine {
     player: PlayerPhysicsState,
     input: ClientControlsInput | null,
   ): void {
-    const [newPos, newVel] = updatePlayerPosition(
+    advancePlayerPhysicsState(
+      player,
       input,
-      player.position,
-      player.velocity,
       this.groundHeightSampler,
-      player.movementSpeedMultiplier,
-      this.frictionFor(player),
+      this.movementFriction,
     );
-    player.position = newPos;
-    player.velocity = newVel;
   }
 
   step(deltaTimeSeconds: number, onFixedStep?: () => void): void {

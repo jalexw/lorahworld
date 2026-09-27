@@ -158,8 +158,31 @@ eases the first-person camera down by `FIRST_PERSON_CROUCH_EYE_DROP`.
 counts only while pushing forward and not crouching (`isSprintingInput`),
 scales the target speed by `SPRINT_SPEED_MULTIPLIER`, adds
 `SPRINT_JUMP_BOOST` to a jump, and travels in `playerMoved` as `sprinting`
-(`useLocalPlayerSprintStore` for the controlled player) so a moving
-sprinter always plays the `running` clip whatever their exact speed. Crouch
+(`useLocalPlayerSprintStore` for the controlled player, written from the
+prediction engine's `isPlayerSprinting` after each input-loop frame) so a
+moving sprinter always plays the `running` clip whatever their exact speed.
+
+**Sprinting costs stamina** (`physics/SprintStamina.ts`): a sprinting step
+spends `SPRINT_STAMINA_DRAIN_PER_SECOND` (10/s), any other step refills the
+pool in `SPRINT_STAMINA_REFILL_SECONDS` (12.5 s from empty), and a player
+who runs dry is *exhausted* — no sprinting until
+`SPRINT_STAMINA_RECOVERY_FRACTION` (a quarter) of the pool is back, so they
+walk rather than stutter. The pool is `SPRINT_STAMINA_BASE_MAX` (100, ten
+seconds of sprint) scaled by the Stamina stat (`scaleMaxStamina`, see
+`player-stats`). Stamina is movement state, like velocity:
+`physics/stepPlayerMovement.ts` gates the sprint (`sprintGatedInput`) and
+advances the stamina around `updatePlayerPosition`, and both the server
+(`updatePlayerPositions`, storing `stamina` / `stamina_exhausted` on the
+player's movement data; absent = a full pool, so every spawn starts full)
+and the prediction engine (`physics/PlayerPhysicsState.ts`) step through
+it. `playerMoved` carries `stamina`, `max_stamina` and `stamina_exhausted`
+as of the acknowledged input (`snapshotPlayerStamina` in
+`GameState/simulation/player-stamina.ts`); `useHandlePlayerMovedEvent`
+hands them to `setPlayerMaxStamina` / `reconcile`, so the step a sprint
+runs out on is predicted exactly (`GameState/SprintStamina.test.ts`). The
+HUD's `StaminaBar` (under the mana bar in `PlayerInfoPanel`) reads the
+same fields from `usePlayerMovementsStore`, dimmed while exhausted
+(`hud/stamina-bar.ts`). Crouch
 clips drop the torso *and* both legs (siblings in the rig) by what the bent
 legs give back; `clips/crouch-pose.test.ts` re-derives the ankle height from
 the model's joints.

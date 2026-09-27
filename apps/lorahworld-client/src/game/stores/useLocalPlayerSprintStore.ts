@@ -4,16 +4,16 @@ import { create } from "zustand";
 
 export interface ILocalPlayerSprintStore {
   /**
-   * Whether the local player's held input counts as sprinting right now
-   * (the sprint key while pushing forward and not crouching — see
-   * `isSprintingInput` in the common package).
+   * Whether the local player's latest predicted step ran as a sprint: the
+   * sprint key while pushing forward and not crouching (`isSprintingInput`
+   * in the common package), with the stamina to pay for it.
    *
    * The server echoes every player's sprint state back in their movement
    * events, but that costs a round trip; for the character this client
-   * controls the input itself is the freshest source, exactly like the
-   * crouch state. It is written from the input loop and read from the frame
-   * loop via getState() — never subscribed to — so sprinting does not
-   * re-render the scene.
+   * controls the prediction is the freshest source, like the crouch state.
+   * It is written from the input loop and read from the frame loop via
+   * getState() — never subscribed to — so sprinting does not re-render the
+   * scene.
    */
   sprinting: boolean;
   setSprinting: (sprinting: boolean) => void;

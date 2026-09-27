@@ -16,6 +16,15 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
       crouching: z.boolean().optional(),
       /** Whether the player is sprinting, which drives the running animation. */
       sprinting: z.boolean().optional(),
+      /**
+       * Sprint stamina left as of `last_input_sequence`: the controlling
+       * client reconciles its predicted stamina to it, and the HUD draws it.
+       */
+      stamina: z.number().nonnegative().optional(),
+      /** The player's stamina pool (scaled by their Stamina stat). */
+      max_stamina: z.number().positive().optional(),
+      /** Ran out of stamina and cannot sprint until it has recovered. */
+      stamina_exhausted: z.boolean().optional(),
     })
     .required({
       type: true,

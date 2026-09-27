@@ -15,6 +15,7 @@ import {
   mitigateDamageByDefense,
   playerStatIds,
   scaleMaxHealth,
+  scaleMaxStamina,
   scaleMeleeDamage,
   scaleSpellDamage,
   scaleSpellHealing,
@@ -113,6 +114,7 @@ describe("Stat modifiers", () => {
     expect(mitigateDamageByDefense(8, base)).toBe(8);
     expect(getMovementSpeedMultiplier(base)).toBe(1);
     expect(scaleMaxHealth(100, base)).toBe(100);
+    expect(scaleMaxStamina(100, base)).toBe(100);
   });
 
   test("doubling a stat doubles (or halves) what it governs", () => {
@@ -138,6 +140,7 @@ describe("Stat modifiers", () => {
     expect(mitigateDamageByDefense(8, doubled)).toBe(4);
     expect(getMovementSpeedMultiplier(doubled)).toBe(2);
     expect(scaleMaxHealth(100, doubled)).toBe(200);
+    expect(scaleMaxStamina(100, doubled)).toBe(200);
   });
 
   test("a stat below its base weakens what it governs", () => {

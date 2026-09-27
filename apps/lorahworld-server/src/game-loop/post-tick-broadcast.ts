@@ -2,7 +2,10 @@
 
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@lorahworld/common/physics";
-import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
+import {
+  snapshotPlayerStamina,
+  type ILorahworldServerGameState,
+} from "@lorahworld/common/GameState";
 import type {
   PlayerAppearanceDefinition,
   PlayerMovementEvent,
@@ -202,6 +205,9 @@ export default function postTickBroadcast({
       last_input_sequence: movementData.last_input_sequence ?? 0,
       crouching: movementData.crouching ?? false,
       sprinting: movementData.sprinting ?? false,
+      // As of the acknowledged input, for the client to reconcile its
+      // predicted stamina to (and for the HUD's stamina bar)
+      ...snapshotPlayerStamina(state, uid),
     };
     if (DEBUG_BROADCAST_PLAYER_POSITION) {
       logger.verbose(

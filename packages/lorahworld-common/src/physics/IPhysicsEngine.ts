@@ -1,6 +1,7 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { IMovementFriction } from "./MovementFriction";
+import type { ISprintStamina } from "./SprintStamina";
 
 export interface IPhysicsEngine {
   // Player lifecycle
@@ -22,11 +23,21 @@ export interface IPhysicsEngine {
   setPlayerFrictionMultiplier(uid: string, multiplier: number): void;
   getPlayerFrictionMultiplier(uid: string): number;
 
+  // The player's sprint stamina pool (see SprintStamina.ts); the server
+  // announces it on playerMoved. Stamina itself is predicted every step
+  // and reconciled like the velocity.
+  setPlayerMaxStamina(uid: string, maxStamina: number): void;
+  getPlayerStamina(uid: string): ISprintStamina & { max_stamina: number };
+  // Whether the latest step ran as a sprint: the input asked for one and
+  // the player had the stamina to pay for it.
+  isPlayerSprinting(uid: string): boolean;
+
   // Prediction (client-style: buffer inputs with sequence numbers)
   bufferInput(uid: string, input: ClientControlsInput): void;
 
-  // Server reconciliation
-  reconcile(uid: string, serverPosition: [number, number, number], serverVelocity: [number, number, number], lastProcessedSequence: number): void;
+  // Server reconciliation: adopt the server's state as of the last input it
+  // simulated (stamina too, when given), then replay the rest
+  reconcile(uid: string, serverPosition: [number, number, number], serverVelocity: [number, number, number], lastProcessedSequence: number, serverStamina?: ISprintStamina): void;
 
   // Simulation: accumulates real time and runs one fixed step per elapsed
   // PHYSICS_FIXED_TIMESTEP. `onFixedStep` runs right before each step, so

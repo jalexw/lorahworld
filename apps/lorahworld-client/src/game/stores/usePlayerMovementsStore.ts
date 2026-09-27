@@ -16,6 +16,12 @@ export interface PlayerMovementsStoreItem
   received_at_ms: number;
 }
 
+/** The sprint stamina a movement broadcast announces (see SprintStamina.ts). */
+export type PlayerMovementStamina = Pick<
+  PlayerMovementEvent,
+  "stamina" | "max_stamina" | "stamina_exhausted"
+>;
+
 export interface PlayerMovementsStoreState {
   player_positions: Record<string, PlayerMovementsStoreItem>;
 }
@@ -31,6 +37,7 @@ export interface PlayerMovementsStoreActions {
     last_input_sequence?: number,
     crouching?: boolean,
     sprinting?: boolean,
+    stamina?: PlayerMovementStamina,
   ) => void;
 
   clearPlayerMovement: (uid: string) => void;
@@ -60,6 +67,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
       last_input_sequence?: number,
       crouching?: boolean,
       sprinting?: boolean,
+      stamina?: PlayerMovementStamina,
     ) => {
       if (!isValidUuid(uid)) {
         throw new TypeError(
@@ -81,6 +89,9 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
             last_input_sequence: last_input_sequence ?? 0,
             crouching: crouching ?? false,
             sprinting: sprinting ?? false,
+            stamina: stamina?.stamina,
+            max_stamina: stamina?.max_stamina,
+            stamina_exhausted: stamina?.stamina_exhausted,
             received_at_ms: Date.now(),
           },
         },

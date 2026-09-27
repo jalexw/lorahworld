@@ -1,0 +1,93 @@
+// PlayerPhysicsState.ts
+//
+// What the prediction engine (PhysicsEngine.ts) tracks per player, and the
+// one fixed step it advances a player by — the same `stepPlayerMovement`
+// the server simulates with.
+
+import type { ClientControlsInput } from "@/ClientControlsInput";
+import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import {
+  DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+  type IMovementFriction,
+} from "./MovementFriction";
+import type { TVector3 } from "./PredictionSmoothing";
+import {
+  SPRINT_STAMINA_BASE_MAX,
+  fullSprintStamina,
+  type ISprintStamina,
+} from "./SprintStamina";
+import { stepPlayerMovement } from "./stepPlayerMovement";
+
+export interface PlayerPhysicsState {
+  position: TVector3;
+  /** Where the player was before the latest fixed step, for interpolation. */
+  previousPosition: TVector3;
+  velocity: TVector3;
+  input: ClientControlsInput | null;
+  inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
+  movementSpeedMultiplier: number;
+  frictionMultiplier: number;
+  /** Sprint stamina left, advanced every step like the velocity. */
+  stamina: ISprintStamina;
+  /** The pool size the server announces (scaled by the Stamina stat). */
+  maxStamina: number;
+  /** Whether the latest step ran as a sprint (the input asked, stamina paid). */
+  sprinting: boolean;
+  /**
+   * What is still shown of the last reconciliation's correction: added to
+   * the rendered position and bled away over the following steps so a small
+   * misprediction glides away instead of popping.
+   */
+  correction: TVector3;
+}
+
+/** A player at rest at the neutral speed and friction with full stamina. */
+export function createPlayerPhysicsState(
+  position: TVector3,
+  velocity: TVector3,
+): PlayerPhysicsState {
+  return {
+    position: [...position],
+    previousPosition: [...position],
+    velocity: [...velocity],
+    input: null,
+    inputBuffer: [],
+    movementSpeedMultiplier: 1,
+    frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+    stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
+    maxStamina: SPRINT_STAMINA_BASE_MAX,
+    sprinting: false,
+    correction: [0, 0, 0],
+  };
+}
+
+/** Advance the player by one fixed step with `input`, in place. */
+export function advancePlayerPhysicsState(
+  player: PlayerPhysicsState,
+  input: ClientControlsInput | null,
+  sampleGroundHeight: TGroundHeightSampler | undefined,
+  movementFriction: IMovementFriction,
+): void {
+  const step = stepPlayerMovement(
+    input,
+    {
+      position: player.position,
+      velocity: player.velocity,
+      stamina: player.stamina,
+    },
+    {
+      sampleGroundHeight,
+      movementSpeedMultiplier: player.movementSpeedMultiplier,
+      friction: {
+        ground_friction: movementFriction.ground_friction,
+        air_friction: movementFriction.air_friction,
+        multiplier: player.frictionMultiplier,
+      },
+      maxStamina: player.maxStamina,
+    },
+  );
+  player.position = step.position;
+  player.velocity = step.velocity;
+  player.stamina = step.stamina;
+  player.sprinting = step.sprinting;
+}

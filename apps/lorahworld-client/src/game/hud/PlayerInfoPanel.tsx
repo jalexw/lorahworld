@@ -11,6 +11,7 @@ import useGameServerConfig from "@/hooks/useGameServerConfig";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import { getHealthBarFill, type HealthBarFill } from "./health-bar";
 import { getManaBarFill, type ManaBarFill } from "./mana-bar";
+import StaminaBar from "./StaminaBar";
 
 interface HealthBarProps {
   /** Current health, or null before the first playerStateUpdated event. */
@@ -128,7 +129,7 @@ function ManaBar({ mana, maxMana }: ManaBarProps): ReactElement {
 
 /**
  * The controlled player's identity card in the bottom-left corner of the HUD:
- * their character's headshot, name, and current health.
+ * their character's headshot, name, and current health, mana and stamina.
  */
 export function PlayerInfoPanel(): ReactElement {
   const player: ControlledPlayer = useControlledPlayer();
@@ -183,6 +184,7 @@ export function PlayerInfoPanel(): ReactElement {
           mana={playerState.mana ?? null}
           maxMana={playerState.max_mana ?? config?.max_mana ?? null}
         />
+        <StaminaBar uid={player.uid} />
       </div>
     </section>
   );

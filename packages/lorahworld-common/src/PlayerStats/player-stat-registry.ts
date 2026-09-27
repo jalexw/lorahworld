@@ -43,7 +43,7 @@ export const PLAYER_STATS: Record<PlayerStatId, PlayerStatDefinition> = {
   stamina: {
     stat_id: "stamina",
     display_name: "Stamina",
-    description: "Scales maximum health.",
+    description: "Scales maximum health and how long you can sprint.",
     category: "body",
     base_value: PLAYER_STAT_BASE_VALUE,
   },

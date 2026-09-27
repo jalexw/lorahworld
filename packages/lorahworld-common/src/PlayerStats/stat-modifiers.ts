@@ -3,8 +3,8 @@
 // How stats change the numbers the rest of the game runs on. Every formula
 // is a ratio against PLAYER_STAT_BASE_VALUE, so a stat at its base value is
 // a no-op and the shared tuning constants (melee damage, spell damage, mob
-// attack damage, movement force, max health) describe a fresh character
-// exactly. These are pure and shared: the server simulation applies them,
+// attack damage, movement force, max health, the sprint stamina pool)
+// describe a fresh character exactly. These are pure and shared: the server simulation applies them,
 // the client reads them for prediction (speed) and for the wiki.
 
 import type { PlayerStatId } from "./PlayerStatId";
@@ -70,4 +70,12 @@ export function getMovementSpeedMultiplier(stats: PlayerStats): number {
 /** A player's maximum health: the server's configured maximum scaled by Stamina. */
 export function scaleMaxHealth(configuredMaxHealth: number, stats: PlayerStats): number {
   return configuredMaxHealth * getPlayerStatRatio(stats, "stamina");
+}
+
+/**
+ * A player's sprint stamina pool: the base pool scaled by Stamina, so double
+ * the base stat sprints twice as long (see `physics/SprintStamina.ts`).
+ */
+export function scaleMaxStamina(baseMaxStamina: number, stats: PlayerStats): number {
+  return baseMaxStamina * getPlayerStatRatio(stats, "stamina");
 }

@@ -26,4 +26,5 @@ export {
   mitigateDamageByDefense,
   getMovementSpeedMultiplier,
   scaleMaxHealth,
+  scaleMaxStamina,
 } from "./stat-modifiers";

@@ -17,6 +17,12 @@ export {
   takeNextPlayerInput,
   type TPlayerInputQueues,
 } from "./player-input-queue";
+export {
+  getPlayerMaxStamina,
+  getPlayerSprintStamina,
+  snapshotPlayerStamina,
+  type IPlayerStaminaSnapshot,
+} from "./player-stamina";
 export { healPlayer, healMob } from "./apply-healing";
 export { resolveMeleeAttack } from "./apply-melee-attack";
 export { resolveSpellCast } from "./apply-cast-spell";

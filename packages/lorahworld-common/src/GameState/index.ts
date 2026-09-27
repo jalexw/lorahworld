@@ -30,6 +30,12 @@ export {
 } from "./createDefaultGameState";
 
 export {
+  getPlayerMaxStamina,
+  snapshotPlayerStamina,
+  type IPlayerStaminaSnapshot,
+} from "./simulation/player-stamina";
+
+export {
   detectPortalContacts,
   type IPortalContact,
 } from "./simulation/detect-portal-contacts";

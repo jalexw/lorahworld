@@ -4,8 +4,12 @@ import { validEyeTypes, type EyeType } from "@lorahworld/common/player";
 import {
   createHeartShape,
   createStarShape,
+  EYE_HIGHLIGHT_LIFT,
+  EYE_HIGHLIGHT_RADIUS,
   EYE_STYLE_REGISTRY,
   EYE_STYLES,
+  getEyeHighlightGeometry,
+  getEyeHighlightPosition,
   getEyeStyle,
 } from "./eye-style-registry";
 import { EYE_FRONT_Z, EYE_SOCKET_X } from "./eye-layout";
@@ -78,6 +82,34 @@ describe("eye style registry", () => {
     expect(round.max.y - round.min.y).toBeCloseTo(round.max.x - round.min.x, 5);
     // A star is a flat plate: much wider than it is deep.
     expect(star.max.x - star.min.x).toBeGreaterThan(star.max.z - star.min.z);
+  });
+
+  test("the iris styles layer sclera, iris, pupil and catchlight outward", () => {
+    const withIris = EYE_STYLES.filter((style) => style.iris !== undefined).map(
+      (style) => style.id,
+    );
+    // The cat's slit eye and the novelty shapes stay whole-coloured
+    expect(withIris.sort()).toEqual(["oval", "round", "sleepy", "square"]);
+    for (const style of EYE_STYLES) {
+      if (!style.iris) continue;
+      const eyeFront: number = boundsOf(style.getEyeGeometry()).max.z;
+      const irisBounds: Box3 = boundsOf(style.iris.getGeometry());
+      const irisFront: number = style.iris.z + irisBounds.max.z;
+      const pupilBounds: Box3 = boundsOf(style.getPupilGeometry());
+      const pupilFront: number = style.pupilZ + pupilBounds.max.z;
+      // Each layer shows in front of the one under it...
+      expect(irisFront).toBeGreaterThan(eyeFront);
+      expect(pupilFront).toBeGreaterThan(irisFront);
+      // ...and the pupil is a smaller disc than the iris, the iris than the eye
+      expect(pupilBounds.max.x).toBeLessThan(irisBounds.max.x);
+      expect(irisBounds.max.x).toBeLessThan(boundsOf(style.getEyeGeometry()).max.x);
+      // The catchlight sits on the pupil's upper edge, just proud of it
+      const [hx, hy, hz] = getEyeHighlightPosition(style);
+      expect(hy).toBeGreaterThan(0);
+      expect(Math.hypot(hx, hy)).toBeLessThan(irisBounds.max.x);
+      expect(hz + EYE_HIGHLIGHT_RADIUS).toBeCloseTo(pupilFront + EYE_HIGHLIGHT_LIFT, 5);
+    }
+    expect(getEyeHighlightGeometry()).toBe(getEyeHighlightGeometry());
   });
 
   test("the sleepy lid covers the top of the eyeball and leaves the bottom showing", () => {

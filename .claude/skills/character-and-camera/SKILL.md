@@ -71,16 +71,27 @@ torso piece's colour too.
 Eye sockets live in `eye-layout.ts` (`EYE_SOCKET_*`, head space, +z is the
 face). Every style in `eye-style-registry.ts` is authored in *unit eye
 space* — an eye of size 1 centred on its socket whose eyeball reaches
-`EYE_FRONT_Z` — as memoized, shared geometry: an eyeball (eye colour), a
-pupil placed at the style's `pupilZ` (black), an optional skin-coloured lid
-(`sleepy`), and an `extent` (how far the eyeball reaches from the socket).
+`EYE_FRONT_Z` — as memoized, shared geometry: an eyeball, an optional
+`iris` (`{ getGeometry, z }`), a pupil placed at the style's `pupilZ`
+(black), an optional skin-coloured lid (`sleepy`), and an `extent` (how far
+the eyeball reaches from the socket). A style **with an iris** is drawn as
+a white eyeball (the sclera, `SCLERA_COLOR` in `Eyes.tsx`), the iris in the
+appearance's eye colour, the black pupil on top, and a small white
+catchlight on the pupil's upper edge (`getEyeHighlightGeometry` /
+`getEyeHighlightPosition`, the same offset on both eyes) — so pupils read
+as pupils rather than beads on a coloured ball; `round`, `oval`, `sleepy`
+and `square` have one. A style **without** paints the whole eyeball in the
+eye colour: `cat` (the goblin's yellow slit eye), `star` and `heart`. The
+registry test pins that an iris style's layers each show in front of the
+one beneath, that each disc is smaller than the last, and which styles
+have an iris.
 `Eyes.tsx` scales that whole space by the appearance's `eyeSize`, so the
 pupil stays on the surface of a big eye instead of sinking inside it (the
 old fixed-size pupil did). `EYE_STYLE_REGISTRY` is a `Record<EyeType, …>`,
 so a new id in common's `valid-eye-styles.ts` is a client type error until
 it has a definition; the registry test then pins that the pupil pokes out
-past the eyeball, that the eyeball reaches the shared front plane, and that
-`extent` is honest. Styles: `round`, `oval`, `star`, `heart` (flat extruded
+past the eyeball (and past the iris, where there is one), that the eyeball
+reaches the shared front plane, and that `extent` is honest. Styles: `round`, `oval`, `star`, `heart` (flat extruded
 outlines), `cat` (slit pupil), `square` (blocky), `sleepy` (drooping lid).
 
 `hasGlasses` draws `Glasses.tsx`: `getGlassesLayout` sizes the lens rings

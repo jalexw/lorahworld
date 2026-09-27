@@ -12,7 +12,9 @@ export default async function CharacterEditorPage(): Promise<ReactElement> {
   await connection();
   return (
     <CharacterEditorProviders>
-      <div className="w-screen h-screen inset-0 overflow-y-scroll">
+      {/* The dashboard's content container scrolls; this only positions the
+          editor's absolute exit button below the dashboard header. */}
+      <div className="relative w-full min-h-full">
         <CharacterEditorView resumeHref="/game/lobby" />
       </div>
     </CharacterEditorProviders>

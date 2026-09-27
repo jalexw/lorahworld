@@ -231,7 +231,7 @@ sudo systemctl restart lorahworld-server
 ### Admins (granting a user admin rights by uid)
 
 Admins are the players allowed to run privileged commands — the in-game
-chat's `/time` command and the lobby's "Manage Worlds" view. Who they are
+chat's `/time` command and the lobby sidebar's admin-only "Worlds" page. Who they are
 lives in the `admins` database table: one row per user uid (the player's
 SchemaVaults auth uuid — in local insecure dev mode, whatever Player UID
 they connect with on `/connect`), and a user is an admin exactly when their
@@ -290,8 +290,8 @@ the local `admins` table with the same SQL.
 
 ### Deleting a world (and regenerating the default world)
 
-Admins can delete a world from the lobby's "Manage Worlds" view
-(`/game/worlds`): each row has a delete button behind a confirmation dialog.
+Admins can delete a world from the "Worlds" page in the lobby sidebar's
+Admin group (`/game/worlds`): each row has a delete button behind a confirmation dialog.
 Deleting a world permanently removes its stored terrain and blocks, and any
 players currently in it are kicked out of it — to the lobby, or straight
 into a replacement world when there is one (see below).

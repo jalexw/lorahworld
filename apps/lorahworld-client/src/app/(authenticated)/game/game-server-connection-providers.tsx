@@ -7,6 +7,7 @@ import ActiveUserUidProvider from "./active-user-uid-provider";
 import GameServerApiServerIdProvider from "./game-server-api-server-id-provider";
 import GameServerConnectionManager from "./game-server-connection-manager";
 import GameServerCharactersWatcher from "./GameServerCharactersWatcher";
+import GameServerChatWatcher from "./GameServerChatWatcher";
 
 export default function GameServerConnectionProviders(
   { children }: PropsWithChildren
@@ -21,6 +22,9 @@ export default function GameServerConnectionProviders(
             <GameServerConnectionManager>
               {children}
               <GameServerCharactersWatcher />
+              {/* Chat is subscribed for the whole connection, not just in-game,
+                  so the lobby pages see it too. */}
+              <GameServerChatWatcher />
             </GameServerConnectionManager>
           </GameServerApiServerIdProvider>
         </ActiveUserUidProvider>

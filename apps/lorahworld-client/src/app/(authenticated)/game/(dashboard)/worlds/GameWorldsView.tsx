@@ -16,7 +16,7 @@ import {
   type ReactElement,
 } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import { RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -388,20 +388,7 @@ function DeleteWorldButton({
   );
 }
 
-function BackToLobbyButton(): ReactElement {
-  return (
-    <Link href="/game/lobby">
-      <Button
-        variant="outline"
-        className="hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to lobby
-      </Button>
-    </Link>
-  );
-}
-
-/** Full-page notice for the two dead ends: refused (not an admin) or failed. */
+/** Notice for the two dead ends: refused (not an admin) or failed. */
 function WorldsPageNotice({
   title,
   description,
@@ -412,9 +399,9 @@ function WorldsPageNotice({
   children?: ReactElement;
 }): ReactElement {
   return (
-    <main
+    <div
       className={cn(
-        "w-screen min-h-dvh",
+        "w-full min-h-[60vh]",
         "flex flex-col items-center justify-center gap-4 p-4",
       )}
     >
@@ -425,9 +412,16 @@ function WorldsPageNotice({
       </div>
       <div className="flex flex-row gap-2">
         {children}
-        <BackToLobbyButton />
+        <Link href="/game/lobby">
+          <Button
+            variant="outline"
+            className="hover:cursor-pointer flex flex-row gap-2 flex-nowrap"
+          >
+            Back to lobby
+          </Button>
+        </Link>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -564,17 +558,15 @@ export default function GameWorldsView(): ReactElement {
   }
 
   return (
-    <main
+    <div
       className={cn(
-        "w-screen min-h-dvh",
-        "p-2 md:p-4",
+        "w-full p-4",
         "flex flex-col justify-start items-stretch gap-4",
       )}
     >
       <section
         className={cn("flex flex-row flex-wrap items-center gap-2", "p-2")}
       >
-        <BackToLobbyButton />
         <div className="flex flex-col">
           <h1 className="font-bold text-lg">Worlds</h1>
           <h2 className="font-light">
@@ -606,6 +598,6 @@ export default function GameWorldsView(): ReactElement {
           HeaderButtons={RefreshButton}
         />
       </section>
-    </main>
+    </div>
   );
 }

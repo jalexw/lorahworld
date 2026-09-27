@@ -1,0 +1,47 @@
+"use client";
+
+import type { ReactElement } from "react";
+import { cn } from "@schemavaults/ui";
+import type { IChatMessage } from "@/stores/useChatStore";
+
+function formatChatTimestamp(receivedAt: number): string {
+  return new Date(receivedAt).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export interface ChatPanelMessageLineProps {
+  message: IChatMessage;
+  /** Whether the local player sent it, to pick their own lines out. */
+  isSelf: boolean;
+}
+
+/** One line of the lobby's chat panel: a timestamp, then the message. */
+export default function ChatPanelMessageLine({
+  message,
+  isSelf,
+}: ChatPanelMessageLineProps): ReactElement {
+  return (
+    <li className="flex flex-row items-baseline gap-2 text-sm">
+      <time
+        dateTime={new Date(message.received_at).toISOString()}
+        className="shrink-0 font-mono text-xs text-muted-foreground"
+      >
+        {formatChatTimestamp(message.received_at)}
+      </time>
+      {message.kind === "player" ? (
+        <p className="min-w-0 break-words">
+          <span className={cn("font-semibold", isSelf && "text-primary")}>
+            {`<${message.character_name}>`}
+          </span>{" "}
+          {message.text}
+        </p>
+      ) : (
+        <p className="min-w-0 break-words italic text-muted-foreground">
+          {message.text}
+        </p>
+      )}
+    </li>
+  );
+}

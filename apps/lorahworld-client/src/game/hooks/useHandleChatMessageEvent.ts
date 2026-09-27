@@ -5,7 +5,12 @@ import { useGameServerConnectionRef } from "@/game/hooks/useGameServerConnection
 import type { AnnounceChatMessageEvent } from "@lorahworld/common/SocketEvents";
 import useChatStore from "@/stores/useChatStore";
 
-/** Appends chat messages broadcast by the server to the chat store. */
+/**
+ * Appends chat messages broadcast by the server to the chat store. Mounted
+ * once per connection by the `/game` layout's `GameServerChatWatcher` (not by
+ * `GameLogicProvider`), so the lobby's chat panel fills up before the player
+ * joins a world and the in-game overlay continues the same history.
+ */
 function useHandleChatMessageEvent(): void {
   const connectionRef = useGameServerConnectionRef();
 

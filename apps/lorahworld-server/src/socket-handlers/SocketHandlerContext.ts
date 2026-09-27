@@ -1,0 +1,61 @@
+// SocketHandlerContext.ts
+//
+// What every socket event handler is built from: the server-wide
+// dependencies handed to setupConnectionHandlers once at boot, plus the
+// socket that just connected.
+
+import type { Socket } from "socket.io";
+import type {
+  ClientToServerEvents,
+  ServerToClientEvents,
+} from "@lorahworld/common/SocketEvents";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import type LorahworldServer from "@/lorahworld-server";
+import type { WorldManager } from "@/world/WorldManager";
+import type { ICharacterStore } from "@/characters/ICharacterStore";
+import type { IAdminStore } from "@/admin/IAdminStore";
+import type { IWorldTimeController } from "@/admin/WorldTimeController";
+import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
+import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
+import type { IWorldInventoryOnDeathController } from "@/admin/WorldInventoryOnDeathController";
+import type { IWorldDeletionController } from "@/admin/WorldDeletionController";
+import type { IWorldSwapController } from "@/world/WorldSwapController";
+import type { IAdminPlayerCommandController } from "@/admin/AdminPlayerCommandController";
+
+/** A connected client, typed with the shared wire protocol. */
+export type TGameServerSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
+
+export interface ISocketHandlerDependencies {
+  server: LorahworldServer;
+  worlds: WorldManager;
+  characters: ICharacterStore;
+  /** Decides who may run privileged commands (e.g. setTime). */
+  admins: IAdminStore;
+  /** Applies the admin setTime command (persistence + live worlds). */
+  worldTime: IWorldTimeController;
+  /** Applies the admin setWeather command (live worlds only). */
+  worldWeather: IWorldWeatherController;
+  /** Applies the admin setMobSpawning command (persistence + live worlds). */
+  worldMobSpawning: IWorldMobSpawningController;
+  /** Applies the admin setInventoryOnDeath command (persistence + live worlds). */
+  worldInventoryOnDeath: IWorldInventoryOnDeathController;
+  /** Applies the admin deleteWorld command (kick + delete + regenerate). */
+  worldDeletion: IWorldDeletionController;
+  /** Applies the admin swapWorld command and gates portal placement. */
+  worldSwap: IWorldSwapController;
+  /** Applies the admin healPlayer / giveItem commands. */
+  adminPlayerCommands: IAdminPlayerCommandController;
+  /** Lists every stored world, for the admin queryWorlds command. */
+  listWorlds: () => Promise<readonly WorldDefinition[]>;
+  /**
+   * Public (wire-safe) config, already stripped of server-only flags — see
+   * toPublicServerConfig in utils/config.ts.
+   */
+  config: LorahworldServerConfig;
+}
+
+/** The dependencies plus the one socket a set of listeners is built for. */
+export interface ISocketHandlerContext extends ISocketHandlerDependencies {
+  socket: TGameServerSocket;
+}

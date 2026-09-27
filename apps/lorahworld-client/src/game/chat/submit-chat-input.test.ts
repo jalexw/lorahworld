@@ -15,10 +15,13 @@ function fakeContext(
 ): ISubmitChatInputContext & {
   sent: SendChatMessageRequest[];
   systemMessages: string[];
+  helpTables: unknown[];
   disconnects: number;
+  clears: number;
 } {
   const sent: SendChatMessageRequest[] = [];
   const systemMessages: string[] = [];
+  const helpTables: unknown[] = [];
   const connection = {
     sendChatMessage: (request: SendChatMessageRequest): void => {
       sent.push(request);
@@ -27,11 +30,20 @@ function fakeContext(
   const context = {
     sent,
     systemMessages,
+    helpTables,
     disconnects: 0,
+    clears: 0,
     connection,
     uid: LOCAL_UID,
+    isAdmin: false,
     addSystemMessage: (text: string): void => {
       systemMessages.push(text);
+    },
+    addCommandHelp: (commands: readonly unknown[]): void => {
+      helpTables.push(commands);
+    },
+    clearHistory: (): void => {
+      context.clears += 1;
     },
     disconnect: (): void => {
       context.disconnects += 1;
@@ -70,9 +82,15 @@ describe("submitChatInput", () => {
     const context = fakeContext({ canSendMessages: false });
     submitChatInput("/help", context);
     expect(context.sent).toHaveLength(0);
-    // /help prints at least the usage line of every registered command.
-    expect(context.systemMessages.length).toBeGreaterThan(0);
-    expect(context.systemMessages.join("\n")).toContain("/help");
+    // /help prints its table through the context's output.
+    expect(context.helpTables).toHaveLength(1);
+  });
+
+  test("/clear uses the context's clearHistory", () => {
+    const context = fakeContext({ canSendMessages: false });
+    submitChatInput("/clear", context);
+    expect(context.clears).toBe(1);
+    expect(context.sent).toHaveLength(0);
   });
 
   test("/exit uses the context's disconnect", () => {

@@ -11,11 +11,14 @@ import { Button, cn, Input, VisuallyHidden } from "@schemavaults/ui";
 import { Send } from "lucide-react";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import useIsActiveUserAdmin from "@/hooks/useIsActiveUserAdmin";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
 import { submitChatInput } from "@/game/chat/submit-chat-input";
+import { chatStoreOutput } from "@/game/chat/chat-store-output";
 import { latestChatMessageId } from "./unread-chat-messages";
+import { scrollTopRevealingNewestMessage } from "./chat-scroll";
 import ChatPanelMessageLine from "./ChatPanelMessageLine";
 
 export interface GameServerChatPanelProps {
@@ -43,17 +46,28 @@ export default function GameServerChatPanel({
   );
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
+  // Decides what /help lists; unknown (null) reads as not an admin.
+  const isAdmin: boolean = useIsActiveUserAdmin() === true;
   const leaveServer = useLeaveGameServer();
   const [value, setValue] = useState<string>("");
   const listRef = useRef<HTMLUListElement>(null);
 
-  // Keep the newest line in view as messages arrive.
+  // Keep the newest line in view as messages arrive (from its top, when it
+  // is taller than the list — the /help table). The list is `relative`, so
+  // a line's offsetTop is measured from it.
   const newestMessageId: number = latestChatMessageId(messages);
   useEffect((): void => {
     const list = listRef.current;
-    if (list) {
-      list.scrollTop = list.scrollHeight;
+    if (!list) {
+      return;
     }
+    const newest: Element | null = list.lastElementChild;
+    list.scrollTop = scrollTopRevealingNewestMessage({
+      scrollHeight: list.scrollHeight,
+      clientHeight: list.clientHeight,
+      newestMessageTop:
+        newest instanceof HTMLElement ? newest.offsetTop : list.scrollHeight,
+    });
   }, [newestMessageId]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -63,9 +77,8 @@ export default function GameServerChatPanel({
     submitChatInput(text, {
       connection: connectionRef.current,
       uid,
-      addSystemMessage: (line: string): void => {
-        useChatStore.getState().addSystemMessage(line);
-      },
+      isAdmin,
+      ...chatStoreOutput(),
       disconnect: leaveServer,
       canSendMessages,
     });
@@ -90,7 +103,7 @@ export default function GameServerChatPanel({
       <ul
         ref={listRef}
         aria-live="polite"
-        className="flex min-h-0 grow flex-col gap-1 overflow-y-auto px-3 py-2"
+        className="relative flex min-h-0 grow flex-col gap-1 overflow-y-auto px-3 py-2"
       >
         {messages.length === 0 ? (
           <li className="text-sm italic text-muted-foreground">

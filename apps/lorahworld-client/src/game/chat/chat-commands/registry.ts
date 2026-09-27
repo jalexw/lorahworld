@@ -1,0 +1,63 @@
+// registry.ts
+//
+// Every chat command, by name. Adding a command is adding its module under
+// commands/ and an entry here: /help lists it from its usage and
+// description, and runChatCommand resolves it (and its aliases) by name.
+
+import type { IChatCommandDefinition } from "./ChatCommandDefinition";
+import { listChatCommandHelp } from "./help-entries";
+import { createHelpChatCommand } from "./commands/help";
+import announce from "./commands/announce";
+import clear from "./commands/clear";
+import exit from "./commands/exit";
+import heal from "./commands/heal";
+import item from "./commands/item";
+import mobs from "./commands/mobs";
+import ondeath from "./commands/ondeath";
+import ping from "./commands/ping";
+import portal from "./commands/portal";
+import suicide from "./commands/suicide";
+import time from "./commands/time";
+import weather from "./commands/weather";
+import world from "./commands/world";
+
+export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
+  help: createHelpChatCommand(() => listChatCommandHelp(CHAT_COMMANDS)),
+  clear,
+  ping,
+  suicide,
+  exit,
+  portal,
+  // Admin only: the server refuses these for everyone else, and /help marks
+  // them.
+  time,
+  weather,
+  mobs,
+  ondeath,
+  world,
+  heal,
+  item,
+  announce,
+};
+
+/**
+ * Every name a command answers to (its own and its aliases) → the command.
+ * An alias colliding with a command name is a programming error.
+ */
+export function indexChatCommandsByName(
+  commands: Readonly<Record<string, IChatCommandDefinition>>,
+): ReadonlyMap<string, IChatCommandDefinition> {
+  const byName = new Map<string, IChatCommandDefinition>();
+  for (const [name, command] of Object.entries(commands)) {
+    for (const alias of [name, ...(command.aliases ?? [])]) {
+      if (byName.has(alias)) {
+        throw new Error(`Chat command name '/${alias}' is registered twice!`);
+      }
+      byName.set(alias, command);
+    }
+  }
+  return byName;
+}
+
+export const CHAT_COMMANDS_BY_NAME: ReadonlyMap<string, IChatCommandDefinition> =
+  indexChatCommandsByName(CHAT_COMMANDS);

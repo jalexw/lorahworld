@@ -2,7 +2,8 @@
 
 import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
-import type { IChatMessage } from "@/stores/useChatStore";
+import { SERVER_MESSAGE_PREFIX, type IChatMessage } from "@/stores/useChatStore";
+import ChatCommandHelpTable from "./ChatCommandHelpTable";
 
 function formatChatTimestamp(receivedAt: number): string {
   return new Date(receivedAt).toLocaleTimeString([], {
@@ -17,7 +18,10 @@ export interface ChatPanelMessageLineProps {
   isSelf: boolean;
 }
 
-/** One line of the lobby's chat panel: a timestamp, then the message. */
+/**
+ * One line of the lobby's chat panel: a timestamp, then the message (or, for
+ * /help, the command reference table).
+ */
 export default function ChatPanelMessageLine({
   message,
   isSelf,
@@ -30,7 +34,21 @@ export default function ChatPanelMessageLine({
       >
         {formatChatTimestamp(message.received_at)}
       </time>
-      {message.kind === "player" ? (
+      {message.kind === "command_help" ? (
+        <ChatCommandHelpTable
+          className="min-w-0 grow"
+          caption={message.text}
+          commands={message.commands ?? []}
+          tone="panel"
+        />
+      ) : message.kind === "server" ? (
+        <p className="min-w-0 break-words">
+          <span className="font-semibold text-amber-600 dark:text-amber-400">
+            {SERVER_MESSAGE_PREFIX}
+          </span>{" "}
+          {message.text}
+        </p>
+      ) : message.kind === "player" ? (
         <p className="min-w-0 break-words">
           <span className={cn("font-semibold", isSelf && "text-primary")}>
             {`<${message.character_name}>`}

@@ -1,6 +1,6 @@
 ---
 name: wiki-docs
-description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, mobs, structures and terrain generators, per-entry anchors and cross-links, the navigation registry, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, or documenting a new item/spell/stat/mob/generator.
+description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, mobs, structures, terrain generators, atmospheres and chat commands, per-entry anchors and cross-links, the navigation registry, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, or documenting a new item/spell/stat/mob/generator/chat command.
 ---
 
 # Wiki (`apps/lorahworld-client/src/app/docs/` + `components/docs/`)
@@ -21,6 +21,7 @@ landing page).
 | `/docs/structures` | `listStructureDefinitions()` — garrison (linked to the mobs), trigger radius, respawn time, footprint, block counts (linked to the items) and the biomes that roll it from `BIOME_STRUCTURE_CHANCES` | `structure-wiki-stats.ts` | `#structure-<id>` |
 | `/docs/terrain-generators` | `listTerrainGenerators()` (display name, description, tuning constants) plus a "Test world generators" section from `listTestWorldTerrainGenerators()` tagged "Test only" with TestWorlds registry stats | `terrain-generator-wiki-stats.ts` | `#terrain-generator-<id>` |
 | `/docs/atmospheres` | `listAtmosphereTypeDefinitions()` (daylight cycle, possible weather and spell length, fog, day/night sky swatches) plus a "Weather conditions" section from `listWeatherConditionDefinitions()` | `atmosphere-wiki-stats.ts` | `#atmosphere-<id>`, `#weather-<id>` |
+| `/docs/chat-commands` | The client's chat command registry (`CHAT_COMMANDS` in `game/chat/chat-commands/registry.ts`) through `listChatCommandHelp` — the same rows `/help` prints — split into "For everyone" and "For admins" by `adminOnly` (all of them, for every reader — unlike `/help`, which hides admin-only commands from non-admins); each card shows the usage (wrapping at `\|` via `components/game-server-chat/ArgumentChoices.tsx`, shared with the `/help` table), who can run it, the required/optional argument count and any aliases | `chat-command-wiki-stats.ts` | `#chat-command-<name>` |
 
 Shared pieces: `docs-article-header.tsx`, `docs-sidebar-nav.tsx`,
 `wiki-stat-list.tsx`, `stat-formatting.ts`, `description.ts`.
@@ -48,6 +49,13 @@ the anchor carries `suppressHydrationWarning` — the label is constant and
 only the href can differ between the server and first client render. The
 FAB is `position="static"` inside the fixed link because the component's
 `asChild` mode cannot wrap a Link (it hands Slot two children).
+
+The chat commands page imports the client command registry into a server
+component. That works because every command module is server-safe at load
+time: the one store a command touches (`/portal`'s
+`usePortalDestinationStore`, a `"use client"` module) is only read inside
+`run`. Keep new commands that way — reach stores and the connection through
+`run`, never at module load.
 
 ## Rules
 

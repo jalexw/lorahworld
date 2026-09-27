@@ -5,17 +5,16 @@
 // anything else goes to the server as a chat message.
 
 import type GameServerConnection from "@/lib/GameServerConnection";
-import { runChatCommand } from "./chat-commands";
+import { runChatCommand, type IChatCommandContext } from "./chat-commands";
 
-export interface ISubmitChatInputContext {
+/**
+ * A chat command's context (uid, where output goes, how to disconnect),
+ * with the connection allowed to be missing and the lobby/in-game switch.
+ */
+export interface ISubmitChatInputContext
+  extends Omit<IChatCommandContext, "connection"> {
   /** The live connection, or null while the socket is not ready. */
   connection: GameServerConnection | null;
-  /** The local player's uid, for requests the wire schema stamps it on. */
-  uid: string;
-  /** Print a line only the local player sees. */
-  addSystemMessage: (text: string) => void;
-  /** Close the connection and leave the server (the `/exit` command). */
-  disconnect: () => void;
   /**
    * Whether plain (non-command) messages can be sent from here. The server
    * attributes chat to the character the sender joined their world with, so
@@ -44,17 +43,17 @@ export function submitChatInput(
   if (!text) {
     return;
   }
-  const { connection, uid, addSystemMessage, disconnect } = context;
+  const { connection, canSendMessages, ...commandContext } = context;
   if (!connection) {
-    addSystemMessage(CHAT_NOT_CONNECTED_MESSAGE);
+    commandContext.addSystemMessage(CHAT_NOT_CONNECTED_MESSAGE);
     return;
   }
   if (text.startsWith("/")) {
-    runChatCommand(text, { connection, uid, addSystemMessage, disconnect });
+    runChatCommand(text, { ...commandContext, connection });
     return;
   }
-  if (!context.canSendMessages) {
-    addSystemMessage(CHAT_JOIN_TO_SEND_MESSAGE);
+  if (!canSendMessages) {
+    commandContext.addSystemMessage(CHAT_JOIN_TO_SEND_MESSAGE);
     return;
   }
   connection.sendChatMessage({ type: "sendChatMessage", message: text });

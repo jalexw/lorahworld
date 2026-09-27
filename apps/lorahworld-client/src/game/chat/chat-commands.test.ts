@@ -2,11 +2,18 @@ import type { SetInventoryOnDeathResponse } from "@lorahworld/common/SocketEvent
 import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import {
+  CHAT_COMMANDS,
+  filterChatCommandHelpForViewer,
+  indexChatCommandsByName,
+  listChatCommandHelp,
   parseChatCommandInput,
   parseDaylightCycleArgument,
   parseGiveItemArguments,
   runChatCommand,
+  usageArguments,
   type IChatCommandContext,
+  type IChatCommandDefinition,
+  type IChatCommandHelpEntry,
 } from "./chat-commands";
 import {
   GIVE_ITEM_MAX_QUANTITY,
@@ -19,6 +26,8 @@ import {
   type SetWeatherResponse,
   type SetMobSpawningResponse,
   type SwapWorldResponse,
+  type SendServerAnnouncementRequest,
+  type SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 import {
@@ -34,19 +43,36 @@ const LOCAL_UID = "11111111-1111-4111-8111-111111111111";
 
 function fakeContext(
   connection: Partial<GameServerConnection> = {},
-): IChatCommandContext & { systemMessages: string[]; disconnects: number } {
+  { isAdmin = false }: { isAdmin?: boolean } = {},
+): IChatCommandContext & {
+  systemMessages: string[];
+  /** Each /help table printed, as its rows. */
+  helpTables: (readonly IChatCommandHelpEntry[])[];
+  disconnects: number;
+  clears: number;
+} {
   const systemMessages: string[] = [];
+  const helpTables: (readonly IChatCommandHelpEntry[])[] = [];
   const context = {
     connection: connection as GameServerConnection,
     uid: LOCAL_UID,
+    isAdmin,
     addSystemMessage: (text: string): void => {
       systemMessages.push(text);
+    },
+    addCommandHelp: (commands: readonly IChatCommandHelpEntry[]): void => {
+      helpTables.push(commands);
+    },
+    clearHistory: (): void => {
+      context.clears += 1;
     },
     disconnect: (): void => {
       context.disconnects += 1;
     },
     systemMessages,
+    helpTables,
     disconnects: 0,
+    clears: 0,
   };
   return context;
 }
@@ -108,41 +134,167 @@ describe("runChatCommand", () => {
 });
 
 describe("/help", () => {
-  test("lists every registered command with usage and description", () => {
+  test("prints one table listing every registered command for an admin, alphabetically", () => {
     // The empty connection stub also proves /help never talks to the server.
-    const context = fakeContext();
+    const context = fakeContext({}, { isAdmin: true });
     runChatCommand("/help", context);
 
-    expect(context.systemMessages[0]).toBe("Available commands:");
-    const lines: string[] = context.systemMessages.slice(1);
-    // One line per command, alphabetical, each "usage — description".
-    expect(lines.map((line) => line.split(" ")[0])).toEqual([
-      "/exit",
-      "/heal",
-      "/help",
-      "/item",
-      "/mobs",
-      "/ondeath",
-      "/ping",
-      "/portal",
-      "/suicide",
-      "/time",
-      "/weather",
-      "/world",
+    expect(context.systemMessages).toEqual([]);
+    expect(context.helpTables).toHaveLength(1);
+    expect(context.helpTables[0]!.map((entry) => entry.name)).toEqual([
+      "announce",
+      "clear",
+      "exit",
+      "heal",
+      "help",
+      "item",
+      "mobs",
+      "ondeath",
+      "ping",
+      "portal",
+      "suicide",
+      "time",
+      "weather",
+      "world",
     ]);
-    for (const line of lines) {
-      expect(line).toContain(" — ");
+    for (const entry of context.helpTables[0]!) {
+      expect(entry.description.length).toBeGreaterThan(0);
     }
   });
 
-  test("prints a command's aliases on its own line instead of as entries", () => {
+  test("marks the admin-only commands for an admin", () => {
+    const context = fakeContext({}, { isAdmin: true });
+    runChatCommand("/help", context);
+    const adminOnly: string[] = context.helpTables[0]!
+      .filter((entry) => entry.adminOnly)
+      .map((entry) => entry.name);
+    expect(adminOnly).toEqual([
+      "announce",
+      "heal",
+      "item",
+      "mobs",
+      "ondeath",
+      "time",
+      "weather",
+      "world",
+    ]);
+  });
+
+  test("lists a command's aliases on its own row instead of as rows", () => {
     const context = fakeContext();
     runChatCommand("/help", context);
-    const lines: string[] = context.systemMessages.slice(1);
-    expect(lines.find((line) => line.startsWith("/exit "))).toBe(
-      "/exit (alias: /disconnect) — Disconnect from the game server.",
-    );
-    expect(lines.some((line) => line.startsWith("/disconnect"))).toBeFalse();
+    const rows = context.helpTables[0]!;
+    expect(rows.find((entry) => entry.name === "exit")).toEqual({
+      name: "exit",
+      arguments: "",
+      description: "Disconnect from the game server.",
+      aliases: ["disconnect"],
+      adminOnly: false,
+    });
+    expect(rows.some((entry) => entry.name === "disconnect")).toBeFalse();
+  });
+
+  test("leaves the admin-only commands out for everyone else", () => {
+    const context = fakeContext();
+    runChatCommand("/help", context);
+    expect(context.helpTables).toHaveLength(1);
+    expect(context.helpTables[0]!.map((entry) => entry.name)).toEqual([
+      "clear",
+      "exit",
+      "help",
+      "ping",
+      "portal",
+      "suicide",
+    ]);
+    expect(context.helpTables[0]!.some((entry) => entry.adminOnly)).toBeFalse();
+  });
+
+  test("separates each command's arguments from its name", () => {
+    const context = fakeContext({}, { isAdmin: true });
+    runChatCommand("/help", context);
+    const item = context.helpTables[0]!.find((entry) => entry.name === "item");
+    expect(item?.arguments).toBe("<item> [quantity] [player]");
+  });
+});
+
+describe("filterChatCommandHelpForViewer", () => {
+  const rows: IChatCommandHelpEntry[] = [
+    { name: "ping", arguments: "", description: "Ping.", aliases: [], adminOnly: false },
+    { name: "time", arguments: "<t>", description: "Time.", aliases: [], adminOnly: true },
+  ];
+
+  test("keeps every row for an admin", () => {
+    expect(filterChatCommandHelpForViewer(rows, true)).toEqual(rows);
+  });
+
+  test("drops admin-only rows for everyone else", () => {
+    expect(
+      filterChatCommandHelpForViewer(rows, false).map((row) => row.name),
+    ).toEqual(["ping"]);
+  });
+});
+
+describe("listChatCommandHelp", () => {
+  const noop = (): void => {};
+
+  test("defaults the optional fields", () => {
+    const commands: Record<string, IChatCommandDefinition> = {
+      zap: { usage: "/zap <target>", description: "Zap.", run: noop },
+    };
+    expect(listChatCommandHelp(commands)).toEqual([
+      {
+        name: "zap",
+        arguments: "<target>",
+        description: "Zap.",
+        aliases: [],
+        adminOnly: false,
+      },
+    ]);
+  });
+
+  test("every registered command's usage starts with its own name", () => {
+    for (const [name, command] of Object.entries(CHAT_COMMANDS)) {
+      expect(() => usageArguments(name, command.usage)).not.toThrow();
+    }
+  });
+
+  test("refuses a usage that names a different command", () => {
+    expect(() => usageArguments("time", "/timer <x>")).toThrow();
+    expect(() => usageArguments("time", "/weather")).toThrow();
+  });
+});
+
+describe("indexChatCommandsByName", () => {
+  const noop = (): void => {};
+
+  test("resolves names and aliases to the same command", () => {
+    const exit: IChatCommandDefinition = {
+      usage: "/exit",
+      description: "Leave.",
+      aliases: ["quit"],
+      run: noop,
+    };
+    const byName = indexChatCommandsByName({ exit });
+    expect(byName.get("exit")).toBe(exit);
+    expect(byName.get("quit")).toBe(exit);
+  });
+
+  test("refuses an alias that collides with another command", () => {
+    expect(() =>
+      indexChatCommandsByName({
+        exit: { usage: "/exit", description: "Leave.", aliases: ["help"], run: noop },
+        help: { usage: "/help", description: "Help.", run: noop },
+      }),
+    ).toThrow("registered twice");
+  });
+});
+
+describe("/clear", () => {
+  test("clears the local chat history without talking to the server", () => {
+    const context = fakeContext();
+    runChatCommand("/clear", context);
+    expect(context.clears).toBe(1);
+    expect(context.systemMessages).toEqual([]);
   });
 });
 
@@ -885,5 +1037,84 @@ describe("/ondeath", () => {
     await flush();
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("drop_some");
+  });
+});
+
+describe("/announce", () => {
+  function announceContext(
+    answer: () => Promise<SendServerAnnouncementResponse>,
+  ): ReturnType<typeof fakeContext> & {
+    requests: SendServerAnnouncementRequest[];
+  } {
+    const requests: SendServerAnnouncementRequest[] = [];
+    const context = fakeContext({
+      sendServerAnnouncement: (
+        request: SendServerAnnouncementRequest,
+      ): Promise<SendServerAnnouncementResponse> => {
+        requests.push(request);
+        return answer();
+      },
+    });
+    return { ...context, requests };
+  }
+
+  test("sends the rest of the line and reports how many players it reached", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({ ok: true, recipients: 3 }),
+    );
+    runChatCommand("/announce Server restarts in 5 minutes!", context);
+    await flush();
+    expect(context.requests).toEqual([
+      { message: "Server restarts in 5 minutes!" },
+    ]);
+    expect(context.systemMessages).toEqual(["Announced to 3 players."]);
+  });
+
+  test("says 'player' for a single recipient", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({ ok: true, recipients: 1 }),
+    );
+    runChatCommand("/announce hi", context);
+    await flush();
+    expect(context.systemMessages).toEqual(["Announced to 1 player."]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({
+        ok: false,
+        reason: "Only admins can make announcements.",
+      }),
+    );
+    runChatCommand("/announce hi", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not announce: Only admins can make announcements.",
+    ]);
+  });
+
+  test("explains itself without a message and asks nothing of the server", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({ ok: true, recipients: 0 }),
+    );
+    runChatCommand("/announce", context);
+    runChatCommand("/announce    ", context);
+    await flush();
+    expect(context.requests).toHaveLength(0);
+    expect(context.systemMessages).toEqual([
+      "Usage: /announce <message>",
+      "Usage: /announce <message>",
+    ]);
+  });
+
+  test("reports a server that never answers", async () => {
+    const context = announceContext(() =>
+      Promise.reject(new Error("No response from the server within 5000ms.")),
+    );
+    runChatCommand("/announce hi", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Announcing failed: No response from the server within 5000ms.",
+    ]);
   });
 });

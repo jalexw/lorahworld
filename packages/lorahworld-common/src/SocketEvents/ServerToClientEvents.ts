@@ -21,6 +21,7 @@ import type { AnnounceCharacterUpdatedEvent } from "./AnnounceCharacterUpdatedEv
 import type { AnnounceCharacterDeletedEvent } from "./AnnounceCharacterDeletedEvent";
 import type { AnnounceCharacterActionRejectedEvent } from "./AnnounceCharacterActionRejectedEvent";
 import type { AnnounceChatMessageEvent } from "./AnnounceChatMessageEvent";
+import type { AnnounceServerMessageEvent } from "./AnnounceServerMessageEvent";
 import type { AnnounceMobStateEvent } from "./AnnounceMobStateEvent";
 import type { AnnounceMobDespawnedEvent } from "./AnnounceMobDespawnedEvent";
 import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawnedEvent";
@@ -77,6 +78,12 @@ export interface ServerToClientEvents {
   serverPlayerList: (event: AnnounceServerPlayerListEvent) => void;
   worldPlayerList: (event: AnnounceWorldPlayerListEvent) => void;
   chatMessage: (event: AnnounceChatMessageEvent) => void;
+  /**
+   * A message from the server itself rather than from a player (e.g. an
+   * admin's announcement), sent to every connected socket, lobby included.
+   * Clients show it in the chat prefixed with "[SERVER]".
+   */
+  serverMessage: (event: AnnounceServerMessageEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;
   /**
    * Sent to every socket in a world's room when an admin deletes that world.

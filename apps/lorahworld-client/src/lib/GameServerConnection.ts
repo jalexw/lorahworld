@@ -27,6 +27,8 @@ import type {
   HealPlayerResponse,
   GiveItemRequest,
   GiveItemResponse,
+  SendServerAnnouncementRequest,
+  SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
@@ -556,6 +558,35 @@ class GameServerConnection {
           "giveItem",
           request,
           (err: Error | null, response: GiveItemResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: send a message to every connected player as a
+   * `serverMessage` (the chat's `/announce`). Resolves with the server's
+   * acknowledgement — how many players it reached, or a refusal with a
+   * reason — and rejects if none arrives within `timeoutMs`.
+   */
+  public sendServerAnnouncement(
+    request: SendServerAnnouncementRequest,
+    timeoutMs: number,
+  ): Promise<SendServerAnnouncementResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "sendServerAnnouncement",
+          request,
+          (err: Error | null, response: SendServerAnnouncementResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

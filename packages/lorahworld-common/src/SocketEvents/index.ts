@@ -60,6 +60,16 @@ export type { SendChatMessageRequest } from './SendChatMessageRequest';
 
 export { createAnnounceChatMessageEventSchema } from './AnnounceChatMessageEvent';
 export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';
+export { createAnnounceServerMessageEventSchema } from './AnnounceServerMessageEvent';
+export type { AnnounceServerMessageEvent } from './AnnounceServerMessageEvent';
+export {
+  createSendServerAnnouncementRequestSchema,
+  createSendServerAnnouncementResponseSchema,
+} from './SendServerAnnouncementRequest';
+export type {
+  SendServerAnnouncementRequest,
+  SendServerAnnouncementResponse,
+} from './SendServerAnnouncementRequest';
 
 export { createMeleeAttackRequestSchema } from './MeleeAttackRequest';
 export type { MeleeAttackRequest } from './MeleeAttackRequest';

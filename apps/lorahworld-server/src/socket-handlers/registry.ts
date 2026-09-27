@@ -1,0 +1,78 @@
+// registry.ts
+//
+// Every client event the server listens for → the module that handles it.
+// The record is typed against ClientToServerEvents, so a new wire event
+// without an entry here (or a listener with the wrong signature) fails to
+// compile. Adding an event is: write its handler module, add it below.
+
+import type { TSocketEventHandlerRegistry } from "./SocketEventHandler";
+// Connection and lobby
+import queryServerConfig from "./server-info/queryServerConfig";
+import queryServerPlayerList from "./server-info/queryServerPlayerList";
+import playerJoin from "./session/playerJoin";
+import playerLeave from "./session/playerLeave";
+// Characters (need the database, so decided on the main thread)
+import queryMyCharacters from "./characters/queryMyCharacters";
+import createCharacter from "./characters/createCharacter";
+import updateCharacterAppearance from "./characters/updateCharacterAppearance";
+import deleteCharacter from "./characters/deleteCharacter";
+// Gameplay inputs, forwarded into the socket's world
+import playerMove from "./world-inputs/playerMove";
+import meleeAttack from "./world-inputs/meleeAttack";
+import castSpell from "./world-inputs/castSpell";
+import placeBlock from "./world-inputs/placeBlock";
+import startBreakingBlock from "./world-inputs/startBreakingBlock";
+import stopBreakingBlock from "./world-inputs/stopBreakingBlock";
+import moveInventoryItem from "./world-inputs/moveInventoryItem";
+import dropInventoryItem from "./world-inputs/dropInventoryItem";
+import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
+import suicide from "./world-inputs/suicide";
+import queryTerrain from "./world-inputs/queryTerrain";
+// Chat
+import sendChatMessage from "./chat/sendChatMessage";
+import chatPing from "./chat/chatPing";
+// Acknowledged admin commands
+import setTime from "./admin/setTime";
+import setWeather from "./admin/setWeather";
+import setMobSpawning from "./admin/setMobSpawning";
+import setInventoryOnDeath from "./admin/setInventoryOnDeath";
+import queryWorlds from "./admin/queryWorlds";
+import deleteWorld from "./admin/deleteWorld";
+import swapWorld from "./admin/swapWorld";
+import healPlayer from "./admin/healPlayer";
+import giveItem from "./admin/giveItem";
+
+export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
+  queryServerConfig,
+  queryServerPlayerList,
+  playerJoin,
+  playerLeave,
+  queryMyCharacters,
+  createCharacter,
+  updateCharacterAppearance,
+  deleteCharacter,
+  playerMove,
+  meleeAttack,
+  castSpell,
+  placeBlock,
+  startBreakingBlock,
+  stopBreakingBlock,
+  moveInventoryItem,
+  dropInventoryItem,
+  consumeInventoryItem,
+  suicide,
+  queryTerrain,
+  sendChatMessage,
+  chatPing,
+  setTime,
+  setWeather,
+  setMobSpawning,
+  setInventoryOnDeath,
+  queryWorlds,
+  deleteWorld,
+  swapWorld,
+  healPlayer,
+  giveItem,
+};
+
+export default SOCKET_EVENT_HANDLERS;

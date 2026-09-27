@@ -41,7 +41,7 @@ Tuning is all in `BlockType.ts` (hardness, material) and the item registry (mini
 
 `placeBlock` / `startBreakingBlock` / `stopBreakingBlock` are discrete inputs
 like combat actions (see the `socket-events` skill): validated and
-uid-stamped in `setup-connection-handlers.ts` / `WorldManager`, queued into
+uid-stamped in `socket-handlers/world-inputs/*` / `WorldManager`, queued into
 the game loop, resolved by the builder, and the drained edit log becomes
 `blockPlaced` / `blockBroken` / `blockBreakingStarted` /
 `blockBreakingStopped` events plus (placements and breaks only)

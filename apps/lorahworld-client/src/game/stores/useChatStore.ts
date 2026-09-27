@@ -1,6 +1,12 @@
 import { create } from "zustand";
+import type { IChatCommandHelpEntry } from "@/game/chat/chat-commands/help-entries";
 
-export type ChatMessageKind = "player" | "system";
+/**
+ * `player`: a message someone said. `system`: a line only the local player
+ * sees (a command's result). `command_help`: the /help command reference,
+ * rendered as a table rather than as text.
+ */
+export type ChatMessageKind = "player" | "system" | "command_help";
 
 export interface IChatMessage {
   id: number;
@@ -11,7 +17,10 @@ export interface IChatMessage {
   character_id?: string;
   /** Character name shown before the message (player messages only). */
   character_name?: string;
+  /** The message; for command_help, the table's caption. */
   text: string;
+  /** The rows of the command reference (command_help messages only). */
+  commands?: readonly IChatCommandHelpEntry[];
   /** Client clock (Date.now()) when the message was added. */
   received_at: number;
 }
@@ -35,7 +44,14 @@ export interface IChatStore {
     text: string;
   }) => void;
   addSystemMessage: (text: string) => void;
+  /** Add the /help command reference table. */
+  addCommandHelp: (commands: readonly IChatCommandHelpEntry[]) => void;
+  /** Forget every message (the /clear command); only this client's copy. */
+  clearMessages: () => void;
 }
+
+/** Caption of the /help table (and its text wherever it is read as text). */
+export const COMMAND_HELP_CAPTION = "Available commands" as const satisfies string;
 
 let nextMessageId: number = 1;
 
@@ -72,6 +88,15 @@ const useChatStore = create<IChatStore>((set) => ({
     set((state) => ({
       messages: appendMessage(state.messages, { kind: "system", text }),
     })),
+  addCommandHelp: (commands: readonly IChatCommandHelpEntry[]) =>
+    set((state) => ({
+      messages: appendMessage(state.messages, {
+        kind: "command_help",
+        text: COMMAND_HELP_CAPTION,
+        commands,
+      }),
+    })),
+  clearMessages: () => set({ messages: [] }),
 }));
 
 export default useChatStore;

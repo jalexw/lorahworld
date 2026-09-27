@@ -14,6 +14,8 @@ import useChatOpenKeyBindings from "@/game/controls/useChatOpenKeyBindings";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import { submitChatInput } from "@/game/chat/submit-chat-input";
+import { chatStoreOutput } from "@/game/chat/chat-store-output";
+import ChatCommandHelpTable from "@/components/game-server-chat/ChatCommandHelpTable";
 
 /** How long a message stays on screen while the chat input is closed. */
 const MESSAGE_VISIBLE_MS = 10_000;
@@ -74,12 +76,27 @@ function ChatMessageLine({
   return (
     <div
       className={cn(
-        "w-fit max-w-full break-words rounded-sm bg-black/50 px-2 py-0.5 text-sm text-white",
+        "max-w-full break-words rounded-sm bg-black/50 px-2 py-0.5 text-sm text-white",
+        // The /help table takes the chat's full width (lines hug their text)
+        // and scrolls rather than running off the top of a short screen —
+        // scrollable while the chat is open and the pointer is free.
+        message.kind === "command_help"
+          ? cn(
+              "w-full overflow-y-auto py-1 max-h-[calc(100vh-12rem)]",
+              open && "pointer-events-auto",
+            )
+          : "w-fit",
         "transition-opacity duration-1000",
         fading ? "opacity-0" : "opacity-100",
       )}
     >
-      {message.kind === "player" ? (
+      {message.kind === "command_help" ? (
+        <ChatCommandHelpTable
+          caption={message.text}
+          commands={message.commands ?? []}
+          tone="overlay"
+        />
+      ) : message.kind === "player" ? (
         <>
           <span className="font-semibold">{`<${message.character_name}>`}</span>{" "}
           {message.text}
@@ -122,9 +139,7 @@ export function ChatOverlay(): ReactElement {
     submitChatInput(value, {
       connection: connectionRef.current,
       uid,
-      addSystemMessage: (line: string): void => {
-        useChatStore.getState().addSystemMessage(line);
-      },
+      ...chatStoreOutput(),
       // Same exit as the sidebar's "Leave Server" button: drop the socket
       // and go back to the connect page.
       disconnect: leaveServer,

@@ -11,7 +11,7 @@ description: How the Lorahworld game server is put together — world workers an
 main thread: lorahworld-server.ts ── Socket.IO + Postgres + WorldManager
    ├─ setup-game-server-password-middleware.ts   (runs first)
    ├─ setup-auth-middleware.ts / setup-insecure-dev-auth-middleware.ts
-   ├─ setup-connection-handlers.ts               (socket.on per event)
+   ├─ setup-connection-handlers.ts               (attaches socket-handlers/registry.ts: one module per event)
    └─ world/WorldManager.ts ──▶ world/WorldHandle.ts ──▶ world/world.worker.ts (one per world)
                                                         └─ game-loop/GameLoop (ticks)
 ```

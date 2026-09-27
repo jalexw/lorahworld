@@ -5,3 +5,8 @@ export {
   countUnreadChatMessages,
   latestChatMessageId,
 } from "./unread-chat-messages";
+export { default as ChatCommandHelpTable } from "./ChatCommandHelpTable";
+export type {
+  ChatCommandHelpTableProps,
+  ChatCommandHelpTableTone,
+} from "./ChatCommandHelpTable";

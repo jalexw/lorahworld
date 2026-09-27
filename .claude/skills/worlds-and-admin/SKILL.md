@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /world) and their acknowledged socket commands, the player chat commands (/suicide, /exit alias /disconnect) and chat command aliases, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /world) and their acknowledged socket commands, the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -197,7 +197,7 @@ gating that matters is the server's — pages just render its refusal).
 Admin socket commands all take an `ack` (see the `socket-events` skill) and
 the chat prints the server's real outcome, including refusals:
 
-| Chat command (`game/chat/chat-commands.ts`) | Socket command | Server |
+| Chat command (`game/chat/chat-commands/commands/`) | Socket command | Server |
 | --- | --- | --- |
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
 | `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
@@ -209,6 +209,9 @@ the chat prints the server's real outcome, including refusals:
 | (`/game/worlds` page) | `queryWorlds`, `deleteWorld` | `WorldManager`, `admin/WorldDeletionController.ts` |
 | `/portal <id\|clear>` (client-local) | — | sets `game/stores/usePortalDestinationStore.ts` |
 
+Each socket command's handler is `socket-handlers/admin/<command>.ts` in the
+server (e.g. `setTime.ts`), which calls the controller in the last column.
+
 Player commands (no admin gating) live in the same registry: `/suicide` →
 the fire-and-forget `suicide` event (`WorldManager.suicide` stamps the uid,
 the loop's `applySuicide` kills the player outright, unmitigated by Defense,
@@ -218,7 +221,27 @@ and the ordinary respawn flow takes over — see the `combat-and-mobs` skill);
 and routes to `/connect` — `hooks/useLeaveGameServer.ts`, the same flow as
 the dashboard sidebar's "Leave Server" button. A
 command's `aliases` are resolved by `runChatCommand` and printed on the
-command's own `/help` line rather than as separate entries.
+command's own `/help` row rather than as separate entries. `/clear` is
+client-local too: it empties this client's chat history (`useChatStore`'s
+`clearMessages`), nobody else's.
+
+**The chat command registry.** `game/chat/chat-commands.ts` is a barrel over
+`game/chat/chat-commands/`: one module per command in `commands/`,
+assembled by `registry.ts` (`CHAT_COMMANDS`, and `CHAT_COMMANDS_BY_NAME`
+with the aliases), shared argument parsers in `arguments.ts`, and
+`acknowledged-command.ts`'s `reportAcknowledgement`, which prints an
+acknowledged request's success line, the server's refusal ("Could not …:
+reason") or the request failing. A command marked `adminOnly` is one the
+server refuses for non-admins; the flag is what `/help` marks it with (the
+server still does the gating). `/help` does not print lines: it hands
+`listChatCommandHelp(CHAT_COMMANDS)` (`help-entries.ts`: name, arguments
+split off the usage, description, aliases, `adminOnly`) to the context's
+`addCommandHelp`, which stores one `command_help` chat message;
+`components/game-server-chat/ChatCommandHelpTable.tsx` renders it as a
+table — admin-only commands in red with an "Admin" badge — in both the
+lobby panel (`ChatPanelMessageLine`) and the in-game overlay
+(`ChatOverlay`). Both chat inputs bind their output to the store through
+`game/chat/chat-store-output.ts`.
 
 Player-targeted commands resolve the target on the main thread
 (`WorldManager.findConnectedPlayer`: the requester when omitted, else a
@@ -313,6 +336,6 @@ and `AdminPlayerCommands.test.ts`.
 ## Adding an admin command
 
 1. Request/response types + schema in `SocketEvents/`, signature with `ack` in `ClientToServerEvents.ts`.
-2. Gate on `IAdminStore.isAdmin` in `setup-connection-handlers.ts`; put DB work in an `admin/*Controller.ts`.
+2. Add a handler module in `apps/lorahworld-server/src/socket-handlers/admin/` built with `createAdminCommandHandler` (it does the ack splitting, auth, schema and `IAdminStore.isAdmin` gating — the module states the request shape, reasons and `run`) and register it in `socket-handlers/registry.ts`; put DB work in an `admin/*Controller.ts`.
 3. If the effect lives in a world: add a `TAdminPlayerCommand` variant (`GameState/admin-player-commands.ts`), resolve it in `apply-admin-player-commands.ts` with a failure-code result, and phrase the codes in `AdminPlayerCommandController.ts`.
-4. Add the chat command in `game/chat/chat-commands.ts`, printing the acknowledgement.
+4. Add the chat command as a module in `game/chat/chat-commands/commands/` (marked `adminOnly: true`, printing the acknowledgement with `reportAcknowledgement`) and register it in `chat-commands/registry.ts`.

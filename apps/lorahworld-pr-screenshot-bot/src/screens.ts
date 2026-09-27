@@ -16,7 +16,7 @@ export const SCREENS = [
     id: "game-lobby",
     title: "Game Lobby",
     description:
-      "`/game/lobby` — server info announced over the socket, connected player list, and character creation/selection.",
+      "`/game/lobby` — inside the dashboard layout (sidebar navigation, server chat in the top bar): server info announced over the socket, connected player list, character creation/selection, and the server chat panel.",
   },
   {
     id: "spawn-area-third-person",

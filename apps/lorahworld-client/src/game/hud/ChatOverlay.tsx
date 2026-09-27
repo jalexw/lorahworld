@@ -6,14 +6,14 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 import { cn } from "@schemavaults/ui";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
 import useChatOpenKeyBindings from "@/game/controls/useChatOpenKeyBindings";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
-import { runChatCommand } from "@/game/chat/chat-commands";
+import useLeaveGameServer from "@/hooks/useLeaveGameServer";
+import { submitChatInput } from "@/game/chat/submit-chat-input";
 
 /** How long a message stays on screen while the chat input is closed. */
 const MESSAGE_VISIBLE_MS = 10_000;
@@ -102,7 +102,7 @@ export function ChatOverlay(): ReactElement {
 
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
-  const router = useRouter();
+  const leaveServer = useLeaveGameServer();
   const messages = useChatStore((state) => state.messages);
   const open = useChatStore((state) => state.open);
   const draft = useChatStore((state) => state.draft);
@@ -118,34 +118,19 @@ export function ChatOverlay(): ReactElement {
   const now: number = useNowWhileMessagesFading(open, messages);
 
   function submit(): void {
-    const text: string = value.trim();
     closeChat();
-    if (!text) {
-      return;
-    }
-    const addSystemMessage = (line: string): void => {
-      useChatStore.getState().addSystemMessage(line);
-    };
-    const connection = connectionRef.current;
-    if (!connection) {
-      addSystemMessage("Not connected to the game server.");
-      return;
-    }
-    if (text.startsWith("/")) {
-      runChatCommand(text, {
-        connection,
-        uid,
-        addSystemMessage,
-        // Same exit as the lobby's disconnect button: drop the socket and
-        // go back to the connect page
-        disconnect: (): void => {
-          connection.disconnect();
-          router.push("/connect");
-        },
-      });
-      return;
-    }
-    connection.sendChatMessage({ type: "sendChatMessage", message: text });
+    submitChatInput(value, {
+      connection: connectionRef.current,
+      uid,
+      addSystemMessage: (line: string): void => {
+        useChatStore.getState().addSystemMessage(line);
+      },
+      // Same exit as the sidebar's "Leave Server" button: drop the socket
+      // and go back to the connect page.
+      disconnect: leaveServer,
+      // In-game, the player has joined a world, so the server relays chat.
+      canSendMessages: true,
+    });
   }
 
   const visibleMessages: readonly IChatMessage[] = messages.slice(

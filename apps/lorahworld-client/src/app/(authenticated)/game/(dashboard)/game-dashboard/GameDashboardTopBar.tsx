@@ -1,0 +1,37 @@
+"use client";
+
+import type { ReactElement } from "react";
+import { usePathname } from "next/navigation";
+import type { CustomizableDashboardLayoutComponent } from "@schemavaults/ui";
+import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import useGameServerConfig from "@/hooks/useGameServerConfig";
+import { GameServerChatSheet } from "@/components/game-server-chat";
+import { resolveGameDashboardPageTitle } from "./game-dashboard-sidebar-items";
+
+// Both are declared at module scope so the layout sees a stable component
+// identity across renders (a component created inside the layout's render
+// would remount on every navigation).
+
+/** The top bar's title: the current lobby page, with the server's name under it. */
+export const GameDashboardTopBarTitle: CustomizableDashboardLayoutComponent =
+  function GameDashboardTopBarTitle(): ReactElement {
+    const pathname: string = usePathname();
+    const config: LorahworldServerConfig | null = useGameServerConfig();
+    const title: string = resolveGameDashboardPageTitle(pathname) ?? "Lorahworld";
+    return (
+      <div className="flex min-w-0 flex-col leading-tight">
+        <h2 className="truncate text-lg font-bold">{title}</h2>
+        {config && (
+          <p className="truncate text-xs font-light text-muted-foreground">
+            {config.server_name}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+/** The top bar's buttons: the server chat, reachable from every lobby page. */
+export const GameDashboardTopBarButtons: CustomizableDashboardLayoutComponent =
+  function GameDashboardTopBarButtons(): ReactElement {
+    return <GameServerChatSheet />;
+  };

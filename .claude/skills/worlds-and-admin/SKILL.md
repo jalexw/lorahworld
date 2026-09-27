@@ -215,7 +215,8 @@ the loop's `applySuicide` kills the player outright, unmitigated by Defense,
 and the ordinary respawn flow takes over — see the `combat-and-mobs` skill);
 `/exit` (alias `/disconnect`) is client-local: the chat context's
 `disconnect()` closes the socket (the server treats it as a `playerLeave`)
-and routes to `/connect`, exactly like the lobby's disconnect button. A
+and routes to `/connect` — `hooks/useLeaveGameServer.ts`, the same flow as
+the dashboard sidebar's "Leave Server" button. A
 command's `aliases` are resolved by `runChatCommand` and printed on the
 command's own `/help` line rather than as separate entries.
 
@@ -230,15 +231,35 @@ settles the promise, or answers `timed_out` / `world_unavailable`). The loop
 answers with failure *codes* (`dead`, `not_spawned`, `inventory_full`, …) and
 the controller phrases them.
 
+## Chat in the lobby
+
+The lobby pages (`app/(authenticated)/game/(dashboard)/`) share the
+`@schemavaults/ui` `DashboardLayout`: `game-dashboard/GameDashboardLayout.tsx`
+builds the sidebar from `game-dashboard-sidebar-items.ts` (Lobby, Character
+Editor, Wiki, and an `adminOnly` "Admin" group holding the worlds page that
+is left out for non-admins — the layout only colours such a group, it does
+not hide it), puts `LeaveServerSidebarFooter` in the footer and the server
+chat in the top bar. The chat itself is `components/game-server-chat/`: a
+`GameServerChatPanel` on the lobby page and inside the top bar's
+`GameServerChatSheet` (with an unread badge). It reads the same
+`stores/useChatStore` as the in-game overlay because
+`useHandleChatMessageEvent` is mounted for the whole connection
+(`GameServerChatWatcher` in the `/game` layout). Typed lines go through
+`game/chat/submit-chat-input.ts`, shared with the overlay: commands run from
+the lobby (so admins can `/time` or `/weather` before joining), but plain
+messages are refused client-side with a hint — the server only relays chat
+attributed to a character, i.e. from a socket that has joined a world.
+
 ## Worlds page
 
 `queryWorlds` lists every stored world plus a live `WorldManager` snapshot
 (loaded? player count?). The client renders it at `/game/worlds`
-(`app/(authenticated)/game/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
+(`app/(authenticated)/game/(dashboard)/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
 Datatable: id, name, generator, creation time = `time_epoch_ms`, current
 in-game clock via the shared `getWorldDaylightCyclePhase` /
-`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, status). The lobby links it ("Manage Worlds")
-for admins only.
+`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, status). The dashboard sidebar's
+admin-only "Admin" group links it ("Worlds"); everyone else never sees the
+link, and the page itself renders the server's refusal.
 
 ## Deleting a world
 

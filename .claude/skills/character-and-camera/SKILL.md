@@ -321,7 +321,7 @@ camera itself stays where the player orbited it.
 
 Characters themselves (create/select/delete, ownership,
 `playerJoin` sending only `character_id`) are handled by the lobby
-(`app/(authenticated)/game/lobby/`) and the server's `characters/` store.
+(`app/(authenticated)/game/(dashboard)/lobby/`) and the server's `characters/` store.
 
 ## Adding an animation clip
 

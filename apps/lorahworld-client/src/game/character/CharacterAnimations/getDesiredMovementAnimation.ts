@@ -3,7 +3,13 @@ import type { CharacterAnimationClipId } from "./CharacterAnimationClipLoaders";
 /** The clips picked purely from a player's velocity and crouch state. */
 export type MovementAnimationClipId = Extract<
   CharacterAnimationClipId,
-  "idle" | "walking" | "running" | "jumping" | "crouching" | "crouch_walking"
+  | "idle"
+  | "walking"
+  | "running"
+  | "sprinting"
+  | "jumping"
+  | "crouching"
+  | "crouch_walking"
 >;
 
 /**
@@ -17,21 +23,22 @@ const AIRBORNE_VERTICAL_SPEED = 1.0;
 const MOVING_HORIZONTAL_SPEED = 0.1;
 
 /**
- * Horizontal speed at which the walk gives way to the run for a player who
- * is not flagged as sprinting. Walking tops out at WALK_SPEED (about 4.3
- * units/sec) and sprinting at 1.3 times that (about 5.6), so this sits
- * between the two: a sprinter reads as running even if their sprint flag is
- * missing, a walker never does — unless a Speed stat boost carries them
- * past it, in which case they really are running.
+ * Horizontal speed at which the walk gives way to the jog (the `running`
+ * clip) for a character who is not sprinting. A player moving normally
+ * settles at WALK_SPEED and jogs; the walk covers the speeds below —
+ * setting off, coasting to a stop, a slow Speed stat, a mob wandering
+ * about. This sits between the two clips' own ground speeds (the walk's
+ * 2.5, the jog's WALK_SPEED), where each is stretched about as far from its
+ * drawn stride as the other.
  */
-const RUNNING_HORIZONTAL_SPEED = 5.5;
+const RUNNING_HORIZONTAL_SPEED = 4.0;
 
 /**
- * Once running, a player has to drop this far below
+ * Once running, a character has to drop this far below
  * {@link RUNNING_HORIZONTAL_SPEED} before falling back to the walk, so a speed
  * hovering right at the boundary does not flip-flop between the two clips.
  */
-const RUNNING_SPEED_HYSTERESIS = 1.0;
+const RUNNING_SPEED_HYSTERESIS = 0.8;
 
 /**
  * Picks the animation a player's velocity, crouch and sprint state call for.
@@ -44,10 +51,12 @@ const RUNNING_SPEED_HYSTERESIS = 1.0;
  *   player and a player coasting to a stop move at similar speeds), so it is
  *   passed in: the local player's own input for the character they control,
  *   and the crouch state the server broadcasts for everyone else.
- * @param sprinting - whether the player's input counts as sprinting (the
- *   same two sources as crouching). A moving sprinter always runs, whatever
- *   their exact speed — a slow Speed stat or the first steps of a sprint
- *   would otherwise show them walking.
+ * @param sprinting - whether the player is sprinting (the same two sources
+ *   as crouching: the local prediction's stamina-gated sprint, or the
+ *   server's broadcast). A moving sprinter always plays the sprint clip,
+ *   whatever their exact speed — its playback rate follows the speed (see
+ *   `locomotion-playback.ts`), so the first steps of a sprint simply read as
+ *   a quickening stride.
  */
 export function getDesiredMovementAnimation(
   velocity: readonly [number, number, number] | null,
@@ -75,12 +84,15 @@ export function getDesiredMovementAnimation(
     return "idle";
   }
   if (sprinting) {
-    return "running";
+    return "sprinting";
   }
-  const runThreshold =
-    currentAnimation === "running"
-      ? RUNNING_HORIZONTAL_SPEED - RUNNING_SPEED_HYSTERESIS
-      : RUNNING_HORIZONTAL_SPEED;
+  // A sprinter letting go of Shift (or running out of stamina) is already
+  // moving fast: they ease back into the jog, not the walk
+  const alreadyRunning: boolean =
+    currentAnimation === "running" || currentAnimation === "sprinting";
+  const runThreshold = alreadyRunning
+    ? RUNNING_HORIZONTAL_SPEED - RUNNING_SPEED_HYSTERESIS
+    : RUNNING_HORIZONTAL_SPEED;
   return horizontalSpeed >= runThreshold ? "running" : "walking";
 }
 

@@ -12,6 +12,12 @@ export { useLoadAllAnimations } from './useLoadAllAnimations';
 export { loadAllCharacterAnimationClips } from './loadAllCharacterAnimationClips';
 
 export { getDesiredMovementAnimation } from './getDesiredMovementAnimation';
+export {
+  MAX_LOCOMOTION_PLAYBACK_RATE,
+  MIN_LOCOMOTION_PLAYBACK_RATE,
+  locomotionPhaseTime,
+  locomotionPlaybackRate,
+} from './locomotion-playback';
 export type { MovementAnimationClipId } from './getDesiredMovementAnimation';
 
 export { CHARACTER_ANIMATION_CLIP_LOADERS } from "./CharacterAnimationClipLoaders";

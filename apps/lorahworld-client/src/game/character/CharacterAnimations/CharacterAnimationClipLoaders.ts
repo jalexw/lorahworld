@@ -13,6 +13,9 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   running: async (): Promise<AnimationClipConfig<"running">> => {
     return await import('./clips/running').then(mod => mod.default)
   },
+  sprinting: async (): Promise<AnimationClipConfig<"sprinting">> => {
+    return await import('./clips/sprinting').then(mod => mod.default)
+  },
   crouching: async (): Promise<AnimationClipConfig<"crouching">> => {
     return await import('./clips/crouching').then(mod => mod.default)
   },

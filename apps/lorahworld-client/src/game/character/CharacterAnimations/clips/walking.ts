@@ -2,6 +2,15 @@
 
 import type { AnimationClipConfig } from "@/game/character";
 
+/**
+ * The ground speed this stride is drawn for (world units per second). A
+ * player moving normally jogs (see `running`), so the walk shows at the
+ * slower speeds in between — setting off, coasting to a stop, a mob
+ * ambling about — played slower or quicker around this (see
+ * `locomotion-playback.ts`).
+ */
+const WALK_GROUND_SPEED = 2.5;
+
 // Sign conventions (the character faces +Z in model space):
 // - legs/arms pivot at hip/shoulder: negative rotation.x swings forward
 // - lower legs pivot at the knee: positive rotation.x bends the knee back
@@ -14,6 +23,7 @@ const walking: AnimationClipConfig<"walking"> = {
   label: "Walking",
   duration: 0.7,
   loop: true,
+  groundSpeed: WALK_GROUND_SPEED,
   keyframes: [
     {
       // Left foot plants in front, right leg pushes off behind

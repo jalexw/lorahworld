@@ -1,8 +1,8 @@
 // PlayerMovementTuning.ts
 //
-// The numbers and pure helpers that give player movement its Minecraft-like
-// feel. `updatePlayerPosition` is the only consumer; the client and the
-// server both run it, so everything here is deterministic.
+// The numbers and pure helpers that give player movement its feel.
+// `updatePlayerPosition` is the only consumer; the client and the server
+// both run it, so everything here is deterministic.
 //
 // The model: every step a player is pushed toward a *target speed* along the
 // direction they are holding, then the world's friction bleeds a fraction of
@@ -11,32 +11,44 @@
 // therefore decides how quickly a player gets up to speed and how quickly
 // they stop — not how fast they run. That mirrors Minecraft, where walking
 // on ice is the same speed as on dirt, only slower to start and stop.
+//
+// The speeds are sized for this game's character rather than borrowed from
+// Minecraft: the rig's eyes sit 2.3 units up (FIRST_PERSON_EYE_HEIGHT on the
+// client) against a Minecraft player's 1.62, so Minecraft's 4.3 blocks/s
+// reads as a shuffle here. Normal movement is a jog that covers ground, and
+// a sprint is a clearly faster dash on top of it.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
 
 /**
- * Top speed of a walking player, in world units (blocks) per second — the
- * speed a Minecraft player walks at.
+ * Top speed of a player moving normally (holding a direction without
+ * sprinting), in world units (blocks) per second — about two and a half
+ * body lengths a second, which the client animates as a jog (see
+ * `getDesiredMovementAnimation`). Faster than any mob chases (see
+ * `MobType`'s `move_speed`), so a player can always walk away from a fight.
  */
-export const WALK_SPEED = 4.317 as const satisfies number;
-
-/** Sprinting runs this much faster than walking (Minecraft's 1.3). */
-export const SPRINT_SPEED_MULTIPLIER = 1.3 as const satisfies number;
+export const WALK_SPEED = 6.5 as const satisfies number;
 
 /**
- * A crouching player creeps at this fraction of the walking speed — slow
- * enough to stay well inside the walk animation's speed band and to feel
- * like a deliberate sneak (Minecraft's 0.3).
+ * Sprinting runs this much faster than moving normally: 10.4 units/s from
+ * the base speed. A big enough gap to feel like a burst the moment Shift
+ * goes down, which is what the stamina it costs pays for.
+ */
+export const SPRINT_SPEED_MULTIPLIER = 1.6 as const satisfies number;
+
+/**
+ * A crouching player creeps at this fraction of the normal speed (about 2
+ * units/s) — slow enough to feel like a deliberate sneak (Minecraft's 0.3).
  */
 export const CROUCH_MOVEMENT_SPEED_MULTIPLIER = 0.3 as const satisfies number;
 
 /**
  * Jumping while sprinting throws the player forward by this much extra
- * horizontal speed (world units per second), so a sprint-jump covers more
- * ground than a sprint — the reason bunny-hopping is faster in Minecraft.
- * Air friction sheds it again before the player lands.
+ * horizontal speed (world units per second) — about a third of the sprint
+ * speed — so a sprint-jump lunges over a gap and covers more ground than a
+ * sprint. Air friction sheds most of it again before the player lands.
  */
-export const SPRINT_JUMP_BOOST = 2.5 as const satisfies number;
+export const SPRINT_JUMP_BOOST = 4 as const satisfies number;
 
 /** Upward speed a jump starts with (world units per second). */
 export const JUMP_FORCE = 8.0 as const satisfies number;

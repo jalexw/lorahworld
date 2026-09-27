@@ -4,6 +4,10 @@ import { type RefObject, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { CharacterAnimationActions } from "@/game/character";
 import { getDesiredMovementAnimation } from "@/game/character/CharacterAnimations/getDesiredMovementAnimation";
+import {
+  locomotionPhaseTime,
+  locomotionPlaybackRate,
+} from "@/game/character/CharacterAnimations/locomotion-playback";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import useLocalPlayerCombatStore, {
   type LocalPlayerCombatAction,
@@ -115,6 +119,23 @@ export function useCharacterAnimationsController(
     const combatActionStartedAtMs: number | null =
       combatAction?.startedAtMs ?? null;
 
+    if (!actions.hasAction(desired)) {
+      console.warn(`Desired animation '${desired}' not found in actions.`);
+      return;
+    }
+    const action = actions.getAction(desired);
+
+    // A locomotion clip's stride keeps pace with the ground the character
+    // actually covers, every frame: quickening as they speed up, easing as
+    // they slow. Anything else (idle, a jump, a swing) plays as authored.
+    const horizontalSpeed: number = velocity
+      ? Math.hypot(velocity[0], velocity[2])
+      : 0;
+    action.timeScale = locomotionPlaybackRate(
+      actions.getGroundSpeed(desired),
+      horizontalSpeed,
+    );
+
     const freshActions = !last || last.actions !== actions;
     if (
       !freshActions &&
@@ -124,15 +145,25 @@ export function useCharacterAnimationsController(
       return;
     }
 
-    if (!actions.hasAction(desired)) {
-      console.warn(`Desired animation '${desired}' not found in actions.`);
-      return;
-    }
-    const action = actions.getAction(desired);
-
     // reset() clears any pending fade-out so the action can be revived after
     // it was previously faded to weight 0 (and rewinds a finished one-shot).
     action.reset();
+    // One locomotion clip taking over from another (a walk breaking into a
+    // jog, a jog into a sprint) picks up the stride where the outgoing one
+    // was, so the legs agree through the crossfade
+    if (
+      !freshActions &&
+      actions.getGroundSpeed(desired) !== undefined &&
+      actions.hasAction(last.animation) &&
+      actions.getGroundSpeed(last.animation) !== undefined
+    ) {
+      const outgoing = actions.getAction(last.animation);
+      action.time = locomotionPhaseTime(
+        outgoing.time,
+        outgoing.getClip().duration,
+        action.getClip().duration,
+      );
+    }
     if (freshActions) {
       // Nothing is playing yet on this mixer; start at full weight
       action.setEffectiveWeight(1);

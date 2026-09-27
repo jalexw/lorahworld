@@ -20,6 +20,8 @@ import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
 import { CAMERA_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import FirstPersonHeldItem from "@/game/items/FirstPersonHeldItem";
+import useSprintFieldOfView from "@/game/hooks/useSprintFieldOfView";
+import { BASE_FIELD_OF_VIEW_DEGREES } from "@/lib/CameraFieldOfView";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
@@ -39,6 +41,9 @@ function Camera(): ReactElement {
 
   // Click-to-lock mouse look drives the camera orientation store
   usePointerLockMouseLook();
+
+  // The view opens up while the player sprints
+  useSprintFieldOfView(cameraRef, player.uid);
 
   // Restore the character model when leaving first-person (or unmounting):
   // the frame loop below hides it while the first-person view is active.
@@ -118,7 +123,11 @@ function Camera(): ReactElement {
   }, CAMERA_FRAME_PRIORITY);
 
   return (
-    <PerspectiveCamera ref={cameraRef} makeDefault>
+    <PerspectiveCamera
+      ref={cameraRef}
+      makeDefault
+      fov={BASE_FIELD_OF_VIEW_DEGREES}
+    >
       {/* The first-person view model rides as a child of the camera, so it
           follows every camera move for free; the third-person view shows the
           item in the character's actual hand instead. */}

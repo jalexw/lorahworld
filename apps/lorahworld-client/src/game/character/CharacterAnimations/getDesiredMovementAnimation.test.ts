@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { SPRINT_SPEED_MULTIPLIER, WALK_SPEED } from "@lorahworld/common/physics";
 import { getDesiredMovementAnimation } from "./getDesiredMovementAnimation";
 
 describe("getDesiredMovementAnimation", () => {
@@ -14,6 +15,14 @@ describe("getDesiredMovementAnimation", () => {
   test("walks at a slow horizontal speed", () => {
     expect(getDesiredMovementAnimation([1.5, 0, 0])).toBe("walking");
     expect(getDesiredMovementAnimation([0, 0, -3.0])).toBe("walking");
+  });
+
+  test("jogs at the normal movement speed", () => {
+    // Moving normally (no sprint) settles at WALK_SPEED, which is a jog
+    expect(getDesiredMovementAnimation([0, 0, -WALK_SPEED])).toBe("running");
+    expect(
+      getDesiredMovementAnimation([WALK_SPEED, 0, 0], null, false, false),
+    ).toBe("running");
   });
 
   test("runs above the run speed threshold", () => {
@@ -32,8 +41,14 @@ describe("getDesiredMovementAnimation", () => {
     // A speed inside the hysteresis band resolves differently depending on
     // what is already playing, so a player hovering at the boundary does not
     // flip-flop between the two clips
-    expect(getDesiredMovementAnimation([5.0, 0, 0], "running")).toBe("running");
-    expect(getDesiredMovementAnimation([5.0, 0, 0], "walking")).toBe("walking");
+    expect(getDesiredMovementAnimation([3.6, 0, 0], "running")).toBe("running");
+    expect(getDesiredMovementAnimation([3.6, 0, 0], "walking")).toBe("walking");
+  });
+
+  test("eases a sprinter who lets go of Shift into the jog, not the walk", () => {
+    expect(getDesiredMovementAnimation([3.6, 0, 0], "sprinting")).toBe(
+      "running",
+    );
   });
 
   test("drops back to walking once well below the threshold", () => {
@@ -85,15 +100,21 @@ describe("getDesiredMovementAnimation", () => {
   });
 
   describe("sprinting", () => {
-    test("runs whenever a sprinting player is moving, whatever their speed", () => {
+    test("sprints whenever a sprinting player is moving, whatever their speed", () => {
       // The first steps of a sprint and a slow Speed stat sit below the run
-      // threshold; the sprint flag reads as running regardless
+      // threshold; the sprint flag reads as sprinting regardless (the clip's
+      // playback rate follows the speed instead)
       expect(getDesiredMovementAnimation([1.5, 0, 0], null, false, true)).toBe(
-        "running",
+        "sprinting",
       );
-      expect(getDesiredMovementAnimation([0, 0, -5.6], null, false, true)).toBe(
-        "running",
-      );
+      expect(
+        getDesiredMovementAnimation(
+          [0, 0, -WALK_SPEED * SPRINT_SPEED_MULTIPLIER],
+          "running",
+          false,
+          true,
+        ),
+      ).toBe("sprinting");
     });
 
     test("idles when a sprinting player is held still (say, by a wall)", () => {
@@ -102,10 +123,16 @@ describe("getDesiredMovementAnimation", () => {
       );
     });
 
-    test("walks at walking speed without the sprint flag", () => {
-      expect(getDesiredMovementAnimation([0, 0, -4.3], null, false, false)).toBe(
-        "walking",
-      );
+    test("jogs at sprint speed without the sprint flag", () => {
+      // A Speed stat boost, or a remote player whose flag has not arrived
+      expect(
+        getDesiredMovementAnimation(
+          [0, 0, -WALK_SPEED * SPRINT_SPEED_MULTIPLIER],
+          null,
+          false,
+          false,
+        ),
+      ).toBe("running");
     });
 
     test("crouching and jumping still win over sprinting", () => {

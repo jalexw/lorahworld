@@ -24,6 +24,17 @@ export interface AnimationClipConfig<TName extends string = string> {
    * plain rest pose; the pose eases back in as the clip crossfades out.
    */
   carriesHeldItem?: boolean;
+  /**
+   * For a locomotion clip (walk, run, sprint, crouch walk): the ground speed
+   * in world units per second the clip is drawn for. The animation
+   * controller plays it at `speed / groundSpeed`, clamped (see
+   * `locomotion-playback.ts`), so the stride quickens as the character
+   * speeds up instead of the feet skating. Every locomotion clip starts
+   * with the left foot planted in front, so a switch between two of them
+   * carries the stride's phase across. Leave unset for any other clip; it
+   * always plays at normal speed.
+   */
+  groundSpeed?: number;
   keyframes: AnimationKeyframe[]
 }
 

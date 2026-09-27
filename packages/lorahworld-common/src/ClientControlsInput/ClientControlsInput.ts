@@ -19,8 +19,9 @@ export function createClientControlsInputSchema(z: typeof zod) {
     crouch: z.boolean().default(false),
     /**
      * Held to sprint: while also pushing forward (and not crouching) the
-     * player runs at SPRINT_SPEED_MULTIPLIER times the walking speed and
-     * plays the running animation. See `isSprintingInput`.
+     * player runs at SPRINT_SPEED_MULTIPLIER times the normal speed and
+     * plays the sprinting animation, for as long as their stamina lasts. See
+     * `isSprintingInput` and `SprintStamina.ts`.
      */
     sprint: z.boolean().default(false),
 

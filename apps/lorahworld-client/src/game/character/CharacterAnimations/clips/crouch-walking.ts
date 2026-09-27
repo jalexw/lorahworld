@@ -18,11 +18,19 @@ const HIP_DROP = -0.224;
 /** The stride is slower than the standing walk's 0.7s cycle. */
 const CYCLE_SECONDS = 0.9;
 
+/**
+ * The ground speed this short waddle is drawn for (world units per
+ * second); a crouching player creeps a little faster, so it plays
+ * quickened (see `locomotion-playback.ts`).
+ */
+const CROUCH_WALK_GROUND_SPEED = 1.3;
+
 const crouchWalking: AnimationClipConfig<"crouch_walking"> = {
   id: "crouch_walking",
   label: "Crouch Walking",
   duration: CYCLE_SECONDS,
   loop: true,
+  groundSpeed: CROUCH_WALK_GROUND_SPEED,
   keyframes: [
     {
       // Left foot plants in front, right leg trails behind on its toe

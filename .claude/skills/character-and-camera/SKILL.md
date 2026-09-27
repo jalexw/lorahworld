@@ -112,7 +112,8 @@ barrel, run the registry test. The editor's hair buttons read `HAIR_STYLES`
 ## Animations (`game/character/CharacterAnimations/`)
 
 Clips are keyframe configs in `clips/` (`idle`, `walking`, `running`,
-`jumping`, `crouching`, `crouch_walking`, one-shot `attacking`, `casting`),
+`sprinting`, `jumping`, `crouching`, `crouch_walking`, one-shot
+`attacking`, `casting`),
 registered in `CharacterAnimationClipLoaders.ts` (which types
 `CharacterAnimationClipId`) and built into three.js `AnimationClip`s by
 `CharacterClipFactory/`. Registering a clip is enough for the character
@@ -120,16 +121,31 @@ editor's preview selector; a `loop: false` clip also gets a "Play again"
 button (`preview-animation-replay.ts` playback counter).
 
 `getDesiredMovementAnimation.ts` picks the clip from velocity + crouch
-(airborne → jumping; crouching → crouching / crouch_walking; else idle /
-walking / running by horizontal speed with walk↔run hysteresis) and
+(airborne → jumping; crouching → crouching / crouch_walking; a moving
+sprinter → sprinting; else idle / walking / running by horizontal speed with
+walk↔run hysteresis — normal movement at `WALK_SPEED` is the `running` jog,
+the walk covers setting off, coasting to a stop, slow stats and wandering
+mobs) and
 `game/hooks/useCharacterAnimationsController.ts` crossfades every frame
 (locally predicted velocity for the controlled player). The controller only
 needs an `ICharacterMovementSnapshot` (velocity, optional crouch) behind its
 `movementRef`, so a mob wearing the rig animates through the same hook
-(`game/world/mobs/MobRigAnimator.tsx`). One-shot combat
+(`game/world/mobs/MobRigAnimator.tsx`).
+One-shot combat
 clips (`clampWhenFinished`) override the movement pick for their duration:
 `useCombatControls` records the action in
 `game/stores/useLocalPlayerCombatStore.ts`.
+
+**Locomotion clips** (walk, jog, sprint, crouch walk) declare the
+`groundSpeed` they are drawn for (`AnimationClipConfig`); the controller
+plays them at `speed / groundSpeed`, clamped to
+`MIN/MAX_LOCOMOTION_PLAYBACK_RATE` (`locomotion-playback.ts`), so the
+stride quickens and eases with the character's real speed instead of the
+feet skating. Every locomotion clip starts with the left foot planted in
+front (pinned by `clips/locomotion-clips.test.ts`), so a switch between two
+of them starts the new one at the outgoing one's phase
+(`locomotionPhaseTime`) and the legs agree through the crossfade. A new
+locomotion clip needs a `groundSpeed` and the same left-foot-first start.
 
 A clip plays on top of the held item's *carry pose* (the weapon arm held out
 to carry a staff or an axe; see `inventory-and-items`) unless its config
@@ -139,13 +155,17 @@ carry share as `heldItemCarryWeight` right after the mixer update; pass it
 to `CharacterModel` (`heldItemCarryWeightRef`) wherever a rig is animated,
 as `PlayerRenderer` and the editor preview do.
 
-**Movement feel** is Minecraft's, from
-`packages/lorahworld-common/src/physics/PlayerMovementTuning.ts`: walking
-`WALK_SPEED` (4.317 units/s), sprinting ×1.3, crouching ×0.3, a normalised
-wish direction (diagonals are no faster), a ~1.28-unit jump, weak air
-control that can never build more than the target speed, and friction that
-sets how fast a player gets up to speed rather than how fast they go (see
-the `worlds-and-admin` skill).
+**Movement feel** comes from
+`packages/lorahworld-common/src/physics/PlayerMovementTuning.ts`: normal
+movement `WALK_SPEED` (6.5 units/s, a jog sized for this rig — its eyes sit
+at 2.3 against a Minecraft player's 1.62, so Minecraft's 4.3 reads as a
+shuffle), sprinting ×1.6 (10.4 units/s), crouching ×0.3, a sprint-jump
+lunge of `SPRINT_JUMP_BOOST`, a normalised wish direction (diagonals are no
+faster), a ~1.28-unit jump, weak air control that can never build more than
+the target speed, and friction that sets how fast a player gets up to speed
+rather than how fast they go (see the `worlds-and-admin` skill). Every
+player speed is simulated identically by the server and the prediction, so
+tuning them needs no migration — only the per-world friction lives in rows.
 
 **Crouching** is a held input (Control / C) in `ClientControlsInput`;
 `updatePlayerPosition` scales the target speed by
@@ -160,7 +180,7 @@ scales the target speed by `SPRINT_SPEED_MULTIPLIER`, adds
 `SPRINT_JUMP_BOOST` to a jump, and travels in `playerMoved` as `sprinting`
 (`useLocalPlayerSprintStore` for the controlled player, written from the
 prediction engine's `isPlayerSprinting` after each input-loop frame) so a
-moving sprinter always plays the `running` clip whatever their exact speed.
+moving sprinter always plays the `sprinting` clip whatever their exact speed.
 
 **Sprinting costs stamina** (`physics/SprintStamina.ts`): a sprinting step
 spends `SPRINT_STAMINA_DRAIN_PER_SECOND` (10/s), any other step refills the
@@ -222,9 +242,18 @@ along yaw/pitch, so screen centre must be what the player aims at.
 - `first_person`: camera at the character's eyes, model hidden.
 - `third_person`: a follow-behind / over-the-shoulder aiming camera. Distance, height and *signed* shoulder offset (positive = right shoulder) are player settings (game menu "Camera Settings", bounded by `THIRD_PERSON_*_RANGE`, persisted in `game/stores/useCameraSettingsStore.ts`). It looks *down the character's aim ray* — starting at `THIRD_PERSON_AIM_HEIGHT` = `SPELL_CAST_HEIGHT` (× height scale), so it is exactly the line a projectile flies — converging on `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE`, and is held at least `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the feet so aiming up never buries it. Defaults: centred, nine back, five up. Tests pin that ±1.25 shoulder offset clears the widest build.
 
+The field of view is `BASE_FIELD_OF_VIEW_DEGREES` (50) and opens up to
+`SPRINT_FIELD_OF_VIEW_MULTIPLIER` wider as the controlled player goes past
+their normal top speed toward a full sprint (`lib/CameraFieldOfView.ts`,
+applied by `game/hooks/useSprintFieldOfView.ts` from the predicted velocity,
+eased so it never snaps). It is keyed to speed rather than the Shift key, so
+a sprinter held still by a wall keeps the normal view.
+
 Movement input is camera-relative (`updatePlayerPosition` rotates it by the
 camera yaw); `useCharacterRotationController` still faces the model toward
-its velocity, not the camera. View mode toggling: `useCameraViewModeStore.ts`
+its velocity, not the camera. `game/controls/useKeyboardInput.ts` lets go
+of every held key when the window loses focus or the tab is hidden, so a
+key released elsewhere (alt-tabbing mid-sprint) never stays held. View mode toggling: `useCameraViewModeStore.ts`
 + `controls/useCameraViewKeyBindings.ts`.
 
 ## First-person view model (`game/items/FirstPersonHeldItem.tsx`)

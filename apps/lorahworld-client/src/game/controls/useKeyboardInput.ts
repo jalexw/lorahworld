@@ -28,12 +28,30 @@ export function useKeyboardInput() {
       keysRef.current[event.code] = false;
     }
 
+    // A key released while the page does not have focus (alt-tabbing away
+    // mid-sprint, a browser shortcut stealing the keyup) never sends its
+    // keyup here, and would otherwise stay held — the character running off
+    // on its own. Losing focus lets go of everything instead.
+    function releaseAllKeys(): void {
+      keysRef.current = {};
+    }
+
+    function handleVisibilityChange(): void {
+      if (document.visibilityState === "hidden") {
+        releaseAllKeys();
+      }
+    }
+
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", releaseAllKeys);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", releaseAllKeys);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [debug]);
 

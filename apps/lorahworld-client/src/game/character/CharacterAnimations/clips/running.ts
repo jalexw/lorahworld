@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnimationClipConfig } from "@/game/character";
+import { WALK_SPEED } from "@lorahworld/common/physics";
 
 // Sign conventions match the walking clip (the character faces +Z in model
 // space):
@@ -15,11 +16,15 @@ import type { AnimationClipConfig } from "@/game/character";
 // also has a real flight phase: at mid-stride the torso *and* both legs lift
 // together (the legs are siblings of the torso in the rig, so they need their
 // own position tracks to rise with it) and settle back down on foot strike.
+//
+// This is the jog a player moves at normally (without sprinting), so it is
+// drawn for WALK_SPEED; sprinting has its own, harder-driven clip.
 const running: AnimationClipConfig<"running"> = {
   id: "running",
   label: "Running",
   duration: 0.5,
   loop: true,
+  groundSpeed: WALK_SPEED,
   keyframes: [
     {
       // Left foot strikes in front and absorbs; right leg trails behind

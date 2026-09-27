@@ -9,16 +9,30 @@ export class CharacterAnimationActions<TClipNames extends string> {
   private actions: Map<TClipNames, AnimationAction>;
   /** Clip ids whose config opts out of the held item carry pose. */
   private clipsWithoutCarryPose: Set<TClipNames>;
+  /** Each locomotion clip's `groundSpeed` (see AnimationClipConfig). */
+  private groundSpeeds: Map<TClipNames, number>;
 
   public constructor(mixer: CharacterAnimationMixer, clipsStore: CharacterAnimationClipsStore<TClipNames>) {
     this.actions = new Map();
     this.clipsWithoutCarryPose = new Set();
+    this.groundSpeeds = new Map();
     for (const clipConfig of clipsStore) {
       this.actions.set(clipConfig.id, createCharacterActionFromClipConfig(mixer, clipConfig))
       if (clipConfig.carriesHeldItem === false) {
         this.clipsWithoutCarryPose.add(clipConfig.id);
       }
+      if (clipConfig.groundSpeed !== undefined) {
+        this.groundSpeeds.set(clipConfig.id, clipConfig.groundSpeed);
+      }
     }
+  }
+
+  /**
+   * The ground speed a locomotion clip is drawn for, or undefined for a
+   * clip that is not one (see `AnimationClipConfig.groundSpeed`).
+   */
+  public getGroundSpeed(action_id: TClipNames): number | undefined {
+    return this.groundSpeeds.get(action_id);
   }
 
   /**

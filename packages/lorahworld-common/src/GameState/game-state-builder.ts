@@ -82,7 +82,16 @@ import {
   gatherLivingAndDeadPlayers,
   type IGatherLivingAndDeadPlayersResult,
 } from "./gatherLivingAndDeadPlayers";
-import { updatePlayerPosition, PHYSICS_FIXED_TIMESTEP } from "@/Physics";
+import {
+  updatePlayerPosition,
+  PHYSICS_FIXED_TIMESTEP,
+  isSprintingInput,
+} from "@/Physics";
+import {
+  enqueuePlayerInputs,
+  takeNextPlayerInput,
+  type TPlayerInputQueues,
+} from "./simulation/player-input-queue";
 import type { ILogger } from "@/ILogger";
 import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/Terrain/TerrainMap";
@@ -339,6 +348,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }
+    if (this._state.pending_player_inputs) {
+      delete this._state.pending_player_inputs[uid];
+    }
     delete this._state.player_resume_states[uid];
     delete this._state.player_positions[uid];
     delete this._state.player_spawn_locations[uid];
@@ -531,6 +543,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return;
   }
 
+  /**
+   * Set the input players' next physics steps run with directly, bypassing
+   * the queue (tests and harnesses driving the simulation by hand). Live
+   * inputs go through `queuePlayerInputs`.
+   */
   public setLatestPlayerInputs(
     latest_updates: Map<string, ClientControlsInput>,
   ): void {
@@ -548,10 +565,24 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return;
   }
 
+  /**
+   * Queue movement inputs that arrived this tick, in arrival order, for the
+   * players' upcoming physics steps (one input per fixed step; see
+   * `simulation/player-input-queue.ts` for the jitter-buffer rules).
+   */
+  public queuePlayerInputs(
+    arrivals: ReadonlyMap<string, readonly ClientControlsInput[]>,
+  ): void {
+    this.state = {
+      ...this.state,
+      pending_player_inputs: enqueuePlayerInputs(
+        this.state.pending_player_inputs ?? {},
+        arrivals,
+      ),
+    };
+  }
+
   public clearPlayerInputs(players: string | readonly string[]): void {
-    if (!this._state.latest_player_inputs) {
-      return;
-    }
     const playersToClear: readonly string[] = Array.isArray(players)
       ? players
       : [players];
@@ -561,8 +592,17 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           "Expected a string representing a player uid, but received non-string!",
         );
       }
-      if (playerToClear in this._state.latest_player_inputs) {
+      if (
+        this._state.latest_player_inputs &&
+        playerToClear in this._state.latest_player_inputs
+      ) {
         delete this._state.latest_player_inputs[playerToClear];
+      }
+      if (
+        this._state.pending_player_inputs &&
+        playerToClear in this._state.pending_player_inputs
+      ) {
+        delete this._state.pending_player_inputs[playerToClear];
       }
     }
   }
@@ -670,6 +710,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const substeps: number =
       Math.round((server_tick + 1) * substepsPerTick) -
       Math.round(server_tick * substepsPerTick);
+    const pending: TPlayerInputQueues = this._state.pending_player_inputs ?? {};
+    const latest: Record<string, ClientControlsInput> =
+      this._state.latest_player_inputs ?? {};
     for (let substep = 0; substep < substeps; substep++) {
       for (const livingPlayer of this.livingPlayers) {
         const uid: string = livingPlayer;
@@ -681,8 +724,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         }
         const position: [number, number, number] = movementData.position;
         const velocity: [number, number, number] = movementData.velocity;
+        // Each fixed step consumes the next queued input (the one the
+        // client predicted this very step with), holding the last one
+        // when the queue has run dry
         const lastInput: ClientControlsInput | undefined =
-          this.latest_player_inputs[uid];
+          takeNextPlayerInput(pending, uid, latest[uid]);
+        if (lastInput) {
+          latest[uid] = lastInput;
+        }
 
         // Update player position; the Speed stat scales the movement force,
         // and the world's friction (scaled by the player's own multiplier,
@@ -707,9 +756,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           velocity: newVelocity,
           last_input_sequence: lastInput?.sequence,
           crouching: lastInput?.crouch ?? false,
+          sprinting: isSprintingInput(lastInput ?? null),
         };
       }
     }
+    this._state.latest_player_inputs = latest;
+    this._state.pending_player_inputs = pending;
   }
 
   public drainCombatLog(): readonly TCombatLogEntry[] {

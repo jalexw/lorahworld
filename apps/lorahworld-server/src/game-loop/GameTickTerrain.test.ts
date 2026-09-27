@@ -177,6 +177,7 @@ describe("game tick terrain broadcasting", () => {
       moveRight: true,
       jump: false,
       crouch: false,
+      sprint: false,
       cameraYaw: Math.PI, // legacy world-axis heading
     };
     harness.runTick({ inputs: [walkEast] });

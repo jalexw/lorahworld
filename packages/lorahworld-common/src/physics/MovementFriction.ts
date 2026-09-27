@@ -10,8 +10,12 @@
 // A friction coefficient is expressed per second, independent of the fixed
 // physics timestep: each step retains `1 - friction * dt` of the horizontal
 // velocity. Zero is frictionless; `MAX_MOVEMENT_FRICTION` stops a player dead
-// within a single step. The defaults reproduce the constants the simulation
-// shipped with (0.9 / 0.98 retained per 1/60 s step).
+// within a single step. Friction never changes a player's top speed — the
+// movement push is sized against it (see `PlayerMovementTuning.ts`) — only
+// how quickly they get up to speed and how quickly they stop. The defaults
+// reproduce Minecraft's footing: about 0.817 of the velocity kept per 1/60 s
+// step on the ground (dirt, 0.546 per 1/20 s tick) and 0.968 in the air
+// (0.91 per tick).
 //
 // A player's own `friction_multiplier` (see `ServerPlayerState`) scales the
 // world's coefficient before it is applied, which is how a spell or ability
@@ -21,11 +25,11 @@
 import type { z as zod } from "zod";
 import { PHYSICS_FIXED_TIMESTEP } from "./PhysicsTimestep";
 
-/** Ground friction that reproduces the original 0.9 retention per step. */
-export const DEFAULT_GROUND_FRICTION = 6 as const satisfies number;
+/** Ground friction matching Minecraft's normal footing (~0.817 kept per step). */
+export const DEFAULT_GROUND_FRICTION = 11 as const satisfies number;
 
-/** Air friction that reproduces the original 0.98 retention per step. */
-export const DEFAULT_AIR_FRICTION = 1.2 as const satisfies number;
+/** Air friction matching Minecraft's air drag (~0.968 kept per step). */
+export const DEFAULT_AIR_FRICTION = 1.9 as const satisfies number;
 
 /**
  * The largest meaningful coefficient: `friction * dt` reaches 1, so the whole

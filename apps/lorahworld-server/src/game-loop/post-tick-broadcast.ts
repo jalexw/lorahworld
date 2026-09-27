@@ -201,6 +201,7 @@ export default function postTickBroadcast({
       server_timestamp: timestamp,
       last_input_sequence: movementData.last_input_sequence ?? 0,
       crouching: movementData.crouching ?? false,
+      sprinting: movementData.sprinting ?? false,
     };
     if (DEBUG_BROADCAST_PLAYER_POSITION) {
       logger.verbose(

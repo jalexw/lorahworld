@@ -83,4 +83,38 @@ describe("getDesiredMovementAnimation", () => {
       );
     });
   });
+
+  describe("sprinting", () => {
+    test("runs whenever a sprinting player is moving, whatever their speed", () => {
+      // The first steps of a sprint and a slow Speed stat sit below the run
+      // threshold; the sprint flag reads as running regardless
+      expect(getDesiredMovementAnimation([1.5, 0, 0], null, false, true)).toBe(
+        "running",
+      );
+      expect(getDesiredMovementAnimation([0, 0, -5.6], null, false, true)).toBe(
+        "running",
+      );
+    });
+
+    test("idles when a sprinting player is held still (say, by a wall)", () => {
+      expect(getDesiredMovementAnimation([0, 0, 0], null, false, true)).toBe(
+        "idle",
+      );
+    });
+
+    test("walks at walking speed without the sprint flag", () => {
+      expect(getDesiredMovementAnimation([0, 0, -4.3], null, false, false)).toBe(
+        "walking",
+      );
+    });
+
+    test("crouching and jumping still win over sprinting", () => {
+      expect(getDesiredMovementAnimation([1.5, 0, 0], null, true, true)).toBe(
+        "crouch_walking",
+      );
+      expect(getDesiredMovementAnimation([5.6, 8.0, 0], null, false, true)).toBe(
+        "jumping",
+      );
+    });
+  });
 });

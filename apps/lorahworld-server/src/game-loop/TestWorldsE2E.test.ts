@@ -142,6 +142,7 @@ function walkEastInput(uid: string, sequence: number): ClientControlsInput {
     moveRight: true,
     jump: false,
     crouch: false,
+    sprint: false,
     cameraYaw: Math.PI, // forward = -z, so "right" walks east (+x)
   };
 }

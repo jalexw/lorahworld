@@ -10,8 +10,14 @@ import {
   movementFrictionRetentionPerStep,
   sanitizeMovementFrictionCoefficient,
 } from "./MovementFriction";
+import { WALK_SPEED } from "./PlayerMovementTuning";
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { z } from "zod";
+
+const DEFAULT_GROUND_RETENTION: number =
+  1 - DEFAULT_GROUND_FRICTION * PHYSICS_FIXED_TIMESTEP;
+const DEFAULT_AIR_RETENTION: number =
+  1 - DEFAULT_AIR_FRICTION * PHYSICS_FIXED_TIMESTEP;
 
 const uid: string = crypto.randomUUID();
 
@@ -26,6 +32,7 @@ function makeInput(
     moveRight: false,
     jump: false,
     crouch: false,
+    sprint: false,
     timestamp: Date.now(),
     uid,
     socket_id: "sock1",
@@ -60,9 +67,18 @@ function speedAfter(
 }
 
 describe("movementFrictionRetentionPerStep", () => {
-  it("reproduces the original hardcoded per-step retention at the defaults", () => {
-    expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION)).toBeCloseTo(0.9, 10);
-    expect(movementFrictionRetentionPerStep(DEFAULT_AIR_FRICTION)).toBeCloseTo(0.98, 10);
+  it("reproduces Minecraft's footing and air drag at the defaults", () => {
+    // Minecraft keeps 0.546 (0.6 slipperiness * 0.91) of the velocity per
+    // 1/20 s tick on normal ground and 0.91 in the air; per 1/60 s step
+    // that is the cube root of each
+    expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION)).toBeCloseTo(
+      Math.cbrt(0.546),
+      2,
+    );
+    expect(movementFrictionRetentionPerStep(DEFAULT_AIR_FRICTION)).toBeCloseTo(
+      Math.cbrt(0.91),
+      2,
+    );
   });
 
   it("keeps the whole velocity at zero friction and none at the maximum", () => {
@@ -72,13 +88,19 @@ describe("movementFrictionRetentionPerStep", () => {
 
   it("scales the coefficient by the player's multiplier and clamps to [0, 1]", () => {
     expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION, 0)).toBe(1);
-    expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION, 0.5)).toBeCloseTo(0.95, 10);
+    expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION, 0.5)).toBeCloseTo(
+      1 - (DEFAULT_GROUND_FRICTION / 2) * PHYSICS_FIXED_TIMESTEP,
+      10,
+    );
     expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION, 1000)).toBe(0);
   });
 
   it("treats a non-finite or negative multiplier as neutral", () => {
     for (const bad of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
-      expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION, bad)).toBeCloseTo(0.9, 10);
+      expect(movementFrictionRetentionPerStep(DEFAULT_GROUND_FRICTION, bad)).toBeCloseTo(
+        DEFAULT_GROUND_RETENTION,
+        10,
+      );
     }
   });
 
@@ -131,12 +153,23 @@ describe("updatePlayerPosition with world friction", () => {
     expect(explicitDefaults).toBeCloseTo(withDefaults, 10);
   });
 
-  it("caps top speed lower under more ground friction", () => {
-    const slippery = speedAfter(240, makeInput(), { ground_friction: 2 });
-    const normal = speedAfter(240, makeInput(), { ground_friction: DEFAULT_GROUND_FRICTION });
-    const sticky = speedAfter(240, makeInput(), { ground_friction: 20 });
-    expect(slippery).toBeGreaterThan(normal);
-    expect(normal).toBeGreaterThan(sticky);
+  it("settles at the same top speed under any ground friction", () => {
+    // Friction is footing, not a speed limit: the movement push is sized
+    // against it so a player walks at WALK_SPEED on ice and on dirt alike
+    for (const ground_friction of [2, DEFAULT_GROUND_FRICTION, 20]) {
+      expect(speedAfter(600, makeInput(), { ground_friction })).toBeCloseTo(
+        WALK_SPEED,
+        3,
+      );
+    }
+  });
+
+  it("gets up to speed sooner under more ground friction", () => {
+    const slippery = speedAfter(3, makeInput(), { ground_friction: 2 });
+    const normal = speedAfter(3, makeInput(), { ground_friction: DEFAULT_GROUND_FRICTION });
+    const sticky = speedAfter(3, makeInput(), { ground_friction: 20 });
+    expect(sticky).toBeGreaterThan(normal);
+    expect(normal).toBeGreaterThan(slippery);
   });
 
   it("stops a running player dead in one step at the maximum friction", () => {
@@ -171,7 +204,10 @@ describe("updatePlayerPosition with world friction", () => {
       return velocity[0];
     };
     expect(sky(0)).toBeCloseTo(7, 10);
-    expect(sky(DEFAULT_AIR_FRICTION)).toBeCloseTo(7 * Math.pow(0.98, 30), 6);
+    expect(sky(DEFAULT_AIR_FRICTION)).toBeCloseTo(
+      7 * Math.pow(DEFAULT_AIR_RETENTION, 30),
+      6,
+    );
     expect(sky(30)).toBeLessThan(sky(DEFAULT_AIR_FRICTION));
   });
 
@@ -218,20 +254,23 @@ describe("PhysicsEngine friction", () => {
   });
 
   it("predicts with the world friction and the player's multiplier", () => {
-    const run = (friction: number, multiplier: number): number => {
+    const run = (friction: number, multiplier: number, seconds: number = 2): number => {
       const engine = new PhysicsEngine();
       engine.setMovementFriction({ ground_friction: friction, air_friction: DEFAULT_AIR_FRICTION });
       engine.addPlayer(uid, [0, 0, 0], [0, 0, 0]);
       engine.setPlayerFrictionMultiplier(uid, multiplier);
       engine.setPlayerInput(uid, makeInput());
-      engine.step(2); // 120 fixed steps
+      engine.step(seconds); // 60 fixed steps per second
       const [vx, , vz] = engine.getVelocity(uid);
       return Math.hypot(vx, vz);
     };
-    const direct = speedAfter(120, makeInput(), { ground_friction: 12, multiplier: 0.5 });
-    expect(run(12, 0.5)).toBeCloseTo(direct, 10);
-    expect(run(12, 0.5)).toBeCloseTo(run(DEFAULT_GROUND_FRICTION, 1), 10);
-    expect(run(12, 1)).toBeLessThan(run(DEFAULT_GROUND_FRICTION, 1));
+    const direct = speedAfter(120, makeInput(), { ground_friction: 22, multiplier: 0.5 });
+    expect(run(22, 0.5)).toBeCloseTo(direct, 10);
+    expect(run(22, 0.5)).toBeCloseTo(run(DEFAULT_GROUND_FRICTION, 1), 10);
+    // Twice the friction reaches the same top speed, only sooner
+    expect(run(22, 1)).toBeCloseTo(run(DEFAULT_GROUND_FRICTION, 1), 3);
+    const fewSteps: number = 3 * PHYSICS_FIXED_TIMESTEP;
+    expect(run(22, 1, fewSteps)).toBeGreaterThan(run(DEFAULT_GROUND_FRICTION, 1, fewSteps));
   });
 
   it("ignores a bad multiplier and keeps the neutral one", () => {

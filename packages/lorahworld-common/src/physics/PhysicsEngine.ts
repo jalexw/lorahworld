@@ -11,15 +11,30 @@ import {
   sanitizeMovementFrictionCoefficient,
   type IMovementFriction,
 } from "./MovementFriction";
+import {
+  TELEPORT_CORRECTION_DISTANCE,
+  CORRECTION_RETENTION_PER_STEP,
+  interpolatePosition,
+  smoothedCorrectionAfterReconcile,
+  type TVector3,
+} from "./PredictionSmoothing";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 
 interface PlayerPhysicsState {
-  position: [number, number, number];
-  velocity: [number, number, number];
+  position: TVector3;
+  /** Where the player was before the latest fixed step, for interpolation. */
+  previousPosition: TVector3;
+  velocity: TVector3;
   input: ClientControlsInput | null;
   inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
   movementSpeedMultiplier: number;
   frictionMultiplier: number;
+  /**
+   * What is still shown of the last reconciliation's correction: added to
+   * the rendered position and bled away over the following steps so a small
+   * misprediction glides away instead of popping.
+   */
+  correction: TVector3;
 }
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
@@ -59,14 +74,16 @@ export class PhysicsEngine implements IPhysicsEngine {
     };
   }
 
-  addPlayer(id: string, position: [number, number, number], velocity: [number, number, number]): void {
+  addPlayer(id: string, position: TVector3, velocity: TVector3): void {
     this.players.set(id, {
       position: [...position],
+      previousPosition: [...position],
       velocity: [...velocity],
       input: null,
       inputBuffer: [],
       movementSpeedMultiplier: 1,
       frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+      correction: [0, 0, 0],
     });
   }
 
@@ -120,12 +137,14 @@ export class PhysicsEngine implements IPhysicsEngine {
 
   reconcile(
     id: string,
-    serverPosition: [number, number, number],
-    serverVelocity: [number, number, number],
+    serverPosition: TVector3,
+    serverVelocity: TVector3,
     lastProcessedSequence: number,
   ): void {
     const player = this.players.get(id);
     if (!player) return;
+
+    const predicted: TVector3 = [...player.position];
 
     // Set to server's authoritative state
     player.position = [...serverPosition];
@@ -138,47 +157,80 @@ export class PhysicsEngine implements IPhysicsEngine {
 
     // Replay unacknowledged inputs
     for (const entry of player.inputBuffer) {
-      const [newPos, newVel] = updatePlayerPosition(
-        entry.input,
-        player.position,
-        player.velocity,
-        this.groundHeightSampler,
-        player.movementSpeedMultiplier,
-        this.frictionFor(player),
-      );
-      player.position = newPos;
-      player.velocity = newVel;
+      this.stepPlayer(player, entry.input);
+    }
+
+    // The rendered position must not jump: shift the interpolation's start
+    // by the same correction and show the remainder gliding away
+    const corrected: TVector3 = player.position;
+    player.correction = smoothedCorrectionAfterReconcile(
+      player.correction,
+      predicted,
+      corrected,
+    );
+    for (let axis = 0; axis < 3; axis++) {
+      player.previousPosition[axis]! += corrected[axis]! - predicted[axis]!;
     }
   }
 
-  step(deltaTimeSeconds: number): void {
+  private stepPlayer(
+    player: PlayerPhysicsState,
+    input: ClientControlsInput | null,
+  ): void {
+    const [newPos, newVel] = updatePlayerPosition(
+      input,
+      player.position,
+      player.velocity,
+      this.groundHeightSampler,
+      player.movementSpeedMultiplier,
+      this.frictionFor(player),
+    );
+    player.position = newPos;
+    player.velocity = newVel;
+  }
+
+  step(deltaTimeSeconds: number, onFixedStep?: () => void): void {
     this.accumulator += deltaTimeSeconds;
 
     while (this.accumulator >= FIXED_TIMESTEP) {
       this.accumulator -= FIXED_TIMESTEP;
+      onFixedStep?.();
 
       for (const player of this.players.values()) {
-        const [newPos, newVel] = updatePlayerPosition(
-          player.input,
-          player.position,
-          player.velocity,
-          this.groundHeightSampler,
-          player.movementSpeedMultiplier,
-          this.frictionFor(player),
-        );
-        player.position = newPos;
-        player.velocity = newVel;
+        player.previousPosition = [...player.position];
+        this.stepPlayer(player, player.input);
+        for (let axis = 0; axis < 3; axis++) {
+          player.correction[axis]! *= CORRECTION_RETENTION_PER_STEP;
+        }
       }
     }
   }
 
-  getPosition(id: string): [number, number, number] {
+  getInterpolationAlpha(): number {
+    return Math.min(1, Math.max(0, this.accumulator / FIXED_TIMESTEP));
+  }
+
+  getPosition(id: string): TVector3 {
     const player = this.players.get(id);
     if (!player) throw new Error(`Player '${id}' not found in physics engine`);
     return [...player.position];
   }
 
-  getVelocity(id: string): [number, number, number] {
+  getRenderPosition(id: string): TVector3 {
+    const player = this.players.get(id);
+    if (!player) throw new Error(`Player '${id}' not found in physics engine`);
+    const position: TVector3 = interpolatePosition(
+      player.previousPosition,
+      player.position,
+      this.getInterpolationAlpha(),
+    );
+    for (let axis = 0; axis < 3; axis++) {
+      position[axis]! += player.correction[axis]!;
+    }
+    return position;
+  }
+
+  getVelocity(id: string): TVector3 {
     const player = this.players.get(id);
     if (!player) throw new Error(`Player '${id}' not found in physics engine`);
     return [...player.velocity];
@@ -189,14 +241,20 @@ export class PhysicsEngine implements IPhysicsEngine {
     // This is a placeholder for future configurability
   }
 
-  setPlayerState(id: string, position: [number, number, number], velocity: [number, number, number]): void {
+  setPlayerState(id: string, position: TVector3, velocity: TVector3): void {
     const player = this.players.get(id);
     if (!player) return;
+    // A teleport: nothing to glide from, the model snaps (see
+    // TELEPORT_CORRECTION_DISTANCE for how reconcile treats the same)
     player.position = [...position];
+    player.previousPosition = [...position];
     player.velocity = [...velocity];
+    player.correction = [0, 0, 0];
   }
 
   getPlayerIds(): string[] {
     return [...this.players.keys()];
   }
 }
+
+export { TELEPORT_CORRECTION_DISTANCE };

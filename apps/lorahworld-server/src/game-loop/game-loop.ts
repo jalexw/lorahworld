@@ -57,10 +57,12 @@ export class GameLoop implements IGameLoop {
   private world_time_epoch_ms: number;
   private leaveGameQueue: string[];
   private joinGameQueue: WorldJoinRequest[];
+  // Every movement input since the last tick, in arrival order: the tick
+  // queues them per player and the simulation runs one per fixed physics
+  // step (see GameState/simulation/player-input-queue.ts in common)
   private playerInputsStack: ClientControlsInput[];
   private terrainQueryQueue: StampedQueryTerrainRequest[];
-  // Discrete actions (combat swings/casts, block edits); unlike movement
-  // inputs these are never coalesced
+  // Discrete actions (combat swings/casts, block edits); never dropped
   private actionInputQueue: (
     | MeleeAttackRequest
     | CastSpellRequest

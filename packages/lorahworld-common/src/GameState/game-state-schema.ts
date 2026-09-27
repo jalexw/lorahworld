@@ -34,8 +34,16 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       world: createWorldIdSchema(z),
       server_tick: validServerTickSchema,
       users: uuidSchema.array().readonly(),
+      // uid => the movement input the player's last physics step ran with
+      // (held for steps with nothing queued; its sequence is what the
+      // broadcast acknowledges)
       latest_player_inputs: z
         .record(uuidSchema, createClientControlsInputSchema(z))
+        .optional(),
+      // uid => movement inputs that arrived but have not run yet, oldest
+      // first, one per fixed physics step (see simulation/player-input-queue.ts)
+      pending_player_inputs: z
+        .record(uuidSchema, createClientControlsInputSchema(z).array())
         .optional(),
       player_spawn_locations: z.record(
         uuidSchema,

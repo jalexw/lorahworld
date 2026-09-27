@@ -28,12 +28,23 @@ export interface IPhysicsEngine {
   // Server reconciliation
   reconcile(uid: string, serverPosition: [number, number, number], serverVelocity: [number, number, number], lastProcessedSequence: number): void;
 
-  // Simulation
-  step(deltaTimeSeconds: number): void;
+  // Simulation: accumulates real time and runs one fixed step per elapsed
+  // PHYSICS_FIXED_TIMESTEP. `onFixedStep` runs right before each step, so
+  // the client can create, send and buffer that step's input first.
+  step(deltaTimeSeconds: number, onFixedStep?: () => void): void;
 
   // State queries
   getPosition(uid: string): [number, number, number];
   getVelocity(uid: string): [number, number, number];
+
+  // Where to draw the player this frame: the position interpolated between
+  // the last two fixed steps by how far the accumulated time sits into the
+  // next one, plus whatever remains of the latest reconciliation's
+  // correction gliding away (see PredictionSmoothing.ts). Never jumps on a
+  // reconcile short of a teleport.
+  getRenderPosition(uid: string): [number, number, number];
+  // The fraction (0..1) of a fixed step accumulated since the last one ran.
+  getInterpolationAlpha(): number;
 
   // Configuration
   setGravity(gravity_m_per_s: number): void;

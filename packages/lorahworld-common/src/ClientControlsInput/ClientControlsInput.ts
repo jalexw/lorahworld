@@ -17,6 +17,12 @@ export function createClientControlsInputSchema(z: typeof zod) {
      * CROUCH_MOVEMENT_SPEED_MULTIPLIER) and plays the crouch animations.
      */
     crouch: z.boolean().default(false),
+    /**
+     * Held to sprint: while also pushing forward (and not crouching) the
+     * player runs at SPRINT_SPEED_MULTIPLIER times the walking speed and
+     * plays the running animation. See `isSprintingInput`.
+     */
+    sprint: z.boolean().default(false),
 
     // Mouse/camera
     mouseX: z.number().optional(),

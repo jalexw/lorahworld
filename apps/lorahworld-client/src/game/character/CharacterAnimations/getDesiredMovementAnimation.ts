@@ -17,10 +17,12 @@ const AIRBORNE_VERTICAL_SPEED = 1.0;
 const MOVING_HORIZONTAL_SPEED = 0.1;
 
 /**
- * Horizontal speed at which the walk gives way to the run. Players accelerate
- * to roughly 7.5 units/sec on a single axis (more on a diagonal), so this sits
- * below a full-tilt sprint but above the friction tail a player coasts through
- * when they let go of the movement keys.
+ * Horizontal speed at which the walk gives way to the run for a player who
+ * is not flagged as sprinting. Walking tops out at WALK_SPEED (about 4.3
+ * units/sec) and sprinting at 1.3 times that (about 5.6), so this sits
+ * between the two: a sprinter reads as running even if their sprint flag is
+ * missing, a walker never does — unless a Speed stat boost carries them
+ * past it, in which case they really are running.
  */
 const RUNNING_HORIZONTAL_SPEED = 5.5;
 
@@ -32,7 +34,7 @@ const RUNNING_HORIZONTAL_SPEED = 5.5;
 const RUNNING_SPEED_HYSTERESIS = 1.0;
 
 /**
- * Picks the animation a player's velocity and crouch state call for.
+ * Picks the animation a player's velocity, crouch and sprint state call for.
  *
  * @param velocity - the player's current velocity, or null when unknown
  * @param currentAnimation - the animation already playing, used to apply
@@ -42,11 +44,16 @@ const RUNNING_SPEED_HYSTERESIS = 1.0;
  *   player and a player coasting to a stop move at similar speeds), so it is
  *   passed in: the local player's own input for the character they control,
  *   and the crouch state the server broadcasts for everyone else.
+ * @param sprinting - whether the player's input counts as sprinting (the
+ *   same two sources as crouching). A moving sprinter always runs, whatever
+ *   their exact speed — a slow Speed stat or the first steps of a sprint
+ *   would otherwise show them walking.
  */
 export function getDesiredMovementAnimation(
   velocity: readonly [number, number, number] | null,
   currentAnimation?: string | null,
   crouching?: boolean,
+  sprinting?: boolean,
 ): MovementAnimationClipId {
   if (!velocity) return crouching ? "crouching" : "idle";
   const [vx, vy, vz] = velocity;
@@ -66,6 +73,9 @@ export function getDesiredMovementAnimation(
 
   if (!moving) {
     return "idle";
+  }
+  if (sprinting) {
+    return "running";
   }
   const runThreshold =
     currentAnimation === "running"

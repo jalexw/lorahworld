@@ -39,6 +39,9 @@ export interface IGameStateBuilder {
   spawnPlayerFromSchedule(uid: string): void;
   spawnPlayerImmediate(uid: string): void;
   setLatestPlayerInputs(latest_updates: Map<string, ClientControlsInput>): void;
+  queuePlayerInputs(
+    arrivals: ReadonlyMap<string, readonly ClientControlsInput[]>,
+  ): void;
   clearPlayerInputs(players: string | readonly string[]): void;
   scheduleDeadPlayerSpawns(): void;
   applyScheduledPlayerSpawns(): void;

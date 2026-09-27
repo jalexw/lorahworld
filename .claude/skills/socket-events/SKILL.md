@@ -44,7 +44,7 @@ Server files (`apps/lorahworld-server/src/`):
 | `world/WorldManager.ts` | Socket ↔ world association; stamps the uid; posts inputs to the right worker; owns joins, swaps, rooms. |
 | `world/world-messages.ts` | The main-thread ↔ worker message unions (`TWorldInputMessage`, `TWorldBroadcastMessage`, persistence/portal/admin-result messages). |
 | `world/room-names.ts` | World rooms and per-player rooms (heavy or private payloads — terrain chunks, inventory snapshots — go to the recipient's room, not the world). |
-| `game-loop/game-loop.ts` | Input queues: join, leave, latest movement per player, terrain queries, and the discrete action queue (combat, block edits, inventory, admin player commands). Movement is coalesced to the latest per tick; discrete actions are never dropped. |
+| `game-loop/game-loop.ts` | Input queues: join, leave, movement inputs in arrival order, terrain queries, and the discrete action queue (combat, block edits, inventory, admin player commands). Movement inputs are queued per player and consumed one per fixed physics step (see the `game-server` skill); discrete actions are never dropped. |
 | `game-loop/process-inputs.ts` | Dispatches queued inputs to the state builder in game-loop order. |
 | `game-loop/post-tick-broadcast.ts` | Turns the builder's logs (combat log, block edit log, inventory log, dropped item changes) and state deltas into events. |
 | `admin/*Controller.ts` | Acknowledged admin commands that need the DB run on the main thread (see the `worlds-and-admin` skill). |
@@ -59,7 +59,7 @@ Client files (`apps/lorahworld-client/src/`):
 
 ## Conventions
 
-- **Movement vs. actions.** `playerMove` is coalesced (latest input wins per tick); anything that must not be dropped (attack, cast, place, break, inventory ops) is its own event queued into the action queue.
+- **Movement vs. actions.** `playerMove` carries one `ClientControlsInput` per fixed physics step (the client emits exactly one per 1/60 s and predicts it at once; the server runs each in turn, holding the last one when none is queued and dropping the oldest of a late burst); anything that must not be dropped (attack, cast, place, break, inventory ops) is its own event queued into the action queue.
 - **Admin commands acknowledge.** `setTime`, `setWeather`, `setMobSpawning`, `queryWorlds`, `deleteWorld`, `swapWorld`, `healPlayer`, `giveItem` take an `ack` callback returning `{ ok, reason? , ... }` so the chat prints the server's real outcome (including refusals for non-admins). Commands whose effect lives inside a world worker (`healPlayer`, `giveItem`) go through a request-id round trip: `adminPlayerCommand` input → `onAdminPlayerCommandResults` tick hook → `adminPlayerCommandResults` worker message → `WorldHandle` settles the promise.
 - **Unicast where payloads are heavy or private.** Set `to_uid` on the broadcast message (`terrainLoaded`, `inventoryUpdated`, terrain query answers).
 - **Anything needing Postgres is decided on the main thread** before the input is forwarded (portal destination existence, character ownership, admin status).

@@ -9,6 +9,7 @@ import useLocalPlayerCombatStore, {
   type LocalPlayerCombatAction,
 } from "@/stores/useLocalPlayerCombatStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
+import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
 
 /**
  * The slice of a movement snapshot the animation pick depends on. A player's
@@ -19,6 +20,8 @@ export interface ICharacterMovementSnapshot {
   readonly velocity: readonly [number, number, number];
   /** Absent for characters that cannot crouch (mobs). */
   readonly crouching?: boolean;
+  /** Absent for characters that cannot sprint (mobs). */
+  readonly sprinting?: boolean;
 }
 
 export interface IUseCharacterAnimationsControllerInputs {
@@ -87,12 +90,15 @@ export function useCharacterAnimationsController(
       velocity = opts.physicsEngine.getVelocity(opts.uid);
     }
 
-    // Crouching cannot be read off the velocity, so it comes from the input
-    // for the controlled character and from the server's broadcast for
-    // everyone else
+    // Crouching and sprinting cannot be read off the velocity, so they come
+    // from the input for the controlled character and from the server's
+    // broadcast for everyone else
     const crouching: boolean = opts.isLocalPlayer
       ? useLocalPlayerCrouchStore.getState().crouching
       : (opts.movementRef.current?.crouching ?? false);
+    const sprinting: boolean = opts.isLocalPlayer
+      ? useLocalPlayerSprintStore.getState().sprinting
+      : (opts.movementRef.current?.sprinting ?? false);
 
     const last = lastAppliedRef.current;
 
@@ -100,7 +106,12 @@ export function useCharacterAnimationsController(
     const combatAction = getActiveCombatAction(opts.isLocalPlayer);
     const desired: string = combatAction
       ? combatAction.clipId
-      : getDesiredMovementAnimation(velocity, last?.animation, crouching);
+      : getDesiredMovementAnimation(
+          velocity,
+          last?.animation,
+          crouching,
+          sprinting,
+        );
     const combatActionStartedAtMs: number | null =
       combatAction?.startedAtMs ?? null;
 

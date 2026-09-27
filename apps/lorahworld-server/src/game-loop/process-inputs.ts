@@ -21,28 +21,27 @@ export interface IProcessInputsResult {
 
 const DEBUG_SAVING_CLIENT_CONTROLS_INPUT = false as const satisfies boolean;
 
-function saveNewInputByPlayerIfLatest(
+/**
+ * Collect a movement input for its player, in arrival order. The client
+ * emits one per fixed physics step and the simulation consumes them one per
+ * step (see `simulation/player-input-queue.ts` in the common package), so
+ * nothing is coalesced here.
+ */
+function collectMovementInput(
   input: ClientControlsInput,
-  latestNewInputByPlayer: Map<string, ClientControlsInput>,
-) {
-  function setInput() {
-    const uid: string = input.uid;
-    if (DEBUG_SAVING_CLIENT_CONTROLS_INPUT) {
-      verbose(
-        `[processInputs] Updating client controls input for player '${uid}'...`,
-      );
-    }
-    latestNewInputByPlayer.set(uid, input);
+  newInputsByPlayer: Map<string, ClientControlsInput[]>,
+): void {
+  const uid: string = input.uid;
+  if (DEBUG_SAVING_CLIENT_CONTROLS_INPUT) {
+    verbose(
+      `[processInputs] Queueing client controls input ${input.sequence} for player '${uid}'...`,
+    );
   }
-
-  const latestInputSeen: ClientControlsInput | undefined =
-    latestNewInputByPlayer.get(input.uid);
-  if (!latestInputSeen) {
-    setInput();
+  const queued: ClientControlsInput[] | undefined = newInputsByPlayer.get(uid);
+  if (queued) {
+    queued.push(input);
   } else {
-    if (input.timestamp > latestInputSeen.timestamp) {
-      setInput();
-    }
+    newInputsByPlayer.set(uid, [input]);
   }
 }
 
@@ -108,7 +107,7 @@ export default function processInputs({
   state,
 }: IProcessInputsOpts): IProcessInputsResult {
   const newPlayersThisTick = new Set<string>();
-  const latestNewInputByPlayer = new Map<string, ClientControlsInput>();
+  const newInputsByPlayer = new Map<string, ClientControlsInput[]>();
   const playersLeavingThisTick = new Set<string>();
 
   for (const input of filterWastefulInputs(inputs)) {
@@ -132,7 +131,7 @@ export default function processInputs({
         continue;
 
       case "input":
-        saveNewInputByPlayerIfLatest(input, latestNewInputByPlayer);
+        collectMovementInput(input, newInputsByPlayer);
         continue;
 
       // Combat actions are discrete events (not coalesced like movement
@@ -216,7 +215,7 @@ export default function processInputs({
         throw new Error("Unhandled game input event!");
     }
   }
-  state.setLatestPlayerInputs(latestNewInputByPlayer);
+  state.queuePlayerInputs(newInputsByPlayer);
 
   return {
     newPlayersThisTick,

@@ -7,6 +7,7 @@ import {
   Palette,
   PawPrint,
   Sparkles,
+  SquareSlash,
   Swords,
   type LucideIcon,
 } from "lucide-react";
@@ -82,6 +83,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every atmosphere a world can have — open sky with weather, or a dark cavern — and the weather that rolls through it.",
     icon: CloudRain,
+  },
+  {
+    href: "/docs/chat-commands",
+    label: "Chat Commands",
+    description:
+      "Every slash command you can type into the chat, and which ones only admins can run.",
+    icon: SquareSlash,
   },
 ];
 

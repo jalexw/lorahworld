@@ -19,6 +19,7 @@ import { listPlayerStatDefinitions } from "@lorahworld/common/PlayerStats";
 import {
   DocsArticleHeader,
   DOCS_TOOL_LINKS,
+  listChatCommandWikiEntries,
   listDocsArticleEntries,
   type DocsNavigationEntry,
 } from "@/components/docs";
@@ -35,12 +36,14 @@ function articleEntryCounts(): Record<string, string> {
   // The article documents the test world fixtures too (tagged as test only)
   const generators: number =
     listTerrainGenerators().length + listTestWorldTerrainGenerators().length;
+  const commands: number = listChatCommandWikiEntries().length;
   return {
     "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
     "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,
     "/docs/stats": `${stats} ${stats === 1 ? "stat" : "stats"}`,
     "/docs/mobs": `${mobs} ${mobs === 1 ? "mob" : "mobs"}`,
     "/docs/terrain-generators": `${generators} ${generators === 1 ? "generator" : "generators"}`,
+    "/docs/chat-commands": `${commands} ${commands === 1 ? "command" : "commands"}`,
   };
 }
 

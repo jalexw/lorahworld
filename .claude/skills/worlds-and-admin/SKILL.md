@@ -242,7 +242,9 @@ split off the usage, description, aliases, `adminOnly`) to the context's
 table — admin-only commands in red with an "Admin" badge — in both the
 lobby panel (`ChatPanelMessageLine`) and the in-game overlay
 (`ChatOverlay`). Both chat inputs bind their output to the store through
-`game/chat/chat-store-output.ts`.
+`game/chat/chat-store-output.ts`. The same registry is the wiki's
+`/docs/chat-commands` page (see the `wiki-docs` skill), so registering a
+command documents it in both places.
 
 **Server messages.** `/announce <message>` → `sendServerAnnouncement` (ack)
 → `socket-handlers/admin/sendServerAnnouncement.ts`, which logs the

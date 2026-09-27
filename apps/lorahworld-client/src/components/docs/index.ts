@@ -75,3 +75,16 @@ export {
 } from "./player-stat-wiki-stats";
 export { default as MobPreview } from "./mob-preview";
 export type { MobPreviewProps } from "./mob-preview";
+export {
+  buildChatCommandWikiStats,
+  chatCommandWikiAnchorId,
+  countChatCommandArguments,
+  describeChatCommandArguments,
+  formatChatCommandUsage,
+  groupChatCommandsByAudience,
+  listChatCommandWikiEntries,
+} from "./chat-command-wiki-stats";
+export type {
+  IChatCommandArgumentCounts,
+  IChatCommandWikiSections,
+} from "./chat-command-wiki-stats";

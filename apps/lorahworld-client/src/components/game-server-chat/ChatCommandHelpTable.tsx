@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, useId, type ReactElement, type ReactNode } from "react";
+import { useId, type ReactElement } from "react";
 import { Badge, cn } from "@schemavaults/ui";
 import type { IChatCommandHelpEntry } from "@/game/chat/chat-commands";
+import ArgumentChoices from "./ArgumentChoices";
 
 /** `panel`: the lobby's card. `overlay`: white on the in-game dark chat. */
 export type ChatCommandHelpTableTone = "panel" | "overlay";
@@ -26,26 +27,6 @@ const TONE_CLASSES: Record<
     admin: "text-red-300",
   },
 };
-
-/**
- * An argument list with a line-break opportunity after each `|`, so a long
- * list of choices (/time's named times) wraps between choices rather than
- * mid-word.
- */
-function ArgumentChoices({ text }: { text: string }): ReactNode {
-  return text.split("|").map(
-    (choice: string, index: number): ReactElement => (
-      <Fragment key={index}>
-        {index > 0 && (
-          <>
-            |<wbr />
-          </>
-        )}
-        {choice}
-      </Fragment>
-    ),
-  );
-}
 
 export interface ChatCommandHelpTableProps {
   commands: readonly IChatCommandHelpEntry[];

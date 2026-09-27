@@ -30,6 +30,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/structures",
       "/docs/terrain-generators",
       "/docs/atmospheres",
+      "/docs/chat-commands",
     ]);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
@@ -51,6 +52,7 @@ describe("DOCS_NAVIGATION", () => {
       "/docs/structures",
       "/docs/terrain-generators",
       "/docs/atmospheres",
+      "/docs/chat-commands",
     ]);
   });
 });

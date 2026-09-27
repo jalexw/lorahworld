@@ -14,7 +14,14 @@
 // the app has taken over rendering itself.
 
 /**
- * Character transforms (position, rotation) are written first, so anything
+ * The input loop runs first: it samples the keyboard, emits this frame's
+ * fixed physics steps and advances the local prediction, so the character
+ * transform written next is this frame's, never last frame's.
+ */
+export const INPUT_FRAME_PRIORITY = -2 as const satisfies number;
+
+/**
+ * Character transforms (position, rotation) are written next, so anything
  * reading a character's world transform this frame sees the current value.
  */
 export const CHARACTER_TRANSFORM_FRAME_PRIORITY = -1 as const satisfies number;

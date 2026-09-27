@@ -11,6 +11,12 @@ export type {
 } from "./combat-simulation-opts";
 
 export { damagePlayer, damageMob } from "./apply-damage";
+export {
+  PLAYER_INPUT_QUEUE_CAPACITY,
+  enqueuePlayerInputs,
+  takeNextPlayerInput,
+  type TPlayerInputQueues,
+} from "./player-input-queue";
 export { healPlayer, healMob } from "./apply-healing";
 export { resolveMeleeAttack } from "./apply-melee-attack";
 export { resolveSpellCast } from "./apply-cast-spell";

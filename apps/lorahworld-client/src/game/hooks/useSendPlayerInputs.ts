@@ -1,7 +1,6 @@
 "use client";
 
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { PHYSICS_FIXED_TIMESTEP } from "@lorahworld/common/physics";
 import { useCallback, useMemo, useRef } from "react";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useDebug from "@/hooks/useDebug";
@@ -23,7 +22,6 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
   const uid = useActiveUserUid();
   const physicsEngine = usePhysicsEngine();
   const sequenceRef = useRef<number>(0);
-  const accumulatorRef = useRef<number>(0);
 
   const verbose: boolean = useMemo(() => false, []);
 
@@ -35,24 +33,25 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
       const connection = connectionRef.current;
 
       if (connection.io.connected && connection.io.id) {
+        const socketId: string = connection.io.id;
         try {
           // Prediction advances on the same fixed timestep the server
-          // simulates with, so accumulate real frame time and emit exactly
-          // one input per fixed step: prediction stays in lockstep with the
-          // server regardless of display refresh rate, and reconciliation
-          // can replay each unacknowledged input as one fixed step.
-          accumulatorRef.current += deltaTimeSeconds;
-
-          while (accumulatorRef.current >= PHYSICS_FIXED_TIMESTEP) {
-            accumulatorRef.current -= PHYSICS_FIXED_TIMESTEP;
-
+          // simulates with: the engine accumulates real frame time and, right
+          // before each fixed step it runs, hands the loop a turn to emit
+          // exactly one input for that step. Prediction stays in lockstep
+          // with the server regardless of display refresh rate (the server
+          // consumes one input per fixed step too), reconciliation can replay
+          // each unacknowledged input as one fixed step, and the engine
+          // knows how far into the next step this frame sits so the
+          // character can be drawn between steps.
+          physicsEngine.step(deltaTimeSeconds, (): void => {
             const sequence = sequenceRef.current++;
             const playerMoveInputEvent: ClientControlsInput = {
               ...inputs,
               type: "input",
               uid,
               timestamp: Date.now(),
-              socket_id: connection.io.id,
+              socket_id: socketId,
               sequence,
             };
 
@@ -65,12 +64,12 @@ function useSendPlayerInputs(): PlayerInputsTransmitterFn {
 
             connection.sendInputs(playerMoveInputEvent);
 
-            // Client-side prediction: buffer input and step locally
+            // Client-side prediction: buffer the input for the step about
+            // to run (and for replay on reconciliation)
             if (physicsEngine.hasPlayer(uid)) {
               physicsEngine.bufferInput(uid, playerMoveInputEvent);
-              physicsEngine.step(PHYSICS_FIXED_TIMESTEP);
             }
-          }
+          });
         } catch (e: unknown) {
           console.error("Error sending player inputs to game server: ", e);
         }

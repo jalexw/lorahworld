@@ -6,6 +6,7 @@ import {
   MAX_PLAYER_STEP_UP_HEIGHT,
 } from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
+import { WALK_SPEED } from "./PlayerMovementTuning";
 
 const uid: string = crypto.randomUUID();
 
@@ -20,6 +21,7 @@ function makeInput(
     moveRight: false,
     jump: false,
     crouch: false,
+    sprint: false,
     timestamp: Date.now(),
     uid,
     socket_id: "sock1",
@@ -190,18 +192,61 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
     expect(1).toBeGreaterThan(MAX_PLAYER_STEP_UP_HEIGHT);
 
     // ...so walking alone cannot climb it, but jumping while moving can.
+    // (Stop a couple of units onto the ledge: the plateau is finite.)
     const input = makeInput({ moveRight: true, jump: true });
-    for (let step = 0; step < 600; step++) {
+    let steps = 0;
+    while (position[0] < 12 && steps < 600) {
       [position, velocity] = updatePlayerPosition(
         input,
         position,
         velocity,
         sampler,
       );
+      steps++;
     }
 
     expect(position[0]).toBeGreaterThan(10);
     expect(position[1]).toBeGreaterThanOrEqual(1 - 1e-6);
+  });
+
+  it("stays planted on the ground walking down a ramp", () => {
+    // Standing on the plateau, walking west down the ramp to the low tile
+    const sampler = createTerrainHeightSampler(RAMP_WORLD, 10);
+    let position: [number, number, number] = [22, 2, 5];
+    let velocity: [number, number, number] = [0, 0, 0];
+    const input = makeInput({ moveLeft: true });
+
+    let steps = 0;
+    let topSpeed = 0;
+    while (position[0] > 5 && steps < 600) {
+      [position, velocity] = updatePlayerPosition(input, position, velocity, sampler);
+      // Never leaves the ground going downhill (so never gets the air's
+      // weak friction), and gains no speed from the descent
+      expect(position[1]).toBeCloseTo(sampler(position[0], position[2]), 6);
+      expect(velocity[1]).toBe(0);
+      topSpeed = Math.max(topSpeed, Math.hypot(velocity[0], velocity[2]));
+      steps++;
+    }
+    expect(position[0]).toBeLessThanOrEqual(5);
+    expect(position[1]).toBeCloseTo(0, 5);
+    expect(topSpeed).toBeLessThanOrEqual(WALK_SPEED + 1e-6);
+  });
+
+  it("still falls off a drop deeper than a step", () => {
+    const sampler = createTerrainHeightSampler(CLIFF_WORLD, 10);
+    // Walking west off the 3-unit plateau: the first step over the edge
+    // must leave the player airborne, not snapped down the cliff face
+    let position: [number, number, number] = [10.02, 3, 5];
+    let velocity: [number, number, number] = [0, 0, 0];
+    const input = makeInput({ moveLeft: true });
+    let steps = 0;
+    while (position[0] >= 10 && steps < 60) {
+      [position, velocity] = updatePlayerPosition(input, position, velocity, sampler);
+      steps++;
+    }
+    expect(position[0]).toBeLessThan(10);
+    expect(position[1]).toBeGreaterThan(2.5);
+    expect(velocity[1]).toBeLessThan(0);
   });
 
   it("matches legacy flat-world behaviour when no sampler is given", () => {

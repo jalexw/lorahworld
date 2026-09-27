@@ -8,6 +8,13 @@ import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { shouldSnapCharacterToTarget } from "./characterPlacement";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 
+/**
+ * How far past its last broadcast a remote player is carried on by their
+ * velocity. Bounded so a stalled stream (or a paused tab) parks them near
+ * their last known spot instead of sliding them off into the distance.
+ */
+const MAX_REMOTE_EXTRAPOLATION_SECONDS = 0.25;
+
 export interface IUseCharacterPositionControllerInputs {
   modelRef: RefObject<Group | null>;
   movementRef: RefObject<PlayerMovementsStoreItem | null>;
@@ -32,26 +39,32 @@ export default function useCharacterPositionController(
     if (!modelRef?.current || !movementRef.current) return;
 
     let target: [number, number, number];
-    let lerpBase: number;
+    const current = modelRef.current.position;
 
     if (isLocalPlayer && physicsEngine && physicsEngine.hasPlayer(playerId)) {
-      // Local player: read predicted position from physics engine
-      target = physicsEngine.getPosition(playerId);
-      lerpBase = 0.0001;
-    } else {
-      // Remote player (or local before prediction starts): velocity
-      // extrapolation from the last server broadcast
-      const { position, velocity, server_timestamp } = movementRef.current;
-      const timeElapsedSecs = (Date.now() - server_timestamp) / 1000;
-      target = [
-        position[0] + velocity[0] * timeElapsedSecs,
-        position[1] + velocity[1] * timeElapsedSecs,
-        position[2] + velocity[2] * timeElapsedSecs,
-      ];
-      lerpBase = 0.01;
+      // Local player: the prediction engine's render position is already
+      // smooth — interpolated between its last two fixed steps and gliding
+      // through server corrections — so it is applied as is. Any smoothing
+      // here would only add lag between the keys and the character.
+      target = physicsEngine.getRenderPosition(playerId);
+      current.set(target[0], target[1], target[2]);
+      placedRef.current = true;
+      return;
     }
 
-    const current = modelRef.current.position;
+    // Remote player (or local before prediction starts): velocity
+    // extrapolation from the last server broadcast, timed from when this
+    // client received it (the server's clock may not agree with ours)
+    const { position, velocity, received_at_ms } = movementRef.current;
+    const timeElapsedSecs = Math.min(
+      Math.max((Date.now() - received_at_ms) / 1000, 0),
+      MAX_REMOTE_EXTRAPOLATION_SECONDS,
+    );
+    target = [
+      position[0] + velocity[0] * timeElapsedSecs,
+      position[1] + velocity[1] * timeElapsedSecs,
+      position[2] + velocity[2] * timeElapsedSecs,
+    ];
 
     if (
       shouldSnapCharacterToTarget(
@@ -66,7 +79,7 @@ export default function useCharacterPositionController(
     }
 
     // Smoothly lerp to the target position
-    const lerpFactor = 1 - Math.pow(lerpBase, delta);
+    const lerpFactor = 1 - Math.pow(0.01, delta);
     current.x += (target[0] - current.x) * lerpFactor;
     current.y += (target[1] - current.y) * lerpFactor;
     current.z += (target[2] - current.z) * lerpFactor;

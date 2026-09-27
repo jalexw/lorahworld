@@ -13,6 +13,7 @@ import {
   DEFAULT_GROUND_FRICTION,
   MAX_MOVEMENT_FRICTION,
 } from "@/physics/MovementFriction";
+import { WALK_SPEED } from "@/physics/PlayerMovementTuning";
 
 const config = MockServerConfig;
 const uid = crypto.randomUUID();
@@ -28,6 +29,7 @@ function makeInput(
     moveRight: false,
     jump: false,
     crouch: false,
+    sprint: false,
     timestamp: Date.now(),
     uid,
     socket_id: "sock1",
@@ -131,12 +133,20 @@ describe("world movement friction in the game state", () => {
   });
 
   test("the server simulates players with the world's ground friction", () => {
+    // Friction is footing, not a speed limit: every world settles its
+    // walkers at WALK_SPEED, stickier worlds just get there sooner
     const normal = runSpeed({});
     const sticky = runSpeed({ ground_friction: DEFAULT_GROUND_FRICTION * 3 });
     const slippery = runSpeed({ ground_friction: DEFAULT_GROUND_FRICTION / 3 });
-    expect(normal).toBeGreaterThan(0);
-    expect(sticky).toBeLessThan(normal);
-    expect(slippery).toBeGreaterThan(normal);
+    expect(normal).toBeCloseTo(WALK_SPEED, 3);
+    expect(sticky).toBeCloseTo(WALK_SPEED, 3);
+    expect(slippery).toBeCloseTo(WALK_SPEED, 2);
+
+    const earlyNormal = runSpeed({ ticks: 2 });
+    const earlySticky = runSpeed({ ground_friction: DEFAULT_GROUND_FRICTION * 3, ticks: 2 });
+    const earlySlippery = runSpeed({ ground_friction: DEFAULT_GROUND_FRICTION / 3, ticks: 2 });
+    expect(earlySticky).toBeGreaterThan(earlyNormal);
+    expect(earlyNormal).toBeGreaterThan(earlySlippery);
   });
 
   test("a player's friction_multiplier scales the world's friction for them alone", () => {

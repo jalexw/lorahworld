@@ -154,14 +154,21 @@ resolved epoch into every live worker (`WorldManager.setWorldTimeEpoch` →
 ## Movement friction
 
 Each world stores `ground_friction` and `air_friction` (`worlds` row,
-migration 00011): per-second coefficients on players' horizontal velocity
-(`packages/lorahworld-common/src/physics/MovementFriction.ts` — each fixed
-1/60 s step keeps `1 - friction * dt`; 0 is frictionless, 60 stops a player in
-one step; the defaults 6 / 1.2 reproduce the original hardcoded 0.9 / 0.98).
-Ground friction sets the top speed the movement force balances against; air
-friction is what applies while jumping *or running down a slope steep enough
-to leave the ground* — the reason players used to pick up huge speed on
-hills. The values flow: `worlds` row → `ILoadedWorldTerrain.movement_friction`
+migration 00011, retuned by 00016): per-second coefficients on players'
+horizontal velocity (`packages/lorahworld-common/src/physics/MovementFriction.ts`
+— each fixed 1/60 s step keeps `1 - friction * dt`; 0 is frictionless, 60
+stops a player in one step; the defaults 11 / 1.9 match Minecraft's footing
+and air drag). Friction never sets a player's top speed: the movement push
+is sized against it (`physics/PlayerMovementTuning.ts`,
+`movementAccelerationPerStep`) so every world walks at `WALK_SPEED`, and
+friction only decides how quickly players get up to speed and stop (icy
+worlds slide, sticky worlds turn on a dime). Below a coefficient of 1.2
+(`MAX_CONTROL_RETENTION`) the push stops shrinking, so a frictionless player
+still accelerates — without bound. Air friction applies while airborne; a
+player walking down a slope stays planted on it (`MAX_STEP_DOWN_HEIGHT`) so
+hills no longer hand out the air rules. Migration 00016 moved rows still on
+the old 6 / 1.2 defaults to the new ones; hand-tuned rows keep their values.
+The values flow: `worlds` row → `ILoadedWorldTerrain.movement_friction`
 → the worker `init` message → `createDefaultGameState(world, settings)` →
 `state.ground_friction` / `state.air_friction`, read by
 `updatePlayerPositions` and announced on every `timeSync` (the client's

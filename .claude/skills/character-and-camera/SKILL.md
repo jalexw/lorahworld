@@ -139,13 +139,27 @@ carry share as `heldItemCarryWeight` right after the mixer update; pass it
 to `CharacterModel` (`heldItemCarryWeightRef`) wherever a rig is animated,
 as `PlayerRenderer` and the editor preview do.
 
+**Movement feel** is Minecraft's, from
+`packages/lorahworld-common/src/physics/PlayerMovementTuning.ts`: walking
+`WALK_SPEED` (4.317 units/s), sprinting ×1.3, crouching ×0.3, a normalised
+wish direction (diagonals are no faster), a ~1.28-unit jump, weak air
+control that can never build more than the target speed, and friction that
+sets how fast a player gets up to speed rather than how fast they go (see
+the `worlds-and-admin` skill).
+
 **Crouching** is a held input (Control / C) in `ClientControlsInput`;
-`updatePlayerPosition` scales the movement force by
+`updatePlayerPosition` scales the target speed by
 `CROUCH_MOVEMENT_SPEED_MULTIPLIER` on both sides; jumping still works. Crouch
 cannot be inferred from velocity, so it travels in `playerMoved`; remote
 players read it from the store, the controlled player reads
 `useLocalPlayerCrouchStore` (written by `useMovementControls`), which also
-eases the first-person camera down by `FIRST_PERSON_CROUCH_EYE_DROP`. Crouch
+eases the first-person camera down by `FIRST_PERSON_CROUCH_EYE_DROP`.
+**Sprinting** (Shift) works the same way: `sprint` in `ClientControlsInput`
+counts only while pushing forward and not crouching (`isSprintingInput`),
+scales the target speed by `SPRINT_SPEED_MULTIPLIER`, adds
+`SPRINT_JUMP_BOOST` to a jump, and travels in `playerMoved` as `sprinting`
+(`useLocalPlayerSprintStore` for the controlled player) so a moving
+sprinter always plays the `running` clip whatever their exact speed. Crouch
 clips drop the torso *and* both legs (siblings in the rig) by what the bent
 legs give back; `clips/crouch-pose.test.ts` re-derives the ankle height from
 the model's joints.
@@ -155,7 +169,17 @@ the model's joints.
 Every other player renders through the same controller hooks
 (`game/hooks/useCharacterPositionController.ts`, `useCharacterRotationController.ts`
 — model faces its velocity —, `useCharacterAnimationsController.ts`) without
-a prediction engine, extrapolating from the latest `playerMoved`. Each has a
+a prediction engine, extrapolating from the latest `playerMoved` for at most
+`MAX_REMOTE_EXTRAPOLATION_SECONDS` past the moment this client received it
+(`received_at_ms` in `usePlayerMovementsStore`; the server's timestamp is
+not on our clock) and lerping onto that. The controlled player is placed
+straight on `IPhysicsEngine.getRenderPosition` instead: the prediction
+engine interpolates between its last two fixed steps (the input loop drives
+it through `step(delta, onFixedStep)` from `useSendPlayerInputs`) and glides
+reconciliation corrections away (`physics/PredictionSmoothing.ts`), so no
+lerp — and no lag — is needed on top. The input loop itself is a `useFrame`
+at `INPUT_FRAME_PRIORITY` (`game/frameLoopPriorities.ts`), ahead of the
+character transforms and the camera. Each remote player has a
 `BillboardHealthBar` fed by `playerStateUpdated` (per-player `max_health`),
 and fades in on mount / dissolves while dead / materializes on respawn via
 `game/hooks/useCharacterOpacityFade.ts` (see `combat-and-mobs`, "Player

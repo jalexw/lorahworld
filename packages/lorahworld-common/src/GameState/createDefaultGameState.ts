@@ -55,6 +55,7 @@ export function createDefaultGameState(
     player_positions: {},
     users: [],
     latest_player_inputs: {},
+    pending_player_inputs: {},
     player_spawn_locations: {},
     player_scheduled_spawns: {},
     player_states: {},

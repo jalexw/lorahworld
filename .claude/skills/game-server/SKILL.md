@@ -27,8 +27,8 @@ Default 40 ticks/sec. Per tick (`game-tick.ts`): process inputs → simulate →
 
 | File | Role |
 | --- | --- |
-| `game-loop.ts` | The loop and its input queues (join, leave, latest movement per player, terrain queries, discrete action queue). |
-| `process-inputs.ts` | Dispatches inputs to the shared `GameStateBuilder` (`packages/lorahworld-common/src/GameState/game-state-builder.ts`); leaving players' inputs are filtered, except admin player commands, which are always answered. |
+| `game-loop.ts` | The loop and its input queues (join, leave, every movement input in arrival order, terrain queries, discrete action queue). |
+| `process-inputs.ts` | Dispatches inputs to the shared `GameStateBuilder` (`packages/lorahworld-common/src/GameState/game-state-builder.ts`); movement inputs are queued per player (`queuePlayerInputs`) for the simulation to consume one per fixed physics step (`GameState/simulation/player-input-queue.ts`: a small jitter buffer that holds the last input when empty and trims a late burst from the front, so the acknowledged `last_input_sequence` always names the state the client predicted for it); leaving players' inputs are filtered, except admin player commands, which are always answered. |
 | `simulate/simulate.ts` | Physics + combat + mobs + projectiles + dropped items + portal contact detection, all in the shared builder / `GameState/simulation/*`. |
 | `post-tick-broadcast.ts` | Turns state and the drained logs into socket events; streams chunks (unicast) to players who joined or crossed a chunk border; answers terrain queries. One `TerrainMap` per tick so a chunk is generated (and persisted) once. |
 | `broadcast-terrain-data.ts`, `load-user-chunk.ts`, `gather-players-who-changed-chunks.ts` | Chunk streaming helpers. |

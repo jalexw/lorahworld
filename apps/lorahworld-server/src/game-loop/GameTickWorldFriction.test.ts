@@ -18,6 +18,7 @@ import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import {
   DEFAULT_AIR_FRICTION,
   DEFAULT_GROUND_FRICTION,
+  WALK_SPEED,
 } from "@lorahworld/common/physics";
 import { FlatTestWorld } from "@lorahworld/common/TestWorlds";
 
@@ -131,10 +132,13 @@ describe("Game tick world movement friction", () => {
     expect(frictionless[0]!.friction_multiplier).toBe(0);
   });
 
-  test("the world's ground friction changes how fast a running player ends up", () => {
+  test("the world's ground friction changes how quickly a running player gets up to speed", () => {
     // Run on the endless flat test world from a fixed spot: the default
     // world's random spawn can put a runner straight into a tree or bush
-    const runFor = (ground_friction: number): number => {
+    const runFor = (
+      ground_friction: number,
+      ticks: number = server_config.tickrate * 3,
+    ): number => {
       const uid = crypto.randomUUID();
       const builder = LorahworldServerGameStateBuilder.fromGameState({
         state: createDefaultGameState(FlatTestWorld.world_id, { ground_friction }),
@@ -145,7 +149,7 @@ describe("Game tick world movement friction", () => {
       builder.spawnPlayerImmediate(uid);
       let state = builder.exportState();
       state.player_positions[uid]!.position = [0, 0, 0];
-      for (let i = 0; i < server_config.tickrate * 3; i++) {
+      for (let i = 0; i < ticks; i++) {
         state = gameTick({
           state,
           inputs: [
@@ -161,6 +165,7 @@ describe("Game tick world movement friction", () => {
               moveRight: false,
               jump: false,
               crouch: false,
+              sprint: false,
               cameraYaw: Math.PI,
             },
           ],
@@ -175,8 +180,12 @@ describe("Game tick world movement friction", () => {
       const [vx, , vz] = state.player_positions[uid]!.velocity;
       return Math.hypot(vx, vz);
     };
-    expect(runFor(DEFAULT_GROUND_FRICTION * 4)).toBeLessThan(
-      runFor(DEFAULT_GROUND_FRICTION),
+    // Friction is footing, not a speed limit: both settle at the walking
+    // speed, the stickier world just reaches it sooner
+    expect(runFor(DEFAULT_GROUND_FRICTION * 4)).toBeCloseTo(WALK_SPEED, 3);
+    expect(runFor(DEFAULT_GROUND_FRICTION)).toBeCloseTo(WALK_SPEED, 3);
+    expect(runFor(DEFAULT_GROUND_FRICTION * 4, 2)).toBeGreaterThan(
+      runFor(DEFAULT_GROUND_FRICTION, 2),
     );
   });
 });

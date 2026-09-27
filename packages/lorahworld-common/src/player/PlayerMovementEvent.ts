@@ -14,6 +14,8 @@ export function createPlayerMovementEventSchema(z: typeof zod) {
       last_input_sequence: z.number().nonnegative().int(),
       /** Whether the player is crouching, which drives the crouch animations. */
       crouching: z.boolean().optional(),
+      /** Whether the player is sprinting, which drives the running animation. */
+      sprinting: z.boolean().optional(),
     })
     .required({
       type: true,

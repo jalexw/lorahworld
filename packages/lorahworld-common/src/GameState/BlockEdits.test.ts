@@ -383,6 +383,7 @@ describe("applyPlaceBlock / block breaking", () => {
           moveBackward: true,
           jump: false,
           crouch: false,
+          sprint: false,
           cameraYaw: Math.PI / 2, // backward of PI/2 heading = towards +x... see below
           sequence: 1,
           timestamp: Date.now(),

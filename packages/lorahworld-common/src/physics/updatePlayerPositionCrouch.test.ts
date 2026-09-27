@@ -18,6 +18,7 @@ function makeInput(
     moveRight: false,
     jump: false,
     crouch: false,
+    sprint: false,
     timestamp: Date.now(),
     uid,
     socket_id: "sock1",

@@ -12,6 +12,12 @@ export const serverPlayerMovementDataSchema = z
      * animations for the player, not just the one controlling them.
      */
     crouching: z.boolean().optional(),
+    /**
+     * Whether the input this movement was simulated from counted as
+     * sprinting (see `isSprintingInput`), so every client can play the
+     * running animation for the player whatever their exact speed.
+     */
+    sprinting: z.boolean().optional(),
   })
   .required({ uid: true, position: true, velocity: true })
   .strict();

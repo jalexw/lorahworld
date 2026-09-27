@@ -7,7 +7,14 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 
 export interface PlayerMovementsStoreItem
-  extends Omit<PlayerMovementEvent, "type" | "uid"> {}
+  extends Omit<PlayerMovementEvent, "type" | "uid"> {
+  /**
+   * This client's clock (Date.now()) when the broadcast arrived, the basis
+   * for carrying the player on by their velocity until the next one: the
+   * server's own timestamp cannot be compared with our clock.
+   */
+  received_at_ms: number;
+}
 
 export interface PlayerMovementsStoreState {
   player_positions: Record<string, PlayerMovementsStoreItem>;
@@ -23,6 +30,7 @@ export interface PlayerMovementsStoreActions {
     velocity: [number, number, number],
     last_input_sequence?: number,
     crouching?: boolean,
+    sprinting?: boolean,
   ) => void;
 
   clearPlayerMovement: (uid: string) => void;
@@ -51,6 +59,7 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
       velocity: [number, number, number],
       last_input_sequence?: number,
       crouching?: boolean,
+      sprinting?: boolean,
     ) => {
       if (!isValidUuid(uid)) {
         throw new TypeError(
@@ -71,6 +80,8 @@ export const usePlayerMovementsStore = create<PlayerMovementsStore>()(
             velocity,
             last_input_sequence: last_input_sequence ?? 0,
             crouching: crouching ?? false,
+            sprinting: sprinting ?? false,
+            received_at_ms: Date.now(),
           },
         },
       }));

@@ -10,6 +10,8 @@ import type { KeyboardState } from "@/game/controls/useKeyboardInput";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
+import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
+import { isSprintingInput } from "@lorahworld/common/physics";
 
 export function useMovementControls() {
   const debug: boolean = useDebug();
@@ -33,6 +35,7 @@ export function useMovementControls() {
       let MoveDown: boolean = false;
       let Jump: boolean = false;
       let Crouch: boolean = false;
+      let Sprint: boolean = false;
 
       // Calculate movement based on keys
       if (keys["w"] || keys["ArrowUp"]) {
@@ -65,9 +68,10 @@ export function useMovementControls() {
         Crouch = true;
       }
 
-      // The character this client controls animates from its own input rather
-      // than waiting for the server to echo the crouch back
-      useLocalPlayerCrouchStore.getState().setCrouching(Crouch);
+      // Sprint is held too: either Shift key
+      if (keys["shift"] || keys["ShiftLeft"] || keys["ShiftRight"]) {
+        Sprint = true;
+      }
 
       const inputs: SimplifiedControlInputs = {
         uid,
@@ -77,10 +81,16 @@ export function useMovementControls() {
         moveForward: MoveUp,
         jump: Jump,
         crouch: Crouch,
+        sprint: Sprint,
         // Movement is applied relative to the mouse-look heading, by the
         // server and the local prediction alike
         cameraYaw: useCameraOrientationStore.getState().yaw,
       };
+
+      // The character this client controls animates from its own input rather
+      // than waiting for the server to echo the crouch / sprint back
+      useLocalPlayerCrouchStore.getState().setCrouching(Crouch);
+      useLocalPlayerSprintStore.getState().setSprinting(isSprintingInput(inputs));
 
       // Send to server
       sendMovement(inputs, deltaTime);

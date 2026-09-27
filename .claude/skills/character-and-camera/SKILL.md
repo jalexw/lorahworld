@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, height scale and body type, hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, rig, body parts, appearance, height or body type, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite, chibi, plush) and the body measurements derived from the rig, height and body type, dressing the rig from equipment, hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, rig, rig styles or chibi proportions, body parts, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -15,18 +15,56 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/player-appearance-definition.ts`, `character-schema.ts`, `character-name-schema.ts` | Appearance schema (versioned via `CurrentCharacterAppearanceConfigVersion.ts`), the character (unique id + unique name + appearance). |
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
-| `player/PlayerModelShape.ts` | Joint layout; `{ bodyType }` narrows the shoulder joints for the female build. Joint heights are identical across body types, so body type never affects physics or combat. |
-| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape through `BaseCharacterModelJointsContext`), `Torso.tsx` / `Arm.tsx` (per-body-type mesh radii), `Head.tsx` (head sphere + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, plus an `accessory` slot in head space and a `headMaterialRef` on the head sphere — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `Leg.tsx`, `Shoe.tsx`, `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`, `plush`; `DEFAULT_RIG_STYLE_ID` = classic), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, torso/arm/leg mesh radii, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic). The registry test pins joint order and that the cute builds have bigger heads and narrower shoulders. |
+| `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
+| `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getPlayerBodyHeight` (neck; the placement crush check and portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
+| `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
+| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape — `new PlayerModelShape({ bodyType, rigStyle })` — through `BaseCharacterModelJointsContext`; takes an `equipment` loadout and paints the body parts from it, see "Dressing the rig" below), `Torso.tsx` / `Arm.tsx` / `Leg.tsx` / `Shoe.tsx` (mesh radii read off the shape's `rig` proportions, per body type; colours are nullable — null paints skin, a bare foot is the shoe shape in skin), `Head.tsx` (head sphere scaled by the rig's head scale × the appearance's `headScale`, + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, the worn head item's model, plus an `accessory` slot in head space and a `headMaterialRef` on the head sphere — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
 | `game/character/CharacterModel/hair-style-registry.ts` (barrel over `hair-styles/`), `hair-geometry.ts` (barrel over `hair-geometry/`) | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
-| `Combat/character-metrics.ts` (common) | Cast height and hitbox scaled by height for the server. |
+| `game/equipment/` (client) | `wearable-models.ts` (`HEAD_WEARABLE_MODELS`: the model and head-space `top_y` of every head-worn item — `wearables/WizardHatModel.tsx` + `wizard-hat-geometry.ts`, `StrawHatModel.tsx` + `straw-hat-geometry.ts`), `rig-headroom.ts` (`getDressedRigHealthBarHeight(appearance, loadout, extraHeadSpaceTop?)`: the arithmetic health-bar anchor over a hat or horns, used by the mobs). See `inventory-and-items` for the equipment system itself. |
 
-Everything body-anchored is a scale-1 constant × the height scale: spell
-cast height and hitbox, the block-placement crush check (`PLAYER_BODY_HEIGHT`),
-first-person eye level, the third-person aim ray, block-targeting ray, and
-headshot framing. The uniform parent scale is what keeps hand-authored clips
-honest (their position tracks scale with the limbs) and scales held items
-with the hand.
+**Everything body-anchored is derived from the rig**, never a constant: a
+rest-pose landmark of `createPlayerModelShape(appearance)` (the rig style
+and body type) times the appearance's height scale. That covers the spell
+cast height and hitbox, the block-placement crush check, the first-person
+eye level and crouch drop, the third-person aim ray, the block-targeting
+ray, headshot and editor framing, and the overhead health bar fallbacks.
+The uniform parent scale is what keeps hand-authored clips honest (their
+position tracks scale with the limbs) and scales held items with the hand;
+the crouch clips' position tracks are additionally *built per rig style*
+(below), because a stubby chibi leg squats less far than a classic one.
+
+### Rig styles
+
+The cute builds (`petite`: slimmer, narrower shoulders, a slightly bigger
+head; `chibi`: a head a third of the standing height, stubby limbs;
+`plush`: an extra-chibi toy build) are proportions data, not separate
+rigs: the same joints, meshes, clips, hair and eye styles, laid out from
+their `RigProportions`. The rig's head scale multiplies the whole head
+space, so hair and hats grow with a chibi head (the `long` hair skirt
+reaches the ground on `plush`). A player picks theirs on the editor's Body
+tab ("Build"); `randomCharacterAppearance` rolls one and the "Lorah" preset
+is on `chibi`. Mobs keep the rig style of their common appearance. **Adding
+a style:** add the id to `rigStyleIds`, a `styles/<id>.ts`, key it into
+`RIG_STYLES`; the registry test, the editor buttons and the clip builds
+pick it up. Ids are persisted in saved characters, so never rename one.
+
+### Dressing the rig
+
+`CharacterModel` takes an `equipment` loadout (`EquipmentLoadout` from
+`@lorahworld/common/Equipment`: per slot the worn item type and its dye):
+`resolveOutfitColors` turns the torso / legs / feet pieces into the
+shirt, pants and shoe paint (null = bare skin; no shoes at all), and the
+head piece's model from `HEAD_WEARABLE_MODELS` is hung in head space beside
+any `headAccessory`. Omitted, the rig wears the starter outfit dyed the
+appearance's *default* `shirtColor` / `pantsColor` / `shoeColor` — those
+appearance fields never paint the rig directly any more. `PlayerRenderer`
+and `MultiPlayerRenderer` pass the live equipment from
+`game/stores/useEquipmentStore.ts`; the mobs pass their type's loadout; the
+editor passes its try-on; headshots and the wiki fall back to the starter
+outfit. The first-person sleeve (`FirstPersonHeldItem.tsx`) is the worn
+torso piece's colour too.
 
 ### Eyes and glasses
 
@@ -119,6 +157,21 @@ registered in `CharacterAnimationClipLoaders.ts` (which types
 `CharacterClipFactory/`. Registering a clip is enough for the character
 editor's preview selector; a `loop: false` clip also gets a "Play again"
 button (`preview-animation-replay.ts` playback counter).
+
+Every loader in `CharacterAnimationClipLoaders.ts` is handed a rig shape;
+the crouch clips are factories of it (`createCrouchingClip(shape)`,
+`createCrouchWalkingClip(shape)`: their hip-drop position tracks come from
+`getCrouchHipDrop` / `getBentLegAnkleRise` on that rig's leg lengths, so
+the feet stay on the ground on every build — `clips/crouch-pose.test.ts`
+re-derives the ankle height for every rig style) and the rest ignore it.
+`loadAllCharacterAnimationClips` builds every clip once per rig style and
+the `CharacterAnimationClipsStore` keeps them per style (`getClipConfig(id,
+rigStyle)`, `listClipConfigs(rigStyle)`; iteration and `hasClip` read the
+classic set, which is all the editor's selector needs). `useCharacterAnimations(ref,
+appearance)` resolves the appearance's rig style and
+`CharacterAnimationActions` builds its actions from that style's clips, so
+every animated rig — players, the editor preview, `MobRigAnimator`'s
+`appearance` prop — plays the clips built for its proportions.
 
 `getDesiredMovementAnimation.ts` picks the clip from velocity + crouch
 (airborne → jumping; crouching → crouching / crouch_walking; a moving
@@ -234,13 +287,19 @@ despawns the model).
 
 ## Camera (`lib/CameraPosition.ts`, `lib/CameraSettings.ts`, `game/camera.tsx`)
 
+`calculateCameraPosition` takes an `ICharacterCameraMetrics` from
+`getCharacterCameraMetrics(appearance)`: the eye height, the forward
+offset, the crouch eye drop and the aim height, all derived from the
+character's rig through `character-metrics.ts` (`game/camera.tsx` memoizes
+them per appearance; `aimed-block-target.ts` derives them the same way).
+
 Orientation: `game/stores/useCameraOrientationStore.ts` (one shared yaw, a
 pitch per view mode; `game/controls/usePointerLockMouseLook.ts`). Both modes
 are *aiming* views: the crosshair is at screen centre and left click fires
 along yaw/pitch, so screen centre must be what the player aims at.
 
-- `first_person`: camera at the character's eyes, model hidden.
-- `third_person`: a follow-behind / over-the-shoulder aiming camera. Distance, height and *signed* shoulder offset (positive = right shoulder) are player settings (game menu "Camera Settings", bounded by `THIRD_PERSON_*_RANGE`, persisted in `game/stores/useCameraSettingsStore.ts`). It looks *down the character's aim ray* — starting at `THIRD_PERSON_AIM_HEIGHT` = `SPELL_CAST_HEIGHT` (× height scale), so it is exactly the line a projectile flies — converging on `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE`, and is held at least `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the feet so aiming up never buries it. Defaults: centred, nine back, five up. Tests pin that ±1.25 shoulder offset clears the widest build.
+- `first_person`: camera at the character's eyes (the rig's `eyes` landmark, sinking by the derived crouch eye drop while crouching), model hidden.
+- `third_person`: a follow-behind / over-the-shoulder aiming camera. Distance, height and *signed* shoulder offset (positive = right shoulder) are player settings (game menu "Camera Settings", bounded by `THIRD_PERSON_*_RANGE`, persisted in `game/stores/useCameraSettingsStore.ts`). It looks *down the character's aim ray* — starting at the metrics' `aimHeight` = `getSpellCastHeight(appearance)` (the rig's chest), so it is exactly the line a projectile flies — converging on `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE`, and is held at least `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the feet so aiming up never buries it. Defaults: centred, nine back, five up. Tests pin that ±1.25 shoulder offset clears the widest build.
 
 The field of view is `BASE_FIELD_OF_VIEW_DEGREES` (50) and opens up to
 `SPRINT_FIELD_OF_VIEW_MULTIPLIER` wider as the controlled player goes past
@@ -275,12 +334,14 @@ See `inventory-and-items` for held item models and the swap.
 
 ## Headshots (`lib/character-headshot/`)
 
-`renderCharacterHeadshot.tsx` draws the **real** `CharacterModel` through one
+`renderCharacterHeadshot.tsx` draws the **real** `CharacterModel` (in the
+starter outfit of the appearance's default colours) through one
 shared offscreen canvas / WebGL context / R3F root (`createRoot`, which must
 `extend(THREE)` itself; renders are queued one at a time because browsers
 cap contexts). The scene reports its commit through a `useLayoutEffect`
 (`flushSync` does not flush the initial mount) before one orthographic frame
-framed by `headshot-framing.ts` (bounding box top, shoulder joint bottom).
+framed by `headshot-framing.ts` (bounding box top, the appearance's rig's
+shoulder joint × height scale at the bottom).
 `createCharacterHeadshotDataUrl.ts` is the async entry: cached by
 `characterAppearanceCacheKey.ts` (key-sorted) and lazily `import()`s the
 renderer to keep three.js out of non-game bundles.
@@ -306,6 +367,18 @@ viewport gets the height: everything that only configures the preview —
 the animation clip selector (plus the one-shot replay button), the "Held
 item" selector, the grid and auto-rotate toggles, and a second copy of the
 randomize/reset appearance buttons — lives in `preview-settings-row.tsx`.
+The Body tab's "Build" buttons walk `RIG_STYLE_OPTIONS` (the rig
+styles); the Outfit tab holds the *default* shirt / pants / shoe colours
+(what the first-join clothes are dyed) and a **Try On** section
+(`editor-tabs/try-on-slot.tsx`): per equipment slot a select of every
+wearable that goes there plus a dye picker for tintable ones. The
+selection lives in `contexts/CharacterEditorPreviewEquipmentContext.ts`
+(provider `providers/PreviewEquipmentContextProvider.tsx`), starts as the
+starter outfit, and the pure `preview-equipment.ts`
+(`resolvePreviewEquipment`, unit tested) turns it into the loadout the
+preview rig wears — a `null` dye follows the default colour, so re-dyeing
+the default shirt re-dyes the previewed shirt. Preview only: real clothes
+are server-side equipment (`inventory-and-items`).
 "Randomize Character" is the pure `lib/randomCharacterAppearance.ts`
 (injectable RNG) drawing from `lib/character-appearance-options.ts`, which
 the tabs also read, so a random character is always one the controls could

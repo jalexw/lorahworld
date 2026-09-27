@@ -13,6 +13,7 @@ import { usePlayerIsDead } from "@/game/hooks/usePlayerAlive";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import { useEquippedItem } from "@/stores/useInventoryStore";
+import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 
 interface PlayerRendererProps {
   player: Player;
@@ -29,8 +30,14 @@ export default function PlayerRenderer({
   // The equipped hotbar item only tracks the local player's inventory; other
   // players' held items are not synced to this client (yet).
   const equippedItem = useEquippedItem();
+  // What this player wears, as the server last announced it (undefined
+  // until then, when the rig falls back to the starter outfit)
+  const equipment = usePlayerEquipment(uid);
 
-  const { actions, heldItemCarryWeight } = useCharacterAnimations(modelRef);
+  const { actions, heldItemCarryWeight } = useCharacterAnimations(
+    modelRef,
+    appearance,
+  );
 
   const movementRef = useCharacterMovementReference(uid);
 
@@ -72,6 +79,7 @@ export default function PlayerRenderer({
       heldItemTypeId={
         isLocalPlayer ? (equippedItem?.item_type_id ?? null) : null
       }
+      equipment={equipment}
       heldItemCarryWeightRef={heldItemCarryWeight}
     />
   );

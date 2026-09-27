@@ -93,6 +93,7 @@ export function createDefaultGameState(
     weather:
       settings.weather ?? getAtmosphereTypeDefinition(atmosphere).weather.initial,
     player_inventories: {},
+    player_equipment: {},
     dropped_items: {},
     player_stats: {},
     player_resume_states: {},

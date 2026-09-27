@@ -1,6 +1,12 @@
-import type { BodyType, EyeType, HairStyle } from "@lorahworld/common/player";
+import type {
+  BodyType,
+  EyeType,
+  HairStyle,
+  RigStyleId,
+} from "@lorahworld/common/player";
 import {
   CHARACTER_HEIGHT_SCALE,
+  rigStyleIds,
   validBodyTypes,
   validEyeTypes,
   validHairTypes,
@@ -103,3 +109,5 @@ export const SHOE_COLOR_PRESETS: readonly string[] = [
 export const HAIR_STYLE_OPTIONS: readonly HairStyle[] = validHairTypes;
 export const EYE_TYPE_OPTIONS: readonly EyeType[] = validEyeTypes;
 export const BODY_TYPE_OPTIONS: readonly BodyType[] = validBodyTypes;
+/** The builds (rig styles) the "Body" tab offers, classic first. */
+export const RIG_STYLE_OPTIONS: readonly RigStyleId[] = rigStyleIds;

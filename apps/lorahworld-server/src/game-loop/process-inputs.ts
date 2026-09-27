@@ -176,6 +176,15 @@ export default function processInputs({
         state.applyConsumeInventoryItem(input);
         continue;
 
+      // Wearing an item out of the inventory, and taking one off into it
+      case "equipItem":
+        state.applyEquipItem(input);
+        continue;
+
+      case "unequipItem":
+        state.applyUnequipItem(input);
+        continue;
+
       // A player killing their own character: discrete like combat, and
       // resolved at once so the respawn is booked on the very next tick.
       case "suicide":

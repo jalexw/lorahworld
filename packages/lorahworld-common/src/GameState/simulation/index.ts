@@ -44,6 +44,7 @@ export {
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
 } from "./apply-inventory-actions";
+export { resolveEquipItem, resolveUnequipItem } from "./apply-equipment-actions";
 export {
   resolveConsumeInventoryItem,
   regeneratePlayerHealth,

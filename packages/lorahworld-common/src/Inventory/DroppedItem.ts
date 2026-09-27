@@ -41,11 +41,9 @@ export const DEATH_DROP_POP_SPEED = 3 as const satisfies number;
 /** Sideways scatter speed of a dead player's stacks. */
 export const DEATH_DROP_SCATTER_SPEED = 1.5 as const satisfies number;
 
-/**
- * Height above a dead player's feet their stacks spill out from (scaled by
- * the character's height): roughly the hips of the fallen body.
- */
-export const DEATH_DROP_RELEASE_HEIGHT = 0.9 as const satisfies number;
+// Where a dead player's stacks spill out from (the hips of the fallen body)
+// is derived from the character's rig — `getDeathDropReleaseHeight` in
+// `@/player/character-metrics`.
 
 /** Gravity applied to falling drops (matches player gravity). */
 export const DROPPED_ITEM_GRAVITY = -25 as const satisfies number;
@@ -60,8 +58,9 @@ export const BROKEN_BLOCK_DROP_SCATTER_SPEED = 1.2 as const satisfies number;
 export const THROWN_ITEM_FORWARD_SPEED = 5 as const satisfies number;
 export const THROWN_ITEM_UPWARD_SPEED = 2.5 as const satisfies number;
 
-/** Height above a player's feet that a thrown item leaves from. */
-export const THROWN_ITEM_RELEASE_HEIGHT = 1.4 as const satisfies number;
+// Where a thrown item leaves the body (the middle of the torso) is derived
+// from the character's rig — `getThrownItemReleaseHeight` in
+// `@/player/character-metrics`.
 
 /**
  * Speed below which a drop is considered at rest once it touches the

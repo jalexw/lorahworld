@@ -1,5 +1,12 @@
+import type { IPlayerModelShape } from "@lorahworld/common/player";
 import type { AnimationClipConfig } from './AnimationClipConfig'
 
+/**
+ * Every clip, loaded lazily for a given rig shape. Most clips are pure
+ * rotations and ignore the shape; the crouch clips carry position tracks
+ * (the hip drop) derived from the rig's leg lengths, so a rig style with
+ * shorter legs gets its own build of them (see `loadAllCharacterAnimationClips`).
+ */
 const CHARACTER_ANIMATION_CLIP_LOADERS = {
   idle: async (): Promise<AnimationClipConfig<"idle">> => {
     return await import('./clips/idle').then(mod => mod.default)
@@ -16,11 +23,11 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   sprinting: async (): Promise<AnimationClipConfig<"sprinting">> => {
     return await import('./clips/sprinting').then(mod => mod.default)
   },
-  crouching: async (): Promise<AnimationClipConfig<"crouching">> => {
-    return await import('./clips/crouching').then(mod => mod.default)
+  crouching: async (shape: IPlayerModelShape): Promise<AnimationClipConfig<"crouching">> => {
+    return await import('./clips/crouching').then(mod => mod.createCrouchingClip(shape))
   },
-  crouch_walking: async (): Promise<AnimationClipConfig<"crouch_walking">> => {
-    return await import('./clips/crouch-walking').then(mod => mod.default)
+  crouch_walking: async (shape: IPlayerModelShape): Promise<AnimationClipConfig<"crouch_walking">> => {
+    return await import('./clips/crouch-walking').then(mod => mod.createCrouchWalkingClip(shape))
   },
   attacking: async (): Promise<AnimationClipConfig<"attacking">> => {
     return await import('./clips/attacking').then(mod => mod.default)
@@ -28,7 +35,7 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   casting: async (): Promise<AnimationClipConfig<"casting">> => {
     return await import('./clips/casting').then(mod => mod.default)
   }
-};
+} satisfies Record<string, (shape: IPlayerModelShape) => Promise<AnimationClipConfig<string>>>;
 
 export type CharacterAnimationClipId = (keyof typeof CHARACTER_ANIMATION_CLIP_LOADERS)
 

@@ -85,7 +85,7 @@ describe("getHeadshotFrame", () => {
     for (const heightScale of [0.8, 1.2]) {
       // The model renders uniformly scaled, so its top scales with it too
       const modelTopY: number = (headY + 1.05) * heightScale;
-      const frame: IHeadshotFrame = getHeadshotFrame(modelTopY, heightScale);
+      const frame: IHeadshotFrame = getHeadshotFrame(modelTopY, { height: heightScale });
 
       const top: number = frame.centerY + frame.halfExtent;
       const bottom: number = frame.centerY - frame.halfExtent;

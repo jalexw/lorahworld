@@ -1,6 +1,9 @@
 import { type IVector3, Vector3 } from "@/Vector3";
 import type { BodyType } from "./valid-body-types";
 import type { IPlayerModelShape } from "./IPlayerModelShape";
+import type { RigProportions } from "./rig/RigProportions";
+import { getRigProportions, resolveRigProportions } from "./rig/registry";
+import type { RigStyleId } from "./rig/RigStyleId";
 
 export interface PlayerModelShapeOptions {
   /**
@@ -10,77 +13,86 @@ export interface PlayerModelShapeOptions {
    * taper — reads the same option). Defaults to `male`.
    */
   bodyType?: BodyType;
+  /**
+   * The rig style (set of proportions) to lay the joints out with; see
+   * `rig/`. Defaults to the classic rig. Give either this or `proportions`.
+   */
+  rigStyle?: RigStyleId;
+  /** Explicit proportions, for tests and tools; overrides `rigStyle`. */
+  proportions?: RigProportions;
 }
 
 /**
- * Shoulder joint distance from the body's center line, per body type. The
- * female build sets the shoulders in from the classic (male) rig, which is
- * most of what reads as a feminine silhouette at this model's fidelity.
+ * Lays the rig's joints out from a set of {@link RigProportions}. Joint
+ * heights depend only on the proportions, never on the body type (which
+ * only moves the shoulders in or out), so a body type never changes physics
+ * or combat.
  */
-const SHOULDER_DISTANCE_FROM_CENTER: Record<BodyType, number> = {
-  male: 0.52,
-  female: 0.44,
-};
-
 export class PlayerModelShape implements IPlayerModelShape {
-  private static readonly footDistanceFromCenter: number = 0.3;
-  private static readonly shinLength: number = 0.3;
-  private static readonly femurLength: number = 0.3;
-  private static readonly torsoLength: number = 1.2;
-  private static readonly shoulderDistanceBelowTorsoTop: number = 0.265;
-  private static readonly armLength: number = 0.47;
-  private static readonly forearmLength: number = 0.45;
-  private static readonly tPoseShoulderAngle: number = 65;
-  private static readonly footHeightAboveGround: number = 0.0;
-  private static readonly ankleHeightAboveGround: number = 0.2;
-
+  public readonly rig: RigProportions;
   private readonly shoulderDistanceFromCenter: number;
 
-  private static get hipHeight(): number {
-    return (
-      PlayerModelShape.ankleHeightAboveGround +
-      PlayerModelShape.shinLength +
-      PlayerModelShape.femurLength
-    );
+  public constructor({
+    bodyType = "male",
+    rigStyle,
+    proportions,
+  }: PlayerModelShapeOptions = {}) {
+    this.rig =
+      proportions ??
+      (rigStyle !== undefined
+        ? getRigProportions(rigStyle)
+        : resolveRigProportions(undefined));
+    this.shoulderDistanceFromCenter =
+      this.rig.joints.shoulderDistanceFromCenter[bodyType];
+  }
+
+  private get hipHeight(): number {
+    const { ankleHeightAboveGround, shinLength, femurLength } = this.rig.joints;
+    return ankleHeightAboveGround + shinLength + femurLength;
   }
 
   public get footLeft(): IVector3 {
-    return new Vector3(-1 * PlayerModelShape.footDistanceFromCenter, 0, 0);
+    return new Vector3(-1 * this.rig.joints.footDistanceFromCenter, 0, 0);
   }
 
   public get footRight(): IVector3 {
-    return new Vector3(PlayerModelShape.footDistanceFromCenter, 0, 0);
+    return new Vector3(this.rig.joints.footDistanceFromCenter, 0, 0);
   }
 
   public get ankleLeft(): IVector3 {
     const footLeft = this.footLeft;
-    return new Vector3(footLeft.x, footLeft.y + PlayerModelShape.ankleHeightAboveGround, footLeft.z);
+    return new Vector3(
+      footLeft.x,
+      footLeft.y + this.rig.joints.ankleHeightAboveGround,
+      footLeft.z,
+    );
   }
 
   public get ankleRight(): IVector3 {
     const footRight = this.footRight;
-    return new Vector3(footRight.x, footRight.y + PlayerModelShape.ankleHeightAboveGround, footRight.z);
+    return new Vector3(
+      footRight.x,
+      footRight.y + this.rig.joints.ankleHeightAboveGround,
+      footRight.z,
+    );
   }
 
   public get kneeLeft(): IVector3 {
     const ankleLeft: IVector3 = this.ankleLeft;
-    return new Vector3(ankleLeft.x, ankleLeft.y + PlayerModelShape.shinLength, 0.0);
+    return new Vector3(ankleLeft.x, ankleLeft.y + this.rig.joints.shinLength, 0.0);
   }
 
   public get kneeRight(): IVector3 {
     const ankleRight: IVector3 = this.ankleRight;
-    return new Vector3(ankleRight.x, ankleRight.y + PlayerModelShape.shinLength, 0.0);
+    return new Vector3(ankleRight.x, ankleRight.y + this.rig.joints.shinLength, 0.0);
   }
 
   public get hipLeft(): IVector3 {
-    const kneeLeft: IVector3 = this.kneeLeft;
-    return new Vector3(kneeLeft.x, PlayerModelShape.hipHeight, 0.0);
+    return new Vector3(this.kneeLeft.x, this.hipHeight, 0.0);
   }
 
   public get hipRight(): IVector3 {
-    const kneeRight: IVector3 = this.kneeRight;
-
-    return new Vector3(kneeRight.x, PlayerModelShape.hipHeight, 0.0);
+    return new Vector3(this.kneeRight.x, this.hipHeight, 0.0);
   }
 
   public get torsoBottom(): IVector3 {
@@ -91,45 +103,85 @@ export class PlayerModelShape implements IPlayerModelShape {
     const torsoBottom: IVector3 = this.torsoBottom;
     return new Vector3(
       torsoBottom.x,
-      torsoBottom.y + PlayerModelShape.torsoLength,
+      torsoBottom.y + this.rig.joints.torsoLength,
+      torsoBottom.z,
+    );
+  }
+
+  public get torsoCenter(): IVector3 {
+    return this.torsoBottom.midpoint(this.torsoTop);
+  }
+
+  public get chest(): IVector3 {
+    const torsoBottom: IVector3 = this.torsoBottom;
+    return new Vector3(
+      torsoBottom.x,
+      torsoBottom.y + (this.rig.joints.torsoLength * 2) / 3,
       torsoBottom.z,
     );
   }
 
   public get head(): IVector3 {
     const torsoTop: IVector3 = this.torsoTop;
-    return new Vector3(torsoTop.x, torsoTop.y + 0.2, torsoTop.z);
+    return new Vector3(
+      torsoTop.x,
+      torsoTop.y + this.rig.joints.headJointAboveTorsoTop,
+      torsoTop.z,
+    );
+  }
+
+  public get eyes(): IVector3 {
+    const head: IVector3 = this.head;
+    return new Vector3(
+      head.x,
+      head.y + this.rig.head.scale * this.rig.head.eyeHeightAboveCenter,
+      head.z,
+    );
+  }
+
+  public get top(): IVector3 {
+    const head: IVector3 = this.head;
+    return new Vector3(
+      head.x,
+      head.y + this.rig.head.scale * this.rig.head.radius,
+      head.z,
+    );
   }
 
   public get shoulderLeft(): IVector3 {
     const torsoTop: IVector3 = this.torsoTop;
-    const shoulderDistance: number = this.shoulderDistanceFromCenter;
-    return new Vector3(0 - shoulderDistance, torsoTop.y - PlayerModelShape.shoulderDistanceBelowTorsoTop, torsoTop.z);
+    return new Vector3(
+      0 - this.shoulderDistanceFromCenter,
+      torsoTop.y - this.rig.joints.shoulderDistanceBelowTorsoTop,
+      torsoTop.z,
+    );
   }
 
   public get shoulderRight(): IVector3 {
     const torsoTop: IVector3 = this.torsoTop;
-    const shoulderDistance: number = this.shoulderDistanceFromCenter;
-    return new Vector3(shoulderDistance, torsoTop.y - PlayerModelShape.shoulderDistanceBelowTorsoTop, torsoTop.z);
+    return new Vector3(
+      this.shoulderDistanceFromCenter,
+      torsoTop.y - this.rig.joints.shoulderDistanceBelowTorsoTop,
+      torsoTop.z,
+    );
+  }
+
+  private get tPoseShoulderAngleRadians(): number {
+    return (this.rig.joints.tPoseShoulderAngleDegrees / 180) * Math.PI;
   }
 
   private get elbowXOffset(): number {
-    const angleRads: number =
-      (PlayerModelShape.tPoseShoulderAngle / 180) * Math.PI;
-    return Math.cos(angleRads) * PlayerModelShape.armLength;
+    return Math.cos(this.tPoseShoulderAngleRadians) * this.rig.joints.armLength;
   }
 
   private get elbowYOffset(): number {
-    const angleRads: number =
-      (PlayerModelShape.tPoseShoulderAngle / 180) * Math.PI;
-    return Math.sin(angleRads) * PlayerModelShape.armLength;
+    return Math.sin(this.tPoseShoulderAngleRadians) * this.rig.joints.armLength;
   }
 
   public get elbowLeft(): IVector3 {
     const shoulderLeft: IVector3 = this.shoulderLeft;
-    const shoulderDistance: number = this.shoulderDistanceFromCenter;
     return new Vector3(
-      0 - shoulderDistance - this.elbowXOffset,
+      0 - this.shoulderDistanceFromCenter - this.elbowXOffset,
       shoulderLeft.y - this.elbowYOffset,
       shoulderLeft.z,
     );
@@ -137,9 +189,8 @@ export class PlayerModelShape implements IPlayerModelShape {
 
   public get elbowRight(): IVector3 {
     const shoulderRight: IVector3 = this.shoulderRight;
-    const shoulderDistance: number = this.shoulderDistanceFromCenter;
     return new Vector3(
-      shoulderDistance + this.elbowXOffset,
+      this.shoulderDistanceFromCenter + this.elbowXOffset,
       shoulderRight.y - this.elbowYOffset,
       shoulderRight.z,
     );
@@ -149,7 +200,7 @@ export class PlayerModelShape implements IPlayerModelShape {
     const elbowLeft: IVector3 = this.elbowLeft;
     return new Vector3(
       elbowLeft.x,
-      elbowLeft.y - PlayerModelShape.forearmLength,
+      elbowLeft.y - this.rig.joints.forearmLength,
       elbowLeft.z,
     );
   }
@@ -158,13 +209,9 @@ export class PlayerModelShape implements IPlayerModelShape {
     const elbowRight: IVector3 = this.elbowRight;
     return new Vector3(
       elbowRight.x,
-      elbowRight.y - PlayerModelShape.forearmLength,
+      elbowRight.y - this.rig.joints.forearmLength,
       elbowRight.z,
     );
-  }
-
-  public constructor({ bodyType = "male" }: PlayerModelShapeOptions = {}) {
-    this.shoulderDistanceFromCenter = SHOULDER_DISTANCE_FROM_CENTER[bodyType];
   }
 }
 

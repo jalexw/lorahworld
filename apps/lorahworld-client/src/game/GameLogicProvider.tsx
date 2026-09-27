@@ -19,6 +19,7 @@ import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
 import useHandleBlockBreakingEvents from "@/game/hooks/useHandleBlockBreakingEvents";
 import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
+import useHandleEquipmentEvents from "@/game/hooks/useHandleEquipmentEvents";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
 import useHeldItemSwapSound from "@/game/hooks/useHeldItemSwapSound";
 import TerrainProvider from "@/providers/TerrainProvider";
@@ -48,6 +49,7 @@ function GameLogicAfterControllerConnected({
   useHandleBlockUpdateEvents();
   useHandleBlockBreakingEvents();
   useHandleInventoryEvents();
+  useHandleEquipmentEvents();
   useGameAudioUnlock();
   useHeldItemSwapSound();
 

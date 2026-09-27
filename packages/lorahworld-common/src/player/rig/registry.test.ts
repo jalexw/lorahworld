@@ -1,0 +1,101 @@
+import { describe, expect, test } from "bun:test";
+import { PlayerModelShape } from "../PlayerModelShape";
+import { createPlayerModelShape } from "../create-player-model-shape";
+import { getCrouchHipDrop } from "../crouch-pose";
+import { rigStyleIds, DEFAULT_RIG_STYLE_ID } from "./RigStyleId";
+import { CLASSIC_RIG } from "./styles/classic";
+import {
+  RIG_STYLES,
+  listRigStyles,
+  resolveRigProportions,
+  resolveRigStyleId,
+} from "./registry";
+
+describe("rig style registry", () => {
+  test("every rig style id has proportions keyed by its own id", () => {
+    for (const id of rigStyleIds) {
+      expect(RIG_STYLES[id].id).toBe(id);
+      expect(RIG_STYLES[id].label.length).toBeGreaterThan(0);
+      expect(RIG_STYLES[id].description.length).toBeGreaterThan(0);
+    }
+    expect(listRigStyles()).toHaveLength(rigStyleIds.length);
+  });
+
+  test("the classic rig is the default, and lays out the original joints", () => {
+    expect(DEFAULT_RIG_STYLE_ID).toBe("classic");
+    expect(resolveRigStyleId(undefined)).toBe("classic");
+    expect(resolveRigStyleId({ rigStyle: "nonsense" })).toBe("classic");
+    expect(resolveRigProportions({ rigStyle: "chibi" })).toBe(RIG_STYLES.chibi);
+
+    const classic = new PlayerModelShape({ rigStyle: "classic" });
+    expect(classic.rig).toBe(CLASSIC_RIG);
+    expect(classic.head.y).toBeCloseTo(2.2);
+    expect(classic.torsoTop.y).toBeCloseTo(2.0);
+    expect(classic.hipLeft.y).toBeCloseTo(0.8);
+    expect(classic.chest.y).toBeCloseTo(1.6);
+    expect(classic.eyes.y).toBeCloseTo(2.3);
+    expect(classic.top.y).toBeCloseTo(2.9);
+    expect(getCrouchHipDrop(classic)).toBeCloseTo(0.244, 2);
+  });
+
+  test("every rig stands on the ground with its joints in anatomical order", () => {
+    for (const id of rigStyleIds) {
+      for (const bodyType of ["male", "female"] as const) {
+        const shape = new PlayerModelShape({ rigStyle: id, bodyType });
+        expect(shape.footLeft.y).toBe(0);
+        expect(shape.ankleLeft.y).toBeGreaterThan(shape.footLeft.y);
+        expect(shape.kneeLeft.y).toBeGreaterThan(shape.ankleLeft.y);
+        expect(shape.hipLeft.y).toBeGreaterThan(shape.kneeLeft.y);
+        expect(shape.torsoTop.y).toBeGreaterThan(shape.hipLeft.y);
+        expect(shape.chest.y).toBeGreaterThan(shape.torsoCenter.y);
+        expect(shape.shoulderLeft.y).toBeLessThan(shape.torsoTop.y);
+        expect(shape.head.y).toBeGreaterThan(shape.torsoTop.y);
+        expect(shape.eyes.y).toBeGreaterThan(shape.head.y);
+        expect(shape.top.y).toBeGreaterThan(shape.eyes.y);
+        // Hands hang below the elbows, elbows below the shoulders
+        expect(shape.elbowLeft.y).toBeLessThan(shape.shoulderLeft.y);
+        expect(shape.handLeft.y).toBeLessThan(shape.elbowLeft.y);
+        // The arms stay clear of the ground even on the stubbiest build
+        expect(shape.handLeft.y).toBeGreaterThan(shape.kneeLeft.y);
+        // The head sphere sits on the neck: it may overlap the shoulder cap
+        // (the classic head sinks 0.5 into it) but never swallow the shoulders
+        expect(shape.head.y - shape.rig.head.scale * shape.rig.head.radius).toBeGreaterThan(
+          shape.torsoTop.y - 0.55,
+        );
+      }
+    }
+  });
+
+  test("the cute builds have bigger heads and narrower shoulders than the classic", () => {
+    const classic = new PlayerModelShape({ rigStyle: "classic" });
+    for (const id of ["petite", "chibi", "plush"] as const) {
+      const shape = new PlayerModelShape({ rigStyle: id });
+      expect(shape.rig.head.scale).toBeGreaterThan(classic.rig.head.scale);
+      expect(shape.shoulderRight.x).toBeLessThan(classic.shoulderRight.x);
+      expect(shape.rig.arms.shoulderSphereRadius.male).toBeLessThan(
+        classic.rig.arms.shoulderSphereRadius.male,
+      );
+      // Head as a share of standing height grows from classic to plush
+      expect(
+        (shape.rig.head.scale * shape.rig.head.radius * 2) / shape.top.y,
+      ).toBeGreaterThan(
+        (classic.rig.head.scale * classic.rig.head.radius * 2) / classic.top.y,
+      );
+    }
+    expect(new PlayerModelShape({ rigStyle: "plush" }).rig.head.scale).toBeGreaterThan(
+      new PlayerModelShape({ rigStyle: "chibi" }).rig.head.scale,
+    );
+  });
+
+  test("createPlayerModelShape reads the rig style and body type off an appearance", () => {
+    const shape = createPlayerModelShape({ rigStyle: "chibi", bodyType: "female" });
+    expect(shape.rig).toBe(RIG_STYLES.chibi);
+    expect(shape.shoulderRight.x).toBe(
+      RIG_STYLES.chibi.joints.shoulderDistanceFromCenter.female,
+    );
+    expect(createPlayerModelShape(null).rig).toBe(CLASSIC_RIG);
+    expect(createPlayerModelShape({ bodyType: "alien" }).shoulderRight.x).toBe(
+      CLASSIC_RIG.joints.shoulderDistanceFromCenter.male,
+    );
+  });
+});

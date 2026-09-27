@@ -16,10 +16,9 @@ import type { TDropRoll } from "@/Inventory/block-drops";
 import { selectInventorySlotsDroppedOnDeath } from "@/Inventory/death-drops";
 import {
   DEATH_DROP_POP_SPEED,
-  DEATH_DROP_RELEASE_HEIGHT,
   DEATH_DROP_SCATTER_SPEED,
 } from "@/Inventory/DroppedItem";
-import { getCharacterHeightScale } from "@/player/character-height";
+import { getDeathDropReleaseHeight } from "@/player/character-metrics";
 import {
   spawnDroppedItem,
   type IDroppedItemSimulationOpts,
@@ -62,7 +61,7 @@ export function dropInventoryOnDeath(
   if (droppedSlots.length === 0) {
     return null;
   }
-  const heightScale: number = getCharacterHeightScale(
+  const releaseHeight: number = getDeathDropReleaseHeight(
     state.player_appearances[uid],
   );
   const [px, py, pz] = movement.position;
@@ -78,7 +77,7 @@ export function dropInventoryOnDeath(
     const drop = spawnDroppedItem(opts, {
       item_type_id: stack.item_type_id,
       quantity: stack.quantity,
-      position: [px, py + DEATH_DROP_RELEASE_HEIGHT * heightScale, pz],
+      position: [px, py + releaseHeight, pz],
       velocity: [
         Math.cos(scatterAngle) * DEATH_DROP_SCATTER_SPEED,
         DEATH_DROP_POP_SPEED,

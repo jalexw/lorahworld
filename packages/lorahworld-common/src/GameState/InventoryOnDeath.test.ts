@@ -14,10 +14,8 @@ import { isAdminWorldCommand } from "./admin-world-commands";
 import { applyInventoryOnDeathSetting } from "./simulation/apply-set-inventory-on-death";
 import { dropInventoryOnDeath } from "./simulation/apply-death-drops";
 import { damagePlayer } from "./simulation/apply-damage";
-import {
-  DEATH_DROP_PICKUP_DELAY_SECONDS,
-  DEATH_DROP_RELEASE_HEIGHT,
-} from "@/Inventory/DroppedItem";
+import { DEATH_DROP_PICKUP_DELAY_SECONDS } from "@/Inventory/DroppedItem";
+import { getDeathDropReleaseHeight } from "@/player/character-metrics";
 import { secondsToTicks } from "@/Combat/combat-constants";
 import isPlayerAlive from "./isPlayerAlive";
 
@@ -88,7 +86,9 @@ describe("death drops", () => {
       expect(drop.position[0]).toBe(10);
       expect(drop.position[2]).toBe(-3);
       expect(drop.position[1]).toBeGreaterThan(0);
-      expect(drop.position[1]).toBeLessThanOrEqual(DEATH_DROP_RELEASE_HEIGHT * 2);
+      expect(drop.position[1]).toBeLessThanOrEqual(
+        getDeathDropReleaseHeight(state.player_appearances[UID]) * 2,
+      );
       expect(drop.velocity[1]).toBeGreaterThan(0);
       expect(drop.pickup_ready_tick).toBe(
         state.server_tick + secondsToTicks(DEATH_DROP_PICKUP_DELAY_SECONDS, config.tickrate),

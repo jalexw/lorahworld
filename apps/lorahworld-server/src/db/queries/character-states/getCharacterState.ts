@@ -19,6 +19,7 @@ export default async function getCharacterState(
       "character_id",
       "inventory",
       "stats",
+      "equipment",
       "health",
       "mana",
       "world_id",

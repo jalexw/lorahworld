@@ -45,6 +45,7 @@ describe("character appearance presets", () => {
       const { appearance } = preset;
       expect(appearance.skinColor).toBeDefined();
       expect(appearance.bodyType).toBeDefined();
+      expect(appearance.rigStyle).toBeDefined();
       expect(appearance.bodyScale).toBeDefined();
       expect(appearance.headScale).toBeDefined();
       expect(appearance.height).toBeDefined();
@@ -89,6 +90,7 @@ describe("character appearance presets", () => {
     expect(alex?.appearance.hairStyle).toBe("combover");
     expect(alex?.appearance.eyeColor).toBe("#6b4423");
     expect(lorah?.appearance.bodyType).toBe("female");
+    expect(lorah?.appearance.rigStyle).toBe("chibi");
     expect(lorah?.appearance.hairStyle).toBe("long");
     expect(lorah?.appearance.eyeColor).toBe("#3b82f6");
   });

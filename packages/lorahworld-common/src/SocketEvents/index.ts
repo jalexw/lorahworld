@@ -165,6 +165,15 @@ export type { DropInventoryItemRequest } from './DropInventoryItemRequest';
 export { createConsumeInventoryItemRequestSchema } from './ConsumeInventoryItemRequest';
 export type { ConsumeInventoryItemRequest } from './ConsumeInventoryItemRequest';
 
+export { createEquipItemRequestSchema } from './EquipItemRequest';
+export type { EquipItemRequest } from './EquipItemRequest';
+
+export { createUnequipItemRequestSchema } from './UnequipItemRequest';
+export type { UnequipItemRequest } from './UnequipItemRequest';
+
+export { createAnnouncePlayerEquipmentUpdatedEventSchema } from './AnnouncePlayerEquipmentUpdatedEvent';
+export type { AnnouncePlayerEquipmentUpdatedEvent } from './AnnouncePlayerEquipmentUpdatedEvent';
+
 export { createSuicideRequestSchema } from './SuicideRequest';
 export type { SuicideRequest } from './SuicideRequest';
 

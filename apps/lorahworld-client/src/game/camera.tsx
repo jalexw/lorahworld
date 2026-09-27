@@ -2,13 +2,13 @@
 
 import useControlledPlayer from "@/hooks/useControlledPlayer";
 import { defaultCameraSettings } from "@/lib/CameraSettings";
-import { getCharacterHeightScale } from "@lorahworld/common/player";
 import Position from "@/lib/Position";
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import type { PerspectiveCamera as PerspectiveCameraThree } from "three";
 import calculateCameraPosition, {
+  getCharacterCameraMetrics,
   type CameraPlacement,
 } from "@/lib/CameraPosition";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
@@ -38,6 +38,12 @@ function Camera(): ReactElement {
   const mode = useCameraViewModeStore((state) => state.mode);
   // How far the view has eased into the crouch: 0 standing, 1 crouched
   const crouchFractionRef = useRef<number>(0);
+  // Eye level, crouch drop and the aim ray's origin ride the character's
+  // rig and height (appearances are join-time data, so once per player)
+  const cameraMetrics = useMemo(
+    () => getCharacterCameraMetrics(player.appearance),
+    [player.appearance],
+  );
 
   // Click-to-lock mouse look drives the camera orientation store
   usePointerLockMouseLook();
@@ -113,8 +119,7 @@ function Camera(): ReactElement {
         { yaw, pitch: pitchByMode[mode] },
         { ...defaultCameraSettings, mode, distance, height, shoulderOffset },
         crouchFractionRef.current,
-        // Eye level and the aim ray's origin ride the character's height
-        getCharacterHeightScale(player.appearance),
+        cameraMetrics,
       );
       const { position, lookTarget } = placement;
       cameraRef.current.position.set(position.x, position.y, position.z);

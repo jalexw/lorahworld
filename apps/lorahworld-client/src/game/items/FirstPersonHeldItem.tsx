@@ -16,6 +16,11 @@ import useHandednessStore from "@/stores/useHandednessStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
+import { usePlayerEquipment } from "@/stores/useEquipmentStore";
+import {
+  createStarterLoadout,
+  resolveOutfitColors,
+} from "@lorahworld/common/Equipment";
 import HeldItemModel from "./HeldItemModel";
 import { getHeldItemForwardTiltRadians } from "./HeldItemGrip";
 import { getHeldItemSwapProgress } from "./heldItemSwap";
@@ -85,8 +90,12 @@ export default function FirstPersonHeldItem(): ReactElement | null {
 
   const skinColor: string =
     player.appearance.skinColor ?? DefaultCharacterAppearance.skinColor;
+  // The sleeve is whatever is worn on the torso (bare skin when nothing is),
+  // exactly as the third-person rig paints it
+  const equipment = usePlayerEquipment(player.uid);
   const shirtColor: string =
-    player.appearance.shirtColor ?? DefaultCharacterAppearance.shirtColor;
+    resolveOutfitColors(equipment ?? createStarterLoadout(player.appearance))
+      .shirt ?? skinColor;
 
   useFrame((_state, delta: number) => {
     const handGroup = handGroupRef.current;

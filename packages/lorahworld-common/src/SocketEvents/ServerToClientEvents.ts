@@ -35,6 +35,7 @@ import type { AnnounceBlockBreakingStoppedEvent } from "./AnnounceBlockBreakingS
 import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
 import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
 import type { AnnounceInventoryUpdatedEvent } from "./AnnounceInventoryUpdatedEvent";
+import type { AnnouncePlayerEquipmentUpdatedEvent } from "./AnnouncePlayerEquipmentUpdatedEvent";
 import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
 
@@ -72,6 +73,11 @@ export interface ServerToClientEvents {
   blockBreakingStopped: (event: AnnounceBlockBreakingStoppedEvent) => void;
   /** The recipient's own inventory, sent to them alone whenever it changes. */
   inventoryUpdated: (event: AnnounceInventoryUpdatedEvent) => void;
+  /**
+   * What a player wears, to the whole world whenever it changes (and, to a
+   * player who just joined, one per player already there).
+   */
+  playerEquipmentUpdated: (event: AnnouncePlayerEquipmentUpdatedEvent) => void;
   droppedItemUpdated: (event: AnnounceDroppedItemUpdatedEvent) => void;
   droppedItemRemoved: (event: AnnounceDroppedItemRemovedEvent) => void;
   playerDetails: (event: ReportPlayerDetailsEvent) => void;

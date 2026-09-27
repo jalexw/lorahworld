@@ -42,6 +42,7 @@ function persistedState(
   return {
     inventory: { slots },
     stats,
+    equipment: null,
     vitals: { health: 3, mana: 4 },
     location: { world_id: WORLD, position: [12, 0, -5] },
     ...overrides,

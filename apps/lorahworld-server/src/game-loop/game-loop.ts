@@ -19,6 +19,8 @@ import type {
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
+  EquipItemRequest,
+  UnequipItemRequest,
   PlaceBlockRequest,
   PlayerLeftEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -72,6 +74,8 @@ export class GameLoop implements IGameLoop {
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
+    | EquipItemRequest
+    | UnequipItemRequest
     | SuicideRequest
     | TAdminPlayerCommand
     | TAdminWorldCommand
@@ -153,6 +157,14 @@ export class GameLoop implements IGameLoop {
         return;
       },
       consumeInventoryItem: (request: ConsumeInventoryItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      equipItem: (request: EquipItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      unequipItem: (request: UnequipItemRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

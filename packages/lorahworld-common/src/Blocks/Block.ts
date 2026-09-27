@@ -40,13 +40,9 @@ export const MAX_BLOCK_Y = 320 as const satisfies number;
  */
 export const BLOCK_INTERACTION_REACH = 7 as const satisfies number;
 
-/**
- * Vertical extent of a player body used when refusing to place a block into
- * the space a player is standing in, for the classic rig (appearance height
- * scale 1) — a specific player's extent is this times their appearance's
- * height scale.
- */
-export const PLAYER_BODY_HEIGHT = 1.8 as const satisfies number;
+// The vertical extent of a player body (for refusing to place a block into
+// the space a player stands in) is derived per player from their rig — see
+// `getPlayerBodyHeight` in `@/player/character-metrics`.
 
 /** Integer lattice cell a block occupies. */
 export type BlockCellPosition = [x: number, y: number, z: number];

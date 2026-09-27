@@ -29,7 +29,8 @@ extend({
 
 export interface ArmProps {
   skinColor: string;
-  shirtColor: string;
+  /** What the torso piece paints the sleeve and shoulder, or null for bare. */
+  shirtColor: string | null;
   name: typeof BodyParts.armLeft | typeof BodyParts.armRight;
   bodyType: BodyType;
   /** Item held in this arm's hand, if any. */
@@ -41,20 +42,6 @@ export interface ArmProps {
    */
   heldItemCarryWeightRef?: RefObject<number>;
 }
-
-/**
- * Arm thickness per body type. The shoulder sphere is the deltoid — the male
- * build's broad 0.24 ball is most of what reads as a masculine shoulder line,
- * so the female build slims it (and the upper-arm sleeve with it) to match
- * the rig's narrower shoulder placement.
- */
-const ARM_RADII: Record<
-  BodyType,
-  { shoulderSphere: number; upperArmTop: number; upperArmBottom: number }
-> = {
-  male: { shoulderSphere: 0.24, upperArmTop: 0.16, upperArmBottom: 0.13 },
-  female: { shoulderSphere: 0.185, upperArmTop: 0.135, upperArmBottom: 0.115 },
-};
 
 // Helper function to calculate rotation to align cylinder with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
@@ -87,13 +74,14 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
  */
 function Arm({
   skinColor,
-  shirtColor,
+  shirtColor: wornShirtColor,
   name,
   bodyType,
   heldItemTypeId = null,
   heldItemCarryWeightRef,
 }: ArmProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+  const shirtColor: string = wornShirtColor ?? skinColor;
   const carryPose = useHeldItemCarryPose(
     heldItemTypeId,
     heldItemCarryWeightRef,
@@ -150,10 +138,15 @@ function Arm({
   const forearmRotation = calculateCylinderRotation(zero, relativeHand);
 
   const armCylinderSegments: number = 12;
-  const armRadii = ARM_RADII[bodyType];
-  const shoulderSphereRadius: number = armRadii.shoulderSphere;
-  const elbowSphereRadius: number = 0.13;
-  const handSphereRadius: number = 0.15;
+  // Arm thickness comes from the rig's proportions, per body type: the
+  // shoulder sphere is the deltoid — the classic male build's broad ball is
+  // most of what reads as a masculine shoulder line, so the female build
+  // (and every cute rig style) slims it, and the upper-arm sleeve with it.
+  const { arms } = jointPositions.rig;
+  const shoulderSphereRadius: number = arms.shoulderSphereRadius[bodyType];
+  const upperArmRadii = arms.upperArm[bodyType];
+  const elbowSphereRadius: number = arms.elbowSphereRadius;
+  const handSphereRadius: number = arms.handSphereRadius;
   const jointSphereSegments: number = 12;
 
   const lowerArmName = isLeft
@@ -191,8 +184,8 @@ function Arm({
           >
             <cylinderGeometry
               args={[
-                armRadii.upperArmTop,
-                armRadii.upperArmBottom,
+                upperArmRadii.top,
+                upperArmRadii.bottom,
                 upperArmLength,
                 armCylinderSegments,
               ]}
@@ -230,7 +223,12 @@ function Arm({
                   ]}
                 >
                   <cylinderGeometry
-                    args={[0.12, 0.1, forearmLength, armCylinderSegments]}
+                    args={[
+                      arms.forearm.top,
+                      arms.forearm.bottom,
+                      forearmLength,
+                      armCylinderSegments,
+                    ]}
                   />
                   <meshStandardMaterial color={skinColor} />
                 </mesh>

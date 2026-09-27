@@ -126,6 +126,11 @@
       "import": "./dist/PlayerStats/index.js",
       "require": "./dist/PlayerStats/index.js"
     },
+    "./Equipment": {
+      "types": "./dist/Equipment/index.d.ts",
+      "import": "./dist/Equipment/index.js",
+      "require": "./dist/Equipment/index.js"
+    },
     "./Combat": {
       "types": "./dist/Combat/index.d.ts",
       "import": "./dist/Combat/index.js",

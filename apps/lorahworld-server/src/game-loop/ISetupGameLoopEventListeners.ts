@@ -7,6 +7,8 @@ import type {
   ConsumeInventoryItemRequest,
   SuicideRequest,
   MoveInventoryItemRequest,
+  EquipItemRequest,
+  UnequipItemRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
   WorldJoinRequest,
@@ -27,6 +29,8 @@ export interface ISetupGameLoopEventListeners {
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
+  equipItem: (request: EquipItemRequest) => void;
+  unequipItem: (request: UnequipItemRequest) => void;
   /** Queue a player's request to kill their own character (the chat's /suicide). */
   suicide: (request: SuicideRequest) => void;
   /**

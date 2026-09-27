@@ -82,11 +82,15 @@ describe("joining and leaving", () => {
     expect(state.player_inventories[UID]?.slots).toEqual(
       createEmptyInventorySlots(),
     );
+    // ...wearing the starter outfit, which the world is told about too
+    expect(state.player_equipment[UID]?.torso?.item_type_id).toBe("cloth_shirt");
     expect(builder.drainInventoryLog()).toEqual([
       { kind: "inventoryUpdated", uid: UID },
+      { kind: "equipmentUpdated", uid: UID },
     ]);
     builder.leaveGame(UID);
     expect(builder.exportState().player_inventories[UID]).toBeUndefined();
+    expect(builder.exportState().player_equipment[UID]).toBeUndefined();
     expect(isValidGameState(builder.exportState())).toBe(true);
   });
 });

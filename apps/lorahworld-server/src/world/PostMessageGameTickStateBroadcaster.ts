@@ -24,6 +24,7 @@ import type {
   AnnounceBlockBreakingStartedEvent,
   AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
+  AnnouncePlayerEquipmentUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -137,6 +138,14 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public inventoryUpdated(e: AnnounceInventoryUpdatedEvent, to_uid: string): void {
     this.post({ type: "broadcast", event: "inventoryUpdated", payload: e, to_uid });
+    return;
+  }
+
+  public playerEquipmentUpdated(
+    e: AnnouncePlayerEquipmentUpdatedEvent,
+    to_uid?: string,
+  ): void {
+    this.post({ type: "broadcast", event: "playerEquipmentUpdated", payload: e, to_uid });
     return;
   }
 

@@ -45,4 +45,10 @@ export type ItemUseAction =
       readonly kind: "consume";
       readonly heal_amount: number;
       readonly heal_duration_seconds: number;
-    };
+    }
+  /**
+   * Clothing or armour (the item type's `wearable` says where): right click
+   * wears it, swapping out whatever was in that equipment slot. Left click
+   * mines, like any non-weapon.
+   */
+  | { readonly kind: "equip" };

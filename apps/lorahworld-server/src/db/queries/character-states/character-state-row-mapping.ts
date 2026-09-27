@@ -10,6 +10,7 @@ export interface ISelectedCharacterStateRow {
   character_id: string;
   inventory: unknown;
   stats: unknown;
+  equipment: unknown;
   health: number | null;
   mana: number | null;
   world_id: string | null;
@@ -35,6 +36,7 @@ export function characterStateFromRow(
   const parsed = persistedCharacterStateSchema.safeParse({
     inventory: parseJsonColumn(row.inventory),
     stats: parseJsonColumn(row.stats),
+    equipment: parseJsonColumn(row.equipment ?? null),
     vitals:
       row.health !== null && row.mana !== null
         ? { health: row.health, mana: row.mana }

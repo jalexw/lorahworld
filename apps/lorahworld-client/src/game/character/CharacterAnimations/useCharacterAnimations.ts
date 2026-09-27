@@ -9,6 +9,11 @@ import useCharacterClipsStore from './useCharacterClipsStore';
 import CharacterAnimationMixer from './CharacterAnimationMixer';
 import CharacterAnimationActions from './CharacterAnimationActions';
 import useDebug from '@/hooks/useDebug';
+import {
+  resolveRigStyleId,
+  type RigStyleId,
+  type TRigStyledAppearance,
+} from '@lorahworld/common/player';
 
 export interface IUseCharacterAnimationsOutput<TClipNames extends string> {
   mixer: RefObject<CharacterAnimationMixer | null>;
@@ -22,10 +27,16 @@ export interface IUseCharacterAnimationsOutput<TClipNames extends string> {
   heldItemCarryWeight: RefObject<number>;
 }
 
+/**
+ * @param appearance - the animated character's appearance: the clips built
+ *   for its rig style are the ones played (absent = the classic rig).
+ */
 export function useCharacterAnimations<TClipNames extends string>(
-  characterRef: RefObject<Group | null>
+  characterRef: RefObject<Group | null>,
+  appearance?: TRigStyledAppearance,
 ): IUseCharacterAnimationsOutput<TClipNames> {
   const debug: boolean = useDebug();
+  const rigStyle: RigStyleId = resolveRigStyleId(appearance);
 
   const mixerRef = useRef<CharacterAnimationMixer>(null);
   const actionsRef = useRef<CharacterAnimationActions<TClipNames>>(null);
@@ -47,7 +58,7 @@ export function useCharacterAnimations<TClipNames extends string>(
     mixerRef.current = mixer
 
     // Create actions for all clips
-    const actions = new CharacterAnimationActions<TClipNames>(mixerRef.current, clips);
+    const actions = new CharacterAnimationActions<TClipNames>(mixerRef.current, clips, rigStyle);
     actionsRef.current = actions;
 
     if (debug) {
@@ -62,7 +73,7 @@ export function useCharacterAnimations<TClipNames extends string>(
       actionsRef.current = null;
       mixerRef.current = null;
     }
-  }, [clips, characterRef, debug])
+  }, [clips, characterRef, debug, rigStyle])
 
   // Update animations
   useFrame((state, delta) => {

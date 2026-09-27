@@ -26,6 +26,7 @@ const alex: CharacterAppearancePreset = {
     version: DefaultCharacterAppearance.version,
     skinColor: "#f3d5ab",
     bodyType: "male",
+    rigStyle: "classic",
     bodyScale: 1,
     headScale: 1,
     height: 1,
@@ -44,11 +45,12 @@ const alex: CharacterAppearancePreset = {
 const lorah: CharacterAppearancePreset = {
   id: "lorah",
   name: "Lorah",
-  description: "A blue-eyed girl with long blonde hair.",
+  description: "A blue-eyed girl with long blonde hair, on the chibi build.",
   appearance: {
     version: DefaultCharacterAppearance.version,
     skinColor: "#fdbcb4",
     bodyType: "female",
+    rigStyle: "chibi",
     bodyScale: 1,
     headScale: 1,
     height: 0.95,

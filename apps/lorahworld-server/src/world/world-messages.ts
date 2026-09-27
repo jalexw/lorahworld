@@ -31,6 +31,9 @@ import type {
   AnnounceBlockBreakingStartedEvent,
   AnnounceBlockBreakingStoppedEvent,
   MoveInventoryItemRequest,
+  EquipItemRequest,
+  UnequipItemRequest,
+  AnnouncePlayerEquipmentUpdatedEvent,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   SuicideRequest,
@@ -124,6 +127,8 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
+  | { type: "input"; kind: "equipItem"; request: EquipItemRequest }
+  | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
   | { type: "input"; kind: "suicide"; request: SuicideRequest }
   // An admin per-player command (heal, give item), already resolved to the
   // target's uid on the main thread; answered by an adminPlayerCommandResults
@@ -225,6 +230,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "blockBreakingStarted"; payload: AnnounceBlockBreakingStartedEvent }
   | { type: "broadcast"; event: "blockBreakingStopped"; payload: AnnounceBlockBreakingStoppedEvent }
   | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }
+  | { type: "broadcast"; event: "playerEquipmentUpdated"; payload: AnnouncePlayerEquipmentUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
   | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent }

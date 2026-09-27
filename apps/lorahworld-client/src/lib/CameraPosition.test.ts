@@ -1,12 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { SPELL_CAST_HEIGHT } from "@lorahworld/common/Combat";
+import { getSpellCastHeight } from "@lorahworld/common/Combat";
 import calculateCameraPosition, {
-  FIRST_PERSON_CROUCH_EYE_DROP,
-  FIRST_PERSON_EYE_HEIGHT,
-  FIRST_PERSON_FORWARD_OFFSET,
-  THIRD_PERSON_AIM_HEIGHT,
+  getCharacterCameraMetrics,
   THIRD_PERSON_MIN_CAMERA_HEIGHT,
+  type ICharacterCameraMetrics,
 } from "./CameraPosition";
+
+// The classic rig's camera heights: what every test without an appearance
+// exercises, read off the same derivation the camera uses
+const CLASSIC: ICharacterCameraMetrics = getCharacterCameraMetrics(null);
+const FIRST_PERSON_EYE_HEIGHT: number = CLASSIC.eyeHeight;
+const FIRST_PERSON_FORWARD_OFFSET: number = CLASSIC.forwardOffset;
+const FIRST_PERSON_CROUCH_EYE_DROP: number = CLASSIC.crouchEyeDrop;
+const THIRD_PERSON_AIM_HEIGHT: number = CLASSIC.aimHeight;
 import {
   CAMERA_PITCH_LIMITS,
   defaultCameraSettings,
@@ -56,11 +62,11 @@ function distanceFromAimRay(
   player: Position,
   yaw: number,
   pitch: number,
-  heightScale: number = 1,
+  appearance: { height?: number; rigStyle?: string } | null = null,
 ): number {
   const origin = new Position(
     player.x,
-    player.y + SPELL_CAST_HEIGHT * heightScale,
+    player.y + getSpellCastHeight(appearance),
     player.z,
   );
   const direction = new Position(
@@ -268,7 +274,7 @@ describe("calculateCameraPosition (third person)", () => {
           { yaw, pitch },
           THIRD_PERSON,
           0,
-          1.2,
+          getCharacterCameraMetrics({ height: 1.2 }),
         );
         // Camera, character and aim ray share one vertical plane: the
         // character is neither left nor right of the crosshair...
@@ -521,42 +527,54 @@ describe("calculateCameraPosition (first person)", () => {
   });
 });
 
-describe("calculateCameraPosition (character height)", () => {
-  test("first-person eyes sit at the scaled eye level", () => {
+describe("calculateCameraPosition (character height and rig)", () => {
+  test("first-person eyes sit at the character's own eye level", () => {
     const player = new Position(3, 1, 5);
-    for (const heightScale of [0.8, 1, 1.2]) {
+    for (const appearance of [
+      { height: 0.8 },
+      { height: 1 },
+      { height: 1.2 },
+      { height: 1, rigStyle: "chibi" },
+    ]) {
+      const metrics = getCharacterCameraMetrics(appearance);
       const { position } = calculateCameraPosition(
         player,
         { yaw: 0, pitch: 0 },
         FIRST_PERSON,
         0,
-        heightScale,
+        metrics,
       );
-      expect(position.y).toBeCloseTo(1 + FIRST_PERSON_EYE_HEIGHT * heightScale);
-      expect(position.z).toBeCloseTo(
-        5 + FIRST_PERSON_FORWARD_OFFSET * heightScale,
-      );
+      expect(position.y).toBeCloseTo(1 + metrics.eyeHeight);
+      expect(position.z).toBeCloseTo(5 + metrics.forwardOffset);
     }
+    // ...and those levels really follow the body: a short character and a
+    // chibi one both look out from lower down than the classic rig
+    expect(getCharacterCameraMetrics({ height: 0.8 }).eyeHeight).toBeCloseTo(
+      FIRST_PERSON_EYE_HEIGHT * 0.8,
+    );
+    expect(getCharacterCameraMetrics({ rigStyle: "chibi" }).eyeHeight).toBeLessThan(
+      FIRST_PERSON_EYE_HEIGHT,
+    );
   });
 
   test("the crouch drop scales with the character", () => {
     const player = new Position(0, 0, 0);
-    const heightScale = 0.8;
+    const metrics = getCharacterCameraMetrics({ height: 0.8 });
     const crouched = calculateCameraPosition(
       player,
       { yaw: 0, pitch: 0 },
       FIRST_PERSON,
       1,
-      heightScale,
+      metrics,
     );
     expect(crouched.position.y).toBeCloseTo(
-      (FIRST_PERSON_EYE_HEIGHT - FIRST_PERSON_CROUCH_EYE_DROP) * heightScale,
+      (FIRST_PERSON_EYE_HEIGHT - FIRST_PERSON_CROUCH_EYE_DROP) * 0.8,
     );
   });
 
-  test("third person keeps the crosshair on the scaled cast's flight line", () => {
+  test("third person keeps the crosshair on the character's own cast flight line", () => {
     const player = new Position(3, 1, 5);
-    for (const heightScale of [0.8, 1.2]) {
+    for (const appearance of [{ height: 0.8 }, { height: 1.2 }, { rigStyle: "plush" }]) {
       for (const yaw of [0, 0.7, Math.PI]) {
         for (const pitch of [DEFAULT_PITCH, 0, 0.4]) {
           const { lookTarget } = calculateCameraPosition(
@@ -564,12 +582,12 @@ describe("calculateCameraPosition (character height)", () => {
             { yaw, pitch },
             THIRD_PERSON,
             0,
-            heightScale,
+            getCharacterCameraMetrics(appearance),
           );
-          // The server launches this character's casts from their scaled
-          // cast height, so that scaled ray is what the crosshair must mark.
+          // The server launches this character's casts from their own
+          // cast height, so that ray is what the crosshair must mark.
           expect(
-            distanceFromAimRay(lookTarget, player, yaw, pitch, heightScale),
+            distanceFromAimRay(lookTarget, player, yaw, pitch, appearance),
           ).toBeCloseTo(0);
         }
       }
@@ -585,7 +603,7 @@ describe("calculateCameraPosition (character height)", () => {
       orientation,
       THIRD_PERSON,
       0,
-      1.2,
+      getCharacterCameraMetrics({ height: 1.2 }),
     );
     // Where the camera hangs is the player's tuned framing; only what it
     // looks at follows the character's height.

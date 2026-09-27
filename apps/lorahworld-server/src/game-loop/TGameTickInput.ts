@@ -5,6 +5,8 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  EquipItemRequest,
+  UnequipItemRequest,
   SuicideRequest,
   MoveInventoryItemRequest,
   MeleeAttackRequest,
@@ -29,6 +31,9 @@ export type TGameTickInput =
   | MoveInventoryItemRequest
   | DropInventoryItemRequest
   | ConsumeInventoryItemRequest
+  // Wearing an item out of the inventory / taking one off into it
+  | EquipItemRequest
+  | UnequipItemRequest
   // A player killing their own character (the chat's /suicide)
   | SuicideRequest
   // Admin per-player commands (heal, give item), answered through the

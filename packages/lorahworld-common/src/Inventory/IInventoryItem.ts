@@ -12,4 +12,10 @@ export interface IInventoryItem {
   item_type_id: ItemTypeId;
   /** How many items this stack holds (always at least one). */
   quantity: number;
+  /**
+   * The dye of a tintable wearable (a hex colour); absent on anything else,
+   * and on an undyed piece (drawn in its wearable's default colour). Stacks
+   * only merge when their colours match.
+   */
+  color?: string;
 }

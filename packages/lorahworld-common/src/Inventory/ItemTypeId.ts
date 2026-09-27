@@ -17,7 +17,10 @@
  * campfire and the wizard totem, that the world's goblin camps and wizard
  * totems are built from — and the birch's log and leaves, the mossy stone
  * and sandstone the boulders are made of, and the woodland undergrowth:
- * ferns and mushrooms (grouped in `undergrowth-item-types.ts`).
+ * ferns and mushrooms (grouped in `undergrowth-item-types.ts`) — and the
+ * clothes (grouped in `clothing-item-types.ts`): the cloth shirt, pants
+ * and shoes every character starts in, dyed their default colours, the
+ * leather tunic, and the straw and wizard's hats.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -66,6 +69,12 @@ export const itemTypeIds = [
   "sandstone_block",
   "fern",
   "mushroom",
+  "cloth_shirt",
+  "cloth_pants",
+  "cloth_shoes",
+  "leather_tunic",
+  "straw_hat",
+  "wizard_hat",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

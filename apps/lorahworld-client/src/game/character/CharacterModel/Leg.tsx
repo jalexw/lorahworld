@@ -22,8 +22,11 @@ extend({
 });
 
 export interface LegProps {
-  pantsColor: string;
-  shoeColor: string;
+  skinColor: string;
+  /** What the legs piece paints the leg, or null for a bare leg. */
+  pantsColor: string | null;
+  /** What the feet piece paints the shoe, or null for a bare foot. */
+  shoeColor: string | null;
   name: typeof BodyParts.legLeft | typeof BodyParts.legRight;
 }
 
@@ -36,8 +39,14 @@ export interface LegProps {
  * shin + shoe live in a nested `lowerLeg` group that pivots at the knee the
  * same way.
  */
-function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
+function Leg({
+  skinColor,
+  pantsColor: wornPantsColor,
+  shoeColor,
+  name,
+}: LegProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+  const pantsColor: string = wornPantsColor ?? skinColor;
 
   if (name !== BodyParts.legLeft && name !== BodyParts.legRight) {
     throw new TypeError(
@@ -61,8 +70,9 @@ function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
   const shinLength: number = kneePosition.y - anklePosition.y;
 
   const radialSegments: number = 12;
-  const hipSphereRadius: number = 0.21;
-  const kneeSphereRadius: number = 0.16;
+  const { legs } = jointPositions.rig;
+  const hipSphereRadius: number = legs.hipSphereRadius;
+  const kneeSphereRadius: number = legs.kneeSphereRadius;
   const jointSphereSegments: number = 12;
 
   const lowerLegName = isLeft ? BodyParts.lowerLegLeft : BodyParts.lowerLegRight;
@@ -81,7 +91,7 @@ function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
         {/** Thigh / Upper Leg */}
         <mesh position={[0, -thighLength / 2, 0]}>
           <cylinderGeometry
-            args={[0.19, 0.16, thighLength, radialSegments]}
+            args={[legs.thigh.top, legs.thigh.bottom, thighLength, radialSegments]}
           />
           <meshStandardMaterial color={pantsColor} />
         </mesh>
@@ -104,13 +114,14 @@ function Leg({ pantsColor, shoeColor, name }: LegProps): ReactElement {
             {/** Shin / Calf */}
             <mesh position={[0, -shinLength / 2, 0]}>
               <cylinderGeometry
-                args={[0.15, 0.12, shinLength, radialSegments]}
+                args={[legs.shin.top, legs.shin.bottom, shinLength, radialSegments]}
               />
               <meshStandardMaterial color={pantsColor} />
             </mesh>
 
             {/** Foot / Shoe */}
             <Shoe
+              skinColor={skinColor}
               shoeColor={shoeColor}
               name={isLeft ? BodyParts.footLeft : BodyParts.footRight}
             />

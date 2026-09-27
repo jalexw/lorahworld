@@ -14,6 +14,8 @@ import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest";
+import type { EquipItemRequest } from "./EquipItemRequest";
+import type { UnequipItemRequest } from "./UnequipItemRequest";
 import type { SuicideRequest } from "./SuicideRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { SetWeatherResponse } from "./SetWeatherRequest";
@@ -60,6 +62,14 @@ export interface ClientToServerEvents {
    * players, non-food slots, and players already at full health.
    */
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
+  /**
+   * Wear the wearable in an inventory slot (swapping out whatever was worn
+   * in its equipment slot). Everyone in the world hears the result as a
+   * `playerEquipmentUpdated`.
+   */
+  equipItem: (request: EquipItemRequest) => void;
+  /** Take a worn item off into the inventory (ignored when there is no room). */
+  unequipItem: (request: UnequipItemRequest) => void;
   /**
    * Kill the player's own character (the chat's `/suicide`): they drop to
    * zero health at once, unmitigated by Defense, and the ordinary respawn

@@ -4,6 +4,7 @@ import type { AnimationAction } from "three";
 import CharacterAnimationClipsStore from "./CharacterAnimationClipsStore";
 import CharacterAnimationMixer from "./CharacterAnimationMixer";
 import createCharacterActionFromClipConfig from "./createCharacterActionFromClipConfig";
+import { DEFAULT_RIG_STYLE_ID, type RigStyleId } from "@lorahworld/common/player";
 
 export class CharacterAnimationActions<TClipNames extends string> {
   private actions: Map<TClipNames, AnimationAction>;
@@ -12,11 +13,19 @@ export class CharacterAnimationActions<TClipNames extends string> {
   /** Each locomotion clip's `groundSpeed` (see AnimationClipConfig). */
   private groundSpeeds: Map<TClipNames, number>;
 
-  public constructor(mixer: CharacterAnimationMixer, clipsStore: CharacterAnimationClipsStore<TClipNames>) {
+  /**
+   * @param rigStyle - the rig style the animated character is drawn on, so
+   *   the clips built for that rig's proportions are the ones played.
+   */
+  public constructor(
+    mixer: CharacterAnimationMixer,
+    clipsStore: CharacterAnimationClipsStore<TClipNames>,
+    rigStyle: RigStyleId = DEFAULT_RIG_STYLE_ID,
+  ) {
     this.actions = new Map();
     this.clipsWithoutCarryPose = new Set();
     this.groundSpeeds = new Map();
-    for (const clipConfig of clipsStore) {
+    for (const clipConfig of clipsStore.listClipConfigs(rigStyle)) {
       this.actions.set(clipConfig.id, createCharacterActionFromClipConfig(mixer, clipConfig))
       if (clipConfig.carriesHeldItem === false) {
         this.clipsWithoutCarryPose.add(clipConfig.id);

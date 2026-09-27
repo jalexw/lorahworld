@@ -17,6 +17,7 @@ import { serverProjectileStateSchema } from "@/Combat/ServerProjectileState";
 import { createWorldBlockDataSchema } from "@/Blocks/WorldBlockData";
 import { createBlockBreakingStateSchema } from "@/Blocks/BlockBreaking";
 import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
+import { createEquipmentStateSchema } from "@/Equipment/EquipmentState";
 import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
@@ -104,6 +105,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       next_weather_change_tick: validServerTickSchema.optional(),
       // uid => the player's inventory (hotbar + backpack slots); empty on join
       player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
+      // uid => what the player wears (see @/Equipment); persisted with the
+      // character, the starter outfit on a first join
+      player_equipment: z.record(uuidSchema, createEquipmentStateSchema(z)),
       // dropped item id => item stack lying (or flying) in the world
       dropped_items: z.record(uuidSchema, createServerDroppedItemStateSchema(z)),
       // uid => the player's stat block (attack, defense, ...); base values on join
@@ -137,6 +141,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       atmosphere: true,
       weather: true,
       player_inventories: true,
+      player_equipment: true,
       dropped_items: true,
       player_stats: true,
       player_resume_states: true,

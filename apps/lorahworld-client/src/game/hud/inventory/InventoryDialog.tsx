@@ -20,7 +20,12 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import InventoryMenuPanel from "./InventoryMenuPanel";
 import InventoryStatsPanel from "./InventoryStatsPanel";
 import InventorySlotGrid from "./InventorySlotGrid";
+import InventoryEquipmentPanel from "./InventoryEquipmentPanel";
 import { nextInventoryMenuSelection } from "./inventory-menu-selection";
+import { nextEquipmentMenuAction } from "./equipment-menu-selection";
+import { usePlayerEquipment } from "@/stores/useEquipmentStore";
+import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
+import type { EquipmentSlotId } from "@lorahworld/common/Equipment";
 
 /**
  * The inventory menu (I key): the character panel beside the item grid.
@@ -37,6 +42,7 @@ export default function InventoryDialog(): ReactElement {
   const equippedSlot = useInventoryStore((state) => state.selectedSlotIndex);
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
+  const equipment = usePlayerEquipment(uid);
   const [pickedSlot, setPickedSlot] = useState<number | null>(null);
 
   // Nothing stays "in hand" across a close, or once the server's snapshot
@@ -92,6 +98,33 @@ export default function InventoryDialog(): ReactElement {
   );
 
   const pickedItem = pickedSlot !== null ? (slots[pickedSlot] ?? null) : null;
+
+  const onEquipmentSlotClick = useCallback(
+    (slot: EquipmentSlotId): void => {
+      const action = nextEquipmentMenuAction(pickedSlot, pickedItem, slot, equipment);
+      if (!action) {
+        return;
+      }
+      playSoundEffect("equip_swap");
+      if (action.kind === "equip") {
+        connectionRef.current?.equipItem({
+          type: "equipItem",
+          uid,
+          inventory_slot: action.inventory_slot,
+          timestamp: Date.now(),
+        });
+        setPickedSlot(null);
+      } else {
+        connectionRef.current?.unequipItem({
+          type: "unequipItem",
+          uid,
+          equipment_slot: action.equipment_slot,
+          timestamp: Date.now(),
+        });
+      }
+    },
+    [pickedSlot, pickedItem, equipment, connectionRef, uid],
+  );
   const pickedName: string | null = pickedItem
     ? getItemTypeDefinition(pickedItem.item_type_id).display_name
     : null;
@@ -102,14 +135,21 @@ export default function InventoryDialog(): ReactElement {
         <DialogHeader>
           <DialogTitle>Inventory</DialogTitle>
           <DialogDescription>
-            Click a stack to pick it up, then click a slot to move or swap it.
-            Press I or Esc to close.
+            Click a stack to pick it up, then click a slot to move or swap it —
+            or an equipment slot to wear it. Press I or Esc to close.
           </DialogDescription>
         </DialogHeader>
-        {/* One panel per section; a future stats sheet or equipment doll is
-            another panel in this grid (see InventoryMenuPanel). */}
+        {/* One panel per section (see InventoryMenuPanel): the character
+            sheet and the equipment doll beside the item grid. */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-          <InventoryStatsPanel />
+          <div className="flex flex-col gap-4">
+            <InventoryStatsPanel />
+            <InventoryEquipmentPanel
+              equipment={equipment}
+              pickedItem={pickedItem}
+              onSlotClick={onEquipmentSlotClick}
+            />
+          </div>
           <InventoryMenuPanel
             title="Items"
             description={

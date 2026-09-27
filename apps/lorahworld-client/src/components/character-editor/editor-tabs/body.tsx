@@ -17,7 +17,13 @@ import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import {
   BODY_TYPE_OPTIONS,
   CHARACTER_HEIGHT_RANGE,
+  RIG_STYLE_OPTIONS,
 } from "@/lib/character-appearance-options";
+import {
+  getRigProportions,
+  resolveRigStyleId,
+  type RigStyleId,
+} from "@lorahworld/common/player";
 
 export default function BodyTab(): ReactElement {
   const config = useCharacterEditorConfig();
@@ -26,6 +32,7 @@ export default function BodyTab(): ReactElement {
   const bodyType: NonNullable<PlayerAppearanceDefinition["bodyType"]> =
     config.bodyType ?? DefaultCharacterAppearance.bodyType;
   const height: number = config.height ?? DefaultCharacterAppearance.height;
+  const rigStyle: RigStyleId = resolveRigStyleId(config);
 
   return (
     <TabsContent value="body" className="space-y-4">
@@ -51,6 +58,31 @@ export default function BodyTab(): ReactElement {
                 </Button>
               ))}
             </div>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium mb-2 block">Build</label>
+            <div className="flex flex-wrap gap-2">
+              {RIG_STYLE_OPTIONS.map((style: RigStyleId) => {
+                const proportions = getRigProportions(style);
+                return (
+                  <Button
+                    key={style}
+                    variant={rigStyle === style ? "default" : "outline"}
+                    size="sm"
+                    title={proportions.description}
+                    onClick={() =>
+                      dispatch((config) => ({ ...config, rigStyle: style }))
+                    }
+                  >
+                    {proportions.label}
+                  </Button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {getRigProportions(rigStyle).description}
+            </p>
           </div>
 
           <div>

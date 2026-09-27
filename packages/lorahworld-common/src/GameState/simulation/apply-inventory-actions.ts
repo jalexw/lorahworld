@@ -14,10 +14,9 @@ import {
 } from "@/Inventory/inventory-slots";
 import {
   THROWN_ITEM_FORWARD_SPEED,
-  THROWN_ITEM_RELEASE_HEIGHT,
   THROWN_ITEM_UPWARD_SPEED,
 } from "@/Inventory/DroppedItem";
-import { getCharacterHeightScale } from "@/player/character-height";
+import { getThrownItemReleaseHeight } from "@/player/character-metrics";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
 import {
@@ -96,7 +95,7 @@ export function resolveDropInventoryItem(
   // turns toward +X
   const forwardX: number = Math.sin(request.yaw);
   const forwardZ: number = Math.cos(request.yaw);
-  const heightScale: number = getCharacterHeightScale(
+  const releaseHeight: number = getThrownItemReleaseHeight(
     state.player_appearances[uid],
   );
   const [px, py, pz] = movement.position;
@@ -105,7 +104,7 @@ export function resolveDropInventoryItem(
     quantity: thrown.quantity,
     position: [
       px + forwardX * 0.5,
-      py + THROWN_ITEM_RELEASE_HEIGHT * heightScale,
+      py + releaseHeight,
       pz + forwardZ * 0.5,
     ],
     velocity: [

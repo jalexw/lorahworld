@@ -6,7 +6,7 @@ export { validEyeTypes } from "./valid-eye-styles";
 export type { EyeType } from "./valid-eye-styles";
 export { validHairTypes } from "./valid-hair-styles";
 export type { HairStyle } from "./valid-hair-styles";
-export { validBodyTypes } from "./valid-body-types";
+export { validBodyTypes, isBodyType } from "./valid-body-types";
 export type { BodyType } from "./valid-body-types";
 
 export {
@@ -23,6 +23,46 @@ export type { Character } from "./character-schema";
 export { PlayerModelShape } from "./PlayerModelShape";
 export type { PlayerModelShapeOptions } from "./PlayerModelShape";
 export type { IPlayerModelShape } from "./IPlayerModelShape";
+export { createPlayerModelShape } from "./create-player-model-shape";
+export type { TRigShapedAppearance } from "./create-player-model-shape";
+
+export {
+  rigStyleIds,
+  isRigStyleId,
+  DEFAULT_RIG_STYLE_ID,
+  RIG_STYLES,
+  getRigProportions,
+  listRigStyles,
+  resolveRigStyleId,
+  resolveRigProportions,
+  CLASSIC_RIG,
+  PETITE_RIG,
+  CHIBI_RIG,
+  PLUSH_RIG,
+} from "./rig";
+export type { RigStyleId, RigProportions, ILimbSegmentRadii, TRigStyledAppearance } from "./rig";
+
+export {
+  CROUCH_THIGH_ROTATION_RADIANS,
+  CROUCH_KNEE_BEND_RADIANS,
+  CROUCH_TORSO_LEAN_RADIANS,
+  getBentLegAnkleRise,
+  getCrouchHipDrop,
+  getCrouchEyeDrop,
+} from "./crouch-pose";
+
+export {
+  getSpellCastHeight,
+  getCharacterEyeHeight,
+  getCharacterCrouchEyeDrop,
+  getCharacterStandingHeight,
+  getPlayerBodyHeight,
+  getPlayerHitboxCenterHeight,
+  getPlayerHitboxRadius,
+  getThrownItemReleaseHeight,
+  getDeathDropReleaseHeight,
+} from "./character-metrics";
+export type { TMeasuredAppearance } from "./character-metrics";
 
 export { createPlayerMovementEventSchema } from "./PlayerMovementEvent";
 export type { PlayerMovementEvent } from "./PlayerMovementEvent";

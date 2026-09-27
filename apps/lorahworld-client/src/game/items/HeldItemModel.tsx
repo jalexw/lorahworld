@@ -11,6 +11,7 @@ import EarthStaffModel from "./EarthStaffModel";
 import HealingStaffModel from "./HealingStaffModel";
 import BlockItemModel from "./BlockItemModel";
 import BerriesModel from "./BerriesModel";
+import WearableItemModel from "./WearableItemModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -68,6 +69,13 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   fern: () => <BlockItemModel block_type="FERN" />,
   mushroom: () => <BlockItemModel block_type="MUSHROOM" />,
   berries: BerriesModel,
+  // Clothing in the hand: a hat shrunk to hand size, a folded bundle for the rest
+  cloth_shirt: () => <WearableItemModel item_type_id="cloth_shirt" />,
+  cloth_pants: () => <WearableItemModel item_type_id="cloth_pants" />,
+  cloth_shoes: () => <WearableItemModel item_type_id="cloth_shoes" />,
+  leather_tunic: () => <WearableItemModel item_type_id="leather_tunic" />,
+  straw_hat: () => <WearableItemModel item_type_id="straw_hat" />,
+  wizard_hat: () => <WearableItemModel item_type_id="wizard_hat" />,
 };
 
 export interface HeldItemModelProps {

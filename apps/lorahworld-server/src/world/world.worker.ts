@@ -269,6 +269,12 @@ function handleInput(msg: TWorldInputMessage): void {
     case "dropInventoryItem":
       listeners.dropInventoryItem(msg.request);
       return;
+    case "equipItem":
+      listeners.equipItem(msg.request);
+      return;
+    case "unequipItem":
+      listeners.unequipItem(msg.request);
+      return;
     case "consumeInventoryItem":
       listeners.consumeInventoryItem(msg.request);
       return;

@@ -15,6 +15,8 @@ import { EVIL_WIZARD_APPEARANCE } from "./evil-wizard-appearance";
 import type { SpellId } from "./Spell";
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { PlayerAppearanceDefinition } from "@/player/player-appearance-definition";
+import type { EquipmentLoadout } from "@/Equipment/EquipmentLoadout";
+import { createStarterLoadout } from "@/Equipment/starter-outfit";
 
 export const mobTypeIds = [
   "slime",
@@ -87,6 +89,13 @@ export interface MobTypeDefinition {
   readonly appearance?: PlayerAppearanceDefinition;
   /** For rig-wearing mobs: the item drawn in the mob's hand. */
   readonly held_item_type_id?: ItemTypeId;
+  /**
+   * For rig-wearing mobs: what the mob wears, through the same equipment
+   * system players dress with (see `@/Equipment`) — the evil wizard's hat
+   * is a worn `wizard_hat`. Omitted, the mob wears the starter outfit dyed
+   * its appearance's default colours (`getMobEquipmentLoadout`).
+   */
+  readonly equipment?: EquipmentLoadout;
 }
 
 export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
@@ -134,6 +143,12 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     hitbox_center_height: getPlayerHitboxCenterHeight(GOBLIN_APPEARANCE),
     spawn_weight: 4,
     appearance: GOBLIN_APPEARANCE,
+    // Scraps of leather over its default trousers, and bare feet
+    equipment: {
+      ...createStarterLoadout(GOBLIN_APPEARANCE),
+      torso: { item_type_id: "leather_tunic" },
+      feet: null,
+    },
   },
   evil_wizard: {
     mob_type_id: "evil_wizard",
@@ -158,6 +173,11 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     },
     appearance: EVIL_WIZARD_APPEARANCE,
     held_item_type_id: "fire_staff",
+    // Its purple robes, and the pointed hat dyed to match
+    equipment: {
+      ...createStarterLoadout(EVIL_WIZARD_APPEARANCE),
+      head: { item_type_id: "wizard_hat", color: EVIL_WIZARD_APPEARANCE.shirtColor },
+    },
   },
 };
 
@@ -171,4 +191,17 @@ export function getMobTypeDefinition(mob_type_id: MobTypeId): MobTypeDefinition 
 
 export function listMobTypeDefinitions(): readonly MobTypeDefinition[] {
   return Object.values(MOB_TYPES);
+}
+
+/**
+ * What a rig-wearing mob wears: its own outfit, or the starter outfit in
+ * its appearance's default colours. Null for mobs that do not wear the rig.
+ */
+export function getMobEquipmentLoadout(
+  definition: MobTypeDefinition,
+): EquipmentLoadout | null {
+  if (!definition.appearance) {
+    return null;
+  }
+  return definition.equipment ?? createStarterLoadout(definition.appearance);
 }

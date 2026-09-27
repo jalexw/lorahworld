@@ -8,6 +8,7 @@ import { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
+import useEquipmentStore from "@/stores/useEquipmentStore";
 import usePlayerCharacterNamesStore from "@/stores/usePlayerCharacterNamesStore";
 
 function useHandlePlayerLeftEvent() {
@@ -50,6 +51,7 @@ function useHandlePlayerLeftEvent() {
       usePlayerMovementsStore.getState().clearPlayerMovement(uid);
       usePlayerStatesStore.getState().clearPlayerState(uid);
       usePlayerAppearancesStore.getState().removePlayerAppearance(uid);
+      useEquipmentStore.getState().removePlayerEquipment(uid);
       usePlayerCharacterNamesStore.getState().removePlayerCharacterName(uid);
     }
 

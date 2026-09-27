@@ -20,6 +20,8 @@ export {
   UNDERGROWTH_ITEM_TYPES,
 } from "./undergrowth-item-types";
 export type { UndergrowthItemTypeId } from "./undergrowth-item-types";
+export { CLOTHING_ITEM_TYPE_IDS, CLOTHING_ITEM_TYPES } from "./clothing-item-types";
+export type { ClothingItemTypeId } from "./clothing-item-types";
 
 export type { IInventoryItem } from "./IInventoryItem";
 export { Item, InventoryItem } from "./Item";
@@ -84,13 +86,11 @@ export {
   DEATH_DROP_PICKUP_DELAY_SECONDS,
   DEATH_DROP_POP_SPEED,
   DEATH_DROP_SCATTER_SPEED,
-  DEATH_DROP_RELEASE_HEIGHT,
   DROPPED_ITEM_GRAVITY,
   BROKEN_BLOCK_DROP_POP_SPEED,
   BROKEN_BLOCK_DROP_SCATTER_SPEED,
   THROWN_ITEM_FORWARD_SPEED,
   THROWN_ITEM_UPWARD_SPEED,
-  THROWN_ITEM_RELEASE_HEIGHT,
   DROPPED_ITEM_REST_SPEED,
   DROPPED_ITEM_GROUND_FRICTION_PER_SECOND,
 } from "./DroppedItem";

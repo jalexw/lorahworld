@@ -1,6 +1,7 @@
 import type { ItemTypeId } from "./ItemTypeId";
 import type { ItemUseAction } from "./ItemUseAction";
 import type { MiningSpeedTable } from "./block-breaking";
+import type { WearableDefinition } from "@/Equipment/WearableDefinition";
 
 /**
  * Static metadata shared by every item of a given type.
@@ -36,4 +37,10 @@ export interface ItemTypeDefinition {
    * the bare-hand rate; omitted entirely for items that are not tools.
    */
   mining_speed?: MiningSpeedTable;
+  /**
+   * For clothing and armour: the equipment slot it is worn in and how it
+   * is painted (see `@/Equipment`). A wearable item's `use_action` is
+   * `equip`, so right click puts it on from the hotbar.
+   */
+  wearable?: WearableDefinition;
 }

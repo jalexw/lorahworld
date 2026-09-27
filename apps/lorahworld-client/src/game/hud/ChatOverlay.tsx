@@ -9,6 +9,7 @@ import {
 import { cn } from "@schemavaults/ui";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import useIsActiveUserAdmin from "@/hooks/useIsActiveUserAdmin";
 import useChatStore, {
   SERVER_MESSAGE_PREFIX,
   type IChatMessage,
@@ -129,6 +130,8 @@ export function ChatOverlay(): ReactElement {
 
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
+  // Decides what /help lists; unknown (null) reads as not an admin.
+  const isAdmin: boolean = useIsActiveUserAdmin() === true;
   const leaveServer = useLeaveGameServer();
   const messages = useChatStore((state) => state.messages);
   const open = useChatStore((state) => state.open);
@@ -149,6 +152,7 @@ export function ChatOverlay(): ReactElement {
     submitChatInput(value, {
       connection: connectionRef.current,
       uid,
+      isAdmin,
       ...chatStoreOutput(),
       // Same exit as the sidebar's "Leave Server" button: drop the socket
       // and go back to the connect page.

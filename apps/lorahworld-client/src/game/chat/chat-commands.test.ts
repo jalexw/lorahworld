@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import {
   CHAT_COMMANDS,
+  filterChatCommandHelpForViewer,
   indexChatCommandsByName,
   listChatCommandHelp,
   parseChatCommandInput,
@@ -42,6 +43,7 @@ const LOCAL_UID = "11111111-1111-4111-8111-111111111111";
 
 function fakeContext(
   connection: Partial<GameServerConnection> = {},
+  { isAdmin = false }: { isAdmin?: boolean } = {},
 ): IChatCommandContext & {
   systemMessages: string[];
   /** Each /help table printed, as its rows. */
@@ -54,6 +56,7 @@ function fakeContext(
   const context = {
     connection: connection as GameServerConnection,
     uid: LOCAL_UID,
+    isAdmin,
     addSystemMessage: (text: string): void => {
       systemMessages.push(text);
     },
@@ -131,9 +134,9 @@ describe("runChatCommand", () => {
 });
 
 describe("/help", () => {
-  test("prints one table listing every registered command, alphabetically", () => {
+  test("prints one table listing every registered command for an admin, alphabetically", () => {
     // The empty connection stub also proves /help never talks to the server.
-    const context = fakeContext();
+    const context = fakeContext({}, { isAdmin: true });
     runChatCommand("/help", context);
 
     expect(context.systemMessages).toEqual([]);
@@ -159,8 +162,8 @@ describe("/help", () => {
     }
   });
 
-  test("marks the admin-only commands", () => {
-    const context = fakeContext();
+  test("marks the admin-only commands for an admin", () => {
+    const context = fakeContext({}, { isAdmin: true });
     runChatCommand("/help", context);
     const adminOnly: string[] = context.helpTables[0]!
       .filter((entry) => entry.adminOnly)
@@ -191,11 +194,43 @@ describe("/help", () => {
     expect(rows.some((entry) => entry.name === "disconnect")).toBeFalse();
   });
 
-  test("separates each command's arguments from its name", () => {
+  test("leaves the admin-only commands out for everyone else", () => {
     const context = fakeContext();
+    runChatCommand("/help", context);
+    expect(context.helpTables).toHaveLength(1);
+    expect(context.helpTables[0]!.map((entry) => entry.name)).toEqual([
+      "clear",
+      "exit",
+      "help",
+      "ping",
+      "portal",
+      "suicide",
+    ]);
+    expect(context.helpTables[0]!.some((entry) => entry.adminOnly)).toBeFalse();
+  });
+
+  test("separates each command's arguments from its name", () => {
+    const context = fakeContext({}, { isAdmin: true });
     runChatCommand("/help", context);
     const item = context.helpTables[0]!.find((entry) => entry.name === "item");
     expect(item?.arguments).toBe("<item> [quantity] [player]");
+  });
+});
+
+describe("filterChatCommandHelpForViewer", () => {
+  const rows: IChatCommandHelpEntry[] = [
+    { name: "ping", arguments: "", description: "Ping.", aliases: [], adminOnly: false },
+    { name: "time", arguments: "<t>", description: "Time.", aliases: [], adminOnly: true },
+  ];
+
+  test("keeps every row for an admin", () => {
+    expect(filterChatCommandHelpForViewer(rows, true)).toEqual(rows);
+  });
+
+  test("drops admin-only rows for everyone else", () => {
+    expect(
+      filterChatCommandHelpForViewer(rows, false).map((row) => row.name),
+    ).toEqual(["ping"]);
   });
 });
 

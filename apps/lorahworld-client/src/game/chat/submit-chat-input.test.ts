@@ -35,6 +35,7 @@ function fakeContext(
     clears: 0,
     connection,
     uid: LOCAL_UID,
+    isAdmin: false,
     addSystemMessage: (text: string): void => {
       systemMessages.push(text);
     },

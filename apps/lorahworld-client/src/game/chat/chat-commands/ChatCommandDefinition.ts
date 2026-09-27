@@ -11,6 +11,12 @@ export interface IChatCommandContext {
   connection: GameServerConnection;
   /** The local player's uid, for requests the wire schema stamps it on. */
   uid: string;
+  /**
+   * Whether the server's player list marks the local player as an admin
+   * (false while unknown). Only decides what /help shows; the server still
+   * refuses admin commands from anyone it does not list as an admin.
+   */
+  isAdmin: boolean;
   /** Print a line only the local player sees (e.g. a command's result). */
   addSystemMessage: (text: string) => void;
   /** Print the command reference table (the `/help` command). */
@@ -39,8 +45,9 @@ export interface IChatCommandDefinition {
   aliases?: readonly string[];
   /**
    * Whether only admins may run it. The server is what enforces this (and
-   * its refusal is printed like any other result); the flag is what /help
-   * marks the command with.
+   * its refusal is printed like any other result); the flag decides whether
+   * /help lists the command for the local player (admins see it, badged)
+   * and how the wiki groups it.
    */
   adminOnly?: boolean;
   run: ChatCommandRunner;

@@ -47,3 +47,15 @@ export function listChatCommandHelp(
       }),
     );
 }
+
+/**
+ * The rows /help shows one player: everything for an admin, and only the
+ * commands anyone may run for everyone else, so players are not handed a
+ * list of commands the server will refuse them. (The wiki lists them all.)
+ */
+export function filterChatCommandHelpForViewer(
+  entries: readonly IChatCommandHelpEntry[],
+  isAdmin: boolean,
+): IChatCommandHelpEntry[] {
+  return entries.filter((entry) => isAdmin || !entry.adminOnly);
+}

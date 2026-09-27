@@ -8,6 +8,7 @@ import GameServerApiServerIdProvider from "./game-server-api-server-id-provider"
 import GameServerConnectionManager from "./game-server-connection-manager";
 import GameServerCharactersWatcher from "./GameServerCharactersWatcher";
 import GameServerChatWatcher from "./GameServerChatWatcher";
+import GameServerAdminStatusWatcher from "./GameServerAdminStatusWatcher";
 
 export default function GameServerConnectionProviders(
   { children }: PropsWithChildren
@@ -25,6 +26,9 @@ export default function GameServerConnectionProviders(
               {/* Chat is subscribed for the whole connection, not just in-game,
                   so the lobby pages see it too. */}
               <GameServerChatWatcher />
+              {/* Admin status is read once per connection, for the
+                  dashboard's admin links and the chat's /help. */}
+              <GameServerAdminStatusWatcher />
             </GameServerConnectionManager>
           </GameServerApiServerIdProvider>
         </ActiveUserUidProvider>

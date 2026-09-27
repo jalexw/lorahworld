@@ -1,8 +1,12 @@
-// /help — the command reference, printed as one table (with admin-only
-// commands marked) rather than a line per command.
+// /help — the command reference, printed as one table rather than a line
+// per command. Admins see every command, the admin-only ones badged; other
+// players only see the commands they can run.
 
 import type { IChatCommandDefinition } from "../ChatCommandDefinition";
-import type { IChatCommandHelpEntry } from "../help-entries";
+import {
+  filterChatCommandHelpForViewer,
+  type IChatCommandHelpEntry,
+} from "../help-entries";
 
 /**
  * Built by the registry with a way to list the registry, since /help is
@@ -14,8 +18,8 @@ export function createHelpChatCommand(
   return {
     usage: "/help",
     description: "List the available chat commands.",
-    run: (_args, { addCommandHelp }): void => {
-      addCommandHelp(listCommands());
+    run: (_args, { addCommandHelp, isAdmin }): void => {
+      addCommandHelp(filterChatCommandHelpForViewer(listCommands(), isAdmin));
     },
   };
 }

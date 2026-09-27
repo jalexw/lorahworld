@@ -11,6 +11,7 @@ import { Button, cn, Input, VisuallyHidden } from "@schemavaults/ui";
 import { Send } from "lucide-react";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import useIsActiveUserAdmin from "@/hooks/useIsActiveUserAdmin";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
@@ -45,6 +46,8 @@ export default function GameServerChatPanel({
   );
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
+  // Decides what /help lists; unknown (null) reads as not an admin.
+  const isAdmin: boolean = useIsActiveUserAdmin() === true;
   const leaveServer = useLeaveGameServer();
   const [value, setValue] = useState<string>("");
   const listRef = useRef<HTMLUListElement>(null);
@@ -74,6 +77,7 @@ export default function GameServerChatPanel({
     submitChatInput(text, {
       connection: connectionRef.current,
       uid,
+      isAdmin,
       ...chatStoreOutput(),
       disconnect: leaveServer,
       canSendMessages,

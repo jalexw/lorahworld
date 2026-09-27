@@ -29,6 +29,7 @@ export {
   reportAcknowledgement,
 } from "./chat-commands/acknowledged-command";
 export {
+  filterChatCommandHelpForViewer,
   listChatCommandHelp,
   usageArguments,
   type IChatCommandHelpEntry,

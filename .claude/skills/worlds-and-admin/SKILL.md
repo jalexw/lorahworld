@@ -190,9 +190,17 @@ restores it later) — nothing else needs touching.
 `admin/IAdminStore.ts` (`DbAdminStore.ts` in production) reads the `admins`
 table; `ADMIN_UIDS` seeds rows on boot and `admin_uids` is stripped from the
 public config. Every `serverPlayerList` entry carries `is_admin` (one
-`list()` per list, not a query per player); the lobby shows an "Admin" badge
-and `hooks/useIsActiveUserAdmin.ts` gates admin-only links client-side (the
-gating that matters is the server's — pages just render its refusal).
+`list()` per list, not a query per player); the lobby shows an "Admin" badge.
+The client learns its own admin status once per connection:
+`GameServerAdminStatusWatcher` (mounted with the connection, beside the chat
+watcher) queries the player list and keeps the active user's flag in
+`game/stores/useActiveUserAdminStore.ts` (null until the list arrives;
+`lib/resolveActiveUserAdmin.ts` is the pure lookup), and
+`hooks/useIsActiveUserAdmin.ts` reads that store. It gates admin-only links
+and decides what `/help` lists — display only; the gating that matters is
+the server's, and pages and chat commands just render its refusal. The
+server never pushes the player list, so an admin granted mid-session sees
+the admin extras after reconnecting.
 
 Admin socket commands all take an `ack` (see the `socket-events` skill) and
 the chat prints the server's real outcome, including refusals:
@@ -233,18 +241,25 @@ with the aliases), shared argument parsers in `arguments.ts`, and
 `acknowledged-command.ts`'s `reportAcknowledgement`, which prints an
 acknowledged request's success line, the server's refusal ("Could not …:
 reason") or the request failing. A command marked `adminOnly` is one the
-server refuses for non-admins; the flag is what `/help` marks it with (the
-server still does the gating). `/help` does not print lines: it hands
-`listChatCommandHelp(CHAT_COMMANDS)` (`help-entries.ts`: name, arguments
-split off the usage, description, aliases, `adminOnly`) to the context's
-`addCommandHelp`, which stores one `command_help` chat message;
+server refuses for non-admins (the server does the gating). `/help` lists
+commands per viewer: the chat context carries `isAdmin` (both chat inputs
+pass `useIsActiveUserAdmin() === true`), and
+`filterChatCommandHelpForViewer` gives admins every command, admin-only
+ones badged, and everyone else only the commands they can run — so players
+are not shown commands the server would refuse them. Non-admins can still
+type an admin command; they get the server's refusal. `/help` does not
+print lines: it hands those rows (`help-entries.ts`'s
+`listChatCommandHelp(CHAT_COMMANDS)`: name, arguments split off the usage,
+description, aliases, `adminOnly`) to the context's `addCommandHelp`, which
+stores one `command_help` chat message;
 `components/game-server-chat/ChatCommandHelpTable.tsx` renders it as a
 table — admin-only commands in red with an "Admin" badge — in both the
 lobby panel (`ChatPanelMessageLine`) and the in-game overlay
 (`ChatOverlay`). Both chat inputs bind their output to the store through
 `game/chat/chat-store-output.ts`. The same registry is the wiki's
 `/docs/chat-commands` page (see the `wiki-docs` skill), so registering a
-command documents it in both places.
+command documents it in both places; the wiki lists every command,
+admin-only ones included, whoever is reading.
 
 **Server messages.** `/announce <message>` → `sendServerAnnouncement` (ack)
 → `socket-handlers/admin/sendServerAnnouncement.ts`, which logs the

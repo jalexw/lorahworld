@@ -9,7 +9,10 @@ import {
 import { cn } from "@schemavaults/ui";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@lorahworld/common/SocketEvents";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
+import useChatStore, {
+  SERVER_MESSAGE_PREFIX,
+  type IChatMessage,
+} from "@/stores/useChatStore";
 import useChatOpenKeyBindings from "@/game/controls/useChatOpenKeyBindings";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useLeaveGameServer from "@/hooks/useLeaveGameServer";
@@ -96,6 +99,13 @@ function ChatMessageLine({
           commands={message.commands ?? []}
           tone="overlay"
         />
+      ) : message.kind === "server" ? (
+        <>
+          <span className="font-semibold text-orange-400">
+            {SERVER_MESSAGE_PREFIX}
+          </span>{" "}
+          {message.text}
+        </>
       ) : message.kind === "player" ? (
         <>
           <span className="font-semibold">{`<${message.character_name}>`}</span>{" "}

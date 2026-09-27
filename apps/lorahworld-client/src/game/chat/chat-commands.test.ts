@@ -25,6 +25,8 @@ import {
   type SetWeatherResponse,
   type SetMobSpawningResponse,
   type SwapWorldResponse,
+  type SendServerAnnouncementRequest,
+  type SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 import {
@@ -137,6 +139,7 @@ describe("/help", () => {
     expect(context.systemMessages).toEqual([]);
     expect(context.helpTables).toHaveLength(1);
     expect(context.helpTables[0]!.map((entry) => entry.name)).toEqual([
+      "announce",
       "clear",
       "exit",
       "heal",
@@ -163,6 +166,7 @@ describe("/help", () => {
       .filter((entry) => entry.adminOnly)
       .map((entry) => entry.name);
     expect(adminOnly).toEqual([
+      "announce",
       "heal",
       "item",
       "mobs",
@@ -998,5 +1002,84 @@ describe("/ondeath", () => {
     await flush();
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("drop_some");
+  });
+});
+
+describe("/announce", () => {
+  function announceContext(
+    answer: () => Promise<SendServerAnnouncementResponse>,
+  ): ReturnType<typeof fakeContext> & {
+    requests: SendServerAnnouncementRequest[];
+  } {
+    const requests: SendServerAnnouncementRequest[] = [];
+    const context = fakeContext({
+      sendServerAnnouncement: (
+        request: SendServerAnnouncementRequest,
+      ): Promise<SendServerAnnouncementResponse> => {
+        requests.push(request);
+        return answer();
+      },
+    });
+    return { ...context, requests };
+  }
+
+  test("sends the rest of the line and reports how many players it reached", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({ ok: true, recipients: 3 }),
+    );
+    runChatCommand("/announce Server restarts in 5 minutes!", context);
+    await flush();
+    expect(context.requests).toEqual([
+      { message: "Server restarts in 5 minutes!" },
+    ]);
+    expect(context.systemMessages).toEqual(["Announced to 3 players."]);
+  });
+
+  test("says 'player' for a single recipient", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({ ok: true, recipients: 1 }),
+    );
+    runChatCommand("/announce hi", context);
+    await flush();
+    expect(context.systemMessages).toEqual(["Announced to 1 player."]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({
+        ok: false,
+        reason: "Only admins can make announcements.",
+      }),
+    );
+    runChatCommand("/announce hi", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not announce: Only admins can make announcements.",
+    ]);
+  });
+
+  test("explains itself without a message and asks nothing of the server", async () => {
+    const context = announceContext(() =>
+      Promise.resolve({ ok: true, recipients: 0 }),
+    );
+    runChatCommand("/announce", context);
+    runChatCommand("/announce    ", context);
+    await flush();
+    expect(context.requests).toHaveLength(0);
+    expect(context.systemMessages).toEqual([
+      "Usage: /announce <message>",
+      "Usage: /announce <message>",
+    ]);
+  });
+
+  test("reports a server that never answers", async () => {
+    const context = announceContext(() =>
+      Promise.reject(new Error("No response from the server within 5000ms.")),
+    );
+    runChatCommand("/announce hi", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Announcing failed: No response from the server within 5000ms.",
+    ]);
   });
 });

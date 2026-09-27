@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
-import type { IChatMessage } from "@/stores/useChatStore";
+import { SERVER_MESSAGE_PREFIX, type IChatMessage } from "@/stores/useChatStore";
 import ChatCommandHelpTable from "./ChatCommandHelpTable";
 
 function formatChatTimestamp(receivedAt: number): string {
@@ -41,6 +41,13 @@ export default function ChatPanelMessageLine({
           commands={message.commands ?? []}
           tone="panel"
         />
+      ) : message.kind === "server" ? (
+        <p className="min-w-0 break-words">
+          <span className="font-semibold text-amber-600 dark:text-amber-400">
+            {SERVER_MESSAGE_PREFIX}
+          </span>{" "}
+          {message.text}
+        </p>
       ) : message.kind === "player" ? (
         <p className="min-w-0 break-words">
           <span className={cn("font-semibold", isSelf && "text-primary")}>

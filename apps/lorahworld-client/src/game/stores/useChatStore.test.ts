@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import useChatStore, {
   CHAT_HISTORY_LIMIT,
   COMMAND_HELP_CAPTION,
+  SERVER_MESSAGE_PREFIX,
 } from "./useChatStore";
 
 const initialState = useChatStore.getState();
@@ -49,6 +50,16 @@ describe("useChatStore", () => {
     expect(messages[1]!.kind).toBe("system");
     expect(messages[1]!.text).toBe("Pong!");
     expect(messages[1]!.id).toBeGreaterThan(messages[0]!.id);
+  });
+
+  test("adds a server message as its own kind, prefixed [SERVER] when shown", () => {
+    useChatStore.getState().addServerMessage("restart in 5 minutes");
+    const { messages } = useChatStore.getState();
+    expect(messages).toHaveLength(1);
+    expect(messages[0]!.kind).toBe("server");
+    expect(messages[0]!.text).toBe("restart in 5 minutes");
+    expect(messages[0]!.uid).toBeUndefined();
+    expect(SERVER_MESSAGE_PREFIX).toBe("[SERVER]");
   });
 
   test("adds the /help table as one command_help message", () => {

@@ -57,6 +57,7 @@ import type {
   SetWeatherResponse,
   SetMobSpawningResponse,
   SwapWorldResponse,
+  SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
 import {
   DefaultChunkRenderDistance,
@@ -68,6 +69,7 @@ import {
 import { DEFAULT_TERRAIN_GENERATOR_ID } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
   createAnnounceChatMessageEventSchema,
+  createAnnounceServerMessageEventSchema,
   createAnnounceServerConfigEventSchema,
   createAnnounceServerPlayerListEventSchema,
   createQueryWorldsResponseSchema,
@@ -2070,4 +2072,83 @@ describe("setupConnectionHandlers setInventoryOnDeath", () => {
       { ok: false, reason: "Only admins can set what happens to inventories on death." },
     ]);
   });
+});
+
+describe("setupConnectionHandlers sendServerAnnouncement", () => {
+  function ackCollector(): {
+    ack: (response: SendServerAnnouncementResponse) => void;
+    responses: SendServerAnnouncementResponse[];
+  } {
+    const responses: SendServerAnnouncementResponse[] = [];
+    return {
+      ack: (response: SendServerAnnouncementResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("sends an admin's trimmed message to everyone as a server message", async () => {
+    const { trigger, broadcasts, connectSocket } = setup(
+      AUTHED_UID,
+      undefined,
+      [AUTHED_UID],
+    );
+    // Two more users, one of them with a second tab open: 3 distinct players.
+    connectSocket(OTHER_UID, "socket-2");
+    connectSocket(OTHER_UID, "socket-3");
+    connectSocket("55555555-5555-5555-5555-555555555555", "socket-4");
+    const { ack, responses } = ackCollector();
+    trigger("sendServerAnnouncement", { message: "  restart in 5 minutes  " }, ack);
+    await flush();
+
+    expect(broadcasts).toHaveLength(1);
+    expect(broadcasts[0]!.event).toBe("serverMessage");
+    const event = createAnnounceServerMessageEventSchema(z).parse(
+      broadcasts[0]!.payload,
+    );
+    expect(event.message).toBe("restart in 5 minutes");
+    expect(responses).toEqual([{ ok: true, recipients: 3 }]);
+  });
+
+  test("works from the lobby: the admin need not have joined a world", async () => {
+    const { trigger, broadcasts } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("sendServerAnnouncement", { message: "hello" }, ack);
+    await flush();
+    expect(broadcasts).toHaveLength(1);
+    expect(responses).toEqual([{ ok: true, recipients: 1 }]);
+  });
+
+  test("refuses a player that is not an admin", async () => {
+    const { trigger, broadcasts } = setup(AUTHED_UID, undefined, [OTHER_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("sendServerAnnouncement", { message: "hello" }, ack);
+    await flush();
+    expect(broadcasts).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can make announcements." },
+    ]);
+  });
+
+  test("refuses a socket with no authenticated uid", async () => {
+    const { trigger, broadcasts } = setup(undefined, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("sendServerAnnouncement", { message: "hello" }, ack);
+    await flush();
+    expect(broadcasts).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Not authenticated." }]);
+  });
+
+  test.each([{ message: "   " }, { message: "a".repeat(257) }, {}, undefined])(
+    "rejects an invalid announcement (%p) without sending anything",
+    async (request) => {
+      const { trigger, broadcasts } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+      const { ack, responses } = ackCollector();
+      trigger("sendServerAnnouncement", request, ack);
+      await flush();
+      expect(broadcasts).toHaveLength(0);
+      expect(responses[0]).toMatchObject({ ok: false });
+    },
+  );
 });

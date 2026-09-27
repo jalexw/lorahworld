@@ -29,6 +29,10 @@ import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
 import type { HealPlayerRequest, HealPlayerResponse } from "./HealPlayerRequest";
 import type { GiveItemRequest, GiveItemResponse } from "./GiveItemRequest";
+import type {
+  SendServerAnnouncementRequest,
+  SendServerAnnouncementResponse,
+} from "./SendServerAnnouncementRequest";
 
 export interface ClientToServerEvents {
   playerJoin: (joinGameRequest: JoinGameRequest) => void;
@@ -204,5 +208,17 @@ export interface ClientToServerEvents {
   giveItem: (
     request: GiveItemRequest,
     ack: (response: GiveItemResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/announce`): send `request.message` to every
+   * connected player — in a world or still in the lobby — as a
+   * `serverMessage`, from the server rather than from the admin's character.
+   * The acknowledgement reports how many players it reached, or is a refusal
+   * with a reason for players that are not listed in the server's admins
+   * table.
+   */
+  sendServerAnnouncement: (
+    request: SendServerAnnouncementRequest,
+    ack: (response: SendServerAnnouncementResponse) => void,
   ) => void;
 }

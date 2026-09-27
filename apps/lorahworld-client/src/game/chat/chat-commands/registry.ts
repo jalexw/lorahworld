@@ -7,6 +7,7 @@
 import type { IChatCommandDefinition } from "./ChatCommandDefinition";
 import { listChatCommandHelp } from "./help-entries";
 import { createHelpChatCommand } from "./commands/help";
+import announce from "./commands/announce";
 import clear from "./commands/clear";
 import exit from "./commands/exit";
 import heal from "./commands/heal";
@@ -36,6 +37,7 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   world,
   heal,
   item,
+  announce,
 };
 
 /**

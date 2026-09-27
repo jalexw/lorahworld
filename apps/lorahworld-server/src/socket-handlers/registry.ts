@@ -41,6 +41,7 @@ import deleteWorld from "./admin/deleteWorld";
 import swapWorld from "./admin/swapWorld";
 import healPlayer from "./admin/healPlayer";
 import giveItem from "./admin/giveItem";
+import sendServerAnnouncement from "./admin/sendServerAnnouncement";
 
 export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   queryServerConfig,
@@ -73,6 +74,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   swapWorld,
   healPlayer,
   giveItem,
+  sendServerAnnouncement,
 };
 
 export default SOCKET_EVENT_HANDLERS;

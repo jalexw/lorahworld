@@ -55,6 +55,9 @@ import {
   resolveTerrainGenerator,
   STONE_MIN_HEIGHT_LEVEL,
   STRUCTURE_MIN_CHUNK_DISTANCE,
+  TREE_KINDS,
+  listTreeVariants,
+  BOULDER_KINDS,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
   buildMobWikiStats,
@@ -473,6 +476,9 @@ describe("terrain generator wiki stats", () => {
       `Elevation ${ELEVATION_NOISE_OCTAVES.map((o) => o.period).join(" / ")} chunks`,
     );
     expect(statValue(stats, "Voxel decorations")).toBe("Yes");
+    expect(statValue(stats, "Tree kinds")).toBe(String(TREE_KINDS.length));
+    expect(statValue(stats, "Tree shapes")).toBe(String(listTreeVariants().length));
+    expect(statValue(stats, "Boulders")).toBe(String(BOULDER_KINDS.length));
   });
 
   test("the flat legacy world stays a plane with no decorations", () => {

@@ -1,5 +1,6 @@
 import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
 import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
+import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -7,7 +8,8 @@ import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
  * grid. Block types are data, like item types and spells: adding one is a
  * registry entry here (plus a colour/texture entry in the client's block
  * appearance modules), not a new code path. The flowers are grouped in
- * `flower-block-types.ts` and the leaves in `leaf-block-types.ts`.
+ * `flower-block-types.ts`, the leaves in `leaf-block-types.ts` and the
+ * ferns and mushrooms in `undergrowth-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -48,6 +50,16 @@ export const BLOCK_TYPES = [
   // of (see @/Structures), also placeable by players.
   "CAMPFIRE",
   "WIZARD_TOTEM",
+  // The birch: a pale-barked tree of the forests, plains and taiga...
+  "BIRCH_LOG",
+  "BIRCH_LEAVES",
+  // ...the rock the boulders are made of (plain STONE above; mossy in the
+  // damp woods, sandstone in the hot, dry lands)...
+  "MOSSY_STONE",
+  "SANDSTONE",
+  // ...and the undergrowth of the woods (see undergrowth-block-types.ts).
+  "FERN",
+  "MUSHROOM",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -159,10 +171,12 @@ export const DEFAULT_BLOCK_DISPLAY_SCALE = 1 as const satisfies number;
 export const BUSH_DISPLAY_SCALE = 1.6 as const satisfies number;
 
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
-  // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts and
-  // the leaves (LEAVES, PINE_LEAVES, ...) in leaf-block-types.ts.
+  // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts,
+  // the leaves (LEAVES, PINE_LEAVES, ...) in leaf-block-types.ts and the
+  // undergrowth (FERN, MUSHROOM) in undergrowth-block-types.ts.
   ...FLOWER_BLOCK_TYPE_DEFINITIONS,
   ...LEAF_BLOCK_TYPE_DEFINITIONS,
+  ...UNDERGROWTH_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",
@@ -344,6 +358,36 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: true,
     material: "wood",
     hardness: 3,
+  },
+  BIRCH_LOG: {
+    block_type: "BIRCH_LOG",
+    display_name: "Birch Log",
+    description:
+      "A slender log of papery white bark scored with black, pale cream wood showing at the cut ends.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 3,
+  },
+  MOSSY_STONE: {
+    block_type: "MOSSY_STONE",
+    display_name: "Mossy Stone",
+    description:
+      "Stone furred with green moss, broken from a boulder that has sat in the damp woods for an age. As hard as any other stone.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
+    hardness: 3,
+  },
+  SANDSTONE: {
+    block_type: "SANDSTONE",
+    display_name: "Sandstone",
+    description:
+      "Soft, banded rock of sand pressed hard over the ages, weathered into boulders across the deserts, savannas and beaches. Chips away quicker than stone.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
+    hardness: 2,
   },
   CAMPFIRE: {
     block_type: "CAMPFIRE",

@@ -90,5 +90,8 @@ describe("computeBlockInstancePlacement", () => {
       }
       expect(seen.size).toBe(count);
     }
+    // Mushrooms come up red or brown, ferns all alike
+    expect(getBlockVariantCount("MUSHROOM")).toBe(2);
+    expect(getBlockVariantCount("FERN")).toBe(1);
   });
 });

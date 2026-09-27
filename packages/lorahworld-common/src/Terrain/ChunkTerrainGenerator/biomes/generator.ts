@@ -2,8 +2,8 @@
 //
 // The biome_v1 generator entry: one walkable surface per chunk, layered
 // cliff faces sealing every border gap (a topsoil band one height level
-// deep with STONE below), and the chunk's structures, trees and ground
-// decorations as voxel blocks.
+// deep with STONE below), and the chunk's structures, trees, boulders and
+// ground decorations as voxel blocks.
 
 import { TERRAIN_DIRECTIONS, type TerrainDefinition } from "@/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
@@ -25,8 +25,11 @@ import { BIOMES_TERRAIN_GENERATOR_ID } from "./constants";
 import { chunkBiome } from "./climate";
 import { biomeTopsoilTerrainType } from "./biome-registry";
 import { describeBiomeChunkSurface } from "./surface";
+import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import { planChunkTrees } from "./trees";
 import { treeBlocks } from "./tree-shapes";
+import { planChunkBoulders } from "./boulders";
+import { boulderBlocks } from "./boulder-shape";
 import { planChunkDecorations } from "./decorations";
 import { planChunkStructures } from "./structures";
 import {
@@ -42,10 +45,12 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
     "Three seeded noise fields shape every chunk: elevation carves oceans, " +
     "shores and mountains, while temperature and moisture split the land " +
     "into cold tundra and taiga, temperate plains, forest and desert, and " +
-    "hot savanna and jungle — with voxel trees, cactus columns, meadows of " +
-    "grass and flowers, snow and ice in the cold, layered cliffs " +
-    "showing the stone beneath the topsoil, and the odd goblin camp or " +
-    "wizard totem with its guards.",
+    "hot savanna and jungle — with voxel trees great and small (branching " +
+    "giants, tall spruces, forked acacias, birch clumps), cactus columns and " +
+    "saguaros, mossy and snow-capped boulders, meadows of grass and flowers, " +
+    "ferns and mushrooms on the woodland floor, snow and ice in the cold, " +
+    "layered cliffs showing the stone beneath the topsoil, and the odd " +
+    "goblin camp or wizard totem with its guards.",
   generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;
     const chunk_x: number = chunkCoords.x;
@@ -130,21 +135,53 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
         blocks.push(block);
       }
     }
-    const plans = planChunkTrees(seed, chunkCoords.x, chunkCoords.y, chunk_size);
-    for (const plan of plans) {
-      if (isCellInAnyStructureClearing(structures, plan.trunk_x, plan.trunk_z)) {
-        continue; // rooted in a structure's clearing
+    // Trees next. Where two trees crowd each other, wood wins over the
+    // other's leaves so no trunk is left with a gap in it.
+    const tree_blocks = new Map<BlockCellKey, WorldBlockDefinition>();
+    for (const plan of planChunkTrees(seed, chunkCoords.x, chunkCoords.y, chunk_size)) {
+      const tree = treeBlocks(plan);
+      if (
+        tree.some(
+          ({ position: [x, y, z] }) =>
+            y === plan.base_y && isCellInAnyStructureClearing(structures, x, z),
+        )
+      ) {
+        continue; // rooted (a trunk, a stem or a root) in a structure's clearing
       }
-      for (const block of treeBlocks(plan)) {
-        const key = blockCellKey(
-          block.position[0],
-          block.position[1],
-          block.position[2],
-        );
+      for (const block of tree) {
+        const key = blockCellKey(...block.position);
         if (seen.has(key)) {
-          continue; // overlapping canopies between two trees
+          continue; // a structure block
         }
-        seen.add(key);
+        const held = tree_blocks.get(key);
+        if (
+          !held ||
+          (getBlockTypeDefinition(block.block_type).solid &&
+            !getBlockTypeDefinition(held.block_type).solid)
+        ) {
+          tree_blocks.set(key, block);
+        }
+      }
+    }
+    for (const [key, block] of tree_blocks) {
+      seen.add(key);
+      blocks.push(block);
+    }
+    // Then the boulders, which the planner already keeps clear of the trees;
+    // a structure's clearing stays bare of them too.
+    for (const plan of planChunkBoulders(seed, chunkCoords.x, chunkCoords.y, chunk_size)) {
+      const boulder = boulderBlocks(plan);
+      if (
+        boulder.some(
+          ({ position: [x, y, z] }) =>
+            isCellInAnyStructureClearing(structures, x, z) ||
+            seen.has(blockCellKey(x, y, z)),
+        )
+      ) {
+        continue;
+      }
+      for (const block of boulder) {
+        seen.add(blockCellKey(...block.position));
         blocks.push(block);
       }
     }
@@ -160,7 +197,7 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
       }
       const key = blockCellKey(x, y, z);
       if (seen.has(key)) {
-        continue; // never overwrite a tree block
+        continue; // never overwrite a tree or boulder block
       }
       seen.add(key);
       blocks.push(createWorldBlock(plan.block_type, plan.cell));

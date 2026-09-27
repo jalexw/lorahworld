@@ -138,7 +138,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs, cacti and the wizard totem different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti, the wizard totem and sandstone different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -149,6 +149,8 @@ describe("block textures", () => {
       "CHERRY_LOG",
       "DEAD_LOG",
       "WIZARD_TOTEM",
+      "BIRCH_LOG",
+      "SANDSTONE",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");
@@ -180,6 +182,41 @@ describe("block textures", () => {
       green += cherry.data[i + 1]!;
     }
     expect(red).toBeGreaterThan(green);
+  });
+
+  it("lays sandstone's sides in horizontal beds", () => {
+    // Strata run across the face: brightness changes far more from row to
+    // row than from column to column
+    const side = renderBlockFaceTexture("SANDSTONE", "side")!;
+    const size = side.width;
+    const brightness = (x: number, y: number): number => {
+      const [r, g, b] = pixelAt(side, x, y);
+      return r! + g! + b!;
+    };
+    const spread = (values: number[]): number =>
+      Math.max(...values) - Math.min(...values);
+    const rowMeans: number[] = [];
+    const columnMeans: number[] = [];
+    for (let i = 0; i < size; i++) {
+      let row = 0;
+      let column = 0;
+      for (let j = 0; j < size; j++) {
+        row += brightness(j, i);
+        column += brightness(i, j);
+      }
+      rowMeans.push(row / size);
+      columnMeans.push(column / size);
+    }
+    expect(spread(rowMeans)).toBeGreaterThan(spread(columnMeans) * 1.5);
+  });
+
+  it("speckles mossy stone green over the stone's grey", () => {
+    const mossy = renderBlockFaceTexture("MOSSY_STONE")!;
+    let greenish = 0;
+    for (let i = 0; i < mossy.data.length; i += 4) {
+      if (mossy.data[i + 1]! > mossy.data[i]! + 20) greenish++;
+    }
+    expect(greenish).toBeGreaterThan(20);
   });
 
   it("draws growth rings on a log's end grain inside a bark rim", () => {

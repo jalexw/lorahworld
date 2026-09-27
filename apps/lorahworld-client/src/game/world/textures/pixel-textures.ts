@@ -134,6 +134,11 @@ export interface ISurfaceTextureRecipe {
   /** Vertical bark stripes (wood) — darker columns wobbled by the noise. */
   readonly bark?: { color: RGB; period: number };
   /**
+   * Horizontal bedding (layered rock like sandstone) — a band of `color`
+   * every `period` rows, wobbled by the noise so the layers meander.
+   */
+  readonly strata?: { color: RGB; period: number };
+  /**
    * Growth rings around the centre of the image (the cut end of a log, the
    * flesh of a cactus): a ring every `spacing` pixels, wobbled by the noise
    * up to `wobble` pixels so they are not perfect circles, inside a `rim`
@@ -251,6 +256,13 @@ export function renderSurfaceTexture(
         const column = (x + wobble + size) % recipe.bark.period;
         if (column < 1) {
           color = mix(color, recipe.bark.color, 0.8);
+        }
+      }
+      if (recipe.strata) {
+        const wobble = (noise - 0.5) * 2;
+        const row = (y + wobble + size) % recipe.strata.period;
+        if (row < 1) {
+          color = mix(color, recipe.strata.color, 0.7);
         }
       }
       if (recipe.rings) {

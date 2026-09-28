@@ -71,6 +71,25 @@ const STAFF_CARRY_POSE = {
 } as const;
 
 /**
+ * The carry pose the bows share: held by the grip at the side, the forearm
+ * raised toward the front so the upper limb stands clear of the arm rather
+ * than running up inside it. Drawing takes the arm elsewhere (the bow clips
+ * opt out of the carry pose).
+ */
+const BOW_CARRY_POSE = {
+  shoulder_raise_radians: 0.3,
+  elbow_bend_radians: 0.75,
+} as const;
+
+/**
+ * How far a carried bow leans forward from upright, so it reads as a bow
+ * at the side rather than a stick. The third-person aim rights it in the
+ * character's frame, and the first-person aim counters it (see
+ * `firstPersonHeldItemPose`).
+ */
+export const BOW_FORWARD_TILT_RADIANS = 0.25 as const satisfies number;
+
+/**
  * Per-item-type grips, for item types that read better in-hand at their own
  * angle or carried out in front. Item types absent from this record are held
  * with {@link DEFAULT_HELD_ITEM_GRIP}. Tune an item's carry here.
@@ -110,6 +129,16 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
   healing_staff: {
     forward_tilt_radians: 0.2,
     ...STAFF_CARRY_POSE,
+  },
+  // Held by the grip at the middle of the bow, leaning a little forward,
+  // string toward the character, arrows' way forward
+  hunting_bow: {
+    forward_tilt_radians: BOW_FORWARD_TILT_RADIANS,
+    ...BOW_CARRY_POSE,
+  },
+  longbow: {
+    forward_tilt_radians: BOW_FORWARD_TILT_RADIANS,
+    ...BOW_CARRY_POSE,
   },
 };
 

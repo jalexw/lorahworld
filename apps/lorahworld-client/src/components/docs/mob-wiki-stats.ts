@@ -12,6 +12,7 @@ import {
   formatSeconds,
   formatSpeed,
 } from "./stat-formatting";
+import { describeMobLoot } from "./mob-loot-wiki-stats";
 
 /**
  * How often a mob type is picked when the world spawns something, as a share
@@ -62,6 +63,7 @@ export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
 /** The stats the wiki shows for a mob type, straight from the registry. */
 export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
   const ranged = definition.ranged_attack;
+  const loot: WikiStat | null = describeMobLoot(definition);
   return [
     { label: "Health", value: String(definition.max_health) },
     {
@@ -101,6 +103,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
       hint: "How wide a target it is for swings and projectiles",
     },
     describeMobSpawn(definition),
+    ...(loot ? [loot] : []),
   ];
 }
 

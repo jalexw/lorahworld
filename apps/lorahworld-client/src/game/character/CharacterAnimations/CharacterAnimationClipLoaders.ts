@@ -34,6 +34,12 @@ const CHARACTER_ANIMATION_CLIP_LOADERS = {
   },
   casting: async (): Promise<AnimationClipConfig<"casting">> => {
     return await import('./clips/casting').then(mod => mod.default)
+  },
+  bow_drawing: async (): Promise<AnimationClipConfig<"bow_drawing">> => {
+    return await import('./clips/bow-drawing').then(mod => mod.default)
+  },
+  bow_release: async (): Promise<AnimationClipConfig<"bow_release">> => {
+    return await import('./clips/bow-release').then(mod => mod.default)
   }
 } satisfies Record<string, (shape: IPlayerModelShape) => Promise<AnimationClipConfig<string>>>;
 

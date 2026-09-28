@@ -11,6 +11,11 @@ and everything else (schema, defaults, wire event, character sheet, wiki)
 walks the registry. A stat only *does* something once a modifier formula
 reads it at a simulation site.
 
+Stats are the character's base numbers; **skill trees** (the `skill-trees`
+skill) are what the character has trained, and each magic school, stamina,
+strength and so on is planned to get a tree that tunes its discipline on top
+of the stat's scaling.
+
 ## Where things live
 
 All paths are under `packages/lorahworld-common/src/` unless noted.

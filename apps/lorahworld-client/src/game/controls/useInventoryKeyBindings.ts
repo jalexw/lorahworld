@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useMapOpenStore from "@/stores/useMapOpenStore";
+import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
@@ -17,7 +18,7 @@ const THROW_ACTION_ANIMATION_SECONDS = 0.35;
  * Inventory keys, Minecraft-style: I opens (and closes) the inventory menu,
  * freeing the mouse while it is open; Q throws one of the equipped item on
  * the ground in front of the character. Neither does anything while the
- * full-screen map is open.
+ * full-screen map or the skills dialog is open.
  */
 export default function useInventoryKeyBindings(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -28,8 +29,8 @@ export default function useInventoryKeyBindings(): void {
       if (isKeyboardClaimedElsewhere(event)) {
         return;
       }
-      if (useMapOpenStore.getState().open) {
-        return; // one dialog at a time: M or Esc closes the map first
+      if (useMapOpenStore.getState().open || useSkillsOpenStore.getState().open) {
+        return; // one dialog at a time: Esc (or its key) closes the other first
       }
       const inventoryMenu = useInventoryOpenStore.getState();
       if (event.code === "KeyI") {

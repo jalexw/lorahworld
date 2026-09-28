@@ -162,7 +162,7 @@ barrel, run the registry test. The editor's hair buttons read `HAIR_STYLES`
 
 Clips are keyframe configs in `clips/` (`idle`, `walking`, `running`,
 `sprinting`, `jumping`, `crouching`, `crouch_walking`, one-shot
-`attacking`, `casting`),
+`attacking`, `casting`, and the upper-body `bow_drawing` / `bow_release`),
 registered in `CharacterAnimationClipLoaders.ts` (which types
 `CharacterAnimationClipId`) and built into three.js `AnimationClip`s by
 `CharacterClipFactory/`. Registering a clip is enough for the character
@@ -198,7 +198,19 @@ needs an `ICharacterMovementSnapshot` (velocity, optional crouch) behind its
 One-shot combat
 clips (`clampWhenFinished`) override the movement pick for their duration:
 `useCombatControls` records the action in
-`game/stores/useLocalPlayerCombatStore.ts`.
+`game/stores/useLocalPlayerCombatStore.ts` (with an optional `playbackRate` —
+a bow's draw is stretched to the archer's draw time — and an `Infinity`
+duration for a draw held until release).
+
+**Upper-body layering.** A clip with `upperBody: true` (the bow clips) takes
+only the torso's rotation, the head and the arms: `CharacterAnimationActions`
+also builds a `<clip>:lower_body` action of every full-body clip (just the
+legs and the torso's bob, `animation-layers.ts` → `isLowerBodyTrackName`),
+and `pickAnimationLayers` (`animation-layer-pick.ts`, unit tested) plays the
+movement clip's lower half as the base with the upper-body clip over it —
+so an archer walks, runs or crouches while drawn. A full-body one-shot still
+replaces the whole pick. The controller fades out everything else and keeps
+the locomotion phase across the base switch.
 
 **Locomotion clips** (walk, jog, sprint, crouch walk) declare the
 `groundSpeed` they are drawn for (`AnimationClipConfig`); the controller
@@ -317,11 +329,14 @@ The field of view is `BASE_FIELD_OF_VIEW_DEGREES` (50) and opens up to
 their normal top speed toward a full sprint (`lib/CameraFieldOfView.ts`,
 applied by `game/hooks/useSprintFieldOfView.ts` from the predicted velocity,
 eased so it never snaps). It is keyed to speed rather than the Shift key, so
-a sprinter held still by a wall keeps the normal view.
+a sprinter held still by a wall keeps the normal view. Drawing a bow narrows
+it again as the string comes back (`bowDrawFieldOfView`,
+`BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER`), a gentle aim zoom.
 
 Movement input is camera-relative (`updatePlayerPosition` rotates it by the
 camera yaw); `useCharacterRotationController` still faces the model toward
-its velocity, not the camera. `game/controls/useKeyboardInput.ts` lets go
+its velocity, not the camera — except while a bow is up in the aim, when
+it faces the camera yaw and the legs strafe under the upper-body clip. `game/controls/useKeyboardInput.ts` lets go
 of every held key when the window loses focus or the tab is hidden, so a
 key released elsewhere (alt-tabbing mid-sprint) never stays held. View mode toggling: `useCameraViewModeStore.ts`
 + `controls/useCameraViewKeyBindings.ts`.
@@ -337,7 +352,11 @@ the right arm). All motion is the pure `game/items/firstPersonHeldItemPose.ts`
 (unit tested): mirrored rest pose, walk bob paced by predicted speed,
 swing/cast arcs shaped by `sin(progress·π)` replaying the same
 `useLocalPlayerCombatStore` one-shot as the third-person rig, and the equip
-dip fed from the swap progress. Grip matches the third-person hand
+dip fed from the swap progress. A bow in hand comes up into its own aim
+pose while drawn (`bow: { aim }`, from `getBowAimWeight`), held upright at
+arm's length beside the crosshair with a skin-coloured fist drawing the
+string (the bow model draws it — the view has no second hand), and the
+`loose` action kicks it. Grip matches the third-person hand
 (`getHeldItemForwardTiltRadians`), inside a group turned a half turn about
 Y so the item's +Z faces away from the camera — an axe's edge leads the
 way it does in third person. The carry pose is third-person only.
@@ -397,7 +416,8 @@ build. `CharacterEditorMode.ts`: `online` (`/game/character-editor`, edits
 the selected character via `updateCharacterAppearance`, "Save and play") vs
 `offline` (`/offline-character-appearance-editor`, no auth or server, starts
 from the default, exports JSON only). The "Held item" selector previews any
-item in hand. The preview camera is aimed at the middle of the torso, not at
+item in hand (a bow's string and nocked arrow follow the "Drawing a Bow" /
+"Loosing an Arrow" clips through `preview-bow-draw.ts`). The preview camera is aimed at the middle of the torso, not at
 the origin under the character's feet: `character-preview-framing.ts` measures
 the torso midpoint off `PlayerModelShape` and scales it by the height scale, so
 the orbit pivot (and the viewport centre) follows the height slider while the
@@ -419,4 +439,9 @@ Author `clips/<name>.ts` targeting `CharacterBodyPartEnum` groups, register
 it in `CharacterAnimationClipLoaders.ts`, and (for movement) extend
 `getDesiredMovementAnimation.ts`; a one-shot combat clip also needs a
 `useLocalPlayerCombatStore` action and, for first person, an arc in
-`firstPersonHeldItemPose.ts`. Position tracks are in classic-rig units.
+`firstPersonHeldItemPose.ts`. Set `upperBody: true` for a clip that should
+let the legs keep walking (it must key only upper-body parts —
+`upperBodyClipTouchesOnlyUpperBody` checks). Position tracks are in
+classic-rig units. The bow clips (see `archery`) were posed
+numerically against the classic rig's joints so the bow hand, string hand
+and eye line up.

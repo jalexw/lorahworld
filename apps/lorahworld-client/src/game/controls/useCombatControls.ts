@@ -31,6 +31,10 @@ import useBlocksStore from "@/stores/useBlocksStore";
 import createBlockMiningController, {
   type IBlockMiningController,
 } from "./block-mining-controller";
+import createBowDrawController, {
+  type IBowDrawController,
+} from "@/game/archery/bow-draw-controller";
+import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
@@ -59,7 +63,8 @@ const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
  * Whether left click with this item (null = empty hand) mines blocks: an
  * empty hand and anything that is not a weapon or spell focus always does,
  * and a melee weapon does too when it doubles as a tool (it lists mining
- * speeds). Spell foci never mine — their left click is the cast.
+ * speeds). Spell foci and bows never mine — their left click is the cast
+ * or the draw.
  */
 export function canItemMine(
   definition: Pick<ItemTypeDefinition, "use_action" | "mining_speed"> | null,
@@ -84,7 +89,9 @@ export function canItemMine(
  * "attack" hand, right click is the "use" hand.
  *
  * Left click acts through the equipped hotbar item's {@link ItemUseAction}:
- * a melee weapon swings, a spell focus casts along the camera's aim, and
+ * a melee weapon swings, a spell focus casts along the camera's aim, a bow
+ * is drawn for as long as the button is held and loosed along the aim when
+ * it is let go (see bow-draw-controller.ts), and
  * anything else — a block item, an item with no use action, or an empty
  * hand (players spawn with empty pockets, so bare-handed mining is how the
  * first block is ever gathered) — mines: *holding* the button breaks the
@@ -93,9 +100,9 @@ export function canItemMine(
  * mines when the crosshair is on a block and swings otherwise.
  *
  * Right click "uses" the equipped item: it places a block item's block into
- * the aimed-at grid cell, eats one of a food item, or casts a spell focus's
- * secondary spell (the healing staff's self-mend) if it has one — it does
- * nothing for anything else. Block and food requests name the equipped
+ * the aimed-at grid cell, eats one of a food item, casts a spell focus's
+ * secondary spell (the healing staff's self-mend) if it has one, or lowers
+ * a drawn bow without loosing it — it does nothing for anything else. Block and food requests name the equipped
  * slot, since the server takes the block or the food out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
@@ -129,6 +136,19 @@ export default function useCombatControls(): void {
         canItemMine(item_type_id ? getItemTypeDefinition(item_type_id) : null),
     });
 
+    // Hold-to-draw: begun on left mousedown, loosed on mouseup
+    const bow: IBowDrawController = createBowDrawController({
+      uid,
+      getConnection: (): GameServerConnection | null => connectionRef.current,
+      onNoAmmo: (): void => {
+        toast({
+          title: "Out of arrows",
+          description:
+            "A bow needs arrows. Goblins carry them, and a missed shot can be picked back up where it landed.",
+        });
+      },
+    });
+
     function onMouseDown(event: MouseEvent): void {
       if (event.button !== 0 && event.button !== 2) {
         return;
@@ -141,6 +161,9 @@ export default function useCombatControls(): void {
         return;
       }
       if (useInventoryOpenStore.getState().open) {
+        return;
+      }
+      if (useSkillsOpenStore.getState().open) {
         return;
       }
       const connection = connectionRef.current;
@@ -205,6 +228,11 @@ export default function useCombatControls(): void {
       // it means eating one, for a focus with a second spell it means
       // casting that one (a self-mend).
       if (event.button === 2) {
+        // A drawn bow is lowered without a shot
+        if (bow.drawing) {
+          bow.cancel();
+          return;
+        }
         if (useAction?.kind === "spell") {
           if (useAction.secondary_spell_id !== undefined) {
             castSpell(getSpellDefinition(useAction.secondary_spell_id));
@@ -348,6 +376,12 @@ export default function useCombatControls(): void {
           return;
         }
       }
+      // A bow is drawn while the button is held (and needs arrows to draw)
+      if (useAction?.kind === "bow") {
+        bow.begin();
+        return;
+      }
+
       // Only weapons and spell foci reach this point (everything else mines)
       if (
         !useAction ||
@@ -389,10 +423,12 @@ export default function useCombatControls(): void {
       }
     }
 
-    // Letting go of the left button abandons the break in progress
+    // Letting go of the left button abandons the break in progress, or
+    // looses the drawn bow
     function onMouseUp(event: MouseEvent): void {
       if (event.button === 0) {
         mining.end();
+        bow.release();
       }
     }
 
@@ -412,6 +448,7 @@ export default function useCombatControls(): void {
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("contextmenu", onContextMenu);
       mining.dispose();
+      bow.dispose();
     };
   }, [connectionRef, uid, toast]);
 }

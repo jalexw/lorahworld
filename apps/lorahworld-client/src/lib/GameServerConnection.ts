@@ -13,6 +13,10 @@ import type {
   EquipItemRequest,
   UnequipItemRequest,
   SuicideRequest,
+  StartDrawingBowRequest,
+  ReleaseBowRequest,
+  SpendSkillPointRequest,
+  ResetSkillTreeRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -29,6 +33,8 @@ import type {
   HealPlayerResponse,
   GiveItemRequest,
   GiveItemResponse,
+  GrantSkillExperienceRequest,
+  GrantSkillExperienceResponse,
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
@@ -243,6 +249,30 @@ class GameServerConnection {
   /** Take a worn item off into our inventory. */
   public unequipItem(request: UnequipItemRequest): void {
     this.io.emit("unequipItem", request);
+    return;
+  }
+
+  /** Start drawing the bow in one of our inventory slots. */
+  public startDrawingBow(request: StartDrawingBowRequest): void {
+    this.io.emit("startDrawingBow", request);
+    return;
+  }
+
+  /** Let go of the bow being drawn: loose an arrow, or lower it. */
+  public releaseBow(request: ReleaseBowRequest): void {
+    this.io.emit("releaseBow", request);
+    return;
+  }
+
+  /** Put a skill tree point into a skill (the skills dialog). */
+  public spendSkillPoint(request: SpendSkillPointRequest): void {
+    this.io.emit("spendSkillPoint", request);
+    return;
+  }
+
+  /** Take back every point spent in a skill tree (the skills dialog). */
+  public resetSkillTree(request: ResetSkillTreeRequest): void {
+    this.io.emit("resetSkillTree", request);
     return;
   }
 
@@ -572,6 +602,35 @@ class GameServerConnection {
           "giveItem",
           request,
           (err: Error | null, response: GiveItemResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: add experience to one of a player's skill trees (the
+   * chat's `/xp`). Resolves with the server's acknowledgement — the tree's
+   * experience and level afterwards, or a refusal with a reason — and
+   * rejects if none arrives within `timeoutMs`.
+   */
+  public grantSkillExperience(
+    request: GrantSkillExperienceRequest,
+    timeoutMs: number,
+  ): Promise<GrantSkillExperienceResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "grantSkillExperience",
+          request,
+          (err: Error | null, response: GrantSkillExperienceResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

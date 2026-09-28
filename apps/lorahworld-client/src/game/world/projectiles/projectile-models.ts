@@ -6,6 +6,7 @@ import WaterballProjectile from "./WaterballProjectile";
 import WindGustProjectile from "./WindGustProjectile";
 import RockBlastProjectile from "./RockBlastProjectile";
 import HealingOrbProjectile from "./HealingOrbProjectile";
+import ArrowProjectile from "./ArrowProjectile";
 
 export interface ProjectileModelProps {
   projectile_id: string;
@@ -20,8 +21,8 @@ export interface ProjectileModelRegistryEntry {
 
 /**
  * The client-side half of the projectile registry: the flight numbers of
- * every projectile type live on the spell that launches it (the server
- * simulates them), and the model shown for each one — plus the impact
+ * every projectile type live on the spell or the bow that launches it (the
+ * server simulates them), and the model shown for each one — plus the impact
  * effect — lives here. Adding a projectile type is an entry here next to
  * its spell's registry entry.
  */
@@ -37,6 +38,8 @@ export const PROJECTILE_MODELS: Record<
     Model: HealingOrbProjectile,
     impact_effect: "healing_orb_impact",
   },
+  // Loosed from a bow rather than cast: flies an arc, not a line
+  arrow: { Model: ArrowProjectile, impact_effect: "arrow_impact" },
 };
 
 export function getProjectileModel(

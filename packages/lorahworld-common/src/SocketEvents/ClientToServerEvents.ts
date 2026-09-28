@@ -17,6 +17,10 @@ import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest"
 import type { EquipItemRequest } from "./EquipItemRequest";
 import type { UnequipItemRequest } from "./UnequipItemRequest";
 import type { SuicideRequest } from "./SuicideRequest";
+import type { StartDrawingBowRequest } from "./StartDrawingBowRequest";
+import type { ReleaseBowRequest } from "./ReleaseBowRequest";
+import type { SpendSkillPointRequest } from "./SpendSkillPointRequest";
+import type { ResetSkillTreeRequest } from "./ResetSkillTreeRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { SetWeatherResponse } from "./SetWeatherRequest";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
@@ -31,6 +35,10 @@ import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
 import type { HealPlayerRequest, HealPlayerResponse } from "./HealPlayerRequest";
 import type { GiveItemRequest, GiveItemResponse } from "./GiveItemRequest";
+import type {
+  GrantSkillExperienceRequest,
+  GrantSkillExperienceResponse,
+} from "./GrantSkillExperienceRequest";
 import type {
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
@@ -70,6 +78,33 @@ export interface ClientToServerEvents {
   equipItem: (request: EquipItemRequest) => void;
   /** Take a worn item off into the inventory (ignored when there is no room). */
   unequipItem: (request: UnequipItemRequest) => void;
+  /**
+   * Start drawing the bow in an inventory slot (left mousedown with a bow
+   * equipped). The server times the draw from the tick this lands on;
+   * ignored without arrows for the bow, for a slot holding no bow, and for
+   * dead players.
+   */
+  startDrawingBow: (request: StartDrawingBowRequest) => void;
+  /**
+   * Let go of the bow being drawn: with `fire`, loose an arrow along the
+   * aim, as strong as the measured draw allows (a draw too short to loose
+   * anything just lowers the bow; no arrow is spent) — announced as one
+   * `projectileSpawned` per arrow and an `inventoryUpdated` for the arrow
+   * spent; without `fire`, lower the bow with no shot.
+   */
+  releaseBow: (request: ReleaseBowRequest) => void;
+  /**
+   * Put one of a skill tree's unspent points into one of its skills (the
+   * skills dialog). Refused silently when the skill cannot take it (see
+   * `SkillTrees/skill-points.ts`); otherwise answered with the player's
+   * new progress as a `skillsUpdated` to their own room.
+   */
+  spendSkillPoint: (request: SpendSkillPointRequest) => void;
+  /**
+   * Take back every point spent in a skill tree, keeping its experience and
+   * level; answered with a `skillsUpdated` to the player's own room.
+   */
+  resetSkillTree: (request: ResetSkillTreeRequest) => void;
   /**
    * Kill the player's own character (the chat's `/suicide`): they drop to
    * zero health at once, unmitigated by Defense, and the ordinary respawn
@@ -218,6 +253,16 @@ export interface ClientToServerEvents {
   giveItem: (
     request: GiveItemRequest,
     ack: (response: GiveItemResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/xp`): add experience to one of a player's
+   * skill trees (target resolved exactly like healPlayer's). The
+   * acknowledgement reports the tree's experience and level afterwards; the
+   * player hears their new progress as a `skillsUpdated`. Admins only.
+   */
+  grantSkillExperience: (
+    request: GrantSkillExperienceRequest,
+    ack: (response: GrantSkillExperienceResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/announce`): send `request.message` to every

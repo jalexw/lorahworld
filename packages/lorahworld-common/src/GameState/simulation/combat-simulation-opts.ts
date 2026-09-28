@@ -1,5 +1,7 @@
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
+import type { ServerMobState } from "@/Combat/ServerMobState";
+import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import type { PlayerStats } from "@/PlayerStats/PlayerStatsSchema";
@@ -23,6 +25,13 @@ export interface IApplyDamageOpts {
    * damage need not care.
    */
   onPlayerKilled?: (uid: string) => void;
+  /**
+   * Told the moment a mob is killed (its record already removed), with the
+   * mob as it fell — the builder drops its loot here (see
+   * apply-mob-loot.ts). Optional so tests that only deal damage need not
+   * care.
+   */
+  onMobKilled?: (mob: ServerMobState) => void;
 }
 
 /**
@@ -52,4 +61,13 @@ export interface ICombatSimulationOpts extends IApplyDamageOpts {
    * steps were split out of the builder.
    */
   livingPlayers: readonly string[];
+  /**
+   * Records an inventory / dropped item happening for this tick's
+   * broadcast: a shot taking an arrow out of the inventory, a missed arrow
+   * left lying where it landed. Optional so combat tests that never touch
+   * an inventory need not care; without it a missed arrow simply vanishes.
+   */
+  logInventory?: (entry: TInventoryLogEntry) => void;
+  /** Random source in [0, 1); injectable so tests can pin a roll. */
+  random?: () => number;
 }

@@ -1,0 +1,98 @@
+"use client";
+
+import type { ReactElement } from "react";
+import { cn } from "@schemavaults/ui";
+import type { ISkillNodeView, SkillNodeState } from "@/game/skills/skill-tree-view";
+
+const STATE_CLASSES: Record<SkillNodeState, string> = {
+  maxed: "border-amber-400/80 bg-amber-400/10",
+  learnable:
+    "border-emerald-400/80 bg-emerald-400/10 hover:bg-emerald-400/20 hover:cursor-pointer shadow-[0_0_10px_rgba(52,211,153,0.35)]",
+  needs_points: "border-gray-400/50 bg-muted/40",
+  locked: "border-gray-500/30 bg-muted/60 opacity-60",
+};
+
+const STATE_LABELS: Record<SkillNodeState, string> = {
+  maxed: "Mastered",
+  learnable: "Click to learn",
+  needs_points: "Earn a level to learn",
+  locked: "Locked",
+};
+
+export interface SkillNodeCardProps {
+  node: ISkillNodeView;
+  onLearn: (node: ISkillNodeView) => void;
+}
+
+/**
+ * One skill of a tree in the skills dialog: its name and rank pips, what it
+ * does, what the next rank makes it, and — clickable while a point can go
+ * in — the way to learn it.
+ */
+export default function SkillNodeCard({
+  node,
+  onLearn,
+}: SkillNodeCardProps): ReactElement {
+  const { skill, rank, state } = node;
+  const learnable: boolean = state === "learnable";
+  return (
+    <button
+      type="button"
+      disabled={!learnable}
+      onClick={(): void => {
+        if (learnable) {
+          onLearn(node);
+        }
+      }}
+      aria-label={`${skill.display_name}, rank ${rank} of ${skill.max_rank}. ${STATE_LABELS[state]}.`}
+      className={cn(
+        "relative z-10 flex h-full w-full flex-col gap-1 rounded-lg border p-2 text-left transition-colors",
+        "disabled:cursor-default",
+        STATE_CLASSES[state],
+      )}
+    >
+      <div className="flex flex-row items-start justify-between gap-2">
+        <span className="text-sm font-semibold leading-tight">{skill.display_name}</span>
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+          {rank}/{skill.max_rank}
+        </span>
+      </div>
+      {/* One pip per rank */}
+      <div aria-hidden className="flex flex-row gap-1">
+        {Array.from({ length: skill.max_rank }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "h-1.5 flex-1 rounded-full",
+              index < rank
+                ? state === "maxed"
+                  ? "bg-amber-400"
+                  : "bg-emerald-400"
+                : "bg-white/15",
+            )}
+          />
+        ))}
+      </div>
+      <p className="text-xs leading-snug text-muted-foreground">{skill.description}</p>
+      {node.current_effect && (
+        <p className="text-xs font-medium text-foreground">{node.current_effect}</p>
+      )}
+      {node.next_effect && (
+        <p className="text-[11px] text-muted-foreground">
+          Next rank: <span className="font-medium text-foreground">{node.next_effect}</span>
+        </p>
+      )}
+      <p
+        className={cn(
+          "mt-auto text-[11px] font-medium",
+          state === "learnable" && "text-emerald-600 dark:text-emerald-300",
+          state === "maxed" && "text-amber-600 dark:text-amber-300",
+          state === "locked" && "text-red-700 dark:text-red-300",
+          state === "needs_points" && "text-muted-foreground",
+        )}
+      >
+        {node.lock_reason ?? STATE_LABELS[state]}
+      </p>
+    </button>
+  );
+}

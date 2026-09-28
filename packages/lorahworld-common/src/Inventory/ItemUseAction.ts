@@ -1,5 +1,6 @@
 import type { SpellId } from "@/Combat/Spell";
 import type { BlockType } from "@/Blocks/BlockType";
+import type { BowId } from "@/Archery/BowDefinition";
 
 /**
  * What using the equipped hotbar item does. Declaring it per item type keeps
@@ -8,7 +9,7 @@ import type { BlockType } from "@/Blocks/BlockType";
  * building blocks.
  *
  * Click mapping follows the Minecraft convention — left click is the
- * "attack" hand (melee swings, spell casts, and mining the aimed-at block
+ * "attack" hand (melee swings, spell casts, drawing a bow, and mining the aimed-at block
  * while a block item or food is held), right click is the "use" hand
  * (placing the held block item, eating the held food, casting a spell
  * focus's secondary spell).
@@ -51,4 +52,11 @@ export type ItemUseAction =
    * wears it, swapping out whatever was in that equipment slot. Left click
    * mines, like any non-weapon.
    */
-  | { readonly kind: "equip" };
+  | { readonly kind: "equip" }
+  /**
+   * A bow (see the shared bow registry, `@/Archery`): hold left click to
+   * draw, let go to loose an arrow along the aim. Each shot takes one of
+   * the bow's ammo out of the inventory; with none, the bow cannot be
+   * drawn. A bow never mines.
+   */
+  | { readonly kind: "bow"; readonly bow_id: BowId };

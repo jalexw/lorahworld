@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { createCombatEntityRefSchema } from "./CombatEntityRef";
+import { skillTreeIds } from "@/SkillTrees/SkillTreeId";
+import { itemTypeIds } from "@/Inventory/ItemTypeId";
 
 export const projectileTypeIds = [
   "fireball",
@@ -7,6 +9,7 @@ export const projectileTypeIds = [
   "wind_gust",
   "rock_blast",
   "healing_orb",
+  "arrow",
 ] as const satisfies readonly string[];
 
 export type ProjectileTypeId = (typeof projectileTypeIds)[number];
@@ -37,8 +40,10 @@ export type ProjectileImpact = z.infer<typeof projectileImpactSchema>;
 
 /**
  * One projectile in flight in the server game state. Projectiles fly in a
- * straight line at constant velocity, so clients can extrapolate their
- * position exactly from the spawn event without per-tick updates.
+ * straight line at constant velocity — bent into an arc by their `gravity`,
+ * if they have any (an arrow) — so clients can extrapolate their position
+ * exactly from the spawn event without per-tick updates (see
+ * `projectile-flight.ts`).
  *
  * The impact (damage or healing, and how much) and hit radius are copied
  * onto the projectile when it is spawned (from the casting spell's
@@ -60,6 +65,21 @@ export const serverProjectileStateSchema = z
     impact: projectileImpactSchema,
     /** Collision radius of the projectile itself. */
     hit_radius: z.number().positive(),
+    /**
+     * Downward acceleration in world units per second squared; absent (or
+     * 0) for projectiles that fly dead straight, like the spells' orbs.
+     */
+    gravity: z.number().nonnegative().optional(),
+    /**
+     * The skill tree its owner trains when it wounds a mob (an arrow
+     * trains archery); the hit's experience goes to the owning player.
+     */
+    skill_tree_id: z.enum(skillTreeIds).optional(),
+    /**
+     * The item it leaves lying where it strikes the ground, for anyone to
+     * pick up — a missed arrow is not lost. Striking an entity spends it.
+     */
+    drop_item_type_id: z.enum(itemTypeIds).optional(),
     spawned_at_tick: z.number().nonnegative().int(),
     /** The projectile fizzles out at this server tick if it hits nothing. */
     expires_at_tick: z.number().nonnegative().int(),

@@ -98,8 +98,11 @@ describe("Spell registry", () => {
     expect(getSpellProjectile(mend)).toBeNull();
   });
 
-  test("every projectile type is launched by exactly one spell", () => {
-    for (const projectile_type_id of projectileTypeIds) {
+  test("every projectile type but the arrow is launched by exactly one spell", () => {
+    // Arrows are loosed by bows (see @/Archery), never cast
+    for (const projectile_type_id of projectileTypeIds.filter(
+      (id) => id !== "arrow",
+    )) {
       const launchers = listSpellDefinitions().filter(
         (spell) =>
           getSpellProjectile(spell)?.projectile_type_id === projectile_type_id,

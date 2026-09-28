@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { SPRINT_SPEED_MULTIPLIER, WALK_SPEED } from "@lorahworld/common/physics";
 import {
   BASE_FIELD_OF_VIEW_DEGREES,
+  BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER,
   SPRINT_FIELD_OF_VIEW_MULTIPLIER,
+  bowDrawFieldOfView,
   easeTowards,
   sprintFieldOfView,
   sprintSpeedFraction,
@@ -63,6 +65,17 @@ describe("sprintFieldOfView", () => {
     const wide: number = sprintFieldOfView(BASE_FIELD_OF_VIEW_DEGREES, 1);
     expect(wide).toBeGreaterThan(BASE_FIELD_OF_VIEW_DEGREES);
     expect(wide).toBeLessThan(BASE_FIELD_OF_VIEW_DEGREES * 1.2);
+  });
+});
+
+describe("bowDrawFieldOfView", () => {
+  test("narrows with the draw, down to the full-draw zoom", () => {
+    expect(bowDrawFieldOfView(50, 0)).toBe(50);
+    expect(bowDrawFieldOfView(50, 1)).toBeCloseTo(50 * BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER);
+    expect(bowDrawFieldOfView(50, 0.5)).toBeLessThan(50);
+    expect(bowDrawFieldOfView(50, 0.5)).toBeGreaterThan(50 * BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER);
+    expect(bowDrawFieldOfView(50, 7)).toBeCloseTo(50 * BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER);
+    expect(bowDrawFieldOfView(50, Number.NaN)).toBe(50);
   });
 });
 

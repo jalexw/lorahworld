@@ -10,7 +10,11 @@ export type {
   ICombatSimulationOpts,
 } from "./combat-simulation-opts";
 
-export { damagePlayer, damageMob } from "./apply-damage";
+export {
+  damagePlayer,
+  damageMob,
+  type IMobDamageResult,
+} from "./apply-damage";
 export {
   PLAYER_INPUT_QUEUE_CAPACITY,
   enqueuePlayerInputs,
@@ -26,6 +30,23 @@ export {
 export { healPlayer, healMob } from "./apply-healing";
 export { resolveMeleeAttack } from "./apply-melee-attack";
 export { resolveSpellCast } from "./apply-cast-spell";
+export {
+  getPlayerProjectileOrigin,
+  clampAimPitch,
+  sanitizeAimYaw,
+} from "./player-projectile-origin";
+export {
+  resolveStartDrawingBow,
+  resolveReleaseBow,
+  type IArcherySimulationOpts,
+} from "./apply-bow-actions";
+export {
+  grantSkillExperience,
+  resolveSpendSkillPoint,
+  resolveResetSkillTree,
+  type ISkillSimulationOpts,
+} from "./apply-skill-actions";
+export { dropMobLoot, type IApplyMobLootOpts } from "./apply-mob-loot";
 export {
   resolvePlaceBlock,
   resolveStartBreakingBlock,
@@ -57,6 +78,7 @@ export {
   resolveGiveItem,
   type IAdminPlayerCommandOpts,
 } from "./apply-admin-player-commands";
+export { resolveGrantSkillExperience } from "./apply-admin-grant-skill-experience";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

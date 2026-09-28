@@ -3,8 +3,9 @@
 // The game camera's field of view, and how it opens up while the player
 // sprints: the view widens with how far past their normal top speed they
 // are going, the way a burst of speed stretches the world past the edges of
-// the screen. Pure, so the numbers are unit-tested; `useSprintFieldOfView`
-// applies them to the camera every frame.
+// the screen — and how it narrows as a bow is drawn, the archer's eye
+// settling on the target. Pure, so the numbers are unit-tested;
+// `useSprintFieldOfView` applies them to the camera every frame.
 
 import { SPRINT_SPEED_MULTIPLIER } from "@lorahworld/common/physics";
 
@@ -21,6 +22,12 @@ export const BASE_FIELD_OF_VIEW_DEGREES = 50 as const satisfies number;
  * surroundings do not visibly swim.
  */
 export const SPRINT_FIELD_OF_VIEW_MULTIPLIER = 1.12 as const satisfies number;
+
+/**
+ * How much narrower the view is at a bow's full draw, as a multiplier on
+ * whatever it would otherwise be: a gentle aim zoom, not a scope.
+ */
+export const BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER = 0.86 as const satisfies number;
 
 /**
  * Time constant (seconds) the view eases toward its target with, so a sprint
@@ -81,4 +88,18 @@ export function easeTowards(
     ? Math.max(0, deltaSeconds)
     : 0;
   return current + (target - current) * (1 - Math.exp(-delta / timeConstantSeconds));
+}
+
+/**
+ * The field of view (degrees) narrowed by a bow drawn `drawFraction` (0..1,
+ * how far back its string is) of the way to full draw.
+ */
+export function bowDrawFieldOfView(
+  fieldOfView: number,
+  drawFraction: number,
+): number {
+  const fraction: number = Number.isFinite(drawFraction)
+    ? Math.min(1, Math.max(0, drawFraction))
+    : 0;
+  return fieldOfView * (1 - (1 - BOW_DRAW_FIELD_OF_VIEW_MULTIPLIER) * fraction);
 }

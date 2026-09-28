@@ -20,6 +20,7 @@ import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
 import { createEquipmentStateSchema } from "@/Equipment/EquipmentState";
 import { createServerDroppedItemStateSchema } from "@/Inventory/DroppedItem";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
+import { createPlayerSkillsSchema } from "@/SkillTrees/SkillTreeProgress";
 import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
 import { createStructureSiteStateSchema } from "@/Structures/StructureSiteState";
@@ -112,6 +113,9 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       dropped_items: z.record(uuidSchema, createServerDroppedItemStateSchema(z)),
       // uid => the player's stat block (attack, defense, ...); base values on join
       player_stats: z.record(uuidSchema, createPlayerStatsSchema(z)),
+      // uid => the player's skill tree progress (experience and learned
+      // ranks per tree); persisted with the character, empty on a first join
+      player_skills: z.record(uuidSchema, createPlayerSkillsSchema(z)),
       // uid => what the player's first spawn after joining resumes from
       // (their persisted vitals and position); consumed by that spawn
       player_resume_states: z.record(uuidSchema, createPlayerResumeStateSchema(z)),
@@ -144,6 +148,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       player_equipment: true,
       dropped_items: true,
       player_stats: true,
+      player_skills: true,
       player_resume_states: true,
     })
     .strict();

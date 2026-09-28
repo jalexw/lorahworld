@@ -3,6 +3,7 @@ import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { createEquipmentStateSchema } from "@/Equipment/EquipmentState";
+import { createPlayerSkillsSchema } from "@/SkillTrees/SkillTreeProgress";
 
 /**
  * Where a character last stood: the world they were in and their position
@@ -34,8 +35,8 @@ export function createPersistedCharacterVitalsSchema(z: typeof zod) {
 /**
  * Everything about a character that survives leaving a game server and
  * joining again (or swapping worlds): their inventory, their stat block,
- * what they wear, and — when they were alive on the way out — their vitals and where they
- * stood. A character that was dead (or mid-respawn) on the way out keeps
+ * what they wear, their skill tree progress, and — when they were alive on
+ * the way out — their vitals and where they stood. A character that was dead (or mid-respawn) on the way out keeps
  * their pockets and stats but rejoins as a fresh spawn: `vitals` and
  * `location` are null.
  */
@@ -48,6 +49,9 @@ export function createPersistedCharacterStateSchema(z: typeof zod) {
       // existed, who is granted the starter outfit on their next join as
       // if it were their first
       equipment: createEquipmentStateSchema(z).nullable(),
+      // Experience and learned skills per tree; null for a character saved
+      // before skill trees existed, who starts every tree fresh
+      skills: createPlayerSkillsSchema(z).nullable(),
       vitals: createPersistedCharacterVitalsSchema(z).nullable(),
       location: createPersistedCharacterLocationSchema(z).nullable(),
     })
@@ -55,6 +59,7 @@ export function createPersistedCharacterStateSchema(z: typeof zod) {
       inventory: true,
       stats: true,
       equipment: true,
+      skills: true,
       vitals: true,
       location: true,
     })

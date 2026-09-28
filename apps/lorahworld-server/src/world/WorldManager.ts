@@ -22,6 +22,10 @@ import type {
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  StartDrawingBowRequest,
+  ReleaseBowRequest,
+  SpendSkillPointRequest,
+  ResetSkillTreeRequest,
   PlaceBlockRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -439,6 +443,58 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "unequipItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a bow draw into the socket's world (uid stamped, as above). */
+  public startDrawingBow(socketId: string, request: StartDrawingBowRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "startDrawingBow",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a bow release into the socket's world (uid stamped, as above). */
+  public releaseBow(socketId: string, request: ReleaseBowRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "releaseBow",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a skill point spend into the socket's world (uid stamped, as above). */
+  public spendSkillPoint(socketId: string, request: SpendSkillPointRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "spendSkillPoint",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a skill tree reset into the socket's world (uid stamped, as above). */
+  public resetSkillTree(socketId: string, request: ResetSkillTreeRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "resetSkillTree",
       request: { ...request, uid: association.uid },
     });
   }

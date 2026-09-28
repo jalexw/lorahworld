@@ -12,17 +12,18 @@
 import type { BlockType } from "@/Blocks/BlockType";
 import type { LeafBlockType } from "@/Blocks/leaf-block-types";
 import type { ItemTypeId } from "./ItemTypeId";
+import {
+  itemDropQuantityRange,
+  rollItemDrops,
+  type IItemDropEntry,
+  type IRolledItemDrop,
+  type TDropRoll,
+} from "./item-drops";
 
-export interface IBlockDropEntry {
-  readonly item_type_id: ItemTypeId;
-  /** Probability in (0, 1] that this entry drops when the block breaks. */
-  readonly chance: number;
-  /**
-   * How many items the drop holds: a fixed count, or an inclusive
-   * `[min, max]` range rolled uniformly per break. Defaults to one.
-   */
-  readonly quantity?: number | readonly [min: number, max: number];
-}
+export type { TDropRoll } from "./item-drops";
+
+/** One entry of a block's drop table (see `item-drops.ts`). */
+export type IBlockDropEntry = IItemDropEntry;
 
 /** How often breaking leaves (of any tree) also drops a tree stick. */
 export const LEAVES_STICK_DROP_CHANCE = 0.25 as const satisfies number;
@@ -98,27 +99,14 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   MUSHROOM: [{ item_type_id: "mushroom", chance: 1 }],
 };
 
-export interface IRolledBlockDrop {
-  item_type_id: ItemTypeId;
-  quantity: number;
-}
-
-/** Random source in [0, 1); injectable so tests can pin the roll. */
-export type TDropRoll = () => number;
+export type IRolledBlockDrop = IRolledItemDrop;
 
 /** The smallest and largest stack an entry can drop. */
-export function blockDropQuantityRange(
-  entry: IBlockDropEntry,
-): [min: number, max: number] {
-  const quantity = entry.quantity ?? 1;
-  return typeof quantity === "number" ? [quantity, quantity] : [quantity[0], quantity[1]];
-}
+export const blockDropQuantityRange = itemDropQuantityRange;
 
 /**
- * Roll a block type's drop table into the item stacks it drops this time.
- * Entries with a chance of 1 always drop; the others drop when the roll
- * lands under their chance. A ranged quantity spends one more roll, spread
- * uniformly over the inclusive range.
+ * Roll a block type's drop table into the item stacks it drops this time
+ * (see `rollItemDrops`).
  */
 export function rollBlockDrops(
   block_type: BlockType,
@@ -129,19 +117,7 @@ export function rollBlockDrops(
   if (!table) {
     throw new Error(`No drop table for block type: ${block_type}`);
   }
-  const drops: IRolledBlockDrop[] = [];
-  for (const entry of table) {
-    if (entry.chance >= 1 || roll() < entry.chance) {
-      const [min, max] = blockDropQuantityRange(entry);
-      const quantity: number =
-        max > min ? min + Math.floor(roll() * (max - min + 1)) : min;
-      drops.push({
-        item_type_id: entry.item_type_id,
-        quantity: Math.min(max, Math.max(min, quantity)),
-      });
-    }
-  }
-  return drops;
+  return rollItemDrops(table, roll);
 }
 
 /** The items a block type can ever drop (for the wiki). */

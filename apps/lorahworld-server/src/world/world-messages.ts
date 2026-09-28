@@ -37,6 +37,11 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   SuicideRequest,
+  StartDrawingBowRequest,
+  ReleaseBowRequest,
+  SpendSkillPointRequest,
+  ResetSkillTreeRequest,
+  AnnounceSkillsUpdatedEvent,
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -130,6 +135,10 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "equipItem"; request: EquipItemRequest }
   | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
   | { type: "input"; kind: "suicide"; request: SuicideRequest }
+  | { type: "input"; kind: "startDrawingBow"; request: StartDrawingBowRequest }
+  | { type: "input"; kind: "releaseBow"; request: ReleaseBowRequest }
+  | { type: "input"; kind: "spendSkillPoint"; request: SpendSkillPointRequest }
+  | { type: "input"; kind: "resetSkillTree"; request: ResetSkillTreeRequest }
   // An admin per-player command (heal, give item), already resolved to the
   // target's uid on the main thread; answered by an adminPlayerCommandResults
   // message carrying the command's request_id.
@@ -231,6 +240,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "blockBreakingStopped"; payload: AnnounceBlockBreakingStoppedEvent }
   | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }
   | { type: "broadcast"; event: "playerEquipmentUpdated"; payload: AnnouncePlayerEquipmentUpdatedEvent }
+  | { type: "broadcast"; event: "skillsUpdated"; payload: AnnounceSkillsUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
   | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent }

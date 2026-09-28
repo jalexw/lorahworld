@@ -281,6 +281,18 @@ function handleInput(msg: TWorldInputMessage): void {
     case "suicide":
       listeners.suicide(msg.request);
       return;
+    case "startDrawingBow":
+      listeners.startDrawingBow(msg.request);
+      return;
+    case "releaseBow":
+      listeners.releaseBow(msg.request);
+      return;
+    case "spendSkillPoint":
+      listeners.spendSkillPoint(msg.request);
+      return;
+    case "resetSkillTree":
+      listeners.resetSkillTree(msg.request);
+      return;
     case "adminPlayerCommand":
       listeners.adminPlayerCommand(msg.command);
       return;

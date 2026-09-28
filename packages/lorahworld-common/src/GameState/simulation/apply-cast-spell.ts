@@ -10,11 +10,7 @@ import {
   type SpellProjectileConfig,
   type SpellSelfHealConfig,
 } from "@/Combat/Spell";
-import {
-  SPELL_CAST_FORWARD_OFFSET,
-  secondsToTicks,
-} from "@/Combat/combat-constants";
-import { getSpellCastHeight } from "@/Combat/character-metrics";
+import { secondsToTicks } from "@/Combat/combat-constants";
 import { aimDirection } from "@/Combat/combat-math";
 import isValidUuid from "@/isValidUuid";
 import type { PlayerStats } from "@/PlayerStats/PlayerStatsSchema";
@@ -28,6 +24,11 @@ import {
   getPlayerStatsForCombat,
   type ICombatSimulationOpts,
 } from "./combat-simulation-opts";
+import {
+  clampAimPitch,
+  getPlayerProjectileOrigin,
+  sanitizeAimYaw,
+} from "./player-projectile-origin";
 
 /**
  * Resolve one spell cast: charge the caster its mana, start their cast
@@ -145,28 +146,22 @@ function launchSpellProjectile(
   casterStats: PlayerStats,
 ): void {
   const { state, config } = opts;
-  const movementData = state.player_positions[uid]!;
   const server_tick: number = state.server_tick;
-  const yaw: number = Number.isFinite(cast.yaw) ? cast.yaw : 0;
-  const pitch: number = Math.max(
-    -Math.PI / 2,
-    Math.min(Math.PI / 2, Number.isFinite(cast.pitch) ? cast.pitch : 0),
+  const direction: [number, number, number] = aimDirection(
+    sanitizeAimYaw(cast.yaw),
+    clampAimPitch(cast.pitch),
   );
-  const direction: [number, number, number] = aimDirection(yaw, pitch);
-  // The cast leaves the caster's body at a height proportional to how tall
-  // their character actually is (the appearance's height scale).
-  const castHeight: number = getSpellCastHeight(state.player_appearances[uid]);
+  // The cast leaves the caster's chest, at a height proportional to how
+  // tall their character actually is (the appearance's height scale)
+  const origin = getPlayerProjectileOrigin(state, uid, direction);
+  if (!origin) {
+    return;
+  }
   const projectile: ServerProjectileState = {
     projectile_id: crypto.randomUUID(),
     projectile_type_id: projectileConfig.projectile_type_id,
     owner: { kind: "player", uid },
-    position: [
-      movementData.position[0] + direction[0] * SPELL_CAST_FORWARD_OFFSET,
-      movementData.position[1] +
-        castHeight +
-        direction[1] * SPELL_CAST_FORWARD_OFFSET,
-      movementData.position[2] + direction[2] * SPELL_CAST_FORWARD_OFFSET,
-    ],
+    position: origin,
     velocity: [
       direction[0] * projectileConfig.speed,
       direction[1] * projectileConfig.speed,

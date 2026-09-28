@@ -126,6 +126,16 @@
       "import": "./dist/PlayerStats/index.js",
       "require": "./dist/PlayerStats/index.js"
     },
+    "./SkillTrees": {
+      "types": "./dist/SkillTrees/index.d.ts",
+      "import": "./dist/SkillTrees/index.js",
+      "require": "./dist/SkillTrees/index.js"
+    },
+    "./Archery": {
+      "types": "./dist/Archery/index.d.ts",
+      "import": "./dist/Archery/index.js",
+      "require": "./dist/Archery/index.js"
+    },
     "./Equipment": {
       "types": "./dist/Equipment/index.d.ts",
       "import": "./dist/Equipment/index.js",

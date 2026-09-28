@@ -22,6 +22,8 @@ export {
 export type { UndergrowthItemTypeId } from "./undergrowth-item-types";
 export { CLOTHING_ITEM_TYPE_IDS, CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 export type { ClothingItemTypeId } from "./clothing-item-types";
+export { ARCHERY_ITEM_TYPE_IDS, ARCHERY_ITEM_TYPES } from "./archery-item-types";
+export type { ArcheryItemTypeId } from "./archery-item-types";
 
 export type { IInventoryItem } from "./IInventoryItem";
 export { Item, InventoryItem } from "./Item";
@@ -68,6 +70,8 @@ export {
   listBlockDropItemTypes,
 } from "./block-drops";
 export type { IBlockDropEntry, IRolledBlockDrop, TDropRoll } from "./block-drops";
+export { itemDropQuantityRange, rollItemDrops } from "./item-drops";
+export type { IItemDropEntry, IRolledItemDrop } from "./item-drops";
 
 export {
   getMiningSpeedMultiplier,

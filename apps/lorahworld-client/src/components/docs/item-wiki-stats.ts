@@ -31,6 +31,8 @@ import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
 import { getEquipmentSlotDefinition } from "@lorahworld/common/Equipment";
 import type { WikiStat } from "./wiki-stat-list";
 import { describeSpellPower } from "./spell-wiki-stats";
+import { buildBowWikiStats } from "./bow-wiki-stats";
+import { describeItemMobSources } from "./mob-loot-wiki-stats";
 import {
   formatDistance,
   formatNumber,
@@ -61,6 +63,8 @@ export function describeItemUseAction(
       return "Food";
     case "equip":
       return "Wearable";
+    case "bow":
+      return "Bow";
   }
 }
 
@@ -195,6 +199,10 @@ function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
       hint: "Break the block and the drop pops out; walk over it to pick it up",
     });
   }
+  const mobSources = describeItemMobSources(definition.item_type_id);
+  if (mobSources) {
+    stats.push(mobSources);
+  }
   return stats;
 }
 
@@ -315,6 +323,10 @@ function buildItemUseActionWikiStats(
         value: `${Math.round((use_action.heal_amount / use_action.heal_duration_seconds) * 10) / 10} health per second`,
       },
     ];
+  }
+
+  if (use_action.kind === "bow") {
+    return buildBowWikiStats(use_action.bow_id);
   }
 
   if (use_action.kind === "equip") {

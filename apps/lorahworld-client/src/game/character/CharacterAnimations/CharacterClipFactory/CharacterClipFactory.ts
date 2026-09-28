@@ -78,22 +78,37 @@ function createTracksFromTransform(config: AnimationClipConfig, refKey: string):
   return tracks;
 }
 
-function createClipFromClipConfig(config: AnimationClipConfig): AnimationClip {
+export interface ICreateClipOptions {
+  /** Keep only the tracks this accepts (by three.js track name). */
+  trackFilter?: (trackName: string) => boolean;
+  /** Name the clip something other than its config id. */
+  name?: string;
+}
+
+function createClipFromClipConfig(
+  config: AnimationClipConfig,
+  options: ICreateClipOptions = {},
+): AnimationClip {
   // Animate every node referenced by any keyframe (not just the first one)
   const refKeys: readonly string[] = [...new Set(
     config.keyframes.flatMap(keyframe => Object.keys(keyframe.transforms))
   )];
 
-  const tracks: KeyframeTrack[] = refKeys.flatMap(
-    (refKey: string): readonly KeyframeTrack[] => createTracksFromTransform(config, refKey)
-  );
+  const tracks: KeyframeTrack[] = refKeys
+    .flatMap(
+      (refKey: string): readonly KeyframeTrack[] => createTracksFromTransform(config, refKey)
+    )
+    .filter((track) => options.trackFilter?.(track.name) ?? true);
 
-  return new AnimationClip(config.id, config.duration, tracks)
+  return new AnimationClip(options.name ?? config.id, config.duration, tracks)
 }
 
 export class CharacterClipFactory {
-  public static createClip(config: AnimationClipConfig<string>): AnimationClip {
-    return createClipFromClipConfig(config);
+  public static createClip(
+    config: AnimationClipConfig<string>,
+    options?: ICreateClipOptions,
+  ): AnimationClip {
+    return createClipFromClipConfig(config, options);
   }
 }
 

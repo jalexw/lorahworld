@@ -11,6 +11,7 @@ export interface ISelectedCharacterStateRow {
   inventory: unknown;
   stats: unknown;
   equipment: unknown;
+  skills: unknown;
   health: number | null;
   mana: number | null;
   world_id: string | null;
@@ -37,6 +38,7 @@ export function characterStateFromRow(
     inventory: parseJsonColumn(row.inventory),
     stats: parseJsonColumn(row.stats),
     equipment: parseJsonColumn(row.equipment ?? null),
+    skills: parseJsonColumn(row.skills ?? null),
     vitals:
       row.health !== null && row.mana !== null
         ? { health: row.health, mana: row.mana }

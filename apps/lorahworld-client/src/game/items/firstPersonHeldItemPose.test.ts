@@ -24,6 +24,7 @@ describe("getFirstPersonActionKind", () => {
   test("maps the combat clips onto view model animations", () => {
     expect(getFirstPersonActionKind("attacking")).toBe("swing");
     expect(getFirstPersonActionKind("casting")).toBe("cast");
+    expect(getFirstPersonActionKind("bow_release")).toBe("loose");
   });
 
   test("movement clips drive no view model action", () => {
@@ -58,7 +59,7 @@ describe("getFirstPersonHeldItemPose", () => {
 
   test("actions start from and return to the rest pose", () => {
     const rest = restPose("right");
-    for (const kind of ["swing", "cast"] as const) {
+    for (const kind of ["swing", "cast", "loose"] as const) {
       for (const progress of [0, 1]) {
         const pose = getFirstPersonHeldItemPose({
           handedness: "right",
@@ -174,5 +175,32 @@ describe("getFirstPersonHeldItemPose", () => {
     expect(Math.abs(running.position[1] - rest.position[1])).toBeGreaterThan(
       Math.abs(still.position[1] - rest.position[1]),
     );
+  });
+
+  test("a bow in the aim comes in from the corner toward the crosshair", () => {
+    const rest = restPose("right");
+    const aimed = getFirstPersonHeldItemPose({ handedness: "right", bow: { aim: 1 } });
+    expect(Math.abs(aimed.position[0])).toBeLessThan(Math.abs(rest.position[0]));
+    expect(aimed.position[1]).toBeGreaterThan(rest.position[1]);
+    expect(aimed.position[2]).toBeLessThan(rest.position[2]);
+    // Mirrored for the left hand, and nothing moves with the bow down
+    const leftAimed = getFirstPersonHeldItemPose({ handedness: "left", bow: { aim: 1 } });
+    expect(leftAimed.position[0]).toBeCloseTo(-aimed.position[0]);
+    expect(leftAimed.rotation[2]).toBeCloseTo(-aimed.rotation[2]);
+    expectPoseCloseTo(
+      getFirstPersonHeldItemPose({ handedness: "right", bow: { aim: 0 } }),
+      rest,
+    );
+  });
+
+  test("the loose kicks the aimed bow forward and down", () => {
+    const aimed = getFirstPersonHeldItemPose({ handedness: "right", bow: { aim: 1 } });
+    const kicked = getFirstPersonHeldItemPose({
+      handedness: "right",
+      bow: { aim: 1 },
+      action: { kind: "loose", progress: 0.5 },
+    });
+    expect(kicked.position[2]).toBeLessThan(aimed.position[2]);
+    expect(kicked.position[1]).toBeLessThan(aimed.position[1]);
   });
 });

@@ -6,8 +6,9 @@ import { subscribeWithSelector } from "zustand/middleware";
 
 /**
  * A projectile in flight. The server only announces the spawn (projectiles
- * fly in a straight line at constant velocity) and the removal, so the frame
- * loop extrapolates the position from position + velocity × elapsed time.
+ * fly in a straight line at constant velocity, arcing down under their
+ * `gravity` if they have any) and the removal, so the frame loop
+ * extrapolates the position from the spawn (see `projectile-flight.ts`).
  */
 export interface ProjectilesStoreItem
   extends Omit<AnnounceProjectileSpawnedEvent, "type" | "world"> {}
@@ -39,6 +40,7 @@ export const useProjectilesStore = create<ProjectilesStore>()(
             owner: event.owner,
             position: event.position,
             velocity: event.velocity,
+            ...(event.gravity !== undefined ? { gravity: event.gravity } : {}),
             server_tick: event.server_tick,
             server_timestamp: event.server_timestamp,
           },

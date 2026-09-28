@@ -1,8 +1,8 @@
 // admin-player-commands.ts
 //
 // The privileged per-player commands an admin can run against a world's live
-// game state: topping a player's health back up (the chat's `/heal`) and
-// handing them items (`/item`). Unlike the player inputs, which fire and
+// game state: topping a player's health back up (the chat's `/heal`),
+// handing them items (`/item`) and training their skill trees (`/xp`). Unlike the player inputs, which fire and
 // forget, an admin wants to know what happened — was the player dead, did
 // the items fit? — so each command carries a `request_id` and the builder
 // answers it with exactly one {@link TAdminPlayerCommandResult}, drained per
@@ -14,6 +14,7 @@
 // who asked.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 
 interface IAdminPlayerCommandBase {
   /** Correlates the command with the single result it produces. */
@@ -34,7 +35,17 @@ export interface IGiveItemCommand extends IAdminPlayerCommandBase {
   quantity: number;
 }
 
-export type TAdminPlayerCommand = IHealPlayerCommand | IGiveItemCommand;
+/** Add `amount` experience to one of the player's skill trees. */
+export interface IGrantSkillExperienceCommand extends IAdminPlayerCommandBase {
+  type: "grantSkillExperience";
+  tree_id: SkillTreeId;
+  amount: number;
+}
+
+export type TAdminPlayerCommand =
+  | IHealPlayerCommand
+  | IGiveItemCommand
+  | IGrantSkillExperienceCommand;
 
 /**
  * Why a command did nothing. Codes rather than sentences, so the main thread
@@ -73,6 +84,17 @@ export type TAdminPlayerCommandResult =
     }
   | {
       request_id: string;
+      ok: true;
+      type: "grantSkillExperience";
+      uid: string;
+      tree_id: SkillTreeId;
+      /** The tree's total experience after the grant. */
+      experience: number;
+      /** The tree's level after the grant. */
+      level: number;
+    }
+  | {
+      request_id: string;
       ok: false;
       code: TAdminPlayerCommandFailureCode;
     };
@@ -83,5 +105,9 @@ export function isAdminPlayerCommand(
   if (typeof input !== "object" || input === null || !("type" in input)) {
     return false;
   }
-  return input.type === "healPlayer" || input.type === "giveItem";
+  return (
+    input.type === "healPlayer" ||
+    input.type === "giveItem" ||
+    input.type === "grantSkillExperience"
+  );
 }

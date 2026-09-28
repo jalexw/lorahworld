@@ -1,4 +1,5 @@
 import type { Handedness } from "@/lib/Handedness";
+import { BOW_FORWARD_TILT_RADIANS } from "./HeldItemGrip";
 
 /**
  * Pose math for the first-person held item "view model" — the equipped
@@ -24,8 +25,10 @@ export interface FirstPersonHeldItemPose {
  * character animation clip the combat store recorded:
  * - `swing`: a chop down and across — melee attacks and block place/break.
  * - `cast`: the item is pushed forward and leveled at the target.
+ * - `loose`: a bow kicks with the shot (the string and arrow are the bow
+ *   model's; the hand is already up in the aim).
  */
-export type FirstPersonActionKind = "swing" | "cast";
+export type FirstPersonActionKind = "swing" | "cast" | "loose";
 
 export interface FirstPersonPoseAction {
   kind: FirstPersonActionKind;
@@ -52,6 +55,14 @@ export interface FirstPersonPoseEquip {
   progress: number;
 }
 
+export interface FirstPersonPoseBow {
+  /**
+   * How far the bow is up in the aim, 0 to 1 (see `getBowAimWeight`): the
+   * hand comes in from the corner to hold it upright under the crosshair.
+   */
+  aim: number;
+}
+
 export interface FirstPersonHeldItemPoseOpts {
   handedness: Handedness;
   /** The in-flight one-shot action, or null when resting. */
@@ -63,6 +74,8 @@ export interface FirstPersonHeldItemPoseOpts {
   equip?: FirstPersonPoseEquip | null;
   /** View sway; omit for a perfectly still pose (e.g. tests). */
   bob?: FirstPersonPoseBob | null;
+  /** A held bow's aim, or null when no bow is up. */
+  bow?: FirstPersonPoseBow | null;
 }
 
 /**
@@ -77,6 +90,8 @@ export function getFirstPersonActionKind(
       return "swing";
     case "casting":
       return "cast";
+    case "bow_release":
+      return "loose";
     default:
       return null;
   }
@@ -108,6 +123,26 @@ const CAST_RISE = 0.05;
 const CAST_ACROSS = 0.1;
 const CAST_LEVEL_RADIANS = 0.45;
 
+// Bow aim: the hand comes in from the corner and holds the bow upright at
+// arm's length below and beside the crosshair, canted a touch. The pitch
+// takes back the forward lean the bow is carried with
+// (`BOW_FORWARD_TILT_RADIANS`), so the arrow on the string lies parallel to
+// the line of sight and reads as pointing at the crosshair, its drawn end
+// (and the fist on the string) down in the near corner of the view.
+const BOW_AIM_POSITION: readonly [number, number, number] = [0.2, -0.16, -1.05];
+const BOW_AIM_ROTATION: readonly [number, number, number] = [
+  BOW_FORWARD_TILT_RADIANS,
+  0,
+  -0.14,
+];
+/** How much of the walk bob survives while aiming (a steadier hold). */
+const BOW_AIM_BOB_SCALE = 0.35;
+
+// Loose: the bow hand kicks forward and dips as the string snaps home.
+const LOOSE_KICK_FORWARD = 0.05;
+const LOOSE_KICK_DROP = 0.025;
+const LOOSE_KICK_RADIANS = 0.12;
+
 // Equip: the hand drops toward the pocket at the bottom of the screen and
 // tips back as it goes, bottoming out at the swap's handoff — where the item
 // is scaled to nothing and the model switches — then rises with the new item.
@@ -125,6 +160,12 @@ const BOB_MOVE_AMPLITUDE_X = 0.01;
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+/** Smooth 0→1 ease (zero slope at both ends). */
+function smoothstep(value: number): number {
+  const t: number = clamp01(value);
+  return t * t * (3 - 2 * t);
 }
 
 /**
@@ -150,11 +191,35 @@ export function getFirstPersonHeldItemPose(
     REST_ROTATION[2] * m,
   ];
 
+  // A bow up in the aim draws the hand in from the corner
+  const aim: number = smoothstep(opts.bow?.aim ?? 0);
+  if (aim > 0) {
+    // Mirrored like the rest pose: screen-x and the yaw/roll flip
+    const aimPosition: readonly number[] = [
+      BOW_AIM_POSITION[0] * m,
+      BOW_AIM_POSITION[1],
+      BOW_AIM_POSITION[2],
+    ];
+    const aimRotation: readonly number[] = [
+      BOW_AIM_ROTATION[0],
+      BOW_AIM_ROTATION[1] * m,
+      BOW_AIM_ROTATION[2] * m,
+    ];
+    for (let axis = 0; axis < 3; axis++) {
+      position[axis] = position[axis]! + (aimPosition[axis]! - position[axis]!) * aim;
+      rotation[axis] = rotation[axis]! + (aimRotation[axis]! - rotation[axis]!) * aim;
+    }
+  }
+
   const action = opts.action ?? null;
   if (action) {
     // Out-and-back arc: zero at both ends, peaking mid-action
     const arc: number = Math.sin(clamp01(action.progress) * Math.PI);
-    if (action.kind === "swing") {
+    if (action.kind === "loose") {
+      position[1] -= LOOSE_KICK_DROP * arc;
+      position[2] -= LOOSE_KICK_FORWARD * arc;
+      rotation[0] -= LOOSE_KICK_RADIANS * arc;
+    } else if (action.kind === "swing") {
       position[0] -= SWING_ACROSS * arc * m;
       position[1] -= SWING_DROP * arc;
       position[2] -= SWING_FORWARD * arc;
@@ -178,7 +243,8 @@ export function getFirstPersonHeldItemPose(
 
   const bob = opts.bob ?? null;
   if (bob) {
-    const intensity: number = clamp01(bob.intensity);
+    const intensity: number =
+      clamp01(bob.intensity) * (1 - (1 - BOW_AIM_BOB_SCALE) * aim);
     position[1] +=
       Math.sin(bob.phase * 2) *
       (BOB_BASE_AMPLITUDE_Y + BOB_MOVE_AMPLITUDE_Y * intensity);

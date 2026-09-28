@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createPlayerFrictionMultiplierSchema } from "@/physics/MovementFriction";
+import { bowIds } from "@/Archery/BowDefinition";
 
 /**
  * An active health regeneration effect (from eating food): `remaining` is
@@ -15,6 +16,23 @@ export const playerHealthRegenSchema = z
   .strict();
 
 export type PlayerHealthRegen = z.infer<typeof playerHealthRegenSchema>;
+
+/**
+ * A bow the player is drawing: which bow, the inventory slot it was drawn
+ * from (the release checks the bow is still there) and the server tick the
+ * draw began on, which the release measures the draw's strength from.
+ * Cleared by the release, and gone with the state on respawn.
+ */
+export const playerBowDrawSchema = z
+  .object({
+    bow_id: z.enum(bowIds),
+    inventory_slot: z.number().int().nonnegative(),
+    started_tick: z.number().int().nonnegative(),
+  })
+  .required({ bow_id: true, inventory_slot: true, started_tick: true })
+  .strict();
+
+export type PlayerBowDraw = z.infer<typeof playerBowDrawSchema>;
 
 export const serverPlayerStateSchema = z
   .object({
@@ -36,6 +54,8 @@ export const serverPlayerStateSchema = z
     friction_multiplier: createPlayerFrictionMultiplierSchema(z).optional(),
     /** Health still being restored by eaten food, if any. */
     health_regen: playerHealthRegenSchema.optional(),
+    /** The bow the player is drawing, if any. */
+    bow_draw: playerBowDrawSchema.optional(),
   })
   .required({
     uid: true,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactElement } from "react";
+import { useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import {
   CylinderGeometry,
@@ -31,6 +31,11 @@ import {
   type FirstPersonPoseAction,
   type FirstPersonPoseEquip,
 } from "./firstPersonHeldItemPose";
+import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
+import HeldBowDrawContext from "./bow/HeldBowDrawContext";
+import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
+import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
+import { getBowAimWeight } from "@/game/archery/bow-draw-state";
 
 extend({
   CylinderGeometry,
@@ -90,6 +95,17 @@ export default function FirstPersonHeldItem(): ReactElement | null {
 
   const skinColor: string =
     player.appearance.skinColor ?? DefaultCharacterAppearance.skinColor;
+  // A bow in the view model follows the local draw, with a fist drawing its
+  // string (the view has no second hand of its own); it is held upright
+  // already, so it never rights itself like the third-person one
+  const bowDraw = useMemo(
+    () =>
+      createLocalHeldBowDrawSource({
+        aimInThirdPerson: false,
+        drawHandColor: skinColor,
+      }),
+    [skinColor],
+  );
   // The sleeve is whatever is worn on the torso (bare skin when nothing is),
   // exactly as the third-person rig paints it
   const equipment = usePlayerEquipment(player.uid);
@@ -144,6 +160,14 @@ export default function FirstPersonHeldItem(): ReactElement | null {
       ? { progress: getHeldItemSwapProgress(swap, nowMs) }
       : null;
 
+    // A bow in hand comes up into the aim while it is drawn and loosed
+    const shownBow: boolean =
+      shownItemTypeId !== null &&
+      getItemTypeDefinition(shownItemTypeId).use_action?.kind === "bow";
+    const bowAim: number = shownBow
+      ? getBowAimWeight(useLocalPlayerBowStore.getState(), nowMs)
+      : 0;
+
     const pose = getFirstPersonHeldItemPose({
       handedness,
       action,
@@ -152,6 +176,7 @@ export default function FirstPersonHeldItem(): ReactElement | null {
         phase: bobPhaseRef.current,
         intensity: horizontalSpeed / BOB_FULL_INTENSITY_SPEED,
       },
+      bow: bowAim > 0 ? { aim: bowAim } : null,
     });
     handGroup.position.set(...pose.position);
     handGroup.rotation.set(...pose.rotation);
@@ -220,7 +245,9 @@ export default function FirstPersonHeldItem(): ReactElement | null {
             <group
               rotation={[getHeldItemForwardTiltRadians(shownItemTypeId), 0, 0]}
             >
-              <HeldItemModel item_type_id={shownItemTypeId} />
+              <HeldBowDrawContext.Provider value={bowDraw}>
+                <HeldItemModel item_type_id={shownItemTypeId} />
+              </HeldBowDrawContext.Provider>
             </group>
           )}
         </group>

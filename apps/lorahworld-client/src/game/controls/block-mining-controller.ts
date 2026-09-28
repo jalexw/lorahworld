@@ -19,6 +19,7 @@ import useInventoryStore from "@/stores/useInventoryStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
+import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 
 /**
@@ -129,6 +130,9 @@ export function createBlockMiningController({
       return false;
     }
     if (useInventoryOpenStore.getState().open) {
+      return false;
+    }
+    if (useSkillsOpenStore.getState().open) {
       return false;
     }
     const playerState = usePlayerStatesStore.getState().player_states[uid];

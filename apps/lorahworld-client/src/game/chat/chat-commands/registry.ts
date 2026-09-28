@@ -20,6 +20,7 @@ import suicide from "./commands/suicide";
 import time from "./commands/time";
 import weather from "./commands/weather";
 import world from "./commands/world";
+import xp from "./commands/xp";
 
 export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   help: createHelpChatCommand(() => listChatCommandHelp(CHAT_COMMANDS)),
@@ -37,6 +38,7 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   world,
   heal,
   item,
+  xp,
   announce,
 };
 

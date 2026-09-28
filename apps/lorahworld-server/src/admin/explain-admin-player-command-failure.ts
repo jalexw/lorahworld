@@ -1,0 +1,36 @@
+// explain-admin-player-command-failure.ts
+//
+// Phrases a world's refusal of an admin per-player command (a failure code
+// from the game loop, or the transport's own) for the admin who asked:
+// "You are dead…" when they targeted themselves, "Bob is dead…" otherwise.
+
+import type { TAdminPlayerCommandFailureCode } from "@lorahworld/common/GameState";
+import type { IConnectedPlayer } from "@/world/WorldManager";
+
+export function explainAdminPlayerCommandFailure(
+  code: TAdminPlayerCommandFailureCode,
+  player: IConnectedPlayer,
+  admin_uid: string,
+): string {
+  const self: boolean = player.uid === admin_uid;
+  const subject: string = self ? "You" : player.character_name;
+  const is: string = self ? "are" : "is";
+  const has: string = self ? "have" : "has";
+  const possessive: string = self ? "Your" : `${player.character_name}'s`;
+  switch (code) {
+    case "not_in_world":
+      return `${subject} ${is} no longer in world '${player.world_id}'.`;
+    case "not_spawned":
+      return `${subject} ${has} not spawned yet.`;
+    case "dead":
+      return `${subject} ${is} dead — respawning restores full health.`;
+    case "inventory_full":
+      return `${possessive} inventory is full.`;
+    case "world_unavailable":
+      return `World '${player.world_id}' is not running.`;
+    case "timed_out":
+      return `World '${player.world_id}' did not answer in time.`;
+  }
+}
+
+export default explainAdminPlayerCommandFailure;

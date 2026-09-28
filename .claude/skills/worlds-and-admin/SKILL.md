@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -213,6 +213,7 @@ the chat prints the server's real outcome, including refusals:
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
+| `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (see `skill-trees`) |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
 | `/announce <message>` | `sendServerAnnouncement` | no controller: the handler emits `serverMessage` to every socket and acks the recipient count |
 | (`/game/worlds` page) | `queryWorlds`, `deleteWorld` | `WorldManager`, `admin/WorldDeletionController.ts` |

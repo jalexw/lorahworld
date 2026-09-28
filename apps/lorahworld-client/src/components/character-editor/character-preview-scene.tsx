@@ -32,6 +32,8 @@ import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationCl
 import useApplyCharacterPreviewAnimation from "@/components/character-editor/hooks/useApplyCharacterPreviewAnimation";
 import useActivePreviewItem from "@/components/character-editor/hooks/useActivePreviewItem";
 import usePreviewEquipment from "@/components/character-editor/hooks/usePreviewEquipment";
+import usePreviewBowDrawSource from "@/components/character-editor/hooks/usePreviewBowDrawSource";
+import HeldBowDrawContext from "@/game/items/bow/HeldBowDrawContext";
 import {
   CHARACTER_PREVIEW_CAMERA_POSITION,
   getCharacterPreviewOrbitTarget,
@@ -68,17 +70,21 @@ function CharacterPreviewComponent(): ReactElement {
   useApplyCharacterRotationEffect(characterContainerRef);
   const heldItemCarryWeightRef =
     useApplyCharacterPreviewAnimation(characterModelRef);
+  // A bow in the preview's hand follows the bow clips when they are picked
+  const bowDraw = usePreviewBowDrawSource();
 
   return (
     <PlayableCharacterBaseModelProvider>
       <group ref={characterContainerRef} position={[0, 0, 0]}>
-        <Character
-          appearance={config}
-          ref={characterModelRef}
-          heldItemTypeId={heldItemTypeId}
-          equipment={equipment}
-          heldItemCarryWeightRef={heldItemCarryWeightRef}
-        />
+        <HeldBowDrawContext.Provider value={bowDraw}>
+          <Character
+            appearance={config}
+            ref={characterModelRef}
+            heldItemTypeId={heldItemTypeId}
+            equipment={equipment}
+            heldItemCarryWeightRef={heldItemCarryWeightRef}
+          />
+        </HeldBowDrawContext.Provider>
       </group>
     </PlayableCharacterBaseModelProvider>
   );

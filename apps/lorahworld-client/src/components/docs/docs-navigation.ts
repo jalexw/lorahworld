@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   CloudRain,
+  Crosshair,
   Flame,
   Mountain,
   Palette,
@@ -55,6 +56,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every character stat, what it starts at, and which numbers it scales.",
     icon: Activity,
+  },
+  {
+    href: "/docs/skills",
+    label: "Skills",
+    description:
+      "Every skill tree — archery first — how it levels, and the skills its points buy.",
+    icon: Crosshair,
   },
   {
     href: "/docs/mobs",

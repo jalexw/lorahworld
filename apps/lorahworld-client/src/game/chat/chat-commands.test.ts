@@ -156,6 +156,7 @@ describe("/help", () => {
       "time",
       "weather",
       "world",
+      "xp",
     ]);
     for (const entry of context.helpTables[0]!) {
       expect(entry.description.length).toBeGreaterThan(0);
@@ -177,6 +178,7 @@ describe("/help", () => {
       "time",
       "weather",
       "world",
+      "xp",
     ]);
   });
 

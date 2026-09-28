@@ -35,6 +35,15 @@ export interface AnimationClipConfig<TName extends string = string> {
    * always plays at normal speed.
    */
   groundSpeed?: number;
+  /**
+   * An upper-body clip (drawing and loosing a bow) animates only what is
+   * above the waist, and plays *over* the movement clip's legs instead of
+   * replacing the whole body: the controller runs the movement clip's
+   * lower-body variant underneath it (see `animation-layers.ts`), so the
+   * character can walk, run or crouch while it plays. Its keyframes must
+   * not touch the legs or the torso's position.
+   */
+  upperBody?: boolean;
   keyframes: AnimationKeyframe[]
 }
 

@@ -29,6 +29,10 @@ import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
 import equipItem from "./world-inputs/equipItem";
 import unequipItem from "./world-inputs/unequipItem";
 import suicide from "./world-inputs/suicide";
+import startDrawingBow from "./world-inputs/startDrawingBow";
+import releaseBow from "./world-inputs/releaseBow";
+import spendSkillPoint from "./world-inputs/spendSkillPoint";
+import resetSkillTree from "./world-inputs/resetSkillTree";
 import queryTerrain from "./world-inputs/queryTerrain";
 // Chat
 import sendChatMessage from "./chat/sendChatMessage";
@@ -43,6 +47,7 @@ import deleteWorld from "./admin/deleteWorld";
 import swapWorld from "./admin/swapWorld";
 import healPlayer from "./admin/healPlayer";
 import giveItem from "./admin/giveItem";
+import grantSkillExperience from "./admin/grantSkillExperience";
 import sendServerAnnouncement from "./admin/sendServerAnnouncement";
 
 export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
@@ -66,6 +71,10 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   equipItem,
   unequipItem,
   suicide,
+  startDrawingBow,
+  releaseBow,
+  spendSkillPoint,
+  resetSkillTree,
   queryTerrain,
   sendChatMessage,
   chatPing,
@@ -78,6 +87,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   swapWorld,
   healPlayer,
   giveItem,
+  grantSkillExperience,
   sendServerAnnouncement,
 };
 

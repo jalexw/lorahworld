@@ -46,4 +46,13 @@ export type TCombatLogEntry =
       mob_type_id: MobTypeId;
       position: [number, number, number];
       reason: "died" | "despawned";
+    }
+  | {
+      /**
+       * A player's skill tree progress changed (experience earned from a
+       * hit, a point spent, a tree reset) or they joined; the broadcast
+       * sends them one snapshot of it, read from the final state.
+       */
+      kind: "skillsUpdated";
+      uid: string;
     };

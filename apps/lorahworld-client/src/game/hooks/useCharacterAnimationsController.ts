@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useRef } from "react";
+import type { AnimationAction } from "three";
 import { useFrame } from "@react-three/fiber";
 import type { CharacterAnimationActions } from "@/game/character";
 import { getDesiredMovementAnimation } from "@/game/character/CharacterAnimations/getDesiredMovementAnimation";
@@ -8,6 +9,10 @@ import {
   locomotionPhaseTime,
   locomotionPlaybackRate,
 } from "@/game/character/CharacterAnimations/locomotion-playback";
+import {
+  pickAnimationLayers,
+  type IAnimationLayerPick,
+} from "@/game/character/CharacterAnimations/animation-layer-pick";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import useLocalPlayerCombatStore, {
   type LocalPlayerCombatAction,
@@ -37,8 +42,8 @@ export interface IUseCharacterAnimationsControllerInputs {
   /**
    * When set for the locally-controlled player, the animation follows the
    * predicted velocity instead of waiting on the next server broadcast, and
-   * one-shot combat actions (attack swings, spell casts) override the
-   * movement animation while they play.
+   * one-shot combat actions (attack swings, spell casts, a bow drawn and
+   * loosed) override the movement animation while they play.
    */
   isLocalPlayer?: boolean;
   physicsEngine?: IPhysicsEngine | null;
@@ -62,19 +67,36 @@ function getActiveCombatAction(
   return elapsedMs < action.durationMs ? action : null;
 }
 
+interface ILastApplied extends IAnimationLayerPick {
+  actions: CharacterAnimationActions<string>;
+  /** The movement clip last picked, for the walk/run hysteresis. */
+  movement: string;
+  combatActionStartedAtMs: number | null;
+}
+
+/** Start an action from the top: fading in, or at full weight on a fresh mixer. */
+function startAction(action: AnimationAction, fresh: boolean): void {
+  // reset() clears any pending fade-out so the action can be revived after
+  // it was previously faded to weight 0 (and rewinds a finished one-shot).
+  action.reset();
+  if (fresh) {
+    // Nothing is playing yet on this mixer; start at full weight
+    action.setEffectiveWeight(1);
+  } else {
+    action.fadeIn(ANIMATION_FADE_SECONDS);
+  }
+  action.play();
+}
+
 export function useCharacterAnimationsController(
   opts: IUseCharacterAnimationsControllerInputs,
 ) {
-  // Which animation was last applied, and on which actions instance: the
+  // Which actions were last applied, and on which actions instance: the
   // actions ref is repopulated whenever the mixer is rebuilt, and a fresh
   // instance needs the active animation applied again. For one-shot combat
   // actions the trigger time is tracked too, so re-triggering the same clip
   // (a second swing) restarts it instead of being deduplicated.
-  const lastAppliedRef = useRef<{
-    actions: CharacterAnimationActions<string>;
-    animation: string;
-    combatActionStartedAtMs: number | null;
-  } | null>(null);
+  const lastAppliedRef = useRef<ILastApplied | null>(null);
 
   useFrame(() => {
     const actions = opts.actions.current;
@@ -106,81 +128,119 @@ export function useCharacterAnimationsController(
 
     const last = lastAppliedRef.current;
 
-    // A playing combat action overrides the velocity-driven movement pick
+    // The movement clip always has an opinion (it keeps the legs going under
+    // an upper-body action); a playing combat action takes the whole body,
+    // or just the upper body for an upper-body clip (a bow held at draw)
+    const movement: string = getDesiredMovementAnimation(
+      velocity,
+      last?.movement,
+      crouching,
+      sprinting,
+    );
     const combatAction = getActiveCombatAction(opts.isLocalPlayer);
-    const desired: string = combatAction
-      ? combatAction.clipId
-      : getDesiredMovementAnimation(
-          velocity,
-          last?.animation,
-          crouching,
-          sprinting,
-        );
-    const combatActionStartedAtMs: number | null =
-      combatAction?.startedAtMs ?? null;
-
-    if (!actions.hasAction(desired)) {
-      console.warn(`Desired animation '${desired}' not found in actions.`);
+    const combat: string | null =
+      combatAction && actions.hasAction(combatAction.clipId)
+        ? combatAction.clipId
+        : null;
+    if (!actions.hasAction(movement)) {
+      console.warn(`Desired animation '${movement}' not found in actions.`);
       return;
     }
-    const action = actions.getAction(desired);
+    const pick: IAnimationLayerPick = pickAnimationLayers(
+      movement,
+      combat,
+      (clip_id: string): boolean => actions.isUpperBodyClip(clip_id),
+    );
+    const baseAction: AnimationAction | undefined = actions.getActionByKey(
+      pick.base,
+    );
+    const upperAction: AnimationAction | null = pick.upper
+      ? actions.getAction(pick.upper)
+      : null;
+    if (!baseAction) {
+      console.warn(`Animation action '${pick.base}' not found.`);
+      return;
+    }
 
     // A locomotion clip's stride keeps pace with the ground the character
     // actually covers, every frame: quickening as they speed up, easing as
-    // they slow. Anything else (idle, a jump, a swing) plays as authored.
+    // they slow. A one-shot plays at its own rate (a bow's draw stretched to
+    // the archer's draw time); anything else (idle, a jump) as authored.
     const horizontalSpeed: number = velocity
       ? Math.hypot(velocity[0], velocity[2])
       : 0;
-    action.timeScale = locomotionPlaybackRate(
-      actions.getGroundSpeed(desired),
-      horizontalSpeed,
-    );
-
-    const freshActions = !last || last.actions !== actions;
-    if (
-      !freshActions &&
-      last.animation === desired &&
-      last.combatActionStartedAtMs === combatActionStartedAtMs
-    ) {
-      return;
+    const combatRate: number = combatAction?.playbackRate ?? 1;
+    baseAction.timeScale =
+      pick.baseMovement !== null
+        ? locomotionPlaybackRate(
+            actions.getGroundSpeed(pick.baseMovement),
+            horizontalSpeed,
+          )
+        : combatRate;
+    if (upperAction) {
+      upperAction.timeScale = combatRate;
     }
 
-    // reset() clears any pending fade-out so the action can be revived after
-    // it was previously faded to weight 0 (and rewinds a finished one-shot).
-    action.reset();
-    // One locomotion clip taking over from another (a walk breaking into a
-    // jog, a jog into a sprint) picks up the stride where the outgoing one
-    // was, so the legs agree through the crossfade
-    if (
-      !freshActions &&
-      actions.getGroundSpeed(desired) !== undefined &&
-      actions.hasAction(last.animation) &&
-      actions.getGroundSpeed(last.animation) !== undefined
-    ) {
-      const outgoing = actions.getAction(last.animation);
-      action.time = locomotionPhaseTime(
-        outgoing.time,
-        outgoing.getClip().duration,
-        action.getClip().duration,
-      );
-    }
-    if (freshActions) {
-      // Nothing is playing yet on this mixer; start at full weight
-      action.setEffectiveWeight(1);
-    } else {
-      action.fadeIn(ANIMATION_FADE_SECONDS);
-    }
-    action.play();
+    const combatActionStartedAtMs: number | null =
+      combatAction?.startedAtMs ?? null;
+    // The actions this frame continues from (null on a fresh mixer)
+    const previous: ILastApplied | null =
+      last !== null && last.actions === actions ? last : null;
+    const fresh: boolean = previous === null;
+    const combatRestarted: boolean =
+      previous !== null &&
+      previous.combatActionStartedAtMs !== combatActionStartedAtMs;
+    const restartBase: boolean =
+      previous === null ||
+      previous.base !== pick.base ||
+      (pick.baseMovement === null && combatRestarted);
+    const restartUpper: boolean =
+      upperAction !== null &&
+      (previous === null || previous.upper !== pick.upper || combatRestarted);
 
-    for (const [action_id, other] of actions.entries()) {
-      if (action_id !== desired && (other.isRunning() || other.isScheduled())) {
-        other.fadeOut(ANIMATION_FADE_SECONDS);
+    if (restartBase) {
+      startAction(baseAction, fresh);
+      // One locomotion clip taking over from another (a walk breaking into
+      // a jog, a jog into a sprint, a jog handing its legs to a bow draw)
+      // picks up the stride where the outgoing one was, so the legs agree
+      // through the crossfade
+      if (
+        previous !== null &&
+        pick.baseMovement !== null &&
+        previous.baseMovement !== null &&
+        actions.getGroundSpeed(pick.baseMovement) !== undefined &&
+        actions.getGroundSpeed(previous.baseMovement) !== undefined
+      ) {
+        const outgoing = actions.getActionByKey(previous.base);
+        if (outgoing) {
+          baseAction.time = locomotionPhaseTime(
+            outgoing.time,
+            outgoing.getClip().duration,
+            baseAction.getClip().duration,
+          );
+        }
+      }
+    }
+    if (upperAction && restartUpper) {
+      startAction(upperAction, fresh);
+    }
+
+    if (restartBase || restartUpper || previous?.upper !== pick.upper) {
+      for (const [action_key, other] of actions.allActions()) {
+        if (
+          action_key !== pick.base &&
+          action_key !== pick.upper &&
+          (other.isRunning() || other.isScheduled())
+        ) {
+          other.fadeOut(ANIMATION_FADE_SECONDS);
+        }
       }
     }
 
     lastAppliedRef.current = {
       actions,
-      animation: desired,
+      movement,
+      ...pick,
       combatActionStartedAtMs,
     };
   });

@@ -27,6 +27,7 @@ import type {
   ReleaseBowRequest,
   SpendSkillPointRequest,
   ResetSkillTreeRequest,
+  SetItemAbilityRequest,
 } from "@lorahworld/common/SocketEvents";
 import type {
   InventoryOnDeathSetting,
@@ -85,6 +86,7 @@ export class GameLoop implements IGameLoop {
     | ReleaseBowRequest
     | SpendSkillPointRequest
     | ResetSkillTreeRequest
+    | SetItemAbilityRequest
     | TAdminPlayerCommand
     | TAdminWorldCommand
   )[];
@@ -193,6 +195,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       resetSkillTree: (request: ResetSkillTreeRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      setItemAbility: (request: SetItemAbilityRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

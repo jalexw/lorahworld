@@ -1,11 +1,13 @@
 // apply-skill-actions.ts
 //
-// Skill tree progress in the game state: experience earned (granted by the
-// projectile simulation when an arrow wounds a mob), and the skills
-// dialog's two requests — spend a point, reset a tree. The rules are the
-// pure functions of `@/SkillTrees`; this only reads and writes
-// `state.player_skills` and logs `skillsUpdated` so the player is sent
-// their new progress.
+// Skill tree progress in the game state: experience earned (granted by
+// each tree's source — an arrow or a spell wounding a mob, a sword strike,
+// a life spell's healing, sprinting), and the skills dialog's two requests
+// — spend a point, reset a tree. The rules are the pure functions of
+// `@/SkillTrees`; this only reads and writes `state.player_skills` and logs
+// `skillsUpdated` so the player is sent their new progress. A change of
+// ranks can change the player's maximum health (the stamina tree), which
+// is refreshed on the spot.
 
 import type { SpendSkillPointRequest } from "@/SocketEvents/SpendSkillPointRequest";
 import type { ResetSkillTreeRequest } from "@/SocketEvents/ResetSkillTreeRequest";
@@ -19,10 +21,14 @@ import {
 import { addSkillTreeExperience } from "@/SkillTrees/skill-experience";
 import { resetSkillTreeRanks, spendSkillPoint } from "@/SkillTrees/skill-points";
 import isValidUuid from "@/isValidUuid";
-import type { IApplyDamageOpts } from "./combat-simulation-opts";
+import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+import { refreshPlayerMaxHealth } from "./player-vitals";
 
-/** What the skill steps need: the state, and the combat log to report in. */
-export type ISkillSimulationOpts = Pick<IApplyDamageOpts, "state" | "log">;
+/**
+ * What the skill steps need: the state, the config (for the vitals a rank
+ * changes), and the combat log to report in.
+ */
+export type ISkillSimulationOpts = Pick<ICombatSimulationOpts, "state" | "log" | "config">;
 
 function writeTreeProgress(
   opts: ISkillSimulationOpts,
@@ -32,12 +38,13 @@ function writeTreeProgress(
 ): void {
   const skills: PlayerSkills = opts.state.player_skills[uid] ?? {};
   opts.state.player_skills[uid] = { ...skills, [tree_id]: progress };
+  refreshPlayerMaxHealth(opts.state, opts.config, uid);
   opts.log({ kind: "skillsUpdated", uid });
 }
 
 /**
- * Add experience to one of a player's trees (a hit's worth; see
- * `getMobHitExperience`). Nothing happens for a player no longer in the
+ * Add experience to one of a player's trees (a hit's worth, see
+ * `getMobHitExperience`; a heal's; a sprint's). Nothing happens for a player no longer in the
  * world (their progress already went to persistence) or for no experience.
  */
 export function grantSkillExperience(

@@ -1,8 +1,20 @@
 /**
- * The numbers skills add up to. A skill's ranks each add `per_rank` of one
- * modifier (see `SkillDefinition.effect`); the game reads the totals where
- * the modifier applies (`Archery/archery-modifiers.ts` for the bow ones), so
- * a new skill that tunes an existing modifier needs no code at all.
+ * The numbers passive skills add up to. A passive skill's ranks each add
+ * `per_rank` of one modifier (see `SkillDefinition.effect`); the game reads
+ * the totals where the modifier applies, so a new skill that tunes an
+ * existing modifier needs no code at all.
+ *
+ * Two kinds of modifier, by how the code reading them sums them up (see
+ * `sumSkillModifiers`):
+ *
+ * - **Discipline modifiers** (`spell_*`, `melee_*`) tune what the tree
+ *   that grants them trains, and are summed over *that tree only*: every
+ *   magic school has a "spell damage" skill, and the fire tree's makes fire
+ *   spells hit harder, never water ones (`Combat/spell-modifiers.ts`,
+ *   `Combat/melee-modifiers.ts`).
+ * - **Character modifiers** (the bow's, the body's) are summed over every
+ *   tree, so whichever tree grants one, it stacks
+ *   (`Archery/archery-modifiers.ts`, `PlayerStats/body-modifiers.ts`).
  */
 export const skillModifierIds = [
   /** Fraction taken off a bow's draw time. */
@@ -19,6 +31,28 @@ export const skillModifierIds = [
   "arrow_save_chance",
   /** Extra arrows a fully drawn shot looses, fanned beside the first. */
   "volley_arrows",
+  /** Fraction added to the damage of the tree's spells. */
+  "spell_damage",
+  /** Fraction added to the healing of the tree's spells. */
+  "spell_healing",
+  /** Fraction taken off the mana the tree's spells cost. */
+  "spell_mana_cost",
+  /** Fraction taken off the cooldown of the tree's spells. */
+  "spell_cooldown",
+  /** Fraction added to the damage of the tree's weapon strikes. */
+  "melee_damage",
+  /** Fraction taken off the cooldown of the tree's weapon strikes. */
+  "melee_cooldown",
+  /** Fraction added to the reach of the tree's weapon strikes. */
+  "melee_reach",
+  /** Fraction added to the sprint stamina pool. */
+  "sprint_stamina",
+  /** Fraction added to maximum health. */
+  "max_health",
+  /** Fraction added to the healing eaten food restores. */
+  "food_healing",
+  /** Fraction taken off every hit the character takes. */
+  "damage_reduction",
 ] as const satisfies readonly string[];
 
 export type SkillModifierId = (typeof skillModifierIds)[number];
@@ -37,42 +71,37 @@ export interface SkillModifierDefinition {
   readonly format: SkillModifierFormat;
 }
 
+function modifier(
+  modifier_id: SkillModifierId,
+  display_name: string,
+  format: SkillModifierFormat,
+): SkillModifierDefinition {
+  return { modifier_id, display_name, format };
+}
+
 export const SKILL_MODIFIERS: Record<SkillModifierId, SkillModifierDefinition> = {
-  bow_draw_speed: {
-    modifier_id: "bow_draw_speed",
-    display_name: "Bow draw time",
-    format: "percent_reduction",
-  },
-  arrow_damage: {
-    modifier_id: "arrow_damage",
-    display_name: "Arrow damage",
-    format: "percent_bonus",
-  },
-  arrow_speed: {
-    modifier_id: "arrow_speed",
-    display_name: "Arrow speed",
-    format: "percent_bonus",
-  },
-  arrow_drop_reduction: {
-    modifier_id: "arrow_drop_reduction",
-    display_name: "Arrow drop",
-    format: "percent_reduction",
-  },
-  full_draw_damage: {
-    modifier_id: "full_draw_damage",
-    display_name: "Full draw damage",
-    format: "percent_bonus",
-  },
-  arrow_save_chance: {
-    modifier_id: "arrow_save_chance",
-    display_name: "Chance to keep an arrow",
-    format: "percent_chance",
-  },
-  volley_arrows: {
-    modifier_id: "volley_arrows",
-    display_name: "Extra arrows on a full draw",
-    format: "count",
-  },
+  bow_draw_speed: modifier("bow_draw_speed", "Bow draw time", "percent_reduction"),
+  arrow_damage: modifier("arrow_damage", "Arrow damage", "percent_bonus"),
+  arrow_speed: modifier("arrow_speed", "Arrow speed", "percent_bonus"),
+  arrow_drop_reduction: modifier("arrow_drop_reduction", "Arrow drop", "percent_reduction"),
+  full_draw_damage: modifier("full_draw_damage", "Full draw damage", "percent_bonus"),
+  arrow_save_chance: modifier(
+    "arrow_save_chance",
+    "Chance to keep an arrow",
+    "percent_chance",
+  ),
+  volley_arrows: modifier("volley_arrows", "Extra arrows on a full draw", "count"),
+  spell_damage: modifier("spell_damage", "Spell damage", "percent_bonus"),
+  spell_healing: modifier("spell_healing", "Spell healing", "percent_bonus"),
+  spell_mana_cost: modifier("spell_mana_cost", "Spell mana cost", "percent_reduction"),
+  spell_cooldown: modifier("spell_cooldown", "Spell cooldown", "percent_reduction"),
+  melee_damage: modifier("melee_damage", "Strike damage", "percent_bonus"),
+  melee_cooldown: modifier("melee_cooldown", "Strike cooldown", "percent_reduction"),
+  melee_reach: modifier("melee_reach", "Strike reach", "percent_bonus"),
+  sprint_stamina: modifier("sprint_stamina", "Sprint stamina", "percent_bonus"),
+  max_health: modifier("max_health", "Maximum health", "percent_bonus"),
+  food_healing: modifier("food_healing", "Healing from food", "percent_bonus"),
+  damage_reduction: modifier("damage_reduction", "Damage taken", "percent_reduction"),
 };
 
 export function getSkillModifierDefinition(

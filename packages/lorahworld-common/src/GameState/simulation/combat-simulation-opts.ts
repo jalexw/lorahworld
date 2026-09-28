@@ -6,6 +6,7 @@ import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import type { PlayerStats } from "@/PlayerStats/PlayerStatsSchema";
 import { createDefaultPlayerStats } from "@/PlayerStats/PlayerStatsSchema";
+import type { PlayerSkills } from "@/SkillTrees/SkillTreeProgress";
 
 /** What the damage helpers need: the state to mutate and somewhere to log. */
 export interface IApplyDamageOpts {
@@ -44,6 +45,18 @@ export function getPlayerStatsForCombat(
   uid: string,
 ): PlayerStats {
   return state.player_stats[uid] ?? createDefaultPlayerStats();
+}
+
+/**
+ * What a player has trained, for the skill modifiers: their record in the
+ * state, or nothing learned when they have none (a uid mid-leave, a player
+ * who never trained).
+ */
+export function getPlayerSkillsForCombat(
+  state: ILorahworldServerGameState,
+  uid: string,
+): PlayerSkills {
+  return state.player_skills[uid] ?? {};
 }
 
 /**

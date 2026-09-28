@@ -20,6 +20,7 @@ import type { StartDrawingBowRequest } from "@/SocketEvents/StartDrawingBowReque
 import type { ReleaseBowRequest } from "@/SocketEvents/ReleaseBowRequest";
 import type { SpendSkillPointRequest } from "@/SocketEvents/SpendSkillPointRequest";
 import type { ResetSkillTreeRequest } from "@/SocketEvents/ResetSkillTreeRequest";
+import type { SetItemAbilityRequest } from "@/SocketEvents/SetItemAbilityRequest";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import {
@@ -57,6 +58,9 @@ import {
   resolveReleaseBow,
   resolveSpendSkillPoint,
   resolveResetSkillTree,
+  resolveSetItemAbility,
+  trainSprintStamina,
+  getPlayerMaxHealth,
   dropMobLoot,
   resolvePlaceBlock,
   resolveStartBreakingBlock,
@@ -123,10 +127,7 @@ import {
   createDefaultPlayerStats,
   type PlayerStats,
 } from "@/PlayerStats/PlayerStatsSchema";
-import {
-  getMovementSpeedMultiplier,
-  scaleMaxHealth,
-} from "@/PlayerStats/stat-modifiers";
+import { getMovementSpeedMultiplier } from "@/PlayerStats/stat-modifiers";
 
 interface IBaseStateBuilderOpts {
   logger: ILogger;
@@ -454,11 +455,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
 
     // Player state options. Max health is the configured maximum scaled by
-    // the player's Stamina stat (a no-op at the base value).
-    const max_health: number = scaleMaxHealth(
-      this.config.max_health,
-      this.getPlayerStats(uid),
-    );
+    // the player's Stamina stat (a no-op at the base value) and their health
+    // skills (the stamina tree).
+    const max_health: number = getPlayerMaxHealth(state, this.config, uid);
     const max_mana: number = this.config.max_mana;
     // A rejoining character's first spawn resumes the vitals they left
     // with (capped by their maximum); every other spawn is a full one
@@ -752,6 +751,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     const pending: TPlayerInputQueues = this._state.pending_player_inputs ?? {};
     const latest: Record<string, ClientControlsInput> =
       this._state.latest_player_inputs ?? {};
+    // Seconds each player spent sprinting this tick: the stamina tree's
+    // experience, banked and paid out once the steps are done
+    const sprintSeconds: Map<string, number> = new Map();
     for (let substep = 0; substep < substeps; substep++) {
       for (const livingPlayer of this.livingPlayers) {
         const uid: string = livingPlayer;
@@ -806,10 +808,19 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           stamina: step.stamina.stamina,
           stamina_exhausted: step.stamina.exhausted,
         };
+        if (step.sprinting) {
+          sprintSeconds.set(uid, (sprintSeconds.get(uid) ?? 0) + PHYSICS_FIXED_TIMESTEP);
+        }
       }
     }
     this._state.latest_player_inputs = latest;
     this._state.pending_player_inputs = pending;
+    if (sprintSeconds.size > 0) {
+      const opts = this.combatSimulationOpts();
+      for (const [uid, seconds] of sprintSeconds) {
+        trainSprintStamina(opts, uid, seconds);
+      }
+    }
   }
 
   public drainCombatLog(): readonly TCombatLogEntry[] {
@@ -881,6 +892,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyResetSkillTree(request: ResetSkillTreeRequest): void {
     resolveResetSkillTree(this.combatSimulationOpts(), request);
+  }
+
+  /** The inventory menu: bind a learned ability to a weapon, or clear a slot. */
+  public applySetItemAbility(request: SetItemAbilityRequest): void {
+    resolveSetItemAbility(this.droppedItemSimulationOpts(), request);
   }
 
   /** The chat's /suicide: the player kills their own character. */

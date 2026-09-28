@@ -8,8 +8,16 @@ import {
   spellIds,
   type SpellDefinition,
 } from "./Spell";
+import { getSpellProjectileCount } from "./Spell";
 import { projectileTypeIds } from "./ServerProjectileState";
 import { isPlayerStatId } from "@/PlayerStats/PlayerStatId";
+import {
+  getSkillDefinition,
+  isAbilitySkill,
+  isSkillTreeId,
+  skillIds,
+} from "@/SkillTrees";
+import { listItemTypeDefinitions } from "@/Inventory/item-type-registry";
 
 describe("Spell registry", () => {
   test("every registered spell is keyed by its own id", () => {
@@ -42,9 +50,18 @@ describe("Spell registry", () => {
           expect(effect.speed).toBeGreaterThan(0);
           expect(effect.lifetime_seconds).toBeGreaterThan(0);
           expect(effect.hit_radius).toBeGreaterThan(0);
+          expect(getSpellProjectileCount(effect)).toBeGreaterThanOrEqual(1);
+          // A fan needs a spread, and a single projectile none
+          expect((effect.spread_radians ?? 0) > 0).toBe(getSpellProjectileCount(effect) > 1);
+          expect(effect.gravity ?? 0).toBeGreaterThanOrEqual(0);
+          expect(effect.scale ?? 1).toBeGreaterThan(0);
           break;
         case "self_heal":
           expect(effect.heal_amount).toBeGreaterThan(0);
+          break;
+        case "self_regen":
+          expect(effect.heal_amount).toBeGreaterThan(0);
+          expect(effect.duration_seconds).toBeGreaterThan(0);
           break;
         default: {
           const _exhaustive: never = effect;
@@ -98,7 +115,7 @@ describe("Spell registry", () => {
     expect(getSpellProjectile(mend)).toBeNull();
   });
 
-  test("every projectile type but the arrow is launched by exactly one spell", () => {
+  test("every projectile type but the arrow is launched by spells of one school", () => {
     // Arrows are loosed by bows (see @/Archery), never cast
     for (const projectile_type_id of projectileTypeIds.filter(
       (id) => id !== "arrow",
@@ -107,7 +124,43 @@ describe("Spell registry", () => {
         (spell) =>
           getSpellProjectile(spell)?.projectile_type_id === projectile_type_id,
       );
-      expect(launchers).toHaveLength(1);
+      expect(launchers.length).toBeGreaterThanOrEqual(1);
+      expect(new Set(launchers.map((spell) => spell.skill_tree_id)).size).toBe(1);
+    }
+  });
+
+  test("every spell trains the school tree its governing stat names", () => {
+    for (const spell of listSpellDefinitions()) {
+      expect(isSkillTreeId(spell.skill_tree_id)).toBeTrue();
+      expect(spell.skill_tree_id as string).toBe(spell.governing_stat);
+    }
+  });
+
+  test("every spell is a staff's own or taught by exactly one ability skill of its school", () => {
+    const innate = new Set<string>();
+    for (const item of listItemTypeDefinitions()) {
+      if (item.use_action?.kind === "spell") {
+        innate.add(item.use_action.spell_id);
+        if (item.use_action.secondary_spell_id) {
+          innate.add(item.use_action.secondary_spell_id);
+        }
+      }
+    }
+    for (const spell of listSpellDefinitions()) {
+      const teachers = skillIds
+        .map((skill_id) => getSkillDefinition(skill_id))
+        .filter(
+          (skill) =>
+            isAbilitySkill(skill) &&
+            skill.ability.kind === "spell" &&
+            skill.ability.spell_id === spell.spell_id,
+        );
+      if (innate.has(spell.spell_id)) {
+        expect(teachers).toHaveLength(0);
+      } else {
+        expect(teachers).toHaveLength(1);
+        expect(teachers[0]!.tree_id).toBe(spell.skill_tree_id);
+      }
     }
   });
 

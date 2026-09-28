@@ -52,6 +52,28 @@ describe("Skill tree view", () => {
     expect(view.edges).toContainEqual({ from: "honed_arrowheads", to: "deadeye", met: false });
   });
 
+  test("an ability node says what it teaches and, once learned, where it goes", () => {
+    const view = buildSkillTreeView("fire_magic", progressAt(4, { kindling: 3 }));
+    const volley = view.nodes.find((node) => node.skill.skill_id === "ember_volley")!;
+    expect(volley.state).toBe("learnable");
+    expect(volley.ability?.display_name).toBe("Ember Volley");
+    expect(volley.ability?.icon_path).toBe("/spells/ember_volley.png");
+    expect(volley.ability?.weapons).toBe("a Fire Staff");
+    expect(volley.next_effect).toBeNull();
+    expect(volley.current_effect).toBeNull();
+
+    const learned = buildSkillTreeView(
+      "fire_magic",
+      progressAt(4, { kindling: 3, ember_volley: 1 }),
+    ).nodes.find((node) => node.skill.skill_id === "ember_volley")!;
+    expect(learned.state).toBe("maxed");
+    expect(learned.current_effect).toBe(
+      "Learned — bind it to a Fire Staff in your inventory (I)",
+    );
+    // A passive has no ability to show
+    expect(view.nodes.find((node) => node.skill.skill_id === "kindling")!.ability).toBeNull();
+  });
+
   test("node centres sit in the middle of their grid cell", () => {
     expect(getSkillNodeCenter({ tier: 1, column: 0 }, 3, 3)).toEqual({ x: 1 / 6, y: 1 / 6 });
     expect(getSkillNodeCenter({ tier: 3, column: 2 }, 3, 3)).toEqual({ x: 5 / 6, y: 5 / 6 });

@@ -2,6 +2,7 @@ import type { ItemTypeId } from "./ItemTypeId";
 import type { ItemUseAction } from "./ItemUseAction";
 import type { MiningSpeedTable } from "./block-breaking";
 import type { WearableDefinition } from "@/Equipment/WearableDefinition";
+import type { IItemAbilitySlots } from "./item-ability-slots";
 
 /**
  * Static metadata shared by every item of a given type.
@@ -43,4 +44,11 @@ export interface ItemTypeDefinition {
    * `equip`, so right click puts it on from the hotbar.
    */
   wearable?: WearableDefinition;
+  /**
+   * For weapons that can be taught abilities (the staves, the sword): the
+   * skill tree whose ability skills they hold and how many at once. Using
+   * such a weapon cycles between its own ability (its `use_action`'s spell
+   * or strike) and the bound ones (see `@/ItemAbilities`).
+   */
+  ability_slots?: IItemAbilitySlots;
 }

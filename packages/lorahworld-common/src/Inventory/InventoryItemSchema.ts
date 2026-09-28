@@ -1,6 +1,8 @@
 import type { z as zod } from "zod";
 import { itemTypeIds } from "./ItemTypeId";
 import { INVENTORY_CAPACITY } from "./InventoryCapacity";
+import { MAX_ITEM_ABILITY_SLOTS } from "./item-ability-slots";
+import { skillIds } from "@/SkillTrees/SkillId";
 
 /** Wire/state schema for one item stack (see {@link IInventoryItem}). */
 export function createInventoryItemSchema(z: typeof zod) {
@@ -14,6 +16,14 @@ export function createInventoryItemSchema(z: typeof zod) {
       color: z
         .string()
         .regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "Invalid hex color!")
+        .optional(),
+      abilities: z
+        .array(z.enum(skillIds))
+        .max(MAX_ITEM_ABILITY_SLOTS)
+        .refine(
+          (abilities) => new Set(abilities).size === abilities.length,
+          "An ability can only be bound to a weapon once!",
+        )
         .optional(),
     })
     .required({

@@ -165,6 +165,11 @@ export default function processInputs({
         state.applyResetSkillTree(input);
         continue;
 
+      // The inventory menu: binding a learned ability to a weapon
+      case "setItemAbility":
+        state.applySetItemAbility(input);
+        continue;
+
       // Block edits are discrete like combat actions; reach, cell occupancy,
       // and player-overlap rules are all enforced by the builder.
       case "placeBlock":

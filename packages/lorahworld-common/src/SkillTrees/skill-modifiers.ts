@@ -1,5 +1,6 @@
 import { skillModifierIds, type SkillModifierId } from "./SkillModifier";
-import { skillTreeIds } from "./SkillTreeId";
+import { isPassiveSkill } from "./SkillDefinition";
+import { skillTreeIds, type SkillTreeId } from "./SkillTreeId";
 import { getSkillRank, type PlayerSkills } from "./SkillTreeProgress";
 import { listSkillsInTree } from "./skill-registry";
 
@@ -13,23 +14,32 @@ export function createEmptySkillModifierTotals(): SkillModifierTotals {
 }
 
 /**
- * What a character's learned skills add up to: per modifier, the sum over
- * every tree of `rank × per_rank`. The game code a modifier belongs to reads
- * its total (see `Archery/archery-modifiers.ts`).
+ * What a character's learned passive skills add up to: per modifier, the
+ * sum of `rank × per_rank` — over every tree for the character-wide
+ * modifiers (see `Archery/archery-modifiers.ts`), or over one tree when
+ * `tree_id` is given, for the modifiers that tune only the discipline of
+ * the tree granting them (every magic school has a "spell damage" skill;
+ * `Combat/spell-modifiers.ts` reads the casting spell's own school). Ability
+ * skills add nothing here: they are bound to weapons instead.
  */
 export function sumSkillModifiers(
   skills: PlayerSkills | null | undefined,
+  tree_id?: SkillTreeId,
 ): SkillModifierTotals {
   const totals: SkillModifierTotals = createEmptySkillModifierTotals();
   if (!skills) {
     return totals;
   }
-  for (const tree_id of skillTreeIds) {
-    const progress = skills[tree_id];
+  const trees: readonly SkillTreeId[] = tree_id ? [tree_id] : skillTreeIds;
+  for (const id of trees) {
+    const progress = skills[id];
     if (!progress) {
       continue;
     }
-    for (const skill of listSkillsInTree(tree_id)) {
+    for (const skill of listSkillsInTree(id)) {
+      if (!isPassiveSkill(skill)) {
+        continue;
+      }
       const rank: number = Math.min(
         skill.max_rank,
         getSkillRank(progress, skill.skill_id),

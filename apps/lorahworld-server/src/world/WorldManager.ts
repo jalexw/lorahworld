@@ -26,6 +26,7 @@ import type {
   ReleaseBowRequest,
   SpendSkillPointRequest,
   ResetSkillTreeRequest,
+  SetItemAbilityRequest,
   PlaceBlockRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -495,6 +496,19 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "resetSkillTree",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a weapon ability binding into the socket's world (uid stamped, as above). */
+  public setItemAbility(socketId: string, request: SetItemAbilityRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "setItemAbility",
       request: { ...request, uid: association.uid },
     });
   }

@@ -8,7 +8,13 @@ import {
   isItemTypeId,
   itemTypeIds,
   listItemTypeDefinitions,
+  addItemToInventory,
+  createEmptyInventorySlots,
+  createInventoryItemSchema,
+  getInventoryItemAttributes,
+  haveSameInventoryItemAttributes,
 } from "./index";
+import { z } from "zod";
 
 describe("item type registry", () => {
   test("every item type id has a registered definition", () => {
@@ -72,5 +78,47 @@ describe("inventory capacity", () => {
   test("the inventory is the hotbar row plus three backpack rows", () => {
     expect(HOTBAR_SLOT_COUNT).toBe(10);
     expect(INVENTORY_CAPACITY).toBe(40);
+  });
+});
+
+describe("Item attributes: dyes and bound abilities", () => {
+  test("stacks only top up stacks with the same attributes, and fresh ones carry them", () => {
+    const slots = createEmptyInventorySlots();
+    slots[0] = { ...createInventoryItem("fire_staff", 1), abilities: ["ember_volley"] };
+    const { slots: next } = addItemToInventory(slots, "fire_staff", 1, 2, {
+      abilities: ["meteor"],
+    });
+    expect(next[0]!.abilities).toEqual(["ember_volley"]);
+    expect(next[1]!.abilities).toEqual(["meteor"]);
+    expect(next[1]!.item_type_id).toBe("fire_staff");
+  });
+
+  test("plain stacks gain no attributes", () => {
+    const { slots } = addItemToInventory(createEmptyInventorySlots(), "dirt_block", 3);
+    expect("abilities" in slots[0]!).toBeFalse();
+    expect("color" in slots[0]!).toBeFalse();
+  });
+
+  test("attribute comparisons treat absent and empty abilities alike", () => {
+    expect(haveSameInventoryItemAttributes({}, { abilities: [] })).toBeTrue();
+    expect(haveSameInventoryItemAttributes({ color: "#ff0000" }, {})).toBeFalse();
+    expect(
+      haveSameInventoryItemAttributes({ abilities: ["thrust"] }, { abilities: ["thrust"] }),
+    ).toBeTrue();
+    expect(
+      haveSameInventoryItemAttributes(
+        { abilities: ["thrust", "whirlwind"] },
+        { abilities: ["whirlwind", "thrust"] },
+      ),
+    ).toBeFalse();
+    expect(getInventoryItemAttributes({ abilities: [] })).toEqual({});
+  });
+
+  test("the item schema takes bound abilities, once each and within the slot cap", () => {
+    const schema = createInventoryItemSchema(z);
+    const staff = { ...createInventoryItem("fire_staff", 1), abilities: ["ember_volley"] };
+    expect(schema.safeParse(staff).success).toBeTrue();
+    expect(schema.safeParse({ ...staff, abilities: ["ember_volley", "ember_volley"] }).success).toBeFalse();
+    expect(schema.safeParse({ ...staff, abilities: ["not_a_skill"] }).success).toBeFalse();
   });
 });

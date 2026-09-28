@@ -23,6 +23,8 @@ export function createAnnounceProjectileSpawnedEventSchema(z: typeof zod) {
       velocity: z.tuple([z.number(), z.number(), z.number()]),
       /** Downward acceleration (units/s²); absent for straight flight. */
       gravity: z.number().nonnegative().optional(),
+      /** How big to draw the type's model; absent for its own size. */
+      scale: z.number().positive().optional(),
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
     })

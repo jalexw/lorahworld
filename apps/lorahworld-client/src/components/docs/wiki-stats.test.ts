@@ -317,26 +317,26 @@ describe("player stat wiki stats", () => {
   test("magic stats list the spells they govern, other stats do not", () => {
     expect(
       listSpellsGovernedByStat("fire_magic").map((spell) => spell.spell_id),
-    ).toEqual(["fireball"]);
+    ).toEqual(["fireball", "ember_volley", "meteor"]);
     expect(
       listSpellsGovernedByStat("water_magic").map((spell) => spell.spell_id),
-    ).toEqual(["waterball"]);
+    ).toEqual(["waterball", "water_jet", "bubble_barrage"]);
     expect(
       listSpellsGovernedByStat("wind_magic").map((spell) => spell.spell_id),
-    ).toEqual(["wind_gust"]);
+    ).toEqual(["wind_gust", "zephyr_dart", "gale"]);
     expect(
       listSpellsGovernedByStat("earth_magic").map((spell) => spell.spell_id),
-    ).toEqual(["rock_blast"]);
+    ).toEqual(["rock_blast", "pebble_spray", "boulder_toss"]);
     expect(
       listSpellsGovernedByStat("life_magic").map((spell) => spell.spell_id),
-    ).toEqual(["healing_orb", "mend"]);
+    ).toEqual(["healing_orb", "mend", "renewal", "healing_wave"]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("life_magic")), "Governs"),
-    ).toBe("Healing Orb, Mend");
+    ).toBe("Healing Orb, Mend, Renewal, Healing Wave");
     expect(listSpellsGovernedByStat("attack")).toEqual([]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("fire_magic")), "Governs"),
-    ).toBe("Fireball");
+    ).toBe("Fireball, Ember Volley, Meteor");
     expect(
       buildPlayerStatWikiStats(getPlayerStatDefinition("attack")).some(
         (stat) => stat.label === "Governs",

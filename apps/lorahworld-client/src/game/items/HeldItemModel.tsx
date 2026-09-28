@@ -14,6 +14,7 @@ import BerriesModel from "./BerriesModel";
 import WearableItemModel from "./WearableItemModel";
 import BowModel from "./bow/BowModel";
 import ArrowItemModel from "./arrow/ArrowItemModel";
+import SwordModel from "./SwordModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -82,6 +83,7 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   hunting_bow: () => <BowModel bow_id="hunting_bow" />,
   longbow: () => <BowModel bow_id="longbow" />,
   arrow: ArrowItemModel,
+  iron_sword: SwordModel,
 };
 
 export interface HeldItemModelProps {

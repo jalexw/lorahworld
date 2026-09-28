@@ -5,6 +5,7 @@ import { FLOWER_ITEM_TYPES } from "./flower-item-types";
 import { UNDERGROWTH_ITEM_TYPES } from "./undergrowth-item-types";
 import { CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 import { ARCHERY_ITEM_TYPES } from "./archery-item-types";
+import { WEAPON_ITEM_TYPES } from "./weapon-item-types";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
 export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
@@ -21,6 +22,12 @@ export const STONE_AXE_MINING_SPEED = {
   wood: 4,
   foliage: 2,
 } as const satisfies MiningSpeedTable;
+
+/**
+ * How many of its school's spells a staff can be taught at once (bound
+ * beside its own spell; see `@/ItemAbilities`).
+ */
+export const STAFF_ABILITY_SLOT_COUNT = 2 as const satisfies number;
 
 /** Every item type in the game, keyed by its {@link ItemTypeId}. */
 export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
@@ -45,43 +52,47 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   fire_staff: {
     item_type_id: "fire_staff",
     display_name: "Fire Staff",
-    description: "A gnarled staff crowned with an ember. Casts fireballs.",
+    description: "A gnarled staff crowned with an ember. Casts fireballs, and can be taught two more fire spells — press R to switch between them.",
     icon_path: "/items/fire_staff.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "fireball" },
+    ability_slots: { tree_id: "fire_magic", count: STAFF_ABILITY_SLOT_COUNT },
   },
   water_staff: {
     item_type_id: "water_staff",
     display_name: "Water Staff",
     description:
-      "A smooth driftwood staff cradling a sphere of ever-swirling water. Casts waterballs.",
+      "A smooth driftwood staff cradling a sphere of ever-swirling water. Casts waterballs, and can be taught two more water spells — press R to switch between them.",
     icon_path: "/items/water_staff.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "waterball" },
+    ability_slots: { tree_id: "water_magic", count: STAFF_ABILITY_SLOT_COUNT },
   },
   wind_staff: {
     item_type_id: "wind_staff",
     display_name: "Wind Staff",
     description:
-      "A slender staff of pale ash, a restless breeze forever circling its tip. Casts wind gusts.",
+      "A slender staff of pale ash, a restless breeze forever circling its tip. Casts wind gusts, and can be taught two more wind spells — press R to switch between them.",
     icon_path: "/items/wind_staff.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "wind_gust" },
+    ability_slots: { tree_id: "wind_magic", count: STAFF_ABILITY_SLOT_COUNT },
   },
   earth_staff: {
     item_type_id: "earth_staff",
     display_name: "Earth Staff",
     description:
-      "A stout oaken staff clutching a chunk of raw bedrock in its roots. Casts rock blasts.",
+      "A stout oaken staff clutching a chunk of raw bedrock in its roots. Casts rock blasts, and can be taught two more earth spells — press R to switch between them.",
     icon_path: "/items/earth_staff.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "rock_blast" },
+    ability_slots: { tree_id: "earth_magic", count: STAFF_ABILITY_SLOT_COUNT },
   },
   healing_staff: {
     item_type_id: "healing_staff",
     display_name: "Healing Staff",
     description:
-      "A living willow staff, still in leaf, with a warm glow cupped in its crown. Left click sends a healing orb along your aim; right click mends your own wounds.",
+      "A living willow staff, still in leaf, with a warm glow cupped in its crown. Left click sends a healing orb along your aim; right click mends your own wounds. Can be taught two more life spells for left click — press R to switch between them.",
     icon_path: "/items/healing_staff.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: {
@@ -89,6 +100,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
       spell_id: "healing_orb",
       secondary_spell_id: "mend",
     },
+    ability_slots: { tree_id: "life_magic", count: STAFF_ABILITY_SLOT_COUNT },
   },
   dirt_block: {
     item_type_id: "dirt_block",
@@ -363,6 +375,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   ...CLOTHING_ITEM_TYPES,
   // The bows and their arrows live in archery-item-types.ts.
   ...ARCHERY_ITEM_TYPES,
+  // The sword lives in weapon-item-types.ts.
+  ...WEAPON_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

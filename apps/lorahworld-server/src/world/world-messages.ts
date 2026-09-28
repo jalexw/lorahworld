@@ -41,6 +41,7 @@ import type {
   ReleaseBowRequest,
   SpendSkillPointRequest,
   ResetSkillTreeRequest,
+  SetItemAbilityRequest,
   AnnounceSkillsUpdatedEvent,
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
@@ -139,6 +140,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "releaseBow"; request: ReleaseBowRequest }
   | { type: "input"; kind: "spendSkillPoint"; request: SpendSkillPointRequest }
   | { type: "input"; kind: "resetSkillTree"; request: ResetSkillTreeRequest }
+  | { type: "input"; kind: "setItemAbility"; request: SetItemAbilityRequest }
   // An admin per-player command (heal, give item), already resolved to the
   // target's uid on the main thread; answered by an adminPlayerCommandResults
   // message carrying the command's request_id.

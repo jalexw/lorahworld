@@ -17,6 +17,7 @@ import type {
   ReleaseBowRequest,
   SpendSkillPointRequest,
   ResetSkillTreeRequest,
+  SetItemAbilityRequest,
 } from "@lorahworld/common/SocketEvents";
 import type {
   TAdminPlayerCommand,
@@ -46,6 +47,8 @@ export type TGameTickInput =
   // The skills dialog: spending a point, resetting a tree
   | SpendSkillPointRequest
   | ResetSkillTreeRequest
+  // The inventory menu: binding abilities to weapons
+  | SetItemAbilityRequest
   // Admin per-player commands (heal, give item), answered through the
   // onAdminPlayerCommandResults hook
   | TAdminPlayerCommand

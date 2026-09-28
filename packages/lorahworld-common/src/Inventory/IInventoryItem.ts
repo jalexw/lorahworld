@@ -1,4 +1,5 @@
 import type { ItemTypeId } from "./ItemTypeId";
+import type { SkillId } from "@/SkillTrees/SkillId";
 
 /**
  * A single stack of items living in some inventory slot (or lying on the
@@ -18,4 +19,11 @@ export interface IInventoryItem {
    * only merge when their colours match.
    */
   color?: string;
+  /**
+   * The ability skills bound to a weapon that holds abilities (its item
+   * type's `ability_slots`), in slot order — a fire staff's learned fire
+   * spells, a sword's techniques. Absent on anything else, and on a weapon
+   * with nothing bound. See `@/ItemAbilities`.
+   */
+  abilities?: SkillId[];
 }

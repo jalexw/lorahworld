@@ -196,6 +196,9 @@ export type { SpendSkillPointRequest } from './SpendSkillPointRequest';
 export { createResetSkillTreeRequestSchema } from './ResetSkillTreeRequest';
 export type { ResetSkillTreeRequest } from './ResetSkillTreeRequest';
 
+export { createSetItemAbilityRequestSchema } from './SetItemAbilityRequest';
+export type { SetItemAbilityRequest } from './SetItemAbilityRequest';
+
 export { createAnnounceSkillsUpdatedEventSchema } from './AnnounceSkillsUpdatedEvent';
 export type { AnnounceSkillsUpdatedEvent } from './AnnounceSkillsUpdatedEvent';
 

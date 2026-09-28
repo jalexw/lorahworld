@@ -16,6 +16,7 @@ import { removeFromInventorySlot } from "@/Inventory/inventory-slots";
 import { secondsToTicks } from "@/Combat/combat-constants";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
+import { resolveBodyModifiers } from "@/PlayerStats/body-modifiers";
 import type { IDroppedItemSimulationOpts } from "./dropped-items";
 
 /**
@@ -96,9 +97,17 @@ export function resolveConsumeInventoryItem(
   }
   inventory.slots = slots;
   opts.log({ kind: "inventoryUpdated", uid });
+  // The stamina tree's Hearty Appetite makes every serving go further
+  const { food_healing_multiplier } = resolveBodyModifiers(state.player_skills[uid]);
   playerState.health_regen = stackHealthRegen(
     playerState.health_regen,
-    healthRegenForFood(use_action, config.tickrate),
+    healthRegenForFood(
+      {
+        heal_amount: use_action.heal_amount * food_healing_multiplier,
+        heal_duration_seconds: use_action.heal_duration_seconds,
+      },
+      config.tickrate,
+    ),
   );
 }
 

@@ -9,10 +9,17 @@ import {
   type ItemUseAction,
 } from "@lorahworld/common/Inventory";
 import {
+  DEFAULT_MELEE_STRIKE_ID,
+  getSpellCooldownSeconds,
   getSpellDefinition,
-  MELEE_ATTACK_COOLDOWN_SECONDS,
+  getSpellManaCost,
+  resolveMeleeStrike,
+  type MeleeStrikeId,
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
+import useSkillsStore from "@/stores/useSkillsStore";
+import useItemAbilitySelectionStore from "@/stores/useItemAbilitySelectionStore";
+import { resolveHeldAbilities } from "@/game/abilities/held-ability";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
@@ -89,7 +96,9 @@ export function canItemMine(
  * "attack" hand, right click is the "use" hand.
  *
  * Left click acts through the equipped hotbar item's {@link ItemUseAction}:
- * a melee weapon swings, a spell focus casts along the camera's aim, a bow
+ * a melee weapon swings, a spell focus casts along the camera's aim — each
+ * with the ability selected for it on the ability bar (R switches: a
+ * staff's bound spells, a sword's techniques; see held-ability.ts) — a bow
  * is drawn for as long as the button is held and loosed along the aim when
  * it is let go (see bow-draw-controller.ts), and
  * anything else — a block item, an item with no use action, or an empty
@@ -186,6 +195,14 @@ export default function useCombatControls(): void {
 
       const now: number = performance.now();
       const { yaw, pitchByMode } = useCameraOrientationStore.getState();
+      const skills = useSkillsStore.getState().skills;
+      // What left click does with this weapon: its own ability, or the
+      // bound one selected on the ability bar
+      const heldAbility = resolveHeldAbilities(
+        equipped,
+        skills,
+        useItemAbilitySelectionStore.getState().selected,
+      )?.option?.ability;
 
       /**
        * Cast one of the equipped focus's spells along the camera's aim. The
@@ -196,18 +213,19 @@ export default function useCombatControls(): void {
         if (now < castReadyAtMs) {
           return;
         }
-        if (playerState && playerState.mana < spell.mana_cost) {
+        // The caster's school skills tune the cost and the cooldown
+        if (playerState && playerState.mana < getSpellManaCost(spell, skills)) {
           return;
         }
         // Nothing to mend: the server keeps the mana, so skip the cast
         if (
-          spell.effect.kind === "self_heal" &&
+          (spell.effect.kind === "self_heal" || spell.effect.kind === "self_regen") &&
           playerState &&
           playerState.health >= playerState.max_health
         ) {
           return;
         }
-        castReadyAtMs = now + spell.cooldown_seconds * 1000;
+        castReadyAtMs = now + getSpellCooldownSeconds(spell, skills) * 1000;
         const mode = useCameraViewModeStore.getState().mode;
         useLocalPlayerCombatStore
           .getState()
@@ -217,6 +235,7 @@ export default function useCombatControls(): void {
           type: "castSpell",
           uid,
           spell_id: spell.spell_id,
+          inventory_slot: equippedSlot,
           yaw,
           pitch: pitchByMode[mode],
           timestamp: Date.now(),
@@ -397,7 +416,12 @@ export default function useCombatControls(): void {
           if (now < meleeReadyAtMs) {
             return;
           }
-          meleeReadyAtMs = now + MELEE_ATTACK_COOLDOWN_SECONDS * 1000;
+          const strike_id: MeleeStrikeId =
+            heldAbility?.kind === "melee_strike"
+              ? heldAbility.strike_id
+              : (useAction.strike_id ?? DEFAULT_MELEE_STRIKE_ID);
+          meleeReadyAtMs =
+            now + resolveMeleeStrike(strike_id, skills).cooldown_seconds * 1000;
           useLocalPlayerCombatStore
             .getState()
             .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
@@ -406,13 +430,19 @@ export default function useCombatControls(): void {
             type: "meleeAttack",
             uid,
             yaw,
+            inventory_slot: equippedSlot,
+            strike_id,
             timestamp: Date.now(),
           });
           return;
         }
 
         case "spell": {
-          castSpell(getSpellDefinition(useAction.spell_id));
+          castSpell(
+            getSpellDefinition(
+              heldAbility?.kind === "spell" ? heldAbility.spell_id : useAction.spell_id,
+            ),
+          );
           return;
         }
 

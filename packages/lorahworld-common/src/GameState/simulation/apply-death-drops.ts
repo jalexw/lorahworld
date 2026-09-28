@@ -85,6 +85,7 @@ export function dropInventoryOnDeath(
       ],
       origin: "death",
       dropped_by_uid: uid,
+      attributes: stack,
     });
     dropped_item_ids.push(drop.dropped_item_id);
   }

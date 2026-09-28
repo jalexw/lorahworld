@@ -102,6 +102,7 @@ export function resolveDropInventoryItem(
   spawnDroppedItem(opts, {
     item_type_id: thrown.item_type_id,
     quantity: thrown.quantity,
+    attributes: thrown,
     position: [
       px + forwardX * 0.5,
       py + releaseHeight,

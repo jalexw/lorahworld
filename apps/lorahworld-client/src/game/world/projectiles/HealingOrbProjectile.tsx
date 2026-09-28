@@ -12,6 +12,7 @@ import {
 } from "three";
 import PooledPointLight from "@/game/world/lights/PooledPointLight";
 import useProjectile from "./useProjectile";
+import { placeProjectileGroup } from "./projectile-flight-transform";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import type { ProjectileModelProps } from "./projectile-models";
 
@@ -43,16 +44,11 @@ export default function HealingOrbProjectile({
   useFrame((state) => {
     const group = groupRef.current;
     if (!group || !projectile) return;
-    const elapsedSecs: number =
-      (Date.now() - projectile.server_timestamp) / 1000;
-    group.position.set(
-      projectile.position[0] + projectile.velocity[0] * elapsedSecs,
-      projectile.position[1] + projectile.velocity[1] * elapsedSecs,
-      projectile.position[2] + projectile.velocity[2] * elapsedSecs,
-    );
+    // Along its flight (arcing, if it has gravity), at its spell's size
+    const size: number = placeProjectileGroup(group, projectile);
     const t: number = state.clock.elapsedTime;
     // A gentle breathing pulse rather than a flicker
-    group.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
+    group.scale.setScalar((1 + Math.sin(t * 6) * 0.08) * size);
     const halo = haloRef.current;
     if (halo) {
       halo.rotation.y = t * 4;

@@ -1,12 +1,15 @@
 // player-stamina.ts
 //
 // A player's sprint stamina as the game state holds it: the pool size comes
-// from their Stamina stat, and what is left rides on their movement data
-// (advanced every fixed physics step, see physics/SprintStamina.ts).
+// from their Stamina stat and their stamina skills (Endurance, Marathoner),
+// and what is left rides on their movement data (advanced every fixed
+// physics step, see physics/SprintStamina.ts). The pool reaches client
+// prediction as `max_stamina` on `playerMoved`.
 
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import { createDefaultPlayerStats } from "@/PlayerStats/PlayerStatsSchema";
 import { scaleMaxStamina } from "@/PlayerStats/stat-modifiers";
+import { resolveBodyModifiers } from "@/PlayerStats/body-modifiers";
 import {
   SPRINT_STAMINA_BASE_MAX,
   resolveSprintStamina,
@@ -15,15 +18,18 @@ import {
 
 /**
  * The player's stamina pool: the base pool scaled by their Stamina stat
- * (the default stat block stands in for a uid mid-leave).
+ * (the default stat block stands in for a uid mid-leave), then by their
+ * sprint stamina skills.
  */
 export function getPlayerMaxStamina(
   state: ILorahworldServerGameState,
   uid: string,
 ): number {
-  return scaleMaxStamina(
-    SPRINT_STAMINA_BASE_MAX,
-    state.player_stats[uid] ?? createDefaultPlayerStats(),
+  return (
+    scaleMaxStamina(
+      SPRINT_STAMINA_BASE_MAX,
+      state.player_stats[uid] ?? createDefaultPlayerStats(),
+    ) * resolveBodyModifiers(state.player_skills[uid]).sprint_stamina_multiplier
   );
 }
 

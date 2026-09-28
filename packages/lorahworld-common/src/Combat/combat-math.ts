@@ -119,3 +119,20 @@ export function aimDirection(
     Math.cos(yaw) * cosPitch,
   ];
 }
+
+/**
+ * The yaw offset of each projectile of a fan: `count` of them spread
+ * evenly across `spread_radians`, centred on the aim (one projectile, or no
+ * spread, flies straight down it).
+ */
+export function getFanYawOffsets(count: number, spread_radians: number = 0): number[] {
+  const total: number = Math.max(1, Math.floor(count));
+  if (total === 1 || !(spread_radians > 0)) {
+    return Array.from({ length: total }, () => 0);
+  }
+  const step: number = spread_radians / (total - 1);
+  return Array.from(
+    { length: total },
+    (_, index) => (index - (total - 1) / 2) * step,
+  );
+}

@@ -11,22 +11,52 @@ import {
   CardTitle,
 } from "@schemavaults/ui";
 import {
-  listSkillTreeDefinitions,
+  SKILL_TREE_CATEGORY_NAMES,
+  listSkillTreesInCategory,
   listSkillsInTree,
+  skillTreeCategoryIds,
   type SkillDefinition,
   type SkillTreeDefinition,
 } from "@lorahworld/common/SkillTrees";
+import { describeSkillAbility } from "@lorahworld/common/ItemAbilities";
 import {
   buildSkillWikiStats,
   describeSkillTreeLevels,
   DocsArticleHeader,
   skillTreeWikiAnchorId,
   skillWikiAnchorId,
+  spellWikiAnchorId,
   WikiStatList,
 } from "@/components/docs";
 
 const SKILLS_DESCRIPTION =
-  "Every skill tree, how it levels, and every skill its points can buy.";
+  "Every skill tree, how it levels, and every skill its points can buy — passives that are always on, and abilities you bind to a weapon.";
+
+/** An ability skill's badge: what it teaches, linked to the spell's entry when it is one. */
+function SkillAbilityBadge({ skill }: { skill: SkillDefinition }): ReactElement | null {
+  if (skill.kind !== "ability") {
+    return <Badge variant="outline">Passive</Badge>;
+  }
+  const summary = describeSkillAbility(skill.ability);
+  const badge = (
+    <Badge variant="default" className="flex flex-row items-center gap-1">
+      <img
+        src={summary.icon_path}
+        alt=""
+        aria-hidden
+        className="h-4 w-4 [image-rendering:pixelated]"
+      />
+      Ability: {summary.display_name}
+    </Badge>
+  );
+  return skill.ability.kind === "spell" ? (
+    <Link href={`/docs/spells#${spellWikiAnchorId(skill.ability.spell_id)}`} className="inline-flex">
+      {badge}
+    </Link>
+  ) : (
+    badge
+  );
+}
 
 function SkillWikiEntry({ skill }: { skill: SkillDefinition }): ReactElement {
   return (
@@ -35,6 +65,7 @@ function SkillWikiEntry({ skill }: { skill: SkillDefinition }): ReactElement {
         <CardTitle className="text-lg">{skill.display_name}</CardTitle>
         <CardDescription>{skill.description}</CardDescription>
         <div className="flex flex-row flex-wrap items-center gap-2">
+          <SkillAbilityBadge skill={skill} />
           <Badge variant="secondary">Row {skill.tier}</Badge>
           <Badge variant="outline">
             {skill.max_rank} rank{skill.max_rank === 1 ? "" : "s"}
@@ -81,21 +112,38 @@ export default function DocsSkillsPage(): ReactElement {
     <article className="flex flex-col gap-6">
       <DocsArticleHeader title="Skills" description={SKILLS_DESCRIPTION}>
         <p className="text-sm text-muted-foreground">
-          A skill tree is trained by doing its thing: every level it earns is
-          a point to spend on one of its skills, from the skills dialog (K
-          key). The top row is open from the first point; each row below
-          waits for enough points spent in the tree, and some skills wait on
-          another first. Points can be taken back with the dialog's reset
-          (the experience stays), and your progress is saved with your
-          character. The{" "}
+          A skill tree is trained by doing its thing — wounding mobs with a
+          weapon or a school&apos;s spells, healing players with life magic,
+          sprinting for stamina — and every level it earns is a point to
+          spend on one of its skills, from the skills dialog (K key). The top
+          row is open from the first point; each row below waits for enough
+          points spent in the tree, and some skills wait on another first.
+          Points can be taken back with the dialog&apos;s reset (the
+          experience stays), and your progress is saved with your character.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Most skills are <strong>passive</strong>: always on once learned,
+          tuning the tree&apos;s discipline (a school&apos;s passives tune
+          only that school&apos;s spells). An <strong>ability</strong> skill
+          teaches a new spell or sword technique instead: learn it, then pick
+          up a staff of the school or a sword in the inventory (I) and bind
+          it to one of the weapon&apos;s ability slots. In the field, R
+          switches the held weapon between its own ability and the ones bound
+          to it. The bindings stay on the weapon — hand a taught staff to a
+          friend and they can use whatever of it they have learned too. The{" "}
           <Link href="/docs/items" className="underline underline-offset-2">
             Items
           </Link>{" "}
-          page lists the bows and the arrows the archery tree is trained with.
+          page lists the weapons each tree is trained with.
         </p>
       </DocsArticleHeader>
-      {listSkillTreeDefinitions().map((tree) => (
-        <SkillTreeWikiSection key={tree.tree_id} tree={tree} />
+      {skillTreeCategoryIds.map((category) => (
+        <section key={category} className="flex flex-col gap-6">
+          <h2 className="text-2xl font-semibold">{SKILL_TREE_CATEGORY_NAMES[category]}</h2>
+          {listSkillTreesInCategory(category).map((tree) => (
+            <SkillTreeWikiSection key={tree.tree_id} tree={tree} />
+          ))}
+        </section>
       ))}
     </article>
   );

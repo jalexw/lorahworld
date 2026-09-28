@@ -140,10 +140,23 @@ describe("Game tick archery pipeline", () => {
   test("spells still announce straight flight (no gravity on the wire)", () => {
     const uid = crypto.randomUUID();
     const state = stateWithArcher(uid, 1);
+    const slots = [...state.player_inventories[uid]!.slots];
+    slots[2] = createInventoryItem("fire_staff", 1, 1);
+    state.player_inventories[uid] = { slots };
     const { events, broadcaster } = capture();
     tick(
       state,
-      [{ type: "castSpell", uid, spell_id: "fireball", yaw: 0, pitch: 0.2, timestamp: Date.now() }],
+      [
+        {
+          type: "castSpell",
+          uid,
+          spell_id: "fireball",
+          inventory_slot: 2,
+          yaw: 0,
+          pitch: 0.2,
+          timestamp: Date.now(),
+        },
+      ],
       broadcaster,
     );
     expect(events.projectiles).toHaveLength(1);

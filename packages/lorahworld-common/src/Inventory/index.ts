@@ -10,6 +10,7 @@ export {
   BERRIES_HEAL_AMOUNT,
   BERRIES_HEAL_DURATION_SECONDS,
   STONE_AXE_MINING_SPEED,
+  STAFF_ABILITY_SLOT_COUNT,
   getItemTypeDefinition,
   listItemTypeDefinitions,
 } from "./item-type-registry";
@@ -24,6 +25,19 @@ export { CLOTHING_ITEM_TYPE_IDS, CLOTHING_ITEM_TYPES } from "./clothing-item-typ
 export type { ClothingItemTypeId } from "./clothing-item-types";
 export { ARCHERY_ITEM_TYPE_IDS, ARCHERY_ITEM_TYPES } from "./archery-item-types";
 export type { ArcheryItemTypeId } from "./archery-item-types";
+export {
+  WEAPON_ITEM_TYPE_IDS,
+  WEAPON_ITEM_TYPES,
+  SWORD_ABILITY_SLOT_COUNT,
+} from "./weapon-item-types";
+export type { WeaponItemTypeId } from "./weapon-item-types";
+export { MAX_ITEM_ABILITY_SLOTS } from "./item-ability-slots";
+export type { IItemAbilitySlots } from "./item-ability-slots";
+export {
+  getInventoryItemAttributes,
+  haveSameInventoryItemAttributes,
+} from "./item-attributes";
+export type { InventoryItemAttributes } from "./item-attributes";
 
 export type { IInventoryItem } from "./IInventoryItem";
 export { Item, InventoryItem } from "./Item";

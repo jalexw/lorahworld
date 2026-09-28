@@ -5,7 +5,9 @@ import {
 } from "@/Combat/MobType";
 import { getPlayerHitboxCenterHeight } from "@/Combat/character-metrics";
 import { mitigateDamageByDefense } from "@/PlayerStats/stat-modifiers";
+import { resolveBodyModifiers } from "@/PlayerStats/body-modifiers";
 import {
+  getPlayerSkillsForCombat,
   getPlayerStatsForCombat,
   type IApplyDamageOpts,
 } from "./combat-simulation-opts";
@@ -16,8 +18,9 @@ import {
  * scheduling in the next tick keys off.
  *
  * `amount` is the raw hit (a swing's or projectile's damage); what the
- * player actually loses is that after their Defense stat, and the logged
- * entry reports the mitigated amount — the number that really came off.
+ * player actually loses is that after their Defense stat and their
+ * damage-reduction skills (the stamina tree's Hardy), and the logged entry
+ * reports the mitigated amount — the number that really came off.
  */
 export function damagePlayer(
   opts: IApplyDamageOpts,
@@ -31,10 +34,9 @@ export function damagePlayer(
   if (!playerState || !movementData || playerState.health <= 0) {
     return;
   }
-  const mitigated: number = mitigateDamageByDefense(
-    amount,
-    getPlayerStatsForCombat(state, uid),
-  );
+  const mitigated: number =
+    mitigateDamageByDefense(amount, getPlayerStatsForCombat(state, uid)) *
+    resolveBodyModifiers(getPlayerSkillsForCombat(state, uid)).damage_taken_multiplier;
   const newHealth: number = Math.max(0, playerState.health - mitigated);
   playerState.health = newHealth;
   log({

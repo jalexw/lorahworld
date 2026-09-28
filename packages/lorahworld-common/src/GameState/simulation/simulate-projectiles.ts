@@ -9,7 +9,10 @@ import { distancePointToSegment } from "@/Combat/combat-math";
 import { isSameCombatEntity } from "@/Combat/CombatEntityRef";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { stepProjectileFlight } from "@/Combat/projectile-flight";
-import { getMobHitExperience } from "@/SkillTrees/skill-experience";
+import {
+  getHealingExperience,
+  getMobHitExperience,
+} from "@/SkillTrees/skill-experience";
 import { groundSamplerForGameState } from "../ground-sampler";
 import { damageMob, damagePlayer } from "./apply-damage";
 import { healMob, healPlayer } from "./apply-healing";
@@ -41,9 +44,9 @@ function applyProjectileImpact(
     case "damage":
       if (target.kind === "mob") {
         const result = damageMob(opts, target.mob_id, impact.amount, source);
-        // A projectile that trains a skill tree (an arrow: archery) earns
-        // its owner the hit's experience — mobs only, so two players
-        // cannot farm levels off each other
+        // A projectile that trains a skill tree (an arrow: archery; a
+        // fireball: fire magic) earns its owner the hit's experience — mobs
+        // only, so two players cannot farm levels off each other
         if (result && projectile.skill_tree_id && source.kind === "player") {
           grantSkillExperience(
             opts,
@@ -64,7 +67,18 @@ function applyProjectileImpact(
       if (target.kind === "mob") {
         healMob(opts, target.mob_id, impact.amount, source);
       } else {
-        healPlayer(opts, target.uid, impact.amount, source);
+        const restored: number = healPlayer(opts, target.uid, impact.amount, source);
+        // A healing projectile that trains a tree (a healing orb: life
+        // magic) earns its owner the health it restored to a player —
+        // healing a mob earns nothing
+        if (projectile.skill_tree_id && source.kind === "player") {
+          grantSkillExperience(
+            opts,
+            source.uid,
+            projectile.skill_tree_id,
+            getHealingExperience(restored),
+          );
+        }
       }
       return;
     default: {

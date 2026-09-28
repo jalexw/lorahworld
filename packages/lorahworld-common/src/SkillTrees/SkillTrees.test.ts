@@ -26,7 +26,20 @@ import {
   sumSkillModifiers,
   SKILL_MODIFIERS,
   type SkillTreeProgress,
+  isAbilitySkill,
+  isPassiveSkill,
+  listAbilitySkillsInTree,
+  listSkillTreesInCategory,
+  skillTreeCategoryIds,
+  SKILL_TREE_CATEGORY_NAMES,
+  getHealingExperience,
+  getSprintExperience,
+  SKILL_EXPERIENCE_PER_HEALING,
+  SPRINT_EXPERIENCE_PER_SECOND,
 } from "./index";
+import { getSpellDefinition } from "@/Combat/Spell";
+import { getMeleeStrikeDefinition } from "@/Combat/MeleeStrike";
+import { listItemTypeDefinitions } from "@/Inventory/item-type-registry";
 
 /** Progress with enough experience for `level`, and the given ranks. */
 function progressAt(
@@ -48,7 +61,53 @@ describe("Skill tree registry", () => {
       expect(skill.display_name.length).toBeGreaterThan(0);
       expect(skill.description.length).toBeGreaterThan(0);
       expect(skill.max_rank).toBeGreaterThanOrEqual(1);
-      expect(skillModifierIds).toContain(skill.effect.modifier);
+      if (isPassiveSkill(skill)) {
+        expect(skillModifierIds).toContain(skill.effect.modifier);
+        expect(skill.effect.per_rank).toBeGreaterThan(0);
+      } else {
+        // An ability is learned with one point, then bound to a weapon
+        expect(skill.max_rank).toBe(1);
+      }
+    }
+  });
+
+  test("every tree is filed under a category, and the categories cover every tree", () => {
+    const filed = skillTreeCategoryIds.flatMap((category) =>
+      listSkillTreesInCategory(category).map((tree) => tree.tree_id),
+    );
+    expect([...filed].sort()).toEqual([...skillTreeIds].sort());
+    for (const category of skillTreeCategoryIds) {
+      expect(SKILL_TREE_CATEGORY_NAMES[category].length).toBeGreaterThan(0);
+    }
+  });
+
+  test("every tree has skills, and the ability trees have a weapon to bind them to", () => {
+    for (const tree_id of skillTreeIds) {
+      expect(listSkillsInTree(tree_id).length).toBeGreaterThan(0);
+      const abilities = listAbilitySkillsInTree(tree_id);
+      if (abilities.length === 0) {
+        continue;
+      }
+      const weapons = listItemTypeDefinitions().filter(
+        (item) => item.ability_slots?.tree_id === tree_id,
+      );
+      expect(weapons.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("an ability skill's ability is one its tree's weapons can make", () => {
+    for (const skill_id of skillIds) {
+      const skill = SKILLS[skill_id];
+      if (!isAbilitySkill(skill)) {
+        continue;
+      }
+      if (skill.ability.kind === "spell") {
+        expect(getSpellDefinition(skill.ability.spell_id).skill_tree_id).toBe(skill.tree_id);
+      } else {
+        expect(getMeleeStrikeDefinition(skill.ability.strike_id).skill_tree_id).toBe(
+          skill.tree_id,
+        );
+      }
     }
   });
 
@@ -95,9 +154,11 @@ describe("Skill tree registry", () => {
   });
 
   test("the tree's maximum level buys every rank", () => {
-    expect(getSkillTreeMaxLevel("archery")).toBe(
-      listSkillsInTree("archery").reduce((total, skill) => total + skill.max_rank, 0),
-    );
+    for (const tree_id of skillTreeIds) {
+      expect(getSkillTreeMaxLevel(tree_id)).toBe(
+        listSkillsInTree(tree_id).reduce((total, skill) => total + skill.max_rank, 0),
+      );
+    }
   });
 
   test("every modifier has a display definition", () => {
@@ -258,5 +319,41 @@ describe("Skill modifiers", () => {
     expect(totals.volley_arrows).toBe(2);
     expect(totals.arrow_save_chance).toBeCloseTo(0.4);
     expect(totals.arrow_damage).toBe(0);
+  });
+
+  test("ability skills add no modifier", () => {
+    const totals = sumSkillModifiers({
+      fire_magic: progressAt(10, { kindling: 1, ember_volley: 1 }),
+    });
+    expect(totals.spell_damage).toBeCloseTo(0.08);
+    for (const modifier_id of skillModifierIds.filter((id) => id !== "spell_damage")) {
+      expect(totals[modifier_id]).toBe(0);
+    }
+  });
+
+  test("one tree's sum leaves out every other tree's ranks", () => {
+    const skills = {
+      fire_magic: progressAt(10, { kindling: 3 }),
+      water_magic: progressAt(10, { tidecaller: 1 }),
+      stamina: progressAt(10, { vigor: 2 }),
+    };
+    expect(sumSkillModifiers(skills, "fire_magic").spell_damage).toBeCloseTo(0.24);
+    expect(sumSkillModifiers(skills, "water_magic").spell_damage).toBeCloseTo(0.08);
+    expect(sumSkillModifiers(skills, "water_magic").max_health).toBe(0);
+    // Every tree at once: the character-wide view
+    expect(sumSkillModifiers(skills).max_health).toBeCloseTo(0.1);
+    expect(sumSkillModifiers(skills).spell_damage).toBeCloseTo(0.32);
+  });
+});
+
+describe("Healing and sprinting experience", () => {
+  test("healing is worth what was restored, never less than nothing", () => {
+    expect(getHealingExperience(12)).toBe(12 * SKILL_EXPERIENCE_PER_HEALING);
+    expect(getHealingExperience(-5)).toBe(0);
+  });
+
+  test("sprinting is worth its seconds", () => {
+    expect(getSprintExperience(3)).toBe(3 * SPRINT_EXPERIENCE_PER_SECOND);
+    expect(getSprintExperience(0)).toBe(0);
   });
 });

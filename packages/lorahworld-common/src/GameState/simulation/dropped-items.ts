@@ -26,6 +26,10 @@ import {
 } from "@/Inventory/DroppedItem";
 import { createInventoryItem } from "@/Inventory/createInventoryItem";
 import { addItemToInventory } from "@/Inventory/inventory-slots";
+import {
+  getInventoryItemAttributes,
+  type InventoryItemAttributes,
+} from "@/Inventory/item-attributes";
 import { secondsToTicks } from "@/Combat/combat-constants";
 import { groundSamplerForGameState } from "../ground-sampler";
 
@@ -55,6 +59,11 @@ export interface ISpawnDroppedItemOpts {
   origin: "block" | "thrown" | "death" | "loot" | "projectile";
   /** The player who threw it (or died holding it), for player drops. */
   dropped_by_uid?: string;
+  /**
+   * The stack's dye and bound abilities, for a player's own stack thrown or
+   * spilled — a picked-up staff keeps its spells.
+   */
+  attributes?: InventoryItemAttributes;
 }
 
 /** Put a new item stack into the world and log it for broadcast. */
@@ -73,7 +82,10 @@ export function spawnDroppedItem(
         : BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS;
   const dropped: ServerDroppedItemState = {
     dropped_item_id: crypto.randomUUID(),
-    item: createInventoryItem(spawn.item_type_id, Date.now(), spawn.quantity),
+    item: {
+      ...createInventoryItem(spawn.item_type_id, Date.now(), spawn.quantity),
+      ...getInventoryItemAttributes(spawn.attributes ?? {}),
+    },
     position: [spawn.position[0], spawn.position[1], spawn.position[2]],
     velocity: [spawn.velocity[0], spawn.velocity[1], spawn.velocity[2]],
     resting: false,
@@ -204,6 +216,7 @@ export function collectDroppedItems(opts: IDroppedItemSimulationOpts): void {
         dropped.item.item_type_id,
         dropped.item.quantity,
         dropped.item.created_at,
+        dropped.item,
       );
       if (!changed) {
         continue; // this player's pockets are full; someone else may fit it

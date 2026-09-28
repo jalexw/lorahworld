@@ -24,10 +24,20 @@ export interface SkillNodeCardProps {
   onLearn: (node: ISkillNodeView) => void;
 }
 
+/** A learned ability is not "mastered": it is ready to bind to a weapon. */
+function stateLabel(node: ISkillNodeView): string {
+  if (node.state === "maxed" && node.ability) {
+    return "Learned";
+  }
+  return STATE_LABELS[node.state];
+}
+
 /**
  * One skill of a tree in the skills dialog: its name and rank pips, what it
  * does, what the next rank makes it, and — clickable while a point can go
- * in — the way to learn it.
+ * in — the way to learn it. An ability skill is badged as one and shows
+ * what it teaches (the spell or technique, with its numbers) instead of a
+ * next rank.
  */
 export default function SkillNodeCard({
   node,
@@ -44,7 +54,7 @@ export default function SkillNodeCard({
           onLearn(node);
         }
       }}
-      aria-label={`${skill.display_name}, rank ${rank} of ${skill.max_rank}. ${STATE_LABELS[state]}.`}
+      aria-label={`${skill.display_name}${node.ability ? " (ability)" : ""}, rank ${rank} of ${skill.max_rank}. ${stateLabel(node)}.`}
       className={cn(
         "relative z-10 flex h-full w-full flex-col gap-1 rounded-lg border p-2 text-left transition-colors",
         "disabled:cursor-default",
@@ -52,7 +62,17 @@ export default function SkillNodeCard({
       )}
     >
       <div className="flex flex-row items-start justify-between gap-2">
-        <span className="text-sm font-semibold leading-tight">{skill.display_name}</span>
+        <span className="flex flex-row items-center gap-1.5 text-sm font-semibold leading-tight">
+          {node.ability && (
+            <img
+              src={node.ability.icon_path}
+              alt=""
+              aria-hidden
+              className="h-4 w-4 shrink-0 [image-rendering:pixelated]"
+            />
+          )}
+          {skill.display_name}
+        </span>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {rank}/{skill.max_rank}
         </span>
@@ -73,7 +93,15 @@ export default function SkillNodeCard({
           />
         ))}
       </div>
+      {node.ability && (
+        <span className="w-fit rounded-sm bg-sky-500/15 px-1 text-[10px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+          Ability
+        </span>
+      )}
       <p className="text-xs leading-snug text-muted-foreground">{skill.description}</p>
+      {node.ability && (
+        <p className="text-[11px] tabular-nums text-muted-foreground">{node.ability.stats}</p>
+      )}
       {node.current_effect && (
         <p className="text-xs font-medium text-foreground">{node.current_effect}</p>
       )}
@@ -91,7 +119,7 @@ export default function SkillNodeCard({
           state === "needs_points" && "text-muted-foreground",
         )}
       >
-        {node.lock_reason ?? STATE_LABELS[state]}
+        {node.lock_reason ?? stateLabel(node)}
       </p>
     </button>
   );

@@ -1,16 +1,49 @@
-import type { SkillDefinition, SkillTreeDefinition } from "./SkillDefinition";
+import {
+  isAbilitySkill,
+  type AbilitySkillDefinition,
+  type SkillDefinition,
+  type SkillTreeDefinition,
+} from "./SkillDefinition";
 import { skillIds, type SkillId } from "./SkillId";
-import { skillTreeIds, type SkillTreeId } from "./SkillTreeId";
+import {
+  skillTreeIds,
+  type SkillTreeCategoryId,
+  type SkillTreeId,
+} from "./SkillTreeId";
 import { ARCHERY_SKILL_TREE, ARCHERY_SKILLS } from "./trees/archery";
+import {
+  SWORDSMANSHIP_SKILL_TREE,
+  SWORDSMANSHIP_SKILLS,
+} from "./trees/swordsmanship";
+import { FIRE_MAGIC_SKILL_TREE, FIRE_MAGIC_SKILLS } from "./trees/fire-magic";
+import { WATER_MAGIC_SKILL_TREE, WATER_MAGIC_SKILLS } from "./trees/water-magic";
+import { WIND_MAGIC_SKILL_TREE, WIND_MAGIC_SKILLS } from "./trees/wind-magic";
+import { EARTH_MAGIC_SKILL_TREE, EARTH_MAGIC_SKILLS } from "./trees/earth-magic";
+import { LIFE_MAGIC_SKILL_TREE, LIFE_MAGIC_SKILLS } from "./trees/life-magic";
+import { STAMINA_SKILL_TREE, STAMINA_SKILLS } from "./trees/stamina";
 
 /** Every skill tree, keyed by its {@link SkillTreeId}. */
 export const SKILL_TREES: Record<SkillTreeId, SkillTreeDefinition> = {
   archery: ARCHERY_SKILL_TREE,
+  swordsmanship: SWORDSMANSHIP_SKILL_TREE,
+  fire_magic: FIRE_MAGIC_SKILL_TREE,
+  water_magic: WATER_MAGIC_SKILL_TREE,
+  wind_magic: WIND_MAGIC_SKILL_TREE,
+  earth_magic: EARTH_MAGIC_SKILL_TREE,
+  life_magic: LIFE_MAGIC_SKILL_TREE,
+  stamina: STAMINA_SKILL_TREE,
 };
 
 /** Every skill of every tree, keyed by its {@link SkillId}. */
 export const SKILLS: Record<SkillId, SkillDefinition> = {
   ...ARCHERY_SKILLS,
+  ...SWORDSMANSHIP_SKILLS,
+  ...FIRE_MAGIC_SKILLS,
+  ...WATER_MAGIC_SKILLS,
+  ...WIND_MAGIC_SKILLS,
+  ...EARTH_MAGIC_SKILLS,
+  ...LIFE_MAGIC_SKILLS,
+  ...STAMINA_SKILLS,
 };
 
 export function getSkillTreeDefinition(tree_id: SkillTreeId): SkillTreeDefinition {
@@ -55,4 +88,18 @@ export function getSkillTreeMaxLevel(tree_id: SkillTreeId): number {
     (total, skill) => total + skill.max_rank,
     0,
   );
+}
+
+/** The trees filed under one category, in registry order. */
+export function listSkillTreesInCategory(
+  category: SkillTreeCategoryId,
+): readonly SkillTreeDefinition[] {
+  return listSkillTreeDefinitions().filter((tree) => tree.category === category);
+}
+
+/** A tree's ability skills (the ones bound to its weapons), in tree order. */
+export function listAbilitySkillsInTree(
+  tree_id: SkillTreeId,
+): readonly AbilitySkillDefinition[] {
+  return listSkillsInTree(tree_id).filter(isAbilitySkill);
 }

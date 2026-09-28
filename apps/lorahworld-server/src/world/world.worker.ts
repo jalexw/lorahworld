@@ -293,6 +293,9 @@ function handleInput(msg: TWorldInputMessage): void {
     case "resetSkillTree":
       listeners.resetSkillTree(msg.request);
       return;
+    case "setItemAbility":
+      listeners.setItemAbility(msg.request);
+      return;
     case "adminPlayerCommand":
       listeners.adminPlayerCommand(msg.command);
       return;

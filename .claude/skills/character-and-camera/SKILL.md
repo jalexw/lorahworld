@@ -442,6 +442,6 @@ it in `CharacterAnimationClipLoaders.ts`, and (for movement) extend
 `firstPersonHeldItemPose.ts`. Set `upperBody: true` for a clip that should
 let the legs keep walking (it must key only upper-body parts —
 `upperBodyClipTouchesOnlyUpperBody` checks). Position tracks are in
-classic-rig units. The bow clips (see `archery-and-skill-trees`) were posed
+classic-rig units. The bow clips (see `archery`) were posed
 numerically against the classic rig's joints so the bow hand, string hand
 and eye line up.

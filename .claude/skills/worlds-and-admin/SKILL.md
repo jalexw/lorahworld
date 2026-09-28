@@ -213,7 +213,7 @@ the chat prints the server's real outcome, including refusals:
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
-| `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (skill trees: see `archery-and-skill-trees`) |
+| `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (see `skill-trees`) |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
 | `/announce <message>` | `sendServerAnnouncement` | no controller: the handler emits `serverMessage` to every socket and acks the recipient count |
 | (`/game/worlds` page) | `queryWorlds`, `deleteWorld` | `WorldManager`, `admin/WorldDeletionController.ts` |

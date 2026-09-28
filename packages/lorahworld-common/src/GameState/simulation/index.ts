@@ -92,6 +92,10 @@ export {
   type IAdminPlayerCommandOpts,
 } from "./apply-admin-player-commands";
 export { resolveGrantSkillExperience } from "./apply-admin-grant-skill-experience";
+export {
+  resolveGrantGodMode,
+  type IGrantGodModeOpts,
+} from "./apply-admin-grant-god-mode";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

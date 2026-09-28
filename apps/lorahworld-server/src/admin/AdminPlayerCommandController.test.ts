@@ -95,6 +95,23 @@ function setup(opts?: {
           level: 2,
         });
       }
+      if (spec.type === "grantGodMode") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "grantGodMode",
+          uid: spec.uid,
+          skill_trees: ["archery", "stamina"],
+          weapons: [
+            {
+              item_type_id: "iron_sword",
+              inventory_slot: 0,
+              abilities: ["crushing_blow", "whirlwind"],
+            },
+          ],
+          not_given: ["fire_staff"],
+        });
+      }
       const remaining: number = opts?.remaining ?? 0;
       return Promise.resolve({
         request_id,
@@ -366,6 +383,75 @@ describe("AdminPlayerCommandController.grantSkillExperience", () => {
     ).toEqual({
       ok: false,
       reason: "Bob the Builder is no longer in world 'other_world'.",
+    });
+  });
+});
+
+describe("AdminPlayerCommandController.grantGodMode", () => {
+  test("empowers the requester and reports the trees and weapons", async () => {
+    const { controller, ran } = setup();
+    const response = await controller.grantGodMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+    });
+    expect(ran).toEqual([
+      { world_id: "lorahworld", spec: { type: "grantGodMode", uid: ADMIN_UID } },
+    ]);
+    expect(response).toEqual({
+      ok: true,
+      target: {
+        uid: ADMIN_UID,
+        character_name: "Admiral Admin",
+        world: "lorahworld",
+      },
+      skill_trees: ["archery", "stamina"],
+      weapons: [
+        {
+          item_type_id: "iron_sword",
+          inventory_slot: 0,
+          abilities: ["crushing_blow", "whirlwind"],
+        },
+      ],
+      not_given: ["fire_staff"],
+    });
+  });
+
+  test("empowers a named player in their own world", async () => {
+    const { controller, ran } = setup();
+    await controller.grantGodMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      target: BOB_UID,
+    });
+    expect(ran).toEqual([
+      { world_id: "other_world", spec: { type: "grantGodMode", uid: BOB_UID } },
+    ]);
+  });
+
+  test("refuses an admin who is not playing and names nobody", async () => {
+    const { controller, ran } = setup({ adminPlaying: false });
+    expect(
+      await controller.grantGodMode({
+        socket_id: ADMIN_SOCKET,
+        admin_uid: ADMIN_UID,
+      }),
+    ).toEqual({
+      ok: false,
+      reason: "Join a world first, or name the player to act on.",
+    });
+    expect(ran).toHaveLength(0);
+  });
+
+  test("phrases the world not answering", async () => {
+    const { controller } = setup({ failure: "timed_out" });
+    expect(
+      await controller.grantGodMode({
+        socket_id: ADMIN_SOCKET,
+        admin_uid: ADMIN_UID,
+      }),
+    ).toEqual({
+      ok: false,
+      reason: "World 'lorahworld' did not answer in time.",
     });
   });
 });

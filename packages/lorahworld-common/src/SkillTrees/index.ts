@@ -71,6 +71,7 @@ export {
   getSkillTreeLevelProgress,
 } from "./skill-levels";
 export type { ISkillTreeLevelProgress } from "./skill-levels";
+export { createMaxedSkillTreeProgress, maxAllSkillTrees } from "./max-skill-trees";
 export {
   getSkillPointsSpent,
   getSkillPointsAvailable,

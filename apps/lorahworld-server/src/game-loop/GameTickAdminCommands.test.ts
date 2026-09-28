@@ -17,6 +17,11 @@ import type {
 import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { countItemsOfType } from "@lorahworld/common/Inventory";
+import { createAbilityWeaponKit } from "@lorahworld/common/ItemAbilities";
+import {
+  createMaxedSkillTreeProgress,
+  skillTreeIds,
+} from "@lorahworld/common/SkillTrees";
 
 const server_config = ServerConfigLoader.load();
 
@@ -252,6 +257,71 @@ describe("Game tick admin player commands", () => {
       ],
     ]);
     expect(order).toEqual(["skillsUpdated", "results"]);
+  });
+
+  test("god mode maxes the trees and arms the player, then the admin hears back", () => {
+    const uid = crypto.randomUUID();
+    const { results, inventories, broadcaster, hooks } = capture();
+    const order: string[] = [];
+    const skillEvents: string[] = [];
+
+    const result = gameTick({
+      state: stateWithSpawnedPlayer(uid),
+      inputs: [{ type: "grantGodMode", request_id: "god-1", uid }],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: {
+        ...broadcaster,
+        skillsUpdated: (_event, to_uid): void => {
+          order.push("skillsUpdated");
+          skillEvents.push(to_uid);
+        },
+        inventoryUpdated: (event, to_uid): void => {
+          order.push("inventoryUpdated");
+          broadcaster.inventoryUpdated(event, to_uid);
+        },
+      },
+      logger,
+      hooks: {
+        onAdminPlayerCommandResults: (batch): void => {
+          order.push("results");
+          hooks.onAdminPlayerCommandResults(batch);
+        },
+      },
+    });
+
+    expect(isValidGameState(result.state)).toBeTrue();
+    const kit = createAbilityWeaponKit();
+    for (const tree_id of skillTreeIds) {
+      expect(result.state.player_skills[uid]?.[tree_id]).toEqual(
+        createMaxedSkillTreeProgress(tree_id),
+      );
+    }
+    expect(skillEvents).toEqual([uid]);
+    expect(inventories.map(({ to_uid }) => to_uid)).toEqual([uid]);
+    const slots = result.state.player_inventories[uid]!.slots;
+    kit.forEach(({ item_type_id, abilities }, index) => {
+      expect(slots[index]).toMatchObject({ item_type_id, abilities: [...abilities] });
+    });
+    expect(results).toEqual([
+      [
+        {
+          request_id: "god-1",
+          ok: true,
+          type: "grantGodMode",
+          uid,
+          skill_trees: [...skillTreeIds],
+          weapons: kit.map(({ item_type_id, abilities }, index) => ({
+            item_type_id,
+            inventory_slot: index,
+            abilities: [...abilities],
+          })),
+          not_given: [],
+        },
+      ],
+    ]);
+    expect(order.at(-1)).toBe("results");
   });
 
   test("the hook is not fired on a tick without admin commands", () => {

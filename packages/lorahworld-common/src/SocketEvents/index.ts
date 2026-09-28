@@ -125,6 +125,12 @@ export type {
   GrantSkillExperienceResponse,
 } from './GrantSkillExperienceRequest';
 
+export {
+  createGrantGodModeRequestSchema,
+  createGrantGodModeResponseSchema,
+} from './GrantGodModeRequest';
+export type { GrantGodModeRequest, GrantGodModeResponse } from './GrantGodModeRequest';
+
 export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
 export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';
 

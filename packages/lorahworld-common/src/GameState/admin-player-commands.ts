@@ -2,8 +2,9 @@
 //
 // The privileged per-player commands an admin can run against a world's live
 // game state: topping a player's health back up (the chat's `/heal`),
-// handing them items (`/item`) and training their skill trees (`/xp`). Unlike the player inputs, which fire and
-// forget, an admin wants to know what happened — was the player dead, did
+// handing them items (`/item`), training their skill trees (`/xp`) and
+// maxing out the lot at once (`/god`). Unlike the player inputs, which fire
+// and forget, an admin wants to know what happened — was the player dead, did
 // the items fit? — so each command carries a `request_id` and the builder
 // answers it with exactly one {@link TAdminPlayerCommandResult}, drained per
 // tick like the combat log and routed back to whoever asked.
@@ -14,6 +15,7 @@
 // who asked.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+import type { SkillId } from "@/SkillTrees/SkillId";
 import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 
 interface IAdminPlayerCommandBase {
@@ -42,10 +44,28 @@ export interface IGrantSkillExperienceCommand extends IAdminPlayerCommandBase {
   amount: number;
 }
 
+/**
+ * Max out every one of the player's skill trees (every skill learned to its
+ * top rank) and hand them one of each ability weapon — every staff and the
+ * iron sword — with its abilities already bound.
+ */
+export interface IGrantGodModeCommand extends IAdminPlayerCommandBase {
+  type: "grantGodMode";
+}
+
 export type TAdminPlayerCommand =
   | IHealPlayerCommand
   | IGiveItemCommand
-  | IGrantSkillExperienceCommand;
+  | IGrantSkillExperienceCommand
+  | IGrantGodModeCommand;
+
+/** A weapon `/god` handed out: where it landed and what is bound to it. */
+export interface IGrantedAbilityWeapon {
+  item_type_id: ItemTypeId;
+  /** The inventory slot it went into (hotbar slots first). */
+  inventory_slot: number;
+  abilities: SkillId[];
+}
 
 /**
  * Why a command did nothing. Codes rather than sentences, so the main thread
@@ -95,6 +115,18 @@ export type TAdminPlayerCommandResult =
     }
   | {
       request_id: string;
+      ok: true;
+      type: "grantGodMode";
+      uid: string;
+      /** The trees now maxed out (every tree). */
+      skill_trees: SkillTreeId[];
+      /** The weapons that landed in the inventory. */
+      weapons: IGrantedAbilityWeapon[];
+      /** The weapons that did not fit (the inventory filled up). */
+      not_given: ItemTypeId[];
+    }
+  | {
+      request_id: string;
       ok: false;
       code: TAdminPlayerCommandFailureCode;
     };
@@ -108,6 +140,7 @@ export function isAdminPlayerCommand(
   return (
     input.type === "healPlayer" ||
     input.type === "giveItem" ||
-    input.type === "grantSkillExperience"
+    input.type === "grantSkillExperience" ||
+    input.type === "grantGodMode"
   );
 }

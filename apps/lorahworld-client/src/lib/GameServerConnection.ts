@@ -36,6 +36,8 @@ import type {
   GiveItemResponse,
   GrantSkillExperienceRequest,
   GrantSkillExperienceResponse,
+  GrantGodModeRequest,
+  GrantGodModeResponse,
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
@@ -641,6 +643,36 @@ class GameServerConnection {
           "grantSkillExperience",
           request,
           (err: Error | null, response: GrantSkillExperienceResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: max out every one of a player's skill trees and hand them
+   * one of each ability weapon, abilities bound (the chat's `/god`).
+   * Resolves with the server's acknowledgement — the trees maxed and where
+   * each weapon landed, or a refusal with a reason — and rejects if none
+   * arrives within `timeoutMs`.
+   */
+  public grantGodMode(
+    request: GrantGodModeRequest,
+    timeoutMs: number,
+  ): Promise<GrantGodModeResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "grantGodMode",
+          request,
+          (err: Error | null, response: GrantGodModeResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

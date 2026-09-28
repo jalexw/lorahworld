@@ -41,6 +41,10 @@ import type {
   GrantSkillExperienceResponse,
 } from "./GrantSkillExperienceRequest";
 import type {
+  GrantGodModeRequest,
+  GrantGodModeResponse,
+} from "./GrantGodModeRequest";
+import type {
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
 } from "./SendServerAnnouncementRequest";
@@ -274,6 +278,19 @@ export interface ClientToServerEvents {
   grantSkillExperience: (
     request: GrantSkillExperienceRequest,
     ack: (response: GrantSkillExperienceResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/god`): max out every one of a player's
+   * skill trees, every skill learned, and hand them one of each ability
+   * weapon (every staff and the iron sword) with its abilities bound,
+   * hotbar slots first (target resolved exactly like healPlayer's). The
+   * acknowledgement lists the trees maxed, where each weapon landed and any
+   * that did not fit; the player hears a `skillsUpdated` and an
+   * `inventoryUpdated`. Admins only.
+   */
+  grantGodMode: (
+    request: GrantGodModeRequest,
+    ack: (response: GrantGodModeResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/announce`): send `request.message` to every

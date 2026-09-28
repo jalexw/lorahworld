@@ -59,7 +59,7 @@ Client files (`apps/lorahworld-client/src/`):
 | --- | --- |
 | `game/GameLogicProvider.tsx` | Mounts every `game/hooks/useHandle*Event.ts` hook — one per server event family — which subscribe on the socket and write into `game/stores/*` Zustand stores. The one exception is chat: `useHandleChatMessageEvent` is mounted for the whole connection by `app/(authenticated)/game/GameServerChatWatcher.tsx`, so the lobby's chat panel fills up before the player joins a world. |
 | `game/hooks/useSendPlayerInputs.ts`, `game/controls/useCombatControls.ts`, `game/hud/inventory/*`, `game/chat/chat-commands/commands/*` | Where the client emits. |
-| `app/(authenticated)/game/(dashboard)/lobby/`, `hooks/useWatchMyCharacters.ts`, `hooks/useGameServerPlayerList.ts`, `components/game-server-chat/` | Lobby-level events (characters, server player list) and the lobby's chat panel, which shares `game/chat/submit-chat-input.ts` with the in-game overlay. |
+| `app/(authenticated)/game/(dashboard)/lobby/`, `(dashboard)/characters/`, `game/welcome/`, `hooks/useWatchMyCharacters.ts`, `hooks/useGameServerPlayerList.ts`, `components/game-server-chat/` | Lobby-level events (characters — listed and created from the characters page and the first-join welcome flow —, server player list) and the lobby's chat panel, which shares `game/chat/submit-chat-input.ts` with the in-game overlay. |
 
 ## Conventions
 

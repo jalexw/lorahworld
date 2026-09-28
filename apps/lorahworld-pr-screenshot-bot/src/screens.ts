@@ -13,10 +13,16 @@ export interface ScreenDefinition {
 
 export const SCREENS = [
   {
+    id: "first-join-welcome",
+    title: "First-Join Welcome",
+    description:
+      "`/game/welcome` — the guided flow a player gets the first time they join a server (the lobby redirects here when the server lists no characters for them): name the character, pick a preset or random look, then create it and enter the world.",
+  },
+  {
     id: "game-lobby",
     title: "Game Lobby",
     description:
-      "`/game/lobby` — inside the dashboard layout (sidebar navigation, server chat in the top bar): server info announced over the socket, connected player list, character creation/selection, and the server chat panel.",
+      "`/game/lobby` — inside the dashboard layout (sidebar navigation, server chat in the top bar): server info announced over the socket, the selected character with the way into the game, the connected player list, and the server chat panel.",
   },
   {
     id: "spawn-area-third-person",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import {
   Badge,
   Button,
@@ -15,9 +15,19 @@ import { MessageSquare } from "lucide-react";
 import useChatStore, { type IChatMessage } from "@/stores/useChatStore";
 import GameServerChatPanel from "./GameServerChatPanel";
 import {
-  countUnreadChatMessages,
   latestChatMessageId,
+  resolveUnreadChatBadgeCount,
 } from "./unread-chat-messages";
+
+export interface GameServerChatSheetProps {
+  /**
+   * Whether the page behind the button already shows the server chat (the
+   * lobby's chat panel). Messages arriving then are read as they come, so the
+   * badge stays clear and nothing carries over as unread when the player
+   * moves to a page without the panel.
+   */
+  chatVisibleOnPage?: boolean;
+}
 
 /**
  * The dashboard top bar's chat button: opens the server chat in a side sheet
@@ -25,7 +35,9 @@ import {
  * closed. Messages already in the history when the button mounts (e.g. read
  * in-game before coming back to the lobby) do not count as unread.
  */
-export default function GameServerChatSheet(): ReactElement {
+export default function GameServerChatSheet({
+  chatVisibleOnPage = false,
+}: GameServerChatSheetProps): ReactElement {
   const messages: readonly IChatMessage[] = useChatStore(
     (state) => state.messages,
   );
@@ -34,9 +46,20 @@ export default function GameServerChatSheet(): ReactElement {
     latestChatMessageId(useChatStore.getState().messages),
   );
 
-  const unread: number = open
-    ? 0
-    : countUnreadChatMessages(messages, lastReadMessageId);
+  // While the page shows the chat, every message is read on arrival.
+  const newestMessageId: number = latestChatMessageId(messages);
+  useEffect((): void => {
+    if (chatVisibleOnPage) {
+      setLastReadMessageId(newestMessageId);
+    }
+  }, [chatVisibleOnPage, newestMessageId]);
+
+  const unread: number = resolveUnreadChatBadgeCount({
+    messages,
+    lastReadMessageId,
+    open,
+    chatVisibleOnPage,
+  });
 
   function onOpenChange(next: boolean): void {
     setOpen(next);

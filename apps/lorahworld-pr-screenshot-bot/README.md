@@ -1,6 +1,7 @@
 # @lorahworld/pr-screenshot-bot
 
-Captures screenshots of the running Lorahworld game — the **game lobby**, the
+Captures screenshots of the running Lorahworld game — the **first-join
+welcome**, the **game lobby**, the
 **spawn area** (in both third- and first-person views), the **overworld sky
 in each weather condition** (clear, cloudy, rain), a **two-player
 multiplayer shot**, and the **character editor** — and posts them as a
@@ -25,9 +26,13 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    setting (`SCREENSHOT_RENDER_DISTANCE`, default 10 chunks — twice the
    client's default, so the in-world shots show a real horizon), then visits
    and screenshots:
-   - `/game/lobby` — waits for the server's `serverConfig` announcement, then
-     creates (or re-selects) the bot's character, which persists as the
-     selected character,
+   - `/game/welcome` — the guided first-join flow, on its name step,
+   - `/game/characters` — creates (or re-selects) the bot's character, which
+     persists as the selected character (a player with no characters is
+     redirected from the lobby into the welcome flow, so the character is
+     seeded here first),
+   - `/game/lobby` — waits for the server's `serverConfig` announcement and
+     the selected character's join button,
    - `/game/character-editor` — waits for the 3D preview canvas,
    - `/game/play` — waits for the game canvas, which only mounts after every
      loading gate (connection, join, spawn, terrain, …) is ready. Before
@@ -87,7 +92,7 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
 ## Screens captured
 
 Defined once in `src/screens.ts` (shared by capture + comment so they cannot
-drift): `game-lobby`, `spawn-area-third-person`, `spawn-area-first-person`,
+drift): `first-join-welcome`, `game-lobby`, `spawn-area-third-person`, `spawn-area-first-person`,
 `weather-clear`, `weather-cloudy`, `weather-rain`, `multiplayer-two-players`,
 `character-editor`.
 

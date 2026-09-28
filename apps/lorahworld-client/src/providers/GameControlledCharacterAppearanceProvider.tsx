@@ -21,9 +21,10 @@ export interface GameControlledCharacterAppearanceProviderProps
 }
 
 /**
- * Provides the appearance of the character the user selected in the lobby.
- * When no character is selected yet (e.g. the user navigated straight to the
- * play page), they are sent back to the lobby to create/select one.
+ * Provides the appearance of the character the user selected on the
+ * characters page. When no character is selected yet (e.g. the user navigated
+ * straight to the play page), they are sent to the characters page to
+ * create/select one.
  */
 function GameControlledCharacterAppearanceProvider({
   children,
@@ -42,10 +43,10 @@ function GameControlledCharacterAppearanceProvider({
     if (!selectedCharacter) {
       if (debug) {
         console.log(
-          "No character selected; redirecting to the lobby to pick one.",
+          "No character selected; redirecting to the characters page to pick one.",
         );
       }
-      router.replace("/game/lobby");
+      router.replace("/game/characters");
       return;
     }
     if (debug) {

@@ -14,7 +14,6 @@ import {
   getSkillTierPointRequirement,
   getSkillTreeDefinition,
   getSkillTreeMaxLevel,
-  SKILL_EXPERIENCE_KILL_BONUS_FRACTION,
   SKILL_EXPERIENCE_PER_DAMAGE,
   SKILL_EXPERIENCE_PER_HEALING,
   SKILL_TREE_LEVEL_EXPERIENCE_STEP,
@@ -50,7 +49,8 @@ function describeTraining(tree: SkillTreeDefinition): WikiStat {
     mob_damage: {
       label: "Trained by",
       value: `${formatNumber(SKILL_EXPERIENCE_PER_DAMAGE)} per point of damage`,
-      hint: `${tree.experience_source} (A kill adds ${formatNumber(SKILL_EXPERIENCE_KILL_BONUS_FRACTION * 100)}% of the mob's health.)`,
+      // The tree's own sentence already tells of the kill bonus
+      hint: tree.experience_source,
     },
     player_healing: {
       label: "Trained by",

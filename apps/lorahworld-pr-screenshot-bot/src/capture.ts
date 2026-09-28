@@ -352,7 +352,8 @@ async function selectOrCreateCharacter(
   } else {
     log(`creating character '${characterName}'...`);
     await createNameInput.fill(characterName);
-    await page.getByRole("button", { name: "Create" }).click();
+    // Exact: the page's empty state also offers "Create your first character".
+    await page.getByRole("button", { name: "Create", exact: true }).click();
   }
 
   // Selecting (or creating, which auto-selects) marks the character's row.

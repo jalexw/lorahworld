@@ -43,15 +43,39 @@ export const MANA_REGEN_PER_SECOND = 8 as const satisfies number;
 // their height — see `getPlayerHitboxRadius` / `getPlayerHitboxCenterHeight`
 // in character-metrics.ts.
 
-/** Mob population cap per world. */
-export const MAX_MOBS_PER_WORLD = 10 as const satisfies number;
+/**
+ * Hostile mob population cap per world (a structure's garrison counts
+ * towards it, like any other monster).
+ */
+export const MAX_HOSTILE_MOBS_PER_WORLD = 10 as const satisfies number;
+
+/**
+ * Passive mob (animal) population cap per world. Kept apart from the
+ * monsters' cap, so the day's deer never crowd the night's monsters out of
+ * the world (or the other way round).
+ */
+export const MAX_PASSIVE_MOBS_PER_WORLD = 6 as const satisfies number;
 
 /** How often the world tries to spawn a mob (when below the cap). */
 export const MOB_SPAWN_INTERVAL_SECONDS = 4 as const satisfies number;
 
-/** Mobs spawn in a ring around a random living player. */
-export const MOB_SPAWN_MIN_RADIUS = 10 as const satisfies number;
-export const MOB_SPAWN_MAX_RADIUS = 22 as const satisfies number;
+/**
+ * Mobs spawn in a ring around a random living player — and never nearer
+ * than the inner radius to *any* living player. The inner radius sits
+ * beyond every ambient mob's aggro radius, so a fresh spawn wanders into
+ * view rather than charging out of thin air at your side; the outer one
+ * stays inside the default render distance (5 chunks of 10 units) and well
+ * short of `MOB_DESPAWN_DISTANCE`.
+ */
+export const MOB_SPAWN_MIN_RADIUS = 24 as const satisfies number;
+export const MOB_SPAWN_MAX_RADIUS = 40 as const satisfies number;
+
+/**
+ * How many spots in the ring a spawn attempt tries before giving up (a spot
+ * too close to another player is skipped), so crowded servers do not stall
+ * spawning altogether.
+ */
+export const MOB_SPAWN_PLACEMENT_ATTEMPTS = 8 as const satisfies number;
 
 /**
  * A mob farther than this (horizontally) from every player in the world is
@@ -73,6 +97,23 @@ export const MOB_DESPAWN_DISTANCE = 72 as const satisfies number;
  * `MOB_DESPAWN_DISTANCE` resets the timer.
  */
 export const MOB_DESPAWN_AFTER_SECONDS = 30 as const satisfies number;
+
+/**
+ * By daylight, a creature of the dark (a mob that only spawns in darkness,
+ * not a structure's guard) this far from every player counts as distant —
+ * the daytime counterpart of `MOB_DESPAWN_DISTANCE` — so the night's
+ * monsters melt away at dawn once nobody is fighting them, rather than
+ * roaming the countryside all day. Anything chasing a player is inside its
+ * aggro radius, well within this, so a fight in progress is never cut short.
+ */
+export const MOB_DAYLIGHT_DESPAWN_DISTANCE =
+  MOB_SPAWN_MIN_RADIUS satisfies number;
+
+/**
+ * How long a passive mob (an animal) runs from whatever hurt it before it
+ * calms down and goes back to grazing. Another hit starts it over.
+ */
+export const MOB_FLEE_SECONDS = 4 as const satisfies number;
 
 /** Wandering mobs pick a new heading every so often (random in this range). */
 export const MOB_WANDER_CHANGE_MIN_SECONDS = 2 as const satisfies number;

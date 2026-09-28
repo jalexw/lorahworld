@@ -17,6 +17,10 @@ import {
   type TPersistedBlockEdit,
 } from "@lorahworld/common/Blocks";
 import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
+import {
+  getWorldDayLengthMs,
+  getWorldTimeOfDayPhase,
+} from "@lorahworld/common/WorldTime";
 import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
@@ -53,6 +57,14 @@ function gameTick({
     config: server_config,
     logger,
   });
+  // How far through its day the world's clock reads (the same world time the
+  // tick's timeSync announces), so the simulation knows how dark it is
+  stateBuilder.setDaylightCycle(
+    getWorldTimeOfDayPhase(
+      Math.max(0, startTickRealWorldTime - world_time_epoch_ms),
+      getWorldDayLengthMs(server_config),
+    ),
+  );
 
   /**
    * Process inputs/events from players to modify how they will act this tick

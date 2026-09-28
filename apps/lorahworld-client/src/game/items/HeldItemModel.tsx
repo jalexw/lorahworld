@@ -11,6 +11,7 @@ import EarthStaffModel from "./EarthStaffModel";
 import HealingStaffModel from "./HealingStaffModel";
 import BlockItemModel from "./BlockItemModel";
 import BerriesModel from "./BerriesModel";
+import MeatModel from "./MeatModel";
 import WearableItemModel from "./WearableItemModel";
 import BowModel from "./bow/BowModel";
 import ArrowItemModel from "./arrow/ArrowItemModel";
@@ -72,6 +73,7 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   fern: () => <BlockItemModel block_type="FERN" />,
   mushroom: () => <BlockItemModel block_type="MUSHROOM" />,
   berries: BerriesModel,
+  meat: MeatModel,
   // Clothing in the hand: a hat shrunk to hand size, a folded bundle for the rest
   cloth_shirt: () => <WearableItemModel item_type_id="cloth_shirt" />,
   cloth_pants: () => <WearableItemModel item_type_id="cloth_pants" />,

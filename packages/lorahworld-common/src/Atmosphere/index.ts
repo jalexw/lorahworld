@@ -57,3 +57,10 @@ export {
   type IResolvedAtmosphereLook,
   type IResolveAtmosphereLookOpts,
 } from "./atmosphere-look";
+
+export {
+  DARKNESS_LIGHT_LEVEL,
+  getWorldLightLevel,
+  isWorldDark,
+  type IWorldLightSource,
+} from "./world-light";

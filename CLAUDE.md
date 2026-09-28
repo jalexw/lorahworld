@@ -94,7 +94,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | `game-server` | Server runtime: world workers and `WorldManager`, the game loop and post-tick broadcast, per-player rooms, persistence queue, database tables and queries, auth / game-server-password middleware, HTTP healthcheck routes. |
 | `terrain` | Terrain schemas and geometry, chunk terrain generators (`biome_v1` default, with its procedural tree variants and boulders), `TerrainMap`, chunk streaming and render distance, procedural textures, and the deterministic test worlds. |
 | `voxel-blocks` | The block registry, block collision and raycasting, place/break wire flow and validation, client instanced rendering, and optimistic edits. |
-| `combat-and-mobs` | Melee, spells and projectiles, mana, mob AI and spawning, the combat log, and the client's combat rendering. |
+| `combat-and-mobs` | Melee, spells and projectiles, mana, mobs — hostile monsters and passive animals — with their AI and light-driven spawning (monsters in the dark, animals by day), the combat log, and the client's combat rendering. |
 | `inventory-and-items` | Item types and use actions, the server-authoritative inventory, dropped items, the hotbar and inventory menu, held item models and the equip swap animation, and the equipment system (wearable items, equipment slots, the starter outfit, dressing the rig). |
 | `player-stats` | The stat block, stat modifier formulas, and adding a stat or magic school. |
 | `archery` | Bows and consumable arrows, the server-timed draw and release, arrows arcing under gravity and dropping back as pickups, goblin loot, and the bow's client side (models, upper-body draw/release clips, first-person aim, charge ring). |

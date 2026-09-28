@@ -11,7 +11,14 @@ description: Lorahworld's multi-world and admin features — per-world clocks an
 world's epoch" into a daylight cycle phase (0 sunrise, 0.25 noon, 0.5 sunset,
 0.75 midnight), broadcast every tick in `timeSync` and rendered by the
 client's `game/world/atmosphere/WorldAtmosphere.tsx` (see "Atmosphere &
-weather" below). `WorldDefinition.ts` is the world row shape (id, name,
+weather" below). The server's `game-tick.ts` also stamps that phase onto
+the game state each tick (`state.daylight_cycle`, via the builder's
+`setDaylightCycle`) before simulating, and `Atmosphere/world-light.ts`
+(`getWorldLightLevel` / `isWorldDark`) folds it with the atmosphere (a
+cavern is always dark) and the weather's light multiplier into one light
+level — what the mob spawner reads to put monsters out in the dark and
+animals by day (see `combat-and-mobs`). A state with no phase counts as
+night. `WorldDefinition.ts` is the world row shape (id, name,
 terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
 `mob_despawning`, `inventory_on_death`, `ground_friction`, `air_friction`,
 `atmosphere`).
@@ -110,7 +117,8 @@ running worker (`WorldManager.setWorldMobSpawning` → `setMobSpawning`
 worker message → `GameLoop.setMobSpawning` → the discrete action queue as a
 `TAdminWorldCommand` → `process-inputs.ts` → `applySetMobSpawning` →
 `GameState/simulation/apply-set-mob-spawning.ts`). Inside the tick,
-`peaceful` also **clears every mob in the world**, logging each as a
+`peaceful` also **clears every mob in the world** (animals included —
+peaceful spawns nothing at all), logging each as a
 `mobDespawned` with reason `despawned` (clients drop them with no death
 effect), and either setting resets the spawn timer so a world turned back
 to `standard` starts its interval fresh. The ack lists the worlds written

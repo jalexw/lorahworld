@@ -13,6 +13,12 @@ import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
 import type { AnnounceMobDespawnedEvent } from "@lorahworld/common/SocketEvents";
 import type { TGameTickInput } from "./TGameTickInput";
+import {
+  getWorldDayLengthMs,
+  MIDNIGHT_PHASE,
+  NOON_PHASE,
+} from "@lorahworld/common/WorldTime";
+import { isWorldDark } from "@lorahworld/common/Atmosphere";
 
 const server_config = ServerConfigLoader.load();
 
@@ -39,6 +45,7 @@ function slimeAt(position: [number, number, number]): ServerMobState {
 function tick(
   state: ILorahworldServerGameState,
   inputs: readonly TGameTickInput[] = [],
+  world_time_epoch_ms: number = Date.now(),
 ): {
   state: ILorahworldServerGameState;
   despawns: AnnounceMobDespawnedEvent[];
@@ -49,7 +56,7 @@ function tick(
     inputs,
     server_config,
     world_id: DEFAULT_WORLD_ID,
-    world_time_epoch_ms: Date.now(),
+    world_time_epoch_ms,
     broadcaster: createNoOpGameTickStateBroadcaster({
       mobDespawned: (e) => despawns.push(e),
     }),
@@ -98,5 +105,22 @@ describe("Game tick admin setMobSpawning", () => {
     expect(state.mob_spawning).toBe("standard");
     expect(Object.keys(state.mobs)).toEqual([mob.mob_id]);
     expect(despawns).toHaveLength(0);
+  });
+});
+
+describe("Game tick world light", () => {
+  /** The clock epoch that puts the world at `phase` right now. */
+  const epochForPhase = (phase: number): number =>
+    Date.now() - phase * getWorldDayLengthMs(server_config);
+
+  test("each tick stamps the world's time of day off its clock, so the simulation knows when it is dark", () => {
+    const initial = createDefaultGameState(DEFAULT_WORLD_ID);
+    const noon = tick(initial, [], epochForPhase(NOON_PHASE)).state;
+    expect(noon.daylight_cycle).toBeCloseTo(NOON_PHASE, 2);
+    expect(isWorldDark(noon)).toBeFalse();
+
+    const midnight = tick(noon, [], epochForPhase(MIDNIGHT_PHASE)).state;
+    expect(midnight.daylight_cycle).toBeCloseTo(MIDNIGHT_PHASE, 2);
+    expect(isWorldDark(midnight)).toBeTrue();
   });
 });

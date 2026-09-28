@@ -23,7 +23,8 @@
  * clothes (grouped in `clothing-item-types.ts`): the cloth shirt, pants
  * and shoes every character starts in, dyed their default colours, the
  * leather tunic, and the straw and wizard's hats — and the sword
- * (grouped in `weapon-item-types.ts`).
+ * (grouped in `weapon-item-types.ts`) — and meat, the food the world's
+ * animals (deer, rabbits) drop when hunted.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -82,6 +83,7 @@ export const itemTypeIds = [
   "longbow",
   "arrow",
   "iron_sword",
+  "meat",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

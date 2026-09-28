@@ -1,16 +1,40 @@
 import type { ServerMobState } from "@/Combat/ServerMobState";
+import { getMobTypeDefinition } from "@/Combat/MobType";
 import {
+  MOB_DAYLIGHT_DESPAWN_DISTANCE,
   MOB_DESPAWN_DISTANCE,
   MOB_DESPAWN_AFTER_SECONDS,
   secondsToTicks,
 } from "@/Combat/combat-constants";
+import { isWorldDark } from "@/Atmosphere/world-light";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 
 /**
+ * How far from every player a mob must be to count as distant: the usual
+ * `MOB_DESPAWN_DISTANCE`, except that by daylight a creature of the dark (a
+ * type that only spawns in darkness) that is not a structure's guard counts
+ * as distant from `MOB_DAYLIGHT_DESPAWN_DISTANCE` — so the night's monsters
+ * melt away at dawn once nobody is fighting them.
+ */
+export function getMobDespawnDistance(
+  mob: ServerMobState,
+  is_dark: boolean,
+): number {
+  if (
+    !is_dark &&
+    !mob.home_position &&
+    getMobTypeDefinition(mob.mob_type_id).spawns_in === "darkness"
+  ) {
+    return MOB_DAYLIGHT_DESPAWN_DISTANCE;
+  }
+  return MOB_DESPAWN_DISTANCE;
+}
+
+/**
  * Whether any player in the world (alive or waiting to respawn) stands
- * within `MOB_DESPAWN_DISTANCE` of the mob, measured horizontally so a mob
- * on a cliff above its player still counts as near.
+ * within `distance` of the mob, measured horizontally so a mob on a cliff
+ * above its player still counts as near.
  *
  * Dead players count on purpose: a lone player who dies should find the
  * field they were fighting on still populated when they respawn a few
@@ -19,6 +43,7 @@ import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 function isAnyPlayerNear(
   state: ILorahworldServerGameState,
   mob: ServerMobState,
+  distance_limit: number,
 ): boolean {
   for (const uid of state.users) {
     const playerMovement = state.player_positions[uid];
@@ -29,7 +54,7 @@ function isAnyPlayerNear(
       playerMovement.position[0] - mob.position[0],
       playerMovement.position[2] - mob.position[2],
     );
-    if (distance <= MOB_DESPAWN_DISTANCE) {
+    if (distance <= distance_limit) {
       return true;
     }
   }
@@ -46,7 +71,8 @@ function isAnyPlayerNear(
  * `MOB_DESPAWN_AFTER_SECONDS` is removed with a `despawned` combat log
  * entry (so clients drop it without a death effect) — never instantly, so
  * a player briefly sprinting out of range does not watch their chaser blink
- * out of existence.
+ * out of existence. By daylight the creatures of the dark count as distant
+ * much sooner (see {@link getMobDespawnDistance}).
  *
  * A world with no players in it at all counts every mob as distant, so an
  * emptied world drains its mobs on the same timer.
@@ -76,12 +102,14 @@ export function despawnDistantMobs(opts: ICombatSimulationOpts): void {
     MOB_DESPAWN_AFTER_SECONDS,
     config.tickrate,
   );
+  const is_dark: boolean = isWorldDark(state);
   for (const mob_id of mobIds) {
     const mob = state.mobs[mob_id];
     if (!mob) {
       continue;
     }
-    if (isAnyPlayerNear(state, mob)) {
+    const despawnDistance: number = getMobDespawnDistance(mob, is_dark);
+    if (isAnyPlayerNear(state, mob, despawnDistance)) {
       delete mob.far_from_players_since_tick;
       continue;
     }
@@ -105,7 +133,7 @@ export function despawnDistantMobs(opts: ICombatSimulationOpts): void {
         `Despawned ${mob.mob_type_id} '${mob_id}' at ` +
           `(${mob.position[0].toFixed(2)},${mob.position[1].toFixed(2)},` +
           `${mob.position[2].toFixed(2)}): no player within ` +
-          `${MOB_DESPAWN_DISTANCE} units for ${MOB_DESPAWN_AFTER_SECONDS}s`,
+          `${despawnDistance} units for ${MOB_DESPAWN_AFTER_SECONDS}s`,
       );
     }
   }

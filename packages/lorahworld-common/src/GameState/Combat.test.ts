@@ -10,10 +10,13 @@ import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
 import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import { DefaultCharacterAppearance } from "@/player";
+import { MIDNIGHT_PHASE } from "@/WorldTime";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import {
   MANA_REGEN_PER_SECOND,
-  MAX_MOBS_PER_WORLD,
+  MAX_HOSTILE_MOBS_PER_WORLD,
+  MOB_SPAWN_MAX_RADIUS,
+  MOB_SPAWN_MIN_RADIUS,
   MELEE_ATTACK_DAMAGE,
   MOB_DESPAWN_AFTER_SECONDS,
   MOB_DESPAWN_DISTANCE,
@@ -925,10 +928,11 @@ describe("Mana regeneration", () => {
 });
 
 describe("Mob spawning", () => {
-  test("mobs spawn on the spawn interval near a living player, up to the cap", () => {
+  test("at night, monsters spawn on the spawn interval in a ring around a living player, up to the cap", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
     const state = builder.exportState();
+    state.daylight_cycle = MIDNIGHT_PHASE;
 
     // First call only schedules the next spawn attempt
     builder.maybeSpawnMobs();
@@ -941,20 +945,26 @@ describe("Mob spawning", () => {
     expect(Object.keys(state.mobs)).toHaveLength(1);
     const mob = Object.values(state.mobs)[0]!;
     const distance = Math.hypot(mob.position[0], mob.position[2]);
-    expect(distance).toBeGreaterThan(1);
+    expect(distance).toBeGreaterThanOrEqual(MOB_SPAWN_MIN_RADIUS);
+    expect(distance).toBeLessThanOrEqual(MOB_SPAWN_MAX_RADIUS);
+    expect(getMobTypeDefinition(mob.mob_type_id).temperament).toBe("hostile");
     expect(mob.health).toBe(
       getMobTypeDefinition(mob.mob_type_id).max_health,
     );
     expect(isValidGameState(state)).toBeTrue();
 
     // At the cap, spawn attempts do nothing
-    for (let extra = Object.keys(state.mobs).length; extra < MAX_MOBS_PER_WORLD; extra++) {
+    for (
+      let extra = Object.keys(state.mobs).length;
+      extra < MAX_HOSTILE_MOBS_PER_WORLD;
+      extra++
+    ) {
       const filler = slimeAt([50 + extra, 0, 50]);
       state.mobs[filler.mob_id] = filler;
     }
     state.server_tick = state.next_mob_spawn_tick!;
     builder.maybeSpawnMobs();
-    expect(Object.keys(state.mobs)).toHaveLength(MAX_MOBS_PER_WORLD);
+    expect(Object.keys(state.mobs)).toHaveLength(MAX_HOSTILE_MOBS_PER_WORLD);
   });
 
   test("no mobs ever spawn in a peaceful world, even with living players", () => {
@@ -1176,7 +1186,7 @@ describe("Distant mob despawning", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
     const state = builder.exportState();
-    for (let index = 0; index < MAX_MOBS_PER_WORLD; index++) {
+    for (let index = 0; index < MAX_HOSTILE_MOBS_PER_WORLD; index++) {
       const filler = slimeAt([MOB_DESPAWN_DISTANCE + 10 + index, 0, 0]);
       state.mobs[filler.mob_id] = filler;
     }

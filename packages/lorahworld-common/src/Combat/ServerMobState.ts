@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mobTypeIds } from "./MobType";
+import { createCombatEntityRefSchema } from "./CombatEntityRef";
 
 /**
  * One live mob in the server game state. Max health and other stats are not
@@ -22,6 +23,26 @@ export const serverMobStateSchema = z
     wander_yaw: z.number(),
     /** Server tick at which a wandering mob picks a new heading. */
     next_wander_tick: z.number().nonnegative().int(),
+    /**
+     * Set while a wandering mob stands still for this stretch instead of
+     * walking its heading (an animal stopping to graze; see the type's
+     * `wander_idle_chance`). Re-rolled with the heading.
+     */
+    wander_idle: z.literal(true).optional(),
+    /**
+     * Set while a passive mob (an animal) is running from whatever hurt it:
+     * who that was, where they were last seen (it runs from there should
+     * they vanish), and the tick the latest hit landed — it calms down
+     * `MOB_FLEE_SECONDS` after that.
+     */
+    fleeing: z
+      .object({
+        from: createCombatEntityRefSchema(z),
+        from_position: z.tuple([z.number(), z.number(), z.number()]),
+        since_tick: z.number().nonnegative().int(),
+      })
+      .strict()
+      .optional(),
     /**
      * Server tick since which this mob has continuously been farther than
      * `MOB_DESPAWN_DISTANCE` from every player. Absent while a player is

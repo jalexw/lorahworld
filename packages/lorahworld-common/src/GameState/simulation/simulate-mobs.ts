@@ -3,24 +3,15 @@ import {
   type MobTypeDefinition,
 } from "@/Combat/MobType";
 import type { ServerMobState } from "@/Combat/ServerMobState";
-import {
-  MOB_WANDER_CHANGE_MIN_SECONDS,
-  MOB_WANDER_CHANGE_MAX_SECONDS,
-  secondsToTicks,
-} from "@/Combat/combat-constants";
-import { STRUCTURE_GUARD_LEASH_RADIUS } from "@/Structures/structure-constants";
+import { secondsToTicks } from "@/Combat/combat-constants";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { groundSamplerForGameState } from "../ground-sampler";
 import { damagePlayer } from "./apply-damage";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { horizontalDistance, moveAlongTerrain, yawTowards } from "./mob-movement";
 import { launchMobProjectile } from "./mob-ranged-attack";
-
-/** Where a mob wants to go this tick, and how fast. */
-interface IMobIntent {
-  yaw: number | null;
-  speed: number;
-}
+import { wander, type IMobIntent } from "./mob-wander";
+import { getMobFleeHeading } from "./mob-fleeing";
 
 /** The nearest living player inside the mob's aggro radius, if any. */
 function findAggroTarget(
@@ -96,44 +87,40 @@ function engageTarget(
 }
 
 /**
- * Wander aimlessly, re-rolling the heading every few seconds — except that
- * a structure's guard that has strayed past its leash heads home instead.
+ * What a mob does this tick. A hostile mob chases the nearest living player
+ * inside its aggro radius (see {@link engageTarget}) or wanders; a passive
+ * one (an animal) runs from whatever last hurt it until it calms down, and
+ * otherwise wanders — grazing now and then — paying players no mind.
  */
-function wander(
+function decideMobIntent(
   opts: ICombatSimulationOpts,
   mob: ServerMobState,
   definition: MobTypeDefinition,
 ): IMobIntent {
-  const { config, state } = opts;
-  const server_tick: number = state.server_tick;
-  delete mob.target_uid;
-  if (server_tick >= mob.next_wander_tick) {
-    mob.wander_yaw = Math.random() * Math.PI * 2;
-    const wanderSeconds: number =
-      MOB_WANDER_CHANGE_MIN_SECONDS +
-      Math.random() *
-        (MOB_WANDER_CHANGE_MAX_SECONDS - MOB_WANDER_CHANGE_MIN_SECONDS);
-    mob.next_wander_tick =
-      server_tick + secondsToTicks(wanderSeconds, config.tickrate);
+  if (definition.temperament === "passive") {
+    delete mob.target_uid;
+    const fleeYaw: number | null = getMobFleeHeading(opts, mob);
+    if (fleeYaw !== null) {
+      mob.facing_yaw = fleeYaw;
+      return { yaw: fleeYaw, speed: definition.move_speed };
+    }
+    return wander(opts, mob, definition);
   }
-  if (
-    mob.home_position &&
-    horizontalDistance(mob.position, mob.home_position) > STRUCTURE_GUARD_LEASH_RADIUS
-  ) {
-    mob.wander_yaw = yawTowards(mob.position, mob.home_position);
-  }
-  mob.facing_yaw = mob.wander_yaw;
-  return { yaw: mob.wander_yaw, speed: definition.wander_speed };
+  const target = findAggroTarget(opts, mob, definition);
+  return target
+    ? engageTarget(opts, mob, definition, target)
+    : wander(opts, mob, definition);
 }
 
 /**
- * Advance every mob one tick of AI: chase the nearest living player inside
- * the mob type's aggro radius and attack them once in range (on the type's
- * attack cooldown) — a melee swing, or for ranged mobs a projectile — or
- * wander aimlessly when nobody is close, re-rolling the heading every few
- * seconds (a structure's guard never wanders far from its post). Mobs walk
- * on the terrain and are blocked by anything taller than a player could
- * step up.
+ * Advance every mob one tick of AI: a hostile mob chases the nearest living
+ * player inside its type's aggro radius and attacks them once in range (on
+ * the type's attack cooldown) — a melee swing, or for ranged mobs a
+ * projectile — or wanders aimlessly when nobody is close, re-rolling the
+ * heading every few seconds (a structure's guard never wanders far from its
+ * post); a passive mob wanders and grazes, and bolts from whatever hurts it.
+ * Mobs walk on the terrain and are blocked by anything taller than a player
+ * could step up.
  */
 export function simulateMobs(opts: ICombatSimulationOpts): void {
   const { state, config } = opts;
@@ -153,10 +140,7 @@ export function simulateMobs(opts: ICombatSimulationOpts): void {
       continue;
     }
     const definition: MobTypeDefinition = getMobTypeDefinition(mob.mob_type_id);
-    const target = findAggroTarget(opts, mob, definition);
-    const intent: IMobIntent = target
-      ? engageTarget(opts, mob, definition, target)
-      : wander(opts, mob, definition);
+    const intent: IMobIntent = decideMobIntent(opts, mob, definition);
 
     const previous: [number, number, number] = mob.position;
     let next: [number, number, number];

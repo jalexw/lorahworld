@@ -91,6 +91,8 @@ export interface IGameStateBuilder {
   maybeSpawnMobs(): void;
   /** One tick of weather: roll the current spell forward on the atmosphere's schedule. */
   advanceWeather(): void;
+  /** Stamp the world's time-of-day phase, read off its clock, onto the state. */
+  setDaylightCycle(daylight_cycle: number): void;
   /** Admin `/weather`: switch the world's weather, if its atmosphere allows it. */
   applySetWeather(command: ISetWeatherCommand): TSetWeatherResult;
   /**

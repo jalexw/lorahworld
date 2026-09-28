@@ -5,6 +5,8 @@ import SlimeModel from "./SlimeModel";
 import ImpModel from "./ImpModel";
 import GoblinModel, { GOBLIN_HEALTH_BAR_HEIGHT } from "./GoblinModel";
 import EvilWizardModel, { EVIL_WIZARD_HEALTH_BAR_HEIGHT } from "./EvilWizardModel";
+import DeerModel from "./DeerModel";
+import RabbitModel from "./RabbitModel";
 
 /** How a mob type is drawn, and how tall the thing drawn is. */
 export interface MobModelRegistryEntry {
@@ -27,6 +29,9 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
     Model: EvilWizardModel,
     health_bar_height: EVIL_WIZARD_HEALTH_BAR_HEIGHT,
   },
+  // The animals: clear of the deer's antler tips and the rabbit's ears
+  deer: { Model: DeerModel, health_bar_height: 2.1 },
+  rabbit: { Model: RabbitModel, health_bar_height: 0.85 },
 };
 
 export function getMobModel(mob_type_id: MobTypeId): MobModelRegistryEntry {

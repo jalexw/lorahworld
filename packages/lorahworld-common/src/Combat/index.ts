@@ -6,12 +6,16 @@ export {
   MELEE_ATTACK_COOLDOWN_SECONDS,
   SPELL_CAST_FORWARD_OFFSET,
   MANA_REGEN_PER_SECOND,
-  MAX_MOBS_PER_WORLD,
+  MAX_HOSTILE_MOBS_PER_WORLD,
+  MAX_PASSIVE_MOBS_PER_WORLD,
   MOB_SPAWN_INTERVAL_SECONDS,
   MOB_SPAWN_MIN_RADIUS,
   MOB_SPAWN_MAX_RADIUS,
+  MOB_SPAWN_PLACEMENT_ATTEMPTS,
   MOB_DESPAWN_DISTANCE,
   MOB_DESPAWN_AFTER_SECONDS,
+  MOB_DAYLIGHT_DESPAWN_DISTANCE,
+  MOB_FLEE_SECONDS,
   MOB_WANDER_CHANGE_MIN_SECONDS,
   MOB_WANDER_CHANGE_MAX_SECONDS,
   secondsToTicks,
@@ -27,6 +31,8 @@ export type { THeightScaledAppearance } from "./character-metrics";
 export {
   mobTypeIds,
   isMobTypeId,
+  mobTemperaments,
+  mobSpawnLights,
   MOB_TYPES,
   getMobTypeDefinition,
   listMobTypeDefinitions,
@@ -40,8 +46,22 @@ export {
 export type {
   MobTypeId,
   MobTypeDefinition,
+  MobTemperament,
+  MobSpawnLight,
   IMobRangedAttack,
 } from "./MobType";
+export {
+  DEER_MEAT_DROP_RANGE,
+  RABBIT_MEAT_DROP_CHANCE,
+} from "./animal-mob-types";
+export {
+  MOB_POPULATION_CAPS,
+  getMobSpawnLight,
+  listAmbientSpawnPool,
+  getMobSpawnShare,
+  pickWeightedMobType,
+  countMobsByTemperament,
+} from "./mob-spawn-pool";
 
 export { GOBLIN_APPEARANCE } from "./goblin-appearance";
 export { EVIL_WIZARD_APPEARANCE } from "./evil-wizard-appearance";

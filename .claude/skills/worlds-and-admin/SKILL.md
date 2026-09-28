@@ -287,17 +287,51 @@ settles the promise, or answers `timed_out` / `world_unavailable`). The loop
 answers with failure *codes* (`dead`, `not_spawned`, `inventory_full`, …) and
 the controller phrases them.
 
-## Chat in the lobby
+## The lobby pages, the characters page and the first-join welcome
 
 The lobby pages (`app/(authenticated)/game/(dashboard)/`) share the
 `@schemavaults/ui` `DashboardLayout`: `game-dashboard/GameDashboardLayout.tsx`
-builds the sidebar from `game-dashboard-sidebar-items.ts` (Lobby, Character
-Editor, Wiki, and an `adminOnly` "Admin" group holding the worlds page that
-is left out for non-admins — the layout only colours such a group, it does
-not hide it), puts `LeaveServerSidebarFooter` in the footer and the server
-chat in the top bar. The chat itself is `components/game-server-chat/`: a
-`GameServerChatPanel` on the lobby page and inside the top bar's
-`GameServerChatSheet` (with an unread badge). It reads the same
+builds the sidebar from `game-dashboard-sidebar-items.ts` (Lobby, Characters,
+Character Editor, Wiki, and an `adminOnly` "Admin" group holding the worlds
+page that is left out for non-admins — the layout only colours such a group,
+it does not hide it), puts `LeaveServerSidebarFooter` in the footer and the
+server chat in the top bar.
+
+- **Lobby** (`lobby/`): server name, the selected character with the "Join
+  game" button (`SelectedCharacterCard.tsx`, linking to the characters page
+  to change it), the players-online list and the chat panel. On arrival
+  `GameLobbyView` waits for `myCharacters` and, per the pure
+  `lobby-entry.ts` (`resolveLobbyEntry`), a player who owns **no**
+  characters is `router.replace`d to the welcome flow.
+- **Characters** (`characters/`, `/game/characters`): `CharacterSelect`
+  lists the player's characters with headshots (click a row's button — named
+  after the character alone — to select; the selected row gets Edit
+  Appearance / Play), `CreateCharacterForm` (from the editor's saved draft),
+  `DeleteCharacterButton`, and an empty state pointing at the welcome flow.
+  `/game/play` with nothing selected redirects here.
+- **First-join welcome** (`game/welcome/`, `/game/welcome`): fullscreen,
+  *outside* the dashboard group but under `/game` so the socket survives. A
+  pure reducer, `first-join-flow.ts` (`firstJoinFlowReducer`,
+  `validateCharacterName` off the shared name schema, `FIRST_JOIN_STEPS`),
+  drives three steps: name (`CharacterNameStep`), look
+  (`CharacterLookStep`: the editor's `CHARACTER_APPEARANCE_PRESETS` plus a
+  re-rollable `randomCharacterAppearance` card, previewed as a large
+  headshot) and confirm (`ConfirmCharacterStep` →
+  `useCreateFirstCharacter`, which sends `createCharacter`, selects the
+  acknowledged character, saves its look as the editor draft and pushes
+  `/game/play`; a `characterActionRejected` — the name is taken — dispatches
+  `nameRejected`, back to the name step with the reason). A player who
+  already has characters can visit it too ("Back to your characters").
+
+### Chat in the lobby
+
+The chat itself is `components/game-server-chat/`: a `GameServerChatPanel`
+on the lobby page and inside the top bar's `GameServerChatSheet` (with an
+unread badge — `resolveUnreadChatBadgeCount`). The top bar passes the sheet
+`chatVisibleOnPage` from `game-dashboard/inline-server-chat-pages.ts`
+(`pageShowsServerChatInline(pathname)`, the lobby), so no unread count piles
+up while the chat panel is already on screen, and nothing read there carries
+over as unread to the other pages. It reads the same
 `stores/useChatStore` as the in-game overlay because
 `useHandleChatMessageEvent` is mounted for the whole connection
 (`GameServerChatWatcher` in the `/game` layout). Typed lines go through

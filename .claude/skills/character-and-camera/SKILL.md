@@ -404,8 +404,14 @@ the orbit pivot (and the viewport centre) follows the height slider while the
 camera itself stays where the player orbited it.
 
 Characters themselves (create/select/delete, ownership,
-`playerJoin` sending only `character_id`) are handled by the lobby
-(`app/(authenticated)/game/(dashboard)/lobby/`) and the server's `characters/` store.
+`playerJoin` sending only `character_id`) are handled by the characters page
+(`app/(authenticated)/game/(dashboard)/characters/`: `CharacterSelect` lists
+them with headshots, `CreateCharacterForm` makes one from the editor's saved
+draft, `DeleteCharacterButton` confirms a deletion), the first-join welcome
+flow (`app/(authenticated)/game/welcome/`, see `worlds-and-admin`'s lobby
+section) and the server's `characters/` store. The lobby only shows the
+selected character (`lobby/SelectedCharacterCard.tsx`) with the way into the
+game.
 
 ## Adding an animation clip
 

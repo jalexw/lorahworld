@@ -1,7 +1,7 @@
 // capture.ts
 //
 // Drives a headless Chromium (Playwright) against a locally running
-// Lorahworld stack and captures screenshots of the game lobby, the spawn
+// Lorahworld stack and captures screenshots of the first-join welcome, the game lobby, the spawn
 // area, the overworld sky in each weather condition, a two-player
 // multiplayer shot, and the character editor. The stack must be running in
 // insecure dev mode (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client
@@ -313,22 +313,27 @@ function wirePageLogging(page: Page, label: string): void {
 }
 
 /**
- * Visit the lobby and make sure this session has a selected character: pick
- * it from "Your characters" when it already exists (a persistent database
- * across runs), otherwise create it. Creation auto-selects, and the selection
- * persists to localStorage so /game/play can be visited directly.
+ * Visit the characters page and make sure this session has a selected
+ * character: pick it from "Your characters" when it already exists (a
+ * persistent database across runs), otherwise create it. Creation
+ * auto-selects, and the selection persists to localStorage so /game/play can
+ * be visited directly.
+ *
+ * The characters page rather than the lobby: a player with no characters is
+ * redirected from the lobby into the guided welcome flow, and the characters
+ * page's plain create form is the faster, stabler way to seed the bot's one.
  */
 async function selectOrCreateCharacter(
   page: Page,
   characterName: string,
 ): Promise<void> {
-  log("navigating to the game lobby...");
-  await page.goto(`${CLIENT_URL}/game/lobby`, {
+  log("navigating to the characters page...");
+  await page.goto(`${CLIENT_URL}/game/characters`, {
     waitUntil: "domcontentloaded",
     timeout: PAGE_TIMEOUT_MS,
   });
-  // The lobby renders once the server announces its config over the socket;
-  // the create-character form renders once the character list resolves.
+  // The create-character form renders once the character list resolves over
+  // the socket.
   const createNameInput = page.locator("#new-character-name");
   await createNameInput.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   // The character from an earlier run (persistent database) arrives over the
@@ -350,14 +355,45 @@ async function selectOrCreateCharacter(
     await page.getByRole("button", { name: "Create" }).click();
   }
 
-  // Selecting (or creating, which auto-selects) enables the join button.
+  // Selecting (or creating, which auto-selects) marks the character's row.
   await page
-    .getByRole("link", { name: `Join game as ${characterName}` })
+    .getByRole("button", { name: characterName, exact: true, pressed: true })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+}
+
+/**
+ * The guided welcome a player gets the first time they join a server. On a
+ * fresh database the lobby would redirect the bot here by itself; visiting it
+ * directly captures the same first step whether or not the bot's character
+ * already exists from an earlier run.
+ */
+async function captureFirstJoinWelcome(page: Page): Promise<void> {
+  log("navigating to the first-join welcome flow...");
+  await page.goto(`${CLIENT_URL}/game/welcome`, {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT_MS,
+  });
+  // The name step renders immediately; the header fills in with the server's
+  // name once its config arrives over the socket.
+  await page
+    .locator("#first-join-character-name")
+    .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await page.waitForTimeout(UI_SETTLE_MS);
+  await screenshot(page, "first-join-welcome");
 }
 
 async function captureGameLobby(page: Page): Promise<void> {
   await selectOrCreateCharacter(page, CHARACTER_NAME);
+  log("navigating to the game lobby...");
+  await page.goto(`${CLIENT_URL}/game/lobby`, {
+    waitUntil: "domcontentloaded",
+    timeout: PAGE_TIMEOUT_MS,
+  });
+  // The lobby renders once the server announces its config over the socket
+  // and lists the bot's characters; the selected one enables the join button.
+  await page
+    .getByRole("link", { name: `Join game as ${CHARACTER_NAME}` })
+    .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page.waitForTimeout(UI_SETTLE_MS);
   await screenshot(page, "game-lobby");
 }
@@ -757,6 +793,7 @@ async function main(): Promise<void> {
     const page = await context.newPage();
     wirePageLogging(page, "capture");
 
+    await captureFirstJoinWelcome(page);
     await captureGameLobby(page);
     await captureCharacterEditor(page);
     await captureSpawnArea(page);

@@ -10,14 +10,22 @@ import {
   type DashboardSidebarItemGroupDefinition,
   type DashboardSidebarItemsAndGroupsDefinitions,
 } from "@schemavaults/ui";
-import { BookOpen, Globe, House, UserPen } from "lucide-react";
+import { BookOpen, Globe, House, UserPen, Users } from "lucide-react";
 
 export const LOBBY_SIDEBAR_ITEM: DashboardSidebarItemDefinition = {
   type: "dashboard-sidebar-item-definition",
   title: "Lobby",
   url: "/game/lobby",
   icon: House,
-  tooltip: "Players online, your characters, and the way into the game",
+  tooltip: "Players online, the server chat, and the way into the game",
+};
+
+export const CHARACTERS_SIDEBAR_ITEM: DashboardSidebarItemDefinition = {
+  type: "dashboard-sidebar-item-definition",
+  title: "Characters",
+  url: "/game/characters",
+  icon: Users,
+  tooltip: "Your characters: pick one to play as, create or delete one",
 };
 
 export const CHARACTER_EDITOR_SIDEBAR_ITEM: DashboardSidebarItemDefinition = {
@@ -25,7 +33,7 @@ export const CHARACTER_EDITOR_SIDEBAR_ITEM: DashboardSidebarItemDefinition = {
   title: "Character Editor",
   url: "/game/character-editor",
   icon: UserPen,
-  tooltip: "Edit the appearance of the character you selected in the lobby",
+  tooltip: "Edit the appearance of the character you selected on the characters page",
 };
 
 export const WIKI_SIDEBAR_ITEM: DashboardSidebarItemDefinition = {
@@ -56,6 +64,7 @@ export const ADMIN_SIDEBAR_GROUP: DashboardSidebarItemGroupDefinition = {
 export const ALL_GAME_DASHBOARD_SIDEBAR_ENTRIES: DashboardSidebarItemsAndGroupsDefinitions =
   [
     LOBBY_SIDEBAR_ITEM,
+    CHARACTERS_SIDEBAR_ITEM,
     CHARACTER_EDITOR_SIDEBAR_ITEM,
     WIKI_SIDEBAR_ITEM,
     ADMIN_SIDEBAR_GROUP,

@@ -15,6 +15,7 @@ describe("buildGameDashboardSidebarItems", () => {
     ).toHaveLength(0);
     expect(items.map((entry) => entry.title)).toEqual([
       "Lobby",
+      "Characters",
       "Character Editor",
       "Wiki",
     ]);
@@ -58,6 +59,9 @@ describe("isHrefOutsideGameLayout", () => {
 describe("resolveGameDashboardPageTitle", () => {
   test("titles each lobby page", () => {
     expect(resolveGameDashboardPageTitle("/game/lobby")).toBe("Lobby");
+    expect(resolveGameDashboardPageTitle("/game/characters")).toBe(
+      "Characters",
+    );
     expect(resolveGameDashboardPageTitle("/game/character-editor")).toBe(
       "Character Editor",
     );
@@ -73,6 +77,7 @@ describe("resolveGameDashboardPageTitle", () => {
 
   test("is null off the menu", () => {
     expect(resolveGameDashboardPageTitle("/game/play")).toBeNull();
+    expect(resolveGameDashboardPageTitle("/game/welcome")).toBeNull();
     expect(resolveGameDashboardPageTitle(null)).toBeNull();
   });
 });

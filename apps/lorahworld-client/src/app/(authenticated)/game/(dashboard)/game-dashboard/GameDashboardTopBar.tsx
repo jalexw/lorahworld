@@ -7,6 +7,7 @@ import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServer
 import useGameServerConfig from "@/hooks/useGameServerConfig";
 import { GameServerChatSheet } from "@/components/game-server-chat";
 import { resolveGameDashboardPageTitle } from "./game-dashboard-sidebar-items";
+import { pageShowsServerChatInline } from "./inline-server-chat-pages";
 
 // Both are declared at module scope so the layout sees a stable component
 // identity across renders (a component created inside the layout's render
@@ -30,8 +31,17 @@ export const GameDashboardTopBarTitle: CustomizableDashboardLayoutComponent =
     );
   };
 
-/** The top bar's buttons: the server chat, reachable from every lobby page. */
+/**
+ * The top bar's buttons: the server chat, reachable from every lobby page. On
+ * the lobby itself the chat panel is already on the page, so the button does
+ * not pile up unread notifications there.
+ */
 export const GameDashboardTopBarButtons: CustomizableDashboardLayoutComponent =
   function GameDashboardTopBarButtons(): ReactElement {
-    return <GameServerChatSheet />;
+    const pathname: string = usePathname();
+    return (
+      <GameServerChatSheet
+        chatVisibleOnPage={pageShowsServerChatInline(pathname)}
+      />
+    );
   };

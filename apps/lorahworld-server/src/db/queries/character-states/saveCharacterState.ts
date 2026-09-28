@@ -22,6 +22,7 @@ export default async function saveCharacterState(
   const columns = {
     inventory: JSON.stringify(state.inventory),
     stats: JSON.stringify(state.stats),
+    equipment: state.equipment ? JSON.stringify(state.equipment) : null,
     health: state.vitals?.health ?? null,
     mana: state.vitals?.mana ?? null,
     world_id: state.location?.world_id ?? null,

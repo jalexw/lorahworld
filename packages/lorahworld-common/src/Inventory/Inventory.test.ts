@@ -54,7 +54,11 @@ describe("createInventoryItem", () => {
     for (const item_type_id of itemTypeIds) {
       const definition = getItemTypeDefinition(item_type_id);
       expect(definition.max_stack_size).toBeGreaterThanOrEqual(1);
-      if (definition.use_action?.kind === "melee" || definition.use_action?.kind === "spell") {
+      if (
+        definition.use_action?.kind === "melee" ||
+        definition.use_action?.kind === "spell" ||
+        definition.use_action?.kind === "equip"
+      ) {
         expect(definition.max_stack_size).toBe(1);
       } else {
         expect(definition.max_stack_size).toBeGreaterThan(1);

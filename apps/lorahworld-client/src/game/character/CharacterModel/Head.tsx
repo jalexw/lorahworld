@@ -58,6 +58,12 @@ function Head({
   accessory,
 }: HeadProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+  // The rig style's own head size (a chibi build's big head) multiplies the
+  // appearance's head scale; everything in head space — the sphere, eyes,
+  // hair, hats — scales together, so styles authored for the classic head
+  // keep fitting
+  const rigHead = jointPositions.rig.head;
+  const totalHeadScale: number = rigHead.scale * headScale;
 
   const headPosition = jointPositions.head;
   const torsoOrigin = jointPositions.torsoBottom;
@@ -70,10 +76,10 @@ function Head({
   return (
     <group position={[socketOffset.x, socketOffset.y, socketOffset.z]}>
       <group name={BodyParts.head}>
-        <group scale={[headScale, headScale, headScale]}>
+        <group scale={[totalHeadScale, totalHeadScale, totalHeadScale]}>
           {/** Head */}
           <mesh>
-            <sphereGeometry args={[0.7, 16, 16]} />
+            <sphereGeometry args={[rigHead.radius, 16, 16]} />
             <meshStandardMaterial ref={headMaterialRef} color={skinColor} />
           </mesh>
 

@@ -39,3 +39,12 @@ export interface AnimationClipConfig<TName extends string = string> {
 }
 
 export type AnimationClipConfigLoader<TName extends string = string> = () => Promise<AnimationClipConfig<TName>>;
+
+/**
+ * Loads (or builds) a clip for one rig shape. Clips whose keyframes are
+ * pure rotations ignore the shape; clips with position tracks derive them
+ * from it.
+ */
+export type AnimationClipConfigLoaderForRig<TName extends string = string> = (
+  shape: import("@lorahworld/common/player").IPlayerModelShape,
+) => Promise<AnimationClipConfig<TName>>;

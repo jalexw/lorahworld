@@ -1,48 +1,73 @@
-import { SPELL_CAST_HEIGHT } from "@lorahworld/common/Combat";
+import {
+  getCharacterCrouchEyeDrop,
+  getCharacterEyeHeight,
+  getCharacterHeightScale,
+  getSpellCastHeight,
+  type TMeasuredAppearance,
+} from "@lorahworld/common/player";
 import { CAMERA_PITCH_LIMITS, CameraSettings } from "@/lib/CameraSettings";
 import Position from "@/lib/Position";
 
 /**
- * Eye level of the first-person camera above the character's feet, for the
- * classic rig (appearance height scale 1). The rig's head joint sits at y=2.2
- * with the eyes just above it (see PlayerModelShape), so this puts the camera
- * where the character's eyes are. The character model renders uniformly
- * scaled by the appearance's height scale, so the actual eye level is this
- * times that scale — `calculateCameraPosition` applies it.
+ * The body-anchored heights the camera is placed from, all derived from the
+ * character's rig (their appearance's rig style and body type) at their
+ * height — see `character-metrics.ts` in the common package. Nothing here
+ * is a hand-typed constant, so a retuned or chibi rig moves the camera with
+ * it.
  */
-export const FIRST_PERSON_EYE_HEIGHT = 2.3;
+export interface ICharacterCameraMetrics {
+  /**
+   * Eye level of the first-person camera above the character's feet: the
+   * rig's eye sockets, so the view originates where the character's eyes
+   * are drawn.
+   */
+  eyeHeight: number;
+  /**
+   * How far in front of the head centre the first-person camera sits, so
+   * the view originates at the character's face rather than inside their
+   * skull. Scales with the character's height like the eye level does.
+   */
+  forwardOffset: number;
+  /**
+   * How far the first-person camera drops while the player is crouching:
+   * what the crouch pose (bent legs, leaning torso) takes off the eyes'
+   * height, so the view sinks with the head instead of floating at
+   * standing height.
+   */
+  crouchEyeDrop: number;
+  /**
+   * Height above the character's feet that the third-person camera aims
+   * from — the origin of the ray the crosshair marks.
+   *
+   * This is deliberately the character's *spell cast height*: a cast leaves
+   * the body at exactly that height and flies along the same yaw/pitch, so
+   * anchoring the aim ray there makes it *the projectile's flight line*.
+   * The crosshair therefore sits on the path a fireball actually takes
+   * rather than near it, for short and tall characters alike.
+   */
+  aimHeight: number;
+}
 
 /**
- * How far in front of the head center the first-person camera sits, so the
- * view originates at the character's face rather than inside their skull.
- * Scales with the character's height like the eye level does — a scaled head
- * puts the face proportionally further out.
+ * How far in front of the head centre the first-person camera sits, for
+ * the classic rig at height 1 (see `ICharacterCameraMetrics.forwardOffset`).
  */
-export const FIRST_PERSON_FORWARD_OFFSET = 0.5;
+const FIRST_PERSON_FORWARD_OFFSET = 0.5;
 
-/**
- * How far the first-person camera drops while the player is crouching, at
- * height scale 1. The crouch animation folds the legs to lower the hips by
- * ~0.24 and leans the torso forward, which takes the character's eyes down by
- * about this much — so the view drops with the head instead of floating at
- * standing height. The animation plays inside the scaled rig, so the actual
- * drop scales with the character's height too.
- */
-export const FIRST_PERSON_CROUCH_EYE_DROP = 0.32;
+/** The camera metrics of a character, from their appearance. */
+export function getCharacterCameraMetrics(
+  appearance: TMeasuredAppearance,
+): ICharacterCameraMetrics {
+  return {
+    eyeHeight: getCharacterEyeHeight(appearance),
+    forwardOffset: FIRST_PERSON_FORWARD_OFFSET * getCharacterHeightScale(appearance),
+    crouchEyeDrop: getCharacterCrouchEyeDrop(appearance),
+    aimHeight: getSpellCastHeight(appearance),
+  };
+}
 
-/**
- * Height above the character's feet that the third-person camera aims from —
- * the origin of the ray the crosshair marks — at height scale 1.
- *
- * This is deliberately {@link SPELL_CAST_HEIGHT}: a cast leaves the caster's
- * body at exactly that height and flies along the same yaw/pitch, so anchoring
- * the aim ray there makes it *the projectile's flight line*. The crosshair
- * therefore sits on the path a fireball actually takes rather than near it.
- * Both scale identically with the character's appearance height (the server
- * derives its cast height the same way — see getSpellCastHeight), keeping the
- * crosshair on the flight line for short and tall characters alike.
- */
-export const THIRD_PERSON_AIM_HEIGHT = SPELL_CAST_HEIGHT;
+/** The classic rig's metrics: what a caller without an appearance gets. */
+const DEFAULT_CAMERA_METRICS: ICharacterCameraMetrics = getCharacterCameraMetrics(null);
 
 /**
  * How far along the aim ray the third-person camera converges — i.e. what
@@ -106,19 +131,18 @@ export interface CameraPlacement {
  * @param crouchFraction - how far into the crouch the player is, from 0
  *   (standing) to 1 (fully crouched). The caller eases this so the view sinks
  *   with the crouch animation instead of snapping down.
- * @param heightScale - the character's appearance height scale (see
- *   getCharacterHeightScale). Body-anchored heights — the first-person eye
- *   level and crouch drop, the third-person aim ray's origin — scale with it;
- *   the third-person camera's own distance/height/shoulder offset stay the
- *   player's absolute settings, and the ground-clearance floor stays about
- *   the ground.
+ * @param metrics - the character's body-anchored camera heights (see
+ *   getCharacterCameraMetrics): the first-person eye level and crouch drop,
+ *   the third-person aim ray's origin. The third-person camera's own
+ *   distance/height/shoulder offset stay the player's absolute settings,
+ *   and the ground-clearance floor stays about the ground.
  */
 function calculateCameraPosition(
   playerPosition: Position,
   orientation: CameraOrientation,
   settings: CameraSettings,
   crouchFraction: number = 0,
-  heightScale: number = 1,
+  metrics: ICharacterCameraMetrics = DEFAULT_CAMERA_METRICS,
 ): CameraPlacement {
   const { x, y, z } = playerPosition;
   const { yaw } = orientation;
@@ -137,9 +161,8 @@ function calculateCameraPosition(
   if (settings.mode === "first_person") {
     const crouched: number = Math.min(1, Math.max(0, crouchFraction));
     const eyeHeight: number =
-      (FIRST_PERSON_EYE_HEIGHT - FIRST_PERSON_CROUCH_EYE_DROP * crouched) *
-      heightScale;
-    const forwardOffset: number = FIRST_PERSON_FORWARD_OFFSET * heightScale;
+      metrics.eyeHeight - metrics.crouchEyeDrop * crouched;
+    const forwardOffset: number = metrics.forwardOffset;
     const position = new Position(
       x + Math.sin(yaw) * forwardOffset,
       y + eyeHeight,
@@ -157,7 +180,7 @@ function calculateCameraPosition(
 
   // The aim ray: where attacks leave the character, running along the look
   // direction. The crosshair marks the point on it at the convergence depth.
-  const aimOriginY: number = y + THIRD_PERSON_AIM_HEIGHT * heightScale;
+  const aimOriginY: number = y + metrics.aimHeight;
   const lookTarget = new Position(
     x + lookX * THIRD_PERSON_AIM_CONVERGENCE_DISTANCE,
     aimOriginY + lookY * THIRD_PERSON_AIM_CONVERGENCE_DISTANCE,

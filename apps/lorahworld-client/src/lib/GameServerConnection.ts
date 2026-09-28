@@ -10,6 +10,8 @@ import type {
   DeleteWorldResponse,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  EquipItemRequest,
+  UnequipItemRequest,
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
@@ -229,6 +231,18 @@ class GameServerConnection {
 
   public consumeInventoryItem(request: ConsumeInventoryItemRequest): void {
     this.io.emit("consumeInventoryItem", request);
+    return;
+  }
+
+  /** Wear the wearable in one of our inventory slots. */
+  public equipItem(request: EquipItemRequest): void {
+    this.io.emit("equipItem", request);
+    return;
+  }
+
+  /** Take a worn item off into our inventory. */
+  public unequipItem(request: UnequipItemRequest): void {
+    this.io.emit("unequipItem", request);
     return;
   }
 

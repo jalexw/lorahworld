@@ -7,6 +7,7 @@ import type {
 } from "@schemavaults/dbh";
 import type { InventoryState } from "@lorahworld/common/Inventory";
 import type { PlayerStats } from "@lorahworld/common/PlayerStats";
+import type { EquipmentState } from "@lorahworld/common/Equipment";
 
 /**
  * One row per character that has left a game world: what they carry back in
@@ -22,6 +23,8 @@ export interface CharacterStatesTable {
   inventory: JSONColumnType<InventoryState>;
   /** The character's stat block document */
   stats: JSONColumnType<PlayerStats>;
+  /** What the character wears; null for rows saved before equipment existed. */
+  equipment: JSONColumnType<EquipmentState> | null;
   health: number | null;
   mana: number | null;
   /** The world the position refers to; no foreign key (deletions clear it). */

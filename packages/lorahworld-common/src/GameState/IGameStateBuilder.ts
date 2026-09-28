@@ -9,6 +9,8 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
+import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
+import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
@@ -58,6 +60,8 @@ export interface IGameStateBuilder {
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;
   applyDropInventoryItem(request: DropInventoryItemRequest): void;
   applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void;
+  applyEquipItem(request: EquipItemRequest): void;
+  applyUnequipItem(request: UnequipItemRequest): void;
   updateDroppedItems(): void;
   applyHealPlayer(command: IHealPlayerCommand): void;
   applyGiveItem(command: IGiveItemCommand): void;

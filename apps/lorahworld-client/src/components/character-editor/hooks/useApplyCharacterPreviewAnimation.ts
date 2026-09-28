@@ -10,6 +10,7 @@ import type { Group } from "three";
 import useActivePreviewAnimation from "./useActivePreviewAnimation";
 import { usePreviewAnimationPlayback } from "./useReplayPreviewAnimation";
 import useDebug from "@/hooks/useDebug";
+import useCharacterEditorConfig from "./useCharacterEditorConfig";
 
 /**
  * Plays the editor's selected preview clip on the character rig. Returns the
@@ -20,8 +21,12 @@ import useDebug from "@/hooks/useDebug";
 export default function useApplyCharacterPreviewAnimation(
   character: RefObject<Group | null>,
 ): RefObject<number> {
-  const characterAnimations =
-    useCharacterAnimations<CharacterAnimationClipId>(character);
+  // The preview plays the clips built for the rig style being edited
+  const config = useCharacterEditorConfig();
+  const characterAnimations = useCharacterAnimations<CharacterAnimationClipId>(
+    character,
+    config,
+  );
   const actionsRef = characterAnimations.actions;
   const activePreviewAnimation = useActivePreviewAnimation();
   const action_id: CharacterAnimationClipId | null = useDeferredValue(

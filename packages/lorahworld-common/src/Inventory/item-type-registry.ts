@@ -3,6 +3,7 @@ import { itemTypeIds, type ItemTypeId } from "./ItemTypeId";
 import type { MiningSpeedTable } from "./block-breaking";
 import { FLOWER_ITEM_TYPES } from "./flower-item-types";
 import { UNDERGROWTH_ITEM_TYPES } from "./undergrowth-item-types";
+import { CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
 export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
@@ -358,6 +359,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   },
   // The fern and the mushroom live in undergrowth-item-types.ts.
   ...UNDERGROWTH_ITEM_TYPES,
+  ...CLOTHING_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

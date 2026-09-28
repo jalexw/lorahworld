@@ -22,28 +22,33 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
+import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
 import {
-  getCharacterHeightScale,
+  getCharacterStandingHeight,
   type PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
-
-/**
- * Fallback height above a character's feet for their overhead health bar,
- * for the classic rig (appearance height scale 1): the rig's head tops out
- * around y≈2.9 (head joint at 2.2 + the head sphere), so this clears the
- * default head. Only used (times the appearance's height scale) until the
- * rendered rig has been measured — the bar's real anchor comes from
- * {@link useOverheadAnchorHeight}, so tall hair and scaled-up heads push the
- * bar up instead of poking through it.
- */
-export const PLAYER_HEALTH_BAR_HEIGHT = 3.15;
+import type { EquipmentState } from "@lorahworld/common/Equipment";
 
 /** Gap between the measured top of a character's rig and their health bar. */
 const HEALTH_BAR_CLEARANCE = 0.25;
+
+/**
+ * Fallback height above a character's feet for their overhead health bar:
+ * the top of the head of the rig their appearance is drawn on (rig style
+ * and height included), plus the clearance. Only used until the rendered
+ * rig has been measured — the bar's real anchor comes from
+ * {@link useOverheadAnchorHeight}, so tall hair, hats and scaled-up heads
+ * push the bar up instead of poking through it.
+ */
+export function getFallbackPlayerHealthBarHeight(
+  appearance: PlayerAppearanceDefinition,
+): number {
+  return getCharacterStandingHeight(appearance) + HEALTH_BAR_CLEARANCE;
+}
 
 /**
  * Height above a character's feet to float overhead UI at, measured from the
@@ -58,16 +63,18 @@ const HEALTH_BAR_CLEARANCE = 0.25;
 function useOverheadAnchorHeight(
   modelRef: RefObject<Group | null>,
   appearance: PlayerAppearanceDefinition,
+  equipment: EquipmentState | undefined,
 ): number {
   const [measuredTopY, setMeasuredTopY] = useState<number | null>(null);
 
+  // Re-measure when the look changes: a new hat raises the bar
   useLayoutEffect((): void => {
     const model: Group | null = modelRef.current;
     setMeasuredTopY(model ? measureCharacterModelTopY(model) : null);
-  }, [modelRef, appearance]);
+  }, [modelRef, appearance, equipment]);
 
   if (measuredTopY === null) {
-    return PLAYER_HEALTH_BAR_HEIGHT * getCharacterHeightScale(appearance);
+    return getFallbackPlayerHealthBarHeight(appearance);
   }
   return measuredTopY + HEALTH_BAR_CLEARANCE;
 }
@@ -128,12 +135,16 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
     (state) => state.appearances[uid],
   );
   const resolvedAppearance = appearance ?? DefaultCharacterAppearance;
+  // What they wear, from the world's equipment announcements (the starter
+  // outfit until one arrives)
+  const equipment = usePlayerEquipment(uid);
   const overheadAnchorHeight: number = useOverheadAnchorHeight(
     modelRef,
     resolvedAppearance,
+    equipment,
   );
 
-  const { actions } = useCharacterAnimations(modelRef);
+  const { actions } = useCharacterAnimations(modelRef, resolvedAppearance);
   const movementRef = useCharacterMovementReference(uid);
 
   useCharacterAnimationsController({
@@ -171,6 +182,7 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
     <CharacterModel
       ref={modelRef}
       appearance={resolvedAppearance}
+      equipment={equipment}
       heldItemTypeId={null}
     >
       <RemotePlayerHealthBar uid={uid} heightAboveBase={overheadAnchorHeight} />

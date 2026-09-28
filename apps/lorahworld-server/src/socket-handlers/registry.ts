@@ -26,6 +26,8 @@ import stopBreakingBlock from "./world-inputs/stopBreakingBlock";
 import moveInventoryItem from "./world-inputs/moveInventoryItem";
 import dropInventoryItem from "./world-inputs/dropInventoryItem";
 import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
+import equipItem from "./world-inputs/equipItem";
+import unequipItem from "./world-inputs/unequipItem";
 import suicide from "./world-inputs/suicide";
 import queryTerrain from "./world-inputs/queryTerrain";
 // Chat
@@ -61,6 +63,8 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   moveInventoryItem,
   dropInventoryItem,
   consumeInventoryItem,
+  equipItem,
+  unequipItem,
   suicide,
   queryTerrain,
   sendChatMessage,

@@ -21,7 +21,6 @@ import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import {
   BLOCK_SIZE,
-  PLAYER_BODY_HEIGHT,
   blockCellCenter,
   blockCellMinCorner,
   createWorldBlock,
@@ -36,7 +35,7 @@ import {
 } from "@/Blocks/WorldBlockData";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import { getPlayerHitboxRadius } from "@/Combat/character-metrics";
-import { getCharacterHeightScale } from "@/player/character-height";
+import { getPlayerBodyHeight } from "@/player/character-metrics";
 import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
 import { isSurfaceTerrainDefinition } from "@/Terrain";
 import isValidUuid from "@/isValidUuid";
@@ -118,8 +117,7 @@ function isAnyPlayerInsideCell(
     // Body extents scale with how tall this player's character is drawn
     const appearance = state.player_appearances[uid];
     const hitboxRadius: number = getPlayerHitboxRadius(appearance);
-    const bodyHeight: number =
-      PLAYER_BODY_HEIGHT * getCharacterHeightScale(appearance);
+    const bodyHeight: number = getPlayerBodyHeight(appearance);
     const [px, py, pz] = movement.position;
     const overlaps_horizontally =
       px + hitboxRadius > cell_min_x &&

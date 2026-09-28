@@ -1,6 +1,6 @@
 ---
 name: inventory-and-items
-description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes), food and the health regeneration it starts, the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, and the pocket-swap equip animation and sound. Use when the user mentions items, an item type, food, eating, berries, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
+description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes), food and the health regeneration it starts, the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, the pocket-swap equip animation and sound, and the equipment system (wearable clothing and armour items, equipment slots, the starter outfit, equipping and unequipping, the inventory menu's equipment panel). Use when the user mentions items, clothing, a shirt, hat or armour, equipment slots, wearing or equipping gear, an item type, food, eating, berries, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
 ---
 
 # Inventory & items
@@ -9,17 +9,18 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 
 | File | Role |
 | --- | --- |
-| `ItemTypeId.ts` | Ids: `tree_stick` (melee), `stone_axe` (melee *and* a tool: chops wood 4×, foliage 2× — admin `/item` only for now, like the staves), `fire_staff` / `water_staff` / `wind_staff` / `earth_staff` (spell foci, one per elemental school), `healing_staff` (the life-magic focus: left click casts the healing orb, right click the self-mend), the block items `dirt_block` … `portal_block`, `tall_grass`, the flowers `flower`, `rose`, `tulip`, `sunflower`, `daisy`, `bluebell` (grouped in `flower-item-types.ts`), `stones`, `bush`, `berry_bush`, the climate blocks `snow_block`, `ice_block`, `gravel_block`, `cactus`, `dead_bush`, the logs `pine_log`, `acacia_log`, `jungle_log`, `cherry_log`, `dead_log`, the leaves `pine_leaves`, `acacia_leaves`, `jungle_leaves`, `cherry_leaves`, the birch's `birch_log` / `birch_leaves`, the boulder rock `mossy_stone_block` / `sandstone_block`, the undergrowth `fern` and `mushroom` (grouped in `undergrowth-item-types.ts`), and the food `berries`. |
-| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools 1, blocks and food 64), and for tools an optional `mining_speed` (multiplier per block material — `STONE_AXE_MINING_SPEED`). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`) lives here too. |
+| `ItemTypeId.ts` | Ids: the clothes `cloth_shirt`, `cloth_pants`, `cloth_shoes`, `leather_tunic`, `straw_hat`, `wizard_hat` (grouped in `clothing-item-types.ts`; see "Equipment" below), `tree_stick` (melee), `stone_axe` (melee *and* a tool: chops wood 4×, foliage 2× — admin `/item` only for now, like the staves), `fire_staff` / `water_staff` / `wind_staff` / `earth_staff` (spell foci, one per elemental school), `healing_staff` (the life-magic focus: left click casts the healing orb, right click the self-mend), the block items `dirt_block` … `portal_block`, `tall_grass`, the flowers `flower`, `rose`, `tulip`, `sunflower`, `daisy`, `bluebell` (grouped in `flower-item-types.ts`), `stones`, `bush`, `berry_bush`, the climate blocks `snow_block`, `ice_block`, `gravel_block`, `cactus`, `dead_bush`, the logs `pine_log`, `acacia_log`, `jungle_log`, `cherry_log`, `dead_log`, the leaves `pine_leaves`, `acacia_leaves`, `jungle_leaves`, `cherry_leaves`, the birch's `birch_log` / `birch_leaves`, the boulder rock `mossy_stone_block` / `sandstone_block`, the undergrowth `fern` and `mushroom` (grouped in `undergrowth-item-types.ts`), and the food `berries`. |
+| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools and clothes 1, blocks and food 64), for tools an optional `mining_speed` (multiplier per block material — `STONE_AXE_MINING_SPEED`), and for clothing a `wearable` definition (the equipment slot, whether it takes a dye, its default colour, future `stat_bonuses`). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`) lives here too. |
 | `block-breaking.ts` | `getBlockBreakSeconds` / `getBlockBreakTicks` / `getMiningSpeedMultiplier`: a block's hardness divided by the held item's mining speed for its material (see the `voxel-blocks` skill, "Hardness and breaking"). |
-| `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id, secondary_spell_id? }` (the optional second spell is cast on right click — the "use" hand — which is where a self-cast belongs) \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` — what using the item does; the combat controls dispatch on this, never on the item id. |
+| `ItemUseAction.ts` | `{ kind: "melee" }` \| `{ kind: "spell", spell_id, secondary_spell_id? }` (the optional second spell is cast on right click — the "use" hand — which is where a self-cast belongs) \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` \| `{ kind: "equip" }` (right click wears the item) — what using the item does; the combat controls dispatch on this, never on the item id. |
 | `InventoryCapacity.ts` | `HOTBAR_SLOT_COUNT` (10), `INVENTORY_CAPACITY` (40 = hotbar row + three backpack rows; the hotbar is the first ten slots of one inventory). |
-| `IInventory.ts`, `IInventoryItem.ts`, `InventoryItemSchema.ts`, `createInventoryItem.ts` | An item is a *stack* with `quantity`. |
+| `IInventory.ts`, `IInventoryItem.ts`, `InventoryItemSchema.ts`, `createInventoryItem.ts` | An item is a *stack* with `quantity`, and — on a dyed wearable — an optional hex `color`. |
 | `inventory-slots.ts` | Every slot operation both sides share (unit tested): `addItemToInventory` (tops up matching stacks hotbar-first, reports what did not fit), `moveInventoryItem` (move / merge / swap), `removeFromInventorySlot` (splits partial takes). |
 | `InventoryLogEntry.ts` | The inventory log drained per tick. |
 | `block-drops.ts` | Drop tables: every block drops a block item back — itself, or per `BLOCK_DROP_REPLACEMENTS` a substitute (a berry bush drops `berries`, `BERRY_BUSH_BERRY_DROP_RANGE` = 1–4 rolled uniformly, plus the bare `bush`, so berries are a finite world resource rather than farmed by replanting); leaves additionally shed a `tree_stick` a quarter of the time. Quantities are a number or an inclusive `[min, max]` (`blockDropQuantityRange`). The staves and the `berry_bush` item have no drop source (admin `/item` command). |
 | `DroppedItem.ts` | Dropped item tuning (pickup radius/delays, lifetime, gravity, pop/throw speeds, rest/friction, the `DEATH_DROP_*` pop and delay of a killed player's stacks) and the `dropped_items` state schema. |
-| `equipment.ts` | `isEquipmentItemType`: gear (the `melee` and `spell` use actions — weapons, tools, spell foci) versus resources (blocks, food, anything without a use action), derived from the registry so a new staff or tool is gear for free. |
+| `equipment.ts` | `isEquipmentItemType`: gear (the `melee`, `spell` and `equip` use actions — weapons, tools, spell foci, clothing) versus resources (blocks, food, anything without a use action), derived from the registry so a new staff, tool or garment is gear for free. |
+| `../Equipment/` (`@lorahworld/common/Equipment`) | The equipment system — see "Equipment" below. |
 | `death-drops.ts` | `selectInventorySlotsDroppedOnDeath(slots, rule)`: the occupied slots a world's `inventory_on_death` rule spills (none / all / the resources). Pure. |
 | `../GameState/simulation/apply-death-drops.ts` | `dropInventoryOnDeath`: turns those slots into drops popping out of the body — see "Death" below. |
 | `../GameState/simulation/apply-inventory-actions.ts` | `moveInventoryItem` / `dropInventoryItem` resolution. |
@@ -30,6 +31,59 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 Tests: `Inventory/*.test.ts`, `GameState/DroppedItems.test.ts`,
 `GameState/ConsumeItems.test.ts`,
 `apps/lorahworld-server/src/game-loop/GameTickItems.test.ts`.
+
+## Equipment
+
+Clothing and (future) armour are **worn items**, kept apart from the
+inventory's slots Minecraft-style: worn gear takes no pocket space and a
+`keep_equipment` death never spills it. Everything about it is data in
+`packages/lorahworld-common/src/Equipment/`:
+
+| File | Role |
+| --- | --- |
+| `EquipmentSlotId.ts` | `equipmentSlotIds` (`head`, `torso`, `legs`, `feet`) and `EQUIPMENT_SLOTS` (display name + description per slot). The state schema, the inventory menu's equipment panel and the editor's try-on walk this list; a new slot (a back for a cape) is an entry here plus items that name it. |
+| `WearableDefinition.ts` | What sits on an item type's `wearable`: its `slot`, `tintable` (a dyed instance carries a `color`, the client draws it in that; otherwise `default_color`), and an optional `stat_bonuses` (`Partial<Record<PlayerStatId, number>>`) for armour — the field exists so armour is a registry entry away, but nothing applies bonuses yet, so leave it unset until the combat formulas read it. |
+| `EquipmentLoadout.ts` | `EquipmentLoadout`: per slot `{ item_type_id, color? }` or null — the least the client needs to draw an outfit. A player's `EquipmentState` items are a superset (real stacks with ids); a mob type's fixed `equipment` is written directly as a loadout. |
+| `EquipmentState.ts` | `createEquipmentStateSchema(z)` (one nullable item stack per slot, strict), `EquipmentState`, `createEmptyEquipment`. In the game state as `player_equipment[uid]`. |
+| `wearables.ts` | `getWearableDefinition`, `isWearableItemType`, `listWearableItemTypes(slot?)`, `getWornItemColor(worn)` (the dye, or the default colour). |
+| `outfit-colors.ts` | `resolveOutfitColors(loadout)` → `{ shirt, pants, shoes }` (null = bare): the paint the rig's torso/arms, pelvis/legs and shoes take. Head wear is geometry, not paint (the client's `game/equipment/wearable-models.ts`). |
+| `starter-outfit.ts` | `STARTER_OUTFIT_ITEM_TYPES` (cloth shirt / pants / shoes), `createStarterLoadout(appearance)` (dyed the appearance's default `shirtColor` / `pantsColor` / `shoeColor` — those appearance fields are now *only* the default dyes) and `createStarterEquipment(appearance, now?, createId?)` (the same as real stacks). |
+| `equipment-ops.ts` | Pure: `equipFromInventorySlot(slots, equipment, index)` (the wearable moves into its slot, whatever was worn there takes the vacated inventory slot; null for an empty slot or a non-wearable) and `unequipToInventory(slots, equipment, slot, to_slot?)` (into the asked-for empty slot or the first free one; null when there is no room — the item stays on). |
+| `../GameState/simulation/apply-equipment-actions.ts` | `resolveEquipItem` / `resolveUnequipItem`: apply the ops to `player_inventories` + `player_equipment` and log `inventoryUpdated` (to the owner) and `equipmentUpdated` (to the world). |
+| `../SocketEvents/EquipItemRequest.ts`, `UnequipItemRequest.ts`, `AnnouncePlayerEquipmentUpdatedEvent.ts` | The wire: `equipItem { inventory_slot }`, `unequipItem { equipment_slot, to_slot? }` (discrete action-queue inputs like a drop), and `playerEquipmentUpdated { uid, equipment }` — broadcast to the **whole world** whenever a player's gear changes (everyone sees everyone's clothes), and unicast per existing player to a joiner (`TInventoryLogEntry`'s `equipmentUpdated` with `to_uid`; the post-tick broadcast sends one snapshot per wearer and audience a tick). |
+
+**First join.** `restoreJoinRecords(persisted, world_id, appearance)` grants
+`createStarterEquipment(appearance)` to a character with nothing persisted
+*and* to one whose persisted `equipment` is null (saved before equipment
+existed), so nobody spawns naked; otherwise the saved gear comes back as
+is. Equipment is snapshotted with the inventory on leave
+(`PersistedCharacterState.equipment`, the `character_states.equipment`
+column, migration `00017`). Mobs wearing the rig dress through the same
+loadouts: `MobTypeDefinition.equipment` / `getMobEquipmentLoadout` (see
+`combat-and-mobs`).
+
+**Client.** `game/stores/useEquipmentStore.ts` (uid → `EquipmentState`,
+fed by `game/hooks/useHandleEquipmentEvents.ts`, cleared on `playerLeft`);
+`CharacterModel`'s `equipment` prop paints the rig (see
+`character-and-camera`, "Dressing the rig"); right click with clothing in
+the hotbar sends `equipItem` (`useCombatControls`); the inventory menu's
+`InventoryEquipmentPanel.tsx` is the equipment doll (pick a wearable up in
+the grid and click its slot to wear it, click a worn item to take it off —
+the pure `equipment-menu-selection.ts` decides which); `ItemSlotContents`
+tints a dyed item's grey icon its colour (a CSS mask under a multiplied
+image); `WearableItemModel.tsx` is the held model of clothing (a hat shrunk
+to hand size, a folded bundle for the rest). Icons are the greyscale
+sprites in `game/world/textures/clothing-sprites.ts`, rendered by
+`scripts/render-item-icons.ts`. The wiki's item page shows the slot and
+dye of every wearable.
+
+**Adding a wearable:** add the item id and a `CLOTHING_ITEM_TYPES` entry
+(`use_action: { kind: "equip" }`, `wearable: { slot, tintable,
+default_color }`), a sprite in `clothing-sprites.ts` (re-run the icon
+script), a held model line in `HeldItemModel.tsx`, and — for a head item —
+a model + `top_y` in `game/equipment/wearable-models.ts`. Torso, legs and
+feet items are paint and need no model. It is admin-`/item`-only until a
+drop table or a first-join grant offers it.
 
 ## Food and health regeneration
 
@@ -150,7 +204,8 @@ the default with the arm hanging). Tune how an item is held there. The
 equipped item is attached to the hand joint inside the animated arm rig
 (`SwappableHeldItem.tsx`, mounted by `CharacterModel/Arm.tsx`, so the
 character editor preview gets it too), and in first person by
-`FirstPersonHeldItem.tsx` (see `character-and-camera`). Held items are not
+`FirstPersonHeldItem.tsx` (see `character-and-camera`; its sleeve is the
+worn torso piece's colour). Held items are not
 yet synced to other clients.
 
 **The carry pose.** `Arm.tsx` wraps each animated arm group in an
@@ -181,7 +236,7 @@ stays mounted under the first-person view model.
 
 ## Adding an item
 
-1. Add the id to `ItemTypeId.ts` and its `ITEM_TYPES` entry (name, description, icon under `public/items` or `public/spells`, `use_action`, `max_stack_size` — `BULK_ITEM_MAX_STACK_SIZE` / `TOOL_ITEM_MAX_STACK_SIZE` from `stack-sizes.ts` — and `mining_speed` if it is a tool — a melee item with a `mining_speed` mines when aimed at a block and swings otherwise). The flower items are grouped in `flower-item-types.ts` (`FLOWER_ITEM_TYPES`, spread into `ITEM_TYPES`), the fern and mushroom in `undergrowth-item-types.ts` (`UNDERGROWTH_ITEM_TYPES`). Icons derived from a sprite recipe (the decorations, the stone axe) are rendered by `scripts/render-item-icons.ts`.
+1. Add the id to `ItemTypeId.ts` and its `ITEM_TYPES` entry (name, description, icon under `public/items` or `public/spells`, `use_action`, `max_stack_size` — `BULK_ITEM_MAX_STACK_SIZE` / `TOOL_ITEM_MAX_STACK_SIZE` from `stack-sizes.ts` — and `mining_speed` if it is a tool — a melee item with a `mining_speed` mines when aimed at a block and swings otherwise). The flower items are grouped in `flower-item-types.ts` (`FLOWER_ITEM_TYPES`, spread into `ITEM_TYPES`), the fern and mushroom in `undergrowth-item-types.ts` (`UNDERGROWTH_ITEM_TYPES`), the clothes in `clothing-item-types.ts` (`CLOTHING_ITEM_TYPES`; see "Equipment"). Icons derived from a sprite recipe (the decorations, the stone axe) are rendered by `scripts/render-item-icons.ts`.
 2. Add its model in `game/items/` and register it in `HeldItemModel.tsx` (block items reuse `BlockItemModel`); add a grip (tilt and carry pose) in `HeldItemGrip.ts` if the default carry does not suit it.
 3. Give it a source: a drop table entry in `block-drops.ts`, or it stays admin-only via `/item`. For food, set `use_action: { kind: "consume", ... }` and nothing else is needed: the controls, server resolution, HUD and wiki all dispatch on the action.
 4. `/docs/items` documents it from the registry; the character editor's "Held item" selector previews it automatically.

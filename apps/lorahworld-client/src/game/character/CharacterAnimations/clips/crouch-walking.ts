@@ -1,6 +1,11 @@
 "use client";
 
 import type { AnimationClipConfig } from "@/game/character";
+import {
+  getBentLegAnkleRise,
+  PlayerModelShape,
+  type IPlayerModelShape,
+} from "@lorahworld/common/player";
 
 // Crouch walk: the held squat of `crouching` with a slow, short-strided
 // waddle on top. Sign conventions match the other clips (the character faces
@@ -8,12 +13,15 @@ import type { AnimationClipConfig } from "@/game/character";
 // their own position tracks.
 //
 // Every pose keeps both legs folded by the same total amount — the thigh and
-// shin angles are chosen so 0.3*(cos thigh + cos shin) stays at ~0.376 — so
-// one hip height (HIP_DROP) keeps both feet on the ground through the whole
-// cycle instead of the character bobbing up and down out of the crouch. The
-// feet counter-rotate against the shin so the planted foot stays flat and the
-// trailing one rolls onto its toe.
-const HIP_DROP = -0.224;
+// shin angles are chosen so 0.3*(cos thigh + cos shin) stays at ~0.376 on
+// the classic rig — so one hip height (HIP_DROP) keeps both feet on the
+// ground through the whole cycle instead of the character bobbing up and
+// down out of the crouch. The feet counter-rotate against the shin so the
+// planted foot stays flat and the trailing one rolls onto its toe. The
+// drop is derived from the planted leg's bend on the rig the clip is built
+// for (a factory of the rig's shape, like `crouching`).
+const PLANTED_THIGH_ROTATION = -1.25;
+const PLANTED_KNEE_BEND = 1.6;
 
 /** The stride is slower than the standing walk's 0.7s cycle. */
 const CYCLE_SECONDS = 0.9;
@@ -25,7 +33,15 @@ const CYCLE_SECONDS = 0.9;
  */
 const CROUCH_WALK_GROUND_SPEED = 1.3;
 
-const crouchWalking: AnimationClipConfig<"crouch_walking"> = {
+export function createCrouchWalkingClip(
+  shape: IPlayerModelShape,
+): AnimationClipConfig<"crouch_walking"> {
+  const HIP_DROP: number = -getBentLegAnkleRise(
+    shape,
+    PLANTED_THIGH_ROTATION,
+    PLANTED_KNEE_BEND,
+  );
+  return {
   id: "crouch_walking",
   label: "Crouch Walking",
   duration: CYCLE_SECONDS,
@@ -123,6 +139,11 @@ const crouchWalking: AnimationClipConfig<"crouch_walking"> = {
       },
     },
   ],
-};
+  };
+}
+
+/** The clip for the classic rig (tests and tools). */
+const crouchWalking: AnimationClipConfig<"crouch_walking"> =
+  createCrouchWalkingClip(new PlayerModelShape());
 
 export default crouchWalking;

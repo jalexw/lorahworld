@@ -23,6 +23,7 @@ import type {
   AnnounceBlockBreakingStartedEvent,
   AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
+  AnnouncePlayerEquipmentUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -52,6 +53,14 @@ export interface IGameTickStateBroadcaster {
    * that player's room.
    */
   inventoryUpdated(e: AnnounceInventoryUpdatedEvent, to_uid: string): void;
+  /**
+   * What a player wears goes to the whole world (everyone draws it), except
+   * the catch-up snapshots sent to a player who just joined (`to_uid`).
+   */
+  playerEquipmentUpdated(
+    e: AnnouncePlayerEquipmentUpdatedEvent,
+    to_uid?: string,
+  ): void;
   /**
    * Dropped item snapshots go to the whole world, except the catch-up
    * snapshots sent to a player who just joined (`to_uid`).

@@ -10,10 +10,7 @@ import { useLayoutEffect, type ReactElement, type RefObject } from "react";
 import * as THREE from "three";
 import { Box3, OrthographicCamera, PMREMGenerator, type Group } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import {
-  getCharacterHeightScale,
-  type PlayerAppearanceDefinition,
-} from "@lorahworld/common/player";
+import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import CharacterModel from "@/game/character/CharacterModel";
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import { getHeadshotFrame, type IHeadshotFrame } from "./headshot-framing";
@@ -209,7 +206,7 @@ async function drawHeadshot(
   const bounds = new Box3().setFromObject(model);
   aimCamera(
     camera,
-    getHeadshotFrame(bounds.max.y, getCharacterHeightScale(appearance)),
+    getHeadshotFrame(bounds.max.y, appearance),
   );
 
   state.gl.render(state.scene, camera);

@@ -31,6 +31,7 @@ import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import CharacterAnimationClipsStoreContext from "@/contexts/CharacterAnimationClipsStoreContext";
 import useApplyCharacterPreviewAnimation from "@/components/character-editor/hooks/useApplyCharacterPreviewAnimation";
 import useActivePreviewItem from "@/components/character-editor/hooks/useActivePreviewItem";
+import usePreviewEquipment from "@/components/character-editor/hooks/usePreviewEquipment";
 import {
   CHARACTER_PREVIEW_CAMERA_POSITION,
   getCharacterPreviewOrbitTarget,
@@ -63,6 +64,7 @@ function CharacterPreviewComponent(): ReactElement {
   const characterModelRef = useRef<Group | null>(null);
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const heldItemTypeId = useActivePreviewItem();
+  const equipment = usePreviewEquipment();
   useApplyCharacterRotationEffect(characterContainerRef);
   const heldItemCarryWeightRef =
     useApplyCharacterPreviewAnimation(characterModelRef);
@@ -74,6 +76,7 @@ function CharacterPreviewComponent(): ReactElement {
           appearance={config}
           ref={characterModelRef}
           heldItemTypeId={heldItemTypeId}
+          equipment={equipment}
           heldItemCarryWeightRef={heldItemCarryWeightRef}
         />
       </group>

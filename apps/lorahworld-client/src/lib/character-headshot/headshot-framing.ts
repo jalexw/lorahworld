@@ -1,4 +1,8 @@
-import { PlayerModelShape } from "@lorahworld/common/player";
+import {
+  createPlayerModelShape,
+  getCharacterHeightScale,
+  type TMeasuredAppearance,
+} from "@lorahworld/common/player";
 
 /**
  * How far below the shoulder joints the portrait is cut off, in world units.
@@ -29,17 +33,20 @@ export interface IHeadshotFrame {
  * whatever was actually rendered, hair included) rather than from hard-coded
  * head or hair dimensions, so tall hair styles and scaled-up heads stay in
  * shot without this file knowing anything about how either is built. The
- * bottom comes from the rig's shoulder joint, scaled by the character's
- * appearance height scale — the model renders uniformly scaled by it, so the
- * shoulders of a short or tall character sit at the base joint height times
- * that scale (the chest depth below them scales along, keeping the portrait's
- * crop proportional to the body).
+ * bottom comes from the shoulder joint of the rig the appearance is drawn
+ * on (its rig style), scaled by the character's appearance height scale —
+ * the model renders uniformly scaled by it, so the shoulders of a short or
+ * tall character sit at the base joint height times that scale (the chest
+ * depth below them scales along, keeping the portrait's crop proportional
+ * to the body).
  */
 export function getHeadshotFrame(
   modelTopY: number,
-  heightScale: number = 1,
+  appearance: TMeasuredAppearance = null,
 ): IHeadshotFrame {
-  const shoulderY: number = new PlayerModelShape().shoulderLeft.y * heightScale;
+  const heightScale: number = getCharacterHeightScale(appearance);
+  const shoulderY: number =
+    createPlayerModelShape(appearance).shoulderLeft.y * heightScale;
 
   const top: number = modelTopY + HEADROOM_ABOVE_MODEL;
   const bottom: number =

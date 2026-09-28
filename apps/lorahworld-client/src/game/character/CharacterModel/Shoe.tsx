@@ -20,20 +20,26 @@ extend({
 });
 
 export interface ShoeProps {
-  shoeColor: string;
+  skinColor: string;
+  /** What the feet piece is painted, or null for a bare foot (skin, and shorter). */
+  shoeColor: string | null;
   name: typeof BodyParts.footLeft | typeof BodyParts.footRight;
 }
 
-const shoeLength: number = 0.5;
-const shoeWidth: number = 0.38;
-
 /**
- * Shoe meshes, positioned relative to the knee joint (the origin of the
- * `lowerLeg` group this component is rendered inside) so the foot follows
- * knee bends.
+ * Shoe meshes (or a bare foot, when nothing is worn on the feet),
+ * positioned relative to the knee joint (the origin of the `lowerLeg`
+ * group this component is rendered inside) so the foot follows knee bends.
  */
-function Shoe({ shoeColor, name }: ShoeProps): ReactElement {
+function Shoe({ skinColor, shoeColor: wornShoeColor, name }: ShoeProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+  const { shoeLength: wornShoeLength, shoeWidth: wornShoeWidth } =
+    jointPositions.rig.legs;
+  // A bare foot is the shoe's shape in skin, a little smaller than the shoe
+  const bare: boolean = wornShoeColor === null;
+  const shoeColor: string = wornShoeColor ?? skinColor;
+  const shoeLength: number = bare ? wornShoeLength * 0.85 : wornShoeLength;
+  const shoeWidth: number = bare ? wornShoeWidth * 0.85 : wornShoeWidth;
 
   if (name !== BodyParts.footLeft && name !== BodyParts.footRight) {
     throw new TypeError(

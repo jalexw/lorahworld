@@ -2,7 +2,7 @@
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
-// the bushes, the berries, the campfire and the stone axe) and from block face textures
+// the bushes, the berries, the campfire, the stone axe and the clothes) and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone and wizard totem blocks, the
 // climate trees' and the birch's logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
@@ -37,6 +37,7 @@ import {
 } from "@lorahworld/common/Inventory";
 import { renderFlowerBlockSprite } from "../src/game/world/textures/flower-sprites";
 import { renderUndergrowthBlockSprite } from "../src/game/world/textures/undergrowth-sprites";
+import { CLOTHING_SPRITES } from "../src/game/world/textures/clothing-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -134,6 +135,7 @@ function blockFaceIcon(block_type: BlockType): () => IPixelImage {
 }
 
 const ICONS: Record<string, () => IPixelImage> = {
+  ...CLOTHING_SPRITES,
   tall_grass: renderTallGrassSprite,
   ...FLOWER_ICONS,
   stones: renderStonesSprite,

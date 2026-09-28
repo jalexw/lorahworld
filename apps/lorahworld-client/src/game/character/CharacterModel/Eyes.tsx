@@ -5,7 +5,12 @@ import { extend } from "@react-three/fiber";
 import { Group, Mesh, MeshStandardMaterial } from "three";
 import type { EyeType } from "@lorahworld/common/player";
 import BodyParts, { type CharacterBodyPart } from "./CharacterBodyPartEnum";
-import { getEyeStyle, type EyeStyleDefinition } from "./eye-style-registry";
+import {
+  getEyeHighlightGeometry,
+  getEyeHighlightPosition,
+  getEyeStyle,
+  type EyeStyleDefinition,
+} from "./eye-style-registry";
 import { EYE_SOCKET_X, EYE_SOCKET_Y, EYE_SOCKET_Z } from "./eye-layout";
 
 extend({ Group, Mesh, MeshStandardMaterial });
@@ -20,6 +25,10 @@ export interface EyesProps {
 }
 
 const PUPIL_COLOR: string = "#000000";
+/** The white of the eye, for styles with an iris (a touch off pure white). */
+const SCLERA_COLOR: string = "#f6f6f2";
+/** The catchlight glint on the pupil. */
+const HIGHLIGHT_COLOR: string = "#ffffff";
 
 interface EyeProps {
   style: EyeStyleDefinition;
@@ -33,10 +42,13 @@ interface EyeProps {
 }
 
 /**
- * One eye: the style's eyeball, pupil and optional lid, authored in unit eye
- * space and scaled together by `eyeSize` — so the pupil stays on the surface
- * of a big eye instead of sinking inside it. Geometries are shared per style
- * (see the registry), so the meshes never dispose them.
+ * One eye: the style's eyeball, optional iris, pupil, catchlight and
+ * optional lid, authored in unit eye space and scaled together by
+ * `eyeSize` — so the pupil stays on the surface of a big eye instead of
+ * sinking inside it. A style with an iris draws a white eyeball with the
+ * eye colour on the iris; one without paints the whole eyeball in the eye
+ * colour (the cat eye's yellow ball). Geometries are shared per style (see
+ * the registry), so the meshes never dispose them.
  */
 function Eye({
   style,
@@ -47,6 +59,7 @@ function Eye({
   name,
   pupilName,
 }: EyeProps): ReactElement {
+  const iris = style.iris;
   return (
     <group
       name={name}
@@ -54,8 +67,14 @@ function Eye({
       scale={[eyeSize, eyeSize, eyeSize]}
     >
       <mesh geometry={style.getEyeGeometry()} dispose={null}>
-        <meshStandardMaterial color={eyeColor} />
+        <meshStandardMaterial color={iris ? SCLERA_COLOR : eyeColor} />
       </mesh>
+
+      {iris && (
+        <mesh geometry={iris.getGeometry()} position={[0, 0, iris.z]} dispose={null}>
+          <meshStandardMaterial color={eyeColor} />
+        </mesh>
+      )}
 
       <mesh
         name={pupilName}
@@ -65,6 +84,20 @@ function Eye({
       >
         <meshStandardMaterial color={PUPIL_COLOR} />
       </mesh>
+
+      {iris && (
+        <mesh
+          geometry={getEyeHighlightGeometry()}
+          position={getEyeHighlightPosition(style)}
+          dispose={null}
+        >
+          <meshStandardMaterial
+            color={HIGHLIGHT_COLOR}
+            emissive={HIGHLIGHT_COLOR}
+            emissiveIntensity={0.6}
+          />
+        </mesh>
+      )}
 
       {style.getLidGeometry && (
         <mesh geometry={style.getLidGeometry()} dispose={null}>

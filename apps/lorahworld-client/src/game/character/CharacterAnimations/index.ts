@@ -3,7 +3,8 @@ export { CharacterAnimationMixer } from './CharacterAnimationMixer';
 export { CharacterAnimationActions } from './CharacterAnimationActions';
 export { CharacterAnimationClipsStore } from './CharacterAnimationClipsStore';
 
-export type { AnimationKeyframe, AnimationClipConfig, AnimationClipConfigLoader } from './AnimationClipConfig';
+export type { AnimationKeyframe, AnimationClipConfig, AnimationClipConfigLoader, AnimationClipConfigLoaderForRig } from './AnimationClipConfig';
+export type { TClipConfigsByRigStyle } from './CharacterAnimationClipsStore';
 
 export { useInitializeCharacterClipsStore } from './useInitializeCharacterClipsStore';
 export { useCharacterClipsStore } from './useCharacterClipsStore';

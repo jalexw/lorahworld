@@ -1,6 +1,7 @@
 import {
+  createPlayerModelShape,
   getCharacterHeightScale,
-  PlayerModelShape,
+  type TMeasuredAppearance,
 } from "@lorahworld/common/player";
 
 /** How far back from the character the preview camera sits. */
@@ -25,13 +26,14 @@ const CAMERA_HEIGHT_ABOVE_FOCUS = 2.6 as const satisfies number;
  * appearance's height scale because the whole model is rendered inside one
  * uniformly scaled group.
  *
- * Body type shapes the rig's width, not its joint heights, so it does not
- * enter into this.
+ * The rig style sets the joint heights (a chibi torso sits lower); body type
+ * shapes the rig's width, not its joint heights, so it does not enter into
+ * this.
  */
 export function getCharacterPreviewFocusHeight(
-  appearance?: { height?: number | undefined } | null,
+  appearance: TMeasuredAppearance = null,
 ): number {
-  const shape = new PlayerModelShape();
+  const shape = createPlayerModelShape(appearance);
   const torsoCenterY: number = shape.torsoBottom.midpoint(shape.torsoTop).y;
   return torsoCenterY * getCharacterHeightScale(appearance);
 }
@@ -40,7 +42,7 @@ export function getCharacterPreviewFocusHeight(
  * A `[x, y, z]` orbit target aimed at the middle of the character's torso.
  */
 export function getCharacterPreviewOrbitTarget(
-  appearance?: { height?: number | undefined } | null,
+  appearance: TMeasuredAppearance = null,
 ): [number, number, number] {
   return [0, getCharacterPreviewFocusHeight(appearance), 0];
 }

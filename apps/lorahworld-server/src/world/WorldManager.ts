@@ -20,6 +20,8 @@ import type {
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
+  EquipItemRequest,
+  UnequipItemRequest,
   PlaceBlockRequest,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -411,6 +413,32 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "moveInventoryItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward an equip into the socket's world (uid stamped, as above). */
+  public equipItem(socketId: string, request: EquipItemRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "equipItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward an unequip into the socket's world (uid stamped, as above). */
+  public unequipItem(socketId: string, request: UnequipItemRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "unequipItem",
       request: { ...request, uid: association.uid },
     });
   }

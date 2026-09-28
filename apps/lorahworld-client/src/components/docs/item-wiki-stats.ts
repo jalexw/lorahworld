@@ -28,6 +28,7 @@ import {
 } from "@lorahworld/common/Inventory";
 import { BLOCK_TYPES } from "@lorahworld/common/Blocks";
 import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
+import { getEquipmentSlotDefinition } from "@lorahworld/common/Equipment";
 import type { WikiStat } from "./wiki-stat-list";
 import { describeSpellPower } from "./spell-wiki-stats";
 import {
@@ -58,6 +59,8 @@ export function describeItemUseAction(
       return `Places ${getBlockTypeDefinition(use_action.block_type).display_name}`;
     case "consume":
       return "Food";
+    case "equip":
+      return "Wearable";
   }
 }
 
@@ -310,6 +313,28 @@ function buildItemUseActionWikiStats(
       {
         label: "Rate",
         value: `${Math.round((use_action.heal_amount / use_action.heal_duration_seconds) * 10) / 10} health per second`,
+      },
+    ];
+  }
+
+  if (use_action.kind === "equip") {
+    const wearable = definition.wearable;
+    if (!wearable) {
+      return [];
+    }
+    const slot = getEquipmentSlotDefinition(wearable.slot);
+    return [
+      {
+        label: "Worn on",
+        value: slot.display_name,
+        hint: `${slot.description} Right click with it in the hotbar to put it on, or use the inventory menu's equipment panel.`,
+      },
+      {
+        label: "Dye",
+        value: wearable.tintable ? "Takes a dye" : "Fixed colour",
+        hint: wearable.tintable
+          ? "The clothes a character starts in are dyed their default outfit colours from the character editor"
+          : "Always drawn in its own colour",
       },
     ];
   }

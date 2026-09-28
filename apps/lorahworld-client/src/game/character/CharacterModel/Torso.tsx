@@ -5,42 +5,14 @@ import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoi
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 
 export interface TorsoProps {
-  shirtColor: string;
-  pantsColor: string;
+  skinColor: string;
+  /** What the torso piece is painted, or null for a bare (skin) torso. */
+  shirtColor: string | null;
+  /** What the legs piece paints the pelvis, or null for bare. */
+  pantsColor: string | null;
   bodyScale: number;
   bodyType: BodyType;
 }
-
-/**
- * Torso section radii per body type (x extent; z is flattened by the wrapper
- * group scale). The male build is the classic broad-shouldered V-taper; the
- * female build softens the chest taper toward the narrower shoulder line the
- * rig places the arms on (see PlayerModelShape), slims the waist, and rounds
- * the hips slightly, so the silhouette reads as an hourglass rather than a
- * wedge.
- */
-const TORSO_RADII: Record<
-  BodyType,
-  {
-    pelvis: number;
-    waistBottom: number;
-    waistTop: number;
-    chestTop: number;
-  }
-> = {
-  male: {
-    pelvis: 0.5,
-    waistBottom: 0.48,
-    waistTop: 0.42,
-    chestTop: 0.56,
-  },
-  female: {
-    pelvis: 0.52,
-    waistBottom: 0.42,
-    waistTop: 0.32,
-    chestTop: 0.46,
-  },
-};
 
 /**
  * Torso meshes, positioned relative to the torso bottom (hip center), which is
@@ -52,10 +24,13 @@ const TORSO_RADII: Record<
 function Torso({
   bodyScale,
   bodyType,
-  shirtColor,
-  pantsColor,
+  skinColor,
+  shirtColor: wornShirtColor,
+  pantsColor: wornPantsColor,
 }: TorsoProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
+  const shirtColor: string = wornShirtColor ?? skinColor;
+  const pantsColor: string = wornPantsColor ?? skinColor;
 
   const torsoLength: number =
     jointPositions.torsoTop.y - jointPositions.torsoBottom.y;
@@ -71,7 +46,13 @@ function Torso({
   const pelvisFrontToBackFlattening: number = 0.75;
   const pelvisBackwardOffset: number = -0.04;
 
-  const radii = TORSO_RADII[bodyType];
+  // Torso section radii per body type (x extent; z is flattened by the
+  // wrapper group scale) come from the rig's proportions: the male build is
+  // a broad-shouldered V-taper, the female build softens the chest taper
+  // toward the narrower shoulder line the rig places the arms on, slims
+  // the waist and rounds the hips slightly, so the silhouette reads as an
+  // hourglass rather than a wedge.
+  const radii = jointPositions.rig.torso.radii[bodyType];
   const pelvisRadius: number = radii.pelvis;
   const waistBottomRadius: number = radii.waistBottom;
   const waistTopRadius: number = radii.waistTop;

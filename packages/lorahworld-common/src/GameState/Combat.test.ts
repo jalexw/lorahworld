@@ -16,9 +16,9 @@ import {
   MELEE_ATTACK_DAMAGE,
   MOB_DESPAWN_AFTER_SECONDS,
   MOB_DESPAWN_DISTANCE,
-  SPELL_CAST_HEIGHT,
   secondsToTicks,
 } from "@/Combat/combat-constants";
+import { getSpellCastHeight } from "@/Combat/character-metrics";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import {
   getSpellDefinition,
@@ -672,8 +672,8 @@ describe("Spell casts", () => {
       .map((projectile) => projectile.position[1])
       .sort((a, b) => a - b);
     expect(spawnHeights).toHaveLength(2);
-    expect(spawnHeights[0]).toBeCloseTo(SPELL_CAST_HEIGHT * 0.8);
-    expect(spawnHeights[1]).toBeCloseTo(SPELL_CAST_HEIGHT * 1.2);
+    expect(spawnHeights[0]).toBeCloseTo(getSpellCastHeight({ height: 0.8 }));
+    expect(spawnHeights[1]).toBeCloseTo(getSpellCastHeight({ height: 1.2 }));
     expect(isValidGameState(builder.exportState())).toBeTrue();
   });
 

@@ -11,9 +11,10 @@ import {
   type TGroundHeightSampler,
 } from "@lorahworld/common/TerrainGeometry";
 import { getSpellCastHeight } from "@lorahworld/common/Combat";
-import { getCharacterHeightScale } from "@lorahworld/common/player";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
-import calculateCameraPosition from "@/lib/CameraPosition";
+import calculateCameraPosition, {
+  getCharacterCameraMetrics,
+} from "@/lib/CameraPosition";
 import { defaultCameraSettings } from "@/lib/CameraSettings";
 import Position from "@/lib/Position";
 import useTerrainStore from "@/stores/useTerrainStore";
@@ -87,7 +88,7 @@ export function computeAimedWorldTarget(
     { yaw, pitch: pitchByMode[mode] },
     { ...defaultCameraSettings, mode, distance, height, shoulderOffset },
     useLocalPlayerCrouchStore.getState().crouching ? 1 : 0,
-    getCharacterHeightScale(appearance),
+    getCharacterCameraMetrics(appearance),
   );
 
   // The sight line: from the camera through the crosshair at screen centre.

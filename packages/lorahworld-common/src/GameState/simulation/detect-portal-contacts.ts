@@ -12,9 +12,9 @@
 // already pending for the player swallows repeats). Detection is therefore
 // deliberately stateless.
 
-import { PLAYER_BODY_HEIGHT, blockCellContaining } from "@/Blocks/Block";
+import { blockCellContaining } from "@/Blocks/Block";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
-import { getCharacterHeightScale } from "@/player/character-height";
+import { getPlayerBodyHeight } from "@/player/character-metrics";
 import type { WorldId } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import isPlayerAlive from "../isPlayerAlive";
@@ -55,8 +55,7 @@ export function detectPortalContacts(
     const [px, py, pz] = movement.position;
     // Sample heights scale with how tall this player's character is drawn,
     // like every other body-anchored measurement.
-    const bodyHeight: number =
-      PLAYER_BODY_HEIGHT * getCharacterHeightScale(state.player_appearances[uid]);
+    const bodyHeight: number = getPlayerBodyHeight(state.player_appearances[uid]);
     for (const fraction of PORTAL_CONTACT_SAMPLE_HEIGHT_FRACTIONS) {
       const cell = blockCellContaining(px, py + bodyHeight * fraction, pz);
       const block = getWorldBlock(state.blocks, cell);

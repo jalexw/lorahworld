@@ -5,6 +5,8 @@ import type { Group, MeshStandardMaterial } from "three";
 import {
   getCharacterHeightScale,
   PlayerModelShape,
+  resolveRigStyleId,
+  type RigStyleId,
   type BodyType,
   type EyeType,
   type HairStyle,
@@ -12,6 +14,14 @@ import {
   type PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import {
+  createStarterLoadout,
+  getWornItemColor,
+  resolveOutfitColors,
+  type EquipmentLoadout,
+  type IOutfitColors,
+} from "@lorahworld/common/Equipment";
+import { getHeadWearableModel } from "@/game/equipment/wearable-models";
 import BodyParts from "./CharacterBodyPartEnum";
 import { CHARACTER_RIG_NAME } from "./character-rig-name";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
@@ -28,6 +38,16 @@ export interface CharacterModelProps {
   /** Item the character is holding in their right hand, if any. */
   heldItemTypeId?: ItemTypeId | null;
   /**
+   * What the character wears (see `@lorahworld/common/Equipment`): the
+   * torso, legs and feet pieces paint the rig's body parts (bare where
+   * nothing is worn — skin, and no shoes), the head piece hangs its model
+   * in head space. A player's live equipment, a mob's fixed loadout, or the
+   * editor's try-on. Omitted, the character is dressed in the starter
+   * outfit dyed their appearance's default colours — what a lobby headshot
+   * or a wiki preview shows.
+   */
+  equipment?: EquipmentLoadout | null;
+  /**
    * The animation's share of clips that keep the held item's carry pose —
    * `useCharacterAnimations` reports it — so the weapon arm holds the item
    * out in front while idling or walking but not through a swing, a cast
@@ -35,9 +55,9 @@ export interface CharacterModelProps {
    */
   heldItemCarryWeightRef?: RefObject<number>;
   /**
-   * Nodes worn on the head, authored in head space (see `Head`): a mob
-   * reusing the rig hangs its horns here so they follow head nods and scale
-   * with the head. Players wear nothing.
+   * Extra nodes on the head beyond what is worn, authored in head space
+   * (see `Head`): a mob reusing the rig hangs its horns here so they
+   * follow head nods and scale with the head. Hats come from `equipment`.
    */
   headAccessory?: ReactNode;
   /**
@@ -84,6 +104,7 @@ function CharacterModel({
   appearance,
   ref,
   heldItemTypeId = null,
+  equipment,
   heldItemCarryWeightRef,
   headAccessory,
   headMaterialRef,
@@ -97,9 +118,11 @@ function CharacterModel({
   const bodyType: BodyType =
     appearance.bodyType ?? DefaultCharacterAppearance.bodyType;
 
+  const rigStyle: RigStyleId = resolveRigStyleId(appearance);
+
   const jointPositions: IPlayerModelShape = useMemo(
-    () => new PlayerModelShape({ bodyType }),
-    [bodyType],
+    () => new PlayerModelShape({ bodyType, rigStyle }),
+    [bodyType, rigStyle],
   );
 
   // Skin & body
@@ -117,13 +140,22 @@ function CharacterModel({
   const hairColor: string =
     appearance.hairColor ?? DefaultCharacterAppearance.hairColor;
 
-  // Outfit Styles
-  const pantsColor: string =
-    appearance.pantsColor ?? DefaultCharacterAppearance.pantsColor;
-  const shoeColor: string =
-    appearance.shoeColor ?? DefaultCharacterAppearance.shoeColor;
-  const shirtColor: string =
-    appearance.shirtColor ?? DefaultCharacterAppearance.shirtColor;
+  // Outfit: painted from what is worn (the appearance's shirt/pants/shoe
+  // colours are only the *default* dyes of the starter outfit)
+  const loadout: EquipmentLoadout = useMemo(
+    () => equipment ?? createStarterLoadout(appearance),
+    [equipment, appearance],
+  );
+  const outfit: IOutfitColors = useMemo(
+    () => resolveOutfitColors(loadout),
+    [loadout],
+  );
+  const headWearable = loadout.head
+    ? getHeadWearableModel(loadout.head.item_type_id)
+    : null;
+  const headWearableColor: string | null = loadout.head
+    ? getWornItemColor(loadout.head)
+    : null;
 
   const torsoBottom = jointPositions.torsoBottom;
 
@@ -142,8 +174,9 @@ function CharacterModel({
           <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
             <group name={BodyParts.torso}>
               <Torso
-                shirtColor={shirtColor}
-                pantsColor={pantsColor}
+                skinColor={skinColor}
+                shirtColor={outfit.shirt}
+                pantsColor={outfit.pants}
                 bodyScale={bodyScale}
                 bodyType={bodyType}
               />
@@ -158,18 +191,25 @@ function CharacterModel({
                 hairStyle={hairStyle}
                 hairColor={hairColor}
                 headMaterialRef={headMaterialRef}
-                accessory={headAccessory}
+                accessory={
+                  <>
+                    {headWearable && headWearableColor !== null && (
+                      <headWearable.Model color={headWearableColor} />
+                    )}
+                    {headAccessory}
+                  </>
+                }
               />
 
               <Arm
                 skinColor={skinColor}
-                shirtColor={shirtColor}
+                shirtColor={outfit.shirt}
                 name={BodyParts.armLeft}
                 bodyType={bodyType}
               />
               <Arm
                 skinColor={skinColor}
-                shirtColor={shirtColor}
+                shirtColor={outfit.shirt}
                 name={BodyParts.armRight}
                 bodyType={bodyType}
                 heldItemTypeId={heldItemTypeId}
@@ -180,13 +220,15 @@ function CharacterModel({
 
           {/* Legs pivot at the hips */}
           <Leg
-            pantsColor={pantsColor}
-            shoeColor={shoeColor}
+            skinColor={skinColor}
+            pantsColor={outfit.pants}
+            shoeColor={outfit.shoes}
             name={BodyParts.legLeft}
           />
           <Leg
-            pantsColor={pantsColor}
-            shoeColor={shoeColor}
+            skinColor={skinColor}
+            pantsColor={outfit.pants}
+            shoeColor={outfit.shoes}
             name={BodyParts.legRight}
           />
         </group>

@@ -19,10 +19,26 @@ import { EYE_FRONT_Z, EYE_RADIUS } from "./eye-layout";
  */
 export interface EyeStyleDefinition {
   readonly id: EyeType;
-  /** The eyeball, coloured with the appearance's eye colour. */
+  /**
+   * The eyeball. Coloured with the appearance's eye colour — unless the
+   * style has an `iris`, in which case the eyeball is the white of the eye
+   * (the sclera) and the iris carries the eye colour.
+   */
   readonly getEyeGeometry: () => BufferGeometry;
   /** The pupil, drawn black and placed at `pupilZ` along the eye's +z. */
   readonly getPupilGeometry: () => BufferGeometry;
+  /**
+   * An iris in the appearance's eye colour, placed at `iris.z`, drawn over
+   * a white eyeball and under the pupil — so the pupil reads as a pupil in
+   * a coloured iris rather than a bead on a coloured ball. Styles that leave
+   * it out (the cat's slit-pupilled yellow eye, the star and heart novelty
+   * eyes) keep the whole eyeball in the eye colour. An iris style also
+   * gets a catchlight: a small white glint on the upper edge of the pupil.
+   */
+  readonly iris?: {
+    readonly getGeometry: () => BufferGeometry;
+    readonly z: number;
+  };
   /**
    * Where the pupil's centre sits. Chosen so the pupil pokes out past the
    * eyeball's front (`EYE_FRONT_Z`) rather than hiding inside it — the
@@ -59,6 +75,29 @@ const FLAT_EYE_DEPTH: number = EYE_FRONT_Z - FLAT_EYE_BACK_Z;
 
 /** Pupil radius of the plain round eye; the other styles scale from it. */
 const ROUND_PUPIL_RADIUS: number = 0.08;
+
+/**
+ * The layered round eye: a coloured iris sphere sunk into the white
+ * eyeball so a big coloured disc shows on its front, and a smaller black
+ * pupil sunk into the iris. Each layer pokes a little past the one under
+ * it (see the registry test), so nothing z-fights and the pupil stays on
+ * the surface however large the eye is scaled.
+ */
+const IRIS_RADIUS: number = 0.11;
+const IRIS_Z: number = 0.06;
+const IRIS_PUPIL_RADIUS: number = 0.06;
+const IRIS_PUPIL_Z: number = 0.125;
+
+/**
+ * Where the catchlight sits on an iris-style eye, in unit eye space: a
+ * small white glint up and toward the character's left on the pupil's
+ * edge, as if lit from over the viewer's left shoulder. The same offset for
+ * both eyes, as a drawn character's glints are.
+ */
+export const EYE_HIGHLIGHT_RADIUS: number = 0.022;
+export const EYE_HIGHLIGHT_OFFSET = { x: -0.028, y: 0.032 } as const;
+/** How far past the pupil's front the catchlight pokes. */
+export const EYE_HIGHLIGHT_LIFT: number = 0.012;
 
 /**
  * Extrude a flat outline toward +z so its front face lands exactly on
@@ -126,10 +165,14 @@ const roundEye: EyeStyleDefinition = {
   id: "round",
   extent: EYE_RADIUS,
   getEyeGeometry: memoizeGeometry(() => new SphereGeometry(EYE_RADIUS, 12, 12)),
+  iris: {
+    getGeometry: memoizeGeometry(() => new SphereGeometry(IRIS_RADIUS, 12, 12)),
+    z: IRIS_Z,
+  },
   getPupilGeometry: memoizeGeometry(
-    () => new SphereGeometry(ROUND_PUPIL_RADIUS, 8, 8),
+    () => new SphereGeometry(IRIS_PUPIL_RADIUS, 8, 8),
   ),
-  pupilZ: 0.1,
+  pupilZ: IRIS_PUPIL_Z,
 };
 
 /** An upright almond: narrower than the round eye and a little taller. */
@@ -145,10 +188,16 @@ const ovalEye: EyeStyleDefinition = {
       OVAL_EYE_SCALE.z,
     ),
   ),
+  iris: {
+    getGeometry: memoizeGeometry(() =>
+      new SphereGeometry(IRIS_RADIUS, 12, 12).scale(0.85, 1.15, 1),
+    ),
+    z: IRIS_Z,
+  },
   getPupilGeometry: memoizeGeometry(() =>
-    new SphereGeometry(ROUND_PUPIL_RADIUS, 8, 8).scale(0.8, 1.1, 1),
+    new SphereGeometry(IRIS_PUPIL_RADIUS, 8, 8).scale(0.85, 1.15, 1),
   ),
-  pupilZ: 0.1,
+  pupilZ: IRIS_PUPIL_Z,
 };
 
 const STAR_OUTER_RADIUS: number = 0.2;
@@ -193,10 +242,17 @@ const catEye: EyeStyleDefinition = {
 const SQUARE_EYE_SIZE: number = 0.27;
 /** Square eyes bury their back inside the head like the flat styles. */
 const SQUARE_EYE_DEPTH: number = FLAT_EYE_DEPTH;
-const SQUARE_PUPIL_SIZE: number = 0.11;
-const SQUARE_PUPIL_DEPTH: number = 0.08;
+/** The coloured square inside the white one, and the black one inside that. */
+const SQUARE_IRIS_SIZE: number = 0.19;
+const SQUARE_IRIS_DEPTH: number = 0.05;
+const SQUARE_PUPIL_SIZE: number = 0.1;
+const SQUARE_PUPIL_DEPTH: number = 0.05;
 
-/** Blocky, pixel-art eyes: a cube eyeball with a smaller cube pupil. */
+/**
+ * Blocky, pixel-art eyes: a white cube eyeball, a smaller coloured cube
+ * iris on its front and a smaller black cube pupil on that, each stepping
+ * a little further out.
+ */
 const squareEye: EyeStyleDefinition = {
   id: "square",
   extent: SQUARE_EYE_SIZE / 2,
@@ -207,10 +263,18 @@ const squareEye: EyeStyleDefinition = {
       EYE_FRONT_Z - SQUARE_EYE_DEPTH / 2,
     ),
   ),
+  iris: {
+    getGeometry: memoizeGeometry(
+      () => new BoxGeometry(SQUARE_IRIS_SIZE, SQUARE_IRIS_SIZE, SQUARE_IRIS_DEPTH),
+    ),
+    // Its front lands 0.02 past the eyeball's
+    z: EYE_FRONT_Z + 0.02 - SQUARE_IRIS_DEPTH / 2,
+  },
   getPupilGeometry: memoizeGeometry(
     () => new BoxGeometry(SQUARE_PUPIL_SIZE, SQUARE_PUPIL_SIZE, SQUARE_PUPIL_DEPTH),
   ),
-  pupilZ: EYE_FRONT_Z,
+  // ...and the pupil's 0.02 past the iris's
+  pupilZ: EYE_FRONT_Z + 0.04 - SQUARE_PUPIL_DEPTH / 2,
 };
 
 /** The lid is a shell just outside the eyeball so it never z-fights it. */
@@ -227,10 +291,14 @@ const sleepyEye: EyeStyleDefinition = {
   id: "sleepy",
   extent: LID_RADIUS,
   getEyeGeometry: memoizeGeometry(() => new SphereGeometry(EYE_RADIUS, 12, 12)),
+  iris: {
+    getGeometry: memoizeGeometry(() => new SphereGeometry(IRIS_RADIUS, 12, 12)),
+    z: IRIS_Z,
+  },
   getPupilGeometry: memoizeGeometry(
-    () => new SphereGeometry(ROUND_PUPIL_RADIUS, 8, 8),
+    () => new SphereGeometry(IRIS_PUPIL_RADIUS, 8, 8),
   ),
-  pupilZ: 0.1,
+  pupilZ: IRIS_PUPIL_Z,
   getLidGeometry: memoizeGeometry(
     () =>
       new SphereGeometry(
@@ -262,6 +330,28 @@ export const EYE_STYLE_REGISTRY: Readonly<Record<EyeType, EyeStyleDefinition>> =
 
 export function getEyeStyle(eyeType: EyeType): EyeStyleDefinition {
   return EYE_STYLE_REGISTRY[eyeType];
+}
+
+/** The catchlight glint every iris style shares (one geometry for all). */
+export const getEyeHighlightGeometry: () => BufferGeometry = memoizeGeometry(
+  () => new SphereGeometry(EYE_HIGHLIGHT_RADIUS, 6, 6),
+);
+
+/**
+ * Where an iris style's catchlight sits: on the pupil's upper edge, poking
+ * `EYE_HIGHLIGHT_LIFT` past the pupil's front so it is never buried.
+ */
+export function getEyeHighlightPosition(
+  style: EyeStyleDefinition,
+): [number, number, number] {
+  const pupil = style.getPupilGeometry();
+  pupil.computeBoundingBox();
+  const pupilFront: number = style.pupilZ + (pupil.boundingBox?.max.z ?? 0);
+  return [
+    EYE_HIGHLIGHT_OFFSET.x,
+    EYE_HIGHLIGHT_OFFSET.y,
+    pupilFront + EYE_HIGHLIGHT_LIFT - EYE_HIGHLIGHT_RADIUS,
+  ];
 }
 
 /** The styles in the order the schema lists them (the editor's button order). */

@@ -15,6 +15,12 @@ import {
   type PlayerStats,
 } from "@/PlayerStats/PlayerStatsSchema";
 import isPlayerAlive from "./isPlayerAlive";
+import type { EquipmentState } from "@/Equipment/EquipmentState";
+import { createEmptyEquipment } from "@/Equipment/EquipmentState";
+import {
+  createStarterEquipment,
+  type TOutfitColoredAppearance,
+} from "@/Equipment/starter-outfit";
 
 /** A player's persistable state, addressed to the character they play. */
 export interface IPlayerStateSnapshot {
@@ -41,6 +47,8 @@ export function snapshotPlayerState(
     slots: createEmptyInventorySlots(),
   };
   const stats: PlayerStats = state.player_stats[uid] ?? createDefaultPlayerStats();
+  const equipment: EquipmentState =
+    state.player_equipment[uid] ?? createEmptyEquipment();
   const alive: boolean = isPlayerAlive(state, uid);
   const playerState = state.player_states[uid];
   const movement = state.player_positions[uid];
@@ -50,6 +58,7 @@ export function snapshotPlayerState(
     state: {
       inventory: { slots: [...inventory.slots] },
       stats: { ...stats },
+      equipment: { ...equipment },
       vitals:
         alive && playerState
           ? { health: playerState.health, mana: playerState.mana }
@@ -80,25 +89,33 @@ export function snapshotAllPlayerStates(
 export interface IRestoredJoinRecords {
   inventory: InventoryState;
   stats: PlayerStats;
+  /** What they wear: as saved, or the starter outfit on a first join. */
+  equipment: EquipmentState;
   /** What the first spawn resumes from; null for a fresh spawn. */
   resume: PlayerResumeState | null;
 }
 
 /**
  * Turn a character's persisted state into what their join records: their
- * inventory and stats as saved, and — if they were alive on the way out —
- * the vitals their first spawn resumes with, plus the spot they stood on
- * when that was in this very world. Nothing persisted means empty pockets,
- * base stats and a fresh spawn.
+ * inventory, stats and worn gear as saved, and — if they were alive on the
+ * way out — the vitals their first spawn resumes with, plus the spot they
+ * stood on when that was in this very world. Nothing persisted means empty
+ * pockets, base stats and a fresh spawn — *and* the basic clothes every
+ * character is granted on their first join, dyed their appearance's
+ * default colours; so is a state saved before equipment existed
+ * (`equipment: null`), which counts as a first join for the outfit.
  */
 export function restoreJoinRecords(
   persisted: PersistedCharacterState | null | undefined,
   world_id: string,
+  appearance: TOutfitColoredAppearance,
+  now: number = Date.now(),
 ): IRestoredJoinRecords {
   if (!persisted) {
     return {
       inventory: { slots: createEmptyInventorySlots() },
       stats: createDefaultPlayerStats(),
+      equipment: createStarterEquipment(appearance, now),
       resume: null,
     };
   }
@@ -109,6 +126,9 @@ export function restoreJoinRecords(
   return {
     inventory: { slots: [...persisted.inventory.slots] },
     stats: { ...persisted.stats },
+    equipment: persisted.equipment
+      ? { ...persisted.equipment }
+      : createStarterEquipment(appearance, now),
     resume: persisted.vitals
       ? {
           health: persisted.vitals.health,

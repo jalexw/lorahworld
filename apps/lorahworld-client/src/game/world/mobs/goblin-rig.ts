@@ -1,8 +1,8 @@
 import { Euler, Vector3 } from "three";
 import { GOBLIN_APPEARANCE } from "@lorahworld/common/Combat";
 import {
+  createPlayerModelShape,
   getCharacterHeightScale,
-  PlayerModelShape,
 } from "@lorahworld/common/player";
 
 /**
@@ -82,8 +82,12 @@ export const GOBLIN_HORN_TIP_Y: number = Math.max(
  * player's overhead bar takes from the rendered rig, done arithmetically
  * because a goblin's look never changes.
  */
-export const GOBLIN_HEALTH_BAR_HEIGHT: number =
-  (new PlayerModelShape({ bodyType: GOBLIN_APPEARANCE.bodyType }).head.y +
-    GOBLIN_APPEARANCE.headScale * GOBLIN_HORN_TIP_Y) *
-    getCharacterHeightScale(GOBLIN_APPEARANCE) +
-  HEALTH_BAR_CLEARANCE;
+export const GOBLIN_HEALTH_BAR_HEIGHT: number = (() => {
+  const shape = createPlayerModelShape(GOBLIN_APPEARANCE);
+  return (
+    (shape.head.y +
+      shape.rig.head.scale * GOBLIN_APPEARANCE.headScale * GOBLIN_HORN_TIP_Y) *
+      getCharacterHeightScale(GOBLIN_APPEARANCE) +
+    HEALTH_BAR_CLEARANCE
+  );
+})();

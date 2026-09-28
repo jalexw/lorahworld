@@ -13,6 +13,8 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
+import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
+import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import {
@@ -52,6 +54,8 @@ import {
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
   resolveConsumeInventoryItem,
+  resolveEquipItem,
+  resolveUnequipItem,
   resolveSuicide,
   regeneratePlayerHealth,
   resolveHealPlayer,
@@ -279,13 +283,19 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     users.add(uid);
 
     // A character comes back with what they left with (see
-    // player-persistence.ts): their inventory and stats as persisted, and
-    // the vitals / spot their first spawn resumes from. A character that
-    // has never played starts with empty pockets — items come from the
-    // world (mined blocks, drops), not from the character sheet — and every
-    // stat at its base value. Stats survive death (they are keyed by the
-    // player, not by the spawn); everything is dropped on leave.
-    const restored = restoreJoinRecords(joinReq.persisted_state, state.world);
+    // player-persistence.ts): their inventory, stats and worn gear as
+    // persisted, and the vitals / spot their first spawn resumes from. A
+    // character that has never played starts with empty pockets — items
+    // come from the world (mined blocks, drops), not from the character
+    // sheet — wearing the basic clothes dyed their default colours, and
+    // every stat at its base value. Stats survive death (they are keyed by
+    // the player, not by the spawn); everything is dropped on leave.
+    const appearance = joinReq.character.appearance ?? DefaultCharacterAppearance;
+    const restored = restoreJoinRecords(
+      joinReq.persisted_state,
+      state.world,
+      appearance,
+    );
     const player_resume_states: Record<string, PlayerResumeState> = {
       ...state.player_resume_states,
     };
@@ -307,11 +317,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       },
       player_appearances: {
         ...state.player_appearances,
-        [uid]: joinReq.character.appearance ?? DefaultCharacterAppearance,
+        [uid]: appearance,
       },
       player_inventories: {
         ...state.player_inventories,
         [uid]: restored.inventory,
+      },
+      player_equipment: {
+        ...state.player_equipment,
+        [uid]: restored.equipment,
       },
       player_stats: {
         ...state.player_stats,
@@ -320,6 +334,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       player_resume_states,
     };
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
+    // Everyone in the world dresses the newcomer, and the newcomer dresses
+    // everyone already there
+    this.inventoryLog.push({ kind: "equipmentUpdated", uid });
+    for (const other of state.users) {
+      this.inventoryLog.push({ kind: "equipmentUpdated", uid: other, to_uid: uid });
+    }
   }
 
   /**
@@ -361,6 +381,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_character_names[uid];
     delete this._state.player_appearances[uid];
     delete this._state.player_inventories[uid];
+    delete this._state.player_equipment[uid];
     delete this._state.player_stats[uid];
     // A break in progress goes with the player; tell the room to clear
     // the cracks it was drawing for them
@@ -863,6 +884,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   /** Eat one food item: starts (or tops up) the player's health regen. */
+  public applyEquipItem(request: EquipItemRequest): void {
+    resolveEquipItem(this.droppedItemSimulationOpts(), request);
+  }
+
+  public applyUnequipItem(request: UnequipItemRequest): void {
+    resolveUnequipItem(this.droppedItemSimulationOpts(), request);
+  }
+
   public applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void {
     resolveConsumeInventoryItem(this.droppedItemSimulationOpts(), request);
   }

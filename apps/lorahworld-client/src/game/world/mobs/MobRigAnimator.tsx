@@ -7,12 +7,15 @@ import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import useCharacterAnimationsController, {
   type ICharacterMovementSnapshot,
 } from "@/game/hooks/useCharacterAnimationsController";
+import type { TRigStyledAppearance } from "@lorahworld/common/player";
 
 export interface MobRigAnimatorProps {
   /** The `CharacterModel` root the mob wears. */
   modelRef: RefObject<Group | null>;
   /** The mob's latest server snapshot, read from the frame loop. */
   movementRef: RefObject<ICharacterMovementSnapshot | null>;
+  /** The mob's appearance, so the clips built for its rig style play. */
+  appearance?: TRigStyledAppearance;
   /**
    * For a mob holding an item: written every frame with the animation's
    * share of clips that keep the carry pose (see `CharacterModel`'s prop
@@ -31,9 +34,13 @@ export interface MobRigAnimatorProps {
 export default function MobRigAnimator({
   modelRef,
   movementRef,
+  appearance,
   heldItemCarryWeightRef,
 }: MobRigAnimatorProps): null {
-  const { actions, heldItemCarryWeight } = useCharacterAnimations(modelRef);
+  const { actions, heldItemCarryWeight } = useCharacterAnimations(
+    modelRef,
+    appearance,
+  );
   useCharacterAnimationsController({
     actions,
     movementRef,

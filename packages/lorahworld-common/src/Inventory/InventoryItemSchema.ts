@@ -11,6 +11,10 @@ export function createInventoryItemSchema(z: typeof zod) {
       created_at: z.number().nonnegative(),
       item_type_id: z.enum(itemTypeIds),
       quantity: z.number().int().positive(),
+      color: z
+        .string()
+        .regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "Invalid hex color!")
+        .optional(),
     })
     .required({
       type: true,

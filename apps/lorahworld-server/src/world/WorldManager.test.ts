@@ -40,6 +40,7 @@ function freshPersistedState(): PersistedCharacterState {
   return {
     inventory: { slots: createEmptyInventorySlots() },
     stats: createDefaultPlayerStats(),
+    equipment: null,
     vitals: null,
     location: null,
   };

@@ -65,7 +65,12 @@ export function canItemMine(
   definition: Pick<ItemTypeDefinition, "use_action" | "mining_speed"> | null,
 ): boolean {
   const useAction = definition?.use_action;
-  if (!useAction || useAction.kind === "place_block" || useAction.kind === "consume") {
+  if (
+    !useAction ||
+    useAction.kind === "place_block" ||
+    useAction.kind === "consume" ||
+    useAction.kind === "equip"
+  ) {
     return true;
   }
   if (useAction.kind === "melee") {
@@ -227,6 +232,18 @@ export default function useCombatControls(): void {
           });
           return;
         }
+        if (useAction?.kind === "equip") {
+          // Put the clothing on; the server swaps out whatever was worn
+          // there and everyone hears about it
+          playSoundEffect("equip_swap");
+          connection.equipItem({
+            type: "equipItem",
+            uid,
+            inventory_slot: equippedSlot,
+            timestamp: Date.now(),
+          });
+          return;
+        }
         if (!useAction || useAction.kind !== "place_block") {
           return;
         }
@@ -335,7 +352,8 @@ export default function useCombatControls(): void {
       if (
         !useAction ||
         useAction.kind === "place_block" ||
-        useAction.kind === "consume"
+        useAction.kind === "consume" ||
+        useAction.kind === "equip"
       ) {
         return;
       }

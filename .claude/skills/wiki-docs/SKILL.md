@@ -1,6 +1,6 @@
 ---
 name: wiki-docs
-description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, mobs, structures, terrain generators, atmospheres and chat commands, per-entry anchors and cross-links, the navigation registry, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, or documenting a new item/spell/stat/mob/generator/chat command.
+description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, skill trees, mobs, structures, terrain generators, atmospheres and chat commands, per-entry anchors and cross-links, the navigation registry, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, or documenting a new item/spell/stat/mob/generator/chat command.
 ---
 
 # Wiki (`apps/lorahworld-client/src/app/docs/` + `components/docs/`)
@@ -14,10 +14,11 @@ landing page).
 
 | Page | Walks | Stats helper | Anchor |
 | --- | --- | --- | --- |
-| `/docs/items` | `ITEM_TYPES` — described by `use_action` (a melee weapon quotes the melee tuning, a spell focus inherits its spell's cost and damage or healing — per click when it carries a `secondary_spell_id`); shows stack size and the blocks that drop it | `item-wiki-stats.ts` | `#item-<id>` |
+| `/docs/items` | `ITEM_TYPES` — described by `use_action` (a melee weapon quotes the melee tuning, a spell focus inherits its spell's cost and damage or healing — per click when it carries a `secondary_spell_id`); shows stack size and the blocks that drop it; a bow quotes its draw time, damage, arrow speed and ammo, and every item lists the mobs that carry it ("Carried by") | `item-wiki-stats.ts`, `bow-wiki-stats.ts`, `mob-loot-wiki-stats.ts` | `#item-<id>` |
 | `/docs/spells` | `SPELLS` — stats per `effect` kind (`describeSpellPower` / `describeSpellEffect`: damage or healing on hit plus flight numbers for a projectile, the target for a self-heal), lists the items that cast each spell on either click by filtering the item registry, links the governing stat | `spell-wiki-stats.ts` | `#spell-<id>` |
 | `/docs/stats` | `PLAYER_STATS` — base value, range, effect, and the spells a magic stat governs | `player-stat-wiki-stats.ts` | `#stat-<id>` |
-| `/docs/mobs` | `MOB_TYPES` — with a live 3D turntable; a ranged mob shows its projectile instead of a melee range, and a mob with no spawn weight says which structures it guards ("Spawns at") instead of a spawn share | `mob-wiki-stats.ts` | `#mob-<id>` |
+| `/docs/skills` | `listSkillTreeDefinitions()` — how each tree is trained, its level curve, the points each row needs, and every skill's ranks, per-rank effect and prerequisite | `skill-wiki-stats.ts` | `#skill-tree-<id>`, `#skill-<id>` |
+| `/docs/mobs` | `MOB_TYPES` — with a live 3D turntable; a ranged mob shows its projectile instead of a melee range, and a mob with no spawn weight says which structures it guards ("Spawns at") instead of a spawn share; a mob with `loot` lists its drops | `mob-wiki-stats.ts` | `#mob-<id>` |
 | `/docs/structures` | `listStructureDefinitions()` — garrison (linked to the mobs), trigger radius, respawn time, footprint, block counts (linked to the items) and the biomes that roll it from `BIOME_STRUCTURE_CHANCES` | `structure-wiki-stats.ts` | `#structure-<id>` |
 | `/docs/terrain-generators` | `listTerrainGenerators()` (display name, description, tuning constants) plus a "Test world generators" section from `listTestWorldTerrainGenerators()` tagged "Test only" with TestWorlds registry stats | `terrain-generator-wiki-stats.ts` | `#terrain-generator-<id>` |
 | `/docs/atmospheres` | `listAtmosphereTypeDefinitions()` (daylight cycle, possible weather and spell length, fog, day/night sky swatches) plus a "Weather conditions" section from `listWeatherConditionDefinitions()` | `atmosphere-wiki-stats.ts` | `#atmosphere-<id>`, `#weather-<id>` |

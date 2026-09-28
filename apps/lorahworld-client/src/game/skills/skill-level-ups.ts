@@ -48,3 +48,20 @@ export function countUnspentSkillPoints(skills: PlayerSkills): number {
     0,
   );
 }
+
+/**
+ * The tree the skills dialog should open on: the one already chosen if it
+ * has points to spend, else the first tree that does, else the one already
+ * chosen.
+ */
+export function pickSkillTreeToOpen(
+  skills: PlayerSkills,
+  current: SkillTreeId,
+): SkillTreeId {
+  const hasPoints = (tree_id: SkillTreeId): boolean =>
+    getSkillPointsAvailable(tree_id, getSkillTreeProgress(skills, tree_id)) > 0;
+  if (hasPoints(current)) {
+    return current;
+  }
+  return skillTreeIds.find(hasPoints) ?? current;
+}

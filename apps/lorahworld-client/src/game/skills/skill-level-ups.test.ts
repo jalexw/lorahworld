@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { getExperienceForSkillLevel } from "@lorahworld/common/SkillTrees";
-import { countUnspentSkillPoints, findSkillTreeLevelUps } from "./skill-level-ups";
+import {
+  countUnspentSkillPoints,
+  findSkillTreeLevelUps,
+  pickSkillTreeToOpen,
+} from "./skill-level-ups";
 
 describe("Skill tree level ups", () => {
   test("crossing a level boundary is a level up, with the points it leaves to spend", () => {
@@ -35,5 +39,17 @@ describe("Skill tree level ups", () => {
         archery: { experience: getExperienceForSkillLevel(4), ranks: { steady_draw: 1 } },
       }),
     ).toBe(3);
+  });
+});
+
+describe("pickSkillTreeToOpen", () => {
+  test("opens on the tree with points, keeping the chosen one if it has some", () => {
+    const skills = {
+      stamina: { experience: getExperienceForSkillLevel(1), ranks: {} },
+      archery: { experience: getExperienceForSkillLevel(1), ranks: {} },
+    };
+    expect(pickSkillTreeToOpen(skills, "fire_magic")).toBe("archery");
+    expect(pickSkillTreeToOpen(skills, "stamina")).toBe("stamina");
+    expect(pickSkillTreeToOpen({}, "wind_magic")).toBe("wind_magic");
   });
 });

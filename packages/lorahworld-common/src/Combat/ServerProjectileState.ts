@@ -71,8 +71,15 @@ export const serverProjectileStateSchema = z
      */
     gravity: z.number().nonnegative().optional(),
     /**
-     * The skill tree its owner trains when it wounds a mob (an arrow
-     * trains archery); the hit's experience goes to the owning player.
+     * How big the client draws its type's model; absent (or 1) for the
+     * type's own size (an ember volley's embers are small fireballs).
+     */
+    scale: z.number().positive().optional(),
+    /**
+     * The skill tree its owner trains with it (an arrow trains archery, a
+     * fireball fire magic): the experience of a hit on a mob, or — for a
+     * healing projectile — of the health it restores to a player, goes to
+     * the owning player.
      */
     skill_tree_id: z.enum(skillTreeIds).optional(),
     /**

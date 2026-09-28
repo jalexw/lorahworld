@@ -20,6 +20,7 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import { createInventoryItem } from "@lorahworld/common/Inventory";
 import type { ServerMobState } from "@lorahworld/common/Combat";
 import {
   MELEE_ATTACK_DAMAGE,
@@ -55,7 +56,14 @@ function joinRequestFor(uid: string): WorldJoinRequest {
   };
 }
 
-/** A state with one spawned player standing at the given position. */
+/** Where each spell caster's staff is: a cast names the focus casting it. */
+const FIRE_STAFF_SLOT = 0;
+const HEALING_STAFF_SLOT = 1;
+
+/**
+ * A state with one spawned player standing at the given position, holding
+ * a fire staff and a healing staff.
+ */
 function stateWithSpawnedPlayerAt(
   uid: string,
   position: [number, number, number],
@@ -69,6 +77,10 @@ function stateWithSpawnedPlayerAt(
   builder.spawnPlayerImmediate(uid);
   const state = builder.exportState();
   state.player_positions[uid]!.position = position;
+  const slots = [...state.player_inventories[uid]!.slots];
+  slots[FIRE_STAFF_SLOT] = createInventoryItem("fire_staff", 1, 1);
+  slots[HEALING_STAFF_SLOT] = createInventoryItem("healing_staff", 1, 1);
+  state.player_inventories[uid] = { slots };
   return state;
 }
 
@@ -136,6 +148,7 @@ describe("Game tick combat pipeline", () => {
           type: "castSpell",
           uid,
           spell_id: "fireball",
+          inventory_slot: FIRE_STAFF_SLOT,
           yaw: 0,
           pitch: 0.2,
           timestamp: Date.now(),
@@ -181,6 +194,7 @@ describe("Game tick combat pipeline", () => {
           type: "castSpell",
           uid,
           spell_id: "mend",
+          inventory_slot: HEALING_STAFF_SLOT,
           yaw: 0,
           pitch: 0,
           timestamp: Date.now(),

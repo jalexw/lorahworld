@@ -35,6 +35,7 @@ export {
   GOBLIN_ARROW_DROP_RANGE,
   GOBLIN_HUNTING_BOW_DROP_CHANCE,
   GOBLIN_LONGBOW_DROP_CHANCE,
+  GOBLIN_IRON_SWORD_DROP_CHANCE,
 } from "./MobType";
 export type {
   MobTypeId,
@@ -53,9 +54,15 @@ export {
   spellIds,
   isSpellId,
   SPELLS,
+  FIRE_SPELLS,
+  WATER_SPELLS,
+  WIND_SPELLS,
+  EARTH_SPELLS,
+  LIFE_SPELLS,
   getSpellDefinition,
   listSpellDefinitions,
   getSpellProjectile,
+  getSpellProjectileCount,
 } from "./Spell";
 export type {
   SpellId,
@@ -63,13 +70,40 @@ export type {
   SpellEffect,
   SpellProjectileConfig,
   SpellSelfHealConfig,
+  SpellSelfRegenConfig,
 } from "./Spell";
+export {
+  MIN_SPELL_MANA_COST_MULTIPLIER,
+  MIN_SPELL_COOLDOWN_MULTIPLIER,
+  NEUTRAL_SPELL_MODIFIERS,
+  spellModifiersFromTotals,
+  resolveSpellModifiers,
+  getSpellManaCost,
+  getSpellCooldownSeconds,
+} from "./spell-modifiers";
+export type { ISpellModifiers } from "./spell-modifiers";
+
+export {
+  meleeStrikeIds,
+  isMeleeStrikeId,
+  MELEE_STRIKES,
+  DEFAULT_MELEE_STRIKE_ID,
+  getMeleeStrikeDefinition,
+  listMeleeStrikeDefinitions,
+} from "./MeleeStrike";
+export type { MeleeStrikeId, MeleeStrikeDefinition } from "./MeleeStrike";
+export {
+  MIN_MELEE_COOLDOWN_MULTIPLIER,
+  resolveMeleeStrike,
+} from "./melee-modifiers";
+export type { IResolvedMeleeStrike } from "./melee-modifiers";
 
 export {
   isTargetInMeleeArc,
   smallestAngleDelta,
   distancePointToSegment,
   aimDirection,
+  getFanYawOffsets,
 } from "./combat-math";
 export type { IMeleeArcTestOpts } from "./combat-math";
 

@@ -9,6 +9,7 @@ import {
   type Group,
 } from "three";
 import useProjectile from "./useProjectile";
+import { placeProjectileGroup } from "./projectile-flight-transform";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import type { ProjectileModelProps } from "./projectile-models";
 
@@ -49,13 +50,9 @@ export default function RockBlastProjectile({
   useFrame((state) => {
     const group = groupRef.current;
     if (!group || !projectile) return;
-    const elapsedSecs: number =
-      (Date.now() - projectile.server_timestamp) / 1000;
-    group.position.set(
-      projectile.position[0] + projectile.velocity[0] * elapsedSecs,
-      projectile.position[1] + projectile.velocity[1] * elapsedSecs,
-      projectile.position[2] + projectile.velocity[2] * elapsedSecs,
-    );
+    // Along its flight (arcing, if it has gravity), at its spell's size
+    const size: number = placeProjectileGroup(group, projectile);
+    group.scale.setScalar(size);
     const tumble = tumbleRef.current;
     if (tumble) {
       // Tumbling end over end as it flies

@@ -22,7 +22,8 @@
  * ferns and mushrooms (grouped in `undergrowth-item-types.ts`) — and the
  * clothes (grouped in `clothing-item-types.ts`): the cloth shirt, pants
  * and shoes every character starts in, dyed their default colours, the
- * leather tunic, and the straw and wizard's hats.
+ * leather tunic, and the straw and wizard's hats — and the sword
+ * (grouped in `weapon-item-types.ts`).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -80,6 +81,7 @@ export const itemTypeIds = [
   "hunting_bow",
   "longbow",
   "arrow",
+  "iron_sword",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

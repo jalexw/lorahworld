@@ -9,6 +9,19 @@ export type {
   IApplyDamageOpts,
   ICombatSimulationOpts,
 } from "./combat-simulation-opts";
+export {
+  getPlayerStatsForCombat,
+  getPlayerSkillsForCombat,
+} from "./combat-simulation-opts";
+export { getPlayerMaxHealth, refreshPlayerMaxHealth } from "./player-vitals";
+export { trainSprintStamina } from "./apply-stamina-training";
+export { resolveSetItemAbility } from "./apply-item-abilities";
+export { resolveMeleeAttackStrike } from "./melee-strike-source";
+export {
+  launchSpellProjectiles,
+  scaleSpellImpact,
+  type ISpellCaster,
+} from "./spell-effects";
 
 export {
   damagePlayer,

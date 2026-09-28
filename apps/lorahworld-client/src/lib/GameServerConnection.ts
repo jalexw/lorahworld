@@ -17,6 +17,7 @@ import type {
   ReleaseBowRequest,
   SpendSkillPointRequest,
   ResetSkillTreeRequest,
+  SetItemAbilityRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
   PlaceBlockRequest,
@@ -273,6 +274,15 @@ class GameServerConnection {
   /** Take back every point spent in a skill tree (the skills dialog). */
   public resetSkillTree(request: ResetSkillTreeRequest): void {
     this.io.emit("resetSkillTree", request);
+    return;
+  }
+
+  /**
+   * Bind a learned ability to a weapon in the inventory, or clear one of its
+   * ability slots (the inventory menu's abilities panel).
+   */
+  public setItemAbility(request: SetItemAbilityRequest): void {
+    this.io.emit("setItemAbility", request);
     return;
   }
 

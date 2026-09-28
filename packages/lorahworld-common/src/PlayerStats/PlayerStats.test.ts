@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
+import { createEmptySkillModifierTotals } from "@/SkillTrees";
 import {
+  MIN_DAMAGE_TAKEN_MULTIPLIER,
+  NEUTRAL_BODY_MODIFIERS,
+  bodyModifiersFromTotals,
+  resolveBodyModifiers,
   PLAYER_STATS,
   PLAYER_STAT_BASE_VALUE,
   PLAYER_STAT_MAX_VALUE,
@@ -160,5 +165,31 @@ describe("Stat modifiers", () => {
       PLAYER_STAT_MIN_VALUE / PLAYER_STAT_BASE_VALUE,
     );
     expect(getPlayerStatRatio({ ...base, speed: Number.NaN }, "speed")).toBe(1);
+  });
+});
+
+describe("Body modifiers", () => {
+  test("nothing learned is neutral", () => {
+    expect(resolveBodyModifiers(null)).toEqual(NEUTRAL_BODY_MODIFIERS);
+  });
+
+  test("the stamina tree's passives add up across the body", () => {
+    const body = resolveBodyModifiers({
+      stamina: {
+        experience: 5000,
+        ranks: { endurance: 3, marathoner: 2, vigor: 3, unbreakable: 1, hearty_appetite: 2, hardy: 2 },
+      },
+    });
+    expect(body.sprint_stamina_multiplier).toBeCloseTo(1.6);
+    expect(body.max_health_multiplier).toBeCloseTo(1.25);
+    expect(body.food_healing_multiplier).toBeCloseTo(1.5);
+    expect(body.damage_taken_multiplier).toBeCloseTo(0.9);
+  });
+
+  test("a hit never shrinks below the damage floor", () => {
+    expect(
+      bodyModifiersFromTotals({ ...createEmptySkillModifierTotals(), damage_reduction: 5 })
+        .damage_taken_multiplier,
+    ).toBe(MIN_DAMAGE_TAKEN_MULTIPLIER);
   });
 });

@@ -47,6 +47,7 @@ describe("getHeldItemGrip", () => {
       "healing_staff",
       "stone_axe",
       "tree_stick",
+      "iron_sword",
     ] as const) {
       expect(getHeldItemGrip(id).shoulder_raise_radians).toBeGreaterThan(0);
     }
@@ -68,6 +69,9 @@ describe("getHeldItemGrip", () => {
     const axe = getHeldItemGrip("stone_axe");
     expect(axe.shoulder_raise_radians).toBe(stick.shoulder_raise_radians);
     expect(axe.elbow_bend_radians).toBe(stick.elbow_bend_radians);
+    const sword = getHeldItemGrip("iron_sword");
+    expect(sword.shoulder_raise_radians).toBe(stick.shoulder_raise_radians);
+    expect(sword.elbow_bend_radians).toBe(stick.elbow_bend_radians);
   });
 });
 

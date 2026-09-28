@@ -26,6 +26,12 @@ import {
   type SkillTreeId,
   type SkillTreeProgress,
 } from "@lorahworld/common/SkillTrees";
+import {
+  formatWeaponList,
+  listAbilityWeaponNames,
+  summarizeAbility,
+  type IAbilitySummary,
+} from "@/game/abilities/ability-summary";
 
 /**
  * - `maxed`: every rank learned.
@@ -45,6 +51,11 @@ export interface ISkillNodeView {
   next_effect: string | null;
   /** Why it is locked, e.g. "Needs 3 points in Archery" (null otherwise). */
   lock_reason: string | null;
+  /**
+   * For an ability skill: what it teaches (name, icon, numbers) and where
+   * it goes once learned ("a Fire Staff"); null for a passive.
+   */
+  ability: (IAbilitySummary & { weapons: string }) | null;
 }
 
 export interface ISkillEdgeView {
@@ -65,7 +76,25 @@ export interface ISkillTreeView {
 }
 
 function describeEffect(skill: SkillDefinition, rank: number): string {
+  if (skill.kind === "ability") {
+    return rank > 0 ? "Learned" : "Learn it";
+  }
   return formatSkillModifierValue(skill.effect.modifier, skill.effect.per_rank * rank);
+}
+
+/** What a rank adds up to now, e.g. "Bow draw time -20%", or where an ability goes. */
+function describeCurrentEffect(
+  skill: SkillDefinition,
+  rank: number,
+  weapons: string,
+): string | null {
+  if (rank <= 0) {
+    return null;
+  }
+  if (skill.kind === "ability") {
+    return `Learned — bind it to ${weapons} in your inventory (I)`;
+  }
+  return `${getSkillModifierDefinition(skill.effect.modifier).display_name} ${describeEffect(skill, rank)}`;
 }
 
 function describeLock(
@@ -106,15 +135,20 @@ export function buildSkillTreeView(
         : check.reason === "no_points"
           ? "needs_points"
           : "locked";
-    const modifier = getSkillModifierDefinition(skill.effect.modifier);
+    const weapons: string = formatWeaponList(listAbilityWeaponNames(skill.tree_id));
     return {
       skill,
       rank,
       state,
-      current_effect:
-        rank > 0 ? `${modifier.display_name} ${describeEffect(skill, rank)}` : null,
-      next_effect: rank < skill.max_rank ? describeEffect(skill, rank + 1) : null,
+      current_effect: describeCurrentEffect(skill, rank, weapons),
+      // An ability has no next rank to preview: its card shows what it teaches
+      next_effect:
+        skill.kind === "passive" && rank < skill.max_rank
+          ? describeEffect(skill, rank + 1)
+          : null,
       lock_reason: state === "locked" ? describeLock(tree, skill, progress) : null,
+      ability:
+        skill.kind === "ability" ? { ...summarizeAbility(skill.ability), weapons } : null,
     };
   });
   const edges: ISkillEdgeView[] = nodes.flatMap(({ skill }) =>

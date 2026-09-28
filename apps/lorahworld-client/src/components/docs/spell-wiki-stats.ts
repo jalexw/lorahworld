@@ -1,8 +1,15 @@
 import {
   getSpellProjectile,
+  getSpellProjectileCount,
   type SpellDefinition,
   type SpellProjectileConfig,
 } from "@lorahworld/common/Combat";
+import {
+  getSkillTreeDefinition,
+  isAbilitySkill,
+  SKILLS,
+  type AbilitySkillDefinition,
+} from "@lorahworld/common/SkillTrees";
 import {
   listItemTypeDefinitions,
   type ItemTypeDefinition,
@@ -42,6 +49,11 @@ export function describeSpellPower(spell: SpellDefinition): {
         : { label: "Damage on hit", value: String(effect.impact.amount) };
     case "self_heal":
       return { label: "Healing", value: String(effect.heal_amount) };
+    case "self_regen":
+      return {
+        label: "Healing over time",
+        value: `${effect.heal_amount} over ${formatSeconds(effect.duration_seconds)}`,
+      };
     default: {
       const _exhaustive: never = effect;
       return _exhaustive;
@@ -59,6 +71,8 @@ export function describeSpellEffect(spell: SpellDefinition): string {
         : "Damaging projectile";
     case "self_heal":
       return "Self-heal";
+    case "self_regen":
+      return "Healing over time";
     default: {
       const _exhaustive: never = effect;
       return _exhaustive;
@@ -83,9 +97,29 @@ export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
       value: governingStat.display_name,
       hint: `The caster's stat that scales the ${power.label === "Damage on hit" ? "damage" : "healing"}`,
     },
+    {
+      label: "Trains",
+      value: getSkillTreeDefinition(spell.skill_tree_id).display_name,
+      hint: "Its school's skill tree, whose passive skills also tune it",
+    },
   ];
   const { effect } = spell;
   if (effect.kind === "projectile") {
+    const count: number = getSpellProjectileCount(effect);
+    if (count > 1) {
+      stats.push({
+        label: "Projectiles",
+        value: `${count} in a fan`,
+        hint: `Spread across ${Math.round(((effect.spread_radians ?? 0) * 180) / Math.PI)}° of aim, each carrying the full ${power.label === "Damage on hit" ? "damage" : "healing"}`,
+      });
+    }
+    if ((effect.gravity ?? 0) > 0) {
+      stats.push({
+        label: "Flight",
+        value: "Arcs",
+        hint: "Falls under its own weight like an arrow: aim high to throw it far",
+      });
+    }
     stats.push(
       { label: "Projectile speed", value: formatSpeed(effect.speed) },
       {
@@ -112,19 +146,36 @@ export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
   return stats;
 }
 
+/** The ability skill that teaches a spell, or null for a staff's own spell. */
+export function findSkillTeachingSpell(
+  spell_id: SpellDefinition["spell_id"],
+): AbilitySkillDefinition | null {
+  return (
+    Object.values(SKILLS).find(
+      (skill): skill is AbilitySkillDefinition =>
+        isAbilitySkill(skill) &&
+        skill.ability.kind === "spell" &&
+        skill.ability.spell_id === spell_id,
+    ) ?? null
+  );
+}
+
 /**
- * The item types that cast a spell when used, on either click. Derived from
- * the item registry rather than listed on the spell, so a new spell focus
- * shows up on the spell's wiki entry for free.
+ * The item types that cast a spell when used, on either click — or, for a
+ * spell a school's tree teaches, the weapons that can be taught it. Derived
+ * from the item and skill registries rather than listed on the spell, so a
+ * new spell focus shows up on the spell's wiki entry for free.
  */
 export function listItemTypesCastingSpell(
   spell_id: SpellDefinition["spell_id"],
 ): ItemTypeDefinition[] {
+  const teacher = findSkillTeachingSpell(spell_id);
   return listItemTypeDefinitions().filter(
     (item: ItemTypeDefinition): boolean =>
-      item.use_action?.kind === "spell" &&
-      (item.use_action.spell_id === spell_id ||
-        item.use_action.secondary_spell_id === spell_id),
+      (item.use_action?.kind === "spell" &&
+        (item.use_action.spell_id === spell_id ||
+          item.use_action.secondary_spell_id === spell_id)) ||
+      (teacher !== null && item.ability_slots?.tree_id === teacher.tree_id),
   );
 }
 

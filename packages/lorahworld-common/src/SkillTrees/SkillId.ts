@@ -1,7 +1,8 @@
 /**
  * Every skill in every tree. Ids are unique across trees (each definition
  * names the tree it belongs to) and are persisted with the character's
- * progress, so never rename or remove one.
+ * progress — and, for abilities, on the weapons they are bound to — so
+ * never rename or remove one.
  */
 export const skillIds = [
   // Archery
@@ -12,6 +13,50 @@ export const skillIds = [
   "deadeye",
   "sharpshooter",
   "volley",
+  // Swordsmanship
+  "honed_edge",
+  "swift_blade",
+  "thrust",
+  "crushing_blow",
+  "footwork",
+  "whirlwind",
+  // Fire magic
+  "kindling",
+  "smoldering_focus",
+  "ember_volley",
+  "quickfire",
+  "meteor",
+  // Water magic
+  "tidecaller",
+  "still_waters",
+  "water_jet",
+  "flowing_form",
+  "bubble_barrage",
+  // Wind magic
+  "sharp_winds",
+  "calm_breath",
+  "zephyr_dart",
+  "tailwind",
+  "gale",
+  // Earth magic
+  "bedrock_might",
+  "grounded_focus",
+  "pebble_spray",
+  "rooted_rhythm",
+  "boulder_toss",
+  // Life magic
+  "soothing_touch",
+  "serene_focus",
+  "renewal",
+  "swift_grace",
+  "healing_wave",
+  // Stamina
+  "endurance",
+  "vigor",
+  "marathoner",
+  "hearty_appetite",
+  "hardy",
+  "unbreakable",
 ] as const satisfies readonly string[];
 
 export type SkillId = (typeof skillIds)[number];

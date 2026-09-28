@@ -1,6 +1,7 @@
 import type { SpellId } from "@/Combat/Spell";
 import type { BlockType } from "@/Blocks/BlockType";
 import type { BowId } from "@/Archery/BowDefinition";
+import type { MeleeStrikeId } from "@/Combat/MeleeStrike";
 
 /**
  * What using the equipped hotbar item does. Declaring it per item type keeps
@@ -17,8 +18,12 @@ import type { BowId } from "@/Archery/BowDefinition";
  * Item types without a use action do nothing when clicked.
  */
 export type ItemUseAction =
-  /** Swing the item as a melee weapon (left click). */
-  | { readonly kind: "melee" }
+  /**
+   * Swing the item as a melee weapon (left click): the named strike (see
+   * the shared strike registry), or a plain `swing` when omitted. A weapon
+   * with `ability_slots` can be switched to a bound technique instead.
+   */
+  | { readonly kind: "melee"; readonly strike_id?: MeleeStrikeId }
   /**
    * Cast the named spell (left click; see the shared spell registry). A
    * focus may carry a second spell for right click — the "use" hand — which

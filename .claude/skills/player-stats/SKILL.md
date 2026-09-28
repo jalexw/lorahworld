@@ -65,6 +65,16 @@ Current effects:
 - `fire_magic` / `water_magic` / `wind_magic` / `earth_magic` scale the damage of spells whose `governing_stat` they are (`scaleSpellDamage` in `resolveSpellCast`, stamped onto the projectile's `impact`): fireball, waterball, wind gust and rock blast respectively.
 - `life_magic` scales the healing of the life spells the same way (`scaleSpellHealing`): the healing orb's heal impact and the mend's self-heal. A target's own stats never change how much healing lands (Defense only mitigates damage).
 
+**Skills on top of stats.** The stamina tree's passives (see `skill-trees`)
+fold in *after* the stat's scaling, through `PlayerStats/body-modifiers.ts`
+(`resolveBodyModifiers`, summed over every tree): maximum health
+(`GameState/simulation/player-vitals.ts` `getPlayerMaxHealth`, used at spawn
+and refreshed when a rank changes), the sprint pool (`getPlayerMaxStamina`),
+the damage a player takes (after Defense, in `damagePlayer`) and the healing
+food starts. A magic school's tree tunes that school's spells after the
+governing stat's scaling (`Combat/spell-modifiers.ts`). The stat block itself
+is unchanged by skills, so the character sheet shows base stats.
+
 Nothing raises a stat yet and stats are not persisted with the character:
 `player_stats` is seeded with defaults on join and dropped on leave. To test
 an effect, mutate `state.player_stats[uid].<stat>` directly on the exported
@@ -87,7 +97,7 @@ state in a test, as `Combat.test.ts` does.
    `stat-modifiers.ts` built on `getPlayerStatRatio`, export it from
    `PlayerStats/index.ts`, and call it at the simulation site:
    - combat: read the stat with `getPlayerStatsForCombat(state, uid)` inside the relevant `GameState/simulation/*` function;
-   - spawn-time values (max health, max mana): `spawnPlayerFromSchedule` in the builder, next to `scaleMaxHealth`;
+   - spawn-time values (max health, max mana): `spawnPlayerFromSchedule` in the builder (max health through `getPlayerMaxHealth` in `simulation/player-vitals.ts`, which also applies the health skills);
    - per-tick regen or movement: the builder's `regenerateMana` / `regenerateHealth` (food-driven, see `inventory-and-items`) / `updatePlayerPositions`;
    - anything the client predicts (movement, jump) must also reach the prediction engine — mirror the `useSyncLocalPlayerSpeedStat` pattern and remember `PhysicsEngine.addPlayer` starts every player neutral, so re-apply after it.
    If the effect belongs to spells, prefer a `governing_stat` on the spell over a new formula (see below).

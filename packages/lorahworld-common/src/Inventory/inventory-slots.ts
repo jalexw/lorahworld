@@ -13,6 +13,11 @@ import {
 } from "./InventoryCapacity";
 import { getItemTypeDefinition } from "./item-type-registry";
 import { createInventoryItem } from "./createInventoryItem";
+import {
+  getInventoryItemAttributes,
+  haveSameInventoryItemAttributes,
+  type InventoryItemAttributes,
+} from "./item-attributes";
 
 export type InventorySlots = (IInventoryItem | null)[];
 
@@ -37,13 +42,16 @@ export interface IAddToInventoryResult {
  * same type are topped up first (hotbar before backpack, so a mined block
  * lands next to the ones already in hand), then empty slots are filled with
  * fresh stacks. Items that fit nowhere are reported as `remaining` so the
- * caller can leave them on the ground.
+ * caller can leave them on the ground. Items with `attributes` (a dye, a
+ * weapon's bound abilities — a picked-up stack keeps what it had) only top
+ * up stacks with the same attributes, and fresh stacks carry them.
  */
 export function addItemToInventory(
   slots: readonly (IInventoryItem | null)[],
   item_type_id: ItemTypeId,
   quantity: number,
   created_at: number = Date.now(),
+  attributes: InventoryItemAttributes = {},
 ): IAddToInventoryResult {
   if (!Number.isInteger(quantity) || quantity < 0) {
     throw new TypeError("Expected a non-negative integer item quantity!");
@@ -56,7 +64,11 @@ export function addItemToInventory(
   // Top up existing stacks first
   for (let index = 0; index < next.length && remaining > 0; index++) {
     const existing = next[index];
-    if (!existing || existing.item_type_id !== item_type_id) {
+    if (
+      !existing ||
+      existing.item_type_id !== item_type_id ||
+      !haveSameInventoryItemAttributes(existing, attributes)
+    ) {
       continue;
     }
     const room: number = maxStack - existing.quantity;
@@ -75,7 +87,10 @@ export function addItemToInventory(
       continue;
     }
     const added: number = Math.min(maxStack, remaining);
-    next[index] = createInventoryItem(item_type_id, created_at, added);
+    next[index] = {
+      ...createInventoryItem(item_type_id, created_at, added),
+      ...getInventoryItemAttributes(attributes),
+    };
     remaining -= added;
     changed = true;
   }
@@ -85,8 +100,8 @@ export function addItemToInventory(
 
 /**
  * Move the stack in `from` to `to`: into an empty slot it just moves, onto a
- * stack of the same type it merges (any overflow stays behind), onto
- * anything else the two swap. Returns the same array (unchanged) when the
+ * stack of the same type (and the same dye / bound abilities) it merges
+ * (any overflow stays behind), onto anything else the two swap. Returns the same array (unchanged) when the
  * move is a no-op or either index is invalid.
  */
 export function moveInventoryItem(
@@ -108,7 +123,11 @@ export function moveInventoryItem(
   }
   const target = slots[to] ?? null;
   const next: InventorySlots = [...slots];
-  if (target && target.item_type_id === source.item_type_id) {
+  if (
+    target &&
+    target.item_type_id === source.item_type_id &&
+    haveSameInventoryItemAttributes(target, source)
+  ) {
     const maxStack: number = getItemMaxStackSize(source.item_type_id);
     const room: number = maxStack - target.quantity;
     if (room <= 0) {
@@ -165,11 +184,10 @@ export function removeFromInventorySlot(
   next[index] = { ...existing, quantity: existing.quantity - take };
   return {
     slots: next,
-    removed: createInventoryItem(
-      existing.item_type_id,
-      existing.created_at,
-      take,
-    ),
+    removed: {
+      ...createInventoryItem(existing.item_type_id, existing.created_at, take),
+      ...getInventoryItemAttributes(existing),
+    },
   };
 }
 

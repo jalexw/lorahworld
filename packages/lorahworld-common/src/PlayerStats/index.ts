@@ -28,3 +28,10 @@ export {
   scaleMaxHealth,
   scaleMaxStamina,
 } from "./stat-modifiers";
+export {
+  MIN_DAMAGE_TAKEN_MULTIPLIER,
+  NEUTRAL_BODY_MODIFIERS,
+  bodyModifiersFromTotals,
+  resolveBodyModifiers,
+} from "./body-modifiers";
+export type { IBodyModifiers } from "./body-modifiers";

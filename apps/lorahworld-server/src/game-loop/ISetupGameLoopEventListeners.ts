@@ -13,6 +13,7 @@ import type {
   ReleaseBowRequest,
   SpendSkillPointRequest,
   ResetSkillTreeRequest,
+  SetItemAbilityRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
   WorldJoinRequest,
@@ -45,6 +46,8 @@ export interface ISetupGameLoopEventListeners {
   spendSkillPoint: (request: SpendSkillPointRequest) => void;
   /** Queue a player resetting a skill tree (the skills dialog). */
   resetSkillTree: (request: ResetSkillTreeRequest) => void;
+  /** Queue a player binding an ability to a weapon (the inventory menu). */
+  setItemAbility: (request: SetItemAbilityRequest) => void;
   /**
    * Queue an admin per-player command (heal, give item). Its result comes
    * back through the tick's `onAdminPlayerCommandResults` hook, keyed by the

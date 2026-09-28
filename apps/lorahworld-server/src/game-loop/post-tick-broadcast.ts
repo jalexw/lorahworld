@@ -302,6 +302,10 @@ export default function postTickBroadcast({
             ...(entry.projectile.gravity
               ? { gravity: entry.projectile.gravity }
               : {}),
+            // Only projectiles drawn at another size (an ember, a meteor)
+            ...(entry.projectile.scale !== undefined && entry.projectile.scale !== 1
+              ? { scale: entry.projectile.scale }
+              : {}),
             server_tick,
             server_timestamp: timestamp,
           });

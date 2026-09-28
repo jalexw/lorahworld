@@ -21,6 +21,7 @@ import type { StartDrawingBowRequest } from "./StartDrawingBowRequest";
 import type { ReleaseBowRequest } from "./ReleaseBowRequest";
 import type { SpendSkillPointRequest } from "./SpendSkillPointRequest";
 import type { ResetSkillTreeRequest } from "./ResetSkillTreeRequest";
+import type { SetItemAbilityRequest } from "./SetItemAbilityRequest";
 import type { SetTimeResponse } from "./SetTimeRequest";
 import type { SetWeatherResponse } from "./SetWeatherRequest";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
@@ -105,6 +106,16 @@ export interface ClientToServerEvents {
    * level; answered with a `skillsUpdated` to the player's own room.
    */
   resetSkillTree: (request: ResetSkillTreeRequest) => void;
+  /**
+   * Bind one of the player's learned ability skills to a weapon in their
+   * inventory — a spell to a staff of its school, a technique to a sword —
+   * or clear one of the weapon's ability slots (`skill_id: null`). Refused
+   * silently when the weapon cannot hold it (see
+   * `ItemAbilities/item-ability-binding.ts`); otherwise answered with an
+   * `inventoryUpdated` to the player's own room (the bindings ride on the
+   * item stack).
+   */
+  setItemAbility: (request: SetItemAbilityRequest) => void;
   /**
    * Kill the player's own character (the chat's `/suicide`): they drop to
    * zero health at once, unmitigated by Defense, and the ordinary respawn

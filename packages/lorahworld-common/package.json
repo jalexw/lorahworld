@@ -131,6 +131,11 @@
       "import": "./dist/SkillTrees/index.js",
       "require": "./dist/SkillTrees/index.js"
     },
+    "./ItemAbilities": {
+      "types": "./dist/ItemAbilities/index.d.ts",
+      "import": "./dist/ItemAbilities/index.js",
+      "require": "./dist/ItemAbilities/index.js"
+    },
     "./Archery": {
       "types": "./dist/Archery/index.d.ts",
       "import": "./dist/Archery/index.js",

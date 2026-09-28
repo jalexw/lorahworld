@@ -56,6 +56,12 @@ export const serverPlayerStateSchema = z
     health_regen: playerHealthRegenSchema.optional(),
     /** The bow the player is drawing, if any. */
     bow_draw: playerBowDrawSchema.optional(),
+    /**
+     * Seconds of sprinting banked towards the stamina tree's next grant of
+     * experience (paid out in whole `SPRINT_EXPERIENCE_GRANT_SECONDS`
+     * stretches; see `simulation/apply-stamina-training.ts`).
+     */
+    sprint_training_seconds: z.number().nonnegative().optional(),
   })
   .required({
     uid: true,

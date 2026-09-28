@@ -1,10 +1,20 @@
 // skill-experience.ts
 //
-// How trees earn experience. Archery (the only tree so far) is trained by
-// wounding mobs with arrows: the projectile carries the tree it trains
-// (`ServerProjectileState.skill_tree_id`) and the projectile simulation
-// grants its owner the experience of each hit on a mob. Only mobs count,
-// so two players cannot farm levels off each other.
+// How trees earn experience — each tree by doing its thing:
+//
+// - **Wounding mobs** (archery, swordsmanship, fire / water / wind / earth
+//   magic): a projectile carries the tree it trains
+//   (`ServerProjectileState.skill_tree_id`, stamped from the bow or the
+//   spell) and a melee strike names its tree (`MeleeStrikeDefinition`);
+//   each hit on a mob earns `getMobHitExperience`. Only mobs count, so two
+//   players cannot farm levels off each other.
+// - **Healing players** (life magic): every point of health a life spell
+//   actually restores to a player, the caster included
+//   (`getHealingExperience`) — healing a mob earns nothing.
+// - **Sprinting** (stamina): every second spent sprinting
+//   (`getSprintExperience`), paid out in whole grants every
+//   `SPRINT_EXPERIENCE_GRANT_SECONDS` so a sprint is not a stream of
+//   `skillsUpdated` events.
 
 import type { SkillTreeId } from "./SkillTreeId";
 import {
@@ -36,6 +46,29 @@ export function getMobHitExperience({
     ? Math.max(0, mob_max_health) * SKILL_EXPERIENCE_KILL_BONUS_FRACTION
     : 0;
   return hit + bonus;
+}
+
+/** Experience per point of health a life spell restores to a player. */
+export const SKILL_EXPERIENCE_PER_HEALING = 1 as const satisfies number;
+
+/** The experience one heal is worth (only what was actually restored). */
+export function getHealingExperience(health_restored: number): number {
+  return Math.max(0, health_restored) * SKILL_EXPERIENCE_PER_HEALING;
+}
+
+/** Stamina experience per second spent sprinting. */
+export const SPRINT_EXPERIENCE_PER_SECOND = 2 as const satisfies number;
+
+/**
+ * Sprinting is banked and paid out in grants of this many seconds' worth,
+ * so a player is sent their progress every couple of seconds of running
+ * rather than every tick.
+ */
+export const SPRINT_EXPERIENCE_GRANT_SECONDS = 2 as const satisfies number;
+
+/** The experience a stretch of sprinting is worth. */
+export function getSprintExperience(seconds: number): number {
+  return Math.max(0, seconds) * SPRINT_EXPERIENCE_PER_SECOND;
 }
 
 /** The skills with experience added to one tree (a new object). */

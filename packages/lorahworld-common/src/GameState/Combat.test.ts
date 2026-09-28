@@ -4,6 +4,7 @@ import type { ILorahworldServerGameState } from "./game-state-schema";
 import isValidGameState from "./is-valid-game-state";
 import isPlayerAlive from "./isPlayerAlive";
 import MockServerConfig from "@/tests/MockServerConfig";
+import { giveSpellFoci, spellFocusSlot } from "@/tests/giveSpellFoci";
 import logger from "@/tests/TestsLogger";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { MeleeAttackRequest } from "@/SocketEvents/MeleeAttackRequest";
@@ -78,6 +79,7 @@ function builderWithPlayerAt(
   builder.spawnPlayerImmediate(uid);
   const state = builder.exportState();
   state.player_positions[uid]!.position = position;
+  giveSpellFoci(state, uid);
   return builder;
 }
 
@@ -89,6 +91,7 @@ function addPlayerAt(
   builder.joinGame(joinRequestFor(uid, `p${uid.slice(0, 6)}`));
   builder.spawnPlayerImmediate(uid);
   builder.exportState().player_positions[uid]!.position = position;
+  giveSpellFoci(builder.exportState(), uid);
 }
 
 function slimeAt(
@@ -130,6 +133,7 @@ function spellCastFrom(
     type: "castSpell",
     uid,
     spell_id,
+    inventory_slot: spellFocusSlot(spell_id),
     yaw,
     pitch,
     timestamp: 1,
@@ -340,13 +344,17 @@ describe("Life magic and healing", () => {
     );
     expect(Object.keys(state.projectiles)).toHaveLength(0);
     const log = builder.drainCombatLog();
-    expect(log).toHaveLength(1);
+    // The heal, then the life magic experience it earned
+    expect(log.map((entry) => entry.kind)).toEqual(["entityHealed", "skillsUpdated"]);
     expect(log[0]).toMatchObject({
       kind: "entityHealed",
       target: { kind: "player", uid },
       source: { kind: "player", uid },
       amount: MEND.effect.heal_amount * 2,
     });
+    expect(state.player_skills[uid]?.life_magic?.experience).toBe(
+      MEND.effect.heal_amount * 2,
+    );
     expect(isValidGameState(state)).toBeTrue();
   });
 
@@ -430,10 +438,15 @@ describe("Life magic and healing", () => {
     );
     expect(Object.keys(state.projectiles)).toHaveLength(0);
     const log = builder.drainCombatLog();
+    // Healing a player trains the caster's life magic
     expect(log.map((entry) => entry.kind).sort()).toEqual([
       "entityHealed",
       "projectileRemoved",
+      "skillsUpdated",
     ]);
+    expect(state.player_skills[caster]?.life_magic?.experience).toBe(
+      projectileOf(HEALING_ORB).impact.amount,
+    );
     expect(log.find((entry) => entry.kind === "entityHealed")).toMatchObject({
       target: { kind: "player", uid: ally },
       source: { kind: "player", uid: caster },
@@ -508,6 +521,7 @@ describe("Life magic and healing", () => {
     expect(state.mobs[mob.mob_id]!.health).toBe(slimeMax);
     expect(Object.keys(state.projectiles)).toHaveLength(0);
     const log = builder.drainCombatLog();
+    // Healing a mob earns no experience
     expect(log.map((entry) => entry.kind).sort()).toEqual([
       "entityHealed",
       "projectileRemoved",
@@ -724,10 +738,15 @@ describe("Projectile simulation", () => {
     expect(Object.keys(state.projectiles)).toHaveLength(0);
     expect(state.mobs[mob.mob_id]!.health).toBe(100 - projectileOf(FIREBALL).impact.amount);
     const log = builder.drainCombatLog();
+    // Wounding a mob trains the caster's fire magic
     expect(log.map((entry) => entry.kind).sort()).toEqual([
       "entityDamaged",
       "projectileRemoved",
+      "skillsUpdated",
     ]);
+    expect(state.player_skills[uid]?.fire_magic?.experience).toBe(
+      projectileOf(FIREBALL).impact.amount,
+    );
     const removed = log.find((entry) => entry.kind === "projectileRemoved");
     expect(removed).toMatchObject({ reason: "hit" });
   });

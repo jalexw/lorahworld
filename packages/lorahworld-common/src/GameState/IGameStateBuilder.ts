@@ -16,6 +16,7 @@ import type { StartDrawingBowRequest } from "@/SocketEvents/StartDrawingBowReque
 import type { ReleaseBowRequest } from "@/SocketEvents/ReleaseBowRequest";
 import type { SpendSkillPointRequest } from "@/SocketEvents/SpendSkillPointRequest";
 import type { ResetSkillTreeRequest } from "@/SocketEvents/ResetSkillTreeRequest";
+import type { SetItemAbilityRequest } from "@/SocketEvents/SetItemAbilityRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
@@ -65,6 +66,8 @@ export interface IGameStateBuilder {
   applySpendSkillPoint(request: SpendSkillPointRequest): void;
   /** The skills dialog: take back every point spent in a tree. */
   applyResetSkillTree(request: ResetSkillTreeRequest): void;
+  /** The inventory menu: bind a learned ability to a weapon, or clear a slot. */
+  applySetItemAbility(request: SetItemAbilityRequest): void;
   applySuicide(request: SuicideRequest): void;
   applyPlaceBlock(request: PlaceBlockRequest): void;
   applyStartBreakingBlock(request: StartBreakingBlockRequest): void;

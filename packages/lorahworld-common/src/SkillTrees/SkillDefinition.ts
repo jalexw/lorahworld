@@ -1,6 +1,7 @@
+import type { SkillAbility } from "./SkillAbility";
 import type { SkillId } from "./SkillId";
 import type { SkillModifierId } from "./SkillModifier";
-import type { SkillTreeId } from "./SkillTreeId";
+import type { SkillTreeCategoryId, SkillTreeId } from "./SkillTreeId";
 
 /** A skill that must reach a rank before another can be learned. */
 export interface SkillRequirement {
@@ -8,13 +9,13 @@ export interface SkillRequirement {
   readonly rank: number;
 }
 
-/** What each rank of a skill adds: `per_rank` of one modifier. */
+/** What each rank of a passive skill adds: `per_rank` of one modifier. */
 export interface SkillEffect {
   readonly modifier: SkillModifierId;
   readonly per_rank: number;
 }
 
-export interface SkillDefinition {
+interface SkillDefinitionBase {
   readonly skill_id: SkillId;
   readonly tree_id: SkillTreeId;
   readonly display_name: string;
@@ -32,13 +33,59 @@ export interface SkillDefinition {
   readonly column: number;
   /** Skills that must reach a rank first (drawn as the tree's branches). */
   readonly requires: readonly SkillRequirement[];
+}
+
+/**
+ * A skill that is always on once learned: each rank adds to a modifier the
+ * game reads where the tree's discipline is resolved.
+ */
+export interface PassiveSkillDefinition extends SkillDefinitionBase {
+  readonly kind: "passive";
   readonly effect: SkillEffect;
 }
+
+/**
+ * A skill that teaches an ability: learned with one point, then bound to a
+ * weapon of the tree in the inventory (a staff for a school's spells, a
+ * sword for a technique), where the player can switch to it and use it.
+ */
+export interface AbilitySkillDefinition extends SkillDefinitionBase {
+  readonly kind: "ability";
+  readonly max_rank: 1;
+  readonly ability: SkillAbility;
+}
+
+export type SkillDefinition = PassiveSkillDefinition | AbilitySkillDefinition;
+
+export type SkillKind = SkillDefinition["kind"];
+
+export function isAbilitySkill(skill: SkillDefinition): skill is AbilitySkillDefinition {
+  return skill.kind === "ability";
+}
+
+export function isPassiveSkill(skill: SkillDefinition): skill is PassiveSkillDefinition {
+  return skill.kind === "passive";
+}
+
+/**
+ * How a tree earns experience: wounding mobs (a weapon's or a school's
+ * hits, `getMobHitExperience`), healing players (`getHealingExperience`) or
+ * sprinting (`getSprintExperience`).
+ */
+export type SkillTreeTraining = "mob_damage" | "player_healing" | "sprinting";
 
 export interface SkillTreeDefinition {
   readonly tree_id: SkillTreeId;
   readonly display_name: string;
   readonly description: string;
+  /** Which group the dialog and the wiki file the tree under. */
+  readonly category: SkillTreeCategoryId;
+  /**
+   * What kind of doing trains the tree (the rate is that source's, in
+   * `skill-experience.ts`); informational — each source is wired where its
+   * discipline is resolved.
+   */
+  readonly training: SkillTreeTraining;
   /** How the tree earns experience, for the skills dialog and the wiki. */
   readonly experience_source: string;
   /**

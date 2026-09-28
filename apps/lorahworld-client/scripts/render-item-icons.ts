@@ -2,12 +2,13 @@
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
-// the bushes, the berries, the campfire, the stone axe, the clothes and the archery kit) and from block face textures
+// the bushes, the berries, the campfire, the stone axe, the clothes, the archery kit and the sword) and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone and wizard totem blocks, the
 // climate trees' and the birch's logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
-// block is exactly what the block draws with. Re-run after changing those
-// sprites or recipes:
+// block is exactly what the block draws with — and the icons of the spells the
+// skill trees teach (`public/spells/*.png`) and of the melee strikes
+// (`public/strikes/*.png`). Re-run after changing those sprites or recipes:
 //
 //   bun scripts/render-item-icons.ts        (from apps/lorahworld-client)
 //
@@ -39,6 +40,9 @@ import { renderFlowerBlockSprite } from "../src/game/world/textures/flower-sprit
 import { renderUndergrowthBlockSprite } from "../src/game/world/textures/undergrowth-sprites";
 import { CLOTHING_SPRITES } from "../src/game/world/textures/clothing-sprites";
 import { ARCHERY_SPRITES } from "../src/game/world/textures/archery-sprites";
+import { WEAPON_SPRITES } from "../src/game/world/textures/weapon-sprites";
+import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
+import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -138,6 +142,7 @@ function blockFaceIcon(block_type: BlockType): () => IPixelImage {
 const ICONS: Record<string, () => IPixelImage> = {
   ...CLOTHING_SPRITES,
   ...ARCHERY_SPRITES,
+  ...WEAPON_SPRITES,
   tall_grass: renderTallGrassSprite,
   ...FLOWER_ICONS,
   stones: renderStonesSprite,
@@ -171,10 +176,24 @@ const ICONS: Record<string, () => IPixelImage> = {
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = join(here, "..", "public", "items");
-mkdirSync(outDir, { recursive: true });
-for (const [name, render] of Object.entries(ICONS)) {
-  const file = join(outDir, `${name}.png`);
-  writeFileSync(file, encodePng(render()));
-  console.log(`wrote ${file}`);
+
+/** Write one folder of icons under `public/`. */
+function writeIcons(
+  folder: string,
+  icons: Readonly<Partial<Record<string, () => IPixelImage>>>,
+): void {
+  const outDir = join(here, "..", "public", folder);
+  mkdirSync(outDir, { recursive: true });
+  for (const [name, render] of Object.entries(icons)) {
+    if (!render) {
+      continue;
+    }
+    const file = join(outDir, `${name}.png`);
+    writeFileSync(file, encodePng(render()));
+    console.log(`wrote ${file}`);
+  }
 }
+
+writeIcons("items", ICONS);
+writeIcons("spells", SPELL_ICON_SPRITES);
+writeIcons("strikes", STRIKE_ICON_SPRITES);

@@ -33,6 +33,7 @@ import startDrawingBow from "./world-inputs/startDrawingBow";
 import releaseBow from "./world-inputs/releaseBow";
 import spendSkillPoint from "./world-inputs/spendSkillPoint";
 import resetSkillTree from "./world-inputs/resetSkillTree";
+import setItemAbility from "./world-inputs/setItemAbility";
 import queryTerrain from "./world-inputs/queryTerrain";
 // Chat
 import sendChatMessage from "./chat/sendChatMessage";
@@ -75,6 +76,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   releaseBow,
   spendSkillPoint,
   resetSkillTree,
+  setItemAbility,
   queryTerrain,
   sendChatMessage,
   chatPing,

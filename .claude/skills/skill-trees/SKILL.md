@@ -1,136 +1,200 @@
 ---
 name: skill-trees
-description: Lorahworld's skill tree system — the registry of trees, skills and skill modifiers, per-tree experience and the level curve, one skill point per level, row unlocks and prerequisites, spending and resetting points, how experience is earned (today: arrows wounding mobs for the archery tree), per-character persistence in character_states.skills, the skillsUpdated event, the skills dialog (K), the level-up toast and points nudge, the wiki's /docs/skills page and the admin /xp command — plus the plan to give every magic school, stamina, strength and the rest a tree of their own. Use when the user mentions skill trees, skills, skill points, perks, talents, levelling up, experience/XP, the skills dialog, respec/reset, a skill modifier, or adding a skill or a new tree (a magic school, stamina, strength...). For the bow and arrow mechanics themselves see the `archery` skill.
+description: Lorahworld's skill tree system — the registry of trees (archery, swordsmanship, fire/water/wind/earth/life magic, stamina), passive skills and ability skills, skill modifiers and how they are scoped per tree, per-tree experience and the level curve, one skill point per level, row unlocks and prerequisites, spending and resetting points, how each tree earns experience (mob hits, healing players, sprinting), per-character persistence in character_states.skills, the skillsUpdated event, the skills dialog (K), the level-up toast and points nudge, the wiki's /docs/skills page and the admin /xp command — and weapon abilities: binding learned ability skills to a staff or sword in the inventory (setItemAbility, the abilities panel), switching between them with R (the ability bar), and the server's check that a cast or strike is the held weapon's. Use when the user mentions skill trees, skills, skill points, perks, talents, passives, abilities, binding a spell or technique to a weapon, ability slots, the ability bar, levelling up, experience/XP, the skills dialog, respec/reset, a skill modifier, or adding a skill, an ability or a new tree. For the bow and arrow mechanics themselves see the `archery` skill; for spells and strikes as combat see `combat-and-mobs`.
 ---
 
-# Skill trees
+# Skill trees and weapon abilities
 
 A **skill tree** is earned progression in one discipline: doing the thing
 earns the tree experience, experience earns levels, every level is a point
-to spend on the tree's skills, and each rank of a skill adds to a **skill
-modifier** the simulation reads where that discipline is resolved. The
-system is registry-driven and knows nothing about any one discipline:
-archery is the first tree (see the `archery` skill for what its modifiers do
-to a shot), and the intent is for **every magic school, stamina, strength
-and so on to become a tree of its own** — see "Planned trees" below.
+to spend on the tree's skills. A skill is one of two kinds:
 
+- **Passive** — each rank adds to a **skill modifier** the simulation reads
+  where that discipline is resolved (archery's draw speed, a school's spell
+  damage, the body's maximum health).
+- **Ability** — one point teaches an ability (a spell for a staff, a
+  technique for a sword) that the player **binds to a weapon of the tree**
+  in their inventory and switches to with R.
+
+The system is registry-driven and knows nothing about any one discipline.
 Skill trees are not the stat block (`player-stats`): stats are the
-character's base numbers (from creation and gear) that scale everything;
-trees are what a character has trained. The two compose — a school's tree
-tunes that school's spells on top of the governing stat's scaling.
+character's base numbers that scale everything; trees are what a character
+has trained. The two compose — a school's tree tunes that school's spells on
+top of the governing stat's scaling.
+
+## The trees
+
+| Tree | Category | Trained by | Passives tune | Abilities (bound to) |
+| --- | --- | --- | --- | --- |
+| `archery` | weapons | arrows wounding mobs | the bow (see `archery`) | — |
+| `swordsmanship` | weapons | sword strikes wounding mobs | sword strike damage, cooldown, reach | Thrust, Crushing Blow, Whirlwind (iron sword) |
+| `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs | the school's spell damage, mana cost, cooldown | two spells each (the school's staff) |
+| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Renewal, Healing Wave (healing staff) |
+| `stamina` | body | seconds spent sprinting | sprint pool, maximum health, food healing, damage taken | — (all passive) |
+
+Every school tree has the same shape: damage (healing) and mana on row 1, a
+spell and a cooldown passive on row 2, the school's great spell on row 3.
 
 ## Common (`packages/lorahworld-common/src/SkillTrees/`, `@lorahworld/common/SkillTrees`)
 
 | File | Role |
 | --- | --- |
-| `SkillTreeId.ts`, `SkillId.ts` | The id lists (`skillTreeIds = ["archery"]`; the archery skills `steady_draw`, `honed_arrowheads`, `far_shot`, `fletchers_thrift`, `deadeye`, `sharpshooter`, `volley`) and `isSkillTreeId` / `isSkillId`. |
-| `SkillModifier.ts` | `skillModifierIds` + `SKILL_MODIFIERS`: what a skill *does*, as a named number with a display name and a format (`formatSkillModifierValue`: "-30%", "+20%", "40%", "+2"). One global list: a modifier is named for what it tunes (`arrow_damage`), not for the tree that grants it. |
-| `SkillDefinition.ts` | `SkillDefinition` (tree, name, description, `max_rank`, grid `tier` / `column`, optional `requires` another skill at a rank, `effect: { modifier, per_rank }`) and `SkillTreeDefinition` (name, description, `experience_source` — the sentence the dialog and wiki show for how the tree is trained —, `tier_point_requirements` — points spent in the tree before each row unlocks — and `column_count`). |
-| `trees/archery.ts` | `ARCHERY_SKILL_TREE` and its seven skills: rows unlocking at 0 / 3 / 6 points, three columns (draw speed → Far Shot → Sharpshooter down the left, damage → Deadeye → Volley down the right, Fletcher's Thrift in the middle). One file per tree. |
-| `skill-registry.ts` | `SKILL_TREES`, `SKILLS`, `getSkillTreeDefinition`, `listSkillTreeDefinitions`, `getSkillDefinition`, `listSkillsInTree`, `getSkillTreeTierCount`, `getSkillTreeMaxLevel` (every rank of every skill — 15 for archery — so a maxed tree has learned everything). |
+| `SkillTreeId.ts`, `SkillId.ts` | The id lists (tree order is the dialog's and wiki's order), `isSkillTreeId` / `isSkillId`, and `skillTreeCategoryIds` + `SKILL_TREE_CATEGORY_NAMES` (Weapons / Magic / Body). |
+| `SkillModifier.ts` | `skillModifierIds` + `SKILL_MODIFIERS`: what a passive *does*, as a named number with a display name and a format (`formatSkillModifierValue`: "-30%", "+20%", "40%", "+2"). Named for what it tunes (`spell_damage`, `max_health`). Two kinds by how they are summed: **discipline modifiers** (`spell_*`, `melee_*`) are read from the granting tree only; **character modifiers** (the bow's, the body's) over every tree. |
+| `SkillDefinition.ts` | `SkillDefinition` = `PassiveSkillDefinition` (`kind: "passive"`, `effect: { modifier, per_rank }`) \| `AbilitySkillDefinition` (`kind: "ability"`, `max_rank: 1`, `ability`); common fields: tree, name, description, grid `tier` / `column`, `requires`. `isAbilitySkill` / `isPassiveSkill`. `SkillTreeDefinition`: name, description, `category`, `training` (`mob_damage` / `player_healing` / `sprinting` — informational, the wiki quotes the rate), `experience_source` (the sentence the dialog and wiki show), `tier_point_requirements`, `column_count`. |
+| `SkillAbility.ts` | `SkillAbility`: `{ kind: "spell", spell_id }` \| `{ kind: "melee_strike", strike_id }` — what an ability skill teaches, and what a weapon does on its own. |
+| `trees/<tree>.ts` | One file per tree: its `SkillTreeDefinition` and skills (`archery.ts`, `swordsmanship.ts`, `fire-magic.ts`, `water-magic.ts`, `wind-magic.ts`, `earth-magic.ts`, `life-magic.ts`, `stamina.ts`). |
+| `skill-registry.ts` | `SKILL_TREES`, `SKILLS`, `getSkillTreeDefinition`, `listSkillTreeDefinitions`, `listSkillTreesInCategory`, `getSkillDefinition`, `listSkillsInTree`, `listAbilitySkillsInTree`, `getSkillTreeTierCount`, `getSkillTreeMaxLevel` (every rank of every skill, so a maxed tree has learned everything). |
 | `SkillTreeProgress.ts` | The per-character record: `PlayerSkills` = tree id → `{ experience, ranks }` (zod: `createSkillTreeProgressSchema`, `createPlayerSkillsSchema`); an untrained tree is absent. `getSkillTreeProgress`, `getSkillRank`, `clonePlayerSkills`, `createEmptySkillTreeProgress`. |
 | `skill-levels.ts` | Level L needs `25 · L(L+1)/2` experience in total (`SKILL_TREE_LEVEL_EXPERIENCE_STEP`), capped at the tree's max level; `getExperienceForSkillLevel`, `getSkillTreeLevel`, `getSkillTreeLevelProgress` (the dialog's bar). |
-| `skill-points.ts` | One point per level. `checkSkillPointSpend` says why a spend is refused — `wrong_tree`, `max_rank`, `tier_locked`, `requires_skill`, then `no_points` (structural reasons first, so the dialog can show them before the player has points); `spendSkillPoint`, `resetSkillTreeRanks` (keeps the experience, refunds every point), `getSkillPointsSpent` / `getSkillPointsAvailable`, `getSkillTierPointRequirement`. |
-| `skill-experience.ts` | `addSkillTreeExperience`, and the archery source's rate: `getMobHitExperience` (`SKILL_EXPERIENCE_PER_DAMAGE` per point of damage dealt to a *mob* plus `SKILL_EXPERIENCE_KILL_BONUS_FRACTION` of its max health on a kill — never players, so nobody farms a friend). |
-| `skill-modifiers.ts` | `sumSkillModifiers(skills)`: each modifier's total over every learned rank **in every tree**, so any tree can grant any modifier and they stack. |
+| `skill-points.ts` | One point per level. `checkSkillPointSpend` says why a spend is refused — `wrong_tree`, `max_rank`, `tier_locked`, `requires_skill`, then `no_points`; `spendSkillPoint`, `resetSkillTreeRanks` (keeps the experience), `getSkillPointsSpent` / `getSkillPointsAvailable`, `getSkillTierPointRequirement`. Abilities are spent on like any skill. |
+| `skill-experience.ts` | `addSkillTreeExperience` and every source's rate: `getMobHitExperience` (`SKILL_EXPERIENCE_PER_DAMAGE` per point dealt to a *mob* plus `SKILL_EXPERIENCE_KILL_BONUS_FRACTION` of its max health on a kill — never players), `getHealingExperience` (`SKILL_EXPERIENCE_PER_HEALING` per point restored), `getSprintExperience` (`SPRINT_EXPERIENCE_PER_SECOND`, paid in `SPRINT_EXPERIENCE_GRANT_SECONDS` stretches). |
+| `skill-modifiers.ts` | `sumSkillModifiers(skills, tree_id?)`: each modifier's total over the learned ranks of **passive** skills — over every tree, or over one tree when `tree_id` is given. |
 
-Tests: `SkillTrees/SkillTrees.test.ts`, `GameState/Archery.test.ts`
-(experience, spending, reset, persistence), `GameState/AdminGrantSkillExperience.test.ts`.
+Tests: `SkillTrees/SkillTrees.test.ts` (registry invariants for every tree:
+grid, prerequisites, reachable rows, ability skills have a weapon and teach
+their own tree's spell or strike), `GameState/Archery.test.ts`,
+`GameState/SkillAbilities.test.ts`, `GameState/AdminGrantSkillExperience.test.ts`.
 
-**Reading modifiers.** Each discipline turns the totals into the numbers
-it uses in one resolver next to its own code — `Archery/archery-modifiers.ts`
-(`resolveArcheryModifiers`) for the bow — called by the simulation *and*
-by the client wherever it mirrors the server (the bow's draw time). A new
-skill that tunes an existing modifier needs no code at all.
+**Reading modifiers.** Each discipline turns the totals into the numbers it
+uses in one resolver next to its own code, called by the simulation *and*
+by the client wherever it mirrors the server:
+
+| Resolver | Sums | Used by |
+| --- | --- | --- |
+| `Archery/archery-modifiers.ts` `resolveArcheryModifiers` | every tree | the shot; the client's draw time |
+| `Combat/spell-modifiers.ts` `resolveSpellModifiers(skills, spell)` (+ `getSpellManaCost`, `getSpellCooldownSeconds`) | the spell's `skill_tree_id` | `apply-cast-spell.ts` / `spell-effects.ts`; the client's mana and cooldown gate |
+| `Combat/melee-modifiers.ts` `resolveMeleeStrike(strike_id, skills)` | the strike's `skill_tree_id` (a plain swing has none, never tuned) | `apply-melee-attack.ts`; the client's swing cooldown |
+| `PlayerStats/body-modifiers.ts` `resolveBodyModifiers` | every tree | max health (`simulation/player-vitals.ts`), the sprint pool (`player-stamina.ts`, reaches prediction as `max_stamina`), `damagePlayer`, eating |
+
+Multipliers are clamped (`MIN_SPELL_MANA_COST_MULTIPLIER`,
+`MIN_SPELL_COOLDOWN_MULTIPLIER`, `MIN_MELEE_COOLDOWN_MULTIPLIER`,
+`MIN_DAMAGE_TAKEN_MULTIPLIER`). A new skill that tunes an existing modifier
+needs no code at all.
+
+## Weapon abilities (`packages/lorahworld-common/src/ItemAbilities/`, `@lorahworld/common/ItemAbilities`)
+
+A weapon that can be taught abilities has `ability_slots: { tree_id, count }`
+on its item type (`Inventory/item-ability-slots.ts`; the five staves and the
+iron sword, `count` 2, `MAX_ITEM_ABILITY_SLOTS` 4). What a stack has bound is
+`IInventoryItem.abilities` (skill ids, packed in slot order) — it rides on
+the stack, so it is persisted with the inventory, travels through throws,
+death spills and pickups (`Inventory/item-attributes.ts`: stacks merge only
+with matching dye and abilities, and dropped items keep both), and a weapon
+handed to someone else keeps its bindings, usable only for what they have
+learned.
+
+| File | Role |
+| --- | --- |
+| `item-ability-options.ts` | `getItemInnateAbility` (the weapon's own: a focus's `spell_id`, a melee weapon's `strike_id` or `swing`), `getItemAbilitySlots`, `getItemBoundAbilitySkills` (only ability skills of the weapon's tree, within its count — never trusts the stack), `isAbilitySkillLearned`, `listItemAbilityOptions(item, skills)` (own first, then each bound one marked `learned`), and the server's gates `canItemCastSpell` (own left/right-click spell or a learned bound one) / `canItemMakeStrike`. |
+| `item-ability-binding.ts` | `checkItemAbilityBinding` (`no_ability_slots`, `slot_out_of_range`, `not_an_ability`, `wrong_tree`, `not_learned`; clearing always allowed), `placeAbilityInSlots` (packed; binding one already on the weapon moves it), `setItemAbility` (the new stack, or null when refused or unchanged). |
+| `item-ability-selection.ts` | `resolveItemAbilityIndex` (the selection, falling back to the first usable option) and `cycleItemAbilityIndex` (skips unlearned options). |
+| `describe-skill-ability.ts` | `describeSkillAbility` — the ability's name, icon and blurb from the spell or strike registry. |
+
+**Using an ability.** The client sends the ability with the weapon's slot:
+`castSpell { spell_id, inventory_slot }` and `meleeAttack { inventory_slot,
+strike_id }`. The server resolves the cast only if `canItemCastSpell`
+(`apply-cast-spell.ts`) and the strike only if `canItemMakeStrike`
+(`simulation/melee-strike-source.ts`; a `meleeAttack` naming no slot is a
+plain `swing`). Which option is *selected* is the client's alone.
+
+**Binding.** `setItemAbility { inventory_slot, ability_slot, skill_id | null }`
+is a world input (uid-stamped, action queue, see `socket-events`) resolved by
+`simulation/apply-item-abilities.ts` (`resolveSetItemAbility`), answered with
+the owner's `inventoryUpdated`. Menus work for the dead too.
 
 ## Game state, wire and persistence
 
 - **State:** `player_skills` (uid → `PlayerSkills`), written on join from the
   persisted character and deleted on leave (`game-state-builder.ts`).
-- **Simulation:** `GameState/simulation/apply-skill-actions.ts` is
-  everything that writes it — `grantSkillExperience(opts, uid, tree_id, amount)`
-  (called from the experience sources and the admin `/xp`),
-  `resolveSpendSkillPoint`, `resolveResetSkillTree`. Each logs a
-  `skillsUpdated` combat-log entry.
-- **Experience today:** a projectile carries the tree it trains
-  (`ServerProjectileState.skill_tree_id`); `simulate-projectiles.ts` grants a
-  player owner `getMobHitExperience` for every hit on a mob. Arrows set it
-  (`apply-bow-actions.ts`); nothing else does yet.
-- **Wire:** `spendSkillPoint { tree_id, skill_id }` and
-  `resetSkillTree { tree_id }` are world inputs (uid-stamped, queued like
-  combat — see `socket-events`). `post-tick-broadcast.ts` turns the log into
-  one deduplicated `skillsUpdated { skills }` **to that player only**, and
-  sends joiners their snapshot the tick they arrive.
+  `player_states[uid].sprint_training_seconds` banks sprinting between
+  stamina grants.
+- **Simulation:** `GameState/simulation/apply-skill-actions.ts` writes
+  progress — `grantSkillExperience(opts, uid, tree_id, amount)`,
+  `resolveSpendSkillPoint`, `resolveResetSkillTree` — logging `skillsUpdated`;
+  a change of ranks refreshes `max_health` on the spot
+  (`player-vitals.ts` `refreshPlayerMaxHealth`: a higher maximum keeps the
+  health that was missing).
+- **Experience sources:** a projectile carries the tree it trains
+  (`ServerProjectileState.skill_tree_id`, stamped from the bow or the
+  spell's `skill_tree_id`); `simulate-projectiles.ts` grants mob-hit
+  experience for damage and healing experience for a heal landing on a
+  player. `apply-melee-attack.ts` grants the strike's tree for each mob hit;
+  `spell-effects.ts` grants life magic for a mend (what it restored) and a
+  renewal (what it will restore, up to the missing health) at cast.
+  `apply-stamina-training.ts` (`trainSprintStamina`) banks the sprinting
+  seconds the builder's movement step reports.
+- **Wire:** `spendSkillPoint { tree_id, skill_id }`, `resetSkillTree { tree_id }`
+  and `setItemAbility` are world inputs. `post-tick-broadcast.ts` turns the
+  log into one deduplicated `skillsUpdated { skills }` **to that player
+  only**, and sends joiners their snapshot the tick they arrive.
 - **Persistence:** `character_states.skills` (jsonb, migration
-  `00018-character-skills.ts`), carried by `PersistedCharacterState.skills`
-  (null until a character first trains) through `player/player-persistence.ts`
-  like the inventory and equipment. Adding a tree or skill needs no
-  migration.
-- **Ids are persisted — never rename or remove one.** The schema validates
-  tree ids and skill ids against `skillTreeIds` / `skillIds`, and a
-  character row that fails to validate is logged and the join proceeds
-  *fresh* (inventory and all). Retiring an id needs a data migration that
-  rewrites the saved rows first.
+  `00018-character-skills.ts`) via `PersistedCharacterState.skills`; bound
+  abilities are part of the inventory's jsonb. Adding a tree, skill or
+  ability needs no migration.
+- **Ids are persisted — never rename or remove one.** The schemas validate
+  tree ids and skill ids (in progress *and* on item stacks) against the id
+  lists, and a character row that fails to validate is logged and the join
+  proceeds *fresh* (inventory and all). Retiring an id needs a data
+  migration that rewrites the saved rows first.
 
 ## Client (`apps/lorahworld-client/src/`)
 
 | File | Role |
 | --- | --- |
-| `game/hooks/useHandleSkillEvents.ts` | `skillsUpdated` → `game/stores/useSkillsStore.ts` (`skills`, `synced`); a level crossed after the first snapshot (`findSkillTreeLevelUps`) plays `level_up` and toasts "<Tree> level N!". Mounted by `GameLogicProvider`; `useHandleWorldDeletedEvent` clears the store. |
-| `game/skills/skill-tree-view.ts` | Pure view model for one tree: level, points, node states (`maxed` / `learnable` / `needs_points` / `locked`, with the lock reason from `checkSkillPointSpend`), current / next effect text, prerequisite edges and `getSkillNodeCenter`. `skill-level-ups.ts`: `findSkillTreeLevelUps`, `countUnspentSkillPoints` (every tree). |
-| `game/hud/skills/SkillsDialog.tsx` | K (`game/controls/useSkillsKeyBindings.ts`) or Esc; one tab per tree once there is more than one (it opens on the first); learn = `spendSkillPoint`, "Reset" = `resetSkillTree`. While it is open (`game/stores/useSkillsOpenStore.ts`) movement, the other key bindings, mining and combat stand down. |
-| `game/hud/skills/SkillTreePanel.tsx`, `SkillNodeCard.tsx`, `SkillTreeBranches.tsx` | A tree's header (level bar, points, `experience_source`) and its `tier × column` grid; the prerequisite lines are drawn behind cards with an opaque backing; colours are theme-aware (`dark:` variants). |
-| `game/hud/skills/SkillPointsNudge.tsx` | The "N skill points to spend — press K" pill while any tree has unspent points. |
-| `app/docs/skills/page.tsx` + `components/docs/skill-wiki-stats.ts` | The wiki page: every tree (how it is trained, level curve, row requirements) and every skill (ranks, per-rank effect, prerequisite), anchors `#skill-tree-<id>` / `#skill-<id>`. |
-| `game/chat/chat-commands/commands/xp.ts` | Admin `/xp <tree> <amount> [player]` → `grantSkillExperience` (an acknowledged admin player command like `/heal`, resolved in the world by `simulation/apply-admin-grant-skill-experience.ts` through the same `grantSkillExperience`, so the player gets the toast and the points; see `worlds-and-admin`). |
+| `game/hooks/useHandleSkillEvents.ts` | `skillsUpdated` → `game/stores/useSkillsStore.ts`; a level crossed after the first snapshot (`findSkillTreeLevelUps`) plays `level_up` and toasts. |
+| `game/skills/skill-tree-view.ts` | Pure view model for one tree: level, points, node states (`maxed` / `learnable` / `needs_points` / `locked`, with the lock reason), current / next effect text, for an ability node what it teaches (`ability`: name, icon, one-line numbers, the weapon it goes on), prerequisite edges. `skill-level-ups.ts`: `findSkillTreeLevelUps`, `countUnspentSkillPoints`, `pickSkillTreeToOpen`. |
+| `game/hud/skills/SkillsDialog.tsx` | K or Esc; one row of tree tabs per category, each showing its unspent points; opens on a tree with points to spend. Learn = `spendSkillPoint`, "Reset" = `resetSkillTree`. While it is open (`useSkillsOpenStore`) movement, other key bindings, mining and combat stand down. `SkillTreePanel.tsx`, `SkillNodeCard.tsx` (ability nodes badged "Ability" with the spell's or strike's icon and numbers; "Learned" instead of "Mastered"), `SkillTreeBranches.tsx`, `SkillPointsNudge.tsx`. |
+| `game/abilities/ability-summary.ts` | Pure: `summarizeAbility` / `describeAbilityStats` ("30 mana · 1.2 s · 3 × 12 damage"), `listAbilityWeaponNames`, `formatWeaponList` — shared by the dialog, the abilities panel and the wiki. |
+| `game/abilities/held-ability.ts` | Pure: `resolveHeldAbilities(item, skills, selected)` — the held weapon's options and the one left click uses — and `nextHeldAbilityIndex` for R. |
+| `game/stores/useItemAbilitySelectionStore.ts` | The client's choice per weapon (item id → option index). |
+| `game/controls/useAbilityKeyBindings.ts` | R cycles the held weapon's abilities (Shift+R backwards). |
+| `game/hud/abilities/AbilityBar.tsx` | Above the hotbar while a weapon with ability slots is held: its own ability and each bound one (selected highlighted, unlearned dimmed, empty slots dashed), the right-click spell, the R hint; clicking selects. |
+| `game/controls/useCombatControls.ts` | Left click casts the selected spell / makes the selected strike, naming the slot; the local mana and cooldown gates use the school's and the tree's modifiers. |
+| `game/abilities/item-abilities-panel-view.ts` + `game/hud/inventory/InventoryAbilitiesPanel.tsx` | The inventory menu's abilities panel: the picked-up weapon (else the held one) — its own ability, its slots (Remove), the tree's learned abilities (Bind into the first free slot), and what is still to learn. Sends `setItemAbility`. |
+| `app/docs/skills/page.tsx` + `components/docs/skill-wiki-stats.ts` | The wiki page, grouped by category: every tree (its training rate, level curve, row requirements) and every skill (Passive / Ability badge, per-rank effect or what it teaches and where it binds, prerequisite), anchors `#skill-tree-<id>` / `#skill-<id>`. Spells taught by a skill link back ("Taught by") from `/docs/spells`; weapons list their ability slots on `/docs/items`. |
+| `game/chat/chat-commands/commands/xp.ts` | Admin `/xp <tree> <amount> [player]` → `grantSkillExperience` (see `worlds-and-admin`). |
 
-## Planned trees
+## Ideas not built yet
 
-Every magic school, stamina, strength and the rest of the body's
-disciplines are meant to become trees, each trained by doing the thing and
-tuning it. The registry, schema, persistence, wire events, dialog tabs,
-nudge, wiki and `/xp` already walk `skillTreeIds`, so each is mostly data;
-what each needs beyond its `trees/<tree>.ts` is **an experience source**
-and **the modifiers it tunes, read where the discipline is resolved**:
-
-| Tree | Where experience could come from | What its modifiers would tune |
-| --- | --- | --- |
-| Fire, water, wind, earth magic (one tree each) | The school's spell projectiles hitting mobs — the same `skill_tree_id` plumbing arrows use, stamped in `apply-cast-spell.ts`. Map spell → tree as data on the spell (a `skill_tree_id` on `SpellDefinition`, or derived from its `governing_stat`), not a switch. | That school's spells: damage, mana cost, cooldown, projectile speed — applied in `resolveSpellCast` after the governing stat's scaling. |
-| Life magic | Healing done: a grant where `healPlayer` / `healMob` actually restore health (`apply-healing.ts`) for the healing orb and mend — healing others, not only oneself, so it cannot be farmed alone. | Healing amount, mend's cost, the orb's speed. |
-| Strength (melee — today's Attack stat) | Melee damage dealt to mobs in `apply-melee-attack.ts` (`getMobHitExperience` fits as is). | Melee damage, swing cooldown, reach, mining speed. |
-| Stamina | Time spent sprinting (the sprint pool's drain in `player-stamina.ts`, run from the builder's movement step). | The sprint pool, its refill, maximum health. |
-
-Groundwork to do as the trees arrive (each is a generalisation of something
-archery-only today):
-
-- **Experience rates per tree.** `SKILL_TREE_LEVEL_EXPERIENCE_STEP` and the
-  per-damage rate are shared constants tuned for arrows; when trees need
-  different pacing, add a field to `SkillTreeDefinition` (and per-source
-  rates next to each source) rather than branching on the tree id.
-- **A resolver per discipline.** Follow `resolveArcheryModifiers`: one pure
-  function turning `sumSkillModifiers` into the multipliers that code uses,
-  unit tested, used by the server and by any client code that predicts the
-  result.
-- **Stats vs trees.** Decide per tree whether ranks tune the discipline
-  directly (the archery way) or raise a stat; if trees ever raise stats,
-  do it through a modifier folded into the stat resolution in
-  `PlayerStats/`, so the character sheet shows it.
-- **The dialog at scale.** Tabs wrap; with a tree per school it should open
-  on a tree with unspent points and may want grouping (magic / body).
+- **Ability ranks.** Abilities are one point; a later rank could scale its
+  spell or strike (a field on the ability, read in the cast).
+- **Per-ability cooldowns.** Every spell shares `cast_ready_tick` and every
+  strike `melee_ready_tick`, so a long technique delays the next slash.
+- **Stamina refill / drain skills** need the modifier plumbed into client
+  prediction the way `max_stamina` is (today only the pool size is).
+- **Bow abilities** (a charged shot, a trick arrow) would give the bows
+  `ability_slots` and the release an ability id.
+- **Strength / unarmed** and other body trees; strikes with stamina costs.
 
 ## Recipes
 
-**Add a skill to a tree:** its id in `SkillId.ts`, a `SkillDefinition` in
-the tree's file (row, column, `requires`, `effect`). If it tunes a new
-kind of thing, add a `SkillModifier` (id, display name, format) and read it
-in the discipline's resolver. Keep the row requirements reachable: a row's
-`tier_point_requirements` must be spendable from the rows above it. The
-dialog, wiki and max level follow.
+**Add a passive skill:** its id in `SkillId.ts` (never reuse or remove
+one), a `kind: "passive"` entry in the tree's file (row, column, `requires`,
+`effect`). If it tunes a new kind of thing, add a `SkillModifier` and read
+it in the discipline's resolver (per tree for a discipline modifier, over
+every tree for a character one). Keep the row requirements reachable: a
+row's `tier_point_requirements` must be spendable from the rows above it.
 
-**Add a tree:** a `SkillTreeId`, a `trees/<tree>.ts` registered in
-`skill-registry.ts` (`SKILL_TREES` and its skills in `SKILLS`), an
-experience source that calls `grantSkillExperience` with it, and its
-modifiers read where the discipline is resolved. Test the source in the
-builder (like `GameState/Archery.test.ts`).
+**Add an ability skill:** the spell (in its school's `Combat/spells/*.ts`,
+with the school's `skill_tree_id` and an icon — a sprite in
+`game/world/textures/spell-sprites.ts`, re-run
+`scripts/render-item-icons.ts`) or the strike (`Combat/MeleeStrike.ts` plus
+a sprite in `strike-sprites.ts`); then a `kind: "ability"` skill with
+`max_rank: 1` and `ability: { kind: "spell", spell_id }` or
+`{ kind: "melee_strike", strike_id }`. Any weapon whose `ability_slots`
+names the tree can hold it — nothing else to wire: binding, the ability
+bar, the server's gate, the dialog and the wiki follow.
+
+**Give a weapon ability slots:** `ability_slots: { tree_id, count }` on its
+item type (the tree must have abilities of the kind the weapon uses — spells
+for a spell focus, strikes for a melee weapon).
+
+**Add a tree:** a `SkillTreeId`, a `trees/<tree>.ts` (with `category`,
+`training`, `experience_source`) registered in `skill-registry.ts`, an
+experience source that calls `grantSkillExperience` with it where the
+discipline is resolved, and its modifiers read there. Test the source in
+the builder (like `GameState/SkillAbilities.test.ts`); update the client's
+`/xp` test (it lists the trees).
 
 Rebuild the common package before testing the apps.

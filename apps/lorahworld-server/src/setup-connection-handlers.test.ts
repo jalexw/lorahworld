@@ -54,6 +54,7 @@ import type {
   HealPlayerResponse,
   PlaceBlockRequest,
   SuicideRequest,
+  SetItemAbilityRequest,
   QueryWorldsResponse,
   SetTimeResponse,
   SetWeatherResponse,
@@ -264,6 +265,8 @@ function setup(
   placeBlockCalls: PlaceBlockRequest[];
   /** suicide requests forwarded into the fake WorldManager, with the socket. */
   suicideCalls: { socket_id: string; request: SuicideRequest }[];
+  /** setItemAbility requests forwarded into the fake WorldManager, with the socket. */
+  setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[];
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -283,6 +286,7 @@ function setup(
   >();
   const placeBlockCalls: PlaceBlockRequest[] = [];
   const suicideCalls: { socket_id: string; request: SuicideRequest }[] = [];
+  const setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -296,6 +300,9 @@ function setup(
     },
     suicide: (socket_id: string, request: SuicideRequest): void => {
       suicideCalls.push({ socket_id, request });
+    },
+    setItemAbility: (socket_id: string, request: SetItemAbilityRequest): void => {
+      setItemAbilityCalls.push({ socket_id, request });
     },
   } as unknown as WorldManager;
 
@@ -621,6 +628,7 @@ function setup(
     portalPlacement,
     placeBlockCalls,
     suicideCalls,
+    setItemAbilityCalls,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -1897,6 +1905,38 @@ describe("setupConnectionHandlers suicide", () => {
     });
 
     expect(suicideCalls).toHaveLength(0);
+  });
+});
+
+describe("setupConnectionHandlers setItemAbility", () => {
+  const request: SetItemAbilityRequest = {
+    type: "setItemAbility",
+    uid: AUTHED_UID,
+    inventory_slot: 3,
+    ability_slot: 1,
+    skill_id: "ember_volley",
+    timestamp: 1,
+  };
+
+  test("forwards a valid binding (or clearing) to the socket's world", () => {
+    const { trigger, setItemAbilityCalls, socket } = setup(AUTHED_UID);
+    trigger("setItemAbility", request);
+    trigger("setItemAbility", { ...request, skill_id: null });
+
+    expect(setItemAbilityCalls).toEqual([
+      { socket_id: socket.id, request },
+      { socket_id: socket.id, request: { ...request, skill_id: null } },
+    ]);
+  });
+
+  test("drops a malformed binding at the schema", () => {
+    const { trigger, setItemAbilityCalls } = setup(AUTHED_UID);
+    trigger("setItemAbility", { ...request, skill_id: "not_a_skill" });
+    trigger("setItemAbility", { ...request, ability_slot: 99 });
+    trigger("setItemAbility", { ...request, inventory_slot: -1 });
+    trigger("setItemAbility", { ...request, skill_id: undefined });
+
+    expect(setItemAbilityCalls).toHaveLength(0);
   });
 });
 

@@ -1,5 +1,10 @@
-export { skillTreeIds, isSkillTreeId } from "./SkillTreeId";
-export type { SkillTreeId } from "./SkillTreeId";
+export {
+  skillTreeIds,
+  isSkillTreeId,
+  skillTreeCategoryIds,
+  SKILL_TREE_CATEGORY_NAMES,
+} from "./SkillTreeId";
+export type { SkillTreeId, SkillTreeCategoryId } from "./SkillTreeId";
 export { skillIds, isSkillId } from "./SkillId";
 export type { SkillId } from "./SkillId";
 export {
@@ -13,12 +18,19 @@ export type {
   SkillModifierFormat,
   SkillModifierDefinition,
 } from "./SkillModifier";
+export { isAbilitySkill, isPassiveSkill } from "./SkillDefinition";
 export type {
   SkillDefinition,
+  PassiveSkillDefinition,
+  AbilitySkillDefinition,
+  SkillKind,
   SkillEffect,
   SkillRequirement,
   SkillTreeDefinition,
+  SkillTreeTraining,
 } from "./SkillDefinition";
+export { isSameSkillAbility } from "./SkillAbility";
+export type { SkillAbility } from "./SkillAbility";
 export {
   SKILL_TREES,
   SKILLS,
@@ -28,9 +40,21 @@ export {
   listSkillsInTree,
   getSkillTreeTierCount,
   getSkillTreeMaxLevel,
+  listSkillTreesInCategory,
+  listAbilitySkillsInTree,
 } from "./skill-registry";
 export { ARCHERY_SKILL_TREE, ARCHERY_SKILLS } from "./trees/archery";
 export type { ArcherySkillId } from "./trees/archery";
+export {
+  SWORDSMANSHIP_SKILL_TREE,
+  SWORDSMANSHIP_SKILLS,
+} from "./trees/swordsmanship";
+export { FIRE_MAGIC_SKILL_TREE, FIRE_MAGIC_SKILLS } from "./trees/fire-magic";
+export { WATER_MAGIC_SKILL_TREE, WATER_MAGIC_SKILLS } from "./trees/water-magic";
+export { WIND_MAGIC_SKILL_TREE, WIND_MAGIC_SKILLS } from "./trees/wind-magic";
+export { EARTH_MAGIC_SKILL_TREE, EARTH_MAGIC_SKILLS } from "./trees/earth-magic";
+export { LIFE_MAGIC_SKILL_TREE, LIFE_MAGIC_SKILLS } from "./trees/life-magic";
+export { STAMINA_SKILL_TREE, STAMINA_SKILLS } from "./trees/stamina";
 export {
   createSkillTreeProgressSchema,
   createPlayerSkillsSchema,
@@ -59,7 +83,12 @@ export type { TSkillPointRefusal, TSkillPointCheck } from "./skill-points";
 export {
   SKILL_EXPERIENCE_PER_DAMAGE,
   SKILL_EXPERIENCE_KILL_BONUS_FRACTION,
+  SKILL_EXPERIENCE_PER_HEALING,
+  SPRINT_EXPERIENCE_PER_SECOND,
+  SPRINT_EXPERIENCE_GRANT_SECONDS,
   getMobHitExperience,
+  getHealingExperience,
+  getSprintExperience,
   addSkillTreeExperience,
 } from "./skill-experience";
 export type { IMobHitExperienceOpts } from "./skill-experience";

@@ -33,6 +33,7 @@ export {
   describeSpellPower,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
+  findSkillTeachingSpell,
   spellProjectileRange,
   spellWikiAnchorId,
 } from "./spell-wiki-stats";

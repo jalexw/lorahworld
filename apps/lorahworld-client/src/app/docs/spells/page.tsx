@@ -24,9 +24,11 @@ import {
   buildSpellWikiStats,
   describeSpellEffect,
   DocsArticleHeader,
+  findSkillTeachingSpell,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
   playerStatWikiAnchorId,
+  skillWikiAnchorId,
   spellWikiAnchorId,
   WikiStatList,
   type WikiStat,
@@ -43,6 +45,7 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
   const governingStat: PlayerStatDefinition = getPlayerStatDefinition(
     spell.governing_stat,
   );
+  const teacher = findSkillTeachingSpell(spell.spell_id);
 
   return (
     <Card id={spellWikiAnchorId(spell.spell_id)} className="scroll-mt-4">
@@ -65,6 +68,14 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
             >
               <Badge variant="secondary">{governingStat.display_name}</Badge>
             </Link>
+            {teacher && (
+              <Link
+                href={`/docs/skills#${skillWikiAnchorId(teacher.skill_id)}`}
+                className="inline-flex"
+              >
+                <Badge variant="outline">Taught by {teacher.display_name}</Badge>
+              </Link>
+            )}
             <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {spell.spell_id}
             </code>
@@ -74,7 +85,7 @@ function SpellWikiEntry({ spell }: { spell: SpellDefinition }): ReactElement {
       <CardContent className="flex flex-col gap-3">
         <WikiStatList stats={stats} />
         <div className="flex flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>Cast with:</span>
+          <span>{teacher ? "Bind it to:" : "Cast with:"}</span>
           {casters.length > 0 ? (
             casters.map((item: ItemTypeDefinition) => (
               <Link
@@ -112,17 +123,25 @@ export default function DocsSpellsPage(): ReactElement {
           Casting spends mana, which refills on its own at{" "}
           {MANA_REGEN_PER_SECOND} per second while you are alive. Most spells
           are aimed with the camera and launch a projectile that flies in a
-          straight line until it hits an entity, hits the terrain, or runs out
-          of time — wounding what it strikes, or, for a healing orb, mending
-          it (a mob included, and never its own caster). A self-heal skips the
-          projectile and mends the caster on the spot, and cannot be cast at
-          full health. The server checks your mana and cooldown, so a cast it
-          refuses simply never happens. Each spell is governed by one of the
-          caster&apos;s magic stats, which scales its damage or healing — see{" "}
+          straight line (a heavy one arcs down under its own weight) until it
+          hits an entity, hits the terrain, or runs out of time — wounding
+          what it strikes, or, for a healing orb, mending it (a mob included,
+          and never its own caster); some loose a whole fan of them at once.
+          A self-heal skips the projectile and mends the caster on the spot
+          (or over a few seconds), and cannot be cast at full health. The
+          server checks your mana and cooldown, so a cast it refuses simply
+          never happens. Each spell is governed by one of the caster&apos;s
+          magic stats, which scales its damage or healing — see{" "}
           <Link href="/docs/stats" className="underline underline-offset-2">
             Stats
           </Link>
-          .
+          . Each staff casts its own spell; the rest are taught by the
+          school&apos;s skill tree and bound to the staff — see{" "}
+          <Link href="/docs/skills" className="underline underline-offset-2">
+            Skills
+          </Link>
+          . Casting trains the school, and its passive skills make its spells
+          hit harder, cost less and recast sooner.
         </p>
       </DocsArticleHeader>
 

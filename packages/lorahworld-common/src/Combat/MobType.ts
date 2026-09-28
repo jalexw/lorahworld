@@ -113,6 +113,8 @@ export const GOBLIN_ARROW_DROP_RANGE = [2, 5] as const satisfies readonly [
 /** How often a slain goblin drops its hunting bow, or (rarer) a longbow. */
 export const GOBLIN_HUNTING_BOW_DROP_CHANCE = 0.08 as const satisfies number;
 export const GOBLIN_LONGBOW_DROP_CHANCE = 0.02 as const satisfies number;
+/** Now and then a goblin carries a sword — the world's source of them. */
+export const GOBLIN_IRON_SWORD_DROP_CHANCE = 0.05 as const satisfies number;
 
 export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
   slime: {
@@ -174,6 +176,7 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
       },
       { item_type_id: "hunting_bow", chance: GOBLIN_HUNTING_BOW_DROP_CHANCE },
       { item_type_id: "longbow", chance: GOBLIN_LONGBOW_DROP_CHANCE },
+      { item_type_id: "iron_sword", chance: GOBLIN_IRON_SWORD_DROP_CHANCE },
     ],
   },
   evil_wizard: {

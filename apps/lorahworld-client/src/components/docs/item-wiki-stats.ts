@@ -1,12 +1,15 @@
 import {
-  MELEE_ATTACK_ARC_RADIANS,
-  MELEE_ATTACK_COOLDOWN_SECONDS,
-  MELEE_ATTACK_DAMAGE,
-  MELEE_ATTACK_RANGE,
+  DEFAULT_MELEE_STRIKE_ID,
   MELEE_ATTACK_VERTICAL_REACH,
+  getMeleeStrikeDefinition,
   getSpellDefinition,
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
+import {
+  getSkillTreeDefinition,
+  listAbilitySkillsInTree,
+} from "@lorahworld/common/SkillTrees";
+import { describeSkillAbility } from "@lorahworld/common/ItemAbilities";
 import {
   BLOCK_INTERACTION_REACH,
   BLOCK_MATERIALS,
@@ -206,11 +209,38 @@ function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
   return stats;
 }
 
+/**
+ * For a weapon that can be taught abilities: how many it holds and which
+ * tree's, and the abilities that tree can teach it.
+ */
+export function buildItemAbilitySlotsWikiStats(definition: ItemTypeDefinition): WikiStat[] {
+  const slots = definition.ability_slots;
+  if (!slots) {
+    return [];
+  }
+  const tree = getSkillTreeDefinition(slots.tree_id);
+  return [
+    {
+      label: "Ability slots",
+      value: `${slots.count} (${tree.display_name})`,
+      hint: "Learned abilities of the tree bound to it in the inventory (I), beside its own; R switches between them",
+    },
+    {
+      label: "Can be taught",
+      value: listAbilitySkillsInTree(slots.tree_id)
+        .map((skill) => describeSkillAbility(skill.ability).display_name)
+        .join(", "),
+      hint: `Learned in the ${tree.display_name} skill tree`,
+    },
+  ];
+}
+
 export function buildItemWikiStats(
   definition: ItemTypeDefinition,
 ): WikiStat[] {
   return [
     ...buildItemUseActionWikiStats(definition),
+    ...buildItemAbilitySlotsWikiStats(definition),
     ...buildInventoryWikiStats(definition),
   ];
 }
@@ -224,16 +254,17 @@ function buildItemUseActionWikiStats(
   }
 
   if (use_action.kind === "melee") {
+    const strike = getMeleeStrikeDefinition(use_action.strike_id ?? DEFAULT_MELEE_STRIKE_ID);
     return [
       {
         label: "Damage per swing",
-        value: String(MELEE_ATTACK_DAMAGE),
-        hint: `Scaled by the ${getPlayerStatDefinition("attack").display_name} stat`,
+        value: String(strike.damage),
+        hint: `${strike.display_name}; scaled by the ${getPlayerStatDefinition("attack").display_name} stat`,
       },
-      { label: "Reach", value: formatDistance(MELEE_ATTACK_RANGE) },
+      { label: "Reach", value: formatDistance(strike.range) },
       {
         label: "Swing arc",
-        value: formatRadiansAsDegrees(MELEE_ATTACK_ARC_RADIANS),
+        value: formatRadiansAsDegrees(strike.arc_radians),
         hint: "Centred on where you are facing",
       },
       {
@@ -241,7 +272,16 @@ function buildItemUseActionWikiStats(
         value: formatDistance(MELEE_ATTACK_VERTICAL_REACH),
         hint: "Height difference a swing can cross",
       },
-      { label: "Cooldown", value: formatSeconds(MELEE_ATTACK_COOLDOWN_SECONDS) },
+      { label: "Cooldown", value: formatSeconds(strike.cooldown_seconds) },
+      ...(strike.skill_tree_id
+        ? [
+            {
+              label: "Trains",
+              value: getSkillTreeDefinition(strike.skill_tree_id).display_name,
+              hint: "Every point of damage its strikes deal a mob is experience",
+            },
+          ]
+        : []),
     ];
   }
 

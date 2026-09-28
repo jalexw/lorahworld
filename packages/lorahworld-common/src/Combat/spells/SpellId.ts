@@ -1,0 +1,35 @@
+/**
+ * Every spell a character can cast. Adding a spell is a registry entry (in
+ * its school's file under `spells/`, plus a projectile type and
+ * client-side model if it needs a new one) — the wire protocol is generic:
+ * clients send `castSpell` naming the spell id, and the server resolves its
+ * cost and behaviour from the registry. A staff casts its own spell and
+ * whichever of its school's spells its bearer has learned and bound to it
+ * (see `@/ItemAbilities`).
+ */
+export const spellIds = [
+  "fireball",
+  "waterball",
+  "wind_gust",
+  "rock_blast",
+  "healing_orb",
+  "mend",
+  "ember_volley",
+  "meteor",
+  "water_jet",
+  "bubble_barrage",
+  "zephyr_dart",
+  "gale",
+  "pebble_spray",
+  "boulder_toss",
+  "renewal",
+  "healing_wave",
+] as const satisfies readonly string[];
+
+export type SpellId = (typeof spellIds)[number];
+
+export function isSpellId(value: unknown): value is SpellId {
+  return (
+    typeof value === "string" && (spellIds as readonly string[]).includes(value)
+  );
+}

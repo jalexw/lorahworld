@@ -23,6 +23,7 @@ import PerfOverlay from "./perf/PerfOverlay";
 import BowDrawIndicator from "./archery/BowDrawIndicator";
 import SkillsDialog from "./skills/SkillsDialog";
 import SkillPointsNudge from "./skills/SkillPointsNudge";
+import AbilityBar from "./abilities/AbilityBar";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -61,8 +62,8 @@ function MouseLookHint(): ReactNode {
   }
 
   return (
-    <div className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Hold to mine a block or draw a bow · I opens your inventory · K opens your skills · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
+    <div className="absolute bottom-32 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
+      Click to look around · Click again to use your item · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -116,6 +117,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Inventory hotbar */}
       <Hotbar />
+
+      {/* The held weapon's abilities (R switches between them) */}
+      <AbilityBar />
 
       {/* The full inventory (I key): organize slots, character panel */}
       <InventoryDialog />

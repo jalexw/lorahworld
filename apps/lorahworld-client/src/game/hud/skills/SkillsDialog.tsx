@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
 import {
   Button,
   Dialog,
@@ -12,8 +12,11 @@ import {
   DialogTitle,
 } from "@schemavaults/ui";
 import {
-  getSkillTreeDefinition,
+  SKILL_TREE_CATEGORY_NAMES,
+  getSkillPointsAvailable,
   getSkillTreeProgress,
+  listSkillTreesInCategory,
+  skillTreeCategoryIds,
   skillTreeIds,
   type SkillTreeId,
 } from "@lorahworld/common/SkillTrees";
@@ -27,15 +30,18 @@ import {
   type ISkillNodeView,
   type ISkillTreeView,
 } from "@/game/skills/skill-tree-view";
+import { pickSkillTreeToOpen } from "@/game/skills/skill-level-ups";
 import SkillTreePanel from "./SkillTreePanel";
 
 /**
- * The skills dialog (K key): one skill tree at a time (a row of buttons
- * picks the tree once there is more than one), its level and points, and
- * its skills to learn. Server-authoritative like the inventory menu: a
- * click asks the server to spend the point, and the dialog re-renders from
- * the `skillsUpdated` snapshot that answers it. Reset takes back every point
- * in the tree (the experience stays).
+ * The skills dialog (K key): one skill tree at a time — picked from a row
+ * of buttons per category (weapons, magic, body), each showing the points
+ * waiting in it, and opening on a tree with points to spend — its level and
+ * points, and its skills to learn. Server-authoritative like the inventory
+ * menu: a click asks the server to spend the point, and the dialog
+ * re-renders from the `skillsUpdated` snapshot that answers it. Reset takes
+ * back every point in the tree (the experience stays). Learned abilities
+ * are bound to weapons from the inventory menu (I).
  */
 export default function SkillsDialog(): ReactElement {
   const open = useSkillsOpenStore((state) => state.open);
@@ -45,6 +51,13 @@ export default function SkillsDialog(): ReactElement {
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
   const [treeId, setTreeId] = useState<SkillTreeId>(skillTreeIds[0]);
+
+  // Opening the dialog lands on a tree with points to spend
+  useEffect(() => {
+    if (open) {
+      setTreeId((current) => pickSkillTreeToOpen(useSkillsStore.getState().skills, current));
+    }
+  }, [open]);
 
   const view: ISkillTreeView = useMemo(
     () => buildSkillTreeView(treeId, getSkillTreeProgress(skills, treeId)),
@@ -81,24 +94,50 @@ export default function SkillsDialog(): ReactElement {
           <DialogTitle>Skills</DialogTitle>
           <DialogDescription>
             {synced
-              ? "Every level a tree earns is a point to spend on its skills. Click a glowing skill to learn a rank. Press K or Esc to close."
+              ? "Every level a tree earns is a point to spend on its skills. Click a glowing skill to learn a rank; bind learned abilities to a weapon in your inventory (I). Press K or Esc to close."
               : "Waiting for the server's skill progress…"}
           </DialogDescription>
         </DialogHeader>
         {skillTreeIds.length > 1 && (
-          <div role="tablist" className="flex flex-row flex-wrap gap-2">
-            {skillTreeIds.map((id) => (
-              <Button
-                key={id}
-                role="tab"
-                aria-selected={id === treeId}
-                variant={id === treeId ? "default" : "outline"}
-                size="sm"
-                onClick={(): void => setTreeId(id)}
-                className="hover:cursor-pointer pointer-events-auto"
+          <div className="flex flex-col gap-1.5">
+            {skillTreeCategoryIds.map((category) => (
+              <div
+                key={category}
+                role="tablist"
+                aria-label={`${SKILL_TREE_CATEGORY_NAMES[category]} skill trees`}
+                className="flex flex-row flex-wrap items-center gap-2"
               >
-                {getSkillTreeDefinition(id).display_name}
-              </Button>
+                <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {SKILL_TREE_CATEGORY_NAMES[category]}
+                </span>
+                {listSkillTreesInCategory(category).map((tree) => {
+                  const points: number = getSkillPointsAvailable(
+                    tree.tree_id,
+                    getSkillTreeProgress(skills, tree.tree_id),
+                  );
+                  return (
+                    <Button
+                      key={tree.tree_id}
+                      role="tab"
+                      aria-selected={tree.tree_id === treeId}
+                      variant={tree.tree_id === treeId ? "default" : "outline"}
+                      size="sm"
+                      onClick={(): void => setTreeId(tree.tree_id)}
+                      className="hover:cursor-pointer pointer-events-auto"
+                    >
+                      {tree.display_name}
+                      {points > 0 && (
+                        <span
+                          aria-label={`${points} point${points === 1 ? "" : "s"} to spend`}
+                          className="ml-1 rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold leading-4 text-white"
+                        >
+                          {points}
+                        </span>
+                      )}
+                    </Button>
+                  );
+                })}
+              </div>
             ))}
           </div>
         )}

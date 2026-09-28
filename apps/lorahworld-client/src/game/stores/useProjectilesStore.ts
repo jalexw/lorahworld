@@ -41,6 +41,7 @@ export const useProjectilesStore = create<ProjectilesStore>()(
             position: event.position,
             velocity: event.velocity,
             ...(event.gravity !== undefined ? { gravity: event.gravity } : {}),
+            ...(event.scale !== undefined ? { scale: event.scale } : {}),
             server_tick: event.server_tick,
             server_timestamp: event.server_timestamp,
           },

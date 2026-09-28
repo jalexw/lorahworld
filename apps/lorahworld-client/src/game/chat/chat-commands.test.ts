@@ -145,6 +145,7 @@ describe("/help", () => {
       "announce",
       "clear",
       "exit",
+      "god",
       "heal",
       "help",
       "item",
@@ -171,6 +172,7 @@ describe("/help", () => {
       .map((entry) => entry.name);
     expect(adminOnly).toEqual([
       "announce",
+      "god",
       "heal",
       "item",
       "mobs",

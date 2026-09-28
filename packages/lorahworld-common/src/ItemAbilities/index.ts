@@ -21,5 +21,11 @@ export {
   resolveItemAbilityIndex,
   cycleItemAbilityIndex,
 } from "./item-ability-selection";
+export {
+  listAbilityWeaponItemTypeIds,
+  getMasteredItemAbilities,
+  createAbilityWeaponKit,
+} from "./ability-weapon-kit";
+export type { IAbilityWeaponLoadout } from "./ability-weapon-kit";
 export { describeSkillAbility } from "./describe-skill-ability";
 export type { ISkillAbilitySummary } from "./describe-skill-ability";

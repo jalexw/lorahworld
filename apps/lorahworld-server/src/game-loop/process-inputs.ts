@@ -248,6 +248,10 @@ export default function processInputs({
         state.applyGrantSkillExperience(input);
         continue;
 
+      case "grantGodMode":
+        state.applyGrantGodMode(input);
+        continue;
+
       default:
         error(`Unhandled game input event!`);
         throw new Error("Unhandled game input event!");

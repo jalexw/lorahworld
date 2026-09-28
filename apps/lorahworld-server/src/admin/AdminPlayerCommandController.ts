@@ -1,7 +1,8 @@
 // AdminPlayerCommandController.ts
 //
 // Applies the admin per-player chat commands — `/heal [player]`,
-// `/item <item> [quantity] [player]` and `/xp <tree> <amount> [player]` —
+// `/item <item> [quantity] [player]`, `/xp <tree> <amount> [player]` and
+// `/god [player]` —
 // for the socket layer, which has already verified the requester is an
 // admin. What lives here is everything
 // between the wire request and the game loop: resolving *who* the command
@@ -22,6 +23,7 @@ import type { TAdminPlayerCommandResult } from "@lorahworld/common/GameState";
 import type {
   AdminCommandTarget,
   GiveItemResponse,
+  GrantGodModeResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
 } from "@lorahworld/common/SocketEvents";
@@ -59,12 +61,15 @@ export interface IGrantSkillExperienceOpts extends IAdminPlayerCommandOpts {
   amount: number;
 }
 
+export interface IGrantGodModeOpts extends IAdminPlayerCommandOpts {}
+
 export interface IAdminPlayerCommandController {
   healPlayer(opts: IHealPlayerOpts): Promise<HealPlayerResponse>;
   giveItem(opts: IGiveItemOpts): Promise<GiveItemResponse>;
   grantSkillExperience(
     opts: IGrantSkillExperienceOpts,
   ): Promise<GrantSkillExperienceResponse>;
+  grantGodMode(opts: IGrantGodModeOpts): Promise<GrantGodModeResponse>;
 }
 
 export interface IAdminPlayerCommandControllerOpts {
@@ -165,6 +170,29 @@ export class AdminPlayerCommandController
       tree_id: result.tree_id,
       experience: result.experience,
       level: result.level,
+    };
+  }
+
+  public async grantGodMode(
+    opts: IGrantGodModeOpts,
+  ): Promise<GrantGodModeResponse> {
+    const outcome = await this.runOnTarget(opts, "grantGodMode", (uid) => ({
+      type: "grantGodMode",
+      uid,
+    }));
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    this.opts.logger.log(
+      `Admin '${opts.admin_uid}' granted player '${player.uid}' ('${player.character_name}') god mode in world '${player.world_id}': ${result.skill_trees.length} skill trees maxed, ${result.weapons.length} weapon(s) given${result.not_given.length > 0 ? ` (${result.not_given.join(", ")} did not fit)` : ""}.`,
+    );
+    return {
+      ok: true,
+      target: describeTarget(player),
+      skill_trees: result.skill_trees,
+      weapons: result.weapons,
+      not_given: result.not_given,
     };
   }
 

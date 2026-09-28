@@ -65,6 +65,8 @@ export type {
   IHealPlayerCommand,
   IGiveItemCommand,
   IGrantSkillExperienceCommand,
+  IGrantGodModeCommand,
+  IGrantedAbilityWeapon,
   TAdminPlayerCommand,
   TAdminPlayerCommandFailureCode,
   TAdminPlayerCommandResult,

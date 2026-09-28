@@ -42,6 +42,7 @@ import type {
 import type {
   IAdminPlayerCommandController,
   IGiveItemOpts,
+  IGrantGodModeOpts,
   IGrantSkillExperienceOpts,
   IHealPlayerOpts,
 } from "@/admin/AdminPlayerCommandController";
@@ -50,6 +51,7 @@ import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
   DeleteWorldResponse,
   GiveItemResponse,
+  GrantGodModeResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   PlaceBlockRequest,
@@ -257,6 +259,8 @@ function setup(
   giveItemCalls: IGiveItemOpts[];
   /** grantSkillExperience commands that made it past the admin check. */
   grantSkillExperienceCalls: IGrantSkillExperienceOpts[];
+  /** grantGodMode commands that made it past the admin check. */
+  grantGodModeCalls: IGrantGodModeOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
   /** How the fake portal placement gate answers (mutate to seed). */
@@ -519,6 +523,7 @@ function setup(
   const healPlayerCalls: IHealPlayerOpts[] = [];
   const giveItemCalls: IGiveItemOpts[] = [];
   const grantSkillExperienceCalls: IGrantSkillExperienceOpts[] = [];
+  const grantGodModeCalls: IGrantGodModeOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
       healPlayerCalls.push(opts);
@@ -561,6 +566,22 @@ function setup(
         tree_id: opts.tree_id,
         experience: opts.amount,
         level: 0,
+      });
+    },
+    grantGodMode: (opts: IGrantGodModeOpts): Promise<GrantGodModeResponse> => {
+      grantGodModeCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        skill_trees: ["archery"],
+        weapons: [
+          { item_type_id: "fire_staff", inventory_slot: 0, abilities: [] },
+        ],
+        not_given: [],
       });
     },
   };
@@ -624,6 +645,7 @@ function setup(
     healPlayerCalls,
     giveItemCalls,
     grantSkillExperienceCalls,
+    grantGodModeCalls,
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
@@ -2291,6 +2313,81 @@ describe("setupConnectionHandlers grantSkillExperience", () => {
     expect(grantSkillExperienceCalls).toHaveLength(0);
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can grant skill experience." },
+    ]);
+  });
+});
+
+describe("setupConnectionHandlers grantGodMode", () => {
+  function ackCollector(): {
+    ack: (response: GrantGodModeResponse) => void;
+    responses: GrantGodModeResponse[];
+  } {
+    const responses: GrantGodModeResponse[] = [];
+    return {
+      ack: (response: GrantGodModeResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("empowers the requester for an admin", async () => {
+    const { trigger, grantGodModeCalls, socket } = setup(
+      AUTHED_UID,
+      undefined,
+      [AUTHED_UID],
+    );
+    const { ack, responses } = ackCollector();
+    trigger("grantGodMode", {}, ack);
+    await flush();
+
+    expect(grantGodModeCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses[0]).toMatchObject({ ok: true, skill_trees: ["archery"] });
+  });
+
+  test("reads a missing request as the requester", async () => {
+    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("grantGodMode", undefined, ack);
+    await flush();
+    expect(grantGodModeCalls).toHaveLength(1);
+    expect(grantGodModeCalls[0]?.target).toBeUndefined();
+    expect(responses[0]?.ok).toBe(true);
+  });
+
+  test("passes a named target through", async () => {
+    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack } = ackCollector();
+    trigger("grantGodMode", { target: "Bob" }, ack);
+    await flush();
+    expect(grantGodModeCalls[0]).toMatchObject({ target: "Bob" });
+  });
+
+  test("refuses unexpected fields", async () => {
+    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("grantGodMode", { target: "Bob", invulnerable: true }, ack);
+    await flush();
+    expect(grantGodModeCalls).toHaveLength(0);
+    expect(responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses a player who is not an admin", async () => {
+    const { trigger, grantGodModeCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("grantGodMode", {}, ack);
+    await flush();
+    expect(grantGodModeCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can grant god mode." },
     ]);
   });
 });

@@ -35,6 +35,7 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
+  IGrantGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   TAdminPlayerCommandResult,
@@ -76,6 +77,7 @@ import {
   resolveHealPlayer,
   resolveGiveItem,
   resolveGrantSkillExperience,
+  resolveGrantGodMode,
   simulateDroppedItems,
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
@@ -1005,6 +1007,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void {
     this.adminPlayerCommandResults.push(
       resolveGrantSkillExperience(this.combatSimulationOpts(), command),
+    );
+  }
+
+  /** Admin `/god`: every tree maxed and the ability weapons handed out. */
+  public applyGrantGodMode(command: IGrantGodModeCommand): void {
+    this.adminPlayerCommandResults.push(
+      resolveGrantGodMode(this.combatSimulationOpts(), command),
     );
   }
 

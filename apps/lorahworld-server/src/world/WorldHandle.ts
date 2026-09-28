@@ -30,6 +30,7 @@ import type {
 } from "@lorahworld/common/Atmosphere";
 import type {
   IGiveItemCommand,
+  IGrantGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IPortalContact,
@@ -58,7 +59,8 @@ export const PLAYER_STATE_SAVE_TIMEOUT_MS = 5_000 as const satisfies number;
 export type TAdminPlayerCommandSpec =
   | Omit<IHealPlayerCommand, "request_id">
   | Omit<IGiveItemCommand, "request_id">
-  | Omit<IGrantSkillExperienceCommand, "request_id">;
+  | Omit<IGrantSkillExperienceCommand, "request_id">
+  | Omit<IGrantGodModeCommand, "request_id">;
 
 interface IPendingAdminPlayerCommand {
   resolve: (result: TAdminPlayerCommandResult) => void;

@@ -22,6 +22,7 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
+  IGrantGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   TAdminPlayerCommandResult,
@@ -82,6 +83,7 @@ export interface IGameStateBuilder {
   applyHealPlayer(command: IHealPlayerCommand): void;
   applyGiveItem(command: IGiveItemCommand): void;
   applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void;
+  applyGrantGodMode(command: IGrantGodModeCommand): void;
   regenerateMana(): void;
   regenerateHealth(): void;
   updateMobs(): void;

@@ -12,11 +12,16 @@ import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventor
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
+import type { StartDrawingBowRequest } from "@/SocketEvents/StartDrawingBowRequest";
+import type { ReleaseBowRequest } from "@/SocketEvents/ReleaseBowRequest";
+import type { SpendSkillPointRequest } from "@/SocketEvents/SpendSkillPointRequest";
+import type { ResetSkillTreeRequest } from "@/SocketEvents/ResetSkillTreeRequest";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
+  IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
@@ -52,6 +57,14 @@ export interface IGameStateBuilder {
   updatePlayerPositions(): void;
   applyMeleeAttack(attack: MeleeAttackRequest): void;
   applyCastSpell(cast: CastSpellRequest): void;
+  /** Start drawing a bow (the draw is timed from this tick). */
+  applyStartDrawingBow(request: StartDrawingBowRequest): void;
+  /** Loose the drawn bow's arrow(s), or lower it without a shot. */
+  applyReleaseBow(request: ReleaseBowRequest): void;
+  /** The skills dialog: learn a rank of a skill with an unspent point. */
+  applySpendSkillPoint(request: SpendSkillPointRequest): void;
+  /** The skills dialog: take back every point spent in a tree. */
+  applyResetSkillTree(request: ResetSkillTreeRequest): void;
   applySuicide(request: SuicideRequest): void;
   applyPlaceBlock(request: PlaceBlockRequest): void;
   applyStartBreakingBlock(request: StartBreakingBlockRequest): void;
@@ -65,6 +78,7 @@ export interface IGameStateBuilder {
   updateDroppedItems(): void;
   applyHealPlayer(command: IHealPlayerCommand): void;
   applyGiveItem(command: IGiveItemCommand): void;
+  applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void;
   regenerateMana(): void;
   regenerateHealth(): void;
   updateMobs(): void;

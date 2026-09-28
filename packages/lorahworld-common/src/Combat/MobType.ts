@@ -17,6 +17,7 @@ import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { PlayerAppearanceDefinition } from "@/player/player-appearance-definition";
 import type { EquipmentLoadout } from "@/Equipment/EquipmentLoadout";
 import { createStarterLoadout } from "@/Equipment/starter-outfit";
+import type { IItemDropEntry } from "@/Inventory/item-drops";
 
 export const mobTypeIds = [
   "slime",
@@ -96,7 +97,22 @@ export interface MobTypeDefinition {
    * its appearance's default colours (`getMobEquipmentLoadout`).
    */
   readonly equipment?: EquipmentLoadout;
+  /**
+   * What the mob drops when it is slain (rolled like a block's drop table,
+   * see `@/Inventory/item-drops`); omitted for mobs that drop nothing.
+   */
+  readonly loot?: readonly IItemDropEntry[];
 }
+
+/** How often a slain goblin drops a handful of arrows, and how many. */
+export const GOBLIN_ARROW_DROP_CHANCE = 0.75 as const satisfies number;
+export const GOBLIN_ARROW_DROP_RANGE = [2, 5] as const satisfies readonly [
+  number,
+  number,
+];
+/** How often a slain goblin drops its hunting bow, or (rarer) a longbow. */
+export const GOBLIN_HUNTING_BOW_DROP_CHANCE = 0.08 as const satisfies number;
+export const GOBLIN_LONGBOW_DROP_CHANCE = 0.02 as const satisfies number;
 
 export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
   slime: {
@@ -149,6 +165,16 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
       torso: { item_type_id: "leather_tunic" },
       feet: null,
     },
+    // Goblins are where arrows (and, now and then, a bow) come from
+    loot: [
+      {
+        item_type_id: "arrow",
+        chance: GOBLIN_ARROW_DROP_CHANCE,
+        quantity: GOBLIN_ARROW_DROP_RANGE,
+      },
+      { item_type_id: "hunting_bow", chance: GOBLIN_HUNTING_BOW_DROP_CHANCE },
+      { item_type_id: "longbow", chance: GOBLIN_LONGBOW_DROP_CHANCE },
+    ],
   },
   evil_wizard: {
     mob_type_id: "evil_wizard",

@@ -10,7 +10,7 @@ export interface ISaveCharacterStateOpts {
 /**
  * Upsert what a character carries between visits. The whole row is
  * replaced: a character that left dead loses their stored vitals and
- * location (null) but keeps their inventory and stats. Idempotent, so the
+ * location (null) but keeps their inventory, stats, gear and skills. Idempotent, so the
  * persistence queue may retry it.
  */
 export default async function saveCharacterState(
@@ -23,6 +23,7 @@ export default async function saveCharacterState(
     inventory: JSON.stringify(state.inventory),
     stats: JSON.stringify(state.stats),
     equipment: state.equipment ? JSON.stringify(state.equipment) : null,
+    skills: state.skills ? JSON.stringify(state.skills) : null,
     health: state.vitals?.health ?? null,
     mana: state.vitals?.mana ?? null,
     world_id: state.location?.world_id ?? null,

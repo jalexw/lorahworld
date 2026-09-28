@@ -263,6 +263,27 @@ export default function postTickBroadcast({
     }
   }
 
+  // A player's skill progress, read from the final state, to their own
+  // room — however many times it changed this tick, one snapshot
+  const skillsSent = new Set<string>();
+  function broadcastSkillsSnapshot(uid: string): void {
+    const skills = state.player_skills[uid];
+    if (skillsSent.has(uid) || !skills) {
+      return; // already sent, or left this tick
+    }
+    skillsSent.add(uid);
+    broadcaster.skillsUpdated(
+      {
+        type: "skillsUpdated",
+        world: world_id,
+        uid,
+        skills,
+        server_tick,
+      },
+      uid,
+    );
+  }
+
   // Combat log entries carry only what the builder knew; the world id, tick,
   // and wall-clock timestamp are stamped here at broadcast time.
   function broadcastCombatLog(entries: readonly TCombatLogEntry[]): void {
@@ -277,6 +298,10 @@ export default function postTickBroadcast({
             owner: entry.projectile.owner,
             position: entry.projectile.position,
             velocity: entry.projectile.velocity,
+            // Only projectiles that arc (arrows) carry it
+            ...(entry.projectile.gravity
+              ? { gravity: entry.projectile.gravity }
+              : {}),
             server_tick,
             server_timestamp: timestamp,
           });
@@ -323,6 +348,9 @@ export default function postTickBroadcast({
             reason: entry.reason,
             server_tick,
           });
+          continue;
+        case "skillsUpdated":
+          broadcastSkillsSnapshot(entry.uid);
           continue;
         default: {
           const _exhaustive: never = entry;
@@ -576,11 +604,13 @@ export default function postTickBroadcast({
   broadcastInventoryLog(opts.inventoryLog);
 
   // A player who just joined has never heard of the drops already lying
-  // around: catch them up with a snapshot of each, to their own room.
+  // around: catch them up with a snapshot of each, to their own room — and
+  // tell them where their own skill trees stand.
   for (const uid of opts.justJoinedPlayers) {
     for (const dropped of Object.values(state.dropped_items)) {
       broadcastDroppedItemSnapshot(dropped, uid);
     }
+    broadcastSkillsSnapshot(uid);
   }
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {

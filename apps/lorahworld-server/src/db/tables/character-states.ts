@@ -8,6 +8,7 @@ import type {
 import type { InventoryState } from "@lorahworld/common/Inventory";
 import type { PlayerStats } from "@lorahworld/common/PlayerStats";
 import type { EquipmentState } from "@lorahworld/common/Equipment";
+import type { PlayerSkills } from "@lorahworld/common/SkillTrees";
 
 /**
  * One row per character that has left a game world: what they carry back in
@@ -25,6 +26,8 @@ export interface CharacterStatesTable {
   stats: JSONColumnType<PlayerStats>;
   /** What the character wears; null for rows saved before equipment existed. */
   equipment: JSONColumnType<EquipmentState> | null;
+  /** Skill tree progress; null for rows saved before skill trees existed. */
+  skills: JSONColumnType<PlayerSkills> | null;
   health: number | null;
   mana: number | null;
   /** The world the position refers to; no foreign key (deletions clear it). */

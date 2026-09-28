@@ -24,6 +24,7 @@ import type {
   AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
   AnnouncePlayerEquipmentUpdatedEvent,
+  AnnounceSkillsUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
 } from "@lorahworld/common/SocketEvents";
@@ -61,6 +62,11 @@ export interface IGameTickStateBroadcaster {
     e: AnnouncePlayerEquipmentUpdatedEvent,
     to_uid?: string,
   ): void;
+  /**
+   * A player's skill progress is theirs alone, so the snapshot always goes
+   * to that player's room.
+   */
+  skillsUpdated(e: AnnounceSkillsUpdatedEvent, to_uid: string): void;
   /**
    * Dropped item snapshots go to the whole world, except the catch-up
    * snapshots sent to a player who just joined (`to_uid`).

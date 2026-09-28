@@ -64,6 +64,7 @@ export { isAdminPlayerCommand } from "./admin-player-commands";
 export type {
   IHealPlayerCommand,
   IGiveItemCommand,
+  IGrantSkillExperienceCommand,
   TAdminPlayerCommand,
   TAdminPlayerCommandFailureCode,
   TAdminPlayerCommandResult,

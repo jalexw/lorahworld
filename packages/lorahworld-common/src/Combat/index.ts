@@ -31,6 +31,10 @@ export {
   getMobTypeDefinition,
   listMobTypeDefinitions,
   getMobEquipmentLoadout,
+  GOBLIN_ARROW_DROP_CHANCE,
+  GOBLIN_ARROW_DROP_RANGE,
+  GOBLIN_HUNTING_BOW_DROP_CHANCE,
+  GOBLIN_LONGBOW_DROP_CHANCE,
 } from "./MobType";
 export type {
   MobTypeId,
@@ -68,6 +72,12 @@ export {
   aimDirection,
 } from "./combat-math";
 export type { IMeleeArcTestOpts } from "./combat-math";
+
+export {
+  getProjectilePositionAt,
+  getProjectileVelocityAt,
+  stepProjectileFlight,
+} from "./projectile-flight";
 
 export { serverMobStateSchema } from "./ServerMobState";
 export type { ServerMobState } from "./ServerMobState";

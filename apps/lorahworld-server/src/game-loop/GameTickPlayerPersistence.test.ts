@@ -119,6 +119,7 @@ describe("game tick player state persistence", () => {
       inventory: { slots },
       stats: createDefaultPlayerStats(),
       equipment: null,
+      skills: null,
       vitals: { health: 13, mana: 21 },
       location: { world_id: DEFAULT_WORLD_ID, position: [30, 0, -30] },
     };

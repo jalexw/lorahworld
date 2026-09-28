@@ -13,6 +13,10 @@ import type {
   PlaceBlockRequest,
   PlayerLeftEvent,
   WorldJoinRequest,
+  StartDrawingBowRequest,
+  ReleaseBowRequest,
+  SpendSkillPointRequest,
+  ResetSkillTreeRequest,
 } from "@lorahworld/common/SocketEvents";
 import type {
   TAdminPlayerCommand,
@@ -36,6 +40,12 @@ export type TGameTickInput =
   | UnequipItemRequest
   // A player killing their own character (the chat's /suicide)
   | SuicideRequest
+  // Drawing and loosing a bow
+  | StartDrawingBowRequest
+  | ReleaseBowRequest
+  // The skills dialog: spending a point, resetting a tree
+  | SpendSkillPointRequest
+  | ResetSkillTreeRequest
   // Admin per-player commands (heal, give item), answered through the
   // onAdminPlayerCommandResults hook
   | TAdminPlayerCommand

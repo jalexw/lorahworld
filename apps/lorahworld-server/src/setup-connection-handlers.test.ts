@@ -42,6 +42,7 @@ import type {
 import type {
   IAdminPlayerCommandController,
   IGiveItemOpts,
+  IGrantSkillExperienceOpts,
   IHealPlayerOpts,
 } from "@/admin/AdminPlayerCommandController";
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
@@ -49,6 +50,7 @@ import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
   DeleteWorldResponse,
   GiveItemResponse,
+  GrantSkillExperienceResponse,
   HealPlayerResponse,
   PlaceBlockRequest,
   SuicideRequest,
@@ -252,6 +254,8 @@ function setup(
   healPlayerCalls: IHealPlayerOpts[];
   /** giveItem commands that made it past the admin check. */
   giveItemCalls: IGiveItemOpts[];
+  /** grantSkillExperience commands that made it past the admin check. */
+  grantSkillExperienceCalls: IGrantSkillExperienceOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
   /** How the fake portal placement gate answers (mutate to seed). */
@@ -502,10 +506,12 @@ function setup(
     onPortalContact: (): void => {},
   };
 
-  // Fake admin player command controller: heals to full and gives
-  // everything asked for, echoing the target back as its own name.
+  // Fake admin player command controller: heals to full, gives everything
+  // asked for and grants all the experience, echoing the target back as its
+  // own name.
   const healPlayerCalls: IHealPlayerOpts[] = [];
   const giveItemCalls: IGiveItemOpts[] = [];
+  const grantSkillExperienceCalls: IGrantSkillExperienceOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
       healPlayerCalls.push(opts);
@@ -532,6 +538,22 @@ function setup(
         item_type_id: opts.item_type_id,
         given: opts.quantity,
         remaining: 0,
+      });
+    },
+    grantSkillExperience: (
+      opts: IGrantSkillExperienceOpts,
+    ): Promise<GrantSkillExperienceResponse> => {
+      grantSkillExperienceCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        tree_id: opts.tree_id,
+        experience: opts.amount,
+        level: 0,
       });
     },
   };
@@ -594,6 +616,7 @@ function setup(
     swapWorldCalls,
     healPlayerCalls,
     giveItemCalls,
+    grantSkillExperienceCalls,
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
@@ -2151,4 +2174,83 @@ describe("setupConnectionHandlers sendServerAnnouncement", () => {
       expect(responses[0]).toMatchObject({ ok: false });
     },
   );
+});
+
+describe("setupConnectionHandlers grantSkillExperience", () => {
+  function ackCollector(): {
+    ack: (response: GrantSkillExperienceResponse) => void;
+    responses: GrantSkillExperienceResponse[];
+  } {
+    const responses: GrantSkillExperienceResponse[] = [];
+    return {
+      ack: (response: GrantSkillExperienceResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("trains the requester's tree for an admin", async () => {
+    const { trigger, grantSkillExperienceCalls, socket } = setup(
+      AUTHED_UID,
+      undefined,
+      [AUTHED_UID],
+    );
+    const { ack, responses } = ackCollector();
+    trigger("grantSkillExperience", { tree_id: "archery", amount: 50 }, ack);
+    await flush();
+
+    expect(grantSkillExperienceCalls).toEqual([
+      {
+        socket_id: socket.id,
+        admin_uid: AUTHED_UID,
+        tree_id: "archery",
+        amount: 50,
+      },
+    ]);
+    expect(responses[0]).toMatchObject({ ok: true, experience: 50 });
+  });
+
+  test("passes a named target through", async () => {
+    const { trigger, grantSkillExperienceCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack } = ackCollector();
+    trigger(
+      "grantSkillExperience",
+      { tree_id: "archery", amount: 5, target: "Bob" },
+      ack,
+    );
+    await flush();
+    expect(grantSkillExperienceCalls[0]).toMatchObject({ target: "Bob" });
+  });
+
+  test("refuses an unknown tree or a non-positive amount", async () => {
+    const { trigger, grantSkillExperienceCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const unknownTree = ackCollector();
+    trigger(
+      "grantSkillExperience",
+      { tree_id: "swordplay", amount: 5 },
+      unknownTree.ack,
+    );
+    const zero = ackCollector();
+    trigger("grantSkillExperience", { tree_id: "archery", amount: 0 }, zero.ack);
+    await flush();
+    expect(grantSkillExperienceCalls).toHaveLength(0);
+    expect(unknownTree.responses[0]?.ok).toBe(false);
+    expect(zero.responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses a player who is not an admin", async () => {
+    const { trigger, grantSkillExperienceCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("grantSkillExperience", { tree_id: "archery", amount: 5 }, ack);
+    await flush();
+    expect(grantSkillExperienceCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can grant skill experience." },
+    ]);
+  });
 });

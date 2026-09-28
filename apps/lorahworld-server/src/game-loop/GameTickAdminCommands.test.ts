@@ -200,6 +200,60 @@ describe("Game tick admin player commands", () => {
     ]);
   });
 
+  test("granted skill experience reaches the player, then the admin hears back", () => {
+    const uid = crypto.randomUUID();
+    const { results, broadcaster, hooks } = capture();
+    const order: string[] = [];
+    const skills: { experience: number | undefined; to_uid: string }[] = [];
+
+    const result = gameTick({
+      state: stateWithSpawnedPlayer(uid),
+      inputs: [
+        {
+          type: "grantSkillExperience",
+          request_id: "xp-1",
+          uid,
+          tree_id: "archery",
+          amount: 80,
+        },
+      ],
+      server_config,
+      world_id: DEFAULT_WORLD_ID,
+      world_time_epoch_ms: Date.now(),
+      broadcaster: {
+        ...broadcaster,
+        skillsUpdated: (event, to_uid): void => {
+          order.push("skillsUpdated");
+          skills.push({ experience: event.skills.archery?.experience, to_uid });
+        },
+      },
+      logger,
+      hooks: {
+        onAdminPlayerCommandResults: (batch): void => {
+          order.push("results");
+          hooks.onAdminPlayerCommandResults(batch);
+        },
+      },
+    });
+
+    expect(result.state.player_skills[uid]?.archery?.experience).toBe(80);
+    expect(skills).toEqual([{ experience: 80, to_uid: uid }]);
+    expect(results).toEqual([
+      [
+        {
+          request_id: "xp-1",
+          ok: true,
+          type: "grantSkillExperience",
+          uid,
+          tree_id: "archery",
+          experience: 80,
+          level: 2,
+        },
+      ],
+    ]);
+    expect(order).toEqual(["skillsUpdated", "results"]);
+  });
+
   test("the hook is not fired on a tick without admin commands", () => {
     const uid = crypto.randomUUID();
     const { results, broadcaster, hooks } = capture();

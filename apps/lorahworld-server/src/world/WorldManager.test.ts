@@ -41,6 +41,7 @@ function freshPersistedState(): PersistedCharacterState {
     inventory: { slots: createEmptyInventorySlots() },
     stats: createDefaultPlayerStats(),
     equipment: null,
+    skills: null,
     vitals: null,
     location: null,
   };

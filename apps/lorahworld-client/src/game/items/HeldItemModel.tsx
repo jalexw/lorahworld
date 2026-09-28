@@ -12,6 +12,8 @@ import HealingStaffModel from "./HealingStaffModel";
 import BlockItemModel from "./BlockItemModel";
 import BerriesModel from "./BerriesModel";
 import WearableItemModel from "./WearableItemModel";
+import BowModel from "./bow/BowModel";
+import ArrowItemModel from "./arrow/ArrowItemModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -76,6 +78,10 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   leather_tunic: () => <WearableItemModel item_type_id="leather_tunic" />,
   straw_hat: () => <WearableItemModel item_type_id="straw_hat" />,
   wizard_hat: () => <WearableItemModel item_type_id="wizard_hat" />,
+  // The bows follow the local player's draw (see HeldBowDrawContext)
+  hunting_bow: () => <BowModel bow_id="hunting_bow" />,
+  longbow: () => <BowModel bow_id="longbow" />,
+  arrow: ArrowItemModel,
 };
 
 export interface HeldItemModelProps {

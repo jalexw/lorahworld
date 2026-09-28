@@ -84,6 +84,17 @@ function setup(opts?: {
           max_health: 100,
         });
       }
+      if (spec.type === "grantSkillExperience") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "grantSkillExperience",
+          uid: spec.uid,
+          tree_id: spec.tree_id,
+          experience: spec.amount,
+          level: 2,
+        });
+      }
       const remaining: number = opts?.remaining ?? 0;
       return Promise.resolve({
         request_id,
@@ -293,5 +304,68 @@ describe("AdminPlayerCommandController.giveItem", () => {
     });
     expect(ran).toHaveLength(0);
     expect(response.ok).toBe(false);
+  });
+});
+
+describe("AdminPlayerCommandController.grantSkillExperience", () => {
+  test("trains the requester's tree and reports its experience and level", async () => {
+    const { controller, ran } = setup();
+    const response = await controller.grantSkillExperience({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      tree_id: "archery",
+      amount: 80,
+    });
+    expect(ran).toEqual([
+      {
+        world_id: "lorahworld",
+        spec: {
+          type: "grantSkillExperience",
+          uid: ADMIN_UID,
+          tree_id: "archery",
+          amount: 80,
+        },
+      },
+    ]);
+    expect(response).toEqual({
+      ok: true,
+      target: {
+        uid: ADMIN_UID,
+        character_name: "Admiral Admin",
+        world: "lorahworld",
+      },
+      tree_id: "archery",
+      experience: 80,
+      level: 2,
+    });
+  });
+
+  test("trains a named player in their own world", async () => {
+    const { controller, ran } = setup();
+    await controller.grantSkillExperience({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      tree_id: "archery",
+      amount: 5,
+      target: "bob the builder",
+    });
+    expect(ran[0]?.world_id).toBe("other_world");
+    expect(ran[0]?.spec).toMatchObject({ uid: BOB_UID });
+  });
+
+  test("phrases a player who left the world about the right person", async () => {
+    const { controller } = setup({ failure: "not_in_world" });
+    expect(
+      await controller.grantSkillExperience({
+        socket_id: ADMIN_SOCKET,
+        admin_uid: ADMIN_UID,
+        tree_id: "archery",
+        amount: 5,
+        target: "Bob the Builder",
+      }),
+    ).toEqual({
+      ok: false,
+      reason: "Bob the Builder is no longer in world 'other_world'.",
+    });
   });
 });

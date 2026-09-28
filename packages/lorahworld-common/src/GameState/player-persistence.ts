@@ -21,6 +21,10 @@ import {
   createStarterEquipment,
   type TOutfitColoredAppearance,
 } from "@/Equipment/starter-outfit";
+import {
+  clonePlayerSkills,
+  type PlayerSkills,
+} from "@/SkillTrees/SkillTreeProgress";
 
 /** A player's persistable state, addressed to the character they play. */
 export interface IPlayerStateSnapshot {
@@ -30,10 +34,10 @@ export interface IPlayerStateSnapshot {
 }
 
 /**
- * Snapshot a joined player's persistable state: their inventory and stats
- * always, their vitals and where they stand only while alive (a dead or
- * respawning player comes back as a fresh spawn). Null for a uid that is
- * not in the game.
+ * Snapshot a joined player's persistable state: their inventory, stats,
+ * worn gear and skill progress always, their vitals and where they stand
+ * only while alive (a dead or respawning player comes back as a fresh
+ * spawn). Null for a uid that is not in the game.
  */
 export function snapshotPlayerState(
   state: ILorahworldServerGameState,
@@ -49,6 +53,7 @@ export function snapshotPlayerState(
   const stats: PlayerStats = state.player_stats[uid] ?? createDefaultPlayerStats();
   const equipment: EquipmentState =
     state.player_equipment[uid] ?? createEmptyEquipment();
+  const skills: PlayerSkills = state.player_skills[uid] ?? {};
   const alive: boolean = isPlayerAlive(state, uid);
   const playerState = state.player_states[uid];
   const movement = state.player_positions[uid];
@@ -59,6 +64,7 @@ export function snapshotPlayerState(
       inventory: { slots: [...inventory.slots] },
       stats: { ...stats },
       equipment: { ...equipment },
+      skills: clonePlayerSkills(skills),
       vitals:
         alive && playerState
           ? { health: playerState.health, mana: playerState.mana }
@@ -91,19 +97,23 @@ export interface IRestoredJoinRecords {
   stats: PlayerStats;
   /** What they wear: as saved, or the starter outfit on a first join. */
   equipment: EquipmentState;
+  /** Their skill tree progress: as saved, or untrained. */
+  skills: PlayerSkills;
   /** What the first spawn resumes from; null for a fresh spawn. */
   resume: PlayerResumeState | null;
 }
 
 /**
  * Turn a character's persisted state into what their join records: their
- * inventory, stats and worn gear as saved, and — if they were alive on the
- * way out — the vitals their first spawn resumes with, plus the spot they
- * stood on when that was in this very world. Nothing persisted means empty
- * pockets, base stats and a fresh spawn — *and* the basic clothes every
- * character is granted on their first join, dyed their appearance's
- * default colours; so is a state saved before equipment existed
- * (`equipment: null`), which counts as a first join for the outfit.
+ * inventory, stats, worn gear and skill progress as saved, and — if they
+ * were alive on the way out — the vitals their first spawn resumes with,
+ * plus the spot they stood on when that was in this very world. Nothing
+ * persisted means empty pockets, base stats, untrained skills and a fresh
+ * spawn — *and* the basic clothes every character is granted on their
+ * first join, dyed their appearance's default colours; so is a state saved
+ * before equipment existed (`equipment: null`), which counts as a first
+ * join for the outfit. A state saved before skill trees existed
+ * (`skills: null`) starts every tree fresh.
  */
 export function restoreJoinRecords(
   persisted: PersistedCharacterState | null | undefined,
@@ -116,6 +126,7 @@ export function restoreJoinRecords(
       inventory: { slots: createEmptyInventorySlots() },
       stats: createDefaultPlayerStats(),
       equipment: createStarterEquipment(appearance, now),
+      skills: {},
       resume: null,
     };
   }
@@ -129,6 +140,7 @@ export function restoreJoinRecords(
     equipment: persisted.equipment
       ? { ...persisted.equipment }
       : createStarterEquipment(appearance, now),
+    skills: persisted.skills ? clonePlayerSkills(persisted.skills) : {},
     resume: persisted.vitals
       ? {
           health: persisted.vitals.health,

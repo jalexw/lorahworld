@@ -47,11 +47,12 @@ export interface ISpawnDroppedItemOpts {
   position: [number, number, number];
   velocity: [number, number, number];
   /**
-   * "block" drops become collectable almost at once; "thrown" ones wait
-   * longest; "death" drops (a killed player's pockets spilling out) wait a
-   * moment so they are seen leaving the body.
+   * "block" drops become collectable almost at once, and so does an arrow
+   * left lying where it landed ("projectile"); "thrown" ones wait longest;
+   * "death" drops (a killed player's pockets spilling out) and "loot" (a
+   * slain mob's) wait a moment so they are seen leaving the body.
    */
-  origin: "block" | "thrown" | "death";
+  origin: "block" | "thrown" | "death" | "loot" | "projectile";
   /** The player who threw it (or died holding it), for player drops. */
   dropped_by_uid?: string;
 }
@@ -67,7 +68,7 @@ export function spawnDroppedItem(
   const pickupDelaySeconds: number =
     spawn.origin === "thrown"
       ? THROWN_ITEM_PICKUP_DELAY_SECONDS
-      : spawn.origin === "death"
+      : spawn.origin === "death" || spawn.origin === "loot"
         ? DEATH_DROP_PICKUP_DELAY_SECONDS
         : BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS;
   const dropped: ServerDroppedItemState = {

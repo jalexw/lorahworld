@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import CharacterModel from "@/game/character/CharacterModel";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
 import useCharacterAnimationsController from "@/game/hooks/useCharacterAnimationsController";
@@ -14,6 +14,8 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import { useEquippedItem } from "@/stores/useInventoryStore";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
+import HeldBowDrawContext from "@/game/items/bow/HeldBowDrawContext";
+import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
 
 interface PlayerRendererProps {
   player: Player;
@@ -72,15 +74,24 @@ export default function PlayerRenderer({
   const dead: boolean = usePlayerIsDead(uid);
   useCharacterOpacityFade(modelRef, !dead);
 
+  // A bow in the local player's hand follows their draw: the string comes
+  // back, an arrow sits on it, and the bow rights itself in the aim
+  const bowDraw = useMemo(
+    () => createLocalHeldBowDrawSource({ aimInThirdPerson: true }),
+    [],
+  );
+
   return (
-    <CharacterModel
-      ref={modelRef}
-      appearance={appearance}
-      heldItemTypeId={
-        isLocalPlayer ? (equippedItem?.item_type_id ?? null) : null
-      }
-      equipment={equipment}
-      heldItemCarryWeightRef={heldItemCarryWeight}
-    />
+    <HeldBowDrawContext.Provider value={isLocalPlayer ? bowDraw : null}>
+      <CharacterModel
+        ref={modelRef}
+        appearance={appearance}
+        heldItemTypeId={
+          isLocalPlayer ? (equippedItem?.item_type_id ?? null) : null
+        }
+        equipment={equipment}
+        heldItemCarryWeightRef={heldItemCarryWeight}
+      />
+    </HeldBowDrawContext.Provider>
   );
 }

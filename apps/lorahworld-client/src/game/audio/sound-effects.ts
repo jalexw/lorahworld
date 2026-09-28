@@ -8,7 +8,10 @@ export type SoundEffectId =
   | "equip_swap"
   | "eat_food"
   | "mine_block"
-  | "healed";
+  | "healed"
+  | "bow_draw"
+  | "bow_release"
+  | "level_up";
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -231,6 +234,105 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
       peak_gain: 0.08,
     },
   ],
+  },
+
+  // Drawing a bow: the wood's slow creak as the string comes back — a
+  // narrow band of noise gliding up under a low, rising sawtooth groan,
+  // eased in slowly so it swells with the draw.
+  bow_draw: {
+    layers: [
+      {
+        kind: "noise",
+        filter_type: "bandpass",
+        filter_frequency: { start_hz: 380, end_hz: 900 },
+        filter_q: 6,
+        duration_seconds: 0.55,
+        attack_seconds: 0.2,
+        peak_gain: 0.28,
+      },
+      {
+        kind: "tone",
+        waveform: "sawtooth",
+        frequency: { start_hz: 70, end_hz: 110 },
+        duration_seconds: 0.5,
+        attack_seconds: 0.25,
+        peak_gain: 0.1,
+      },
+    ],
+  },
+
+  // Loosing an arrow: the string's twang (a bright triangle falling fast,
+  // with a thrum underneath) and the arrow's short hiss leaving the bow.
+  bow_release: {
+    layers: [
+      {
+        kind: "tone",
+        waveform: "triangle",
+        frequency: { start_hz: 520, end_hz: 180 },
+        duration_seconds: 0.22,
+        attack_seconds: 0.003,
+        peak_gain: 0.3,
+      },
+      {
+        kind: "tone",
+        waveform: "sine",
+        frequency: { start_hz: 130, end_hz: 90 },
+        duration_seconds: 0.3,
+        attack_seconds: 0.004,
+        peak_gain: 0.16,
+      },
+      {
+        kind: "noise",
+        filter_type: "highpass",
+        filter_frequency: { start_hz: 3000, end_hz: 1200 },
+        delay_seconds: 0.02,
+        duration_seconds: 0.18,
+        attack_seconds: 0.01,
+        peak_gain: 0.14,
+      },
+    ],
+  },
+
+  // A skill tree reaching a new level: three bright notes climbing a major
+  // arpeggio, the last one ringing on.
+  level_up: {
+    layers: [
+      {
+        kind: "tone",
+        waveform: "triangle",
+        frequency: { start_hz: 523.25, end_hz: 523.25 },
+        duration_seconds: 0.18,
+        attack_seconds: 0.01,
+        peak_gain: 0.22,
+      },
+      {
+        kind: "tone",
+        waveform: "triangle",
+        frequency: { start_hz: 659.25, end_hz: 659.25 },
+        delay_seconds: 0.1,
+        duration_seconds: 0.18,
+        attack_seconds: 0.01,
+        peak_gain: 0.22,
+      },
+      {
+        kind: "tone",
+        waveform: "triangle",
+        frequency: { start_hz: 783.99, end_hz: 783.99 },
+        delay_seconds: 0.2,
+        duration_seconds: 0.5,
+        attack_seconds: 0.01,
+        peak_gain: 0.24,
+      },
+      {
+        kind: "tone",
+        waveform: "sine",
+        frequency: { start_hz: 1567.98, end_hz: 1567.98 },
+        delay_seconds: 0.2,
+        duration_seconds: 0.45,
+        attack_seconds: 0.02,
+        peak_gain: 0.06,
+      },
+    ],
   },
 };
 

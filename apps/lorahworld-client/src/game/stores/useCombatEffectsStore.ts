@@ -8,6 +8,7 @@ export type CombatEffectKind =
   | "wind_gust_impact"
   | "rock_blast_impact"
   | "healing_orb_impact"
+  | "arrow_impact"
   | "heal_glow"
   | "mob_death";
 

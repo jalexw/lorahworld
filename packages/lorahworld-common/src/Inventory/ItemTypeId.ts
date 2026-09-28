@@ -16,7 +16,9 @@
  * grey dead log of the dead forests — and the structure blocks, the
  * campfire and the wizard totem, that the world's goblin camps and wizard
  * totems are built from — and the birch's log and leaves, the mossy stone
- * and sandstone the boulders are made of, and the woodland undergrowth:
+ * and sandstone the boulders are made of, and the archery kit (grouped in
+ * `archery-item-types.ts`): the hunting bow and the longbow, and the arrows
+ * they loose — and the woodland undergrowth:
  * ferns and mushrooms (grouped in `undergrowth-item-types.ts`) — and the
  * clothes (grouped in `clothing-item-types.ts`): the cloth shirt, pants
  * and shoes every character starts in, dyed their default colours, the
@@ -75,6 +77,9 @@ export const itemTypeIds = [
   "leather_tunic",
   "straw_hat",
   "wizard_hat",
+  "hunting_bow",
+  "longbow",
+  "arrow",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

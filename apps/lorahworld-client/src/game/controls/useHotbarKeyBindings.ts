@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
+import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import isTypingIntoField from "@/game/controls/isTypingIntoField";
 
 /**
@@ -49,6 +50,9 @@ export function useHotbarKeyBindings(): void {
         return;
       }
       if (useInventoryOpenStore.getState().open) {
+        return;
+      }
+      if (useSkillsOpenStore.getState().open) {
         return;
       }
       const slotIndex: number | undefined =

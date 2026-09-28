@@ -30,6 +30,7 @@ import type {
 } from "@lorahworld/common/Atmosphere";
 import type {
   IGiveItemCommand,
+  IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IPortalContact,
   TAdminPlayerCommandResult,
@@ -56,7 +57,8 @@ export const PLAYER_STATE_SAVE_TIMEOUT_MS = 5_000 as const satisfies number;
 /** An admin per-player command as callers issue it — the handle mints the request_id. */
 export type TAdminPlayerCommandSpec =
   | Omit<IHealPlayerCommand, "request_id">
-  | Omit<IGiveItemCommand, "request_id">;
+  | Omit<IGiveItemCommand, "request_id">
+  | Omit<IGrantSkillExperienceCommand, "request_id">;
 
 interface IPendingAdminPlayerCommand {
   resolve: (result: TAdminPlayerCommandResult) => void;
@@ -518,6 +520,9 @@ export class WorldHandle {
         return;
       case "playerEquipmentUpdated":
         room.emit("playerEquipmentUpdated", message.payload);
+        return;
+      case "skillsUpdated":
+        room.emit("skillsUpdated", message.payload);
         return;
       case "droppedItemUpdated":
         room.emit("droppedItemUpdated", message.payload);

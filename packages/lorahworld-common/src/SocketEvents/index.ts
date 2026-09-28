@@ -115,6 +115,16 @@ export {
 } from './GiveItemRequest';
 export type { GiveItemRequest, GiveItemResponse } from './GiveItemRequest';
 
+export {
+  createGrantSkillExperienceRequestSchema,
+  createGrantSkillExperienceResponseSchema,
+  GRANT_SKILL_EXPERIENCE_MAX_AMOUNT,
+} from './GrantSkillExperienceRequest';
+export type {
+  GrantSkillExperienceRequest,
+  GrantSkillExperienceResponse,
+} from './GrantSkillExperienceRequest';
+
 export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
 export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';
 
@@ -173,6 +183,21 @@ export type { UnequipItemRequest } from './UnequipItemRequest';
 
 export { createAnnouncePlayerEquipmentUpdatedEventSchema } from './AnnouncePlayerEquipmentUpdatedEvent';
 export type { AnnouncePlayerEquipmentUpdatedEvent } from './AnnouncePlayerEquipmentUpdatedEvent';
+
+export { createStartDrawingBowRequestSchema } from './StartDrawingBowRequest';
+export type { StartDrawingBowRequest } from './StartDrawingBowRequest';
+
+export { createReleaseBowRequestSchema } from './ReleaseBowRequest';
+export type { ReleaseBowRequest } from './ReleaseBowRequest';
+
+export { createSpendSkillPointRequestSchema } from './SpendSkillPointRequest';
+export type { SpendSkillPointRequest } from './SpendSkillPointRequest';
+
+export { createResetSkillTreeRequestSchema } from './ResetSkillTreeRequest';
+export type { ResetSkillTreeRequest } from './ResetSkillTreeRequest';
+
+export { createAnnounceSkillsUpdatedEventSchema } from './AnnounceSkillsUpdatedEvent';
+export type { AnnounceSkillsUpdatedEvent } from './AnnounceSkillsUpdatedEvent';
 
 export { createSuicideRequestSchema } from './SuicideRequest';
 export type { SuicideRequest } from './SuicideRequest';

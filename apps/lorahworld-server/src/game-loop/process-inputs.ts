@@ -145,6 +145,26 @@ export default function processInputs({
         state.applyCastSpell(input);
         continue;
 
+      // A bow is drawn and loosed in two discrete steps: the start records
+      // the tick the draw began on, the release measures the draw from it
+      // and looses the arrow(s) (or just lowers the bow).
+      case "startDrawingBow":
+        state.applyStartDrawingBow(input);
+        continue;
+
+      case "releaseBow":
+        state.applyReleaseBow(input);
+        continue;
+
+      // The skills dialog: spending a skill point and resetting a tree
+      case "spendSkillPoint":
+        state.applySpendSkillPoint(input);
+        continue;
+
+      case "resetSkillTree":
+        state.applyResetSkillTree(input);
+        continue;
+
       // Block edits are discrete like combat actions; reach, cell occupancy,
       // and player-overlap rules are all enforced by the builder.
       case "placeBlock":
@@ -217,6 +237,10 @@ export default function processInputs({
 
       case "giveItem":
         state.applyGiveItem(input);
+        continue;
+
+      case "grantSkillExperience":
+        state.applyGrantSkillExperience(input);
         continue;
 
       default:

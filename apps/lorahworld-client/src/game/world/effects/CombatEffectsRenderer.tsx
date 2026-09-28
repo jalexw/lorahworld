@@ -57,6 +57,14 @@ const EFFECT_STYLES = {
     durationMs: 480,
     lightIntensity: 6,
   },
+  // An arrow striking home: a small, quick puff of dust and splinters
+  arrow_impact: {
+    color: "#b89a6a",
+    coreColor: "#efe2c4",
+    radius: 0.45,
+    durationMs: 260,
+    lightIntensity: 1,
+  },
   // Healing landing on someone: a gentle glow blooming from their body,
   // smaller and longer than a burst so it reads as mending, not an impact
   heal_glow: {

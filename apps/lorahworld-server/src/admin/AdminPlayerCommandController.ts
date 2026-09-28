@@ -1,8 +1,9 @@
 // AdminPlayerCommandController.ts
 //
-// Applies the admin per-player chat commands — `/heal [player]` and
-// `/item <item> [quantity] [player]` — for the socket layer, which has
-// already verified the requester is an admin. What lives here is everything
+// Applies the admin per-player chat commands — `/heal [player]`,
+// `/item <item> [quantity] [player]` and `/xp <tree> <amount> [player]` —
+// for the socket layer, which has already verified the requester is an
+// admin. What lives here is everything
 // between the wire request and the game loop: resolving *who* the command
 // is about (the requester's own character, or another player's character
 // name / uid, wherever they are playing), running the command in that
@@ -16,16 +17,16 @@
 
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
-import type {
-  TAdminPlayerCommandFailureCode,
-  TAdminPlayerCommandResult,
-} from "@lorahworld/common/GameState";
+import type { SkillTreeId } from "@lorahworld/common/SkillTrees";
+import type { TAdminPlayerCommandResult } from "@lorahworld/common/GameState";
 import type {
   AdminCommandTarget,
   GiveItemResponse,
+  GrantSkillExperienceResponse,
   HealPlayerResponse,
 } from "@lorahworld/common/SocketEvents";
 import type { IConnectedPlayer } from "@/world/WorldManager";
+import { explainAdminPlayerCommandFailure } from "./explain-admin-player-command-failure";
 import type { TAdminPlayerCommandSpec } from "@/world/WorldHandle";
 
 /** The slice of WorldManager these commands need (faked in tests). */
@@ -53,9 +54,17 @@ export interface IGiveItemOpts extends IAdminPlayerCommandOpts {
   quantity: number;
 }
 
+export interface IGrantSkillExperienceOpts extends IAdminPlayerCommandOpts {
+  tree_id: SkillTreeId;
+  amount: number;
+}
+
 export interface IAdminPlayerCommandController {
   healPlayer(opts: IHealPlayerOpts): Promise<HealPlayerResponse>;
   giveItem(opts: IGiveItemOpts): Promise<GiveItemResponse>;
+  grantSkillExperience(
+    opts: IGrantSkillExperienceOpts,
+  ): Promise<GrantSkillExperienceResponse>;
 }
 
 export interface IAdminPlayerCommandControllerOpts {
@@ -63,9 +72,20 @@ export interface IAdminPlayerCommandControllerOpts {
   logger: ILogger;
 }
 
-type TResolvedTarget =
-  | { ok: true; player: IConnectedPlayer }
-  | { ok: false; reason: string };
+type TRefusal = { ok: false; reason: string };
+
+type TResolvedTarget = { ok: true; player: IConnectedPlayer } | TRefusal;
+
+type TCommandType = TAdminPlayerCommandSpec["type"];
+
+/** A command that ran: who it acted on, and the game loop's answer. */
+type TCommandOutcome<T extends TCommandType> =
+  | {
+      ok: true;
+      player: IConnectedPlayer;
+      result: Extract<TAdminPlayerCommandResult, { ok: true; type: T }>;
+    }
+  | TRefusal;
 
 export class AdminPlayerCommandController
   implements IAdminPlayerCommandController
@@ -77,26 +97,14 @@ export class AdminPlayerCommandController
   }
 
   public async healPlayer(opts: IHealPlayerOpts): Promise<HealPlayerResponse> {
-    const target: TResolvedTarget = this.resolveTarget(opts);
-    if (!target.ok) {
-      return { ok: false, reason: target.reason };
+    const outcome = await this.runOnTarget(opts, "healPlayer", (uid) => ({
+      type: "healPlayer",
+      uid,
+    }));
+    if (!outcome.ok) {
+      return outcome;
     }
-    const { player } = target;
-    const result: TAdminPlayerCommandResult =
-      await this.opts.worlds.runAdminPlayerCommand(player.world_id, {
-        type: "healPlayer",
-        uid: player.uid,
-      });
-    if (!result.ok) {
-      return { ok: false, reason: this.explain(result.code, player, opts) };
-    }
-    if (result.type !== "healPlayer") {
-      // The game loop answered the wrong command for this request id — a
-      // bug, not a player-facing situation
-      throw new Error(
-        `Expected a healPlayer result for request '${result.request_id}', got '${result.type}'.`,
-      );
-    }
+    const { player, result } = outcome;
     this.opts.logger.log(
       `Admin '${opts.admin_uid}' healed player '${player.uid}' ('${player.character_name}') in world '${player.world_id}' to ${result.health}/${result.max_health}.`,
     );
@@ -109,26 +117,16 @@ export class AdminPlayerCommandController
   }
 
   public async giveItem(opts: IGiveItemOpts): Promise<GiveItemResponse> {
-    const target: TResolvedTarget = this.resolveTarget(opts);
-    if (!target.ok) {
-      return { ok: false, reason: target.reason };
+    const outcome = await this.runOnTarget(opts, "giveItem", (uid) => ({
+      type: "giveItem",
+      uid,
+      item_type_id: opts.item_type_id,
+      quantity: opts.quantity,
+    }));
+    if (!outcome.ok) {
+      return outcome;
     }
-    const { player } = target;
-    const result: TAdminPlayerCommandResult =
-      await this.opts.worlds.runAdminPlayerCommand(player.world_id, {
-        type: "giveItem",
-        uid: player.uid,
-        item_type_id: opts.item_type_id,
-        quantity: opts.quantity,
-      });
-    if (!result.ok) {
-      return { ok: false, reason: this.explain(result.code, player, opts) };
-    }
-    if (result.type !== "giveItem") {
-      throw new Error(
-        `Expected a giveItem result for request '${result.request_id}', got '${result.type}'.`,
-      );
-    }
+    const { player, result } = outcome;
     this.opts.logger.log(
       `Admin '${opts.admin_uid}' gave player '${player.uid}' ('${player.character_name}') ${result.given} x ${result.item_type_id} in world '${player.world_id}'${result.remaining > 0 ? ` (${result.remaining} did not fit)` : ""}.`,
     );
@@ -138,6 +136,71 @@ export class AdminPlayerCommandController
       item_type_id: result.item_type_id,
       given: result.given,
       remaining: result.remaining,
+    };
+  }
+
+  public async grantSkillExperience(
+    opts: IGrantSkillExperienceOpts,
+  ): Promise<GrantSkillExperienceResponse> {
+    const outcome = await this.runOnTarget(
+      opts,
+      "grantSkillExperience",
+      (uid) => ({
+        type: "grantSkillExperience",
+        uid,
+        tree_id: opts.tree_id,
+        amount: opts.amount,
+      }),
+    );
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    this.opts.logger.log(
+      `Admin '${opts.admin_uid}' granted player '${player.uid}' ('${player.character_name}') ${opts.amount} ${result.tree_id} experience in world '${player.world_id}' (now ${result.experience}, level ${result.level}).`,
+    );
+    return {
+      ok: true,
+      target: describeTarget(player),
+      tree_id: result.tree_id,
+      experience: result.experience,
+      level: result.level,
+    };
+  }
+
+  /**
+   * Resolve the target, run the command in their world, and phrase a
+   * game-loop refusal for the admin who asked.
+   */
+  private async runOnTarget<T extends TCommandType>(
+    opts: IAdminPlayerCommandOpts,
+    type: T,
+    command: (uid: string) => Extract<TAdminPlayerCommandSpec, { type: T }>,
+  ): Promise<TCommandOutcome<T>> {
+    const target: TResolvedTarget = this.resolveTarget(opts);
+    if (!target.ok) {
+      return target;
+    }
+    const { player } = target;
+    const result: TAdminPlayerCommandResult =
+      await this.opts.worlds.runAdminPlayerCommand(
+        player.world_id,
+        command(player.uid),
+      );
+    if (!result.ok) {
+      return { ok: false, reason: explainAdminPlayerCommandFailure(result.code, player, opts.admin_uid) };
+    }
+    if (result.type !== type) {
+      // The game loop answered the wrong command for this request id — a
+      // bug, not a player-facing situation
+      throw new Error(
+        `Expected a ${type} result for request '${result.request_id}', got '${result.type}'.`,
+      );
+    }
+    return {
+      ok: true,
+      player,
+      result: result as Extract<TAdminPlayerCommandResult, { ok: true; type: T }>,
     };
   }
 
@@ -169,33 +232,6 @@ export class AdminPlayerCommandController
       };
     }
     return { ok: true, player };
-  }
-
-  /** Phrase a game-loop refusal for the admin who asked. */
-  private explain(
-    code: TAdminPlayerCommandFailureCode,
-    player: IConnectedPlayer,
-    opts: IAdminPlayerCommandOpts,
-  ): string {
-    const self: boolean = player.uid === opts.admin_uid;
-    const subject: string = self ? "You" : player.character_name;
-    const is: string = self ? "are" : "is";
-    const has: string = self ? "have" : "has";
-    const possessive: string = self ? "Your" : `${player.character_name}'s`;
-    switch (code) {
-      case "not_in_world":
-        return `${subject} ${is} no longer in world '${player.world_id}'.`;
-      case "not_spawned":
-        return `${subject} ${has} not spawned yet.`;
-      case "dead":
-        return `${subject} ${is} dead — respawning restores full health.`;
-      case "inventory_full":
-        return `${possessive} inventory is full.`;
-      case "world_unavailable":
-        return `World '${player.world_id}' is not running.`;
-      case "timed_out":
-        return `World '${player.world_id}' did not answer in time.`;
-    }
   }
 }
 

@@ -9,6 +9,10 @@ import type {
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  StartDrawingBowRequest,
+  ReleaseBowRequest,
+  SpendSkillPointRequest,
+  ResetSkillTreeRequest,
   MeleeAttackRequest,
   PlaceBlockRequest,
   WorldJoinRequest,
@@ -33,6 +37,14 @@ export interface ISetupGameLoopEventListeners {
   unequipItem: (request: UnequipItemRequest) => void;
   /** Queue a player's request to kill their own character (the chat's /suicide). */
   suicide: (request: SuicideRequest) => void;
+  /** Queue a player starting to draw their bow. */
+  startDrawingBow: (request: StartDrawingBowRequest) => void;
+  /** Queue a player letting go of their bow (a shot, or lowering it). */
+  releaseBow: (request: ReleaseBowRequest) => void;
+  /** Queue a player spending a skill point (the skills dialog). */
+  spendSkillPoint: (request: SpendSkillPointRequest) => void;
+  /** Queue a player resetting a skill tree (the skills dialog). */
+  resetSkillTree: (request: ResetSkillTreeRequest) => void;
   /**
    * Queue an admin per-player command (heal, give item). Its result comes
    * back through the tick's `onAdminPlayerCommandResults` hook, keyed by the

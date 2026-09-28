@@ -7,6 +7,8 @@ import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore"
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
+import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
+import { getBowAimWeight } from "@/game/archery/bow-draw-state";
 
 export interface IUseCharacterRotationControllerInputs {
   modelRef: RefObject<Group | null>;
@@ -46,7 +48,14 @@ export default function useCharacterRotationController(
 
     const speed = Math.hypot(velocity[0], velocity[2]);
     let direction: number;
-    if (speed > 0.01) {
+    if (
+      opts.isLocalPlayer &&
+      getBowAimWeight(useLocalPlayerBowStore.getState(), performance.now()) > 0
+    ) {
+      // A bow up in the aim: face where it points, whichever way the
+      // archer is walking (the legs strafe under the upper-body clip)
+      direction = useCameraOrientationStore.getState().yaw;
+    } else if (speed > 0.01) {
       direction = Math.atan2(velocity[0], velocity[2]);
     } else if (opts.isLocalPlayer) {
       // Standing still: turn to face the way the camera is aiming, so the

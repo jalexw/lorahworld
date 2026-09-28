@@ -23,6 +23,10 @@ import type {
   UnequipItemRequest,
   PlaceBlockRequest,
   PlayerLeftEvent,
+  StartDrawingBowRequest,
+  ReleaseBowRequest,
+  SpendSkillPointRequest,
+  ResetSkillTreeRequest,
 } from "@lorahworld/common/SocketEvents";
 import type {
   InventoryOnDeathSetting,
@@ -77,6 +81,10 @@ export class GameLoop implements IGameLoop {
     | EquipItemRequest
     | UnequipItemRequest
     | SuicideRequest
+    | StartDrawingBowRequest
+    | ReleaseBowRequest
+    | SpendSkillPointRequest
+    | ResetSkillTreeRequest
     | TAdminPlayerCommand
     | TAdminWorldCommand
   )[];
@@ -169,6 +177,22 @@ export class GameLoop implements IGameLoop {
         return;
       },
       suicide: (request: SuicideRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      startDrawingBow: (request: StartDrawingBowRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      releaseBow: (request: ReleaseBowRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      spendSkillPoint: (request: SpendSkillPointRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      resetSkillTree: (request: ResetSkillTreeRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

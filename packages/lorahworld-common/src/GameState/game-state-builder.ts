@@ -16,6 +16,11 @@ import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventor
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
+import type { StartDrawingBowRequest } from "@/SocketEvents/StartDrawingBowRequest";
+import type { ReleaseBowRequest } from "@/SocketEvents/ReleaseBowRequest";
+import type { SpendSkillPointRequest } from "@/SocketEvents/SpendSkillPointRequest";
+import type { ResetSkillTreeRequest } from "@/SocketEvents/ResetSkillTreeRequest";
+import type { ServerMobState } from "@/Combat/ServerMobState";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import {
   restoreJoinRecords,
@@ -29,6 +34,7 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
+  IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
@@ -47,6 +53,11 @@ import { groundSamplerForGameState } from "./ground-sampler";
 import {
   resolveMeleeAttack,
   resolveSpellCast,
+  resolveStartDrawingBow,
+  resolveReleaseBow,
+  resolveSpendSkillPoint,
+  resolveResetSkillTree,
+  dropMobLoot,
   resolvePlaceBlock,
   resolveStartBreakingBlock,
   resolveStopBreakingBlock,
@@ -60,6 +71,7 @@ import {
   regeneratePlayerHealth,
   resolveHealPlayer,
   resolveGiveItem,
+  resolveGrantSkillExperience,
   simulateDroppedItems,
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
@@ -74,6 +86,7 @@ import {
   type IApplyInventoryOnDeathSettingResult,
   dropInventoryOnDeath,
   type ICombatSimulationOpts,
+  type IArcherySimulationOpts,
   type IBlockEditSimulationOpts,
 } from "./simulation";
 import createDefaultGameState, {
@@ -283,8 +296,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     users.add(uid);
 
     // A character comes back with what they left with (see
-    // player-persistence.ts): their inventory, stats and worn gear as
-    // persisted, and the vitals / spot their first spawn resumes from. A
+    // player-persistence.ts): their inventory, stats, worn gear and skill
+    // progress as persisted, and the vitals / spot their first spawn resumes from. A
     // character that has never played starts with empty pockets — items
     // come from the world (mined blocks, drops), not from the character
     // sheet — wearing the basic clothes dyed their default colours, and
@@ -330,6 +343,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       player_stats: {
         ...state.player_stats,
         [uid]: restored.stats,
+      },
+      player_skills: {
+        ...state.player_skills,
+        [uid]: restored.skills,
       },
       player_resume_states,
     };
@@ -383,6 +400,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_inventories[uid];
     delete this._state.player_equipment[uid];
     delete this._state.player_stats[uid];
+    delete this._state.player_skills[uid];
     // A break in progress goes with the player; tell the room to clear
     // the cracks it was drawing for them
     const breaking = this._state.block_breaking[uid];
@@ -806,7 +824,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * snapshotted here, so a player killed part-way through a step still
    * counts as a target for the rest of it.
    */
-  protected combatSimulationOpts(): ICombatSimulationOpts {
+  protected combatSimulationOpts(): IArcherySimulationOpts {
     return {
       state: this._state,
       config: this.config,
@@ -819,6 +837,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       // inventory-on-death rule, right where the body fell
       onPlayerKilled: (uid: string): void => {
         this.spillInventoryOnDeath(uid);
+      },
+      // ...and a slain mob drops its loot where it fell
+      onMobKilled: (mob: ServerMobState): void => {
+        dropMobLoot(this.droppedItemSimulationOpts(), mob);
+      },
+      // A shot spends an arrow; a missed arrow is left lying on the ground
+      logInventory: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
       },
     };
   }
@@ -839,6 +865,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyCastSpell(cast: CastSpellRequest): void {
     resolveSpellCast(this.combatSimulationOpts(), cast);
+  }
+
+  public applyStartDrawingBow(request: StartDrawingBowRequest): void {
+    resolveStartDrawingBow(this.combatSimulationOpts(), request);
+  }
+
+  public applyReleaseBow(request: ReleaseBowRequest): void {
+    resolveReleaseBow(this.combatSimulationOpts(), request);
+  }
+
+  public applySpendSkillPoint(request: SpendSkillPointRequest): void {
+    resolveSpendSkillPoint(this.combatSimulationOpts(), request);
+  }
+
+  public applyResetSkillTree(request: ResetSkillTreeRequest): void {
+    resolveResetSkillTree(this.combatSimulationOpts(), request);
   }
 
   /** The chat's /suicide: the player kills their own character. */
@@ -940,6 +982,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public applyGiveItem(command: IGiveItemCommand): void {
     this.adminPlayerCommandResults.push(
       resolveGiveItem(this.droppedItemSimulationOpts(), command),
+    );
+  }
+
+  /** Admin `/xp`: as applyHealPlayer, the player told of their progress. */
+  public applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void {
+    this.adminPlayerCommandResults.push(
+      resolveGrantSkillExperience(this.combatSimulationOpts(), command),
     );
   }
 

@@ -32,6 +32,8 @@ import useProjectilesStore from "@/stores/useProjectilesStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useDroppedItemsStore from "@/stores/useDroppedItemsStore";
 import useInventoryStore from "@/stores/useInventoryStore";
+import useSkillsStore from "@/stores/useSkillsStore";
+import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
 import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
 
@@ -50,6 +52,10 @@ export function clearWorldScopedStores(): void {
   // Inventories live in the world's game state; the next join's snapshot
   // (empty for now) replaces this one
   useInventoryStore.getState().clearInventory();
+  // Likewise the skill progress (the next join's snapshot brings it back,
+  // not as a level up) and any bow left drawn
+  useSkillsStore.getState().clearSkills();
+  useLocalPlayerBowStore.getState().reset();
 }
 
 function useHandleWorldDeletedEvent(): void {

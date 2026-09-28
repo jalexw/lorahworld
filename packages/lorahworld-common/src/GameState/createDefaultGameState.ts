@@ -96,6 +96,7 @@ export function createDefaultGameState(
     player_equipment: {},
     dropped_items: {},
     player_stats: {},
+    player_skills: {},
     player_resume_states: {},
   };
   return defaultGameState;

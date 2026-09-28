@@ -55,22 +55,36 @@ export function damagePlayer(
   }
 }
 
+/** What one hit did to a mob. */
+export interface IMobDamageResult {
+  /** Health the hit actually took off (never more than the mob had left). */
+  dealt: number;
+  /** Whether the hit killed it. */
+  killed: boolean;
+  /** Its maximum health, from its type. */
+  max_health: number;
+}
+
 /**
  * Deal damage to a mob, removing it (and logging its death) when its health
  * runs out. Unknown mob ids are ignored, so a mob killed earlier in the same
- * tick cannot be damaged twice.
+ * tick cannot be damaged twice. Returns what the hit did (null when it
+ * struck nothing), which is what a hit's skill experience is worked out
+ * from.
  */
 export function damageMob(
-  { state, log }: IApplyDamageOpts,
+  opts: IApplyDamageOpts,
   mob_id: string,
   amount: number,
   source: TCombatEntityRef,
-): void {
+): IMobDamageResult | null {
+  const { state, log } = opts;
   const mob = state.mobs[mob_id];
   if (!mob) {
-    return;
+    return null;
   }
   const definition: MobTypeDefinition = getMobTypeDefinition(mob.mob_type_id);
+  const dealt: number = Math.min(mob.health, Math.max(0, amount));
   const newHealth: number = Math.max(0, mob.health - amount);
   mob.health = newHealth;
   log({
@@ -100,5 +114,7 @@ export function damageMob(
       position: mob.position,
       reason: "died",
     });
+    opts.onMobKilled?.(mob);
   }
+  return { dealt, killed: newHealth <= 0, max_health: definition.max_health };
 }

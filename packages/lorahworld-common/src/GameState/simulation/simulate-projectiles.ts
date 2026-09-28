@@ -8,10 +8,14 @@ import {
 import { distancePointToSegment } from "@/Combat/combat-math";
 import { isSameCombatEntity } from "@/Combat/CombatEntityRef";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import { stepProjectileFlight } from "@/Combat/projectile-flight";
+import { getMobHitExperience } from "@/SkillTrees/skill-experience";
 import { groundSamplerForGameState } from "../ground-sampler";
 import { damageMob, damagePlayer } from "./apply-damage";
 import { healMob, healPlayer } from "./apply-healing";
+import { grantSkillExperience } from "./apply-skill-actions";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+import { spawnDroppedItem } from "./dropped-items";
 
 function pointAlongSegment(
   from: readonly [number, number, number],
@@ -36,7 +40,22 @@ function applyProjectileImpact(
   switch (impact.kind) {
     case "damage":
       if (target.kind === "mob") {
-        damageMob(opts, target.mob_id, impact.amount, source);
+        const result = damageMob(opts, target.mob_id, impact.amount, source);
+        // A projectile that trains a skill tree (an arrow: archery) earns
+        // its owner the hit's experience — mobs only, so two players
+        // cannot farm levels off each other
+        if (result && projectile.skill_tree_id && source.kind === "player") {
+          grantSkillExperience(
+            opts,
+            source.uid,
+            projectile.skill_tree_id,
+            getMobHitExperience({
+              damage_dealt: result.dealt,
+              killed: result.killed,
+              mob_max_health: result.max_health,
+            }),
+          );
+        }
       } else {
         damagePlayer(opts, target.uid, impact.amount, source);
       }
@@ -56,16 +75,53 @@ function applyProjectileImpact(
 }
 
 /**
- * Fly every projectile one tick along its straight-line path and resolve
+ * A projectile that leaves an item where it strikes the ground (a missed
+ * arrow) drops it there for anyone to pick up. Without an inventory log to
+ * announce it on (a combat-only test), it simply vanishes.
+ */
+function leaveProjectileDrop(
+  opts: ICombatSimulationOpts,
+  projectile: ServerProjectileState,
+  position: [number, number, number],
+): void {
+  if (!projectile.drop_item_type_id || !opts.logInventory) {
+    return;
+  }
+  spawnDroppedItem(
+    {
+      state: opts.state,
+      config: opts.config,
+      logger: opts.logger,
+      livingPlayers: opts.livingPlayers,
+      log: opts.logInventory,
+    },
+    {
+      item_type_id: projectile.drop_item_type_id,
+      quantity: 1,
+      position,
+      velocity: [0, 0, 0],
+      origin: "projectile",
+      ...(projectile.owner.kind === "player"
+        ? { dropped_by_uid: projectile.owner.uid }
+        : {}),
+    },
+  );
+}
+
+/**
+ * Fly every projectile one tick along its path — a straight line, arcing
+ * down under the projectile's `gravity` when it has any — and resolve
  * what it runs into. Each projectile's travel for the tick is swept against
  * entity hitboxes rather than point-tested at its destination, so a fast
  * projectile cannot tunnel through a target between ticks; projectiles also
  * burst on terrain and fizzle out once their lifetime elapses.
  *
  * The impact (damage or healing) and hit radius come from the projectile
- * itself (copied from the casting spell when it spawned), so this is
- * identical for every spell: a healing orb bursts on the first entity it
- * touches exactly like a fireball, it just mends instead of wounding.
+ * itself (copied from the casting spell, or the drawn bow, when it
+ * spawned), so this is identical for every projectile: a healing orb
+ * bursts on the first entity it touches exactly like a fireball or an
+ * arrow, it just mends instead of wounding. An arrow that misses is left
+ * lying where it landed (`drop_item_type_id`).
  */
 export function simulateProjectiles(opts: ICombatSimulationOpts): void {
   const { state, config, livingPlayers } = opts;
@@ -86,11 +142,13 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       continue;
     }
     const from: [number, number, number] = projectile.position;
-    const to: [number, number, number] = [
-      from[0] + projectile.velocity[0] * dt,
-      from[1] + projectile.velocity[1] * dt,
-      from[2] + projectile.velocity[2] * dt,
-    ];
+    const flight = stepProjectileFlight(
+      from,
+      projectile.velocity,
+      projectile.gravity ?? 0,
+      dt,
+    );
+    const to: [number, number, number] = flight.position;
 
     // Sweep the per-tick travel segment against entity hitboxes and keep
     // the earliest hit so a projectile cannot pass through one target to
@@ -178,12 +236,18 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
     const groundHeight: number = sampleGroundHeight(to[0], to[2]);
     if (to[1] <= groundHeight) {
       delete state.projectiles[projectile_id];
+      const impact: [number, number, number] = [
+        to[0],
+        Math.max(to[1], groundHeight),
+        to[2],
+      ];
       opts.log({
         kind: "projectileRemoved",
         projectile_id,
-        position: [to[0], Math.max(to[1], groundHeight), to[2]],
+        position: impact,
         reason: "hit",
       });
+      leaveProjectileDrop(opts, projectile, [to[0], groundHeight, to[2]]);
       continue;
     }
 
@@ -199,6 +263,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
     }
 
     projectile.position = to;
+    projectile.velocity = flight.velocity;
   }
 }
 

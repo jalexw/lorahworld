@@ -5,9 +5,10 @@ import { createCombatEntityRefSchema } from "@/Combat/CombatEntityRef";
 
 /**
  * A projectile started flying. Projectiles travel in a straight line at
- * constant velocity, so clients render them by extrapolating from this one
- * event (position + velocity × elapsed time since server_timestamp) until a
- * projectileRemoved event arrives.
+ * constant velocity (arcing down under their `gravity`, if they have any),
+ * so clients render them by extrapolating from this one event (see
+ * `Combat/projectile-flight.ts`, from the elapsed time since
+ * server_timestamp) until a projectileRemoved event arrives.
  */
 export function createAnnounceProjectileSpawnedEventSchema(z: typeof zod) {
   return z
@@ -20,6 +21,8 @@ export function createAnnounceProjectileSpawnedEventSchema(z: typeof zod) {
       owner: createCombatEntityRefSchema(z),
       position: z.tuple([z.number(), z.number(), z.number()]),
       velocity: z.tuple([z.number(), z.number(), z.number()]),
+      /** Downward acceleration (units/s²); absent for straight flight. */
+      gravity: z.number().nonnegative().optional(),
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
     })

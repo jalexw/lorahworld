@@ -3,13 +3,14 @@
 import { type AnimationAction, type AnimationClip, LoopRepeat, LoopOnce } from "three";
 import type { AnimationClipConfig } from "./AnimationClipConfig";
 import type CharacterAnimationMixer from "./CharacterAnimationMixer";
-import CharacterClipFactory from "./CharacterClipFactory";
+import CharacterClipFactory, { type ICreateClipOptions } from "./CharacterClipFactory";
 
-function createCharacterActionFromClipConfig<TName extends string>(mixer: CharacterAnimationMixer, clipConfig: AnimationClipConfig<TName>): AnimationAction {
-  function toClip(config: AnimationClipConfig<TName>): AnimationClip {
-    return CharacterClipFactory.createClip(config)
-  }
-  const clip: AnimationClip = toClip(clipConfig);
+function createCharacterActionFromClipConfig<TName extends string>(
+  mixer: CharacterAnimationMixer,
+  clipConfig: AnimationClipConfig<TName>,
+  clipOptions?: ICreateClipOptions,
+): AnimationAction {
+  const clip: AnimationClip = CharacterClipFactory.createClip(clipConfig, clipOptions);
   const action: AnimationAction = mixer.clipAction(clip)
   action.setLoop(
     clipConfig.loop ? LoopRepeat : LoopOnce,

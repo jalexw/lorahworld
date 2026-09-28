@@ -36,6 +36,7 @@ import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
 import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
 import type { AnnounceInventoryUpdatedEvent } from "./AnnounceInventoryUpdatedEvent";
 import type { AnnouncePlayerEquipmentUpdatedEvent } from "./AnnouncePlayerEquipmentUpdatedEvent";
+import type { AnnounceSkillsUpdatedEvent } from "./AnnounceSkillsUpdatedEvent";
 import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
 
@@ -78,6 +79,11 @@ export interface ServerToClientEvents {
    * player who just joined, one per player already there).
    */
   playerEquipmentUpdated: (event: AnnouncePlayerEquipmentUpdatedEvent) => void;
+  /**
+   * The recipient's own skill tree progress (experience and learned skills
+   * per tree), sent to them alone on joining and whenever it changes.
+   */
+  skillsUpdated: (event: AnnounceSkillsUpdatedEvent) => void;
   droppedItemUpdated: (event: AnnounceDroppedItemUpdatedEvent) => void;
   droppedItemRemoved: (event: AnnounceDroppedItemRemovedEvent) => void;
   playerDetails: (event: ReportPlayerDetailsEvent) => void;

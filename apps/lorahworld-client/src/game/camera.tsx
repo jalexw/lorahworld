@@ -45,8 +45,9 @@ function Camera(): ReactElement {
     [player.appearance],
   );
 
-  // Click-to-lock mouse look drives the camera orientation store
-  usePointerLockMouseLook();
+  // Click-to-lock mouse look drives the camera orientation store (frozen
+  // while the player is dead and waiting to respawn)
+  usePointerLockMouseLook(player.uid);
 
   // The view opens up while the player sprints
   useSprintFieldOfView(cameraRef, player.uid);

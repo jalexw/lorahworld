@@ -6,6 +6,7 @@ import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
+import { isPlayerDead } from "@/game/hooks/usePlayerAlive";
 import { PointerLockLookDeltaFilter } from "./PointerLockLookDeltaFilter";
 
 /**
@@ -13,8 +14,12 @@ import { PointerLockLookDeltaFilter } from "./PointerLockLookDeltaFilter";
  * the pointer; while locked, mouse movement turns the camera orientation
  * store's yaw/pitch. Esc (handled natively by the browser) or opening the
  * game menu releases the lock. Must be mounted inside the R3F canvas.
+ *
+ * The view is frozen while `uid` (the controlled player) is dead: from the
+ * death until the server respawns them, mouse movement turns nothing. The
+ * lock itself is kept, so looking resumes on respawn without a re-click.
  */
-export function usePointerLockMouseLook(): void {
+export function usePointerLockMouseLook(uid: string): void {
   const canvas = useThree((state) => state.gl.domElement);
   const setLocked = usePointerLockStore((state) => state.setLocked);
 
@@ -45,7 +50,13 @@ export function usePointerLockMouseLook(): void {
     }
 
     function handleMouseMove(event: MouseEvent): void {
-      if (!isLocked() || !lookDeltaFilter.shouldApplyDelta()) {
+      // The filter runs before the death check so a lock engaged while dead
+      // still spends its post-lock drop on the re-centering jump.
+      if (
+        !isLocked() ||
+        !lookDeltaFilter.shouldApplyDelta() ||
+        isPlayerDead(uid)
+      ) {
         return;
       }
       useCameraOrientationStore
@@ -90,7 +101,7 @@ export function usePointerLockMouseLook(): void {
       }
       setLocked(false);
     };
-  }, [canvas, setLocked]);
+  }, [canvas, setLocked, uid]);
 }
 
 export default usePointerLockMouseLook;

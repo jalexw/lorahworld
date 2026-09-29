@@ -56,6 +56,7 @@ export {
   mobDamagePerSecond,
   mobSpawnShare,
   mobWikiAnchorId,
+  MOB_SPAWN_LIGHT_LABELS,
 } from "./mob-wiki-stats";
 export {
   buildStructureWikiStats,

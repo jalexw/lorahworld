@@ -223,7 +223,8 @@ export default function processInputs({
         continue;
 
       // Admin whole-world command: switch mob spawning (the row is already
-      // written); 'peaceful' also clears the world's mobs this tick
+      // written); 'peaceful' also clears the world's monsters this tick,
+      // 'no-mobs' every mob
       case "setMobSpawning":
         state.applySetMobSpawning(input);
         continue;

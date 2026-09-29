@@ -15,6 +15,13 @@ export const BERRIES_HEAL_AMOUNT = 20 as const satisfies number;
 export const BERRIES_HEAL_DURATION_SECONDS = 5 as const satisfies number;
 
 /**
+ * Health one cut of meat restores, and how long the mending takes: a
+ * hunted meal is heartier than a handful of berries, and slower to eat.
+ */
+export const MEAT_HEAL_AMOUNT = 35 as const satisfies number;
+export const MEAT_HEAL_DURATION_SECONDS = 8 as const satisfies number;
+
+/**
  * How many times faster than a bare hand the stone axe breaks each block
  * material it is good for: wood above all, foliage a little.
  */
@@ -388,6 +395,19 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
       kind: "consume",
       heal_amount: BERRIES_HEAL_AMOUNT,
       heal_duration_seconds: BERRIES_HEAL_DURATION_SECONDS,
+    },
+  },
+  meat: {
+    item_type_id: "meat",
+    display_name: "Meat",
+    description:
+      "A cut of wild game, hunted from the deer and rabbits that graze by day. Eat it to mend your wounds — more than berries do, and more slowly.",
+    icon_path: "/items/meat.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: MEAT_HEAL_AMOUNT,
+      heal_duration_seconds: MEAT_HEAL_DURATION_SECONDS,
     },
   },
 };

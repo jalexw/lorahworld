@@ -57,6 +57,7 @@ import {
   getAtmosphereTypeDefinition,
   type AtmosphereTypeId,
 } from "@lorahworld/common/Atmosphere";
+import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -82,7 +83,10 @@ interface IWorldTableRow {
   time_epoch_ms: number;
   /** Daylight cycle phase the world's clock read when the list was fetched. */
   time_of_day_phase: number;
-  /** Whether the world spawns mobs ('peaceful' worlds never do). */
+  /**
+   * Which mobs the world spawns ('peaceful' worlds only the animals,
+   * 'no-mobs' worlds none).
+   */
   mob_spawning: MobSpawningSetting;
   /** Whether mobs left far from every player despawn ('never' keeps them). */
   mob_despawning: MobDespawningSetting;
@@ -141,12 +145,17 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
   {
     accessorKey: "mob_spawning",
     header: "Mobs",
-    cell: ({ row }): ReactElement =>
-      row.original.mob_spawning === "peaceful" ? (
-        <Badge variant="secondary">Peaceful</Badge>
-      ) : (
-        <Badge variant="outline">Standard</Badge>
-      ),
+    cell: ({ row }): ReactElement => {
+      const { label, description } = getMobSpawningLabel(row.original.mob_spawning);
+      return (
+        <Badge
+          variant={row.original.mob_spawning === "standard" ? "outline" : "secondary"}
+          title={description}
+        >
+          {label}
+        </Badge>
+      );
+    },
   },
   {
     accessorKey: "mob_despawning",

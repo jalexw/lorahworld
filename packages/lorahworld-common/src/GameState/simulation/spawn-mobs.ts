@@ -1,45 +1,50 @@
 import type { ServerMobState } from "@/Combat/ServerMobState";
+import type { MobTypeDefinition } from "@/Combat/MobType";
 import {
-  listMobTypeDefinitions,
-  type MobTypeDefinition,
-} from "@/Combat/MobType";
-import {
-  MAX_MOBS_PER_WORLD,
   MOB_SPAWN_INTERVAL_SECONDS,
-  MOB_SPAWN_MIN_RADIUS,
-  MOB_SPAWN_MAX_RADIUS,
   secondsToTicks,
 } from "@/Combat/combat-constants";
+import {
+  allowsAnyMobs,
+  countMobsByTemperament,
+  getMobSpawnLight,
+  isMobTemperamentAllowed,
+  listAmbientSpawnPool,
+  MOB_POPULATION_CAPS,
+  pickWeightedMobType,
+} from "@/Combat/mob-spawn-pool";
+import { isWorldDark } from "@/Atmosphere/world-light";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { groundSamplerForGameState } from "../ground-sampler";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+import { findMobSpawnSpot } from "./mob-spawn-placement";
 
-/** Pick a mob type at random, weighted by each type's spawn weight. */
-function pickWeightedMobType(): MobTypeDefinition {
-  const definitions: readonly MobTypeDefinition[] = listMobTypeDefinitions();
-  const totalWeight: number = definitions.reduce(
-    (sum, definition) => sum + definition.spawn_weight,
-    0,
+/**
+ * The mob types a spawn attempt may pick right now: the ones that come out
+ * in the world's current light (the monsters in the dark, the animals by
+ * day), less any whose temperament the world's mob spawning setting keeps
+ * out (a peaceful world's monsters) or has hit its population cap.
+ */
+function listSpawnCandidates(
+  opts: ICombatSimulationOpts,
+): readonly MobTypeDefinition[] {
+  const { state } = opts;
+  const counts = countMobsByTemperament(Object.values(state.mobs));
+  return listAmbientSpawnPool(getMobSpawnLight(isWorldDark(state))).filter(
+    (definition) =>
+      isMobTemperamentAllowed(state.mob_spawning, definition.temperament) &&
+      counts[definition.temperament] < MOB_POPULATION_CAPS[definition.temperament],
   );
-  let roll: number = Math.random() * totalWeight;
-  for (const definition of definitions) {
-    roll -= definition.spawn_weight;
-    if (roll <= 0) {
-      return definition;
-    }
-  }
-  const fallback = definitions[definitions.length - 1];
-  if (!fallback) {
-    throw new Error("No mob types registered!");
-  }
-  return fallback;
 }
 
 /**
  * Top the world's mob population up on an interval: once the spawn tick
- * comes around, place one mob in a ring around a random living player
- * (near enough to find them, far enough not to appear on top of them),
- * up to the world's mob cap.
+ * comes around, pick a type that comes out in the world's current light —
+ * hostile monsters only in the dark (night, a dark enough storm, a cavern),
+ * animals by day — that the world's mob spawning setting lets in (a
+ * peaceful world only ever gets its animals), under its temperament's
+ * population cap, and place it in a ring around a random living player,
+ * clear of every living player (see `findMobSpawnSpot`).
  *
  * Worlds with nobody alive in them neither spawn mobs nor accumulate spawn
  * debt, so an empty world does not fill with mobs and then dump them all on
@@ -47,9 +52,9 @@ function pickWeightedMobType(): MobTypeDefinition {
  */
 export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
   const { state, config, logger, livingPlayers } = opts;
-  // Peaceful worlds never spawn mobs (and accumulate no spawn debt, so
-  // flipping a world back to standard starts its interval fresh).
-  if (state.mob_spawning === "peaceful") {
+  // A world that lets no mob in at all (`no-mobs`) never spawns one, and
+  // accumulates no spawn debt, so flipping it back starts its interval fresh.
+  if (!allowsAnyMobs(state.mob_spawning)) {
     delete state.next_mob_spawn_tick;
     return;
   }
@@ -71,29 +76,22 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
     return;
   }
   state.next_mob_spawn_tick = server_tick + spawnInterval;
-  if (Object.keys(state.mobs).length >= MAX_MOBS_PER_WORLD) {
-    return;
-  }
 
-  const anchorUid: string | undefined =
-    livingPlayers[Math.floor(Math.random() * livingPlayers.length)];
-  const anchorMovement = anchorUid
-    ? state.player_positions[anchorUid]
-    : undefined;
-  if (!anchorMovement) {
+  const definition: MobTypeDefinition | null = pickWeightedMobType(
+    listSpawnCandidates(opts),
+  );
+  if (!definition) {
     return;
   }
-  const angle: number = Math.random() * Math.PI * 2;
-  const radius: number =
-    MOB_SPAWN_MIN_RADIUS +
-    Math.random() * (MOB_SPAWN_MAX_RADIUS - MOB_SPAWN_MIN_RADIUS);
-  const x: number = anchorMovement.position[0] + Math.sin(angle) * radius;
-  const z: number = anchorMovement.position[2] + Math.cos(angle) * radius;
+  const spot = findMobSpawnSpot(state, livingPlayers);
+  if (!spot) {
+    return;
+  }
+  const { x, z } = spot;
   const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
     state,
     config.chunk_size,
   );
-  const definition: MobTypeDefinition = pickWeightedMobType();
   const facing_yaw: number = Math.random() * Math.PI * 2;
   const mob: ServerMobState = {
     mob_id: crypto.randomUUID(),

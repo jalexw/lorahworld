@@ -1,11 +1,12 @@
 // SetMobSpawningRequest.ts
 //
 // The admin `setMobSpawning` command: switch a world's mob spawning setting
-// (`standard` | `peaceful`), or every world's at once. Like `setTime` the
-// setting is persisted to the world's row *and* pushed into any running
-// worker, and flipping a world to peaceful also clears the mobs already in
-// it — "peaceful" means free of damage-dealing mobs, not merely "no new
-// ones". The command is sent as positional socket arguments
+// (`standard` | `peaceful` | `no-mobs`), or every world's at once. Like
+// `setTime` the setting is persisted to the world's row *and* pushed into
+// any running worker, and flipping a world to a setting that keeps some
+// mobs out also clears the ones already in it — "peaceful" means free of
+// damage-dealing mobs (the animals stay), "no-mobs" free of every mob, not
+// merely "no new ones". The command is sent as positional socket arguments
 // (`setMobSpawning(mob_spawning, world?)`) but validated as this object, so
 // the server never trusts either argument.
 
@@ -19,7 +20,7 @@ export function createSetMobSpawningRequestSchema(z: typeof zod) {
   return z
     .object({
       mob_spawning: createMobSpawningSettingSchema(z).describe(
-        "The mob spawning setting to switch to: 'standard' spawns mobs near living players, 'peaceful' spawns none and clears the ones already there.",
+        "The mob spawning setting to switch to: 'standard' spawns every mob near living players, 'peaceful' only the passive animals (clearing the monsters already there), 'no-mobs' none at all (clearing every mob already there).",
       ),
       world: createWorldIdSchema(z)
         .optional()

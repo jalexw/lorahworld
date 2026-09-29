@@ -806,6 +806,21 @@ describe("/mobs", () => {
     ]);
   });
 
+  test("accepts no-mobs", async () => {
+    const context = setMobSpawningContext({
+      ok: true,
+      mob_spawning: "no-mobs",
+      worlds: ["lorahworld"],
+      live_worlds: ["lorahworld"],
+    });
+    runChatCommand("/mobs NO-MOBS", context);
+    await flush();
+    expect(context.calls).toEqual([{ mob_spawning: "no-mobs", world: undefined }]);
+    expect(context.systemMessages).toEqual([
+      "Set mob spawning to no-mobs in lorahworld.",
+    ]);
+  });
+
   test("passes a named world through and lowercases the setting", async () => {
     const context = setMobSpawningContext({
       ok: true,

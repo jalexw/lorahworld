@@ -83,7 +83,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       structure_sites: z.record(z.string(), createStructureSiteStateSchema(z)),
       // server tick at which the world next looks for structures near players
       next_structure_garrison_check_tick: validServerTickSchema.optional(),
-      // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
+      // the world's mob spawning setting ('peaceful' worlds only spawn the
+      // passive animals, 'no-mobs' worlds nothing at all)
       mob_spawning: createMobSpawningSettingSchema(z),
       // the world's mob despawning setting ('never' keeps mobs however far
       // players roam; 'distant' culls the ones nobody is near)
@@ -104,6 +105,12 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // server tick the current spell of weather ends on (unset while the
       // atmosphere's weather is fixed, or until the first tick schedules it)
       next_weather_change_tick: validServerTickSchema.optional(),
+      // the world's daylight cycle phase this tick (0 sunrise, 0.25 noon,
+      // 0.5 sunset, 0.75 midnight), stamped from the world's clock by the
+      // game loop before it simulates; with the atmosphere and the weather
+      // it decides how dark the world is (see Atmosphere/world-light.ts),
+      // which decides what the mob spawner puts out. Absent counts as night.
+      daylight_cycle: z.number().min(0).lt(1).optional(),
       // uid => the player's inventory (hotbar + backpack slots); empty on join
       player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
       // uid => what the player wears (see @/Equipment); persisted with the

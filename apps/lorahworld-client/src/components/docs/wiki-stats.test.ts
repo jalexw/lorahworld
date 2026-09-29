@@ -370,14 +370,37 @@ describe("mob wiki stats", () => {
     );
   });
 
-  test("spawn shares are the registry's weights, and add up to everything", () => {
-    const shares: number[] = listMobTypeDefinitions().map(mobSpawnShare);
-    expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+  test("spawn shares are the registry's weights within each light, and add up to everything there", () => {
+    for (const light of ["darkness", "daylight"] as const) {
+      const shares: number[] = listMobTypeDefinitions()
+        .filter((definition) => definition.spawns_in === light)
+        .map(mobSpawnShare);
+      expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+    }
     expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
     expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
     expect(mobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 14);
+    expect(mobSpawnShare(getMobTypeDefinition("deer"))).toBeCloseTo(2 / 5);
+    expect(mobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 5);
     // The evil wizard only ever guards a wizard totem
     expect(mobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
+    expect(
+      statValue(buildMobWikiStats(getMobTypeDefinition("slime")), "Comes out"),
+    ).toBe("In the dark");
+    expect(
+      statValue(buildMobWikiStats(getMobTypeDefinition("deer")), "Comes out"),
+    ).toBe("By day");
+  });
+
+  test("animals document how they run instead of how they fight, and what they drop", () => {
+    const deer = buildMobWikiStats(getMobTypeDefinition("deer"));
+    expect(statValue(deer, "Temperament")).toBe("Passive");
+    expect(statValue(deer, "Flee speed")).toBe(
+      `${getMobTypeDefinition("deer").move_speed} units/s`,
+    );
+    expect(deer.some((stat) => stat.label === "Attack damage")).toBeFalse();
+    expect(deer.some((stat) => stat.label === "Aggro radius")).toBeFalse();
+    expect(statValue(deer, "Drops")).toContain("Meat");
   });
 
   test("garrison-only mobs document where they spawn instead of a share, and ranged mobs their projectile", () => {
@@ -443,12 +466,12 @@ describe("terrain generator wiki stats", () => {
     }
   });
 
-  test("the bridge fixture's stats name its test world and peaceful setting", () => {
+  test("the bridge fixture's stats name its test world and no-mobs setting", () => {
     const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
       resolveTerrainGenerator(BRIDGE_TEST_WORLD_GENERATOR_ID),
     );
     expect(statValue(stats, "Serves test world")).toBe(BRIDGE_TEST_WORLD_ID);
-    expect(statValue(stats, "Mob spawning")).toBe("Peaceful");
+    expect(statValue(stats, "Mob spawning")).toBe("No mobs");
     expect(statValue(stats, "Atmosphere")).toBe("Overworld");
     // The bridge deck is generated voxel blocks
     expect(statValue(stats, "Voxel decorations")).toBe("Yes");

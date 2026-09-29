@@ -1,6 +1,8 @@
 import {
+  getMobSpawnShare,
   getSpellDefinition,
-  listMobTypeDefinitions,
+  MOB_FLEE_SECONDS,
+  type MobSpawnLight,
   type MobTypeDefinition,
   type MobTypeId,
 } from "@lorahworld/common/Combat";
@@ -15,22 +17,21 @@ import {
 import { describeMobLoot } from "./mob-loot-wiki-stats";
 
 /**
- * How often a mob type is picked when the world spawns something, as a share
- * of the spawn weights of every registered type. Derived from the registry
- * exactly the way the server's weighted roll is, so the wiki quotes the odds
- * the simulation actually uses.
+ * How often a mob type is picked when the world spawns something in its
+ * light, as a share of the spawn weights of the types that come out in the
+ * same light (the monsters at night, the animals by day). Derived from the
+ * registry by the very function the server's weighted roll draws from, so
+ * the wiki quotes the odds the simulation actually uses.
  */
 export function mobSpawnShare(definition: MobTypeDefinition): number {
-  const totalWeight: number = listMobTypeDefinitions().reduce(
-    (sum: number, candidate: MobTypeDefinition): number =>
-      sum + candidate.spawn_weight,
-    0,
-  );
-  if (totalWeight <= 0) {
-    return 0;
-  }
-  return definition.spawn_weight / totalWeight;
+  return getMobSpawnShare(definition);
 }
+
+/** When a mob comes out, in words. */
+export const MOB_SPAWN_LIGHT_LABELS: Readonly<Record<MobSpawnLight, string>> = {
+  darkness: "In the dark",
+  daylight: "By day",
+};
 
 /** Damage a mob deals per second while it stays in range of its target. */
 export function mobDamagePerSecond(definition: MobTypeDefinition): number {
@@ -41,8 +42,9 @@ export function mobDamagePerSecond(definition: MobTypeDefinition): number {
 }
 
 /**
- * Where a mob comes from: the weighted ambient roll, or — for a type with
- * no spawn weight — only as the garrison of the structures that post it.
+ * Where a mob comes from: the weighted ambient roll among the types that
+ * come out in its light, or — for a type with no spawn weight — only as
+ * the garrison of the structures that post it.
  */
 export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
   const structures = listStructuresGarrisonedBy(definition.mob_type_id);
@@ -53,55 +55,83 @@ export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
       hint: "Never a random spawn: only appears to guard these structures",
     };
   }
+  const light: string = MOB_SPAWN_LIGHT_LABELS[definition.spawns_in].toLowerCase();
   return {
     label: "Spawn share",
     value: `${formatNumber(mobSpawnShare(definition) * 100, 0)}%`,
-    hint: `Spawn weight ${definition.spawn_weight}`,
+    hint: `Of the mobs that spawn ${light} (spawn weight ${definition.spawn_weight})`,
   };
 }
 
-/** The stats the wiki shows for a mob type, straight from the registry. */
-export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
+/** How a hostile mob fights: its damage, reach and what draws it. */
+function describeHostileMob(definition: MobTypeDefinition): WikiStat[] {
   const ranged = definition.ranged_attack;
-  const loot: WikiStat | null = describeMobLoot(definition);
   return [
-    { label: "Health", value: String(definition.max_health) },
     {
       label: ranged ? "Projectile damage" : "Attack damage",
       value: String(definition.attack_damage),
       hint: `${formatNumber(mobDamagePerSecond(definition))} per second while in range`,
     },
-    ...(ranged
-      ? [
-          {
-            label: "Ranged attack",
-            value: `${getSpellDefinition(ranged.spell_id).display_name} projectile`,
-            hint: `Fires from up to ${formatDistance(definition.attack_range)} away every ${formatSeconds(definition.attack_cooldown_seconds)}, and backs off from anyone closer than ${formatDistance(ranged.keep_distance)}`,
-          },
-        ]
-      : [
-          {
-            label: "Attack range",
-            value: formatDistance(definition.attack_range),
-            hint: `Attacks every ${formatSeconds(definition.attack_cooldown_seconds)}`,
-          },
-        ]),
+    ranged
+      ? {
+          label: "Ranged attack",
+          value: `${getSpellDefinition(ranged.spell_id).display_name} projectile`,
+          hint: `Fires from up to ${formatDistance(definition.attack_range)} away every ${formatSeconds(definition.attack_cooldown_seconds)}, and backs off from anyone closer than ${formatDistance(ranged.keep_distance)}`,
+        }
+      : {
+          label: "Attack range",
+          value: formatDistance(definition.attack_range),
+          hint: `Attacks every ${formatSeconds(definition.attack_cooldown_seconds)}`,
+        },
     {
       label: "Aggro radius",
       value: formatDistance(definition.aggro_radius),
       hint: "Come this close and it starts chasing you",
     },
     { label: "Chase speed", value: formatSpeed(definition.move_speed) },
+  ];
+}
+
+/** How a passive mob behaves: it never fights, only runs. */
+function describePassiveMob(definition: MobTypeDefinition): WikiStat[] {
+  return [
+    {
+      label: "Temperament",
+      value: "Passive",
+      hint: `Never attacks: hurt it and it runs from you for ${formatSeconds(MOB_FLEE_SECONDS)}`,
+    },
+    {
+      label: "Flee speed",
+      value: formatSpeed(definition.move_speed),
+      hint: "Faster than you walk, slower than you sprint — or loose an arrow",
+    },
+  ];
+}
+
+/** The stats the wiki shows for a mob type, straight from the registry. */
+export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
+  const loot: WikiStat | null = describeMobLoot(definition);
+  return [
+    { label: "Health", value: String(definition.max_health) },
+    ...(definition.temperament === "passive"
+      ? describePassiveMob(definition)
+      : describeHostileMob(definition)),
     {
       label: "Wander speed",
       value: formatSpeed(definition.wander_speed),
-      hint: "While nobody has its attention",
+      hint:
+        definition.wander_idle_chance > 0
+          ? `While nobody has its attention; it stops to graze ${formatNumber(definition.wander_idle_chance * 100, 0)}% of the time`
+          : "While nobody has its attention",
     },
     {
       label: "Hit radius",
       value: formatDistance(definition.hit_radius),
       hint: "How wide a target it is for swings and projectiles",
     },
+    ...(definition.spawn_weight > 0
+      ? [{ label: "Comes out", value: MOB_SPAWN_LIGHT_LABELS[definition.spawns_in] }]
+      : []),
     describeMobSpawn(definition),
     ...(loot ? [loot] : []),
   ];

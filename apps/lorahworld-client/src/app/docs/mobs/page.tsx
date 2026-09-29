@@ -10,9 +10,12 @@ import {
 } from "@schemavaults/ui";
 import {
   listMobTypeDefinitions,
-  MAX_MOBS_PER_WORLD,
+  MAX_HOSTILE_MOBS_PER_WORLD,
+  MAX_PASSIVE_MOBS_PER_WORLD,
+  MOB_DAYLIGHT_DESPAWN_DISTANCE,
   MOB_DESPAWN_AFTER_SECONDS,
   MOB_DESPAWN_DISTANCE,
+  MOB_FLEE_SECONDS,
   MOB_SPAWN_INTERVAL_SECONDS,
   MOB_SPAWN_MAX_RADIUS,
   MOB_SPAWN_MIN_RADIUS,
@@ -32,7 +35,7 @@ import {
 } from "@/components/docs";
 
 const MOBS_DESCRIPTION =
-  "Every creature that spawns in the world, what it does to you, and what it looks like from every angle.";
+  "Every creature that spawns in the world — the monsters of the night and the animals of the day — what it does to you, and what it looks like from every angle.";
 
 function MobWikiEntry({
   definition,
@@ -48,9 +51,13 @@ function MobWikiEntry({
         <CardTitle className="text-xl">{definition.display_name}</CardTitle>
         <div className="flex flex-row flex-wrap items-center gap-2">
           <Badge variant="default">{definition.max_health} health</Badge>
-          <Badge variant="secondary">
-            {definition.attack_damage} damage per hit
-          </Badge>
+          {definition.temperament === "passive" ? (
+            <Badge variant="secondary">Passive</Badge>
+          ) : (
+            <Badge variant="secondary">
+              {definition.attack_damage} damage per hit
+            </Badge>
+          )}
           {definition.ranged_attack && <Badge variant="outline">Ranged</Badge>}
           {structures.map((structure) => (
             <Link
@@ -85,15 +92,27 @@ export default function DocsMobsPage(): ReactElement {
     <article className="flex flex-col gap-6">
       <DocsArticleHeader title="Mobs" description={MOBS_DESCRIPTION}>
         <p className="text-sm text-muted-foreground">
-          A world tops itself up to {MAX_MOBS_PER_WORLD} mobs, trying to place
-          one every {MOB_SPAWN_INTERVAL_SECONDS} seconds in a ring{" "}
+          What comes out depends on the light. In the dark — at night, under
+          a dark enough storm, or at any hour in a cavern — a world tops
+          itself up to {MAX_HOSTILE_MOBS_PER_WORLD} monsters; by day it puts
+          out up to {MAX_PASSIVE_MOBS_PER_WORLD} animals instead, and no
+          monster spawns at all. Either way it tries to place one every{" "}
+          {MOB_SPAWN_INTERVAL_SECONDS} seconds in a ring{" "}
           {MOB_SPAWN_MIN_RADIUS}–{MOB_SPAWN_MAX_RADIUS} units around a living
-          player — close enough to find you, far enough not to land on your
-          head. Empty worlds spawn nothing. A mob wanders aimlessly until a
-          player strays inside its aggro radius, then chases them down and
-          swings whenever it is in range and off cooldown — or, for a ranged
-          mob, hurls a projectile and keeps its distance. Which one spawns is
-          a weighted roll, so the rarer types show up less often
+          player, and never within {MOB_SPAWN_MIN_RADIUS} units of anyone —
+          beyond every monster&rsquo;s aggro radius, so a fresh spawn wanders
+          into view rather than appearing at your side. Empty worlds spawn
+          nothing. A monster wanders aimlessly until a player strays inside
+          its aggro radius, then chases them down and swings whenever it is
+          in range and off cooldown — or, for a ranged mob, hurls a
+          projectile and keeps its distance. An animal never attacks: it
+          wanders, stops to graze, and bolts from whatever hurts it for{" "}
+          {MOB_FLEE_SECONDS} seconds. Each world can narrow this down: a
+          peaceful world only ever gets its animals (no monsters, no
+          structure garrisons), and a world set to no mobs gets nothing at
+          all. Which one spawns is a weighted roll
+          among the mobs of the current light, so the rarer types show up
+          less often
           {garrisonOnly.length > 0 && (
             <>
               ; {garrisonOnly.map((mob) => `${mob.display_name}s`).join(" and ")}{" "}
@@ -111,7 +130,11 @@ export default function DocsMobsPage(): ReactElement {
           world for {MOB_DESPAWN_AFTER_SECONDS} seconds straight quietly
           despawns, freeing its slot for a fresh spawn near whoever is still
           playing; wandering back within range before then resets its clock.
-          A world everyone has left drains its mobs the same way. Each world
+          A world everyone has left drains its mobs the same way. Come
+          daylight, the night&rsquo;s monsters count as distant from just{" "}
+          {MOB_DAYLIGHT_DESPAWN_DISTANCE} units, so the ones nobody is
+          fighting melt away with the dawn (a structure&rsquo;s guards hold
+          their posts). Each world
           chooses this: dungeon-style worlds set to never despawn keep every
           monster until someone kills it, so clearing the place means
           clearing it.
@@ -119,7 +142,7 @@ export default function DocsMobsPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           Each preview below is the mob&rsquo;s actual in-game model, rendered
           in your browser — drag it around to look at the thing that is about
-          to bite you.
+          to bite you, or the one you are about to have for dinner.
         </p>
       </DocsArticleHeader>
 

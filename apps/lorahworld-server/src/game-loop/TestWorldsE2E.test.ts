@@ -168,10 +168,10 @@ describe("voxel bridge test world e2e", () => {
     }
   });
 
-  test("the bridge world is peaceful: no mobs ever spawn near the player", () => {
+  test("the bridge world spawns no mobs: none ever appear near the player", () => {
     const harness = makeTestWorldHarness(BridgeTestWorld);
     harness.spawn();
-    expect(harness.state.mob_spawning).toBe("peaceful");
+    expect(harness.state.mob_spawning).toBe("no-mobs");
     // Simulate well past several standard-world spawn intervals with a
     // living player in the world — a standard world would have spawned mobs
     // by now (see the 'Mob spawning' tests in the common package).

@@ -1,6 +1,6 @@
 // /mobs — set mob spawning (admin). Persisted, so it also reaches worlds that
 // are not loaded when they next boot; a loaded world turned peaceful drops
-// its mobs at once.
+// its monsters at once (its animals stay), one turned no-mobs every mob.
 
 import type { SetMobSpawningResponse } from "@lorahworld/common/SocketEvents";
 import {
@@ -20,7 +20,7 @@ const MOBS_USAGE: string = `/mobs <${MOB_SPAWNING_SETTINGS.join("|")}> [world]`;
 const mobs: IChatCommandDefinition = {
   usage: MOBS_USAGE,
   description:
-    "Set mob spawning (every world unless one is named). 'peaceful' also clears existing mobs.",
+    "Set mob spawning (every world unless one is named): 'peaceful' keeps only the animals and clears existing monsters; 'no-mobs' clears every mob.",
   adminOnly: true,
   run: (args, { connection, addSystemMessage }): void => {
     const [rawSetting, world] = args;

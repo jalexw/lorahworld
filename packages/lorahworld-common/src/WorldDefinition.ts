@@ -25,14 +25,20 @@ export function createWorldNameSchema(z: typeof zod) {
 }
 
 /**
- * Per-world mob spawning setting:
- * - "standard": mobs spawn near living players on the normal interval.
- * - "peaceful": no mobs ever spawn — the world stays free of damage-dealing
- *   mobs, e.g. so e2e tests can exercise non-combat mechanics undisturbed.
+ * Per-world mob spawning setting — which mobs a world lets in (see
+ * `MOB_SPAWNING_TEMPERAMENTS` in `@/Combat/mob-spawn-pool`):
+ * - "standard": every mob — monsters in the dark, animals by day — spawns
+ *   near living players on the normal interval, and structures post their
+ *   garrisons.
+ * - "peaceful": only the passive animals — the world stays free of
+ *   damage-dealing mobs, but deer and rabbits still graze in it.
+ * - "no-mobs": nothing ever spawns at all, animals included — e.g. so e2e
+ *   tests and screenshots can exercise other mechanics undisturbed.
  */
 export const MOB_SPAWNING_SETTINGS = [
   "standard",
   "peaceful",
+  "no-mobs",
 ] as const satisfies readonly string[];
 
 export type MobSpawningSetting = (typeof MOB_SPAWNING_SETTINGS)[number];
@@ -209,7 +215,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
           "The last manual override of this world's clock, or null if its time has never been set.",
         ),
       mob_spawning: createMobSpawningSettingSchema(z).describe(
-        "Whether mobs spawn in this world: 'standard' spawns them near living players on the normal interval, 'peaceful' keeps the world free of damage-dealing mobs.",
+        "Which mobs spawn in this world: 'standard' spawns every mob near living players on the normal interval, 'peaceful' only the passive animals (the world stays free of damage-dealing mobs), 'no-mobs' none at all.",
       ),
       mob_despawning: createMobDespawningSettingSchema(z).describe(
         "Whether mobs left far from every player despawn: 'distant' removes them after a while (overworld), 'never' keeps them until killed (dungeon-style worlds that must be cleared).",

@@ -122,6 +122,7 @@ import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { WorldId } from "@/WorldDefinition";
+import { normalizeDaylightCyclePhase } from "@/WorldTime";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@/physics/MovementFriction";
 import { DefaultCharacterAppearance } from "@/player";
 import isValidUuid from "@/isValidUuid";
@@ -1099,6 +1100,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
   }
 
+  /**
+   * Stamp the world's time of day onto the state (the game loop reads it off
+   * the world's clock before simulating each tick), so the simulation knows
+   * how dark the world is — see Atmosphere/world-light.ts.
+   */
+  public setDaylightCycle(daylight_cycle: number): void {
+    this._state.daylight_cycle = normalizeDaylightCyclePhase(daylight_cycle);
+  }
+
   /** Admin `/weather`: switch the weather and start a fresh spell of it. */
   public applySetWeather(command: ISetWeatherCommand): TSetWeatherResult {
     const result = setWeather({
@@ -1120,7 +1130,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   /**
    * Admin `/mobs`: switch the world's mob spawning setting. Switching to
-   * peaceful clears every mob already in the world in the same tick.
+   * peaceful clears the monsters already in the world in the same tick
+   * (the animals stay); switching to no-mobs clears every mob.
    */
   public applySetMobSpawning(
     command: ISetMobSpawningCommand,

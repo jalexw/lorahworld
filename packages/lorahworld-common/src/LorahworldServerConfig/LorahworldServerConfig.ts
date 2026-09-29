@@ -88,7 +88,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
         "Identifier of the registered terrain generator used for the default world and new worlds without a generator specified.",
       ),
       default_mob_spawning: createMobSpawningSettingSchema(z).describe(
-        "Mob spawning setting used for the default world and new worlds without a setting specified ('peaceful' worlds never spawn mobs).",
+        "Mob spawning setting used for the default world and new worlds without a setting specified ('peaceful' worlds only spawn the passive animals, 'no-mobs' worlds nothing at all).",
       ),
       default_mob_despawning: createMobDespawningSettingSchema(z).describe(
         "Mob despawning setting used for the default world and new worlds without a setting specified ('never' keeps mobs until they are killed).",

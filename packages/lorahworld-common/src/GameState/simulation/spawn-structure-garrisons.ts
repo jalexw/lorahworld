@@ -1,6 +1,7 @@
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { secondsToTicks } from "@/Combat/combat-constants";
+import { isMobTemperamentAllowed } from "@/Combat/mob-spawn-pool";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import {
   isKnownTerrainGeneratorId,
@@ -191,12 +192,16 @@ function manStructure(
  * garrison stands. Once every guard has been slain the site stays empty
  * for the structure's `respawn_seconds`; then a returning player finds a
  * fresh garrison. Garrisons ignore the world's ambient mob cap (a camp is
- * always defended) though they count towards it. Peaceful worlds post
- * nobody.
+ * always defended) though they count towards it. Guards are monsters: a
+ * world whose mob spawning setting keeps them out (`peaceful`, `no-mobs`)
+ * posts nobody.
  */
 export function spawnStructureGarrisonsIfDue(opts: ICombatSimulationOpts): void {
   const { state, config, livingPlayers } = opts;
-  if (state.mob_spawning === "peaceful" || livingPlayers.length === 0) {
+  if (
+    !isMobTemperamentAllowed(state.mob_spawning, "hostile") ||
+    livingPlayers.length === 0
+  ) {
     delete state.next_structure_garrison_check_tick;
     return;
   }

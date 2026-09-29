@@ -24,8 +24,10 @@ export interface ISetWeatherCommand {
 }
 
 /**
- * Switch the world's mob spawning setting. Flipping to `peaceful` also
- * clears every mob already in the world (see apply-set-mob-spawning.ts).
+ * Switch the world's mob spawning setting. Flipping to a setting that keeps
+ * some mobs out also clears the ones of those kinds already in the world —
+ * `peaceful` its monsters, `no-mobs` everything (see
+ * apply-set-mob-spawning.ts).
  */
 export interface ISetMobSpawningCommand {
   type: "setMobSpawning";

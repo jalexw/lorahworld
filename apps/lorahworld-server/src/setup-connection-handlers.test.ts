@@ -1849,6 +1849,20 @@ describe("setupConnectionHandlers setMobSpawning", () => {
     ]);
   });
 
+  test("accepts the no-mobs setting", async () => {
+    const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setMobSpawning", "no-mobs", "other_world", ack);
+    await flush();
+
+    expect(setMobSpawningCalls).toEqual([
+      { mob_spawning: "no-mobs", world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, mob_spawning: "no-mobs", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
   test("accepts the acknowledgement in the world's place (Socket.IO strips a trailing callback)", async () => {
     const { trigger, setMobSpawningCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
     const { ack, responses } = ackCollector();

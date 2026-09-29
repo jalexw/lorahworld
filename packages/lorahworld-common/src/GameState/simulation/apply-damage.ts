@@ -11,6 +11,7 @@ import {
   getPlayerStatsForCombat,
   type IApplyDamageOpts,
 } from "./combat-simulation-opts";
+import { startMobFleeing } from "./mob-fleeing";
 
 /**
  * Deal damage to a player. Already-dead (or unspawned) players are ignored,
@@ -69,7 +70,8 @@ export interface IMobDamageResult {
 
 /**
  * Deal damage to a mob, removing it (and logging its death) when its health
- * runs out. Unknown mob ids are ignored, so a mob killed earlier in the same
+ * runs out — or, for a passive mob that survives, sending it running from
+ * the source (see mob-fleeing.ts). Unknown mob ids are ignored, so a mob killed earlier in the same
  * tick cannot be damaged twice. Returns what the hit did (null when it
  * struck nothing), which is what a hit's skill experience is worked out
  * from.
@@ -117,6 +119,9 @@ export function damageMob(
       reason: "died",
     });
     opts.onMobKilled?.(mob);
+  } else {
+    // An animal bolts from whatever hurt it
+    startMobFleeing(state, mob, source);
   }
   return { dealt, killed: newHealth <= 0, max_health: definition.max_health };
 }

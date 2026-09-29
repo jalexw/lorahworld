@@ -43,6 +43,7 @@ import {
 } from "@lorahworld/common/TestWorlds";
 import type { WikiStat } from "./wiki-stat-list";
 import { getAtmosphereTypeDefinition } from "@lorahworld/common/Atmosphere";
+import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
 
 /** Whether new worlds are created with this generator. */
 export function isDefaultTerrainGenerator(
@@ -91,11 +92,11 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
     },
     {
       label: "Mob spawning",
-      value: world.mob_spawning === "peaceful" ? "Peaceful" : "Standard",
+      value: getMobSpawningLabel(world.mob_spawning).label,
       hint:
-        world.mob_spawning === "peaceful"
-          ? "No mobs ever spawn, so nothing can wander into a non-combat test"
-          : "Mobs spawn near living players on the normal interval",
+        world.mob_spawning === "no-mobs"
+          ? "No mob ever spawns, animals included, so nothing can wander into a non-combat test"
+          : getMobSpawningLabel(world.mob_spawning).description,
     },
     {
       label: "Mob despawning",

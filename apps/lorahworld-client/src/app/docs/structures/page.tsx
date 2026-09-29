@@ -132,7 +132,8 @@ export default function DocsStructuresPage(): ReactElement {
           does. Guards that despawn while nobody is near are replaced on your
           next visit. Slay them all and the site stays empty for its respawn
           time before a fresh garrison takes up the post. Garrisons ignore the
-          world&rsquo;s mob cap and never appear in peaceful worlds.
+          world&rsquo;s mob cap and never appear in peaceful or no-mobs
+          worlds.
         </p>
       </DocsArticleHeader>
 

@@ -2,7 +2,8 @@
 //
 // Admin command: switch a world's mob spawning setting (or every world's
 // when none is named). Persisted like setTime and pushed into running
-// workers, where 'peaceful' also clears the world's mobs.
+// workers, where 'peaceful' also clears the world's monsters and 'no-mobs'
+// every mob.
 
 import { z } from "zod";
 import {

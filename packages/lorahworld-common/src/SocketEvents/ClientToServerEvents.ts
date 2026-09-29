@@ -180,13 +180,14 @@ export interface ClientToServerEvents {
   ) => void;
   /**
    * Admin command: switch a world's mob spawning setting (`standard` |
-   * `peaceful`). `world` names the world —
+   * `peaceful` | `no-mobs`). `world` names the world —
    * leaving it unset (undefined) targets every world on the server. The
    * setting is written to the world's row (so it survives the world being
    * unloaded) and pushed into any running worker, where it applies on the
-   * next tick; switching a world to `peaceful` also removes every mob
+   * next tick; switching a world to `peaceful` also removes every monster
    * already in it (announced with `mobDespawned`, reason `despawned`), so
-   * the world is immediately free of damage-dealing mobs.
+   * the world is immediately free of damage-dealing mobs while its animals
+   * stay, and switching to `no-mobs` removes every mob, animals included.
    *
    * Refused (with a reason on the acknowledgement) for players that are not
    * listed in the server's admins table; the server tolerates a client that

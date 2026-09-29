@@ -9,10 +9,11 @@
 // server — see "Local dev without the auth server" in the repo CLAUDE.md —
 // and the bot's player uid must be listed in the server's ADMIN_UIDS so it
 // may run the admin setWeather and setMobSpawning commands: before any
-// in-world shot the bot pins the weather to clear and turns the world
-// peaceful, which stops mobs spawning and clears any already roaming, so a
-// slime wandering into frame (or biting player one mid-capture) cannot make
-// the screenshots differ between runs.
+// in-world shot the bot pins the weather to clear and switches the world's
+// mob spawning to no-mobs, which stops every mob spawning — animals too, a
+// peaceful world still has deer — and clears any already roaming, so a slime
+// or a deer wandering into frame (or a slime biting player one mid-capture)
+// cannot make the screenshots differ between runs.
 //
 // Environment:
 //   LORAHWORLD_CLIENT_URL       (default http://localhost:4268)
@@ -110,7 +111,7 @@ interface LorahworldGameDebugHandle {
 }
 
 /** The per-world mob spawning settings (see @lorahworld/common/WorldDefinition). */
-type MobSpawningSetting = "standard" | "peaceful";
+type MobSpawningSetting = "standard" | "peaceful" | "no-mobs";
 
 /** The server's acknowledgement of a setMobSpawning command, as far as the bot reads it. */
 type SetMobSpawningAck =
@@ -171,7 +172,7 @@ const WEATHER_SETTLE_MS = 6_000;
  */
 const WEATHER_CHANGE_TIMEOUT_MS = 90_000;
 /**
- * How long to wait for the mobs of a world just turned peaceful to be gone
+ * How long to wait for the mobs of a world just turned no-mobs to be gone
  * from the client (the server clears them on its next tick; the despawn
  * events then have to get through the same starved main thread).
  */
@@ -480,22 +481,23 @@ async function setWorldWeather(
 }
 
 /**
- * Turn the world peaceful through the client's debug handle (the admin
- * setMobSpawning command over the page's own socket): the server stops
+ * Clear the world of mobs through the client's debug handle (the admin
+ * setMobSpawning command over the page's own socket, switching the world to
+ * no-mobs — not peaceful, which keeps its animals): the server stops
  * spawning mobs and clears the ones already roaming on its next tick, and
  * the client drops them as the despawn events arrive. Waiting for the
  * client to see no mobs left — rather than for the acknowledgement — is
  * what guarantees the scene being screenshotted is mob-free; a refusal
  * (the bot's uid is not an admin) fails the capture loudly instead.
  *
- * Idempotent: the workflow already boots the world peaceful
- * (DEFAULT_MOB_SPAWNING=peaceful), in which case this only confirms it.
- * Against a persistent database whose world row still says standard, it is
- * what makes the world peaceful — and the setting is persisted, so it
- * sticks for later runs.
+ * Idempotent: the workflow already boots the world with no mobs
+ * (DEFAULT_MOB_SPAWNING=no-mobs), in which case this only confirms it.
+ * Against a persistent database whose world row still says standard (or
+ * peaceful), it is what clears the world — and the setting is persisted, so
+ * it sticks for later runs.
  */
-async function makeWorldPeaceful(page: Page): Promise<void> {
-  log("turning the world peaceful (no mob spawns, existing mobs cleared)...");
+async function clearWorldOfMobs(page: Page): Promise<void> {
+  log("switching the world to no-mobs (no mob spawns, existing mobs cleared)...");
   const outcome:
     | { kind: "ack"; ack: SetMobSpawningAck }
     | { kind: "timeout"; message: string } = await page.evaluate(
@@ -508,7 +510,7 @@ async function makeWorldPeaceful(page: Page): Promise<void> {
         throw new Error("window.__lorahworldDebug is not exposed!");
       }
       try {
-        return { kind: "ack", ack: await debugHandle.setMobSpawning("peaceful") };
+        return { kind: "ack", ack: await debugHandle.setMobSpawning("no-mobs") };
       } catch (e: unknown) {
         return {
           kind: "timeout",
@@ -520,7 +522,7 @@ async function makeWorldPeaceful(page: Page): Promise<void> {
   if (outcome.kind === "ack") {
     if (!outcome.ack.ok) {
       throw new Error(
-        `The server refused to turn the world peaceful: ${outcome.ack.reason} ` +
+        `The server refused to clear the world of mobs: ${outcome.ack.reason} ` +
           "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
       );
     }
@@ -625,10 +627,10 @@ async function captureSpawnArea(page: Page): Promise<void> {
     .first()
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
 
-  // Nothing that moves on its own may be in frame: the world is made
-  // peaceful (spawns off, roaming mobs cleared) before anything is shot,
-  // and the larger render distance is given time to stream in.
-  await makeWorldPeaceful(page);
+  // Nothing that moves on its own may be in frame: the world is switched to
+  // no-mobs (spawns off, roaming mobs and animals cleared) before anything
+  // is shot, and the larger render distance is given time to stream in.
+  await clearWorldOfMobs(page);
   await waitForTerrainToStream(page, "capture");
   await page.waitForTimeout(SCENE_SETTLE_MS);
 
@@ -690,7 +692,7 @@ async function captureMultiplayer(
       .locator("canvas")
       .first()
       .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
-    // The world is already peaceful (captureSpawnArea made it so), so
+    // The world already spawns no mobs (captureSpawnArea made it so), so
     // player two joining spawns nothing that could wander into the shot.
 
     // Player one learns about player two through the server's movement

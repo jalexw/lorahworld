@@ -8,11 +8,12 @@ import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import { DefaultCharacterAppearance } from "@/player";
-import { getMobTypeDefinition } from "@/Combat/MobType";
+import { getMobTypeDefinition, type MobTypeId } from "@/Combat/MobType";
 import { MOB_SPAWN_INTERVAL_SECONDS, secondsToTicks } from "@/Combat/combat-constants";
 import { applyMobSpawningSetting } from "./simulation/apply-set-mob-spawning";
 import { isAdminWorldCommand } from "./admin-world-commands";
 import createDefaultGameState from "./createDefaultGameState";
+import { MIDNIGHT_PHASE, NOON_PHASE } from "@/WorldTime";
 
 const config = MockServerConfig;
 const PLAYER_UID = "11111111-1111-1111-1111-111111111111";
@@ -31,23 +32,31 @@ function joinRequestFor(uid: string): WorldJoinRequest {
 }
 
 function slimeAt(position: [number, number, number]): ServerMobState {
+  return mobAt("slime", position);
+}
+
+function mobAt(
+  mob_type_id: MobTypeId,
+  position: [number, number, number],
+): ServerMobState {
   return {
     mob_id: crypto.randomUUID(),
-    mob_type_id: "slime",
+    mob_type_id,
     position,
     velocity: [0, 0, 0],
-    health: getMobTypeDefinition("slime").max_health,
+    health: getMobTypeDefinition(mob_type_id).max_health,
     facing_yaw: 0,
     wander_yaw: 0,
     next_wander_tick: 0,
   };
 }
 
-/** A standard world with one living player and a couple of slimes in it. */
+/** A standard world with one living player and a couple of slimes and a deer in it. */
 function builderWithMobs(): {
   builder: LorahworldServerGameStateBuilder;
   state: ILorahworldServerGameState;
   mobs: ServerMobState[];
+  deer: ServerMobState;
 } {
   const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
     world_id: "example",
@@ -59,17 +68,35 @@ function builderWithMobs(): {
   builder.spawnPlayerImmediate(PLAYER_UID);
   const state = builder.exportState();
   const mobs = [slimeAt([3, 0, 3]), slimeAt([-4, 0, 2])];
-  for (const mob of mobs) {
+  const deer = mobAt("deer", [5, 0, -5]);
+  for (const mob of [...mobs, deer]) {
     state.mobs[mob.mob_id] = mob;
   }
-  return { builder, state, mobs };
+  return { builder, state, mobs, deer };
+}
+
+/** Run the spawner well past several of its intervals. */
+function runSpawnerFor(
+  builder: LorahworldServerGameStateBuilder,
+  state: ILorahworldServerGameState,
+  intervals: number,
+): void {
+  const spawnInterval: number = secondsToTicks(
+    MOB_SPAWN_INTERVAL_SECONDS,
+    config.tickrate,
+  );
+  for (let i = 0; i < spawnInterval * intervals; i++) {
+    state.server_tick += 1;
+    builder.maybeSpawnMobs();
+  }
 }
 
 describe("applyMobSpawningSetting", () => {
-  test("switching to peaceful clears every mob and logs each as despawned", () => {
+  test("switching to peaceful clears every monster, logging each as despawned, and keeps the animals", () => {
     const state = createDefaultGameState("example", { mob_spawning: "standard" });
     const mobs = [slimeAt([1, 0, 1]), slimeAt([2, 0, 2]), slimeAt([3, 0, 3])];
-    for (const mob of mobs) {
+    const rabbit = mobAt("rabbit", [4, 0, 4]);
+    for (const mob of [...mobs, rabbit]) {
       state.mobs[mob.mob_id] = mob;
     }
     state.next_mob_spawn_tick = 500;
@@ -87,7 +114,7 @@ describe("applyMobSpawningSetting", () => {
       mobs.map((mob) => mob.mob_id).sort(),
     );
     expect(state.mob_spawning).toBe("peaceful");
-    expect(state.mobs).toEqual({});
+    expect(Object.keys(state.mobs)).toEqual([rabbit.mob_id]);
     expect(state.next_mob_spawn_tick).toBeUndefined();
     expect(log).toHaveLength(3);
     for (const entry of log) {
@@ -97,6 +124,33 @@ describe("applyMobSpawningSetting", () => {
         expect(entry.mob_type_id).toBe("slime");
       }
     }
+    expect(isValidGameState(state)).toBeTrue();
+  });
+
+  test("switching to no-mobs clears every mob, animals included", () => {
+    const state = createDefaultGameState("example", { mob_spawning: "peaceful" });
+    const mobs = [slimeAt([1, 0, 1]), mobAt("deer", [2, 0, 2]), mobAt("rabbit", [3, 0, 3])];
+    for (const mob of mobs) {
+      state.mobs[mob.mob_id] = mob;
+    }
+    const log: TCombatLogEntry[] = [];
+
+    const result = applyMobSpawningSetting({
+      state,
+      log: (entry) => log.push(entry),
+      mob_spawning: "no-mobs",
+    });
+
+    expect(result.previous).toBe("peaceful");
+    expect([...result.cleared_mob_ids].sort()).toEqual(
+      mobs.map((mob) => mob.mob_id).sort(),
+    );
+    expect(state.mobs).toEqual({});
+    expect(log.map((entry) => entry.kind)).toEqual([
+      "mobDespawned",
+      "mobDespawned",
+      "mobDespawned",
+    ]);
     expect(isValidGameState(state)).toBeTrue();
   });
 
@@ -140,37 +194,59 @@ describe("applyMobSpawningSetting", () => {
 });
 
 describe("Game state builder applySetMobSpawning", () => {
-  test("a world flipped to peaceful drops its mobs and never spawns another", () => {
-    const { builder, state, mobs } = builderWithMobs();
+  test("a world flipped to peaceful drops its monsters and never spawns another, but keeps its animals", () => {
+    const { builder, state, mobs, deer } = builderWithMobs();
 
     const result = builder.applySetMobSpawning({
       type: "setMobSpawning",
       mob_spawning: "peaceful",
     });
     expect(result.cleared_mob_ids).toHaveLength(mobs.length);
-    expect(state.mobs).toEqual({});
+    expect(Object.keys(state.mobs)).toEqual([deer.mob_id]);
 
     const despawns = builder
       .drainCombatLog()
       .filter((entry) => entry.kind === "mobDespawned");
     expect(despawns).toHaveLength(mobs.length);
 
-    // Run the spawner well past its interval: a peaceful world stays empty.
-    const spawnInterval: number = secondsToTicks(
-      MOB_SPAWN_INTERVAL_SECONDS,
-      config.tickrate,
-    );
-    for (let i = 0; i < spawnInterval * 3; i++) {
-      state.server_tick += 1;
-      builder.maybeSpawnMobs();
+    // Through the night a peaceful world spawns nothing at all (the dark
+    // only brings out monsters)...
+    builder.setDaylightCycle(MIDNIGHT_PHASE);
+    runSpawnerFor(builder, state, 3);
+    expect(Object.keys(state.mobs)).toEqual([deer.mob_id]);
+
+    // ...and by day it grazes: only animals come
+    builder.setDaylightCycle(NOON_PHASE);
+    runSpawnerFor(builder, state, 3);
+    expect(Object.keys(state.mobs).length).toBeGreaterThan(1);
+    for (const mob of Object.values(state.mobs)) {
+      expect(getMobTypeDefinition(mob.mob_type_id).temperament).toBe("passive");
     }
+  });
+
+  test("a world flipped to no-mobs drops every mob and never spawns another, day or night", () => {
+    const { builder, state, mobs, deer } = builderWithMobs();
+
+    const result = builder.applySetMobSpawning({
+      type: "setMobSpawning",
+      mob_spawning: "no-mobs",
+    });
+    expect([...result.cleared_mob_ids].sort()).toEqual(
+      [...mobs, deer].map((mob) => mob.mob_id).sort(),
+    );
     expect(state.mobs).toEqual({});
-    expect(state.next_mob_spawn_tick).toBeUndefined();
+
+    for (const phase of [MIDNIGHT_PHASE, NOON_PHASE]) {
+      builder.setDaylightCycle(phase);
+      runSpawnerFor(builder, state, 3);
+      expect(state.mobs).toEqual({});
+      expect(state.next_mob_spawn_tick).toBeUndefined();
+    }
   });
 
   test("a world flipped back to standard starts its spawn interval fresh", () => {
     const { builder, state } = builderWithMobs();
-    builder.applySetMobSpawning({ type: "setMobSpawning", mob_spawning: "peaceful" });
+    builder.applySetMobSpawning({ type: "setMobSpawning", mob_spawning: "no-mobs" });
     state.server_tick += 1;
     builder.applySetMobSpawning({ type: "setMobSpawning", mob_spawning: "standard" });
     expect(state.mob_spawning).toBe("standard");

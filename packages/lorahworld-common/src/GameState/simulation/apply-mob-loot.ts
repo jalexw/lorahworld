@@ -5,7 +5,7 @@
 // and scattering like a dead player's pockets. Runs the moment the killing
 // blow lands — the damage helpers fire `onMobKilled` however it died (a
 // swing, a spell, an arrow) — so the stacks leave from where it fell.
-// Despawned mobs (a peaceful switch, the distance cull) drop nothing.
+// Despawned mobs (a peaceful or no-mobs switch, the distance cull) drop nothing.
 
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import { getMobTypeDefinition } from "@/Combat/MobType";

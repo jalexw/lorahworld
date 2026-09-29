@@ -26,8 +26,8 @@ export interface ITestWorldDefinition {
   description: string;
   /**
    * The world's mob spawning setting. Test worlds exercising non-combat
-   * mechanics should be "peaceful" so randomly spawned mobs can never
-   * wander into (and flake) a test.
+   * mechanics should be "no-mobs" so randomly spawned mobs — animals
+   * included — can never wander into (and flake) a test.
    */
   mob_spawning: MobSpawningSetting;
   /**

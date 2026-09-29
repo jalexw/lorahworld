@@ -7,9 +7,9 @@ name: PR Screenshots
 # publishes the PNGs to the `pr-screenshots` branch, and upserts a single PR
 # comment. The bot's player uid is seeded as a game server admin so it can
 # switch the weather with the admin setWeather command and keep the world
-# free of mobs with setMobSpawning. The world is also created peaceful
-# (DEFAULT_MOB_SPAWNING=peaceful) so nothing spawns before the bot gets to
-# say so, and the bot streams a larger render distance than the client's
+# free of mobs with setMobSpawning. The world is also created with no mobs
+# (DEFAULT_MOB_SPAWNING=no-mobs — peaceful would still spawn animals) so
+# nothing spawns before the bot gets to say so, and the bot streams a larger render distance than the client's
 # default so the in-world shots show a real horizon.
 #
 # On a public repository the comment embeds the images inline
@@ -102,7 +102,7 @@ jobs:
               DEFAULT_WORLD_ID=lorahworld \
               DEFAULT_TERRAIN_GENERATOR=biome_v1 \
               DEFAULT_ATMOSPHERE=overworld \
-              DEFAULT_MOB_SPAWNING=peaceful \
+              DEFAULT_MOB_SPAWNING=no-mobs \
               ADMIN_UIDS="$SCREENSHOT_PLAYER_UID" \
               MIGRATIONS_DIRECTORY="$GITHUB_WORKSPACE/apps/lorahworld-server/dist-migrations/migrations" \
               POSTGRES_HOST=127.0.0.1 \

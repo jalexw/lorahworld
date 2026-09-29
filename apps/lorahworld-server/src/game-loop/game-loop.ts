@@ -277,7 +277,8 @@ export class GameLoop implements IGameLoop {
   /**
    * Switch the world's mob spawning setting (an admin's `setMobSpawning`):
    * queued as a discrete action so it applies in game-loop order on the
-   * next tick, clearing the world's mobs when it is `peaceful`.
+   * next tick, clearing the mobs the new setting keeps out (the monsters
+   * for `peaceful`, every mob for `no-mobs`).
    */
   public setMobSpawning(mob_spawning: MobSpawningSetting): void {
     this.actionInputQueue.push({ type: "setMobSpawning", mob_spawning });

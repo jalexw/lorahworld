@@ -14,6 +14,7 @@ import {
   type IStructurePlan,
 } from "@/Structures";
 import { secondsToTicks } from "@/Combat/combat-constants";
+import type { MobSpawningSetting } from "@/WorldDefinition";
 import { hashStringToSeed, resolveTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator";
 import { BIOMES_TERRAIN_GENERATOR_ID } from "@/Terrain/ChunkTerrainGenerator/biomes/constants";
 import { blockCellCenter } from "@/Blocks/Block";
@@ -74,7 +75,7 @@ function findStructure(structure_id: IStructurePlan["structure_id"]): IStructure
 
 function builderWithPlayerAt(
   position: [number, number, number],
-  mob_spawning: "standard" | "peaceful" = "standard",
+  mob_spawning: MobSpawningSetting = "standard",
 ): LorahworldServerGameStateBuilder {
   const builder = LorahworldServerGameStateBuilder.defaultGameStateBuilder({
     world_id: WORLD_ID,
@@ -150,11 +151,13 @@ describe("structure garrisons", () => {
     expect(builder.exportState().structure_sites).toEqual({});
   });
 
-  test("peaceful worlds post no guards", () => {
+  test("peaceful and no-mobs worlds post no guards", () => {
     const plan = findStructure("goblin_camp");
-    const builder = builderWithPlayerAt(standAt(plan, 1), "peaceful");
-    runGarrisonCheck(builder);
-    expect(Object.keys(builder.exportState().mobs)).toHaveLength(0);
+    for (const setting of ["peaceful", "no-mobs"] as const) {
+      const builder = builderWithPlayerAt(standAt(plan, 1), setting);
+      runGarrisonCheck(builder);
+      expect(Object.keys(builder.exportState().mobs)).toHaveLength(0);
+    }
   });
 
   test("wizard totems are manned by evil wizards", () => {

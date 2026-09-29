@@ -466,12 +466,12 @@ describe("terrain generator wiki stats", () => {
     }
   });
 
-  test("the bridge fixture's stats name its test world and peaceful setting", () => {
+  test("the bridge fixture's stats name its test world and no-mobs setting", () => {
     const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
       resolveTerrainGenerator(BRIDGE_TEST_WORLD_GENERATOR_ID),
     );
     expect(statValue(stats, "Serves test world")).toBe(BRIDGE_TEST_WORLD_ID);
-    expect(statValue(stats, "Mob spawning")).toBe("Peaceful");
+    expect(statValue(stats, "Mob spawning")).toBe("No mobs");
     expect(statValue(stats, "Atmosphere")).toBe("Overworld");
     // The bridge deck is generated voxel blocks
     expect(statValue(stats, "Voxel decorations")).toBe("Yes");

@@ -81,7 +81,7 @@ export interface ILoadedWorldTerrain {
   // epoch, or the epoch derived from the last admin `setTime` override.
   time_epoch_ms: number;
   // The world's mob spawning setting (DB row is authoritative; 'peaceful'
-  // worlds never spawn mobs).
+  // worlds only spawn the passive animals, 'no-mobs' worlds nothing).
   mob_spawning: MobSpawningSetting;
   // The world's mob despawning setting (DB row is authoritative; 'never'
   // worlds keep mobs until killed).

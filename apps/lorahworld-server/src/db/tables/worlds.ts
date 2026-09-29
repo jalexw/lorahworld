@@ -35,9 +35,9 @@ export interface LorahworldWorldsTable {
     string | null
   >;
   /**
-   * Per-world mob spawning setting: 'standard' spawns mobs on the normal
-   * interval, 'peaceful' never spawns any. Defaults to 'standard' in the
-   * database, so inserts may omit it.
+   * Per-world mob spawning setting: 'standard' spawns every mob on the
+   * normal interval, 'peaceful' only the passive animals, 'no-mobs' none at
+   * all. Defaults to 'standard' in the database, so inserts may omit it.
    */
   mob_spawning: ColumnType<string, string | undefined, string>;
   /**

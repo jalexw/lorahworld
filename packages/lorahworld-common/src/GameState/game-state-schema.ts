@@ -83,7 +83,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       structure_sites: z.record(z.string(), createStructureSiteStateSchema(z)),
       // server tick at which the world next looks for structures near players
       next_structure_garrison_check_tick: validServerTickSchema.optional(),
-      // the world's mob spawning setting ('peaceful' worlds never spawn mobs)
+      // the world's mob spawning setting ('peaceful' worlds only spawn the
+      // passive animals, 'no-mobs' worlds nothing at all)
       mob_spawning: createMobSpawningSettingSchema(z),
       // the world's mob despawning setting ('never' keeps mobs however far
       // players roam; 'distant' culls the ones nobody is near)

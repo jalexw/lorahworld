@@ -107,7 +107,10 @@ export default function DocsMobsPage(): ReactElement {
           in range and off cooldown — or, for a ranged mob, hurls a
           projectile and keeps its distance. An animal never attacks: it
           wanders, stops to graze, and bolts from whatever hurts it for{" "}
-          {MOB_FLEE_SECONDS} seconds. Which one spawns is a weighted roll
+          {MOB_FLEE_SECONDS} seconds. Each world can narrow this down: a
+          peaceful world only ever gets its animals (no monsters, no
+          structure garrisons), and a world set to no mobs gets nothing at
+          all. Which one spawns is a weighted roll
           among the mobs of the current light, so the rarer types show up
           less often
           {garrisonOnly.length > 0 && (

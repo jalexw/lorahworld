@@ -8,7 +8,8 @@
 // A spawn attempt reads how dark the world is (`isWorldDark`, see
 // `@/Atmosphere/world-light`) into a spawn light, draws from the types that
 // come out in that light — the monsters at night, the animals by day — and
-// skips any type whose temperament is already at its population cap.
+// skips any type whose temperament the world's mob spawning setting keeps
+// out, or that is already at its population cap.
 
 import {
   getMobTypeDefinition,
@@ -22,6 +23,34 @@ import {
   MAX_HOSTILE_MOBS_PER_WORLD,
   MAX_PASSIVE_MOBS_PER_WORLD,
 } from "./combat-constants";
+import type { MobSpawningSetting } from "@/WorldDefinition";
+
+/**
+ * Which temperaments each per-world mob spawning setting lets in:
+ * `standard` every mob, `peaceful` only the animals, `no-mobs` nothing.
+ * Both the ambient spawner and the structures' garrisons honour it, and
+ * switching a world's setting clears the mobs it no longer lets in.
+ */
+export const MOB_SPAWNING_TEMPERAMENTS: Readonly<
+  Record<MobSpawningSetting, readonly MobTemperament[]>
+> = Object.freeze({
+  standard: ["hostile", "passive"],
+  peaceful: ["passive"],
+  "no-mobs": [],
+});
+
+/** Whether a world with this mob spawning setting lets mobs of this temperament in. */
+export function isMobTemperamentAllowed(
+  mob_spawning: MobSpawningSetting,
+  temperament: MobTemperament,
+): boolean {
+  return MOB_SPAWNING_TEMPERAMENTS[mob_spawning].includes(temperament);
+}
+
+/** Whether a world with this mob spawning setting lets any mob in at all. */
+export function allowsAnyMobs(mob_spawning: MobSpawningSetting): boolean {
+  return MOB_SPAWNING_TEMPERAMENTS[mob_spawning].length > 0;
+}
 
 /** How many mobs of each temperament a world holds at most. */
 export const MOB_POPULATION_CAPS: Readonly<Record<MobTemperament, number>> =

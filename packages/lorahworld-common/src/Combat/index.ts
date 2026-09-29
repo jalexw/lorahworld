@@ -56,6 +56,9 @@ export {
 } from "./animal-mob-types";
 export {
   MOB_POPULATION_CAPS,
+  MOB_SPAWNING_TEMPERAMENTS,
+  isMobTemperamentAllowed,
+  allowsAnyMobs,
   getMobSpawnLight,
   listAmbientSpawnPool,
   getMobSpawnShare,

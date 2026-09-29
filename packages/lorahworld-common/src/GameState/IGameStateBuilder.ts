@@ -97,7 +97,7 @@ export interface IGameStateBuilder {
   applySetWeather(command: ISetWeatherCommand): TSetWeatherResult;
   /**
    * Admin `/mobs`: switch the world's mob spawning setting; `peaceful` also
-   * clears the mobs already in the world.
+   * clears the monsters already in the world, `no-mobs` every mob.
    */
   applySetMobSpawning(
     command: ISetMobSpawningCommand,

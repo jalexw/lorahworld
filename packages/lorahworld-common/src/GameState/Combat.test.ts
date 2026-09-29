@@ -967,13 +967,13 @@ describe("Mob spawning", () => {
     expect(Object.keys(state.mobs)).toHaveLength(MAX_HOSTILE_MOBS_PER_WORLD);
   });
 
-  test("no mobs ever spawn in a peaceful world, even with living players", () => {
+  test("no mobs ever spawn in a no-mobs world, even with living players", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
     const state = builder.exportState();
-    state.mob_spawning = "peaceful";
+    state.mob_spawning = "no-mobs";
 
-    // A standard world would schedule a spawn attempt here; a peaceful one
+    // A standard world would schedule a spawn attempt here; a no-mobs one
     // must not even accumulate spawn debt.
     builder.maybeSpawnMobs();
     expect(state.next_mob_spawn_tick).toBeUndefined();
@@ -984,11 +984,11 @@ describe("Mob spawning", () => {
     expect(isValidGameState(state)).toBeTrue();
   });
 
-  test("flipping a peaceful world back to standard resumes spawning", () => {
+  test("flipping a no-mobs world back to standard resumes spawning", () => {
     const uid = crypto.randomUUID();
     const builder = builderWithPlayerAt(uid, [0, 0, 0]);
     const state = builder.exportState();
-    state.mob_spawning = "peaceful";
+    state.mob_spawning = "no-mobs";
     builder.maybeSpawnMobs();
     expect(state.next_mob_spawn_tick).toBeUndefined();
 

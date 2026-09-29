@@ -1130,7 +1130,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   /**
    * Admin `/mobs`: switch the world's mob spawning setting. Switching to
-   * peaceful clears every mob already in the world in the same tick.
+   * peaceful clears the monsters already in the world in the same tick
+   * (the animals stay); switching to no-mobs clears every mob.
    */
   public applySetMobSpawning(
     command: ISetMobSpawningCommand,

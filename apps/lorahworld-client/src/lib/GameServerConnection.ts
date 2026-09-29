@@ -411,9 +411,9 @@ class GameServerConnection {
 
   /**
    * Admin command: switch a world's mob spawning setting (`standard` |
-   * `peaceful`), or every world's when `world` is undefined. The setting is
-   * persisted and pushed into running worlds, where `peaceful` also clears
-   * the mobs already there. Resolves with the server's answer — a refusal
+   * `peaceful` | `no-mobs`), or every world's when `world` is undefined. The
+   * setting is persisted and pushed into running worlds, where `peaceful`
+   * also clears the monsters already there and `no-mobs` every mob. Resolves with the server's answer — a refusal
    * when the player is not an admin or the world is unknown — or rejects if
    * the server never answers.
    */

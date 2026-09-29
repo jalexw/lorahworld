@@ -227,14 +227,14 @@ describe("resolveDefaultMobSpawning", () => {
   );
 
   test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
-    "a default world id naming test world '%s' implies its peaceful setting",
+    "a default world id naming test world '%s' implies its no-mobs setting",
     (world_id) => {
       expect(
         resolveDefaultMobSpawning({
           raw_value: undefined,
           default_world_id: world_id,
         }),
-      ).toBe("peaceful");
+      ).toBe("no-mobs");
     },
   );
 
@@ -247,14 +247,17 @@ describe("resolveDefaultMobSpawning", () => {
     ).toBe("standard");
   });
 
-  test("'peaceful' can be configured for any world", () => {
-    expect(
-      resolveDefaultMobSpawning({
-        raw_value: "peaceful",
-        default_world_id: "lorahworld",
-      }),
-    ).toBe("peaceful");
-  });
+  test.each(["peaceful", "no-mobs"] as const)(
+    "'%s' can be configured for any world",
+    (setting) => {
+      expect(
+        resolveDefaultMobSpawning({
+          raw_value: setting,
+          default_world_id: "lorahworld",
+        }),
+      ).toBe(setting);
+    },
+  );
 
   test("throws on an unknown setting", () => {
     expect(() =>

@@ -98,9 +98,9 @@ describe("test world registry", () => {
     }
   });
 
-  test("the non-combat fixtures are peaceful, so mobs can never flake a test", () => {
-    expect(FlatTestWorld.mob_spawning).toBe("peaceful");
-    expect(BridgeTestWorld.mob_spawning).toBe("peaceful");
+  test("the non-combat fixtures spawn no mobs at all, so mobs can never flake a test", () => {
+    expect(FlatTestWorld.mob_spawning).toBe("no-mobs");
+    expect(BridgeTestWorld.mob_spawning).toBe("no-mobs");
   });
 
   test("fixtures never despawn hand-placed mobs, so a test finds them where it left them", () => {

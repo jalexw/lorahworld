@@ -169,8 +169,8 @@ export interface IWorldSetWeatherMessage {
 /**
  * Switches the world's mob spawning setting (an admin's `setMobSpawning`
  * command). The main thread has already written it to the world's row; the
- * loop applies it in game-loop order, clearing the world's mobs when the
- * new setting is `peaceful`.
+ * loop applies it in game-loop order, clearing the mobs the new setting
+ * keeps out (the monsters for `peaceful`, every mob for `no-mobs`).
  */
 export interface IWorldSetMobSpawningMessage {
   type: "setMobSpawning";

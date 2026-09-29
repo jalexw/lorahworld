@@ -19,8 +19,9 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    same opt-in flow described under "Local dev without the auth server" in the
    repo `CLAUDE.md`. The bot's first player uid is also seeded into the game
    server's `ADMIN_UIDS`, so it may run the admin `setWeather` and
-   `setMobSpawning` commands, and the world is created **peaceful**
-   (`DEFAULT_MOB_SPAWNING=peaceful`) so no mob ever spawns on the runner.
+   `setMobSpawning` commands, and the world is created with **no mobs**
+   (`DEFAULT_MOB_SPAWNING=no-mobs`) so no mob — not even an animal — ever
+   spawns on the runner.
 2. `src/capture.ts` (Playwright + headless Chromium with software WebGL)
    seeds the client's persisted connection settings and its render distance
    setting (`SCREENSHOT_RENDER_DISTANCE`, default 10 chunks — twice the
@@ -37,10 +38,11 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    - `/game/play` — waits for the game canvas, which only mounts after every
      loading gate (connection, join, spawn, terrain, …) is ready. Before
      anything in the world is shot it removes the two things that could make
-     a shot differ between runs: it turns the world **peaceful** through the
-     debug handle's `setMobSpawning` (an admin command over the page's own
-     socket, which stops spawns and clears any mob already roaming — a
-     slime wandering into frame, or biting player one mid-capture, was a
+     a shot differ between runs: it switches the world to **no-mobs** through
+     the debug handle's `setMobSpawning` (an admin command over the page's
+     own socket, which stops spawns and clears any mob already roaming,
+     animals included — a peaceful world would keep its deer and rabbits;
+     a slime wandering into frame, or biting player one mid-capture, was a
      source of flaky diffs) and waits until the client reports no mobs
      left (`getMobPositions`); then waits for every chunk within the larger
      render distance to stream in (`getTerrainStreaming`, best-effort with
@@ -102,7 +104,7 @@ Start the stack (see `CLAUDE.md` → "Local dev without the auth server") with
 the bot's player uid in the server's `ADMIN_UIDS` (the default uid is
 `5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90`), then:
 
-Note that the capture turns the world it joins peaceful, and the setting is
+Note that the capture switches the world it joins to no-mobs, and the setting is
 persisted to the world's row — run `/mobs standard` in the game chat (as an
 admin) afterwards if you want mobs back in a local world.
 

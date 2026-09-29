@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  allowsAnyMobs,
   countMobsByTemperament,
+  isMobTemperamentAllowed,
+  MOB_SPAWNING_TEMPERAMENTS,
   getMobSpawnLight,
   getMobSpawnShare,
   listAmbientSpawnPool,
@@ -8,6 +11,7 @@ import {
   pickWeightedMobType,
 } from "./mob-spawn-pool";
 import { getMobTypeDefinition, listMobTypeDefinitions } from "./MobType";
+import { MOB_SPAWNING_SETTINGS } from "@/WorldDefinition";
 import {
   MAX_HOSTILE_MOBS_PER_WORLD,
   MAX_PASSIVE_MOBS_PER_WORLD,
@@ -81,5 +85,18 @@ describe("mob spawn pool", () => {
         { mob_type_id: "deer" },
       ]),
     ).toEqual({ hostile: 2, passive: 1 });
+  });
+
+  test("standard lets every mob in, peaceful only the animals, no-mobs nothing", () => {
+    expect(Object.keys(MOB_SPAWNING_TEMPERAMENTS).sort()).toEqual([...MOB_SPAWNING_SETTINGS].sort());
+    expect(isMobTemperamentAllowed("standard", "hostile")).toBeTrue();
+    expect(isMobTemperamentAllowed("standard", "passive")).toBeTrue();
+    expect(isMobTemperamentAllowed("peaceful", "hostile")).toBeFalse();
+    expect(isMobTemperamentAllowed("peaceful", "passive")).toBeTrue();
+    expect(isMobTemperamentAllowed("no-mobs", "hostile")).toBeFalse();
+    expect(isMobTemperamentAllowed("no-mobs", "passive")).toBeFalse();
+    expect(allowsAnyMobs("standard")).toBeTrue();
+    expect(allowsAnyMobs("peaceful")).toBeTrue();
+    expect(allowsAnyMobs("no-mobs")).toBeFalse();
   });
 });

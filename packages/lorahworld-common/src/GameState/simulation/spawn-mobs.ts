@@ -5,8 +5,10 @@ import {
   secondsToTicks,
 } from "@/Combat/combat-constants";
 import {
+  allowsAnyMobs,
   countMobsByTemperament,
   getMobSpawnLight,
+  isMobTemperamentAllowed,
   listAmbientSpawnPool,
   MOB_POPULATION_CAPS,
   pickWeightedMobType,
@@ -20,7 +22,8 @@ import { findMobSpawnSpot } from "./mob-spawn-placement";
 /**
  * The mob types a spawn attempt may pick right now: the ones that come out
  * in the world's current light (the monsters in the dark, the animals by
- * day), less any whose temperament has hit its population cap.
+ * day), less any whose temperament the world's mob spawning setting keeps
+ * out (a peaceful world's monsters) or has hit its population cap.
  */
 function listSpawnCandidates(
   opts: ICombatSimulationOpts,
@@ -29,6 +32,7 @@ function listSpawnCandidates(
   const counts = countMobsByTemperament(Object.values(state.mobs));
   return listAmbientSpawnPool(getMobSpawnLight(isWorldDark(state))).filter(
     (definition) =>
+      isMobTemperamentAllowed(state.mob_spawning, definition.temperament) &&
       counts[definition.temperament] < MOB_POPULATION_CAPS[definition.temperament],
   );
 }
@@ -37,9 +41,10 @@ function listSpawnCandidates(
  * Top the world's mob population up on an interval: once the spawn tick
  * comes around, pick a type that comes out in the world's current light —
  * hostile monsters only in the dark (night, a dark enough storm, a cavern),
- * animals by day — under its temperament's population cap, and place it in
- * a ring around a random living player, clear of every living player (see
- * `findMobSpawnSpot`).
+ * animals by day — that the world's mob spawning setting lets in (a
+ * peaceful world only ever gets its animals), under its temperament's
+ * population cap, and place it in a ring around a random living player,
+ * clear of every living player (see `findMobSpawnSpot`).
  *
  * Worlds with nobody alive in them neither spawn mobs nor accumulate spawn
  * debt, so an empty world does not fill with mobs and then dump them all on
@@ -47,9 +52,9 @@ function listSpawnCandidates(
  */
 export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
   const { state, config, logger, livingPlayers } = opts;
-  // Peaceful worlds never spawn mobs (and accumulate no spawn debt, so
-  // flipping a world back to standard starts its interval fresh).
-  if (state.mob_spawning === "peaceful") {
+  // A world that lets no mob in at all (`no-mobs`) never spawns one, and
+  // accumulates no spawn debt, so flipping it back starts its interval fresh.
+  if (!allowsAnyMobs(state.mob_spawning)) {
     delete state.next_mob_spawn_tick;
     return;
   }

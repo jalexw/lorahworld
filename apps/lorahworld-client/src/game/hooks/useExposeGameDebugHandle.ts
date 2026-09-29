@@ -99,15 +99,16 @@ export interface ILorahworldGameDebugHandle {
   ) => Promise<SetWeatherResponse>;
   /**
    * The latest server-broadcast position (world units) per mob id in the
-   * current world — empty once an admin has turned the world peaceful and
-   * the resulting despawns have reached the client.
+   * current world — empty once an admin has turned the world no-mobs and
+   * the resulting despawns have reached the client (a peaceful world keeps
+   * its animals).
    */
   getMobPositions: () => Record<string, [number, number, number]>;
   /**
    * Run the admin `setMobSpawning` command over this client's socket
-   * (admins only, like setWeather). `peaceful` stops spawning and clears the
-   * world's mobs on the server's next tick; poll {@link getMobPositions}
-   * to see the despawns land.
+   * (admins only, like setWeather). `no-mobs` stops spawning and clears
+   * every mob in the world on the server's next tick (`peaceful` only the
+   * monsters); poll {@link getMobPositions} to see the despawns land.
    */
   setMobSpawning: (
     mob_spawning: MobSpawningSetting,

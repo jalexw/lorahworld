@@ -8,9 +8,11 @@
 //      that are not currently loaded pick it up when they next boot;
 //   2. live effect — every targeted world with a running worker is told the
 //      new setting, which its game loop applies on the next tick: a world
-//      turned `peaceful` stops spawning *and* clears the mobs already in it
-//      (see GameState/simulation/apply-set-mob-spawning.ts in the common
-//      package), a world turned `standard` starts its spawn interval fresh.
+//      turned `peaceful` stops spawning monsters *and* clears the ones
+//      already in it (its animals stay), a world turned `no-mobs` does the
+//      same for every mob (see GameState/simulation/apply-set-mob-spawning.ts
+//      in the common package), and a world turned `standard` starts its
+//      spawn interval fresh.
 
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {

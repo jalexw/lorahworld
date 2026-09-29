@@ -22,7 +22,10 @@ night. `WorldDefinition.ts` is the world row shape (id, name,
 terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
 `mob_despawning`, `inventory_on_death`, `ground_friction`, `air_friction`,
 `atmosphere`).
-`mob_spawning` (`standard` | `peaceful`), `mob_despawning` (`distant` |
+`mob_spawning` (`standard` | `peaceful` | `no-mobs`: every mob, only the
+passive animals, or none at all — `MOB_SPAWNING_TEMPERAMENTS` in
+`Combat/mob-spawn-pool.ts` maps each to the temperaments it lets in),
+`mob_despawning` (`distant` |
 `never`, the latter for dungeon-style worlds that must be cleared) and
 `inventory_on_death` (`keep_all` | `drop_all` | `keep_equipment`: what a
 killed player's pockets do — see the `inventory-and-items` skill, "Death")
@@ -108,7 +111,7 @@ queue as a `TAdminWorldCommand` (`GameState/admin-world-commands.ts`) →
 `setup-connection-handlers.test.ts`, client `chat-commands.test.ts` and
 `wiki-stats.test.ts`.
 
-**Admin `/mobs <standard|peaceful> [world]`** → `setMobSpawning` (ack) →
+**Admin `/mobs <standard|peaceful|no-mobs> [world]`** → `setMobSpawning` (ack) →
 `admin/WorldMobSpawningController.ts`, which follows `setTime`'s shape:
 persist first (`db/queries/worlds/setWorldMobSpawning.ts` writes the
 `worlds.mob_spawning` column of the named world, or every world, and
@@ -116,16 +119,18 @@ returns the updated rows), then push into each updated world that has a
 running worker (`WorldManager.setWorldMobSpawning` → `setMobSpawning`
 worker message → `GameLoop.setMobSpawning` → the discrete action queue as a
 `TAdminWorldCommand` → `process-inputs.ts` → `applySetMobSpawning` →
-`GameState/simulation/apply-set-mob-spawning.ts`). Inside the tick,
-`peaceful` also **clears every mob in the world** (animals included —
-peaceful spawns nothing at all), logging each as a
+`GameState/simulation/apply-set-mob-spawning.ts`). Inside the tick, the
+switch also **clears the mobs the new setting keeps out** — `peaceful` the
+monsters (structure guards included; the animals stay and keep spawning by
+day), `no-mobs` every mob —, logging each as a
 `mobDespawned` with reason `despawned` (clients drop them with no death
-effect), and either setting resets the spawn timer so a world turned back
-to `standard` starts its interval fresh. The ack lists the worlds written
+effect), and any setting resets the spawn timer so a world turned back
+to `standard` starts its interval fresh. The admin worlds page and the
+wiki name the settings through the client's `lib/mob-spawning-labels.ts`. The ack lists the worlds written
 and the `live_worlds` subset that had a worker; an unloaded world boots
 with the new setting. The PR screenshot bot uses this (through the debug
 handle's `setMobSpawning` / `getMobPositions`) to keep mobs out of its
-shots. Tests: common `GameState/MobSpawningSetting.test.ts`, server
+shots — with `no-mobs`, since a peaceful world still has its deer. Tests: common `GameState/MobSpawningSetting.test.ts`, server
 `game-loop/GameTickMobSpawning.test.ts`,
 `admin/WorldMobSpawningController.test.ts`, the `setMobSpawning` block of
 `setup-connection-handlers.test.ts`, client `chat-commands.test.ts`.
@@ -217,7 +222,7 @@ the chat prints the server's real outcome, including refusals:
 | --- | --- | --- |
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
 | `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
-| `/mobs <standard\|peaceful> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears mobs) |
+| `/mobs <standard\|peaceful\|no-mobs> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears the monsters, no-mobs every mob) |
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |

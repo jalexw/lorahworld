@@ -4,7 +4,8 @@
 // world's) `mob_spawning` column so the setting survives the world worker
 // being torn down, and so a world that is not currently loaded boots with
 // it. The live side — pushing the setting into running workers, which also
-// clears a world's mobs when it turns peaceful — is the
+// clears the mobs a world no longer lets in (its monsters when it turns
+// peaceful, every mob when it turns no-mobs) — is the
 // WorldMobSpawningController's job.
 
 import type { Kysely, Transaction } from "@schemavaults/dbh";

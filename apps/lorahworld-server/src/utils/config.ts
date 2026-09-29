@@ -139,7 +139,7 @@ function parseTerrainGeneratorId(default_world_id: string): string {
  * Mirrors {@link resolveDefaultTerrainGeneratorId}: when DEFAULT_MOB_SPAWNING
  * is unset and the default world id names one of the hardcoded test worlds,
  * the test world's own setting wins (the fixtures for non-combat mechanics
- * are peaceful) — otherwise worlds default to 'standard'.
+ * spawn no mobs at all) — otherwise worlds default to 'standard'.
  */
 export function resolveDefaultMobSpawning(opts: {
   raw_value: string | undefined;

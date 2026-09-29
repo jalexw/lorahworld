@@ -9,18 +9,7 @@
 // falling is only possible if the player stands on the bridge's blocks.
 
 import { describe, expect, test } from "bun:test";
-import gameTick from "./game-tick";
-import ServerConfigLoader from "@/utils/config";
-import {
-  createDefaultGameState,
-  type ILorahworldServerGameState,
-} from "@lorahworld/common/GameState";
-import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import type { ILogger } from "@lorahworld/common/ILogger";
-import type { TGameTickInput } from "./TGameTickEvaluator";
-import type { AnnounceBlockBrokenEvent } from "@lorahworld/common/SocketEvents";
-import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { getWorldBlock } from "@lorahworld/common/Blocks";
 import { getBlockBreakTicks } from "@lorahworld/common/Inventory";
 import {
@@ -31,120 +20,19 @@ import {
   BridgeTestWorld,
   BRIDGE_TEST_WORLD_ID,
   bridgeTestWorldLayout,
-  type ITestWorldDefinition,
 } from "@lorahworld/common/TestWorlds";
-import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import {
+  heldInput,
+  makeTestWorldHarness,
+  server_config,
+} from "@/tests/test-world-harness";
 
-const server_config = ServerConfigLoader.load();
 const chunk_size = server_config.chunk_size;
 const layout = bridgeTestWorldLayout(chunk_size);
 
-const silentLogger: ILogger = {
-  log: () => {},
-  verbose: () => {},
-  warn: () => {},
-  error: console.error,
-};
-
-interface ITestWorldHarness {
-  state: ILorahworldServerGameState;
-  uid: string;
-  brokenEvents: AnnounceBlockBrokenEvent[];
-  runTick: (inputs?: readonly TGameTickInput[]) => void;
-  /** Run ticks until the player has spawned with a position. */
-  spawn: () => void;
-  /** Move the spawned player to an exact spot (like an admin teleport). */
-  teleport: (position: [number, number, number]) => void;
-  position: () => readonly [number, number, number];
-}
-
-/** Boot an in-process game loop serving the given test world. */
-function makeTestWorldHarness(world: ITestWorldDefinition): ITestWorldHarness {
-  const uid = crypto.randomUUID();
-  const brokenEvents: AnnounceBlockBrokenEvent[] = [];
-  const broadcaster = createNoOpGameTickStateBroadcaster({
-    blockBroken: (event) => brokenEvents.push(event),
-  });
-  const joinRequest: WorldJoinRequest = {
-    type: "join",
-    uid,
-    character: {
-      character_id: crypto.randomUUID(),
-      owner_uid: uid,
-      name: `e2e-${uid.slice(0, 8)}`,
-      appearance: DefaultCharacterAppearance,
-    },
-  };
-
-  const harness: ITestWorldHarness = {
-    // Seeded with the test world's mob spawning setting, exactly as the
-    // world worker seeds it from the worlds row on boot.
-    state: structuredClone(
-      createDefaultGameState(world.world_id, {
-        mob_spawning: world.mob_spawning,
-        mob_despawning: world.mob_despawning,
-        ground_friction: world.movement_friction.ground_friction,
-        air_friction: world.movement_friction.air_friction,
-      }),
-    ),
-    uid,
-    brokenEvents,
-    runTick: (inputs = []) => {
-      const result = gameTick({
-        state: harness.state,
-        inputs,
-        server_config,
-        world_id: world.world_id,
-        world_time_epoch_ms: Date.now(),
-        // The world's stored generator, exactly as the world worker passes it
-        terrain_generator: world.terrain_generator.id,
-        broadcaster,
-        logger: silentLogger,
-      });
-      harness.state = result.state;
-    },
-    spawn: () => {
-      harness.runTick([joinRequest]);
-      let ticks = 0;
-      while (
-        !harness.state.player_positions[uid] &&
-        ticks < 5 * server_config.respawn_time
-      ) {
-        harness.runTick();
-        ticks++;
-      }
-      expect(harness.state.player_positions[uid]).toBeDefined();
-    },
-    teleport: (position) => {
-      const movement = harness.state.player_positions[uid];
-      expect(movement).toBeDefined();
-      movement!.position = [...position];
-      movement!.velocity = [0, 0, 0];
-      // Run one input-less tick so chunk streaming catches up with the move
-      harness.runTick();
-    },
-    position: () => harness.state.player_positions[uid]!.position,
-  };
-  return harness;
-}
-
 /** A held "walk east" input (camera at the legacy heading, strafing right). */
 function walkEastInput(uid: string, sequence: number): ClientControlsInput {
-  return {
-    type: "input",
-    uid,
-    socket_id: "e2e-socket",
-    sequence,
-    timestamp: Date.now() + sequence,
-    moveForward: false,
-    moveBackward: false,
-    moveLeft: false,
-    moveRight: true,
-    jump: false,
-    crouch: false,
-    sprint: false,
-    cameraYaw: Math.PI, // forward = -z, so "right" walks east (+x)
-  };
+  return heldInput(uid, sequence);
 }
 
 const MAX_WALK_TICKS = 600;

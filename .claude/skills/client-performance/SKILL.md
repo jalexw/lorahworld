@@ -68,7 +68,7 @@ result). Measurements nest — only the outermost counts toward a dropped
 frame's attributed time, but every label is reported — so wrapping a
 function that already runs inside a socket event is fine. Count things that
 are cheap but frequent with `countPerfEvent(label, n)`. Name labels
-`area.thing` (`blocks.writeInstances`, `physics.groundSampler`,
+`area.thing` (`blocks.writeInstances`, `physics.worldCollision`,
 `map.rasterize`, `terrain.evict`, `input.movement`). Do not measure inside
 tight per-instance loops; measure the loop.
 

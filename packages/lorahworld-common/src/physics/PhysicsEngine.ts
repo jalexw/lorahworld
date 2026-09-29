@@ -26,18 +26,26 @@ import {
   createPlayerPhysicsState,
   type PlayerPhysicsState,
 } from "./PlayerPhysicsState";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import {
+  resolveWorldCollision,
+  type IWorldCollision,
+  type TWorldCollisionSource,
+} from "./collision/WorldCollision";
+import {
+  sanitizePlayerCollisionBody,
+  type IPlayerCollisionBody,
+} from "./collision/PlayerCollisionBody";
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
 
 export class PhysicsEngine implements IPhysicsEngine {
   private players: Map<string, PlayerPhysicsState> = new Map();
   private accumulator: number = 0;
-  private groundHeightSampler: TGroundHeightSampler | undefined = undefined;
+  private worldCollision: IWorldCollision | undefined = undefined;
   private movementFriction: IMovementFriction = { ...DEFAULT_MOVEMENT_FRICTION };
 
-  setGroundHeightSampler(sampler: TGroundHeightSampler | null): void {
-    this.groundHeightSampler = sampler ?? undefined;
+  setWorldCollision(world: TWorldCollisionSource | null): void {
+    this.worldCollision = world ? resolveWorldCollision(world) : undefined;
   }
 
   setMovementFriction(friction: IMovementFriction): void {
@@ -102,6 +110,17 @@ export class PhysicsEngine implements IPhysicsEngine {
     );
   }
 
+  setPlayerCollisionBody(id: string, body: IPlayerCollisionBody): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.body = sanitizePlayerCollisionBody(body, player.body);
+  }
+
+  getPlayerCollisionBody(id: string): IPlayerCollisionBody | undefined {
+    const body = this.players.get(id)?.body;
+    return body ? { ...body } : undefined;
+  }
+
   setPlayerMaxStamina(id: string, maxStamina: number): void {
     const player = this.players.get(id);
     if (!player) return;
@@ -122,6 +141,10 @@ export class PhysicsEngine implements IPhysicsEngine {
 
   isPlayerSprinting(id: string): boolean {
     return this.players.get(id)?.sprinting ?? false;
+  }
+
+  isPlayerCrouching(id: string): boolean {
+    return this.players.get(id)?.crouching ?? false;
   }
 
   bufferInput(id: string, input: ClientControlsInput): void {
@@ -180,7 +203,7 @@ export class PhysicsEngine implements IPhysicsEngine {
     advancePlayerPhysicsState(
       player,
       input,
-      this.groundHeightSampler,
+      this.worldCollision,
       this.movementFriction,
     );
   }

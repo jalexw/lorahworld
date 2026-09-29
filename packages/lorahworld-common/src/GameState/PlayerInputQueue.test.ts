@@ -6,7 +6,7 @@ import logger from "@/tests/TestsLogger";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { PhysicsEngine, PHYSICS_FIXED_TIMESTEP } from "@/Physics";
-import { createTerrainHeightSampler } from "@/Terrain/TerrainGeometry";
+import { createWorldCollision } from "@/Blocks/block-collision";
 import { DefaultCharacterAppearance } from "@/player";
 import { PLAYER_INPUT_QUEUE_CAPACITY } from "./simulation/player-input-queue";
 
@@ -61,9 +61,10 @@ function spawn(): {
   const state: ILorahworldServerGameState = builder.exportState();
   const spawnPosition = state.player_positions[uid]!.position;
   const client = new PhysicsEngine();
-  client.setGroundHeightSampler(
-    createTerrainHeightSampler(
+  client.setWorldCollision(
+    createWorldCollision(
       Object.values(state.terrain.terrains),
+      state.blocks,
       config.chunk_size,
     ),
   );

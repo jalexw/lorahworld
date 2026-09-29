@@ -29,3 +29,5 @@ export { isPersistedBlockEdit } from "./BlockEditLogEntry";
 
 export * from "./BlockBreaking";
 export type * from "./BlockBreaking";
+
+export { doesBlockCellOverlapPlayerBody } from "./block-body-overlap";

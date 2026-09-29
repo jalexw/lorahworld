@@ -58,3 +58,17 @@ export function getCrouchEyeDrop(shape: IPlayerModelShape): number {
     eyesAboveHips * (1 - Math.cos(CROUCH_TORSO_LEAN_RADIANS))
   );
 }
+
+/**
+ * How far the crouch takes the top of the head down, the same way as the
+ * eyes: the hip drop plus what the torso lean takes off the head's height
+ * above the hips. A crouching character's collision body is this much
+ * shorter (see `getPlayerCollisionBody`).
+ */
+export function getCrouchHeadTopDrop(shape: IPlayerModelShape): number {
+  const topAboveHips: number = shape.top.y - shape.torsoBottom.y;
+  return (
+    getCrouchHipDrop(shape) +
+    topAboveHips * (1 - Math.cos(CROUCH_TORSO_LEAN_RADIANS))
+  );
+}

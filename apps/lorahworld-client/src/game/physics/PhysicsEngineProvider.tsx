@@ -7,7 +7,7 @@ import useGameLoadingState, {
 } from "@/hooks/useGameLoadingState";
 import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
-import { createWorldGroundHeightSampler } from "@lorahworld/common/Blocks";
+import { createWorldCollision } from "@lorahworld/common/Blocks";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 import {
@@ -37,9 +37,9 @@ export function PhysicsEngineProvider({
     }
   }, [engine, loading.physics, loadingDispatch]);
 
-  // Keep client-side prediction grounded on the same world the server
-  // simulates: rebuild the ground height sampler whenever terrain loads OR
-  // blocks change (solid blocks are walls/floors in the same heightfield).
+  // Keep client-side prediction colliding with the same world the server
+  // simulates: rebuild the world collision whenever terrain loads OR blocks
+  // change (solid blocks are walls, floors and ceilings).
   // Rebuilds are coalesced to one per animation frame — a chunk payload plus
   // its block edits land as several store updates in the same beat, and the
   // full-world rebuild is the expensive part.
@@ -47,9 +47,9 @@ export function PhysicsEngineProvider({
     let cancelled = false;
     let scheduled: number | null = null;
     const applyWorldCollision = (): void => {
-      measurePerf("physics.groundSampler", (): void => {
-        engine.setGroundHeightSampler(
-          createWorldGroundHeightSampler(
+      measurePerf("physics.worldCollision", (): void => {
+        engine.setWorldCollision(
+          createWorldCollision(
             Object.values(useTerrainStore.getState().terrain_map),
             Object.values(useBlocksStore.getState().block_map),
             DefaultChunkSize,
@@ -93,7 +93,7 @@ export function PhysicsEngineProvider({
       }
       unsubscribeTerrain();
       unsubscribeBlocks();
-      engine.setGroundHeightSampler(null);
+      engine.setWorldCollision(null);
     };
   }, [engine]);
 

@@ -1,9 +1,5 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
-import {
-  DEFAULT_GROUND_HEIGHT,
-  MAX_PLAYER_STEP_UP_HEIGHT,
-  type TGroundHeightSampler,
-} from "@/Terrain/TerrainGeometry";
+import { getPlayerCollisionBody } from "@/player/character-metrics";
 import { PHYSICS_FIXED_TIMESTEP } from "./PhysicsTimestep";
 import {
   DEFAULT_AIR_FRICTION,
@@ -16,7 +12,6 @@ import {
   CROUCH_MOVEMENT_SPEED_MULTIPLIER,
   GRAVITY,
   JUMP_FORCE,
-  MAX_STEP_DOWN_HEIGHT,
   SPRINT_JUMP_BOOST,
   STOP_SPEED,
   isSprintingInput,
@@ -24,9 +19,26 @@ import {
   movementTargetSpeed,
   movementWishDirection,
 } from "./PlayerMovementTuning";
+import {
+  resolveWorldCollision,
+  type TWorldCollisionSource,
+} from "./collision/WorldCollision";
+import {
+  playerCollisionBox,
+  sanitizePlayerCollisionBody,
+  type ICollisionBox,
+  type IPlayerCollisionBody,
+} from "./collision/PlayerCollisionBody";
+import { bodySupportHeight } from "./collision/body-contacts";
+import { stepBodyPosition } from "./collision/step-body-position";
+import { resolvePlayerCrouch } from "./collision/player-crouch";
 
-const FLAT_WORLD_GROUND_SAMPLER: TGroundHeightSampler = () =>
-  DEFAULT_GROUND_HEIGHT;
+/**
+ * The body a player collides as when the caller names none: the default
+ * character's (the classic rig at its default height).
+ */
+export const DEFAULT_PLAYER_COLLISION_BODY: IPlayerCollisionBody =
+  getPlayerCollisionBody(null);
 
 /** Tolerance when deciding whether the player is standing on the ground */
 const ON_GROUND_EPSILON = 1e-3;
@@ -61,15 +73,23 @@ function resolveCameraYaw(inputs: ClientControlsInput | null): number {
 
 /**
  * Advance a player by one fixed physics step (see `PlayerMovementTuning.ts`
- * for the model and its numbers).
+ * for the model and its numbers). The player moves as a body — a box of
+ * `body.radius` either side and `body.height` tall standing on `position`,
+ * `body.crouch_height` while crouching — through `world`: its terrain and
+ * solid blocks (a bare ground height sampler counts as terrain; none at all
+ * is flat ground). A player crouches while holding crouch or while their
+ * standing body does not fit where they are (see
+ * `collision/player-crouch.ts`). See `collision/` for how the body meets
+ * the world.
  */
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
   position: [number, number, number],
   velocity: [number, number, number],
-  sampleGroundHeight?: TGroundHeightSampler,
+  world?: TWorldCollisionSource | null,
   movementSpeedMultiplier: number = 1,
   friction: IPlayerMovementFrictionOpts = {},
+  body?: IPlayerCollisionBody | null,
 ): [position: [number, number, number], velocity: [number, number, number]] {
   const DELTA_TIME = PHYSICS_FIXED_TIMESTEP;
   // Fraction of horizontal velocity kept per step on the ground / in the air
@@ -92,11 +112,27 @@ function updatePlayerPosition(
     DELTA_TIME,
   );
 
-  const sampleGround: TGroundHeightSampler =
-    sampleGroundHeight ?? FLAT_WORLD_GROUND_SAMPLER;
+  const collision = resolveWorldCollision(world);
+  const playerBody: IPlayerCollisionBody = sanitizePlayerCollisionBody(
+    body,
+    DEFAULT_PLAYER_COLLISION_BODY,
+  );
 
-  let [x, y, z] = position;
+  const [x, y, z] = position;
   let [vx, vy, vz] = velocity;
+
+  // Crouched by the key, or held down by a ceiling too low to stand under;
+  // either way the body is the crouched box and creeps at crouching speed
+  const crouching: boolean = resolvePlayerCrouch(
+    collision,
+    position,
+    playerBody,
+    !!inputs?.crouch,
+  );
+  const box: ICollisionBox = playerCollisionBox(playerBody, crouching);
+  if (crouching && inputs && !inputs.crouch) {
+    inputs = { ...inputs, crouch: true };
+  }
 
   const wish = movementWishDirection(inputs, resolveCameraYaw(inputs));
   const sprinting: boolean = isSprintingInput(inputs);
@@ -105,8 +141,8 @@ function updatePlayerPosition(
     movementSpeedMultiplier,
   );
 
-  const groundY = sampleGround(x, z);
-  const onGround = y <= groundY + ON_GROUND_EPSILON;
+  const groundY: number = bodySupportHeight(collision, x, z, y, box.radius);
+  const onGround: boolean = y <= groundY + ON_GROUND_EPSILON;
 
   // Jump if on the ground; a sprint-jump also throws the player forward
   let jumped: boolean = false;
@@ -143,56 +179,14 @@ function updatePlayerPosition(
     vz = 0;
   }
 
-  // Resolve horizontal movement against the terrain. Rises steeper than
-  // MAX_PLAYER_STEP_UP_HEIGHT relative to the player's current height (cliff
-  // faces, tall ledges) act as walls; the player slides along the unblocked
-  // axis instead. Ramps change height gradually per step, so they stay
-  // walkable.
-  let nextX = x + vx * DELTA_TIME;
-  let nextZ = z + vz * DELTA_TIME;
-  const isBlocked = (atX: number, atZ: number): boolean =>
-    sampleGround(atX, atZ) - y > MAX_PLAYER_STEP_UP_HEIGHT;
-  if (isBlocked(nextX, nextZ)) {
-    if (!isBlocked(nextX, z)) {
-      nextZ = z; // slide along the x axis
-      vz = 0;
-    } else if (!isBlocked(x, nextZ)) {
-      nextX = x; // slide along the z axis
-      vx = 0;
-    } else {
-      nextX = x;
-      nextZ = z;
-      vx = 0;
-      vz = 0;
-    }
-  }
-  x = nextX;
-  z = nextZ;
-
-  // Update vertical position based on velocity
-  y += vy * DELTA_TIME;
-
-  const groundBelow = sampleGround(x, z);
-  if (y < groundBelow) {
-    // Keep player above ground
-    y = groundBelow;
-    vy = 0; // Stop downward velocity when hitting ground
-  } else if (
-    onGround &&
-    !jumped &&
-    vy <= 0 &&
-    y - groundBelow <= MAX_STEP_DOWN_HEIGHT
-  ) {
-    // Walking down a slope or a small step: stay planted on the ground
-    // instead of skipping off it
-    y = groundBelow;
-    vy = 0;
-  }
-
-  return [
-    [x, y, z] as [number, number, number],
-    [vx, vy, vz] as [number, number, number],
-  ];
+  return stepBodyPosition(
+    collision,
+    box,
+    [x, y, z],
+    [vx, vy, vz],
+    DELTA_TIME,
+    { on_ground: onGround, jumped },
+  );
 }
 
 export {

@@ -1,5 +1,6 @@
 import type { ClientControlsInput } from "@/ClientControlsInput";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import type { TWorldCollisionSource } from "./collision/WorldCollision";
+import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
 import type { IMovementFriction } from "./MovementFriction";
 import type { ISprintStamina } from "./SprintStamina";
 
@@ -23,6 +24,13 @@ export interface IPhysicsEngine {
   setPlayerFrictionMultiplier(uid: string, multiplier: number): void;
   getPlayerFrictionMultiplier(uid: string): number;
 
+  // The box the player collides with the world as (its height is the
+  // character's, see getPlayerCollisionBody). Must match the body the server
+  // simulates the player as for prediction to hold; addPlayer starts every
+  // player as the default character.
+  setPlayerCollisionBody(uid: string, body: IPlayerCollisionBody): void;
+  getPlayerCollisionBody(uid: string): IPlayerCollisionBody | undefined;
+
   // The player's sprint stamina pool (see SprintStamina.ts); the server
   // announces it on playerMoved. Stamina itself is predicted every step
   // and reconciled like the velocity.
@@ -31,6 +39,9 @@ export interface IPhysicsEngine {
   // Whether the latest step ran as a sprint: the input asked for one and
   // the player had the stamina to pay for it.
   isPlayerSprinting(uid: string): boolean;
+  // Whether the latest step ran crouched: the input asked for it, or the
+  // player is under a ceiling too low for them to stand up in.
+  isPlayerCrouching(uid: string): boolean;
 
   // Prediction (client-style: buffer inputs with sequence numbers)
   bufferInput(uid: string, input: ClientControlsInput): void;
@@ -60,8 +71,10 @@ export interface IPhysicsEngine {
   // Configuration
   setGravity(gravity_m_per_s: number): void;
 
-  // Terrain-aware ground height; pass null to fall back to flat ground at y=0
-  setGroundHeightSampler(sampler: TGroundHeightSampler | null): void;
+  // What players collide with: the terrain and the solid blocks as 3D cells
+  // (see collision/WorldCollision.ts; a bare ground height sampler counts as
+  // terrain alone). Pass null to fall back to flat ground at y=0.
+  setWorldCollision(world: TWorldCollisionSource | null): void;
 
   // The world's ground / air friction coefficients (per second; see
   // MovementFriction.ts). The server broadcasts them on every timeSync, so

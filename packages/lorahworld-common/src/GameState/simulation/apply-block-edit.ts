@@ -34,8 +34,7 @@ import {
   setWorldBlock,
 } from "@/Blocks/WorldBlockData";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
-import { getPlayerHitboxRadius } from "@/Combat/character-metrics";
-import { getPlayerBodyHeight } from "@/player/character-metrics";
+import { doesBlockCellOverlapPlayerBody } from "@/Blocks/block-body-overlap";
 import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
 import { isSurfaceTerrainDefinition } from "@/Terrain";
 import isValidUuid from "@/isValidUuid";
@@ -98,35 +97,23 @@ function terrainHeightAtCellCenter(
 
 /**
  * Whether any living player's body overlaps a cell — placing a solid block
- * there would wedge them into the ground (the heightfield would pop them on
- * top of it), so such placements are refused.
+ * there would wedge them inside it, so such placements are refused.
  */
 function isAnyPlayerInsideCell(
   opts: IBlockEditSimulationOpts,
   cell: BlockCellPosition,
 ): boolean {
   const { state } = opts;
-  const cell_min_x = blockCellMinCorner(cell[0]);
-  const cell_min_y = blockCellMinCorner(cell[1]);
-  const cell_min_z = blockCellMinCorner(cell[2]);
   for (const uid of opts.livingPlayers) {
     const movement = state.player_positions[uid];
-    if (!movement) {
-      continue;
-    }
-    // Body extents scale with how tall this player's character is drawn
-    const appearance = state.player_appearances[uid];
-    const hitboxRadius: number = getPlayerHitboxRadius(appearance);
-    const bodyHeight: number = getPlayerBodyHeight(appearance);
-    const [px, py, pz] = movement.position;
-    const overlaps_horizontally =
-      px + hitboxRadius > cell_min_x &&
-      px - hitboxRadius < cell_min_x + BLOCK_SIZE &&
-      pz + hitboxRadius > cell_min_z &&
-      pz - hitboxRadius < cell_min_z + BLOCK_SIZE;
-    const overlaps_vertically =
-      py < cell_min_y + BLOCK_SIZE && py + bodyHeight > cell_min_y;
-    if (overlaps_horizontally && overlaps_vertically) {
+    if (
+      movement &&
+      doesBlockCellOverlapPlayerBody(
+        movement.position,
+        state.player_appearances[uid],
+        cell,
+      )
+    ) {
       return true;
     }
   }

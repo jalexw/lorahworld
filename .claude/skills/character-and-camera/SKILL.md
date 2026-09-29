@@ -17,7 +17,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
 | `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`, `plush`; `DEFAULT_RIG_STYLE_ID` = classic), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, torso/arm/leg mesh radii, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic). The registry test pins joint order and that the cute builds have bigger heads and narrower shoulders. |
 | `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
-| `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getPlayerBodyHeight` (neck; the placement crush check and portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
+| `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getCharacterCrouchingHeight` (head top in the crouch pose), `getPlayerCollisionBody` (the movement collision box: as tall as the standing height, the crouching height while crouched, `PLAYER_COLLISION_RADIUS` wide — see `movement-physics`), `getPlayerBodyHeight` (neck; the portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
 | `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
 | `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape — `new PlayerModelShape({ bodyType, rigStyle })` — through `BaseCharacterModelJointsContext`; takes an `equipment` loadout and paints the body parts from it, see "Dressing the rig" below), `Torso.tsx` / `Arm.tsx` / `Leg.tsx` / `Shoe.tsx` (mesh radii read off the shape's `rig` proportions, per body type; colours are nullable — null paints skin, a bare foot is the shoe shape in skin), `Head.tsx` (head sphere scaled by the rig's head scale × the appearance's `headScale`, + `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, the worn head item's model, plus an `accessory` slot in head space and a `headMaterialRef` on the head sphere — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
@@ -239,17 +239,22 @@ shuffle), sprinting ×1.6 (10.4 units/s), crouching ×0.3, a sprint-jump
 lunge of `SPRINT_JUMP_BOOST`, a normalised wish direction (diagonals are no
 faster), a ~1.28-unit jump, weak air control that can never build more than
 the target speed, and friction that sets how fast a player gets up to speed
-rather than how fast they go (see the `worlds-and-admin` skill). Every
+rather than how fast they go (see the `worlds-and-admin` skill). How the
+body collides with terrain and blocks is the `movement-physics` skill. Every
 player speed is simulated identically by the server and the prediction, so
 tuning them needs no migration — only the per-world friction lives in rows.
 
 **Crouching** is a held input (Control / C) in `ClientControlsInput`;
 `updatePlayerPosition` scales the target speed by
-`CROUCH_MOVEMENT_SPEED_MULTIPLIER` on both sides; jumping still works. Crouch
-cannot be inferred from velocity, so it travels in `playerMoved`; remote
-players read it from the store, the controlled player reads
-`useLocalPlayerCrouchStore` (written by `useMovementControls`), which also
-eases the first-person camera down by `FIRST_PERSON_CROUCH_EYE_DROP`.
+`CROUCH_MOVEMENT_SPEED_MULTIPLIER` on both sides and collides the shorter
+crouched body; jumping still works. Under a ceiling too low to stand up in,
+the physics keeps the player crouched after the key is let go (see
+`movement-physics`, `player-crouch.ts`). Crouch cannot be inferred from
+velocity, so it travels in `playerMoved` (the crouch the step ran with,
+held or held down); remote players read it from the store, the controlled
+player reads `useLocalPlayerCrouchStore` (written by `useMovementControls`
+from the key or the prediction's `isPlayerCrouching`), which also eases
+the first-person camera down by `FIRST_PERSON_CROUCH_EYE_DROP`.
 **Sprinting** (Shift) works the same way: `sprint` in `ClientControlsInput`
 counts only while pushing forward and not crouching (`isSprintingInput`),
 scales the target speed by `SPRINT_SPEED_MULTIPLIER`, adds

@@ -37,7 +37,11 @@ import {
   FlatTestWorld,
   FLAT_TEST_WORLD_ID,
   FLAT_TEST_WORLD_GROUND_Y,
+  ParkourTestWorld,
+  PARKOUR_TEST_WORLD_ID,
+  listParkourStations,
 } from "./index";
+import { blockCellKey, type BlockType } from "@/Blocks";
 
 const config = MockServerConfig;
 const chunk_size = config.chunk_size;
@@ -101,11 +105,13 @@ describe("test world registry", () => {
   test("the non-combat fixtures spawn no mobs at all, so mobs can never flake a test", () => {
     expect(FlatTestWorld.mob_spawning).toBe("no-mobs");
     expect(BridgeTestWorld.mob_spawning).toBe("no-mobs");
+    expect(ParkourTestWorld.mob_spawning).toBe("no-mobs");
   });
 
   test("fixtures never despawn hand-placed mobs, so a test finds them where it left them", () => {
     expect(FlatTestWorld.mob_despawning).toBe("never");
     expect(BridgeTestWorld.mob_despawning).toBe("never");
+    expect(ParkourTestWorld.mob_despawning).toBe("never");
   });
 
   test("ordinary world ids are not test worlds", () => {
@@ -113,9 +119,10 @@ describe("test world registry", () => {
     expect(resolveTestWorld("lorahworld")).toBeNull();
   });
 
-  test("the flat and bridge test worlds are registered", () => {
+  test("the flat, bridge and parkour test worlds are registered", () => {
     expect(resolveTestWorld(FLAT_TEST_WORLD_ID)).toBe(FlatTestWorld);
     expect(resolveTestWorld(BRIDGE_TEST_WORLD_ID)).toBe(BridgeTestWorld);
+    expect(resolveTestWorld(PARKOUR_TEST_WORLD_ID)).toBe(ParkourTestWorld);
   });
 });
 
@@ -251,5 +258,41 @@ describe("voxel bridge test world", () => {
     });
     expect(stripIds(second.terrains)).toEqual(stripIds(first.terrains));
     expect(second.blocks.blocks).toEqual(first.blocks.blocks);
+  });
+});
+
+describe("parkour test world", () => {
+  // Chunks covering the whole course (x up to 25, z up to 46)
+  const area = { min: [-1, -1] as [number, number], max: [3, 5] as [number, number] };
+
+  test("generates every course block exactly where the layout puts it, and nothing else", () => {
+    const { blocks } = generateTestWorldArea(ParkourTestWorld, area);
+    const expected = new Map<string, BlockType>();
+    for (const station of listParkourStations()) {
+      for (const [x, y, z] of station.cells) {
+        const key = blockCellKey(x, y, z);
+        // Stations never share a cell
+        expect(expected.has(key)).toBe(false);
+        expected.set(key, station.block_type);
+      }
+    }
+    expect(Object.keys(blocks.blocks).sort()).toEqual([...expected.keys()].sort());
+    for (const [key, block_type] of expected) {
+      expect(blocks.blocks[key]!.block_type).toBe(block_type);
+    }
+  });
+
+  test("the course is built on flat grass at height 0, clear of the random spawn area", () => {
+    const { terrains } = generateTestWorldArea(ParkourTestWorld, area);
+    for (const terrain of terrains) {
+      expect(terrain.geometry_type).toBe("flat");
+      expect(terrain.origin[1]).toBe(0);
+    }
+    // generateRandomSpawnLocation: x in [-4, 4], z in [0, 8]
+    for (const station of listParkourStations()) {
+      for (const [x] of station.cells) {
+        expect(x).toBeGreaterThan(4 + 1);
+      }
+    }
   });
 });

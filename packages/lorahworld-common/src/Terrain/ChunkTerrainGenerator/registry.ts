@@ -32,11 +32,23 @@ const TERRAIN_GENERATORS: ReadonlyMap<TerrainGeneratorId, IChunkTerrainGenerator
 
 // The hardcoded test worlds' fixture generators (see @/TestWorlds): fully
 // resolvable — so a server can store and serve a test world like any other —
-// but kept out of the public listing above.
-const TEST_WORLD_TERRAIN_GENERATORS: ReadonlyMap<
+// but kept out of the public listing above. Gathered on first use rather
+// than at load: the test worlds import the terrain modules this registry is
+// part of, so whichever of the two a program happens to load first, the
+// other is still mid-load at that point.
+let testWorldTerrainGenerators: ReadonlyMap<
   TerrainGeneratorId,
   IChunkTerrainGenerator
-> = toGeneratorMap(listTestWorldTerrainGenerators());
+> | null = null;
+
+function getTestWorldTerrainGenerators(): ReadonlyMap<
+  TerrainGeneratorId,
+  IChunkTerrainGenerator
+> {
+  return (testWorldTerrainGenerators ??= toGeneratorMap(
+    listTestWorldTerrainGenerators(),
+  ));
+}
 
 /**
  * Ids of the world generators (the public set — test world fixture
@@ -54,7 +66,7 @@ export function listTerrainGenerators(): readonly IChunkTerrainGenerator[] {
 export function isKnownTerrainGeneratorId(
   id: string,
 ): id is TerrainGeneratorId {
-  return TERRAIN_GENERATORS.has(id) || TEST_WORLD_TERRAIN_GENERATORS.has(id);
+  return TERRAIN_GENERATORS.has(id) || getTestWorldTerrainGenerators().has(id);
 }
 
 /**
@@ -67,7 +79,7 @@ export function resolveTerrainGenerator(
   const generator_id = id ?? DEFAULT_TERRAIN_GENERATOR_ID;
   const generator =
     TERRAIN_GENERATORS.get(generator_id) ??
-    TEST_WORLD_TERRAIN_GENERATORS.get(generator_id);
+    getTestWorldTerrainGenerators().get(generator_id);
   if (!generator) {
     throw new Error(
       `Unknown terrain generator: '${generator_id}'! Known generators: ${listTerrainGeneratorIds().join(", ")}`,

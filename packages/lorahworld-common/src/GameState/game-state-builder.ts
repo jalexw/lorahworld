@@ -51,7 +51,7 @@ import type {
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
-import { groundSamplerForGameState } from "./ground-sampler";
+import { worldCollisionForGameState } from "./ground-sampler";
 import {
   resolveMeleeAttack,
   resolveSpellCast,
@@ -107,6 +107,12 @@ import {
 } from "./gatherLivingAndDeadPlayers";
 import { stepPlayerMovement, PHYSICS_FIXED_TIMESTEP } from "@/Physics";
 import {
+  bodyClearHeight,
+  type IPlayerCollisionBody,
+  type IWorldCollision,
+} from "@/physics/collision";
+import { getPlayerCollisionBody } from "@/player/character-metrics";
+import {
   getPlayerMaxStamina,
   getPlayerSprintStamina,
 } from "./simulation/player-stamina";
@@ -120,7 +126,6 @@ import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import type { WorldId } from "@/WorldDefinition";
 import { normalizeDaylightCyclePhase } from "@/WorldTime";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@/physics/MovementFriction";
@@ -477,6 +482,21 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     };
     delete player_resume_states[uid];
 
+    // Stand the body on its footing at the spawn point — on top of any
+    // blocks built over it, never inside them
+    const [spawn_x, spawn_y, spawn_z] = spawn_location;
+    const spawn_position: [number, number, number] = [
+      spawn_x,
+      bodyClearHeight(
+        worldCollisionForGameState(state, this.config.chunk_size),
+        spawn_x,
+        spawn_z,
+        spawn_y,
+        getPlayerCollisionBody(state.player_appearances[uid]),
+      ),
+      spawn_z,
+    ];
+
     this.state = {
       ...this.state,
       player_resume_states,
@@ -484,7 +504,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         ...this.state.player_positions,
         [uid]: {
           uid,
-          position: spawn_location, // spawn position
+          position: spawn_position,
           velocity: [0, 0, 0],
         },
       },
@@ -735,10 +755,19 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   }
 
   public updatePlayerPositions(): void {
-    const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
+    const world: IWorldCollision = worldCollisionForGameState(
       this._state,
       this.config.chunk_size,
     );
+    // Each player collides as their own character's body (a taller one
+    // needs a taller tunnel); measured once per tick, not per sub-step
+    const bodies: Map<string, IPlayerCollisionBody> = new Map();
+    for (const uid of this.livingPlayers) {
+      bodies.set(
+        uid,
+        getPlayerCollisionBody(this._state.player_appearances[uid]),
+      );
+    }
     // The physics step is a fixed 1/60s slice, but the server ticks at
     // config.tickrate. Run however many fixed sub-steps this tick needs for
     // simulated time to keep tracking real time (e.g. 40 ticks/s alternates
@@ -787,7 +816,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
             stamina: getPlayerSprintStamina(this._state, uid),
           },
           {
-            sampleGroundHeight,
+            world,
+            body: bodies.get(uid),
             movementSpeedMultiplier: getMovementSpeedMultiplier(
               this.getPlayerStats(uid),
             ),
@@ -806,7 +836,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           position: step.position,
           velocity: step.velocity,
           last_input_sequence: lastInput?.sequence,
-          crouching: lastInput?.crouch ?? false,
+          // Held, or held down by a ceiling too low to stand up under
+          crouching: step.crouching,
           sprinting: step.sprinting,
           stamina: step.stamina.stamina,
           stamina_exhausted: step.stamina.exhausted,

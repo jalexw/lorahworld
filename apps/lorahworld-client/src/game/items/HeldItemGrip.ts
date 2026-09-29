@@ -106,6 +106,12 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
     forward_tilt_radians: 0.4,
     ...MELEE_TOOL_CARRY_POSE,
   },
+  // Carried like the axe, handle near vertical with the blade leading,
+  // ready to till.
+  hoe: {
+    forward_tilt_radians: 0.4,
+    ...MELEE_TOOL_CARRY_POSE,
+  },
   // Carried like the other melee weapons, the blade a little more upright
   // than a club so it reads as a sword held ready.
   iron_sword: {

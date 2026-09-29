@@ -29,13 +29,19 @@ export function instanceGroupKey(group: Pick<IBlockInstanceGroup, "block_type" |
 /**
  * Block definitions are immutable and keep their identity in the blocks
  * store, so each one's placement (three hashes of its cell) is computed once.
+ * A growing block that changes stage arrives as a new definition, so its
+ * new variant (its stage) is picked up with it.
  */
 const placementCache = new WeakMap<WorldBlockDefinition, IBlockInstancePlacement>();
 
 export function blockInstancePlacementOf(block: WorldBlockDefinition): IBlockInstancePlacement {
   let placement = placementCache.get(block);
   if (!placement) {
-    placement = computeBlockInstancePlacement(block.block_type, block.position);
+    placement = computeBlockInstancePlacement(
+      block.block_type,
+      block.position,
+      block.growth_stage,
+    );
     placementCache.set(block, placement);
   }
   return placement;

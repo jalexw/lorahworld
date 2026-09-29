@@ -24,7 +24,11 @@ describe("isEquipmentItemType", () => {
     for (const item_type_id of itemTypeIds) {
       const kind = getItemTypeDefinition(item_type_id).use_action?.kind;
       expect(isEquipmentItemType(item_type_id)).toBe(
-        kind === "melee" || kind === "spell" || kind === "bow" || kind === "equip",
+        kind === "melee" ||
+          kind === "spell" ||
+          kind === "bow" ||
+          kind === "equip" ||
+          kind === "till",
       );
     }
   });

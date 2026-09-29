@@ -20,6 +20,9 @@ import type {
   PlaceBlockRequest,
   StartBreakingBlockRequest,
   StopBreakingBlockRequest,
+  TillSoilRequest,
+  PlantSeedRequest,
+  HarvestBlockRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
   AnnounceProjectileSpawnedEvent,
@@ -28,6 +31,7 @@ import type {
   AnnounceEntityHealedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceBlockUpdatedEvent,
   AnnounceBlockBreakingStartedEvent,
   AnnounceBlockBreakingStoppedEvent,
   MoveInventoryItemRequest,
@@ -130,6 +134,9 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "placeBlock"; request: PlaceBlockRequest }
   | { type: "input"; kind: "startBreakingBlock"; request: StartBreakingBlockRequest }
   | { type: "input"; kind: "stopBreakingBlock"; request: StopBreakingBlockRequest }
+  | { type: "input"; kind: "tillSoil"; request: TillSoilRequest }
+  | { type: "input"; kind: "plantSeed"; request: PlantSeedRequest }
+  | { type: "input"; kind: "harvestBlock"; request: HarvestBlockRequest }
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
@@ -238,6 +245,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "entityHealed"; payload: AnnounceEntityHealedEvent }
   | { type: "broadcast"; event: "blockPlaced"; payload: AnnounceBlockPlacedEvent }
   | { type: "broadcast"; event: "blockBroken"; payload: AnnounceBlockBrokenEvent }
+  | { type: "broadcast"; event: "blockUpdated"; payload: AnnounceBlockUpdatedEvent }
   | { type: "broadcast"; event: "blockBreakingStarted"; payload: AnnounceBlockBreakingStartedEvent }
   | { type: "broadcast"; event: "blockBreakingStopped"; payload: AnnounceBlockBreakingStoppedEvent }
   | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }

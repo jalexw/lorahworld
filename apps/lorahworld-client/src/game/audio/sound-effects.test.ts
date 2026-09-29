@@ -11,18 +11,21 @@ import {
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
 describe("SOUND_EFFECTS registry", () => {
-  test("covers the combat sounds, the heal chime, the equip swish, eating, mining, the bow and the level-up chime", () => {
+  test("covers the combat sounds, the heal chime, the equip swish, eating, mining, the bow, the level-up chime and farming", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "bow_draw",
       "bow_release",
       "cast_spell",
       "eat_food",
       "equip_swap",
+      "harvest",
       "healed",
       "level_up",
       "melee_attack",
       "mine_block",
+      "plant_seed",
       "take_damage",
+      "till_soil",
     ]);
   });
 

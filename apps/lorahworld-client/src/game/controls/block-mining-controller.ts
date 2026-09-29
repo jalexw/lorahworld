@@ -15,6 +15,7 @@ import useBlocksStore, {
   isPendingBlockEditAtCell,
 } from "@/stores/useBlocksStore";
 import useBlockBreakingStore from "@/stores/useBlockBreakingStore";
+import { blockLeftBehindWhenBroken } from "@/game/farming/farm-right-click";
 import useInventoryStore from "@/stores/useInventoryStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
@@ -209,8 +210,14 @@ export function createBlockMiningController({
       if (t - current.startedAtMs >= current.durationMs) {
         // Time's up: take the block down now; the server's blockBroken is
         // moments behind and settles the pending edit (the cracks go with
-        // the block, so they never outlive it)
-        useBlocksStore.getState().optimisticBreakBlock(current.cell);
+        // the block, so they never outlive it). A crop leaves its soil.
+        const blocks = useBlocksStore.getState();
+        const broken = blocks.block_map[blockCellKey(...current.cell)];
+        blocks.optimisticBreakBlock(
+          current.cell,
+          undefined,
+          broken ? (blockLeftBehindWhenBroken(broken) ?? undefined) : undefined,
+        );
         useBlockBreakingStore.getState().stopBreaking(uid);
         current = null;
       }

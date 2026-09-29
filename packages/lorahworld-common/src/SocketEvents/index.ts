@@ -160,11 +160,23 @@ export type { StartBreakingBlockRequest } from './StartBreakingBlockRequest';
 export { createStopBreakingBlockRequestSchema } from './StopBreakingBlockRequest';
 export type { StopBreakingBlockRequest } from './StopBreakingBlockRequest';
 
+export { createTillSoilRequestSchema } from './TillSoilRequest';
+export type { TillSoilRequest } from './TillSoilRequest';
+
+export { createPlantSeedRequestSchema } from './PlantSeedRequest';
+export type { PlantSeedRequest } from './PlantSeedRequest';
+
+export { createHarvestBlockRequestSchema } from './HarvestBlockRequest';
+export type { HarvestBlockRequest } from './HarvestBlockRequest';
+
 export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
 export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';
 
 export { createAnnounceBlockBrokenEventSchema } from './AnnounceBlockBrokenEvent';
 export type { AnnounceBlockBrokenEvent } from './AnnounceBlockBrokenEvent';
+
+export { createAnnounceBlockUpdatedEventSchema } from './AnnounceBlockUpdatedEvent';
+export type { AnnounceBlockUpdatedEvent } from './AnnounceBlockUpdatedEvent';
 
 export { createAnnounceBlockBreakingStartedEventSchema } from './AnnounceBlockBreakingStartedEvent';
 export type { AnnounceBlockBreakingStartedEvent } from './AnnounceBlockBreakingStartedEvent';

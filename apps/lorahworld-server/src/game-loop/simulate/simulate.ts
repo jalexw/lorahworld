@@ -21,7 +21,8 @@ export interface ISimulateResult {
   inventoryLog: readonly TInventoryLogEntry[];
   /**
    * Block happenings from this tick's simulation: breaks that completed
-   * (the block gave way) or were abandoned (the player walked off, died).
+   * (the block gave way) or were abandoned (the player walked off, died),
+   * and growing blocks moving to their next stage.
    */
   blockEdits: readonly TBlockEditLogEntry[];
 }
@@ -100,6 +101,13 @@ function simulateWithCombatLog(
    * atmosphere allows (a cavern never changes).
    */
   newState.advanceWeather();
+
+  /**
+   * Farming: once a farming interval, crops grow and bee hives fill —
+   * faster by water, in the rain, among flowers (see
+   * @lorahworld/common/Farming). Stage changes join this tick's block edits.
+   */
+  newState.advanceFarming();
 
   /**
    * Items on the ground: fly / land the drops, then let players standing

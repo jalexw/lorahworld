@@ -9,9 +9,9 @@ import { getItemTypeDefinition } from "./item-type-registry";
 
 /**
  * True for gear: melee weapons and tools (the `melee` use action), spell
- * foci (`spell`), bows (`bow`) and wearables (`equip` — clothing and
- * armour). Blocks, food, arrows and anything without a use action are
- * resources. A world's
+ * foci (`spell`), bows (`bow`), wearables (`equip` — clothing and
+ * armour) and the hoe (`till`). Blocks, food, arrows, seeds and anything
+ * without a use action are resources. A world's
  * `keep_equipment` inventory-on-death rule keeps exactly these in a dead
  * player's pockets and drops the rest.
  */
@@ -21,7 +21,8 @@ export function isEquipmentItemType(item_type_id: ItemTypeId): boolean {
     action?.kind === "melee" ||
     action?.kind === "spell" ||
     action?.kind === "bow" ||
-    action?.kind === "equip"
+    action?.kind === "equip" ||
+    action?.kind === "till"
   );
 }
 

@@ -1,4 +1,5 @@
 import type { SoundEffectDefinition } from "./SoundEffectDefinition";
+import { FARMING_SOUND_EFFECTS } from "./farming-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -11,7 +12,10 @@ export type SoundEffectId =
   | "healed"
   | "bow_draw"
   | "bow_release"
-  | "level_up";
+  | "level_up"
+  | "till_soil"
+  | "plant_seed"
+  | "harvest";
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -22,6 +26,8 @@ export type SoundEffectId =
 const EAT_FOOD_SECOND_BITE_DELAY_SECONDS = 0.16;
 
 export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
+  // Tilling, sowing and harvesting live in farming-sound-effects.ts
+  ...FARMING_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

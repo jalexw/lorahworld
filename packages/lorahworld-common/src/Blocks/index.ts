@@ -31,3 +31,6 @@ export * from "./BlockBreaking";
 export type * from "./BlockBreaking";
 
 export { doesBlockCellOverlapPlayerBody } from "./block-body-overlap";
+
+export * from "./farm-block-types";
+export type * from "./farm-block-types";

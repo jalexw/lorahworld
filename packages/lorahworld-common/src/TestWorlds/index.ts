@@ -34,6 +34,19 @@ export {
   PARKOUR_TEST_WORLD_GROUND_Y,
 } from "./parkour-test-world";
 export {
+  FarmTestWorld,
+  FarmTestWorldTerrainGenerator,
+  FARM_TEST_WORLD_ID,
+  FARM_TEST_WORLD_GENERATOR_ID,
+  FARM_TEST_WORLD_GROUND_Y,
+  farmTestWorldLayout,
+  listFarmTestWorldBlocks,
+} from "./farm-test-world";
+export type {
+  IFarmTestWorldBlock,
+  IFarmTestWorldLayout,
+} from "./farm-test-world";
+export {
   PARKOUR_COURSE_START_X,
   PARKOUR_APPROACH_X,
   parkourCourseLayout,

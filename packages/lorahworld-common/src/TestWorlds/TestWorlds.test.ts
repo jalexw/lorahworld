@@ -40,7 +40,12 @@ import {
   ParkourTestWorld,
   PARKOUR_TEST_WORLD_ID,
   listParkourStations,
+  FarmTestWorld,
+  FARM_TEST_WORLD_ID,
+  farmTestWorldLayout,
+  listFarmTestWorldBlocks,
 } from "./index";
+import { BEE_HIVE_FLOWER_RADIUS } from "@/Farming/farm-blocks/bee-hive";
 import { blockCellKey, type BlockType } from "@/Blocks";
 
 const config = MockServerConfig;
@@ -106,12 +111,14 @@ describe("test world registry", () => {
     expect(FlatTestWorld.mob_spawning).toBe("no-mobs");
     expect(BridgeTestWorld.mob_spawning).toBe("no-mobs");
     expect(ParkourTestWorld.mob_spawning).toBe("no-mobs");
+    expect(FarmTestWorld.mob_spawning).toBe("no-mobs");
   });
 
   test("fixtures never despawn hand-placed mobs, so a test finds them where it left them", () => {
     expect(FlatTestWorld.mob_despawning).toBe("never");
     expect(BridgeTestWorld.mob_despawning).toBe("never");
     expect(ParkourTestWorld.mob_despawning).toBe("never");
+    expect(FarmTestWorld.mob_despawning).toBe("never");
   });
 
   test("ordinary world ids are not test worlds", () => {
@@ -123,6 +130,7 @@ describe("test world registry", () => {
     expect(resolveTestWorld(FLAT_TEST_WORLD_ID)).toBe(FlatTestWorld);
     expect(resolveTestWorld(BRIDGE_TEST_WORLD_ID)).toBe(BridgeTestWorld);
     expect(resolveTestWorld(PARKOUR_TEST_WORLD_ID)).toBe(ParkourTestWorld);
+    expect(resolveTestWorld(FARM_TEST_WORLD_ID)).toBe(FarmTestWorld);
   });
 });
 
@@ -293,6 +301,44 @@ describe("parkour test world", () => {
       for (const [x] of station.cells) {
         expect(x).toBeGreaterThan(4 + 1);
       }
+    }
+  });
+});
+
+describe("farm test world", () => {
+  const area = { min: [-2, -1] as [number, number], max: [2, 1] as [number, number] };
+
+  test("lays out wheat and hives at every stage, soil and flowers, and nothing else", () => {
+    const { blocks, terrains } = generateTestWorldArea(FarmTestWorld, area);
+    const expected = listFarmTestWorldBlocks();
+    expect(Object.keys(blocks.blocks)).toHaveLength(expected.length);
+    for (const { block_type, cell, growth_stage } of expected) {
+      const block = blocks.blocks[blockCellKey(...cell)];
+      expect(block?.block_type).toBe(block_type);
+      expect(block?.growth_stage).toBe(growth_stage);
+    }
+    const layout = farmTestWorldLayout();
+    expect(layout.wheat.map((cell) => blocks.blocks[blockCellKey(...cell)]!.growth_stage)).toEqual([0, 1, 2, 3, 4]);
+    expect(layout.hives.map((cell) => blocks.blocks[blockCellKey(...cell)]!.growth_stage)).toEqual([0, 1, 2, 3, 4]);
+    // Every growing block is in the growth index
+    expect(Object.keys(blocks.growth_progress)).toHaveLength(layout.wheat.length + layout.hives.length + 1);
+    for (const terrain of terrains) {
+      expect(terrain.terrain_type).toBe("GRASS");
+      expect(terrain.origin[1]).toBe(0);
+    }
+  });
+
+  test("the hive row has the flower bed in reach, the lone hive none, and the spawn is clear", () => {
+    const layout = farmTestWorldLayout();
+    const inReach = (hive: readonly number[], flower: readonly number[]) =>
+      Math.max(Math.abs(hive[0]! - flower[0]!), Math.abs(hive[2]! - flower[2]!)) <= BEE_HIVE_FLOWER_RADIUS;
+    for (const hive of layout.hives) {
+      expect(layout.flowers.some((flower) => inReach(hive, flower))).toBe(true);
+    }
+    expect(layout.flowers.some((flower) => inReach(layout.lone_hive, flower))).toBe(false);
+    // generateRandomSpawnLocation: x in [-4, 4], z in [0, 8]
+    for (const { cell } of listFarmTestWorldBlocks()) {
+      expect(cell[0] > 4 || cell[0] < -4 || cell[2] < 0).toBe(true);
     }
   });
 });

@@ -6,6 +6,7 @@ import { UNDERGROWTH_ITEM_TYPES } from "./undergrowth-item-types";
 import { CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 import { ARCHERY_ITEM_TYPES } from "./archery-item-types";
 import { WEAPON_ITEM_TYPES } from "./weapon-item-types";
+import { FARMING_ITEM_TYPES } from "./farming-item-types";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
 export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
@@ -384,6 +385,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   ...ARCHERY_ITEM_TYPES,
   // The sword lives in weapon-item-types.ts.
   ...WEAPON_ITEM_TYPES,
+  // The hoe, seeds, wheat, honey and the bee hive live in farming-item-types.ts.
+  ...FARMING_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { BLOCK_TYPES, getBlockTypeDefinition } from "@/Blocks/BlockType";
 import {
   BERRY_BUSH_BERRY_DROP_RANGE,
+  BLOCK_TYPES_DROPPING_NOTHING,
   BLOCK_DROP_REPLACEMENTS,
   BLOCK_DROP_TABLES,
   LEAVES_STICK_DROP_CHANCE,
@@ -15,15 +16,20 @@ describe("block drop tables", () => {
   test("every block type has a drop table that gives a block back", () => {
     for (const block_type of BLOCK_TYPES) {
       const table = BLOCK_DROP_TABLES[block_type];
+      if ((BLOCK_TYPES_DROPPING_NOTHING as readonly string[]).includes(block_type)) {
+        expect(table).toEqual([]);
+        continue;
+      }
       expect(table.length).toBeGreaterThan(0);
       // A block drops itself, unless it is one of the documented
       // replacements (a picked berry bush leaves a bare bush)
       const expectedBlock = BLOCK_DROP_REPLACEMENTS[block_type] ?? block_type;
       const placesBlockBack = table.some((entry) => {
         const action = getItemTypeDefinition(entry.item_type_id).use_action;
+        // Seeds sow the crop they grow into
         return (
           entry.chance >= 1 &&
-          action?.kind === "place_block" &&
+          (action?.kind === "place_block" || action?.kind === "plant") &&
           action.block_type === expectedBlock
         );
       });

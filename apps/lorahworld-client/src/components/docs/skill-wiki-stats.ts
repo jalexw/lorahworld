@@ -32,6 +32,8 @@ import {
   listAbilityWeaponNames,
 } from "@/game/abilities/ability-summary";
 import { describeSkillAbility } from "@lorahworld/common/ItemAbilities";
+import { listFarmBlockDefinitions } from "@lorahworld/common/Farming";
+import { FARMING_WIKI_HREF } from "./farming-wiki-stats";
 
 /** Anchor id for a tree's section. */
 export function skillTreeWikiAnchorId(tree_id: SkillTreeId): string {
@@ -62,8 +64,43 @@ function describeTraining(tree: SkillTreeDefinition): WikiStat {
       value: `${formatNumber(SPRINT_EXPERIENCE_PER_SECOND)} per second sprinting`,
       hint: `${tree.experience_source} (Paid out every ${formatNumber(SPRINT_EXPERIENCE_GRANT_SECONDS)} seconds of running.)`,
     },
+    harvesting: {
+      label: "Trained by",
+      value: describeHarvestExperience(),
+      hint: `${tree.experience_source} (Breaking a ripe crop or a full hive harvests it too.)`,
+    },
   };
   return rates[tree.training];
+}
+
+/** "8 per wheat harvest, 20 per bee hive harvest": each farm block's harvest experience. */
+export function describeHarvestExperience(): string {
+  return listFarmBlockDefinitions()
+    .map(
+      (definition) =>
+        `${formatNumber(definition.harvest.experience)} per ${definition.display_name.toLowerCase()} harvest`,
+    )
+    .join(", ");
+}
+
+/**
+ * The wiki page that tells how a tree's experience is earned, where one
+ * does beyond the tree's own section (the farming page for harvesting).
+ */
+const SKILL_TREE_TRAINING_WIKI_LINKS: Readonly<
+  Record<SkillTreeTraining, { href: string; label: string } | null>
+> = {
+  mob_damage: null,
+  player_healing: null,
+  sprinting: null,
+  harvesting: { href: FARMING_WIKI_HREF, label: "Farming" },
+};
+
+/** The page a tree's training is explained on, or null. */
+export function skillTreeTrainingWikiLink(
+  tree_id: SkillTreeId,
+): { href: string; label: string } | null {
+  return SKILL_TREE_TRAINING_WIKI_LINKS[getSkillTreeDefinition(tree_id).training];
 }
 
 /** How a tree levels: its cap, the first levels' costs, how it is trained. */

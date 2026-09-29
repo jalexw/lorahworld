@@ -20,6 +20,7 @@ import type {
   AnnounceEntityHealedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
+  AnnounceBlockUpdatedEvent,
   AnnounceBlockBreakingStartedEvent,
   AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
@@ -47,6 +48,8 @@ export interface IGameTickStateBroadcaster {
   entityHealed(e: AnnounceEntityHealedEvent): void;
   blockPlaced(e: AnnounceBlockPlacedEvent): void;
   blockBroken(e: AnnounceBlockBrokenEvent): void;
+  /** A block changed in place (a crop grew, a hive filled or was harvested). */
+  blockUpdated(e: AnnounceBlockUpdatedEvent): void;
   blockBreakingStarted(e: AnnounceBlockBreakingStartedEvent): void;
   blockBreakingStopped(e: AnnounceBlockBreakingStoppedEvent): void;
   /**

@@ -10,6 +10,7 @@ import {
   Sparkles,
   SquareSlash,
   Swords,
+  Wheat,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,6 +64,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every skill tree — archery first — how it levels, and the skills its points buy.",
     icon: Crosshair,
+  },
+  {
+    href: "/docs/farming",
+    label: "Farming",
+    description:
+      "Tilling, sowing and harvesting: every crop and bee hive, how fast it grows, and what speeds it up.",
+    icon: Wheat,
   },
   {
     href: "/docs/mobs",

@@ -37,6 +37,13 @@ import { describeSpellPower } from "./spell-wiki-stats";
 import { buildBowWikiStats } from "./bow-wiki-stats";
 import { describeItemMobSources } from "./mob-loot-wiki-stats";
 import {
+  buildGrowingBlockWikiStats,
+  buildPlantWikiStats,
+  buildTillWikiStats,
+} from "./farming-item-wiki-stats";
+import { describeItemHarvestSources } from "./farm-harvest-wiki-stats";
+import { getFarmBlockDefinition } from "@lorahworld/common/Farming";
+import {
   formatDistance,
   formatNumber,
   formatRadiansAsDegrees,
@@ -68,6 +75,10 @@ export function describeItemUseAction(
       return "Wearable";
     case "bow":
       return "Bow";
+    case "till":
+      return "Tills soil";
+    case "plant":
+      return `Sows ${getFarmBlockDefinition(use_action.block_type)?.display_name ?? getBlockTypeDefinition(use_action.block_type).display_name}`;
   }
 }
 
@@ -83,6 +94,8 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   bush: "Bush",
   berry_bush: "Berry bush",
   campfire: "Campfire",
+  tilled_soil: "Tilled soil",
+  crop: "Crop",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -92,6 +105,8 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   bush: "A rounded leafy shrub standing on the cell floor",
   berry_bush: "A rounded leafy shrub standing on the cell floor, studded with berries",
   campfire: "Crossed logs and flames inside a ring of stones on the cell floor",
+  tilled_soil: "A thin layer of furrowed earth lying on the cell floor",
+  crop: "Furrowed earth on the cell floor with a crop's stalks rising from it, drawn by its growth stage",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {
@@ -206,6 +221,10 @@ function buildInventoryWikiStats(definition: ItemTypeDefinition): WikiStat[] {
   if (mobSources) {
     stats.push(mobSources);
   }
+  const harvestSources = describeItemHarvestSources(definition.item_type_id);
+  if (harvestSources) {
+    stats.push(harvestSources);
+  }
   return stats;
 }
 
@@ -301,6 +320,7 @@ function buildItemUseActionWikiStats(
         value: BLOCK_SHAPE_LABELS[block.shape],
         hint: BLOCK_SHAPE_HINTS[block.shape],
       },
+      ...buildGrowingBlockWikiStats(block.block_type),
       ...(getBlockDisplayScale(block.block_type) !== 1
         ? [
             {
@@ -367,6 +387,14 @@ function buildItemUseActionWikiStats(
 
   if (use_action.kind === "bow") {
     return buildBowWikiStats(use_action.bow_id);
+  }
+
+  if (use_action.kind === "till") {
+    return buildTillWikiStats();
+  }
+
+  if (use_action.kind === "plant") {
+    return buildPlantWikiStats(use_action.block_type);
   }
 
   if (use_action.kind === "equip") {

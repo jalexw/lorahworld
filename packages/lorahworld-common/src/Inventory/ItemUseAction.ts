@@ -13,7 +13,9 @@ import type { MeleeStrikeId } from "@/Combat/MeleeStrike";
  * "attack" hand (melee swings, spell casts, drawing a bow, and mining the aimed-at block
  * while a block item or food is held), right click is the "use" hand
  * (placing the held block item, eating the held food, casting a spell
- * focus's secondary spell).
+ * focus's secondary spell, tilling with a hoe, sowing seeds). Right click
+ * on a ripe crop or a full bee hive harvests it whatever is held (see
+ * `@/Farming`).
  *
  * Item types without a use action do nothing when clicked.
  */
@@ -64,4 +66,16 @@ export type ItemUseAction =
    * the bow's ammo out of the inventory; with none, the bow cannot be
    * drawn. A bow never mines.
    */
-  | { readonly kind: "bow"; readonly bow_id: BowId };
+  | { readonly kind: "bow"; readonly bow_id: BowId }
+  /**
+   * A hoe: right click tills the aimed-at ground — a flat patch of grass or
+   * dirt, or the top of a dirt block — into tilled soil that seeds can be
+   * sown on (see `@/Farming`). Left click mines, like any non-weapon.
+   */
+  | { readonly kind: "till" }
+  /**
+   * Seeds: right click sows one on the aimed-at tilled soil, which becomes
+   * the named crop at its first growth stage (the crop's farming definition
+   * says which soil it takes). Left click mines, like any non-weapon.
+   */
+  | { readonly kind: "plant"; readonly block_type: BlockType };

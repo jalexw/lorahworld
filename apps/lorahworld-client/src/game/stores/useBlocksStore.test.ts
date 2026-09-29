@@ -124,3 +124,54 @@ describe("useBlocksStore optimistic edits", () => {
     expect(useBlocksStore.getState().pending_edits).toEqual({});
   });
 });
+
+describe("useBlocksStore farming edits", () => {
+  beforeEach(resetStore);
+
+  test("a growth update replaces the cell's block, unless an edit is in flight", () => {
+    useBlocksStore.getState().saveBlocks([createWorldBlock("WHEAT", [1, 0, 1])]);
+    const grown = createWorldBlock("WHEAT", [1, 0, 1], { growth_stage: 2 });
+    useBlocksStore.getState().applyBlockUpdated(grown);
+    expect(useBlocksStore.getState().block_map["1,0,1"]).toBe(grown);
+
+    useBlocksStore.getState().optimisticBreakBlock([1, 0, 1], T0);
+    useBlocksStore
+      .getState()
+      .applyBlockUpdated(createWorldBlock("WHEAT", [1, 0, 1], { growth_stage: 3 }));
+    expect(useBlocksStore.getState().block_map["1,0,1"]).toBeUndefined();
+  });
+
+  test("a growth update for a block the client does not hold is ignored", () => {
+    useBlocksStore
+      .getState()
+      .applyBlockUpdated(createWorldBlock("BEE_HIVE", [40, 3, 40], { growth_stage: 4 }));
+    expect(isBlockAtCell(40, 3, 40)).toBe(false);
+  });
+
+  test("sowing replaces the soil at once and gives it back if never confirmed", () => {
+    const soil = createWorldBlock("TILLED_SOIL", [2, 0, 2]);
+    useBlocksStore.getState().saveBlocks([soil]);
+    const sown = createWorldBlock("WHEAT", [2, 0, 2]);
+    useBlocksStore.getState().optimisticReplaceBlock(sown, T0);
+    expect(useBlocksStore.getState().block_map["2,0,2"]).toBe(sown);
+    useBlocksStore.getState().rollbackExpiredBlockEdits(AFTER_TTL);
+    expect(useBlocksStore.getState().block_map["2,0,2"]).toBe(soil);
+    // Nothing to replace in an empty cell
+    useBlocksStore.getState().optimisticReplaceBlock(createWorldBlock("WHEAT", [9, 0, 9]), T0);
+    expect(isBlockAtCell(9, 0, 9)).toBe(false);
+  });
+
+  test("breaking a crop leaves its soil showing until the server settles it", () => {
+    const crop = createWorldBlock("WHEAT", [3, 0, 3], { growth_stage: 4 });
+    const soil = createWorldBlock("TILLED_SOIL", [3, 0, 3]);
+    useBlocksStore.getState().saveBlocks([crop]);
+    useBlocksStore.getState().optimisticBreakBlock([3, 0, 3], T0, soil);
+    expect(useBlocksStore.getState().block_map["3,0,3"]).toBe(soil);
+    expect(useBlocksStore.getState().pending_edits["3,0,3"]?.kind).toBe("break");
+    // The server's blockBroken then blockPlaced (the soil) settle it
+    useBlocksStore.getState().applyBlockBroken([3, 0, 3]);
+    useBlocksStore.getState().applyBlockPlaced(soil);
+    expect(useBlocksStore.getState().block_map["3,0,3"]).toBe(soil);
+    expect(useBlocksStore.getState().pending_edits["3,0,3"]).toBeUndefined();
+  });
+});

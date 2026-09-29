@@ -27,7 +27,9 @@
  * animals (deer, rabbits, bears) drop when hunted — and the second bed of
  * flowers (grouped with the first in `flower-item-types.ts`): poppies,
  * lavender, dandelions, cornflowers, orchids, lilies, edelweiss and
- * nightshade.
+ * nightshade — and the farming kit (grouped in `farming-item-types.ts`):
+ * the hoe that tills the ground, wheat seeds and the wheat they grow, honey
+ * from a bee hive, and the hive itself.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -95,6 +97,11 @@ export const itemTypeIds = [
   "lily",
   "edelweiss",
   "nightshade",
+  "hoe",
+  "wheat_seeds",
+  "wheat",
+  "honey",
+  "bee_hive",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

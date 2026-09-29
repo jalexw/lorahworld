@@ -62,8 +62,7 @@ function makeRecordingQueue(opts?: {
       writes.push(label);
     },
     persistBlockEdit: async (edit) => {
-      const where =
-        edit.kind === "blockPlaced" ? edit.block.position : edit.position;
+      const where = edit.kind === "blockBroken" ? edit.position : edit.block.position;
       const label = `${edit.kind}:(${where.join(",")})`;
       if (opts?.failWrites?.(label)) {
         throw new Error("database unavailable");

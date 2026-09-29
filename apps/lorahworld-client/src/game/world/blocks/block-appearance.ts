@@ -51,6 +51,11 @@ import {
   hasPerFaceTextures,
   type BlockFace,
 } from "../textures/block-face-textures";
+import {
+  createCropGeometry,
+  createFarmBlockMaterial,
+  createTilledSoilGeometry,
+} from "./farm-block-appearance";
 
 /**
  * What a block draws with: one material, or — for cubes whose faces differ
@@ -316,15 +321,25 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "campfire":
         geometry = createCampfireGeometry();
         break;
+      // The farming shapes live in farm-block-appearance.ts
+      case "tilled_soil":
+        geometry = createTilledSoilGeometry();
+        break;
+      case "crop":
+        geometry = createCropGeometry();
+        break;
     }
     geometries[shape] = geometry;
   }
   return geometry;
 }
 
-/** Whether instances of a shape throw shadows (cut-out sprites would throw square ones). */
+/**
+ * Whether instances of a shape throw shadows: cut-out sprites (plants,
+ * crops) would throw square ones, and tilled soil lies flat on the ground.
+ */
 export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
-  return shape !== "cross";
+  return shape !== "cross" && shape !== "crop" && shape !== "tilled_soil";
 }
 
 /**
@@ -336,12 +351,18 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * baked-in vertex colours (foliage green, berry red); a campfire its
  * vertex-coloured logs and stones plus a self-lit material for its flames
  * (one per geometry group, see {@link CAMPFIRE_FLAME_GROUP}). Ice is a
- * little translucent and glossy, and a wizard totem's runes glow.
+ * little translucent and glossy, and a wizard totem's runes glow. The
+ * farming blocks (tilled soil, crops, the bee hive, whose variant is its
+ * growth stage) come from farm-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
   variant: number = 0,
 ): BlockMaterial {
+  const farm = createFarmBlockMaterial(block_type, variant);
+  if (farm) {
+    return farm;
+  }
   const { shape } = getBlockTypeDefinition(block_type);
   if (shape === "cross") {
     return new MeshStandardMaterial({

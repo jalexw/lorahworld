@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   BLOCK_TYPES,
   BUSH_DISPLAY_SCALE,
+  getBlockGrowthStageCount,
   getBlockDisplayScale,
   getBlockTypeDefinition,
 } from "@lorahworld/common/Blocks";
@@ -77,12 +78,21 @@ describe("computeBlockInstancePlacement", () => {
     for (const block_type of BLOCK_TYPES) {
       const count = getBlockVariantCount(block_type);
       expect(count).toBeGreaterThanOrEqual(1);
-      if (getBlockTypeDefinition(block_type).shape === "cube") {
+      // A growing block's looks are its growth stages (the hive's too);
+      // every other cube has one look
+      const stages = getBlockGrowthStageCount(block_type);
+      if (stages !== null) {
+        expect(count).toBe(stages);
+      } else if (getBlockTypeDefinition(block_type).shape === "cube") {
         expect(count).toBe(1);
       }
       const seen = new Set<number>();
       for (let i = 0; i < 200; i++) {
-        const { variant } = computeBlockInstancePlacement(block_type, [i, 0, -i]);
+        const { variant } = computeBlockInstancePlacement(
+          block_type,
+          [i, 0, -i],
+          stages !== null ? i % stages : undefined,
+        );
         expect(Number.isInteger(variant)).toBe(true);
         expect(variant).toBeGreaterThanOrEqual(0);
         expect(variant).toBeLessThan(count);
@@ -93,5 +103,36 @@ describe("computeBlockInstancePlacement", () => {
     // Mushrooms come up red or brown, ferns all alike
     expect(getBlockVariantCount("MUSHROOM")).toBe(2);
     expect(getBlockVariantCount("FERN")).toBe(1);
+  });
+
+  it("draws a growing block's stage as its variant", () => {
+    expect(getBlockVariantCount("WHEAT")).toBe(5);
+    expect(getBlockVariantCount("BEE_HIVE")).toBe(5);
+    expect(computeBlockInstancePlacement("WHEAT", [0, 0, 0], 3).variant).toBe(3);
+    expect(computeBlockInstancePlacement("WHEAT", [0, 0, 0]).variant).toBe(0);
+    expect(computeBlockInstancePlacement("BEE_HIVE", [0, 0, 0], 99).variant).toBe(4);
+  });
+
+  it("lays farm soil and crops square in their cell so a field's furrows line up", () => {
+    for (const block_type of ["TILLED_SOIL", "WHEAT"] as const) {
+      for (let i = 0; i < 20; i++) {
+        const placement = computeBlockInstancePlacement(block_type, [i, 2, -i], 1);
+        expect(placement.position).toEqual([i + 0.5, 2, -i + 0.5]);
+        expect(placement.yaw).toBe(0);
+        expect(placement.scale).toBe(1);
+      }
+    }
+  });
+
+  it("turns a hive's entrance to one of the four sides, centred in its cell", () => {
+    const yaws = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      const placement = computeBlockInstancePlacement("BEE_HIVE", [i, 3, 2 * i], 4);
+      expect(placement.position).toEqual([i + 0.5, 3.5, 2 * i + 0.5]);
+      expect(placement.scale).toBe(1);
+      expect(Math.round(placement.yaw / (Math.PI / 2)) * (Math.PI / 2)).toBeCloseTo(placement.yaw);
+      yaws.add(placement.yaw);
+    }
+    expect(yaws.size).toBeGreaterThan(1);
   });
 });

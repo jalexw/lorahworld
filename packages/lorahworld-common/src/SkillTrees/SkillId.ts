@@ -58,6 +58,13 @@ export const skillIds = [
   "hearty_appetite",
   "hardy",
   "unbreakable",
+  // Botany
+  "green_thumb",
+  "beekeeper",
+  "seed_saver",
+  "bountiful_harvest",
+  "apiarist",
+  "harvest_moon",
 ] as const satisfies readonly string[];
 
 export type SkillId = (typeof skillIds)[number];

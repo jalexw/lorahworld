@@ -31,7 +31,7 @@ describe("Archery on the wiki", () => {
 
   test("a mob's loot is listed, and a mob without loot has no row", () => {
     expect(describeMobLoot(getMobTypeDefinition("goblin"))?.value).toBe(
-      "Arrow (2–5, 75% chance), Hunting Bow (8% chance), Longbow (2% chance), Iron Sword (5% chance)",
+      "Arrow (2–5, 75% chance), Hunting Bow (8% chance), Longbow (2% chance), Iron Sword (5% chance), Hoe (12% chance), Wheat Seeds (1–3, 30% chance)",
     );
     expect(describeMobLoot(getMobTypeDefinition("slime"))).toBeNull();
     expect(describeItemDrop("Stick", { item_type_id: "tree_stick", chance: 1 })).toBe("Stick");

@@ -16,6 +16,10 @@ import WearableItemModel from "./WearableItemModel";
 import BowModel from "./bow/BowModel";
 import ArrowItemModel from "./arrow/ArrowItemModel";
 import SwordModel from "./SwordModel";
+import HoeModel from "./farming/HoeModel";
+import SeedsModel from "./farming/SeedsModel";
+import WheatModel from "./farming/WheatModel";
+import HoneyModel from "./farming/HoneyModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -94,6 +98,12 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   longbow: () => <BowModel bow_id="longbow" />,
   arrow: ArrowItemModel,
   iron_sword: SwordModel,
+  // The farming kit
+  hoe: HoeModel,
+  wheat_seeds: SeedsModel,
+  wheat: WheatModel,
+  honey: HoneyModel,
+  bee_hive: () => <BlockItemModel block_type="BEE_HIVE" />,
 };
 
 export interface HeldItemModelProps {

@@ -11,6 +11,7 @@ import {
   BlockBreakingOverlay,
   CampfireLights,
 } from "./blocks";
+import { BeeSwarms } from "./effects/bees";
 
 function WorldRenderer(): ReactElement {
   const { grid } = useShouldRenderGridLinesStore();
@@ -22,6 +23,7 @@ function WorldRenderer(): ReactElement {
       <BlockPlacementPreview />
       <BlockBreakingOverlay />
       <CampfireLights />
+      <BeeSwarms />
       {grid && <WorldOriginPositionHelper />}
     </>
   );

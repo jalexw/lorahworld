@@ -119,11 +119,16 @@ describe("terrain textures", () => {
 });
 
 describe("block textures", () => {
-  it("textures every cube block except the portal", () => {
+  it("textures every cube block except the portal and the hive, and tilled soil's slab", () => {
     for (const block_type of BLOCK_TYPES) {
       const definition = getBlockTypeDefinition(block_type);
       const image = renderBlockFaceTexture(block_type);
-      if (definition.shape !== "cube" || block_type === "PORTAL") {
+      // The hive is drawn per fill stage (bee-hive-textures.ts); tilled
+      // soil is the one non-cube with a face recipe, its furrowed slab
+      const textured =
+        (definition.shape === "cube" && block_type !== "PORTAL" && block_type !== "BEE_HIVE") ||
+        block_type === "TILLED_SOIL";
+      if (!textured) {
         expect(image).toBeNull();
         continue;
       }
@@ -138,7 +143,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs, cacti, the wizard totem and sandstone different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti, the wizard totem, sandstone and tilled soil different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -151,6 +156,7 @@ describe("block textures", () => {
       "WIZARD_TOTEM",
       "BIRCH_LOG",
       "SANDSTONE",
+      "TILLED_SOIL",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");

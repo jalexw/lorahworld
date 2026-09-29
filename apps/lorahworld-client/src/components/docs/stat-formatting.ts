@@ -18,6 +18,42 @@ export function formatSeconds(seconds: number): string {
   return `${formatNumber(seconds)}s`;
 }
 
+/**
+ * A longer duration in minutes and seconds, e.g. `5 min`, `1 min 30s`, or
+ * plain seconds under a minute (`45s`).
+ */
+export function formatDuration(seconds: number): string {
+  const rounded: number = Number(formatNumber(seconds));
+  const minutes: number = Math.floor(rounded / 60);
+  if (minutes === 0) {
+    return formatSeconds(rounded);
+  }
+  const rest: number = rounded - minutes * 60;
+  return rest > 0 ? `${minutes} min ${formatSeconds(rest)}` : `${minutes} min`;
+}
+
+/** A fraction as a whole-ish percentage, e.g. `0.15` → `15%`. */
+export function formatPercent(fraction: number): string {
+  return `${formatNumber(fraction * 100, 1)}%`;
+}
+
+/** A list in prose: `Grass, Dirt or Dry grass` (`and` by default). */
+export function formatList(
+  items: readonly string[],
+  conjunction: "and" | "or" = "and",
+): string {
+  if (items.length <= 1) {
+    return items[0] ?? "";
+  }
+  return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
+}
+
+/** A terrain type id in words: `DRY_GRASS` → `Dry grass`. */
+export function formatTerrainTypeName(terrain_type: string): string {
+  const words: string = terrain_type.toLowerCase().replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A distance in world units, e.g. `2.5 units`. */
 export function formatDistance(units: number): string {
   return `${formatNumber(units)} units`;

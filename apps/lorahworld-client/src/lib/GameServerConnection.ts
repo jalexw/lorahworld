@@ -3,6 +3,9 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   StartBreakingBlockRequest,
   StopBreakingBlockRequest,
+  TillSoilRequest,
+  PlantSeedRequest,
+  HarvestBlockRequest,
   CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
@@ -225,6 +228,21 @@ class GameServerConnection {
 
   public stopBreakingBlock(request: StopBreakingBlockRequest): void {
     this.io.emit("stopBreakingBlock", request);
+    return;
+  }
+
+  public tillSoil(request: TillSoilRequest): void {
+    this.io.emit("tillSoil", request);
+    return;
+  }
+
+  public plantSeed(request: PlantSeedRequest): void {
+    this.io.emit("plantSeed", request);
+    return;
+  }
+
+  public harvestBlock(request: HarvestBlockRequest): void {
+    this.io.emit("harvestBlock", request);
     return;
   }
 

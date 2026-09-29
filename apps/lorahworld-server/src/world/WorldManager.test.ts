@@ -149,7 +149,7 @@ function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean 
     async loadTerrain(): Promise<ILoadedWorldTerrain> {
       return {
         terrain: { terrains: {}, chunks: {} },
-        blocks: { blocks: {}, chunks: {}, revision: 0 },
+        blocks: { blocks: {}, chunks: {}, growth_progress: {}, revision: 0 },
         terrain_generator: "hills_v1",
         time_epoch_ms: Date.now(),
         mob_spawning: "standard",

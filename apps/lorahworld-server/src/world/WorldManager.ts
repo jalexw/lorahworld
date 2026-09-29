@@ -14,6 +14,9 @@ import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinG
 import type {
   StartBreakingBlockRequest,
   StopBreakingBlockRequest,
+  TillSoilRequest,
+  PlantSeedRequest,
+  HarvestBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -402,6 +405,45 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "stopBreakingBlock",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward tilling the ground into the socket's world (uid stamped, as above). */
+  public tillSoil(socketId: string, request: TillSoilRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "tillSoil",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward sowing seeds into the socket's world (uid stamped, as above). */
+  public plantSeed(socketId: string, request: PlantSeedRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "plantSeed",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a harvest into the socket's world (uid stamped, as above). */
+  public harvestBlock(socketId: string, request: HarvestBlockRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "harvestBlock",
       request: { ...request, uid: association.uid },
     });
   }

@@ -10,6 +10,9 @@ import type { MeleeAttackRequest } from "./MeleeAttackRequest";
 import type { CastSpellRequest } from "./CastSpellRequest";
 import type { PlaceBlockRequest } from "./PlaceBlockRequest";
 import type { StartBreakingBlockRequest } from "./StartBreakingBlockRequest";
+import type { TillSoilRequest } from "./TillSoilRequest";
+import type { PlantSeedRequest } from "./PlantSeedRequest";
+import type { HarvestBlockRequest } from "./HarvestBlockRequest";
 import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
@@ -65,6 +68,26 @@ export interface ClientToServerEvents {
   startBreakingBlock: (request: StartBreakingBlockRequest) => void;
   /** Abandon the current break (progress forfeited); a no-op otherwise. */
   stopBreakingBlock: (request: StopBreakingBlockRequest) => void;
+  /**
+   * Till the aimed-at ground with the hoe in the named hotbar slot: the
+   * cell becomes TILLED_SOIL (announced with blockPlaced), clearing any
+   * grass tuft or flower standing in it. Ignored where the ground cannot
+   * be tilled (see `@/Farming/tilling.ts`).
+   */
+  tillSoil: (request: TillSoilRequest) => void;
+  /**
+   * Sow one of the seeds in the named hotbar slot on the aimed-at tilled
+   * soil: it becomes the seeds' crop at its first stage (blockPlaced) and a
+   * seed leaves the stack. Ignored unless the cell holds the crop's soil.
+   */
+  plantSeed: (request: PlantSeedRequest) => void;
+  /**
+   * Harvest the aimed-at ripe crop or full bee hive (whatever is held): its
+   * harvest pops out of the cell, scaled by the player's botany skills,
+   * the block starts over (blockUpdated) and botany earns experience.
+   * Ignored for anything not ready to harvest.
+   */
+  harvestBlock: (request: HarvestBlockRequest) => void;
   /** Reorder the player's own inventory slots (inventory menu). */
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   /** Throw items out of an inventory slot onto the ground. */

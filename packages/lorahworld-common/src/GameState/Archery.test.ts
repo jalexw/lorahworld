@@ -417,12 +417,15 @@ describe("Mob loot", () => {
     const drops = ids.map((id) => state.dropped_items[id]!.item);
     expect(drops.map((item) => item.item_type_id).sort()).toEqual([
       "arrow",
+      "hoe",
       "hunting_bow",
       "iron_sword",
       "longbow",
+      "wheat_seeds",
     ]);
     expect(drops.find((item) => item.item_type_id === "arrow")!.quantity).toBe(2);
-    expect(log).toHaveLength(4);
+    expect(drops.find((item) => item.item_type_id === "wheat_seeds")!.quantity).toBe(1);
+    expect(log).toHaveLength(6);
   });
 
   test("a mob without loot drops nothing", () => {

@@ -8,6 +8,8 @@ export const OAK_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Oak",
   trunk_block: "WOOD_LOG",
   canopy_block: "LEAVES",
+  // Bees nest in one oak in five.
+  bee_hive_chance: 0.2,
   variants: [
     // The oak as it has always grown: a short trunk under two 3x3 canopy
     // layers and a cap.

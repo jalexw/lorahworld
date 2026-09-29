@@ -29,6 +29,7 @@ import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemoved
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
 import type { AnnounceEntityHealedEvent } from "./AnnounceEntityHealedEvent";
 import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
+import type { AnnounceBlockUpdatedEvent } from "./AnnounceBlockUpdatedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
 import type { AnnounceBlockBreakingStartedEvent } from "./AnnounceBlockBreakingStartedEvent";
 import type { AnnounceBlockBreakingStoppedEvent } from "./AnnounceBlockBreakingStoppedEvent";
@@ -68,6 +69,11 @@ export interface ServerToClientEvents {
   entityHealed: (event: AnnounceEntityHealedEvent) => void;
   blockPlaced: (event: AnnounceBlockPlacedEvent) => void;
   blockBroken: (event: AnnounceBlockBrokenEvent) => void;
+  /**
+   * A block changed in place: a crop grew, a bee hive filled, or a harvest
+   * started one over (replace the cell's block with the one sent).
+   */
+  blockUpdated: (event: AnnounceBlockUpdatedEvent) => void;
   /** A player began breaking a block (draw the cracks, paced to its duration). */
   blockBreakingStarted: (event: AnnounceBlockBreakingStartedEvent) => void;
   /** A player gave up on a block before it broke (clear their cracks). */

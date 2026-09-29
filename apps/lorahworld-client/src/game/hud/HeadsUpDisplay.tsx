@@ -14,6 +14,7 @@ import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
 import ChatOverlay from "./ChatOverlay";
 import Crosshair from "./Crosshair";
+import FarmTargetHint from "./farming/FarmTargetHint";
 import DamageVignette from "./DamageVignette";
 import DeathOverlay from "./DeathOverlay";
 import InventoryDialog from "./inventory/InventoryDialog";
@@ -99,6 +100,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Aiming dot while the pointer is locked */}
       <Crosshair />
+
+      {/* A crop's or bee hive's stage, and its harvest when ready */}
+      <FarmTargetHint />
 
       {/* A bow's draw charge ring and the arrows left, around the crosshair */}
       <BowDrawIndicator />

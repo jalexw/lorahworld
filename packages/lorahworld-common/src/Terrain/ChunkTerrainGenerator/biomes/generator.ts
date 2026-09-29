@@ -2,8 +2,8 @@
 //
 // The biome_v1 generator entry: one walkable surface per chunk, layered
 // cliff faces sealing every border gap (a topsoil band one height level
-// deep with STONE below), and the chunk's structures, trees, boulders and
-// ground decorations as voxel blocks.
+// deep with STONE below), and the chunk's structures, trees, boulders,
+// ground decorations and wild bee hives as voxel blocks.
 
 import { TERRAIN_DIRECTIONS, type TerrainDefinition } from "@/Terrain";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
@@ -32,6 +32,8 @@ import { planChunkBoulders } from "./boulders";
 import { boulderBlocks } from "./boulder-shape";
 import { planChunkDecorations } from "./decorations";
 import { planChunkStructures } from "./structures";
+import { planTreeBeeHive } from "./bee-hives";
+import type { ITreePlan } from "./tree-shapes";
 import {
   isCellInAnyStructureClearing,
   structureBlocks,
@@ -138,6 +140,7 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
     // Trees next. Where two trees crowd each other, wood wins over the
     // other's leaves so no trunk is left with a gap in it.
     const tree_blocks = new Map<BlockCellKey, WorldBlockDefinition>();
+    const planted_trees: ITreePlan[] = [];
     for (const plan of planChunkTrees(seed, chunkCoords.x, chunkCoords.y, chunk_size)) {
       const tree = treeBlocks(plan);
       if (
@@ -148,6 +151,7 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
       ) {
         continue; // rooted (a trunk, a stem or a root) in a structure's clearing
       }
+      planted_trees.push(plan);
       for (const block of tree) {
         const key = blockCellKey(...block.position);
         if (seen.has(key)) {
@@ -201,6 +205,29 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
       }
       seen.add(key);
       blocks.push(createWorldBlock(plan.block_type, plan.cell));
+    }
+    // Last, the wild bee hives hanging in some trees — in open air, or in
+    // place of one of the tree's own leaves, so adding them moved nothing
+    // else that was already there.
+    const indexByCell = new Map<BlockCellKey, number>(
+      blocks.map((block, index) => [blockCellKey(...block.position), index]),
+    );
+    for (const plan of planted_trees) {
+      const hive = planTreeBeeHive(
+        plan,
+        (x, y, z) => blocks[indexByCell.get(blockCellKey(x, y, z)) ?? -1]?.block_type,
+      );
+      if (!hive) {
+        continue;
+      }
+      const key = blockCellKey(...hive.position);
+      const replaced = indexByCell.get(key);
+      if (replaced !== undefined) {
+        blocks[replaced] = hive; // the leaf it hangs in place of
+      } else {
+        indexByCell.set(key, blocks.length);
+        blocks.push(hive);
+      }
     }
     return blocks;
   },

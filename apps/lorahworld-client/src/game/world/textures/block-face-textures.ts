@@ -277,6 +277,21 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
       cracks: { color: [236, 210, 255], width: 0.03 },
     },
   },
+  // Tilled soil: dark, turned earth in furrows on top (its thin slab's
+  // edges show plain dirt). See @lorahworld/common/Farming.
+  TILLED_SOIL: {
+    side: TERRAIN_TEXTURE_RECIPES.DIRT,
+    top: {
+      seed: 0x7111,
+      base: [98, 64, 38],
+      contrast: 0.16,
+      strata: { color: [58, 36, 20], period: 4 },
+      flecks: [
+        { chance: 0.05, color: [132, 92, 56] }, // clods catching the light
+        { chance: 0.04, color: [70, 44, 24] },
+      ],
+    },
+  },
   // Ribbed like bark, spined like nothing else: dark vertical grooves
   // between the ribs and pale spines flecked across the green on the
   // sides; on top, the pale flesh of a cut segment ringed by its skin.

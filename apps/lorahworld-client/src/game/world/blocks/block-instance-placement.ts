@@ -17,13 +17,18 @@
 // different colours, red and brown mushrooms) also pick a *variant* per
 // instance — by region rather than by cell (look-regions.ts), so the plants
 // of one patch share a colour; the renderer draws each variant as its own
-// instanced mesh.
+// instanced mesh. A growing block's variant is its growth stage instead (a
+// crop's stalks, a hive's honey — see @lorahworld/common/Farming); the
+// farming shapes (tilled soil, crops) lie square in their cell, unrotated and
+// unscaled, so a field's furrows line up, and a hive turns its entrance to
+// one of the four sides.
 
 import {
   BLOCK_TYPES,
   blockCellCenter,
   blockCellMinCorner,
   getBlockDisplayScale,
+  getBlockGrowthStageCount,
   getBlockTypeDefinition,
   isFlowerBlockType,
   isUndergrowthBlockType,
@@ -51,6 +56,10 @@ const PLACEMENT_SEED = 0xb10c_5eed;
 
 /** Number of distinct looks a block type renders with. */
 export function getBlockVariantCount(block_type: BlockType): number {
+  const stages: number | null = getBlockGrowthStageCount(block_type);
+  if (stages !== null) {
+    return stages;
+  }
   if (isFlowerBlockType(block_type)) {
     return getFlowerBlockVariantCount(block_type);
   }
@@ -73,19 +82,41 @@ function cellHash(cell: BlockCellPosition, salt: number): number {
   );
 }
 
+/** The farming shapes, which lie square in their cell (see the header). */
+function isSquareFloorShape(shape: BlockShape): boolean {
+  return shape === "tilled_soil" || shape === "crop";
+}
+
+/** A growing block's stage as its variant, within its stages. */
+function growthStageVariant(block_type: BlockType, growth_stage: number | undefined): number {
+  const stages: number = getBlockVariantCount(block_type);
+  return Math.max(0, Math.min(stages - 1, growth_stage ?? 0));
+}
+
 export function computeBlockInstancePlacement(
   block_type: BlockType,
   cell: BlockCellPosition,
+  growth_stage?: number,
 ): IBlockInstancePlacement {
   const shape: BlockShape = getBlockTypeDefinition(block_type).shape;
   const display_scale: number = getBlockDisplayScale(block_type);
+  const grows: boolean = getBlockGrowthStageCount(block_type) !== null;
   const [x, y, z] = cell;
   if (shape === "cube") {
     return {
       position: [blockCellCenter(x), blockCellCenter(y), blockCellCenter(z)],
-      yaw: 0,
+      // A growing cube (the hive) faces one of the four sides, by cell
+      yaw: grows ? Math.floor(cellHash(cell, 3) * 4) * (Math.PI / 2) : 0,
       scale: display_scale,
-      variant: 0,
+      variant: grows ? growthStageVariant(block_type, growth_stage) : 0,
+    };
+  }
+  if (isSquareFloorShape(shape)) {
+    return {
+      position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
+      yaw: 0,
+      scale: 1,
+      variant: grows ? growthStageVariant(block_type, growth_stage) : 0,
     };
   }
   const variant_count = getBlockVariantCount(block_type);

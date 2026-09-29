@@ -511,6 +511,9 @@ export class WorldHandle {
       case "blockBroken":
         room.emit("blockBroken", message.payload);
         return;
+      case "blockUpdated":
+        room.emit("blockUpdated", message.payload);
+        return;
       case "blockBreakingStarted":
         room.emit("blockBreakingStarted", message.payload);
         return;

@@ -55,6 +55,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   LILY: "#F6F4EC",
   EDELWEISS: "#ECEEE6",
   NIGHTSHADE: "#6A3092",
+  BEE_HIVE: "#DAC28C",
+  TILLED_SOIL: "#624026",
+  WHEAT: "#D6B648",
 };
 
 /**

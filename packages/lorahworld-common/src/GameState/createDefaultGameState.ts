@@ -67,6 +67,7 @@ export function createDefaultGameState(
     blocks: {
       blocks: {},
       chunks: {},
+      growth_progress: {},
       revision: 0,
     },
     block_breaking: {},

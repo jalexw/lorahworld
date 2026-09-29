@@ -23,6 +23,9 @@ import castSpell from "./world-inputs/castSpell";
 import placeBlock from "./world-inputs/placeBlock";
 import startBreakingBlock from "./world-inputs/startBreakingBlock";
 import stopBreakingBlock from "./world-inputs/stopBreakingBlock";
+import tillSoil from "./world-inputs/tillSoil";
+import plantSeed from "./world-inputs/plantSeed";
+import harvestBlock from "./world-inputs/harvestBlock";
 import moveInventoryItem from "./world-inputs/moveInventoryItem";
 import dropInventoryItem from "./world-inputs/dropInventoryItem";
 import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
@@ -67,6 +70,9 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   placeBlock,
   startBreakingBlock,
   stopBreakingBlock,
+  tillSoil,
+  plantSeed,
+  harvestBlock,
   moveInventoryItem,
   dropInventoryItem,
   consumeInventoryItem,

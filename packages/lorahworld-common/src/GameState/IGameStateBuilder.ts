@@ -6,6 +6,9 @@ import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
 import type { StartBreakingBlockRequest } from "@/SocketEvents/StartBreakingBlockRequest";
 import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockRequest";
+import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
+import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
+import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -74,6 +77,14 @@ export interface IGameStateBuilder {
   applyStartBreakingBlock(request: StartBreakingBlockRequest): void;
   applyStopBreakingBlock(request: StopBreakingBlockRequest): void;
   advanceBlockBreaking(): void;
+  /** A hoe tills the aimed-at ground into tilled soil (see @/Farming). */
+  applyTillSoil(request: TillSoilRequest): void;
+  /** Seeds are sown on tilled soil, becoming a crop. */
+  applyPlantSeed(request: PlantSeedRequest): void;
+  /** A ripe crop or a full bee hive is harvested. */
+  applyHarvestBlock(request: HarvestBlockRequest): void;
+  /** Grow the world's crops and fill its hives (once a farming interval). */
+  advanceFarming(): void;
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;
   applyDropInventoryItem(request: DropInventoryItemRequest): void;
   applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void;

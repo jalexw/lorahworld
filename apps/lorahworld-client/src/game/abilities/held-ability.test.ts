@@ -52,6 +52,9 @@ describe("Ability summaries", () => {
     expect(describeAbilityStats({ kind: "spell", spell_id: "renewal" })).toBe(
       "40 mana · 4 s · heals you 60 over 6 s",
     );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "flower_field" })).toBe(
+      "25 mana · 3 s · up to 18 flowers",
+    );
     expect(describeAbilityStats({ kind: "melee_strike", strike_id: "whirlwind" })).toBe(
       "20 damage · 3 reach · all around · 2.5 s",
     );

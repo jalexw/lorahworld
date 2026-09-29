@@ -1,6 +1,7 @@
 // The life school's spells: the healing staff's own healing orb (left
-// click) and mend (right click), and the two the life magic tree teaches.
+// click) and mend (right click), and the three the life magic tree teaches.
 
+import { FLOWER_BLOCK_TYPES } from "@/Blocks/flower-block-types";
 import type { SpellDefinition } from "./SpellDefinition";
 import type { SpellId } from "./SpellId";
 
@@ -75,6 +76,24 @@ export const LIFE_SPELLS = {
       count: 3,
       spread_radians: 0.6,
       scale: 0.8,
+    },
+  },
+  flower_field: {
+    spell_id: "flower_field",
+    display_name: "Flower Field",
+    description:
+      "Coaxes a meadow out of the grass around you: a few kinds of flower spring up in clumps of their own, as real as any planted by hand. Needs open, level grass within reach.",
+    icon_path: "/spells/flower_field.png",
+    governing_stat: "life_magic",
+    skill_tree_id: "life_magic",
+    mana_cost: 25,
+    cooldown_seconds: 3.0,
+    effect: {
+      kind: "flower_field",
+      radius: 4.5,
+      max_flowers: 18,
+      clumps: 3,
+      flowers: FLOWER_BLOCK_TYPES,
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

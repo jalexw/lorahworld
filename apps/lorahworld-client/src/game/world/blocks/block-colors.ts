@@ -47,6 +47,14 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   SANDSTONE: "#DAC084",
   FERN: "#3C8C34",
   MUSHROOM: "#C8322C",
+  POPPY: "#E2301E",
+  LAVENDER: "#8058BA",
+  DANDELION: "#F8D428",
+  CORNFLOWER: "#3A62D6",
+  ORCHID: "#F078BE",
+  LILY: "#F6F4EC",
+  EDELWEISS: "#ECEEE6",
+  NIGHTSHADE: "#6A3092",
 };
 
 /**

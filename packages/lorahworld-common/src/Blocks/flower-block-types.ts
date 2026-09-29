@@ -16,6 +16,14 @@ export const FLOWER_BLOCK_TYPES = [
   "SUNFLOWER",
   "DAISY",
   "BLUEBELL",
+  "POPPY",
+  "LAVENDER",
+  "DANDELION",
+  "CORNFLOWER",
+  "ORCHID",
+  "LILY",
+  "EDELWEISS",
+  "NIGHTSHADE",
 ] as const satisfies readonly BlockType[];
 
 export type FlowerBlockType = (typeof FLOWER_BLOCK_TYPES)[number];
@@ -76,5 +84,45 @@ export const FLOWER_BLOCK_TYPE_DEFINITIONS: Record<
     "BLUEBELL",
     "Bluebell",
     "An arching stem of drooping blue bells. Carpets the shady floor of forests in spring.",
+  ),
+  POPPY: flowerDefinition(
+    "POPPY",
+    "Poppy",
+    "A scarlet poppy with a sooty heart, its papery petals trembling in the lightest breeze.",
+  ),
+  LAVENDER: flowerDefinition(
+    "LAVENDER",
+    "Lavender",
+    "Slender spikes of purple lavender. Sweet-smelling, and a sea of it hums with bees.",
+  ),
+  DANDELION: flowerDefinition(
+    "DANDELION",
+    "Dandelion",
+    "A cheerful yellow dandelion — or, where it has gone to seed, a white puffball waiting for a wish.",
+  ),
+  CORNFLOWER: flowerDefinition(
+    "CORNFLOWER",
+    "Cornflower",
+    "A ragged little head of vivid blue, the colour of a summer sky over the plains.",
+  ),
+  ORCHID: flowerDefinition(
+    "ORCHID",
+    "Orchid",
+    "An exotic orchid of the jungle, in pink, purple or white as the patch decides.",
+  ),
+  LILY: flowerDefinition(
+    "LILY",
+    "Lily",
+    "A trumpet-shaped lily on a tall stem — white in the woods and groves, or a speckled orange tiger lily.",
+  ),
+  EDELWEISS: flowerDefinition(
+    "EDELWEISS",
+    "Edelweiss",
+    "A woolly white star of a flower that braves the cold heights and the frozen tundra.",
+  ),
+  NIGHTSHADE: flowerDefinition(
+    "NIGHTSHADE",
+    "Nightshade",
+    "Drooping violet bells and glossy black berries. It thrives in the gloom of the dead forests — look, but don't taste.",
   ),
 };

@@ -20,20 +20,24 @@ import {
   launchSpellProjectiles,
   type ISpellCaster,
 } from "./spell-effects";
+import { listFlowerFieldCells } from "./flower-field-cells";
+import { growFlowerField } from "./flower-field";
 
 /**
  * Resolve one spell cast: check the focus can cast it, charge the caster
  * its mana, start their cast cooldown, and apply the spell's effect (see
  * spell-effects.ts) — launch its projectiles from just in front of them
- * along the aim direction, or mend the caster's own wounds, at once or
- * over time.
+ * along the aim direction, mend the caster's own wounds, at once or over
+ * time, or grow a field of flowers on the grass around them
+ * (flower-field.ts).
  *
  * The focus in the named inventory slot must be able to cast the spell for
  * this caster: its own spell (left or right click), or a spell of its
  * school the caster has learned and bound to it (`canItemCastSpell`, see
  * `@/ItemAbilities`). Casts from dead players, with anything else in the
- * slot, made before the cooldown elapses, the caster cannot afford, and
- * self-heals cast at full health are ignored (the mana is kept).
+ * slot, made before the cooldown elapses, the caster cannot afford,
+ * self-heals cast at full health and flower fields cast with no open grass
+ * in reach are ignored (the mana is kept).
  *
  * All of the spell's numbers come from the shared spell registry, scaled
  * by the caster's governing magic stat and then tuned by their passive
@@ -99,6 +103,15 @@ export function resolveSpellCast(
   ) {
     return;
   }
+  // Nowhere to grow: a flower field with no open, level grass in reach
+  // keeps its mana too
+  const flowerFieldCells =
+    spell.effect.kind === "flower_field"
+      ? listFlowerFieldCells(state, config.chunk_size, movementData.position, spell.effect.radius)
+      : null;
+  if (flowerFieldCells && flowerFieldCells.length === 0) {
+    return;
+  }
   playerState.mana -= mana_cost;
   playerState.cast_ready_tick =
     server_tick +
@@ -118,6 +131,9 @@ export function resolveSpellCast(
       return;
     case "self_regen":
       applySelfRegen(opts, caster, spell, spell.effect);
+      return;
+    case "flower_field":
+      growFlowerField(opts, uid, spell.effect, flowerFieldCells ?? []);
       return;
     default: {
       const _exhaustive: never = spell.effect;

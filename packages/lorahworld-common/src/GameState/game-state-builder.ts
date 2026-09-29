@@ -860,6 +860,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       logInventory: (entry: TInventoryLogEntry): void => {
         this.inventoryLog.push(entry);
       },
+      // A flower field plants its flowers on the block grid
+      logBlockEdit: (entry: TBlockEditLogEntry): void => {
+        this.blockEditLog.push(entry);
+      },
     };
   }
 

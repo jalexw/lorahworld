@@ -1,6 +1,7 @@
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { ServerMobState } from "@/Combat/ServerMobState";
+import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
@@ -81,6 +82,13 @@ export interface ICombatSimulationOpts extends IApplyDamageOpts {
    * an inventory need not care; without it a missed arrow simply vanishes.
    */
   logInventory?: (entry: TInventoryLogEntry) => void;
+  /**
+   * Records a block placed by a spell (a flower field) for this tick's
+   * broadcast and persistence, like a placeBlock input's. Optional so combat
+   * tests that never touch the block grid need not care; without it a
+   * flower field grows nothing.
+   */
+  logBlockEdit?: (entry: TBlockEditLogEntry) => void;
   /** Random source in [0, 1); injectable so tests can pin a roll. */
   random?: () => number;
 }

@@ -1,33 +1,32 @@
 // decoration-counts.ts
 //
-// The ground decorations as data: which non-solid, non-cubic block types
-// the biome generator scatters, how many of each a chunk of every biome
-// rolls, and the order they roll in (part of every world's seed). The
-// planner in decorations.ts walks these tables.
+// The scattered ground decorations as data: which non-solid, non-cubic
+// block types the biome generator strews one by one, how many of each a
+// chunk of every biome rolls, and the order they roll in (part of every
+// world's seed). The flowers grow in patches instead (flower-patches.ts).
+// The planner in decorations.ts walks these tables.
 
 import type { BlockType } from "@/Blocks/BlockType";
+import type { FlowerBlockType } from "@/Blocks/flower-block-types";
 import type { BiomeId } from "./biome-registry";
 
-/** A block type the generator may scatter on a chunk's surface. */
-export type DecorationBlockType = Extract<
+/** A block type the generator scatters one at a time on a chunk's surface. */
+export type ScatteredDecorationBlockType = Extract<
   BlockType,
   | "TALL_GRASS"
-  | "FLOWER"
   | "STONES"
   | "BUSH"
   | "BERRY_BUSH"
-  | "ROSE"
-  | "TULIP"
-  | "SUNFLOWER"
-  | "DAISY"
-  | "BLUEBELL"
   | "DEAD_BUSH"
   | "FERN"
   | "MUSHROOM"
 >;
 
+/** A block type the generator may grow on a chunk's surface. */
+export type DecorationBlockType = ScatteredDecorationBlockType | FlowerBlockType;
+
 type DecorationCounts = Readonly<
-  Record<DecorationBlockType, readonly [min: number, max: number]>
+  Record<ScatteredDecorationBlockType, readonly [min: number, max: number]>
 >;
 
 /** A chunk of a biome rolls none of a decoration. */
@@ -36,24 +35,18 @@ const NONE = [0, 0] as const satisfies readonly [number, number];
 /** The biomes where nothing grows roll none of anything. */
 const BARE_DECORATIONS: DecorationCounts = {
   TALL_GRASS: NONE,
-  FLOWER: NONE,
   STONES: NONE,
   BUSH: NONE,
   BERRY_BUSH: NONE,
-  ROSE: NONE,
-  TULIP: NONE,
-  SUNFLOWER: NONE,
-  DAISY: NONE,
-  BLUEBELL: NONE,
   DEAD_BUSH: NONE,
   FERN: NONE,
   MUSHROOM: NONE,
 };
 
 /**
- * How many of each decoration a chunk of a biome rolls, as inclusive
- * [min, max] ranges. Exported so the wiki can quote them. Berry bushes (the
- * first food) grow wherever plain bushes do, rarer than them.
+ * How many of each scattered decoration a chunk of a biome rolls, as
+ * inclusive [min, max] ranges. Exported so the wiki can quote them. Berry
+ * bushes (the first food) grow wherever plain bushes do, rarer than them.
  */
 export const BIOME_DECORATION_COUNTS: Record<BiomeId, DecorationCounts> = {
   ocean: BARE_DECORATIONS,
@@ -64,33 +57,22 @@ export const BIOME_DECORATION_COUNTS: Record<BiomeId, DecorationCounts> = {
   plains: {
     ...BARE_DECORATIONS,
     TALL_GRASS: [6, 10],
-    FLOWER: [1, 3],
     STONES: [0, 1],
     BUSH: [1, 3],
     BERRY_BUSH: [0, 1],
-    ROSE: [0, 1],
-    TULIP: [0, 2],
-    SUNFLOWER: [0, 1],
-    DAISY: [1, 2],
   },
   forest: {
     ...BARE_DECORATIONS,
     TALL_GRASS: [3, 6],
-    FLOWER: [0, 2],
     STONES: [0, 2],
     BUSH: [2, 4],
     BERRY_BUSH: [0, 2],
-    DAISY: [0, 1],
-    BLUEBELL: [1, 3],
     FERN: [1, 3],
     MUSHROOM: [0, 2],
   },
   cherry_grove: {
     ...BARE_DECORATIONS,
     TALL_GRASS: [4, 8],
-    FLOWER: [1, 3],
-    TULIP: [0, 2],
-    DAISY: [0, 2],
     BUSH: [0, 2],
     BERRY_BUSH: [0, 1],
   },
@@ -106,16 +88,13 @@ export const BIOME_DECORATION_COUNTS: Record<BiomeId, DecorationCounts> = {
     STONES: [0, 1],
     BUSH: [0, 2],
     BERRY_BUSH: [0, 1],
-    SUNFLOWER: [0, 1],
     DEAD_BUSH: [0, 2],
   },
   jungle: {
     ...BARE_DECORATIONS,
     TALL_GRASS: [4, 8],
-    FLOWER: [1, 3],
     BUSH: [3, 5],
     BERRY_BUSH: [1, 2],
-    TULIP: [0, 1],
     FERN: [2, 4],
   },
   tundra: { ...BARE_DECORATIONS, STONES: [1, 3], DEAD_BUSH: [0, 2] },
@@ -131,24 +110,30 @@ export const BIOME_DECORATION_COUNTS: Record<BiomeId, DecorationCounts> = {
   snowy_mountains: { ...BARE_DECORATIONS, STONES: [1, 3] },
 };
 
-/**
- * The order the kinds roll in — and, since each kind's hashes are salted by
- * its index here, part of a world's seed: newer kinds are appended so that
- * adding them leaves every previously generated tuft, stone and bush
- * exactly where it was.
- */
-export const DECORATION_ORDER: readonly DecorationBlockType[] = [
+/** The order the scattered kinds roll in (and claim their cells in). */
+export const DECORATION_ORDER: readonly ScatteredDecorationBlockType[] = [
   "TALL_GRASS",
-  "FLOWER",
   "STONES",
   "BUSH",
   "BERRY_BUSH",
-  "ROSE",
-  "TULIP",
-  "SUNFLOWER",
-  "DAISY",
-  "BLUEBELL",
   "DEAD_BUSH",
   "FERN",
   "MUSHROOM",
 ];
+
+/**
+ * The index each scattered kind salts its hashes with — and so part of
+ * every world's seed. These are the kinds' places in the order they rolled
+ * in back when the flowers were scattered among them (indices 1 and 5–9),
+ * kept so that growing the flowers in patches left every tuft, stone and
+ * bush where it was. A new scattered kind takes the next unused index (13).
+ */
+export const DECORATION_SALT_INDEX: Readonly<Record<ScatteredDecorationBlockType, number>> = {
+  TALL_GRASS: 0,
+  STONES: 2,
+  BUSH: 3,
+  BERRY_BUSH: 4,
+  DEAD_BUSH: 10,
+  FERN: 11,
+  MUSHROOM: 12,
+};

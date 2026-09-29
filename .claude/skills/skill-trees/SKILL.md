@@ -29,11 +29,14 @@ top of the governing stat's scaling.
 | `archery` | weapons | arrows wounding mobs | the bow (see `archery`) | — |
 | `swordsmanship` | weapons | sword strikes wounding mobs | sword strike damage, cooldown, reach | Thrust, Crushing Blow, Whirlwind (iron sword) |
 | `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs | the school's spell damage, mana cost, cooldown | two spells each (the school's staff) |
-| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Renewal, Healing Wave (healing staff) |
+| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Flower Field, Renewal, Healing Wave (healing staff) |
 | `stamina` | body | seconds spent sprinting | sprint pool, maximum health, food healing, damage taken | — (all passive) |
 
 Every school tree has the same shape: damage (healing) and mana on row 1, a
 spell and a cooldown passive on row 2, the school's great spell on row 3.
+Life magic also teaches Flower Field (a meadow of flowers round the caster,
+see `combat-and-mobs`) between its two row-1 passives, needing nothing
+before it; it heals no one, so it earns no experience.
 
 ## Common (`packages/lorahworld-common/src/SkillTrees/`, `@lorahworld/common/SkillTrees`)
 

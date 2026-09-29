@@ -24,6 +24,7 @@ export const spellIds = [
   "boulder_toss",
   "renewal",
   "healing_wave",
+  "flower_field",
 ] as const satisfies readonly string[];
 
 export type SpellId = (typeof spellIds)[number];

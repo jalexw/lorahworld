@@ -3,7 +3,8 @@
 // The life school, shaped like every school tree (see `fire-magic.ts`) but
 // trained by healing rather than wounding: every point of health its spells
 // restore to a player, the caster included, is experience. Its passives
-// tune life spells only, and it teaches the healing staff two more spells.
+// tune life spells only, and it teaches the healing staff three more
+// spells — two healing ones, and the flower field that makes a meadow.
 
 import type { SkillDefinition, SkillTreeDefinition } from "../SkillDefinition";
 import type { SkillId } from "../SkillId";
@@ -46,6 +47,19 @@ export const LIFE_MAGIC_SKILLS = {
     column: 2,
     requires: [],
     effect: { modifier: "spell_mana_cost", per_rank: 0.08 },
+  },
+  flower_field: {
+    skill_id: "flower_field",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Flower Field",
+    description:
+      "A spell for your healing staff: make a meadow of flowers spring up from the grass around you.",
+    max_rank: 1,
+    tier: 1,
+    column: 1,
+    requires: [],
+    ability: { kind: "spell", spell_id: "flower_field" },
   },
   renewal: {
     skill_id: "renewal",

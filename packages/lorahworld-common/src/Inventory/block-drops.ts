@@ -97,6 +97,14 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   SANDSTONE: [{ item_type_id: "sandstone_block", chance: 1 }],
   FERN: [{ item_type_id: "fern", chance: 1 }],
   MUSHROOM: [{ item_type_id: "mushroom", chance: 1 }],
+  POPPY: [{ item_type_id: "poppy", chance: 1 }],
+  LAVENDER: [{ item_type_id: "lavender", chance: 1 }],
+  DANDELION: [{ item_type_id: "dandelion", chance: 1 }],
+  CORNFLOWER: [{ item_type_id: "cornflower", chance: 1 }],
+  ORCHID: [{ item_type_id: "orchid", chance: 1 }],
+  LILY: [{ item_type_id: "lily", chance: 1 }],
+  EDELWEISS: [{ item_type_id: "edelweiss", chance: 1 }],
+  NIGHTSHADE: [{ item_type_id: "nightshade", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

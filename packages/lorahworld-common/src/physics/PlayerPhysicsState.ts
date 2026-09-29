@@ -5,7 +5,7 @@
 // the server simulates with.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import { getPlayerCollisionBody } from "@/player/character-metrics";
 import {
   DEFAULT_PLAYER_FRICTION_MULTIPLIER,
   type IMovementFriction,
@@ -17,6 +17,8 @@ import {
   type ISprintStamina,
 } from "./SprintStamina";
 import { stepPlayerMovement } from "./stepPlayerMovement";
+import type { IWorldCollision } from "./collision/WorldCollision";
+import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
 
 export interface PlayerPhysicsState {
   position: TVector3;
@@ -27,6 +29,8 @@ export interface PlayerPhysicsState {
   inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
   movementSpeedMultiplier: number;
   frictionMultiplier: number;
+  /** The box the player collides as: must match what the server simulates. */
+  body: IPlayerCollisionBody;
   /** Sprint stamina left, advanced every step like the velocity. */
   stamina: ISprintStamina;
   /** The pool size the server announces (scaled by the Stamina stat). */
@@ -41,7 +45,10 @@ export interface PlayerPhysicsState {
   correction: TVector3;
 }
 
-/** A player at rest at the neutral speed and friction with full stamina. */
+/**
+ * A player at rest at the neutral speed and friction with full stamina,
+ * colliding as the default character.
+ */
 export function createPlayerPhysicsState(
   position: TVector3,
   velocity: TVector3,
@@ -54,6 +61,7 @@ export function createPlayerPhysicsState(
     inputBuffer: [],
     movementSpeedMultiplier: 1,
     frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+    body: getPlayerCollisionBody(null),
     stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
     maxStamina: SPRINT_STAMINA_BASE_MAX,
     sprinting: false,
@@ -65,7 +73,7 @@ export function createPlayerPhysicsState(
 export function advancePlayerPhysicsState(
   player: PlayerPhysicsState,
   input: ClientControlsInput | null,
-  sampleGroundHeight: TGroundHeightSampler | undefined,
+  world: IWorldCollision | undefined,
   movementFriction: IMovementFriction,
 ): void {
   const step = stepPlayerMovement(
@@ -76,7 +84,8 @@ export function advancePlayerPhysicsState(
       stamina: player.stamina,
     },
     {
-      sampleGroundHeight,
+      world,
+      body: player.body,
       movementSpeedMultiplier: player.movementSpeedMultiplier,
       friction: {
         ground_friction: movementFriction.ground_friction,

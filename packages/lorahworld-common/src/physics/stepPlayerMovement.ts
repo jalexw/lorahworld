@@ -7,7 +7,6 @@
 // out on the same step on both sides.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { isSprintingInput } from "./PlayerMovementTuning";
 import { stepSprintStamina, type ISprintStamina } from "./SprintStamina";
 import {
@@ -15,6 +14,8 @@ import {
   type IPlayerMovementFrictionOpts,
 } from "./updatePlayerPosition";
 import type { TVector3 } from "./PredictionSmoothing";
+import type { TWorldCollisionSource } from "./collision/WorldCollision";
+import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
 
 export interface IPlayerMovementStepState {
   position: TVector3;
@@ -23,7 +24,10 @@ export interface IPlayerMovementStepState {
 }
 
 export interface IPlayerMovementStepOpts {
-  sampleGroundHeight?: TGroundHeightSampler;
+  /** The world the player moves through (flat ground when omitted). */
+  world?: TWorldCollisionSource | null;
+  /** The box the player collides as (the default character's when omitted). */
+  body?: IPlayerCollisionBody | null;
   /** The Speed stat's multiplier on the movement force (1 = base). */
   movementSpeedMultiplier?: number;
   friction?: IPlayerMovementFrictionOpts;
@@ -64,9 +68,10 @@ export function stepPlayerMovement(
     sprintGatedInput(inputs, sprinting),
     state.position,
     state.velocity,
-    opts.sampleGroundHeight,
+    opts.world,
     opts.movementSpeedMultiplier,
     opts.friction,
+    opts.body,
   );
   return { position, velocity, stamina, sprinting };
 }

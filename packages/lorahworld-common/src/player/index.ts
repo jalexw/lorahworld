@@ -61,6 +61,7 @@ export {
   getPlayerHitboxRadius,
   getThrownItemReleaseHeight,
   getDeathDropReleaseHeight,
+  getPlayerCollisionBody,
 } from "./character-metrics";
 export type { TMeasuredAppearance } from "./character-metrics";
 

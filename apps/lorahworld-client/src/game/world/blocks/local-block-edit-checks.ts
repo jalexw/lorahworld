@@ -1,14 +1,11 @@
 "use client";
 
 import {
-  BLOCK_SIZE,
-  blockCellMinCorner,
+  doesBlockCellOverlapPlayerBody,
   getBlockTypeDefinition,
   type BlockCellPosition,
   type BlockType,
 } from "@lorahworld/common/Blocks";
-import { getPlayerHitboxRadius } from "@lorahworld/common/Combat";
-import { getPlayerBodyHeight } from "@lorahworld/common/player";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 
 export interface ILocalPlayerBodyForBlockChecks {
@@ -32,20 +29,7 @@ export function wouldSolidBlockOverlapLocalPlayer(
   if (!getBlockTypeDefinition(block_type).solid) {
     return false;
   }
-  const cell_min_x = blockCellMinCorner(cell[0]);
-  const cell_min_y = blockCellMinCorner(cell[1]);
-  const cell_min_z = blockCellMinCorner(cell[2]);
-  const hitboxRadius: number = getPlayerHitboxRadius(body.appearance);
-  const bodyHeight: number = getPlayerBodyHeight(body.appearance);
-  const [px, py, pz] = body.position;
-  const overlaps_horizontally =
-    px + hitboxRadius > cell_min_x &&
-    px - hitboxRadius < cell_min_x + BLOCK_SIZE &&
-    pz + hitboxRadius > cell_min_z &&
-    pz - hitboxRadius < cell_min_z + BLOCK_SIZE;
-  const overlaps_vertically =
-    py < cell_min_y + BLOCK_SIZE && py + bodyHeight > cell_min_y;
-  return overlaps_horizontally && overlaps_vertically;
+  return doesBlockCellOverlapPlayerBody(body.position, body.appearance, cell);
 }
 
 export default wouldSolidBlockOverlapLocalPlayer;

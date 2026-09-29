@@ -40,9 +40,8 @@ export const MAX_BLOCK_Y = 320 as const satisfies number;
  */
 export const BLOCK_INTERACTION_REACH = 7 as const satisfies number;
 
-// The vertical extent of a player body (for refusing to place a block into
-// the space a player stands in) is derived per player from their rig — see
-// `getPlayerBodyHeight` in `@/player/character-metrics`.
+// The space a player's body fills (for refusing to place a block into it) is
+// derived per player from their rig — see `block-body-overlap.ts`.
 
 /** Integer lattice cell a block occupies. */
 export type BlockCellPosition = [x: number, y: number, z: number];

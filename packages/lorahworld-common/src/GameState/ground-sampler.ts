@@ -1,57 +1,84 @@
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-import { createWorldGroundHeightSampler } from "@/Blocks/block-collision";
+import { createWorldCollision } from "@/Blocks/block-collision";
+import {
+  createWorldCollisionHeightSampler,
+  type IWorldCollision,
+} from "@/physics/collision/WorldCollision";
 
-// Ground height samplers are cached per game-state instance and rebuilt when
-// either collision source changes: terrain invalidates by definition count
-// (terrain is only ever added, never edited in place), blocks invalidate by
-// their monotonic edit revision (a place followed by a break restores the
-// count, so counting would serve stale collision data).
-const groundSamplerCache = new WeakMap<
-  object,
-  {
-    terrain_count: number;
-    blocks_ref: object;
-    blocks_revision: number;
-    sampler: TGroundHeightSampler;
-  }
->();
+// A game state's world collision (and the heightfield view of it) is cached
+// per game-state instance and rebuilt when either collision source changes:
+// terrain invalidates by definition count (terrain is only ever added, never
+// edited in place), blocks invalidate by their monotonic edit revision (a
+// place followed by a break restores the count, so counting would serve
+// stale collision data).
+interface ICachedWorldCollision {
+  terrain_count: number;
+  blocks_ref: object;
+  blocks_revision: number;
+  collision: IWorldCollision;
+  sampler: TGroundHeightSampler;
+}
 
-/**
- * The ground height sampler for a game state's currently loaded terrain and
- * voxel blocks. Shared by everything that needs to stand on (or collide
- * with) the world: player physics, mob locomotion, projectile impacts, and
- * mob spawning. Solid blocks raise the ground to their column top; non-solid
- * blocks (leaves) are ignored.
- */
-export function groundSamplerForGameState(
+const worldCollisionCache = new WeakMap<object, ICachedWorldCollision>();
+
+function cachedWorldCollision(
   state: ILorahworldServerGameState,
   chunk_size: number,
-): TGroundHeightSampler {
+): ICachedWorldCollision {
   const terrains = state.terrain.terrains;
   const blocks = state.blocks;
   const terrain_count = Object.keys(terrains).length;
-  const cached = groundSamplerCache.get(terrains);
+  const cached = worldCollisionCache.get(terrains);
   if (
     cached &&
     cached.terrain_count === terrain_count &&
     cached.blocks_ref === blocks &&
     cached.blocks_revision === blocks.revision
   ) {
-    return cached.sampler;
+    return cached;
   }
-  const sampler = createWorldGroundHeightSampler(
+  const collision: IWorldCollision = createWorldCollision(
     Object.values(terrains),
     blocks,
     chunk_size,
   );
-  groundSamplerCache.set(terrains, {
+  const entry: ICachedWorldCollision = {
     terrain_count,
     blocks_ref: blocks,
     blocks_revision: blocks.revision,
-    sampler,
-  });
-  return sampler;
+    collision,
+    sampler: createWorldCollisionHeightSampler(collision),
+  };
+  worldCollisionCache.set(terrains, entry);
+  return entry;
+}
+
+/**
+ * What player bodies collide with in a game state's currently loaded world:
+ * its terrain and its solid voxel blocks as 3D cells (see
+ * `@/physics/collision`).
+ */
+export function worldCollisionForGameState(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+): IWorldCollision {
+  return cachedWorldCollision(state, chunk_size).collision;
+}
+
+/**
+ * The ground height sampler for a game state's currently loaded terrain and
+ * voxel blocks — the heightfield view of its world collision. Shared by
+ * everything that stands on the world without a body of its own: mob
+ * locomotion, projectile impacts, dropped items and spawning. Solid blocks
+ * raise the ground to their column top; non-solid blocks (leaves) are
+ * ignored.
+ */
+export function groundSamplerForGameState(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+): TGroundHeightSampler {
+  return cachedWorldCollision(state, chunk_size).sampler;
 }
 
 export default groundSamplerForGameState;

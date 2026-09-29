@@ -7,6 +7,11 @@ import {
 } from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
 import { WALK_SPEED } from "./PlayerMovementTuning";
+import {
+  PLAYER_COLLISION_RADIUS,
+  bodySupportHeight,
+  terrainOnlyWorldCollision,
+} from "./collision";
 
 const uid: string = crypto.randomUUID();
 
@@ -129,8 +134,9 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
       );
     }
 
-    // Still on the low side, pressed against the wall
-    expect(position[0]).toBeLessThanOrEqual(10);
+    // Still on the low side, its body pressed flush against the wall
+    expect(position[0] + PLAYER_COLLISION_RADIUS).toBeLessThanOrEqual(10);
+    expect(position[0] + PLAYER_COLLISION_RADIUS).toBeCloseTo(10, 2);
     expect(position[1]).toBeCloseTo(0, 5);
   });
 
@@ -141,7 +147,12 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
       { ...CLIFF_WORLD[1]!, origin: [10, 3, -40], length: 80 },
     ];
     const sampler = createTerrainHeightSampler(LONG_WALL_WORLD, 10);
-    let position: [number, number, number] = [9.9, 0, 5];
+    // Its body's east side a hair short of the wall
+    let position: [number, number, number] = [
+      10 - PLAYER_COLLISION_RADIUS - 0.01,
+      0,
+      5,
+    ];
     let velocity: [number, number, number] = [0, 0, 0];
     // Pushing diagonally into the wall: east is blocked, south is free
     const input = makeInput({ moveRight: true, moveBackward: true });
@@ -155,7 +166,7 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
       );
     }
 
-    expect(position[0]).toBeLessThanOrEqual(10);
+    expect(position[0] + PLAYER_COLLISION_RADIUS).toBeLessThanOrEqual(10);
     expect(position[2]).toBeGreaterThan(5); // slid southward along the wall
   });
 
@@ -212,6 +223,7 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
   it("stays planted on the ground walking down a ramp", () => {
     // Standing on the plateau, walking west down the ramp to the low tile
     const sampler = createTerrainHeightSampler(RAMP_WORLD, 10);
+    const world = terrainOnlyWorldCollision(sampler);
     let position: [number, number, number] = [22, 2, 5];
     let velocity: [number, number, number] = [0, 0, 0];
     const input = makeInput({ moveLeft: true });
@@ -221,8 +233,16 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
     while (position[0] > 5 && steps < 600) {
       [position, velocity] = updatePlayerPosition(input, position, velocity, sampler);
       // Never leaves the ground going downhill (so never gets the air's
-      // weak friction), and gains no speed from the descent
-      expect(position[1]).toBeCloseTo(sampler(position[0], position[2]), 6);
+      // weak friction), and gains no speed from the descent. (The body's
+      // footing on a slope is its uphill edge, like a box resting on it.)
+      const footing = bodySupportHeight(
+        world,
+        position[0],
+        position[2],
+        position[1],
+        PLAYER_COLLISION_RADIUS,
+      );
+      expect(position[1]).toBeCloseTo(footing, 6);
       expect(velocity[1]).toBe(0);
       topSpeed = Math.max(topSpeed, Math.hypot(velocity[0], velocity[2]));
       steps++;
@@ -234,17 +254,23 @@ describe("updatePlayerPosition with a terrain ground sampler", () => {
 
   it("still falls off a drop deeper than a step", () => {
     const sampler = createTerrainHeightSampler(CLIFF_WORLD, 10);
-    // Walking west off the 3-unit plateau: the first step over the edge
-    // must leave the player airborne, not snapped down the cliff face
-    let position: [number, number, number] = [10.02, 3, 5];
+    // Walking west off the 3-unit plateau: the first step with the whole
+    // body past the edge must leave the player airborne, not snapped down
+    // the cliff face
+    const edge_x = 10 - PLAYER_COLLISION_RADIUS;
+    let position: [number, number, number] = [edge_x + 0.02, 3, 5];
     let velocity: [number, number, number] = [0, 0, 0];
     const input = makeInput({ moveLeft: true });
     let steps = 0;
-    while (position[0] >= 10 && steps < 60) {
+    while (position[0] >= edge_x && steps < 60) {
       [position, velocity] = updatePlayerPosition(input, position, velocity, sampler);
+      // Standing on the plateau for as long as any of the body is over it
+      if (position[0] >= edge_x) {
+        expect(position[1]).toBe(3);
+      }
       steps++;
     }
-    expect(position[0]).toBeLessThan(10);
+    expect(position[0]).toBeLessThan(edge_x);
     expect(position[1]).toBeGreaterThan(2.5);
     expect(velocity[1]).toBeLessThan(0);
   });

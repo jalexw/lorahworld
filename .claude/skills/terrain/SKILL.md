@@ -128,9 +128,11 @@ stands exactly where its tree always stood. Rules the tests
   `max(TREE_CHUNK_EDGE_MARGIN (2), reach)` from every chunk edge
   (`treeVariantEdgeMargin`) and the builder clips anything beyond the
   reach, so trees stay fully inside their own chunk.
-- **Grounded wood.** The physics is a heightfield — a column's ground is
-  the top of its highest solid block — so a log floating over open air
-  would make an invisible wall of the space beneath it. Wood only stands
+- **Grounded wood.** Mobs, projectiles and spawns see the world as a
+  heightfield — a column's ground is the top of its highest solid block —
+  so a log floating over open air would make an invisible wall of the
+  space beneath it for them (players, colliding with blocks as 3D cells,
+  would walk under it: see `movement-physics`). Wood only stands
   in grounded columns (trunks, stems, roots; a saguaro arm's one-cell gap
   is too low to walk through); spread comes from foliage, never limbs.
 - Leaves never sit on the ground (dy ≥ 1) and never overwrite wood; the
@@ -306,12 +308,16 @@ a fixture's coordinates; a server booted into a test world takes it as the
 world's friction). `test-flat` (endless flat grass) and
 `test-bridge` (flat grass split by a north-south stone trench crossed by a
 one-block-wide stone walkway — crossing dry-shod requires block collision;
-`bridgeTestWorldLayout(chunk_size)` gives tests the geometry). They resolve
+`bridgeTestWorldLayout(chunk_size)` gives tests the geometry) and
+`test-parkour` (flat grass with a block parkour course — ledge, wall,
+stairs, one-block hallway, tunnel, gap, corner, beam — laid out by
+`parkourCourseLayout()`; see `movement-physics`). They resolve
 through the generator registry but are excluded from `listTerrainGenerators()`;
 the wiki documents them separately from `listTestWorldTerrainGenerators()`.
 
-Use one in-process (`apps/lorahworld-server/src/game-loop/TestWorldsE2E.test.ts`
-runs the real loop against them with real movement inputs) or boot a server
+Use one in-process (`apps/lorahworld-server/src/tests/test-world-harness.ts`
+runs the real loop against them with real movement inputs, as
+`TestWorldsE2E.test.ts` and `ParkourE2E.test.ts` do) or boot a server
 into one with `DEFAULT_WORLD_ID=test-bridge` (with `DEFAULT_TERRAIN_GENERATOR`
 unset the config loader picks up the fixture's generator). Adding a test
 world is one fixture module (world + generator) plus a `registry.ts` entry.

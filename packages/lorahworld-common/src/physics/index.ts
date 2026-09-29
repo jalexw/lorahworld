@@ -4,8 +4,11 @@ export {
   updatePlayerPosition,
   PHYSICS_FIXED_TIMESTEP,
   CROUCH_MOVEMENT_SPEED_MULTIPLIER,
+  DEFAULT_PLAYER_COLLISION_BODY,
   type IPlayerMovementFrictionOpts,
 } from "./updatePlayerPosition";
+
+export * from "./collision";
 
 export {
   WALK_SPEED,

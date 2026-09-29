@@ -26,3 +26,20 @@ export {
   bridgeTestWorldLayout,
 } from "./bridge-test-world";
 export type { IBridgeTestWorldLayout } from "./bridge-test-world";
+export {
+  ParkourTestWorld,
+  ParkourTestWorldTerrainGenerator,
+  PARKOUR_TEST_WORLD_ID,
+  PARKOUR_TEST_WORLD_GENERATOR_ID,
+  PARKOUR_TEST_WORLD_GROUND_Y,
+} from "./parkour-test-world";
+export {
+  PARKOUR_COURSE_START_X,
+  PARKOUR_APPROACH_X,
+  parkourCourseLayout,
+  listParkourStations,
+} from "./parkour-course-layout";
+export type {
+  IParkourCourseLayout,
+  TParkourStationId,
+} from "./parkour-course-layout";

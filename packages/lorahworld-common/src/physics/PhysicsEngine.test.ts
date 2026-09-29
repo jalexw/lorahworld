@@ -1,6 +1,9 @@
 import { describe, it, expect } from "bun:test";
 import { PhysicsEngine } from "./PhysicsEngine";
 import type { ClientControlsInput } from "@/ClientControlsInput";
+import { createWorldCollision } from "@/Blocks/block-collision";
+import { createWorldBlock } from "@/Blocks/Block";
+import { getPlayerCollisionBody } from "@/player/character-metrics";
 
 const uid: string = crypto.randomUUID();
 
@@ -181,5 +184,47 @@ describe("PhysicsEngine", () => {
 
     expect(engine.getPosition(uid)).toEqual([5, 10, 15]);
     expect(engine.getVelocity(uid)).toEqual([1, 2, 3]);
+  });
+
+  it("starts every player as the default character's body, and takes theirs", () => {
+    const engine = new PhysicsEngine();
+    const uid: string = crypto.randomUUID();
+    expect(engine.getPlayerCollisionBody(uid)).toBeUndefined();
+    engine.addPlayer(uid, [0, 0, 0], [0, 0, 0]);
+    expect(engine.getPlayerCollisionBody(uid)).toEqual(getPlayerCollisionBody(null));
+
+    const tall = getPlayerCollisionBody({ height: 1.2 });
+    engine.setPlayerCollisionBody(uid, tall);
+    expect(engine.getPlayerCollisionBody(uid)).toEqual(tall);
+    // Nonsense keeps what the player had rather than poisoning the step
+    engine.setPlayerCollisionBody(uid, { radius: Number.NaN, height: -1 });
+    expect(engine.getPlayerCollisionBody(uid)).toEqual(tall);
+  });
+
+  it("collides with the world it is given: a roof stops a jump", () => {
+    const engine = new PhysicsEngine();
+    const uid: string = crypto.randomUUID();
+    const height: number = getPlayerCollisionBody(null).height;
+    engine.setWorldCollision(
+      createWorldCollision([], [createWorldBlock("STONE", [0, 3, 0])], 10),
+    );
+    engine.addPlayer(uid, [0.5, 0, 0.5], [0, 0, 0]);
+    engine.setPlayerInput(uid, makeInput({ jump: true }));
+    let highest = 0;
+    for (let frame = 0; frame < 60; frame++) {
+      engine.step(1 / 60);
+      highest = Math.max(highest, engine.getPosition(uid)[1]);
+    }
+    expect(highest + height).toBeLessThanOrEqual(3 + 1e-9);
+    expect(highest).toBeGreaterThan(0);
+
+    // Without the world it is open sky again
+    engine.setWorldCollision(null);
+    engine.setPlayerState(uid, [0.5, 0, 0.5], [0, 0, 0]);
+    for (let frame = 0; frame < 20; frame++) {
+      engine.step(1 / 60);
+      highest = Math.max(highest, engine.getPosition(uid)[1]);
+    }
+    expect(highest).toBeGreaterThan(1);
   });
 });

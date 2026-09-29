@@ -12,7 +12,7 @@ import {
   SPRINT_STAMINA_DRAIN_PER_SECOND,
 } from "@/Physics";
 import { PLAYER_STAT_BASE_VALUE } from "@/PlayerStats";
-import { createTerrainHeightSampler } from "@/Terrain/TerrainGeometry";
+import { createWorldCollision } from "@/Blocks/block-collision";
 import { DefaultCharacterAppearance } from "@/player";
 import { snapshotPlayerStamina } from "./simulation/player-stamina";
 
@@ -149,9 +149,10 @@ describe("server sprint stamina", () => {
   test("the client predicts the step the sprint runs out on exactly", () => {
     let state: ILorahworldServerGameState = spawn();
     const client = new PhysicsEngine();
-    client.setGroundHeightSampler(
-      createTerrainHeightSampler(
+    client.setWorldCollision(
+      createWorldCollision(
         Object.values(state.terrain.terrains),
+        state.blocks,
         config.chunk_size,
       ),
     );

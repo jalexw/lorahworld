@@ -1,15 +1,19 @@
 // block-collision.ts
 //
-// Integrates voxel blocks into the shared heightfield physics. The physics
-// engine (server simulation and client prediction alike) sees the world as a
-// ground height per (x, z); solid blocks contribute the top of the highest
-// solid block in their lattice column, so a placed block becomes something
-// players stand on and collide with everywhere the ground sampler is used —
-// player movement, mob locomotion, projectile impacts, spawn heights.
+// Integrates voxel blocks into the shared physics, two ways:
 //
-// Non-solid block types (leaves) contribute nothing: bodies pass through
-// them, which keeps the space beneath tree canopies walkable in a
-// heightfield world.
+// - `createWorldCollision`: terrain plus every solid block as a real 3D
+//   cell (see `@/physics/collision`). Player movement — server simulation
+//   and client prediction alike — collides with this, so players walk under
+//   bridges and through tunnels and bump their heads on ceilings.
+// - `createWorldGroundHeightSampler`: the heightfield view of the same
+//   world, a ground height per (x, z) where solid blocks contribute the top
+//   of the highest solid block in their lattice column. Mob locomotion,
+//   projectile impacts and spawn heights use this.
+//
+// Non-solid block types (leaves, decorations, portals) contribute nothing:
+// bodies pass through them, which keeps the space beneath tree canopies
+// walkable.
 
 import {
   DEFAULT_GROUND_HEIGHT,
@@ -24,8 +28,68 @@ import {
   type WorldBlockDefinition,
 } from "./Block";
 import type { IWorldBlockData } from "./WorldBlockData";
+import {
+  createWorldCollisionHeightSampler,
+  type IWorldCollision,
+  type TSolidBlockColumnSampler,
+} from "@/physics/collision/WorldCollision";
 
 type ColumnKey = `${number},${number}`;
+
+function blocksOf(
+  block_data: IWorldBlockData | Iterable<WorldBlockDefinition>,
+): Iterable<WorldBlockDefinition> {
+  return Symbol.iterator in Object(block_data)
+    ? (block_data as Iterable<WorldBlockDefinition>)
+    : Object.values((block_data as IWorldBlockData).blocks);
+}
+
+/**
+ * Index the solid blocks by lattice column: each column's cell y indices,
+ * ascending.
+ */
+export function createSolidBlockColumnSampler(
+  blocks: Iterable<WorldBlockDefinition>,
+): TSolidBlockColumnSampler {
+  const columns = new Map<ColumnKey, number[]>();
+  for (const block of blocks) {
+    if (!getBlockTypeDefinition(block.block_type).solid) {
+      continue;
+    }
+    const [bx, by, bz] = block.position;
+    const key: ColumnKey = `${bx},${bz}`;
+    const cells = columns.get(key);
+    if (cells) {
+      cells.push(by);
+    } else {
+      columns.set(key, [by]);
+    }
+  }
+  for (const cells of columns.values()) {
+    cells.sort((a, b) => a - b);
+  }
+  return function solidBlockCellsInColumn(
+    cell_x: number,
+    cell_z: number,
+  ): readonly number[] | undefined {
+    return columns.get(`${cell_x},${cell_z}`);
+  };
+}
+
+/**
+ * Everything a body collides with in a world: the terrain surface and the
+ * solid blocks as 3D cells.
+ */
+export function createWorldCollision(
+  terrains: Iterable<TerrainDefinition>,
+  block_data: IWorldBlockData | Iterable<WorldBlockDefinition>,
+  bucket_size: number,
+): IWorldCollision {
+  return {
+    sampleTerrainHeight: createTerrainHeightSampler(terrains, bucket_size),
+    solidBlockCellsInColumn: createSolidBlockColumnSampler(blocksOf(block_data)),
+  };
+}
 
 /**
  * Height of the top of the tallest solid block in the lattice column
@@ -36,23 +100,15 @@ export type TBlockColumnTopSampler = (x: number, z: number) => number | null;
 export function createBlockColumnTopSampler(
   blocks: Iterable<WorldBlockDefinition>,
 ): TBlockColumnTopSampler {
-  const column_tops = new Map<ColumnKey, number>();
-  for (const block of blocks) {
-    if (!getBlockTypeDefinition(block.block_type).solid) {
-      continue;
-    }
-    const [bx, by, bz] = block.position;
-    const key: ColumnKey = `${bx},${bz}`;
-    // World height of the top face of cell index `by`
-    const top = blockCellMinCorner(by + 1);
-    const known = column_tops.get(key);
-    if (known === undefined || top > known) {
-      column_tops.set(key, top);
-    }
-  }
+  const solidCellsInColumn = createSolidBlockColumnSampler(blocks);
   return function sampleBlockColumnTop(x: number, z: number): number | null {
-    const key: ColumnKey = `${worldToBlockCellCoordinate(x)},${worldToBlockCellCoordinate(z)}`;
-    return column_tops.get(key) ?? null;
+    const cells = solidCellsInColumn(
+      worldToBlockCellCoordinate(x),
+      worldToBlockCellCoordinate(z),
+    );
+    const top_cell: number | undefined = cells?.[cells.length - 1];
+    // World height of the top face of the highest cell
+    return top_cell === undefined ? null : blockCellMinCorner(top_cell + 1);
   };
 }
 
@@ -67,20 +123,9 @@ export function createWorldGroundHeightSampler(
   block_data: IWorldBlockData | Iterable<WorldBlockDefinition>,
   bucket_size: number,
 ): TGroundHeightSampler {
-  const sampleTerrain = createTerrainHeightSampler(terrains, bucket_size);
-  const blocks: Iterable<WorldBlockDefinition> =
-    Symbol.iterator in Object(block_data)
-      ? (block_data as Iterable<WorldBlockDefinition>)
-      : Object.values((block_data as IWorldBlockData).blocks);
-  const sampleBlockTop = createBlockColumnTopSampler(blocks);
-  return function sampleWorldGroundHeight(x: number, z: number): number {
-    const terrain_height = sampleTerrain(x, z);
-    const block_top = sampleBlockTop(x, z);
-    if (block_top === null) {
-      return terrain_height;
-    }
-    return Math.max(terrain_height, block_top);
-  };
+  return createWorldCollisionHeightSampler(
+    createWorldCollision(terrains, block_data, bucket_size),
+  );
 }
 
 export { DEFAULT_GROUND_HEIGHT };

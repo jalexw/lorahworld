@@ -16,6 +16,10 @@ import {
 } from "./create-player-model-shape";
 import { getCrouchEyeDrop } from "./crouch-pose";
 import type { IPlayerModelShape } from "./IPlayerModelShape";
+import {
+  PLAYER_COLLISION_RADIUS,
+  type IPlayerCollisionBody,
+} from "@/physics/collision/PlayerCollisionBody";
 
 /**
  * The slice of an appearance the body measurements depend on. Callers can
@@ -73,9 +77,9 @@ export function getCharacterStandingHeight(
 }
 
 /**
- * Vertical extent of the body that a block may not be placed into (from the
- * feet to the neck), used by the placement crush check and the portal
- * contact samples.
+ * Vertical extent of the body from the feet to the neck, which the portal
+ * contact samples walk up. (Block placement keeps out of the whole
+ * collision body instead, see `getPlayerCollisionBody`.)
  */
 export function getPlayerBodyHeight(appearance: TMeasuredAppearance): number {
   return scaledHeight(appearance, (shape) => shape.torsoTop.y);
@@ -115,4 +119,18 @@ export function getDeathDropReleaseHeight(
   appearance: TMeasuredAppearance,
 ): number {
   return scaledHeight(appearance, (shape) => shape.torsoBottom.y);
+}
+
+/**
+ * The box this character collides with the world as (see
+ * `PlayerCollisionBody.ts`): as tall as they stand, with the footprint every
+ * character shares so that a one-block hallway fits them all.
+ */
+export function getPlayerCollisionBody(
+  appearance: TMeasuredAppearance,
+): IPlayerCollisionBody {
+  return {
+    radius: PLAYER_COLLISION_RADIUS,
+    height: getCharacterStandingHeight(appearance),
+  };
 }

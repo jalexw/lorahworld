@@ -12,6 +12,7 @@ import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import useUserId from "@/hooks/useActiveUserUid";
 import { applyLocalPlayerSpeedStat } from "@/game/hooks/useSyncLocalPlayerSpeedStat";
 import { applyLocalPlayerFrictionMultiplier } from "@/game/hooks/useSyncLocalPlayerFrictionMultiplier";
+import { applyLocalPlayerCollisionBody } from "@/game/hooks/useSyncLocalPlayerCollisionBody";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 const DEBUG_HANDLE_PLAYER_MOVE_EVENT = false as const satisfies boolean;
@@ -50,10 +51,12 @@ function useHandleOnPlayerMovedEvent(): void {
             playerMoveEvent.position,
             playerMoveEvent.velocity,
           );
-          // addPlayer starts at the neutral speed and friction; pick the
-          // stat and the multiplier back up
+          // addPlayer starts at the neutral speed and friction as the
+          // default character; pick the stat, the multiplier and the
+          // character's collision body back up
           applyLocalPlayerSpeedStat(physicsEngine, uid);
           applyLocalPlayerFrictionMultiplier(physicsEngine, uid);
+          applyLocalPlayerCollisionBody(physicsEngine, uid);
         }
         // Stamina is predicted like the velocity: adopt the server's pool
         // and what was left as of the acknowledged input, then replay

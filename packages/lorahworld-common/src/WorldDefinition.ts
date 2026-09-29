@@ -31,7 +31,8 @@ export function createWorldNameSchema(z: typeof zod) {
  *   near living players on the normal interval, and structures post their
  *   garrisons.
  * - "peaceful": only the passive animals — the world stays free of
- *   damage-dealing mobs, but deer and rabbits still graze in it.
+ *   damage-dealing mobs (bears included), but deer and rabbits still
+ *   graze in it.
  * - "no-mobs": nothing ever spawns at all, animals included — e.g. so e2e
  *   tests and screenshots can exercise other mechanics undisturbed.
  */

@@ -10,6 +10,7 @@ import {
   SphereGeometry,
   type Group,
 } from "three";
+import { DEER_BODY_SCALE } from "@lorahworld/common/Combat";
 import type { MobModelProps } from "./MobModelProps";
 import {
   advanceGaitPhase,
@@ -29,11 +30,16 @@ const EYE_COLOR = "#120d0a";
 
 /**
  * Hip height: the legs hang from here to the ground, their tops sunk into
- * the barrel so they meet its curved underside.
+ * the barrel so they meet its curved underside. The model's measurements
+ * are all in its own units, drawn `DEER_BODY_SCALE` times as big in the
+ * world (the common package scales the deer's hitbox by the same factor).
  */
 const LEG_LENGTH = 0.9;
-/** World units travelled per full cycle of the trot. */
-const STRIDE_LENGTH = 1.6;
+/**
+ * World units travelled per full cycle of the trot: the model's own stride,
+ * lengthened with its drawn size so the hooves keep pace with the ground.
+ */
+const STRIDE_LENGTH = 1.6 * DEER_BODY_SCALE;
 /** Speed at which the legs swing through their full arc. */
 const FULL_STRIDE_SPEED = 4;
 /** How far a leg swings forward and back at a full stride (radians). */
@@ -100,7 +106,7 @@ function Antler({ side }: { side: 1 | -1 }): ReactElement {
  * white tail. It trots with its speed (diagonal legs in step) and, standing
  * still, bows its neck to graze — lifting its head now and then to look
  * around. Sits on the ground with its origin between its hooves, facing +z
- * (the server's mob position convention).
+ * (the server's mob position convention), scaled up by `DEER_BODY_SCALE`.
  */
 export default function DeerModel({
   bodyMaterialRef,
@@ -140,7 +146,7 @@ export default function DeerModel({
   });
 
   return (
-    <group>
+    <group scale={DEER_BODY_SCALE}>
       {LEGS.map((leg, index) => (
         <DeerLeg key={index} leg={leg} legRef={legRefs[index]!} />
       ))}

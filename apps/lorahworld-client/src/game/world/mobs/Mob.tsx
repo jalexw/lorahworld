@@ -38,6 +38,8 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
   const mob_type_id = useMobsStore(
     (state) => state.mobs[mob_id]?.mob_type_id,
   );
+  // Nor does its variant (the coat it spawned in)
+  const variant_id = useMobsStore((state) => state.mobs[mob_id]?.variant_id);
   const health = useMobsStore((state) => state.mobs[mob_id]?.health);
   const max_health = useMobsStore(
     (state) => state.mobs[mob_id]?.max_health,
@@ -112,7 +114,11 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
 
   return (
     <group ref={groupRef}>
-      <Model bodyMaterialRef={bodyMaterialRef} movementRef={mobRef} />
+      <Model
+        bodyMaterialRef={bodyMaterialRef}
+        movementRef={mobRef}
+        variant_id={variant_id}
+      />
       <MobHealthBarIfKnown
         health={health}
         max_health={max_health}

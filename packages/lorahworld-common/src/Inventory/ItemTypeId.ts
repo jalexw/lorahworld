@@ -24,7 +24,7 @@
  * and shoes every character starts in, dyed their default colours, the
  * leather tunic, and the straw and wizard's hats — and the sword
  * (grouped in `weapon-item-types.ts`) — and meat, the food the world's
- * animals (deer, rabbits) drop when hunted.
+ * animals (deer, rabbits, bears) drop when hunted.
  */
 export const itemTypeIds = [
   "tree_stick",

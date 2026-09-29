@@ -46,6 +46,9 @@ export const useMobsStore = create<MobsStore>()(
             [event.mob_id]: {
               mob_id: event.mob_id,
               mob_type_id: event.mob_type_id,
+              ...(event.variant_id !== undefined
+                ? { variant_id: event.variant_id }
+                : {}),
               position: event.position,
               velocity: event.velocity,
               health: event.health,

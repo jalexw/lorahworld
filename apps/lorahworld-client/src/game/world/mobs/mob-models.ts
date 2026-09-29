@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { MobTypeId } from "@lorahworld/common/Combat";
+import { DEER_BODY_SCALE, type MobTypeId } from "@lorahworld/common/Combat";
 import type { MobModelProps } from "./MobModelProps";
 import SlimeModel from "./SlimeModel";
 import ImpModel from "./ImpModel";
@@ -7,6 +7,7 @@ import GoblinModel, { GOBLIN_HEALTH_BAR_HEIGHT } from "./GoblinModel";
 import EvilWizardModel, { EVIL_WIZARD_HEALTH_BAR_HEIGHT } from "./EvilWizardModel";
 import DeerModel from "./DeerModel";
 import RabbitModel from "./RabbitModel";
+import BearModel, { BEAR_HEALTH_BAR_HEIGHT } from "./BearModel";
 
 /** How a mob type is drawn, and how tall the thing drawn is. */
 export interface MobModelRegistryEntry {
@@ -29,9 +30,11 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
     Model: EvilWizardModel,
     health_bar_height: EVIL_WIZARD_HEALTH_BAR_HEIGHT,
   },
-  // The animals: clear of the deer's antler tips and the rabbit's ears
-  deer: { Model: DeerModel, health_bar_height: 2.1 },
+  // The animals: clear of the deer's antler tips (at its drawn size), the
+  // rabbit's ears and the bear's hump
+  deer: { Model: DeerModel, health_bar_height: 2.1 * DEER_BODY_SCALE },
   rabbit: { Model: RabbitModel, health_bar_height: 0.85 },
+  bear: { Model: BearModel, health_bar_height: BEAR_HEALTH_BAR_HEIGHT },
 };
 
 export function getMobModel(mob_type_id: MobTypeId): MobModelRegistryEntry {

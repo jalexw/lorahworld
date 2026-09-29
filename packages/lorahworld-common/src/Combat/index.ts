@@ -49,11 +49,32 @@ export type {
   MobTemperament,
   MobSpawnLight,
   IMobRangedAttack,
+  IMobVariantDefinition,
 } from "./MobType";
 export {
   DEER_MEAT_DROP_RANGE,
+  DEER_BODY_SCALE,
   RABBIT_MEAT_DROP_CHANCE,
+  RABBIT_VARIANTS,
 } from "./animal-mob-types";
+export type { RabbitVariantId } from "./animal-mob-types";
+export {
+  BEAR_MAX_PER_WORLD,
+  BEAR_MEAT_DROP_RANGE,
+  BEAR_VARIANTS,
+} from "./bear-mob-type";
+export type { BearVariantId } from "./bear-mob-type";
+export {
+  MOB_VARIANT_ID_PATTERN,
+  createMobVariantIdSchema,
+  listMobVariants,
+  getDefaultMobVariant,
+  resolveMobVariant,
+  rollMobVariantId,
+  getMobVariantShare,
+} from "./mob-variants";
+export { pickWeighted, getWeightedShare } from "./weighted-pick";
+export type { IWeighted } from "./weighted-pick";
 export {
   MOB_POPULATION_CAPS,
   MOB_SPAWNING_TEMPERAMENTS,
@@ -64,6 +85,8 @@ export {
   getMobSpawnShare,
   pickWeightedMobType,
   countMobsByTemperament,
+  countMobsOfType,
+  hasMobPopulationRoom,
 } from "./mob-spawn-pool";
 
 export { GOBLIN_APPEARANCE } from "./goblin-appearance";

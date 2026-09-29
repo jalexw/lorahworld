@@ -15,6 +15,7 @@ import {
   formatSpeed,
 } from "./stat-formatting";
 import { describeMobLoot } from "./mob-loot-wiki-stats";
+import { describeMobVariants } from "./mob-variant-wiki-stats";
 
 /**
  * How often a mob type is picked when the world spawns something in its
@@ -56,10 +57,14 @@ export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
     };
   }
   const light: string = MOB_SPAWN_LIGHT_LABELS[definition.spawns_in].toLowerCase();
+  const cap: string =
+    typeof definition.max_per_world === "number"
+      ? `; never more than ${definition.max_per_world} in a world at once`
+      : "";
   return {
     label: "Spawn share",
     value: `${formatNumber(mobSpawnShare(definition) * 100, 0)}%`,
-    hint: `Of the mobs that spawn ${light} (spawn weight ${definition.spawn_weight})`,
+    hint: `Of the mobs that spawn ${light} (spawn weight ${definition.spawn_weight})${cap}`,
   };
 }
 
@@ -111,6 +116,7 @@ function describePassiveMob(definition: MobTypeDefinition): WikiStat[] {
 /** The stats the wiki shows for a mob type, straight from the registry. */
 export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
   const loot: WikiStat | null = describeMobLoot(definition);
+  const variants: WikiStat | null = describeMobVariants(definition);
   return [
     { label: "Health", value: String(definition.max_health) },
     ...(definition.temperament === "passive"
@@ -133,6 +139,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
       ? [{ label: "Comes out", value: MOB_SPAWN_LIGHT_LABELS[definition.spawns_in] }]
       : []),
     describeMobSpawn(definition),
+    ...(variants ? [variants] : []),
     ...(loot ? [loot] : []),
   ];
 }

@@ -8,6 +8,7 @@ import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import type { MobTypeId } from "@/Combat/MobType";
 import { getMobTypeDefinition } from "@/Combat/MobType";
+import { countMobsByTemperament } from "@/Combat/mob-spawn-pool";
 import {
   MAX_HOSTILE_MOBS_PER_WORLD,
   MAX_PASSIVE_MOBS_PER_WORLD,
@@ -101,12 +102,17 @@ describe("Spawning by the light", () => {
     expect(isValidGameState(state)).toBeTrue();
   });
 
-  test("only animals spawn by day, up to their own cap", () => {
+  test("by day the animals spawn up to their own cap, and nothing of the dark does", () => {
     const { builder, state } = worldWithPlayersAt([0, 0, 0]);
     builder.setDaylightCycle(NOON_PHASE);
-    runSpawnAttempts(builder, state, MAX_PASSIVE_MOBS_PER_WORLD + 4);
-    expect(Object.keys(state.mobs)).toHaveLength(MAX_PASSIVE_MOBS_PER_WORLD);
-    expect(temperamentsOf(state)).toEqual(new Set(["passive"]));
+    // Enough attempts that the odd bear roll cannot starve the animals
+    runSpawnAttempts(builder, state, MAX_PASSIVE_MOBS_PER_WORLD * 10);
+    const mobs = Object.values(state.mobs);
+    expect(countMobsByTemperament(mobs).passive).toBe(MAX_PASSIVE_MOBS_PER_WORLD);
+    for (const mob of mobs) {
+      // The only hostile thing out by day is a bear (see Bears.test.ts)
+      expect(getMobTypeDefinition(mob.mob_type_id).spawns_in).toBe("daylight");
+    }
     expect(isValidGameState(state)).toBeTrue();
   });
 
@@ -125,8 +131,12 @@ describe("Spawning by the light", () => {
       state.mobs[slime.mob_id] = slime;
     }
     builder.setDaylightCycle(NOON_PHASE);
-    runSpawnAttempts(builder, state, 1);
-    expect(Object.keys(state.mobs)).toHaveLength(MAX_HOSTILE_MOBS_PER_WORLD + 1);
+    // A roll landing on the bear finds no hostile room and spawns nothing,
+    // so give the animals a few rolls
+    runSpawnAttempts(builder, state, 12);
+    const counts = countMobsByTemperament(Object.values(state.mobs));
+    expect(counts.passive).toBeGreaterThan(0);
+    expect(counts.hostile).toBe(MAX_HOSTILE_MOBS_PER_WORLD);
   });
 
   test("the game loop's clock is stamped onto the state, normalized into [0, 1)", () => {

@@ -6,10 +6,12 @@
 // the same odds the simulation rolls.
 //
 // A spawn attempt reads how dark the world is (`isWorldDark`, see
-// `@/Atmosphere/world-light`) into a spawn light, draws from the types that
-// come out in that light — the monsters at night, the animals by day — and
-// skips any type whose temperament the world's mob spawning setting keeps
-// out, or that is already at its population cap.
+// `@/Atmosphere/world-light`) into a spawn light and rolls among the types
+// that come out in that light — the monsters at night, the animals (and
+// the odd bear) by day — less any whose temperament the world's mob
+// spawning setting keeps out. A roll landing on a type with no population
+// room left (its temperament's cap, or its own `max_per_world`) spawns
+// nothing that time, so a rare type stays rare however full the rest is.
 
 import {
   getMobTypeDefinition,
@@ -24,6 +26,7 @@ import {
   MAX_PASSIVE_MOBS_PER_WORLD,
 } from "./combat-constants";
 import type { MobSpawningSetting } from "@/WorldDefinition";
+import { getWeightedShare, pickWeighted } from "./weighted-pick";
 
 /**
  * Which temperaments each per-world mob spawning setting lets in:
@@ -83,14 +86,7 @@ export function listAmbientSpawnPool(
  * that never spawns at random).
  */
 export function getMobSpawnShare(definition: MobTypeDefinition): number {
-  if (definition.spawn_weight <= 0) {
-    return 0;
-  }
-  const totalWeight: number = listAmbientSpawnPool(definition.spawns_in).reduce(
-    (sum, candidate) => sum + candidate.spawn_weight,
-    0,
-  );
-  return totalWeight > 0 ? definition.spawn_weight / totalWeight : 0;
+  return getWeightedShare(definition, listAmbientSpawnPool(definition.spawns_in));
 }
 
 /**
@@ -102,27 +98,7 @@ export function pickWeightedMobType(
   candidates: readonly MobTypeDefinition[],
   roll: () => number = Math.random,
 ): MobTypeDefinition | null {
-  const totalWeight: number = candidates.reduce(
-    (sum, definition) => sum + Math.max(0, definition.spawn_weight),
-    0,
-  );
-  if (totalWeight <= 0) {
-    return null;
-  }
-  let remaining: number = roll() * totalWeight;
-  let lastWeighted: MobTypeDefinition | null = null;
-  for (const definition of candidates) {
-    if (definition.spawn_weight <= 0) {
-      continue;
-    }
-    lastWeighted = definition;
-    remaining -= definition.spawn_weight;
-    if (remaining < 0) {
-      return definition;
-    }
-  }
-  // Floating point left a sliver: the last weighted candidate takes it
-  return lastWeighted;
+  return pickWeighted(candidates, roll);
 }
 
 /** How many of the given mobs there are of each temperament. */
@@ -134,4 +110,37 @@ export function countMobsByTemperament(
     counts[getMobTypeDefinition(mob.mob_type_id).temperament] += 1;
   }
   return counts;
+}
+
+/** How many of the given mobs are of this type. */
+export function countMobsOfType(
+  mobs: Iterable<{ mob_type_id: MobTypeId }>,
+  mob_type_id: MobTypeId,
+): number {
+  let count: number = 0;
+  for (const mob of mobs) {
+    if (mob.mob_type_id === mob_type_id) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * Whether a world holding these mobs has room for one more of this type:
+ * below its temperament's population cap and, for a type with a
+ * `max_per_world`, below that too.
+ */
+export function hasMobPopulationRoom(
+  definition: MobTypeDefinition,
+  mobs: readonly { mob_type_id: MobTypeId }[],
+): boolean {
+  const temperamentCount: number = countMobsByTemperament(mobs)[definition.temperament];
+  if (temperamentCount >= MOB_POPULATION_CAPS[definition.temperament]) {
+    return false;
+  }
+  return (
+    typeof definition.max_per_world !== "number" ||
+    countMobsOfType(mobs, definition.mob_type_id) < definition.max_per_world
+  );
 }

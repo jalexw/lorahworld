@@ -3,8 +3,8 @@
 // Test helper for the parkour suites: a player body on the parkour test
 // world's course, stepped through the same `stepPlayerMovement` the server
 // simulates with, that checks after every step — independently of the
-// collision code under test — that the body overlaps no solid block and
-// never sinks below the ground.
+// collision code under test — that the body (standing or crouched, as the
+// step ran) overlaps no solid block and never sinks below the ground.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { createWorldCollision } from "@/Blocks/block-collision";
@@ -26,7 +26,12 @@ import {
   stepPlayerMovement,
   type IPlayerMovementStepState,
 } from "@/physics";
-import type { IPlayerCollisionBody, IWorldCollision } from "@/physics/collision";
+import {
+  playerCollisionBox,
+  type ICollisionBox,
+  type IPlayerCollisionBody,
+  type IWorldCollision,
+} from "@/physics/collision";
 import { getPlayerCollisionBody } from "@/player/character-metrics";
 
 type TVector3 = [number, number, number];
@@ -86,7 +91,7 @@ export function parkourInput(
 /** How far (the smallest axis overlap) a body box pokes into a block cell. */
 function overlapDepth(
   position: TVector3,
-  body: IPlayerCollisionBody,
+  body: ICollisionBox,
   cell: BlockCellPosition,
 ): number {
   const [x, y, z] = position;
@@ -103,6 +108,8 @@ export interface IParkourRunner {
   readonly body: IPlayerCollisionBody;
   position(): TVector3;
   velocity(): TVector3;
+  /** Whether the latest step ran crouched (held, or held down). */
+  crouching(): boolean;
   /** Every step on which the body passed into a block or the ground. */
   readonly violations: string[];
   /** The highest the feet have been. */
@@ -136,19 +143,27 @@ export function createParkourRunner(
     stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
   };
   let steps = 0;
+  let crouching = false;
   const runner: IParkourRunner = {
     body,
     violations: [],
     maxFeetY: start[1],
     position: () => [...state.position],
     velocity: () => [...state.velocity],
+    crouching: () => crouching,
     step(input) {
-      const { sprinting: _sprinting, ...next } = stepPlayerMovement(
-        input,
-        state,
-        { world: collision, body, maxStamina: SPRINT_STAMINA_BASE_MAX },
-      );
+      const {
+        sprinting: _sprinting,
+        crouching: crouched,
+        ...next
+      } = stepPlayerMovement(input, state, {
+        world: collision,
+        body,
+        maxStamina: SPRINT_STAMINA_BASE_MAX,
+      });
       state = next;
+      crouching = crouched;
+      const box: ICollisionBox = playerCollisionBox(body, crouching);
       steps++;
       (runner as { maxFeetY: number }).maxFeetY = Math.max(
         runner.maxFeetY,
@@ -158,7 +173,7 @@ export function createParkourRunner(
         runner.violations.push(`step ${steps}: below the ground at ${state.position}`);
       }
       for (const cell of cells) {
-        const depth: number = overlapDepth(state.position, body, cell);
+        const depth: number = overlapDepth(state.position, box, cell);
         if (depth > PARKOUR_OVERLAP_TOLERANCE) {
           runner.violations.push(
             `step ${steps}: ${depth.toFixed(4)} into block ${cell} at ${state.position}`,

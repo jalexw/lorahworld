@@ -39,6 +39,9 @@ export interface IPhysicsEngine {
   // Whether the latest step ran as a sprint: the input asked for one and
   // the player had the stamina to pay for it.
   isPlayerSprinting(uid: string): boolean;
+  // Whether the latest step ran crouched: the input asked for it, or the
+  // player is under a ceiling too low for them to stand up in.
+  isPlayerCrouching(uid: string): boolean;
 
   // Prediction (client-style: buffer inputs with sequence numbers)
   bufferInput(uid: string, input: ClientControlsInput): void;

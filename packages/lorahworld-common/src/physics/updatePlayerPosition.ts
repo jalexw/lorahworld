@@ -24,11 +24,14 @@ import {
   type TWorldCollisionSource,
 } from "./collision/WorldCollision";
 import {
+  playerCollisionBox,
   sanitizePlayerCollisionBody,
+  type ICollisionBox,
   type IPlayerCollisionBody,
 } from "./collision/PlayerCollisionBody";
 import { bodySupportHeight } from "./collision/body-contacts";
 import { stepBodyPosition } from "./collision/step-body-position";
+import { resolvePlayerCrouch } from "./collision/player-crouch";
 
 /**
  * The body a player collides as when the caller names none: the default
@@ -71,10 +74,13 @@ function resolveCameraYaw(inputs: ClientControlsInput | null): number {
 /**
  * Advance a player by one fixed physics step (see `PlayerMovementTuning.ts`
  * for the model and its numbers). The player moves as a body — a box of
- * `body.radius` either side and `body.height` tall standing on `position` —
- * through `world`: its terrain and solid blocks (a bare ground height
- * sampler counts as terrain; none at all is flat ground). See
- * `collision/` for how the body meets the world.
+ * `body.radius` either side and `body.height` tall standing on `position`,
+ * `body.crouch_height` while crouching — through `world`: its terrain and
+ * solid blocks (a bare ground height sampler counts as terrain; none at all
+ * is flat ground). A player crouches while holding crouch or while their
+ * standing body does not fit where they are (see
+ * `collision/player-crouch.ts`). See `collision/` for how the body meets
+ * the world.
  */
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
@@ -115,6 +121,19 @@ function updatePlayerPosition(
   const [x, y, z] = position;
   let [vx, vy, vz] = velocity;
 
+  // Crouched by the key, or held down by a ceiling too low to stand under;
+  // either way the body is the crouched box and creeps at crouching speed
+  const crouching: boolean = resolvePlayerCrouch(
+    collision,
+    position,
+    playerBody,
+    !!inputs?.crouch,
+  );
+  const box: ICollisionBox = playerCollisionBox(playerBody, crouching);
+  if (crouching && inputs && !inputs.crouch) {
+    inputs = { ...inputs, crouch: true };
+  }
+
   const wish = movementWishDirection(inputs, resolveCameraYaw(inputs));
   const sprinting: boolean = isSprintingInput(inputs);
   const targetSpeed: number = movementTargetSpeed(
@@ -122,13 +141,7 @@ function updatePlayerPosition(
     movementSpeedMultiplier,
   );
 
-  const groundY: number = bodySupportHeight(
-    collision,
-    x,
-    z,
-    y,
-    playerBody.radius,
-  );
+  const groundY: number = bodySupportHeight(collision, x, z, y, box.radius);
   const onGround: boolean = y <= groundY + ON_GROUND_EPSILON;
 
   // Jump if on the ground; a sprint-jump also throws the player forward
@@ -168,7 +181,7 @@ function updatePlayerPosition(
 
   return stepBodyPosition(
     collision,
-    playerBody,
+    box,
     [x, y, z],
     [vx, vy, vz],
     DELTA_TIME,

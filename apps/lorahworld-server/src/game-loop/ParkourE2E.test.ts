@@ -46,12 +46,18 @@ function substepsAt(tick: number): number {
   return Math.round((tick + 1) * perTick) - Math.round(tick * perTick);
 }
 
-/** How deep the body pokes into the nearest solid block of the world. */
+/**
+ * How deep the body — crouched or standing, as the server simulated it —
+ * pokes into the nearest solid block of the world.
+ */
 function deepestBlockOverlap(
   harness: ITestWorldHarness,
   body: IPlayerCollisionBody,
 ): number {
   const [x, y, z] = harness.position();
+  const height: number = harness.state.player_positions[harness.uid]!.crouching
+    ? body.crouch_height
+    : body.height;
   let deepest = 0;
   for (const block of Object.values(harness.state.blocks.blocks)) {
     const [bx, by, bz] = block.position;
@@ -61,7 +67,7 @@ function deepestBlockOverlap(
       deepest,
       Math.min(
         along(x - body.radius, x + body.radius, bx),
-        along(y, y + body.height, by),
+        along(y, y + height, by),
         along(z - body.radius, z + body.radius, bz),
       ),
     );
@@ -77,6 +83,10 @@ interface IParkourSession {
   deepestOverlap: number;
   /** Largest gap between an acknowledged server position and the prediction. */
   worstMisprediction: number;
+  /** Acknowledged steps on which the client predicted the wrong crouch. */
+  crouchMispredictions: number;
+  /** The server's crouch after each tick. */
+  crouchHistory: boolean[];
   /**
    * Hold an input for up to `ticks` server ticks (a fixed step's input at a
    * time), stopping early once `until` holds.
@@ -109,12 +119,15 @@ function startParkour(
   client.setPlayerCollisionBody(harness.uid, body);
   let sequence = 0;
   const predicted = new Map<number, TVector3>();
+  const predictedCrouch = new Map<number, boolean>();
   const session: IParkourSession = {
     harness,
     body,
     client,
     deepestOverlap: 0,
     worstMisprediction: 0,
+    crouchMispredictions: 0,
+    crouchHistory: [],
     hold(overrides, ticks, until) {
       for (let tick = 0; tick < ticks && !until?.(); tick++) {
         // The client collides with whatever the server has streamed so far
@@ -131,6 +144,10 @@ function startParkour(
           client.bufferInput(harness.uid, input);
           client.step(PHYSICS_FIXED_TIMESTEP);
           predicted.set(input.sequence, client.getPosition(harness.uid));
+          predictedCrouch.set(
+            input.sequence,
+            client.isPlayerCrouching(harness.uid),
+          );
           inputs.push(input);
         }
         harness.runTick(inputs);
@@ -138,8 +155,15 @@ function startParkour(
           session.deepestOverlap,
           deepestBlockOverlap(harness, body),
         );
-        const acked =
-          harness.state.player_positions[harness.uid]!.last_input_sequence;
+        const movement = harness.state.player_positions[harness.uid]!;
+        session.crouchHistory.push(movement.crouching ?? false);
+        const acked = movement.last_input_sequence;
+        if (
+          acked !== undefined &&
+          predictedCrouch.get(acked) !== (movement.crouching ?? false)
+        ) {
+          session.crouchMispredictions++;
+        }
         const prediction =
           acked === undefined ? undefined : predicted.get(acked);
         if (prediction) {
@@ -222,5 +246,32 @@ describe("parkour test world e2e", () => {
     // The client predicted the same stop at the mouth: its body is the
     // character's, not the default one's
     expect(tall.worstMisprediction).toBeLessThan(1e-9);
+  });
+
+  test("a character too tall for the tunnel crouches through it, and the roof keeps it down after it lets go", () => {
+    const { tunnel } = course;
+    const session = startParkour(tunnel.start, {
+      ...DefaultCharacterAppearance,
+      height: 1.1,
+    });
+    expect(session.body.height).toBeGreaterThan(tunnel.ceiling_y);
+    expect(session.body.crouch_height).toBeLessThan(tunnel.ceiling_y);
+    const x = (): number => session.harness.position()[0];
+    // Crouch-walk in...
+    session.hold({ crouch: true }, seconds(5), () => x() > tunnel.min_x + 2);
+    expect(x()).toBeGreaterThan(tunnel.min_x + 2);
+    // ...then let go of crouch and stand still: still crouched
+    session.crouchHistory.length = 0;
+    session.hold({ moveRight: false }, seconds(1));
+    expect(session.crouchHistory.every((crouching) => crouching)).toBe(true);
+    // Walk on without crouch: crouched all the way out, upright after
+    session.hold({}, seconds(8), () => x() - session.body.radius > tunnel.max_x + 0.5);
+    expect(x() - session.body.radius).toBeGreaterThan(tunnel.max_x);
+    session.hold({}, 2);
+    expect(session.harness.state.player_positions[session.harness.uid]!.crouching).toBe(false);
+
+    expect(session.deepestOverlap).toBeLessThan(1e-4);
+    expect(session.worstMisprediction).toBeLessThan(1e-9);
+    expect(session.crouchMispredictions).toBe(0);
   });
 });

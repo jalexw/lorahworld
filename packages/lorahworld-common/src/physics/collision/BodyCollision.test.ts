@@ -12,13 +12,18 @@ import {
   bodySupportHeight,
   isBodyObstructed,
   overlappedBlockCells,
+  resolvePlayerCrouch,
   sweepBodyAlongAxis,
   type IPlayerCollisionBody,
   type IWorldCollision,
 } from "./index";
 import { parkourInput } from "@/tests/parkour-runner";
 
-const BODY: IPlayerCollisionBody = { radius: PLAYER_COLLISION_RADIUS, height: 2.9 };
+const BODY: IPlayerCollisionBody = {
+  radius: PLAYER_COLLISION_RADIUS,
+  height: 2.9,
+  crouch_height: 2.6,
+};
 const r = PLAYER_COLLISION_RADIUS;
 
 const GROUND: TerrainDefinition = {
@@ -179,5 +184,46 @@ describe("a body caught inside blocks", () => {
     expect(bodyClearHeight(stacked, 0.5, 0.5, 0, BODY)).toBe(5);
     // Room enough underneath: stays on the floor
     expect(bodyClearHeight(worldOf([[0, 3, 0]]), 0.5, 0.5, 0, BODY)).toBe(0);
+  });
+});
+
+describe("crouching under a ceiling", () => {
+  // Ground at -0.7 under a block spanning [2, 3): 2.7 of headroom, over the
+  // crouched body (2.6) but under the standing one (2.9)
+  const roofed = createWorldCollision(
+    [{ ...GROUND, origin: [-100, -0.7, -100] }],
+    [createWorldBlock("STONE", [0, 2, 0])],
+    10,
+  );
+
+  test("holding crouch always crouches", () => {
+    expect(resolvePlayerCrouch(FLAT_WORLD_COLLISION, [0.5, 0, 0.5], BODY, true)).toBe(true);
+  });
+
+  test("in the open, letting go of crouch stands up", () => {
+    expect(resolvePlayerCrouch(FLAT_WORLD_COLLISION, [0.5, 0, 0.5], BODY, false)).toBe(false);
+  });
+
+  test("under a ceiling lower than the body stands, letting go keeps it crouched", () => {
+    expect(resolvePlayerCrouch(roofed, [0.5, -0.7, 0.5], BODY, false)).toBe(true);
+    // Just clear of the roof's column, the body stands again
+    expect(resolvePlayerCrouch(roofed, [1 + r + 0.01, -0.7, 0.5], BODY, false)).toBe(false);
+  });
+
+  test("a crouched body moves as the shorter box: under the roof, never into it", () => {
+    let position: [number, number, number] = [-1, -0.7, 0.5];
+    let velocity: [number, number, number] = [0, 0, 0];
+    const creepEast = parkourInput({ crouch: true });
+    for (let step = 0; step < 120; step++) {
+      [position, velocity] = updatePlayerPosition(creepEast, position, velocity, roofed, 1, {}, BODY);
+    }
+    expect(position[0]).toBeGreaterThan(1.5); // passed under it
+    // Standing up, the same walk stops at the roof's edge
+    position = [-1, -0.7, 0.5];
+    velocity = [0, 0, 0];
+    for (let step = 0; step < 120; step++) {
+      [position, velocity] = updatePlayerPosition(parkourInput(), position, velocity, roofed, 1, {}, BODY);
+    }
+    expect(position[0] + r).toBeCloseTo(0 - CONTACT_SKIN, 6);
   });
 });

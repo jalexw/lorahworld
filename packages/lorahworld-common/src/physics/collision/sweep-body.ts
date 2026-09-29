@@ -16,7 +16,7 @@ import {
   worldToBlockCellCoordinate,
 } from "@/Blocks/Block";
 import type { IWorldCollision } from "./WorldCollision";
-import type { IPlayerCollisionBody } from "./PlayerCollisionBody";
+import type { ICollisionBox } from "./PlayerCollisionBody";
 import { FOOTPRINT_INSET } from "./body-footprint";
 import {
   isBodyObstructed,
@@ -50,7 +50,7 @@ export interface IBodyAxisSweep {
 
 export interface IBodySweepContext {
   collision: IWorldCollision;
-  body: IPlayerCollisionBody;
+  body: ICollisionBox;
   feet_y: number;
   overlapped: TOverlappedBlockCells;
 }

@@ -42,6 +42,7 @@ export {
 export {
   stepPlayerMovement,
   sprintGatedInput,
+  crouchGatedInput,
   type IPlayerMovementStepState,
   type IPlayerMovementStepOpts,
   type IPlayerMovementStepResult,

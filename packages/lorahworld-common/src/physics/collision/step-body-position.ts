@@ -7,7 +7,7 @@
 
 import { MAX_STEP_DOWN_HEIGHT } from "../PlayerMovementTuning";
 import type { IWorldCollision } from "./WorldCollision";
-import type { IPlayerCollisionBody } from "./PlayerCollisionBody";
+import type { ICollisionBox } from "./PlayerCollisionBody";
 import {
   bodyCeilingHeight,
   bodySupportHeight,
@@ -26,7 +26,7 @@ export interface IBodyStepFooting {
 
 export function stepBodyPosition(
   collision: IWorldCollision,
-  body: IPlayerCollisionBody,
+  body: ICollisionBox,
   position: readonly [number, number, number],
   velocity: readonly [number, number, number],
   delta_time: number,

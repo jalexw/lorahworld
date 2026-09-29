@@ -38,6 +38,11 @@ export interface PlayerPhysicsState {
   /** Whether the latest step ran as a sprint (the input asked, stamina paid). */
   sprinting: boolean;
   /**
+   * Whether the latest step ran crouched: the input asked, or a ceiling too
+   * low to stand under held the player down.
+   */
+  crouching: boolean;
+  /**
    * What is still shown of the last reconciliation's correction: added to
    * the rendered position and bled away over the following steps so a small
    * misprediction glides away instead of popping.
@@ -65,6 +70,7 @@ export function createPlayerPhysicsState(
     stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
     maxStamina: SPRINT_STAMINA_BASE_MAX,
     sprinting: false,
+    crouching: false,
     correction: [0, 0, 0],
   };
 }
@@ -99,4 +105,5 @@ export function advancePlayerPhysicsState(
   player.velocity = step.velocity;
   player.stamina = step.stamina;
   player.sprinting = step.sprinting;
+  player.crouching = step.crouching;
 }

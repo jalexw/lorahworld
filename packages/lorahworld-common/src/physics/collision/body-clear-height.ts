@@ -14,7 +14,7 @@ import {
   type BlockCellKey,
 } from "@/Blocks/Block";
 import type { IWorldCollision } from "./WorldCollision";
-import type { IPlayerCollisionBody } from "./PlayerCollisionBody";
+import type { ICollisionBox } from "./PlayerCollisionBody";
 import { bodySupportHeight, overlappedBlockCells } from "./body-contacts";
 
 /** Every lift climbs at least one cell, so this bounds any stack. */
@@ -29,7 +29,7 @@ export function bodyClearHeight(
   x: number,
   z: number,
   feet_y: number,
-  body: IPlayerCollisionBody,
+  body: ICollisionBox,
 ): number {
   let y: number = Math.max(
     feet_y,

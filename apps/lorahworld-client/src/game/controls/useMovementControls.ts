@@ -88,12 +88,20 @@ export function useMovementControls() {
         cameraYaw: useCameraOrientationStore.getState().yaw,
       };
 
-      // The character this client controls animates from its own input rather
-      // than waiting for the server to echo the crouch back
-      useLocalPlayerCrouchStore.getState().setCrouching(Crouch);
-
       // Send to server (this also runs the prediction's fixed steps)
       sendMovement(inputs, deltaTime);
+
+      // The character this client controls animates from its own input rather
+      // than waiting for the server to echo the crouch back — and stays down
+      // for as long as the prediction does: under a ceiling too low to stand
+      // up in, letting go of crouch keeps the player crouched
+      useLocalPlayerCrouchStore
+        .getState()
+        .setCrouching(
+          Crouch ||
+            (physicsEngine.hasPlayer(uid) &&
+              physicsEngine.isPlayerCrouching(uid)),
+        );
 
       // ...and runs for as long as the predicted sprint does: holding Shift
       // only sprints while there is stamina to pay for it

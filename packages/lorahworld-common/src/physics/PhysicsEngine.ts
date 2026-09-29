@@ -143,6 +143,10 @@ export class PhysicsEngine implements IPhysicsEngine {
     return this.players.get(id)?.sprinting ?? false;
   }
 
+  isPlayerCrouching(id: string): boolean {
+    return this.players.get(id)?.crouching ?? false;
+  }
+
   bufferInput(id: string, input: ClientControlsInput): void {
     const player = this.players.get(id);
     if (!player) return;

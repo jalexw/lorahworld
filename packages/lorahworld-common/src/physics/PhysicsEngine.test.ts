@@ -197,7 +197,11 @@ describe("PhysicsEngine", () => {
     engine.setPlayerCollisionBody(uid, tall);
     expect(engine.getPlayerCollisionBody(uid)).toEqual(tall);
     // Nonsense keeps what the player had rather than poisoning the step
-    engine.setPlayerCollisionBody(uid, { radius: Number.NaN, height: -1 });
+    engine.setPlayerCollisionBody(uid, {
+      radius: Number.NaN,
+      height: -1,
+      crouch_height: Number.POSITIVE_INFINITY,
+    });
     expect(engine.getPlayerCollisionBody(uid)).toEqual(tall);
   });
 

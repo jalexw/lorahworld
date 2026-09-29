@@ -9,7 +9,9 @@ export {
 } from "./WorldCollision";
 export {
   PLAYER_COLLISION_RADIUS,
+  playerCollisionBox,
   sanitizePlayerCollisionBody,
+  type ICollisionBox,
   type IPlayerCollisionBody,
 } from "./PlayerCollisionBody";
 export {
@@ -43,3 +45,4 @@ export {
   type IBodyStepFooting,
 } from "./step-body-position";
 export { bodyClearHeight } from "./body-clear-height";
+export { resolvePlayerCrouch } from "./player-crouch";

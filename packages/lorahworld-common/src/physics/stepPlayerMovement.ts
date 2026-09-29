@@ -1,21 +1,31 @@
 // stepPlayerMovement.ts
 //
-// One fixed physics step of a player's movement *with* its stamina: decide
-// whether the held sprint can be paid for, run `updatePlayerPosition` with
-// the sprint dropped if it cannot, and advance the stamina. The server's
-// simulation and client prediction both step through here, so a sprint runs
-// out on the same step on both sides.
+// One fixed physics step of a player's movement *with* its stamina and its
+// crouch: decide whether the player crouches (held, or held down by a low
+// ceiling) and whether the held sprint can be paid for, run
+// `updatePlayerPosition` with the input adjusted to match, and advance the
+// stamina. The server's simulation and client prediction both step through
+// here, so a sprint runs out — and a ceiling holds a crouch — on the same
+// step on both sides.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { isSprintingInput } from "./PlayerMovementTuning";
 import { stepSprintStamina, type ISprintStamina } from "./SprintStamina";
 import {
+  DEFAULT_PLAYER_COLLISION_BODY,
   updatePlayerPosition,
   type IPlayerMovementFrictionOpts,
 } from "./updatePlayerPosition";
 import type { TVector3 } from "./PredictionSmoothing";
-import type { TWorldCollisionSource } from "./collision/WorldCollision";
-import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
+import {
+  resolveWorldCollision,
+  type TWorldCollisionSource,
+} from "./collision/WorldCollision";
+import {
+  sanitizePlayerCollisionBody,
+  type IPlayerCollisionBody,
+} from "./collision/PlayerCollisionBody";
+import { resolvePlayerCrouch } from "./collision/player-crouch";
 
 export interface IPlayerMovementStepState {
   position: TVector3;
@@ -38,6 +48,11 @@ export interface IPlayerMovementStepOpts {
 export interface IPlayerMovementStepResult extends IPlayerMovementStepState {
   /** Whether the step ran as a sprint (the input asked and stamina paid). */
   sprinting: boolean;
+  /**
+   * Whether the step ran crouched: the input asked, or the standing body
+   * did not fit under the ceiling (see `collision/player-crouch.ts`).
+   */
+  crouching: boolean;
 }
 
 /**
@@ -54,24 +69,53 @@ export function sprintGatedInput(
   return { ...inputs, sprint: false };
 }
 
+/**
+ * The input a step actually runs with when the player is crouching: the
+ * crouch key held down for them under a ceiling too low to stand up in.
+ * Returns the input itself otherwise (and null, an idle player, as null:
+ * `updatePlayerPosition` crouches the body of an idle player on its own).
+ */
+export function crouchGatedInput(
+  inputs: ClientControlsInput | null,
+  crouching: boolean,
+): ClientControlsInput | null {
+  if (!inputs || !crouching || inputs.crouch) {
+    return inputs;
+  }
+  return { ...inputs, crouch: true };
+}
+
 export function stepPlayerMovement(
   inputs: ClientControlsInput | null,
   state: IPlayerMovementStepState,
   opts: IPlayerMovementStepOpts,
 ): IPlayerMovementStepResult {
+  const body = sanitizePlayerCollisionBody(
+    opts.body,
+    DEFAULT_PLAYER_COLLISION_BODY,
+  );
+  // A crouch forced by a low ceiling is a crouch in every respect: it
+  // creeps, and it cannot sprint
+  const crouching: boolean = resolvePlayerCrouch(
+    resolveWorldCollision(opts.world),
+    state.position,
+    body,
+    !!inputs?.crouch,
+  );
+  const crouchedInputs = crouchGatedInput(inputs, crouching);
   const { next: stamina, sprinting } = stepSprintStamina(
     state.stamina,
     opts.maxStamina,
-    isSprintingInput(inputs),
+    isSprintingInput(crouchedInputs),
   );
   const [position, velocity] = updatePlayerPosition(
-    sprintGatedInput(inputs, sprinting),
+    sprintGatedInput(crouchedInputs, sprinting),
     state.position,
     state.velocity,
     opts.world,
     opts.movementSpeedMultiplier,
     opts.friction,
-    opts.body,
+    body,
   );
-  return { position, velocity, stamina, sprinting };
+  return { position, velocity, stamina, sprinting, crouching };
 }

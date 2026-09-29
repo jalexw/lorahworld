@@ -15,7 +15,7 @@
 import { MAX_PLAYER_STEP_UP_HEIGHT } from "@/Terrain/TerrainGeometry";
 import { blockCellKey, blockCellMinCorner } from "@/Blocks/Block";
 import type { IWorldCollision } from "./WorldCollision";
-import type { IPlayerCollisionBody } from "./PlayerCollisionBody";
+import type { ICollisionBox } from "./PlayerCollisionBody";
 import {
   bodyFootprint,
   maxTerrainHeightUnderFootprint,
@@ -126,7 +126,7 @@ export function isBodyObstructed(
   x: number,
   z: number,
   feet_y: number,
-  body: IPlayerCollisionBody,
+  body: ICollisionBox,
   overlapped: TOverlappedBlockCells = NO_OVERLAPPED_CELLS,
 ): boolean {
   const footprint: IBodyFootprint = bodyFootprint(x, z, body.radius);
@@ -156,7 +156,7 @@ export function overlappedBlockCells(
   x: number,
   z: number,
   feet_y: number,
-  body: IPlayerCollisionBody,
+  body: ICollisionBox,
 ): TOverlappedBlockCells {
   const footprint: IBodyFootprint = bodyFootprint(x, z, body.radius);
   const ground: IFootprintGround = footprintGround(collision, footprint, feet_y);

@@ -14,7 +14,7 @@ import {
   createPlayerModelShape,
   type TRigShapedAppearance,
 } from "./create-player-model-shape";
-import { getCrouchEyeDrop } from "./crouch-pose";
+import { getCrouchEyeDrop, getCrouchHeadTopDrop } from "./crouch-pose";
 import type { IPlayerModelShape } from "./IPlayerModelShape";
 import {
   PLAYER_COLLISION_RADIUS,
@@ -122,9 +122,23 @@ export function getDeathDropReleaseHeight(
 }
 
 /**
+ * How tall this character is while crouching: the standing height less
+ * what the crouch pose takes off the top of the head.
+ */
+export function getCharacterCrouchingHeight(
+  appearance: TMeasuredAppearance,
+): number {
+  return scaledHeight(
+    appearance,
+    (shape) => shape.top.y - getCrouchHeadTopDrop(shape),
+  );
+}
+
+/**
  * The box this character collides with the world as (see
- * `PlayerCollisionBody.ts`): as tall as they stand, with the footprint every
- * character shares so that a one-block hallway fits them all.
+ * `PlayerCollisionBody.ts`): as tall as they stand — or as they crouch —
+ * with the footprint every character shares so that a one-block hallway
+ * fits them all.
  */
 export function getPlayerCollisionBody(
   appearance: TMeasuredAppearance,
@@ -132,5 +146,6 @@ export function getPlayerCollisionBody(
   return {
     radius: PLAYER_COLLISION_RADIUS,
     height: getCharacterStandingHeight(appearance),
+    crouch_height: getCharacterCrouchingHeight(appearance),
   };
 }

@@ -836,7 +836,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           position: step.position,
           velocity: step.velocity,
           last_input_sequence: lastInput?.sequence,
-          crouching: lastInput?.crouch ?? false,
+          // Held, or held down by a ceiling too low to stand up under
+          crouching: step.crouching,
           sprinting: step.sprinting,
           stamina: step.stamina.stamina,
           stamina_exhausted: step.stamina.exhausted,

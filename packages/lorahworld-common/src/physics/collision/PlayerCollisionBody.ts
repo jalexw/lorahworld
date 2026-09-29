@@ -2,11 +2,12 @@
 //
 // The shape a player collides with the world as: an upright box standing
 // on the player's position (their feet), `radius` out from it on both
-// horizontal axes and `height` tall. Axis-aligned like the block lattice, so
-// a player pressed against a wall rests flush on its face, the same distance
-// away whichever way they are facing.
+// horizontal axes and `height` tall — `crouch_height` while crouching.
+// Axis-aligned like the block lattice, so a player pressed against a wall
+// rests flush on its face, the same distance away whichever way they are
+// facing.
 //
-// The height is the character's own (see `getPlayerCollisionBody` in
+// The heights are the character's own (see `getPlayerCollisionBody` in
 // `@/player/character-metrics`): a taller character needs a taller tunnel.
 // The radius is the same for everyone — see PLAYER_COLLISION_RADIUS.
 
@@ -21,11 +22,27 @@
  */
 export const PLAYER_COLLISION_RADIUS = 0.4 as const satisfies number;
 
-export interface IPlayerCollisionBody {
-  /** Half the width of the body's square footprint on the ground plane. */
+/** A box standing on a body's position: what the collision queries take. */
+export interface ICollisionBox {
+  /** Half the width of the box's square footprint on the ground plane. */
   readonly radius: number;
   /** From the feet to the top of the head. */
   readonly height: number;
+}
+
+export interface IPlayerCollisionBody extends ICollisionBox {
+  /** From the feet to the top of the head while crouching. */
+  readonly crouch_height: number;
+}
+
+/** The box a player's body is right now: standing, or crouched. */
+export function playerCollisionBox(
+  body: IPlayerCollisionBody,
+  crouching: boolean,
+): ICollisionBox {
+  return crouching
+    ? { radius: body.radius, height: body.crouch_height }
+    : body;
 }
 
 function isPositiveFinite(value: unknown): value is number {
@@ -34,7 +51,8 @@ function isPositiveFinite(value: unknown): value is number {
 
 /**
  * A usable body: any non-finite or non-positive dimension falls back to the
- * given default rather than poisoning the simulation.
+ * given default rather than poisoning the simulation, and a crouch never
+ * stands taller than the body does.
  */
 export function sanitizePlayerCollisionBody(
   body: Partial<IPlayerCollisionBody> | null | undefined,
@@ -42,11 +60,24 @@ export function sanitizePlayerCollisionBody(
 ): IPlayerCollisionBody {
   const radius = body?.radius;
   const height = body?.height;
-  if (isPositiveFinite(radius) && isPositiveFinite(height)) {
+  const crouch_height = body?.crouch_height;
+  if (
+    isPositiveFinite(radius) &&
+    isPositiveFinite(height) &&
+    isPositiveFinite(crouch_height) &&
+    crouch_height <= height
+  ) {
     return body as IPlayerCollisionBody;
   }
+  const sane_height: number = isPositiveFinite(height)
+    ? height
+    : fallback.height;
   return {
     radius: isPositiveFinite(radius) ? radius : fallback.radius,
-    height: isPositiveFinite(height) ? height : fallback.height,
+    height: sane_height,
+    crouch_height: Math.min(
+      sane_height,
+      isPositiveFinite(crouch_height) ? crouch_height : fallback.crouch_height,
+    ),
   };
 }

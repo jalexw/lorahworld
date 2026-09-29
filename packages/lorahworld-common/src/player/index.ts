@@ -49,6 +49,7 @@ export {
   getBentLegAnkleRise,
   getCrouchHipDrop,
   getCrouchEyeDrop,
+  getCrouchHeadTopDrop,
 } from "./crouch-pose";
 
 export {
@@ -62,6 +63,7 @@ export {
   getThrownItemReleaseHeight,
   getDeathDropReleaseHeight,
   getPlayerCollisionBody,
+  getCharacterCrouchingHeight,
 } from "./character-metrics";
 export type { TMeasuredAppearance } from "./character-metrics";
 

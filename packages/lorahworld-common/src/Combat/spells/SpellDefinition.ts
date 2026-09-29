@@ -2,6 +2,7 @@ import type {
   ProjectileImpact,
   ProjectileTypeId,
 } from "../ServerProjectileState";
+import type { FlowerBlockType } from "@/Blocks/flower-block-types";
 import type { PlayerStatId } from "@/PlayerStats/PlayerStatId";
 import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 import type { SpellId } from "./SpellId";
@@ -70,6 +71,28 @@ export interface SpellSelfRegenConfig {
 }
 
 /**
+ * A spell that makes flowers spring up from the grass around the caster:
+ * placed on the block grid like planted flowers (and picked like them), a
+ * few kinds to a field, each grown in its own clump. It cannot be cast
+ * where no open, level grass lies within reach (the mana is kept).
+ */
+export interface SpellFlowerFieldConfig {
+  readonly kind: "flower_field";
+  /**
+   * How far the field spreads: every grass cell whose centre lies within
+   * this many blocks of the caster (horizontally, and no further above or
+   * below them) may bloom.
+   */
+  readonly radius: number;
+  /** The most flowers one cast plants — fewer where the grass runs out. */
+  readonly max_flowers: number;
+  /** How many kinds of flower one field mixes, each in its own clump. */
+  readonly clumps: number;
+  /** The flowers a field may grow, a few picked at random each cast. */
+  readonly flowers: readonly FlowerBlockType[];
+}
+
+/**
  * What casting a spell does. Every effect kind is resolved by
  * `GameState/simulation/apply-cast-spell.ts`; the mana cost and cooldown
  * gate is shared by all of them.
@@ -77,7 +100,8 @@ export interface SpellSelfRegenConfig {
 export type SpellEffect =
   | SpellProjectileConfig
   | SpellSelfHealConfig
-  | SpellSelfRegenConfig;
+  | SpellSelfRegenConfig
+  | SpellFlowerFieldConfig;
 
 export interface SpellDefinition {
   readonly spell_id: SpellId;
@@ -108,6 +132,6 @@ export interface SpellDefinition {
   readonly mana_cost: number;
   /** Minimum time between casts of this spell. */
   readonly cooldown_seconds: number;
-  /** What the cast does: launch projectiles, or heal the caster. */
+  /** What the cast does: launch projectiles, heal the caster, or grow flowers. */
   readonly effect: SpellEffect;
 }

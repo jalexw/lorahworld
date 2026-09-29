@@ -112,7 +112,7 @@ export const TEMPERATURE_LAPSE_PER_LEVEL = 0.02 as const satisfies number;
 export const NOISE_CONTRAST = 2.4;
 
 // Decorrelate the moisture, temperature and spookiness fields and the
-// per-chunk tree / decoration / structure / boulder hashes from the
+// per-chunk tree / decoration / flower patch / structure / boulder hashes from the
 // elevation field (which uses the seed as-is).
 export const MOISTURE_SEED_OFFSET = 0x5eed_b10b;
 export const TEMPERATURE_SEED_OFFSET = 0x7e4d_c01d;
@@ -121,6 +121,7 @@ export const TREE_SEED_OFFSET = 0x7ee5_eed5;
 export const DECORATION_SEED_OFFSET = 0x0dec_0a7e;
 export const STRUCTURE_SEED_OFFSET = 0x57ac_7a1e;
 export const BOULDER_SEED_OFFSET = 0xb01d_e75e;
+export const FLOWER_PATCH_SEED_OFFSET = 0xf10e_7a7c;
 
 /**
  * How many chunks apart (Chebyshev, so a square) any two structures stand:

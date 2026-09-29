@@ -60,6 +60,17 @@ export const BLOCK_TYPES = [
   // ...and the undergrowth of the woods (see undergrowth-block-types.ts).
   "FERN",
   "MUSHROOM",
+  // The second bed of flowers (see flower-block-types.ts): meadow poppies,
+  // lavender, dandelions and cornflowers, jungle orchids, lilies, the
+  // edelweiss of the cold heights and the dead forest's nightshade.
+  "POPPY",
+  "LAVENDER",
+  "DANDELION",
+  "CORNFLOWER",
+  "ORCHID",
+  "LILY",
+  "EDELWEISS",
+  "NIGHTSHADE",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];

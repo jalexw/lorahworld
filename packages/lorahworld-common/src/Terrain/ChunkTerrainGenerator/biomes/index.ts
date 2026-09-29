@@ -90,8 +90,21 @@ export {
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
+  DECORATION_SALT_INDEX,
 } from "./decorations";
-export type { DecorationBlockType, IDecorationPlan } from "./decorations";
+export type {
+  DecorationBlockType,
+  ScatteredDecorationBlockType,
+  IDecorationPlan,
+} from "./decorations";
+export {
+  BIOME_FLOWER_PATCHES,
+  FLOWER_PATCH_RADIUS,
+  listBiomesGrowingFlower,
+} from "./flower-patches";
+export type { IFlowerPatchRoll, IWeightedFlower } from "./flower-patches";
+export { planFlowerPatches } from "./flower-patch-plan";
+export type { IFlowerPatchPlan } from "./flower-patch-plan";
 export {
   BOULDER_KINDS,
   BOULDER_KIND_DEFINITIONS,

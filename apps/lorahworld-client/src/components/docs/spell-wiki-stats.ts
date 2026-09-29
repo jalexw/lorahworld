@@ -54,6 +54,8 @@ export function describeSpellPower(spell: SpellDefinition): {
         label: "Healing over time",
         value: `${effect.heal_amount} over ${formatSeconds(effect.duration_seconds)}`,
       };
+    case "flower_field":
+      return { label: "Flowers per cast", value: `Up to ${effect.max_flowers}` };
     default: {
       const _exhaustive: never = effect;
       return _exhaustive;
@@ -73,6 +75,8 @@ export function describeSpellEffect(spell: SpellDefinition): string {
       return "Self-heal";
     case "self_regen":
       return "Healing over time";
+    case "flower_field":
+      return "Grows flowers";
     default: {
       const _exhaustive: never = effect;
       return _exhaustive;
@@ -84,18 +88,26 @@ export function describeSpellEffect(spell: SpellDefinition): string {
 export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
   const governingStat = getPlayerStatDefinition(spell.governing_stat);
   const power = describeSpellPower(spell);
+  const { effect } = spell;
+  // A flower field plants the same however strong its caster: the stat
+  // only names its school
+  const scales: boolean = effect.kind !== "flower_field";
   const stats: WikiStat[] = [
     { label: "Mana cost", value: String(spell.mana_cost) },
     { label: "Cooldown", value: formatSeconds(spell.cooldown_seconds) },
     {
       label: power.label,
       value: power.value,
-      hint: `With ${governingStat.display_name} at its base value`,
+      hint: scales
+        ? `With ${governingStat.display_name} at its base value`
+        : "Fewer where the open grass within reach runs out",
     },
     {
       label: "Governed by",
       value: governingStat.display_name,
-      hint: `The caster's stat that scales the ${power.label === "Damage on hit" ? "damage" : "healing"}`,
+      hint: scales
+        ? `The caster's stat that scales the ${power.label === "Damage on hit" ? "damage" : "healing"}`
+        : "Its school's stat; the field grows the same for every caster",
     },
     {
       label: "Trains",
@@ -103,7 +115,6 @@ export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
       hint: "Its school's skill tree, whose passive skills also tune it",
     },
   ];
-  const { effect } = spell;
   if (effect.kind === "projectile") {
     const count: number = getSpellProjectileCount(effect);
     if (count > 1) {
@@ -134,6 +145,19 @@ export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
           effect.impact.kind === "heal"
             ? "How close the orb must pass to mend something — a mob counts, and the caster never does"
             : "How close the projectile must pass to connect",
+      },
+    );
+  } else if (effect.kind === "flower_field") {
+    stats.push(
+      {
+        label: "Field radius",
+        value: formatDistance(effect.radius),
+        hint: "Open, level grass (lush or dry) this close to the caster may bloom; nothing grows over a block already standing there",
+      },
+      {
+        label: "Kinds per field",
+        value: String(effect.clumps),
+        hint: `Picked at random from ${effect.flowers.length} flowers, each grown in a clump of its own. Cannot be cast with no open grass in reach`,
       },
     );
   } else {

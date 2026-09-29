@@ -22,6 +22,7 @@ export type {
   SpellProjectileConfig,
   SpellSelfHealConfig,
   SpellSelfRegenConfig,
+  SpellFlowerFieldConfig,
 } from "./spells/SpellDefinition";
 export { FIRE_SPELLS, WATER_SPELLS, WIND_SPELLS, EARTH_SPELLS, LIFE_SPELLS };
 

@@ -256,6 +256,17 @@ describe("spell wiki stats", () => {
     });
   });
 
+  test("the flower field documents its field rather than a damage or healing", () => {
+    const field = getSpellDefinition("flower_field");
+    expect(describeSpellEffect(field)).toBe("Grows flowers");
+    expect(describeSpellPower(field)).toEqual({ label: "Flowers per cast", value: "Up to 18" });
+    const stats = buildSpellWikiStats(field);
+    expect(statValue(stats, "Flowers per cast")).toBe("Up to 18");
+    expect(statValue(stats, "Kinds per field")).toBe("3");
+    expect(statValue(stats, "Governed by")).toBe("Life Magic");
+    expect(stats.some((stat) => stat.label === "Target")).toBe(false);
+  });
+
   test("every spell in the registry documents itself", () => {
     for (const spell of listSpellDefinitions()) {
       expect(buildSpellWikiStats(spell).length).toBeGreaterThan(0);
@@ -333,10 +344,10 @@ describe("player stat wiki stats", () => {
     ).toEqual(["rock_blast", "pebble_spray", "boulder_toss"]);
     expect(
       listSpellsGovernedByStat("life_magic").map((spell) => spell.spell_id),
-    ).toEqual(["healing_orb", "mend", "renewal", "healing_wave"]);
+    ).toEqual(["healing_orb", "mend", "renewal", "healing_wave", "flower_field"]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("life_magic")), "Governs"),
-    ).toBe("Healing Orb, Mend, Renewal, Healing Wave");
+    ).toBe("Healing Orb, Mend, Renewal, Healing Wave, Flower Field");
     expect(listSpellsGovernedByStat("attack")).toEqual([]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("fire_magic")), "Governs"),

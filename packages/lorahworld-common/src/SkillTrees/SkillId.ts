@@ -50,6 +50,7 @@ export const skillIds = [
   "renewal",
   "swift_grace",
   "healing_wave",
+  "flower_field",
   // Stamina
   "endurance",
   "vigor",

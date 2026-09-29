@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isFlowerBlockType } from "@/Blocks/flower-block-types";
 import {
   SPELLS,
   getSpellDefinition,
@@ -62,6 +63,15 @@ describe("Spell registry", () => {
         case "self_regen":
           expect(effect.heal_amount).toBeGreaterThan(0);
           expect(effect.duration_seconds).toBeGreaterThan(0);
+          break;
+        case "flower_field":
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.max_flowers).toBeGreaterThan(0);
+          expect(effect.clumps).toBeGreaterThanOrEqual(1);
+          expect(effect.flowers.length).toBeGreaterThanOrEqual(effect.clumps);
+          for (const flower of effect.flowers) {
+            expect(isFlowerBlockType(flower)).toBeTrue();
+          }
           break;
         default: {
           const _exhaustive: never = effect;

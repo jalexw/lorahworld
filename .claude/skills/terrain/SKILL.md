@@ -153,22 +153,44 @@ land away from the spawn plaza, and the planner drops any that would run
 into one of the chunk's trees or an earlier boulder; the generator also
 drops those touching a structure's clearing.
 
-Ground decorations (`TALL_GRASS`, the flowers — `FLOWER`, `ROSE`, `TULIP`,
-`SUNFLOWER`, `DAISY`, `BLUEBELL` — `STONES`, `BUSH`, `BERRY_BUSH`,
-`DEAD_BUSH` and the woodland undergrowth `FERN` and `MUSHROOM` on flat
-land, planned by `planChunkDecorations` in `DECORATION_ORDER` — each
-kind's hashes are salted by its index there, so new kinds are appended to
-keep existing worlds' decorations in place; the tables live in
-`decoration-counts.ts`) are emitted as blocks by `generateChunkBlocks`,
-always fully inside their own chunk so generation stays per-chunk
-independent. A cell a tree stands in (trunk, stem or root) or a boulder
-rests on is skipped. Meadows of grass and
-flowers on the plains and in the jungle, sparser undergrowth with bluebells,
-ferns and mushrooms in forests, ferns carpeting the jungle and taiga,
-toadstools in the dead forest, dead bushes in deserts, savannas and
-tundra, loose stones on shores and mountains; berry bushes — the first food — grow wherever bushes
-do, rarer than plain ones. The spawn plaza stays flat grass with nothing on
-it whatever the climate.
+Ground decorations on flat land are planned by `planChunkDecorations`
+(`decorations.ts`) in two passes and emitted as blocks by
+`generateChunkBlocks`, always fully inside their own chunk so generation
+stays per-chunk independent. A cell a tree stands in (trunk, stem or root)
+or a boulder rests on is skipped, and two decorations rolling one cell keep
+the first.
+
+1. **Scattered kinds** (`TALL_GRASS`, `STONES`, `BUSH`, `BERRY_BUSH`,
+   `DEAD_BUSH` and the woodland undergrowth `FERN` and `MUSHROOM`), one at
+   a time in `DECORATION_ORDER` with per-biome `[min, max]` counts in
+   `BIOME_DECORATION_COUNTS` (`decoration-counts.ts`). Each kind's hashes
+   are salted by its `DECORATION_SALT_INDEX` — its place in the order
+   from when the flowers were scattered among them (indices 1 and 5–9 are
+   retired) — so every tuft, stone and bush stays where it always was; a
+   new scattered kind takes the next unused index.
+2. **Flower patches** (`flower-patches.ts`, `flower-patch-plan.ts`): each
+   biome's `BIOME_FLOWER_PATCHES` roll (or `null` — water, beaches,
+   deserts) gives how many patches a chunk grows, how many flowers make a
+   patch and which flowers a patch may be, by weight. `planFlowerPatches`
+   (pure, from its own `FLOWER_PATCH_SEED_OFFSET` stream) makes each patch
+   *one species*, centred `FLOWER_PATCH_RADIUS` (2) in from the chunk edges
+   with its flowers clumped towards the centre (a triangular offset), so a
+   meadow is drifts of daisies beside a bed of poppies rather than every
+   colour at once. The client keeps a patch one colour too: a many-looked
+   flower's look is picked per *region*, not per cell (see `voxel-blocks`,
+   `look-regions.ts`). `listBiomesGrowingFlower` feeds the wiki's Flowers
+   row.
+
+Meadows of grass and flowers — wildflowers, daisies, dandelions, tulips,
+poppies, cornflowers and the odd rose, sunflower or lavender — on the
+plains, tulips, lavender and lilies in the cherry groves, sparser
+undergrowth with bluebells, lilies, ferns and mushrooms in forests, orchids
+and ferns carpeting the jungle, sunflowers and poppies on the savanna,
+nightshade and toadstools in the dead forest, edelweiss in the tundra,
+taiga and on the mountain tops, dead bushes in deserts, savannas and
+tundra, loose stones on shores and mountains; berry bushes — the first
+food — grow wherever bushes do, rarer than plain ones. The spawn plaza
+stays flat grass with nothing on it whatever the climate.
 
 Structures (goblin camps, wizard totems — `biomes/structures.ts`,
 `structure-chances.ts`, `structure-spacing.ts`, `planChunkStructures`) are

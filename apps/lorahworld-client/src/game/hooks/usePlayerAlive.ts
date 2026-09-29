@@ -6,7 +6,25 @@
 // broadcasting a dead player's state (health 0) every tick until their
 // scheduled respawn lands, when the same broadcast reports full health again.
 
-import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import usePlayerStatesStore, {
+  type PlayerStatesStoreItem,
+} from "@/stores/usePlayerStatesStore";
+
+/**
+ * Whether a state broadcast reports its player dead. undefined (no broadcast
+ * for them yet) is not yet spawned, not dead.
+ */
+function isDeadState(playerState: PlayerStatesStoreItem | undefined): boolean {
+  return playerState !== undefined && playerState.health <= 0;
+}
+
+/**
+ * Non-reactive {@link usePlayerIsDead} for event handlers and frame loops:
+ * reads the latest broadcast at call time without subscribing.
+ */
+export function isPlayerDead(uid: string): boolean {
+  return isDeadState(usePlayerStatesStore.getState().player_states[uid]);
+}
 
 /**
  * True while the server reports this player at zero health — dead and
@@ -17,10 +35,7 @@ import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
  * on the death and respawn transitions themselves.
  */
 export function usePlayerIsDead(uid: string): boolean {
-  return usePlayerStatesStore((store) => {
-    const playerState = store.player_states[uid];
-    return playerState !== undefined && playerState.health <= 0;
-  });
+  return usePlayerStatesStore((store) => isDeadState(store.player_states[uid]));
 }
 
 /** True while the server reports this player at positive health. */

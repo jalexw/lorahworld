@@ -319,7 +319,10 @@ them per appearance; `aimed-block-target.ts` derives them the same way).
 Orientation: `game/stores/useCameraOrientationStore.ts` (one shared yaw, a
 pitch per view mode; `game/controls/usePointerLockMouseLook.ts`). Both modes
 are *aiming* views: the crosshair is at screen centre and left click fires
-along yaw/pitch, so screen centre must be what the player aims at.
+along yaw/pitch, so screen centre must be what the player aims at. Mouse
+look is frozen while the controlled player is dead (`isPlayerDead` from
+`game/hooks/usePlayerAlive.ts`, health ≤ 0 until the respawn restores it);
+the pointer lock is kept so looking resumes on respawn without a re-click.
 
 - `first_person`: camera at the character's eyes (the rig's `eyes` landmark, sinking by the derived crouch eye drop while crouching), model hidden.
 - `third_person`: a follow-behind / over-the-shoulder aiming camera. Distance, height and *signed* shoulder offset (positive = right shoulder) are player settings (game menu "Camera Settings", bounded by `THIRD_PERSON_*_RANGE`, persisted in `game/stores/useCameraSettingsStore.ts`). It looks *down the character's aim ray* — starting at the metrics' `aimHeight` = `getSpellCastHeight(appearance)` (the rig's chest), so it is exactly the line a projectile flies — converging on `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE`, and is held at least `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the feet so aiming up never buries it. Defaults: centred, nine back, five up. Tests pin that ±1.25 shoulder offset clears the widest build.

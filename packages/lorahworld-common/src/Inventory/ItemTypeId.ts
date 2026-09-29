@@ -24,7 +24,9 @@
  * and shoes every character starts in, dyed their default colours, the
  * leather tunic, and the straw and wizard's hats — and the sword
  * (grouped in `weapon-item-types.ts`) — and meat, the food the world's
- * animals (deer, rabbits) drop when hunted.
+ * animals (deer, rabbits) drop when hunted — and the second bed of flowers
+ * (grouped with the first in `flower-item-types.ts`): poppies, lavender,
+ * dandelions, cornflowers, orchids, lilies, edelweiss and nightshade.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -84,6 +86,14 @@ export const itemTypeIds = [
   "arrow",
   "iron_sword",
   "meat",
+  "poppy",
+  "lavender",
+  "dandelion",
+  "cornflower",
+  "orchid",
+  "lily",
+  "edelweiss",
+  "nightshade",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

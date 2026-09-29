@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { FLOWER_BLOCK_TYPES } from "@lorahworld/common/Blocks";
 import {
+  DANDELION_VARIANTS,
   FLOWER_SPRITES,
   FLOWER_VARIANTS,
+  LILY_VARIANTS,
+  ORCHID_VARIANTS,
   TULIP_VARIANTS,
   getFlowerBlockVariantCount,
   renderFlowerBlockSprite,
@@ -104,6 +107,26 @@ describe("flower sprites", () => {
         expect(a.data[i]).toBe(b.data[i]!);
       }
     }
+  });
+
+  it("draws every look of a many-looked flower on one silhouette, each in its own colours", () => {
+    for (const block_type of FLOWER_BLOCK_TYPES) {
+      const count = getFlowerBlockVariantCount(block_type);
+      if (count < 2) continue;
+      const renders = Array.from({ length: count }, (_, variant) =>
+        renderFlowerBlockSprite(block_type, variant),
+      );
+      const first = renders[0]!;
+      for (const render of renders) {
+        for (let i = 3; i < first.data.length; i += 4) {
+          expect(render.data[i]).toBe(first.data[i]!);
+        }
+      }
+      expect(new Set(renders.map((render) => Array.from(render.data).join(","))).size).toBe(count);
+    }
+    expect(getFlowerBlockVariantCount("DANDELION")).toBe(DANDELION_VARIANTS.length);
+    expect(getFlowerBlockVariantCount("ORCHID")).toBe(ORCHID_VARIANTS.length);
+    expect(getFlowerBlockVariantCount("LILY")).toBe(LILY_VARIANTS.length);
   });
 
   it("falls back to the first look for an out-of-range variant", () => {

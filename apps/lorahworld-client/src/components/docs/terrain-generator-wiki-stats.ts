@@ -18,6 +18,8 @@ import {
   BOULDER_KINDS,
   BOULDER_KIND_DEFINITIONS,
   listBiomesWithBoulderKind,
+  listBiomesGrowingFlower,
+  FLOWER_PATCH_RADIUS,
   BIOMES_OCEAN_HEIGHT_LEVEL,
   BIOMES_TERRAIN_GENERATOR_ID,
   ELEVATION_NOISE_OCTAVES,
@@ -36,6 +38,7 @@ import {
   type INoiseOctave,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { TerrainGeneratorId } from "@lorahworld/common/Terrain/TerrainGeneratorId";
+import { FLOWER_BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import {
   isTestWorldTerrainGeneratorId,
   resolveTestWorldForTerrainGenerator,
@@ -274,6 +277,20 @@ export function buildTerrainGeneratorWikiStats(
                 .join(", ")})`,
           ).join("; "),
         },
+        {
+          label: "Flowers",
+          value: String(FLOWER_BLOCK_TYPES.length),
+          hint:
+            `Grown in patches of one kind, clumped within ${FLOWER_PATCH_RADIUS} blocks of the patch's heart — ` +
+            FLOWER_BLOCK_TYPES.filter((flower) => listBiomesGrowingFlower(flower).length > 0)
+              .map(
+                (flower) =>
+                  `${getBlockTypeDefinition(flower).display_name} (${listBiomesGrowingFlower(flower)
+                    .map((biome) => BIOME_DEFINITIONS[biome].display_name)
+                    .join(", ")})`,
+              )
+              .join("; "),
+        },
         spawnPlazaStat(),
       );
       break;
@@ -283,7 +300,7 @@ export function buildTerrainGeneratorWikiStats(
     label: "Voxel decorations",
     value: generator.generateChunkBlocks ? "Yes" : "None",
     hint: generator.generateChunkBlocks
-      ? "Generated chunks come with voxel blocks (trees and cactus columns, boulders, grass tufts, flowers — wildflowers, roses, tulips, sunflowers, daisies and bluebells — ferns, mushrooms, stones, bushes, berry bushes and dead bushes), breakable like player-placed ones"
+      ? "Generated chunks come with voxel blocks (trees and cactus columns, boulders, grass tufts, flowers in patches of one kind, ferns, mushrooms, stones, bushes, berry bushes and dead bushes), breakable like player-placed ones"
       : "Generated chunks contain terrain only",
   });
 

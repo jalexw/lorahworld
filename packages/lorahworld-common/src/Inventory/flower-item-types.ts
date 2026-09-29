@@ -17,6 +17,14 @@ export const FLOWER_ITEM_TYPE_IDS = [
   "sunflower",
   "daisy",
   "bluebell",
+  "poppy",
+  "lavender",
+  "dandelion",
+  "cornflower",
+  "orchid",
+  "lily",
+  "edelweiss",
+  "nightshade",
 ] as const satisfies readonly ItemTypeId[];
 
 export type FlowerItemTypeId = (typeof FLOWER_ITEM_TYPE_IDS)[number];
@@ -73,5 +81,53 @@ export const FLOWER_ITEM_TYPES: Record<FlowerItemTypeId, ItemTypeDefinition> = {
     "BLUEBELL",
     "Bluebell",
     "A bluebell dug from the forest floor. Plants as an arching stem of drooping blue bells.",
+  ),
+  poppy: flowerItem(
+    "poppy",
+    "POPPY",
+    "Poppy",
+    "A scarlet poppy, roots and all. Plants as a papery red bloom with a dark heart.",
+  ),
+  lavender: flowerItem(
+    "lavender",
+    "LAVENDER",
+    "Lavender",
+    "A fragrant sprig of lavender. Plants as a clump of slender purple spikes.",
+  ),
+  dandelion: flowerItem(
+    "dandelion",
+    "DANDELION",
+    "Dandelion",
+    "A dandelion pulled up whole. Plants as a yellow bloom — or a white puffball, depending on where it lands.",
+  ),
+  cornflower: flowerItem(
+    "cornflower",
+    "CORNFLOWER",
+    "Cornflower",
+    "A cornflower from the edge of a field. Plants as a ragged head of vivid blue.",
+  ),
+  orchid: flowerItem(
+    "orchid",
+    "ORCHID",
+    "Orchid",
+    "A jungle orchid, lifted gently. Plants as an exotic bloom — pink, purple or white depending on where it lands.",
+  ),
+  lily: flowerItem(
+    "lily",
+    "LILY",
+    "Lily",
+    "A lily bulb with its trumpet still open. Plants as a white lily or a speckled orange tiger lily, depending on where it lands.",
+  ),
+  edelweiss: flowerItem(
+    "edelweiss",
+    "EDELWEISS",
+    "Edelweiss",
+    "A woolly edelweiss from the cold heights. Plants as a little white star of a flower.",
+  ),
+  nightshade: flowerItem(
+    "nightshade",
+    "NIGHTSHADE",
+    "Nightshade",
+    "A sprig of nightshade, berries and all. Plants as drooping violet bells. Not for eating.",
   ),
 };

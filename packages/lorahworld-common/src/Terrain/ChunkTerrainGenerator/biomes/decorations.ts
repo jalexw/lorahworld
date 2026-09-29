@@ -1,29 +1,42 @@
 // decorations.ts
 //
 // The ground decorations — non-solid, non-cubic blocks (TALL_GRASS tufts,
-// the flowers, STONES, BUSHes and BERRY_BUSHes, DEAD_BUSHes, and the
-// woodland undergrowth: FERNs and MUSHROOMs) — scattered across flat land
-// chunks with a per-biome mix (the tables are in decoration-counts.ts).
+// STONES, BUSHes and BERRY_BUSHes, DEAD_BUSHes, the woodland undergrowth:
+// FERNs and MUSHROOMs, and the flowers) — grown across flat land chunks
+// with a per-biome mix: the scattered kinds one by one (the tables are in
+// decoration-counts.ts), then the flowers in single-species patches
+// (flower-patches.ts).
 
 import { blockCellIndexAtSurface, type BlockCellPosition } from "@/Blocks/Block";
 import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
-import { DECORATION_SEED_OFFSET } from "./constants";
+import { createSeededRandom, hashLatticeSeed } from "../seeded-random";
+import { DECORATION_SEED_OFFSET, FLOWER_PATCH_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import {
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
+  DECORATION_SALT_INDEX,
   type DecorationBlockType,
+  type ScatteredDecorationBlockType,
 } from "./decoration-counts";
+import { BIOME_FLOWER_PATCHES } from "./flower-patches";
+import { planFlowerPatches } from "./flower-patch-plan";
 import { describeBiomeChunkSurface } from "./surface";
 import { planChunkTrees } from "./trees";
 import { treeCells } from "./tree-shapes";
 import { planChunkBoulders } from "./boulders";
 import { boulderCells } from "./boulder-shape";
 
-export { BIOME_DECORATION_COUNTS, DECORATION_ORDER, type DecorationBlockType };
+export {
+  BIOME_DECORATION_COUNTS,
+  DECORATION_ORDER,
+  DECORATION_SALT_INDEX,
+  type DecorationBlockType,
+  type ScatteredDecorationBlockType,
+};
 
 export interface IDecorationPlan {
   block_type: DecorationBlockType;
@@ -33,10 +46,11 @@ export interface IDecorationPlan {
 
 /**
  * Deterministic ground decoration plans for a chunk per
- * {@link BIOME_DECORATION_COUNTS}. Like trees they never grow on ramps (a
- * tuft would float off the slope) or on the spawn plaza, and a cell a tree
- * stands in (a trunk, a stem, a root) or a boulder rests on is skipped.
- * Every cell lies inside the chunk, so generation stays per-chunk
+ * {@link BIOME_DECORATION_COUNTS} and {@link BIOME_FLOWER_PATCHES}: first
+ * the scattered kinds, then the flower patches. Like trees they never grow
+ * on ramps (a tuft would float off the slope) or on the spawn plaza, and a
+ * cell a tree stands in (a trunk, a stem, a root) or a boulder rests on is
+ * skipped. Every cell lies inside the chunk, so generation stays per-chunk
  * independent; two decorations rolling the same cell keep only the first.
  */
 export function planChunkDecorations(
@@ -50,7 +64,11 @@ export function planChunkDecorations(
   }
   const biome = chunkBiome(seed, chunk_x, chunk_y);
   const counts = BIOME_DECORATION_COUNTS[biome];
-  if (DECORATION_ORDER.every((kind) => counts[kind][1] === 0)) {
+  const flower_patches = BIOME_FLOWER_PATCHES[biome];
+  if (
+    DECORATION_ORDER.every((kind) => counts[kind][1] === 0) &&
+    (!flower_patches || flower_patches.patches[1] === 0)
+  ) {
     return [];
   }
   const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
@@ -79,14 +97,25 @@ export function planChunkDecorations(
   }
   const decoration_seed = (seed + DECORATION_SEED_OFFSET) >>> 0;
   const plans: IDecorationPlan[] = [];
-  DECORATION_ORDER.forEach((block_type, kind_index): void => {
+  const plant = (block_type: DecorationBlockType, local_x: number, local_z: number): void => {
+    const key = `${local_x},${local_z}`;
+    if (taken.has(key)) {
+      return;
+    }
+    taken.add(key);
+    plans.push({
+      block_type,
+      cell: [chunk_x * chunk_size + local_x, surface_cell_y, chunk_y * chunk_size + local_z],
+    });
+  };
+  DECORATION_ORDER.forEach((block_type: ScatteredDecorationBlockType): void => {
     const [min, max] = counts[block_type];
     if (max <= 0) {
       return;
     }
     // Salt every hash with the decoration kind so the kinds are decorrelated
     // from each other and from the tree hashes.
-    const salt = (kind_index + 1) * 101;
+    const salt = (DECORATION_SALT_INDEX[block_type] + 1) * 101;
     const roll = hashLatticePoint(
       decoration_seed,
       chunk_x * 53 + salt,
@@ -104,22 +133,18 @@ export function planChunkDecorations(
         chunk_y * 43 - i * 7 - salt,
         chunk_x * 47 + i * 11 - salt,
       );
-      const local_x = Math.floor(hx * chunk_size);
-      const local_z = Math.floor(hz * chunk_size);
-      const key = `${local_x},${local_z}`;
-      if (taken.has(key)) {
-        continue;
-      }
-      taken.add(key);
-      plans.push({
-        block_type,
-        cell: [
-          chunk_x * chunk_size + local_x,
-          surface_cell_y,
-          chunk_y * chunk_size + local_z,
-        ],
-      });
+      plant(block_type, Math.floor(hx * chunk_size), Math.floor(hz * chunk_size));
     }
   });
+  // Then the flowers, a patch of one species at a time, from their own
+  // stream so they never disturb the scattered kinds' rolls
+  const flower_random = createSeededRandom(
+    hashLatticeSeed((seed + FLOWER_PATCH_SEED_OFFSET) >>> 0, chunk_x, chunk_y),
+  );
+  for (const patch of planFlowerPatches(flower_patches, flower_random, chunk_size)) {
+    for (const [local_x, local_z] of patch.cells) {
+      plant(patch.block_type, local_x, local_z);
+    }
+  }
   return plans;
 }

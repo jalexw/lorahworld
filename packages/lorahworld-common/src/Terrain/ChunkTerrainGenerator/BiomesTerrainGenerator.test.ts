@@ -14,6 +14,8 @@ import {
 } from "@/Terrain/TerrainGeometry";
 import { createWorldBlockDefinitionSchema } from "@/Blocks/Block";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import { FLOWER_BLOCK_TYPES, isFlowerBlockType } from "@/Blocks/flower-block-types";
+import { BIOME_FLOWER_PATCHES } from "./biomes/flower-patches";
 import { hashStringToSeed } from "./noise";
 import BiomesTerrainGenerator, {
   BIOMES_TERRAIN_GENERATOR_ID,
@@ -529,7 +531,7 @@ describe("BiomesTerrainGenerator", () => {
     expect(planChunkBoulders(SEED, 0, 0, CHUNK_SIZE)).toHaveLength(0);
   });
 
-  it("scatters grass, flowers, stones and bushes over flat land chunks per biome, inside the chunk and on the surface", () => {
+  it("grows grass, flowers, stones and bushes over flat land chunks per biome, inside the chunk and on the surface", () => {
     const seenKinds = new Set<string>();
     const seenBiomes = new Set<string>();
     for (let x = -40; x <= 40; x++) {
@@ -545,13 +547,11 @@ describe("BiomesTerrainGenerator", () => {
         const surface_y = level * TERRAIN_HEIGHT_STEP;
         const min_x = x * CHUNK_SIZE;
         const min_z = y * CHUNK_SIZE;
-        const counts = Object.fromEntries(
-          DECORATION_ORDER.map((kind) => [kind, 0]),
-        ) as Record<(typeof DECORATION_ORDER)[number], number>;
+        const counts: Record<string, number> = {};
         const cells = new Set<string>();
         for (const plan of plans) {
           seenKinds.add(plan.block_type);
-          counts[plan.block_type]++;
+          counts[plan.block_type] = (counts[plan.block_type] ?? 0) + 1;
           const [bx, by, bz] = plan.cell;
           expect(bx).toBeGreaterThanOrEqual(min_x);
           expect(bx).toBeLessThan(min_x + CHUNK_SIZE);
@@ -565,9 +565,23 @@ describe("BiomesTerrainGenerator", () => {
         if (plans.length > 0) seenBiomes.add(biome);
         // Never more than the biome's roll allows (collisions may yield fewer)
         for (const kind of DECORATION_ORDER) {
-          expect(counts[kind]).toBeLessThanOrEqual(
+          expect(counts[kind] ?? 0).toBeLessThanOrEqual(
             BIOME_DECORATION_COUNTS[biome][kind][1],
           );
+        }
+        // ...and only the biome's own flowers, no more than its patches hold
+        const flowers = plans.filter((plan) => isFlowerBlockType(plan.block_type));
+        const flower_patches = BIOME_FLOWER_PATCHES[biome];
+        if (!flower_patches) {
+          expect(flowers).toHaveLength(0);
+        } else {
+          expect(flowers.length).toBeLessThanOrEqual(
+            flower_patches.patches[1] * flower_patches.size[1],
+          );
+          const species = new Set(flower_patches.flowers.map((flower) => flower.block_type));
+          for (const flower of flowers) {
+            expect(species.has(flower.block_type as never)).toBe(true);
+          }
         }
         // Decorations never share a cell with a tree's trunk, stems or
         // roots, or with a boulder
@@ -607,8 +621,15 @@ describe("BiomesTerrainGenerator", () => {
         }
       }
     }
-    // Every kind some biome rolls shows up somewhere in the sample
-    expect([...seenKinds].sort()).toEqual([...DECORATION_ORDER].sort());
+    // Every scattered kind some biome rolls shows up somewhere in the
+    // sample, and nothing but decorations and flowers grows (every flower
+    // turning up somewhere is checked further afield, below)
+    for (const kind of DECORATION_ORDER) {
+      expect(seenKinds.has(kind)).toBe(true);
+    }
+    for (const kind of seenKinds) {
+      expect([...DECORATION_ORDER, ...FLOWER_BLOCK_TYPES]).toContain(kind as never);
+    }
     // Berry bushes (the first food) only ever grow where plain bushes do,
     // and rarer than them
     for (const biome of Object.keys(BIOME_DECORATION_COUNTS) as (keyof typeof BIOME_DECORATION_COUNTS)[]) {
@@ -625,6 +646,21 @@ describe("BiomesTerrainGenerator", () => {
     expect(seenBiomes.has("tundra")).toBe(true);
     // The spawn plaza stays clean
     expect(planChunkDecorations(SEED, 0, 0, CHUNK_SIZE)).toHaveLength(0);
+  });
+
+  it(`grows every flower somewhere within ${EVERY_BIOME_CHUNK_RADIUS} chunks of spawn`, () => {
+    const missing = new Set<string>(FLOWER_BLOCK_TYPES);
+    for (let ring = 1; ring <= EVERY_BIOME_CHUNK_RADIUS && missing.size > 0; ring++) {
+      for (let x = -ring; x <= ring && missing.size > 0; x++) {
+        for (let y = -ring; y <= ring; y++) {
+          if (Math.max(Math.abs(x), Math.abs(y)) !== ring) continue;
+          for (const plan of planChunkDecorations(SEED, x, y, CHUNK_SIZE)) {
+            missing.delete(plan.block_type);
+          }
+        }
+      }
+    }
+    expect([...missing]).toEqual([]);
   });
 
   it("keeps tree canopies (leaves) non-solid so players can walk beneath them", () => {

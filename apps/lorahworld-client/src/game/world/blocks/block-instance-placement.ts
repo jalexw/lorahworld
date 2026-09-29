@@ -13,11 +13,14 @@
 //     bushes are drawn larger than their authored geometry) about the same
 //     anchor, so a scaled-up shrub still stands on its cell floor.
 //
-// Block types with several looks (wildflowers and tulips of different
-// colours, red and brown mushrooms) also pick a *variant* per instance the
-// same way; the renderer draws each variant as its own instanced mesh.
+// Block types with several looks (wildflowers, tulips, orchids... of
+// different colours, red and brown mushrooms) also pick a *variant* per
+// instance — by region rather than by cell (look-regions.ts), so the plants
+// of one patch share a colour; the renderer draws each variant as its own
+// instanced mesh.
 
 import {
+  BLOCK_TYPES,
   blockCellCenter,
   blockCellMinCorner,
   getBlockDisplayScale,
@@ -31,6 +34,7 @@ import {
 import { hashLatticePoint } from "@lorahworld/common/Terrain";
 import { getFlowerBlockVariantCount } from "../textures/flower-sprites";
 import { getUndergrowthBlockVariantCount } from "../textures/undergrowth-sprites";
+import { lookRegionVariant } from "./look-regions";
 
 export interface IBlockInstancePlacement {
   /** World-space anchor of the instance: the cell centre for cubes, the centre of the cell floor otherwise. */
@@ -92,9 +96,11 @@ export function computeBlockInstancePlacement(
       display_scale *
       (DECORATION_MIN_SCALE +
         cellHash(cell, 2) * (DECORATION_MAX_SCALE - DECORATION_MIN_SCALE)),
-    variant: Math.min(
-      variant_count - 1,
-      Math.floor(cellHash(cell, 3) * variant_count),
+    variant: lookRegionVariant(
+      x,
+      z,
+      (BLOCK_TYPES as readonly BlockType[]).indexOf(block_type),
+      variant_count,
     ),
   };
 }

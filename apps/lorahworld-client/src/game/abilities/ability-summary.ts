@@ -19,7 +19,10 @@ function formatNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, "");
 }
 
-/** What a spell's cast does, e.g. "3 × 12 damage" or "heals 60 over 6 s". */
+/**
+ * What a spell's cast does, e.g. "3 × 12 damage", "heals 60 over 6 s" or
+ * "up to 18 flowers".
+ */
 export function describeSpellPayload(spell: SpellDefinition): string {
   const { effect } = spell;
   switch (effect.kind) {
@@ -32,6 +35,8 @@ export function describeSpellPayload(spell: SpellDefinition): string {
       return `heals you ${formatNumber(effect.heal_amount)}`;
     case "self_regen":
       return `heals you ${formatNumber(effect.heal_amount)} over ${formatNumber(effect.duration_seconds)} s`;
+    case "flower_field":
+      return `up to ${formatNumber(effect.max_flowers)} flowers`;
   }
 }
 

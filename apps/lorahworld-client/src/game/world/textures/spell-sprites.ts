@@ -242,6 +242,36 @@ const HEALING_WAVE: readonly string[] = [
   "................",
 ];
 
+/** A meadow of flowers springing up under a sparkle of life. */
+const FLOWER_FIELD: readonly string[] = [
+  "................",
+  "...y.......l....",
+  "..........lcl...",
+  ".....r.....l....",
+  "....rYr.........",
+  ".....r....p.....",
+  "..b..o...pYp....",
+  ".bYb.o....p..w..",
+  "..b..o....o.wYw.",
+  "..o..o..y.o..w..",
+  "..o..o.yYy.o.o..",
+  "..o..o..y..o.o..",
+  "..o..o..o..o.o..",
+  ".mo.mom.om.om.m.",
+  "mmmmmmmmmmmmmmmm",
+  "oooooooooooooooo",
+];
+
+/** The flower field's blooms over the life palette. */
+const MEADOW: SpritePalette = {
+  ...LIFE,
+  r: [226, 48, 30, 255],
+  b: [88, 118, 226, 255],
+  p: [240, 120, 190, 255],
+  w: [242, 240, 232, 255],
+  Y: [244, 160, 40, 255],
+};
+
 /** The taught spells' icons, keyed by spell id (see `SpellDefinition.icon_path`). */
 export const SPELL_ICON_SPRITES: Partial<Record<SpellId, () => IPixelImage>> = {
   ember_volley: () => rasterizeSprite(EMBER_VOLLEY, FIRE),
@@ -254,4 +284,5 @@ export const SPELL_ICON_SPRITES: Partial<Record<SpellId, () => IPixelImage>> = {
   boulder_toss: () => rasterizeSprite(BOULDER_TOSS, EARTH),
   renewal: () => rasterizeSprite(RENEWAL, LIFE),
   healing_wave: () => rasterizeSprite(HEALING_WAVE, LIFE),
+  flower_field: () => rasterizeSprite(FLOWER_FIELD, MEADOW),
 };

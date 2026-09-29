@@ -1,6 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import { fractalValueNoise2d, hashStringToSeed } from "../noise";
 import {
+  AUTUMN_FOREST_MIN_TEMPERATURE,
   BIOME_DEFINITIONS,
   BIOME_IDS,
   CLIMATE_BANDS,
@@ -21,6 +22,7 @@ import {
   chunkSpookiness,
   chunkTemperature,
   climateBandForTemperature,
+  isAutumnalTemperature,
   moistureBandForMoisture,
   spookinessBandForSpookiness,
 } from "./index";
@@ -40,6 +42,16 @@ describe("biome climate", () => {
     expect(moistureBandForMoisture(0.1)).toBe("dry");
     expect(moistureBandForMoisture(0.5)).toBe("moderate");
     expect(moistureBandForMoisture(0.9)).toBe("wet");
+  });
+
+  it("finds the autumnal fringe at the warm edge of the cold climate", () => {
+    expect(AUTUMN_FOREST_MIN_TEMPERATURE).toBeLessThan(COLD_MAX_TEMPERATURE);
+    expect(isAutumnalTemperature(AUTUMN_FOREST_MIN_TEMPERATURE - 1e-9)).toBe(false);
+    expect(isAutumnalTemperature(AUTUMN_FOREST_MIN_TEMPERATURE)).toBe(true);
+    expect(isAutumnalTemperature(COLD_MAX_TEMPERATURE - 1e-9)).toBe(true);
+    // Temperate land is past autumn's reach: it keeps its summer biomes
+    expect(isAutumnalTemperature(COLD_MAX_TEMPERATURE)).toBe(false);
+    expect(isAutumnalTemperature(0)).toBe(false);
   });
 
   it("bands spookiness into serene / ordinary / spooky at the thresholds", () => {

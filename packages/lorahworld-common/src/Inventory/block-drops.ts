@@ -43,6 +43,8 @@ const LEAF_DROP_TABLES: Record<LeafBlockType, readonly IBlockDropEntry[]> = {
   JUNGLE_LEAVES: leafDrops("jungle_leaves"),
   CHERRY_LEAVES: leafDrops("cherry_leaves"),
   BIRCH_LEAVES: leafDrops("birch_leaves"),
+  MAPLE_LEAVES: leafDrops("maple_leaves"),
+  ASPEN_LEAVES: leafDrops("aspen_leaves"),
 };
 
 /** How many berries a broken berry bush drops (inclusive range). */
@@ -105,6 +107,9 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   LILY: [{ item_type_id: "lily", chance: 1 }],
   EDELWEISS: [{ item_type_id: "edelweiss", chance: 1 }],
   NIGHTSHADE: [{ item_type_id: "nightshade", chance: 1 }],
+  MAPLE_LOG: [{ item_type_id: "maple_log", chance: 1 }],
+  ASPEN_LOG: [{ item_type_id: "aspen_log", chance: 1 }],
+  PUMPKIN: [{ item_type_id: "pumpkin", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

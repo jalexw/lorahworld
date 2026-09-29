@@ -22,6 +22,7 @@ export const BIOME_IDS = [
   "jungle",
   "tundra",
   "taiga",
+  "autumn_forest",
   "mountains",
   "snowy_mountains",
 ] as const satisfies readonly string[];
@@ -207,6 +208,24 @@ export const BIOME_DEFINITIONS: Record<BiomeId, IBiomeDefinition> = {
       ],
       chance: 1,
       count: [1, 3],
+    },
+  },
+  autumn_forest: {
+    biome: "autumn_forest",
+    display_name: "Autumn Forest",
+    description:
+      "The mild fringe of the cold lands, where the woods have turned rather than frozen: scarlet maples and golden aspens, with the odd dark pine, over grass strewn with fallen leaves — pumpkins ripening on the forest floor and wild turkeys foraging beneath the trees.",
+    surface: "AUTUMN_GRASS",
+    topsoil: "DIRT",
+    is_water: false,
+    trees: {
+      kinds: [
+        { kind: "maple", weight: 3 },
+        { kind: "aspen", weight: 2 },
+        { kind: "pine", weight: 1 },
+      ],
+      chance: 1,
+      count: [1, 2],
     },
   },
   mountains: {

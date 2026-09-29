@@ -27,6 +27,10 @@ import BiomesTerrainGenerator, {
   biomeTopsoilTerrainType,
   chunkBiome,
   chunkClimateBand,
+  chunkMoisture,
+  chunkTemperature,
+  isAutumnalTemperature,
+  moistureBandForMoisture,
   describeBiomeChunkSurface,
   planChunkTrees,
   getTreeKindDefinition,
@@ -213,11 +217,25 @@ describe("BiomesTerrainGenerator", () => {
         if (biome === "desert" && climate === "temperate") {
           expect(spookiness).not.toBe("spooky");
         }
-        // The cold biomes are the snowy / icy / gravelly ones and vice versa
+        // The mild fringe of the cold climate turns autumnal where it is
+        // not dry, and only there
+        const autumnal =
+          isAutumnalTemperature(chunkTemperature(SEED, x, y)) &&
+          moistureBandForMoisture(chunkMoisture(SEED, x, y)) !== "dry";
+        if (biome === "autumn_forest") {
+          expect(climate).toBe("cold");
+          expect(autumnal).toBe(true);
+          expect(surface.terrain_type).toBe("AUTUMN_GRASS");
+        }
+        if (biome === "tundra" || biome === "taiga") {
+          expect(autumnal).toBe(false);
+        }
+        // The cold biomes are the snowy / icy / gravelly ones and vice
+        // versa — bar the autumn forests on the cold climate's mild fringe
         const cold_surface = ["SNOW", "ICE", "GRAVEL"].includes(
           surface.terrain_type,
         );
-        expect(cold_surface).toBe(climate === "cold");
+        expect(cold_surface).toBe(climate === "cold" && biome !== "autumn_forest");
         if (climate === "hot") {
           expect(["desert", "savanna", "jungle", "beach", "mountains", "ocean"]).toContain(biome);
         }

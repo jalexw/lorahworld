@@ -1,3 +1,4 @@
+import { AUTUMN_BLOCK_TYPE_DEFINITIONS } from "./autumn-block-types";
 import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
 import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
 import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
@@ -8,8 +9,9 @@ import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
  * grid. Block types are data, like item types and spells: adding one is a
  * registry entry here (plus a colour/texture entry in the client's block
  * appearance modules), not a new code path. The flowers are grouped in
- * `flower-block-types.ts`, the leaves in `leaf-block-types.ts` and the
- * ferns and mushrooms in `undergrowth-block-types.ts`.
+ * `flower-block-types.ts`, the leaves in `leaf-block-types.ts`, the
+ * ferns and mushrooms in `undergrowth-block-types.ts` and the autumn
+ * forests' logs and pumpkins in `autumn-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -71,6 +73,14 @@ export const BLOCK_TYPES = [
   "LILY",
   "EDELWEISS",
   "NIGHTSHADE",
+  // The autumn forests (see autumn-block-types.ts): the maple and aspen
+  // logs, their scarlet and golden canopies (with the other leaves in
+  // leaf-block-types.ts), and the pumpkins on the forest floor.
+  "MAPLE_LOG",
+  "MAPLE_LEAVES",
+  "ASPEN_LOG",
+  "ASPEN_LEAVES",
+  "PUMPKIN",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -96,6 +106,8 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `berry_bush`: the same shrub, studded with ripe berries.
  * - `campfire`: a ring of stones around crossed logs with flames licking up
  *   from them, standing on the cell floor — the heart of a goblin camp.
+ * - `pumpkin`: a squat, ribbed pumpkin with a curling stem, sitting on the
+ *   cell floor.
  *
  * Shape is presentation: the client's block renderer picks its geometry from
  * it. Collision comes from `solid` alone, and every non-cubic shape is
@@ -108,6 +120,7 @@ export const BLOCK_SHAPES = [
   "bush",
   "berry_bush",
   "campfire",
+  "pumpkin",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
@@ -184,10 +197,12 @@ export const BUSH_DISPLAY_SCALE = 1.6 as const satisfies number;
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts,
   // the leaves (LEAVES, PINE_LEAVES, ...) in leaf-block-types.ts and the
-  // undergrowth (FERN, MUSHROOM) in undergrowth-block-types.ts.
+  // undergrowth (FERN, MUSHROOM) in undergrowth-block-types.ts, and the
+  // autumn forests' MAPLE_LOG, ASPEN_LOG and PUMPKIN in autumn-block-types.ts.
   ...FLOWER_BLOCK_TYPE_DEFINITIONS,
   ...LEAF_BLOCK_TYPE_DEFINITIONS,
   ...UNDERGROWTH_BLOCK_TYPE_DEFINITIONS,
+  ...AUTUMN_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

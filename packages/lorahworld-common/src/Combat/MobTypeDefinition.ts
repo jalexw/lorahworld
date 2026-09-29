@@ -9,6 +9,7 @@ import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { PlayerAppearanceDefinition } from "@/player/player-appearance-definition";
 import type { EquipmentLoadout } from "@/Equipment/EquipmentLoadout";
 import type { IItemDropEntry } from "@/Inventory/item-drops";
+import type { TerrainType } from "@/Terrain";
 
 export const mobTypeIds = [
   "slime",
@@ -18,6 +19,7 @@ export const mobTypeIds = [
   "deer",
   "rabbit",
   "bear",
+  "turkey",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
@@ -127,6 +129,13 @@ export interface MobTypeDefinition {
   readonly spawn_weight: number;
   /** When the ambient spawner may place it (see {@link MobSpawnLight}). */
   readonly spawns_in: MobSpawnLight;
+  /**
+   * The ground it spawns on: the ambient spawner only rolls it for a spot
+   * whose surface is one of these terrain types (the wild turkey forages
+   * the autumn forests' fallen leaves), and there its weight competes with
+   * everything else of its light. Omitted, it spawns on any ground.
+   */
+  readonly spawn_terrain?: readonly TerrainType[];
   /**
    * The most of this type the ambient spawner lets a world hold at once,
    * on top of its temperament's population cap — a rare beast (the bear)

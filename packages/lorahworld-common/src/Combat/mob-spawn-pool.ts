@@ -9,9 +9,11 @@
 // `@/Atmosphere/world-light`) into a spawn light and rolls among the types
 // that come out in that light — the monsters at night, the animals (and
 // the odd bear) by day — less any whose temperament the world's mob
-// spawning setting keeps out. A roll landing on a type with no population
-// room left (its temperament's cap, or its own `max_per_world`) spawns
-// nothing that time, so a rare type stays rare however full the rest is.
+// spawning setting keeps out, and less any that only spawn on other ground
+// than the spot it picked (the turkeys of the autumn forests). A roll
+// landing on a type with no population room left (its temperament's cap,
+// or its own `max_per_world`) spawns nothing that time, so a rare type
+// stays rare however full the rest is.
 
 import {
   getMobTypeDefinition,
@@ -26,6 +28,7 @@ import {
   MAX_PASSIVE_MOBS_PER_WORLD,
 } from "./combat-constants";
 import type { MobSpawningSetting } from "@/WorldDefinition";
+import type { TerrainType } from "@/Terrain";
 import { getWeightedShare, pickWeighted } from "./weighted-pick";
 
 /**
@@ -81,12 +84,45 @@ export function listAmbientSpawnPool(
 }
 
 /**
+ * Whether a mob type may spawn on ground of this terrain type: any ground
+ * for a type without a `spawn_terrain`, else only one of those. `null` is
+ * ground the spawner could not read (unloaded), where only the types that
+ * spawn anywhere may appear.
+ */
+export function canMobSpawnOnTerrain(
+  definition: MobTypeDefinition,
+  terrain_type: TerrainType | null,
+): boolean {
+  if (!definition.spawn_terrain) {
+    return true;
+  }
+  return terrain_type !== null && definition.spawn_terrain.includes(terrain_type);
+}
+
+/** The candidates that may spawn on ground of this terrain type. */
+export function filterMobsSpawningOnTerrain(
+  candidates: readonly MobTypeDefinition[],
+  terrain_type: TerrainType | null,
+): MobTypeDefinition[] {
+  return candidates.filter((candidate) => canMobSpawnOnTerrain(candidate, terrain_type));
+}
+
+/**
  * How often a mob type is picked when the world spawns something in its
- * light, as a share of the spawn weights of that light's pool (0 for a type
- * that never spawns at random).
+ * light on its own ground, as a share of the spawn weights of that light's
+ * pool there (0 for a type that never spawns at random): a type that
+ * spawns anywhere is quoted on ordinary ground — where no ground-bound
+ * type competes — and a ground-bound one (the turkey) on the first ground
+ * it spawns on, against everything that comes out there too.
  */
 export function getMobSpawnShare(definition: MobTypeDefinition): number {
-  return getWeightedShare(definition, listAmbientSpawnPool(definition.spawns_in));
+  return getWeightedShare(
+    definition,
+    filterMobsSpawningOnTerrain(
+      listAmbientSpawnPool(definition.spawns_in),
+      definition.spawn_terrain?.[0] ?? null,
+    ),
+  );
 }
 
 /**

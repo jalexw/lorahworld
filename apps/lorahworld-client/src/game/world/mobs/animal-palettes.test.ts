@@ -9,8 +9,10 @@ import {
   BEAR_PALETTES,
   getBearPalette,
   getRabbitPalette,
+  getTurkeyPalette,
   RABBIT_PALETTES,
   resolveMobPalette,
+  TURKEY_PALETTES,
 } from "./animal-palettes";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/;
@@ -20,6 +22,7 @@ describe("animal palettes", () => {
     const palettes: [MobTypeId, Readonly<Record<string, object>>][] = [
       ["rabbit", RABBIT_PALETTES],
       ["bear", BEAR_PALETTES],
+      ["turkey", TURKEY_PALETTES],
     ];
     for (const [mob_type_id, byVariant] of palettes) {
       const variantIds = listMobVariants(getMobTypeDefinition(mob_type_id)).map(
@@ -39,6 +42,8 @@ describe("animal palettes", () => {
     expect(new Set(furs).size).toBe(furs.length);
     const bearFurs = Object.values(BEAR_PALETTES).map((palette) => palette.fur);
     expect(new Set(bearFurs).size).toBe(bearFurs.length);
+    const plumages = Object.values(TURKEY_PALETTES).map((palette) => palette.body);
+    expect(new Set(plumages).size).toBe(plumages.length);
   });
 
   test("a known variant draws its own palette; a missing or unknown one the default", () => {
@@ -60,5 +65,9 @@ describe("animal palettes", () => {
     );
     expect(getRabbitPalette("black")).toBe(RABBIT_PALETTES.black);
     expect(getBearPalette("cinnamon")).toBe(BEAR_PALETTES.cinnamon);
+    expect(getTurkeyPalette(undefined)).toBe(
+      TURKEY_PALETTES[getDefaultMobVariant(getMobTypeDefinition("turkey"))!.variant_id as "bronze"],
+    );
+    expect(getTurkeyPalette("slate")).toBe(TURKEY_PALETTES.slate);
   });
 });

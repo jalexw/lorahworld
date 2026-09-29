@@ -251,6 +251,7 @@ export default function postTickBroadcast({
         world: world_id,
         mob_id: mob.mob_id,
         mob_type_id: mob.mob_type_id,
+        ...(mob.variant_id !== undefined ? { variant_id: mob.variant_id } : {}),
         position: mob.position,
         velocity: mob.velocity,
         health: mob.health,

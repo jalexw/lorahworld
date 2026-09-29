@@ -1,6 +1,7 @@
 import type { z as zod } from "zod";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { mobTypeIds } from "@/Combat/MobType";
+import { createMobVariantIdSchema } from "@/Combat/mob-variants";
 
 /**
  * Per-tick snapshot of one mob, broadcast to every player in the world (like
@@ -15,6 +16,12 @@ export function createAnnounceMobStateEventSchema(z: typeof zod) {
       world: createWorldIdSchema(z),
       mob_id: z.string().uuid(),
       mob_type_id: z.enum(mobTypeIds),
+      /**
+       * The variant of its type the mob wears (see `@/Combat/mob-variants`),
+       * which the client's model draws; absent for a type without variants.
+       * An id the client does not know draws the type's default.
+       */
+      variant_id: createMobVariantIdSchema(z).optional(),
       position: z.tuple([z.number(), z.number(), z.number()]),
       velocity: z.tuple([z.number(), z.number(), z.number()]),
       health: z.number().nonnegative(),

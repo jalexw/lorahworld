@@ -66,6 +66,10 @@ import {
   mobWikiAnchorId,
 } from "./mob-wiki-stats";
 import {
+  describeMobVariants,
+  listMobPreviewVariantOptions,
+} from "./mob-variant-wiki-stats";
+import {
   buildStructureWikiStats,
   countStructureBlocks,
   describeStructureBiomes,
@@ -391,8 +395,9 @@ describe("mob wiki stats", () => {
     expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
     expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
     expect(mobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 14);
-    expect(mobSpawnShare(getMobTypeDefinition("deer"))).toBeCloseTo(2 / 5);
-    expect(mobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 5);
+    expect(mobSpawnShare(getMobTypeDefinition("deer"))).toBeCloseTo(2 / 6);
+    expect(mobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 6);
+    expect(mobSpawnShare(getMobTypeDefinition("bear"))).toBeCloseTo(1 / 6);
     // The evil wizard only ever guards a wizard totem
     expect(mobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
     expect(
@@ -429,6 +434,31 @@ describe("mob wiki stats", () => {
     const goblin = buildMobWikiStats(getMobTypeDefinition("goblin"));
     expect(goblin.some((stat) => stat.label === "Spawn share")).toBeTrue();
     expect(goblin.some((stat) => stat.label === "Attack range")).toBeTrue();
+  });
+
+  test("the bear fights like a monster but comes out by day, capped, in its coats", () => {
+    const bear = getMobTypeDefinition("bear");
+    const stats = buildMobWikiStats(bear);
+    expect(statValue(stats, "Attack damage")).toBe(String(bear.attack_damage));
+    expect(statValue(stats, "Comes out")).toBe("By day");
+    expect(stats.find((stat) => stat.label === "Spawn share")?.hint).toContain(
+      `never more than ${bear.max_per_world}`,
+    );
+    expect(statValue(stats, "Variants")).toBe("Brown (46%), Black (31%), Cinnamon (15%), White (8%)");
+    expect(statValue(stats, "Drops")).toContain("Meat");
+    expect(listMobPreviewVariantOptions(bear).map((option) => option.variant_id)).toEqual([
+      "brown",
+      "black",
+      "cinnamon",
+      "white",
+    ]);
+    // A type with one look has no variants row, and nothing to switch between
+    const deer = getMobTypeDefinition("deer");
+    expect(describeMobVariants(deer)).toBeNull();
+    expect(listMobPreviewVariantOptions(deer)).toEqual([]);
+    expect(statValue(buildMobWikiStats(getMobTypeDefinition("rabbit")), "Variants")).toContain(
+      "Grey",
+    );
   });
 
   test("every mob type in the registry documents itself", () => {

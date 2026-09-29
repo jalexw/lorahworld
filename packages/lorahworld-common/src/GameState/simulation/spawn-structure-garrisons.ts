@@ -23,6 +23,7 @@ import {
 } from "@/Structures";
 import { groundSamplerForGameState } from "../ground-sampler";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
+import { createSpawnedMob } from "./create-spawned-mob";
 
 /** The structures planned in the chunks within `radius` of a world position. */
 export function listStructuresNear(
@@ -115,14 +116,12 @@ function postMissingGuards(
       // Face the fire (or the totem) it was posted to guard
       const facing_yaw: number = Math.atan2(ax - x, az - z);
       const mob: ServerMobState = {
-        mob_id: crypto.randomUUID(),
-        mob_type_id: garrison.mob_type_id,
-        position: [x, sampleGroundHeight(x, z), z],
-        velocity: [0, 0, 0],
-        health: getMobTypeDefinition(garrison.mob_type_id).max_health,
-        facing_yaw,
-        wander_yaw: facing_yaw,
-        next_wander_tick: state.server_tick,
+        ...createSpawnedMob({
+          definition: getMobTypeDefinition(garrison.mob_type_id),
+          position: [x, sampleGroundHeight(x, z), z],
+          facing_yaw,
+          server_tick: state.server_tick,
+        }),
         home_position: home,
         structure_site_key: key,
       };

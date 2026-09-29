@@ -14,6 +14,8 @@ import {
 import { Button } from "@schemavaults/ui";
 import { Loader2, RotateCcw } from "lucide-react";
 import type { MobTypeId } from "@lorahworld/common/Combat";
+import type { IMobPreviewVariantOption } from "./mob-variant-wiki-stats";
+import MobPreviewVariantPicker from "./mob-preview-variant-picker";
 
 const DynamicMobPreviewScene = dynamic(
   () => import("./mob-preview-scene").then((mod) => mod.default),
@@ -120,6 +122,12 @@ export interface MobPreviewProps {
   mob_type_id: MobTypeId;
   /** Used to describe the preview to screen readers. */
   display_name: string;
+  /**
+   * The looks the type comes in (`listMobPreviewVariantOptions`), the first
+   * its default: with more than one, the preview offers a switch between
+   * them.
+   */
+  variants?: readonly IMobPreviewVariantOption[];
 }
 
 /**
@@ -129,10 +137,17 @@ export interface MobPreviewProps {
 export default function MobPreview({
   mob_type_id,
   display_name,
+  variants = [],
 }: MobPreviewProps): ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isNearViewport: boolean = useIsNearViewport(containerRef);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  const [variantId, setVariantId] = useState<string | undefined>(
+    variants[0]?.variant_id,
+  );
+  const variantName: string | undefined = variants.find(
+    (variant) => variant.variant_id === variantId,
+  )?.display_name;
 
   return (
     <div
@@ -143,6 +158,7 @@ export default function MobPreview({
         {isNearViewport ? (
           <DynamicMobPreviewScene
             mob_type_id={mob_type_id}
+            variant_id={variantId}
             autoRotate={autoRotate}
           />
         ) : (
@@ -150,7 +166,18 @@ export default function MobPreview({
         )}
       </MobPreviewErrorBoundary>
 
-      <span className="sr-only">3D preview of a {display_name}.</span>
+      <span className="sr-only">
+        3D preview of a {variantName ? `${variantName.toLowerCase()} ` : ""}
+        {display_name}.
+      </span>
+
+      {variants.length > 1 && (
+        <MobPreviewVariantPicker
+          variants={variants}
+          selected={variantId}
+          onSelect={setVariantId}
+        />
+      )}
 
       <Button
         type="button"

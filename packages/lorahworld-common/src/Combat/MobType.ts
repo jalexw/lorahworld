@@ -7,7 +7,9 @@
  * Mobs come in two temperaments: the hostile monsters (slimes, imps,
  * goblins, evil wizards) that come out in the dark and hunt players, and
  * the passive animals (deer, rabbits — `animal-mob-types.ts`) that graze by
- * day and bolt from whatever hurts them.
+ * day and bolt from whatever hurts them. The bear (`bear-mob-type.ts`) is
+ * the exception: hostile, but out by day with the animals. A type may come
+ * in cosmetic variants (a rabbit's or a bear's coat — see `mob-variants.ts`).
  */
 
 import {
@@ -20,6 +22,7 @@ import { EVIL_WIZARD_APPEARANCE } from "./evil-wizard-appearance";
 import type { EquipmentLoadout } from "@/Equipment/EquipmentLoadout";
 import { createStarterLoadout } from "@/Equipment/starter-outfit";
 import { ANIMAL_MOB_TYPES } from "./animal-mob-types";
+import { BEAR_MOB_TYPES } from "./bear-mob-type";
 import type { MobTypeDefinition, MobTypeId } from "./MobTypeDefinition";
 
 export {
@@ -33,6 +36,7 @@ export type {
   MobTemperament,
   MobSpawnLight,
   IMobRangedAttack,
+  IMobVariantDefinition,
   MobTypeDefinition,
 } from "./MobTypeDefinition";
 
@@ -154,6 +158,7 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     },
   },
   ...ANIMAL_MOB_TYPES,
+  ...BEAR_MOB_TYPES,
 };
 
 export function getMobTypeDefinition(mob_type_id: MobTypeId): MobTypeDefinition {

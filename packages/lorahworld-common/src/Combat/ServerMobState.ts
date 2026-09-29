@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { mobTypeIds } from "./MobType";
 import { createCombatEntityRefSchema } from "./CombatEntityRef";
+import { createMobVariantIdSchema } from "./mob-variants";
 
 /**
  * One live mob in the server game state. Max health and other stats are not
@@ -10,6 +11,12 @@ export const serverMobStateSchema = z
   .object({
     mob_id: z.string().uuid(),
     mob_type_id: z.enum(mobTypeIds),
+    /**
+     * Which of its type's variants it wears (a rabbit's or a bear's coat;
+     * see `mob-variants.ts`), rolled when it spawned. Purely cosmetic;
+     * absent for a type without variants.
+     */
+    variant_id: createMobVariantIdSchema(z).optional(),
     position: z.tuple([z.number(), z.number(), z.number()]),
     velocity: z.tuple([z.number(), z.number(), z.number()]),
     health: z.number().nonnegative(),

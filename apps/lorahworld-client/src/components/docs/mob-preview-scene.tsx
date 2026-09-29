@@ -67,9 +67,11 @@ function measureModelBounds(group: Group): IMobModelBounds | null {
  */
 function MobPreviewModel({
   mob_type_id,
+  variant_id,
   onMeasured,
 }: {
   mob_type_id: MobTypeId;
+  variant_id?: string;
   onMeasured: (bounds: IMobModelBounds) => void;
 }): ReactElement {
   const groupRef = useRef<Group | null>(null);
@@ -88,7 +90,7 @@ function MobPreviewModel({
 
   return (
     <group ref={groupRef}>
-      <Model />
+      <Model variant_id={variant_id} />
     </group>
   );
 }
@@ -119,6 +121,7 @@ function ProceduralStudioEnvironment(): null {
 
 function MobPreviewScene({
   mob_type_id,
+  variant_id,
   autoRotate,
 }: MobPreviewSceneProps): ReactElement {
   const [bounds, setBounds] = useState<IMobModelBounds | null>(null);
@@ -155,7 +158,11 @@ function MobPreviewScene({
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 10, 5]} intensity={1} />
       <ProceduralStudioEnvironment />
-      <MobPreviewModel mob_type_id={mob_type_id} onMeasured={onMeasured} />
+      <MobPreviewModel
+        mob_type_id={mob_type_id}
+        variant_id={variant_id}
+        onMeasured={onMeasured}
+      />
       <OrbitControls
         makeDefault
         target={[0, targetY, 0]}
@@ -171,6 +178,11 @@ function MobPreviewScene({
 
 export interface MobPreviewSceneProps {
   mob_type_id: MobTypeId;
+  /**
+   * Which of the type's variants to dress the model in (its default when
+   * omitted). Variants only recolour a model, so the framing stays put.
+   */
+  variant_id?: string;
   /** Whether the camera slowly orbits the mob on its own. */
   autoRotate: boolean;
 }

@@ -17,6 +17,7 @@ export const mobTypeIds = [
   "evil_wizard",
   "deer",
   "rabbit",
+  "bear",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
@@ -48,6 +49,22 @@ export const mobSpawnLights = [
   "daylight",
 ] as const satisfies readonly string[];
 export type MobSpawnLight = (typeof mobSpawnLights)[number];
+
+/**
+ * One look a mob type comes in — a grey rabbit, a black bear. Purely
+ * cosmetic: stats, AI and hitbox all come from the type. The server rolls
+ * one by weight when the mob spawns and stamps its id on the mob (see
+ * `mob-variants.ts`); the client's model for the type picks its palette by
+ * it.
+ */
+export interface IMobVariantDefinition {
+  /** Unique within its mob type: lowercase snake_case (`MOB_VARIANT_ID_PATTERN`). */
+  readonly variant_id: string;
+  /** What the wiki calls it ("Black"). */
+  readonly display_name: string;
+  /** Relative chance a freshly spawned mob of the type wears this variant. */
+  readonly spawn_weight: number;
+}
 
 /**
  * A mob that fights at range: instead of a melee swing, an attack launches
@@ -110,6 +127,19 @@ export interface MobTypeDefinition {
   readonly spawn_weight: number;
   /** When the ambient spawner may place it (see {@link MobSpawnLight}). */
   readonly spawns_in: MobSpawnLight;
+  /**
+   * The most of this type the ambient spawner lets a world hold at once,
+   * on top of its temperament's population cap — a rare beast (the bear)
+   * is never more than a couple. Omitted, only the temperament's cap
+   * applies.
+   */
+  readonly max_per_world?: number;
+  /**
+   * The looks this type comes in (see {@link IMobVariantDefinition}); the
+   * first is the default, drawn for a mob with no (or an unknown) variant.
+   * Omitted for a type that only ever looks one way.
+   */
+  readonly variants?: readonly IMobVariantDefinition[];
   /**
    * Set for mobs that fight at range (see {@link IMobRangedAttack}); a mob
    * without it swings in melee at `attack_range`.

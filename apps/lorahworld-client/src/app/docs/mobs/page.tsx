@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@schemavaults/ui";
 import {
+  listAmbientSpawnPool,
   listMobTypeDefinitions,
   MAX_HOSTILE_MOBS_PER_WORLD,
   MAX_PASSIVE_MOBS_PER_WORLD,
@@ -26,6 +27,7 @@ import {
   buildMobWikiStats,
   DocsArticleHeader,
   listGarrisonOnlyMobTypes,
+  listMobPreviewVariantOptions,
   listStructuresGarrisonedBy,
   MobPreview,
   mobWikiAnchorId,
@@ -77,6 +79,7 @@ function MobWikiEntry({
         <MobPreview
           mob_type_id={definition.mob_type_id}
           display_name={definition.display_name}
+          variants={listMobPreviewVariantOptions(definition)}
         />
         <WikiStatList stats={stats} />
       </CardContent>
@@ -87,6 +90,11 @@ function MobWikiEntry({
 export default function DocsMobsPage(): ReactElement {
   const mobs: readonly MobTypeDefinition[] = listMobTypeDefinitions();
   const garrisonOnly: readonly MobTypeDefinition[] = listGarrisonOnlyMobTypes();
+  // The hostile creatures that come out by day (the bear), in words
+  const dayHunters: string = listAmbientSpawnPool("daylight")
+    .filter((mob) => mob.temperament === "hostile")
+    .map((mob) => mob.display_name.toLowerCase())
+    .join(" or ");
 
   return (
     <article className="flex flex-col gap-6">
@@ -95,8 +103,12 @@ export default function DocsMobsPage(): ReactElement {
           What comes out depends on the light. In the dark — at night, under
           a dark enough storm, or at any hour in a cavern — a world tops
           itself up to {MAX_HOSTILE_MOBS_PER_WORLD} monsters; by day it puts
-          out up to {MAX_PASSIVE_MOBS_PER_WORLD} animals instead, and no
-          monster spawns at all. Either way it tries to place one every{" "}
+          out up to {MAX_PASSIVE_MOBS_PER_WORLD} animals instead, and none of
+          the night&rsquo;s monsters
+          {dayHunters && (
+            <> — though now and then a {dayHunters} that will not stand for company</>
+          )}
+          . Either way it tries to place one every{" "}
           {MOB_SPAWN_INTERVAL_SECONDS} seconds in a ring{" "}
           {MOB_SPAWN_MIN_RADIUS}–{MOB_SPAWN_MAX_RADIUS} units around a living
           player, and never within {MOB_SPAWN_MIN_RADIUS} units of anyone —
@@ -105,14 +117,15 @@ export default function DocsMobsPage(): ReactElement {
           nothing. A monster wanders aimlessly until a player strays inside
           its aggro radius, then chases them down and swings whenever it is
           in range and off cooldown — or, for a ranged mob, hurls a
-          projectile and keeps its distance. An animal never attacks: it
+          projectile and keeps its distance. A grazing animal never attacks: it
           wanders, stops to graze, and bolts from whatever hurts it for{" "}
           {MOB_FLEE_SECONDS} seconds. Each world can narrow this down: a
-          peaceful world only ever gets its animals (no monsters, no
-          structure garrisons), and a world set to no mobs gets nothing at
-          all. Which one spawns is a weighted roll
-          among the mobs of the current light, so the rarer types show up
-          less often
+          peaceful world only ever gets its grazing animals (nothing that
+          attacks, no structure garrisons), and a world set to no mobs gets
+          nothing at all. Which one spawns is a weighted roll among the mobs
+          of the current light, so the rarer types show up less often — and
+          a roll landing on a type with no room left spawns nothing that
+          time, so a rare one stays rare however full the world is
           {garrisonOnly.length > 0 && (
             <>
               ; {garrisonOnly.map((mob) => `${mob.display_name}s`).join(" and ")}{" "}
@@ -122,7 +135,8 @@ export default function DocsMobsPage(): ReactElement {
               </Link>
             </>
           )}
-          .
+          . Some come in more than one coat, rolled as they spawn; only the
+          look differs.
         </p>
         <p className="text-sm text-muted-foreground">
           In the overworld, mobs do not follow you forever. One that has been
@@ -142,7 +156,8 @@ export default function DocsMobsPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           Each preview below is the mob&rsquo;s actual in-game model, rendered
           in your browser — drag it around to look at the thing that is about
-          to bite you, or the one you are about to have for dinner.
+          to bite you, or the one you are about to have for dinner, and try
+          each coat on the mobs that come in several.
         </p>
       </DocsArticleHeader>
 

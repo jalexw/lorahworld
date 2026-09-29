@@ -43,6 +43,11 @@ export {
   describeMobLoot,
   listMobsDroppingItem,
 } from "./mob-loot-wiki-stats";
+export {
+  describeMobVariants,
+  listMobPreviewVariantOptions,
+} from "./mob-variant-wiki-stats";
+export type { IMobPreviewVariantOption } from "./mob-variant-wiki-stats";
 export { buildBowWikiStats } from "./bow-wiki-stats";
 export {
   buildSkillWikiStats,

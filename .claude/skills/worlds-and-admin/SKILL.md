@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -230,7 +230,7 @@ the chat prints the server's real outcome, including refusals:
 | `/god [player]` | `grantGodMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-grant-god-mode.ts`: every skill tree maxed with every skill learned, then one of each ability weapon (every staff + the iron sword) with its abilities bound, hotbar slots first, then the backpack; what does not fit is reported, never dropped. Works on the dead and not-yet-spawned; each run hands out another set. |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
 | `/announce <message>` | `sendServerAnnouncement` | no controller: the handler emits `serverMessage` to every socket and acks the recipient count |
-| (`/game/worlds` page) | `queryWorlds`, `deleteWorld` | `WorldManager`, `admin/WorldDeletionController.ts` |
+| (`/game/worlds` page) | `queryWorlds`, `createWorld`, `deleteWorld` | `WorldManager`, `admin/WorldCreationController.ts`, `admin/WorldDeletionController.ts` |
 | `/portal <id\|clear>` (client-local) | — | sets `game/stores/usePortalDestinationStore.ts` |
 
 Each socket command's handler is `socket-handlers/admin/<command>.ts` in the
@@ -365,6 +365,39 @@ in-game clock via the shared `getWorldDaylightCyclePhase` /
 `formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, status). The dashboard sidebar's
 admin-only "Admin" group links it ("Worlds"); everyone else never sees the
 link, and the page itself renders the server's refusal.
+
+## Creating a world
+
+The worlds page's **Create world** button opens a dialog
+(`worlds/create-world/`) that sends the admin `createWorld` command
+(`SocketEvents/CreateWorldRequest.ts`: id, name, terrain generator,
+atmosphere, `mob_spawning`, `mob_despawning`, `inventory_on_death`, ground
+and air friction — a world definition minus what the server owns). The
+dialog starts from a **template**: "Standard world" (the server's
+`default_*` settings for new worlds) or a copy of one of the hardcoded test
+worlds (the fixture's generator and settings, its id suggested — suffixed
+`-2`, `-3`, … when taken — and its name). Changing template replaces the
+id / name only while they still hold what the dialog filled in. Any setting
+can then be changed; the generator select lists the world generators and
+then the test world fixtures. The option lists are built from the registries
+by the page's server component (`create-world-options.ts`, passed to
+`GameWorldsView` as plain data so generator code stays out of the browser
+bundle); the form logic is pure (`create-world-form.ts` templates,
+`create-world-form-validation.ts` checks against the shared request schema
+and flags ids already in the listing). New world ids are limited to letters,
+digits, `-` and `_` (`CREATED_WORLD_ID_PATTERN`) so `/world <id>` and
+portals can name them; the id also seeds the terrain.
+
+Server: `socket-handlers/admin/createWorld.ts` → `admin/WorldCreationController.ts`,
+which refuses an unregistered generator (`isKnownTerrainGeneratorId` — test
+fixture generators count) and an id mid-deletion
+(`WorldManager.isClosingWorld`), then inserts the row
+(`db/queries/worlds/createWorld.ts`, `ON CONFLICT DO NOTHING` — a taken id
+is refused, never overwritten) with its clock starting now. Only the row is
+stored: the world boots from it on the first join (`/world <id>`, a portal),
+like any unloaded world. Tests: common `SocketEvents/CreateWorld.test.ts`,
+server `admin/WorldCreationController.test.ts` and the `createWorld` block
+of `setup-connection-handlers.test.ts`, client `create-world-form.test.ts`.
 
 ## Deleting a world
 

@@ -58,6 +58,11 @@ import {
   type AtmosphereTypeId,
 } from "@lorahworld/common/Atmosphere";
 import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
+import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
+import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
+import type { ICreateWorldOptions } from "./create-world/create-world-options";
+import type { ICreateWorldExistingWorlds } from "./create-world/create-world-form";
+import CreateWorldDialog from "./create-world/CreateWorldDialog";
 
 /** How long the page waits for the server's queryWorlds acknowledgement. */
 export const QUERY_WORLDS_TIMEOUT_MS = 5_000 as const satisfies number;
@@ -160,56 +165,38 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
   {
     accessorKey: "mob_despawning",
     header: "Despawning",
-    cell: ({ row }): ReactElement =>
-      row.original.mob_despawning === "never" ? (
+    cell: ({ row }): ReactElement => {
+      const { label, description } = getMobDespawningLabel(row.original.mob_despawning);
+      return (
         <Badge
-          variant="secondary"
-          title="Mobs stay until they are killed, however far players roam (dungeon-style)"
+          variant={row.original.mob_despawning === "never" ? "secondary" : "outline"}
+          title={description}
         >
-          Never
+          {label}
         </Badge>
-      ) : (
-        <Badge
-          variant="outline"
-          title="Mobs left far from every player for a while are removed"
-        >
-          Distant
-        </Badge>
-      ),
+      );
+    },
   },
   {
     accessorKey: "inventory_on_death",
     header: "On death",
     cell: ({ row }): ReactElement => {
-      switch (row.original.inventory_on_death) {
-        case "drop_all":
-          return (
-            <Badge
-              variant="destructive"
-              title="A killed player's whole inventory spills out where they fell"
-            >
-              Drop all
-            </Badge>
-          );
-        case "keep_equipment":
-          return (
-            <Badge
-              variant="secondary"
-              title="Blocks, food and other resources spill out; weapons, tools and spell foci stay"
-            >
-              Keep equipment
-            </Badge>
-          );
-        default:
-          return (
-            <Badge
-              variant="outline"
-              title="A killed player respawns with everything they carried"
-            >
-              Keep all
-            </Badge>
-          );
-      }
+      const setting: InventoryOnDeathSetting = row.original.inventory_on_death;
+      const { label, description } = getInventoryOnDeathLabel(setting);
+      return (
+        <Badge
+          variant={
+            setting === "drop_all"
+              ? "destructive"
+              : setting === "keep_equipment"
+                ? "secondary"
+                : "outline"
+          }
+          title={description}
+        >
+          {label}
+        </Badge>
+      );
     },
   },
   {
@@ -434,7 +421,12 @@ function WorldsPageNotice({
   );
 }
 
-export default function GameWorldsView(): ReactElement {
+export default function GameWorldsView({
+  createWorldOptions,
+}: {
+  /** The create world dialog's generators and test world templates. */
+  createWorldOptions: ICreateWorldOptions;
+}): ReactElement {
   const connectionRef = useGameServerConnectionRef();
   const config: LorahworldServerConfig | null = useGameServerConfig();
 
@@ -471,6 +463,14 @@ export default function GameWorldsView(): ReactElement {
   useEffect((): void => {
     void fetchWorlds();
   }, [fetchWorlds]);
+
+  const existingWorlds: ICreateWorldExistingWorlds = useMemo(
+    (): ICreateWorldExistingWorlds => ({
+      ids: (worlds ?? []).map((overview: WorldOverview): string => overview.world.id),
+      names: (worlds ?? []).map((overview: WorldOverview): string => overview.world.name),
+    }),
+    [worlds],
+  );
 
   const rows: IWorldTableRow[] = useMemo((): IWorldTableRow[] => {
     if (!worlds || !config || fetchedAtMs === null) {
@@ -581,6 +581,16 @@ export default function GameWorldsView(): ReactElement {
           <h2 className="font-light">
             Every world on {config.server_name}, whether or not it is loaded.
           </h2>
+        </div>
+        <div className="ml-auto">
+          <CreateWorldDialog
+            options={createWorldOptions}
+            config={config}
+            existingWorlds={existingWorlds}
+            onCreated={(): void => {
+              void fetchWorlds();
+            }}
+          />
         </div>
       </section>
       {error && (

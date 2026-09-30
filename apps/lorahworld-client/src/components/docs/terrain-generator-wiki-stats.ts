@@ -92,7 +92,7 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
       label: "Serves test world",
       value: world.world_id,
       hint:
-        `Hand-authored e2e fixture, never used for players' worlds — boot a server into it with DEFAULT_WORLD_ID="${world.world_id}"`,
+        `Hand-authored e2e fixture — boot a server into it with DEFAULT_WORLD_ID="${world.world_id}", or create a copy from the admin worlds page`,
     },
     {
       label: "Mob spawning",

@@ -9,6 +9,8 @@ import type {
   CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
+  CreateWorldRequest,
+  CreateWorldResponse,
   DeleteCharacterRequest,
   DeleteWorldResponse,
   DropInventoryItemRequest,
@@ -505,6 +507,36 @@ class GameServerConnection {
         .emit(
           "queryWorlds",
           (err: Error | null, response: QueryWorldsResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: store a brand new world with the given id, name, terrain
+   * generator and settings (no worker runs it until a player joins it).
+   * Resolves with the server's answer — the stored world, or a refusal when
+   * the id is taken, the generator unknown or the player not an admin — or
+   * rejects if the server never answers.
+   */
+  public createWorld(
+    request: CreateWorldRequest,
+    timeoutMs: number,
+  ): Promise<CreateWorldResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "createWorld",
+          request,
+          (err: Error | null, response: CreateWorldResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

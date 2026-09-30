@@ -29,6 +29,7 @@ import WorldTimeController from "@/admin/WorldTimeController";
 import WorldWeatherController from "@/admin/WorldWeatherController";
 import WorldMobSpawningController from "@/admin/WorldMobSpawningController";
 import WorldInventoryOnDeathController from "@/admin/WorldInventoryOnDeathController";
+import WorldCreationController from "@/admin/WorldCreationController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
 import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
@@ -36,6 +37,7 @@ import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import setWorldMobSpawning from "@/db/queries/worlds/setWorldMobSpawning";
 import setWorldInventoryOnDeath from "@/db/queries/worlds/setWorldInventoryOnDeath";
 import listWorlds from "@/db/queries/worlds/listWorlds";
+import createWorld from "@/db/queries/worlds/createWorld";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
 import getWorld from "@/db/queries/worlds/getWorld";
 import setupConnectionHandlers from "@/setup-connection-handlers";
@@ -235,6 +237,13 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     logger: LOGGER,
   });
+  // New worlds from the admin worlds page: only the row is stored; a worker
+  // boots the world from it on the first join.
+  const worldCreationController = new WorldCreationController({
+    worlds: worldManager,
+    insertWorld: (world) => createWorld(dbh.db, world),
+    logger: LOGGER,
+  });
   const worldDeletionController = new WorldDeletionController({
     worlds: worldManager,
     deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
@@ -267,6 +276,7 @@ export default async function main(): Promise<void> {
     worldWeather: worldWeatherController,
     worldMobSpawning: worldMobSpawningController,
     worldInventoryOnDeath: worldInventoryOnDeathController,
+    worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands: adminPlayerCommandController,

@@ -16,6 +16,7 @@ export const TERRAIN_TYPE_COLORS: Record<TerrainType, string> = {
   ICE: "#A0D0EC",
   GRAVEL: "#84807A",
   DRY_GRASS: "#B0A04A",
+  AUTUMN_GRASS: "#9E7C38",
 };
 
 /** Walkable surfaces show their texture as authored. */

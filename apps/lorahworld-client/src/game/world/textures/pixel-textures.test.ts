@@ -151,6 +151,8 @@ describe("block textures", () => {
       "WIZARD_TOTEM",
       "BIRCH_LOG",
       "SANDSTONE",
+      "MAPLE_LOG",
+      "ASPEN_LOG",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");

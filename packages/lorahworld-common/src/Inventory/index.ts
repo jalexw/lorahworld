@@ -23,6 +23,8 @@ export {
   UNDERGROWTH_ITEM_TYPES,
 } from "./undergrowth-item-types";
 export type { UndergrowthItemTypeId } from "./undergrowth-item-types";
+export { AUTUMN_ITEM_TYPE_IDS, AUTUMN_ITEM_TYPES } from "./autumn-item-types";
+export type { AutumnItemTypeId } from "./autumn-item-types";
 export { CLOTHING_ITEM_TYPE_IDS, CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 export type { ClothingItemTypeId } from "./clothing-item-types";
 export { ARCHERY_ITEM_TYPE_IDS, ARCHERY_ITEM_TYPES } from "./archery-item-types";

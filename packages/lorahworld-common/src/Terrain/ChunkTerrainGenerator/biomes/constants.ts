@@ -92,6 +92,17 @@ export const COLD_MAX_TEMPERATURE = 0.42 as const satisfies number;
 export const HOT_MIN_TEMPERATURE = 0.58 as const satisfies number;
 
 /**
+ * The mild fringe of the cold climate: cold land at or above this
+ * temperature (and below COLD_MAX_TEMPERATURE) that is not dry has not yet
+ * frozen over — its woods have turned instead, into autumn forest. So the
+ * autumn forests wander along the border between the temperate lands and
+ * the taiga and tundra, and (with the lapse rate) climb the hillsides of a
+ * mild region on the way up to its snow. Dry land there stays tundra; the
+ * sea, the shores and the peaks keep their cold variants.
+ */
+export const AUTUMN_FOREST_MIN_TEMPERATURE = 0.36 as const satisfies number;
+
+/**
  * Spookiness below this is serene: temperate land that is not dry blossoms
  * into cherry groves. At or above DEAD_FOREST_MIN it is spooky: temperate
  * land withers into dead forest, whatever its moisture. In between the

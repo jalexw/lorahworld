@@ -2,9 +2,9 @@
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
-// the bushes, the berries, the meat, the campfire, the stone axe, the clothes, the archery kit and the sword) and from block face textures
+// the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit and the sword) and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone and wizard totem blocks, the
-// climate trees' and the birch's logs and leaves — one face of the block, so the icon is
+// climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
 // block is exactly what the block draws with — and the icons of the spells the
 // skill trees teach (`public/spells/*.png`) and of the melee strikes
@@ -42,6 +42,7 @@ import { CLOTHING_SPRITES } from "../src/game/world/textures/clothing-sprites";
 import { ARCHERY_SPRITES } from "../src/game/world/textures/archery-sprites";
 import { WEAPON_SPRITES } from "../src/game/world/textures/weapon-sprites";
 import { FOOD_SPRITES } from "../src/game/world/textures/food-sprites";
+import { AUTUMN_SPRITES } from "../src/game/world/textures/autumn-sprites";
 import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
 import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
 
@@ -175,6 +176,12 @@ const ICONS: Record<string, () => IPixelImage> = {
   // The undergrowth items' icons are the first look of the plant
   fern: () => renderUndergrowthBlockSprite("FERN", 0),
   mushroom: () => renderUndergrowthBlockSprite("MUSHROOM", 0),
+  // The autumn forests' logs and leaves, and the pumpkin
+  maple_log: blockFaceIcon("MAPLE_LOG"),
+  maple_leaves: blockFaceIcon("MAPLE_LEAVES"),
+  aspen_log: blockFaceIcon("ASPEN_LOG"),
+  aspen_leaves: blockFaceIcon("ASPEN_LEAVES"),
+  ...AUTUMN_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

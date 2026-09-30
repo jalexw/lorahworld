@@ -6,10 +6,13 @@
  *
  * Mobs come in two temperaments: the hostile monsters (slimes, imps,
  * goblins, evil wizards) that come out in the dark and hunt players, and
- * the passive animals (deer, rabbits — `animal-mob-types.ts`) that graze by
- * day and bolt from whatever hurts them. The bear (`bear-mob-type.ts`) is
+ * the passive animals (deer, rabbits, and the wild turkeys of the autumn
+ * forests — `animal-mob-types.ts`) that graze by day and bolt from
+ * whatever hurts them. The bear (`bear-mob-type.ts`) is
  * the exception: hostile, but out by day with the animals. A type may come
- * in cosmetic variants (a rabbit's or a bear's coat — see `mob-variants.ts`).
+ * in cosmetic variants (a rabbit's or a bear's coat, a turkey's plumage —
+ * see `mob-variants.ts`), and may only spawn on certain ground
+ * (`spawn_terrain`).
  */
 
 import {

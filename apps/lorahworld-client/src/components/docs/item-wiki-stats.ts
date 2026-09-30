@@ -83,6 +83,7 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   bush: "Bush",
   berry_bush: "Berry bush",
   campfire: "Campfire",
+  pumpkin: "Pumpkin",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -92,6 +93,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   bush: "A rounded leafy shrub standing on the cell floor",
   berry_bush: "A rounded leafy shrub standing on the cell floor, studded with berries",
   campfire: "Crossed logs and flames inside a ring of stones on the cell floor",
+  pumpkin: "A squat, ribbed pumpkin with a curling stem, sitting on the cell floor",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {

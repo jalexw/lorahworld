@@ -229,6 +229,21 @@ export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe>
       { chance: 0.05, color: [128, 112, 50] }, // dry stalks
     ],
   },
+  // Grass gone tawny with the season, strewn with fallen leaves in the
+  // colours of the trees overhead: maple scarlet and orange, aspen gold,
+  // and the brown of leaves that fell first.
+  AUTUMN_GRASS: {
+    seed: 0xa07e,
+    base: [158, 124, 56],
+    contrast: 0.2,
+    flecks: [
+      { chance: 0.07, color: [218, 112, 36] }, // orange leaves
+      { chance: 0.05, color: [178, 46, 30] }, // scarlet leaves
+      { chance: 0.05, color: [232, 188, 58] }, // gold leaves
+      { chance: 0.04, color: [104, 66, 34] }, // brown leaves
+      { chance: 0.03, color: [110, 134, 52] }, // the last green blades
+    ],
+  },
 };
 
 /**

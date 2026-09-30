@@ -25,7 +25,7 @@ export interface MobModelProps {
   movementRef?: RefObject<ICharacterMovementSnapshot | null>;
   /**
    * Which of its type's variants the mob wears (a rabbit's or a bear's
-   * coat; see `@lorahworld/common/Combat`'s `mob-variants`). Models of
+   * coat, a turkey's plumage; see `@lorahworld/common/Combat`'s `mob-variants`). Models of
    * types with variants pick their palette by it (`animal-palettes.ts`),
    * drawing the default for a missing or unknown id; the rest ignore it.
    */

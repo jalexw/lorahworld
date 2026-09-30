@@ -2,7 +2,8 @@
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
-// the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit and the sword) and from block face textures
+// the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit, the sword
+// and the farming kit — the hoe, seeds, wheat, honey and the bee hive) and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone and wizard totem blocks, the
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
@@ -43,6 +44,7 @@ import { ARCHERY_SPRITES } from "../src/game/world/textures/archery-sprites";
 import { WEAPON_SPRITES } from "../src/game/world/textures/weapon-sprites";
 import { FOOD_SPRITES } from "../src/game/world/textures/food-sprites";
 import { AUTUMN_SPRITES } from "../src/game/world/textures/autumn-sprites";
+import { FARMING_SPRITES } from "../src/game/world/textures/farming-sprites";
 import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
 import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
 
@@ -146,6 +148,7 @@ const ICONS: Record<string, () => IPixelImage> = {
   ...ARCHERY_SPRITES,
   ...WEAPON_SPRITES,
   ...FOOD_SPRITES,
+  ...FARMING_SPRITES,
   tall_grass: renderTallGrassSprite,
   ...FLOWER_ICONS,
   stones: renderStonesSprite,

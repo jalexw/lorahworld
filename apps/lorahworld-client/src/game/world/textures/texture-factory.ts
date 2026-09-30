@@ -35,6 +35,12 @@ import { renderBlockFaceTexture, type BlockFace } from "./block-face-textures";
 import { renderFlowerBlockSprite } from "./flower-sprites";
 import { renderUndergrowthBlockSprite } from "./undergrowth-sprites";
 import { renderCrackStageTexture } from "./crack-textures";
+import {
+  renderBeeHiveFace,
+  renderBeeHiveHoneyMask,
+  type BeeHiveFace,
+} from "./bee-hive-textures";
+import { renderCropSprite } from "./crop-sprites";
 
 export interface IPixelTextureOptions {
   /** Repeat (terrain, block faces) or clamp (sprites) beyond [0, 1]. */
@@ -84,6 +90,8 @@ const undergrowthTextures = new Map<string, DataTexture>();
 let tallGrassTexture: DataTexture | null = null;
 let deadBushTexture: DataTexture | null = null;
 const crackStageTextures = new Map<number, DataTexture>();
+const beeHiveTextures = new Map<string, DataTexture>();
+const cropTextures = new Map<string, DataTexture>();
 
 /** The tiling ground texture of a terrain type (see TERRAIN_TEXTURE_WORLD_SPAN). */
 export function getTerrainTexture(terrain_type: TerrainType): DataTexture {
@@ -204,6 +212,42 @@ export function getCrackStageTexture(stage: number): DataTexture {
       mipmaps: false,
     });
     crackStageTextures.set(stage, texture);
+  }
+  return texture;
+}
+
+/**
+ * One face of the bee hive at a fill stage (see bee-hive-textures.ts), or
+ * with `honey_mask` its honey alone as a mask — the full hive's emissive
+ * map. Mipmapped and repeating like the other cube faces.
+ */
+export function getBeeHiveFaceTexture(
+  face: BeeHiveFace,
+  stage: number,
+  honey_mask: boolean = false,
+): DataTexture {
+  const key = `${face}#${stage}#${honey_mask ? "mask" : "face"}`;
+  let texture = beeHiveTextures.get(key);
+  if (!texture) {
+    texture = createPixelTexture(
+      honey_mask ? renderBeeHiveHoneyMask(face, stage) : renderBeeHiveFace(face, stage),
+      { wrap: "repeat", mipmaps: true },
+    );
+    beeHiveTextures.set(key, texture);
+  }
+  return texture;
+}
+
+/** The stalk sprite of a crop at a growth stage (see crop-sprites.ts). */
+export function getCropSpriteTexture(block_type: BlockType, stage: number): DataTexture {
+  const key = `${block_type}#${stage}`;
+  let texture = cropTextures.get(key);
+  if (!texture) {
+    texture = createPixelTexture(renderCropSprite(block_type, stage), {
+      wrap: "clamp",
+      mipmaps: false,
+    });
+    cropTextures.set(key, texture);
   }
   return texture;
 }

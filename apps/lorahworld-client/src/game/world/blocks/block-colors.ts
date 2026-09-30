@@ -60,6 +60,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   ASPEN_LOG: "#CED4BE",
   ASPEN_LEAVES: "#E8B82A",
   PUMPKIN: "#E07A1E",
+  BEE_HIVE: "#DAC28C",
+  TILLED_SOIL: "#624026",
+  WHEAT: "#D6B648",
 };
 
 /**

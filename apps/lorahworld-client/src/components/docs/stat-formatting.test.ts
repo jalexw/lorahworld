@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
   formatDistance,
+  formatDuration,
+  formatList,
   formatNumber,
+  formatPercent,
+  formatTerrainTypeName,
   formatRadiansAsDegrees,
   formatSeconds,
   formatSpeed,
@@ -31,6 +35,40 @@ describe("unit formatters", () => {
     expect(formatSeconds(1.0)).toBe("1s");
     expect(formatDistance(2.5)).toBe("2.5 units");
     expect(formatSpeed(25)).toBe("25 units/s");
+  });
+});
+
+describe("formatDuration", () => {
+  test("splits minutes from seconds, and stays in seconds under a minute", () => {
+    expect(formatDuration(300)).toBe("5 min");
+    expect(formatDuration(90)).toBe("1 min 30s");
+    expect(formatDuration(45)).toBe("45s");
+    expect(formatDuration(37.5)).toBe("37.5s");
+    expect(formatDuration(120.004)).toBe("2 min");
+  });
+});
+
+describe("formatPercent", () => {
+  test("renders a fraction as a percentage", () => {
+    expect(formatPercent(0.15)).toBe("15%");
+    expect(formatPercent(3)).toBe("300%");
+    expect(formatPercent(0.125)).toBe("12.5%");
+  });
+});
+
+describe("formatList", () => {
+  test("joins the last item with the conjunction", () => {
+    expect(formatList(["Grass", "Dirt", "Dry grass"], "or")).toBe("Grass, Dirt or Dry grass");
+    expect(formatList(["Oak", "Birch"])).toBe("Oak and Birch");
+    expect(formatList(["Hoe"])).toBe("Hoe");
+    expect(formatList([])).toBe("");
+  });
+});
+
+describe("formatTerrainTypeName", () => {
+  test("turns a terrain type id into words", () => {
+    expect(formatTerrainTypeName("GRASS")).toBe("Grass");
+    expect(formatTerrainTypeName("DRY_GRASS")).toBe("Dry grass");
   });
 });
 

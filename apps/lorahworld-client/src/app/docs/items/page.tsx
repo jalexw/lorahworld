@@ -24,9 +24,14 @@ import {
   buildItemWikiStats,
   describeItemUseAction,
   DocsArticleHeader,
+  FARMING_WIKI_HREF,
   itemWikiAnchorId,
+  listFarmingLinksForItem,
   spellWikiAnchorId,
+  WikiLinkChip,
+  WikiLinkRow,
   WikiStatList,
+  type IWikiLink,
   type WikiStat,
 } from "@/components/docs";
 
@@ -51,6 +56,7 @@ function ItemWikiEntry({
             : []),
         ]
       : [];
+  const farming: IWikiLink[] = listFarmingLinksForItem(definition);
 
   return (
     <Card id={itemWikiAnchorId(definition.item_type_id)} className="scroll-mt-4">
@@ -107,6 +113,13 @@ function ItemWikiEntry({
             ))}
           </div>
         )}
+        {farming.length > 0 && (
+          <WikiLinkRow label="On the farming page:">
+            {farming.map((link: IWikiLink) => (
+              <WikiLinkChip key={link.href} href={link.href} label={link.label} />
+            ))}
+          </WikiLinkRow>
+        )}
       </CardContent>
     </Card>
   );
@@ -137,7 +150,14 @@ export default function DocsItemsPage(): ReactElement {
           hand, an empty hand included — breaking the block the crosshair
           points at) and right click &ldquo;uses&rdquo; it: placing the held
           block onto the block grid (taking one from the stack), eating the
-          held food, or casting a staff&rsquo;s second spell if it has one.
+          held food, casting a staff&rsquo;s second spell if it has one,
+          tilling the ground with a hoe or sowing seeds on tilled soil. Right
+          clicking a ripe crop or a full bee hive harvests it whatever you
+          hold — see{" "}
+          <Link href={FARMING_WIKI_HREF} className="underline underline-offset-2">
+            Farming
+          </Link>
+          .
         </p>
       </DocsArticleHeader>
 

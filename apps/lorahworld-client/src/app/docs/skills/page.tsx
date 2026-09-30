@@ -23,6 +23,8 @@ import {
   buildSkillWikiStats,
   describeSkillTreeLevels,
   DocsArticleHeader,
+  FARMING_WIKI_HREF,
+  skillTreeTrainingWikiLink,
   skillTreeWikiAnchorId,
   skillWikiAnchorId,
   spellWikiAnchorId,
@@ -84,6 +86,7 @@ function SkillWikiEntry({ skill }: { skill: SkillDefinition }): ReactElement {
 
 function SkillTreeWikiSection({ tree }: { tree: SkillTreeDefinition }): ReactElement {
   const skills: readonly SkillDefinition[] = listSkillsInTree(tree.tree_id);
+  const training = skillTreeTrainingWikiLink(tree.tree_id);
   return (
     <section
       id={skillTreeWikiAnchorId(tree.tree_id)}
@@ -94,8 +97,16 @@ function SkillTreeWikiSection({ tree }: { tree: SkillTreeDefinition }): ReactEle
           <CardTitle className="text-xl">{tree.display_name}</CardTitle>
           <CardDescription>{tree.description}</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
           <WikiStatList stats={describeSkillTreeLevels(tree.tree_id)} />
+          {training && (
+            <p className="text-sm text-muted-foreground">
+              How to train it:{" "}
+              <Link href={training.href} className="underline underline-offset-2">
+                {training.label}
+              </Link>
+            </p>
+          )}
         </CardContent>
       </Card>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -114,7 +125,11 @@ export default function DocsSkillsPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           A skill tree is trained by doing its thing — wounding mobs with a
           weapon or a school&apos;s spells, healing players with life magic,
-          sprinting for stamina — and every level it earns is a point to
+          sprinting for stamina, bringing in{" "}
+          <Link href={FARMING_WIKI_HREF} className="underline underline-offset-2">
+            harvests
+          </Link>{" "}
+          for botany — and every level it earns is a point to
           spend on one of its skills, from the skills dialog (K key). The top
           row is open from the first point; each row below waits for enough
           points spent in the tree, and some skills wait on another first.

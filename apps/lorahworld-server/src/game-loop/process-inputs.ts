@@ -187,6 +187,20 @@ export default function processInputs({
         state.applyStopBreakingBlock(input);
         continue;
 
+      // Farming inputs are discrete too: tilling the ground with a hoe,
+      // sowing seeds on tilled soil, harvesting a ripe crop or a full hive.
+      case "tillSoil":
+        state.applyTillSoil(input);
+        continue;
+
+      case "plantSeed":
+        state.applyPlantSeed(input);
+        continue;
+
+      case "harvestBlock":
+        state.applyHarvestBlock(input);
+        continue;
+
       // Inventory actions are discrete too: reordering slots from the
       // inventory menu, throwing an item onto the ground, and eating food.
       case "moveInventoryItem":

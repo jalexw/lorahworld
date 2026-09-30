@@ -96,14 +96,21 @@ export class WorldPersistenceQueue {
     );
   }
 
-  /** Persist player block edits, in the order the game loop applied them. */
+  /**
+   * Persist block edits (player placements and breaks, growing blocks
+   * changing stage), in the order the game loop applied them.
+   */
   public enqueueBlockEdits(edits: readonly TPersistedBlockEdit[]): void {
     for (const edit of edits) {
-      const where =
-        edit.kind === "blockPlaced" ? edit.block.position : edit.position;
-      this.push(
-        `block ${edit.kind === "blockPlaced" ? "placement" : "break"} at (${where.join(",")})`,
-        () => this.opts.persistBlockEdit(edit),
+      const where = edit.kind === "blockBroken" ? edit.position : edit.block.position;
+      const what =
+        edit.kind === "blockPlaced"
+          ? "placement"
+          : edit.kind === "blockBroken"
+            ? "break"
+            : "update";
+      this.push(`block ${what} at (${where.join(",")})`, () =>
+        this.opts.persistBlockEdit(edit),
       );
     }
   }

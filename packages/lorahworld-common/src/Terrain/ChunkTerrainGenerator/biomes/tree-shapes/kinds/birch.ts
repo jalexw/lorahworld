@@ -8,6 +8,8 @@ export const BIRCH_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Birch",
   trunk_block: "BIRCH_LOG",
   canopy_block: "BIRCH_LEAVES",
+  // Bees nest in one birch in five.
+  bee_hive_chance: 0.2,
   variants: [
     // A birch: a slim white trunk up into a narrow egg of leaves.
     {

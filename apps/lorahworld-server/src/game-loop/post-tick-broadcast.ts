@@ -461,6 +461,16 @@ export default function postTickBroadcast({
             server_timestamp: timestamp,
           });
           continue;
+        case "blockUpdated":
+          broadcaster.blockUpdated({
+            type: "blockUpdated",
+            world: world_id,
+            block: entry.block,
+            by_uid: entry.by_uid,
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
         case "blockBreakingStarted":
           broadcaster.blockBreakingStarted({
             type: "blockBreakingStarted",

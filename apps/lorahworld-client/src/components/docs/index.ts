@@ -6,6 +6,8 @@ export type { ResolvePlayNowHrefOptions } from "./play-now-href";
 export type { DocsArticleHeaderProps } from "./docs-article-header";
 export { default as WikiStatList } from "./wiki-stat-list";
 export type { WikiStat, WikiStatListProps } from "./wiki-stat-list";
+export { WikiLinkChip, WikiLinkRow } from "./wiki-link-chips";
+export type { WikiLinkChipProps, WikiLinkRowProps } from "./wiki-link-chips";
 export {
   DOCS_HOME_HREF,
   DOCS_NAVIGATION,
@@ -16,10 +18,14 @@ export {
 export type { DocsNavigationEntry } from "./docs-navigation";
 export {
   formatDistance,
+  formatDuration,
+  formatList,
   formatNumber,
+  formatPercent,
   formatRadiansAsDegrees,
   formatSeconds,
   formatSpeed,
+  formatTerrainTypeName,
 } from "./stat-formatting";
 export { DOCS_DESCRIPTION } from "./description";
 export {
@@ -51,10 +57,58 @@ export type { IMobPreviewVariantOption } from "./mob-variant-wiki-stats";
 export { buildBowWikiStats } from "./bow-wiki-stats";
 export {
   buildSkillWikiStats,
+  describeHarvestExperience,
   describeSkillTreeLevels,
+  skillTreeTrainingWikiLink,
   skillTreeWikiAnchorId,
   skillWikiAnchorId,
 } from "./skill-wiki-stats";
+export {
+  buildFarmBlockWikiStats,
+  describeTillableGround,
+  farmBlockWikiAnchorId,
+  FARM_BLOCK_KIND_LABELS,
+  FARMING_TILLING_WIKI_ANCHOR,
+  FARMING_WIKI_HREF,
+  FARMING_WILD_HIVES_WIKI_ANCHOR,
+  listItemsPlacingBlock,
+  listItemsPuttingFarmBlock,
+  listSeedItemsForCrop,
+  listTillingToolItems,
+} from "./farming-wiki-stats";
+export {
+  buildFarmGrowthBoostWikiStats,
+  buildFarmGrowthWikiStats,
+  describeFarmBlockStages,
+  describeFarmGrowthBoost,
+} from "./farm-growth-wiki-stats";
+export {
+  buildFarmHarvestWikiStats,
+  describeFarmHarvestDrops,
+  listFarmHarvestSkills,
+  listHarvestTrainingTrees,
+} from "./farm-harvest-wiki-stats";
+export {
+  buildFarmingItemSourceWikiStats,
+  buildTillingWikiStats,
+  buildWildHiveWikiStats,
+  describeFarmingItemSources,
+  listFarmingStarterItems,
+  listWildHiveTreeKinds,
+} from "./farming-sources-wiki-stats";
+export {
+  isTillingToolItem,
+  listFarmBlocksForItem,
+} from "./farming-item-wiki-stats";
+export {
+  itemWikiLink,
+  listFarmBlockSourceLinks,
+  listFarmGrowthBoostLinks,
+  listFarmHarvestItemLinks,
+  listFarmHarvestSkillLinks,
+  listFarmingLinksForItem,
+} from "./farming-wiki-links";
+export type { IWikiLink } from "./farming-wiki-links";
 export {
   buildMobWikiStats,
   describeMobSpawn,

@@ -65,8 +65,25 @@ export {
   resolveStartBreakingBlock,
   resolveStopBreakingBlock,
   advanceBlockBreaking,
+  validateBlockEditActor,
+  scatterDropsFromCell,
   type IBlockEditSimulationOpts,
 } from "./apply-block-edit";
+export {
+  resolveTillSoil,
+  resolvePlantSeed,
+  resolveHarvestBlock,
+} from "./apply-farming-actions";
+export {
+  advanceFarming,
+  isFarmingUpdateTick,
+  type IAdvanceFarmingOpts,
+} from "./advance-farming";
+export {
+  createFarmGrowthSurroundings,
+  createTillingLookups,
+} from "./farm-world-lookups";
+export { payOutFarmHarvest } from "./harvest-farm-block";
 export {
   spawnDroppedItem,
   simulateDroppedItems,

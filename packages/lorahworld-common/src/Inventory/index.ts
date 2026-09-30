@@ -35,6 +35,18 @@ export {
   SWORD_ABILITY_SLOT_COUNT,
 } from "./weapon-item-types";
 export type { WeaponItemTypeId } from "./weapon-item-types";
+export {
+  TALL_GRASS_SEED_DROP_CHANCE,
+  BLOCK_TYPES_DROPPING_NOTHING,
+} from "./block-drops";
+export {
+  FARMING_ITEM_TYPE_IDS,
+  FARMING_ITEM_TYPES,
+  HOE_MINING_SPEED,
+  HONEY_HEAL_AMOUNT,
+  HONEY_HEAL_DURATION_SECONDS,
+} from "./farming-item-types";
+export type { FarmingItemTypeId } from "./farming-item-types";
 export { MAX_ITEM_ABILITY_SLOTS } from "./item-ability-slots";
 export type { IItemAbilitySlots } from "./item-ability-slots";
 export {

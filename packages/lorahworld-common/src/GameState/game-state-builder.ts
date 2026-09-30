@@ -10,6 +10,9 @@ import type { CastSpellRequest } from "@/SocketEvents/CastSpellRequest";
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
 import type { StartBreakingBlockRequest } from "@/SocketEvents/StartBreakingBlockRequest";
 import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockRequest";
+import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
+import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
+import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -67,6 +70,10 @@ import {
   resolveStartBreakingBlock,
   resolveStopBreakingBlock,
   advanceBlockBreaking,
+  resolveTillSoil,
+  resolvePlantSeed,
+  resolveHarvestBlock,
+  advanceFarming,
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
   resolveConsumeInventoryItem,
@@ -955,6 +962,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       logInventory: (entry: TInventoryLogEntry): void => {
         this.inventoryLog.push(entry);
       },
+      // A harvest earns botany experience (skillsUpdated)
+      logCombat: (entry: TCombatLogEntry): void => {
+        this.combatLog.push(entry);
+      },
     };
   }
 
@@ -1074,6 +1085,29 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   /** One tick of mining for every player mid-break; completed breaks are logged. */
   public advanceBlockBreaking(): void {
     advanceBlockBreaking(this.blockEditSimulationOpts());
+  }
+
+  public applyTillSoil(request: TillSoilRequest): void {
+    resolveTillSoil(this.blockEditSimulationOpts(), request);
+  }
+
+  public applyPlantSeed(request: PlantSeedRequest): void {
+    resolvePlantSeed(this.blockEditSimulationOpts(), request);
+  }
+
+  public applyHarvestBlock(request: HarvestBlockRequest): void {
+    resolveHarvestBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  /** Grow crops and fill hives (see simulation/advance-farming.ts). */
+  public advanceFarming(): void {
+    advanceFarming({
+      state: this._state,
+      config: this.config,
+      log: (entry: TBlockEditLogEntry): void => {
+        this.blockEditLog.push(entry);
+      },
+    });
   }
 
   public drainBlockEdits(): readonly TBlockEditLogEntry[] {

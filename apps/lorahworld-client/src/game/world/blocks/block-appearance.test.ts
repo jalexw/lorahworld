@@ -8,6 +8,11 @@ import {
   getBlockShapeGeometry,
 } from "./block-appearance";
 import { BERRY_COLOR, LEAVES_OPACITY } from "./block-colors";
+import {
+  CROP_SOIL_GROUP,
+  CROP_STALK_GROUP,
+  beeHiveHoneyGlow,
+} from "./farm-block-appearance";
 
 describe("block shape geometry", () => {
   it("keeps every standing shape inside its cell footprint and on the floor", () => {
@@ -101,5 +106,39 @@ describe("block shape geometry", () => {
     expect(doesBlockShapeCastShadow("bush")).toBe(true);
     expect(doesBlockShapeCastShadow("berry_bush")).toBe(true);
     expect(doesBlockShapeCastShadow("cross")).toBe(false);
+  });
+
+  it("draws the crop as its soil and its stalks, the stalks from the stage's sprite", () => {
+    expect(getBlockShapeGeometry("crop").groups.map((group) => group.materialIndex)).toEqual([
+      CROP_SOIL_GROUP,
+      CROP_STALK_GROUP,
+    ]);
+    const sprouts = createBlockMaterial("WHEAT", 0) as MeshStandardMaterial[];
+    const ripe = createBlockMaterial("WHEAT", 4) as MeshStandardMaterial[];
+    expect(sprouts).toHaveLength(2);
+    expect(sprouts[CROP_STALK_GROUP]!.alphaTest).toBeGreaterThan(0);
+    expect(sprouts[CROP_STALK_GROUP]!.map).not.toBe(ripe[CROP_STALK_GROUP]!.map);
+    expect(sprouts[CROP_SOIL_GROUP]!.map).toBe(ripe[CROP_SOIL_GROUP]!.map);
+    disposeBlockMaterial(sprouts);
+    disposeBlockMaterial(ripe);
+    expect(doesBlockShapeCastShadow("crop")).toBe(false);
+    expect(doesBlockShapeCastShadow("tilled_soil")).toBe(false);
+  });
+
+  it("draws a hive's entrance on one face, and makes a full hive's honey glow", () => {
+    const empty = createBlockMaterial("BEE_HIVE", 0) as MeshStandardMaterial[];
+    const full = createBlockMaterial("BEE_HIVE", 4) as MeshStandardMaterial[];
+    expect(empty).toHaveLength(6);
+    // The entrance (+z) differs from the other sides, which share one material
+    expect(empty[4]).not.toBe(empty[0]);
+    expect(empty[1]).toBe(empty[0]);
+    expect(empty[5]).toBe(empty[0]);
+    expect(empty[0]!.emissiveMap).toBeNull();
+    expect(full[4]!.emissiveMap).not.toBeNull();
+    expect(full[4]!.emissiveIntensity).toBe(beeHiveHoneyGlow(4, 4));
+    expect(beeHiveHoneyGlow(4, 4)).toBeGreaterThan(beeHiveHoneyGlow(3, 4));
+    expect(beeHiveHoneyGlow(0, 4)).toBe(0);
+    disposeBlockMaterial(empty);
+    disposeBlockMaterial(full);
   });
 });

@@ -12,9 +12,10 @@
  *   magic school has a "spell damage" skill, and the fire tree's makes fire
  *   spells hit harder, never water ones (`Combat/spell-modifiers.ts`,
  *   `Combat/melee-modifiers.ts`).
- * - **Character modifiers** (the bow's, the body's) are summed over every
- *   tree, so whichever tree grants one, it stacks
- *   (`Archery/archery-modifiers.ts`, `PlayerStats/body-modifiers.ts`).
+ * - **Character modifiers** (the bow's, the body's, the harvest's) are
+ *   summed over every tree, so whichever tree grants one, it stacks
+ *   (`Archery/archery-modifiers.ts`, `PlayerStats/body-modifiers.ts`,
+ *   `Farming/harvest-modifiers.ts`).
  */
 export const skillModifierIds = [
   /** Fraction taken off a bow's draw time. */
@@ -53,6 +54,14 @@ export const skillModifierIds = [
   "food_healing",
   /** Fraction taken off every hit the character takes. */
   "damage_reduction",
+  /** Fraction added to the produce (grain) a crop harvest yields. */
+  "crop_yield",
+  /** Fraction added to the honey a full bee hive yields. */
+  "honey_yield",
+  /** Fraction added to the seeds a crop harvest yields. */
+  "seed_yield",
+  /** Chance a harvest yields its produce twice over. */
+  "double_harvest_chance",
 ] as const satisfies readonly string[];
 
 export type SkillModifierId = (typeof skillModifierIds)[number];
@@ -102,6 +111,14 @@ export const SKILL_MODIFIERS: Record<SkillModifierId, SkillModifierDefinition> =
   max_health: modifier("max_health", "Maximum health", "percent_bonus"),
   food_healing: modifier("food_healing", "Healing from food", "percent_bonus"),
   damage_reduction: modifier("damage_reduction", "Damage taken", "percent_reduction"),
+  crop_yield: modifier("crop_yield", "Crop yield", "percent_bonus"),
+  honey_yield: modifier("honey_yield", "Honey yield", "percent_bonus"),
+  seed_yield: modifier("seed_yield", "Seeds saved", "percent_bonus"),
+  double_harvest_chance: modifier(
+    "double_harvest_chance",
+    "Chance of a double harvest",
+    "percent_chance",
+  ),
 };
 
 export function getSkillModifierDefinition(

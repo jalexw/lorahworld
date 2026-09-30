@@ -16,6 +16,7 @@ import {
 import { listTerrainGenerators } from "@lorahworld/common/ChunkTerrainGenerator";
 import { listTestWorldTerrainGenerators } from "@lorahworld/common/TestWorlds";
 import { listPlayerStatDefinitions } from "@lorahworld/common/PlayerStats";
+import { listFarmBlockDefinitions } from "@lorahworld/common/Farming";
 import {
   DocsArticleHeader,
   DOCS_TOOL_LINKS,
@@ -37,10 +38,12 @@ function articleEntryCounts(): Record<string, string> {
   const generators: number =
     listTerrainGenerators().length + listTestWorldTerrainGenerators().length;
   const commands: number = listChatCommandWikiEntries().length;
+  const farmBlocks: number = listFarmBlockDefinitions().length;
   return {
     "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
     "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,
     "/docs/stats": `${stats} ${stats === 1 ? "stat" : "stats"}`,
+    "/docs/farming": `${farmBlocks} ${farmBlocks === 1 ? "growing block" : "growing blocks"}`,
     "/docs/mobs": `${mobs} ${mobs === 1 ? "mob" : "mobs"}`,
     "/docs/terrain-generators": `${generators} ${generators === 1 ? "generator" : "generators"}`,
     "/docs/chat-commands": `${commands} ${commands === 1 ? "command" : "commands"}`,
@@ -110,8 +113,9 @@ export default function DocsIndexPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           Nothing here is written by hand twice. Every entry is rendered from
           the same registries the game itself runs on — the item types and
-          their use actions, the spell definitions, the mob types, the terrain
-          generators, and the shared combat tuning constants — so the wiki
+          their use actions, the spell definitions, the mob types, the farm
+          blocks, the terrain generators, and the shared combat tuning
+          constants — so the wiki
           changes when the game does, and the stats you read are the ones the
           server simulates. The mobs even pose for their portraits in the
           models the game draws them with.

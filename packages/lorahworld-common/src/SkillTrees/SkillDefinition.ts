@@ -69,10 +69,15 @@ export function isPassiveSkill(skill: SkillDefinition): skill is PassiveSkillDef
 
 /**
  * How a tree earns experience: wounding mobs (a weapon's or a school's
- * hits, `getMobHitExperience`), healing players (`getHealingExperience`) or
- * sprinting (`getSprintExperience`).
+ * hits, `getMobHitExperience`), healing players (`getHealingExperience`),
+ * sprinting (`getSprintExperience`) or harvesting ripe crops and full bee
+ * hives (each farm block's `harvest.experience`, see `@/Farming`).
  */
-export type SkillTreeTraining = "mob_damage" | "player_healing" | "sprinting";
+export type SkillTreeTraining =
+  | "mob_damage"
+  | "player_healing"
+  | "sprinting"
+  | "harvesting";
 
 export interface SkillTreeDefinition {
   readonly tree_id: SkillTreeId;

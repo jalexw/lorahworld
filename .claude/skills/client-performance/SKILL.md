@@ -69,8 +69,10 @@ frame's attributed time, but every label is reported — so wrapping a
 function that already runs inside a socket event is fine. Count things that
 are cheap but frequent with `countPerfEvent(label, n)`. Name labels
 `area.thing` (`blocks.writeInstances`, `physics.worldCollision`,
-`map.rasterize`, `terrain.evict`, `input.movement`). Do not measure inside
-tight per-instance loops; measure the loop.
+`map.rasterize`, `terrain.evict`, `input.movement`, `bees.frame` — the bee
+swarms' per-frame matrices — and `bees.select`, their throttled re-pick of
+hives and flowers). Do not measure inside tight per-instance loops; measure
+the loop.
 
 ## Known causes and rules of thumb
 

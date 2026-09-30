@@ -16,11 +16,11 @@ import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { IInventoryItem } from "@/Inventory/IInventoryItem";
 import type { TDropRoll } from "@/Inventory/block-drops";
+import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import {
-  BLOCK_SIZE,
   blockCellCenter,
   blockCellMinCorner,
   createWorldBlock,
@@ -46,11 +46,10 @@ import {
   getBlockBreakSeconds,
   getBlockBreakTicks,
 } from "@/Inventory/block-breaking";
-import {
-  BROKEN_BLOCK_DROP_POP_SPEED,
-  BROKEN_BLOCK_DROP_SCATTER_SPEED,
-} from "@/Inventory/DroppedItem";
-import { spawnDroppedItem } from "./dropped-items";
+import { scatterDropsFromCell } from "./scatter-block-drops";
+import { applyFarmBlockBreak } from "./farm-block-breaks";
+
+export { scatterDropsFromCell } from "./scatter-block-drops";
 
 /** What the block edit resolvers operate on; mirrors ICombatSimulationOpts. */
 export interface IBlockEditSimulationOpts {
@@ -69,6 +68,13 @@ export interface IBlockEditSimulationOpts {
   logInventory: (entry: TInventoryLogEntry) => void;
   /** Random source for drop tables; injectable so tests can pin the roll. */
   dropRoll?: TDropRoll;
+  /**
+   * Records a combat-log happening — here only `skillsUpdated`, when a
+   * harvest (breaking a ripe crop or a full hive, or a right-click
+   * harvest) earns botany experience. Optional: without it the experience
+   * is still granted, just not announced.
+   */
+  logCombat?: (entry: TCombatLogEntry) => void;
 }
 
 /**
@@ -120,8 +126,13 @@ function isAnyPlayerInsideCell(
   return false;
 }
 
-function validateActor(
-  opts: IBlockEditSimulationOpts,
+/**
+ * Whether a player may edit a cell right now: alive, spawned, the cell in
+ * the world's vertical bounds and within their reach. Throws for a
+ * malformed uid (the socket layer stamps a valid one).
+ */
+export function validateBlockEditActor(
+  opts: Pick<IBlockEditSimulationOpts, "state">,
   uid: string,
   cell: BlockCellPosition,
 ): boolean {
@@ -157,7 +168,7 @@ export function resolvePlaceBlock(
     request.position[1],
     request.position[2],
   ];
-  if (!validateActor(opts, request.uid, cell)) {
+  if (!validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }
   // The block comes out of the player's pocket: the named hotbar slot must
@@ -214,7 +225,10 @@ export function resolvePlaceBlock(
 
 /**
  * Remove the block in a cell and scatter its drops: the shared tail of a
- * completed break, whatever started it. Returns false if the cell was empty.
+ * completed break, whatever started it. A growing block (a crop, a hive)
+ * also yields its harvest when ripe, a crop leaves its soil behind, and
+ * tilled soil or a crop left standing on nothing is broken too (see
+ * farm-block-breaks.ts). Returns false if the cell was empty.
  */
 function breakBlockAt(
   opts: IBlockEditSimulationOpts,
@@ -227,37 +241,9 @@ function breakBlockAt(
     return false; // nothing there to break
   }
   opts.log({ kind: "blockBroken", position: cell, by_uid: uid });
-  // Minecraft-style: the block's drops pop out of the cell it occupied and
-  // scatter a little, so a burst of mining leaves a visible pile to walk over
   const roll: TDropRoll = opts.dropRoll ?? Math.random;
-  const spawnPosition: [number, number, number] = [
-    blockCellCenter(cell[0]),
-    blockCellMinCorner(cell[1]) + BLOCK_SIZE * 0.5,
-    blockCellCenter(cell[2]),
-  ];
-  for (const drop of rollBlockDrops(removed.block_type, roll)) {
-    const scatterAngle: number = roll() * Math.PI * 2;
-    spawnDroppedItem(
-      {
-        state,
-        config,
-        logger: opts.logger,
-        livingPlayers: opts.livingPlayers,
-        log: opts.logInventory,
-      },
-      {
-        item_type_id: drop.item_type_id,
-        quantity: drop.quantity,
-        position: spawnPosition,
-        velocity: [
-          Math.cos(scatterAngle) * BROKEN_BLOCK_DROP_SCATTER_SPEED,
-          BROKEN_BLOCK_DROP_POP_SPEED,
-          Math.sin(scatterAngle) * BROKEN_BLOCK_DROP_SCATTER_SPEED,
-        ],
-        origin: "block",
-      },
-    );
-  }
+  scatterDropsFromCell(opts, cell, rollBlockDrops(removed.block_type, roll));
+  applyFarmBlockBreak(opts, uid, removed);
   return true;
 }
 
@@ -314,7 +300,7 @@ export function resolveStartBreakingBlock(
   ];
   // Whatever was being broken before, this request supersedes it
   abandonBlockBreaking(opts, request.uid);
-  if (!validateActor(opts, request.uid, cell)) {
+  if (!validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }
   const block = getWorldBlock(state.blocks, cell);
@@ -383,7 +369,7 @@ export function advanceBlockBreaking(opts: IBlockEditSimulationOpts): void {
       breaking.position[2],
     ];
     const block = getWorldBlock(state.blocks, cell);
-    if (!block || !validateActor(opts, uid, cell)) {
+    if (!block || !validateBlockEditActor(opts, uid, cell)) {
       abandonBlockBreaking(opts, uid);
       continue;
     }

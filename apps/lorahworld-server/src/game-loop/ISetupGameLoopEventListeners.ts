@@ -2,6 +2,9 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type {
   StartBreakingBlockRequest,
   StopBreakingBlockRequest,
+  TillSoilRequest,
+  PlantSeedRequest,
+  HarvestBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -31,6 +34,12 @@ export interface ISetupGameLoopEventListeners {
   placeBlock: (request: PlaceBlockRequest) => void;
   startBreakingBlock: (request: StartBreakingBlockRequest) => void;
   stopBreakingBlock: (request: StopBreakingBlockRequest) => void;
+  /** Queue a player tilling the ground with a hoe. */
+  tillSoil: (request: TillSoilRequest) => void;
+  /** Queue a player sowing seeds on tilled soil. */
+  plantSeed: (request: PlantSeedRequest) => void;
+  /** Queue a player harvesting a ripe crop or a full bee hive. */
+  harvestBlock: (request: HarvestBlockRequest) => void;
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;

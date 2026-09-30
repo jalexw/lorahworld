@@ -8,6 +8,8 @@ export const CHERRY_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Cherry",
   trunk_block: "CHERRY_LOG",
   canopy_block: "CHERRY_LEAVES",
+  // The blossom groves hum with bees: three cherries in ten carry a hive.
+  bee_hive_chance: 0.3,
   variants: [
     // The cherry as it has always grown: a short trunk under a broad,
     // rounded cloud of blossom.

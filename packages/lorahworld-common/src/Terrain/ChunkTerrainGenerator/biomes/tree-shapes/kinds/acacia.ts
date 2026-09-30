@@ -8,6 +8,8 @@ export const ACACIA_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Acacia",
   trunk_block: "ACACIA_LOG",
   canopy_block: "ACACIA_LEAVES",
+  // The odd acacia on the savanna carries a hive.
+  bee_hive_chance: 0.12,
   variants: [
     // The acacia as it has always grown: a bare trunk under a flat, wide crown.
     {

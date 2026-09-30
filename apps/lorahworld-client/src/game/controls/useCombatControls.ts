@@ -47,6 +47,10 @@ import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
 import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
+import {
+  performFarmingAction,
+  resolveAimedFarmingAction,
+} from "./farming-controls";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -81,7 +85,9 @@ export function canItemMine(
     !useAction ||
     useAction.kind === "place_block" ||
     useAction.kind === "consume" ||
-    useAction.kind === "equip"
+    useAction.kind === "equip" ||
+    useAction.kind === "till" ||
+    useAction.kind === "plant"
   ) {
     return true;
   }
@@ -110,8 +116,11 @@ export function canItemMine(
  *
  * Right click "uses" the equipped item: it places a block item's block into
  * the aimed-at grid cell, eats one of a food item, casts a spell focus's
- * secondary spell (the healing staff's self-mend) if it has one, or lowers
- * a drawn bow without loosing it — it does nothing for anything else. Block and food requests name the equipped
+ * secondary spell (the healing staff's self-mend) if it has one, tills the
+ * ground with a hoe, sows seeds on tilled soil, or lowers a drawn bow
+ * without loosing it — it does nothing for anything else. Before any of
+ * that, a ripe crop or a full bee hive under the crosshair is harvested,
+ * whatever is held (see farming-controls.ts). Block and food requests name the equipped
  * slot, since the server takes the block or the food out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
@@ -251,6 +260,23 @@ export default function useCombatControls(): void {
         if (bow.drawing) {
           bow.cancel();
           return;
+        }
+        // Farming: a ripe crop or full hive under the crosshair is
+        // harvested whatever is held; a hoe tills, seeds are sown
+        const farming = resolveAimedFarmingAction(uid, useAction);
+        if (farming) {
+          if (now < blockEditReadyAtMs) {
+            return;
+          }
+          blockEditReadyAtMs = now + BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS * 1000;
+          useLocalPlayerCombatStore
+            .getState()
+            .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+          performFarmingAction(farming, { uid, connection, inventory_slot: equippedSlot });
+          return;
+        }
+        if (useAction?.kind === "till" || useAction?.kind === "plant") {
+          return; // nothing here to till or sow
         }
         if (useAction?.kind === "spell") {
           if (useAction.secondary_spell_id !== undefined) {
@@ -406,7 +432,9 @@ export default function useCombatControls(): void {
         !useAction ||
         useAction.kind === "place_block" ||
         useAction.kind === "consume" ||
-        useAction.kind === "equip"
+        useAction.kind === "equip" ||
+        useAction.kind === "till" ||
+        useAction.kind === "plant"
       ) {
         return;
       }

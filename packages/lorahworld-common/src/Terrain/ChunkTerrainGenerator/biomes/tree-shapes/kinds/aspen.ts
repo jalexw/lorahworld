@@ -8,6 +8,8 @@ export const ASPEN_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Aspen",
   trunk_block: "ASPEN_LOG",
   canopy_block: "ASPEN_LEAVES",
+  // Bees nest in the odd aspen.
+  bee_hive_chance: 0.15,
   variants: [
     // An aspen: a tall, straight pale trunk up into a narrow spire of gold.
     {

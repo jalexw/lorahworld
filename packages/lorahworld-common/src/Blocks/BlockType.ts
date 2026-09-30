@@ -2,6 +2,7 @@ import { AUTUMN_BLOCK_TYPE_DEFINITIONS } from "./autumn-block-types";
 import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
 import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
 import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
+import { FARM_BLOCK_TYPE_DEFINITIONS } from "./farm-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -10,8 +11,9 @@ import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
  * registry entry here (plus a colour/texture entry in the client's block
  * appearance modules), not a new code path. The flowers are grouped in
  * `flower-block-types.ts`, the leaves in `leaf-block-types.ts`, the
- * ferns and mushrooms in `undergrowth-block-types.ts` and the autumn
- * forests' logs and pumpkins in `autumn-block-types.ts`.
+ * ferns and mushrooms in `undergrowth-block-types.ts`, the autumn forests'
+ * logs and pumpkins in `autumn-block-types.ts` and the farming blocks (the
+ * bee hive, tilled soil, wheat) in `farm-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -81,6 +83,11 @@ export const BLOCK_TYPES = [
   "ASPEN_LOG",
   "ASPEN_LEAVES",
   "PUMPKIN",
+  // The farming blocks (see farm-block-types.ts and @/Farming): the bee
+  // hive that fills with honey, tilled soil and the wheat sown on it.
+  "BEE_HIVE",
+  "TILLED_SOIL",
+  "WHEAT",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -108,6 +115,11 @@ export function isValidBlockType(value: unknown): value is BlockType {
  *   from them, standing on the cell floor — the heart of a goblin camp.
  * - `pumpkin`: a squat, ribbed pumpkin with a curling stem, sitting on the
  *   cell floor.
+ * - `tilled_soil`: a thin layer of furrowed earth lying on the cell floor —
+ *   ground a hoe has turned over.
+ * - `crop`: the same furrowed layer with a crop's stalks rising from it in
+ *   a hash of sprite planes; the stalks' look follows the crop's growth
+ *   stage.
  *
  * Shape is presentation: the client's block renderer picks its geometry from
  * it. Collision comes from `solid` alone, and every non-cubic shape is
@@ -121,6 +133,8 @@ export const BLOCK_SHAPES = [
   "berry_bush",
   "campfire",
   "pumpkin",
+  "tilled_soil",
+  "crop",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
@@ -182,6 +196,14 @@ export interface IBlockTypeDefinition {
    * into neighbouring cells without anyone bumping into it.
    */
   readonly display_scale?: number;
+  /**
+   * For a block that grows or fills over time (a crop, a bee hive): how
+   * many stages it passes through. Each such block carries its current
+   * stage, `0` to `growth_stages - 1`, on its definition in the world
+   * (`WorldBlockDefinition.growth_stage`); how it advances is the farming
+   * registry's (`@/Farming`). Omitted for every block that never changes.
+   */
+  readonly growth_stages?: number;
 }
 
 /** The uniform multiplier a block type is drawn at (see `display_scale`). */
@@ -203,6 +225,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...LEAF_BLOCK_TYPE_DEFINITIONS,
   ...UNDERGROWTH_BLOCK_TYPE_DEFINITIONS,
   ...AUTUMN_BLOCK_TYPE_DEFINITIONS,
+  // The farming blocks (BEE_HIVE, TILLED_SOIL, WHEAT) in farm-block-types.ts.
+  ...FARM_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",
@@ -467,6 +491,19 @@ export function getBlockDisplayScale(block_type: BlockType): number {
     getBlockTypeDefinition(block_type).display_scale ??
     DEFAULT_BLOCK_DISPLAY_SCALE
   );
+}
+
+/**
+ * How many growth stages a block type has (see `growth_stages`), or null
+ * for a block that never grows.
+ */
+export function getBlockGrowthStageCount(block_type: BlockType): number | null {
+  return getBlockTypeDefinition(block_type).growth_stages ?? null;
+}
+
+/** Whether blocks of a type grow or fill over time (carry a growth stage). */
+export function isGrowingBlockType(block_type: BlockType): boolean {
+  return getBlockGrowthStageCount(block_type) !== null;
 }
 
 export function listBlockTypeDefinitions(): IBlockTypeDefinition[] {

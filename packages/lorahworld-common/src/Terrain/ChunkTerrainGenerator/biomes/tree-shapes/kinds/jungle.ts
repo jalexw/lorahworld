@@ -8,6 +8,8 @@ export const JUNGLE_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Jungle tree",
   trunk_block: "JUNGLE_LOG",
   canopy_block: "JUNGLE_LEAVES",
+  // Now and then a jungle tree carries a hive.
+  bee_hive_chance: 0.1,
   variants: [
     // The jungle tree as it has always grown: a tall trunk under a deep,
     // broad canopy.

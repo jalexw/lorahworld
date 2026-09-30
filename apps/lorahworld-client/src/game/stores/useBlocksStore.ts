@@ -26,7 +26,11 @@ export interface IPendingBlockEdit {
   kind: "place" | "break";
   /** Wall clock (Date.now ms) after which the edit is rolled back. */
   expires_at: number;
-  /** For a pending break: the removed block, restored if the break times out. */
+  /**
+   * The block the edit took away — for a pending break, or a placement that
+   * replaced a block (seeds sown on tilled soil) — restored if the edit
+   * times out.
+   */
   prev?: WorldBlockDefinition;
 }
 
@@ -49,6 +53,15 @@ export interface BlocksStoreActions {
   /** Apply a confirmed blockBroken event (also settles any pending edit). */
   applyBlockBroken: (position: BlockCellPosition) => void;
   /**
+   * Apply a blockUpdated event: a growing block changed stage in place (a
+   * crop grew, a hive filled or was harvested). Only a block the client
+   * already holds is updated — growth is announced world-wide, and a hive
+   * in a chunk that is not loaded must not appear without its tree (the
+   * chunk brings the current stage when it streams in). Skipped for a cell
+   * with an edit in flight, whose confirming event settles it.
+   */
+  applyBlockUpdated: (block: WorldBlockDefinition) => void;
+  /**
    * Show a locally placed block immediately, before the server confirms it.
    * No-op if the cell is already occupied. Rolled back by
    * {@link BlocksStoreActions.rollbackExpiredBlockEdits} if no confirmation
@@ -56,10 +69,23 @@ export interface BlocksStoreActions {
    */
   optimisticPlaceBlock: (block: WorldBlockDefinition, now?: number) => void;
   /**
-   * Remove a locally broken block immediately, before the server confirms.
+   * Show a local placement that replaces the block in its cell (seeds sown
+   * on tilled soil, tilled soil over a grass tuft) before the server
+   * confirms it; the replaced block comes back if no confirmation arrives.
    * No-op if the cell is empty or already has an edit in flight.
    */
-  optimisticBreakBlock: (position: BlockCellPosition, now?: number) => void;
+  optimisticReplaceBlock: (block: WorldBlockDefinition, now?: number) => void;
+  /**
+   * Remove a locally broken block immediately, before the server confirms.
+   * No-op if the cell is empty or already has an edit in flight. A crop
+   * leaves its soil behind: pass that as `leaves_behind` and it shows at
+   * once (the server's blockBroken and blockPlaced follow).
+   */
+  optimisticBreakBlock: (
+    position: BlockCellPosition,
+    now?: number,
+    leaves_behind?: WorldBlockDefinition,
+  ) => void;
   /** Roll back optimistic edits whose confirmation never arrived. */
   rollbackExpiredBlockEdits: (now?: number) => void;
   /**
@@ -139,6 +165,31 @@ export const useBlocksStore = create<BlocksStore>()(
           pending_edits: withoutKey(state.pending_edits, key),
         };
       }),
+    applyBlockUpdated: (block: WorldBlockDefinition) =>
+      set((state): Partial<BlocksStoreState> => {
+        const [x, y, z] = block.position;
+        const key = blockCellKey(x, y, z);
+        if (!state.block_map[key] || state.pending_edits[key]) {
+          return state;
+        }
+        return { block_map: { ...state.block_map, [key]: block } };
+      }),
+    optimisticReplaceBlock: (block: WorldBlockDefinition, now: number = Date.now()) =>
+      set((state): Partial<BlocksStoreState> => {
+        const [x, y, z] = block.position;
+        const key = blockCellKey(x, y, z);
+        const prev = state.block_map[key];
+        if (!prev || state.pending_edits[key]) {
+          return state;
+        }
+        return {
+          block_map: { ...state.block_map, [key]: block },
+          pending_edits: {
+            ...state.pending_edits,
+            [key]: { kind: "place", expires_at: now + PENDING_BLOCK_EDIT_TTL_MS, prev },
+          },
+        };
+      }),
     optimisticPlaceBlock: (block: WorldBlockDefinition, now: number = Date.now()) =>
       set((state): Partial<BlocksStoreState> => {
         const [x, y, z] = block.position;
@@ -154,7 +205,11 @@ export const useBlocksStore = create<BlocksStore>()(
           },
         };
       }),
-    optimisticBreakBlock: (position: BlockCellPosition, now: number = Date.now()) =>
+    optimisticBreakBlock: (
+      position: BlockCellPosition,
+      now: number = Date.now(),
+      leaves_behind?: WorldBlockDefinition,
+    ) =>
       set((state): Partial<BlocksStoreState> => {
         const key = blockCellKey(position[0], position[1], position[2]);
         const prev = state.block_map[key];
@@ -162,7 +217,9 @@ export const useBlocksStore = create<BlocksStore>()(
           return state;
         }
         return {
-          block_map: withoutKey(state.block_map, key),
+          block_map: leaves_behind
+            ? { ...state.block_map, [key]: leaves_behind }
+            : withoutKey(state.block_map, key),
           pending_edits: {
             ...state.pending_edits,
             [key]: {
@@ -184,11 +241,12 @@ export const useBlocksStore = create<BlocksStore>()(
           }
           changed = true;
           delete newPending[key];
-          if (pending.kind === "place") {
+          if (pending.kind === "place" && !pending.prev) {
             // The placement was never confirmed: take the block back down.
             delete newBlockMap[key];
           } else if (pending.prev) {
-            // The break was never confirmed: put the block back up.
+            // The break (or the replacing placement) was never confirmed:
+            // put the block it took away back up.
             newBlockMap[key] = pending.prev;
           }
         }

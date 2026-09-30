@@ -123,4 +123,10 @@ export interface ITreeKindDefinition<Kind extends string = string> {
   /** What the canopy is made of; null for bare trunks (dead trees, cacti). */
   readonly canopy_block: BlockType | null;
   readonly variants: readonly ITreeVariant[];
+  /**
+   * How often (0..1) a tree of this kind carries a wild bee hive hanging
+   * beside its trunk under the canopy (see `bee-hives.ts`); omitted for the
+   * kinds bees never nest in.
+   */
+  readonly bee_hive_chance?: number;
 }

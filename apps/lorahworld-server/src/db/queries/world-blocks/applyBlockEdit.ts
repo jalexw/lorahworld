@@ -9,9 +9,12 @@ export interface IApplyBlockEditOpts {
 }
 
 /**
- * Persist one player block edit: a placement upserts the cell's row (the
- * game loop already validated the cell was empty; upsert keeps the write
- * idempotent under retries), a break deletes it.
+ * Persist one block edit: a placement upserts the cell's row (the game loop
+ * already validated the cell; upsert keeps the write idempotent under
+ * retries, and lets a placement replace what stood there — a crop sown on
+ * tilled soil), a break deletes it, and an update (a growing block moving
+ * to another stage) rewrites the row's type and stage, keeping whoever
+ * placed it.
  */
 export default async function applyBlockEdit(
   db:
@@ -36,12 +39,39 @@ export default async function applyBlockEdit(
           chunk_y,
           placed_by_uid: edit.by_uid,
           portal_destination: edit.block.portal_destination ?? null,
+          growth_stage: edit.block.growth_stage ?? null,
         })
         .onConflict((oc) =>
           oc.columns(["world_id", "x", "y", "z"]).doUpdateSet({
             block_type: edit.block.block_type,
             placed_by_uid: edit.by_uid,
             portal_destination: edit.block.portal_destination ?? null,
+            growth_stage: edit.block.growth_stage ?? null,
+          }),
+        )
+        .execute();
+      return;
+    }
+    case "blockUpdated": {
+      const [x, y, z] = edit.block.position;
+      await db
+        .insertInto("world_blocks")
+        .values({
+          world_id,
+          x,
+          y,
+          z,
+          block_type: edit.block.block_type,
+          chunk_x: Math.floor(x / chunk_size),
+          chunk_y: Math.floor(z / chunk_size),
+          placed_by_uid: null,
+          portal_destination: edit.block.portal_destination ?? null,
+          growth_stage: edit.block.growth_stage ?? null,
+        })
+        .onConflict((oc) =>
+          oc.columns(["world_id", "x", "y", "z"]).doUpdateSet({
+            block_type: edit.block.block_type,
+            growth_stage: edit.block.growth_stage ?? null,
           }),
         )
         .execute();

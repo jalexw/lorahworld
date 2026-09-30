@@ -7,7 +7,11 @@
 // mining it — leaves (of every tree) sometimes shed a tree stick, which is how a player who
 // spawned with empty pockets finds their first weapon, and a berry bush
 // drops its berries (the first food) plus the bare bush, so the berries a
-// world grew are finite rather than farmed by replanting.
+// world grew are finite rather than farmed by replanting. Tall grass
+// sometimes sheds wheat seeds — where farming starts — and the growing
+// blocks (a crop, a bee hive) drop only themselves here: what a ripe crop or
+// a full hive yields on top is the farming registry's harvest (`@/Farming`),
+// which the break rolls with the breaker's botany skills.
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { LeafBlockType } from "@/Blocks/leaf-block-types";
@@ -47,6 +51,18 @@ const LEAF_DROP_TABLES: Record<LeafBlockType, readonly IBlockDropEntry[]> = {
   ASPEN_LEAVES: leafDrops("aspen_leaves"),
 };
 
+/** How often breaking a tuft of tall grass also shakes loose wheat seeds. */
+export const TALL_GRASS_SEED_DROP_CHANCE = 0.125 as const satisfies number;
+
+/**
+ * Block types that leave nothing behind when broken: tilled soil is only
+ * ground a hoe turned over, and breaking it just lets the ground grass
+ * over again (dropping dirt would mint a block out of the terrain).
+ */
+export const BLOCK_TYPES_DROPPING_NOTHING = [
+  "TILLED_SOIL",
+] as const satisfies readonly BlockType[];
+
 /** How many berries a broken berry bush drops (inclusive range). */
 export const BERRY_BUSH_BERRY_DROP_RANGE = [1, 4] as const satisfies readonly [
   number,
@@ -69,7 +85,10 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   WOOD_LOG: [{ item_type_id: "wood_block", chance: 1 }],
   ...LEAF_DROP_TABLES,
   PORTAL: [{ item_type_id: "portal_block", chance: 1 }],
-  TALL_GRASS: [{ item_type_id: "tall_grass", chance: 1 }],
+  TALL_GRASS: [
+    { item_type_id: "tall_grass", chance: 1 },
+    { item_type_id: "wheat_seeds", chance: TALL_GRASS_SEED_DROP_CHANCE },
+  ],
   FLOWER: [{ item_type_id: "flower", chance: 1 }],
   ROSE: [{ item_type_id: "rose", chance: 1 }],
   TULIP: [{ item_type_id: "tulip", chance: 1 }],
@@ -110,6 +129,10 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   MAPLE_LOG: [{ item_type_id: "maple_log", chance: 1 }],
   ASPEN_LOG: [{ item_type_id: "aspen_log", chance: 1 }],
   PUMPKIN: [{ item_type_id: "pumpkin", chance: 1 }],
+  // A full hive also gives its honey, a ripe crop its harvest (@/Farming)
+  BEE_HIVE: [{ item_type_id: "bee_hive", chance: 1 }],
+  TILLED_SOIL: [],
+  WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

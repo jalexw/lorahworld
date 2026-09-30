@@ -13,6 +13,9 @@ import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
   StartBreakingBlockRequest,
   StopBreakingBlockRequest,
+  TillSoilRequest,
+  PlantSeedRequest,
+  HarvestBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -76,6 +79,9 @@ export class GameLoop implements IGameLoop {
     | PlaceBlockRequest
     | StartBreakingBlockRequest
     | StopBreakingBlockRequest
+    | TillSoilRequest
+    | PlantSeedRequest
+    | HarvestBlockRequest
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
@@ -155,6 +161,18 @@ export class GameLoop implements IGameLoop {
         return;
       },
       stopBreakingBlock: (request: StopBreakingBlockRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      tillSoil: (request: TillSoilRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      plantSeed: (request: PlantSeedRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      harvestBlock: (request: HarvestBlockRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

@@ -2,6 +2,9 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type {
   StartBreakingBlockRequest,
   StopBreakingBlockRequest,
+  TillSoilRequest,
+  PlantSeedRequest,
+  HarvestBlockRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -33,6 +36,10 @@ export type TGameTickInput =
   | PlaceBlockRequest
   | StartBreakingBlockRequest
   | StopBreakingBlockRequest
+  // Farming: tilling, sowing and harvesting (see @lorahworld/common/Farming)
+  | TillSoilRequest
+  | PlantSeedRequest
+  | HarvestBlockRequest
   | MoveInventoryItemRequest
   | DropInventoryItemRequest
   | ConsumeInventoryItemRequest

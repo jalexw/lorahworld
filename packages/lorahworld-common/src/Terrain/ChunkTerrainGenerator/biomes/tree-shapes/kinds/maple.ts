@@ -8,6 +8,8 @@ export const MAPLE_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Maple",
   trunk_block: "MAPLE_LOG",
   canopy_block: "MAPLE_LEAVES",
+  // Bees nest in one maple in five.
+  bee_hive_chance: 0.2,
   variants: [
     // A maple: a stout trunk under a broad, round blaze of red leaves.
     {

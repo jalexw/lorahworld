@@ -17,7 +17,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`, optional `planChunkStructures` (the structures the chunk's blocks were built from, so the server can garrison them — see `world-structures`). |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `generator.ts`). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `generator.ts`). |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts`, `seeded-random.ts` | Shared border sealing (cliff faces between height levels), seeded noise / `hashLatticePoint`, and the deterministic random stream (`createSeededRandom`, mulberry32) plus `hashLatticeSeed`, `integerInRange` and `pickWeighted` that the procedural trees and boulders roll from. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `../ChunkCoordinates/` | Chunk coordinate system (chunk y maps to world z). |
@@ -153,6 +153,14 @@ stands exactly where its tree always stood. Rules the tests
 - Two trees in a chunk never share a column of wood (the planner drops a
   tree whose trunk, stems or roots land on an earlier one's), and where
   crowns overlap the generator lets wood win over another tree's leaves.
+
+Wild bee hives (`bee-hives.ts`, `planTreeBeeHive`): a tree kind's
+`bee_hive_chance` (oak, birch, cherry, acacia, jungle) rolls, from the
+tree's own seed salted with `BEE_HIVE_SEED_OFFSET`, a `BEE_HIVE` hanging
+beside the trunk under the canopy (open air beneath it, in a free cell or
+in place of one of the tree's own underside leaves, the lowest first) at a
+rolled growth stage. The generator places hives after everything else, so
+they moved nothing (see `farming`).
 
 Boulders (`boulder-kinds.ts`, `boulder-shape.ts`, `boulders.ts`) are
 lumpy domes of solid blocks: `BOULDER_KIND_DEFINITIONS` gives each kind a
@@ -330,13 +338,16 @@ one-block-wide stone walkway — crossing dry-shod requires block collision;
 `bridgeTestWorldLayout(chunk_size)` gives tests the geometry) and
 `test-parkour` (flat grass with a block parkour course — ledge, wall,
 stairs, one-block hallway, tunnel, gap, corner, beam — laid out by
-`parkourCourseLayout()`; see `movement-physics`). They resolve
+`parkourCourseLayout()`; see `movement-physics`) and `test-farm` (flat
+grass with wheat at every growth stage beside bare tilled soil, bee hives at
+every fill stage beside a flower bed, and a lone full hive — laid out by
+`farmTestWorldLayout()`; see `farming`). They resolve
 through the generator registry but are excluded from `listTerrainGenerators()`;
 the wiki documents them separately from `listTestWorldTerrainGenerators()`.
 
 Use one in-process (`apps/lorahworld-server/src/tests/test-world-harness.ts`
 runs the real loop against them with real movement inputs, as
-`TestWorldsE2E.test.ts` and `ParkourE2E.test.ts` do) or boot a server
+`TestWorldsE2E.test.ts`, `ParkourE2E.test.ts` and `FarmingE2E.test.ts` do) or boot a server
 into one with `DEFAULT_WORLD_ID=test-bridge` (with `DEFAULT_TERRAIN_GENERATOR`
 unset the config loader picks up the fixture's generator). Adding a test
 world is one fixture module (world + generator) plus a `registry.ts` entry.

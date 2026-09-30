@@ -263,6 +263,15 @@ function handleInput(msg: TWorldInputMessage): void {
     case "stopBreakingBlock":
       listeners.stopBreakingBlock(msg.request);
       return;
+    case "tillSoil":
+      listeners.tillSoil(msg.request);
+      return;
+    case "plantSeed":
+      listeners.plantSeed(msg.request);
+      return;
+    case "harvestBlock":
+      listeners.harvestBlock(msg.request);
+      return;
     case "moveInventoryItem":
       listeners.moveInventoryItem(msg.request);
       return;

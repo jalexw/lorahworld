@@ -3,11 +3,14 @@
 // The per-world voxel block record that lives in the game state next to the
 // terrain record: every block keyed by its lattice cell, plus a chunk =>
 // cell-keys index so chunk streaming and persistence can gather a chunk's
-// blocks without scanning the world. Mutations go through the helpers here
-// so the chunk index and the revision counter stay consistent.
+// blocks without scanning the world, and the growth progress of every block
+// that grows (crops, bee hives — see @/Farming), which doubles as the index
+// the farming step walks instead of the whole world. Mutations go through
+// the helpers here so the indexes and the revision counter stay consistent.
 
 import type { z as zod } from "zod";
 import type { ChunkId } from "@/ChunkCoordinates";
+import { getBlockGrowthStageCount, isGrowingBlockType } from "./BlockType";
 import {
   blockCellChunkId,
   blockCellKey,
@@ -26,6 +29,14 @@ export interface IWorldBlockData {
   /** Chunk id => keys of the blocks whose cells lie in that chunk */
   chunks: Record<string, string[]>;
   /**
+   * Cell key => game ticks of growth banked towards the next stage, for
+   * every block whose type grows (has `growth_stages`) and only those. Set
+   * to 0 whenever such a block is put into its cell or changes stage; the
+   * farming step adds to it. Not persisted: a restart costs at most the
+   * progress made within each block's current stage.
+   */
+  growth_progress: Record<string, number>;
+  /**
    * Monotonic edit counter, bumped by every mutation. Ground height samplers
    * cache against it: a place followed by a break restores the block count,
    * so counting keys (the way the terrain sampler cache invalidates) would
@@ -39,18 +50,20 @@ export function createWorldBlockDataSchema(z: typeof zod) {
     .object({
       blocks: z.record(z.string(), createWorldBlockDefinitionSchema(z)),
       chunks: z.record(z.string(), z.string().array()),
+      growth_progress: z.record(z.string(), z.number().nonnegative()),
       revision: z.number().int().nonnegative(),
     })
     .required({
       blocks: true,
       chunks: true,
+      growth_progress: true,
       revision: true,
     })
     .strict();
 }
 
 export function createEmptyWorldBlockData(): IWorldBlockData {
-  return { blocks: {}, chunks: {}, revision: 0 };
+  return { blocks: {}, chunks: {}, growth_progress: {}, revision: 0 };
 }
 
 export function getWorldBlock(
@@ -62,7 +75,7 @@ export function getWorldBlock(
 
 /**
  * Put a block into its cell (replacing whatever was there) and index it under
- * its chunk.
+ * its chunk. A growing block starts its current stage afresh.
  */
 export function setWorldBlock(
   data: IWorldBlockData,
@@ -74,6 +87,11 @@ export function setWorldBlock(
   const chunk_id = blockCellChunkId(x, z, chunk_size);
   const already_present = !!data.blocks[key];
   data.blocks[key] = block;
+  if (isGrowingBlockType(block.block_type)) {
+    data.growth_progress[key] = 0;
+  } else {
+    delete data.growth_progress[key];
+  }
   if (!already_present) {
     const chunk_keys = data.chunks[chunk_id];
     if (chunk_keys) {
@@ -98,6 +116,7 @@ export function removeWorldBlock(
     return undefined;
   }
   delete data.blocks[key];
+  delete data.growth_progress[key];
   const chunk_id = blockCellChunkId(x, z, chunk_size);
   const chunk_keys = data.chunks[chunk_id];
   if (chunk_keys) {
@@ -110,6 +129,37 @@ export function removeWorldBlock(
   }
   data.revision += 1;
   return removed;
+}
+
+/**
+ * Move a growing block to another growth stage in place (a crop growing, a
+ * hive filling, a harvest starting it over): the block definition in its
+ * cell is replaced by one at the new stage and the progress towards the
+ * next stage starts from 0. The revision is deliberately left alone — the
+ * block's type, and so everything collision reads, is unchanged, and
+ * growth ticking over would otherwise rebuild every ground sampler.
+ * Returns the new block, or undefined when the cell holds no growing block.
+ */
+export function setWorldBlockGrowthStage(
+  data: IWorldBlockData,
+  position: BlockCellPosition,
+  growth_stage: number,
+): WorldBlockDefinition | undefined {
+  const key = blockCellKey(position[0], position[1], position[2]);
+  const block = data.blocks[key];
+  const stages: number | null = block
+    ? getBlockGrowthStageCount(block.block_type)
+    : null;
+  if (!block || stages === null) {
+    return undefined;
+  }
+  const grown: WorldBlockDefinition = {
+    ...block,
+    growth_stage: Math.max(0, Math.min(stages - 1, Math.floor(growth_stage))),
+  };
+  data.blocks[key] = grown;
+  data.growth_progress[key] = 0;
+  return grown;
 }
 
 /** All blocks whose cells lie inside a chunk. */

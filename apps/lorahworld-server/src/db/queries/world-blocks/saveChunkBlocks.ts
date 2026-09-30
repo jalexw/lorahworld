@@ -11,7 +11,8 @@ export interface ISaveChunkBlocksOpts {
 }
 
 /**
- * Persist the voxel blocks generated for one chunk (tree trunks, canopies).
+ * Persist the voxel blocks generated for one chunk (tree trunks, canopies,
+ * wild bee hives with the stage they were found at).
  * Idempotent, and never overwrites an existing row: if a player has already
  * edited a cell, their edit wins over a regenerated block.
  */
@@ -35,6 +36,7 @@ export default async function saveChunkBlocks(
       chunk_y,
       placed_by_uid: null,
       portal_destination: block.portal_destination ?? null,
+      growth_stage: block.growth_stage ?? null,
     }),
   );
   await db

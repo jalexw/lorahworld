@@ -104,6 +104,18 @@ import {
   listSpellsGovernedByStat,
   playerStatWikiAnchorId,
 } from "./player-stat-wiki-stats";
+import {
+  BEE_HIVE_FARM_BLOCK,
+  TILLABLE_BLOCK_TYPES,
+  TILLABLE_TERRAIN_TYPES,
+  WHEAT_FARM_BLOCK,
+  WHEAT_STAGE_GROWTH_SECONDS,
+} from "@lorahworld/common/Farming";
+import { BEE_HIVE_GROWTH_STAGES, WHEAT_GROWTH_STAGES } from "@lorahworld/common/Blocks";
+import { HOE_MINING_SPEED, HONEY_HEAL_AMOUNT } from "@lorahworld/common/Inventory";
+import { GOBLIN_HOE_DROP_CHANCE } from "@lorahworld/common/Combat";
+import { describeSkillTreeLevels, skillTreeTrainingWikiLink } from "./skill-wiki-stats";
+import { formatDuration, formatTerrainTypeName } from "./stat-formatting";
 
 function statValue(stats: readonly WikiStat[], label: string): unknown {
   const stat: WikiStat | undefined = stats.find(
@@ -649,5 +661,82 @@ describe("structure wiki stats", () => {
       "WOOD_LOG",
     );
     expect(describeStructureBiomes("goblin_camp")).toContain("Plains (2.5% of chunks)");
+  });
+});
+
+describe("farming on the item and skill pages", () => {
+  test("a hoe tills the ground the tilling rules allow", () => {
+    const hoe = getItemTypeDefinition("hoe");
+    expect(describeItemUseAction(hoe.use_action)).toBe("Tills soil");
+    const stats = buildItemWikiStats(hoe);
+    const tills = String(statValue(stats, "Tills"));
+    for (const terrain_type of TILLABLE_TERRAIN_TYPES) {
+      expect(tills).toContain(formatTerrainTypeName(terrain_type));
+    }
+    for (const block_type of TILLABLE_BLOCK_TYPES) {
+      expect(tills).toContain(getBlockTypeDefinition(block_type).display_name);
+    }
+    expect(statValue(stats, "Makes")).toBe(getBlockTypeDefinition("TILLED_SOIL").display_name);
+    expect(statValue(stats, "Mining speed")).toBe(`${HOE_MINING_SPEED.earth}× on Earth`);
+    expect(statValue(stats, "Carried by")).toBe(
+      `Goblin (${Math.round(GOBLIN_HOE_DROP_CHANCE * 100)}% chance)`,
+    );
+  });
+
+  test("seeds name the crop they sow, the soil it takes and how soon it ripens", () => {
+    const seeds = getItemTypeDefinition("wheat_seeds");
+    expect(describeItemUseAction(seeds.use_action)).toBe(`Sows ${WHEAT_FARM_BLOCK.display_name}`);
+    const stats = buildItemWikiStats(seeds);
+    expect(statValue(stats, "Sows")).toBe(WHEAT_FARM_BLOCK.display_name);
+    expect(statValue(stats, "Sown on")).toBe(getBlockTypeDefinition("TILLED_SOIL").display_name);
+    expect(statValue(stats, "Ripe in")).toBe(
+      formatDuration(WHEAT_STAGE_GROWTH_SECONDS * (WHEAT_GROWTH_STAGES - 1)),
+    );
+    expect(String(statValue(stats, "Dropped by"))).toContain("Tall Grass");
+    expect(String(statValue(stats, "Carried by"))).toContain("Goblin");
+  });
+
+  test("a growing block's item counts its stages; other blocks do not", () => {
+    const hive = buildItemWikiStats(getItemTypeDefinition("bee_hive"));
+    expect(statValue(hive, "Growth stages")).toBe(String(BEE_HIVE_GROWTH_STAGES));
+    expect(hive.find((stat) => stat.label === "Growth stages")?.hint).toContain(
+      BEE_HIVE_FARM_BLOCK.stage_names.at(-1),
+    );
+    expect(statValue(hive, "Shape")).toBe("Cube");
+    const stone = buildItemWikiStats(getItemTypeDefinition("stone_block"));
+    expect(stone.some((stat) => stat.label === "Growth stages")).toBe(false);
+  });
+
+  test("honey is food and wheat is produce", () => {
+    const honey = getItemTypeDefinition("honey");
+    expect(describeItemUseAction(honey.use_action)).toBe("Food");
+    expect(statValue(buildItemWikiStats(honey), "Restores")).toBe(`${HONEY_HEAL_AMOUNT} health`);
+    expect(statValue(buildItemWikiStats(honey), "Harvested from")).toBe(
+      `${BEE_HIVE_FARM_BLOCK.display_name} (1–2)`,
+    );
+    const wheat = getItemTypeDefinition("wheat");
+    expect(describeItemUseAction(wheat.use_action)).toBe("No use action");
+    expect(statValue(buildItemWikiStats(wheat), "Harvested from")).toBe(
+      `${WHEAT_FARM_BLOCK.display_name} (1–2)`,
+    );
+    // Saved seed counts too, beside the tall grass and the goblins
+    expect(
+      statValue(buildItemWikiStats(getItemTypeDefinition("wheat_seeds")), "Harvested from"),
+    ).toBe(`${WHEAT_FARM_BLOCK.display_name} (1–2, 75% chance)`);
+    expect(
+      buildItemWikiStats(getItemTypeDefinition("stone_block")).some(
+        (stat) => stat.label === "Harvested from",
+      ),
+    ).toBe(false);
+  });
+
+  test("botany is trained by harvesting, quoting each farm block's experience", () => {
+    const trained = describeSkillTreeLevels("botany").find((stat) => stat.label === "Trained by");
+    // In the farming registry's order: the hive, then the wheat
+    expect(trained?.value).toBe(
+      `${BEE_HIVE_FARM_BLOCK.harvest.experience} per bee hive harvest, ${WHEAT_FARM_BLOCK.harvest.experience} per wheat harvest`,
+    );
+    expect(skillTreeTrainingWikiLink("botany")?.href).toBe("/docs/farming");
+    expect(skillTreeTrainingWikiLink("archery")).toBeNull();
   });
 });

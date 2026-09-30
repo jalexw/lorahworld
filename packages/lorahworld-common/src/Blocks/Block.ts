@@ -13,7 +13,12 @@
 import type { z as zod } from "zod";
 import type { ChunkId } from "@/ChunkCoordinates";
 import { createWorldIdSchema, type WorldId } from "@/WorldDefinition";
-import { isValidBlockType, BLOCK_TYPES, type BlockType } from "./BlockType";
+import {
+  isValidBlockType,
+  getBlockGrowthStageCount,
+  BLOCK_TYPES,
+  type BlockType,
+} from "./BlockType";
 
 /**
  * Edge length of a block in world units — the pitch of the lattice. One
@@ -154,6 +159,11 @@ export function createBlockCellPositionSchema(z: typeof zod) {
  * GameState/simulation/detect-portal-contacts.ts). The destination is part
  * of the block definition — not the block type — so one registry entry
  * covers portals to every world. A portal without a destination is inert.
+ *
+ * A block that grows or fills over time (a crop, a bee hive: its type has
+ * `growth_stages`) carries its current `growth_stage` the same way — part
+ * of the block, streamed with its chunk and persisted with its row, so the
+ * client can draw each stage and a restart keeps it (see `@/Farming`).
  */
 export function createWorldBlockDefinitionSchema(z: typeof zod) {
   return z
@@ -165,6 +175,14 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
         .optional()
         .describe(
           "Id of the world this portal leads to. Only PORTAL blocks may carry one.",
+        ),
+      growth_stage: z
+        .number()
+        .int()
+        .nonnegative()
+        .optional()
+        .describe(
+          "How far a growing block (a crop, a bee hive) has grown, from 0. Only block types with growth stages may carry one.",
         ),
     })
     .required({
@@ -184,6 +202,19 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
           message: "Only PORTAL blocks may carry a portal destination.",
         });
       }
+      if (block.growth_stage !== undefined) {
+        const stages: number | null = getBlockGrowthStageCount(block.block_type);
+        if (stages === null || block.growth_stage >= stages) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["growth_stage"],
+            message:
+              stages === null
+                ? "Only growing block types may carry a growth stage."
+                : `A ${block.block_type} block has growth stages 0 to ${stages - 1}.`,
+          });
+        }
+      }
     });
 }
 
@@ -194,6 +225,11 @@ export type WorldBlockDefinition = zod.infer<
 export interface ICreateWorldBlockOpts {
   /** World a PORTAL block leads to (rejected for every other block type). */
   portal_destination?: WorldId;
+  /**
+   * The stage a growing block starts at (default 0); rejected for block
+   * types that never grow, and clamped to the type's last stage.
+   */
+  growth_stage?: number;
 }
 
 export function createWorldBlock(
@@ -208,6 +244,7 @@ export function createWorldBlock(
   if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) {
     throw new TypeError("Expected block cell coordinates to be integers!");
   }
+  const block: WorldBlockDefinition = { type: "block", block_type, position: [x, y, z] };
   const portal_destination: WorldId | undefined = opts?.portal_destination;
   if (portal_destination !== undefined) {
     if (block_type !== "PORTAL") {
@@ -215,14 +252,41 @@ export function createWorldBlock(
         "Only PORTAL blocks may carry a portal destination!",
       );
     }
-    return {
-      type: "block",
-      block_type,
-      position: [x, y, z],
-      portal_destination,
-    };
+    block.portal_destination = portal_destination;
   }
-  return { type: "block", block_type, position: [x, y, z] };
+  // Every growing block carries its stage, so "no stage" never has to mean
+  // "stage 0" anywhere downstream
+  const stages: number | null = getBlockGrowthStageCount(block_type);
+  if (stages !== null) {
+    const stage: number = opts?.growth_stage ?? 0;
+    if (!Number.isInteger(stage) || stage < 0) {
+      throw new TypeError(`Invalid growth stage: ${stage}`);
+    }
+    block.growth_stage = Math.min(stage, stages - 1);
+  } else if (opts?.growth_stage !== undefined) {
+    throw new TypeError(`${block_type} blocks do not grow!`);
+  }
+  return block;
+}
+
+/**
+ * The growth stage of a block: its `growth_stage` for a growing block
+ * (0 if somehow unset), null for a block that never grows.
+ */
+export function getWorldBlockGrowthStage(block: WorldBlockDefinition): number | null {
+  if (getBlockGrowthStageCount(block.block_type) === null) {
+    return null;
+  }
+  return block.growth_stage ?? 0;
+}
+
+/**
+ * Whether a growing block has reached its last stage (a ripe crop, a full
+ * hive). Always false for blocks that never grow.
+ */
+export function isWorldBlockFullyGrown(block: WorldBlockDefinition): boolean {
+  const stages: number | null = getBlockGrowthStageCount(block.block_type);
+  return stages !== null && (block.growth_stage ?? 0) >= stages - 1;
 }
 
 export function isBlockYInWorldBounds(y: number): boolean {

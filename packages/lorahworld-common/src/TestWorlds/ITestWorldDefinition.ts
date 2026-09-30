@@ -4,7 +4,8 @@
 // gameplay tests (and by anyone who wants a predictable sandbox): a fixed
 // world id paired with a hand-authored terrain generator that lays out the
 // exact scene the tests walk through. Test worlds live in the shared package
-// so the server can serve them (boot with DEFAULT_WORLD_ID=<world_id>) and
+// so the server can serve them (boot with DEFAULT_WORLD_ID=<world_id>, or an
+// admin creates a copy under any id from the worlds page's create dialog) and
 // tests can rebuild the identical world in-process without a server.
 
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";

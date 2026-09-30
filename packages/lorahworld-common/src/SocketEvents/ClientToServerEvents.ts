@@ -35,6 +35,10 @@ import type {
   MobSpawningSetting,
 } from "@/WorldDefinition";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
+import type {
+  CreateWorldRequest,
+  CreateWorldResponse,
+} from "./CreateWorldRequest";
 import type { DeleteWorldResponse } from "./DeleteWorldRequest";
 import type { SwapWorldResponse } from "./SwapWorldRequest";
 import type { HealPlayerRequest, HealPlayerResponse } from "./HealPlayerRequest";
@@ -241,6 +245,19 @@ export interface ClientToServerEvents {
    * listed in the server's admins table.
    */
   queryWorlds: (ack: (response: QueryWorldsResponse) => void) => void;
+  /**
+   * Admin command: store a brand new world with the chosen id, name,
+   * terrain generator (a world generator or a test world fixture) and
+   * settings. Its clock starts now; no worker runs it until a player joins
+   * it. Answered through the acknowledgement with the stored definition — a
+   * refusal with a reason when the id is taken (or mid-deletion), the
+   * generator is unknown, or the player is not listed in the server's
+   * admins table.
+   */
+  createWorld: (
+    request: CreateWorldRequest,
+    ack: (response: CreateWorldResponse) => void,
+  ) => void;
   /**
    * Admin command: permanently delete the named world — terrain and blocks
    * included — kicking any players currently in it back to the lobby (each

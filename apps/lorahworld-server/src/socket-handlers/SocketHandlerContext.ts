@@ -19,6 +19,7 @@ import type { IWorldTimeController } from "@/admin/WorldTimeController";
 import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
 import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
 import type { IWorldInventoryOnDeathController } from "@/admin/WorldInventoryOnDeathController";
+import type { IWorldCreationController } from "@/admin/WorldCreationController";
 import type { IWorldDeletionController } from "@/admin/WorldDeletionController";
 import type { IWorldSwapController } from "@/world/WorldSwapController";
 import type { IAdminPlayerCommandController } from "@/admin/AdminPlayerCommandController";
@@ -40,6 +41,8 @@ export interface ISocketHandlerDependencies {
   worldMobSpawning: IWorldMobSpawningController;
   /** Applies the admin setInventoryOnDeath command (persistence + live worlds). */
   worldInventoryOnDeath: IWorldInventoryOnDeathController;
+  /** Applies the admin createWorld command (stores a new world row). */
+  worldCreation: IWorldCreationController;
   /** Applies the admin deleteWorld command (kick + delete + regenerate). */
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */

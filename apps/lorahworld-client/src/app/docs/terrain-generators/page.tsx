@@ -106,7 +106,8 @@ export default function DocsTerrainGeneratorsPage(): ReactElement {
             world&rsquo;s seed entirely, laying out the exact same scene every
             time so tests can assert on exact coordinates. Players&rsquo;
             worlds are never created with them — a server only serves one when
-            it is deliberately booted into a test world.
+            it is deliberately booted into a test world, or when an admin
+            creates a copy of one from the worlds page.
           </p>
         </div>
         {testGenerators.map((generator: IChunkTerrainGenerator) => (

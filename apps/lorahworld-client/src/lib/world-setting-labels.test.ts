@@ -1,0 +1,29 @@
+import { describe, expect, test } from "bun:test";
+import {
+  INVENTORY_ON_DEATH_SETTINGS,
+  MOB_DESPAWNING_SETTINGS,
+} from "@lorahworld/common/WorldDefinition";
+import { MOB_DESPAWNING_LABELS } from "./mob-despawning-labels";
+import { INVENTORY_ON_DEATH_LABELS } from "./inventory-on-death-labels";
+
+describe("world setting labels", () => {
+  test("every mob despawning setting is named once, and no two share a name", () => {
+    expect(Object.keys(MOB_DESPAWNING_LABELS).sort()).toEqual(
+      [...MOB_DESPAWNING_SETTINGS].sort(),
+    );
+    const labels = MOB_DESPAWNING_SETTINGS.map(
+      (setting) => MOB_DESPAWNING_LABELS[setting].label,
+    );
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  test("every inventory-on-death rule is named once, and no two share a name", () => {
+    expect(Object.keys(INVENTORY_ON_DEATH_LABELS).sort()).toEqual(
+      [...INVENTORY_ON_DEATH_SETTINGS].sort(),
+    );
+    const labels = INVENTORY_ON_DEATH_SETTINGS.map(
+      (setting) => INVENTORY_ON_DEATH_LABELS[setting].label,
+    );
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+});

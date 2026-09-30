@@ -30,6 +30,10 @@ import type {
   IWorldMobSpawningController,
 } from "@/admin/WorldMobSpawningController";
 import type {
+  ICreateWorldOpts,
+  IWorldCreationController,
+} from "@/admin/WorldCreationController";
+import type {
   IDeleteWorldOpts,
   IWorldDeletionController,
   IWorldDeletionResult,
@@ -49,6 +53,8 @@ import type {
 import { CharacterNameTakenError } from "@/db/queries/characters/createCharacter";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type {
+  CreateWorldRequest,
+  CreateWorldResponse,
   DeleteWorldResponse,
   GiveItemResponse,
   GrantGodModeResponse,
@@ -247,6 +253,10 @@ function setup(
   setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[];
   /** setInventoryOnDeath commands that made it past the admin check. */
   setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[];
+  /** createWorld commands that made it past the admin check. */
+  createWorldCalls: ICreateWorldOpts[];
+  /** How the fake world creation controller behaves (mutate to seed). */
+  worldCreation: { failure: Error | null };
   /** deleteWorld commands that made it past the admin check. */
   deleteWorldCalls: IDeleteWorldOpts[];
   /** How the fake world deletion controller behaves (mutate to seed). */
@@ -457,6 +467,34 @@ function setup(
     },
   };
 
+  // Fake world creation controller: creates any world the fake world time
+  // controller does not already know about.
+  const createWorldCalls: ICreateWorldOpts[] = [];
+  const worldCreation: { failure: Error | null } = { failure: null };
+  const worldCreationController: IWorldCreationController = {
+    createWorld: (opts: ICreateWorldOpts): Promise<CreateWorldResponse> => {
+      createWorldCalls.push(opts);
+      if (worldCreation.failure) {
+        return Promise.reject(worldCreation.failure);
+      }
+      if (existingWorlds.has(opts.request.id)) {
+        return Promise.resolve({
+          ok: false,
+          reason: `A world with id '${opts.request.id}' already exists.`,
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        world: {
+          type: "world-definition",
+          ...opts.request,
+          time_epoch_ms: 3_000,
+          time_override: null,
+        },
+      });
+    },
+  };
+
   const deleteWorldCalls: IDeleteWorldOpts[] = [];
   const worldDeletion: { kicked_players: number; failure: Error | null } = {
     kicked_players: 0,
@@ -610,6 +648,7 @@ function setup(
     worldWeather,
     worldMobSpawning,
     worldInventoryOnDeath,
+    worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands,
@@ -639,6 +678,8 @@ function setup(
     setWeatherCalls,
     setMobSpawningCalls,
     setInventoryOnDeathCalls,
+    createWorldCalls,
+    worldCreation,
     deleteWorldCalls,
     worldDeletion,
     swapWorldCalls,
@@ -1145,6 +1186,129 @@ describe("setupConnectionHandlers queryWorlds", () => {
     trigger("queryWorlds");
     await flush();
     expect(worldsListing.calls).toBe(0);
+  });
+});
+
+describe("setupConnectionHandlers createWorld", () => {
+  const REQUEST: CreateWorldRequest = {
+    id: "new_world",
+    name: "New World",
+    terrain_generator: "test_flat_v1",
+    atmosphere: "overworld",
+    mob_spawning: "no-mobs",
+    mob_despawning: "never",
+    inventory_on_death: "keep_all",
+    ground_friction: 11,
+    air_friction: 1.9,
+  };
+
+  /** Collect the acknowledgement a createWorld handler responds with. */
+  function ackCollector(): {
+    ack: (response: CreateWorldResponse) => void;
+    responses: CreateWorldResponse[];
+  } {
+    const responses: CreateWorldResponse[] = [];
+    return {
+      ack: (response: CreateWorldResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("creates a world for an admin, answering with the stored definition", async () => {
+    const { trigger, createWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("createWorld", REQUEST, ack);
+    await flush();
+
+    expect(createWorldCalls).toEqual([
+      { request: REQUEST, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        world: {
+          type: "world-definition",
+          ...REQUEST,
+          time_epoch_ms: 3_000,
+          time_override: null,
+        },
+      },
+    ]);
+  });
+
+  test("passes the controller's refusal through", async () => {
+    const { trigger, existingWorlds } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    existingWorlds.add(REQUEST.id);
+    const { ack, responses } = ackCollector();
+    trigger("createWorld", REQUEST, ack);
+    await flush();
+
+    expect(responses).toEqual([
+      { ok: false, reason: "A world with id 'new_world' already exists." },
+    ]);
+  });
+
+  test("refuses a player that is not an admin without creating anything", async () => {
+    const { trigger, createWorldCalls } = setup(AUTHED_UID, undefined, [
+      OTHER_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("createWorld", REQUEST, ack);
+    await flush();
+
+    expect(createWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can create worlds." },
+    ]);
+  });
+
+  test("names the first invalid field of a rejected request", async () => {
+    const { trigger, createWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    const { ack, responses } = ackCollector();
+    trigger("createWorld", { ...REQUEST, id: "has spaces" }, ack);
+    trigger("createWorld", undefined, ack);
+    await flush();
+
+    expect(createWorldCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      {
+        ok: false,
+        reason:
+          "Invalid createWorld request: id: World ID may only contain letters, digits, '-' and '_'.",
+      },
+      { ok: false, reason: "Invalid createWorld request: Required" },
+    ]);
+  });
+
+  test("reports a creation failure instead of staying silent", async () => {
+    const { trigger, worldCreation } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    worldCreation.failure = new Error("db unavailable");
+    const { ack, responses } = ackCollector();
+    trigger("createWorld", REQUEST, ack);
+    await flush();
+
+    expect(responses).toEqual([
+      { ok: false, reason: "Failed to create the world." },
+    ]);
+  });
+
+  test("ignores a createWorld without an acknowledgement callback", async () => {
+    const { trigger, createWorldCalls } = setup(AUTHED_UID, undefined, [
+      AUTHED_UID,
+    ]);
+    trigger("createWorld", REQUEST);
+    await flush();
+    expect(createWorldCalls).toHaveLength(0);
   });
 });
 

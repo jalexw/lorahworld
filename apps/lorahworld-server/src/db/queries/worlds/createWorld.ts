@@ -3,13 +3,27 @@ import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import { createWorldDefinitionSchema, type WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import type { NewWorldsTableRow } from "@/db/tables/worlds";
 import z from "zod";
+import { WORLD_ROW_COLUMNS, parseWorldRow } from "./world-row-mapping";
 
 const worldDefinitionSchema = createWorldDefinitionSchema(z)
 
+/**
+ * What inserting a new world did: stored it, or found its id or its name
+ * (both unique) already taken.
+ */
+export type TCreateWorldResult =
+  | { created: WorldDefinition }
+  | { taken: "id" | "name" }
+
+/**
+ * Insert a brand new world row. A world whose id or name is already taken is
+ * reported rather than inserted — the existing row is left untouched, so two
+ * admins racing to create the same world never overwrite one another.
+ */
 export default async function createWorld(
   db: Kysely<LorahworldServerDatabaseTables> | Transaction<LorahworldServerDatabaseTables>,
   newWorld: WorldDefinition
-): Promise<void> {
+): Promise<TCreateWorldResult> {
   const parsed = await worldDefinitionSchema.safeParseAsync(newWorld);
   if (!parsed.success) {
     throw new TypeError(
@@ -33,5 +47,21 @@ export default async function createWorld(
     inventory_on_death: newWorld.inventory_on_death,
   };
 
-  await db.insertInto('worlds').values(newWorldRow).execute()
+  // No conflict target: skip the insert whichever unique column clashed.
+  const row = await db
+    .insertInto('worlds')
+    .values(newWorldRow)
+    .onConflict((oc) => oc.doNothing())
+    .returning(WORLD_ROW_COLUMNS)
+    .executeTakeFirst()
+  if (row) {
+    return { created: parseWorldRow(row) }
+  }
+
+  const sameId = await db
+    .selectFrom('worlds')
+    .select('id')
+    .where('id', '=', newWorld.id)
+    .executeTakeFirst()
+  return { taken: sameId ? "id" : "name" }
 }

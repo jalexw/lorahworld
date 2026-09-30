@@ -881,6 +881,14 @@ export class WorldManager {
   }
 
   /**
+   * Whether a world is mid-deletion (between {@link closeWorld} and
+   * {@link releaseWorld}), so nothing may join or re-create it yet.
+   */
+  public isClosingWorld(worldId: string): boolean {
+    return this.closingWorlds.has(worldId);
+  }
+
+  /**
    * Tell sockets kicked by a world deletion that the world is gone and where
    * they go next (see {@link closeWorld} — the event is deliberately sent
    * after the deletion has completed, so a client that immediately rejoins

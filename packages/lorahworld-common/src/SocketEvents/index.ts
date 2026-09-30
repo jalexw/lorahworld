@@ -90,6 +90,9 @@ export type { SetInventoryOnDeathRequest, SetInventoryOnDeathResponse } from './
 export { createWorldOverviewSchema, createQueryWorldsResponseSchema } from './QueryWorldsRequest';
 export type { WorldOverview, QueryWorldsResponse } from './QueryWorldsRequest';
 
+export { CREATED_WORLD_ID_PATTERN, createCreateWorldRequestSchema, createCreateWorldResponseSchema } from './CreateWorldRequest';
+export type { CreateWorldRequest, CreateWorldResponse } from './CreateWorldRequest';
+
 export { createDeleteWorldRequestSchema, createDeleteWorldResponseSchema } from './DeleteWorldRequest';
 export type { DeleteWorldRequest, DeleteWorldResponse } from './DeleteWorldRequest';
 

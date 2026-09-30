@@ -1,7 +1,8 @@
 // bee-hives.ts
 //
 // Wild bee hives: some tree kinds (`bee_hive_chance` on the kind — oaks,
-// birches, cherries, the odd acacia and jungle tree) carry a hive hanging
+// birches, cherries, the autumn maples and aspens, the odd acacia and
+// jungle tree) carry a hive hanging
 // beside the trunk under the canopy. Each hive is rolled from the tree's
 // own seed (salted), so a chunk's hives are the same every time it is
 // generated, and it is placed only after everything else in the chunk:

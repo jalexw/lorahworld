@@ -13,6 +13,8 @@ import { CHERRY_TREE } from "./kinds/cherry";
 import { DEAD_TREE } from "./kinds/dead";
 import { CACTUS_TREE } from "./kinds/cactus";
 import { BIRCH_TREE } from "./kinds/birch";
+import { MAPLE_TREE } from "./kinds/maple";
+import { ASPEN_TREE } from "./kinds/aspen";
 
 export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition<TreeKind>> = {
   oak: OAK_TREE,
@@ -23,6 +25,8 @@ export const TREE_KIND_DEFINITIONS: Record<TreeKind, ITreeKindDefinition<TreeKin
   dead: DEAD_TREE,
   cactus: CACTUS_TREE,
   birch: BIRCH_TREE,
+  maple: MAPLE_TREE,
+  aspen: ASPEN_TREE,
 };
 
 export function getTreeKindDefinition(

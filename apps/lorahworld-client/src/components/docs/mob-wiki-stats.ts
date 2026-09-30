@@ -16,13 +16,16 @@ import {
 } from "./stat-formatting";
 import { describeMobLoot } from "./mob-loot-wiki-stats";
 import { describeMobVariants } from "./mob-variant-wiki-stats";
+import { describeMobSpawnGround } from "./mob-spawn-ground-wiki-stats";
 
 /**
  * How often a mob type is picked when the world spawns something in its
  * light, as a share of the spawn weights of the types that come out in the
- * same light (the monsters at night, the animals by day). Derived from the
- * registry by the very function the server's weighted roll draws from, so
- * the wiki quotes the odds the simulation actually uses.
+ * same light (the monsters at night, the animals by day) — on its own
+ * ground for a ground-bound mob (the turkey), else on ordinary ground.
+ * Derived from the registry by the very function the server's weighted
+ * roll draws from, so the wiki quotes the odds the simulation actually
+ * uses.
  */
 export function mobSpawnShare(definition: MobTypeDefinition): number {
   return getMobSpawnShare(definition);
@@ -61,10 +64,11 @@ export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
     typeof definition.max_per_world === "number"
       ? `; never more than ${definition.max_per_world} in a world at once`
       : "";
+  const where: string = definition.spawn_terrain ? " on its own ground" : "";
   return {
     label: "Spawn share",
     value: `${formatNumber(mobSpawnShare(definition) * 100, 0)}%`,
-    hint: `Of the mobs that spawn ${light} (spawn weight ${definition.spawn_weight})${cap}`,
+    hint: `Of the mobs that spawn ${light}${where} (spawn weight ${definition.spawn_weight})${cap}`,
   };
 }
 
@@ -117,6 +121,7 @@ function describePassiveMob(definition: MobTypeDefinition): WikiStat[] {
 export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
   const loot: WikiStat | null = describeMobLoot(definition);
   const variants: WikiStat | null = describeMobVariants(definition);
+  const ground: WikiStat | null = describeMobSpawnGround(definition);
   return [
     { label: "Health", value: String(definition.max_health) },
     ...(definition.temperament === "passive"
@@ -138,6 +143,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
     ...(definition.spawn_weight > 0
       ? [{ label: "Comes out", value: MOB_SPAWN_LIGHT_LABELS[definition.spawns_in] }]
       : []),
+    ...(ground ? [ground] : []),
     describeMobSpawn(definition),
     ...(variants ? [variants] : []),
     ...(loot ? [loot] : []),

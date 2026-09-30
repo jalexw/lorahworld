@@ -25,7 +25,7 @@ function generateBlocks(chunk_x: number, chunk_y: number): WorldBlockDefinition[
 describe("wild bee hives", () => {
   test("only the flowering and broadleaf trees carry hives", () => {
     const bearing = TREE_KINDS.filter((kind) => (getTreeKindDefinition(kind).bee_hive_chance ?? 0) > 0);
-    expect([...bearing].sort()).toEqual(["acacia", "birch", "cherry", "jungle", "oak"]);
+    expect([...bearing].sort()).toEqual(["acacia", "aspen", "birch", "cherry", "jungle", "maple", "oak"]);
   });
 
   test("hives hang beside a trunk, above head height, one block per cell", () => {

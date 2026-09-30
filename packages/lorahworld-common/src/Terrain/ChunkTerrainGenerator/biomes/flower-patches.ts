@@ -38,7 +38,9 @@ export const FLOWER_PATCH_RADIUS = 2 as const satisfies number;
  * beaches and deserts). Exported so the wiki and the tests can quote them.
  * The plains are the great meadows; forests grow bluebells and lilies in
  * their shade, the jungle orchids, the dead forest its nightshade, and the
- * cold lands — tundra, taiga and the mountain tops — the hardy edelweiss.
+ * cold lands — tundra, taiga and the mountain tops — the hardy edelweiss,
+ * and the autumn forest the last blooms of the year: cornflower-blue asters,
+ * dandelion-gold goldenrod and a few late sunflowers.
  */
 export const BIOME_FLOWER_PATCHES: Record<BiomeId, IFlowerPatchRoll | null> = {
   ocean: null,
@@ -116,6 +118,15 @@ export const BIOME_FLOWER_PATCHES: Record<BiomeId, IFlowerPatchRoll | null> = {
     flowers: [
       { block_type: "EDELWEISS", weight: 1 },
       { block_type: "BLUEBELL", weight: 1 },
+    ],
+  },
+  autumn_forest: {
+    patches: [0, 2],
+    size: [2, 4],
+    flowers: [
+      { block_type: "CORNFLOWER", weight: 2 },
+      { block_type: "DANDELION", weight: 2 },
+      { block_type: "SUNFLOWER", weight: 1 },
     ],
   },
   mountains: {

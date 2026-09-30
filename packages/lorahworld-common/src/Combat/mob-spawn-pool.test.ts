@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   allowsAnyMobs,
+  canMobSpawnOnTerrain,
   countMobsByTemperament,
   countMobsOfType,
+  filterMobsSpawningOnTerrain,
   hasMobPopulationRoom,
   isMobTemperamentAllowed,
   MOB_SPAWNING_TEMPERAMENTS,
@@ -19,6 +21,7 @@ import {
   MAX_PASSIVE_MOBS_PER_WORLD,
 } from "./combat-constants";
 import { BEAR_MAX_PER_WORLD } from "./bear-mob-type";
+import { TURKEY_SPAWN_TERRAIN } from "./animal-mob-types";
 
 const ids = (pool: readonly { mob_type_id: string }[]): string[] =>
   pool.map((definition) => definition.mob_type_id).sort();
@@ -29,7 +32,7 @@ describe("mob spawn pool", () => {
     expect(getMobSpawnLight(false)).toBe("daylight");
     // The evil wizard has no spawn weight: it only guards its totems
     expect(ids(listAmbientSpawnPool("darkness"))).toEqual(["goblin", "imp", "slime"]);
-    expect(ids(listAmbientSpawnPool("daylight"))).toEqual(["bear", "deer", "rabbit"]);
+    expect(ids(listAmbientSpawnPool("daylight"))).toEqual(["bear", "deer", "rabbit", "turkey"]);
     for (const definition of listAmbientSpawnPool("darkness")) {
       expect(definition.temperament).toBe("hostile");
     }
@@ -54,6 +57,27 @@ describe("mob spawn pool", () => {
     }
   });
 
+  test("a ground-bound animal only joins the pool on its own ground", () => {
+    const turkey = getMobTypeDefinition("turkey");
+    expect(turkey.spawn_terrain).toEqual(TURKEY_SPAWN_TERRAIN);
+    expect(canMobSpawnOnTerrain(turkey, "AUTUMN_GRASS")).toBeTrue();
+    expect(canMobSpawnOnTerrain(turkey, "GRASS")).toBeFalse();
+    // Unloaded ground: only the types that spawn anywhere
+    expect(canMobSpawnOnTerrain(turkey, null)).toBeFalse();
+    for (const id of ["deer", "rabbit", "bear", "slime"] as const) {
+      expect(canMobSpawnOnTerrain(getMobTypeDefinition(id), null)).toBeTrue();
+      expect(canMobSpawnOnTerrain(getMobTypeDefinition(id), "AUTUMN_GRASS")).toBeTrue();
+    }
+    const daylight = listAmbientSpawnPool("daylight");
+    expect(ids(filterMobsSpawningOnTerrain(daylight, "GRASS"))).toEqual(["bear", "deer", "rabbit"]);
+    expect(ids(filterMobsSpawningOnTerrain(daylight, "AUTUMN_GRASS"))).toEqual([
+      "bear",
+      "deer",
+      "rabbit",
+      "turkey",
+    ]);
+  });
+
   test("spawn shares split each light's pool by weight", () => {
     expect(getMobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
     expect(getMobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
@@ -62,8 +86,12 @@ describe("mob spawn pool", () => {
     expect(getMobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 6);
     expect(getMobSpawnShare(getMobTypeDefinition("bear"))).toBeCloseTo(1 / 6);
     expect(getMobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
+    // The turkey is quoted on its own ground, against everything out by
+    // day there too: deer (2), rabbits (3), the bear (1) and itself (4)
+    expect(getMobSpawnShare(getMobTypeDefinition("turkey"))).toBeCloseTo(4 / 10);
     for (const light of ["darkness", "daylight"] as const) {
-      const total = listAmbientSpawnPool(light)
+      // On ordinary ground the shares of everything that spawns there add up
+      const total = filterMobsSpawningOnTerrain(listAmbientSpawnPool(light), null)
         .map(getMobSpawnShare)
         .reduce((sum, share) => sum + share, 0);
       expect(total).toBeCloseTo(1);
@@ -71,7 +99,8 @@ describe("mob spawn pool", () => {
   });
 
   test("the weighted pick walks the candidates' weights", () => {
-    const pool = listAmbientSpawnPool("daylight"); // deer (2), rabbit (3), bear (1)
+    // Ordinary ground by day: deer (2), rabbit (3), bear (1)
+    const pool = filterMobsSpawningOnTerrain(listAmbientSpawnPool("daylight"), null);
     expect(pickWeightedMobType(pool, () => 0)?.mob_type_id).toBe("deer");
     expect(pickWeightedMobType(pool, () => 0.33)?.mob_type_id).toBe("deer");
     expect(pickWeightedMobType(pool, () => 0.34)?.mob_type_id).toBe("rabbit");

@@ -55,6 +55,11 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   LILY: "#F6F4EC",
   EDELWEISS: "#ECEEE6",
   NIGHTSHADE: "#6A3092",
+  MAPLE_LOG: "#685848",
+  MAPLE_LEAVES: "#CE4024",
+  ASPEN_LOG: "#CED4BE",
+  ASPEN_LEAVES: "#E8B82A",
+  PUMPKIN: "#E07A1E",
   BEE_HIVE: "#DAC28C",
   TILLED_SOIL: "#624026",
   WHEAT: "#D6B648",
@@ -94,6 +99,16 @@ export const CAMPFIRE_STONE_COLOR = "#6E6A64" as const satisfies string;
 export const CAMPFIRE_FLAME_COLOR = BLOCK_TYPE_COLORS.CAMPFIRE;
 export const CAMPFIRE_FLAME_CORE_COLOR = "#FFD24A" as const satisfies string;
 export const CAMPFIRE_FLAME_EMISSIVE_INTENSITY = 1.4 as const satisfies number;
+
+/**
+ * The pumpkin's parts, baked into its vertex colours: the orange rind
+ * (its swatch colour) darkening into the grooves between the ribs, the
+ * woody green stem and the leaf lying by it.
+ */
+export const PUMPKIN_RIND_COLOR = BLOCK_TYPE_COLORS.PUMPKIN;
+export const PUMPKIN_GROOVE_COLOR = "#A24A10" as const satisfies string;
+export const PUMPKIN_STEM_COLOR = "#5E6A2C" as const satisfies string;
+export const PUMPKIN_LEAF_COLOR = "#4E8A2E" as const satisfies string;
 
 /**
  * A wizard totem's runes glow: the face texture is fed back as its own

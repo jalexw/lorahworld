@@ -94,6 +94,7 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   bush: "Bush",
   berry_bush: "Berry bush",
   campfire: "Campfire",
+  pumpkin: "Pumpkin",
   tilled_soil: "Tilled soil",
   crop: "Crop",
 };
@@ -105,6 +106,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   bush: "A rounded leafy shrub standing on the cell floor",
   berry_bush: "A rounded leafy shrub standing on the cell floor, studded with berries",
   campfire: "Crossed logs and flames inside a ring of stones on the cell floor",
+  pumpkin: "A squat, ribbed pumpkin with a curling stem, sitting on the cell floor",
   tilled_soil: "A thin layer of furrowed earth lying on the cell floor",
   crop: "Furrowed earth on the cell floor with a crop's stalks rising from it, drawn by its growth stage",
 };

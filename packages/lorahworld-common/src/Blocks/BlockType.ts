@@ -1,3 +1,4 @@
+import { AUTUMN_BLOCK_TYPE_DEFINITIONS } from "./autumn-block-types";
 import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
 import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
 import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
@@ -10,8 +11,9 @@ import { FARM_BLOCK_TYPE_DEFINITIONS } from "./farm-block-types";
  * registry entry here (plus a colour/texture entry in the client's block
  * appearance modules), not a new code path. The flowers are grouped in
  * `flower-block-types.ts`, the leaves in `leaf-block-types.ts`, the
- * ferns and mushrooms in `undergrowth-block-types.ts` and the farming
- * blocks (the bee hive, tilled soil, wheat) in `farm-block-types.ts`.
+ * ferns and mushrooms in `undergrowth-block-types.ts`, the autumn forests'
+ * logs and pumpkins in `autumn-block-types.ts` and the farming blocks (the
+ * bee hive, tilled soil, wheat) in `farm-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -73,6 +75,14 @@ export const BLOCK_TYPES = [
   "LILY",
   "EDELWEISS",
   "NIGHTSHADE",
+  // The autumn forests (see autumn-block-types.ts): the maple and aspen
+  // logs, their scarlet and golden canopies (with the other leaves in
+  // leaf-block-types.ts), and the pumpkins on the forest floor.
+  "MAPLE_LOG",
+  "MAPLE_LEAVES",
+  "ASPEN_LOG",
+  "ASPEN_LEAVES",
+  "PUMPKIN",
   // The farming blocks (see farm-block-types.ts and @/Farming): the bee
   // hive that fills with honey, tilled soil and the wheat sown on it.
   "BEE_HIVE",
@@ -103,6 +113,8 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `berry_bush`: the same shrub, studded with ripe berries.
  * - `campfire`: a ring of stones around crossed logs with flames licking up
  *   from them, standing on the cell floor — the heart of a goblin camp.
+ * - `pumpkin`: a squat, ribbed pumpkin with a curling stem, sitting on the
+ *   cell floor.
  * - `tilled_soil`: a thin layer of furrowed earth lying on the cell floor —
  *   ground a hoe has turned over.
  * - `crop`: the same furrowed layer with a crop's stalks rising from it in
@@ -120,6 +132,7 @@ export const BLOCK_SHAPES = [
   "bush",
   "berry_bush",
   "campfire",
+  "pumpkin",
   "tilled_soil",
   "crop",
 ] as const satisfies readonly string[];
@@ -206,10 +219,12 @@ export const BUSH_DISPLAY_SCALE = 1.6 as const satisfies number;
 export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // The flowers (FLOWER, ROSE, TULIP, ...) live in flower-block-types.ts,
   // the leaves (LEAVES, PINE_LEAVES, ...) in leaf-block-types.ts and the
-  // undergrowth (FERN, MUSHROOM) in undergrowth-block-types.ts.
+  // undergrowth (FERN, MUSHROOM) in undergrowth-block-types.ts, and the
+  // autumn forests' MAPLE_LOG, ASPEN_LOG and PUMPKIN in autumn-block-types.ts.
   ...FLOWER_BLOCK_TYPE_DEFINITIONS,
   ...LEAF_BLOCK_TYPE_DEFINITIONS,
   ...UNDERGROWTH_BLOCK_TYPE_DEFINITIONS,
+  ...AUTUMN_BLOCK_TYPE_DEFINITIONS,
   // The farming blocks (BEE_HIVE, TILLED_SOIL, WHEAT) in farm-block-types.ts.
   ...FARM_BLOCK_TYPE_DEFINITIONS,
   DIRT: {

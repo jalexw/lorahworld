@@ -22,7 +22,7 @@ registry entry, not a code path.
 | `farm-registry.ts` | `FARM_BLOCK_DEFINITIONS`, `getFarmBlockDefinition` (null for non-growing types), `listFarmBlockDefinitions`, `listCropsSownOn`, `isSoilBlockType`, `getFarmBlockLastStage`, `getFarmBlockStageName`, `isFarmBlockHarvestable`. |
 | `farm-growth.ts` | Pure growth math, in ticks: `FARMING_UPDATE_INTERVAL_SECONDS` (1), `getFarmingUpdateIntervalTicks`, `getFarmStageGrowthTicks` (seconds × tickrate), `IFarmGrowthSurroundings` (injected: count blocks near a cell, water near a cell, the weather), `getFarmGrowthMultiplier`, `getMaxFarmGrowthMultiplier`, `stepFarmGrowth` (bank `elapsed × multiplier`, advance at most one stage per update, hold at the last), `estimateFarmGrowthSeconds` (wiki). |
 | `farm-surroundings.ts` | Pure lookups: `blockTypeLookupOf`, `findBlocksNearCell` (also what the client's bee effect uses, so bees fly to exactly the flowers that count), `WATER_TERRAIN_TYPES` (`OCEAN`), `surfaceTerrainsNearColumn` (through the terrain record's chunk index, never a scan), `isWaterNearCell`, `sampleTerrainSurface`. |
-| `tilling.ts` | Where a hoe tills: `TILLABLE_TERRAIN_TYPES` (grass, dirt, dry grass — level tiles, the cell resting on the surface), `TILLABLE_BLOCK_TYPES` (the top of a `DIRT` block), `isClearedByTilling` (zero-hardness non-solid decorations — a grass tuft, a flower — are cleared and dropped), `checkTillCell` (injected lookups; the server resolves with it and the client mirrors it), `canSowInCell`, `isGroundedFarmBlockType` (tilled soil and crops break when the dirt under them does). |
+| `tilling.ts` | Where a hoe tills: `TILLABLE_TERRAIN_TYPES` (grass, dirt, dry grass, autumn grass — level tiles, the cell resting on the surface), `TILLABLE_BLOCK_TYPES` (the top of a `DIRT` block), `isClearedByTilling` (zero-hardness non-solid decorations — a grass tuft, a flower — are cleared and dropped), `checkTillCell` (injected lookups; the server resolves with it and the client mirrors it), `canSowInCell`, `isGroundedFarmBlockType` (tilled soil and crops break when the dirt under them does). |
 | `harvest-modifiers.ts` | `resolveHarvestModifiers(skills)`: the botany tree's character modifiers — `HARVEST_YIELD_MODIFIERS` maps each yield kind to its modifier (`crop_yield`, `honey_yield`, `seed_yield` → per-yield multipliers), `DOUBLE_HARVEST_MODIFIER` (`double_harvest_chance`, capped at `MAX_DOUBLE_HARVEST_CHANCE`). The wiki quotes the same tables. |
 | `harvest-yield.ts` | `rollFarmHarvest(definition, modifiers, roll)`: roll the harvest table, scale each stack by its yield's multiplier with stochastic rounding (`scaleHarvestQuantity`: +20% on one item is a one-in-five chance of a second), double the produce on a double harvest — never the `UNDOUBLED_HARVEST_YIELDS` (seeds). |
 
@@ -105,8 +105,8 @@ index is built).
 
 ## World generation
 
-`bee_hive_chance` on a tree kind (`ITreeKindDefinition`; oak and birch
-0.2, cherry 0.3, acacia 0.12, jungle 0.1) and `biomes/bee-hives.ts`
+`bee_hive_chance` on a tree kind (`ITreeKindDefinition`; oak, birch and
+maple 0.2, cherry 0.3, aspen 0.15, acacia 0.12, jungle 0.1) and `biomes/bee-hives.ts`
 (`planTreeBeeHive`): rolled from the tree's seed salted with
 `BEE_HIVE_SEED_OFFSET`, hung beside the trunk at least
 `BEE_HIVE_MIN_HEIGHT` up with open air beneath — in a free cell under the

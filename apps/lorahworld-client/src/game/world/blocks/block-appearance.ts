@@ -14,7 +14,6 @@ import {
   ConeGeometry,
   DodecahedronGeometry,
   DoubleSide,
-  Float32BufferAttribute,
   IcosahedronGeometry,
   MeshStandardMaterial,
   PlaneGeometry,
@@ -47,6 +46,8 @@ import {
   getBlockFaceTexture,
   getCrossSpriteTexture,
 } from "../textures/texture-factory";
+import { paintGeometry } from "./paint-geometry";
+import { createPumpkinGeometry } from "./pumpkin-geometry";
 import {
   hasPerFaceTextures,
   type BlockFace,
@@ -122,24 +123,6 @@ function createRockPileGeometry(): BufferGeometry {
   stones.forEach((stone) => stone.dispose());
   merged.computeBoundingSphere();
   return merged;
-}
-
-/**
- * Stamp one flat colour onto every vertex of a geometry, so lumps of
- * different colours can be merged into a single geometry (one draw call per
- * instanced mesh) and drawn with a `vertexColors` material.
- */
-function paintGeometry(geometry: BufferGeometry, color: string): BufferGeometry {
-  const { r, g, b } = new Color(color);
-  const count: number = geometry.getAttribute("position").count;
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    colors[i * 3] = r;
-    colors[i * 3 + 1] = g;
-    colors[i * 3 + 2] = b;
-  }
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  return geometry;
 }
 
 /**
@@ -321,6 +304,9 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "campfire":
         geometry = createCampfireGeometry();
         break;
+      case "pumpkin":
+        geometry = createPumpkinGeometry();
+        break;
       // The farming shapes live in farm-block-appearance.ts
       case "tilled_soil":
         geometry = createTilledSoilGeometry();
@@ -348,7 +334,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * authored) — one material per face where the faces differ, see
  * {@link BlockMaterial}; untextured ones (the portal) their flat colour;
  * plants their cut-out sprite; stones a flat-shaded rock grey; bushes their
- * baked-in vertex colours (foliage green, berry red); a campfire its
+ * baked-in vertex colours (foliage green, berry red), a pumpkin its
+ * smooth-shaded ones (orange rind, green stem); a campfire its
  * vertex-coloured logs and stones plus a self-lit material for its flames
  * (one per geometry group, see {@link CAMPFIRE_FLAME_GROUP}). Ice is a
  * little translucent and glossy, and a wizard totem's runes glow. The
@@ -387,6 +374,14 @@ export function createBlockMaterial(
       vertexColors: true,
       roughness: 0.9,
       flatShading: true,
+    });
+  }
+  if (shape === "pumpkin") {
+    // Smooth-shaded so the ribs swell rather than facet; a little sheen
+    // on the rind
+    return new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.6,
     });
   }
   if (shape === "campfire") {

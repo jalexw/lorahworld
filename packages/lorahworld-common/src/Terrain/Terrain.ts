@@ -1,8 +1,9 @@
 /**
  * The walkable (and cliff-face) surface materials. GRASS / OCEAN / STONE /
  * SAND / DIRT are the temperate set; SNOW blankets the cold biomes, ICE is a
- * frozen ocean, GRAVEL a cold stony shore, and DRY_GRASS the sun-scorched
- * savanna. Every type has a pixel-art texture recipe on the client.
+ * frozen ocean, GRAVEL a cold stony shore, DRY_GRASS the sun-scorched
+ * savanna, and AUTUMN_GRASS the autumn forest's grass strewn with fallen
+ * leaves. Every type has a pixel-art texture recipe on the client.
  */
 export const TERRAIN_TYPES = [
   "GRASS",
@@ -14,6 +15,7 @@ export const TERRAIN_TYPES = [
   "ICE",
   "GRAVEL",
   "DRY_GRASS",
+  "AUTUMN_GRASS",
 ] as const satisfies readonly string[];
 import { createWorldIdSchema } from "@/WorldDefinition";
 import type { z as zod } from "zod";

@@ -40,6 +40,7 @@ export const BIOME_STRUCTURE_CHANCES: Record<BiomeId, StructureChances> = {
   jungle: { goblin_camp: 0.015 },
   tundra: { wizard_totem: 0.015 },
   taiga: { goblin_camp: 0.015, wizard_totem: 0.008 },
+  autumn_forest: { goblin_camp: 0.02, wizard_totem: 0.008 },
   mountains: { wizard_totem: 0.015 },
   snowy_mountains: { wizard_totem: 0.012 },
 };

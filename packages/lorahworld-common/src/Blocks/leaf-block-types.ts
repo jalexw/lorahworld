@@ -1,8 +1,9 @@
 // leaf-block-types.ts
 //
 // The leaves: the canopy block of each tree kind — the oak's LEAVES, the
-// birch's, and the pine needles, acacia leaves, jungle leaves and cherry
-// blossoms of the climate trees. Every one is a non-solid cube (bodies pass through a
+// birch's, the pine needles, acacia leaves, jungle leaves and cherry
+// blossoms of the climate trees, and the autumn forests' scarlet maple and
+// golden aspen leaves. Every one is a non-solid cube (bodies pass through a
 // canopy, so players can walk beneath the trees) of foliage that breaks in
 // a moment, differing only in the texture the client draws. Grouped here so
 // the canopy set is one list to extend: add the id to LEAF_BLOCK_TYPES, its
@@ -18,6 +19,8 @@ export const LEAF_BLOCK_TYPES = [
   "JUNGLE_LEAVES",
   "CHERRY_LEAVES",
   "BIRCH_LEAVES",
+  "MAPLE_LEAVES",
+  "ASPEN_LEAVES",
 ] as const satisfies readonly BlockType[];
 
 export type LeafBlockType = (typeof LEAF_BLOCK_TYPES)[number];
@@ -81,5 +84,15 @@ export const LEAF_BLOCK_TYPE_DEFINITIONS: Record<
     "BIRCH_LEAVES",
     "Birch Leaves",
     "A shimmer of small, bright yellow-green birch leaves. Bodies pass right through.",
+  ),
+  MAPLE_LEAVES: leafDefinition(
+    "MAPLE_LEAVES",
+    "Maple Leaves",
+    "A blaze of five-pointed maple leaves turned scarlet and orange by the autumn. Walk straight through it.",
+  ),
+  ASPEN_LEAVES: leafDefinition(
+    "ASPEN_LEAVES",
+    "Aspen Leaves",
+    "A trembling crown of round aspen leaves gone gold in the autumn. Bodies pass right through.",
   ),
 };

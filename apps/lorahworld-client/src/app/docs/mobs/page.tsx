@@ -123,7 +123,9 @@ export default function DocsMobsPage(): ReactElement {
           peaceful world only ever gets its grazing animals (nothing that
           attacks, no structure garrisons), and a world set to no mobs gets
           nothing at all. Which one spawns is a weighted roll among the mobs
-          of the current light, so the rarer types show up less often — and
+          of the current light that may spawn on the ground at the chosen
+          spot (a few only ever spawn in certain biomes: see each entry&rsquo;s
+          &ldquo;Spawns in&rdquo;), so the rarer types show up less often — and
           a roll landing on a type with no room left spawns nothing that
           time, so a rare one stays rare however full the world is
           {garrisonOnly.length > 0 && (

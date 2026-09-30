@@ -59,8 +59,11 @@ export {
   DEER_BODY_SCALE,
   RABBIT_MEAT_DROP_CHANCE,
   RABBIT_VARIANTS,
+  TURKEY_MEAT_DROP_RANGE,
+  TURKEY_SPAWN_TERRAIN,
+  TURKEY_VARIANTS,
 } from "./animal-mob-types";
-export type { RabbitVariantId } from "./animal-mob-types";
+export type { RabbitVariantId, TurkeyVariantId } from "./animal-mob-types";
 export {
   BEAR_MAX_PER_WORLD,
   BEAR_MEAT_DROP_RANGE,
@@ -85,6 +88,8 @@ export {
   allowsAnyMobs,
   getMobSpawnLight,
   listAmbientSpawnPool,
+  canMobSpawnOnTerrain,
+  filterMobsSpawningOnTerrain,
   getMobSpawnShare,
   pickWeightedMobType,
   countMobsByTemperament,

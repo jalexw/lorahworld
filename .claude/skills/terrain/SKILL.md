@@ -1,6 +1,6 @@
 ---
 name: terrain
-description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the default biome_v1 with biomes, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
+description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the default biome_v1 with biomes — the autumn forest among them —, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
 ---
 
 # Terrain
@@ -11,7 +11,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 
 | File | Role |
 | --- | --- |
-| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
+| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
 | `TerrainGeometry.ts` | Surface-height / corner math and the ground height sampler (ramps are walkable, cliffs act as walls). |
 | `TerrainMap.ts` | In-memory chunk → terrain map. Lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` for persistence. |
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
@@ -66,7 +66,17 @@ are SNOW over DIRT, savanna DRY_GRASS. Spookiness then overrides the
 temperate row: serene temperate land that is not dry is a `cherry_grove`
 (grass meadows of cherry trees), spooky temperate land is a `dead_forest`
 (bare DIRT, dead bushes and stones under leafless grey trunks), and only
-ordinary land keeps plains / forest / desert.
+ordinary land keeps plains / forest / desert. Last comes the **autumnal
+fringe** of the cold climate: cold land at or above
+`AUTUMN_FOREST_MIN_TEMPERATURE` (0.36, just under `COLD_MAX_TEMPERATURE`;
+`isAutumnalTemperature`) that is not dry turns to `autumn_forest` —
+`AUTUMN_GRASS` over DIRT, scarlet maples, golden aspens and the odd pine,
+pumpkins on the floor and wild turkeys (the turkey's `spawn_terrain`, see
+`combat-and-mobs`) — rather than taiga or tundra, so autumn forests wander
+along the border between the temperate lands and the cold ones and climb
+the hillsides of a mild region (the lapse rate) on the way up to its
+snow. Dry land there stays tundra, and the sea, shores and peaks keep
+their cold variants (a frozen sea can border an autumn forest).
 
 `biomes/biome-registry.ts` is the registry: `BIOME_DEFINITIONS` gives each
 biome its `display_name`, `surface`, `topsoil`, `is_water` and its tree
@@ -105,9 +115,12 @@ the forms in `tree-shapes/TreeShape.ts`, each drawn by a pure builder in
   segment (`saguaro`).
 
 The kinds: `oak` (plains, forest, `WOOD_LOG`), `birch` (forest, plains,
-taiga, `BIRCH_LOG` / `BIRCH_LEAVES`), `pine` (taiga, `PINE_LOG` /
-`PINE_LEAVES`), `acacia` (savanna), `jungle`, `cherry` (cherry grove),
-`dead` (dead forest, no canopy) and `cactus` (desert, no canopy). Every
+taiga, `BIRCH_LOG` / `BIRCH_LEAVES`), `pine` (taiga and the autumn forest,
+`PINE_LOG` / `PINE_LEAVES`), `acacia` (savanna), `jungle`, `cherry` (cherry
+grove), `dead` (dead forest, no canopy), `cactus` (desert, no canopy), and
+the autumn forest's `maple` (`MAPLE_LOG` / scarlet `MAPLE_LEAVES`: a round
+`maple` and a spreading `great_maple`) and `aspen` (`ASPEN_LOG` / golden
+`ASPEN_LEAVES`: a slim round `aspen` and a forked `aspen_stand`). Every
 log draws bark on its sides and growth rings at its ends (see the
 `voxel-blocks` skill on per-face textures) and every canopy has its own
 leaf block (`leaf-block-types.ts`).
@@ -171,13 +184,15 @@ or a boulder rests on is skipped, and two decorations rolling one cell keep
 the first.
 
 1. **Scattered kinds** (`TALL_GRASS`, `STONES`, `BUSH`, `BERRY_BUSH`,
-   `DEAD_BUSH` and the woodland undergrowth `FERN` and `MUSHROOM`), one at
+   `DEAD_BUSH`, the woodland undergrowth `FERN` and `MUSHROOM`, and the
+   autumn forest's `PUMPKIN`s), one at
    a time in `DECORATION_ORDER` with per-biome `[min, max]` counts in
    `BIOME_DECORATION_COUNTS` (`decoration-counts.ts`). Each kind's hashes
    are salted by its `DECORATION_SALT_INDEX` — its place in the order
    from when the flowers were scattered among them (indices 1 and 5–9 are
    retired) — so every tuft, stone and bush stays where it always was; a
-   new scattered kind takes the next unused index.
+   new scattered kind takes the next unused index (`PUMPKIN` took 13, so
+   the next is 14) and goes at the end of `DECORATION_ORDER`.
 2. **Flower patches** (`flower-patches.ts`, `flower-patch-plan.ts`): each
    biome's `BIOME_FLOWER_PATCHES` roll (or `null` — water, beaches,
    deserts) gives how many patches a chunk grows, how many flowers make a
@@ -196,7 +211,9 @@ poppies, cornflowers and the odd rose, sunflower or lavender — on the
 plains, tulips, lavender and lilies in the cherry groves, sparser
 undergrowth with bluebells, lilies, ferns and mushrooms in forests, orchids
 and ferns carpeting the jungle, sunflowers and poppies on the savanna,
-nightshade and toadstools in the dead forest, edelweiss in the tundra,
+nightshade and toadstools in the dead forest, pumpkins, mushrooms and the
+last asters (cornflowers), goldenrod (dandelions) and sunflowers of the
+year in the autumn forest, edelweiss in the tundra,
 taiga and on the mountain tops, dead bushes in deserts, savannas and
 tundra, loose stones on shores and mountains; berry bushes — the first
 food — grow wherever bushes do, rarer than plain ones. The spawn plaza
@@ -293,7 +310,9 @@ needs nothing here beyond its `terrain-colors.ts` swatch.
 No texture assets: every surface is a pixel-art *recipe* in
 `pixel-textures.ts` (base colour, noise contrast, flecks, cracks, bark
 stripes, horizontal strata, growth rings — the cube blocks' own recipes, per face where a
-block's top differs from its sides, are in `block-face-textures.ts`) rendered deterministically into an RGBA buffer by tileable value
+block's top differs from its sides, are in `block-face-textures.ts`, which
+spreads in every tree's log from `log-face-textures.ts` and canopy from
+`leaf-face-textures.ts`) rendered deterministically into an RGBA buffer by tileable value
 noise — pure, DOM-free, unit tested. `texture-factory.ts` wraps buffers in
 cached three.js `DataTexture`s (nearest-neighbour magnification). Everything
 is authored at `PIXELS_PER_WORLD_UNIT` (16); terrain tiles span

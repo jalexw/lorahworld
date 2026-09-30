@@ -102,6 +102,8 @@ describe("flower patches", () => {
       DEAD_BUSH: 10,
       FERN: 11,
       MUSHROOM: 12,
+      // Appended after the flowers left the scatter: the next unused index
+      PUMPKIN: 13,
     });
     for (const biome of BIOME_IDS) {
       expect(Object.keys(BIOME_DECORATION_COUNTS[biome]).some(isFlowerKey)).toBe(false);

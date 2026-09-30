@@ -156,6 +156,8 @@ describe("block textures", () => {
       "WIZARD_TOTEM",
       "BIRCH_LOG",
       "SANDSTONE",
+      "MAPLE_LOG",
+      "ASPEN_LOG",
       "TILLED_SOIL",
     ]);
     for (const block_type of BLOCK_TYPES) {

@@ -399,8 +399,9 @@ describe("mob wiki stats", () => {
 
   test("spawn shares are the registry's weights within each light, and add up to everything there", () => {
     for (const light of ["darkness", "daylight"] as const) {
+      // On ordinary ground, where no ground-bound mob competes
       const shares: number[] = listMobTypeDefinitions()
-        .filter((definition) => definition.spawns_in === light)
+        .filter((definition) => definition.spawns_in === light && !definition.spawn_terrain)
         .map(mobSpawnShare);
       expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
     }
@@ -410,6 +411,8 @@ describe("mob wiki stats", () => {
     expect(mobSpawnShare(getMobTypeDefinition("deer"))).toBeCloseTo(2 / 6);
     expect(mobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 6);
     expect(mobSpawnShare(getMobTypeDefinition("bear"))).toBeCloseTo(1 / 6);
+    // The turkey on its own ground, against everything else out by day there
+    expect(mobSpawnShare(getMobTypeDefinition("turkey"))).toBeCloseTo(4 / 10);
     // The evil wizard only ever guards a wizard totem
     expect(mobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
     expect(
@@ -418,6 +421,15 @@ describe("mob wiki stats", () => {
     expect(
       statValue(buildMobWikiStats(getMobTypeDefinition("deer")), "Comes out"),
     ).toBe("By day");
+  });
+
+  test("a ground-bound animal documents the biomes it spawns in; the rest do not", () => {
+    const turkey = buildMobWikiStats(getMobTypeDefinition("turkey"));
+    expect(statValue(turkey, "Spawns in")).toBe("Autumn Forest");
+    expect(turkey.find((stat) => stat.label === "Spawn share")?.hint).toContain("on its own ground");
+    expect(statValue(turkey, "Drops")).toContain("Meat");
+    const deer = buildMobWikiStats(getMobTypeDefinition("deer"));
+    expect(deer.some((stat) => stat.label === "Spawns in")).toBeFalse();
   });
 
   test("animals document how they run instead of how they fight, and what they drop", () => {

@@ -5,6 +5,7 @@ import {
 } from "@/Combat/combat-constants";
 import {
   allowsAnyMobs,
+  filterMobsSpawningOnTerrain,
   getMobSpawnLight,
   hasMobPopulationRoom,
   isMobTemperamentAllowed,
@@ -12,45 +13,62 @@ import {
   pickWeightedMobType,
 } from "@/Combat/mob-spawn-pool";
 import { isWorldDark } from "@/Atmosphere/world-light";
+import type { TerrainType } from "@/Terrain";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
 import { groundSamplerForGameState } from "../ground-sampler";
+import { surfaceTerrainTypeAt } from "../surface-terrain";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { findMobSpawnSpot } from "./mob-spawn-placement";
 import { createSpawnedMob } from "./create-spawned-mob";
 
 /**
- * The mob type a spawn attempt puts out, if any: a weighted roll among the
+ * Every type a spawn attempt could put out right now, on any ground: the
  * types that come out in the world's current light (the monsters in the
  * dark; the animals, and the odd bear, by day) less any whose temperament
  * the world's mob spawning setting keeps out (a peaceful world's monsters).
- * A roll landing on a type with no population room left — its
- * temperament's cap, or its own `max_per_world` — spawns nothing this
- * time, so a rare type stays as rare as its weight however full the rest
- * of the world is.
+ */
+function listSpawnCandidates(
+  opts: ICombatSimulationOpts,
+): readonly MobTypeDefinition[] {
+  const { state } = opts;
+  return listAmbientSpawnPool(getMobSpawnLight(isWorldDark(state))).filter((candidate) =>
+    isMobTemperamentAllowed(state.mob_spawning, candidate.temperament),
+  );
+}
+
+/**
+ * The mob type a spawn attempt puts out on ground of this terrain type, if
+ * any: a weighted roll among the candidates that may spawn there (every
+ * type that spawns on any ground, plus those bound to this ground — the
+ * turkeys of the autumn forests). A roll landing on a type with no
+ * population room left — its temperament's cap, or its own
+ * `max_per_world` — spawns nothing this time, so a rare type stays as rare
+ * as its weight however full the rest of the world is.
  */
 function rollMobTypeToSpawn(
   opts: ICombatSimulationOpts,
+  candidates: readonly MobTypeDefinition[],
+  terrain_type: TerrainType | null,
 ): MobTypeDefinition | null {
-  const { state } = opts;
   const definition: MobTypeDefinition | null = pickWeightedMobType(
-    listAmbientSpawnPool(getMobSpawnLight(isWorldDark(state))).filter((candidate) =>
-      isMobTemperamentAllowed(state.mob_spawning, candidate.temperament),
-    ),
+    filterMobsSpawningOnTerrain(candidates, terrain_type),
   );
-  return definition && hasMobPopulationRoom(definition, Object.values(state.mobs))
+  return definition && hasMobPopulationRoom(definition, Object.values(opts.state.mobs))
     ? definition
     : null;
 }
 
 /**
  * Top the world's mob population up on an interval: once the spawn tick
- * comes around, roll a type that comes out in the world's current light —
- * hostile monsters only in the dark (night, a dark enough storm, a cavern),
- * animals (and the odd bear) by day — that the world's mob spawning setting
- * lets in (a peaceful world only ever gets its animals) and that has
- * population room left (see {@link rollMobTypeToSpawn}), and place it, in
- * a variant rolled from its type's, in a ring around a random living
- * player, clear of every living player (see `findMobSpawnSpot`).
+ * comes around, pick a spot in a ring around a random living player, clear
+ * of every living player (see `findMobSpawnSpot`), then roll a type that
+ * comes out in the world's current light — hostile monsters only in the
+ * dark (night, a dark enough storm, a cavern), animals (and the odd bear)
+ * by day — that the world's mob spawning setting lets in (a peaceful world
+ * only ever gets its animals), that may spawn on the ground at that spot
+ * (a turkey only on the autumn forests' fallen leaves) and that has
+ * population room left (see {@link rollMobTypeToSpawn}), and place it
+ * there in a variant rolled from its type's.
  *
  * Worlds with nobody alive in them neither spawn mobs nor accumulate spawn
  * debt, so an empty world does not fill with mobs and then dump them all on
@@ -83,8 +101,8 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
   }
   state.next_mob_spawn_tick = server_tick + spawnInterval;
 
-  const definition: MobTypeDefinition | null = rollMobTypeToSpawn(opts);
-  if (!definition) {
+  const candidates = listSpawnCandidates(opts);
+  if (candidates.length === 0) {
     return;
   }
   const spot = findMobSpawnSpot(state, livingPlayers);
@@ -92,6 +110,14 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
     return;
   }
   const { x, z } = spot;
+  const definition: MobTypeDefinition | null = rollMobTypeToSpawn(
+    opts,
+    candidates,
+    surfaceTerrainTypeAt(state, config.chunk_size, x, z),
+  );
+  if (!definition) {
+    return;
+  }
   const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
     state,
     config.chunk_size,

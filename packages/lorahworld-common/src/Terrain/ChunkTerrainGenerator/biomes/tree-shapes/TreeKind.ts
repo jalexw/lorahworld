@@ -13,6 +13,8 @@ export const TREE_KINDS = [
   "dead",
   "cactus",
   "birch",
+  "maple",
+  "aspen",
 ] as const satisfies readonly string[];
 
 export type TreeKind = (typeof TREE_KINDS)[number];

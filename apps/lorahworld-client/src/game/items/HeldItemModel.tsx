@@ -84,6 +84,11 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   sandstone_block: () => <BlockItemModel block_type="SANDSTONE" />,
   fern: () => <BlockItemModel block_type="FERN" />,
   mushroom: () => <BlockItemModel block_type="MUSHROOM" />,
+  maple_log: () => <BlockItemModel block_type="MAPLE_LOG" />,
+  maple_leaves: () => <BlockItemModel block_type="MAPLE_LEAVES" />,
+  aspen_log: () => <BlockItemModel block_type="ASPEN_LOG" />,
+  aspen_leaves: () => <BlockItemModel block_type="ASPEN_LEAVES" />,
+  pumpkin: () => <BlockItemModel block_type="PUMPKIN" />,
   berries: BerriesModel,
   meat: MeatModel,
   // Clothing in the hand: a hat shrunk to hand size, a folded bundle for the rest

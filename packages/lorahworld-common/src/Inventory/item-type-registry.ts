@@ -3,6 +3,7 @@ import { itemTypeIds, type ItemTypeId } from "./ItemTypeId";
 import type { MiningSpeedTable } from "./block-breaking";
 import { FLOWER_ITEM_TYPES } from "./flower-item-types";
 import { UNDERGROWTH_ITEM_TYPES } from "./undergrowth-item-types";
+import { AUTUMN_ITEM_TYPES } from "./autumn-item-types";
 import { CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 import { ARCHERY_ITEM_TYPES } from "./archery-item-types";
 import { WEAPON_ITEM_TYPES } from "./weapon-item-types";
@@ -380,6 +381,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   },
   // The fern and the mushroom live in undergrowth-item-types.ts.
   ...UNDERGROWTH_ITEM_TYPES,
+  // The maple and aspen logs and leaves and pumpkins in autumn-item-types.ts.
+  ...AUTUMN_ITEM_TYPES,
   ...CLOTHING_ITEM_TYPES,
   // The bows and their arrows live in archery-item-types.ts.
   ...ARCHERY_ITEM_TYPES,
@@ -404,7 +407,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     item_type_id: "meat",
     display_name: "Meat",
     description:
-      "A cut of wild game, hunted from the deer and rabbits that graze by day — or, for the brave, a bear. Eat it to mend your wounds — more than berries do, and more slowly.",
+      "A cut of wild game, hunted from the deer, rabbits and turkeys that graze by day — or, for the brave, a bear. Eat it to mend your wounds — more than berries do, and more slowly.",
     icon_path: "/items/meat.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: {

@@ -88,6 +88,7 @@ export const BIOME_BOULDER_ROLLS: Record<BiomeId, IBiomeBoulderRoll | null> = {
   jungle: { kind: "mossy", chance: 0.25, count: [1, 1] },
   tundra: { kind: "snowy", chance: 0.35, count: [1, 2] },
   taiga: { kind: "snowy", chance: 0.3, count: [1, 1] },
+  autumn_forest: { kind: "mossy", chance: 0.2, count: [1, 1] },
   mountains: { kind: "stone", chance: 0.5, count: [1, 2] },
   snowy_mountains: { kind: "snowy", chance: 0.45, count: [1, 2] },
 };

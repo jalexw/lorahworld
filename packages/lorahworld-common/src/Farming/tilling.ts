@@ -20,11 +20,12 @@ import { getFarmBlockDefinition } from "./farm-registry";
 /** The block a hoe turns the ground into. */
 export const TILLED_SOIL_BLOCK_TYPE = "TILLED_SOIL" as const satisfies BlockType;
 
-/** Terrain a hoe can till: grassland and bare earth. */
+/** Terrain a hoe can till: grassland (the autumn forests' leaf-strewn grass too) and bare earth. */
 export const TILLABLE_TERRAIN_TYPES = [
   "GRASS",
   "DIRT",
   "DRY_GRASS",
+  "AUTUMN_GRASS",
 ] as const satisfies readonly TerrainType[];
 
 /** Blocks whose top a hoe can till. */

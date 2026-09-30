@@ -195,7 +195,7 @@ describe("getting started", () => {
     for (const block_type of TILLABLE_BLOCK_TYPES) {
       expect(ground).toContain(getBlockTypeDefinition(block_type).display_name);
     }
-    expect(ground).toBe("Grass, Dirt or Dry grass ground, or the top of a Dirt Block");
+    expect(ground).toBe("Grass, Dirt, Dry grass or Autumn grass ground, or the top of a Dirt Block");
     const stats = buildTillingWikiStats();
     expect(stat(stats, "Tilled with").value).toBe("Hoe");
     expect(stat(stats, "Tills").value).toBe(ground);

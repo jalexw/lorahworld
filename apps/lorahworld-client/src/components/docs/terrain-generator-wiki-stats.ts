@@ -5,6 +5,7 @@ import {
   BIOMES_MAX_LAND_HEIGHT_LEVEL,
   CHERRY_GROVE_MAX_SPOOKINESS,
   COLD_MAX_TEMPERATURE,
+  AUTUMN_FOREST_MIN_TEMPERATURE,
   DEAD_FOREST_MIN_SPOOKINESS,
   DESERT_MAX_MOISTURE,
   FOREST_MIN_MOISTURE,
@@ -217,6 +218,13 @@ export function buildTerrainGeneratorWikiStats(
             `${HOT_MIN_TEMPERATURE} and above is hot (desert, savanna, jungle), between is temperate (plains, forest, desert)`,
         },
         {
+          label: "Autumn forests from",
+          value: String(AUTUMN_FOREST_MIN_TEMPERATURE),
+          hint:
+            `The mild fringe of the cold climate: land between ${AUTUMN_FOREST_MIN_TEMPERATURE} and ${COLD_MAX_TEMPERATURE} ` +
+            "that is not dry has turned rather than frozen — autumn forest of maples and aspens, pumpkins and wild turkeys",
+        },
+        {
           label: "Moisture",
           value: "Dry, moderate, wet",
           hint:
@@ -300,7 +308,7 @@ export function buildTerrainGeneratorWikiStats(
     label: "Voxel decorations",
     value: generator.generateChunkBlocks ? "Yes" : "None",
     hint: generator.generateChunkBlocks
-      ? "Generated chunks come with voxel blocks (trees and cactus columns, boulders, grass tufts, flowers in patches of one kind, ferns, mushrooms, stones, bushes, berry bushes and dead bushes), breakable like player-placed ones"
+      ? "Generated chunks come with voxel blocks (trees and cactus columns, boulders, grass tufts, flowers in patches of one kind, ferns, mushrooms, stones, bushes, berry bushes, dead bushes and pumpkins), breakable like player-placed ones"
       : "Generated chunks contain terrain only",
   });
 

@@ -24,12 +24,14 @@
  * and shoes every character starts in, dyed their default colours, the
  * leather tunic, and the straw and wizard's hats — and the sword
  * (grouped in `weapon-item-types.ts`) — and meat, the food the world's
- * animals (deer, rabbits, bears) drop when hunted — and the second bed of
+ * animals (deer, rabbits, turkeys, bears) drop when hunted — and the second bed of
  * flowers (grouped with the first in `flower-item-types.ts`): poppies,
  * lavender, dandelions, cornflowers, orchids, lilies, edelweiss and
- * nightshade — and the farming kit (grouped in `farming-item-types.ts`):
- * the hoe that tills the ground, wheat seeds and the wheat they grow, honey
- * from a bee hive, and the hive itself.
+ * nightshade — and the autumn forests' maple and aspen logs and leaves
+ * and pumpkins (grouped in `autumn-item-types.ts`) — and the farming kit
+ * (grouped in `farming-item-types.ts`): the hoe that tills the ground,
+ * wheat seeds and the wheat they grow, honey from a bee hive, and the hive
+ * itself.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -97,6 +99,11 @@ export const itemTypeIds = [
   "lily",
   "edelweiss",
   "nightshade",
+  "maple_log",
+  "maple_leaves",
+  "aspen_log",
+  "aspen_leaves",
+  "pumpkin",
   "hoe",
   "wheat_seeds",
   "wheat",

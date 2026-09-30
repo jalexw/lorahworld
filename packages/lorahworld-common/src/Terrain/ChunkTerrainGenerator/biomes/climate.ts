@@ -9,13 +9,16 @@
 //   - temperature — cooled by altitude — into cold / temperate / hot, and
 //   - spookiness into serene / ordinary / spooky: serene temperate land
 //     that is not dry blossoms into cherry groves and spooky temperate land
-//     withers into dead forest; ordinary land follows the climate table.
+//     withers into dead forest; ordinary land follows the climate table,
+//   - except on the mild fringe of the cold climate, where land that is not
+//     dry has turned to autumn forest rather than freezing over.
 
 import { TERRAIN_DIRECTIONS } from "@/Terrain";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { neighbourChunkCoords } from "../chunk-border-helpers";
 import type { BiomeId } from "./biome-registry";
 import {
+  AUTUMN_FOREST_MIN_TEMPERATURE,
   BEACH_MAX_HEIGHT_LEVEL,
   CHERRY_GROVE_MAX_SPOOKINESS,
   COLD_MAX_TEMPERATURE,
@@ -70,6 +73,18 @@ export function spookinessBandForSpookiness(spookiness: number): SpookinessBand 
     return "spooky";
   }
   return "ordinary";
+}
+
+/**
+ * Whether a cold temperature is on the climate's mild fringe — at or above
+ * AUTUMN_FOREST_MIN_TEMPERATURE — where land that is not dry turns to
+ * autumn forest instead of taiga or tundra.
+ */
+export function isAutumnalTemperature(temperature: number): boolean {
+  return (
+    temperature >= AUTUMN_FOREST_MIN_TEMPERATURE &&
+    climateBandForTemperature(temperature) === "cold"
+  );
 }
 
 /** The spookiness band a chunk falls in (deterministic in the seed). */
@@ -132,7 +147,8 @@ export function chunkBiome(
       return cold ? "stony_shore" : "beach";
     }
   }
-  const climate = chunkClimateBand(seed, chunk_x, chunk_y);
+  const temperature = chunkTemperature(seed, chunk_x, chunk_y);
+  const climate = climateBandForTemperature(temperature);
   const moisture = moistureBandForMoisture(
     chunkMoisture(seed, chunk_x, chunk_y),
   );
@@ -144,6 +160,9 @@ export function chunkBiome(
     if (spookiness === "serene" && moisture !== "dry") {
       return "cherry_grove";
     }
+  }
+  if (moisture !== "dry" && isAutumnalTemperature(temperature)) {
+    return "autumn_forest";
   }
   return CLIMATE_LAND_BIOMES[climate][moisture];
 }

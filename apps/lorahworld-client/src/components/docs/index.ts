@@ -137,6 +137,7 @@ export {
   buildAtmosphereWikiStats,
   buildWeatherConditionWikiStats,
   describePossibleWeather,
+  describeSkyBodies,
   isDefaultAtmosphere,
   weatherConditionWikiAnchorId,
 } from "./atmosphere-wiki-stats";

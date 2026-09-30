@@ -36,10 +36,25 @@ export function describePossibleWeather(
     .join(", ");
 }
 
+/** What an atmosphere's sky holds: a sun, stars, both, or no open sky at all. */
+export function describeSkyBodies(atmosphere: IAtmosphereTypeDefinition): string {
+  const hasSun: boolean = atmosphere.look.sun && atmosphere.daylight_cycle;
+  if (hasSun && atmosphere.look.stars) {
+    return "Sun by day, stars by night";
+  }
+  if (hasSun) {
+    return "Sun by day";
+  }
+  if (atmosphere.look.stars) {
+    return "Stars";
+  }
+  return "None";
+}
+
 /**
  * The stats the wiki shows for an atmosphere type: whether its sky follows
- * the world's clock, the weather it can have and how long each spell lasts,
- * and its fog — all read out of the registry entry.
+ * the world's clock, what shines in it, the weather it can have and how long
+ * each spell lasts, and its fog — all read out of the registry entry.
  */
 export function buildAtmosphereWikiStats(
   atmosphere: IAtmosphereTypeDefinition,
@@ -47,6 +62,7 @@ export function buildAtmosphereWikiStats(
   const possible: readonly WeatherCondition[] =
     listPossibleWeatherConditions(atmosphere);
   const hasWeather: boolean = possible.length > 1;
+  const skyBodies: string = describeSkyBodies(atmosphere);
   const stats: WikiStat[] = [
     {
       label: "Daylight cycle",
@@ -54,6 +70,14 @@ export function buildAtmosphereWikiStats(
       hint: atmosphere.daylight_cycle
         ? "The sky and lights blend from day to night with the world's time of day"
         : "Always its night look, whatever time the world's clock reads",
+    },
+    {
+      label: "Sun and stars",
+      value: skyBodies,
+      hint:
+        skyBodies === "None"
+          ? "No open sky overhead: no sun or stars ever show, whatever the clock or weather"
+          : "Only while the weather is clear — cloud and rain hide them",
     },
     {
       label: "Weather",
@@ -108,6 +132,16 @@ export function buildWeatherConditionWikiStats(
       label: "Fog distance",
       value: `${Math.round(condition.fog_distance_multiplier * 100)}%`,
       hint: "Multiplier on the atmosphere's fog distances, where it has fog",
+    },
+    {
+      label: "Sun and stars",
+      value:
+        condition.celestial_visibility >= 1
+          ? "Visible"
+          : condition.celestial_visibility <= 0
+            ? "Hidden"
+            : `${Math.round(condition.celestial_visibility * 100)}% visible`,
+      hint: "How much of the sun and stars shows through, in atmospheres with an open sky",
     },
   ];
 }

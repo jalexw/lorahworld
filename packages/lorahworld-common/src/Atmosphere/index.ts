@@ -1,7 +1,7 @@
-// Per-world atmosphere: the atmosphere type registry (sky, fog, light,
-// daylight cycle and the weather pattern each type allows), the weather
-// conditions and the server-side weather simulation, plus the pure resolver
-// the client draws from.
+// Per-world atmosphere: the atmosphere type registry (sky, fog, light, sun
+// and stars, daylight cycle and the weather pattern each type allows), the
+// weather conditions and the server-side weather simulation, plus the pure
+// resolver the client draws from.
 
 export {
   WEATHER_CONDITIONS,
@@ -57,6 +57,13 @@ export {
   type IResolvedAtmosphereLook,
   type IResolveAtmosphereLookOpts,
 } from "./atmosphere-look";
+
+export {
+  STARS_APPEAR_BELOW_DAYLIGHT,
+  getStarlightFactor,
+  resolveCelestialVisibility,
+  type ICelestialVisibility,
+} from "./celestial-visibility";
 
 export {
   DARKNESS_LIGHT_LEVEL,

@@ -2,12 +2,13 @@ name: PR Screenshots
 
 # Boots the full Lorahworld stack (Postgres + game server + client) in insecure
 # dev mode, captures screenshots of the game lobby, spawn area, the overworld
-# sky in each weather condition, a two-player multiplayer scene, and the
-# character editor with the @lorahworld/pr-screenshot-bot workspace,
-# publishes the PNGs to the `pr-screenshots` branch, and upserts a single PR
-# comment. The bot's player uid is seeded as a game server admin so it can
-# switch the weather with the admin setWeather command and keep the world
-# free of mobs with setMobSpawning. The world is also created with no mobs
+# sky in each weather condition, the night sky's stars and the sun, a
+# two-player multiplayer scene, and the character editor with the
+# @lorahworld/pr-screenshot-bot workspace, publishes the PNGs to the
+# `pr-screenshots` branch, and upserts a single PR comment. The bot's player
+# uid is seeded as a game server admin so it can switch the weather and the
+# time of day with the admin setWeather and setTime commands and keep the
+# world free of mobs with setMobSpawning. The world is also created with no mobs
 # (DEFAULT_MOB_SPAWNING=no-mobs — peaceful would still spawn animals) so
 # nothing spawns before the bot gets to say so, and the bot streams a larger render distance than the client's
 # default so the in-world shots show a real horizon.
@@ -32,7 +33,8 @@ concurrency:
 env:
   BUN_VERSION: 1.4.0
   # The bot's first player: declared once so the same uid is both granted
-  # admin rights on the game server (to set the weather and mob spawning)
+  # admin rights on the game server (to set the weather, the time of day and
+  # mob spawning)
   # and used by the capture. Any uuid works in insecure dev mode.
   SCREENSHOT_PLAYER_UID: 5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90
   # How many chunks around each player the client streams for the in-world

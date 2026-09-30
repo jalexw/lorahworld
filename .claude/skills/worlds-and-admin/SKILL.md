@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -53,20 +53,36 @@ A world's **atmosphere type** is fixed per world (`worlds.atmosphere`,
 test world's own `atmosphere` field) and is an entry in the registry
 `packages/lorahworld-common/src/Atmosphere/AtmosphereType.ts`:
 
-| Id | Daylight cycle | Look | Weather |
-| --- | --- | --- | --- |
-| `overworld` (default) | follows the clock | blue day sky → near-black night, no fog | clear / cloudy / rain spells rolling on the transition table |
-| `cavern` | none (night look around the clock) | near-black sky, dense dark fog, dim light | fixed clear (no transitions) — for dungeon worlds |
+| Id | Daylight cycle | Look | Sun & stars | Weather |
+| --- | --- | --- | --- | --- |
+| `overworld` (default) | follows the clock | blue day sky → near-black night, no fog | sun by day, stars by night (clear weather only) | clear / cloudy / rain spells rolling on the transition table |
+| `cavern` | none (night look around the clock) | near-black sky, dense dark fog, dim light | none — no open sky | fixed clear (no transitions) — for dungeon worlds |
 
 Each entry carries its `look` (day/night sky colors, ambient and directional
-intensities, fog distances or null), and a `weather` pattern (`initial`,
-spell length range in seconds, and per-condition weighted `transitions`; an
-empty table means fixed weather). `WeatherCondition.ts` is the second
-registry: `clear` / `cloudy` / `rain`, each with the modifiers it applies to
-whatever atmosphere it happens in (`overcast` grey blend, light and fog
-multipliers, `precipitation`). Adding a weather condition or an atmosphere
-type is adding an entry: the simulation, the wire, the client renderer, the
-worlds page and the `/docs/atmospheres` wiki page all walk the tables.
+intensities, fog distances or null, and the `sun` / `stars` flags), and a
+`weather` pattern (`initial`, spell length range in seconds, and
+per-condition weighted `transitions`; an empty table means fixed weather).
+`WeatherCondition.ts` is the second registry: `clear` / `cloudy` / `rain`,
+each with the modifiers it applies to whatever atmosphere it happens in
+(`overcast` grey blend, light and fog multipliers, `celestial_visibility` —
+how much of the sun and stars shows through: 1 clear, 0 cloudy and rain —
+and `precipitation`). Adding a weather condition or an atmosphere type is
+adding an entry: the simulation, the wire, the client renderer, the worlds
+page and the `/docs/atmospheres` wiki page all walk the tables.
+
+**Sun and stars are the atmosphere's call, so a world's `atmosphere` setting
+is what keeps them out of an underground world.** A dungeon world is created
+with the `cavern` atmosphere (or a new type with `sun: false, stars: false`),
+and no weather or clock can put a sun or stars in its sky. The pure
+`Atmosphere/celestial-visibility.ts` (`resolveCelestialVisibility`, called by
+`resolveAtmosphereLook`, which returns `sun_visibility` / `star_visibility`)
+decides how strongly each shows: the sun needs `look.sun` *and* a daylight
+cycle, times the weather's `celestial_visibility`; the stars need
+`look.stars`, times the weather's visibility, times `getStarlightFactor` —
+they come out as the daylight falls below 0.5 (sunset) and are all out at
+full night. Tests: common `Atmosphere/celestial-visibility.test.ts`, client
+`game/world/atmosphere/celestial-sphere.test.ts` and `star-field.test.ts`,
+`game/world/textures/sun-sprite.test.ts`, and the wiki's `wiki-stats.test.ts`.
 
 **Weather is live, server-authoritative state, never persisted.** The game
 state holds `atmosphere`, `weather` and `next_weather_change_tick`;
@@ -82,7 +98,7 @@ carries `atmosphere` and `weather` next to `world_time`.
 `scene.tsx`, replacing the old `DayNightCycle`) reads the latest `timeSync`,
 derives the daylight factor from the clock and calls the pure
 `resolveAtmosphereLook` (`Atmosphere/atmosphere-look.ts`: sky color, light
-intensities, fog distances, precipitation) and eases `scene.background`,
+intensities, fog distances, precipitation, sun and star visibility) and eases `scene.background`,
 `scene.fog` and the two lights toward it each frame, so weather changes and
 world swaps fade instead of popping. The one exception is the first look
 resolved from the world's clock after the scene mounts (i.e. on join): it
@@ -90,12 +106,29 @@ replaces the clear-day connecting placeholder outright, so joining at night
 opens on the night sky instead of dimming down to it
 (`atmosphere-easing.ts`, `atmosphereBlendFactor`, tested beside it). `RainRenderer.tsx` draws rain as a box
 of streaks following the camera, faded by the eased rain intensity and
-hidden when dry. `TimeSyncProvider` also mirrors the atmosphere + weather
-into `game/stores/useWorldAtmosphereStore.ts` (written only on change) for
+hidden when dry. The sun and stars are drawn by `SunRenderer.tsx` (a
+pixel-art disc plus an additive glow, `textures/sun-sprite.ts`) and
+`StarsRenderer.tsx` (a seeded point cloud, `star-field.ts`, with its shader
+in `star-material.ts`: whole-pixel squares that twinkle and fade toward the
+horizon), both fed the eased visibilities and the clock's phase by
+`WorldAtmosphere`. `celestial-sphere.ts` is the pure geometry: one sky sphere
+turning about a pole raised `CELESTIAL_LATITUDE_RADIANS` over the northern
+horizon, the sun on its equator (rising due east at phase 0, highest in the
+south at noon, setting due west — crossing the horizon exactly when
+`getSunHeight` does), the stars fixed on it and wheeling through the night;
+the sun fades below the horizon and tints orange near it. Both are drawn the
+way `sky-layer.ts` describes: on a sphere following the camera, first in the
+opaque pass (`transparent: false`, a non-`NormalBlending` blend so alpha
+still blends), without depth, so the world paints over them. The directional
+light does not follow the sun (it stays fixed). `TimeSyncProvider` also
+mirrors the atmosphere + weather into `game/stores/useWorldAtmosphereStore.ts`
+(written only on change) for
 anything that reacts to the weather rather than sampling it per frame —
 the debug handle's `getWorldWeather()` / `setWeather()`
 (`hooks/useExposeGameDebugHandle.ts`) are what the PR screenshot bot uses
-to switch and then confirm the weather before shooting.
+to switch and then confirm the weather before shooting; its `setTime()`
+runs the admin `setTime` command for the bot's midnight-stars and
+morning-sun shots.
 
 **Admin `/weather <clear|cloudy|rain> [world]`** → `setWeather` (ack) →
 `admin/WorldWeatherController.ts`, which targets the named world or every

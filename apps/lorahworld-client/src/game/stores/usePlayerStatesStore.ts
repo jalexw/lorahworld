@@ -21,6 +21,9 @@ export interface PlayerMovementsStoreActions {
   setPlayerState: (uid: string, playerState: PlayerStatesStoreItem) => void;
 
   clearPlayerState: (uid: string) => void;
+
+  /** Forget every player's state — for leaving a world entirely. */
+  clearAllPlayerStates: () => void;
 }
 
 export interface PlayerStatesStore
@@ -92,7 +95,9 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
         const { [uid]: _removed, ...remaining } = state.player_states;
         return { player_states: remaining };
       });
-    }
+    },
+
+    clearAllPlayerStates: () => set({ player_states: {} }),
   })),
 );
 

@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /worlds, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -262,6 +262,7 @@ the chat prints the server's real outcome, including refusals:
 | `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (see `skill-trees`) |
 | `/god [player]` | `grantGodMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-grant-god-mode.ts`: every skill tree maxed with every skill learned, then one of each ability weapon (every staff + the iron sword) with its abilities bound, hotbar slots first, then the backpack; what does not fit is reported, never dropped. Works on the dead and not-yet-spawned; each run hands out another set. |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
+| `/worlds` | `queryWorlds` | `socket-handlers/admin/queryWorlds.ts` (the worlds page's listing: one chat line per stored world, by id — name, generator, atmosphere, loaded / player count; `commands/worlds.ts`'s `describeWorldListing`) |
 | `/announce <message>` | `sendServerAnnouncement` | no controller: the handler emits `serverMessage` to every socket and acks the recipient count |
 | (`/game/worlds` page) | `queryWorlds`, `createWorld`, `deleteWorld` | `WorldManager`, `admin/WorldCreationController.ts`, `admin/WorldDeletionController.ts` |
 | `/portal <id\|clear>` (client-local) | — | sets `game/stores/usePortalDestinationStore.ts` |
@@ -287,8 +288,8 @@ client-local too: it empties this client's chat history (`useChatStore`'s
 assembled by `registry.ts` (`CHAT_COMMANDS`, and `CHAT_COMMANDS_BY_NAME`
 with the aliases), shared argument parsers in `arguments.ts`, and
 `acknowledged-command.ts`'s `reportAcknowledgement`, which prints an
-acknowledged request's success line, the server's refusal ("Could not …:
-reason") or the request failing. A command marked `adminOnly` is one the
+acknowledged request's success line (or lines — `/worlds` prints one per
+world), the server's refusal ("Could not …: reason") or the request failing. A command marked `adminOnly` is one the
 server refuses for non-admins (the server does the gating). `/help` lists
 commands per viewer: the chat context carries `isAdmin` (both chat inputs
 pass `useIsActiveUserAdmin() === true`), and
@@ -444,8 +445,8 @@ immediately re-creates it from scratch with the currently configured
 Only then does each kicked socket get `worldDeleted` with a destination
 (`{ kind: "world", world }` into the regenerated default, or `{ kind: "lobby" }`,
 including on partial failure). Client: `game/hooks/useHandleWorldDeletedEvent.ts`
-clears the world-scoped stores (terrain, blocks, mobs, projectiles, player
-movements — a regenerated world reuses the id) and either returns to the
+clears the world-scoped stores (`game/world-session/clear-world-scoped-stores.ts`
+— a regenerated world reuses the id) and either returns to the
 lobby with a toast or rejoins in place by bumping `useWorldRejoinStore`'s
 generation counter, which keys the play page's provider subtree and remounts
 the whole game.
@@ -473,6 +474,42 @@ the destination exist? `create` passed?) lives in
 `world/WorldSwapController.ts`, shared by the chat command and portal
 contacts. The first join into an unknown world id creates its row, like the
 default world at boot.
+
+**The world session boundary (`worldJoined`).** The old world keeps
+broadcasting to a swapping player — mobs, cracks, chunk payloads answering
+a terrain query — until the server handles the `playerLeave` the client's
+remount sends, and those arrive *after* the client's `worldSwapped` clear.
+Chunk payloads carry no world id and are deduplicated against the chunks
+marked loaded, so one stale payload used to leave the old world's terrain,
+voxels (drawn, but absent from the server, so walked through) and chunk
+marks behind, hiding the destination's blocks for those chunks and mixing
+the old terrain into the minimap; leaving to the lobby and rejoining
+(another world, or the same one changed meanwhile) leaked the same way,
+since nothing is cleared on exit. So `WorldManager.join` emits `worldJoined
+{ uid, character_id, world }` to the joining socket right before it enters
+the world's rooms: in the socket's ordered stream everything before it is
+from elsewhere, everything after from the joined world. The client's
+`useHandleWorldJoinedEvent` (mounted beside `useWillToLive`, which sends the
+join) calls `game/world-session/begin-world-session.ts`, which first checks
+the announcement answers its own join (`isWorldJoinedForPlayer`: the
+controlled player's uid *and* character — anything else is logged and
+ignored, clearing nothing), then: clear every
+world-scoped store (`clear-world-scoped-stores.ts`: terrain + chunk marks,
+blocks, cracks, mobs, projectiles, players' movements / states / spawns,
+dropped items, inventory, skills, the bow), record the world in
+`stores/useJoinedWorldStore.ts` (which `useControlledPlayerWorldId` prefers
+over the spawn's world) — and resets the `spawn` / `terrain` loading flags a
+stale event may have set (`resetWorldSessionLoadingFlags`; never `join`,
+which would re-send the join). Chunk payloads are stored by
+`world-session/apply-terrain-chunk-payload.ts`. Anything world-scoped added
+to the client belongs in `clearWorldScopedStores`. Tests: server
+`world/WorldManager.test.ts` ("world session boundary": the event precedes
+the room joins, names the destination or the default fallback, and the old
+world's tail all lands before it), common `SocketEvents/SwapWorld.test.ts`,
+client `world-session/world-swap.test.ts` (the swap replayed event by event through
+the real stores, including the bug without the boundary, the lobby round
+trip and the minimap raster) and `clear-world-scoped-stores.test.ts`
+(including announcements for another player or character being refused).
 
 PORTAL blocks carry a `portal_destination` world id (on the block, the
 `world_blocks` row, `blockPlaced`, chunk payloads). The `portal_block` item

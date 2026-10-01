@@ -137,6 +137,9 @@ export type { GrantGodModeRequest, GrantGodModeResponse } from './GrantGodModeRe
 export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
 export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';
 
+export { createAnnounceWorldJoinedEventSchema } from './AnnounceWorldJoinedEvent';
+export type { AnnounceWorldJoinedEvent } from './AnnounceWorldJoinedEvent';
+
 export { createAnnounceMobStateEventSchema } from './AnnounceMobStateEvent';
 export type { AnnounceMobStateEvent } from './AnnounceMobStateEvent';
 

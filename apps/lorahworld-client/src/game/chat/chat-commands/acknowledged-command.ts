@@ -14,8 +14,10 @@ export interface IAcknowledgementReport<TResponse extends TAcknowledgement> {
   refused: string;
   /** Prefix for a failed request: "Setting the time failed" → "…: <error>". */
   failed: string;
-  /** The line printed for an accepted command. */
-  accepted: (response: Extract<TResponse, { ok: true }>) => string;
+  /** The line (or lines, in order) printed for an accepted command. */
+  accepted: (
+    response: Extract<TResponse, { ok: true }>,
+  ) => string | readonly string[];
 }
 
 /** Print the outcome of an acknowledged request once it settles. */
@@ -30,9 +32,12 @@ export function reportAcknowledgement<TResponse extends TAcknowledgement>(
         addSystemMessage(`${report.refused}: ${response.reason}`);
         return;
       }
-      addSystemMessage(
-        report.accepted(response as Extract<TResponse, { ok: true }>),
+      const accepted: string | readonly string[] = report.accepted(
+        response as Extract<TResponse, { ok: true }>,
       );
+      for (const line of typeof accepted === "string" ? [accepted] : accepted) {
+        addSystemMessage(line);
+      }
     })
     .catch((e: unknown): void => {
       addSystemMessage(

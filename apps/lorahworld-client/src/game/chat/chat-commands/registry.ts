@@ -21,6 +21,7 @@ import suicide from "./commands/suicide";
 import time from "./commands/time";
 import weather from "./commands/weather";
 import world from "./commands/world";
+import worlds from "./commands/worlds";
 import xp from "./commands/xp";
 
 export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
@@ -37,6 +38,7 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   mobs,
   ondeath,
   world,
+  worlds,
   heal,
   item,
   xp,

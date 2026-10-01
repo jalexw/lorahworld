@@ -157,6 +157,7 @@ describe("/help", () => {
       "time",
       "weather",
       "world",
+      "worlds",
       "xp",
     ]);
     for (const entry of context.helpTables[0]!) {
@@ -180,6 +181,7 @@ describe("/help", () => {
       "time",
       "weather",
       "world",
+      "worlds",
       "xp",
     ]);
   });

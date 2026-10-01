@@ -11,12 +11,17 @@
 // generation the play page keys its provider subtree on. The remount runs
 // the normal leave cleanup and joins from scratch, and that join is routed
 // into the destination world.
+//
+// The old world keeps broadcasting to this player until the server handles
+// the leave the remount sends, so more of it arrives after this clear; the
+// destination's `worldJoined` (useHandleWorldJoinedEvent) is what finally
+// wipes that tail.
 
 import { useEffect } from "react";
 import { useToast } from "@schemavaults/ui";
 import { useGameServerConnectionRef } from "@/game/hooks/useGameServerConnectionRef";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
-import { clearWorldScopedStores } from "@/game/hooks/useHandleWorldDeletedEvent";
+import { clearWorldScopedStores } from "@/game/world-session";
 import type { AnnounceWorldSwappedEvent } from "@lorahworld/common/SocketEvents";
 
 function useHandleWorldSwappedEvent(): void {

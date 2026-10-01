@@ -8,7 +8,7 @@
 // apps/lorahworld-server/src/world/WorldManager.test.ts ("world session
 // boundary").
 
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
 import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
@@ -62,8 +62,12 @@ const terrainIds = (): string[] =>
 const blockCells = (): string[] =>
   Object.keys(useBlocksStore.getState().block_map).sort();
 
+// The stores are shared with every other test file in the run: start each
+// test from empty stores and leave them empty
+beforeEach(clearWorldScopedStores);
+afterEach(clearWorldScopedStores);
+
 describe("swapping worlds", () => {
-  beforeEach(clearWorldScopedStores);
 
   test("the destination starts from nothing of the old world, its in-flight tail included", () => {
     playInOldWorld();
@@ -134,8 +138,6 @@ describe("swapping worlds", () => {
 });
 
 describe("applyTerrainChunkPayload", () => {
-  beforeEach(clearWorldScopedStores);
-
   test("stores a payload's terrain and blocks and marks its chunks loaded", () => {
     const applied = applyTerrainChunkPayload(
       chunkPayload(oldTiles, [oldLogNear, oldLogFar]),

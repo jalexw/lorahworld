@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
 import { createEmptyInventorySlots } from "@lorahworld/common/Inventory";
 import useTerrainStore from "@/stores/useTerrainStore";
@@ -28,6 +28,12 @@ import {
 } from "./test-fixtures";
 
 const UID = crypto.randomUUID();
+
+// The stores are module singletons shared with every other test file in the
+// run (some capture their "initial" state at load), so leave them empty —
+// the refusal tests below end with them deliberately full
+beforeEach(clearWorldScopedStores);
+afterEach(clearWorldScopedStores);
 
 /** Put something of a world into every world-scoped store. */
 function fillWorldScopedStores(world: string): void {

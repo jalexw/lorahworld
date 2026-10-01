@@ -3,6 +3,7 @@ import {
   canRenderGameLogic,
   DefaultInitialGameLoadingState,
   isGameReady,
+  resetWorldSessionLoadingFlags,
   type GameInitialLoadingState,
 } from "./GameInitialLoadingState";
 
@@ -35,5 +36,22 @@ describe("game loading state", () => {
     // moment later
     expect(canRenderGameLogic(ALL_READY, false)).toBeFalse();
     expect(canRenderGameLogic(ALL_READY, true)).toBeTrue();
+  });
+
+  test("a new world session clears the spawn and terrain flags, never the join", () => {
+    // A stale spawn or chunk from the world being left set them mid-remount
+    const reset = resetWorldSessionLoadingFlags(ALL_READY);
+    expect(reset).toEqual({ ...ALL_READY, spawn: false, terrain: false });
+    expect(isGameReady(reset)).toBeFalse();
+    expect(reset.join).toBeTrue();
+  });
+
+  test("resetting flags that are already clear hands back the same state", () => {
+    const fresh: GameInitialLoadingState = {
+      ...ALL_READY,
+      spawn: false,
+      terrain: false,
+    };
+    expect(resetWorldSessionLoadingFlags(fresh)).toBe(fresh);
   });
 });

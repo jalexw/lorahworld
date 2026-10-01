@@ -9,6 +9,7 @@ import useHandlePlayerLeftEvent from "@/game/hooks/useHandlePlayerLeftEvent";
 import useHandleWorldPlayerListEvent from "@/game/hooks/useHandleWorldPlayerListEvent";
 import useHandleWorldDeletedEvent from "@/game/hooks/useHandleWorldDeletedEvent";
 import useHandleWorldSwappedEvent from "@/game/hooks/useHandleWorldSwappedEvent";
+import useHandleWorldJoinedEvent from "@/game/hooks/useHandleWorldJoinedEvent";
 import useExposeGameDebugHandle from "@/game/hooks/useExposeGameDebugHandle";
 import TimeSyncProvider from "@/providers/TimeSyncProvider";
 import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents";
@@ -38,6 +39,9 @@ function GameLogicAfterControllerConnected({
   children,
 }: GameLogicProviderProps): ReactElement {
   useWillToLive();
+  // Registered in the same commit as the join useWillToLive sends, so the
+  // server's worldJoined answer always finds it listening
+  useHandleWorldJoinedEvent();
   useHandleOnPlayerJoinServerEvent();
   useHandleOnPlayerMovedEvent();
   useHandlePlayerLeftEvent();

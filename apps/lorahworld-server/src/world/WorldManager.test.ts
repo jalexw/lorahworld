@@ -135,6 +135,13 @@ function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean 
     to: (room: string) => ({
       emit: (event: string, payload: unknown): void => {
         broadcasts.push({ room, event, payload });
+        // Deliver to the connected sockets currently in the room, like
+        // Socket.IO's adapter would
+        for (const socket of namespaceSockets.values()) {
+          if (socket.rooms.has(room)) {
+            socket.received.push({ event, payload });
+          }
+        }
       },
     }),
     of: (_namespace: string) => ({ sockets: namespaceSockets }),
@@ -217,23 +224,45 @@ function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean 
 }
 
 interface IFakeSocket extends Socket {
+  /** What was emitted to this socket directly (socket.emit). */
   emitted: { event: string; payload: unknown }[];
   leftRooms: string[];
+  /**
+   * Everything this socket heard, in order: direct emits plus the room
+   * broadcasts delivered to it while it sat in the room (only for sockets
+   * registered with connectSocket).
+   */
+  received: { event: string; payload: unknown }[];
+  /** Direct emits and room joins/leaves, in order ("emit:x", "join:room"). */
+  log: string[];
 }
 
 function fakeSocket(id: string): IFakeSocket {
   const emitted: { event: string; payload: unknown }[] = [];
+  const received: { event: string; payload: unknown }[] = [];
   const leftRooms: string[] = [];
+  const log: string[] = [];
+  const rooms = new Set<string>();
   return {
     id,
     emitted,
+    received,
     leftRooms,
-    join: async (): Promise<void> => {},
+    log,
+    rooms,
+    join: async (room: string): Promise<void> => {
+      rooms.add(room);
+      log.push(`join:${room}`);
+    },
     leave: async (room: string): Promise<void> => {
+      rooms.delete(room);
       leftRooms.push(room);
+      log.push(`leave:${room}`);
     },
     emit: (event: string, payload: unknown): void => {
       emitted.push({ event, payload });
+      received.push({ event, payload });
+      log.push(`emit:${event}`);
     },
   } as unknown as IFakeSocket;
 }
@@ -862,6 +891,188 @@ describe("WorldManager world swapping", () => {
     ).toBeUndefined();
     // No worker was ever spun up for the half-deleted world.
     expect(workers.length).toBe(1);
+  });
+});
+
+describe("WorldManager world session boundary (worldJoined)", () => {
+  function movementIn(world: string, uid: string): PlayerMovementEvent {
+    return {
+      type: "playerMoved",
+      position: [1, 2, 3],
+      velocity: [0, 0, 0],
+      uid,
+      world,
+      server_tick: 5,
+      server_timestamp: 123,
+      last_input_sequence: 0,
+    };
+  }
+
+  /** A chunk payload a world streams to one player, tagged by its chunk. */
+  function chunkPayloadMessage(uid: string, chunk_x: number) {
+    return {
+      type: "broadcast" as const,
+      event: "terrainLoaded" as const,
+      to_uid: uid,
+      payload: {
+        type: "onLoadTerrain" as const,
+        terrain: [],
+        blocks: [],
+        chunks: [[chunk_x, 0] as [number, number]],
+      },
+    };
+  }
+
+  test("a join names the world to the socket before the socket enters its rooms", async () => {
+    const { manager, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+
+    expect(socket.log).toEqual([
+      "emit:worldJoined",
+      `join:world:${DEFAULT_WORLD_ID}`,
+      `join:world:${DEFAULT_WORLD_ID}:player:${join.uid}`,
+    ]);
+    expect(socket.emitted[0]!.payload).toEqual({
+      type: "worldJoined",
+      world: DEFAULT_WORLD_ID,
+    });
+  });
+
+  test("a refused join announces no world", async () => {
+    const { manager, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    await manager.join(socket, {
+      type: "join",
+      uid: crypto.randomUUID(),
+      character_id: crypto.randomUUID(),
+    });
+
+    expect(socket.emitted.map((e) => e.event)).toEqual(["joinRejected"]);
+  });
+
+  test("the rejoin after a swap names the destination world, on the same socket", async () => {
+    const { manager, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    manager.initiateWorldSwap({
+      uid: join.uid,
+      from_world_id: DEFAULT_WORLD_ID,
+      to_world_id: "far_realm",
+      reason: "You traveled to world 'far_realm'.",
+    });
+    // The client keeps its socket: the remount leaves and rejoins on it
+    manager.leave(socket);
+    await manager.join(socket, join);
+
+    expect(
+      socket.emitted
+        .filter((e) => e.event === "worldJoined" || e.event === "worldSwapped")
+        .map((e) => e.payload),
+    ).toEqual([
+      { type: "worldJoined", world: DEFAULT_WORLD_ID },
+      expect.objectContaining({ type: "worldSwapped", world: "far_realm" }),
+      { type: "worldJoined", world: "far_realm" },
+    ]);
+    expect([...socket.rooms]).toEqual([
+      "world:far_realm",
+      `world:far_realm:player:${join.uid}`,
+    ]);
+  });
+
+  test("a swap destination deleted mid-swap is reported as the default world it fell back to", async () => {
+    const { manager, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+
+    manager.initiateWorldSwap({
+      uid: join.uid,
+      from_world_id: DEFAULT_WORLD_ID,
+      to_world_id: "doomed_world",
+      reason: "You traveled to world 'doomed_world'.",
+    });
+    await manager.closeWorld("doomed_world");
+    manager.leave(socket);
+    await manager.join(socket, join);
+
+    const joined = socket.emitted.filter((e) => e.event === "worldJoined");
+    expect(joined.at(-1)!.payload).toEqual({
+      type: "worldJoined",
+      world: DEFAULT_WORLD_ID,
+    });
+  });
+
+  test("the old world's tail arrives before worldJoined and nothing of it after", async () => {
+    const { manager, workers, connectSocket } = setup();
+    const socket = connectSocket(fakeSocket("s1"));
+    const join = joinReq("alice");
+    await manager.join(socket, join);
+    await flush();
+    const oldWorker = workers[0]!;
+
+    manager.initiateWorldSwap({
+      uid: join.uid,
+      from_world_id: DEFAULT_WORLD_ID,
+      to_world_id: "far_realm",
+      reason: "You stepped through a portal to world 'far_realm'.",
+    });
+    // Until the client's remount sends its leave, the old world keeps
+    // talking to the player: these reach the socket after worldSwapped
+    oldWorker.emit({
+      type: "broadcast",
+      event: "playerMoved",
+      payload: movementIn(DEFAULT_WORLD_ID, join.uid),
+    });
+    oldWorker.emit(chunkPayloadMessage(join.uid, 1));
+
+    manager.leave(socket);
+    // Answers the old world sends after the leave (a terrain query it was
+    // still working on) have no room to reach the socket through
+    oldWorker.emit(chunkPayloadMessage(join.uid, 2));
+    oldWorker.emit({
+      type: "broadcast",
+      event: "playerMoved",
+      payload: movementIn(DEFAULT_WORLD_ID, crypto.randomUUID()),
+    });
+
+    await manager.join(socket, join);
+    await flush();
+    const newWorker = workers[1]!;
+    newWorker.emit({
+      type: "broadcast",
+      event: "playerMoved",
+      payload: movementIn("far_realm", join.uid),
+    });
+    newWorker.emit(chunkPayloadMessage(join.uid, 3));
+
+    const heard = socket.received.map((e) => e.event);
+    const swappedAt = heard.indexOf("worldSwapped");
+    const joinedAt = heard.lastIndexOf("worldJoined");
+    // The stale tail sits between the swap and the new world's boundary...
+    expect(heard.slice(swappedAt, joinedAt)).toEqual([
+      "worldSwapped",
+      "playerMoved",
+      "terrainLoaded",
+    ]);
+    // ...and everything after the boundary is the destination's
+    const after = socket.received.slice(joinedAt + 1);
+    expect(after.map((e) => e.event)).toEqual(["playerMoved", "terrainLoaded"]);
+    expect((after[0]!.payload as PlayerMovementEvent).world).toBe("far_realm");
+    expect(after[1]!.payload).toMatchObject({ chunks: [[3, 0]] });
+    // The chunk the old world answered after the leave never arrived
+    expect(
+      socket.received.some(
+        (e) =>
+          e.event === "terrainLoaded" &&
+          JSON.stringify((e.payload as { chunks: unknown }).chunks) === "[[2,0]]",
+      ),
+    ).toBe(false);
   });
 });
 

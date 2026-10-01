@@ -11,22 +11,13 @@ import {
   useGameLoadingState,
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
-import useTerrainStore from "@/stores/useTerrainStore";
-import useBlocksStore from "@/stores/useBlocksStore";
-import { chunkIdFromPair } from "@/lib/ChunkStreaming";
-import { blockCellChunkId } from "@lorahworld/common/Blocks";
-import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
-import { measurePerf } from "@/game/perf/frame-profiler-instance";
+import { applyTerrainChunkPayload } from "@/game/world-session";
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
   const connectionRef = useGameServerConnectionRef();
   const loading = useGameLoadingState();
   const dispatchLoading = useGameLoadingStateDispatch();
-  const saveTerrainDefinitions = useTerrainStore(
-    (store) => store.saveTerrainDefinitions,
-  );
-  const markChunksLoaded = useTerrainStore((store) => store.markChunksLoaded);
   useEffect(() => {
     if (!connectionRef.current) {
       return;
@@ -71,39 +62,8 @@ export default function useHandleTerrainLoadedEvent(): void {
         }
       }
 
-      // Deduplicate against chunks already loaded: the server re-streams the
-      // whole square around a player on every chunk border cross, but loaded
-      // chunks stay current through the live blockPlaced/blockBroken events,
-      // so re-applying their payload would only churn rendering and physics.
-      const terrainState = useTerrainStore.getState();
-      const loaded = terrainState.loaded_chunks;
-      // Terrain definitions are immutable once generated: skipping known ids
-      // preserves the map's identity when nothing new arrived.
-      const newTerrain = terrain_definitions.filter(
-        (terrain) => !terrainState.terrain_map[terrain.id],
-      );
-      // A block belongs to exactly one chunk; blocks of loaded chunks are
-      // already current (or have a local edit in flight, which saveBlocks
-      // respects).
-      const newBlocks = blocks.filter(
-        (block) =>
-          !loaded[
-            blockCellChunkId(block.position[0], block.position[2], DefaultChunkSize)
-          ],
-      );
-
-      measurePerf("terrain.save", (): void => saveTerrainDefinitions(newTerrain));
-      if (newBlocks.length > 0) {
-        measurePerf("blocks.save", (): void =>
-          useBlocksStore.getState().saveBlocks(newBlocks),
-        );
-      }
-      const payloadChunks = terrainLoadedEvent.chunks ?? [];
-      if (payloadChunks.length > 0) {
-        markChunksLoaded(
-          payloadChunks.map(([x, y]) => chunkIdFromPair(x, y)),
-        );
-      }
+      // Deduplicated against what the client already holds
+      applyTerrainChunkPayload(terrainLoadedEvent);
       if (terrain_definitions.length > 0 && !loading.terrain) {
         dispatchLoading((loadState) => ({ ...loadState, terrain: true }));
       }

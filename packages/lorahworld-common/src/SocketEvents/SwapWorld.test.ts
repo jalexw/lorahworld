@@ -5,11 +5,13 @@ import {
   createSwapWorldResponseSchema,
 } from "./SwapWorldRequest";
 import { createAnnounceWorldSwappedEventSchema } from "./AnnounceWorldSwappedEvent";
+import { createAnnounceWorldJoinedEventSchema } from "./AnnounceWorldJoinedEvent";
 import { createPlaceBlockRequestSchema } from "./PlaceBlockRequest";
 
 const swapWorldRequestSchema = createSwapWorldRequestSchema(z);
 const swapWorldResponseSchema = createSwapWorldResponseSchema(z);
 const announceWorldSwappedEventSchema = createAnnounceWorldSwappedEventSchema(z);
+const announceWorldJoinedEventSchema = createAnnounceWorldJoinedEventSchema(z);
 const placeBlockRequestSchema = createPlaceBlockRequestSchema(z);
 
 describe("swapWorld request schema", () => {
@@ -104,6 +106,34 @@ describe("worldSwapped event schema", () => {
         world: "far_realm",
         from_world: "lorahworld",
         reason: "",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("worldJoined event schema", () => {
+  test("accepts the world the socket was placed into", () => {
+    expect(
+      announceWorldJoinedEventSchema.safeParse({
+        type: "worldJoined",
+        world: "far_realm",
+      }).success,
+    ).toBe(true);
+  });
+
+  test("rejects a missing or empty world id and unknown keys", () => {
+    expect(
+      announceWorldJoinedEventSchema.safeParse({ type: "worldJoined" }).success,
+    ).toBe(false);
+    expect(
+      announceWorldJoinedEventSchema.safeParse({ type: "worldJoined", world: "" })
+        .success,
+    ).toBe(false);
+    expect(
+      announceWorldJoinedEventSchema.safeParse({
+        type: "worldJoined",
+        world: "far_realm",
+        from_world: "lorahworld",
       }).success,
     ).toBe(false);
   });

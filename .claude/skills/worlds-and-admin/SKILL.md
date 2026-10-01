@@ -444,8 +444,8 @@ immediately re-creates it from scratch with the currently configured
 Only then does each kicked socket get `worldDeleted` with a destination
 (`{ kind: "world", world }` into the regenerated default, or `{ kind: "lobby" }`,
 including on partial failure). Client: `game/hooks/useHandleWorldDeletedEvent.ts`
-clears the world-scoped stores (terrain, blocks, mobs, projectiles, player
-movements — a regenerated world reuses the id) and either returns to the
+clears the world-scoped stores (`game/world-session/clear-world-scoped-stores.ts`
+— a regenerated world reuses the id) and either returns to the
 lobby with a toast or rejoins in place by bumping `useWorldRejoinStore`'s
 generation counter, which keys the play page's provider subtree and remounts
 the whole game.
@@ -473,6 +473,38 @@ the destination exist? `create` passed?) lives in
 `world/WorldSwapController.ts`, shared by the chat command and portal
 contacts. The first join into an unknown world id creates its row, like the
 default world at boot.
+
+**The world session boundary (`worldJoined`).** The old world keeps
+broadcasting to a swapping player — mobs, cracks, chunk payloads answering
+a terrain query — until the server handles the `playerLeave` the client's
+remount sends, and those arrive *after* the client's `worldSwapped` clear.
+Chunk payloads carry no world id and are deduplicated against the chunks
+marked loaded, so one stale payload used to leave the old world's terrain,
+voxels (drawn, but absent from the server, so walked through) and chunk
+marks behind, hiding the destination's blocks for those chunks and mixing
+the old terrain into the minimap; leaving to the lobby and rejoining
+(another world, or the same one changed meanwhile) leaked the same way,
+since nothing is cleared on exit. So `WorldManager.join` emits `worldJoined
+{ world }` to the joining socket right before it enters the world's rooms:
+in the socket's ordered stream everything before it is from elsewhere,
+everything after from the joined world. The client's
+`useHandleWorldJoinedEvent` (mounted beside `useWillToLive`, which sends the
+join) calls `game/world-session/begin-world-session.ts` — clear every
+world-scoped store (`clear-world-scoped-stores.ts`: terrain + chunk marks,
+blocks, cracks, mobs, projectiles, players' movements / states / spawns,
+dropped items, inventory, skills, the bow), record the world in
+`stores/useJoinedWorldStore.ts` (which `useControlledPlayerWorldId` prefers
+over the spawn's world) — and resets the `spawn` / `terrain` loading flags a
+stale event may have set (`resetWorldSessionLoadingFlags`; never `join`,
+which would re-send the join). Chunk payloads are stored by
+`world-session/apply-terrain-chunk-payload.ts`. Anything world-scoped added
+to the client belongs in `clearWorldScopedStores`. Tests: server
+`world/WorldManager.test.ts` ("world session boundary": the event precedes
+the room joins, names the destination or the default fallback, and the old
+world's tail all lands before it), client
+`world-session/world-swap.test.ts` (the swap replayed event by event through
+the real stores, including the bug without the boundary, the lobby round
+trip and the minimap raster) and `clear-world-scoped-stores.test.ts`.
 
 PORTAL blocks carry a `portal_destination` world id (on the block, the
 `world_blocks` row, `blockPlaced`, chunk payloads). The `portal_block` item

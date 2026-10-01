@@ -41,6 +41,11 @@ export interface PlayerSpawnLocationsStoreState {
     spawn_location: [number, number, number],
     spawn_time: number,
   ) => void;
+  /**
+   * Forget every player's spawn — for leaving a world entirely (the old
+   * world's spawn would otherwise name it as the controlled player's world).
+   */
+  clearSpawnDetails: () => void;
 }
 
 export const usePlayerSpawnDetailsStore =
@@ -74,6 +79,8 @@ export const usePlayerSpawnDetailsStore =
         },
       }))
     },
+
+    clearSpawnDetails: () => set({ player_spawn_details: {} }),
   }));
 
 export default usePlayerSpawnDetailsStore;

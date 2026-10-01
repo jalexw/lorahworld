@@ -35,6 +35,7 @@ import type { AnnounceBlockBreakingStartedEvent } from "./AnnounceBlockBreakingS
 import type { AnnounceBlockBreakingStoppedEvent } from "./AnnounceBlockBreakingStoppedEvent";
 import type { AnnounceWorldDeletedEvent } from "./AnnounceWorldDeletedEvent";
 import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
+import type { AnnounceWorldJoinedEvent } from "./AnnounceWorldJoinedEvent";
 import type { AnnounceInventoryUpdatedEvent } from "./AnnounceInventoryUpdatedEvent";
 import type { AnnouncePlayerEquipmentUpdatedEvent } from "./AnnouncePlayerEquipmentUpdatedEvent";
 import type { AnnounceSkillsUpdatedEvent } from "./AnnounceSkillsUpdatedEvent";
@@ -115,6 +116,13 @@ export interface ServerToClientEvents {
    * routes that join into the event's destination world.
    */
   worldSwapped: (event: AnnounceWorldSwappedEvent) => void;
+  /**
+   * Sent to the joining socket alone when the server places it into a world,
+   * before it enters that world's rooms: the boundary between the previous
+   * world's events and the joined world's in the socket's stream. The client
+   * clears its world-scoped stores on it (see AnnounceWorldJoinedEvent).
+   */
+  worldJoined: (event: AnnounceWorldJoinedEvent) => void;
   terrainLoaded: (event: OnLoadTerrainEvent) => void;
   serverConfig: (event: AnnounceServerConfigEvent) => void;
 }

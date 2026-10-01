@@ -16,7 +16,9 @@
 // Either way the world-scoped stores are cleared first: a regenerated world
 // reuses the deleted world's id, so stale terrain, blocks, mobs and players
 // cached from the old world would otherwise bleed into the new one (whether
-// the rejoin happens now or later from the lobby).
+// the rejoin happens now or later from the lobby). The next join's
+// `worldJoined` clears them once more (useHandleWorldJoinedEvent), after
+// anything still in flight from the old world has arrived.
 //
 // The server has already dropped this socket's world association, so the
 // departing playerLeave the leave cleanup sends is a harmless no-op there.
@@ -25,38 +27,9 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@schemavaults/ui";
 import { useGameServerConnectionRef } from "@/game/hooks/useGameServerConnectionRef";
-import useTerrainStore from "@/stores/useTerrainStore";
-import { useBlocksStore } from "@/stores/useBlocksStore";
-import useMobsStore from "@/stores/useMobsStore";
-import useProjectilesStore from "@/stores/useProjectilesStore";
-import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
-import useDroppedItemsStore from "@/stores/useDroppedItemsStore";
-import useInventoryStore from "@/stores/useInventoryStore";
-import useSkillsStore from "@/stores/useSkillsStore";
-import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
+import { clearWorldScopedStores } from "@/game/world-session";
 import type { AnnounceWorldDeletedEvent } from "@lorahworld/common/SocketEvents";
-
-/**
- * Forget everything cached about the world this client was playing in.
- * Shared with useHandleWorldSwappedEvent — a world swap leaves a world just
- * as thoroughly as that world being deleted does.
- */
-export function clearWorldScopedStores(): void {
-  useTerrainStore.getState().clearTerrain();
-  useBlocksStore.getState().clearBlocks();
-  useMobsStore.getState().clearMobs();
-  useProjectilesStore.getState().clearProjectiles();
-  usePlayerMovementsStore.getState().clearAllPlayerMovements();
-  useDroppedItemsStore.getState().clearDroppedItems();
-  // Inventories live in the world's game state; the next join's snapshot
-  // (empty for now) replaces this one
-  useInventoryStore.getState().clearInventory();
-  // Likewise the skill progress (the next join's snapshot brings it back,
-  // not as a level up) and any bow left drawn
-  useSkillsStore.getState().clearSkills();
-  useLocalPlayerBowStore.getState().reset();
-}
 
 function useHandleWorldDeletedEvent(): void {
   const connectionRef = useGameServerConnectionRef();

@@ -36,6 +36,7 @@ import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput
 import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type {
   AnnounceWorldDeletedEvent,
+  AnnounceWorldJoinedEvent,
   AnnounceWorldSwappedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type {
@@ -292,6 +293,15 @@ export class WorldManager {
       persisted_state,
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
+    // Mark the start of this world session in the socket's event stream
+    // before it can hear anything from the world: whatever reached it
+    // before (the tail of the world it just left — a swap's leave is only
+    // handled once the client has remounted) is from somewhere else, and
+    // the client clears its world-scoped state on this event.
+    socket.emit("worldJoined", {
+      type: "worldJoined",
+      world: worldId,
+    } satisfies AnnounceWorldJoinedEvent);
     // The world room receives world-wide broadcasts; the per-player room
     // receives payloads targeted at this player (terrain chunk streaming).
     await socket.join(this.roomName(worldId));

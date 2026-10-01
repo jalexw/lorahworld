@@ -96,3 +96,22 @@ export function canRenderGameLogic(
     hasControlledPlayer
   );
 }
+
+/**
+ * The flags that describe the joined world rather than this client, cleared
+ * when the server announces a new world session (`worldJoined`): a spawn or
+ * chunk payload still in flight from the world being left may have set them
+ * while the play page was remounting, which would let the loading screen
+ * through (and skip the spawn chunk query) before the new world has sent
+ * either. `join` is left alone — clearing it would send a second join.
+ * Returns `state` itself when nothing needs resetting, so dispatching it is
+ * free.
+ */
+export function resetWorldSessionLoadingFlags(
+  state: GameInitialLoadingState,
+): GameInitialLoadingState {
+  if (!state.spawn && !state.terrain) {
+    return state;
+  }
+  return { ...state, spawn: false, terrain: false };
+}

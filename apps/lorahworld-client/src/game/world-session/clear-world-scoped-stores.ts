@@ -1,0 +1,51 @@
+// clear-world-scoped-stores.ts
+//
+// Forget everything cached about the world this client was playing in:
+// its terrain and blocks (with the chunks marked loaded), mobs,
+// projectiles, dropped items, other players, cracks, and what the local
+// player carried there. Run when a world is left for good (a swap, a
+// deletion) and again whenever the server announces the next world session
+// (`worldJoined`, see begin-world-session.ts) — the second run is the one
+// that matters, since events still in flight from the old world keep
+// arriving until the server has handled the client's leave.
+
+import useTerrainStore from "@/stores/useTerrainStore";
+import useBlocksStore from "@/stores/useBlocksStore";
+import useBlockBreakingStore from "@/stores/useBlockBreakingStore";
+import useMobsStore from "@/stores/useMobsStore";
+import useProjectilesStore from "@/stores/useProjectilesStore";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
+import useDroppedItemsStore from "@/stores/useDroppedItemsStore";
+import useInventoryStore from "@/stores/useInventoryStore";
+import useSkillsStore from "@/stores/useSkillsStore";
+import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
+import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
+
+export function clearWorldScopedStores(): void {
+  // Chunk payloads are deduplicated against the chunks marked loaded, so a
+  // mark left over from another world would make the next world's payload
+  // for that chunk skip its blocks (and the client never re-request it) —
+  // the old world's voxels would stay drawn where the server has none
+  useTerrainStore.getState().clearTerrain();
+  useBlocksStore.getState().clearBlocks();
+  useBlockBreakingStore.getState().clearAll();
+  useMobsStore.getState().clearMobs();
+  useProjectilesStore.getState().clearProjectiles();
+  usePlayerMovementsStore.getState().clearAllPlayerMovements();
+  usePlayerStatesStore.getState().clearAllPlayerStates();
+  // The old spawn names the old world (useControlledPlayerWorldId)
+  usePlayerSpawnDetailsStore.getState().clearSpawnDetails();
+  useJoinedWorldStore.getState().clearJoinedWorld();
+  useDroppedItemsStore.getState().clearDroppedItems();
+  // Inventories live in the world's game state; the next join's snapshot
+  // replaces this one
+  useInventoryStore.getState().clearInventory();
+  // Likewise the skill progress (the next join's snapshot brings it back,
+  // not as a level up) and any bow left drawn
+  useSkillsStore.getState().clearSkills();
+  useLocalPlayerBowStore.getState().reset();
+}
+
+export default clearWorldScopedStores;

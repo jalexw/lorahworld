@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /heal, /item, /xp, /god, /world, /worlds, /announce) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, and PORTAL block teleports. Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -262,6 +262,7 @@ the chat prints the server's real outcome, including refusals:
 | `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (see `skill-trees`) |
 | `/god [player]` | `grantGodMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-grant-god-mode.ts`: every skill tree maxed with every skill learned, then one of each ability weapon (every staff + the iron sword) with its abilities bound, hotbar slots first, then the backpack; what does not fit is reported, never dropped. Works on the dead and not-yet-spawned; each run hands out another set. |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
+| `/worlds` | `queryWorlds` | `socket-handlers/admin/queryWorlds.ts` (the worlds page's listing: one chat line per stored world, by id — name, generator, atmosphere, loaded / player count; `commands/worlds.ts`'s `describeWorldListing`) |
 | `/announce <message>` | `sendServerAnnouncement` | no controller: the handler emits `serverMessage` to every socket and acks the recipient count |
 | (`/game/worlds` page) | `queryWorlds`, `createWorld`, `deleteWorld` | `WorldManager`, `admin/WorldCreationController.ts`, `admin/WorldDeletionController.ts` |
 | `/portal <id\|clear>` (client-local) | — | sets `game/stores/usePortalDestinationStore.ts` |
@@ -287,8 +288,8 @@ client-local too: it empties this client's chat history (`useChatStore`'s
 assembled by `registry.ts` (`CHAT_COMMANDS`, and `CHAT_COMMANDS_BY_NAME`
 with the aliases), shared argument parsers in `arguments.ts`, and
 `acknowledged-command.ts`'s `reportAcknowledgement`, which prints an
-acknowledged request's success line, the server's refusal ("Could not …:
-reason") or the request failing. A command marked `adminOnly` is one the
+acknowledged request's success line (or lines — `/worlds` prints one per
+world), the server's refusal ("Could not …: reason") or the request failing. A command marked `adminOnly` is one the
 server refuses for non-admins (the server does the gating). `/help` lists
 commands per viewer: the chat context carries `isAdmin` (both chat inputs
 pass `useIsActiveUserAdmin() === true`), and

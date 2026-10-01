@@ -5,6 +5,7 @@ import {
   type ReactElement,
   useEffect,
   useRef,
+  useState,
 } from "react";
 import useConnectionSettings from "@/hooks/useConnectionSettings";
 import useGameLoadingState, {
@@ -32,7 +33,12 @@ export default function GameControlledPlayerManager({
   );
   const loading: GameInitialLoadingState = useGameLoadingState();
   const setLoadingState = useGameLoadingStateDispatch();
+  // The ref is what the effects below create and tear down; the state mirrors
+  // it so readers of the context re-render when the controller appears or
+  // goes (a ref change alone re-renders nothing)
   const controlledPlayerRef = useRef<ControlledPlayer>(null);
+  const [controlledPlayer, setControlledPlayer] =
+    useState<ControlledPlayer | null>(null);
   const connectionRef = useGameServerConnectionRef();
 
   useEffect(() => {
@@ -67,6 +73,7 @@ export default function GameControlledPlayerManager({
         character,
         connection,
       });
+      setControlledPlayer(controlledPlayerRef.current);
       setLoadingState((l) => ({ ...l, characterController: true }));
     }
   }, [
@@ -95,6 +102,7 @@ export default function GameControlledPlayerManager({
           .getState()
           .clearPlayerMovement(controlledPlayerRef.current.uid);
         controlledPlayerRef.current = null;
+        setControlledPlayer(null);
       }
       setLoadingState((state: GameInitialLoadingState) => ({
         ...state,
@@ -112,7 +120,7 @@ export default function GameControlledPlayerManager({
 
   return (
     <ControlledPlayerUserIdContext.Provider value={uid}>
-      <ControlledPlayerContext.Provider value={controlledPlayerRef}>
+      <ControlledPlayerContext.Provider value={controlledPlayer}>
         {children}
       </ControlledPlayerContext.Provider>
     </ControlledPlayerUserIdContext.Provider>

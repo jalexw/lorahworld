@@ -450,6 +450,17 @@ lobby with a toast or rejoins in place by bumping `useWorldRejoinStore`'s
 generation counter, which keys the play page's provider subtree and remounts
 the whole game.
 
+The loading flags live in the `/game` layout and outlive that remount, so the
+fresh play page renders once with the old page's flags still all set, before
+its own controller exists. `GameLogicProvider` therefore waits for the
+controlled player itself, not just the flags (`canRenderGameLogic` in
+`lib/GameInitialLoadingState.ts`): `GameControlledPlayerManager` provides the
+instance as state (null until created, and again once torn down), so the
+loading screen stays up until it exists. Everything under
+`GameLogicProvider` — the game logic hooks, the scene, the HUD — may call
+`useControlledPlayer()`; anything that can render before then uses
+`useOptionalControlledPlayer()` and handles the null.
+
 ## Swapping worlds & portals
 
 A swap is never a server-side teleport. `WorldManager.initiateWorldSwap`

@@ -936,6 +936,8 @@ describe("WorldManager world session boundary (worldJoined)", () => {
     ]);
     expect(socket.emitted[0]!.payload).toEqual({
       type: "worldJoined",
+      uid: join.uid,
+      character_id: join.character_id,
       world: DEFAULT_WORLD_ID,
     });
   });
@@ -974,9 +976,14 @@ describe("WorldManager world session boundary (worldJoined)", () => {
         .filter((e) => e.event === "worldJoined" || e.event === "worldSwapped")
         .map((e) => e.payload),
     ).toEqual([
-      { type: "worldJoined", world: DEFAULT_WORLD_ID },
+      expect.objectContaining({ type: "worldJoined", world: DEFAULT_WORLD_ID }),
       expect.objectContaining({ type: "worldSwapped", world: "far_realm" }),
-      { type: "worldJoined", world: "far_realm" },
+      {
+        type: "worldJoined",
+        uid: join.uid,
+        character_id: join.character_id,
+        world: "far_realm",
+      },
     ]);
     expect([...socket.rooms]).toEqual([
       "world:far_realm",
@@ -1004,6 +1011,8 @@ describe("WorldManager world session boundary (worldJoined)", () => {
     const joined = socket.emitted.filter((e) => e.event === "worldJoined");
     expect(joined.at(-1)!.payload).toEqual({
       type: "worldJoined",
+      uid: join.uid,
+      character_id: join.character_id,
       world: DEFAULT_WORLD_ID,
     });
   });

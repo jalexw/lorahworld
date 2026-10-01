@@ -486,11 +486,14 @@ marks behind, hiding the destination's blocks for those chunks and mixing
 the old terrain into the minimap; leaving to the lobby and rejoining
 (another world, or the same one changed meanwhile) leaked the same way,
 since nothing is cleared on exit. So `WorldManager.join` emits `worldJoined
-{ world }` to the joining socket right before it enters the world's rooms:
-in the socket's ordered stream everything before it is from elsewhere,
-everything after from the joined world. The client's
+{ uid, character_id, world }` to the joining socket right before it enters
+the world's rooms: in the socket's ordered stream everything before it is
+from elsewhere, everything after from the joined world. The client's
 `useHandleWorldJoinedEvent` (mounted beside `useWillToLive`, which sends the
-join) calls `game/world-session/begin-world-session.ts` — clear every
+join) calls `game/world-session/begin-world-session.ts`, which first checks
+the announcement answers its own join (`isWorldJoinedForPlayer`: the
+controlled player's uid *and* character — anything else is logged and
+ignored, clearing nothing), then: clear every
 world-scoped store (`clear-world-scoped-stores.ts`: terrain + chunk marks,
 blocks, cracks, mobs, projectiles, players' movements / states / spawns,
 dropped items, inventory, skills, the bow), record the world in
@@ -502,10 +505,11 @@ which would re-send the join). Chunk payloads are stored by
 to the client belongs in `clearWorldScopedStores`. Tests: server
 `world/WorldManager.test.ts` ("world session boundary": the event precedes
 the room joins, names the destination or the default fallback, and the old
-world's tail all lands before it), client
-`world-session/world-swap.test.ts` (the swap replayed event by event through
+world's tail all lands before it), common `SocketEvents/SwapWorld.test.ts`,
+client `world-session/world-swap.test.ts` (the swap replayed event by event through
 the real stores, including the bug without the boundary, the lobby round
-trip and the minimap raster) and `clear-world-scoped-stores.test.ts`.
+trip and the minimap raster) and `clear-world-scoped-stores.test.ts`
+(including announcements for another player or character being refused).
 
 PORTAL blocks carry a `portal_destination` world id (on the block, the
 `world_blocks` row, `blockPlaced`, chunk payloads). The `portal_block` item

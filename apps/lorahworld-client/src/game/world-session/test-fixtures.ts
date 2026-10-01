@@ -10,7 +10,25 @@ import type {
 } from "@lorahworld/common/Terrain";
 import type { WorldBlockDefinition } from "@lorahworld/common/Blocks";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
-import type { AnnounceMobStateEvent } from "@lorahworld/common/SocketEvents";
+import type {
+  AnnounceMobStateEvent,
+  AnnounceWorldJoinedEvent,
+} from "@lorahworld/common/SocketEvents";
+import type { IWorldSessionPlayer } from "./begin-world-session";
+
+/** The player this client controls in the tests. */
+export const LOCAL_PLAYER: IWorldSessionPlayer = {
+  uid: crypto.randomUUID(),
+  character_id: crypto.randomUUID(),
+};
+
+/** The server's answer to a join, for the local player unless overridden. */
+export function worldJoined(
+  world: string,
+  player: IWorldSessionPlayer = LOCAL_PLAYER,
+): AnnounceWorldJoinedEvent {
+  return { type: "worldJoined", ...player, world };
+}
 
 /** A flat tile covering exactly chunk (chunk_x, 0). */
 export function chunkTile(

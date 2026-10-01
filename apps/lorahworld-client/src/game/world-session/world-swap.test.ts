@@ -19,9 +19,14 @@ import { rasterizeOverheadTerrain } from "@/game/hud/map/overhead-terrain-raster
 import { applyTerrainChunkPayload } from "./apply-terrain-chunk-payload";
 import { clearWorldScopedStores } from "./clear-world-scoped-stores";
 import { beginWorldSession } from "./begin-world-session";
-import { chunkPayload, chunkTile, mobState } from "./test-fixtures";
+import {
+  LOCAL_PLAYER,
+  chunkPayload,
+  chunkTile,
+  mobState,
+  worldJoined,
+} from "./test-fixtures";
 
-const UID = crypto.randomUUID();
 
 // The world being left: two sand chunks with a log in each
 const OLD_WORLD = "lorahworld";
@@ -35,7 +40,7 @@ const newTiles = [chunkTile(0, "GRASS"), chunkTile(1, "GRASS")] as const;
 const newStone = createWorldBlock("STONE", [14, 1, 4]);
 
 function playInOldWorld(): void {
-  beginWorldSession({ type: "worldJoined", world: OLD_WORLD });
+  beginWorldSession(worldJoined(OLD_WORLD), LOCAL_PLAYER);
   applyTerrainChunkPayload(chunkPayload(oldTiles, [oldLogNear, oldLogFar]));
   useMobsStore.getState().setMobState(mobState(OLD_WORLD));
 }
@@ -45,7 +50,7 @@ function oldWorldTail(): void {
   // The answer to a terrain query sent just before the swap
   applyTerrainChunkPayload(chunkPayload([oldTiles[1]], [oldLogFar]));
   useMobsStore.getState().setMobState(mobState(OLD_WORLD));
-  useBlockBreakingStore.getState().startBreaking(UID, [13, 1, 3], 1_000);
+  useBlockBreakingStore.getState().startBreaking(LOCAL_PLAYER.uid, [13, 1, 3], 1_000);
 }
 
 function arriveInNewWorld(): void {
@@ -65,7 +70,7 @@ describe("swapping worlds", () => {
 
     clearWorldScopedStores(); // worldSwapped
     oldWorldTail();
-    beginWorldSession({ type: "worldJoined", world: NEW_WORLD });
+    beginWorldSession(worldJoined(NEW_WORLD), LOCAL_PLAYER);
     arriveInNewWorld();
 
     expect(terrainIds()).toEqual(newTiles.map((tile) => tile.id).sort());
@@ -83,7 +88,7 @@ describe("swapping worlds", () => {
     playInOldWorld();
     clearWorldScopedStores();
     oldWorldTail();
-    beginWorldSession({ type: "worldJoined", world: NEW_WORLD });
+    beginWorldSession(worldJoined(NEW_WORLD), LOCAL_PLAYER);
     arriveInNewWorld();
 
     // What useOverheadTerrainRaster rasterizes for the minimap and the map
@@ -110,7 +115,7 @@ describe("swapping worlds", () => {
   test("a trip through the lobby starts the next world from nothing", () => {
     // Leaving to the lobby clears nothing; the next join's worldJoined does
     playInOldWorld();
-    beginWorldSession({ type: "worldJoined", world: NEW_WORLD });
+    beginWorldSession(worldJoined(NEW_WORLD), LOCAL_PLAYER);
     arriveInNewWorld();
 
     expect(terrainIds()).toEqual(newTiles.map((tile) => tile.id).sort());
@@ -121,7 +126,7 @@ describe("swapping worlds", () => {
     // A block broken while the player was away: their rejoin payload no
     // longer has it, and must not be skipped as already loaded
     playInOldWorld();
-    beginWorldSession({ type: "worldJoined", world: OLD_WORLD });
+    beginWorldSession(worldJoined(OLD_WORLD), LOCAL_PLAYER);
     applyTerrainChunkPayload(chunkPayload(oldTiles, [oldLogNear]));
 
     expect(blockCells()).toEqual(["3,1,3"]);

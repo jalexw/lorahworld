@@ -112,29 +112,45 @@ describe("worldSwapped event schema", () => {
 });
 
 describe("worldJoined event schema", () => {
-  test("accepts the world the socket was placed into", () => {
-    expect(
-      announceWorldJoinedEventSchema.safeParse({
-        type: "worldJoined",
-        world: "far_realm",
-      }).success,
-    ).toBe(true);
+  const joined = {
+    type: "worldJoined",
+    uid: "11111111-1111-4111-8111-111111111111",
+    character_id: "22222222-2222-4222-8222-222222222222",
+    world: "far_realm",
+  } as const;
+
+  test("accepts whose join it answers and the world they were placed into", () => {
+    expect(announceWorldJoinedEventSchema.safeParse(joined).success).toBe(true);
   });
 
   test("rejects a missing or empty world id and unknown keys", () => {
+    const { world: _world, ...withoutWorld } = joined;
+    expect(announceWorldJoinedEventSchema.safeParse(withoutWorld).success).toBe(
+      false,
+    );
     expect(
-      announceWorldJoinedEventSchema.safeParse({ type: "worldJoined" }).success,
-    ).toBe(false);
-    expect(
-      announceWorldJoinedEventSchema.safeParse({ type: "worldJoined", world: "" })
-        .success,
+      announceWorldJoinedEventSchema.safeParse({ ...joined, world: "" }).success,
     ).toBe(false);
     expect(
       announceWorldJoinedEventSchema.safeParse({
-        type: "worldJoined",
-        world: "far_realm",
+        ...joined,
         from_world: "lorahworld",
       }).success,
+    ).toBe(false);
+  });
+
+  test("rejects an announcement that does not name the player and character", () => {
+    const { uid: _uid, ...withoutUid } = joined;
+    const { character_id: _character, ...withoutCharacter } = joined;
+    expect(announceWorldJoinedEventSchema.safeParse(withoutUid).success).toBe(
+      false,
+    );
+    expect(
+      announceWorldJoinedEventSchema.safeParse(withoutCharacter).success,
+    ).toBe(false);
+    expect(
+      announceWorldJoinedEventSchema.safeParse({ ...joined, uid: "not-a-uuid" })
+        .success,
     ).toBe(false);
   });
 });

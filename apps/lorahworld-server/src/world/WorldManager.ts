@@ -300,6 +300,8 @@ export class WorldManager {
     // the client clears its world-scoped state on this event.
     socket.emit("worldJoined", {
       type: "worldJoined",
+      uid: req.uid,
+      character_id: character.character_id,
       world: worldId,
     } satisfies AnnounceWorldJoinedEvent);
     // The world room receives world-wide broadcasts; the per-player room

@@ -19,7 +19,13 @@ import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
 import { applyTerrainChunkPayload } from "./apply-terrain-chunk-payload";
 import { clearWorldScopedStores } from "./clear-world-scoped-stores";
 import { beginWorldSession } from "./begin-world-session";
-import { chunkPayload, chunkTile, mobState } from "./test-fixtures";
+import {
+  LOCAL_PLAYER,
+  chunkPayload,
+  chunkTile,
+  mobState,
+  worldJoined,
+} from "./test-fixtures";
 
 const UID = crypto.randomUUID();
 
@@ -80,9 +86,34 @@ describe("clearWorldScopedStores", () => {
 describe("beginWorldSession", () => {
   test("starts the joined world from empty stores and records its id", () => {
     fillWorldScopedStores("lorahworld");
-    beginWorldSession({ type: "worldJoined", world: "far_realm" });
+    expect(beginWorldSession(worldJoined("far_realm"), LOCAL_PLAYER)).toBe(true);
 
     expectWorldScopedStoresEmpty();
     expect(useJoinedWorldStore.getState().world).toBe("far_realm");
+  });
+
+  test("refuses, untouched, an announcement for another player", () => {
+    fillWorldScopedStores("lorahworld");
+    const someoneElse = worldJoined("far_realm", {
+      uid: crypto.randomUUID(),
+      character_id: LOCAL_PLAYER.character_id,
+    });
+
+    expect(beginWorldSession(someoneElse, LOCAL_PLAYER)).toBe(false);
+    expect(useJoinedWorldStore.getState().world).toBe("lorahworld");
+    expect(Object.keys(useBlocksStore.getState().block_map)).toEqual(["1,1,1"]);
+    expect(useMobsStore.getState().mobs).not.toEqual({});
+  });
+
+  test("refuses an announcement for another of this player's characters", () => {
+    fillWorldScopedStores("lorahworld");
+    const otherCharacter = worldJoined("far_realm", {
+      uid: LOCAL_PLAYER.uid,
+      character_id: crypto.randomUUID(),
+    });
+
+    expect(beginWorldSession(otherCharacter, LOCAL_PLAYER)).toBe(false);
+    expect(useJoinedWorldStore.getState().world).toBe("lorahworld");
+    expect(useTerrainStore.getState().loaded_chunks).toEqual({ "(0,0)": true });
   });
 });

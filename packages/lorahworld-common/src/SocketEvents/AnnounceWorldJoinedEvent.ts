@@ -12,9 +12,11 @@
 //
 // The client forgets every world-scoped thing it holds when this arrives,
 // so a chunk payload, mob or crack still in flight from the previous world
-// can never leak into the next one. It also names the world the server
-// actually chose — a swap destination that started being deleted falls
-// back to the default world.
+// can never leak into the next one. It names the world the server actually
+// chose (a swap destination that started being deleted falls back to the
+// default world) and whose join it answers — the uid and the character —
+// so a client only starts its session over on an announcement meant for
+// its own player.
 
 import { createWorldIdSchema } from "@/WorldDefinition";
 import type { z as zod } from "zod";
@@ -23,6 +25,14 @@ export function createAnnounceWorldJoinedEventSchema(z: typeof zod) {
   return z
     .object({
       type: z.literal("worldJoined"),
+      uid: z
+        .string()
+        .uuid()
+        .describe("The player (user id) whose join this answers."),
+      character_id: z
+        .string()
+        .uuid()
+        .describe("The character that player joined as."),
       world: createWorldIdSchema(z).describe(
         "Id of the world the socket's player was just placed into.",
       ),

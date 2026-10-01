@@ -2,13 +2,14 @@
 //
 // Drives a headless Chromium (Playwright) against a locally running
 // Lorahworld stack and captures screenshots of the first-join welcome, the game lobby, the spawn
-// area, the overworld sky in each weather condition, a two-player
-// multiplayer shot, and the character editor. The stack must be running in
+// area, the overworld sky in each weather condition, the night sky's stars
+// and the sun, a two-player multiplayer shot, and the character editor. The
+// stack must be running in
 // insecure dev mode (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client
 // and server) so the bot can self-declare player uids without an auth
 // server — see "Local dev without the auth server" in the repo CLAUDE.md —
 // and the bot's player uid must be listed in the server's ADMIN_UIDS so it
-// may run the admin setWeather and setMobSpawning commands: before any
+// may run the admin setWeather, setTime and setMobSpawning commands: before any
 // in-world shot the bot pins the weather to clear and switches the world's
 // mob spawning to no-mobs, which stops every mob spawning — animals too, a
 // peaceful world still has deer — and clears any already roaming, so a slime
@@ -102,6 +103,7 @@ interface LorahworldGameDebugHandle {
     weather: WeatherCondition,
     world?: string,
   ) => Promise<SetWeatherAck>;
+  setTime: (daylight_cycle: number, world?: string) => Promise<SetTimeAck>;
   getMobPositions: () => Record<string, [number, number, number]>;
   setMobSpawning: (
     mob_spawning: MobSpawningSetting,
@@ -138,6 +140,29 @@ type SetWeatherAck =
   | { ok: true; weather: WeatherCondition; worlds: string[] }
   | { ok: false; reason: string };
 
+/** The server's acknowledgement of a setTime command, as far as the bot reads it. */
+type SetTimeAck =
+  | { ok: true; daylight_cycle: number; worlds: string[] }
+  | { ok: false; reason: string };
+
+/**
+ * The sky shots, in shooting order: clear weather at a fixed time of day
+ * (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight), with the first-person
+ * camera aimed where the sky holds something. Yaw as the debug handle takes
+ * it (0 faces south, +z; PI faces north), pitch in radians up from level.
+ *
+ * - Midnight, looking north over the horizon: the stars, which wheel round
+ *   a pole in the northern sky.
+ * - Early morning, looking at the sun: it rises due east and climbs through
+ *   the southern sky (the client's celestial-sphere.ts), which at phase 0.08
+ *   puts it at yaw ~1.26 and ~0.41 rad up — just above the middle of a view
+ *   pitched 0.3 up, with the terrain along the bottom.
+ */
+const SKY_SHOTS = [
+  { id: "sky-night-stars", phase: 0.75, yaw: Math.PI, pitch: 0.3 },
+  { id: "sky-morning-sun", phase: 0.08, yaw: 1.26, pitch: 0.3 },
+] as const satisfies readonly { id: string; phase: number; yaw: number; pitch: number }[];
+
 /** The weather conditions captured, in shooting order (the last one is left in place). */
 const WEATHER_SHOTS = [
   { weather: "clear", id: "weather-clear" },
@@ -163,6 +188,11 @@ const UI_SETTLE_MS = 4_000;
  * seconds.
  */
 const WEATHER_SETTLE_MS = 6_000;
+/**
+ * How long a time-of-day change takes to show: the sky, light, sun and stars
+ * ease toward the new time over a couple of seconds, like a weather change.
+ */
+const SKY_SETTLE_MS = 6_000;
 /**
  * How long to wait for a requested weather change to reach the client. The
  * server switches on its next tick, but the page's main thread — which both
@@ -588,17 +618,79 @@ async function waitForTerrainToStream(page: Page, label: string): Promise<void> 
 }
 
 /**
+ * Set the time of day in every world through the client's debug handle (the
+ * admin setTime command over the page's own socket). A refusal (the bot's
+ * uid is not an admin) fails the capture loudly. There is no client-side
+ * mirror of the clock to poll, so a timed-out acknowledgement — the page's
+ * main thread starved by software-rendered WebGL, not the server failing to
+ * apply it — is only logged, and the caller's settle time covers the rest.
+ */
+async function setWorldTime(page: Page, phase: number): Promise<void> {
+  log(`setting the time of day to ${phase}...`);
+  const outcome: { kind: "ack"; ack: SetTimeAck } | { kind: "timeout"; message: string } =
+    await page.evaluate(
+      async (
+        daylight_cycle: number,
+      ): Promise<{ kind: "ack"; ack: SetTimeAck } | { kind: "timeout"; message: string }> => {
+        const debugHandle = window.__lorahworldDebug;
+        if (!debugHandle) {
+          throw new Error("window.__lorahworldDebug is not exposed!");
+        }
+        try {
+          return { kind: "ack", ack: await debugHandle.setTime(daylight_cycle) };
+        } catch (e: unknown) {
+          return { kind: "timeout", message: e instanceof Error ? e.message : String(e) };
+        }
+      },
+      phase,
+    );
+  if (outcome.kind === "timeout") {
+    log(`no acknowledgement in time (${outcome.message}); carrying on`);
+    return;
+  }
+  if (!outcome.ack.ok) {
+    throw new Error(
+      `The server refused to set the time to ${phase}: ${outcome.ack.reason} ` +
+        "(is the bot's player uid listed in the game server's ADMIN_UIDS?)",
+    );
+  }
+  log(`server set the time to ${outcome.ack.daylight_cycle} in ${outcome.ack.worlds.join(", ")}`);
+}
+
+/**
+ * The sky's sun and stars (SKY_SHOTS) under clear weather, from the
+ * first-person view captureWeather leaves the page in. The last shot leaves
+ * the world in the early morning, about where a freshly booted world's clock
+ * would be by now, for the multiplayer shot that follows.
+ */
+async function captureSky(page: Page): Promise<void> {
+  await setWorldWeather(page, "clear");
+  for (const shot of SKY_SHOTS) {
+    await setWorldTime(page, shot.phase);
+    await page.evaluate(
+      ({ yaw, pitch }: { yaw: number; pitch: number }): void => {
+        window.__lorahworldDebug?.setCameraOrientation(yaw, pitch);
+      },
+      { yaw: shot.yaw, pitch: shot.pitch },
+    );
+    await page.waitForTimeout(SKY_SETTLE_MS);
+    await screenshot(page, shot.id);
+  }
+}
+
+/**
  * The overworld sky in each weather condition, from the first-person view
  * captureSpawnArea leaves the page in (level at the horizon, so the sky
  * fills the top of the frame). Each shot waits for the client to see the
- * new condition and then for it to ease the sky, light and rain over.
+ * new condition and then for it to ease the sky, light and rain over. Then,
+ * with the sky cleared again, the sun and the stars (captureSky).
  *
- * Ends by clearing the sky again and swapping back to third person: rain
- * and the horizon-level first-person view are the heaviest things the
- * software-rendered page draws, and the multiplayer capture that follows
- * needs player one responsive (a page stalled for longer than the game
- * socket's ping timeout gets dropped by the server), so it is handed the
- * same clear-sky third-person world the spawn shot was taken in.
+ * Ends by swapping back to third person: rain and the first-person view are
+ * the heaviest things the software-rendered page draws, and the multiplayer
+ * capture that follows needs player one responsive (a page stalled for
+ * longer than the game socket's ping timeout gets dropped by the server), so
+ * it is handed the same clear-sky third-person world the spawn shot was
+ * taken in.
  */
 async function captureWeather(page: Page): Promise<void> {
   for (const shot of WEATHER_SHOTS) {
@@ -607,8 +699,7 @@ async function captureWeather(page: Page): Promise<void> {
     await screenshot(page, shot.id);
   }
 
-  await setWorldWeather(page, "clear");
-  await page.waitForTimeout(WEATHER_SETTLE_MS);
+  await captureSky(page);
   log("swapping back to the third-person view...");
   await page.keyboard.press("KeyV");
   await page.waitForTimeout(UI_SETTLE_MS);

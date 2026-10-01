@@ -1,3 +1,7 @@
 "use client";
 
-export { useControlledPlayer, useControlledPlayer as default } from "@/game/hooks/useControlledPlayer"
+export {
+  useControlledPlayer,
+  useOptionalControlledPlayer,
+  useControlledPlayer as default,
+} from "@/game/hooks/useControlledPlayer";

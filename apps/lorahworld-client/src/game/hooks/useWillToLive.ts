@@ -1,24 +1,19 @@
-import { useEffect, useMemo } from "react";
-import useControlledPlayer, {
-  useControlledPlayerContext,
-} from "./useControlledPlayer";
+import { useEffect } from "react";
+import useControlledPlayer from "./useControlledPlayer";
 import type ControlledPlayer from "@/lib/ControlledPlayer";
 import useDebug from "@/hooks/useDebug";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 
 function useWillToLive() {
   const debug: boolean = useDebug();
-  const controller = useControlledPlayerContext();
+  const controlledPlayer: ControlledPlayer = useControlledPlayer();
   const loading = useGameLoadingState();
   useEffect(() => {
     if (
-      controller.current &&
       loading.characterController &&
       loading.connection &&
       !loading.join
     ) {
-      const controlledPlayer: ControlledPlayer = controller.current;
-
       if (debug) {
         console.log(
           "[useWillToLive] Attempting to spawn myself... I want to live!",
@@ -28,7 +23,7 @@ function useWillToLive() {
       controlledPlayer.joinGame();
     }
   }, [
-    controller,
+    controlledPlayer,
     loading.characterController,
     loading.join,
     loading.connection,

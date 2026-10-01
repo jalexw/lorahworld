@@ -116,9 +116,10 @@ export default function DocsAtmospheresPage(): ReactElement {
           A world is given one atmosphere when it is created and keeps it for
           life — new worlds start with {defaultAtmosphere.display_name}. The
           atmosphere decides what the sky looks like, whether it follows the
-          world&rsquo;s day/night cycle, how far you can see, and which weather
-          the world can have. Weather itself is live: the server rolls each
-          spell into the next and tells every player in the world, so
+          world&rsquo;s day/night cycle, whether a sun and stars shine in it
+          (an underground world has neither), how far you can see, and which
+          weather the world can have. Weather itself is live: the server rolls
+          each spell into the next and tells every player in the world, so
           everyone sees the same rain at the same time.
         </p>
       </DocsArticleHeader>
@@ -134,8 +135,9 @@ export default function DocsAtmospheresPage(): ReactElement {
           <h2 className="text-lg font-semibold">Weather conditions</h2>
           <p className="text-sm text-muted-foreground">
             Every condition a world can be in. Each one tints and dims
-            whatever atmosphere it happens in by the amounts below; which of
-            them a world can actually reach is up to its atmosphere.
+            whatever atmosphere it happens in by the amounts below, and
+            decides whether the sun and stars show through; which of them a
+            world can actually reach is up to its atmosphere.
           </p>
         </div>
         {conditions.map((condition: IWeatherConditionDefinition) => (

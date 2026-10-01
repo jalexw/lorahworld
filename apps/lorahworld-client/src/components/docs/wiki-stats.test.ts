@@ -597,6 +597,7 @@ describe("buildAtmosphereWikiStats", () => {
     expect(statValue(stats, "Weather")).toBe("Clear, Cloudy, Rain");
     expect(statValue(stats, "Weather spell length")).toBeDefined();
     expect(statValue(stats, "Fog")).toBe("None");
+    expect(statValue(stats, "Sun and stars")).toBe("Sun by day, stars by night");
   });
 
   test("a cavern has no daylight, fixed weather and fog", () => {
@@ -607,6 +608,8 @@ describe("buildAtmosphereWikiStats", () => {
     expect(statValue(stats, "Weather")).toBe("Clear");
     expect(stats.some((stat) => stat.label === "Weather spell length")).toBe(false);
     expect(statValue(stats, "Fog")).not.toBe("None");
+    // Underground: no open sky, so no sun or stars
+    expect(statValue(stats, "Sun and stars")).toBe("None");
   });
 
   test("weather conditions quote their registry modifiers", () => {
@@ -618,6 +621,8 @@ describe("buildAtmosphereWikiStats", () => {
     const clear = buildWeatherConditionWikiStats(getWeatherConditionDefinition("clear"));
     expect(statValue(clear, "Precipitation")).toBe("None");
     expect(statValue(clear, "Overcast")).toBe("0%");
+    expect(statValue(clear, "Sun and stars")).toBe("Visible");
+    expect(statValue(rain, "Sun and stars")).toBe("Hidden");
     expect(weatherConditionWikiAnchorId("rain")).toBe("weather-rain");
   });
 });

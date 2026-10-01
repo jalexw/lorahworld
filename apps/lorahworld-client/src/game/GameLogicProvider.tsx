@@ -27,6 +27,8 @@ import useHeldItemSwapSound from "@/game/hooks/useHeldItemSwapSound";
 import TerrainProvider from "@/providers/TerrainProvider";
 import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId";
 import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import { useOptionalControlledPlayer } from "@/game/hooks/useControlledPlayer";
+import { canRenderGameLogic } from "@/lib/GameInitialLoadingState";
 
 export interface GameLogicProviderProps extends PropsWithChildren {
   fallback: FC;
@@ -75,7 +77,11 @@ function GameLogicProvider({
   fallback,
 }: GameLogicProviderProps): ReactElement {
   const loading = useGameLoadingState();
-  if (!loading.connection || !loading.characterController) {
+  // Everything below may use the controlled player (useControlledPlayer), so
+  // the loading screen stays up until it exists — not just until the flags
+  // say so (see canRenderGameLogic)
+  const hasControlledPlayer: boolean = useOptionalControlledPlayer() !== null;
+  if (!canRenderGameLogic(loading, hasControlledPlayer)) {
     const FallbackComponent = fallback;
     return <FallbackComponent />;
   }

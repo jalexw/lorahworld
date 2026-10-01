@@ -52,6 +52,12 @@ export interface IWeatherConditionDefinition {
    * pulls the fog in closer). Ignored by atmospheres without fog.
    */
   fog_distance_multiplier: number;
+  /**
+   * How much of the sun and stars shows through, in [0, 1]: 1 in clear
+   * weather, 0 once cloud covers them. Only matters in atmospheres that have
+   * a sun or stars at all.
+   */
+  celestial_visibility: number;
   precipitation: PrecipitationKind;
 }
 
@@ -61,20 +67,23 @@ export const WEATHER_CONDITION_DEFINITIONS: Readonly<
   clear: {
     id: "clear",
     display_name: "Clear",
-    description: "Clear skies: the atmosphere's own colors and full light.",
+    description:
+      "Clear skies: the atmosphere's own colors and full light, with the sun out by day and stars by night where the sky is open.",
     overcast: 0,
     light_multiplier: 1,
     fog_distance_multiplier: 1,
+    celestial_visibility: 1,
     precipitation: "none",
   },
   cloudy: {
     id: "cloudy",
     display_name: "Cloudy",
     description:
-      "Overcast: the sky greys over and the light softens, but nothing falls.",
+      "Overcast: the sky greys over, hiding the sun and stars, and the light softens, but nothing falls.",
     overcast: 0.65,
     light_multiplier: 0.75,
     fog_distance_multiplier: 0.8,
+    celestial_visibility: 0,
     precipitation: "none",
   },
   rain: {
@@ -85,6 +94,7 @@ export const WEATHER_CONDITION_DEFINITIONS: Readonly<
     overcast: 0.9,
     light_multiplier: 0.55,
     fog_distance_multiplier: 0.55,
+    celestial_visibility: 0,
     precipitation: "rain",
   },
 });

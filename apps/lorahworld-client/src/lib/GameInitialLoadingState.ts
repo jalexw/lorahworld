@@ -77,3 +77,22 @@ export const DefaultInitialGameLoadingState: GameInitialLoadingState = {
   timeSync: false,
   terrain: false,
 };
+
+/**
+ * Whether the game logic — and everything it wraps: the scene, the HUD — may
+ * render: the connection is up, the character controller has reported ready
+ * *and* the controlled player instance actually exists. The flags alone are
+ * not enough: they live in the /game layout, so when a world rejoin remounts
+ * the play page the fresh page renders once with the old page's flags still
+ * set, before its own controller has been created.
+ */
+export function canRenderGameLogic(
+  loadingState: GameInitialLoadingState,
+  hasControlledPlayer: boolean,
+): boolean {
+  return (
+    loadingState.connection &&
+    loadingState.characterController &&
+    hasControlledPlayer
+  );
+}

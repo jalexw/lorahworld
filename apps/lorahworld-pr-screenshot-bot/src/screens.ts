@@ -55,6 +55,18 @@ export const SCREENS = [
       "`/game/play` — the same view in rain: dark overcast sky, dimmer light, and falling rain streaks around the camera.",
   },
   {
+    id: "sky-night-stars",
+    title: "Sky — Stars at Night",
+    description:
+      "`/game/play` — clear weather at midnight (the bot runs the admin `setTime` command), looking north over the horizon: the stars that come out on clear nights under an open sky.",
+  },
+  {
+    id: "sky-morning-sun",
+    title: "Sky — Morning Sun",
+    description:
+      "`/game/play` — clear weather in the early morning, looking at the sun as it climbs from the eastern horizon toward the southern sky.",
+  },
+  {
     id: "multiplayer-two-players",
     title: "Multiplayer — Two Players",
     description:

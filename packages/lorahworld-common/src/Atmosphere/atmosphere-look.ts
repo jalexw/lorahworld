@@ -1,12 +1,13 @@
 // atmosphere-look.ts
 //
 // Resolves what the client should actually draw for a world right now — sky
-// color, fog, light intensities, precipitation — from three inputs: the
-// world's atmosphere type (fixed per world), its current weather (live, from
-// `timeSync`) and how much daylight the world receives (from its clock; see
-// `getDaylightFactor` in `WorldTime.ts`). Pure math over the registry tables
-// so it can be unit tested without a renderer; the client just eases its
-// scene toward the result every frame.
+// color, fog, light intensities, precipitation, how strongly the sun and the
+// stars show — from three inputs: the world's atmosphere type (fixed per
+// world), its current weather (live, from `timeSync`) and how much daylight
+// the world receives (from its clock; see `getDaylightFactor` in
+// `WorldTime.ts`). Pure math over the registry tables so it can be unit
+// tested without a renderer; the client just eases its scene toward the
+// result every frame.
 
 import {
   getAtmosphereTypeDefinition,
@@ -19,6 +20,7 @@ import {
   type PrecipitationKind,
   type WeatherCondition,
 } from "./WeatherCondition";
+import { resolveCelestialVisibility } from "./celestial-visibility";
 
 /** A color as three channels in [0, 1]. */
 export type RgbColor = readonly [r: number, g: number, b: number];
@@ -68,6 +70,14 @@ export interface IResolvedAtmosphereLook {
   fog: IAtmosphereFog | null;
   precipitation: PrecipitationKind;
   /**
+   * How strongly the sun shows, in [0, 1] (0 where the atmosphere has no sun
+   * or the weather hides it). Where it sits — and whether it has set — comes
+   * from the world's clock, not from here.
+   */
+  sun_visibility: number;
+  /** How strongly the stars show, in [0, 1]: clear nights under an open sky. */
+  star_visibility: number;
+  /**
    * How much daylight the look was resolved at, after the atmosphere's own
    * rule (a type without a daylight cycle is always 0).
    */
@@ -113,12 +123,16 @@ export function resolveAtmosphereLook(
       }
     : null;
 
+  const celestial = resolveCelestialVisibility({ atmosphere, condition, daylight });
+
   return {
     sky,
     ambient_intensity,
     directional_intensity,
     fog,
     precipitation: condition.precipitation,
+    sun_visibility: celestial.sun,
+    star_visibility: celestial.stars,
     daylight,
   };
 }

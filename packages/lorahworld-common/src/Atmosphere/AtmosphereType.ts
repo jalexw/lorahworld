@@ -12,7 +12,8 @@
 //   - "overworld": open sky following the daylight cycle, with clear, cloudy
 //     and rainy spells rolling through.
 //   - "cavern": a dark cave everywhere — no daylight whatever the clock says,
-//     dense dark fog, dim light, and no weather at all. For dungeon worlds.
+//     dense dark fog, dim light, no weather at all, and no open sky: no sun
+//     and no stars. For dungeon worlds.
 
 import type { z as zod } from "zod";
 import {
@@ -70,6 +71,15 @@ export interface IAtmosphereLook {
   directional_night: number;
   /** Distance fog, or null for none. */
   fog: IAtmosphereFog | null;
+  /**
+   * Whether a sun crosses the sky with the world's clock (only where the
+   * atmosphere has a daylight cycle) and whether stars come out at night.
+   * Both show only through weather clear enough to see them (a condition's
+   * `celestial_visibility`). False for anywhere without an open sky above it
+   * — underground, a dungeon — so no sun or stars ever show there.
+   */
+  sun: boolean;
+  stars: boolean;
 }
 
 /**
@@ -125,6 +135,8 @@ export const ATMOSPHERE_TYPE_DEFINITIONS: Readonly<
       directional_day: 1,
       directional_night: 0.08,
       fog: null,
+      sun: true,
+      stars: true,
     },
     weather: {
       initial: "clear",
@@ -156,6 +168,10 @@ export const ATMOSPHERE_TYPE_DEFINITIONS: Readonly<
       directional_day: 0.3,
       directional_night: 0.12,
       fog: { near: 4, far: 28 },
+      // Underground: rock overhead, so no sun and no stars — even though a
+      // cavern sits at its night look around the clock
+      sun: false,
+      stars: false,
     },
     weather: {
       initial: "clear",

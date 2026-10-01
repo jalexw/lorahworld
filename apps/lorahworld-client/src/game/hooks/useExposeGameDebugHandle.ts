@@ -21,6 +21,7 @@ import useWorldAtmosphereStore, {
 } from "@/stores/useWorldAtmosphereStore";
 import type {
   SetMobSpawningResponse,
+  SetTimeResponse,
   SetWeatherResponse,
 } from "@lorahworld/common/SocketEvents";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
@@ -61,8 +62,9 @@ export interface ITerrainStreamingSnapshot {
 /**
  * A small scripting surface for tooling that drives the game from outside
  * React — the PR screenshot bot uses it to aim one player's camera at
- * another before capturing the multiplayer shot, to pin the weather, to
- * clear the world of mobs, and to wait for terrain to finish streaming.
+ * another before capturing the multiplayer shot, to pin the weather, to set
+ * the time of day for the night sky, to clear the world of mobs, and to wait
+ * for terrain to finish streaming.
  */
 export interface ILorahworldGameDebugHandle {
   /** The uid of the player this client controls. */
@@ -97,6 +99,13 @@ export interface ILorahworldGameDebugHandle {
     weather: WeatherCondition,
     world?: WorldId,
   ) => Promise<SetWeatherResponse>;
+  /**
+   * Run the admin `setTime` command over this client's socket (admins only,
+   * like setWeather): set the time of day (0 sunrise, 0.25 noon, 0.5 sunset,
+   * 0.75 midnight) in the named world, or every world. The clock keeps
+   * running from there, and the next timeSync carries the new time.
+   */
+  setTime: (daylight_cycle: number, world?: WorldId) => Promise<SetTimeResponse>;
   /**
    * The latest server-broadcast position (world units) per mob id in the
    * current world — empty once an admin has turned the world no-mobs and
@@ -262,6 +271,22 @@ export default function useExposeGameDebugHandle(): void {
         }
         return connection.setWeather(
           weather,
+          world,
+          DEBUG_ADMIN_COMMAND_TIMEOUT_MS,
+        );
+      },
+      setTime: (
+        daylight_cycle: number,
+        world?: WorldId,
+      ): Promise<SetTimeResponse> => {
+        const connection = connectionRef.current;
+        if (!connection) {
+          return Promise.reject(
+            new Error("Game server connection is not ready!"),
+          );
+        }
+        return connection.setTime(
+          daylight_cycle,
           world,
           DEBUG_ADMIN_COMMAND_TIMEOUT_MS,
         );

@@ -29,6 +29,7 @@ const DEFAULTS: TCreateWorldDefaults = {
   default_mob_spawning: "standard",
   default_mob_despawning: "distant",
   default_inventory_on_death: "keep_all",
+  default_dungeon_portals: "enabled",
   default_ground_friction: 11,
   default_air_friction: 1.9,
 };
@@ -81,6 +82,7 @@ describe("create world templates", () => {
       mob_spawning: "standard",
       mob_despawning: "distant",
       inventory_on_death: "keep_all",
+      dungeon_portals: "enabled",
       ground_friction: 11,
       air_friction: 1.9,
     });
@@ -159,6 +161,7 @@ describe("validateCreateWorldForm", () => {
         mob_spawning: "standard",
         mob_despawning: "distant",
         inventory_on_death: "keep_all",
+        dungeon_portals: "enabled",
         ground_friction: 4.5,
         air_friction: 1.9,
       },

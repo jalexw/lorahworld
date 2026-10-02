@@ -12,18 +12,22 @@ import {
   listTerrainGeneratorIds,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
+  DEFAULT_DUNGEON_PORTALS_SETTING,
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_ID,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  DUNGEON_PORTALS_SETTINGS,
   INVENTORY_ON_DEATH_SETTINGS,
+  isValidDungeonPortalsSetting,
   isValidInventoryOnDeathSetting,
   isValidMobDespawningSetting,
   isValidMobSpawningSetting,
   MAX_WORLD_ID_LENGTH,
   MOB_DESPAWNING_SETTINGS,
   MOB_SPAWNING_SETTINGS,
+  type DungeonPortalsSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
@@ -201,6 +205,42 @@ export function resolveDefaultInventoryOnDeath(opts: {
 function parseInventoryOnDeath(default_world_id: string): InventoryOnDeathSetting {
   return resolveDefaultInventoryOnDeath({
     raw_value: process.env.DEFAULT_INVENTORY_ON_DEATH,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default dungeon portal setting from the environment. Pure so
+ * it can be unit tested.
+ *
+ * Mirrors {@link resolveDefaultInventoryOnDeath}: when DEFAULT_DUNGEON_PORTALS
+ * is unset and the default world id names one of the hardcoded test worlds,
+ * the test world's own setting wins (the fixtures keep rifts out of their
+ * scenes) — otherwise worlds default to 'enabled'.
+ */
+export function resolveDefaultDungeonPortals(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): DungeonPortalsSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.dungeon_portals;
+    }
+    return DEFAULT_DUNGEON_PORTALS_SETTING;
+  }
+  if (!isValidDungeonPortalsSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_DUNGEON_PORTALS' must be one of: ${DUNGEON_PORTALS_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseDungeonPortals(default_world_id: string): DungeonPortalsSetting {
+  return resolveDefaultDungeonPortals({
+    raw_value: process.env.DEFAULT_DUNGEON_PORTALS,
     default_world_id,
   });
 }
@@ -511,6 +551,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_air_friction: default_movement_friction.air_friction,
     default_atmosphere: parseAtmosphere(default_world_id),
     default_inventory_on_death: parseInventoryOnDeath(default_world_id),
+    default_dungeon_portals: parseDungeonPortals(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

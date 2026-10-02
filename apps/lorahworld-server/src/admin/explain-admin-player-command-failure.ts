@@ -26,6 +26,10 @@ export function explainAdminPlayerCommandFailure(
       return `${subject} ${is} dead — respawning restores full health.`;
     case "inventory_full":
       return `${possessive} inventory is full.`;
+    case "in_dungeon":
+      return `${subject} ${is} inside a dungeon — rifts only open outside them.`;
+    case "no_room":
+      return `There is no level, clear ground beside ${self ? "you" : player.character_name} for a rift.`;
     case "world_unavailable":
       return `World '${player.world_id}' is not running.`;
     case "timed_out":

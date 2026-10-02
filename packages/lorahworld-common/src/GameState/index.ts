@@ -38,6 +38,7 @@ export {
 export {
   detectPortalContacts,
   type IPortalContact,
+  type IPortalContactDungeonEntrance,
 } from "./simulation/detect-portal-contacts";
 
 export { isAdminWorldCommand } from "./admin-world-commands";
@@ -45,8 +46,32 @@ export type {
   ISetWeatherCommand,
   ISetMobSpawningCommand,
   ISetInventoryOnDeathCommand,
+  ISetDungeonPortalsCommand,
+  ICloseDungeonPortalCommand,
   TAdminWorldCommand,
 } from "./admin-world-commands";
+export {
+  advanceDungeon,
+  dungeonLayoutForState,
+  dungeonExitGatePlan,
+  dungeonStatusForState,
+  findDungeonPortalSpot,
+  findDungeonPortalSpotNear,
+  openDungeonPortalSite,
+  resolveOpenDungeonPortal,
+  closeDungeonPortalSite,
+  spawnDungeonPortalsIfDue,
+  applyDungeonPortalsSetting,
+  generateSpawnLocationForWorld,
+  DUNGEON_PORTAL_NOTICE_RADIUS,
+  type IApplyDungeonPortalsSettingResult,
+  type IDungeonPortalSiteOpts,
+  type TDungeonLogEntry,
+  type TDungeonProgressLogEntry,
+  type TDungeonWorldMessageLogEntry,
+  type TDungeonPortalOpenedLogEntry,
+  type TDungeonPortalClosedLogEntry,
+} from "./simulation/dungeon";
 export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
@@ -66,6 +91,7 @@ export type {
   IGiveItemCommand,
   IGrantSkillExperienceCommand,
   IGrantGodModeCommand,
+  IOpenDungeonPortalCommand,
   IGrantedAbilityWeapon,
   TAdminPlayerCommand,
   TAdminPlayerCommandFailureCode,

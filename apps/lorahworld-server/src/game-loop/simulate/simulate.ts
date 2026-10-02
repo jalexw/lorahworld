@@ -4,6 +4,7 @@ import LorahworldServerGameStateBuilder, {
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
+import type { TDungeonLogEntry } from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 
@@ -25,6 +26,11 @@ export interface ISimulateResult {
    * and growing blocks moving to their next stage.
    */
   blockEdits: readonly TBlockEditLogEntry[];
+  /**
+   * Dungeon happenings from this tick's simulation: a dungeon's progress,
+   * rifts opening and closing in an overworld, lines for the chat.
+   */
+  dungeonLog: readonly TDungeonLogEntry[];
 }
 
 function simulate(
@@ -97,6 +103,16 @@ function simulateWithCombatLog(
   newState.maybeSpawnStructureGarrisons();
 
   /**
+   * Dungeons: in a dungeon world, post its roster as adventurers arrive,
+   * count the slain and open the way out once they all are; in an
+   * overworld, close the rifts whose time is up and maybe open one near a
+   * player (see @lorahworld/common/Dungeons). After the mobs above, so a
+   * monster killed this tick is counted this tick.
+   */
+  newState.advanceDungeon();
+  newState.maybeSpawnDungeonPortals();
+
+  /**
    * Weather: roll the current spell forward on the schedule the world's
    * atmosphere allows (a cavern never changes).
    */
@@ -123,6 +139,7 @@ function simulateWithCombatLog(
     combatLog: newState.drainCombatLog(),
     inventoryLog: newState.drainInventoryLog(),
     blockEdits: newState.drainBlockEdits(),
+    dungeonLog: newState.drainDungeonLog(),
   };
 }
 

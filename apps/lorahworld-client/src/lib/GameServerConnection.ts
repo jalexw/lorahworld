@@ -33,6 +33,7 @@ import type {
   SetWeatherResponse,
   SetMobSpawningResponse,
   SetInventoryOnDeathResponse,
+  SetDungeonPortalsResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
   HealPlayerRequest,
@@ -43,6 +44,8 @@ import type {
   GrantSkillExperienceResponse,
   GrantGodModeRequest,
   GrantGodModeResponse,
+  OpenDungeonPortalRequest,
+  OpenDungeonPortalResponse,
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
@@ -51,6 +54,7 @@ import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 import type {
   InventoryOnDeathSetting,
+  DungeonPortalsSetting,
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -495,6 +499,38 @@ class GameServerConnection {
   }
 
   /**
+   * Run the admin `setDungeonPortals` command: switch whether rifts to
+   * dungeons open in the named world (or every world but the dungeons when
+   * `world` is undefined). Resolves with the server's acknowledgement —
+   * including a refusal when the player is not an admin or the world is
+   * unknown — or rejects if the server never answers.
+   */
+  public setDungeonPortals(
+    dungeon_portals: DungeonPortalsSetting,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetDungeonPortalsResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setDungeonPortals",
+          dungeon_portals,
+          world,
+          (err: Error | null, response: SetDungeonPortalsResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
    * Admin command: list every world stored on the server, with creation time
    * and a snapshot of live state (loaded? how many players?). Resolves with
    * the server's answer — which is a refusal when the player is not an
@@ -723,6 +759,35 @@ class GameServerConnection {
           "grantGodMode",
           request,
           (err: Error | null, response: GrantGodModeResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command (the chat's `/rift`): open a rift to a dungeon beside a
+   * player. Resolves with the server's acknowledgement — the dungeon world
+   * the rift leads to, or a refusal with a reason — and rejects if none
+   * arrives within `timeoutMs`.
+   */
+  public openDungeonPortal(
+    request: OpenDungeonPortalRequest,
+    timeoutMs: number,
+  ): Promise<OpenDungeonPortalResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "openDungeonPortal",
+          request,
+          (err: Error | null, response: OpenDungeonPortalResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

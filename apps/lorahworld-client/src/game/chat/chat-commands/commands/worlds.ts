@@ -1,6 +1,7 @@
 // /worlds — list every world stored on the server (admin), one line each:
-// its id (and name, when it differs), terrain generator, atmosphere and
-// whether it is running, with how many players. The same queryWorlds
+// its id (and name, when it differs), terrain generator, atmosphere, how far
+// a dungeon world is cleared, and whether it is running, with how many
+// players. The same queryWorlds
 // listing the admin worlds page shows; any id it prints works with
 // /world <id> and as a portal destination.
 
@@ -9,6 +10,7 @@ import type {
   WorldOverview,
 } from "@lorahworld/common/SocketEvents";
 import type { IChatCommandDefinition } from "../ChatCommandDefinition";
+import { describeWorldDungeon } from "@/lib/world-dungeon-label";
 import {
   CHAT_COMMAND_ACK_TIMEOUT_MS,
   reportAcknowledgement,
@@ -40,7 +42,10 @@ export function describeWorldListing(
     ...sorted.map((overview): string => {
       const { id, name, terrain_generator, atmosphere } = overview.world;
       const label: string = name === id ? id : `${id} ("${name}")`;
-      return `  ${label} — ${terrain_generator}, ${atmosphere}, ${describeWorldStatus(overview)}`;
+      const dungeon: string = overview.dungeon
+        ? `, dungeon (${describeWorldDungeon(id, overview.dungeon).label})`
+        : "";
+      return `  ${label} — ${terrain_generator}, ${atmosphere}${dungeon}, ${describeWorldStatus(overview)}`;
     }),
   ];
 }

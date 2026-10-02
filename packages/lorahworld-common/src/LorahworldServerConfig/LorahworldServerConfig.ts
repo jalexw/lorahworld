@@ -7,6 +7,7 @@ import {
   createMobSpawningSettingSchema,
   createMobDespawningSettingSchema,
   createInventoryOnDeathSettingSchema,
+  createDungeonPortalsSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -105,6 +106,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_atmosphere: createAtmosphereTypeIdSchema(z).describe(
         "Atmosphere type used for the default world and new worlds without one specified ('overworld' open sky with weather, 'cavern' dark cave with none).",
       ),
+      default_dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
+        "Dungeon portal setting used for the default world and new worlds without one specified: 'enabled' opens rifts to dungeons near players now and then, 'disabled' never does.",
+      ),
 
     })
     .required({
@@ -130,6 +134,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_ground_friction: true,
       default_air_friction: true,
       default_atmosphere: true,
+      default_dungeon_portals: true,
     })
     .strict();
 }

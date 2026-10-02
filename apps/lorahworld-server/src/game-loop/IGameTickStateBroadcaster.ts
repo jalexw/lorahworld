@@ -28,6 +28,8 @@ import type {
   AnnounceSkillsUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
+  AnnounceServerMessageEvent,
+  AnnounceDungeonStatusEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
@@ -82,4 +84,14 @@ export interface IGameTickStateBroadcaster {
    * the recipient falls back to a world-wide broadcast.
    */
   terrainLoaded(e: OnLoadTerrainEvent, to_uid?: string): void;
+  /**
+   * A line for the chat from the world itself (a rift opening nearby, a
+   * dungeon cleared): to one player (`to_uid`), or to the whole world.
+   */
+  serverMessage(e: AnnounceServerMessageEvent, to_uid?: string): void;
+  /**
+   * A dungeon world's progress: to the whole world when it changes, or to a
+   * player who just arrived (`to_uid`).
+   */
+  dungeonStatus(e: AnnounceDungeonStatusEvent, to_uid?: string): void;
 }

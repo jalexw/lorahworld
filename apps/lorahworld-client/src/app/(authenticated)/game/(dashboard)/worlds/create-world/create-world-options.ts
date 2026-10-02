@@ -66,6 +66,7 @@ function toTestWorldTemplate(
       mob_spawning: world.mob_spawning,
       mob_despawning: world.mob_despawning,
       inventory_on_death: world.inventory_on_death,
+      dungeon_portals: world.dungeon_portals,
       ground_friction: world.movement_friction.ground_friction,
       air_friction: world.movement_friction.air_friction,
     },

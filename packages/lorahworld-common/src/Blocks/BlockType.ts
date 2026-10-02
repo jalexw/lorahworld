@@ -3,6 +3,7 @@ import { FLOWER_BLOCK_TYPE_DEFINITIONS } from "./flower-block-types";
 import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
 import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
 import { FARM_BLOCK_TYPE_DEFINITIONS } from "./farm-block-types";
+import { DUNGEON_BLOCK_TYPE_DEFINITIONS } from "./dungeon-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -13,7 +14,8 @@ import { FARM_BLOCK_TYPE_DEFINITIONS } from "./farm-block-types";
  * `flower-block-types.ts`, the leaves in `leaf-block-types.ts`, the
  * ferns and mushrooms in `undergrowth-block-types.ts`, the autumn forests'
  * logs and pumpkins in `autumn-block-types.ts` and the farming blocks (the
- * bee hive, tilled soil, wheat) in `farm-block-types.ts`.
+ * bee hive, tilled soil, wheat) in `farm-block-types.ts`, and the dungeon
+ * blocks (the walls, the rift stone and the rift) in `dungeon-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -88,6 +90,12 @@ export const BLOCK_TYPES = [
   "BEE_HIVE",
   "TILLED_SOIL",
   "WHEAT",
+  // The dungeon blocks (see dungeon-block-types.ts and @/Dungeons): the
+  // walls of the dungeon worlds, and the rift stone and rift of the
+  // portals that lead into them (and out again).
+  "DUNGEON_WALL",
+  "DUNGEON_GATE",
+  "DUNGEON_PORTAL",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -204,6 +212,14 @@ export interface IBlockTypeDefinition {
    * registry's (`@/Farming`). Omitted for every block that never changes.
    */
   readonly growth_stages?: number;
+  /**
+   * Set for a block no player can break, whatever they hold: the server
+   * refuses to start breaking it and the client never starts the cracks.
+   * The dungeon walls and the rifts are unbreakable (see
+   * `dungeon-block-types.ts`); `hardness` is then only what the wiki would
+   * quote were it ever breakable. Omitted for every ordinary block.
+   */
+  readonly unbreakable?: true;
 }
 
 /** The uniform multiplier a block type is drawn at (see `display_scale`). */
@@ -227,6 +243,9 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...AUTUMN_BLOCK_TYPE_DEFINITIONS,
   // The farming blocks (BEE_HIVE, TILLED_SOIL, WHEAT) in farm-block-types.ts.
   ...FARM_BLOCK_TYPE_DEFINITIONS,
+  // The dungeon blocks (DUNGEON_WALL, DUNGEON_GATE, DUNGEON_PORTAL) in
+  // dungeon-block-types.ts.
+  ...DUNGEON_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",
@@ -499,6 +518,28 @@ export function getBlockDisplayScale(block_type: BlockType): number {
  */
 export function getBlockGrowthStageCount(block_type: BlockType): number | null {
   return getBlockTypeDefinition(block_type).growth_stages ?? null;
+}
+
+/** Whether no player can break blocks of a type (see `unbreakable`). */
+export function isBlockTypeUnbreakable(block_type: BlockType): boolean {
+  return getBlockTypeDefinition(block_type).unbreakable === true;
+}
+
+/**
+ * The block types that carry a player into another world: the PORTAL
+ * block players place, and the dungeon rift (see `@/Dungeons`). Only these
+ * may carry a `portal_destination`, and standing in one is a portal
+ * contact.
+ */
+export const PORTAL_BLOCK_TYPES = [
+  "PORTAL",
+  "DUNGEON_PORTAL",
+] as const satisfies readonly BlockType[];
+
+export type PortalBlockType = (typeof PORTAL_BLOCK_TYPES)[number];
+
+export function isPortalBlockType(block_type: BlockType): block_type is PortalBlockType {
+  return (PORTAL_BLOCK_TYPES as readonly BlockType[]).includes(block_type);
 }
 
 /** Whether blocks of a type grow or fill over time (carry a growth stage). */

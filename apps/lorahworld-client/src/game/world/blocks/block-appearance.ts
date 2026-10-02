@@ -23,6 +23,7 @@ import {
   BLOCK_SIZE,
   getBlockTypeDefinition,
   isLeafBlockType,
+  isPortalBlockType,
   type BlockShape,
   type BlockType,
 } from "@lorahworld/common/Blocks";
@@ -40,6 +41,9 @@ import {
   PORTAL_EMISSIVE_COLOR,
   PORTAL_EMISSIVE_INTENSITY,
   PORTAL_OPACITY,
+  DUNGEON_PORTAL_EMISSIVE_COLOR,
+  DUNGEON_PORTAL_EMISSIVE_INTENSITY,
+  DUNGEON_GATE_EMISSIVE_INTENSITY,
   WIZARD_TOTEM_EMISSIVE_INTENSITY,
 } from "./block-colors";
 import {
@@ -405,7 +409,7 @@ export function createBlockMaterial(
     return materials;
   }
   const isLeaves: boolean = isLeafBlockType(block_type);
-  const isPortal: boolean = block_type === "PORTAL";
+  const isPortal: boolean = isPortalBlockType(block_type);
   const isIce: boolean = block_type === "ICE";
   const opacity: number = isLeaves
     ? LEAVES_OPACITY
@@ -425,9 +429,19 @@ export function createBlockMaterial(
       opacity,
     });
     if (isPortal) {
-      // Self-lit so gateways glow through the night (see block-colors.ts)
-      material.emissive = new Color(PORTAL_EMISSIVE_COLOR);
-      material.emissiveIntensity = PORTAL_EMISSIVE_INTENSITY;
+      // Self-lit so gateways glow through the night (see block-colors.ts);
+      // a dungeon rift burns crimson
+      const isRift: boolean = block_type === "DUNGEON_PORTAL";
+      material.emissive = new Color(isRift ? DUNGEON_PORTAL_EMISSIVE_COLOR : PORTAL_EMISSIVE_COLOR);
+      material.emissiveIntensity = isRift
+        ? DUNGEON_PORTAL_EMISSIVE_INTENSITY
+        : PORTAL_EMISSIVE_INTENSITY;
+    }
+    if (block_type === "DUNGEON_GATE" && map) {
+      // The rift stone's runes glow, like the wizard totem's
+      material.emissive = new Color("#FFFFFF");
+      material.emissiveMap = map;
+      material.emissiveIntensity = DUNGEON_GATE_EMISSIVE_INTENSITY;
     }
     if (block_type === "WIZARD_TOTEM" && map) {
       // The runes glow: the face texture doubles as the emissive map, so

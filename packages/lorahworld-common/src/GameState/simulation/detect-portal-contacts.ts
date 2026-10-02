@@ -14,16 +14,60 @@
 
 import { blockCellContaining } from "@/Blocks/Block";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
+import { isPortalBlockType } from "@/Blocks/BlockType";
+import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import { getPlayerBodyHeight } from "@/player/character-metrics";
 import type { WorldId } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import isPlayerAlive from "../isPlayerAlive";
+
+/**
+ * What a rift to a dungeon tells the server about the dungeon it leads to,
+ * so the first one through can have that world created: which dungeon, and
+ * where its exit should put adventurers back (in front of this rift).
+ */
+export interface IPortalContactDungeonEntrance {
+  dungeon_type_id: DungeonTypeId;
+  return_position: [x: number, y: number, z: number];
+}
 
 /** A living player overlapping a portal block this tick. */
 export interface IPortalContact {
   uid: string;
   /** World the touched portal leads to. */
   destination_world_id: WorldId;
+  /**
+   * Set when the portal is a rift to a dungeon standing open in this world
+   * (see `dungeon_portal_sites`): the dungeon world may not exist yet.
+   */
+  dungeon_entrance?: IPortalContactDungeonEntrance;
+  /**
+   * Where in the destination the player should arrive, when the portal
+   * says: a dungeon's exit rift puts them back in front of the rift they
+   * came in by. Absent means the destination's own spawn rules.
+   */
+  arrival_position?: [x: number, y: number, z: number];
+}
+
+/** What a contact with a portal to `destination` carries beyond its target. */
+function describePortalContact(
+  state: ILorahworldServerGameState,
+  uid: string,
+  destination: WorldId,
+): IPortalContact {
+  const contact: IPortalContact = { uid, destination_world_id: destination };
+  const site = state.dungeon_portal_sites[destination];
+  if (site) {
+    contact.dungeon_entrance = {
+      dungeon_type_id: site.dungeon_type_id,
+      return_position: [...site.return_position],
+    };
+  }
+  const dungeon = state.dungeon;
+  if (dungeon && destination === dungeon.return_world_id && dungeon.return_position) {
+    contact.arrival_position = [...dungeon.return_position];
+  }
+  return contact;
 }
 
 /**
@@ -35,7 +79,8 @@ export interface IPortalContact {
 const PORTAL_CONTACT_SAMPLE_HEIGHT_FRACTIONS = [0.25, 0.75] as const;
 
 /**
- * Every living player currently overlapping a PORTAL block that names a
+ * Every living player currently overlapping a portal block (a PORTAL, or a
+ * dungeon rift — see `PORTAL_BLOCK_TYPES`) that names a
  * destination other than the world they are already in. Portals without a
  * destination are inert, and a portal that (somehow) points at its own world
  * is ignored rather than bouncing the player in place.
@@ -61,11 +106,11 @@ export function detectPortalContacts(
       const block = getWorldBlock(state.blocks, cell);
       if (
         block &&
-        block.block_type === "PORTAL" &&
+        isPortalBlockType(block.block_type) &&
         block.portal_destination &&
         block.portal_destination !== state.world
       ) {
-        contacts.push({ uid, destination_world_id: block.portal_destination });
+        contacts.push(describePortalContact(state, uid, block.portal_destination));
         break;
       }
     }

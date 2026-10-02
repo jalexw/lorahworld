@@ -3,6 +3,7 @@ import {
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  type DungeonPortalsSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
@@ -16,6 +17,7 @@ import {
 } from "@/Atmosphere/AtmosphereType";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
+import type { WorldDungeon } from "@/Dungeons/DungeonState";
 
 /**
  * The per-world settings a fresh game state starts from (the world's `worlds`
@@ -27,6 +29,19 @@ export interface IDefaultGameStateWorldSettings {
   mob_despawning?: MobDespawningSetting;
   /** What a killed player's pockets do; defaults to keeping everything. */
   inventory_on_death?: InventoryOnDeathSetting;
+  /**
+   * Whether rifts to dungeons open near the players. Defaults to disabled
+   * here — unlike a new world on the server, which takes the configured
+   * default — so a test that does not ask for rifts never has one tear
+   * open beside its player. A dungeon world is always disabled.
+   */
+  dungeon_portals?: DungeonPortalsSetting;
+  /**
+   * What makes the world a dungeon (its `world_dungeons` row on the
+   * server): which dungeon, its way out and its saved progress. Unset for
+   * every ordinary world.
+   */
+  dungeon?: WorldDungeon;
   ground_friction?: number;
   air_friction?: number;
   atmosphere?: AtmosphereTypeId;
@@ -85,6 +100,19 @@ export function createDefaultGameState(
       settings.mob_despawning ?? DEFAULT_MOB_DESPAWNING_SETTING,
     inventory_on_death:
       settings.inventory_on_death ?? DEFAULT_INVENTORY_ON_DEATH_SETTING,
+    // No rifts open inside a dungeon, whatever its row says
+    dungeon_portals: settings.dungeon
+      ? "disabled"
+      : (settings.dungeon_portals ?? "disabled"),
+    dungeon_portal_sites: {},
+    ...(settings.dungeon
+      ? {
+          dungeon: {
+            ...structuredClone(settings.dungeon),
+            posted_spawn_ids: [],
+          },
+        }
+      : {}),
     ground_friction:
       settings.ground_friction ??
       DEFAULT_WORLD_MOVEMENT_FRICTION.ground_friction,

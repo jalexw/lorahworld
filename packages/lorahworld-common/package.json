@@ -181,6 +181,16 @@
       "import": "./dist/Structures/*.js",
       "require": "./dist/Structures/*.js"
     },
+    "./Dungeons": {
+      "types": "./dist/Dungeons/index.d.ts",
+      "import": "./dist/Dungeons/index.js",
+      "require": "./dist/Dungeons/index.js"
+    },
+    "./Dungeons/*": {
+      "types": "./dist/Dungeons/*.d.ts",
+      "import": "./dist/Dungeons/*.js",
+      "require": "./dist/Dungeons/*.js"
+    },
     "./TestWorlds": {
       "types": "./dist/TestWorlds/index.d.ts",
       "import": "./dist/TestWorlds/index.js",

@@ -249,10 +249,25 @@ export default function processInputs({
         state.applySetInventoryOnDeath(input);
         continue;
 
+      // Admin whole-world command: switch whether rifts to dungeons open
+      // (the row is already written); disabling closes the open ones
+      case "setDungeonPortals":
+        state.applySetDungeonPortals(input);
+        continue;
+
+      // The server closing the rift to a dungeon that is gone
+      case "closeDungeonPortal":
+        state.applyCloseDungeonPortal(input);
+        continue;
+
       // Admin per-player commands: resolved against the pre-simulation state
       // like the actions above, each answered with exactly one result
       case "healPlayer":
         state.applyHealPlayer(input);
+        continue;
+
+      case "openDungeonPortal":
+        state.applyOpenDungeonPortal(input);
         continue;
 
       case "giveItem":

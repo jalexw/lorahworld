@@ -10,6 +10,10 @@ import {
   BLOCK_SIZE,
 } from "./Block";
 import {
+  DUNGEON_BLOCK_TYPES,
+} from "./dungeon-block-types";
+import { isBlockTypeUnbreakable, isPortalBlockType } from "./BlockType";
+import {
   blocksInChunk,
   createEmptyWorldBlockData,
   createWorldBlockDataSchema,
@@ -251,5 +255,28 @@ describe("raycastWorldTarget", () => {
     // The ray exits the block it started in without re-entering it; the next
     // cells are empty, so nothing is hit.
     expect(hit).toBeNull();
+  });
+});
+
+describe("dungeon blocks", () => {
+  const schema = createWorldBlockDefinitionSchema(z);
+
+  it("lets a dungeon rift carry a destination like a portal, and nothing else of the dungeon's", () => {
+    const rift = createWorldBlock("DUNGEON_PORTAL", [0, 0, 0], { portal_destination: "dungeon-a" });
+    expect(schema.safeParse(rift).success).toBe(true);
+    expect(() => createWorldBlock("DUNGEON_WALL", [0, 0, 0], { portal_destination: "x" })).toThrow();
+    expect(
+      schema.safeParse({ type: "block", block_type: "DUNGEON_GATE", position: [0, 0, 0], portal_destination: "x" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("are unbreakable, and only the rift is a portal", () => {
+    for (const block_type of DUNGEON_BLOCK_TYPES) {
+      expect(isBlockTypeUnbreakable(block_type)).toBe(true);
+      expect(isPortalBlockType(block_type)).toBe(block_type === "DUNGEON_PORTAL");
+    }
+    expect(isBlockTypeUnbreakable("STONE")).toBe(false);
+    expect(isPortalBlockType("PORTAL")).toBe(true);
   });
 });

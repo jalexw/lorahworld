@@ -33,7 +33,10 @@ import {
   removeWorldBlock,
   setWorldBlock,
 } from "@/Blocks/WorldBlockData";
-import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import {
+  getBlockTypeDefinition,
+  isBlockTypeUnbreakable,
+} from "@/Blocks/BlockType";
 import { doesBlockCellOverlapPlayerBody } from "@/Blocks/block-body-overlap";
 import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
 import { isSurfaceTerrainDefinition } from "@/Terrain";
@@ -280,8 +283,9 @@ function abandonBlockBreaking(opts: IBlockEditSimulationOpts, uid: string): void
  * has been mined for the block's break time with whatever is in the named
  * hotbar slot. A player breaks one block at a time: starting another
  * abandons the current one, as does an ineffective start (out of reach,
- * empty cell). The optimistic client draws its cracks from the same break
- * time, so the server never needs to announce progress, only the start.
+ * empty cell, an unbreakable block). The optimistic client draws its
+ * cracks from the same break time, so the server never needs to announce
+ * progress, only the start.
  */
 export function resolveStartBreakingBlock(
   opts: IBlockEditSimulationOpts,
@@ -306,6 +310,9 @@ export function resolveStartBreakingBlock(
   const block = getWorldBlock(state.blocks, cell);
   if (!block) {
     return; // nothing there to break
+  }
+  if (isBlockTypeUnbreakable(block.block_type)) {
+    return; // a dungeon's walls, a rift: nothing breaks them
   }
   const held: ItemTypeId | null = heldItemTypeInSlot(
     state,

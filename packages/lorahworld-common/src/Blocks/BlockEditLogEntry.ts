@@ -8,18 +8,29 @@ import type { WorldBlockDefinition, BlockCellPosition } from "./Block";
  * blockBreakingStarted / blockBreakingStopped socket events (stamping world
  * id and timestamp), and the placements, breaks and updates — the entries
  * that change the world — are forwarded by the world worker to the main
- * thread for database persistence.
+ * thread for database persistence (except the ephemeral ones a world puts up
+ * and takes down itself).
  */
 export type TBlockPlacedLogEntry = {
   kind: "blockPlaced";
   block: WorldBlockDefinition;
-  by_uid: string;
+  /** The placing player, or null when the world itself did it (a rift opening). */
+  by_uid: string | null;
+  /**
+   * Set when the block is not to be persisted: the world put it there for
+   * as long as its world runs (a dungeon rift's arch — see `@/Dungeons`), so
+   * a restarted world never finds it standing. Broadcast like any other.
+   */
+  ephemeral?: true;
 };
 
 export type TBlockBrokenLogEntry = {
   kind: "blockBroken";
   position: BlockCellPosition;
-  by_uid: string;
+  /** The breaking player, or null when the world itself did it (a rift closing). */
+  by_uid: string | null;
+  /** Set when the block removed was an ephemeral one (never persisted). */
+  ephemeral?: true;
 };
 
 /**
@@ -64,7 +75,10 @@ export type TBlockEditLogEntry =
   | TBlockBreakingStartedLogEntry
   | TBlockBreakingStoppedLogEntry;
 
-/** The entries that changed the block grid and therefore get persisted. */
+/**
+ * The entries that change the block grid — persisted, unless marked
+ * `ephemeral`.
+ */
 export type TPersistedBlockEdit =
   | TBlockPlacedLogEntry
   | TBlockBrokenLogEntry
@@ -73,9 +87,8 @@ export type TPersistedBlockEdit =
 export function isPersistedBlockEdit(
   entry: TBlockEditLogEntry,
 ): entry is TPersistedBlockEdit {
-  return (
-    entry.kind === "blockPlaced" ||
-    entry.kind === "blockBroken" ||
-    entry.kind === "blockUpdated"
-  );
+  if (entry.kind === "blockPlaced" || entry.kind === "blockBroken") {
+    return entry.ephemeral !== true;
+  }
+  return entry.kind === "blockUpdated";
 }

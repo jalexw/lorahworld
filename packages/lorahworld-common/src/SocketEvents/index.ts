@@ -62,6 +62,8 @@ export { createAnnounceChatMessageEventSchema } from './AnnounceChatMessageEvent
 export type { AnnounceChatMessageEvent } from './AnnounceChatMessageEvent';
 export { createAnnounceServerMessageEventSchema } from './AnnounceServerMessageEvent';
 export type { AnnounceServerMessageEvent } from './AnnounceServerMessageEvent';
+export { createAnnounceDungeonStatusEventSchema } from './AnnounceDungeonStatusEvent';
+export type { AnnounceDungeonStatusEvent } from './AnnounceDungeonStatusEvent';
 export {
   createSendServerAnnouncementRequestSchema,
   createSendServerAnnouncementResponseSchema,
@@ -86,6 +88,8 @@ export { createSetMobSpawningRequestSchema, createSetMobSpawningResponseSchema }
 export type { SetMobSpawningRequest, SetMobSpawningResponse } from './SetMobSpawningRequest';
 export { createSetInventoryOnDeathRequestSchema, createSetInventoryOnDeathResponseSchema } from './SetInventoryOnDeathRequest';
 export type { SetInventoryOnDeathRequest, SetInventoryOnDeathResponse } from './SetInventoryOnDeathRequest';
+export { createSetDungeonPortalsRequestSchema, createSetDungeonPortalsResponseSchema } from './SetDungeonPortalsRequest';
+export type { SetDungeonPortalsRequest, SetDungeonPortalsResponse } from './SetDungeonPortalsRequest';
 
 export { createWorldOverviewSchema, createQueryWorldsResponseSchema } from './QueryWorldsRequest';
 export type { WorldOverview, QueryWorldsResponse } from './QueryWorldsRequest';
@@ -133,6 +137,14 @@ export {
   createGrantGodModeResponseSchema,
 } from './GrantGodModeRequest';
 export type { GrantGodModeRequest, GrantGodModeResponse } from './GrantGodModeRequest';
+export {
+  createOpenDungeonPortalRequestSchema,
+  createOpenDungeonPortalResponseSchema,
+} from './OpenDungeonPortalRequest';
+export type {
+  OpenDungeonPortalRequest,
+  OpenDungeonPortalResponse,
+} from './OpenDungeonPortalRequest';
 
 export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
 export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';

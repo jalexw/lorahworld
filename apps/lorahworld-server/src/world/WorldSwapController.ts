@@ -19,6 +19,13 @@
 // The controller also gates portal placement (`canPlacePortal`): a portal
 // must point at an existing world other than the one it is placed in, so a
 // freshly placed portal always works at placement time.
+//
+// Rifts to dungeons are the one kind of portal whose world may not exist
+// yet: the first step through one has the dungeon world created (by the
+// DungeonController, from the dungeon type the rift's contact carries) and
+// then swaps the player into it. A dungeon's exit rift names where in the
+// overworld to arrive — in front of the rift they went in by — and that
+// rides on the pending swap into their next join.
 
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
@@ -30,6 +37,8 @@ import type {
   IPortalWorldSwapRequest,
   WorldManager,
 } from "@/world/WorldManager";
+import type { IDungeonController } from "@/dungeons/DungeonController";
+import { getDungeonTypeDefinition } from "@lorahworld/common/Dungeons";
 
 /**
  * How long after acting on (or refusing) a player's portal contact further
@@ -86,6 +95,12 @@ export interface IWorldSwapControllerOpts {
   worlds: WorldManager;
   getWorld: TGetWorldDefinition;
   logger: ILogger;
+  /**
+   * Creates a dungeon world on the first step through its rift. Without it
+   * a rift to a dungeon that does not exist yet is dead, like any portal
+   * to a missing world.
+   */
+  dungeons?: IDungeonController;
 }
 
 export class WorldSwapController implements IWorldSwapController {
@@ -186,9 +201,17 @@ export class WorldSwapController implements IWorldSwapController {
   private async resolvePortalContact(
     contact: IPortalWorldSwapRequest,
   ): Promise<void> {
-    const destination: WorldDefinition | null = await this.opts.getWorld(
+    let destination: WorldDefinition | null = await this.opts.getWorld(
       contact.destination_world_id,
     );
+    if (!destination && contact.dungeon_entrance && this.opts.dungeons) {
+      // The first step through a rift: the dungeon comes into being
+      destination = await this.opts.dungeons.ensureDungeonWorld({
+        dungeon_world_id: contact.destination_world_id,
+        from_world_id: contact.from_world_id,
+        entrance: contact.dungeon_entrance,
+      });
+    }
     if (!destination) {
       // The portal outlived its world (an admin deleted it): it goes dead
       // rather than resurrecting the world.
@@ -201,9 +224,25 @@ export class WorldSwapController implements IWorldSwapController {
       uid: contact.uid,
       from_world_id: contact.from_world_id,
       to_world_id: destination.id,
-      reason: `You stepped through a portal to world '${destination.id}'.`,
+      reason: describePortalSwap(contact, destination),
+      ...(contact.arrival_position ? { arrival_position: contact.arrival_position } : {}),
     });
   }
+}
+
+/** What a player is told as a portal carries them off. */
+function describePortalSwap(
+  contact: IPortalWorldSwapRequest,
+  destination: WorldDefinition,
+): string {
+  if (contact.dungeon_entrance) {
+    const name: string = getDungeonTypeDefinition(contact.dungeon_entrance.dungeon_type_id).display_name;
+    return `You stepped through a rift into ${name}.`;
+  }
+  if (contact.arrival_position) {
+    return `You stepped back out through the rift to world '${destination.id}'.`;
+  }
+  return `You stepped through a portal to world '${destination.id}'.`;
 }
 
 export default WorldSwapController;

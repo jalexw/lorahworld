@@ -3,6 +3,7 @@ import {
   BookOpen,
   CloudRain,
   Crosshair,
+  DoorOpen,
   Flame,
   Mountain,
   Palette,
@@ -85,6 +86,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "The goblin camps and wizard totems scattered across the world, who guards them, and where they stand.",
     icon: Flame,
+  },
+  {
+    href: "/docs/dungeons",
+    label: "Dungeons",
+    description:
+      "The rifts that tear open in the overworld, the monster-filled dungeons behind them, and how to fight your way back out.",
+    icon: DoorOpen,
   },
   {
     href: "/docs/terrain-generators",

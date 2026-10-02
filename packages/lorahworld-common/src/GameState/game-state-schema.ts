@@ -7,6 +7,7 @@ import {
   createMobSpawningSettingSchema,
   createMobDespawningSettingSchema,
   createInventoryOnDeathSettingSchema,
+  createDungeonPortalsSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -25,6 +26,10 @@ import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
 import { createStructureSiteStateSchema } from "@/Structures/StructureSiteState";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
+import {
+  createDungeonPortalSiteSchema,
+  createDungeonStateSchema,
+} from "@/Dungeons/DungeonState";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -92,6 +97,17 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // the world's inventory-on-death rule: what a killed player's pockets
       // do (kept, all spilled where they fell, or only the gear kept)
       inventory_on_death: createInventoryOnDeathSettingSchema(z),
+      // whether rifts to dungeons open near the players now and then (see
+      // @/Dungeons); always 'disabled' in a dungeon world itself
+      dungeon_portals: createDungeonPortalsSettingSchema(z),
+      // dungeon world id => a rift standing open in this world, leading there
+      // (in memory only, like the rift's blocks: a restart closes them all)
+      dungeon_portal_sites: z.record(createWorldIdSchema(z), createDungeonPortalSiteSchema(z)),
+      // server tick at which the world next considers opening a rift
+      next_dungeon_portal_check_tick: validServerTickSchema.optional(),
+      // set only in a dungeon world: which dungeon it is, where its exit rift
+      // leads and how far it has been cleared (see @/Dungeons)
+      dungeon: createDungeonStateSchema(z).optional(),
       // the world's movement friction (per second, see MovementFriction.ts):
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),
@@ -147,6 +163,8 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mob_spawning: true,
       mob_despawning: true,
       inventory_on_death: true,
+      dungeon_portals: true,
+      dungeon_portal_sites: true,
       ground_friction: true,
       air_friction: true,
       atmosphere: true,

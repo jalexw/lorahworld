@@ -13,6 +13,7 @@ import type { ISetupGameLoopEventListeners } from "@/game-loop";
 import LorahworldServerGameStateBuilder, {
   snapshotAllPlayerStates,
   type ILorahworldServerGameState,
+  type TDungeonLogEntry,
 } from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import LOGGER from "@/utils/logger";
@@ -24,10 +25,16 @@ import type {
   IWorldSetWeatherMessage,
   IWorldSetMobSpawningMessage,
   IWorldSetInventoryOnDeathMessage,
+  IWorldSetDungeonPortalsMessage,
+  IWorldCloseDungeonPortalMessage,
   TMainToWorkerMessage,
   TWorldInputMessage,
 } from "./world-messages";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type {
+  DungeonTypeId,
+  WorldDungeonProgress,
+} from "@lorahworld/common/Dungeons";
 import { isKnownTerrainGeneratorId } from "@lorahworld/common/ChunkTerrainGenerator";
 
 // Captured from GameLoop's setupListeners callback when the loop is built.
@@ -140,6 +147,9 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
         contacts: due,
       });
     },
+    onDungeonLog: (entries: readonly TDungeonLogEntry[]): void => {
+      postDungeonLog(world_id, entries, debug);
+    },
     onAdminPlayerCommandResults: (results): void => {
       if (debug) {
         LOGGER.verbose(
@@ -152,6 +162,47 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
       });
     },
   };
+}
+
+/**
+ * Hand the main thread what it needs from a tick's dungeon log: the
+ * dungeon's latest progress (to persist) and the rifts that opened or
+ * closed here (to know which dungeons can still be reached).
+ */
+function postDungeonLog(
+  world_id: WorldId,
+  entries: readonly TDungeonLogEntry[],
+  debug: boolean,
+): void {
+  let progress: WorldDungeonProgress | null = null;
+  const opened: { dungeon_world_id: WorldId; dungeon_type_id: DungeonTypeId }[] = [];
+  const closed: WorldId[] = [];
+  for (const entry of entries) {
+    switch (entry.kind) {
+      case "dungeonProgress":
+        progress = entry.progress;
+        continue;
+      case "dungeonPortalOpened":
+        opened.push({ dungeon_world_id: entry.dungeon_world_id, dungeon_type_id: entry.dungeon_type_id });
+        continue;
+      case "dungeonPortalClosed":
+        closed.push(entry.dungeon_world_id);
+        continue;
+      case "worldMessage":
+        continue;
+    }
+  }
+  if (progress) {
+    if (debug) {
+      LOGGER.verbose(
+        `[${world_id}] Dungeon progress: ${progress.slain_spawn_ids.length} slain${progress.cleared ? ", cleared" : ""}; requesting persistence...`,
+      );
+    }
+    postMessage({ type: "persistDungeonProgress", progress });
+  }
+  if (opened.length > 0 || closed.length > 0) {
+    postMessage({ type: "dungeonPortals", opened, closed });
+  }
 }
 
 // (player uid => destination) => when that pairing was last reported. Lives
@@ -201,6 +252,12 @@ function handleInit(msg: IWorldInitMessage): void {
         );
         postMessage({ type: "persistPlayerStates", snapshots });
       }
+      // Rifts live only as long as their world runs: every one still open
+      // closes with it
+      const closed: WorldId[] = Object.keys(state.dungeon_portal_sites);
+      if (closed.length > 0) {
+        postMessage({ type: "dungeonPortals", opened: [], closed });
+      }
       postMessage({ type: "stopped" });
     },
   });
@@ -219,6 +276,8 @@ function handleInit(msg: IWorldInitMessage): void {
         air_friction: msg.movement_friction?.air_friction,
         atmosphere: msg.atmosphere,
         inventory_on_death: msg.inventory_on_death,
+        dungeon_portals: msg.dungeon_portals,
+        ...(msg.dungeon ? { dungeon: msg.dungeon } : {}),
         ...(msg.terrain_generator && isKnownTerrainGeneratorId(msg.terrain_generator)
           ? { terrain_generator: msg.terrain_generator }
           : {}),
@@ -352,6 +411,26 @@ function handleSetInventoryOnDeath(msg: IWorldSetInventoryOnDeathMessage): void 
   gameLoop.setInventoryOnDeath(msg.inventory_on_death);
 }
 
+function handleSetDungeonPortals(msg: IWorldSetDungeonPortalsMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn(
+      "World worker received a setDungeonPortals before init; dropping it.",
+    );
+    return;
+  }
+  gameLoop.setDungeonPortals(msg.dungeon_portals);
+}
+
+function handleCloseDungeonPortal(msg: IWorldCloseDungeonPortalMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn(
+      "World worker received a closeDungeonPortal before init; dropping it.",
+    );
+    return;
+  }
+  gameLoop.closeDungeonPortal(msg.dungeon_world_id);
+}
+
 function handleShutdown(): void {
   if (gameLoop) {
     // The loop bails before its next tick and fires onStopped(), which posts
@@ -382,6 +461,12 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "setInventoryOnDeath":
       handleSetInventoryOnDeath(msg);
+      return;
+    case "setDungeonPortals":
+      handleSetDungeonPortals(msg);
+      return;
+    case "closeDungeonPortal":
+      handleCloseDungeonPortal(msg);
       return;
     case "shutdown":
       handleShutdown();

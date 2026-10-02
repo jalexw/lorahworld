@@ -33,6 +33,7 @@ import type {
   SetItemAbilityRequest,
 } from "@lorahworld/common/SocketEvents";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
   WorldId,
@@ -309,6 +310,23 @@ export class GameLoop implements IGameLoop {
    */
   public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
     this.actionInputQueue.push({ type: "setInventoryOnDeath", inventory_on_death });
+  }
+
+  /**
+   * Switch whether rifts to dungeons open in the world (an admin's
+   * `setDungeonPortals`): queued as a discrete action so it applies in
+   * game-loop order on the next tick (disabling closes the open rifts).
+   */
+  public setDungeonPortals(dungeon_portals: DungeonPortalsSetting): void {
+    this.actionInputQueue.push({ type: "setDungeonPortals", dungeon_portals });
+  }
+
+  /**
+   * Close the rift to a dungeon world that is gone (the main thread deleted
+   * it): queued as a discrete action like the admin world commands.
+   */
+  public closeDungeonPortal(dungeon_world_id: WorldId): void {
+    this.actionInputQueue.push({ type: "closeDungeonPortal", dungeon_world_id });
   }
 
   /**

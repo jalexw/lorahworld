@@ -126,6 +126,14 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
             : "Resources spill out on death; weapons, tools and spell foci stay",
     },
     {
+      label: "Dungeon rifts",
+      value: world.dungeon_portals === "enabled" ? "Open" : "Never",
+      hint:
+        world.dungeon_portals === "enabled"
+          ? "Rifts to dungeons tear open near players now and then"
+          : "No rift ever opens, so nothing appears in the fixture's laid-out scene",
+    },
+    {
       label: "Movement friction",
       value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
       hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",

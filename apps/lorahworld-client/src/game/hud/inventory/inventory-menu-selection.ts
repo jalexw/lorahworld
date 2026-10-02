@@ -1,10 +1,10 @@
 import type { IInventoryItem } from "@lorahworld/common/Inventory";
 
 /**
- * The inventory menu organizes slots Minecraft-style with clicks rather than
- * drag and drop: click a stack to pick it up, click a slot to put it down
- * (moving into an empty slot, merging onto a matching stack, or swapping
- * with anything else). Pure so it can be unit tested without React.
+ * Click-to-move in the inventory menu, Minecraft-style (beside drag and
+ * drop, `inventory-drag.ts`): click a stack to pick it up, click a slot to
+ * put it down (moving into an empty slot, merging onto a matching stack, or
+ * swapping with anything else). Pure so it can be unit tested without React.
  */
 export interface IInventoryMenuSelectionResult {
   /** The slot now held "in hand" by the cursor, if any. */

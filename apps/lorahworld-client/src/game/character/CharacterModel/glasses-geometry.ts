@@ -8,12 +8,6 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import {
-  EYE_FRONT_Z,
-  EYE_SOCKET_X,
-  EYE_SOCKET_Y,
-  EYE_SOCKET_Z,
-} from "./eye-layout";
 
 /**
  * A pair of glasses laid out around the eyes, in head space (see
@@ -26,6 +20,9 @@ export interface GlassesLayout {
   readonly lensRadius: number;
   /** Depth of the lens plane: just in front of the eyeballs. */
   readonly lensZ: number;
+  /** The right eye socket's centre (the left mirrors it). */
+  readonly socketX: number;
+  readonly socketY: number;
 }
 
 export interface GlassesLayoutInput {
@@ -33,6 +30,11 @@ export interface GlassesLayoutInput {
   readonly eyeSize: number;
   /** The eye style's size-1 `extent` (see the eye style registry). */
   readonly eyeExtent: number;
+  /** Where the face's layout put the right eye's socket. */
+  readonly socketX: number;
+  readonly socketY: number;
+  /** The furthest forward any part of the eyes reaches. */
+  readonly eyeFrontZ: number;
 }
 
 /** Ring tube radius: the thickness of the frame's wire. */
@@ -42,23 +44,29 @@ const LENS_CLEARANCE: number = 0.04;
 /** How much wider than the eye a lens ring is, so the ring clears the eye. */
 const LENS_MARGIN: number = 0.05;
 /**
- * The biggest lens ring that still leaves a bridge between the two: the
- * sockets are `2 * EYE_SOCKET_X` apart, so beyond this radius the rings
- * would cross the centre line. Oversized eyes simply overflow their lenses.
+ * How much of the gap between the eyes the bridge always keeps: a lens
+ * ring is never so big that it would cross the centre line (the sockets
+ * are `2 * socketX` apart). Oversized eyes simply overflow their lenses.
  */
-export const MAX_LENS_RADIUS: number = EYE_SOCKET_X - 0.03;
-/** The temples end here: just outside the head sphere, level with the eyes. */
-const TEMPLE_END = new Vector3(0.71, EYE_SOCKET_Y, -0.05);
+export const LENS_BRIDGE_GAP: number = 0.03;
+/** The temples end here: just outside the head sphere, beside the eyes. */
+const TEMPLE_END_X: number = 0.71;
+const TEMPLE_END_Z: number = -0.05;
 
 const UP = new Vector3(0, 1, 0);
 
 export function getGlassesLayout({
   eyeSize,
   eyeExtent,
+  socketX,
+  socketY,
+  eyeFrontZ,
 }: GlassesLayoutInput): GlassesLayout {
   return {
-    lensRadius: Math.min(MAX_LENS_RADIUS, eyeExtent * eyeSize + LENS_MARGIN),
-    lensZ: EYE_SOCKET_Z + EYE_FRONT_Z * eyeSize + LENS_CLEARANCE,
+    lensRadius: Math.min(socketX - LENS_BRIDGE_GAP, eyeExtent * eyeSize + LENS_MARGIN),
+    lensZ: eyeFrontZ + LENS_CLEARANCE,
+    socketX,
+    socketY,
   };
 }
 
@@ -78,30 +86,26 @@ function createRod(start: Vector3, end: Vector3, radius: number): BufferGeometry
 
 /** The frames: rings, bridge and temples, merged into one geometry. */
 export function createGlassesFrameGeometry(layout: GlassesLayout): BufferGeometry {
-  const { lensRadius, lensZ } = layout;
+  const { lensRadius, lensZ, socketX: eyeSocketX, socketY: eyeSocketY } = layout;
   const parts: BufferGeometry[] = [];
 
   for (const side of [-1, 1] as const) {
-    const socketX: number = side * EYE_SOCKET_X;
+    const socketX: number = side * eyeSocketX;
 
     parts.push(
       new TorusGeometry(lensRadius, GLASSES_FRAME_THICKNESS, 6, 24).translate(
         socketX,
-        EYE_SOCKET_Y,
+        eyeSocketY,
         lensZ,
       ),
     );
 
     const templeStart = new Vector3(
-      side * (EYE_SOCKET_X + lensRadius),
-      EYE_SOCKET_Y,
+      side * (eyeSocketX + lensRadius),
+      eyeSocketY,
       lensZ,
     );
-    const templeEnd = new Vector3(
-      side * TEMPLE_END.x,
-      TEMPLE_END.y,
-      TEMPLE_END.z,
-    );
+    const templeEnd = new Vector3(side * TEMPLE_END_X, eyeSocketY, TEMPLE_END_Z);
     parts.push(createRod(templeStart, templeEnd, GLASSES_FRAME_THICKNESS));
   }
 
@@ -109,14 +113,14 @@ export function createGlassesFrameGeometry(layout: GlassesLayout): BufferGeometr
   // overlap into each ring so it never shows a seam).
   const bridgeLength: number = Math.max(
     GLASSES_FRAME_THICKNESS * 2,
-    2 * (EYE_SOCKET_X - lensRadius) + GLASSES_FRAME_THICKNESS * 2,
+    2 * (eyeSocketX - lensRadius) + GLASSES_FRAME_THICKNESS * 2,
   );
   parts.push(
     new BoxGeometry(
       bridgeLength,
       GLASSES_FRAME_THICKNESS * 2,
       GLASSES_FRAME_THICKNESS * 2,
-    ).translate(0, EYE_SOCKET_Y + lensRadius * 0.35, lensZ),
+    ).translate(0, eyeSocketY + lensRadius * 0.35, lensZ),
   );
 
   const merged: BufferGeometry | null = mergeGeometries(parts, false);
@@ -130,13 +134,9 @@ export function createGlassesFrameGeometry(layout: GlassesLayout): BufferGeometr
 
 /** The two lens discs, filling the rings, for a tinted see-through material. */
 export function createGlassesLensGeometry(layout: GlassesLayout): BufferGeometry {
-  const { lensRadius, lensZ } = layout;
+  const { lensRadius, lensZ, socketX, socketY } = layout;
   const parts: BufferGeometry[] = [-1, 1].map((side: number) =>
-    new CircleGeometry(lensRadius, 24).translate(
-      side * EYE_SOCKET_X,
-      EYE_SOCKET_Y,
-      lensZ,
-    ),
+    new CircleGeometry(lensRadius, 24).translate(side * socketX, socketY, lensZ),
   );
 
   const merged: BufferGeometry | null = mergeGeometries(parts, false);

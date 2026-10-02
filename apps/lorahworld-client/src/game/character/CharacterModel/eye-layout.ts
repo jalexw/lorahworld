@@ -1,7 +1,10 @@
 /**
- * Where the eyes sit on the head, in head-space units (the head is a sphere
- * of radius 0.7 centred at the origin of the animated `head` group; +z faces
- * forward).
+ * Where the eyes sit on the head, in head-space units (the cranium is a
+ * sphere of radius 0.7 centred at the origin of the animated `head` group;
+ * +z faces forward). These are the nominal sockets: each face's layout
+ * (`face/face-layout.ts`) spreads them by its eye distance and seats each
+ * eye against the sculpted face, flattened and set back into a socket so it
+ * never bulges out of the head.
  *
  * Every eye style is authored in "unit eye space": an eye of size 1, centred
  * at its socket, whose eyeball reaches {@link EYE_FRONT_Z} toward the viewer.
@@ -14,7 +17,7 @@
 export const EYE_SOCKET_X: number = 0.25;
 /** Height of the eye sockets above the head centre. */
 export const EYE_SOCKET_Y: number = 0.1;
-/** Depth of the eye sockets in front of the head centre. */
+/** Nominal depth of the eye sockets in front of the head centre (the real seat is per face). */
 export const EYE_SOCKET_Z: number = 0.6;
 
 /** Radius of a size-1 round eyeball. */

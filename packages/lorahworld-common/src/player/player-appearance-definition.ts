@@ -4,7 +4,19 @@ import validHairTypes, { type HairStyle } from "./valid-hair-styles";
 import validEyeTypes, { type EyeType } from "./valid-eye-styles";
 import validBodyTypes, { type BodyType } from "./valid-body-types";
 import { CHARACTER_HEIGHT_SCALE } from "./character-height";
-import { rigStyleIds, type RigStyleId } from "./rig/RigStyleId";
+import { migrateRigStyleId, type RigStyleId } from "./rig/RigStyleId";
+import {
+  CHEEKBONES_RANGE,
+  EYE_SPACING_RANGE,
+  NOSE_SIZE_RANGE,
+  SMILE_RANGE,
+  isChinStyle,
+  isMouthStyle,
+  isNoseStyle,
+  type ChinStyle,
+  type MouthStyle,
+  type NoseStyle,
+} from "./face-features";
 import CurrentCharacterAppearanceConfigVersion from "./CurrentCharacterAppearanceConfigVersion";
 
 export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
@@ -24,9 +36,18 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     return ((validBodyTypes satisfies readonly BodyType[] as readonly string[] ).includes(str))
   })
 
-  const validRigStyle = z.string().refine((str: string): str is RigStyleId => {
-    return ((rigStyleIds satisfies readonly RigStyleId[] as readonly string[] ).includes(str))
-  })
+  // A retired rig style (see `RETIRED_RIG_STYLE_IDS`) is accepted and
+  // rewritten to its replacement, so characters saved on it still load
+  const validRigStyle = z
+    .string()
+    .refine((str: string): boolean => migrateRigStyleId(str) !== undefined, {
+      message: "Unknown rig style!",
+    })
+    .transform((str: string): RigStyleId => migrateRigStyleId(str) ?? "classic")
+
+  const validMouthStyle = z.string().refine((str: string): str is MouthStyle => isMouthStyle(str))
+  const validNoseStyle = z.string().refine((str: string): str is NoseStyle => isNoseStyle(str))
+  const validChinStyle = z.string().refine((str: string): str is ChinStyle => isChinStyle(str))
 
   return z.object({
     version: z.number().finite().int().positive().default(CurrentCharacterAppearanceConfigVersion),
@@ -54,7 +75,15 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     shirtColor: hexColorSchema.optional(),
     pantsColor: hexColorSchema.optional(),
     shoeColor: hexColorSchema.optional(),
-    hasGlasses: z.boolean().optional()
+    hasGlasses: z.boolean().optional(),
+    // The face (see `face-features.ts`); absent = that feature's default
+    cheekbones: z.number().min(CHEEKBONES_RANGE.min).max(CHEEKBONES_RANGE.max).optional(),
+    eyeSpacing: z.number().min(EYE_SPACING_RANGE.min).max(EYE_SPACING_RANGE.max).optional(),
+    mouthStyle: validMouthStyle.optional(),
+    smile: z.number().min(SMILE_RANGE.min).max(SMILE_RANGE.max).optional(),
+    noseStyle: validNoseStyle.optional(),
+    noseSize: z.number().min(NOSE_SIZE_RANGE.min).max(NOSE_SIZE_RANGE.max).optional(),
+    chinStyle: validChinStyle.optional(),
   }).required({
     version: true
   }).strict()

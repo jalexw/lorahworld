@@ -3,6 +3,13 @@ import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
 import {
   BODY_SCALE_RANGE,
   CHARACTER_HEIGHT_RANGE,
+  CHEEKBONES_SLIDER,
+  CHIN_STYLE_OPTIONS,
+  EYE_SPACING_SLIDER,
+  MOUTH_STYLE_OPTIONS,
+  NOSE_SIZE_SLIDER,
+  NOSE_STYLE_OPTIONS,
+  SMILE_SLIDER,
   EYE_COLOR_PRESETS,
   EYE_SIZE_RANGE,
   HAIR_COLOR_PRESETS,
@@ -58,6 +65,13 @@ describe("character appearance presets", () => {
       expect(appearance.pantsColor).toBeDefined();
       expect(appearance.shoeColor).toBeDefined();
       expect(appearance.hasGlasses).toBeDefined();
+      expect(appearance.cheekbones).toBeDefined();
+      expect(appearance.eyeSpacing).toBeDefined();
+      expect(appearance.mouthStyle).toBeDefined();
+      expect(appearance.smile).toBeDefined();
+      expect(appearance.noseStyle).toBeDefined();
+      expect(appearance.noseSize).toBeDefined();
+      expect(appearance.chinStyle).toBeDefined();
     },
   );
 
@@ -81,16 +95,29 @@ describe("character appearance presets", () => {
         CHARACTER_HEIGHT_RANGE.min,
       );
       expect(appearance.height!).toBeLessThanOrEqual(CHARACTER_HEIGHT_RANGE.max);
+
+      expect(MOUTH_STYLE_OPTIONS).toContain(appearance.mouthStyle!);
+      expect(NOSE_STYLE_OPTIONS).toContain(appearance.noseStyle!);
+      expect(CHIN_STYLE_OPTIONS).toContain(appearance.chinStyle!);
+      for (const [value, slider] of [
+        [appearance.cheekbones!, CHEEKBONES_SLIDER],
+        [appearance.eyeSpacing!, EYE_SPACING_SLIDER],
+        [appearance.smile!, SMILE_SLIDER],
+        [appearance.noseSize!, NOSE_SIZE_SLIDER],
+      ] as const) {
+        expect(value).toBeGreaterThanOrEqual(slider.min);
+        expect(value).toBeLessThanOrEqual(slider.max);
+      }
     },
   );
 
-  test("Alex is a brown-eyed boy with a comb over and Lorah a blue-eyed girl with long hair", () => {
+  test("Alex is a brown-eyed boy with a comb over and Lorah a petite, blue-eyed girl with long hair", () => {
     const [alex, lorah] = CHARACTER_APPEARANCE_PRESETS;
     expect(alex?.appearance.bodyType).toBe("male");
     expect(alex?.appearance.hairStyle).toBe("combover");
     expect(alex?.appearance.eyeColor).toBe("#6b4423");
     expect(lorah?.appearance.bodyType).toBe("female");
-    expect(lorah?.appearance.rigStyle).toBe("chibi");
+    expect(lorah?.appearance.rigStyle).toBe("petite");
     expect(lorah?.appearance.hairStyle).toBe("long");
     expect(lorah?.appearance.eyeColor).toBe("#3b82f6");
   });

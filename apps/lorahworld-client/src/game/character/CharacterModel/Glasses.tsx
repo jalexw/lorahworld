@@ -6,6 +6,7 @@ import { DoubleSide, Group, Mesh, MeshStandardMaterial, type BufferGeometry } fr
 import type { EyeType } from "@lorahworld/common/player";
 import BodyParts from "./CharacterBodyPartEnum";
 import { getEyeStyle } from "./eye-style-registry";
+import type { FaceLayout } from "./face/face-layout";
 import {
   createGlassesFrameGeometry,
   createGlassesLensGeometry,
@@ -18,6 +19,8 @@ extend({ Group, Mesh, MeshStandardMaterial });
 export interface GlassesProps {
   eyeType: EyeType;
   eyeSize: number;
+  /** The face the glasses are fitted to (where its eyes sit). */
+  face: FaceLayout;
 }
 
 const FRAME_COLOR: string = "#1f2937";
@@ -26,17 +29,25 @@ const LENS_OPACITY: number = 0.28;
 
 /**
  * A pair of glasses fitted around the eyes: sized from the eye style and eye
- * size (see `glasses-geometry.ts`) so the lens rings sit just in front of
- * whatever eyes the character has. Rendered inside the head group like the
+ * size and hung where the face's layout seats the eyes (see
+ * `glasses-geometry.ts`), so the lens rings sit just in front of whatever
+ * eyes the character has. Rendered inside the head group like the
  * eyes and hair.
  *
  * The geometry depends on the appearance, so unlike the shared eye and hair
  * geometry it is built per character and disposed when it changes.
  */
-function Glasses({ eyeType, eyeSize }: GlassesProps): ReactElement {
+function Glasses({ eyeType, eyeSize, face }: GlassesProps): ReactElement {
   const layout: GlassesLayout = useMemo(
-    () => getGlassesLayout({ eyeSize, eyeExtent: getEyeStyle(eyeType).extent }),
-    [eyeSize, eyeType],
+    () =>
+      getGlassesLayout({
+        eyeSize,
+        eyeExtent: getEyeStyle(eyeType).extent,
+        socketX: face.eyeSocketX,
+        socketY: face.eyeSocketY,
+        eyeFrontZ: face.eyeFrontZ,
+      }),
+    [eyeSize, eyeType, face],
   );
 
   const frameGeometry: BufferGeometry = useMemo(

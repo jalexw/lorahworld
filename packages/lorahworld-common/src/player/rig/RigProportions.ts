@@ -64,15 +64,27 @@ export interface RigProportions {
     readonly eyeHeightAboveCenter: number;
   };
 
+  readonly neck: {
+    /** The neck's radius where it meets the torso, per body type. */
+    readonly radius: Record<BodyType, number>;
+  };
+
   readonly torso: {
-    /** Section radii of the stacked torso, per body type. */
-    readonly radii: Record<
+    /**
+     * The torso's silhouette per body type: half-widths of its cross
+     * sections at the hips, the waist and the chest, how deep it is front
+     * to back as a share of its width, and how far a bust stands forward
+     * (0 for none). The client lofts a smooth body through them (see
+     * `Torso`), with the shoulders sloping down from the neck.
+     */
+    readonly profile: Record<
       BodyType,
       {
-        readonly pelvis: number;
-        readonly waistBottom: number;
-        readonly waistTop: number;
-        readonly chestTop: number;
+        readonly hips: number;
+        readonly waist: number;
+        readonly chest: number;
+        readonly depth: number;
+        readonly bust: number;
       }
     >;
   };
@@ -89,7 +101,9 @@ export interface RigProportions {
   readonly legs: {
     readonly hipSphereRadius: number;
     readonly kneeSphereRadius: number;
+    /** The thigh's radius at the hip and above the knee. */
     readonly thigh: ILimbSegmentRadii;
+    /** The shin's radius below the knee and at the ankle (the calf swells between). */
     readonly shin: ILimbSegmentRadii;
     /** The shoe box's footprint. */
     readonly shoeLength: number;

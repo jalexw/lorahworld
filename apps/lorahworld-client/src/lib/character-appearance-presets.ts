@@ -39,18 +39,25 @@ const alex: CharacterAppearancePreset = {
     pantsColor: "#1f2937",
     shoeColor: "#8b4513",
     hasGlasses: false,
+    cheekbones: 0.4,
+    eyeSpacing: 1,
+    mouthStyle: "grin",
+    smile: 0.4,
+    noseStyle: "button",
+    noseSize: 1,
+    chinStyle: "square",
   },
 };
 
 const lorah: CharacterAppearancePreset = {
   id: "lorah",
   name: "Lorah",
-  description: "A blue-eyed girl with long blonde hair, on the chibi build.",
+  description: "A blue-eyed girl with long blonde hair, on the petite build.",
   appearance: {
     version: DefaultCharacterAppearance.version,
     skinColor: "#fdbcb4",
     bodyType: "female",
-    rigStyle: "chibi",
+    rigStyle: "petite",
     bodyScale: 1,
     headScale: 1,
     height: 0.95,
@@ -63,6 +70,13 @@ const lorah: CharacterAppearancePreset = {
     pantsColor: "#3b82f6",
     shoeColor: "#ffffff",
     hasGlasses: false,
+    cheekbones: 0.2,
+    eyeSpacing: 1.05,
+    mouthStyle: "lips",
+    smile: 0.5,
+    noseStyle: "button",
+    noseSize: 0.9,
+    chinStyle: "pointed",
   },
 };
 

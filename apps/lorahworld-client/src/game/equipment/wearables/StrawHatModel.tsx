@@ -11,6 +11,7 @@ import {
   STRAW_HAT_CROWN_BASE_Y,
   STRAW_HAT_CROWN_HEIGHT,
   STRAW_HAT_CROWN_RADIUS,
+  STRAW_HAT_CROWN_TOP_SCALE,
 } from "./straw-hat-geometry";
 
 extend({ CylinderGeometry, Mesh, MeshStandardMaterial, TorusGeometry });
@@ -32,7 +33,12 @@ export default function StrawHatModel({ color }: WearableModelProps): ReactEleme
       </mesh>
       <mesh position={[0, STRAW_HAT_CROWN_BASE_Y + STRAW_HAT_CROWN_HEIGHT / 2, 0]}>
         <cylinderGeometry
-          args={[STRAW_HAT_CROWN_RADIUS * 0.85, STRAW_HAT_CROWN_RADIUS, STRAW_HAT_CROWN_HEIGHT, 16]}
+          args={[
+            STRAW_HAT_CROWN_RADIUS * STRAW_HAT_CROWN_TOP_SCALE,
+            STRAW_HAT_CROWN_RADIUS,
+            STRAW_HAT_CROWN_HEIGHT,
+            16,
+          ]}
         />
         <meshStandardMaterial color={color} roughness={0.95} />
       </mesh>

@@ -1,5 +1,14 @@
 import CurrentCharacterAppearanceConfigVersion from "./CurrentCharacterAppearanceConfigVersion";
 import type { PlayerAppearanceDefinition } from "./player-appearance-definition";
+import {
+  CHEEKBONES_RANGE,
+  DEFAULT_CHIN_STYLE,
+  DEFAULT_MOUTH_STYLE,
+  DEFAULT_NOSE_STYLE,
+  EYE_SPACING_RANGE,
+  NOSE_SIZE_RANGE,
+  SMILE_RANGE,
+} from "./face-features";
 
 export const DefaultCharacterAppearance = {
   version: CurrentCharacterAppearanceConfigVersion,
@@ -16,6 +25,13 @@ export const DefaultCharacterAppearance = {
   shirtColor: "#ef4444",
   pantsColor: "#3b82f6",
   shoeColor: "#1f2937",
+  cheekbones: CHEEKBONES_RANGE.default,
+  eyeSpacing: EYE_SPACING_RANGE.default,
+  mouthStyle: DEFAULT_MOUTH_STYLE,
+  smile: SMILE_RANGE.default,
+  noseStyle: DEFAULT_NOSE_STYLE,
+  noseSize: NOSE_SIZE_RANGE.default,
+  chinStyle: DEFAULT_CHIN_STYLE,
 } as const satisfies PlayerAppearanceDefinition;
 
 export default DefaultCharacterAppearance;

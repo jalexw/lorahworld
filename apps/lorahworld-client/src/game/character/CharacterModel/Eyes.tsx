@@ -11,15 +11,20 @@ import {
   getEyeStyle,
   type EyeStyleDefinition,
 } from "./eye-style-registry";
-import { EYE_SOCKET_X, EYE_SOCKET_Y, EYE_SOCKET_Z } from "./eye-layout";
+import type { EyePlacement } from "./face/face-layout";
 
 extend({ Group, Mesh, MeshStandardMaterial });
 
 export interface EyesProps {
   eyeType: EyeType;
   eyeColor: string;
-  /** The appearance's `eyeSize`: a uniform scale on each whole eye. */
-  eyeSize: number;
+  /**
+   * Where each eye sits in its socket (see `face/face-layout.ts`): placed,
+   * turned to follow the face, and scaled by the appearance's `eyeSize` —
+   * flattened front to back so it sits in the face rather than bulging out.
+   */
+  rightEye: EyePlacement;
+  leftEye: EyePlacement;
   /** Colours the eyelid of styles that draw one. */
   skinColor: string;
 }
@@ -33,19 +38,17 @@ const HIGHLIGHT_COLOR: string = "#ffffff";
 interface EyeProps {
   style: EyeStyleDefinition;
   eyeColor: string;
-  eyeSize: number;
+  placement: EyePlacement;
   skinColor: string;
-  /** -1 for the character's left eye, +1 for the right. */
-  side: -1 | 1;
   name: CharacterBodyPart;
   pupilName: CharacterBodyPart;
 }
 
 /**
  * One eye: the style's eyeball, optional iris, pupil, catchlight and
- * optional lid, authored in unit eye space and scaled together by
- * `eyeSize` — so the pupil stays on the surface of a big eye instead of
- * sinking inside it. A style with an iris draws a white eyeball with the
+ * optional lid, authored in unit eye space and placed, turned and scaled
+ * together by its placement — so the pupil stays on the surface of a big
+ * eye instead of sinking inside it. A style with an iris draws a white eyeball with the
  * eye colour on the iris; one without paints the whole eyeball in the eye
  * colour (the cat eye's yellow ball). Geometries are shared per style (see
  * the registry), so the meshes never dispose them.
@@ -53,9 +56,8 @@ interface EyeProps {
 function Eye({
   style,
   eyeColor,
-  eyeSize,
+  placement,
   skinColor,
-  side,
   name,
   pupilName,
 }: EyeProps): ReactElement {
@@ -63,8 +65,9 @@ function Eye({
   return (
     <group
       name={name}
-      position={[side * EYE_SOCKET_X, EYE_SOCKET_Y, EYE_SOCKET_Z]}
-      scale={[eyeSize, eyeSize, eyeSize]}
+      position={[...placement.position]}
+      rotation={[0, placement.rotationY, 0]}
+      scale={[...placement.scale]}
     >
       <mesh geometry={style.getEyeGeometry()} dispose={null}>
         <meshStandardMaterial color={iris ? SCLERA_COLOR : eyeColor} />
@@ -112,7 +115,7 @@ function Eye({
  * Both eyes, rendered inside the head group (which applies the head's
  * position and scale, so the eyes follow head and torso animation).
  */
-function Eyes({ eyeType, eyeColor, eyeSize, skinColor }: EyesProps): ReactElement {
+function Eyes({ eyeType, eyeColor, rightEye, leftEye, skinColor }: EyesProps): ReactElement {
   const style: EyeStyleDefinition = getEyeStyle(eyeType);
 
   return (
@@ -120,18 +123,16 @@ function Eyes({ eyeType, eyeColor, eyeSize, skinColor }: EyesProps): ReactElemen
       <Eye
         style={style}
         eyeColor={eyeColor}
-        eyeSize={eyeSize}
+        placement={leftEye}
         skinColor={skinColor}
-        side={-1}
         name={BodyParts.eyeLeft}
         pupilName={BodyParts.eyePupilLeft}
       />
       <Eye
         style={style}
         eyeColor={eyeColor}
-        eyeSize={eyeSize}
+        placement={rightEye}
         skinColor={skinColor}
-        side={1}
         name={BodyParts.eyeRight}
         pupilName={BodyParts.eyePupilRight}
       />

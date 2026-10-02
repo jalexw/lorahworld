@@ -1,0 +1,104 @@
+import { describe, expect, test } from "bun:test";
+import { Vector3 } from "three";
+import { PlayerModelShape, rigStyleIds, validBodyTypes } from "@lorahworld/common/player";
+import { createTorsoRings, torsoRingAt, type TorsoShapeInput } from "./torso-profile";
+import { createTorsoSectionGeometry } from "./torso-geometry";
+import { createLimbGeometry, shinRadius, thighRadius, trouserShinRadius } from "./limb-geometry";
+
+function torsoInput(shape: PlayerModelShape, bodyType: "male" | "female"): TorsoShapeInput {
+  const { rig } = shape;
+  const profile = rig.torso.profile[bodyType];
+  return {
+    length: shape.torsoTop.y - shape.torsoBottom.y,
+    ...profile,
+    shoulderX: shape.shoulderRight.x,
+    shoulderDrop: rig.joints.shoulderDistanceBelowTorsoTop,
+    neckRadius: rig.neck.radius[bodyType],
+    thighRadius: rig.legs.thigh.top,
+    hipJointX: shape.hipRight.x,
+  };
+}
+
+describe("the lofted torso", () => {
+  for (const rigStyle of rigStyleIds) {
+    for (const bodyType of validBodyTypes) {
+      test(`${rigStyle} ${bodyType}: hips cover the thighs, and the pelvis tucks between them`, () => {
+        const shape = new PlayerModelShape({ rigStyle, bodyType });
+        const input = torsoInput(shape, bodyType);
+        const rings = createTorsoRings(input);
+        const widest = Math.max(...rings.map((ring) => ring.halfWidth));
+        // At the hips the trousers reach the outside of the thighs, so no
+        // thigh bulges out of them...
+        expect(torsoRingAt(rings, input.length * 0.12).halfWidth).toBeGreaterThanOrEqual(
+          input.hipJointX + input.thighRadius,
+        );
+        // ...and below the hip joints the seat closes in *between* the
+        // thighs rather than rounding out under them (the nappy look)
+        expect(rings[0]!.halfWidth).toBeLessThan(input.hipJointX);
+        expect(rings[0]!.y).toBeLessThan(0);
+        // The top closes round the neck, well inside the shoulders
+        expect(rings.at(-1)!.halfWidth).toBeLessThan(widest / 2);
+        expect(rings.at(-1)!.y).toBeGreaterThan(input.length);
+      });
+    }
+  }
+
+  test("the female build pinches at the waist and fills out at the bust", () => {
+    const shape = new PlayerModelShape({ rigStyle: "petite", bodyType: "female" });
+    const input = torsoInput(shape, "female");
+    const rings = createTorsoRings(input);
+    const waist = torsoRingAt(rings, input.length * 0.44);
+    const hips = torsoRingAt(rings, input.length * 0.12);
+    const bust = torsoRingAt(rings, input.length * 0.72);
+    expect(waist.halfWidth).toBeLessThan(hips.halfWidth);
+    expect(waist.halfWidth).toBeLessThan(bust.halfWidth);
+    expect(bust.front).toBeGreaterThan(bust.back);
+    // The male build has no bust
+    const male = createTorsoRings(torsoInput(new PlayerModelShape({ rigStyle: "petite" }), "male"));
+    const maleChest = torsoRingAt(male, input.length * 0.72);
+    expect(maleChest.front).toBeCloseTo(maleChest.back, 2);
+  });
+
+  test("its sections face outward", () => {
+    const shape = new PlayerModelShape({ rigStyle: "classic", bodyType: "female" });
+    const rings = createTorsoRings(torsoInput(shape, "female"));
+    const geometry = createTorsoSectionGeometry(rings, rings[0]!.y, rings.at(-1)!.y, {
+      capBottom: true,
+      capTop: true,
+    });
+    const positions = geometry.getAttribute("position");
+    const index = geometry.getIndex()!;
+    const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+    for (let i = 0; i < index.count; i += 3) {
+      a.fromBufferAttribute(positions, index.getX(i));
+      b.fromBufferAttribute(positions, index.getX(i + 1));
+      c.fromBufferAttribute(positions, index.getX(i + 2));
+      const normal = new Vector3().subVectors(b, a).cross(new Vector3().subVectors(c, a));
+      const centroid = a.clone().add(b).add(c).divideScalar(3);
+      expect(normal.dot(new Vector3(centroid.x, 0, centroid.z))).toBeGreaterThan(-1e-9);
+    }
+  });
+});
+
+describe("lathe-turned limbs", () => {
+  const radii = { top: 0.15, bottom: 0.1 };
+
+  test("a calf swells below the knee; trousers hang straight over it and flare at the cuff", () => {
+    const calf = shinRadius(radii);
+    const trousers = trouserShinRadius(radii);
+    expect(calf(0.35)).toBeGreaterThan(calf(0));
+    expect(calf(1)).toBeLessThan(calf(0));
+    expect(trousers(1)).toBeGreaterThan(trousers(0));
+    for (let t = 0; t <= 1; t += 0.1) {
+      expect(trousers(t)).toBeGreaterThanOrEqual(calf(t) - 0.005);
+    }
+  });
+
+  test("a limb runs from its near joint up to its far one", () => {
+    const geometry = createLimbGeometry(0.6, thighRadius(radii));
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.y).toBeCloseTo(0, 5);
+    expect(geometry.boundingBox!.max.y).toBeCloseTo(0.6, 5);
+    expect(geometry.boundingBox!.max.x).toBeGreaterThan(radii.top - 0.01);
+  });
+});

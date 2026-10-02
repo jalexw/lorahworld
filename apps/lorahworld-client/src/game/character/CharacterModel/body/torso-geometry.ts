@@ -1,0 +1,89 @@
+import { BufferAttribute, BufferGeometry } from "three";
+import { torsoRingAt, type TorsoRing } from "./torso-profile";
+
+/** How square the torso's cross sections are (2 = an ellipse). */
+const CROSS_SECTION_EXPONENT: number = 2.5;
+const AROUND: number = 28;
+
+/** `sign(value) * |value| ^ power`. */
+function signedPower(value: number, power: number): number {
+  return Math.sign(value) * Math.pow(Math.abs(value), power);
+}
+
+export interface TorsoSectionOptions {
+  /** How far outside the body this layer sits (a shirt over the skin, a belt over the trousers). */
+  readonly inflate?: number;
+  /** Rings along the section. */
+  readonly rows?: number;
+  readonly capBottom?: boolean;
+  readonly capTop?: boolean;
+}
+
+/**
+ * The torso's surface between two heights: a loft through its cross
+ * sections, `inflate` outside the body, optionally closed at either end.
+ * The shirt, the trousers and the belt are each a section of the same body.
+ */
+export function createTorsoSectionGeometry(
+  rings: readonly TorsoRing[],
+  fromY: number,
+  toY: number,
+  options: TorsoSectionOptions = {},
+): BufferGeometry {
+  const rows: number = options.rows ?? 16;
+  const inflate: number = options.inflate ?? 0;
+  const power: number = 2 / CROSS_SECTION_EXPONENT;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let row = 0; row <= rows; row++) {
+    const y: number = fromY + ((toY - fromY) * row) / rows;
+    const ring = torsoRingAt(rings, y);
+    for (let step = 0; step <= AROUND; step++) {
+      // Angle 0 faces forward (+z), increasing toward +x
+      const angle: number = (step / AROUND) * Math.PI * 2;
+      const across: number = signedPower(Math.sin(angle), power);
+      const forward: number = signedPower(Math.cos(angle), power);
+      const reach: number = forward >= 0 ? ring.front : ring.back;
+      positions.push(
+        across * (ring.halfWidth + inflate),
+        y,
+        ring.z + forward * (reach + inflate),
+      );
+    }
+  }
+  const columns: number = AROUND + 1;
+  for (let row = 0; row < rows; row++) {
+    for (let step = 0; step < AROUND; step++) {
+      const a: number = row * columns + step;
+      const b: number = a + columns;
+      indices.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+
+  const cap = (row: number, y: number, facingUp: boolean): void => {
+    const ring = torsoRingAt(rings, y);
+    const center: number = positions.length / 3;
+    positions.push(0, y + (facingUp ? 0.01 : -0.01), ring.z);
+    for (let step = 0; step < AROUND; step++) {
+      const a: number = row * columns + step;
+      if (facingUp) {
+        indices.push(center, a, a + 1);
+      } else {
+        indices.push(center, a + 1, a);
+      }
+    }
+  };
+  if (options.capBottom) {
+    cap(0, fromY, false);
+  }
+  if (options.capTop) {
+    cap(rows, toY, true);
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}

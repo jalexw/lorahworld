@@ -574,7 +574,7 @@ describe("calculateCameraPosition (character height and rig)", () => {
 
   test("third person keeps the crosshair on the character's own cast flight line", () => {
     const player = new Position(3, 1, 5);
-    for (const appearance of [{ height: 0.8 }, { height: 1.2 }, { rigStyle: "plush" }]) {
+    for (const appearance of [{ height: 0.8 }, { height: 1.2 }, { rigStyle: "chibi" }]) {
       for (const yaw of [0, 0.7, Math.PI]) {
         for (const pitch of [DEFAULT_PITCH, 0, 0.4]) {
           const { lookTarget } = calculateCameraPosition(

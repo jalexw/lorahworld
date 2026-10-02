@@ -3,6 +3,8 @@ import { z } from "zod";
 import {
   createPlayerAppearanceDefinitionSchema,
   getCharacterHeightScale,
+  getPlayerHitboxCenterHeight,
+  getPlayerHitboxRadius,
   PlayerModelShape,
 } from "@lorahworld/common/player";
 import { GOBLIN_APPEARANCE, getMobTypeDefinition } from "@lorahworld/common/Combat";
@@ -41,8 +43,11 @@ describe("goblin appearance", () => {
   test("the goblin's hitbox is a player's hitbox at its height", () => {
     const goblin = getMobTypeDefinition("goblin");
     const scale: number = getCharacterHeightScale(GOBLIN_APPEARANCE);
-    expect(goblin.hit_radius).toBeCloseTo(0.9 * scale);
-    expect(goblin.hitbox_center_height).toBeCloseTo(1.1 * scale);
+    // (a classic-rig player of default height's, scaled down)
+    expect(goblin.hit_radius).toBeCloseTo(getPlayerHitboxRadius({}) * scale);
+    expect(goblin.hitbox_center_height).toBeCloseTo(
+      getPlayerHitboxCenterHeight({}) * scale,
+    );
   });
 });
 

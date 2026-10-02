@@ -1,25 +1,51 @@
 "use client";
 
-import type { ReactElement } from "react";
+import { useEffect, useMemo, type ReactElement } from "react";
+import { extend } from "@react-three/fiber";
+import { Color, Mesh, MeshStandardMaterial, type BufferGeometry } from "three";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
+import { createTorsoRings, type TorsoRing } from "./body/torso-profile";
+import { createTorsoSectionGeometry } from "./body/torso-geometry";
+
+extend({ Mesh, MeshStandardMaterial });
 
 export interface TorsoProps {
   skinColor: string;
   /** What the torso piece is painted, or null for a bare (skin) torso. */
   shirtColor: string | null;
-  /** What the legs piece paints the pelvis, or null for bare. */
+  /** What the legs piece paints the hips, or null for bare. */
   pantsColor: string | null;
   bodyScale: number;
   bodyType: BodyType;
 }
 
+/** Where the trousers' waistband sits, as a share of the torso's length. */
+const WAISTBAND_HEIGHT: number = 0.3;
+const BELT_HALF_HEIGHT: number = 0.028;
+const BELT_INFLATE: number = 0.012;
+/** How far a shirt's hem hangs over the waistband. */
+const SHIRT_OVERHANG: number = 0.03;
+const SHIRT_INFLATE: number = 0.008;
+
+/** A belt a shade darker than the trousers it holds up. */
+function beltColor(pantsColor: string): string {
+  return `#${new Color(pantsColor).multiplyScalar(0.55).getHexString()}`;
+}
+
+interface TorsoGeometries {
+  readonly hips: BufferGeometry;
+  readonly belt: BufferGeometry;
+  readonly chest: BufferGeometry;
+}
+
 /**
- * Torso meshes, positioned relative to the torso bottom (hip center), which is
- * the origin of the animated `torso` group this component is rendered inside.
- * Built from stacked sections (pelvis, waist, chest, shoulder cap) that taper
- * into a V-shape, flattened front-to-back so the body reads as humanoid
- * instead of a plain cylinder.
+ * The torso, positioned relative to the torso bottom (hip centre), the
+ * origin of the animated `torso` group this is rendered inside: one smooth
+ * body lofted through the rig's torso profile (see `body/torso-profile.ts`)
+ * — hips, waist, chest or bust, shoulders sloping to the neck — drawn as
+ * trousers from the crotch to the waistband, a belt, and the shirt above,
+ * its hem hanging over the belt.
  */
 function Torso({
   bodyScale,
@@ -32,87 +58,70 @@ function Torso({
   const shirtColor: string = wornShirtColor ?? skinColor;
   const pantsColor: string = wornPantsColor ?? skinColor;
 
-  const torsoLength: number =
-    jointPositions.torsoTop.y - jointPositions.torsoBottom.y;
-  const torsoMidY: number = torsoLength / 2;
+  const rig = jointPositions.rig;
+  const length: number = jointPositions.torsoTop.y - jointPositions.torsoBottom.y;
+  const profile = rig.torso.profile[bodyType];
+  const shoulderX: number = jointPositions.shoulderRight.x;
+  const neckRadius: number = rig.neck.radius[bodyType];
 
-  const radialSegments: number = 20;
-  const frontToBackFlattening: number = 0.85;
-  // The pelvis is flatter front-to-back than the torso above it (on top of
-  // the wrapper group's flattening) and sits nudged toward the back (-z):
-  // a round, centered profile bulges forward below the shirt hem and reads
-  // as a belly rather than hips. Flat at the front, curved at the seat,
-  // flared at the sides is the human read.
-  const pelvisFrontToBackFlattening: number = 0.75;
-  const pelvisBackwardOffset: number = -0.04;
+  const geometries: TorsoGeometries = useMemo(() => {
+    const rings: TorsoRing[] = createTorsoRings({
+      length,
+      hips: profile.hips,
+      waist: profile.waist,
+      chest: profile.chest,
+      depth: profile.depth,
+      bust: profile.bust,
+      shoulderX,
+      shoulderDrop: rig.joints.shoulderDistanceBelowTorsoTop,
+      neckRadius,
+      thighRadius: rig.legs.thigh.top,
+      hipJointX: jointPositions.hipRight.x,
+    });
+    const bottom: number = rings[0]!.y;
+    const top: number = rings[rings.length - 1]!.y;
+    const waistband: number = length * WAISTBAND_HEIGHT;
+    return {
+      hips: createTorsoSectionGeometry(rings, bottom, waistband + BELT_HALF_HEIGHT, {
+        capBottom: true,
+        rows: 12,
+      }),
+      belt: createTorsoSectionGeometry(
+        rings,
+        waistband - BELT_HALF_HEIGHT,
+        waistband + BELT_HALF_HEIGHT,
+        { inflate: BELT_INFLATE, rows: 2, capTop: true },
+      ),
+      chest: createTorsoSectionGeometry(rings, waistband - SHIRT_OVERHANG, top, {
+        inflate: SHIRT_INFLATE,
+        capTop: true,
+        rows: 24,
+      }),
+    };
+  }, [length, profile, shoulderX, neckRadius, rig, jointPositions]);
 
-  // Torso section radii per body type (x extent; z is flattened by the
-  // wrapper group scale) come from the rig's proportions: the male build is
-  // a broad-shouldered V-taper, the female build softens the chest taper
-  // toward the narrower shoulder line the rig places the arms on, slims
-  // the waist and rounds the hips slightly, so the silhouette reads as an
-  // hourglass rather than a wedge.
-  const radii = jointPositions.rig.torso.radii[bodyType];
-  const pelvisRadius: number = radii.pelvis;
-  const waistBottomRadius: number = radii.waistBottom;
-  const waistTopRadius: number = radii.waistTop;
-  const chestBottomRadius: number = waistTopRadius;
-  const chestTopRadius: number = radii.chestTop;
-
-  const waistLength: number = torsoLength * 0.42;
-  const chestLength: number = torsoLength * 0.46;
-  const chestBottomY: number = 0; // local to torso midpoint
-  const chestTopY: number = chestBottomY + chestLength;
+  useEffect(
+    () => () => {
+      geometries.hips.dispose();
+      geometries.belt.dispose();
+      geometries.chest.dispose();
+    },
+    [geometries],
+  );
 
   return (
-    <group position={[0, torsoMidY, 0]}>
-      <group
-        scale={[bodyScale, bodyScale, frontToBackFlattening * bodyScale]}
-      >
-        {/* Pelvis: hip-flared ellipsoid forming the seat of the pants,
-            pants-colored. Wider than the waist cylinder above at the sides
-            (the hips flare out below the shirt hem) but kept flat at the
-            front and rounded only toward the seat. */}
-        <mesh
-          position={[0, -torsoMidY + 0.15, pelvisBackwardOffset]}
-          scale={[1, 0.55, pelvisFrontToBackFlattening]}
-        >
-          <sphereGeometry args={[pelvisRadius, radialSegments, 12]} />
-          <meshStandardMaterial color={pantsColor} />
+    <group scale={[bodyScale, 1, bodyScale]}>
+      <mesh geometry={geometries.hips} dispose={null}>
+        <meshStandardMaterial color={pantsColor} />
+      </mesh>
+      {wornPantsColor !== null && (
+        <mesh geometry={geometries.belt} dispose={null}>
+          <meshStandardMaterial color={beltColor(wornPantsColor)} roughness={0.5} />
         </mesh>
-
-        {/* Waist */}
-        <mesh position={[0, chestBottomY - waistLength / 2, 0]}>
-          <cylinderGeometry
-            args={[
-              waistTopRadius,
-              waistBottomRadius,
-              waistLength,
-              radialSegments,
-            ]}
-          />
-          <meshStandardMaterial color={shirtColor} />
-        </mesh>
-
-        {/* Chest: tapers wider toward the shoulders */}
-        <mesh position={[0, chestBottomY + chestLength / 2, 0]}>
-          <cylinderGeometry
-            args={[
-              chestTopRadius,
-              chestBottomRadius,
-              chestLength,
-              radialSegments,
-            ]}
-          />
-          <meshStandardMaterial color={shirtColor} />
-        </mesh>
-
-        {/* Shoulder line: squashed sphere capping the chest */}
-        <mesh position={[0, chestTopY, 0]} scale={[1, 0.45, 1]}>
-          <sphereGeometry args={[chestTopRadius, radialSegments, 12]} />
-          <meshStandardMaterial color={shirtColor} />
-        </mesh>
-      </group>
+      )}
+      <mesh geometry={geometries.chest} dispose={null}>
+        <meshStandardMaterial color={shirtColor} />
+      </mesh>
     </group>
   );
 }

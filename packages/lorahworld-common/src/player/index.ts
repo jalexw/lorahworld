@@ -7,6 +7,30 @@ export type { EyeType } from "./valid-eye-styles";
 export { validHairTypes } from "./valid-hair-styles";
 export type { HairStyle } from "./valid-hair-styles";
 export { validBodyTypes, isBodyType } from "./valid-body-types";
+export {
+  validMouthStyles,
+  validNoseStyles,
+  validChinStyles,
+  isMouthStyle,
+  isNoseStyle,
+  isChinStyle,
+  CHEEKBONES_RANGE,
+  EYE_SPACING_RANGE,
+  SMILE_RANGE,
+  NOSE_SIZE_RANGE,
+  DEFAULT_MOUTH_STYLE,
+  DEFAULT_NOSE_STYLE,
+  DEFAULT_CHIN_STYLE,
+  resolveFaceFeatures,
+} from "./face-features";
+export type {
+  MouthStyle,
+  NoseStyle,
+  ChinStyle,
+  IFaceFeatureRange,
+  IFaceFeatures,
+  TFaceFeaturesAppearance,
+} from "./face-features";
 export type { BodyType } from "./valid-body-types";
 
 export {
@@ -30,6 +54,8 @@ export {
   rigStyleIds,
   isRigStyleId,
   DEFAULT_RIG_STYLE_ID,
+  RETIRED_RIG_STYLE_IDS,
+  migrateRigStyleId,
   RIG_STYLES,
   getRigProportions,
   listRigStyles,
@@ -38,7 +64,6 @@ export {
   CLASSIC_RIG,
   PETITE_RIG,
   CHIBI_RIG,
-  PLUSH_RIG,
 } from "./rig";
 export type { RigStyleId, RigProportions, ILimbSegmentRadii, TRigStyledAppearance } from "./rig";
 

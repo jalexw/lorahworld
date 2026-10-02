@@ -41,33 +41,41 @@ export interface NoseStyleDefinition {
   readonly blend: number;
 }
 
-/** The nose grows from (and scales about) this height on the face. */
-export const NOSE_ANCHOR_Y: number = -0.04;
+/**
+ * The nose grows from (and scales about) this height on the face: low,
+ * level with the bottoms of the eyes, so the features sit close together
+ * in the lower half of a round face.
+ */
+export const NOSE_ANCHOR_Y: number = -0.12;
+
+// Every nose is small and soft — a little rounded nub rather than a
+// sculpted nose, its bridge sunk into the face so it barely shows — and the
+// styles differ in the shape of that nub.
 
 const buttonNose: NoseStyleDefinition = {
   id: "button",
   label: "Button",
-  description: "A small, round nose.",
+  description: "A tiny, round button of a nose.",
   bridge: {
-    top: { x: 0, y: 0.06, out: -0.02, radii: [0.025, 0.025, 0.025] },
-    bottom: { x: 0, y: -0.08, out: 0.0, radii: [0.035, 0.035, 0.035] },
+    top: { x: 0, y: -0.06, out: -0.045, radii: [0.02, 0.02, 0.02] },
+    bottom: { x: 0, y: -0.13, out: -0.008, radii: [0.03, 0.03, 0.03] },
   },
-  tip: { x: 0, y: -0.1, out: 0.02, radii: [0.05, 0.045, 0.045] },
-  nostrils: { x: 0.045, y: -0.115, out: -0.012, radii: [0.032, 0.028, 0.03] },
+  tip: { x: 0, y: -0.15, out: 0.006, radii: [0.048, 0.04, 0.04] },
+  nostrils: { x: 0.036, y: -0.165, out: -0.016, radii: [0.026, 0.022, 0.024] },
   hump: null,
-  blend: 0.035,
+  blend: 0.04,
 };
 
 const pointedNose: NoseStyleDefinition = {
   id: "pointed",
   label: "Pointed",
-  description: "A narrow nose coming to a sharp tip.",
+  description: "A little nose coming to a neat tip.",
   bridge: {
-    top: { x: 0, y: 0.07, out: -0.015, radii: [0.022, 0.022, 0.022] },
-    bottom: { x: 0, y: -0.09, out: 0.045, radii: [0.025, 0.025, 0.025] },
+    top: { x: 0, y: -0.05, out: -0.04, radii: [0.018, 0.018, 0.018] },
+    bottom: { x: 0, y: -0.14, out: 0.03, radii: [0.02, 0.02, 0.02] },
   },
-  tip: { x: 0, y: -0.105, out: 0.055, radii: [0.03, 0.035, 0.035] },
-  nostrils: { x: 0.038, y: -0.12, out: -0.015, radii: [0.025, 0.022, 0.025] },
+  tip: { x: 0, y: -0.155, out: 0.04, radii: [0.026, 0.03, 0.03] },
+  nostrils: { x: 0.032, y: -0.17, out: -0.016, radii: [0.022, 0.02, 0.022] },
   hump: null,
   blend: 0.03,
 };
@@ -75,15 +83,15 @@ const pointedNose: NoseStyleDefinition = {
 const broadNose: NoseStyleDefinition = {
   id: "broad",
   label: "Broad",
-  description: "A wide nose with full nostrils.",
+  description: "A wide, soft nose with round nostrils.",
   bridge: {
-    top: { x: 0, y: 0.06, out: -0.02, radii: [0.03, 0.03, 0.03] },
-    bottom: { x: 0, y: -0.08, out: 0.0, radii: [0.045, 0.045, 0.045] },
+    top: { x: 0, y: -0.06, out: -0.045, radii: [0.025, 0.025, 0.025] },
+    bottom: { x: 0, y: -0.13, out: -0.005, radii: [0.038, 0.038, 0.038] },
   },
-  tip: { x: 0, y: -0.105, out: 0.022, radii: [0.062, 0.05, 0.048] },
-  nostrils: { x: 0.068, y: -0.118, out: -0.01, radii: [0.042, 0.035, 0.035] },
+  tip: { x: 0, y: -0.155, out: 0.008, radii: [0.058, 0.044, 0.042] },
+  nostrils: { x: 0.058, y: -0.165, out: -0.014, radii: [0.036, 0.03, 0.03] },
   hump: null,
-  blend: 0.035,
+  blend: 0.04,
 };
 
 const upturnedNose: NoseStyleDefinition = {
@@ -91,11 +99,11 @@ const upturnedNose: NoseStyleDefinition = {
   label: "Upturned",
   description: "A little ski-slope nose tilted up at the tip.",
   bridge: {
-    top: { x: 0, y: 0.05, out: -0.025, radii: [0.022, 0.022, 0.022] },
-    bottom: { x: 0, y: -0.06, out: 0.01, radii: [0.03, 0.03, 0.03] },
+    top: { x: 0, y: -0.065, out: -0.045, radii: [0.018, 0.018, 0.018] },
+    bottom: { x: 0, y: -0.12, out: 0.0, radii: [0.026, 0.026, 0.026] },
   },
-  tip: { x: 0, y: -0.075, out: 0.035, radii: [0.042, 0.038, 0.04] },
-  nostrils: { x: 0.04, y: -0.095, out: -0.01, radii: [0.028, 0.024, 0.028] },
+  tip: { x: 0, y: -0.13, out: 0.025, radii: [0.038, 0.034, 0.036] },
+  nostrils: { x: 0.034, y: -0.148, out: -0.012, radii: [0.024, 0.02, 0.024] },
   hump: null,
   blend: 0.035,
 };
@@ -103,14 +111,14 @@ const upturnedNose: NoseStyleDefinition = {
 const romanNose: NoseStyleDefinition = {
   id: "roman",
   label: "Roman",
-  description: "A long nose with a strong bridge and a downturned tip.",
+  description: "A longer nose with a gentle bump and a downturned tip.",
   bridge: {
-    top: { x: 0, y: 0.08, out: -0.01, radii: [0.028, 0.028, 0.028] },
-    bottom: { x: 0, y: -0.1, out: 0.04, radii: [0.032, 0.032, 0.032] },
+    top: { x: 0, y: -0.035, out: -0.035, radii: [0.024, 0.024, 0.024] },
+    bottom: { x: 0, y: -0.15, out: 0.03, radii: [0.026, 0.026, 0.026] },
   },
-  tip: { x: 0, y: -0.125, out: 0.04, radii: [0.042, 0.048, 0.042] },
-  nostrils: { x: 0.045, y: -0.135, out: -0.015, radii: [0.03, 0.026, 0.03] },
-  hump: { x: 0, y: -0.01, out: 0.035, radii: [0.03, 0.035, 0.03] },
+  tip: { x: 0, y: -0.17, out: 0.03, radii: [0.036, 0.04, 0.036] },
+  nostrils: { x: 0.038, y: -0.178, out: -0.016, radii: [0.026, 0.022, 0.026] },
+  hump: { x: 0, y: -0.07, out: 0.022, radii: [0.024, 0.03, 0.024] },
   blend: 0.03,
 };
 
@@ -119,7 +127,7 @@ const dotNose: NoseStyleDefinition = {
   label: "Dot",
   description: "Barely a nose at all: a tiny rounded tip, like a cartoon.",
   bridge: null,
-  tip: { x: 0, y: -0.08, out: -0.008, radii: [0.03, 0.024, 0.026] },
+  tip: { x: 0, y: -0.14, out: -0.006, radii: [0.026, 0.02, 0.022] },
   nostrils: null,
   hump: null,
   blend: 0.03,

@@ -1,7 +1,8 @@
 /**
  * The face a character can tune in the editor beyond the eyes: the shape
  * of the mouth and how much it smiles, the nose and its size, the chin, how
- * prominent the cheekbones are and how far apart the eyes sit. Each style
+ * prominent the cheekbones are, how far apart the eyes sit and how rosy the
+ * cheeks are. Each style
  * id is drawn by the client's face registries (`game/character/
  * CharacterModel/face/`), whose `Record` types keep them exhaustive — an id
  * added here is a client type error until it has geometry.
@@ -52,7 +53,14 @@ export interface IFaceFeatureRange {
 export const CHEEKBONES_RANGE = {
   min: 0,
   max: 1,
-  default: 0.3,
+  default: 0.15,
+} as const satisfies IFaceFeatureRange;
+
+/** How rosy the cheeks are: 0 is no blush at all, 1 a deep pink flush. */
+export const BLUSH_RANGE = {
+  min: 0,
+  max: 1,
+  default: 0.5,
 } as const satisfies IFaceFeatureRange;
 
 /** How far apart the eyes sit, as a multiple of the usual spacing. */
@@ -113,6 +121,7 @@ export interface TFaceFeaturesAppearance {
   readonly noseStyle?: string | undefined;
   readonly noseSize?: number | undefined;
   readonly chinStyle?: string | undefined;
+  readonly blush?: number | undefined;
 }
 
 /** A face with every setting filled in. */
@@ -124,6 +133,7 @@ export interface IFaceFeatures {
   readonly noseStyle: NoseStyle;
   readonly noseSize: number;
   readonly chinStyle: ChinStyle;
+  readonly blush: number;
 }
 
 function clampToRange(value: number | undefined, range: IFaceFeatureRange): number {
@@ -152,5 +162,6 @@ export function resolveFaceFeatures(
     noseStyle: isNoseStyle(noseStyle) ? noseStyle : DEFAULT_NOSE_STYLE,
     noseSize: clampToRange(appearance?.noseSize, NOSE_SIZE_RANGE),
     chinStyle: isChinStyle(chinStyle) ? chinStyle : DEFAULT_CHIN_STYLE,
+    blush: clampToRange(appearance?.blush, BLUSH_RANGE),
   };
 }

@@ -6,6 +6,7 @@ import { Group, Mesh, MeshStandardMaterial } from "three";
 import type { EyeType } from "@lorahworld/common/player";
 import BodyParts, { type CharacterBodyPart } from "./CharacterBodyPartEnum";
 import {
+  EYE_HIGHLIGHTS,
   getEyeHighlightGeometry,
   getEyeHighlightPosition,
   getEyeStyle,
@@ -32,7 +33,7 @@ export interface EyesProps {
 const PUPIL_COLOR: string = "#000000";
 /** The white of the eye, for styles with an iris (a touch off pure white). */
 const SCLERA_COLOR: string = "#f6f6f2";
-/** The catchlight glint on the pupil. */
+/** The catchlight glints on the pupil. */
 const HIGHLIGHT_COLOR: string = "#ffffff";
 
 interface EyeProps {
@@ -45,7 +46,7 @@ interface EyeProps {
 }
 
 /**
- * One eye: the style's eyeball, optional iris, pupil, catchlight and
+ * One eye: the style's eyeball, optional iris, pupil, catchlights and
  * optional lid, authored in unit eye space and placed, turned and scaled
  * together by its placement — so the pupil stays on the surface of a big
  * eye instead of sinking inside it. A style with an iris draws a white eyeball with the
@@ -88,19 +89,21 @@ function Eye({
         <meshStandardMaterial color={PUPIL_COLOR} />
       </mesh>
 
-      {iris && (
-        <mesh
-          geometry={getEyeHighlightGeometry()}
-          position={getEyeHighlightPosition(style)}
-          dispose={null}
-        >
-          <meshStandardMaterial
-            color={HIGHLIGHT_COLOR}
-            emissive={HIGHLIGHT_COLOR}
-            emissiveIntensity={0.6}
-          />
-        </mesh>
-      )}
+      {iris &&
+        EYE_HIGHLIGHTS.map((highlight, index) => (
+          <mesh
+            key={index}
+            geometry={getEyeHighlightGeometry(highlight)}
+            position={getEyeHighlightPosition(style, highlight)}
+            dispose={null}
+          >
+            <meshStandardMaterial
+              color={HIGHLIGHT_COLOR}
+              emissive={HIGHLIGHT_COLOR}
+              emissiveIntensity={0.6}
+            />
+          </mesh>
+        ))}
 
       {style.getLidGeometry && (
         <mesh geometry={style.getLidGeometry()} dispose={null}>

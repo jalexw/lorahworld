@@ -9,6 +9,7 @@ import type {
 } from "@lorahworld/common/player";
 import {
   CHARACTER_HEIGHT_SCALE,
+  BLUSH_RANGE,
   CHEEKBONES_RANGE,
   EYE_SPACING_RANGE,
   NOSE_SIZE_RANGE,
@@ -63,6 +64,12 @@ export const EYE_SIZE_RANGE = {
 export const CHEEKBONES_SLIDER = {
   min: CHEEKBONES_RANGE.min,
   max: CHEEKBONES_RANGE.max,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+export const BLUSH_SLIDER = {
+  min: BLUSH_RANGE.min,
+  max: BLUSH_RANGE.max,
   step: 0.1,
 } as const satisfies AppearanceNumericRange;
 

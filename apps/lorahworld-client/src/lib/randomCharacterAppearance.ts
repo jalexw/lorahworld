@@ -6,6 +6,7 @@ import {
   type AppearanceNumericRange,
   BODY_SCALE_RANGE,
   BODY_TYPE_OPTIONS,
+  BLUSH_SLIDER,
   CHARACTER_HEIGHT_RANGE,
   CHEEKBONES_SLIDER,
   CHIN_STYLE_OPTIONS,
@@ -92,6 +93,7 @@ export function randomCharacterAppearance(
     noseStyle: pick(NOSE_STYLE_OPTIONS, random),
     noseSize: pickOnSlider(NOSE_SIZE_SLIDER, random),
     chinStyle: pick(CHIN_STYLE_OPTIONS, random),
+    blush: pickOnSlider(BLUSH_SLIDER, random),
   };
 }
 

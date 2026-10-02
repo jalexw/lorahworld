@@ -55,8 +55,8 @@ What this adds up to: a one-block ledge needs a jump (feet must clear
 a one-block hallway fits with 0.1 to spare each side, a tunnel needs
 headroom over the character's height (or crouched height, crouching),
 overhead blocks are ceilings (not pillars), and two blocks touching at a
-corner cannot be squeezed between. The crouch pose takes 11–14% off a
-character's height (the default 2.90 → 2.51), so with whole-block ceilings
+corner cannot be squeezed between. The crouch pose takes 10–13% off a
+character's height (the default 2.90 → 2.54), so with whole-block ceilings
 crouching opens a three-block tunnel only to characters standing between 3
 and roughly 3.35–3.45 tall (every rig a little above its default height —
 each stands under 3 at its own); no one crouches under two blocks.

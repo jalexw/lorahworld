@@ -33,10 +33,10 @@ export function thighRadius(radii: ILimbSegmentRadii): (t: number) => number {
   return (t: number): number => taper(radii, Math.pow(t, 1.25)) + 0.012 * Math.sin(Math.PI * t);
 }
 
-/** The shin: the calf swelling just below the knee, slim at the ankle. */
+/** The shin: a soft, chubby calf swelling below the knee, easing in to the ankle. */
 export function shinRadius(radii: ILimbSegmentRadii): (t: number) => number {
   return (t: number): number =>
-    taper(radii, Math.pow(t, 1.3)) + radii.top * 0.16 * Math.pow(Math.sin(Math.PI * Math.min(1, t / 0.8)), 1.5);
+    taper(radii, Math.pow(t, 1.3)) + radii.top * 0.11 * Math.pow(Math.sin(Math.PI * Math.min(1, t / 0.8)), 1.5);
 }
 
 /**
@@ -44,8 +44,8 @@ export function shinRadius(radii: ILimbSegmentRadii): (t: number) => number {
  * hugging the calf, with a little flare at the cuff.
  */
 export function trouserShinRadius(radii: ILimbSegmentRadii): (t: number) => number {
-  const straight: number = radii.top * 1.08;
-  return (t: number): number => straight + radii.top * 0.12 * Math.pow(t, 3);
+  const straight: number = radii.top * 1.06;
+  return (t: number): number => straight + radii.top * 0.06 * Math.pow(t, 3);
 }
 
 /** The upper arm: the shoulder's bulk tapering to the elbow. */
@@ -53,8 +53,8 @@ export function upperArmRadius(radii: ILimbSegmentRadii): (t: number) => number 
   return (t: number): number => taper(radii, t) + 0.01 * Math.sin(Math.PI * t);
 }
 
-/** The forearm: widest just below the elbow, narrow at the wrist. */
+/** The forearm: a little fuller just below the elbow, easing in to the wrist. */
 export function forearmRadius(radii: ILimbSegmentRadii): (t: number) => number {
   return (t: number): number =>
-    taper(radii, Math.pow(t, 1.4)) + radii.top * 0.08 * Math.sin(Math.PI * Math.min(1, t / 0.6));
+    taper(radii, Math.pow(t, 1.4)) + radii.top * 0.04 * Math.sin(Math.PI * Math.min(1, t / 0.6));
 }

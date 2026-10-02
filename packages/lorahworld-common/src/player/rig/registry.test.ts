@@ -36,13 +36,13 @@ describe("rig style registry", () => {
 
     const classic = new PlayerModelShape({ rigStyle: "classic" });
     expect(classic.rig).toBe(CLASSIC_RIG);
-    expect(classic.head.y).toBeCloseTo(2.27);
-    expect(classic.torsoTop.y).toBeCloseTo(1.77);
-    expect(classic.hipLeft.y).toBeCloseTo(0.92);
-    expect(classic.chest.y).toBeCloseTo(1.487, 3);
-    expect(classic.eyes.y).toBeCloseTo(2.36);
+    expect(classic.head.y).toBeCloseTo(2.165);
+    expect(classic.torsoTop.y).toBeCloseTo(1.596);
+    expect(classic.hipLeft.y).toBeCloseTo(0.82);
+    expect(classic.chest.y).toBeCloseTo(1.337, 3);
+    expect(classic.eyes.y).toBeCloseTo(2.186);
     expect(classic.top.y).toBeCloseTo(2.9);
-    expect(getCrouchHipDrop(classic)).toBeCloseTo(0.293, 2);
+    expect(getCrouchHipDrop(classic)).toBeCloseTo(0.253, 2);
   });
 
   test("every rig stands on the ground with its joints in anatomical order", () => {
@@ -100,6 +100,28 @@ describe("rig style registry", () => {
     expect(new PlayerModelShape({ rigStyle: "chibi" }).rig.head.scale).toBeGreaterThan(
       new PlayerModelShape({ rigStyle: "petite" }).rig.head.scale,
     );
+  });
+
+  test("every build is drawn cute: a big round head, at least two fifths of its height", () => {
+    for (const id of rigStyleIds) {
+      const shape = new PlayerModelShape({ rigStyle: id });
+      // The face, from the chin (about 0.5 of the head sphere's radius
+      // below its centre) to the crown, as a share of the standing height
+      const face: number = shape.rig.head.scale * shape.rig.head.radius * 1.7;
+      expect(face / shape.top.y).toBeGreaterThan(0.4);
+    }
+  });
+
+  test("the classic build keeps the shoulders, arms and eye line the bow clips were solved against", () => {
+    // The bow clips (client) were posed numerically against these joints so
+    // the bow hand, the string hand and the eye line up; the cute retune
+    // made room for the bigger head with a shorter torso and legs instead
+    const classic = new PlayerModelShape({ rigStyle: "classic" });
+    expect(classic.eyes.y - classic.shoulderRight.y).toBeCloseTo(0.79, 3);
+    expect(classic.shoulderRight.x).toBeCloseTo(0.5);
+    expect(classic.rig.joints.armLength).toBe(0.42);
+    expect(classic.rig.joints.forearmLength).toBe(0.4);
+    expect(classic.rig.joints.tPoseShoulderAngleDegrees).toBe(70);
   });
 
   test("createPlayerModelShape reads the rig style and body type off an appearance", () => {

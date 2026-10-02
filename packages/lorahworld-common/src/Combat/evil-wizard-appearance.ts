@@ -34,6 +34,8 @@ export const EVIL_WIZARD_APPEARANCE = {
   cheekbones: 1,
   mouthStyle: "smirk",
   smile: 0.2,
+  // No rosy cheeks on a monster
+  blush: 0,
 } as const satisfies PlayerAppearanceDefinition;
 
 export default EVIL_WIZARD_APPEARANCE;

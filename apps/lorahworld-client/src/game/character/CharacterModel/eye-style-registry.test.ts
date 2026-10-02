@@ -5,7 +5,7 @@ import {
   createHeartShape,
   createStarShape,
   EYE_HIGHLIGHT_LIFT,
-  EYE_HIGHLIGHT_RADIUS,
+  EYE_HIGHLIGHTS,
   EYE_STYLE_REGISTRY,
   EYE_STYLES,
   getEyeHighlightGeometry,
@@ -103,13 +103,21 @@ describe("eye style registry", () => {
       // ...and the pupil is a smaller disc than the iris, the iris than the eye
       expect(pupilBounds.max.x).toBeLessThan(irisBounds.max.x);
       expect(irisBounds.max.x).toBeLessThan(boundsOf(style.getEyeGeometry()).max.x);
-      // The catchlight sits on the pupil's upper edge, just proud of it
-      const [hx, hy, hz] = getEyeHighlightPosition(style);
-      expect(hy).toBeGreaterThan(0);
-      expect(Math.hypot(hx, hy)).toBeLessThan(irisBounds.max.x);
-      expect(hz + EYE_HIGHLIGHT_RADIUS).toBeCloseTo(pupilFront + EYE_HIGHLIGHT_LIFT, 5);
+      // The catchlights sit on the iris, just proud of the pupil — the
+      // main one on its upper edge
+      for (const highlight of EYE_HIGHLIGHTS) {
+        const [hx, hy, hz] = getEyeHighlightPosition(style, highlight);
+        expect(Math.hypot(hx, hy) + highlight.radius).toBeLessThan(irisBounds.max.x);
+        expect(hz + highlight.radius).toBeCloseTo(pupilFront + EYE_HIGHLIGHT_LIFT, 5);
+      }
+      expect(getEyeHighlightPosition(style, EYE_HIGHLIGHTS[0])[1]).toBeGreaterThan(0);
     }
-    expect(getEyeHighlightGeometry()).toBe(getEyeHighlightGeometry());
+    // A big sparkle and a smaller one
+    expect(EYE_HIGHLIGHTS.length).toBeGreaterThan(1);
+    expect(EYE_HIGHLIGHTS[0].radius).toBeGreaterThan(EYE_HIGHLIGHTS[1]!.radius);
+    expect(getEyeHighlightGeometry(EYE_HIGHLIGHTS[0])).toBe(
+      getEyeHighlightGeometry(EYE_HIGHLIGHTS[0]),
+    );
   });
 
   test("the sleepy lid covers the top of the eyeball and leaves the bottom showing", () => {

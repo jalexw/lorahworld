@@ -34,6 +34,8 @@ export const GOBLIN_APPEARANCE = {
   cheekbones: 0.8,
   mouthStyle: "grin",
   smile: -0.3,
+  // No rosy cheeks on a monster
+  blush: 0,
 } as const satisfies PlayerAppearanceDefinition;
 
 export default GOBLIN_APPEARANCE;

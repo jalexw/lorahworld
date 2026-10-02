@@ -73,30 +73,61 @@ const FLAT_EYE_BACK_Z: number = -0.08;
 /** Depth of the extruded flat styles (star, heart), from the buried back to `EYE_FRONT_Z`. */
 const FLAT_EYE_DEPTH: number = EYE_FRONT_Z - FLAT_EYE_BACK_Z;
 
-/** Pupil radius of the plain round eye; the other styles scale from it. */
-const ROUND_PUPIL_RADIUS: number = 0.08;
+/** Pupil radius of the cat's slit eye. */
+const CAT_PUPIL_RADIUS: number = 0.09;
 
 /**
- * The layered round eye: a coloured iris sphere sunk into the white
- * eyeball so a big coloured disc shows on its front, and a smaller black
- * pupil sunk into the iris. Each layer pokes a little past the one under
- * it (see the registry test), so nothing z-fights and the pupil stays on
- * the surface however large the eye is scaled.
+ * The layered round eye: the white eyeball, a coloured iris and a big
+ * black pupil, each a cap of a shell just outside the one beneath —
+ * concentric, so they never cut into each other and z-fight where they
+ * meet (an eye is flattened front to back, so two intersecting spheres
+ * met at a shallow, speckled seam). Drawn the way a cute character's eyes
+ * are: the iris fills most of the eye, so only a rim of white shows, and
+ * the pupil fills half the iris. The pupil stays on the surface however
+ * large the eye is scaled.
  */
-const IRIS_RADIUS: number = 0.11;
-const IRIS_Z: number = 0.06;
-const IRIS_PUPIL_RADIUS: number = 0.06;
-const IRIS_PUPIL_Z: number = 0.125;
+const IRIS_SHELL: number = 0.004;
+const PUPIL_SHELL: number = 0.008;
+/** How far round the eyeball the iris and the pupil reach (polar angles from the front). */
+const IRIS_ANGLE: number = 0.87;
+const PUPIL_ANGLE: number = 0.41;
 
 /**
- * Where the catchlight sits on an iris-style eye, in unit eye space: a
- * small white glint up and toward the character's left on the pupil's
- * edge, as if lit from over the viewer's left shoulder. The same offset for
- * both eyes, as a drawn character's glints are.
+ * A cap of the sphere `radius` round the eye's centre, facing +z and
+ * reaching `angle` from the front, squashed like the eyeball it lies on.
  */
-export const EYE_HIGHLIGHT_RADIUS: number = 0.022;
-export const EYE_HIGHLIGHT_OFFSET = { x: -0.028, y: 0.032 } as const;
-/** How far past the pupil's front the catchlight pokes. */
+function createEyeCapGeometry(
+  radius: number,
+  angle: number,
+  scale: { readonly x: number; readonly y: number } = { x: 1, y: 1 },
+): BufferGeometry {
+  return new SphereGeometry(radius, 32, 10, 0, Math.PI * 2, 0, angle)
+    .rotateX(Math.PI / 2)
+    .scale(scale.x, scale.y, 1);
+}
+
+/**
+ * One white glint on an iris-style eye, in unit eye space: its radius and
+ * its offset from the eye's centre.
+ */
+export interface EyeHighlight {
+  readonly radius: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The catchlights every iris-style eye shares — the sparkle that makes a
+ * cute character's eyes shine: a big glint up and toward the character's
+ * left on the pupil's edge, as if lit from over the viewer's left
+ * shoulder, and a small one low on the opposite side. The same offsets for
+ * both eyes, as a drawn character's glints are. The first is the main one.
+ */
+export const EYE_HIGHLIGHTS: readonly [EyeHighlight, ...EyeHighlight[]] = [
+  { radius: 0.038, x: -0.04, y: 0.046 },
+  { radius: 0.018, x: 0.042, y: -0.04 },
+];
+/** How far past the pupil's front the catchlights poke. */
 export const EYE_HIGHLIGHT_LIFT: number = 0.012;
 
 /**
@@ -164,15 +195,17 @@ export function createHeartShape(width: number, height: number): Shape {
 const roundEye: EyeStyleDefinition = {
   id: "round",
   extent: EYE_RADIUS,
-  getEyeGeometry: memoizeGeometry(() => new SphereGeometry(EYE_RADIUS, 12, 12)),
+  getEyeGeometry: memoizeGeometry(() => new SphereGeometry(EYE_RADIUS, 32, 16)),
   iris: {
-    getGeometry: memoizeGeometry(() => new SphereGeometry(IRIS_RADIUS, 12, 12)),
-    z: IRIS_Z,
+    getGeometry: memoizeGeometry(() =>
+      createEyeCapGeometry(EYE_RADIUS + IRIS_SHELL, IRIS_ANGLE),
+    ),
+    z: 0,
   },
-  getPupilGeometry: memoizeGeometry(
-    () => new SphereGeometry(IRIS_PUPIL_RADIUS, 8, 8),
+  getPupilGeometry: memoizeGeometry(() =>
+    createEyeCapGeometry(EYE_RADIUS + PUPIL_SHELL, PUPIL_ANGLE),
   ),
-  pupilZ: IRIS_PUPIL_Z,
+  pupilZ: 0,
 };
 
 /** An upright almond: narrower than the round eye and a little taller. */
@@ -182,26 +215,27 @@ const ovalEye: EyeStyleDefinition = {
   id: "oval",
   extent: EYE_RADIUS * OVAL_EYE_SCALE.y,
   getEyeGeometry: memoizeGeometry(() =>
-    new SphereGeometry(EYE_RADIUS, 12, 12).scale(
+    new SphereGeometry(EYE_RADIUS, 32, 16).scale(
       OVAL_EYE_SCALE.x,
       OVAL_EYE_SCALE.y,
       OVAL_EYE_SCALE.z,
     ),
   ),
+  // The iris and pupil are tall ovals too, lying on the oval eyeball
   iris: {
     getGeometry: memoizeGeometry(() =>
-      new SphereGeometry(IRIS_RADIUS, 12, 12).scale(0.85, 1.15, 1),
+      createEyeCapGeometry(EYE_RADIUS + IRIS_SHELL, IRIS_ANGLE, OVAL_EYE_SCALE),
     ),
-    z: IRIS_Z,
+    z: 0,
   },
   getPupilGeometry: memoizeGeometry(() =>
-    new SphereGeometry(IRIS_PUPIL_RADIUS, 8, 8).scale(0.85, 1.15, 1),
+    createEyeCapGeometry(EYE_RADIUS + PUPIL_SHELL, PUPIL_ANGLE, OVAL_EYE_SCALE),
   ),
-  pupilZ: IRIS_PUPIL_Z,
+  pupilZ: 0,
 };
 
-const STAR_OUTER_RADIUS: number = 0.2;
-const STAR_INNER_RADIUS: number = 0.09;
+const STAR_OUTER_RADIUS: number = 0.23;
+const STAR_INNER_RADIUS: number = 0.105;
 
 const starEye: EyeStyleDefinition = {
   id: "star",
@@ -209,12 +243,12 @@ const starEye: EyeStyleDefinition = {
   getEyeGeometry: memoizeGeometry(() =>
     extrudeFlatEye(createStarShape(STAR_OUTER_RADIUS, STAR_INNER_RADIUS)),
   ),
-  getPupilGeometry: memoizeGeometry(() => new SphereGeometry(0.055, 8, 8)),
-  pupilZ: EYE_FRONT_Z - 0.02,
+  getPupilGeometry: memoizeGeometry(() => new SphereGeometry(0.063, 16, 12)),
+  pupilZ: EYE_FRONT_Z - 0.023,
 };
 
-const HEART_WIDTH: number = 0.36;
-const HEART_HEIGHT: number = 0.34;
+const HEART_WIDTH: number = 0.41;
+const HEART_HEIGHT: number = 0.39;
 
 const heartEye: EyeStyleDefinition = {
   id: "heart",
@@ -222,8 +256,8 @@ const heartEye: EyeStyleDefinition = {
   getEyeGeometry: memoizeGeometry(() =>
     extrudeFlatEye(createHeartShape(HEART_WIDTH, HEART_HEIGHT)),
   ),
-  getPupilGeometry: memoizeGeometry(() => new SphereGeometry(0.055, 8, 8)),
-  pupilZ: EYE_FRONT_Z - 0.02,
+  getPupilGeometry: memoizeGeometry(() => new SphereGeometry(0.063, 16, 12)),
+  pupilZ: EYE_FRONT_Z - 0.023,
 };
 
 /** A round eyeball with a tall, narrow slit for a pupil. */
@@ -231,21 +265,21 @@ const catEye: EyeStyleDefinition = {
   id: "cat",
   extent: EYE_RADIUS * 1.1,
   getEyeGeometry: memoizeGeometry(() =>
-    new SphereGeometry(EYE_RADIUS, 12, 12).scale(1, 1.1, 1),
+    new SphereGeometry(EYE_RADIUS, 24, 16).scale(1, 1.1, 1),
   ),
   getPupilGeometry: memoizeGeometry(() =>
-    new SphereGeometry(ROUND_PUPIL_RADIUS, 8, 8).scale(0.35, 1.35, 0.7),
+    new SphereGeometry(CAT_PUPIL_RADIUS, 16, 12).scale(0.35, 1.35, 0.7),
   ),
-  pupilZ: 0.12,
+  pupilZ: 0.14,
 };
 
-const SQUARE_EYE_SIZE: number = 0.27;
+const SQUARE_EYE_SIZE: number = 0.31;
 /** Square eyes bury their back inside the head like the flat styles. */
 const SQUARE_EYE_DEPTH: number = FLAT_EYE_DEPTH;
 /** The coloured square inside the white one, and the black one inside that. */
-const SQUARE_IRIS_SIZE: number = 0.19;
+const SQUARE_IRIS_SIZE: number = 0.23;
 const SQUARE_IRIS_DEPTH: number = 0.05;
-const SQUARE_PUPIL_SIZE: number = 0.1;
+const SQUARE_PUPIL_SIZE: number = 0.13;
 const SQUARE_PUPIL_DEPTH: number = 0.05;
 
 /**
@@ -277,8 +311,11 @@ const squareEye: EyeStyleDefinition = {
   pupilZ: EYE_FRONT_Z + 0.04 - SQUARE_PUPIL_DEPTH / 2,
 };
 
-/** The lid is a shell just outside the eyeball so it never z-fights it. */
-const LID_RADIUS: number = EYE_RADIUS + 0.012;
+/**
+ * The lid is a shell outside the eyeball — and the iris, pupil and
+ * catchlights on it — so nothing pokes through it.
+ */
+const LID_RADIUS: number = EYE_RADIUS + 0.028;
 /**
  * How far past the eye's equator the lid droops, as a polar angle: the lid
  * covers the top of the eyeball down to just below its centre line, leaving
@@ -290,21 +327,16 @@ const LID_DROOP: number = 0.12;
 const sleepyEye: EyeStyleDefinition = {
   id: "sleepy",
   extent: LID_RADIUS,
-  getEyeGeometry: memoizeGeometry(() => new SphereGeometry(EYE_RADIUS, 12, 12)),
-  iris: {
-    getGeometry: memoizeGeometry(() => new SphereGeometry(IRIS_RADIUS, 12, 12)),
-    z: IRIS_Z,
-  },
-  getPupilGeometry: memoizeGeometry(
-    () => new SphereGeometry(IRIS_PUPIL_RADIUS, 8, 8),
-  ),
-  pupilZ: IRIS_PUPIL_Z,
+  getEyeGeometry: roundEye.getEyeGeometry,
+  iris: roundEye.iris,
+  getPupilGeometry: roundEye.getPupilGeometry,
+  pupilZ: roundEye.pupilZ,
   getLidGeometry: memoizeGeometry(
     () =>
       new SphereGeometry(
         LID_RADIUS,
-        12,
-        8,
+        24,
+        10,
         0,
         Math.PI * 2,
         0,
@@ -332,26 +364,30 @@ export function getEyeStyle(eyeType: EyeType): EyeStyleDefinition {
   return EYE_STYLE_REGISTRY[eyeType];
 }
 
-/** The catchlight glint every iris style shares (one geometry for all). */
-export const getEyeHighlightGeometry: () => BufferGeometry = memoizeGeometry(
-  () => new SphereGeometry(EYE_HIGHLIGHT_RADIUS, 6, 6),
-);
+const highlightGeometries = new Map<number, BufferGeometry>();
+
+/** A catchlight's glint (one geometry per size, shared by every eye). */
+export function getEyeHighlightGeometry(highlight: EyeHighlight): BufferGeometry {
+  let geometry: BufferGeometry | undefined = highlightGeometries.get(highlight.radius);
+  if (!geometry) {
+    geometry = new SphereGeometry(highlight.radius, 12, 8);
+    highlightGeometries.set(highlight.radius, geometry);
+  }
+  return geometry;
+}
 
 /**
- * Where an iris style's catchlight sits: on the pupil's upper edge, poking
- * `EYE_HIGHLIGHT_LIFT` past the pupil's front so it is never buried.
+ * Where an iris style's catchlight sits: at its offset on the pupil,
+ * poking `EYE_HIGHLIGHT_LIFT` past the pupil's front so it is never buried.
  */
 export function getEyeHighlightPosition(
   style: EyeStyleDefinition,
+  highlight: EyeHighlight,
 ): [number, number, number] {
   const pupil = style.getPupilGeometry();
   pupil.computeBoundingBox();
   const pupilFront: number = style.pupilZ + (pupil.boundingBox?.max.z ?? 0);
-  return [
-    EYE_HIGHLIGHT_OFFSET.x,
-    EYE_HIGHLIGHT_OFFSET.y,
-    pupilFront + EYE_HIGHLIGHT_LIFT - EYE_HIGHLIGHT_RADIUS,
-  ];
+  return [highlight.x, highlight.y, pupilFront + EYE_HIGHLIGHT_LIFT - highlight.radius];
 }
 
 /** The styles in the order the schema lists them (the editor's button order). */

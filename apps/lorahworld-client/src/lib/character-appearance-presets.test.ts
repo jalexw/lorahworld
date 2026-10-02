@@ -3,6 +3,7 @@ import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
 import {
   BODY_SCALE_RANGE,
   CHARACTER_HEIGHT_RANGE,
+  BLUSH_SLIDER,
   CHEEKBONES_SLIDER,
   CHIN_STYLE_OPTIONS,
   EYE_SPACING_SLIDER,
@@ -72,6 +73,7 @@ describe("character appearance presets", () => {
       expect(appearance.noseStyle).toBeDefined();
       expect(appearance.noseSize).toBeDefined();
       expect(appearance.chinStyle).toBeDefined();
+      expect(appearance.blush).toBeDefined();
     },
   );
 
@@ -104,6 +106,7 @@ describe("character appearance presets", () => {
         [appearance.eyeSpacing!, EYE_SPACING_SLIDER],
         [appearance.smile!, SMILE_SLIDER],
         [appearance.noseSize!, NOSE_SIZE_SLIDER],
+        [appearance.blush!, BLUSH_SLIDER],
       ] as const) {
         expect(value).toBeGreaterThanOrEqual(slider.min);
         expect(value).toBeLessThanOrEqual(slider.max);

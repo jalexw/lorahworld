@@ -46,6 +46,7 @@ const alex: CharacterAppearancePreset = {
     noseStyle: "button",
     noseSize: 1,
     chinStyle: "square",
+    blush: 0.4,
   },
 };
 
@@ -77,6 +78,7 @@ const lorah: CharacterAppearancePreset = {
     noseStyle: "button",
     noseSize: 0.9,
     chinStyle: "pointed",
+    blush: 0.7,
   },
 };
 

@@ -6,6 +6,7 @@ import validBodyTypes, { type BodyType } from "./valid-body-types";
 import { CHARACTER_HEIGHT_SCALE } from "./character-height";
 import { migrateRigStyleId, type RigStyleId } from "./rig/RigStyleId";
 import {
+  BLUSH_RANGE,
   CHEEKBONES_RANGE,
   EYE_SPACING_RANGE,
   NOSE_SIZE_RANGE,
@@ -84,6 +85,7 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     noseStyle: validNoseStyle.optional(),
     noseSize: z.number().min(NOSE_SIZE_RANGE.min).max(NOSE_SIZE_RANGE.max).optional(),
     chinStyle: validChinStyle.optional(),
+    blush: z.number().min(BLUSH_RANGE.min).max(BLUSH_RANGE.max).optional(),
   }).required({
     version: true
   }).strict()

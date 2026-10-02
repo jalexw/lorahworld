@@ -33,7 +33,7 @@ export interface HeadProps {
   eyeSize: number;
   eyeColor: string;
   eyeType: EyeType;
-  /** The face's tunable features (chin, cheekbones, nose, mouth, eye spacing). */
+  /** The face's tunable features (chin, cheekbones, nose, mouth, eye spacing, blush). */
   face: IFaceFeatures;
   hasGlasses: boolean;
   hairStyle: HairStyle;
@@ -133,7 +133,7 @@ function Head({
             <meshStandardMaterial ref={headMaterialRef} color={skinColor} />
           </mesh>
 
-          <Face model={faceModel} colors={faceColors} />
+          <Face model={faceModel} colors={faceColors} blush={face.blush} />
 
           <Eyes
             eyeType={eyeType}

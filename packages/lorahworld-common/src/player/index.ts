@@ -15,6 +15,7 @@ export {
   isNoseStyle,
   isChinStyle,
   CHEEKBONES_RANGE,
+  BLUSH_RANGE,
   EYE_SPACING_RANGE,
   SMILE_RANGE,
   NOSE_SIZE_RANGE,

@@ -18,6 +18,7 @@ import {
   type PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
 import {
+  BLUSH_SLIDER,
   CHEEKBONES_SLIDER,
   EYE_SPACING_SLIDER,
   NOSE_SIZE_SLIDER,
@@ -117,8 +118,8 @@ function setFeature<Key extends keyof IFaceFeatures>(
 }
 
 /**
- * The editor's face shape controls: the chin, cheekbones and eye spacing,
- * the nose and its size, the mouth and its smile. Style buttons walk the
+ * The editor's face shape controls: the chin, cheekbones, eye spacing and
+ * the cheeks' blush, the nose and its size, the mouth and its smile. Style buttons walk the
  * client's face registries, so a new style shows up here by itself.
  */
 export default function FeaturesTab(): ReactElement {
@@ -154,6 +155,13 @@ export default function FeaturesTab(): ReactElement {
             range={EYE_SPACING_SLIDER}
             format={times}
             onChange={(value) => setFeature(dispatch, "eyeSpacing", value)}
+          />
+          <FeatureSlider
+            label="Blush"
+            value={face.blush}
+            range={BLUSH_SLIDER}
+            format={(value) => (value > 0 ? percent(value) : "none")}
+            onChange={(value) => setFeature(dispatch, "blush", value)}
           />
         </CardContent>
       </Card>

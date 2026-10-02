@@ -34,6 +34,8 @@ export interface FaceLayout {
   /** The eye sockets' centres (the glasses are hung from these). */
   readonly eyeSocketX: number;
   readonly eyeSocketY: number;
+  /** How far an eye reaches from its socket's centre (its style's extent × its size). */
+  readonly eyeReach: number;
   /** The furthest forward any part of an eye reaches. */
   readonly eyeFrontZ: number;
   /** Points along the right brow, inner end first, on the face. */
@@ -59,13 +61,15 @@ const EYE_SOCKET_MARGIN: number = 0.025;
 /** How much of the face's curve the eyes turn to follow. */
 const EYE_YAW_FOLLOW: number = 0.65;
 
-const BROW_GAP: number = 0.065;
-const BROW_ARCH: number = 0.032;
+// The brows are short, soft arcs set well up over the eyes
+const BROW_GAP: number = 0.07;
+const BROW_ARCH: number = 0.024;
 const BROW_POINTS: number = 7;
 /** How far the brows sit off the skin (so they never z-fight it). */
 export const BROW_LIFT: number = 0.008;
 
-export const MOUTH_Y: number = -0.3;
+/** The mouth, small and close under the nose. */
+export const MOUTH_Y: number = -0.29;
 
 /** Lay out a face; pure, and memoized by callers per appearance. */
 export function createFaceLayout(input: FaceLayoutInput): FaceLayout {
@@ -109,7 +113,7 @@ export function createFaceLayout(input: FaceLayoutInput): FaceLayout {
   };
 
   const browY: number = eyeSocketY + eyeReach + BROW_GAP;
-  const browHalfLength: number = Math.max(0.11, eyeReach * 0.85);
+  const browHalfLength: number = Math.max(0.08, eyeReach * 0.55);
   const rightBrow: Vec3[] = [];
   for (let index = 0; index < BROW_POINTS; index++) {
     const t: number = index / (BROW_POINTS - 1);
@@ -125,6 +129,7 @@ export function createFaceLayout(input: FaceLayoutInput): FaceLayout {
     leftEye,
     eyeSocketX,
     eyeSocketY,
+    eyeReach,
     eyeFrontZ: seatZ + EYE_PROUD + 0.03 * eyeSize,
     rightBrow,
     mouth: [0, MOUTH_Y, surfaceZ(0, MOUTH_Y)],

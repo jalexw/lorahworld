@@ -140,12 +140,14 @@ function Arm({
   const forearmRotation = calculateCylinderRotation(zero, relativeHand);
 
   // Arm thickness comes from the rig's proportions, per body type: the
-  // shoulder sphere is the deltoid — the classic male build's broad ball is
-  // most of what reads as a masculine shoulder line, so the female build
-  // (and every cute rig style) slims it, and the upper-arm sleeve with it.
+  // shoulder sphere caps the deltoid and the upper arm swells below it by
+  // the rig's `deltoid` — the male builds' broad, defined shoulder is most
+  // of what reads as masculine, so the female builds slim both, and the
+  // upper-arm sleeve with them.
   const { arms } = jointPositions.rig;
   const shoulderSphereRadius: number = arms.shoulderSphereRadius[bodyType];
   const upperArmRadii = arms.upperArm[bodyType];
+  const deltoid: number = arms.deltoid[bodyType];
   const elbowSphereRadius: number = arms.elbowSphereRadius;
   const handSphereRadius: number = arms.handSphereRadius;
   const jointSphereSegments: number = 12;
@@ -154,8 +156,8 @@ function Arm({
   // one: a shoulder's bulk easing to the elbow, a forearm full below the
   // elbow and slim at the wrist
   const upperArmGeometry = useMemo(
-    () => createLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii)),
-    [upperArmLength, upperArmRadii],
+    () => createLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii, deltoid)),
+    [upperArmLength, upperArmRadii, deltoid],
   );
   const forearmGeometry = useMemo(
     () => createLimbGeometry(forearmLength, forearmRadius(arms.forearm)),

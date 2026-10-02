@@ -3,7 +3,13 @@ import { Vector3 } from "three";
 import { PlayerModelShape, rigStyleIds, validBodyTypes } from "@lorahworld/common/player";
 import { createTorsoRings, torsoRingAt, type TorsoShapeInput } from "./torso-profile";
 import { createTorsoSectionGeometry } from "./torso-geometry";
-import { createLimbGeometry, shinRadius, thighRadius, trouserShinRadius } from "./limb-geometry";
+import {
+  createLimbGeometry,
+  shinRadius,
+  thighRadius,
+  trouserShinRadius,
+  upperArmRadius,
+} from "./limb-geometry";
 
 function torsoInput(shape: PlayerModelShape, bodyType: "male" | "female"): TorsoShapeInput {
   const { rig } = shape;
@@ -59,6 +65,26 @@ describe("the lofted torso", () => {
     expect(maleChest.front).toBeCloseTo(maleChest.back, 2);
   });
 
+  test("the male build is a broad V: shoulders well past the hips, straight sides, a flat seat", () => {
+    for (const rigStyle of rigStyleIds) {
+      const male = createTorsoRings(torsoInput(new PlayerModelShape({ rigStyle }), "male"));
+      const female = createTorsoRings(torsoInput(new PlayerModelShape({ rigStyle, bodyType: "female" }), "female"));
+      const widest = (rings: typeof male): number => Math.max(...rings.map((ring) => ring.halfWidth));
+      const hipsOf = (rings: typeof male): number => rings[3]!.halfWidth;
+      const waistOf = (rings: typeof male): number => rings[5]!.halfWidth;
+      const seatOf = (rings: typeof male): number => rings[1]!.back;
+      // Broad shoulders over narrower hips, no waist pinched in between
+      expect(widest(male) / hipsOf(male)).toBeGreaterThan(1.1);
+      expect(waistOf(male)).toBeGreaterThanOrEqual(hipsOf(male) - 1e-9);
+      // ...where the female build pinches in at the waist
+      expect(waistOf(female)).toBeLessThan(hipsOf(female));
+      expect(seatOf(male)).toBeLessThan(seatOf(female));
+      // Square shoulders: the torso keeps more of its width rising to the neck
+      const slope = (rings: typeof male): number => rings[9]!.halfWidth / rings[8]!.halfWidth;
+      expect(slope(male)).toBeGreaterThan(slope(female));
+    }
+  });
+
   test("its sections face outward", () => {
     const shape = new PlayerModelShape({ rigStyle: "classic", bodyType: "female" });
     const rings = createTorsoRings(torsoInput(shape, "female"));
@@ -92,6 +118,16 @@ describe("lathe-turned limbs", () => {
     for (let t = 0; t <= 1; t += 0.1) {
       expect(trousers(t)).toBeGreaterThanOrEqual(calf(t) - 0.005);
     }
+  });
+
+  test("a deltoid swells the top of the upper arm, just below the shoulder", () => {
+    const smooth = upperArmRadius(radii);
+    const defined = upperArmRadius(radii, 0.05);
+    expect(defined(0.14) - smooth(0.14)).toBeCloseTo(0.05, 5);
+    expect(defined(0.14)).toBeGreaterThan(defined(0));
+    expect(defined(0.14)).toBeGreaterThan(defined(0.5));
+    // ...and is gone by the elbow
+    expect(defined(1) - smooth(1)).toBeLessThan(0.001);
   });
 
   test("a limb runs from its near joint up to its far one", () => {

@@ -51,38 +51,13 @@ const alex: CharacterAppearancePreset = {
   },
 };
 
+/** Lorah is the default look every new character starts from. */
 const lorah: CharacterAppearancePreset = {
   id: "lorah",
   name: "Lorah",
   description:
-    "A freckled, rosy-cheeked girl with big lashed blue eyes and long blonde hair swept to one side, in a periwinkle sweater.",
-  appearance: {
-    version: DefaultCharacterAppearance.version,
-    skinColor: "#fdbcb4",
-    bodyType: "female",
-    rigStyle: "chibi",
-    bodyScale: 1,
-    headScale: 1,
-    height: 1,
-    eyeColor: "#3b82f6",
-    eyeSize: 1.2,
-    eyeType: "lashes",
-    hairColor: "#d4a24c",
-    hairStyle: "long_swept",
-    shirtColor: "#5a78c8",
-    pantsColor: "#4b3022",
-    shoeColor: "#8b4513",
-    hasGlasses: false,
-    cheekbones: 0,
-    eyeSpacing: 1.05,
-    mouthStyle: "lips",
-    smile: 0.8,
-    noseStyle: "pointed",
-    noseSize: 0.7,
-    chinStyle: "round",
-    blush: 1,
-    freckles: 0.9,
-  },
+    "A freckled, rosy-cheeked girl with big lashed blue eyes and long blonde hair swept to one side, in a periwinkle sweater. The default look.",
+  appearance: { ...DefaultCharacterAppearance },
 };
 
 /** The presets in the order the editor lists them. */

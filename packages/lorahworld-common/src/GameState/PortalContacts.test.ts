@@ -14,6 +14,11 @@ import giveInventoryItem from "@/tests/giveInventoryItem";
 const UID = "11111111-1111-4111-8111-111111111111";
 const WORLD_ID = "example";
 const DESTINATION = "far_realm";
+/**
+ * A classic-build character (the default look is a short chibi): their
+ * sampled body reaches from the ground to well over a block up.
+ */
+const APPEARANCE = { ...DefaultCharacterAppearance, rigStyle: "classic" } as const;
 
 function joinRequestFor(uid: string): WorldJoinRequest {
   return {
@@ -23,7 +28,7 @@ function joinRequestFor(uid: string): WorldJoinRequest {
       character_id: crypto.randomUUID(),
       owner_uid: uid,
       name: `p${uid.slice(0, 6)}`,
-      appearance: DefaultCharacterAppearance,
+      appearance: APPEARANCE,
     },
   };
 }

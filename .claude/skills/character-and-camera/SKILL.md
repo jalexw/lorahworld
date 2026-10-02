@@ -13,10 +13,11 @@ code is in `packages/lorahworld-common/src/player/`.
 | File | Role |
 | --- | --- |
 | `player/player-appearance-definition.ts`, `character-schema.ts`, `character-name-schema.ts` | Appearance schema (versioned via `CurrentCharacterAppearanceConfigVersion.ts`), the character (unique id + unique name + appearance). |
+| `player/DefaultCharacterAppearance.ts` | **The default look: Lorah** (a freckled chibi girl with lashed blue eyes and long side-swept golden hair) — what a new character starts from, what the editor resets to and the client's "Lorah" preset, and the fallback for any field a saved appearance lacks (face numbers fall back to their ranges' defaults, a missing rig style to classic). Many server and common tests spawn players with it, so a test that depends on a classic-sized body says `rigStyle: "classic"` itself. |
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
 | `player/face-features.ts` | **The tunable face**: `validMouthStyles` / `validNoseStyles` / `validChinStyles` (ids persisted in saved characters — never rename one), the numeric settings' bounds and defaults (`CHEEKBONES_RANGE` 0–1, default a soft 0.15; `BLUSH_RANGE` 0–1, default 0.5; `FRECKLES_RANGE` 0–1, default 0 (none); `EYE_SPACING_RANGE` 0.85–1.15, `SMILE_RANGE` −1–1, `NOSE_SIZE_RANGE` 0.6–1.4), and `resolveFaceFeatures(appearance)` — every setting filled in (absent = default, out of range = clamped), which is all the client reads. The appearance schema carries them as optional `cheekbones`, `blush`, `freckles`, `eyeSpacing`, `mouthStyle`, `smile`, `noseStyle`, `noseSize`, `chinStyle`; the goblin and evil wizard set `blush: 0`. `face-features.test.ts` pins the defaults, clamping and schema. |
-| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` → `chibi`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust —, arm/leg radii, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is at least two fifths of its height, that the cute builds have bigger heads and narrower shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
+| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` → `chibi`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust, shoulder width and squareness, seat —, arm/leg radii and the per-body-type `deltoid`, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is at least two fifths of its height, that the cute builds have bigger heads and narrower shoulders, that every male build is a broad, square-shouldered V with defined deltoids and every female build keeps a waist and sloping shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
 | `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
 | `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getCharacterCrouchingHeight` (head top in the crouch pose), `getPlayerCollisionBody` (the movement collision box: as tall as the standing height, the crouching height while crouched, `PLAYER_COLLISION_RADIUS` wide — see `movement-physics`), `getPlayerBodyHeight` (neck; the portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
 | `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
@@ -101,7 +102,17 @@ standing forward), the shoulders sloping in to the neck — and
 `torso-geometry.ts` lofts a nearly round (barely squared) ellipse section
 through them, smoothly interpolated (`torsoRingAt`), for a soft, rounded
 body — the profiles are deep front to back, with little waist and only a
-small bust. `Torso` draws three sections of the same body:
+small bust. **Body types** differ in the profile: the `male` builds are a
+broad V — no waist pinched in (`waist ≥ hips`), a chest well over the
+hips, the torso reaching right out to the shoulder joints
+(`shoulderWidth` 1) and keeping its width up toward the neck
+(`shoulderSquareness` ~0.9), a flatter seat (`seat`) — with big shoulder
+caps and a `deltoid` swelling the top of the upper arm; the `female`
+builds pinch at the waist, slope at the shoulders (`shoulderWidth` 0.92,
+`shoulderSquareness` 0.78), carry a small bust and no deltoid. (After the
+cute rework the boys read too feminine — sloping shoulders over hips the
+chubby thighs push wide — which is what these fields fix.) `Torso` draws
+three sections of the same body:
 the **trousers** from the crotch to the waistband, a **belt** a shade darker
 than the trousers (only when trousers are worn), and the **shirt** from
 just below the belt (its hem hangs over it) to the neck. `bodyScale`
@@ -109,11 +120,14 @@ widens it without changing its height. The limbs are turned on a lathe
 (`limb-geometry.ts`, `createLimbGeometry` from the near joint toward the
 far one): the thigh full at the hip, a calf swelling below the knee (a
 trouser leg instead hangs straight from the knee and flares at the cuff),
-the upper arm easing from the shoulder, the forearm full below the elbow
+the upper arm easing from the shoulder (swollen just below it by the
+rig's `deltoid`, `upperArmRadius`), the forearm full below the elbow
 — all chubby and only gently tapered; a worn shirt's sleeve ends in a
 cuff ring, and the hands are big round mittens (`handSphereRadius`). The
 body test pins the hips covering the thighs, the seat tucking between them,
-the female waist and bust, and outward-facing surfaces. **Shoes**
+the female waist and bust, the male V (shoulders past the hips, straight
+sides, a flat seat, squarer shoulders), the deltoid's swell, and
+outward-facing surfaces. **Shoes**
 (`Shoe.tsx`, `body/shoe-geometry.ts`) are round, chunky beans: a ball
 stretched over the rig's `shoeLength` × `shoeWidth` footprint, its
 underside pressed flat into a sole, the toe longer and lower than the heel,
@@ -634,7 +648,7 @@ the tabs also read, so a random character is always one the controls could
 build. `CharacterEditorMode.ts`: `online` (`/game/character-editor`, edits
 the selected character via `updateCharacterAppearance`, "Save and play") vs
 `offline` (`/offline-character-appearance-editor`, no auth or server, starts
-from the default, exports JSON only). The "Held item" selector previews any
+from the default — Lorah —, exports JSON only). The "Held item" selector previews any
 item in hand (a bow's string and nocked arrow follow the "Drawing a Bow" /
 "Loosing an Arrow" clips through `preview-bow-draw.ts`). The preview camera is aimed at the middle of the torso, not at
 the origin under the character's feet: `character-preview-framing.ts` measures

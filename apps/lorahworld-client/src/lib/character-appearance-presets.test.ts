@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import {
   BODY_SCALE_RANGE,
   CHARACTER_HEIGHT_RANGE,
@@ -133,5 +134,9 @@ describe("character appearance presets", () => {
     expect(lorah?.eyeColor).toBe("#3b82f6");
     expect(lorah?.freckles).toBeGreaterThan(0.5);
     expect(lorah?.blush).toBe(1);
+  });
+
+  test("Lorah is the default look every new character starts from", () => {
+    expect(CHARACTER_APPEARANCE_PRESETS[1]?.appearance).toEqual(DefaultCharacterAppearance);
   });
 });

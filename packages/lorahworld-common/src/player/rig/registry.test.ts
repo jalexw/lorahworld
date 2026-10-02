@@ -112,6 +112,24 @@ describe("rig style registry", () => {
     }
   });
 
+  test("every male build is broad and square-shouldered with defined deltoids; every female build slopes", () => {
+    for (const id of rigStyleIds) {
+      const { torso, arms } = RIG_STYLES[id];
+      const male = torso.profile.male;
+      const female = torso.profile.female;
+      // A V: the chest broader than the hips, with no waist pinched in
+      expect(male.chest).toBeGreaterThan(male.hips);
+      expect(male.waist).toBeGreaterThanOrEqual(male.hips);
+      expect(male.shoulderWidth).toBeGreaterThan(female.shoulderWidth);
+      expect(male.shoulderSquareness).toBeGreaterThan(female.shoulderSquareness);
+      expect(male.seat).toBeLessThan(female.seat);
+      expect(arms.deltoid.male).toBeGreaterThan(arms.deltoid.female);
+      expect(arms.shoulderSphereRadius.male).toBeGreaterThan(arms.shoulderSphereRadius.female);
+      // The female build keeps its waist
+      expect(female.waist).toBeLessThan(female.hips);
+    }
+  });
+
   test("the classic build keeps the shoulders, arms and eye line the bow clips were solved against", () => {
     // The bow clips (client) were posed numerically against these joints so
     // the bow hand, the string hand and the eye line up; the cute retune

@@ -48,9 +48,20 @@ export function trouserShinRadius(radii: ILimbSegmentRadii): (t: number) => numb
   return (t: number): number => straight + radii.top * 0.06 * Math.pow(t, 3);
 }
 
-/** The upper arm: the shoulder's bulk tapering to the elbow. */
-export function upperArmRadius(radii: ILimbSegmentRadii): (t: number) => number {
-  return (t: number): number => taper(radii, t) + 0.01 * Math.sin(Math.PI * t);
+/** Where down the upper arm the deltoid swells most, and how far its swell spreads. */
+const DELTOID_PEAK: number = 0.14;
+const DELTOID_SPREAD: number = 0.16;
+
+/**
+ * The upper arm: the shoulder's bulk tapering to the elbow, swollen by
+ * `deltoid` just below the shoulder (a defined deltoid cap; 0 for a smooth
+ * shoulder).
+ */
+export function upperArmRadius(radii: ILimbSegmentRadii, deltoid: number = 0): (t: number) => number {
+  return (t: number): number => {
+    const offset: number = (t - DELTOID_PEAK) / DELTOID_SPREAD;
+    return taper(radii, t) + 0.01 * Math.sin(Math.PI * t) + deltoid * Math.exp(-offset * offset);
+  };
 }
 
 /** The forearm: a little fuller just below the elbow, easing in to the wrist. */

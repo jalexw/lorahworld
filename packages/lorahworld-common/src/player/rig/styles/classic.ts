@@ -29,16 +29,37 @@ export const CLASSIC_RIG: RigProportions = {
   neck: { radius: { male: 0.21, female: 0.19 } },
   torso: {
     profile: {
-      male: { hips: 0.41, waist: 0.4, chest: 0.44, depth: 0.78, bust: 0 },
-      female: { hips: 0.42, waist: 0.35, chest: 0.38, depth: 0.78, bust: 0.035 },
+      // No waist to speak of: straight sides up into a broad chest and
+      // square shoulders, over a flat seat
+      male: {
+        hips: 0.4,
+        waist: 0.44,
+        chest: 0.53,
+        depth: 0.7,
+        bust: 0,
+        shoulderWidth: 1,
+        shoulderSquareness: 0.92,
+        seat: 1.1,
+      },
+      female: {
+        hips: 0.42,
+        waist: 0.35,
+        chest: 0.38,
+        depth: 0.78,
+        bust: 0.035,
+        shoulderWidth: 0.92,
+        shoulderSquareness: 0.78,
+        seat: 1.3,
+      },
     },
   },
   arms: {
-    shoulderSphereRadius: { male: 0.15, female: 0.13 },
+    shoulderSphereRadius: { male: 0.19, female: 0.13 },
     upperArm: {
-      male: { top: 0.15, bottom: 0.13 },
+      male: { top: 0.16, bottom: 0.135 },
       female: { top: 0.13, bottom: 0.115 },
     },
+    deltoid: { male: 0.055, female: 0 },
     forearm: { top: 0.125, bottom: 0.11 },
     elbowSphereRadius: 0.12,
     handSphereRadius: 0.16,

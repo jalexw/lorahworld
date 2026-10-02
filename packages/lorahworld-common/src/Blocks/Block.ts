@@ -16,6 +16,7 @@ import { createWorldIdSchema, type WorldId } from "@/WorldDefinition";
 import {
   isValidBlockType,
   getBlockGrowthStageCount,
+  isPortalBlockType,
   BLOCK_TYPES,
   type BlockType,
 } from "./BlockType";
@@ -154,7 +155,8 @@ export function createBlockCellPositionSchema(z: typeof zod) {
  * {@link blockCellKey}) rather than a uuid — a cell can hold at most one
  * block, so the cell IS the identity.
  *
- * A PORTAL block additionally carries the id of the world it leads to:
+ * A portal block (PORTAL, or a dungeon's DUNGEON_PORTAL rift) additionally
+ * carries the id of the world it leads to:
  * standing in the portal's cell teleports the player there (see
  * GameState/simulation/detect-portal-contacts.ts). The destination is part
  * of the block definition — not the block type — so one registry entry
@@ -174,7 +176,7 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
       portal_destination: createWorldIdSchema(z)
         .optional()
         .describe(
-          "Id of the world this portal leads to. Only PORTAL blocks may carry one.",
+          "Id of the world this portal leads to. Only portal blocks (PORTAL, DUNGEON_PORTAL) may carry one.",
         ),
       growth_stage: z
         .number()
@@ -194,12 +196,12 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
     .superRefine((block, ctx): void => {
       if (
         block.portal_destination !== undefined &&
-        block.block_type !== "PORTAL"
+        !isPortalBlockType(block.block_type)
       ) {
         ctx.addIssue({
           code: "custom",
           path: ["portal_destination"],
-          message: "Only PORTAL blocks may carry a portal destination.",
+          message: "Only portal blocks (PORTAL, DUNGEON_PORTAL) may carry a portal destination.",
         });
       }
       if (block.growth_stage !== undefined) {
@@ -223,7 +225,7 @@ export type WorldBlockDefinition = zod.infer<
 >;
 
 export interface ICreateWorldBlockOpts {
-  /** World a PORTAL block leads to (rejected for every other block type). */
+  /** World a portal block leads to (rejected for every other block type). */
   portal_destination?: WorldId;
   /**
    * The stage a growing block starts at (default 0); rejected for block
@@ -247,9 +249,9 @@ export function createWorldBlock(
   const block: WorldBlockDefinition = { type: "block", block_type, position: [x, y, z] };
   const portal_destination: WorldId | undefined = opts?.portal_destination;
   if (portal_destination !== undefined) {
-    if (block_type !== "PORTAL") {
+    if (!isPortalBlockType(block_type)) {
       throw new TypeError(
-        "Only PORTAL blocks may carry a portal destination!",
+        "Only portal blocks (PORTAL, DUNGEON_PORTAL) may carry a portal destination!",
       );
     }
     block.portal_destination = portal_destination;

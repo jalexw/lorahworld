@@ -37,3 +37,6 @@ export { doesBlockCellOverlapPlayerBody } from "./block-body-overlap";
 
 export * from "./farm-block-types";
 export type * from "./farm-block-types";
+
+export * from "./dungeon-block-types";
+export type * from "./dungeon-block-types";

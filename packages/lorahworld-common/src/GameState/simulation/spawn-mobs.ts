@@ -78,7 +78,9 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
   const { state, config, logger, livingPlayers } = opts;
   // A world that lets no mob in at all (`no-mobs`) never spawns one, and
   // accumulates no spawn debt, so flipping it back starts its interval fresh.
-  if (!allowsAnyMobs(state.mob_spawning)) {
+  // Nor does a dungeon: its monsters are its roster, and nothing else (see
+  // simulation/dungeon/advance-dungeon.ts).
+  if (!allowsAnyMobs(state.mob_spawning) || state.dungeon) {
     delete state.next_mob_spawn_tick;
     return;
   }

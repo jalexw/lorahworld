@@ -2,7 +2,8 @@
 //
 // Admin command: list every stored world with its creation time and a
 // snapshot of live state (loaded? how many players?), for the client's admin
-// worlds page. Answered entirely through the acknowledgement, so one sent
+// worlds page — a dungeon world with its dungeon record. Answered entirely
+// through the acknowledgement, so one sent
 // without it is ignored.
 
 import { z } from "zod";
@@ -25,6 +26,7 @@ const queryWorlds: TSocketEventHandler<"queryWorlds"> = createAdminCommandHandle
   failureReason: "Failed to list worlds.",
   run: async (_request, { context }): Promise<QueryWorldsResponse> => {
     const stored: readonly WorldDefinition[] = await context.listWorlds();
+    const dungeons = (await context.listWorldDungeons?.()) ?? new Map();
     return {
       ok: true,
       worlds: stored.map((world): WorldOverview => {
@@ -34,6 +36,7 @@ const queryWorlds: TSocketEventHandler<"queryWorlds"> = createAdminCommandHandle
           world,
           is_loaded,
           player_count: is_loaded ? handle!.playerCount : 0,
+          dungeon: dungeons.get(world.id) ?? null,
         };
       }),
     };

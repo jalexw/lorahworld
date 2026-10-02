@@ -15,6 +15,8 @@ import heal from "./commands/heal";
 import item from "./commands/item";
 import mobs from "./commands/mobs";
 import ondeath from "./commands/ondeath";
+import dungeonportals from "./commands/dungeonportals";
+import rift from "./commands/rift";
 import ping from "./commands/ping";
 import portal from "./commands/portal";
 import suicide from "./commands/suicide";
@@ -37,6 +39,8 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   weather,
   mobs,
   ondeath,
+  dungeonportals,
+  rift,
   world,
   worlds,
   heal,

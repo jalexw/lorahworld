@@ -29,6 +29,8 @@ import type {
   AnnounceSkillsUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
+  AnnounceServerMessageEvent,
+  AnnounceDungeonStatusEvent,
 } from "@lorahworld/common/SocketEvents";
 import type {
   PlayerMovementEvent,
@@ -176,6 +178,16 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public terrainLoaded(e: OnLoadTerrainEvent, to_uid?: string): void {
     this.post({ type: "broadcast", event: "terrainLoaded", payload: e, to_uid });
+    return;
+  }
+
+  public serverMessage(e: AnnounceServerMessageEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "serverMessage", payload: e, to_uid });
+    return;
+  }
+
+  public dungeonStatus(e: AnnounceDungeonStatusEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "dungeonStatus", payload: e, to_uid });
     return;
   }
 }

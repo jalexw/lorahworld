@@ -9,6 +9,7 @@ import StateBuilder, {
   type IPlayerStateSnapshot,
   type IPortalContact,
   type TAdminPlayerCommandResult,
+  type TDungeonLogEntry,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import {
@@ -84,6 +85,9 @@ function gameTick({
   // edits consume from / drop onto the ground, menu reorders, throws)
   const inputInventoryLog: readonly TInventoryLogEntry[] =
     stateBuilder.drainInventoryLog();
+  // Rifts an admin's command closed while processing inputs
+  const inputDungeonLog: readonly TDungeonLogEntry[] =
+    stateBuilder.drainDungeonLog();
   // Answers to the admin per-player commands applied while processing
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
@@ -113,7 +117,18 @@ function gameTick({
     combatLog: simulateCombatLog,
     inventoryLog: simulateInventoryLog,
     blockEdits: simulateBlockEdits,
+    dungeonLog: simulateDungeonLog,
   } = simulateWithCombatLog(finalStateToSimulate, server_config, logger);
+  // Every dungeon happening this tick, in order: rifts closed by commands,
+  // then the simulation's. Progress and rifts go to the hook (persistence,
+  // the main thread's bookkeeping); chat lines and status to the broadcast.
+  const dungeonLog: readonly TDungeonLogEntry[] = [
+    ...inputDungeonLog,
+    ...simulateDungeonLog,
+  ];
+  if (dungeonLog.length > 0 && typeof opts.hooks?.onDungeonLog === "function") {
+    opts.hooks.onDungeonLog(dungeonLog);
+  }
   // Every block happening this tick, in order: the input pass's edits, then
   // the breaks the simulation carried to completion (or abandoned). Only the
   // placements and breaks change the world and go to persistence.
@@ -177,6 +192,7 @@ function gameTick({
     combatLog: [...inputCombatLog, ...simulateCombatLog],
     blockEdits,
     inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
+    dungeonLog,
     terrain_generator: opts.terrain_generator,
   });
 

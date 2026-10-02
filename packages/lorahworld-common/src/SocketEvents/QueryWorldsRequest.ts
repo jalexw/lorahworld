@@ -7,9 +7,11 @@
 // live state (whether a worker is currently running it, and how many players
 // are in it). The definition's `time_epoch_ms` doubles as the world's creation
 // time: a world's clock starts at its creation, and `setTime` records an
-// override rather than rewriting the epoch.
+// override rather than rewriting the epoch. A dungeon world also carries its
+// dungeon record (see @/Dungeons).
 
 import { createWorldDefinitionSchema } from "@/WorldDefinition";
+import { createWorldDungeonSchema } from "@/Dungeons/DungeonState";
 import type { z as zod } from "zod";
 
 /** One world in a `queryWorlds` response. */
@@ -27,6 +29,11 @@ export function createWorldOverviewSchema(z: typeof zod) {
         .int()
         .nonnegative()
         .describe("Players currently in the world (0 when it is not loaded)."),
+      dungeon: createWorldDungeonSchema(z)
+        .nullable()
+        .describe(
+          "For a dungeon world (one a rift led to): which dungeon, where its exit leads and how far it is cleared; null for every other world.",
+        ),
     })
     .strict();
 }

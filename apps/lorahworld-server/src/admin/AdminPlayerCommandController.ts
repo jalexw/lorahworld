@@ -1,8 +1,8 @@
 // AdminPlayerCommandController.ts
 //
 // Applies the admin per-player chat commands — `/heal [player]`,
-// `/item <item> [quantity] [player]`, `/xp <tree> <amount> [player]` and
-// `/god [player]` —
+// `/item <item> [quantity] [player]`, `/xp <tree> <amount> [player]`,
+// `/god [player]` and `/rift [dungeon] [player]` —
 // for the socket layer, which has already verified the requester is an
 // admin. What lives here is everything
 // between the wire request and the game loop: resolving *who* the command
@@ -26,7 +26,12 @@ import type {
   GrantGodModeResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
+  OpenDungeonPortalResponse,
 } from "@lorahworld/common/SocketEvents";
+import {
+  getDungeonTypeDefinition,
+  type DungeonTypeId,
+} from "@lorahworld/common/Dungeons";
 import type { IConnectedPlayer } from "@/world/WorldManager";
 import { explainAdminPlayerCommandFailure } from "./explain-admin-player-command-failure";
 import type { TAdminPlayerCommandSpec } from "@/world/WorldHandle";
@@ -63,6 +68,11 @@ export interface IGrantSkillExperienceOpts extends IAdminPlayerCommandOpts {
 
 export interface IGrantGodModeOpts extends IAdminPlayerCommandOpts {}
 
+export interface IOpenDungeonPortalOpts extends IAdminPlayerCommandOpts {
+  /** The dungeon the rift leads to; omitted rolls one like any rift's. */
+  dungeon_type_id?: DungeonTypeId;
+}
+
 export interface IAdminPlayerCommandController {
   healPlayer(opts: IHealPlayerOpts): Promise<HealPlayerResponse>;
   giveItem(opts: IGiveItemOpts): Promise<GiveItemResponse>;
@@ -70,6 +80,7 @@ export interface IAdminPlayerCommandController {
     opts: IGrantSkillExperienceOpts,
   ): Promise<GrantSkillExperienceResponse>;
   grantGodMode(opts: IGrantGodModeOpts): Promise<GrantGodModeResponse>;
+  openDungeonPortal(opts: IOpenDungeonPortalOpts): Promise<OpenDungeonPortalResponse>;
 }
 
 export interface IAdminPlayerCommandControllerOpts {
@@ -193,6 +204,30 @@ export class AdminPlayerCommandController
       skill_trees: result.skill_trees,
       weapons: result.weapons,
       not_given: result.not_given,
+    };
+  }
+
+  public async openDungeonPortal(
+    opts: IOpenDungeonPortalOpts,
+  ): Promise<OpenDungeonPortalResponse> {
+    const outcome = await this.runOnTarget(opts, "openDungeonPortal", (uid) => ({
+      type: "openDungeonPortal",
+      uid,
+      ...(opts.dungeon_type_id ? { dungeon_type_id: opts.dungeon_type_id } : {}),
+    }));
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    this.opts.logger.log(
+      `Admin '${opts.admin_uid}' opened a rift to ${getDungeonTypeDefinition(result.dungeon_type_id).display_name} ('${result.dungeon_world_id}') beside player '${player.uid}' ('${player.character_name}') in world '${player.world_id}'.`,
+    );
+    return {
+      ok: true,
+      target: describeTarget(player),
+      dungeon_type_id: result.dungeon_type_id,
+      dungeon_world_id: result.dungeon_world_id,
+      position: result.position,
     };
   }
 

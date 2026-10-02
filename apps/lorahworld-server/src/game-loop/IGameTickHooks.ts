@@ -7,6 +7,7 @@ import type {
   IPlayerStateSnapshot,
   IPortalContact,
   TAdminPlayerCommandResult,
+  TDungeonLogEntry,
 } from "@lorahworld/common/GameState";
 import type { ChunkCoordinates } from "@lorahworld/common/ChunkCoordinates";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
@@ -46,4 +47,9 @@ export interface IGameTickHooks {
   onAdminPlayerCommandResults?: (
     results: readonly TAdminPlayerCommandResult[],
   ) => void;
+  // Whenever the dungeon steps recorded something this tick: a dungeon's
+  // progress changing (e.g. to persist it), rifts to dungeons opening or
+  // closing in an overworld (so the main thread knows which dungeons can
+  // still be reached). Chat lines are broadcast, not handed here.
+  onDungeonLog?: (entries: readonly TDungeonLogEntry[]) => void;
 }

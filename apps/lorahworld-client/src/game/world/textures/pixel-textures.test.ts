@@ -4,6 +4,7 @@ import {
   BLOCK_TYPES,
   LEAF_BLOCK_TYPES,
   getBlockTypeDefinition,
+  isPortalBlockType,
 } from "@lorahworld/common/Blocks";
 import {
   BLOCK_FACE_TEXTURE_SIZE,
@@ -119,14 +120,14 @@ describe("terrain textures", () => {
 });
 
 describe("block textures", () => {
-  it("textures every cube block except the portal and the hive, and tilled soil's slab", () => {
+  it("textures every cube block except the portals (and the rift) and the hive, and tilled soil's slab", () => {
     for (const block_type of BLOCK_TYPES) {
       const definition = getBlockTypeDefinition(block_type);
       const image = renderBlockFaceTexture(block_type);
       // The hive is drawn per fill stage (bee-hive-textures.ts); tilled
       // soil is the one non-cube with a face recipe, its furrowed slab
       const textured =
-        (definition.shape === "cube" && block_type !== "PORTAL" && block_type !== "BEE_HIVE") ||
+        (definition.shape === "cube" && !isPortalBlockType(block_type) && block_type !== "BEE_HIVE") ||
         block_type === "TILLED_SOIL";
       if (!textured) {
         expect(image).toBeNull();

@@ -61,6 +61,10 @@ export const TALL_GRASS_SEED_DROP_CHANCE = 0.125 as const satisfies number;
  */
 export const BLOCK_TYPES_DROPPING_NOTHING = [
   "TILLED_SOIL",
+  // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
+  "DUNGEON_WALL",
+  "DUNGEON_GATE",
+  "DUNGEON_PORTAL",
 ] as const satisfies readonly BlockType[];
 
 /** How many berries a broken berry bush drops (inclusive range). */
@@ -132,6 +136,9 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   // A full hive also gives its honey, a ripe crop its harvest (@/Farming)
   BEE_HIVE: [{ item_type_id: "bee_hive", chance: 1 }],
   TILLED_SOIL: [],
+  DUNGEON_WALL: [],
+  DUNGEON_GATE: [],
+  DUNGEON_PORTAL: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
 };
 

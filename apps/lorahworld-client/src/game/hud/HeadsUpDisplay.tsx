@@ -25,6 +25,7 @@ import BowDrawIndicator from "./archery/BowDrawIndicator";
 import SkillsDialog from "./skills/SkillsDialog";
 import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
+import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -109,6 +110,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Unspent skill points waiting in the skills dialog */}
       <SkillPointsNudge />
+
+      {/* In a dungeon: its name and how much of it is cleared */}
+      <DungeonStatusPanel />
 
       {/* Top-right column: the minimap (wide viewports only) and debug info */}
       <div className="absolute top-3 right-3 flex flex-col items-end gap-2">

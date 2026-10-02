@@ -24,9 +24,11 @@ function worldOverview(overrides: Partial<WorldOverview> = {}): WorldOverview {
       ground_friction: 6,
       air_friction: 1.2,
       atmosphere: "overworld",
+      dungeon_portals: "enabled",
     },
     is_loaded: true,
     player_count: 3,
+    dungeon: null,
     ...overrides,
   };
 }
@@ -55,6 +57,7 @@ describe("queryWorlds response schema", () => {
             ground_friction: 8,
             air_friction: 4,
             atmosphere: "cavern",
+            dungeon_portals: "disabled",
           },
           is_loaded: false,
           player_count: 0,

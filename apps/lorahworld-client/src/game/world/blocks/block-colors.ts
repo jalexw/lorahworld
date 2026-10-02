@@ -63,6 +63,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   BEE_HIVE: "#DAC28C",
   TILLED_SOIL: "#624026",
   WHEAT: "#D6B648",
+  DUNGEON_WALL: "#464248",
+  DUNGEON_GATE: "#2C1E24",
+  DUNGEON_PORTAL: "#B0202E",
 };
 
 /**
@@ -87,6 +90,17 @@ export const ICE_OPACITY = 0.9 as const satisfies number;
 export const PORTAL_OPACITY = 0.75 as const satisfies number;
 export const PORTAL_EMISSIVE_COLOR = "#B24CFF" as const satisfies string;
 export const PORTAL_EMISSIVE_INTENSITY = 0.6 as const satisfies number;
+
+/**
+ * A dungeon rift is drawn like a portal but crimson — a tear in the world
+ * rather than a gateway someone built — and burns a little brighter, so it
+ * catches the eye across a dark field (or a darker dungeon).
+ */
+export const DUNGEON_PORTAL_EMISSIVE_COLOR = "#FF3030" as const satisfies string;
+export const DUNGEON_PORTAL_EMISSIVE_INTENSITY = 0.85 as const satisfies number;
+
+/** How brightly a rift stone's carved runes glow (its texture is its emissive map). */
+export const DUNGEON_GATE_EMISSIVE_INTENSITY = 0.5 as const satisfies number;
 
 /**
  * The campfire's parts, baked into its vertex colours: the charred logs,

@@ -28,13 +28,18 @@ import type {
   IGrantGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
+  IOpenDungeonPortalCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import type {
+  ICloseDungeonPortalCommand,
+  ISetDungeonPortalsCommand,
   ISetInventoryOnDeathCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
+import type { IApplyDungeonPortalsSettingResult } from "./simulation/dungeon/apply-set-dungeon-portals";
+import type { TDungeonLogEntry } from "./simulation/dungeon/dungeon-log";
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
 import type { IApplyInventoryOnDeathSettingResult } from "./simulation/apply-set-inventory-on-death";
@@ -92,6 +97,8 @@ export interface IGameStateBuilder {
   applyUnequipItem(request: UnequipItemRequest): void;
   updateDroppedItems(): void;
   applyHealPlayer(command: IHealPlayerCommand): void;
+  /** Admin `/rift`: open a rift to a dungeon beside a player (answered like the others). */
+  applyOpenDungeonPortal(command: IOpenDungeonPortalCommand): void;
   applyGiveItem(command: IGiveItemCommand): void;
   applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void;
   applyGrantGodMode(command: IGrantGodModeCommand): void;
@@ -117,6 +124,17 @@ export interface IGameStateBuilder {
   applySetInventoryOnDeath(
     command: ISetInventoryOnDeathCommand,
   ): IApplyInventoryOnDeathSettingResult;
+  /** Admin `/dungeonportals`: switch whether rifts open; disabling closes them. */
+  applySetDungeonPortals(
+    command: ISetDungeonPortalsCommand,
+  ): IApplyDungeonPortalsSettingResult;
+  /** The server closing the rift to a dungeon that is gone; false if none was open. */
+  applyCloseDungeonPortal(command: ICloseDungeonPortalCommand): boolean;
+  /** A dungeon world's step (no-op elsewhere): post the roster, count the slain, open the exit. */
+  advanceDungeon(): void;
+  /** An overworld's rifts: close the expired ones, maybe open one near a player. */
+  maybeSpawnDungeonPortals(): void;
+  drainDungeonLog(): readonly TDungeonLogEntry[];
   drainCombatLog(): readonly TCombatLogEntry[];
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];

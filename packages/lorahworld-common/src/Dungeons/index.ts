@@ -1,0 +1,93 @@
+// Dungeons — fixed-size worlds of monster-filled halls behind rifts that open
+// in the overworld, with a way out only once every monster is dead.
+
+export { dungeonTypeIds, isDungeonTypeId } from "./DungeonType";
+export type {
+  DungeonTypeId,
+  IDungeonTypeDefinition,
+  IDungeonRosterEntry,
+  IFixedDungeonLayoutSpec,
+  IProceduralDungeonLayoutSpec,
+  TDungeonLayoutSpec,
+} from "./DungeonType";
+export {
+  DUNGEON_TYPES,
+  getDungeonTypeDefinition,
+  listDungeonTypeDefinitions,
+  findDungeonTypeByTerrainGenerator,
+} from "./dungeons/registry";
+export { OLD_CRYPT, OLD_CRYPT_MAP } from "./dungeons/old-crypt";
+export { CATACOMBS } from "./dungeons/catacombs";
+export {
+  DUNGEON_ORIGIN_X,
+  DUNGEON_ORIGIN_Z,
+  DUNGEON_FLOOR_Y,
+  isTileOnDungeonMap,
+  isDungeonWallTile,
+  worldCellToDungeonTile,
+  dungeonTileFloorCell,
+  dungeonTileCentre,
+  dungeonWorldBounds,
+  countDungeonFloorTiles,
+} from "./DungeonLayout";
+export type {
+  DungeonTile,
+  IDungeonLayout,
+  IDungeonMonsterSpawn,
+} from "./DungeonLayout";
+export {
+  FIXED_DUNGEON_MAP_LEGEND,
+  parseDungeonMap,
+  hasRoomForExitGate,
+} from "./parse-dungeon-map";
+export { generateProceduralDungeonLayout } from "./procedural/procedural-dungeon-layout";
+export { walkDistancesFrom } from "./procedural/walk-distances";
+export { resolveDungeonLayout } from "./resolve-dungeon-layout";
+export {
+  summarizeDungeonProgress,
+  type IDungeonProgressSummary,
+} from "./dungeon-progress";
+export {
+  createDungeonTerrainGenerator,
+  doesChunkOverlapDungeon,
+} from "./dungeon-terrain-generator";
+export { listDungeonTerrainGenerators } from "./dungeon-terrain-generators";
+export {
+  DUNGEON_GATE_AXES,
+  DUNGEON_GATE_HEIGHT,
+  DUNGEON_GATE_RIFT_HEIGHT,
+  DUNGEON_GATE_ARRIVAL_DISTANCE,
+  dungeonGateLayout,
+  dungeonGateBlocks,
+  dungeonGateFootprint,
+  dungeonGateApproaches,
+  dungeonGateArrivalColumn,
+  dungeonGateArrivalPosition,
+} from "./dungeon-gate";
+export type {
+  DungeonGateAxis,
+  IDungeonGatePlan,
+  IDungeonGateCell,
+} from "./dungeon-gate";
+export {
+  DUNGEON_PORTAL_SPAWN_INTERVAL_SECONDS,
+  DUNGEON_PORTAL_SPAWN_CHANCE,
+  MAX_OPEN_DUNGEON_PORTALS,
+  DUNGEON_PORTAL_LIFETIME_SECONDS,
+  DUNGEON_PORTAL_SPAWN_MIN_RADIUS,
+  DUNGEON_PORTAL_SPAWN_MAX_RADIUS,
+  DUNGEON_PORTAL_PLACEMENT_ATTEMPTS,
+} from "./dungeon-constants";
+export { DUNGEON_WORLD_ID_PREFIX, createDungeonWorldId } from "./dungeon-world-id";
+export {
+  createWorldDungeonProgressSchema,
+  createWorldDungeonSchema,
+  createDungeonStateSchema,
+  createDungeonPortalSiteSchema,
+} from "./DungeonState";
+export type {
+  WorldDungeonProgress,
+  WorldDungeon,
+  DungeonState,
+  DungeonPortalSite,
+} from "./DungeonState";

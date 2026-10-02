@@ -41,6 +41,7 @@ import type { AnnouncePlayerEquipmentUpdatedEvent } from "./AnnouncePlayerEquipm
 import type { AnnounceSkillsUpdatedEvent } from "./AnnounceSkillsUpdatedEvent";
 import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
+import type { AnnounceDungeonStatusEvent } from "./AnnounceDungeonStatusEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -104,6 +105,12 @@ export interface ServerToClientEvents {
    */
   serverMessage: (event: AnnounceServerMessageEvent) => void;
   timeSync: (sync: WorldTimeSyncEvent) => void;
+  /**
+   * In a dungeon world only: how far it has been cleared (monsters slain of
+   * its roster, whether the way out is open). Sent to the world whenever it
+   * changes, and to each player as they arrive.
+   */
+  dungeonStatus: (event: AnnounceDungeonStatusEvent) => void;
   /**
    * Sent to every socket in a world's room when an admin deletes that world.
    * The world no longer exists, so the client returns the player to the lobby.

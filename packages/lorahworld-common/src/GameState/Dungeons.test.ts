@@ -1,0 +1,227 @@
+import { describe, expect, test } from "bun:test";
+import {
+  DUNGEON_TEST_PLAYER,
+  DUNGEON_TEST_RETURN_POSITION,
+  DUNGEON_TEST_RETURN_WORLD,
+  dungeonBuilder,
+} from "@/tests/dungeon-test-world";
+import MockServerConfig from "@/tests/MockServerConfig";
+import { secondsToTicks, MOB_SPAWN_INTERVAL_SECONDS } from "@/Combat/combat-constants";
+import { getWorldBlock, setWorldBlock } from "@/Blocks/WorldBlockData";
+import { isPersistedBlockEdit } from "@/Blocks/BlockEditLogEntry";
+import {
+  blockCellChunkId,
+  blockCellCenter,
+  createWorldBlock,
+  isBlockCellWithinInteractionReach,
+  type BlockCellPosition,
+} from "@/Blocks/Block";
+import {
+  dungeonTileCentre,
+  dungeonTileFloorCell,
+  resolveDungeonLayout,
+} from "@/Dungeons";
+import { hashStringToSeed } from "@/Terrain/ChunkTerrainGenerator/noise";
+import type { ILorahworldServerGameState } from "./game-state-schema";
+import { dungeonExitGatePlan, dungeonStatusForState } from "./simulation/dungeon";
+import { detectPortalContacts } from "./simulation/detect-portal-contacts";
+import type { TDungeonLogEntry } from "./simulation/dungeon/dungeon-log";
+
+function layoutOf(state: ILorahworldServerGameState) {
+  return resolveDungeonLayout(state.dungeon!.dungeon_type_id, hashStringToSeed(state.world));
+}
+
+function rosterMobs(state: ILorahworldServerGameState) {
+  return Object.values(state.mobs).filter((mob) => mob.dungeon_spawn_id !== undefined);
+}
+
+function kill(state: ILorahworldServerGameState, spawn_ids: readonly number[]): void {
+  for (const mob of Object.values(state.mobs)) {
+    if (mob.dungeon_spawn_id !== undefined && spawn_ids.includes(mob.dungeon_spawn_id)) {
+      delete state.mobs[mob.mob_id];
+    }
+  }
+}
+
+describe("a dungeon's roster", () => {
+  test("is posted once an adventurer is inside: every monster on its tile, at home there", () => {
+    const builder = dungeonBuilder();
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    const layout = layoutOf(state);
+    const mobs = rosterMobs(state);
+    expect(mobs).toHaveLength(layout.monsters.length);
+    for (const spawn of layout.monsters) {
+      const mob = mobs.find((candidate) => candidate.dungeon_spawn_id === spawn.spawn_id)!;
+      expect(mob.mob_type_id).toBe(spawn.mob_type_id);
+      expect(mob.position).toEqual(dungeonTileCentre(spawn.tile));
+      expect(mob.home_position).toEqual(dungeonTileCentre(spawn.tile));
+    }
+    // Posting is not progress: nothing to save yet
+    expect(builder.drainDungeonLog()).toEqual([]);
+    // ...and posting again posts nobody twice
+    builder.advanceDungeon();
+    expect(rosterMobs(builder.exportState())).toHaveLength(layout.monsters.length);
+  });
+
+  test("waits for someone to arrive", () => {
+    const builder = dungeonBuilder({ join: false });
+    builder.advanceDungeon();
+    expect(rosterMobs(builder.exportState())).toHaveLength(0);
+  });
+
+  test("only puts monsters where the world has been streamed in", () => {
+    const builder = dungeonBuilder({ stream_radius: 0 });
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    const chunk_size = MockServerConfig.chunk_size;
+    for (const spawn of layoutOf(state).monsters) {
+      const [x, , z] = dungeonTileFloorCell(spawn.tile);
+      const streamed = !!state.terrain.chunks[blockCellChunkId(x, z, chunk_size)];
+      const posted = rosterMobs(state).some((mob) => mob.dungeon_spawn_id === spawn.spawn_id);
+      expect(posted).toBe(streamed);
+    }
+  });
+
+  test("lands an arriving (or respawning) adventurer in the entry hall", () => {
+    const state = dungeonBuilder().exportState();
+    const position = state.player_positions[DUNGEON_TEST_PLAYER]!.position;
+    const entry = layoutOf(state).entry.map((tile) => dungeonTileCentre(tile));
+    expect(entry.some(([x, , z]) => x === position[0] && z === position[2])).toBe(true);
+  });
+
+  test("is all there is: the ambient spawner leaves a dungeon alone", () => {
+    const builder = dungeonBuilder();
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    const before = Object.keys(state.mobs).length;
+    for (let i = 0; i < secondsToTicks(MOB_SPAWN_INTERVAL_SECONDS, MockServerConfig.tickrate) * 3; i++) {
+      builder.maybeSpawnMobs();
+      state.server_tick += 1;
+    }
+    expect(Object.keys(state.mobs)).toHaveLength(before);
+    expect(state.next_mob_spawn_tick).toBeUndefined();
+  });
+});
+
+describe("clearing a dungeon", () => {
+  test("counts the fallen, saving the slain as progress", () => {
+    const builder = dungeonBuilder();
+    builder.advanceDungeon();
+    kill(builder.exportState(), [3, 0]);
+    builder.advanceDungeon();
+    expect(builder.drainDungeonLog()).toEqual([
+      { kind: "dungeonProgress", progress: { slain_spawn_ids: [0, 3], cleared: false } },
+    ]);
+    builder.advanceDungeon();
+    expect(builder.drainDungeonLog()).toEqual([]);
+    const state = builder.exportState();
+    expect(dungeonStatusForState(state)).toEqual({
+      monsters_total: layoutOf(state).monsters.length,
+      monsters_slain: 2,
+      cleared: false,
+    });
+    // The slain stay slain
+    expect(rosterMobs(state).some((mob) => mob.dungeon_spawn_id === 0)).toBe(false);
+  });
+
+  test("the last monster falling opens the way out, back to where the adventurers came in", () => {
+    const builder = dungeonBuilder();
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    builder.drainBlockEdits();
+    kill(state, layoutOf(state).monsters.map((spawn) => spawn.spawn_id));
+    builder.advanceDungeon();
+
+    const log: readonly TDungeonLogEntry[] = builder.drainDungeonLog();
+    expect(log.map((entry) => entry.kind)).toEqual(["worldMessage", "dungeonProgress"]);
+    expect(log[1]).toMatchObject({ progress: { cleared: true } });
+    expect(state.dungeon!.cleared).toBe(true);
+
+    const plan = dungeonExitGatePlan(layoutOf(state));
+    const rift = getWorldBlock(state.blocks, plan.anchor)!;
+    expect(rift.block_type).toBe("DUNGEON_PORTAL");
+    expect(rift.portal_destination).toBe(DUNGEON_TEST_RETURN_WORLD);
+    const edits = builder.drainBlockEdits();
+    expect(edits).toHaveLength(9);
+    // The arch is the world's doing, and never persisted
+    expect(edits.every((edit) => edit.kind === "blockPlaced" && edit.by_uid === null)).toBe(true);
+    expect(edits.filter(isPersistedBlockEdit)).toHaveLength(0);
+
+    // Stepping into the rift carries the player back in front of the rift they came in by
+    state.player_positions[DUNGEON_TEST_PLAYER]!.position = [
+      blockCellCenter(plan.anchor[0]),
+      plan.anchor[1],
+      blockCellCenter(plan.anchor[2]),
+    ];
+    expect(detectPortalContacts(state)).toEqual([
+      {
+        uid: DUNGEON_TEST_PLAYER,
+        destination_world_id: DUNGEON_TEST_RETURN_WORLD,
+        arrival_position: DUNGEON_TEST_RETURN_POSITION,
+      },
+    ]);
+  });
+
+  test("a dungeon booted with progress posts only the living, and a cleared one only its way out", () => {
+    const halfway = dungeonBuilder({ slain_spawn_ids: [0, 1, 2] });
+    halfway.advanceDungeon();
+    const ids = rosterMobs(halfway.exportState()).map((mob) => mob.dungeon_spawn_id);
+    expect(ids).not.toContain(0);
+    expect(ids).not.toContain(2);
+    expect(ids).toContain(3);
+
+    const total = layoutOf(halfway.exportState()).monsters.length;
+    const cleared = dungeonBuilder({
+      slain_spawn_ids: Array.from({ length: total }, (_, index) => index),
+      cleared: true,
+    });
+    cleared.advanceDungeon();
+    const state = cleared.exportState();
+    expect(rosterMobs(state)).toHaveLength(0);
+    expect(cleared.drainDungeonLog()).toEqual([]);
+    expect(getWorldBlock(state.blocks, dungeonExitGatePlan(layoutOf(state)).anchor)?.block_type).toBe(
+      "DUNGEON_PORTAL",
+    );
+  });
+
+  test("a peaceful dungeon keeps its monsters out, so it stands cleared", () => {
+    const builder = dungeonBuilder({ mob_spawning: "peaceful" });
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    expect(rosterMobs(state)).toHaveLength(0);
+    expect(state.dungeon!.cleared).toBe(true);
+  });
+});
+
+describe("dungeon walls", () => {
+  test("cannot be broken", () => {
+    const builder = dungeonBuilder();
+    const state = builder.exportState();
+    const position = state.player_positions[DUNGEON_TEST_PLAYER]!.position;
+    // The nearest wall cell to the player
+    const wall = Object.values(state.blocks.blocks)
+      .filter((block) => block.block_type === "DUNGEON_WALL")
+      .sort(
+        (a, b) =>
+          Math.hypot(a.position[0] - position[0], a.position[2] - position[2]) -
+          Math.hypot(b.position[0] - position[0], b.position[2] - position[2]),
+      )[0]!;
+    expect(isBlockCellWithinInteractionReach(position, wall.position)).toBe(true);
+    const startBreaking = (cell: BlockCellPosition): void =>
+      builder.applyStartBreakingBlock({
+        type: "startBreakingBlock",
+        uid: DUNGEON_TEST_PLAYER,
+        position: cell,
+        inventory_slot: 0,
+        timestamp: Date.now(),
+      });
+    startBreaking(wall.position);
+    expect(state.block_breaking[DUNGEON_TEST_PLAYER]).toBeUndefined();
+    expect(builder.drainBlockEdits()).toEqual([]);
+    // ...while an ordinary stone block in the same spot would start to crack
+    setWorldBlock(state.blocks, createWorldBlock("STONE", wall.position), MockServerConfig.chunk_size);
+    startBreaking(wall.position);
+    expect(state.block_breaking[DUNGEON_TEST_PLAYER]).toBeDefined();
+  });
+});

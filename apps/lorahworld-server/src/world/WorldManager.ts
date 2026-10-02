@@ -7,9 +7,11 @@
 
 import type { Socket } from "socket.io";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
 } from "@lorahworld/common/WorldDefinition";
+import type { DungeonTypeId } from "@lorahworld/common/Dungeons";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
   StartBreakingBlockRequest,
@@ -41,6 +43,7 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type {
   IPortalContact,
+  IPortalContactDungeonEntrance,
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
@@ -54,7 +57,10 @@ import type { LorahworldServer } from "@/lorahworld-server";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
 import type { ICharacterStateStore } from "@/characters/ICharacterStateStore";
 import SocketUserMap from "@/SocketUserMap";
-import WorldHandle, { type TAdminPlayerCommandSpec } from "./WorldHandle";
+import WorldHandle, {
+  type IWorldHandleClosedSummary,
+  type TAdminPlayerCommandSpec,
+} from "./WorldHandle";
 import { playerRoomName, worldRoomName } from "./room-names";
 import type { IWorldRuntime } from "./world-runtime";
 import {
@@ -75,6 +81,8 @@ export const PENDING_WORLD_SWAP_TTL_MS = 60_000 as const satisfies number;
 /** A player's next join goes here instead of the default world. */
 interface IPendingWorldSwap {
   world_id: string;
+  /** Where in it they arrive, when the portal said (a dungeon's way out). */
+  arrival_position?: [number, number, number];
   expires_at_ms: number;
 }
 
@@ -86,6 +94,12 @@ export interface IInitiateWorldSwapOpts {
   to_world_id: string;
   /** Player-facing explanation carried on the worldSwapped event. */
   reason: string;
+  /**
+   * Where in the destination the player arrives (a dungeon's way out puts
+   * them in front of the rift they went in by); absent for the
+   * destination's own spawn rules.
+   */
+  arrival_position?: [number, number, number];
 }
 
 /** A portal contact, resolved to the world it happened in. */
@@ -93,6 +107,10 @@ export interface IPortalWorldSwapRequest {
   uid: string;
   from_world_id: string;
   destination_world_id: string;
+  /** Set for a rift to a dungeon: the dungeon world may not exist yet. */
+  dungeon_entrance?: IPortalContactDungeonEntrance;
+  /** Where in the destination the portal puts the player, if it says. */
+  arrival_position?: [number, number, number];
 }
 
 /**
@@ -139,6 +157,21 @@ export interface IWorldManagerOpts {
    * which the manager never touches.
    */
   onPortalContact?: (contact: IPortalWorldSwapRequest) => void;
+  /**
+   * Invoked when rifts to dungeons opened or closed in a world (every rift
+   * still open closes with its world), so the dungeon bookkeeping knows
+   * which dungeon worlds can still be reached.
+   */
+  onDungeonPortals?: (
+    world_id: string,
+    opened: readonly { dungeon_world_id: string; dungeon_type_id: DungeonTypeId }[],
+    closed: readonly string[],
+  ) => void;
+  /**
+   * Invoked once a world's worker is gone and its writes have settled (it
+   * emptied out, or was closed), e.g. to delete a cleared dungeon.
+   */
+  onWorldClosed?: (summary: IWorldHandleClosedSummary) => void;
 }
 
 export class WorldManager {
@@ -189,8 +222,20 @@ export class WorldManager {
             uid: contact.uid,
             from_world_id: worldId,
             destination_world_id: contact.destination_world_id,
+            ...(contact.dungeon_entrance
+              ? { dungeon_entrance: contact.dungeon_entrance }
+              : {}),
+            ...(contact.arrival_position
+              ? { arrival_position: contact.arrival_position }
+              : {}),
           });
         }
+      },
+      onDungeonPortals: (opened, closed): void => {
+        this.opts.onDungeonPortals?.(worldId, opened, closed);
+      },
+      onClosed: (summary: IWorldHandleClosedSummary): void => {
+        this.opts.onWorldClosed?.(summary);
       },
       onTerminated: (): void => {
         // Only drop it if it is still the current handle for this world (a
@@ -210,7 +255,7 @@ export class WorldManager {
    * The destination a pending world swap recorded for this player's next
    * join, consumed exactly once; null when none is pending (or it expired).
    */
-  private takePendingSwapDestination(uid: string): string | null {
+  private takePendingSwapDestination(uid: string): IPendingWorldSwap | null {
     const pending = this.pendingSwaps.get(uid);
     if (!pending) {
       return null;
@@ -219,7 +264,7 @@ export class WorldManager {
     if (pending.expires_at_ms <= Date.now()) {
       return null;
     }
-    return pending.world_id;
+    return pending;
   }
 
   /**
@@ -256,8 +301,9 @@ export class WorldManager {
     const persisted_state: PersistedCharacterState | null =
       await this.loadPersistedCharacterState(req.uid, character.character_id);
 
-    let worldId: string =
-      this.takePendingSwapDestination(req.uid) ?? this.opts.defaultWorldId;
+    const pendingSwap: IPendingWorldSwap | null =
+      this.takePendingSwapDestination(req.uid);
+    let worldId: string = pendingSwap?.world_id ?? this.opts.defaultWorldId;
     // A swap destination that is mid-deletion falls back to the default
     // world rather than bouncing the player with a rejection.
     if (worldId !== this.opts.defaultWorldId && this.closingWorlds.has(worldId)) {
@@ -291,6 +337,11 @@ export class WorldManager {
       uid: req.uid,
       character,
       persisted_state,
+      // A portal that said where to arrive (a dungeon's way out) — unless
+      // the swap fell back to another world
+      ...(pendingSwap?.arrival_position && pendingSwap.world_id === worldId
+        ? { arrival_position: pendingSwap.arrival_position }
+        : {}),
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
     // Mark the start of this world session in the socket's event stream
@@ -813,6 +864,7 @@ export class WorldManager {
     }
     this.pendingSwaps.set(uid, {
       world_id: to_world_id,
+      ...(opts.arrival_position ? { arrival_position: opts.arrival_position } : {}),
       expires_at_ms: now + PENDING_WORLD_SWAP_TTL_MS,
     });
     const event: AnnounceWorldSwappedEvent = {
@@ -989,6 +1041,37 @@ export class WorldManager {
       return false;
     }
     handle.setInventoryOnDeath(inventory_on_death);
+    return true;
+  }
+
+  /**
+   * Push a new dungeon portal setting into a world's running worker (an
+   * admin's `setDungeonPortals`; disabling closes its open rifts). Returns
+   * true when the world has a worker to push it into, false when it does
+   * not — the caller has already persisted the setting.
+   */
+  public setWorldDungeonPortals(
+    worldId: string,
+    dungeon_portals: DungeonPortalsSetting,
+  ): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.setDungeonPortals(dungeon_portals);
+    return true;
+  }
+
+  /**
+   * Close the rift to a dungeon world in the world it stands in, if that
+   * world is running (its rifts are gone with it otherwise).
+   */
+  public closeDungeonPortal(worldId: string, dungeon_world_id: string): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.closeDungeonPortal(dungeon_world_id);
     return true;
   }
 

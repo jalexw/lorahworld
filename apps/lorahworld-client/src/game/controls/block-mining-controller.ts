@@ -2,6 +2,7 @@
 
 import {
   blockCellKey,
+  isBlockTypeUnbreakable,
   type BlockCellPosition,
 } from "@lorahworld/common/Blocks";
 import {
@@ -145,7 +146,8 @@ export function createBlockMiningController({
 
   function startOn(cell: BlockCellPosition, slot: number, item: ItemTypeId | null, t: number): void {
     const block = useBlocksStore.getState().block_map[blockCellKey(...cell)];
-    if (!block) {
+    // Nothing breaks a dungeon's walls or a rift: no cracks, no swing
+    if (!block || isBlockTypeUnbreakable(block.block_type)) {
       return;
     }
     const durationMs: number = getBlockBreakSeconds(block.block_type, item) * 1000;

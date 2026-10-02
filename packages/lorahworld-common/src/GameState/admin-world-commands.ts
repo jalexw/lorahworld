@@ -2,8 +2,10 @@
 //
 // Privileged commands an admin runs against a whole world's live game state
 // rather than one player in it — switching the world's weather (the chat's
-// `/weather`), its mob spawning setting (`/mobs`) or its inventory-on-death
-// rule (`/ondeath`). They ride the game
+// `/weather`), its mob spawning setting (`/mobs`), its inventory-on-death
+// rule (`/ondeath`) or whether rifts to dungeons open in it
+// (`/dungeonportals`) — and the one the server itself sends a world: close
+// the rift to a dungeon that is gone. They ride the game
 // loop's discrete action queue like
 // the per-player commands in `admin-player-commands.ts`, so they apply in
 // game-loop order, but need no request-id round trip: whether a world can
@@ -13,8 +15,10 @@
 
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
+  WorldId,
 } from "@/WorldDefinition";
 
 /** Switch the world's weather and start a fresh spell of it. */
@@ -44,10 +48,32 @@ export interface ISetInventoryOnDeathCommand {
   inventory_on_death: InventoryOnDeathSetting;
 }
 
+/**
+ * Switch whether rifts to dungeons open in the world (see
+ * simulation/dungeon/apply-set-dungeon-portals.ts); disabling closes every
+ * rift standing open.
+ */
+export interface ISetDungeonPortalsCommand {
+  type: "setDungeonPortals";
+  dungeon_portals: DungeonPortalsSetting;
+}
+
+/**
+ * Close the rift leading to a dungeon world, if one stands open in this
+ * world: the server sends it once that dungeon is gone (cleared and left,
+ * so deleted), so nobody steps into a dungeon that no longer exists.
+ */
+export interface ICloseDungeonPortalCommand {
+  type: "closeDungeonPortal";
+  dungeon_world_id: WorldId;
+}
+
 export type TAdminWorldCommand =
   | ISetWeatherCommand
   | ISetMobSpawningCommand
-  | ISetInventoryOnDeathCommand;
+  | ISetInventoryOnDeathCommand
+  | ISetDungeonPortalsCommand
+  | ICloseDungeonPortalCommand;
 
 export function isAdminWorldCommand(
   input: unknown,
@@ -58,6 +84,8 @@ export function isAdminWorldCommand(
   return (
     input.type === "setWeather" ||
     input.type === "setMobSpawning" ||
-    input.type === "setInventoryOnDeath"
+    input.type === "setInventoryOnDeath" ||
+    input.type === "setDungeonPortals" ||
+    input.type === "closeDungeonPortal"
   );
 }

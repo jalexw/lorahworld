@@ -1,4 +1,4 @@
-import { resolveDefaultInventoryOnDeath } from "./config";
+import { resolveDefaultDungeonPortals, resolveDefaultInventoryOnDeath } from "./config";
 import { describe, expect, test } from "bun:test";
 import {
   parseAdminUids,
@@ -458,6 +458,7 @@ describe("toPublicServerConfig", () => {
     default_ground_friction: 6,
     default_air_friction: 1.2,
     default_atmosphere: "overworld",
+    default_dungeon_portals: "enabled",
     default_inventory_on_death: "keep_all",
   };
 
@@ -534,5 +535,37 @@ describe("resolveDefaultInventoryOnDeath", () => {
         default_world_id: "lorahworld",
       }),
     ).toThrow(/DEFAULT_INVENTORY_ON_DEATH/);
+  });
+});
+
+describe("resolveDefaultDungeonPortals", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to 'enabled' for ordinary worlds when the variable is %p",
+    (raw_value) => {
+      expect(resolveDefaultDungeonPortals({ raw_value, default_world_id: "lorahworld" })).toBe(
+        "enabled",
+      );
+    },
+  );
+
+  test.each([BRIDGE_TEST_WORLD_ID, FLAT_TEST_WORLD_ID])(
+    "a default world id naming test world '%s' keeps rifts out",
+    (world_id) => {
+      expect(resolveDefaultDungeonPortals({ raw_value: undefined, default_world_id: world_id })).toBe(
+        "disabled",
+      );
+    },
+  );
+
+  test("an explicit setting wins, and a typo is refused", () => {
+    expect(resolveDefaultDungeonPortals({ raw_value: "disabled", default_world_id: "lorahworld" })).toBe(
+      "disabled",
+    );
+    expect(resolveDefaultDungeonPortals({ raw_value: " enabled ", default_world_id: FLAT_TEST_WORLD_ID })).toBe(
+      "enabled",
+    );
+    expect(() =>
+      resolveDefaultDungeonPortals({ raw_value: "sometimes", default_world_id: "lorahworld" }),
+    ).toThrow("DEFAULT_DUNGEON_PORTALS");
   });
 });

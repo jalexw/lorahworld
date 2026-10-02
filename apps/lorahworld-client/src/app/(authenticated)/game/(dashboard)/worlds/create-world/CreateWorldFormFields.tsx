@@ -23,6 +23,7 @@ import {
   ATMOSPHERE_OPTIONS,
   generatorGroups,
   INVENTORY_ON_DEATH_OPTIONS,
+  DUNGEON_PORTALS_OPTIONS,
   MOB_DESPAWNING_OPTIONS,
   MOB_SPAWNING_OPTIONS,
   templateGroups,
@@ -161,6 +162,14 @@ export default function CreateWorldFormFields({
           value={form.inventory_on_death}
           groups={INVENTORY_ON_DEATH_OPTIONS}
           onChange={(inventory_on_death) => onChange({ inventory_on_death })}
+          disabled={disabled}
+        />
+        <WorldSettingSelect
+          id="create-world-dungeon-portals"
+          label="Dungeon rifts"
+          value={form.dungeon_portals}
+          groups={DUNGEON_PORTALS_OPTIONS}
+          onChange={(dungeon_portals) => onChange({ dungeon_portals })}
           disabled={disabled}
         />
         <FormTextField

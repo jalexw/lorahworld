@@ -25,8 +25,12 @@ import loadWorldBlocks from "@/db/queries/world-blocks/loadWorldBlocks";
 import saveChunkBlocks from "@/db/queries/world-blocks/saveChunkBlocks";
 import applyBlockEdit from "@/db/queries/world-blocks/applyBlockEdit";
 import saveCharacterState from "@/db/queries/character-states/saveCharacterState";
+import getWorldDungeon from "@/db/queries/world-dungeons/getWorldDungeon";
+import saveWorldDungeonProgress from "@/db/queries/world-dungeons/saveWorldDungeonProgress";
+import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
@@ -93,6 +97,10 @@ export interface ILoadedWorldTerrain {
   atmosphere: AtmosphereTypeId;
   // What a killed player's inventory does (DB row is authoritative).
   inventory_on_death: InventoryOnDeathSetting;
+  // Whether rifts to dungeons open in the world (DB row is authoritative).
+  dungeon_portals: DungeonPortalsSetting;
+  // What makes the world a dungeon (its world_dungeons row), or null.
+  dungeon: WorldDungeon | null;
 }
 
 export interface IWorldRuntime {
@@ -158,7 +166,9 @@ export function createWorldRuntime({
         },
         atmosphere: config.default_atmosphere,
         inventory_on_death: config.default_inventory_on_death,
+        dungeon_portals: config.default_dungeon_portals,
       });
+      const dungeon: WorldDungeon | null = await getWorldDungeon(db, worldId);
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
       const blocks: IWorldBlockData = await loadWorldBlocks(
         db,
@@ -185,6 +195,8 @@ export function createWorldRuntime({
         },
         atmosphere: world.atmosphere,
         inventory_on_death: world.inventory_on_death,
+        dungeon_portals: world.dungeon_portals,
+        dungeon,
       };
     },
 
@@ -222,6 +234,9 @@ export function createWorldRuntime({
             character_id: snapshot.character_id,
             state: snapshot.state,
           }),
+        // A dungeon's slain roster and cleared flag
+        persistDungeonProgress: (progress) =>
+          saveWorldDungeonProgress(db, { world_id: worldId, progress }),
         logger,
       });
     },

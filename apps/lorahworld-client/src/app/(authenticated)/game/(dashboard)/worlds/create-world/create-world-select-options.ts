@@ -3,12 +3,15 @@
 // The option lists behind the create world dialog's selects, walked off the
 // registries and label tables: templates (a standard world, or a copy of a
 // test world), terrain generators (world generators, then test world
-// fixtures), atmospheres, and each per-world setting.
+// fixtures), atmospheres, and each per-world setting (rifts to dungeons
+// included).
 
 import {
+  DUNGEON_PORTALS_SETTINGS,
   INVENTORY_ON_DEATH_SETTINGS,
   MOB_DESPAWNING_SETTINGS,
   MOB_SPAWNING_SETTINGS,
+  type DungeonPortalsSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
@@ -20,6 +23,7 @@ import {
 import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
 import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
 import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
+import { getDungeonPortalsLabel } from "@/lib/dungeon-portals-labels";
 import type { ICreateWorldGeneratorOption } from "./create-world-options";
 import {
   STANDARD_WORLD_TEMPLATE_ID,
@@ -60,6 +64,15 @@ export const INVENTORY_ON_DEATH_OPTIONS: IWorldSettingOptionGroup<InventoryOnDea
     options: INVENTORY_ON_DEATH_SETTINGS.map((value) => ({
       value,
       ...getInventoryOnDeathLabel(value),
+    })),
+  },
+];
+
+export const DUNGEON_PORTALS_OPTIONS: IWorldSettingOptionGroup<DungeonPortalsSetting>[] = [
+  {
+    options: DUNGEON_PORTALS_SETTINGS.map((value) => ({
+      value,
+      ...getDungeonPortalsLabel(value),
     })),
   },
 ];

@@ -32,8 +32,10 @@ function overview(
       ground_friction: 11,
       air_friction: 1.9,
       atmosphere: "overworld",
+      dungeon_portals: "enabled",
       ...overrides,
     },
+    dungeon: null,
     ...live,
   };
 }

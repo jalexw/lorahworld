@@ -6,6 +6,7 @@ import BiomesTerrainGenerator, {
   BIOMES_TERRAIN_GENERATOR_ID,
 } from "./biomes-terrain-generator";
 import { listTestWorldTerrainGenerators } from "@/TestWorlds/registry";
+import { listDungeonTerrainGenerators } from "@/Dungeons/dungeon-terrain-generators";
 
 export const DEFAULT_TERRAIN_GENERATOR_ID: TerrainGeneratorId =
   BIOMES_TERRAIN_GENERATOR_ID;
@@ -50,9 +51,27 @@ function getTestWorldTerrainGenerators(): ReadonlyMap<
   ));
 }
 
+// The dungeons' generators (see @/Dungeons), one per dungeon type: resolvable
+// — a dungeon world is stored with its dungeon's generator — but unlisted,
+// since dungeon worlds are only ever made by stepping through a rift.
+// Gathered on first use for the same load-order reason as the test worlds'.
+let dungeonTerrainGenerators: ReadonlyMap<
+  TerrainGeneratorId,
+  IChunkTerrainGenerator
+> | null = null;
+
+function getDungeonTerrainGenerators(): ReadonlyMap<
+  TerrainGeneratorId,
+  IChunkTerrainGenerator
+> {
+  return (dungeonTerrainGenerators ??= toGeneratorMap(
+    listDungeonTerrainGenerators(),
+  ));
+}
+
 /**
- * Ids of the world generators (the public set — test world fixture
- * generators resolve but are not listed here).
+ * Ids of the world generators (the public set — test world fixture and
+ * dungeon generators resolve but are not listed here).
  */
 export function listTerrainGeneratorIds(): readonly TerrainGeneratorId[] {
   return [...TERRAIN_GENERATORS.keys()];
@@ -66,7 +85,11 @@ export function listTerrainGenerators(): readonly IChunkTerrainGenerator[] {
 export function isKnownTerrainGeneratorId(
   id: string,
 ): id is TerrainGeneratorId {
-  return TERRAIN_GENERATORS.has(id) || getTestWorldTerrainGenerators().has(id);
+  return (
+    TERRAIN_GENERATORS.has(id) ||
+    getTestWorldTerrainGenerators().has(id) ||
+    getDungeonTerrainGenerators().has(id)
+  );
 }
 
 /**
@@ -79,7 +102,8 @@ export function resolveTerrainGenerator(
   const generator_id = id ?? DEFAULT_TERRAIN_GENERATOR_ID;
   const generator =
     TERRAIN_GENERATORS.get(generator_id) ??
-    getTestWorldTerrainGenerators().get(generator_id);
+    getTestWorldTerrainGenerators().get(generator_id) ??
+    getDungeonTerrainGenerators().get(generator_id);
   if (!generator) {
     throw new Error(
       `Unknown terrain generator: '${generator_id}'! Known generators: ${listTerrainGeneratorIds().join(", ")}`,

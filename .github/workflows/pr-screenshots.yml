@@ -10,7 +10,9 @@ name: PR Screenshots
 # time of day with the admin setWeather and setTime commands and keep the
 # world free of mobs with setMobSpawning. The world is also created with no mobs
 # (DEFAULT_MOB_SPAWNING=no-mobs — peaceful would still spawn animals) so
-# nothing spawns before the bot gets to say so, and the bot streams a larger render distance than the client's
+# nothing spawns before the bot gets to say so, and with no rifts to dungeons
+# (DEFAULT_DUNGEON_PORTALS=disabled) so none tears open in the middle of a
+# shot, and the bot streams a larger render distance than the client's
 # default so the in-world shots show a real horizon.
 #
 # On a public repository the comment embeds the images inline
@@ -105,6 +107,7 @@ jobs:
               DEFAULT_TERRAIN_GENERATOR=biome_v1 \
               DEFAULT_ATMOSPHERE=overworld \
               DEFAULT_MOB_SPAWNING=no-mobs \
+              DEFAULT_DUNGEON_PORTALS=disabled \
               ADMIN_UIDS="$SCREENSHOT_PLAYER_UID" \
               MIGRATIONS_DIRECTORY="$GITHUB_WORKSPACE/apps/lorahworld-server/dist-migrations/migrations" \
               POSTGRES_HOST=127.0.0.1 \

@@ -112,6 +112,17 @@ function setup(opts?: {
           not_given: ["fire_staff"],
         });
       }
+      if (spec.type === "openDungeonPortal") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "openDungeonPortal",
+          uid: spec.uid,
+          dungeon_world_id: "dungeon-abcdefghijkl",
+          dungeon_type_id: spec.dungeon_type_id ?? "catacombs",
+          position: [4, 0, 9],
+        });
+      }
       const remaining: number = opts?.remaining ?? 0;
       return Promise.resolve({
         request_id,
@@ -452,6 +463,55 @@ describe("AdminPlayerCommandController.grantGodMode", () => {
     ).toEqual({
       ok: false,
       reason: "World 'lorahworld' did not answer in time.",
+    });
+  });
+});
+
+describe("AdminPlayerCommandController.openDungeonPortal", () => {
+  test("opens a rift beside the requester, to the named dungeon", async () => {
+    const { controller, ran } = setup();
+    const response = await controller.openDungeonPortal({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      dungeon_type_id: "old_crypt",
+    });
+    expect(ran).toEqual([
+      {
+        world_id: "lorahworld",
+        spec: { type: "openDungeonPortal", uid: ADMIN_UID, dungeon_type_id: "old_crypt" },
+      },
+    ]);
+    expect(response).toEqual({
+      ok: true,
+      target: { uid: ADMIN_UID, character_name: ADMIN_PLAYER.character_name, world: "lorahworld" },
+      dungeon_type_id: "old_crypt",
+      dungeon_world_id: "dungeon-abcdefghijkl",
+      position: [4, 0, 9],
+    });
+  });
+
+  test("leaves the dungeon to the roll when none is named", async () => {
+    const { controller, ran } = setup();
+    await controller.openDungeonPortal({ socket_id: ADMIN_SOCKET, admin_uid: ADMIN_UID });
+    expect(ran[0]!.spec).toEqual({ type: "openDungeonPortal", uid: ADMIN_UID });
+  });
+
+  test("phrases a player inside a dungeon, or without room beside them", async () => {
+    expect(
+      await setup({ failure: "in_dungeon" }).controller.openDungeonPortal({
+        socket_id: ADMIN_SOCKET,
+        admin_uid: ADMIN_UID,
+      }),
+    ).toEqual({ ok: false, reason: "You are inside a dungeon — rifts only open outside them." });
+    expect(
+      await setup({ failure: "no_room" }).controller.openDungeonPortal({
+        socket_id: ADMIN_SOCKET,
+        admin_uid: ADMIN_UID,
+        target: BOB_UID,
+      }),
+    ).toEqual({
+      ok: false,
+      reason: `There is no level, clear ground beside ${BOB.character_name} for a rift.`,
     });
   });
 });

@@ -40,6 +40,12 @@ import listWorlds from "@/db/queries/worlds/listWorlds";
 import createWorld from "@/db/queries/worlds/createWorld";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
 import getWorld from "@/db/queries/worlds/getWorld";
+import setWorldDungeonPortals from "@/db/queries/worlds/setWorldDungeonPortals";
+import createDungeonWorld from "@/db/queries/world-dungeons/createDungeonWorld";
+import getWorldDungeon from "@/db/queries/world-dungeons/getWorldDungeon";
+import listWorldDungeons from "@/db/queries/world-dungeons/listWorldDungeons";
+import WorldDungeonPortalsController from "@/admin/WorldDungeonPortalsController";
+import DungeonController from "@/dungeons/DungeonController";
 import setupConnectionHandlers from "@/setup-connection-handlers";
 import {
   GAME_SERVER_API_SERVER_ID_ROUTE,
@@ -110,6 +116,7 @@ export default async function main(): Promise<void> {
     },
     atmosphere: config.default_atmosphere,
     inventory_on_death: config.default_inventory_on_death,
+    dungeon_portals: config.default_dungeon_portals,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(
@@ -205,7 +212,32 @@ export default async function main(): Promise<void> {
     onPortalContact: (contact): void => {
       worldSwapController.onPortalContact(contact);
     },
+    // Rifts closing make their dungeons unreachable; a dungeon world done
+    // with (cleared, or its rift gone) is dropped once everyone has left.
+    onDungeonPortals: (_world_id, _opened, closed): void => {
+      dungeonController.onDungeonPortalsClosed(closed);
+    },
+    onWorldClosed: (summary): void => {
+      dungeonController.onWorldClosed(summary);
+    },
   });
+
+  // Dungeons: created on the first step through a rift, dropped once
+  // nobody can (or needs to) go back. Rifts never outlive a restart, so the
+  // dungeons left over from the last run are dropped now.
+  const dungeonController = new DungeonController({
+    worlds: worldManager,
+    getWorld: (world_id) => getWorld(dbh.db, world_id),
+    createDungeonWorld: (dungeonOpts) => createDungeonWorld(dbh.db, dungeonOpts),
+    getWorldDungeon: (world_id) => getWorldDungeon(dbh.db, world_id),
+    listWorldDungeons: () => listWorldDungeons(dbh.db),
+    deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
+    logger: LOGGER,
+  });
+  const purgedDungeons: number = await dungeonController.purgeDungeonsAtBoot();
+  if (purgedDungeons > 0) {
+    LOGGER.log(`Dropped ${purgedDungeons} dungeon world(s) left over from the last run.`);
+  }
 
   // Privileged commands (setTime, deleteWorld) are gated on the admins table,
   // and applied to both the database and any world that is currently loaded.
@@ -237,6 +269,14 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     logger: LOGGER,
   });
+  // Whether rifts to dungeons open is a persisted world setting that also
+  // applies live: the controller writes the row, then pushes it into any
+  // running worker (disabling closes its open rifts).
+  const worldDungeonPortalsController = new WorldDungeonPortalsController({
+    persist: (dungeonPortalsOpts) => setWorldDungeonPortals(dbh.db, dungeonPortalsOpts),
+    worlds: worldManager,
+    logger: LOGGER,
+  });
   // New worlds from the admin worlds page: only the row is stored; a worker
   // boots the world from it on the first join.
   const worldCreationController = new WorldCreationController({
@@ -257,6 +297,7 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     getWorld: (world_id) => getWorld(dbh.db, world_id),
     logger: LOGGER,
+    dungeons: dungeonController,
   });
   // The admin per-player chat commands (/heal, /item): resolved to a player
   // here, applied by that player's world worker.
@@ -276,11 +317,13 @@ export default async function main(): Promise<void> {
     worldWeather: worldWeatherController,
     worldMobSpawning: worldMobSpawningController,
     worldInventoryOnDeath: worldInventoryOnDeathController,
+    worldDungeonPortals: worldDungeonPortalsController,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
     adminPlayerCommands: adminPlayerCommandController,
     listWorlds: () => listWorlds(dbh.db),
+    listWorldDungeons: () => listWorldDungeons(dbh.db),
     config: toPublicServerConfig(config),
   });
 

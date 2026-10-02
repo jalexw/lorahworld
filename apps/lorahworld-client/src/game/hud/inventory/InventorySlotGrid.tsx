@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
 import {
   HOTBAR_SLOT_COUNT,
@@ -17,7 +17,13 @@ export interface InventorySlotGridProps {
   pickedSlot: number | null;
   /** The equipped hotbar slot (marked, since it is what the character holds). */
   equippedSlot: number;
+  /** The slot a stack is being dragged out of (dimmed), if any. */
+  dragSourceSlot: number | null;
+  /** The slot the dragged item would land in (highlighted), if any. */
+  dropTargetSlot: number | null;
   onSlotClick: (index: number) => void;
+  /** A press on an occupied slot, which may become a drag. */
+  onSlotPointerDown: (index: number, event: ReactPointerEvent) => void;
 }
 
 interface SlotButtonProps {
@@ -25,8 +31,11 @@ interface SlotButtonProps {
   item: IInventoryItem | null;
   picked: boolean;
   equipped: boolean;
+  dragSource: boolean;
+  dropTarget: boolean;
   keyLabel: string | null;
   onClick: (index: number) => void;
+  onPointerDown: (index: number, event: ReactPointerEvent) => void;
 }
 
 function SlotButton({
@@ -34,8 +43,11 @@ function SlotButton({
   item,
   picked,
   equipped,
+  dragSource,
+  dropTarget,
   keyLabel,
   onClick,
+  onPointerDown,
 }: SlotButtonProps): ReactElement {
   const name: string | null = item
     ? getItemTypeDefinition(item.item_type_id).display_name
@@ -49,17 +61,26 @@ function SlotButton({
       aria-label={`Inventory slot ${index + 1}: ${label}`}
       aria-pressed={picked}
       title={name ?? undefined}
+      data-inventory-slot={index}
       onClick={(): void => {
         onClick(index);
       }}
+      onPointerDown={
+        item
+          ? (event): void => {
+              onPointerDown(index, event);
+            }
+          : undefined
+      }
       className={cn(
         "relative aspect-square w-full rounded-md border-2 bg-black/40 transition-colors",
         "pointer-events-auto hover:cursor-pointer",
-        picked
+        picked || dropTarget
           ? "border-sky-400 bg-sky-400/20"
           : equipped
             ? "border-yellow-400"
             : "border-gray-400/60 hover:border-gray-200",
+        dragSource && "opacity-40",
       )}
     >
       {keyLabel !== null && (
@@ -75,14 +96,17 @@ function SlotButton({
 /**
  * Every inventory slot as a grid: the backpack rows on top and the hotbar
  * row beneath them (visually separated, with its number-key labels), all
- * indexed as one inventory so a stack is moved between the two by clicking
- * one slot and then the other.
+ * indexed as one inventory so a stack is moved between the two by dragging
+ * it from one slot to the other, or by clicking one and then the other.
  */
 export default function InventorySlotGrid({
   slots,
   pickedSlot,
   equippedSlot,
+  dragSourceSlot,
+  dropTargetSlot,
   onSlotClick,
+  onSlotPointerDown,
 }: InventorySlotGridProps): ReactElement {
   const backpack = slots
     .map((item, index) => ({ item, index }))
@@ -109,8 +133,11 @@ export default function InventorySlotGrid({
             item={item}
             picked={pickedSlot === index}
             equipped={false}
+            dragSource={dragSourceSlot === index}
+            dropTarget={dropTargetSlot === index}
             keyLabel={null}
             onClick={onSlotClick}
+            onPointerDown={onSlotPointerDown}
           />
         ))}
       </div>
@@ -127,8 +154,11 @@ export default function InventorySlotGrid({
             item={item}
             picked={pickedSlot === index}
             equipped={equippedSlot === index}
+            dragSource={dragSourceSlot === index}
+            dropTarget={dropTargetSlot === index}
             keyLabel={slotKeyLabel(index)}
             onClick={onSlotClick}
+            onPointerDown={onSlotPointerDown}
           />
         ))}
       </div>

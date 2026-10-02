@@ -72,7 +72,9 @@ fed by `game/hooks/useHandleEquipmentEvents.ts`, cleared on `playerLeft`);
 the hotbar sends `equipItem` (`useCombatControls`); the inventory menu's
 `InventoryEquipmentPanel.tsx` is the equipment doll (pick a wearable up in
 the grid and click its slot to wear it, click a worn item to take it off —
-the pure `equipment-menu-selection.ts` decides which); `ItemSlotContents`
+the pure `equipment-menu-selection.ts` decides which — or drag a wearable
+onto its slot, and a worn item off onto an empty inventory slot; see
+`inventory-drag.ts` in the HUD table below); `ItemSlotContents`
 tints a dyed item's grey icon its colour (a CSS mask under a multiplied
 image); `WearableItemModel.tsx` is the held model of clothing (a hat shrunk
 to hand size, a folded bundle for the rest). Icons are the greyscale
@@ -189,8 +191,9 @@ message, the join waiting for the previous world's save) is in the
 | --- | --- |
 | `hud/Hotbar.tsx`, `hud/inventory/ItemSlotContents.tsx` | First row of slots with icons and stack counts. |
 | `controls/useHotbarKeyBindings.ts` | 1-9/0 (or click) equip a slot. |
-| `hud/inventory/InventoryDialog.tsx` | The I-key menu (`useInventoryOpenStore` + `controls/useInventoryKeyBindings.ts`; frees the pointer lock, pauses hotbar/chat/combat/movement, Escape closes it like the chat). A grid of `InventoryMenuPanel`s: the "Character" sheet (`InventoryStatsPanel.tsx`) beside "Items" (`InventorySlotGrid.tsx`, backpack rows over the hotbar row). |
-| `hud/inventory/inventory-menu-selection.ts` | Pure click-to-move: pick up on the first click, `moveInventoryItem` on the second; footer "Drop one" / "Drop stack". |
+| `hud/inventory/InventoryDialog.tsx` | The I-key menu (`useInventoryOpenStore` + `controls/useInventoryKeyBindings.ts`; frees the pointer lock, pauses hotbar/chat/combat/movement, Escape closes it like the chat). A grid of `InventoryMenuPanel`s: the "Character" sheet (`InventoryStatsPanel.tsx`) beside "Items" (`InventorySlotGrid.tsx`, backpack rows over the hotbar row); footer "Drop one" / "Drop stack" (`InventoryDialogFooter.tsx`). Every request it sends goes through `useInventoryMenuCommands.ts`. |
+| `hud/inventory/inventory-menu-selection.ts` | Pure click-to-move: pick up on the first click, `moveInventoryItem` on the second. |
+| `hud/inventory/inventory-drag.ts`, `useInventoryDrag.ts`, `useInventoryMenuDrag.ts`, `InventoryDragGhost.tsx` | Drag and drop, beside click-to-move. Slots mark themselves with `data-inventory-slot` / `data-equipment-slot`; `useInventoryDrag` (pointer events on `window`) turns a press into a drag only past `INVENTORY_DRAG_THRESHOLD_PX` — so a click stays a click —, finds the slot under the pointer with `elementFromPoint`, moves the portalled ghost without re-rendering (React state changes only when the slot under the pointer does) and swallows the click that follows a drop. The pure `resolveInventoryDrop` decides what a drop does: stack → slot is `moveInventoryItem` (move / merge / swap); wearable → its equipment slot is `equipItem`; worn item → empty slot is `unequipItem` with `to_slot`, → a wearable for the same slot swaps them (`equipItem` on that one); anything else is nothing (and is not highlighted). Drops resolve against the latest store snapshots; closing the menu abandons a drag. |
 | `hud/inventory/InventoryAbilitiesPanel.tsx` | Under the item grid: the abilities of the picked-up weapon, else the held one — bind learned abilities, remove bound ones (see `skill-trees`, "Weapon abilities"). |
 | `hud/abilities/AbilityBar.tsx` | Above the hotbar: the held weapon's own ability and its bound ones; R switches (see `skill-trees`). |
 | `hooks/useHandleInventoryEvents.ts` | Applies `inventoryUpdated` / dropped item events. |

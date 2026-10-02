@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
+import useBlocksStore from "@/stores/useBlocksStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import {
   OVERHEAD_MAP_BACKGROUND_COLOR,
@@ -15,6 +16,7 @@ import {
   type OverheadMapViewport,
 } from "./map-view";
 import useOverheadTerrainRaster from "./useOverheadTerrainRaster";
+import { drawMapDungeonRifts, mapDungeonRiftsFor } from "./draw-map-dungeon-rifts";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
 export interface OverheadTerrainCanvasProps {
@@ -38,9 +40,10 @@ function rasterToCanvas(raster: OverheadTerrainRaster): HTMLCanvasElement {
 
 /**
  * The overhead terrain view centred on the local player, north up, with a
- * marker showing which way the camera faces. Re-blits the shared terrain
- * raster whenever the player moves or turns (coalesced to one draw per
- * animation frame) — the raster itself only rebuilds when terrain loads.
+ * marker showing which way the camera faces and one on every open dungeon
+ * rift. Re-blits the shared terrain raster whenever the player moves or
+ * turns or the blocks change (coalesced to one draw per animation frame) —
+ * the raster itself only rebuilds when terrain loads.
  */
 export default function OverheadTerrainCanvas({
   widthPx,
@@ -90,6 +93,11 @@ export default function OverheadTerrainCanvas({
         context.imageSmoothingEnabled = false;
         context.drawImage(terrainImage, rect.x, rect.y, rect.width, rect.height);
       }
+      drawMapDungeonRifts(
+        context,
+        view,
+        mapDungeonRiftsFor(useBlocksStore.getState().block_map),
+      );
       if (markerRef.current) {
         const yaw = useCameraOrientationStore.getState().yaw;
         markerRef.current.style.transform = `translate(-50%, -50%) rotate(${playerMarkerRotationDegrees(yaw)}deg)`;
@@ -105,10 +113,16 @@ export default function OverheadTerrainCanvas({
       schedule,
     );
     const unsubscribeOrientation = useCameraOrientationStore.subscribe(schedule);
+    // Rifts open and close as blocks
+    const unsubscribeBlocks = useBlocksStore.subscribe(
+      (state) => state.block_map,
+      schedule,
+    );
     schedule();
     return () => {
       unsubscribeMovement();
       unsubscribeOrientation();
+      unsubscribeBlocks();
       if (frame) {
         cancelAnimationFrame(frame);
       }

@@ -1,6 +1,6 @@
 ---
 name: world-structures
-description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth), their block layouts and the CAMPFIRE / WIZARD_TOTEM blocks, where the biome_v1 generator places them and the clearing it keeps around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins or dungeons spawning in the world, mobs spawning at a place, or adding a new kind of structure.
+description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth), their block layouts and the CAMPFIRE / WIZARD_TOTEM blocks, where the biome_v1 generator places them and the clearing it keeps around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins spawning in the world (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
 ---
 
 # World structures
@@ -99,4 +99,4 @@ keeps them until it is regenerated from Manage Worlds.
    spawn.
 3. A new guard mob is a `combat-and-mobs` recipe (`spawn_weight: 0` for a
    garrison-only mob; the wiki then documents where it spawns).
-4. Rebuild common; the wiki page and the server need nothing more.
+4. Rebuild common; the wiki page and the server need nothing more. (Dungeons — whole worlds of halls and monsters behind a rift — are a different feature: see `dungeons`.)

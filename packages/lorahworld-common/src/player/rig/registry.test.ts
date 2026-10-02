@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { PlayerModelShape } from "../PlayerModelShape";
 import { createPlayerModelShape } from "../create-player-model-shape";
 import { getCrouchHipDrop } from "../crouch-pose";
-import { rigStyleIds, DEFAULT_RIG_STYLE_ID } from "./RigStyleId";
+import {
+  rigStyleIds,
+  DEFAULT_RIG_STYLE_ID,
+  RETIRED_RIG_STYLE_IDS,
+  migrateRigStyleId,
+} from "./RigStyleId";
+import { createPlayerAppearanceDefinitionSchema } from "../player-appearance-definition";
+import { z } from "zod";
 import { CLASSIC_RIG } from "./styles/classic";
 import {
   RIG_STYLES,
@@ -21,7 +28,7 @@ describe("rig style registry", () => {
     expect(listRigStyles()).toHaveLength(rigStyleIds.length);
   });
 
-  test("the classic rig is the default, and lays out the original joints", () => {
+  test("the classic rig is the default, and lays out its joints", () => {
     expect(DEFAULT_RIG_STYLE_ID).toBe("classic");
     expect(resolveRigStyleId(undefined)).toBe("classic");
     expect(resolveRigStyleId({ rigStyle: "nonsense" })).toBe("classic");
@@ -29,13 +36,13 @@ describe("rig style registry", () => {
 
     const classic = new PlayerModelShape({ rigStyle: "classic" });
     expect(classic.rig).toBe(CLASSIC_RIG);
-    expect(classic.head.y).toBeCloseTo(2.2);
-    expect(classic.torsoTop.y).toBeCloseTo(2.0);
-    expect(classic.hipLeft.y).toBeCloseTo(0.8);
-    expect(classic.chest.y).toBeCloseTo(1.6);
-    expect(classic.eyes.y).toBeCloseTo(2.3);
+    expect(classic.head.y).toBeCloseTo(2.27);
+    expect(classic.torsoTop.y).toBeCloseTo(1.77);
+    expect(classic.hipLeft.y).toBeCloseTo(0.92);
+    expect(classic.chest.y).toBeCloseTo(1.487, 3);
+    expect(classic.eyes.y).toBeCloseTo(2.36);
     expect(classic.top.y).toBeCloseTo(2.9);
-    expect(getCrouchHipDrop(classic)).toBeCloseTo(0.244, 2);
+    expect(getCrouchHipDrop(classic)).toBeCloseTo(0.293, 2);
   });
 
   test("every rig stands on the ground with its joints in anatomical order", () => {
@@ -57,33 +64,41 @@ describe("rig style registry", () => {
         expect(shape.handLeft.y).toBeLessThan(shape.elbowLeft.y);
         // The arms stay clear of the ground even on the stubbiest build
         expect(shape.handLeft.y).toBeGreaterThan(shape.kneeLeft.y);
-        // The head sphere sits on the neck: it may overlap the shoulder cap
-        // (the classic head sinks 0.5 into it) but never swallow the shoulders
-        expect(shape.head.y - shape.rig.head.scale * shape.rig.head.radius).toBeGreaterThan(
-          shape.torsoTop.y - 0.55,
+        // The head stands on a neck: its chin (about 0.6 of the head
+        // sphere's radius below its centre) clears the base of the neck,
+        // so the whole face shows above the shoulders
+        expect(shape.head.y - 0.6 * shape.rig.head.scale * shape.rig.head.radius).toBeGreaterThan(
+          shape.torsoTop.y - 0.05,
         );
+        // ...but the neck is short: the cranium's underside overlaps it
+        expect(shape.head.y - shape.rig.head.scale * shape.rig.head.radius).toBeLessThan(
+          shape.torsoTop.y,
+        );
+        // Every build stands under three blocks at its default height, so a
+        // default character walks the three-block tunnel upright
+        expect(shape.top.y).toBeLessThan(3);
       }
     }
   });
 
   test("the cute builds have bigger heads and narrower shoulders than the classic", () => {
     const classic = new PlayerModelShape({ rigStyle: "classic" });
-    for (const id of ["petite", "chibi", "plush"] as const) {
+    for (const id of ["petite", "chibi"] as const) {
       const shape = new PlayerModelShape({ rigStyle: id });
       expect(shape.rig.head.scale).toBeGreaterThan(classic.rig.head.scale);
       expect(shape.shoulderRight.x).toBeLessThan(classic.shoulderRight.x);
       expect(shape.rig.arms.shoulderSphereRadius.male).toBeLessThan(
         classic.rig.arms.shoulderSphereRadius.male,
       );
-      // Head as a share of standing height grows from classic to plush
+      // Head as a share of standing height grows from classic to chibi
       expect(
         (shape.rig.head.scale * shape.rig.head.radius * 2) / shape.top.y,
       ).toBeGreaterThan(
         (classic.rig.head.scale * classic.rig.head.radius * 2) / classic.top.y,
       );
     }
-    expect(new PlayerModelShape({ rigStyle: "plush" }).rig.head.scale).toBeGreaterThan(
-      new PlayerModelShape({ rigStyle: "chibi" }).rig.head.scale,
+    expect(new PlayerModelShape({ rigStyle: "chibi" }).rig.head.scale).toBeGreaterThan(
+      new PlayerModelShape({ rigStyle: "petite" }).rig.head.scale,
     );
   });
 
@@ -97,5 +112,24 @@ describe("rig style registry", () => {
     expect(createPlayerModelShape({ bodyType: "alien" }).shoulderRight.x).toBe(
       CLASSIC_RIG.joints.shoulderDistanceFromCenter.male,
     );
+  });
+
+  test("a retired rig style resolves to its replacement, and saved characters on it still load", () => {
+    expect(RETIRED_RIG_STYLE_IDS.plush).toBe("chibi");
+    for (const [retired, replacement] of Object.entries(RETIRED_RIG_STYLE_IDS)) {
+      expect(rigStyleIds as readonly string[]).not.toContain(retired);
+      expect(rigStyleIds).toContain(replacement);
+      expect(migrateRigStyleId(retired)).toBe(replacement);
+      expect(resolveRigStyleId({ rigStyle: retired })).toBe(replacement);
+    }
+    expect(migrateRigStyleId("petite")).toBe("petite");
+    expect(migrateRigStyleId("nonsense")).toBeUndefined();
+    // Nothing on the object prototype passes for a retired id
+    expect(migrateRigStyleId("toString")).toBeUndefined();
+
+    const schema = createPlayerAppearanceDefinitionSchema(z);
+    const saved = schema.parse({ version: 1, rigStyle: "plush" });
+    expect(saved.rigStyle).toBe("chibi");
+    expect(schema.safeParse({ version: 1, rigStyle: "nonsense" }).success).toBe(false);
   });
 });

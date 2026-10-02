@@ -49,7 +49,7 @@ inventory's slots Minecraft-style: worn gear takes no pocket space and a
 | `EquipmentLoadout.ts` | `EquipmentLoadout`: per slot `{ item_type_id, color? }` or null — the least the client needs to draw an outfit. A player's `EquipmentState` items are a superset (real stacks with ids); a mob type's fixed `equipment` is written directly as a loadout. |
 | `EquipmentState.ts` | `createEquipmentStateSchema(z)` (one nullable item stack per slot, strict), `EquipmentState`, `createEmptyEquipment`. In the game state as `player_equipment[uid]`. |
 | `wearables.ts` | `getWearableDefinition`, `isWearableItemType`, `listWearableItemTypes(slot?)`, `getWornItemColor(worn)` (the dye, or the default colour). |
-| `outfit-colors.ts` | `resolveOutfitColors(loadout)` → `{ shirt, pants, shoes }` (null = bare): the paint the rig's torso/arms, pelvis/legs and shoes take. Head wear is geometry, not paint (the client's `game/equipment/wearable-models.ts`). |
+| `outfit-colors.ts` | `resolveOutfitColors(loadout)` → `{ shirt, pants, shoes }` (null = bare): the paint the rig's torso/arms, hips/legs and shoes take (worn trousers also get a belt). Head wear is geometry, not paint (the client's `game/equipment/wearable-models.ts`). |
 | `starter-outfit.ts` | `STARTER_OUTFIT_ITEM_TYPES` (cloth shirt / pants / shoes), `createStarterLoadout(appearance)` (dyed the appearance's default `shirtColor` / `pantsColor` / `shoeColor` — those appearance fields are now *only* the default dyes) and `createStarterEquipment(appearance, now?, createId?)` (the same as real stacks). |
 | `equipment-ops.ts` | Pure: `equipFromInventorySlot(slots, equipment, index)` (the wearable moves into its slot, whatever was worn there takes the vacated inventory slot; null for an empty slot or a non-wearable) and `unequipToInventory(slots, equipment, slot, to_slot?)` (into the asked-for empty slot or the first free one; null when there is no room — the item stays on). |
 | `../GameState/simulation/apply-equipment-actions.ts` | `resolveEquipItem` / `resolveUnequipItem`: apply the ops to `player_inventories` + `player_equipment` and log `inventoryUpdated` (to the owner) and `equipmentUpdated` (to the world). |
@@ -86,7 +86,9 @@ dye of every wearable.
 (`use_action: { kind: "equip" }`, `wearable: { slot, tintable,
 default_color }`), a sprite in `clothing-sprites.ts` (re-run the icon
 script), a held model line in `HeldItemModel.tsx`, and — for a head item —
-a model + `top_y` in `game/equipment/wearable-models.ts`. Torso, legs and
+a model, `top_y` and `covering` in `game/equipment/wearable-models.ts` (the
+covering is the inside of the hat's crown: the wearer's hair is tucked into
+it so nothing pokes through — see `character-and-camera`). Torso, legs and
 feet items are paint and need no model. It is admin-`/item`-only until a
 drop table or a first-join grant offers it.
 

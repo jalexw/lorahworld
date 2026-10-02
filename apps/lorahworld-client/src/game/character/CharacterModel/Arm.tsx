@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import { useEffect, useMemo, type ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
@@ -11,18 +11,23 @@ import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoi
 
 import { extend } from "@react-three/fiber";
 import {
-  CylinderGeometry,
   Mesh,
   MeshStandardMaterial,
   SphereGeometry,
+  TorusGeometry,
   Vector3,
   Euler,
   Quaternion,
 } from "three";
+import {
+  createLimbGeometry,
+  forearmRadius,
+  upperArmRadius,
+} from "./body/limb-geometry";
 
 extend({
-  CylinderGeometry,
   SphereGeometry,
+  TorusGeometry,
   Mesh,
   MeshStandardMaterial,
 });
@@ -43,7 +48,7 @@ export interface ArmProps {
   heldItemCarryWeightRef?: RefObject<number>;
 }
 
-// Helper function to calculate rotation to align cylinder with direction vector
+// Helper function to calculate rotation to align a limb (+y) with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
   const direction = new Vector3().subVectors(to, from).normalize();
 
@@ -130,14 +135,10 @@ function Arm({
   const upperArmLength: number = relativeElbow.length();
   const forearmLength: number = relativeHand.length();
 
-  const upperArmMidpoint = relativeElbow.clone().multiplyScalar(0.5);
-  const forearmMidpoint = relativeHand.clone().multiplyScalar(0.5);
-
   const zero = new Vector3(0, 0, 0);
   const upperArmRotation = calculateCylinderRotation(zero, relativeElbow);
   const forearmRotation = calculateCylinderRotation(zero, relativeHand);
 
-  const armCylinderSegments: number = 12;
   // Arm thickness comes from the rig's proportions, per body type: the
   // shoulder sphere is the deltoid — the classic male build's broad ball is
   // most of what reads as a masculine shoulder line, so the female build
@@ -148,6 +149,28 @@ function Arm({
   const elbowSphereRadius: number = arms.elbowSphereRadius;
   const handSphereRadius: number = arms.handSphereRadius;
   const jointSphereSegments: number = 12;
+
+  // The segments are turned on a lathe from the near joint toward the far
+  // one: a shoulder's bulk easing to the elbow, a forearm full below the
+  // elbow and slim at the wrist
+  const upperArmGeometry = useMemo(
+    () => createLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii)),
+    [upperArmLength, upperArmRadii],
+  );
+  const forearmGeometry = useMemo(
+    () => createLimbGeometry(forearmLength, forearmRadius(arms.forearm)),
+    [forearmLength, arms.forearm],
+  );
+  useEffect(
+    () => () => {
+      upperArmGeometry.dispose();
+      forearmGeometry.dispose();
+    },
+    [upperArmGeometry, forearmGeometry],
+  );
+  // The sleeve ends in a turned-up cuff just above the elbow
+  const cuffPosition = relativeElbow.clone().multiplyScalar(0.9);
+  const cuffRadius: number = upperArmRadii.top + (upperArmRadii.bottom - upperArmRadii.top) * 0.9;
 
   const lowerArmName = isLeft
     ? BodyParts.lowerArmLeft
@@ -171,27 +194,31 @@ function Arm({
 
           {/** Upper Arm (shirt sleeve) */}
           <mesh
-            position={[
-              upperArmMidpoint.x,
-              upperArmMidpoint.y,
-              upperArmMidpoint.z,
-            ]}
+            geometry={upperArmGeometry}
             rotation={[
               upperArmRotation.x,
               upperArmRotation.y,
               upperArmRotation.z,
             ]}
+            dispose={null}
           >
-            <cylinderGeometry
-              args={[
-                upperArmRadii.top,
-                upperArmRadii.bottom,
-                upperArmLength,
-                armCylinderSegments,
-              ]}
-            />
             <meshStandardMaterial color={shirtColor} />
           </mesh>
+          {wornShirtColor !== null && (
+            <group
+              position={[cuffPosition.x, cuffPosition.y, cuffPosition.z]}
+              rotation={[
+                upperArmRotation.x,
+                upperArmRotation.y,
+                upperArmRotation.z,
+              ]}
+            >
+              <mesh rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[cuffRadius, 0.016, 6, 16]} />
+                <meshStandardMaterial color={shirtColor} />
+              </mesh>
+            </group>
+          )}
 
           {/** Lower arm pivots at the elbow */}
           <group position={[relativeElbow.x, relativeElbow.y, relativeElbow.z]}>
@@ -211,25 +238,14 @@ function Arm({
 
                 {/** Forearm */}
                 <mesh
-                  position={[
-                    forearmMidpoint.x,
-                    forearmMidpoint.y,
-                    forearmMidpoint.z,
-                  ]}
+                  geometry={forearmGeometry}
                   rotation={[
                     forearmRotation.x,
                     forearmRotation.y,
                     forearmRotation.z,
                   ]}
+                  dispose={null}
                 >
-                  <cylinderGeometry
-                    args={[
-                      arms.forearm.top,
-                      arms.forearm.bottom,
-                      forearmLength,
-                      armCylinderSegments,
-                    ]}
-                  />
                   <meshStandardMaterial color={skinColor} />
                 </mesh>
 

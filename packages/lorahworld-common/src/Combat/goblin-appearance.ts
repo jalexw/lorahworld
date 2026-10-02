@@ -27,6 +27,13 @@ export const GOBLIN_APPEARANCE = {
   pantsColor: "#3f3324",
   shoeColor: "#241c13",
   hasGlasses: false,
+  // A long, hooked nose over a sharp chin and a sneering grin
+  noseStyle: "pointed",
+  noseSize: 1.4,
+  chinStyle: "pointed",
+  cheekbones: 0.8,
+  mouthStyle: "grin",
+  smile: -0.3,
 } as const satisfies PlayerAppearanceDefinition;
 
 export default GOBLIN_APPEARANCE;

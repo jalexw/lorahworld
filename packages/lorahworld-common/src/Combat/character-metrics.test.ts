@@ -6,12 +6,13 @@ import {
 } from "./character-metrics";
 import { CHIBI_RIG, createPlayerModelShape } from "@/player";
 
-// The classic rig's measurements: the chest sits at 1.6, the hitbox spans
-// the ankles (0.2) to the neck (2.0). They are derived, but pinned here so a
-// retune of the classic rig is a deliberate change.
-const CLASSIC_CAST_HEIGHT = 1.6;
-const CLASSIC_HITBOX_RADIUS = 0.9;
-const CLASSIC_HITBOX_CENTER = 1.1;
+// The classic rig's measurements: the chest sits two thirds up the torso
+// (0.92 + 0.85 * 2/3), the hitbox spans the ankles (0.2) to the neck (1.77).
+// They are derived, but pinned here so a retune of the classic rig is a
+// deliberate change.
+const CLASSIC_CAST_HEIGHT = 0.92 + (0.85 * 2) / 3;
+const CLASSIC_HITBOX_RADIUS = 0.785;
+const CLASSIC_HITBOX_CENTER = 0.985;
 
 describe("character combat metrics", () => {
   test("an appearance without a height or rig style resolves to the classic rig", () => {

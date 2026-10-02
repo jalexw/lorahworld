@@ -5,11 +5,13 @@ import type { ReactElement } from "react";
 import { extend } from "@react-three/fiber";
 import { Mesh, MeshStandardMaterial } from "three";
 import BodyParts from "./CharacterBodyPartEnum";
-import { getHairStyle } from "./hair-style-registry";
+import { getHairGeometry, type HeadCovering } from "./hair-under-hat";
 
 export interface HairProps {
   hairStyle: HairStyle;
   hairColor: string;
+  /** A worn hat's covering: the hair is pressed inside its crown. */
+  covering?: HeadCovering | null;
 }
 
 extend({
@@ -24,10 +26,12 @@ extend({
  * position and scale — so the style's geometry is authored relative to the
  * head centre and follows head/torso animation automatically. Each style's
  * geometry is built once and shared by every character wearing it, so the
- * mesh opts out of react-three-fiber's unmount disposal.
+ * mesh opts out of react-three-fiber's unmount disposal. Under a hat the
+ * style is drawn tucked inside the hat's crown (see `hair-under-hat.ts`),
+ * also shared, so nothing pokes out through the hat.
  */
-function Hair({ hairStyle, hairColor }: HairProps): ReactElement {
-  const geometry = getHairStyle(hairStyle).getGeometry();
+function Hair({ hairStyle, hairColor, covering = null }: HairProps): ReactElement {
+  const geometry = getHairGeometry(hairStyle, covering);
 
   return (
     <group name={BodyParts.hair}>

@@ -1,21 +1,25 @@
 "use client";
 
-import type { ReactElement } from "react";
+import { useEffect, useMemo, type ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { IPlayerModelShape } from "@lorahworld/common/player";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 
 import { extend } from "@react-three/fiber";
 import {
-  CylinderGeometry,
   Mesh,
   MeshStandardMaterial,
   SphereGeometry,
 } from "three";
 import Shoe from "./Shoe";
+import {
+  createLimbGeometry,
+  shinRadius,
+  thighRadius,
+  trouserShinRadius,
+} from "./body/limb-geometry";
 
 extend({
-  CylinderGeometry,
   SphereGeometry,
   Mesh,
   MeshStandardMaterial,
@@ -69,8 +73,28 @@ function Leg({
   const thighLength: number = hipPosition.y - kneePosition.y;
   const shinLength: number = kneePosition.y - anklePosition.y;
 
-  const radialSegments: number = 12;
   const { legs } = jointPositions.rig;
+  // Trousers hang straight from the knee; a bare leg shows its calf
+  const trousered: boolean = wornPantsColor !== null;
+  const thighGeometry = useMemo(
+    () => createLimbGeometry(thighLength, thighRadius(legs.thigh)),
+    [thighLength, legs.thigh],
+  );
+  const shinGeometry = useMemo(
+    () =>
+      createLimbGeometry(
+        shinLength,
+        trousered ? trouserShinRadius(legs.shin) : shinRadius(legs.shin),
+      ),
+    [shinLength, legs.shin, trousered],
+  );
+  useEffect(
+    () => () => {
+      thighGeometry.dispose();
+      shinGeometry.dispose();
+    },
+    [thighGeometry, shinGeometry],
+  );
   const hipSphereRadius: number = legs.hipSphereRadius;
   const kneeSphereRadius: number = legs.kneeSphereRadius;
   const jointSphereSegments: number = 12;
@@ -88,11 +112,8 @@ function Leg({
           <meshStandardMaterial color={pantsColor} />
         </mesh>
 
-        {/** Thigh / Upper Leg */}
-        <mesh position={[0, -thighLength / 2, 0]}>
-          <cylinderGeometry
-            args={[legs.thigh.top, legs.thigh.bottom, thighLength, radialSegments]}
-          />
+        {/** Thigh / Upper Leg: turned on a lathe down from the hip */}
+        <mesh geometry={thighGeometry} rotation={[Math.PI, 0, 0]} dispose={null}>
           <meshStandardMaterial color={pantsColor} />
         </mesh>
 
@@ -111,11 +132,8 @@ function Leg({
               <meshStandardMaterial color={pantsColor} />
             </mesh>
 
-            {/** Shin / Calf */}
-            <mesh position={[0, -shinLength / 2, 0]}>
-              <cylinderGeometry
-                args={[legs.shin.top, legs.shin.bottom, shinLength, radialSegments]}
-              />
+            {/** Shin / Calf, down from the knee */}
+            <mesh geometry={shinGeometry} rotation={[Math.PI, 0, 0]} dispose={null}>
               <meshStandardMaterial color={pantsColor} />
             </mesh>
 

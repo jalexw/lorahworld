@@ -27,6 +27,13 @@ export const EVIL_WIZARD_APPEARANCE = {
   pantsColor: "#2a1745",
   shoeColor: "#141018",
   hasGlasses: false,
+  // A gaunt face: a long, bent nose, high cheekbones and a cold smirk
+  noseStyle: "roman",
+  noseSize: 1.2,
+  chinStyle: "strong",
+  cheekbones: 1,
+  mouthStyle: "smirk",
+  smile: 0.2,
 } as const satisfies PlayerAppearanceDefinition;
 
 export default EVIL_WIZARD_APPEARANCE;

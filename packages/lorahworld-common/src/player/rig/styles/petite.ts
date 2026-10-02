@@ -1,10 +1,10 @@
 import type { RigProportions } from "../RigProportions";
 
 /**
- * A gentle step toward cute: the classic rig with the shoulders brought in
- * and slimmed, a slightly bigger head, and the limbs and torso a touch
- * shorter. Reads as the same character, just softer — for players who find
- * the classic shoulders too big but do not want a full chibi.
+ * A gentler, smaller build than the classic: slimmer, with narrower
+ * shoulders, a shorter body and a slightly bigger head on a slender neck.
+ * Reads as the same character, just softer — for players who find the
+ * classic shoulders too big but do not want a full chibi.
  */
 export const PETITE_RIG: RigProportions = {
   id: "petite",
@@ -12,47 +12,43 @@ export const PETITE_RIG: RigProportions = {
   description:
     "The classic build softened: narrower, slimmer shoulders, a slightly bigger head and shorter limbs.",
   joints: {
-    footDistanceFromCenter: 0.27,
-    ankleHeightAboveGround: 0.18,
-    shinLength: 0.28,
-    femurLength: 0.28,
-    torsoLength: 1.05,
-    shoulderDistanceBelowTorsoTop: 0.22,
-    shoulderDistanceFromCenter: { male: 0.42, female: 0.37 },
-    armLength: 0.4,
-    forearmLength: 0.38,
-    tPoseShoulderAngleDegrees: 70,
-    headJointAboveTorsoTop: 0.28,
+    footDistanceFromCenter: 0.19,
+    ankleHeightAboveGround: 0.17,
+    shinLength: 0.33,
+    femurLength: 0.33,
+    torsoLength: 0.78,
+    shoulderDistanceBelowTorsoTop: 0.17,
+    shoulderDistanceFromCenter: { male: 0.4, female: 0.34 },
+    armLength: 0.37,
+    forearmLength: 0.35,
+    tPoseShoulderAngleDegrees: 72,
+    headJointAboveTorsoTop: 0.52,
   },
-  head: { scale: 1.15, radius: 0.7, eyeHeightAboveCenter: 0.1 },
+  head: { scale: 1, radius: 0.7, eyeHeightAboveCenter: 0.1 },
+  neck: { radius: { male: 0.17, female: 0.145 } },
   torso: {
-    radii: {
-      male: { pelvis: 0.45, waistBottom: 0.42, waistTop: 0.37, chestTop: 0.45 },
-      female: {
-        pelvis: 0.46,
-        waistBottom: 0.38,
-        waistTop: 0.3,
-        chestTop: 0.39,
-      },
+    profile: {
+      male: { hips: 0.35, waist: 0.33, chest: 0.39, depth: 0.64, bust: 0 },
+      female: { hips: 0.37, waist: 0.26, chest: 0.33, depth: 0.66, bust: 0.065 },
     },
   },
   arms: {
-    shoulderSphereRadius: { male: 0.17, female: 0.15 },
+    shoulderSphereRadius: { male: 0.135, female: 0.118 },
     upperArm: {
-      male: { top: 0.14, bottom: 0.12 },
-      female: { top: 0.125, bottom: 0.11 },
+      male: { top: 0.125, bottom: 0.1 },
+      female: { top: 0.11, bottom: 0.09 },
     },
-    forearm: { top: 0.115, bottom: 0.1 },
-    elbowSphereRadius: 0.12,
-    handSphereRadius: 0.14,
+    forearm: { top: 0.1, bottom: 0.075 },
+    elbowSphereRadius: 0.095,
+    handSphereRadius: 0.115,
   },
   legs: {
-    hipSphereRadius: 0.2,
-    kneeSphereRadius: 0.155,
-    thigh: { top: 0.18, bottom: 0.155 },
-    shin: { top: 0.15, bottom: 0.125 },
-    shoeLength: 0.46,
-    shoeWidth: 0.36,
+    hipSphereRadius: 0.16,
+    kneeSphereRadius: 0.12,
+    thigh: { top: 0.17, bottom: 0.115 },
+    shin: { top: 0.118, bottom: 0.085 },
+    shoeLength: 0.42,
+    shoeWidth: 0.26,
   },
 };
 

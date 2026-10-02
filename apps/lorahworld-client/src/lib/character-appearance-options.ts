@@ -1,15 +1,25 @@
 import type {
   BodyType,
+  ChinStyle,
   EyeType,
   HairStyle,
+  MouthStyle,
+  NoseStyle,
   RigStyleId,
 } from "@lorahworld/common/player";
 import {
   CHARACTER_HEIGHT_SCALE,
+  CHEEKBONES_RANGE,
+  EYE_SPACING_RANGE,
+  NOSE_SIZE_RANGE,
+  SMILE_RANGE,
   rigStyleIds,
   validBodyTypes,
+  validChinStyles,
   validEyeTypes,
   validHairTypes,
+  validMouthStyles,
+  validNoseStyles,
 } from "@lorahworld/common/player";
 
 /**
@@ -42,6 +52,35 @@ export const HEAD_SCALE_RANGE = {
 export const EYE_SIZE_RANGE = {
   min: 0.5,
   max: 1.5,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+/**
+ * The face sliders' bounds come from the shared schema's (see common's
+ * `face-features.ts`), so the editor can never offer a face the server
+ * would refuse to save.
+ */
+export const CHEEKBONES_SLIDER = {
+  min: CHEEKBONES_RANGE.min,
+  max: CHEEKBONES_RANGE.max,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+export const EYE_SPACING_SLIDER = {
+  min: EYE_SPACING_RANGE.min,
+  max: EYE_SPACING_RANGE.max,
+  step: 0.05,
+} as const satisfies AppearanceNumericRange;
+
+export const SMILE_SLIDER = {
+  min: SMILE_RANGE.min,
+  max: SMILE_RANGE.max,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
+export const NOSE_SIZE_SLIDER = {
+  min: NOSE_SIZE_RANGE.min,
+  max: NOSE_SIZE_RANGE.max,
   step: 0.1,
 } as const satisfies AppearanceNumericRange;
 
@@ -111,3 +150,6 @@ export const EYE_TYPE_OPTIONS: readonly EyeType[] = validEyeTypes;
 export const BODY_TYPE_OPTIONS: readonly BodyType[] = validBodyTypes;
 /** The builds (rig styles) the "Body" tab offers, classic first. */
 export const RIG_STYLE_OPTIONS: readonly RigStyleId[] = rigStyleIds;
+export const MOUTH_STYLE_OPTIONS: readonly MouthStyle[] = validMouthStyles;
+export const NOSE_STYLE_OPTIONS: readonly NoseStyle[] = validNoseStyles;
+export const CHIN_STYLE_OPTIONS: readonly ChinStyle[] = validChinStyles;

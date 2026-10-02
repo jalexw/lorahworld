@@ -7,6 +7,13 @@ import {
   BODY_SCALE_RANGE,
   BODY_TYPE_OPTIONS,
   CHARACTER_HEIGHT_RANGE,
+  CHEEKBONES_SLIDER,
+  CHIN_STYLE_OPTIONS,
+  EYE_SPACING_SLIDER,
+  MOUTH_STYLE_OPTIONS,
+  NOSE_SIZE_SLIDER,
+  NOSE_STYLE_OPTIONS,
+  SMILE_SLIDER,
   EYE_COLOR_PRESETS,
   EYE_SIZE_RANGE,
   EYE_TYPE_OPTIONS,
@@ -78,6 +85,13 @@ export function randomCharacterAppearance(
     pantsColor: pick(PANTS_COLOR_PRESETS, random),
     shoeColor: pick(SHOE_COLOR_PRESETS, random),
     hasGlasses: random() < GLASSES_CHANCE,
+    cheekbones: pickOnSlider(CHEEKBONES_SLIDER, random),
+    eyeSpacing: pickOnSlider(EYE_SPACING_SLIDER, random),
+    mouthStyle: pick(MOUTH_STYLE_OPTIONS, random),
+    smile: pickOnSlider(SMILE_SLIDER, random),
+    noseStyle: pick(NOSE_STYLE_OPTIONS, random),
+    noseSize: pickOnSlider(NOSE_SIZE_SLIDER, random),
+    chinStyle: pick(CHIN_STYLE_OPTIONS, random),
   };
 }
 

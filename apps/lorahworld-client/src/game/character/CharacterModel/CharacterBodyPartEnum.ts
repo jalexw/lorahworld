@@ -2,6 +2,8 @@
 export const characterBodyParts = [
   'torso',
   'head',
+  'neck',
+  'face',
   'eyes',
   'eyeLeft',
   'eyeRight',

@@ -5,11 +5,13 @@ import type { Group, MeshStandardMaterial } from "three";
 import {
   getCharacterHeightScale,
   PlayerModelShape,
+  resolveFaceFeatures,
   resolveRigStyleId,
   type RigStyleId,
   type BodyType,
   type EyeType,
   type HairStyle,
+  type IFaceFeatures,
   type IPlayerModelShape,
   type PlayerAppearanceDefinition,
 } from "@lorahworld/common/player";
@@ -133,6 +135,18 @@ function CharacterModel({
   const eyeType: EyeType =
     appearance.eyeType ?? DefaultCharacterAppearance.eyeType;
   const hasGlasses: boolean = appearance.hasGlasses ?? false;
+  const face: IFaceFeatures = useMemo(
+    () => resolveFaceFeatures(appearance),
+    [
+      appearance.cheekbones,
+      appearance.eyeSpacing,
+      appearance.mouthStyle,
+      appearance.smile,
+      appearance.noseStyle,
+      appearance.noseSize,
+      appearance.chinStyle,
+    ],
+  );
 
   // Hair styles
   const hairStyle: HairStyle =
@@ -183,13 +197,16 @@ function CharacterModel({
 
               <Head
                 skinColor={skinColor}
+                bodyType={bodyType}
                 headScale={headScale}
                 eyeColor={eyeColor}
                 eyeType={eyeType}
                 eyeSize={eyeSize}
+                face={face}
                 hasGlasses={hasGlasses}
                 hairStyle={hairStyle}
                 hairColor={hairColor}
+                headCovering={headWearable?.covering ?? null}
                 headMaterialRef={headMaterialRef}
                 accessory={
                   <>

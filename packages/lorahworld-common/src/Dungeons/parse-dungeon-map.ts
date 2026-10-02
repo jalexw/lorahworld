@@ -2,10 +2,16 @@
 //
 // Turns a hand-drawn dungeon map (rows of characters) into a layout. Pure,
 // and strict: a map that is not rectangular, leaks (an open edge), has no
-// entry, no exit or no room around the exit rift's arch throws, so a broken
+// entry, no exit or no room round the exit rift's arch throws, so a broken
 // map fails its registry test rather than a dungeon.
 
 import type { IFixedDungeonLayoutSpec } from "./DungeonType";
+import {
+  dungeonGateApproaches,
+  dungeonGateFootprint,
+  type DungeonGateAxis,
+  type IDungeonGatePlan,
+} from "./dungeon-gate";
 import type {
   DungeonTile,
   IDungeonLayout,
@@ -28,22 +34,29 @@ const SHARED_CHARACTERS: ReadonlySet<string> = new Set(
   Object.values(FIXED_DUNGEON_MAP_LEGEND),
 );
 
+/** The way a dungeon's exit rift's arch spans (see `dungeonExitGatePlan`). */
+export const DUNGEON_EXIT_GATE_AXIS = "x" as const satisfies DungeonGateAxis;
+
 /**
- * Whether the 3×3 tiles around `tile` are all floor — the room the exit
- * rift's arch (three tiles wide) and the steps in and out of it need.
+ * The tiles round `tile` the exit rift's arch needs, were it to open there:
+ * the ground it stands on and the steps in and out of its rift.
  */
+export function exitGateRoomTiles(tile: DungeonTile): DungeonTile[] {
+  // Tiles and cells line up one to one, so a plan on the tile's own
+  // coordinates lays its columns out as tiles
+  const plan: IDungeonGatePlan = {
+    anchor: [tile[0], 0, tile[1]],
+    axis: DUNGEON_EXIT_GATE_AXIS,
+  };
+  return [...dungeonGateFootprint(plan), ...dungeonGateApproaches(plan)];
+}
+
+/** Whether every tile the exit rift's arch needs round `tile` is floor. */
 export function hasRoomForExitGate(
   isWall: (col: number, row: number) => boolean,
   tile: DungeonTile,
 ): boolean {
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -1; dc <= 1; dc++) {
-      if (isWall(tile[0] + dc, tile[1] + dr)) {
-        return false;
-      }
-    }
-  }
-  return true;
+  return exitGateRoomTiles(tile).every(([col, row]) => !isWall(col, row));
 }
 
 export function parseDungeonMap(spec: IFixedDungeonLayoutSpec): IDungeonLayout {
@@ -106,7 +119,7 @@ export function parseDungeonMap(spec: IFixedDungeonLayoutSpec): IDungeonLayout {
   const isWall = (col: number, row: number): boolean =>
     col < 0 || row < 0 || col >= width || row >= depth || walls[row * width + col] === 1;
   if (!hasRoomForExitGate(isWall, exit)) {
-    throw new Error("A dungeon map's exit needs clear floor on every side");
+    throw new Error("A dungeon map's exit needs clear floor for the exit rift's arch and its steps");
   }
   return { width, depth, walls, entry, exit, monsters, braziers };
 }

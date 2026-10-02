@@ -33,8 +33,8 @@ export default function MapDialog(): ReactElement {
         <DialogHeader>
           <DialogTitle>Map</DialogTitle>
           <DialogDescription>
-            The terrain around you from above, north up. Press M or Esc to
-            close.
+            The terrain around you from above, north up; crimson markers are
+            open dungeon rifts. Press M or Esc to close.
           </DialogDescription>
         </DialogHeader>
         <FullScreenMapCanvas />

@@ -8,6 +8,7 @@ import { pickWeighted } from "@/Combat/weighted-pick";
 import { integerInRange, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { IProceduralDungeonLayoutSpec } from "../DungeonType";
 import type { DungeonTile, IDungeonMonsterSpawn } from "../DungeonLayout";
+import { exitGateRoomTiles } from "../parse-dungeon-map";
 import { roomTiles, type IDungeonRoom } from "./rooms";
 
 export interface IDungeonStocking {
@@ -17,7 +18,7 @@ export interface IDungeonStocking {
 
 const tileKey = (tile: DungeonTile): string => `${tile[0]},${tile[1]}`;
 
-/** The 3×3 tiles around a tile (the exit rift's arch and its approaches). */
+/** The 3×3 tiles around a tile (where adventurers arrive). */
 export function tilesAround(tile: DungeonTile): DungeonTile[] {
   const tiles: DungeonTile[] = [];
   for (let dr = -1; dr <= 1; dr++) {
@@ -45,7 +46,7 @@ export function stockDungeonRooms(
   exit: DungeonTile,
   random: TSeededRandom,
 ): IDungeonStocking {
-  const taken = new Set<string>(tilesAround(exit).map(tileKey));
+  const taken = new Set<string>(exitGateRoomTiles(exit).map(tileKey));
   const monsters: IDungeonMonsterSpawn[] = [];
   const post = (mob_type_id: IDungeonMonsterSpawn["mob_type_id"], tile: DungeonTile): void => {
     taken.add(tileKey(tile));

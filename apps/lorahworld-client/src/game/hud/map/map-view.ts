@@ -45,6 +45,44 @@ export function worldToMapPixel(
   ];
 }
 
+export interface PinnedMapPixel {
+  x: number;
+  y: number;
+  /** Whether the point lay beyond the edge and was pulled in to it. */
+  pinned: boolean;
+}
+
+/**
+ * Canvas coordinates of a world point, kept at least `inset_px` inside the
+ * canvas edge: a point beyond it is pulled in along the line from the
+ * centre (the player), so its marker sits on the rim pointing the way.
+ */
+export function pinnedMapPixel(
+  view: OverheadMapViewport,
+  world_x: number,
+  world_z: number,
+  inset_px: number,
+): PinnedMapPixel {
+  const [x, y] = worldToMapPixel(view, world_x, world_z);
+  const center_x = view.width_px / 2;
+  const center_y = view.height_px / 2;
+  const half_width = center_x - inset_px;
+  const half_height = center_y - inset_px;
+  // How far out the point lies, as a multiple of the inset rim (> 1: beyond it)
+  const reach = Math.max(
+    half_width > 0 ? Math.abs(x - center_x) / half_width : 0,
+    half_height > 0 ? Math.abs(y - center_y) / half_height : 0,
+  );
+  if (reach <= 1) {
+    return { x, y, pinned: false };
+  }
+  return {
+    x: center_x + (x - center_x) / reach,
+    y: center_y + (y - center_y) / reach,
+    pinned: true,
+  };
+}
+
 /** Where to draw the whole raster on the canvas (its `drawImage` destination). */
 export function overheadRasterDestinationRect(
   raster: Pick<

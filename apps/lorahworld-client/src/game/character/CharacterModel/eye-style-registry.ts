@@ -8,6 +8,7 @@ import {
   SphereGeometry,
 } from "three";
 import { EYE_FRONT_Z, EYE_RADIUS } from "./eye-layout";
+import { createEyeLinerGeometry } from "./eye-liner-geometry";
 
 /**
  * How one eye style is drawn. Geometry is authored in unit eye space (see
@@ -50,6 +51,12 @@ export interface EyeStyleDefinition {
    * eye), in the same unit eye space.
    */
   readonly getLidGeometry?: () => BufferGeometry;
+  /**
+   * An optional dark eyeliner and lashes drawn over the eye, in the same
+   * unit eye space, authored for the eye on the +x side: the other eye
+   * draws it mirrored, so the lashes flick outward on both.
+   */
+  readonly getLinerGeometry?: () => BufferGeometry;
   /**
    * How far the eyeball reaches sideways or up from the socket centre — the
    * radius of the smallest circle enclosing it, seen from the front. The
@@ -346,6 +353,21 @@ const sleepyEye: EyeStyleDefinition = {
 };
 
 /**
+ * The round eye lined in dark along its top, the line thickening toward
+ * the outer corner where a few lashes flick up and out (see
+ * `eye-liner-geometry.ts`) — the big, doll-like eyes of a cute character.
+ */
+const lashesEye: EyeStyleDefinition = {
+  id: "lashes",
+  extent: EYE_RADIUS,
+  getEyeGeometry: roundEye.getEyeGeometry,
+  iris: roundEye.iris,
+  getPupilGeometry: roundEye.getPupilGeometry,
+  pupilZ: roundEye.pupilZ,
+  getLinerGeometry: memoizeGeometry(createEyeLinerGeometry),
+};
+
+/**
  * Every eye style, keyed by the shared schema's ids. The `Record` keeps it
  * exhaustive: a new id in `validEyeTypes` is a type error here until it has
  * a definition.
@@ -358,6 +380,7 @@ export const EYE_STYLE_REGISTRY: Readonly<Record<EyeType, EyeStyleDefinition>> =
   cat: catEye,
   square: squareEye,
   sleepy: sleepyEye,
+  lashes: lashesEye,
 };
 
 export function getEyeStyle(eyeType: EyeType): EyeStyleDefinition {

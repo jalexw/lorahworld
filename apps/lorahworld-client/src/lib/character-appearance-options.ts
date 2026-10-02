@@ -11,6 +11,7 @@ import {
   CHARACTER_HEIGHT_SCALE,
   BLUSH_RANGE,
   CHEEKBONES_RANGE,
+  FRECKLES_RANGE,
   EYE_SPACING_RANGE,
   NOSE_SIZE_RANGE,
   SMILE_RANGE,
@@ -73,6 +74,12 @@ export const BLUSH_SLIDER = {
   step: 0.1,
 } as const satisfies AppearanceNumericRange;
 
+export const FRECKLES_SLIDER = {
+  min: FRECKLES_RANGE.min,
+  max: FRECKLES_RANGE.max,
+  step: 0.1,
+} as const satisfies AppearanceNumericRange;
+
 export const EYE_SPACING_SLIDER = {
   min: EYE_SPACING_RANGE.min,
   max: EYE_SPACING_RANGE.max,
@@ -123,6 +130,7 @@ export const HAIR_COLOR_PRESETS: readonly string[] = [
   "#5a3a1e",
   "#000000",
   "#f5d76e",
+  "#d4a24c",
   "#fbbf24",
   "#ef4444",
   "#8b5cf6",
@@ -131,6 +139,7 @@ export const HAIR_COLOR_PRESETS: readonly string[] = [
 export const SHIRT_COLOR_PRESETS: readonly string[] = [
   "#ef4444",
   "#3b82f6",
+  "#5a78c8",
   "#10b981",
   "#f59e0b",
   "#8b5cf6",
@@ -140,6 +149,7 @@ export const PANTS_COLOR_PRESETS: readonly string[] = [
   "#3b82f6",
   "#1f2937",
   "#8b4513",
+  "#4b3022",
   "#10b981",
   "#6b7280",
 ];

@@ -32,7 +32,7 @@ const SWEPT_HAIRLINE: Hairline = createAsymmetricHairline([
   [180, 116],
 ]);
 
-const SWEPT_RADIUS: ShellRadius = (theta: number, phi: number): number => {
+export const SWEPT_RADIUS: ShellRadius = (theta: number, phi: number): number => {
   const fromFace: number = (signedAngleFromFace(phi) * 180) / Math.PI;
   const thetaDegrees: number = (theta * 180) / Math.PI;
   // The fringe is fullest over the left brow and fades out around the sides

@@ -7,6 +7,7 @@ import {
   BODY_SCALE_RANGE,
   BODY_TYPE_OPTIONS,
   BLUSH_SLIDER,
+  FRECKLES_SLIDER,
   CHARACTER_HEIGHT_RANGE,
   CHEEKBONES_SLIDER,
   CHIN_STYLE_OPTIONS,
@@ -59,6 +60,9 @@ function pickOnSlider(
 /** Chance a randomized character comes out wearing glasses. */
 const GLASSES_CHANCE = 0.25;
 
+/** How often a random character is freckled. */
+const FRECKLES_CHANCE = 0.35;
+
 /**
  * Build a complete, valid appearance by rolling every option the character
  * editor exposes. Colours come from the editor's own swatches, so the result
@@ -94,6 +98,8 @@ export function randomCharacterAppearance(
     noseSize: pickOnSlider(NOSE_SIZE_SLIDER, random),
     chinStyle: pick(CHIN_STYLE_OPTIONS, random),
     blush: pickOnSlider(BLUSH_SLIDER, random),
+    // Freckles on about a third of random characters
+    freckles: random() < FRECKLES_CHANCE ? pickOnSlider(FRECKLES_SLIDER, random) : 0,
   };
 }
 

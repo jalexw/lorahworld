@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 import { extend } from "@react-three/fiber";
-import { Group, Mesh, MeshStandardMaterial } from "three";
+import { DoubleSide, Group, Mesh, MeshStandardMaterial } from "three";
 import type { EyeType } from "@lorahworld/common/player";
 import BodyParts, { type CharacterBodyPart } from "./CharacterBodyPartEnum";
 import {
@@ -35,6 +35,8 @@ const PUPIL_COLOR: string = "#000000";
 const SCLERA_COLOR: string = "#f6f6f2";
 /** The catchlight glints on the pupil. */
 const HIGHLIGHT_COLOR: string = "#ffffff";
+/** Eyeliner and lashes, for styles that draw them: a soft near-black. */
+const LINER_COLOR: string = "#1e1418";
 
 interface EyeProps {
   style: EyeStyleDefinition;
@@ -43,12 +45,17 @@ interface EyeProps {
   skinColor: string;
   name: CharacterBodyPart;
   pupilName: CharacterBodyPart;
+  /**
+   * The eye on the -x side: its style's liner (authored for the +x eye) is
+   * drawn mirrored so its lashes flick outward.
+   */
+  mirrored: boolean;
 }
 
 /**
- * One eye: the style's eyeball, optional iris, pupil, catchlights and
- * optional lid, authored in unit eye space and placed, turned and scaled
- * together by its placement — so the pupil stays on the surface of a big
+ * One eye: the style's eyeball, optional iris, pupil, catchlights,
+ * optional lid and optional liner, authored in unit eye space and placed,
+ * turned and scaled together by its placement — so the pupil stays on the surface of a big
  * eye instead of sinking inside it. A style with an iris draws a white eyeball with the
  * eye colour on the iris; one without paints the whole eyeball in the eye
  * colour (the cat eye's yellow ball). Geometries are shared per style (see
@@ -61,6 +68,7 @@ function Eye({
   skinColor,
   name,
   pupilName,
+  mirrored,
 }: EyeProps): ReactElement {
   const iris = style.iris;
   return (
@@ -110,6 +118,16 @@ function Eye({
           <meshStandardMaterial color={skinColor} />
         </mesh>
       )}
+
+      {style.getLinerGeometry && (
+        <mesh
+          geometry={style.getLinerGeometry()}
+          scale={[mirrored ? -1 : 1, 1, 1]}
+          dispose={null}
+        >
+          <meshStandardMaterial color={LINER_COLOR} roughness={0.8} side={DoubleSide} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -130,6 +148,7 @@ function Eyes({ eyeType, eyeColor, rightEye, leftEye, skinColor }: EyesProps): R
         skinColor={skinColor}
         name={BodyParts.eyeLeft}
         pupilName={BodyParts.eyePupilLeft}
+        mirrored={leftEye.position[0] < 0}
       />
       <Eye
         style={style}
@@ -138,6 +157,7 @@ function Eyes({ eyeType, eyeColor, rightEye, leftEye, skinColor }: EyesProps): R
         skinColor={skinColor}
         name={BodyParts.eyeRight}
         pupilName={BodyParts.eyePupilRight}
+        mirrored={rightEye.position[0] < 0}
       />
     </group>
   );

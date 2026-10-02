@@ -146,6 +146,7 @@ function CharacterModel({
       appearance.noseSize,
       appearance.chinStyle,
       appearance.blush,
+      appearance.freckles,
     ],
   );
 

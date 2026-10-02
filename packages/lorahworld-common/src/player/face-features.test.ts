@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   BLUSH_RANGE,
   CHEEKBONES_RANGE,
+  FRECKLES_RANGE,
   resolveFaceFeatures,
 } from "./face-features";
 import { createPlayerAppearanceDefinitionSchema } from "./player-appearance-definition";
@@ -16,6 +17,17 @@ describe("face features", () => {
     expect(face.blush).toBe(BLUSH_RANGE.default);
     expect(face.cheekbones).toBe(CHEEKBONES_RANGE.default);
     expect(resolveFaceFeatures(null).blush).toBe(BLUSH_RANGE.default);
+    expect(resolveFaceFeatures(null).freckles).toBe(FRECKLES_RANGE.default);
+  });
+
+  test("freckles are off unless asked for, and clamped to their range", () => {
+    expect(FRECKLES_RANGE.default).toBe(0);
+    expect(resolveFaceFeatures({ freckles: 0.7 }).freckles).toBe(0.7);
+    expect(resolveFaceFeatures({ freckles: 3 }).freckles).toBe(FRECKLES_RANGE.max);
+    expect(resolveFaceFeatures({ freckles: -2 }).freckles).toBe(FRECKLES_RANGE.min);
+    const schema = createPlayerAppearanceDefinitionSchema(z);
+    expect(schema.parse({ version: 1, freckles: 0.4 }).freckles).toBe(0.4);
+    expect(schema.safeParse({ version: 1, freckles: 1.2 }).success).toBe(false);
   });
 
   test("the default face is soft and rosy-cheeked", () => {

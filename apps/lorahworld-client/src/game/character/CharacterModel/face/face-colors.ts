@@ -9,24 +9,27 @@ export interface FaceColors {
   readonly mouthInterior: string;
   readonly teeth: string;
   readonly tongue: string;
-  /** The brows: the hair colour, a touch darker. */
+  /** The brows: the hair colour, darker (fair hair has light brown brows). */
   readonly brow: string;
-  /** The cheeks' blush: the skin flushed rosy pink. */
+  /** The cheeks' blush: the skin flushed a rosy coral pink. */
   readonly blush: string;
+  /** Freckles: the skin, a warm brown deeper. */
+  readonly freckle: string;
 }
 
 const LIP_TINT = new Color("#c4546a");
 const MOUTH_LINE_TINT = new Color("#5b2230");
 const BROW_SHADE = new Color("#1c140f");
-const BLUSH_TINT = new Color("#ff4f7b");
+const BLUSH_TINT = new Color("#ff5a5f");
+const FRECKLE_TINT = new Color("#5a2a12");
 
 function mix(base: string, tint: Color, amount: number): string {
   return `#${new Color(base).lerp(tint, amount).getHexString()}`;
 }
 
 /**
- * The face's colours for a skin and hair colour, so lips and blush stay in
- * tone on every skin and brows match the hair.
+ * The face's colours for a skin and hair colour, so lips, blush and
+ * freckles stay in tone on every skin and brows match the hair.
  */
 export function getFaceColors(skinColor: string, hairColor: string): FaceColors {
   return {
@@ -35,7 +38,8 @@ export function getFaceColors(skinColor: string, hairColor: string): FaceColors 
     mouthInterior: "#4a1c26",
     teeth: "#f7f3ea",
     tongue: "#e07482",
-    brow: mix(hairColor, BROW_SHADE, 0.35),
-    blush: mix(skinColor, BLUSH_TINT, 0.62),
+    brow: mix(hairColor, BROW_SHADE, 0.6),
+    blush: mix(skinColor, BLUSH_TINT, 0.7),
+    freckle: mix(skinColor, FRECKLE_TINT, 0.7),
   };
 }

@@ -12,14 +12,14 @@ import type { FaceLayout } from "./face-layout";
  */
 
 /** The blush oval's half-width and half-height (head space). */
-export const BLUSH_RADII = { x: 0.12, y: 0.075 } as const;
+export const BLUSH_RADII = { x: 0.125, y: 0.092 } as const;
 /** How far the blush floats off the skin (so it never z-fights it). */
 export const BLUSH_LIFT: number = 0.006;
 /** How far outside the eye's centre line, and below the eye, the blush sits. */
 const BLUSH_OUTSET: number = 0.05;
-const BLUSH_DROP: number = 0.06;
+const BLUSH_DROP: number = 0.075;
 /** Where the blush starts fading, as a share of its radius. */
-const BLUSH_SOLID_SHARE: number = 0.3;
+const BLUSH_SOLID_SHARE: number = 0.45;
 const RINGS: number = 6;
 const SEGMENTS: number = 28;
 

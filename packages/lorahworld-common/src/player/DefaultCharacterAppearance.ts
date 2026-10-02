@@ -3,6 +3,7 @@ import type { PlayerAppearanceDefinition } from "./player-appearance-definition"
 import {
   BLUSH_RANGE,
   CHEEKBONES_RANGE,
+  FRECKLES_RANGE,
   DEFAULT_CHIN_STYLE,
   DEFAULT_MOUTH_STYLE,
   DEFAULT_NOSE_STYLE,
@@ -34,6 +35,7 @@ export const DefaultCharacterAppearance = {
   noseSize: NOSE_SIZE_RANGE.default,
   chinStyle: DEFAULT_CHIN_STYLE,
   blush: BLUSH_RANGE.default,
+  freckles: FRECKLES_RANGE.default,
 } as const satisfies PlayerAppearanceDefinition;
 
 export default DefaultCharacterAppearance;

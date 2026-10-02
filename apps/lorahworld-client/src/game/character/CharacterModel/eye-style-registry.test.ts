@@ -89,7 +89,7 @@ describe("eye style registry", () => {
       (style) => style.id,
     );
     // The cat's slit eye and the novelty shapes stay whole-coloured
-    expect(withIris.sort()).toEqual(["oval", "round", "sleepy", "square"]);
+    expect(withIris.sort()).toEqual(["lashes", "oval", "round", "sleepy", "square"]);
     for (const style of EYE_STYLES) {
       if (!style.iris) continue;
       const eyeFront: number = boundsOf(style.getEyeGeometry()).max.z;

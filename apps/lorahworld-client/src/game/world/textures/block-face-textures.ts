@@ -131,6 +131,33 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
       ],
     },
   },
+  // The dungeon walls: soot-black masonry — mortar courses every four
+  // pixels, joints every eight (bark and strata together lay the bricks),
+  // the odd pale chip and patch of grime.
+  DUNGEON_WALL: {
+    seed: 0xd0a1,
+    base: [74, 70, 76],
+    contrast: 0.14,
+    strata: { color: [38, 36, 42], period: 4 },
+    bark: { color: [44, 42, 48], period: 8 },
+    flecks: [
+      { chance: 0.04, color: [104, 100, 106] }, // chipped edges
+      { chance: 0.04, color: [52, 58, 46] }, // damp grime
+    ],
+  },
+  // Rift stone: near-black rock cut with runes that glow a sullen red
+  // (drawn as bright "cracks" where the noise seams run; the texture
+  // doubles as the emissive map, so only the runes shine).
+  DUNGEON_GATE: {
+    seed: 0xd0a7,
+    base: [44, 30, 36],
+    contrast: 0.16,
+    cracks: { color: [220, 56, 52], width: 0.04 },
+    flecks: [
+      { chance: 0.03, color: [150, 40, 40] },
+      { chance: 0.03, color: [24, 16, 20] },
+    ],
+  },
   // Ribbed like bark, spined like nothing else: dark vertical grooves
   // between the ribs and pale spines flecked across the green on the
   // sides; on top, the pale flesh of a cut segment ringed by its skin.

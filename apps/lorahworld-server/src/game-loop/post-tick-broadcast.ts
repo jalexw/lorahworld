@@ -3,9 +3,12 @@
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@lorahworld/common/physics";
 import {
+  dungeonStatusForState,
   snapshotPlayerStamina,
   type ILorahworldServerGameState,
+  type TDungeonLogEntry,
 } from "@lorahworld/common/GameState";
+import { getDungeonTypeDefinition } from "@lorahworld/common/Dungeons";
 import type {
   PlayerAppearanceDefinition,
   PlayerMovementEvent,
@@ -71,6 +74,9 @@ export interface IPostTickBroadcastOptions {
   // inventories that changed and dropped items that moved / vanished this
   // tick
   inventoryLog: readonly TInventoryLogEntry[];
+  // dungeon happenings this tick (a dungeon's progress, rifts opening and
+  // closing, lines for the chat); absent = none
+  dungeonLog?: readonly TDungeonLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -613,10 +619,70 @@ export default function postTickBroadcast({
     );
   }
 
+  /** The dungeon's progress, to one arriving player or the whole world. */
+  function broadcastDungeonStatus(to_uid?: string): void {
+    const status = dungeonStatusForState(state);
+    if (!status || !state.dungeon) {
+      return;
+    }
+    broadcaster.dungeonStatus(
+      {
+        type: "dungeonStatus",
+        world: world_id,
+        dungeon_type_id: state.dungeon.dungeon_type_id,
+        ...status,
+        server_tick,
+        server_timestamp: timestamp,
+      },
+      to_uid,
+    );
+  }
+
+  /**
+   * Chat lines the dungeon steps wrote, and the dungeon's progress to the
+   * world whenever it changed (once a tick, however many monsters fell).
+   */
+  function broadcastDungeonLog(entries: readonly TDungeonLogEntry[]): void {
+    let progressed = false;
+    for (const entry of entries) {
+      if (entry.kind === "dungeonProgress") {
+        progressed = true;
+      } else if (entry.kind === "worldMessage") {
+        const event = { type: "serverMessage", server_timestamp: timestamp, message: entry.message } as const;
+        if (entry.to_uids) {
+          for (const uid of entry.to_uids) {
+            broadcaster.serverMessage(event, uid);
+          }
+        } else {
+          broadcaster.serverMessage(event);
+        }
+      }
+    }
+    if (progressed) {
+      broadcastDungeonStatus();
+    }
+  }
+
+  /** Greet a player arriving in a dungeon: where they are, and what to do. */
+  function greetDungeonArrival(uid: string): void {
+    const status = dungeonStatusForState(state);
+    if (!status || !state.dungeon) {
+      return;
+    }
+    const name: string = getDungeonTypeDefinition(state.dungeon.dungeon_type_id).display_name;
+    const remaining: number = status.monsters_total - status.monsters_slain;
+    const message: string = status.cleared
+      ? `You have entered ${name}. It has been cleared — the rift back out stands open.`
+      : `You have entered ${name}. Slay the ${remaining} monster${remaining === 1 ? "" : "s"} lurking here to open the way out.`;
+    broadcaster.serverMessage({ type: "serverMessage", server_timestamp: timestamp, message }, uid);
+    broadcastDungeonStatus(uid);
+  }
+
   broadcastMobStates();
   broadcastCombatLog(opts.combatLog);
   broadcastBlockEdits(opts.blockEdits);
   broadcastInventoryLog(opts.inventoryLog);
+  broadcastDungeonLog(opts.dungeonLog ?? []);
 
   // A player who just joined has never heard of the drops already lying
   // around: catch them up with a snapshot of each, to their own room — and
@@ -626,6 +692,7 @@ export default function postTickBroadcast({
       broadcastDroppedItemSnapshot(dropped, uid);
     }
     broadcastSkillsSnapshot(uid);
+    greetDungeonArrival(uid);
   }
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {

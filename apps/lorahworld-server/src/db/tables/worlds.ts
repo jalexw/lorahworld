@@ -76,6 +76,12 @@ export interface LorahworldWorldsTable {
    * 'keep_all' in the database, so inserts may omit it.
    */
   inventory_on_death: ColumnType<string, string | undefined, string>;
+  /**
+   * Per-world dungeon portal setting: 'enabled' (rifts to dungeons open near
+   * players now and then) or 'disabled'. Defaults to 'disabled' in the
+   * database, so inserts may omit it.
+   */
+  dungeon_portals: ColumnType<string, string | undefined, string>;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

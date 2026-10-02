@@ -131,8 +131,10 @@ export {
 export {
   detectPortalContacts,
   type IPortalContact,
+  type IPortalContactDungeonEntrance,
 } from "./detect-portal-contacts";
 
+export * from "./dungeon";
 export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingOpts,

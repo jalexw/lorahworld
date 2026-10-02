@@ -41,6 +41,7 @@ import type {
   IGrantGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
+  IOpenDungeonPortalCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
@@ -50,6 +51,8 @@ import {
   type TSetWeatherResult,
 } from "@/Atmosphere/weather-simulation";
 import type {
+  ICloseDungeonPortalCommand,
+  ISetDungeonPortalsCommand,
   ISetInventoryOnDeathCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
@@ -98,6 +101,15 @@ import {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
   dropInventoryOnDeath,
+  advanceDungeon,
+  spawnDungeonPortalsIfDue,
+  applyDungeonPortalsSetting,
+  closeDungeonPortalSite,
+  generateSpawnLocationForWorld,
+  resolveOpenDungeonPortal,
+  type IApplyDungeonPortalsSettingResult,
+  type IDungeonPortalSiteOpts,
+  type TDungeonLogEntry,
   type ICombatSimulationOpts,
   type IArcherySimulationOpts,
   type IBlockEditSimulationOpts,
@@ -129,7 +141,6 @@ import {
   type TPlayerInputQueues,
 } from "./simulation/player-input-queue";
 import type { ILogger } from "@/ILogger";
-import generateRandomSpawnLocation from "./generateRandomSpawnLocation";
 import TerrainMap from "@/Terrain/TerrainMap";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import type { TerrainDefinition } from "@/Terrain";
@@ -193,6 +204,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * for the character's next join.
    */
   private playerStateSnapshots: IPlayerStateSnapshot[] = [];
+  /**
+   * Dungeon happenings (a dungeon's progress, rifts opening and closing in
+   * an overworld, lines for the chat); drained per tick for persistence,
+   * broadcast and the server's bookkeeping of which dungeons are reachable.
+   */
+  private dungeonLog: TDungeonLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -329,8 +346,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       ...state.player_resume_states,
     };
     delete player_resume_states[uid];
-    if (restored.resume) {
-      player_resume_states[uid] = restored.resume;
+    // A portal that names where to arrive (a dungeon's way out) wins over
+    // the spot the character left from
+    const resume: PlayerResumeState | null = joinReq.arrival_position
+      ? { ...(restored.resume ?? {}), position: [...joinReq.arrival_position] }
+      : restored.resume;
+    if (resume) {
+      player_resume_states[uid] = resume;
     }
 
     this.state = {
@@ -478,12 +500,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     // with (capped by their maximum); every other spawn is a full one
     const resume: PlayerResumeState | undefined =
       state.player_resume_states[uid];
-    const spawn_health: number = resume
-      ? Math.min(resume.health, max_health)
-      : max_health;
-    const spawn_mana: number = resume
-      ? Math.min(resume.mana, max_mana)
-      : max_mana;
+    const spawn_health: number =
+      resume?.health !== undefined ? Math.min(resume.health, max_health) : max_health;
+    const spawn_mana: number =
+      resume?.mana !== undefined ? Math.min(resume.mana, max_mana) : max_mana;
     const player_resume_states: Record<string, PlayerResumeState> = {
       ...state.player_resume_states,
     };
@@ -553,9 +573,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
 
     // A rejoining character comes back where they stood (see
-    // player_resume_states); anyone else gets a random spawn
+    // player_resume_states); anyone else gets the world's spawn — a
+    // dungeon's entry hall, or a random spot near the overworld's origin
     const spawn_location: [number, number, number] =
-      state.player_resume_states[uid]?.position ?? generateRandomSpawnLocation();
+      state.player_resume_states[uid]?.position ?? generateSpawnLocationForWorld(state);
 
     this.logger.verbose(
       `Generated spawn location for player '${uid}':` +
@@ -1218,6 +1239,71 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
           : "."),
     );
     return result;
+  }
+
+  /** What the dungeon steps operate on (see simulation/dungeon/). */
+  protected dungeonSimulationOpts(): IDungeonPortalSiteOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logger: this.logger,
+      livingPlayers: [...this.livingPlayers],
+      log: (entry: TDungeonLogEntry): void => {
+        this.dungeonLog.push(entry);
+      },
+      logBlockEdit: (entry: TBlockEditLogEntry): void => {
+        this.blockEditLog.push(entry);
+      },
+    };
+  }
+
+  /**
+   * A dungeon world's step: post its roster as adventurers arrive, count
+   * the slain, open the way out once they all are (see
+   * simulation/dungeon/advance-dungeon.ts). A no-op outside dungeons.
+   */
+  public advanceDungeon(): void {
+    advanceDungeon(this.dungeonSimulationOpts());
+  }
+
+  /** An overworld's rifts: close the expired, maybe open one near a player. */
+  public maybeSpawnDungeonPortals(): void {
+    spawnDungeonPortalsIfDue(this.dungeonSimulationOpts());
+  }
+
+  /** Admin `/dungeonportals`: switch whether rifts open; disabling closes them. */
+  public applySetDungeonPortals(
+    command: ISetDungeonPortalsCommand,
+  ): IApplyDungeonPortalsSettingResult {
+    const result = applyDungeonPortalsSetting(
+      this.dungeonSimulationOpts(),
+      command.dungeon_portals,
+    );
+    this.logger.log(
+      `Dungeon portals in world '${this.world_id}' set to ${result.dungeon_portals} by an admin (was ${result.previous})` +
+        (result.closed_dungeon_world_ids.length > 0
+          ? `; closed ${result.closed_dungeon_world_ids.length} rift(s).`
+          : "."),
+    );
+    return result;
+  }
+
+  /** Admin `/rift`: open a rift to a dungeon beside a player. */
+  public applyOpenDungeonPortal(command: IOpenDungeonPortalCommand): void {
+    this.adminPlayerCommandResults.push(
+      resolveOpenDungeonPortal(this.dungeonSimulationOpts(), command),
+    );
+  }
+
+  /** The server closing the rift to a dungeon that is gone. */
+  public applyCloseDungeonPortal(command: ICloseDungeonPortalCommand): boolean {
+    return closeDungeonPortalSite(this.dungeonSimulationOpts(), command.dungeon_world_id);
+  }
+
+  public drainDungeonLog(): readonly TDungeonLogEntry[] {
+    const entries: TDungeonLogEntry[] = this.dungeonLog;
+    this.dungeonLog = [];
+    return entries;
   }
 
   public get currentPlayers(): Set<string> {

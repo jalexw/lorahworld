@@ -67,6 +67,11 @@ export const serverMobStateSchema = z
      * game state): its death counts towards clearing the site.
      */
     structure_site_key: z.string().optional(),
+    /**
+     * The dungeon roster entry this mob is (see `dungeon` in the game state
+     * and `@/Dungeons`): once it is gone, that entry counts as slain.
+     */
+    dungeon_spawn_id: z.number().int().nonnegative().optional(),
   })
   .required({
     mob_id: true,

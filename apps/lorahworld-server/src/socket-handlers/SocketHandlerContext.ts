@@ -19,6 +19,8 @@ import type { IWorldTimeController } from "@/admin/WorldTimeController";
 import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
 import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
 import type { IWorldInventoryOnDeathController } from "@/admin/WorldInventoryOnDeathController";
+import type { IWorldDungeonPortalsController } from "@/admin/WorldDungeonPortalsController";
+import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import type { IWorldCreationController } from "@/admin/WorldCreationController";
 import type { IWorldDeletionController } from "@/admin/WorldDeletionController";
 import type { IWorldSwapController } from "@/world/WorldSwapController";
@@ -41,6 +43,8 @@ export interface ISocketHandlerDependencies {
   worldMobSpawning: IWorldMobSpawningController;
   /** Applies the admin setInventoryOnDeath command (persistence + live worlds). */
   worldInventoryOnDeath: IWorldInventoryOnDeathController;
+  /** Applies the admin setDungeonPortals command (persistence + live worlds). */
+  worldDungeonPortals: IWorldDungeonPortalsController;
   /** Applies the admin createWorld command (stores a new world row). */
   worldCreation: IWorldCreationController;
   /** Applies the admin deleteWorld command (kick + delete + regenerate). */
@@ -51,6 +55,11 @@ export interface ISocketHandlerDependencies {
   adminPlayerCommands: IAdminPlayerCommandController;
   /** Lists every stored world, for the admin queryWorlds command. */
   listWorlds: () => Promise<readonly WorldDefinition[]>;
+  /**
+   * Every dungeon world's record by world id, for the admin queryWorlds
+   * command; omitted (tests) means no world is a dungeon.
+   */
+  listWorldDungeons?: () => Promise<ReadonlyMap<string, WorldDungeon>>;
   /**
    * Public (wire-safe) config, already stripped of server-only flags — see
    * toPublicServerConfig in utils/config.ts.

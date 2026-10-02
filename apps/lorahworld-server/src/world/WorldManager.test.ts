@@ -163,6 +163,8 @@ function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean 
         mob_despawning: "distant",
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
         atmosphere: "overworld",
+        dungeon_portals: "enabled",
+        dungeon: null,
         inventory_on_death: "keep_all",
       };
     },

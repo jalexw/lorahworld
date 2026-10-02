@@ -3,7 +3,15 @@ import type {
   ISetWorldInventoryOnDeathCommandOpts,
   ISetWorldInventoryOnDeathResult,
 } from "@/admin/WorldInventoryOnDeathController";
-import type { SetInventoryOnDeathResponse } from "@lorahworld/common/SocketEvents";
+import type {
+  IWorldDungeonPortalsController,
+  ISetWorldDungeonPortalsCommandOpts,
+  ISetWorldDungeonPortalsResult,
+} from "@/admin/WorldDungeonPortalsController";
+import type {
+  SetDungeonPortalsResponse,
+  SetInventoryOnDeathResponse,
+} from "@lorahworld/common/SocketEvents";
 import { describe, expect, test } from "bun:test";
 import setupConnectionHandlers from "./setup-connection-handlers";
 import type { LorahworldServer } from "@/lorahworld-server";
@@ -47,6 +55,7 @@ import type {
   IAdminPlayerCommandController,
   IGiveItemOpts,
   IGrantGodModeOpts,
+  IOpenDungeonPortalOpts,
   IGrantSkillExperienceOpts,
   IHealPlayerOpts,
 } from "@/admin/AdminPlayerCommandController";
@@ -58,6 +67,7 @@ import type {
   DeleteWorldResponse,
   GiveItemResponse,
   GrantGodModeResponse,
+  OpenDungeonPortalResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   PlaceBlockRequest,
@@ -116,6 +126,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_ground_friction: 6,
   default_air_friction: 1.2,
   default_atmosphere: "overworld",
+  default_dungeon_portals: "enabled",
   default_inventory_on_death: "keep_all",
 };
 
@@ -138,6 +149,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     ground_friction: 6,
     air_friction: 1.2,
     atmosphere: "overworld",
+    dungeon_portals: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -253,6 +265,7 @@ function setup(
   setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[];
   /** setInventoryOnDeath commands that made it past the admin check. */
   setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[];
+  setDungeonPortalsCalls: ISetWorldDungeonPortalsCommandOpts[];
   /** createWorld commands that made it past the admin check. */
   createWorldCalls: ICreateWorldOpts[];
   /** How the fake world creation controller behaves (mutate to seed). */
@@ -271,6 +284,7 @@ function setup(
   grantSkillExperienceCalls: IGrantSkillExperienceOpts[];
   /** grantGodMode commands that made it past the admin check. */
   grantGodModeCalls: IGrantGodModeOpts[];
+  openDungeonPortalCalls: IOpenDungeonPortalOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
   /** How the fake portal placement gate answers (mutate to seed). */
@@ -369,9 +383,43 @@ function setup(
           ground_friction: 6,
           air_friction: 1.2,
           atmosphere: "overworld",
+          dungeon_portals: "enabled",
           inventory_on_death: "keep_all",
         })),
       );
+    },
+  };
+
+  // Fake dungeon portals controller: like the inventory-on-death one below.
+  const setDungeonPortalsCalls: ISetWorldDungeonPortalsCommandOpts[] = [];
+  const worldDungeonPortals: IWorldDungeonPortalsController = {
+    setWorldDungeonPortals: (
+      opts: ISetWorldDungeonPortalsCommandOpts,
+    ): Promise<ISetWorldDungeonPortalsResult> => {
+      setDungeonPortalsCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      return Promise.resolve({
+        updated: targets.map((id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: null,
+          mob_spawning: "standard",
+          mob_despawning: "distant",
+          inventory_on_death: "keep_all",
+          ground_friction: 6,
+          air_friction: 1.2,
+          atmosphere: "overworld",
+          dungeon_portals: opts.dungeon_portals,
+        })),
+        live: targets.filter((id: string): boolean => id === "lorahworld"),
+      });
     },
   };
 
@@ -401,6 +449,7 @@ function setup(
           ground_friction: 6,
           air_friction: 1.2,
           atmosphere: "overworld",
+          dungeon_portals: "enabled",
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -432,6 +481,7 @@ function setup(
           ground_friction: 6,
           air_friction: 1.2,
           atmosphere: "overworld",
+          dungeon_portals: "enabled",
           inventory_on_death: "keep_all",
         }),
       );
@@ -562,6 +612,7 @@ function setup(
   const giveItemCalls: IGiveItemOpts[] = [];
   const grantSkillExperienceCalls: IGrantSkillExperienceOpts[] = [];
   const grantGodModeCalls: IGrantGodModeOpts[] = [];
+  const openDungeonPortalCalls: IOpenDungeonPortalOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
       healPlayerCalls.push(opts);
@@ -606,6 +657,20 @@ function setup(
         level: 0,
       });
     },
+    openDungeonPortal: (opts: IOpenDungeonPortalOpts): Promise<OpenDungeonPortalResponse> => {
+      openDungeonPortalCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        dungeon_type_id: opts.dungeon_type_id ?? "catacombs",
+        dungeon_world_id: "dungeon-abcdefghijkl",
+        position: [4, 0, 9],
+      });
+    },
     grantGodMode: (opts: IGrantGodModeOpts): Promise<GrantGodModeResponse> => {
       grantGodModeCalls.push(opts);
       return Promise.resolve({
@@ -648,6 +713,7 @@ function setup(
     worldWeather,
     worldMobSpawning,
     worldInventoryOnDeath,
+    worldDungeonPortals,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
     worldSwap: worldSwapController,
@@ -678,6 +744,7 @@ function setup(
     setWeatherCalls,
     setMobSpawningCalls,
     setInventoryOnDeathCalls,
+    setDungeonPortalsCalls,
     createWorldCalls,
     worldCreation,
     deleteWorldCalls,
@@ -687,6 +754,7 @@ function setup(
     giveItemCalls,
     grantSkillExperienceCalls,
     grantGodModeCalls,
+    openDungeonPortalCalls,
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
@@ -1195,6 +1263,7 @@ describe("setupConnectionHandlers createWorld", () => {
     name: "New World",
     terrain_generator: "test_flat_v1",
     atmosphere: "overworld",
+    dungeon_portals: "enabled",
     mob_spawning: "no-mobs",
     mob_despawning: "never",
     inventory_on_death: "keep_all",
@@ -2333,6 +2402,140 @@ describe("setupConnectionHandlers setInventoryOnDeath", () => {
     expect(setInventoryOnDeathCalls).toHaveLength(0);
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can set what happens to inventories on death." },
+    ]);
+  });
+});
+
+describe("setupConnectionHandlers setDungeonPortals", () => {
+  function ackCollector(): {
+    ack: (response: SetDungeonPortalsResponse) => void;
+    responses: SetDungeonPortalsResponse[];
+  } {
+    const responses: SetDungeonPortalsResponse[] = [];
+    return {
+      ack: (response: SetDungeonPortalsResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("sets the setting in every world when no world is named, reporting which were live", async () => {
+    const { trigger, setDungeonPortalsCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setDungeonPortals", "disabled", undefined, ack);
+    await flush();
+
+    expect(setDungeonPortalsCalls).toEqual([
+      { dungeon_portals: "disabled", world: null, admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        dungeon_portals: "disabled",
+        worlds: ["lorahworld", "other_world"],
+        live_worlds: ["lorahworld"],
+      },
+    ]);
+  });
+
+  test("sets the setting in a single named world", async () => {
+    const { trigger, setDungeonPortalsCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setDungeonPortals", "enabled", "other_world", ack);
+    await flush();
+
+    expect(setDungeonPortalsCalls).toEqual([
+      { dungeon_portals: "enabled", world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, dungeon_portals: "enabled", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
+  test("refuses an unknown world (or a dungeon)", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setDungeonPortals", "enabled", "nowhere", ack);
+    await flush();
+
+    expect(responses).toEqual([
+      {
+        ok: false,
+        reason: "Unknown world 'nowhere' (or it is a dungeon, where rifts never open).",
+      },
+    ]);
+  });
+
+  test("rejects an unknown setting without consulting the controller", async () => {
+    const { trigger, setDungeonPortalsCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setDungeonPortals", "sometimes", undefined, ack);
+    await flush();
+
+    expect(setDungeonPortalsCalls).toHaveLength(0);
+    expect(responses[0]).toMatchObject({ ok: false });
+    expect((responses[0] as { reason: string }).reason).toContain("sometimes");
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setDungeonPortalsCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setDungeonPortals", "enabled", undefined, ack);
+    await flush();
+
+    expect(setDungeonPortalsCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can switch dungeon portals on or off." },
+    ]);
+  });
+});
+
+describe("setupConnectionHandlers openDungeonPortal", () => {
+  function ackCollector(): {
+    ack: (response: OpenDungeonPortalResponse) => void;
+    responses: OpenDungeonPortalResponse[];
+  } {
+    const responses: OpenDungeonPortalResponse[] = [];
+    return {
+      ack: (response: OpenDungeonPortalResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("opens a rift beside the requester, to the named dungeon", async () => {
+    const { trigger, openDungeonPortalCalls, socket } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("openDungeonPortal", { dungeon_type_id: "old_crypt" }, ack);
+    await flush();
+
+    expect(openDungeonPortalCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID, dungeon_type_id: "old_crypt" },
+    ]);
+    expect(responses[0]).toMatchObject({ ok: true, dungeon_type_id: "old_crypt" });
+  });
+
+  test("rejects a dungeon that does not exist without consulting the controller", async () => {
+    const { trigger, openDungeonPortalCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("openDungeonPortal", { dungeon_type_id: "the_pit" }, ack);
+    await flush();
+
+    expect(openDungeonPortalCalls).toHaveLength(0);
+    expect(responses[0]).toMatchObject({ ok: false });
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, openDungeonPortalCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("openDungeonPortal", {}, ack);
+    await flush();
+
+    expect(openDungeonPortalCalls).toHaveLength(0);
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can open rifts to dungeons." },
     ]);
   });
 });

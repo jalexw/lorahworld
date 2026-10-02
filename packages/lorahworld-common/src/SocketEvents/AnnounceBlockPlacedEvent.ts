@@ -13,7 +13,11 @@ export function createAnnounceBlockPlacedEventSchema(z: typeof zod) {
       type: z.literal("blockPlaced"),
       world: createWorldIdSchema(z),
       block: createWorldBlockDefinitionSchema(z),
-      by_uid: z.string().uuid(),
+      by_uid: z
+        .string()
+        .uuid()
+        .nullable()
+        .describe("The player who placed the block, or null when the world itself did (a dungeon rift opening or closing)."),
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
     })

@@ -50,6 +50,8 @@ import type {
   AnnounceInventoryUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
+  AnnounceServerMessageEvent,
+  AnnounceDungeonStatusEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
@@ -73,6 +75,7 @@ import type {
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
@@ -83,6 +86,11 @@ import type {
   AtmosphereTypeId,
   WeatherCondition,
 } from "@lorahworld/common/Atmosphere";
+import type {
+  DungeonTypeId,
+  WorldDungeon,
+  WorldDungeonProgress,
+} from "@lorahworld/common/Dungeons";
 
 // ---------------------------------------------------------------------------
 // Main thread -> Worker
@@ -117,6 +125,12 @@ export interface IWorldInitMessage {
   // What a killed player's inventory does (worlds row); defaults to
   // 'keep_all' when unset.
   inventory_on_death?: InventoryOnDeathSetting;
+  // Whether rifts to dungeons open in the world (worlds row); defaults to
+  // 'disabled' when unset.
+  dungeon_portals?: DungeonPortalsSetting;
+  // What makes the world a dungeon (its world_dungeons row): which dungeon,
+  // its way out and its saved progress. Unset for every ordinary world.
+  dungeon?: WorldDungeon | null;
 }
 
 /**
@@ -195,6 +209,26 @@ export interface IWorldSetInventoryOnDeathMessage {
   inventory_on_death: InventoryOnDeathSetting;
 }
 
+/**
+ * Switches whether rifts to dungeons open in the world (an admin's
+ * `setDungeonPortals`; the row has already been written). Disabling closes
+ * every rift standing open, in game-loop order.
+ */
+export interface IWorldSetDungeonPortalsMessage {
+  type: "setDungeonPortals";
+  dungeon_portals: DungeonPortalsSetting;
+}
+
+/**
+ * Closes the rift leading to a dungeon world, if one stands open here: the
+ * main thread sends it once that dungeon is gone (cleared and left, so
+ * deleted), so nobody steps into a dungeon that no longer exists.
+ */
+export interface IWorldCloseDungeonPortalMessage {
+  type: "closeDungeonPortal";
+  dungeon_world_id: WorldId;
+}
+
 /** Asks the worker to stop its loop gracefully and acknowledge with "stopped". */
 export interface IWorldShutdownMessage {
   type: "shutdown";
@@ -207,6 +241,8 @@ export type TMainToWorkerMessage =
   | IWorldSetWeatherMessage
   | IWorldSetMobSpawningMessage
   | IWorldSetInventoryOnDeathMessage
+  | IWorldSetDungeonPortalsMessage
+  | IWorldCloseDungeonPortalMessage
   | IWorldShutdownMessage;
 
 // ---------------------------------------------------------------------------
@@ -254,6 +290,8 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
   | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent }
+  | { type: "broadcast"; event: "serverMessage"; payload: AnnounceServerMessageEvent }
+  | { type: "broadcast"; event: "dungeonStatus"; payload: AnnounceDungeonStatusEvent }
 );
 
 /**
@@ -311,6 +349,28 @@ export interface IWorldAdminPlayerCommandResultsMessage {
   results: readonly TAdminPlayerCommandResult[];
 }
 
+/**
+ * A dungeon world's progress changed (a roster monster fell, the dungeon
+ * was cleared): persist it, so the dungeon boots with its dead still dead.
+ */
+export interface IWorldPersistDungeonProgressMessage {
+  type: "persistDungeonProgress";
+  progress: WorldDungeonProgress;
+}
+
+/**
+ * Rifts to dungeons that opened or closed in this world (a closed rift
+ * means nobody can reach its dungeon any more), so the main thread can
+ * create a dungeon world on its first entry and drop dungeons nobody can
+ * get back into. Posted for every rift still open when the world stops,
+ * too — rifts live only as long as their world runs.
+ */
+export interface IWorldDungeonPortalsMessage {
+  type: "dungeonPortals";
+  opened: readonly { dungeon_world_id: WorldId; dungeon_type_id: DungeonTypeId }[];
+  closed: readonly WorldId[];
+}
+
 /** Sent in response to a "shutdown" once the loop has stopped scheduling ticks. */
 export interface IWorldStoppedMessage {
   type: "stopped";
@@ -323,4 +383,6 @@ export type TWorkerToMainMessage =
   | IWorldPersistPlayerStatesMessage
   | IWorldPortalContactsMessage
   | IWorldAdminPlayerCommandResultsMessage
+  | IWorldPersistDungeonProgressMessage
+  | IWorldDungeonPortalsMessage
   | IWorldStoppedMessage;

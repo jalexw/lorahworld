@@ -1,9 +1,9 @@
 // WorldPersistenceQueue.ts
 //
 // The single background write queue for one world's persisted state:
-// freshly generated terrain chunks, player block edits AND the state of
+// freshly generated terrain chunks, player block edits, the state of
 // players leaving the world (their inventory, stats, vitals and location,
-// keyed by character). They used to be
+// keyed by character) AND, in a dungeon world, the dungeon's progress. They used to be
 // two independent serial queues, which raced each other on the
 // `world_blocks` table — a player breaking a freshly generated tree block
 // could have the break's DELETE run before the chunk's INSERT, silently
@@ -25,6 +25,7 @@ import type {
 } from "@lorahworld/common/Blocks";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { IPlayerStateSnapshot } from "@lorahworld/common/GameState";
+import type { WorldDungeonProgress } from "@lorahworld/common/Dungeons";
 
 export type TSaveChunkTerrainFn = (
   chunk: ChunkCoordinates,
@@ -36,6 +37,10 @@ export type TPersistBlockEditFn = (edit: TPersistedBlockEdit) => Promise<void>;
 
 export type TPersistPlayerStateFn = (
   snapshot: IPlayerStateSnapshot,
+) => Promise<void>;
+
+export type TPersistDungeonProgressFn = (
+  progress: WorldDungeonProgress,
 ) => Promise<void>;
 
 /**
@@ -51,6 +56,12 @@ export interface IWorldPersistenceQueueOpts {
   saveChunk: TSaveChunkTerrainFn;
   persistBlockEdit: TPersistBlockEditFn;
   persistPlayerState: TPersistPlayerStateFn;
+  /**
+   * Saves a dungeon world's progress (its slain roster, whether it is
+   * cleared); only dungeon worlds ever enqueue it. Optional for queues that
+   * never serve a dungeon (tests).
+   */
+  persistDungeonProgress?: TPersistDungeonProgressFn;
   logger: ILogger;
   /**
    * Waits between retries of a failed write; the write is attempted once
@@ -125,6 +136,21 @@ export class WorldPersistenceQueue {
     return this.push(
       `state of character '${snapshot.character_id}' (player '${snapshot.uid}')`,
       () => this.opts.persistPlayerState(snapshot),
+    );
+  }
+
+  /**
+   * Persist a dungeon's progress (see `@lorahworld/common/Dungeons`), in
+   * game-loop order with the world's other writes.
+   */
+  public enqueueDungeonProgress(progress: WorldDungeonProgress): void {
+    const persist = this.opts.persistDungeonProgress;
+    if (!persist) {
+      return;
+    }
+    this.push(
+      `dungeon progress (${progress.slain_spawn_ids.length} slain${progress.cleared ? ", cleared" : ""})`,
+      () => persist(progress),
     );
   }
 

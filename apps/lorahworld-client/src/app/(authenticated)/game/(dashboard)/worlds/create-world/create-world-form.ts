@@ -23,6 +23,7 @@ export type TCreateWorldDefaults = Pick<
   | "default_mob_spawning"
   | "default_mob_despawning"
   | "default_inventory_on_death"
+  | "default_dungeon_portals"
   | "default_ground_friction"
   | "default_air_friction"
 >;
@@ -59,6 +60,7 @@ export function listCreateWorldTemplates(
         mob_spawning: defaults.default_mob_spawning,
         mob_despawning: defaults.default_mob_despawning,
         inventory_on_death: defaults.default_inventory_on_death,
+        dungeon_portals: defaults.default_dungeon_portals,
         ground_friction: defaults.default_ground_friction,
         air_friction: defaults.default_air_friction,
       },

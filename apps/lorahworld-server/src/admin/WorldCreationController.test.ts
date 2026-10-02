@@ -22,6 +22,7 @@ const REQUEST: CreateWorldRequest = {
   name: "Far Realm",
   terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   atmosphere: "overworld",
+  dungeon_portals: "enabled",
   mob_spawning: "peaceful",
   mob_despawning: "distant",
   inventory_on_death: "drop_all",

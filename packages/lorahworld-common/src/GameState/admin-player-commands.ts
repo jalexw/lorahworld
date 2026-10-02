@@ -2,8 +2,9 @@
 //
 // The privileged per-player commands an admin can run against a world's live
 // game state: topping a player's health back up (the chat's `/heal`),
-// handing them items (`/item`), training their skill trees (`/xp`) and
-// maxing out the lot at once (`/god`). Unlike the player inputs, which fire
+// handing them items (`/item`), training their skill trees (`/xp`),
+// maxing out the lot at once (`/god`) and opening a rift to a dungeon
+// beside them (`/rift`). Unlike the player inputs, which fire
 // and forget, an admin wants to know what happened — was the player dead, did
 // the items fit? — so each command carries a `request_id` and the builder
 // answers it with exactly one {@link TAdminPlayerCommandResult}, drained per
@@ -17,6 +18,8 @@
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { SkillId } from "@/SkillTrees/SkillId";
 import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
+import type { DungeonTypeId } from "@/Dungeons/DungeonType";
+import type { WorldId } from "@/WorldDefinition";
 
 interface IAdminPlayerCommandBase {
   /** Correlates the command with the single result it produces. */
@@ -53,11 +56,22 @@ export interface IGrantGodModeCommand extends IAdminPlayerCommandBase {
   type: "grantGodMode";
 }
 
+/**
+ * Tear a rift to a dungeon open right beside the player (the chat's
+ * `/rift`), to the named dungeon or one rolled like any rift's — so a
+ * dungeon can be tried without waiting for a rift to open by itself.
+ */
+export interface IOpenDungeonPortalCommand extends IAdminPlayerCommandBase {
+  type: "openDungeonPortal";
+  dungeon_type_id?: DungeonTypeId;
+}
+
 export type TAdminPlayerCommand =
   | IHealPlayerCommand
   | IGiveItemCommand
   | IGrantSkillExperienceCommand
-  | IGrantGodModeCommand;
+  | IGrantGodModeCommand
+  | IOpenDungeonPortalCommand;
 
 /** A weapon `/god` handed out: where it landed and what is bound to it. */
 export interface IGrantedAbilityWeapon {
@@ -78,6 +92,8 @@ export type TAdminPlayerCommandFailureCode =
   | "not_spawned"
   | "dead"
   | "inventory_full"
+  | "in_dungeon"
+  | "no_room"
   | "world_unavailable"
   | "timed_out";
 
@@ -127,6 +143,17 @@ export type TAdminPlayerCommandResult =
     }
   | {
       request_id: string;
+      ok: true;
+      type: "openDungeonPortal";
+      uid: string;
+      /** The dungeon world the rift leads to (created on the first entry). */
+      dungeon_world_id: WorldId;
+      dungeon_type_id: DungeonTypeId;
+      /** The rift's bottom cell. */
+      position: [x: number, y: number, z: number];
+    }
+  | {
+      request_id: string;
       ok: false;
       code: TAdminPlayerCommandFailureCode;
     };
@@ -141,6 +168,7 @@ export function isAdminPlayerCommand(
     input.type === "healPlayer" ||
     input.type === "giveItem" ||
     input.type === "grantSkillExperience" ||
-    input.type === "grantGodMode"
+    input.type === "grantGodMode" ||
+    input.type === "openDungeonPortal"
   );
 }

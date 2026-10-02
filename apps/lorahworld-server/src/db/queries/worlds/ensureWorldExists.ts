@@ -1,6 +1,7 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
@@ -25,6 +26,8 @@ export interface IEnsureWorldExistsOpts {
   atmosphere: AtmosphereTypeId;
   /** Inventory-on-death rule for a newly created row (stored row wins). */
   inventory_on_death: InventoryOnDeathSetting;
+  /** Dungeon portal setting for a newly created row (stored row wins). */
+  dungeon_portals: DungeonPortalsSetting;
 }
 
 /**
@@ -48,6 +51,7 @@ export default async function ensureWorldExists(
     air_friction: opts.movement_friction.air_friction,
     atmosphere: opts.atmosphere,
     inventory_on_death: opts.inventory_on_death,
+    dungeon_portals: opts.dungeon_portals,
   };
   await db
     .insertInto("worlds")

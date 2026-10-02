@@ -21,6 +21,7 @@
 // world.
 
 import {
+  createDungeonPortalsSettingSchema,
   createInventoryOnDeathSettingSchema,
   createMobDespawningSettingSchema,
   createMobSpawningSettingSchema,
@@ -64,6 +65,9 @@ export function createCreateWorldRequestSchema(z: typeof zod) {
       ),
       inventory_on_death: createInventoryOnDeathSettingSchema(z).describe(
         "What a killed player's inventory does ('keep_all', 'drop_all' or 'keep_equipment').",
+      ),
+      dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
+        "Whether rifts to dungeons open near the world's players ('enabled' or 'disabled').",
       ),
       ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second friction on players' horizontal velocity on the ground (0 = frictionless).",

@@ -4,6 +4,7 @@ import type { LorahworldWorldBlocksTable } from "./world-blocks";
 import type { CharactersTable } from "./characters";
 import type { CharacterStatesTable } from "./character-states";
 import type { AdminsTable } from "./admins";
+import type { WorldDungeonsTable } from "./world-dungeons";
 
 export interface LorahworldServerDatabaseTables {
   worlds: LorahworldWorldsTable;
@@ -12,4 +13,5 @@ export interface LorahworldServerDatabaseTables {
   characters: CharactersTable;
   character_states: CharacterStatesTable;
   admins: AdminsTable;
+  world_dungeons: WorldDungeonsTable;
 }

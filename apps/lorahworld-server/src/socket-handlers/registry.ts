@@ -46,6 +46,8 @@ import setTime from "./admin/setTime";
 import setWeather from "./admin/setWeather";
 import setMobSpawning from "./admin/setMobSpawning";
 import setInventoryOnDeath from "./admin/setInventoryOnDeath";
+import setDungeonPortals from "./admin/setDungeonPortals";
+import openDungeonPortal from "./admin/openDungeonPortal";
 import queryWorlds from "./admin/queryWorlds";
 import createWorld from "./admin/createWorld";
 import deleteWorld from "./admin/deleteWorld";
@@ -92,6 +94,8 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   setWeather,
   setMobSpawning,
   setInventoryOnDeath,
+  setDungeonPortals,
+  openDungeonPortal,
   queryWorlds,
   createWorld,
   deleteWorld,

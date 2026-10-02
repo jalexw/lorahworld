@@ -30,7 +30,9 @@ import type { SetWeatherResponse } from "./SetWeatherRequest";
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { SetMobSpawningResponse } from "./SetMobSpawningRequest";
 import type { SetInventoryOnDeathResponse } from "./SetInventoryOnDeathRequest";
+import type { SetDungeonPortalsResponse } from "./SetDungeonPortalsRequest";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
 } from "@/WorldDefinition";
@@ -51,6 +53,10 @@ import type {
   GrantGodModeRequest,
   GrantGodModeResponse,
 } from "./GrantGodModeRequest";
+import type {
+  OpenDungeonPortalRequest,
+  OpenDungeonPortalResponse,
+} from "./OpenDungeonPortalRequest";
 import type {
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
@@ -239,6 +245,19 @@ export interface ClientToServerEvents {
     ack: (response: SetInventoryOnDeathResponse) => void,
   ) => void;
   /**
+   * Admin command: switch whether rifts to dungeons open in the named world
+   * (or every world but the dungeons when `world` is undefined): 'enabled'
+   * or 'disabled'. Persisted to the world's row and pushed into any running
+   * worker; disabling closes the rifts standing open there. Answered
+   * through the acknowledgement — a refusal with a reason for players that
+   * are not listed in the server's admins table.
+   */
+  setDungeonPortals: (
+    dungeon_portals: DungeonPortalsSetting,
+    world: WorldId | undefined,
+    ack: (response: SetDungeonPortalsResponse) => void,
+  ) => void;
+  /**
    * Admin command: list every world stored on the server, with creation time
    * and a snapshot of live state (loaded? how many players?). Answered through
    * the acknowledgement — a refusal with a reason for players that are not
@@ -332,6 +351,17 @@ export interface ClientToServerEvents {
   grantGodMode: (
     request: GrantGodModeRequest,
     ack: (response: GrantGodModeResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/rift`): tear a rift to a dungeon open right
+   * beside a player (target resolved exactly like healPlayer's) — the named
+   * dungeon, or one rolled like any rift's — whatever the world's dungeon
+   * portal setting. The acknowledgement names the dungeon world the rift
+   * leads to, or why it could not open. Admins only.
+   */
+  openDungeonPortal: (
+    request: OpenDungeonPortalRequest,
+    ack: (response: OpenDungeonPortalResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/announce`): send `request.message` to every

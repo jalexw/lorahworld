@@ -1,4 +1,9 @@
-import type { SetInventoryOnDeathResponse } from "@lorahworld/common/SocketEvents";
+import type {
+  OpenDungeonPortalRequest,
+  OpenDungeonPortalResponse,
+  SetDungeonPortalsResponse,
+  SetInventoryOnDeathResponse,
+} from "@lorahworld/common/SocketEvents";
 import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import {
@@ -144,6 +149,7 @@ describe("/help", () => {
     expect(context.helpTables[0]!.map((entry) => entry.name)).toEqual([
       "announce",
       "clear",
+      "dungeonportals",
       "exit",
       "god",
       "heal",
@@ -153,6 +159,7 @@ describe("/help", () => {
       "ondeath",
       "ping",
       "portal",
+      "rift",
       "suicide",
       "time",
       "weather",
@@ -173,11 +180,13 @@ describe("/help", () => {
       .map((entry) => entry.name);
     expect(adminOnly).toEqual([
       "announce",
+      "dungeonportals",
       "god",
       "heal",
       "item",
       "mobs",
       "ondeath",
+      "rift",
       "time",
       "weather",
       "world",
@@ -1058,6 +1067,125 @@ describe("/ondeath", () => {
     await flush();
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("drop_some");
+  });
+});
+
+describe("/dungeonportals", () => {
+  /** Capture what the command asks the connection to set. */
+  function setDungeonPortalsContext(
+    response: SetDungeonPortalsResponse,
+  ): ReturnType<typeof fakeContext> & {
+    calls: { dungeon_portals: string; world: string | undefined }[];
+  } {
+    const calls: { dungeon_portals: string; world: string | undefined }[] = [];
+    const context = fakeContext({
+      setDungeonPortals: (
+        dungeon_portals: string,
+        world: string | undefined,
+      ): Promise<SetDungeonPortalsResponse> => {
+        calls.push({ dungeon_portals, world });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("switches rifts in every world", async () => {
+    const context = setDungeonPortalsContext({
+      ok: true,
+      dungeon_portals: "disabled",
+      worlds: ["lorahworld"],
+      live_worlds: ["lorahworld"],
+    });
+    runChatCommand("/dungeonportals disabled", context);
+    await flush();
+
+    expect(context.calls).toEqual([{ dungeon_portals: "disabled", world: undefined }]);
+    expect(context.systemMessages).toEqual(["Dungeon portals disabled in lorahworld."]);
+  });
+
+  test("passes a named world through and lowercases the setting", async () => {
+    const context = setDungeonPortalsContext({
+      ok: true,
+      dungeon_portals: "enabled",
+      worlds: ["other_world"],
+      live_worlds: [],
+    });
+    runChatCommand("/dungeonportals Enabled other_world", context);
+    await flush();
+    expect(context.calls).toEqual([{ dungeon_portals: "enabled", world: "other_world" }]);
+    expect(context.systemMessages).toEqual([
+      "Dungeon portals enabled in other_world. other_world is not loaded and will start that way.",
+    ]);
+  });
+
+  test("prints the server's refusal for a non-admin", async () => {
+    const context = setDungeonPortalsContext({
+      ok: false,
+      reason: "Only admins can switch dungeon portals on or off.",
+    });
+    runChatCommand("/dungeonportals enabled", context);
+    await flush();
+    expect(context.systemMessages).toEqual([
+      "Could not set dungeon portals: Only admins can switch dungeon portals on or off.",
+    ]);
+  });
+
+  test("explains itself when given no setting, and rejects one it does not know", async () => {
+    const context = setDungeonPortalsContext({ ok: false, reason: "unused" });
+    runChatCommand("/dungeonportals", context);
+    runChatCommand("/dungeonportals sometimes", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /dungeonportals");
+    expect(context.systemMessages[1]).toContain("sometimes");
+  });
+});
+
+const AUTHED_UID_FOR_RIFT = "33333333-3333-4333-8333-333333333333" as const;
+
+describe("/rift", () => {
+  function riftContext(): ReturnType<typeof fakeContext> & {
+    requests: OpenDungeonPortalRequest[];
+  } {
+    const requests: OpenDungeonPortalRequest[] = [];
+    const context = fakeContext({
+      openDungeonPortal: (
+        request: OpenDungeonPortalRequest,
+      ): Promise<OpenDungeonPortalResponse> => {
+        requests.push(request);
+        return Promise.resolve({
+          ok: true,
+          target: { uid: AUTHED_UID_FOR_RIFT, character_name: "Bob", world: "lorahworld" },
+          dungeon_type_id: request.dungeon_type_id ?? "catacombs",
+          dungeon_world_id: "dungeon-abcdefghijkl",
+          position: [4, 0, 9],
+        });
+      },
+    });
+    return { ...context, requests };
+  }
+
+  test("opens a rift to a random dungeon beside the requester", async () => {
+    const context = riftContext();
+    runChatCommand("/rift", context);
+    await flush();
+    expect(context.requests).toEqual([{}]);
+    expect(context.systemMessages).toEqual([
+      "A rift to The Catacombs opened beside you at (4, 0, 9).",
+    ]);
+  });
+
+  test("reads a first word naming a dungeon as the dungeon, the rest as the player", async () => {
+    const context = riftContext();
+    runChatCommand("/rift Old_Crypt Bob", context);
+    runChatCommand("/rift Bob", context);
+    await flush();
+    expect(context.requests).toEqual([
+      { dungeon_type_id: "old_crypt", target: "Bob" },
+      { target: "Bob" },
+    ]);
+    expect(context.systemMessages[0]).toBe("A rift to The Old Crypt opened beside Bob at (4, 0, 9).");
   });
 });
 

@@ -26,7 +26,9 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     droppedItemUpdated: () => {},
     droppedItemRemoved: () => {},
     worldPlayerList: () => {},
-    terrainLoaded: () => {}
+    terrainLoaded: () => {},
+    serverMessage: () => {},
+    dungeonStatus: () => {},
   };
 
   return {

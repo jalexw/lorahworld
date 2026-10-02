@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
+  DUNGEON_PORTALS_SETTINGS,
   INVENTORY_ON_DEATH_SETTINGS,
   MOB_DESPAWNING_SETTINGS,
 } from "@lorahworld/common/WorldDefinition";
 import { MOB_DESPAWNING_LABELS } from "./mob-despawning-labels";
 import { INVENTORY_ON_DEATH_LABELS } from "./inventory-on-death-labels";
+import { DUNGEON_PORTALS_LABELS } from "./dungeon-portals-labels";
 
 describe("world setting labels", () => {
   test("every mob despawning setting is named once, and no two share a name", () => {
@@ -23,6 +25,16 @@ describe("world setting labels", () => {
     );
     const labels = INVENTORY_ON_DEATH_SETTINGS.map(
       (setting) => INVENTORY_ON_DEATH_LABELS[setting].label,
+    );
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  test("every dungeon portal setting is named once, and no two share a name", () => {
+    expect(Object.keys(DUNGEON_PORTALS_LABELS).sort()).toEqual(
+      [...DUNGEON_PORTALS_SETTINGS].sort(),
+    );
+    const labels = DUNGEON_PORTALS_SETTINGS.map(
+      (setting) => DUNGEON_PORTALS_LABELS[setting].label,
     );
     expect(new Set(labels).size).toBe(labels.length);
   });

@@ -11,6 +11,7 @@
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import type { AtmosphereTypeId } from "@/Atmosphere/AtmosphereType";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
@@ -43,6 +44,12 @@ export interface ITestWorldDefinition {
    * scene with drops it did not ask for.
    */
   inventory_on_death: InventoryOnDeathSetting;
+  /**
+   * Whether rifts to dungeons open in the world. Fixtures should be
+   * "disabled": a rift tearing open beside a test's player would put
+   * blocks in a scene laid out to exact coordinates.
+   */
+  dungeon_portals: DungeonPortalsSetting;
   /**
    * The world's ground / air movement friction (per second). Fixtures that
    * walk players across exact coordinates should keep the defaults so a

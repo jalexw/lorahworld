@@ -43,6 +43,12 @@ export function createWorldJoinRequestSchema(z: typeof zod) {
       persisted_state: createPersistedCharacterStateSchema(z)
         .nullable()
         .optional(),
+      // Where the player arrives, when the portal that sent them here says
+      // (a dungeon's exit rift: in front of the rift they entered by);
+      // overrides the spot they would otherwise resume at or spawn on.
+      arrival_position: z
+        .tuple([z.number(), z.number(), z.number()])
+        .optional(),
     })
     .required({
       type: true,

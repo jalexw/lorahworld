@@ -1,0 +1,218 @@
+// find-dungeon-portal-spot.ts
+//
+// Where a rift may tear open in an overworld: a spot in the ring between
+// DUNGEON_PORTAL_SPAWN_MIN_RADIUS and _MAX_RADIUS around a random living
+// player (inside the streamed chunks, so it can be seen and walked to), on
+// level dry land — the arch's three columns, the steps in and out of it
+// and the spot a returning adventurer stands on all on one flat surface at
+// a whole-block height, not water — with nothing built or growing in any
+// of those cells, clear of every player and of the other rifts.
+
+import type { ILorahworldServerGameState } from "../../game-state-schema";
+import { getWorldBlock } from "@/Blocks/WorldBlockData";
+import { blockCellCenter, type BlockCellPosition } from "@/Blocks/Block";
+import {
+  DUNGEON_PORTAL_PLACEMENT_ATTEMPTS,
+  DUNGEON_PORTAL_SPAWN_MAX_RADIUS,
+  DUNGEON_PORTAL_SPAWN_MIN_RADIUS,
+} from "@/Dungeons/dungeon-constants";
+import {
+  dungeonGateApproaches,
+  dungeonGateArrivalColumn,
+  dungeonGateFootprint,
+  dungeonGateLayout,
+  type IDungeonGatePlan,
+} from "@/Dungeons/dungeon-gate";
+import { surfaceAt, surfaceTerrainsNear } from "../../surface-terrain";
+
+/** How near a player (or another rift) a new rift may open, at the closest. */
+const DUNGEON_PORTAL_CLEARANCE = 6 as const satisfies number;
+/** How many cells above the ground the steps in and out must be empty. */
+const DUNGEON_PORTAL_HEADROOM = 2 as const satisfies number;
+
+const HEIGHT_EPSILON = 1e-6;
+
+/**
+ * The height every given column's terrain surface stands at, if they all
+ * stand on one flat, dry surface at a whole-block height; null otherwise
+ * (a slope, a ledge, water, ground not streamed).
+ */
+function levelDryGround(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+  columns: readonly [number, number][],
+): number | null {
+  const xs = columns.map(([x]) => x);
+  const zs = columns.map(([, z]) => z);
+  const terrains = surfaceTerrainsNear(
+    state,
+    chunk_size,
+    [Math.min(...xs), Math.min(...zs)],
+    [Math.max(...xs) + 1, Math.max(...zs) + 1],
+  );
+  let level: number | null = null;
+  for (const [x, z] of columns) {
+    const surface = surfaceAt(terrains, blockCellCenter(x), blockCellCenter(z));
+    if (!surface || surface.terrain.terrain_type === "OCEAN") {
+      return null;
+    }
+    if (level === null) {
+      level = surface.height;
+    } else if (Math.abs(surface.height - level) > HEIGHT_EPSILON) {
+      return null;
+    }
+  }
+  if (level === null || Math.abs(level - Math.round(level)) > HEIGHT_EPSILON) {
+    return null;
+  }
+  return Math.round(level);
+}
+
+function isClearOfEverything(
+  state: ILorahworldServerGameState,
+  livingPlayers: readonly string[],
+  plan: IDungeonGatePlan,
+  player_clearance: number,
+): boolean {
+  for (const { cell } of dungeonGateLayout(plan)) {
+    if (getWorldBlock(state.blocks, cell)) {
+      return false;
+    }
+  }
+  const y: number = plan.anchor[1];
+  for (const [x, z] of [...dungeonGateApproaches(plan), dungeonGateArrivalColumn(plan)]) {
+    for (let up = 0; up < DUNGEON_PORTAL_HEADROOM; up++) {
+      const cell: BlockCellPosition = [x, y + up, z];
+      if (getWorldBlock(state.blocks, cell)) {
+        return false;
+      }
+    }
+  }
+  const ax: number = blockCellCenter(plan.anchor[0]);
+  const az: number = blockCellCenter(plan.anchor[2]);
+  for (const uid of livingPlayers) {
+    const position = state.player_positions[uid]?.position;
+    if (position && Math.hypot(position[0] - ax, position[2] - az) < player_clearance) {
+      return false;
+    }
+  }
+  for (const site of Object.values(state.dungeon_portal_sites)) {
+    if (
+      Math.hypot(site.anchor[0] - plan.anchor[0], site.anchor[2] - plan.anchor[2]) <
+      DUNGEON_PORTAL_CLEARANCE
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The arch's plan if a rift may open with its rift at column (x, z) spanning
+ * `axis`: on level dry ground, clear of blocks, of the other rifts and of
+ * every living player by `player_clearance`; null otherwise.
+ */
+export function planDungeonPortalAt(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+  livingPlayers: readonly string[],
+  x: number,
+  z: number,
+  axis: IDungeonGatePlan["axis"],
+  player_clearance: number = DUNGEON_PORTAL_CLEARANCE,
+): IDungeonGatePlan | null {
+  const flat: IDungeonGatePlan = { anchor: [x, 0, z], axis };
+  const level: number | null = levelDryGround(state, chunk_size, [
+    ...dungeonGateFootprint(flat),
+    ...dungeonGateApproaches(flat),
+    dungeonGateArrivalColumn(flat),
+  ]);
+  if (level === null) {
+    return null;
+  }
+  const plan: IDungeonGatePlan = { anchor: [x, level, z], axis };
+  return isClearOfEverything(state, livingPlayers, plan, player_clearance) ? plan : null;
+}
+
+/** How close to the player an admin's rift may open (just not on top of them). */
+const ADMIN_DUNGEON_PORTAL_CLEARANCE = 2 as const satisfies number;
+/** The rings of distances an admin's rift is tried at, nearest first. */
+const ADMIN_DUNGEON_PORTAL_DISTANCES = [4, 5, 6, 7, 8, 10, 12] as const;
+const ADMIN_DUNGEON_PORTAL_ANGLE_STEPS = 16 as const satisfies number;
+
+/**
+ * The nearest spot for a rift around a position — in front of the given
+ * heading first, then round the compass, ring by ring — for an admin's
+ * `/rift`; null when there is nowhere level and clear within reach.
+ */
+export function findDungeonPortalSpotNear(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+  livingPlayers: readonly string[],
+  position: readonly [number, number, number],
+  facing_yaw: number = 0,
+): IDungeonGatePlan | null {
+  for (const distance of ADMIN_DUNGEON_PORTAL_DISTANCES) {
+    for (let step = 0; step < ADMIN_DUNGEON_PORTAL_ANGLE_STEPS; step++) {
+      // 0, +1, -1, +2, -2, ... steps either side of straight ahead
+      const offset: number = step % 2 === 1 ? (step + 1) / 2 : -step / 2;
+      const angle: number =
+        facing_yaw + (offset * Math.PI * 2) / ADMIN_DUNGEON_PORTAL_ANGLE_STEPS;
+      const x: number = Math.floor(position[0] + Math.sin(angle) * distance);
+      const z: number = Math.floor(position[2] + Math.cos(angle) * distance);
+      // Span the arch across the line of sight, so the rift faces the player
+      const axis: IDungeonGatePlan["axis"] =
+        Math.abs(Math.sin(angle)) > Math.abs(Math.cos(angle)) ? "z" : "x";
+      const plan = planDungeonPortalAt(
+        state,
+        chunk_size,
+        livingPlayers,
+        x,
+        z,
+        axis,
+        ADMIN_DUNGEON_PORTAL_CLEARANCE,
+      );
+      if (plan) {
+        return plan;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * A spot for a new rift's arch, or null when none of the attempts found
+ * one (try again next time). `roll` is a random source in [0, 1),
+ * injectable so tests can pin the spot.
+ */
+export function findDungeonPortalSpot(
+  state: ILorahworldServerGameState,
+  chunk_size: number,
+  livingPlayers: readonly string[],
+  roll: () => number = Math.random,
+): IDungeonGatePlan | null {
+  if (livingPlayers.length === 0) {
+    return null;
+  }
+  for (let attempt = 0; attempt < DUNGEON_PORTAL_PLACEMENT_ATTEMPTS; attempt++) {
+    const uid: string | undefined = livingPlayers[Math.floor(roll() * livingPlayers.length)];
+    const position = uid ? state.player_positions[uid]?.position : undefined;
+    if (!position) {
+      continue;
+    }
+    const angle: number = roll() * Math.PI * 2;
+    const radius: number =
+      DUNGEON_PORTAL_SPAWN_MIN_RADIUS +
+      roll() * (DUNGEON_PORTAL_SPAWN_MAX_RADIUS - DUNGEON_PORTAL_SPAWN_MIN_RADIUS);
+    const x: number = Math.floor(position[0] + Math.sin(angle) * radius);
+    const z: number = Math.floor(position[2] + Math.cos(angle) * radius);
+    const axis: IDungeonGatePlan["axis"] = roll() < 0.5 ? "x" : "z";
+    const plan = planDungeonPortalAt(state, chunk_size, livingPlayers, x, z, axis);
+    if (plan) {
+      return plan;
+    }
+  }
+  return null;
+}
+
+export default findDungeonPortalSpot;

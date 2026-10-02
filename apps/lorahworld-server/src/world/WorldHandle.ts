@@ -20,10 +20,12 @@ import type {
   TWorldBroadcastMessage,
 } from "./world-messages";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
+import type { DungeonTypeId, WorldDungeon } from "@lorahworld/common/Dungeons";
 import type {
   AtmosphereTypeId,
   WeatherCondition,
@@ -33,6 +35,7 @@ import type {
   IGrantGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
+  IOpenDungeonPortalCommand,
   IPortalContact,
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
@@ -60,7 +63,8 @@ export type TAdminPlayerCommandSpec =
   | Omit<IHealPlayerCommand, "request_id">
   | Omit<IGiveItemCommand, "request_id">
   | Omit<IGrantSkillExperienceCommand, "request_id">
-  | Omit<IGrantGodModeCommand, "request_id">;
+  | Omit<IGrantGodModeCommand, "request_id">
+  | Omit<IOpenDungeonPortalCommand, "request_id">;
 
 interface IPendingAdminPlayerCommand {
   resolve: (result: TAdminPlayerCommandResult) => void;
@@ -83,6 +87,25 @@ export interface IWorldHandleOpts {
   // Players in this world standing inside a portal block (throttled by the
   // worker); the manager moves them to the portal's destination world.
   onPortalContacts?: (contacts: readonly IPortalContact[]) => void;
+  // Rifts to dungeons that opened or closed in this world (including every
+  // rift still open when it stops), for the dungeon bookkeeping.
+  onDungeonPortals?: (
+    opened: readonly { dungeon_world_id: WorldId; dungeon_type_id: DungeonTypeId }[],
+    closed: readonly WorldId[],
+  ) => void;
+  // Invoked once the worker is gone and every queued write has settled
+  // (after onTerminated), with what the world was: e.g. so a cleared
+  // dungeon nobody is in any more can be deleted.
+  onClosed?: (summary: IWorldHandleClosedSummary) => void;
+}
+
+/** What a world that just finished closing was, for whoever tidies up after it. */
+export interface IWorldHandleClosedSummary {
+  worldId: WorldId;
+  /** Its dungeon record as it loaded, or null for an ordinary world (or one that never loaded). */
+  dungeon: WorldDungeon | null;
+  /** Whether its dungeon was cleared by the time it closed. */
+  dungeonCleared: boolean;
 }
 
 export class WorldHandle {
@@ -97,6 +120,10 @@ export class WorldHandle {
   // the main thread can answer "can this world have that weather?" without
   // asking the worker.
   private loadedAtmosphere: AtmosphereTypeId | null = null;
+  // The world's dungeon record as it loaded (null for ordinary worlds), and
+  // whether that dungeon has been cleared since (from its progress reports).
+  private loadedDungeon: WorldDungeon | null = null;
+  private dungeonCleared: boolean = false;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
   // Resolved once the worker is torn down AND the persistence queue has
@@ -144,6 +171,11 @@ export class WorldHandle {
     return this.state === "spawning" || this.state === "ready";
   }
 
+  /** The world's dungeon record as it loaded, or null (ordinary world, or not loaded yet). */
+  public get dungeon(): WorldDungeon | null {
+    return this.loadedDungeon;
+  }
+
   /** The world's atmosphere type, or null until its row has been loaded. */
   public get atmosphere(): AtmosphereTypeId | null {
     return this.loadedAtmosphere;
@@ -189,8 +221,12 @@ export class WorldHandle {
       movement_friction: loaded.movement_friction,
       atmosphere: loaded.atmosphere,
       inventory_on_death: loaded.inventory_on_death,
+      dungeon_portals: loaded.dungeon_portals,
+      dungeon: loaded.dungeon,
     });
     this.loadedAtmosphere = loaded.atmosphere;
+    this.loadedDungeon = loaded.dungeon;
+    this.dungeonCleared = loaded.dungeon?.cleared ?? false;
     this.state = "ready";
 
     // Flush inputs that arrived during spawn, preserving order.
@@ -244,6 +280,20 @@ export class WorldHandle {
    */
   public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
     this.sendInput({ type: "setInventoryOnDeath", inventory_on_death });
+  }
+
+  /**
+   * Switch whether rifts to dungeons open in this world (an admin's
+   * `setDungeonPortals`; the row has already been written). Buffered like
+   * any other message while the worker is still spawning.
+   */
+  public setDungeonPortals(dungeon_portals: DungeonPortalsSetting): void {
+    this.sendInput({ type: "setDungeonPortals", dungeon_portals });
+  }
+
+  /** Close the rift in this world leading to a dungeon that is gone, if any. */
+  public closeDungeonPortal(dungeon_world_id: WorldId): void {
+    this.sendInput({ type: "closeDungeonPortal", dungeon_world_id });
   }
 
   /**
@@ -412,6 +462,11 @@ export class WorldHandle {
       this.resolveClosed();
       // Nobody is left to report the departed players not yet reported
       this.pendingPlayerStateSaves.settleAll();
+      this.opts.onClosed?.({
+        worldId: this.opts.worldId,
+        dungeon: this.loadedDungeon,
+        dungeonCleared: this.dungeonCleared,
+      });
     });
     this.opts.logger.log(`World '${this.opts.worldId}' worker torn down.`);
   }
@@ -448,6 +503,13 @@ export class WorldHandle {
         for (const result of message.results) {
           this.settleAdminPlayerCommand(result);
         }
+        return;
+      case "persistDungeonProgress":
+        this.dungeonCleared = message.progress.cleared;
+        this.persistence.enqueueDungeonProgress(message.progress);
+        return;
+      case "dungeonPortals":
+        this.opts.onDungeonPortals?.(message.opened, message.closed);
         return;
       case "stopped":
         this.finishTeardown();
@@ -537,6 +599,12 @@ export class WorldHandle {
         return;
       case "terrainLoaded":
         room.emit("terrainLoaded", message.payload);
+        return;
+      case "serverMessage":
+        room.emit("serverMessage", message.payload);
+        return;
+      case "dungeonStatus":
+        room.emit("dungeonStatus", message.payload);
         return;
       default: {
         const _exhaustive: never = message;

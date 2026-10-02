@@ -49,10 +49,12 @@ import {
   getWorldDaylightCyclePhase,
 } from "@lorahworld/common/WorldTime";
 import type {
+  DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
 } from "@lorahworld/common/WorldDefinition";
+import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import {
   getAtmosphereTypeDefinition,
   type AtmosphereTypeId,
@@ -60,6 +62,8 @@ import {
 import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
 import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
 import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
+import { getDungeonPortalsLabel } from "@/lib/dungeon-portals-labels";
+import { describeWorldDungeon } from "@/lib/world-dungeon-label";
 import type { ICreateWorldOptions } from "./create-world/create-world-options";
 import type { ICreateWorldExistingWorlds } from "./create-world/create-world-form";
 import CreateWorldDialog from "./create-world/CreateWorldDialog";
@@ -97,6 +101,10 @@ interface IWorldTableRow {
   mob_despawning: MobDespawningSetting;
   /** What a killed player's inventory does (kept, dropped, or only the gear kept). */
   inventory_on_death: InventoryOnDeathSetting;
+  /** Whether rifts to dungeons open near the world's players. */
+  dungeon_portals: DungeonPortalsSetting;
+  /** For a dungeon world: which dungeon, and how far it is cleared. */
+  dungeon: WorldDungeon | null;
   /** Per-second friction on players' horizontal velocity on the ground. */
   ground_friction: number;
   /** Per-second friction on players' horizontal velocity while airborne. */
@@ -200,6 +208,35 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
     },
   },
   {
+    accessorKey: "dungeon_portals",
+    header: "Dungeon rifts",
+    cell: ({ row }): ReactElement => {
+      const setting: DungeonPortalsSetting = row.original.dungeon_portals;
+      const { label, description } = getDungeonPortalsLabel(setting);
+      return (
+        <Badge variant={setting === "enabled" ? "outline" : "secondary"} title={description}>
+          {label}
+        </Badge>
+      );
+    },
+  },
+  {
+    id: "dungeon",
+    header: "Dungeon",
+    cell: ({ row }): ReactElement => {
+      const dungeon: WorldDungeon | null = row.original.dungeon;
+      if (!dungeon) {
+        return <span className="font-light">—</span>;
+      }
+      const { label, description, cleared } = describeWorldDungeon(row.original.id, dungeon);
+      return (
+        <Badge variant={cleared ? "secondary" : "destructive"} title={description}>
+          {label}
+        </Badge>
+      );
+    },
+  },
+  {
     accessorKey: "ground_friction",
     header: "Friction (ground / air)",
     cell: ({ row }): ReactElement => (
@@ -256,6 +293,8 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   mob_spawning: true,
   mob_despawning: true,
   inventory_on_death: true,
+  dungeon_portals: true,
+  dungeon: true,
   ground_friction: true,
   atmosphere: true,
   player_count: true,
@@ -490,6 +529,8 @@ export default function GameWorldsView({
         mob_spawning: overview.world.mob_spawning,
         mob_despawning: overview.world.mob_despawning,
         inventory_on_death: overview.world.inventory_on_death,
+        dungeon_portals: overview.world.dungeon_portals,
+        dungeon: overview.dungeon,
         ground_friction: overview.world.ground_friction,
         air_friction: overview.world.air_friction,
         atmosphere: overview.world.atmosphere,

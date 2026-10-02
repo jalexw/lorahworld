@@ -33,6 +33,7 @@ export const WORLD_ROW_COLUMNS = [
   "air_friction",
   "atmosphere",
   "inventory_on_death",
+  "dungeon_portals",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -62,6 +63,9 @@ export interface ISelectedWorldRow {
   // NOT NULL DEFAULT 'keep_all' since migration 00015; null tolerated for
   // rows read before the migration has been applied
   inventory_on_death: string | null;
+  // NOT NULL DEFAULT 'disabled' since migration 00020; null tolerated for
+  // rows read before the migration has been applied
+  dungeon_portals: string | null;
 }
 
 /**
@@ -117,6 +121,7 @@ export function parseWorldRow(
     atmosphere: row.atmosphere ?? DEFAULT_ATMOSPHERE_TYPE_ID,
     inventory_on_death:
       row.inventory_on_death ?? DEFAULT_INVENTORY_ON_DEATH_SETTING,
+    dungeon_portals: row.dungeon_portals ?? "disabled",
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

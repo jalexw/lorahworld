@@ -127,6 +127,16 @@ export {
   structureWikiAnchorId,
 } from "./structure-wiki-stats";
 export {
+  buildDungeonWikiStats,
+  describeDungeonMonster,
+  dungeonRiftShare,
+  dungeonWikiAnchorId,
+  listDungeonMonsters,
+} from "./dungeon-wiki-stats";
+export type { IDungeonMonsterEntry } from "./dungeon-wiki-stats";
+export { renderDungeonMapText } from "./dungeon-map-text";
+export type { IDungeonMapText } from "./dungeon-map-text";
+export {
   buildTerrainGeneratorWikiStats,
   isDefaultTerrainGenerator,
   isTestWorldFixtureGenerator,

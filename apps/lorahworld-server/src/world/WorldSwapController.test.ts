@@ -8,6 +8,10 @@ import type {
 } from "./WorldManager";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
+import type {
+  IDungeonController,
+  IEnterDungeonOpts,
+} from "@/dungeons/DungeonController";
 
 const flush = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
@@ -34,6 +38,7 @@ function storedWorld(id: string): WorldDefinition {
     ground_friction: 6,
     air_friction: 1.2,
     atmosphere: "overworld",
+    dungeon_portals: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -45,6 +50,8 @@ function setup(opts?: {
   existingWorlds?: readonly string[];
   /** What the fake initiateWorldSwap returns. */
   initiateResult?: boolean;
+  /** A fake dungeon controller (records the dungeons it was asked for). */
+  dungeons?: IDungeonController;
 }) {
   const initiations: IInitiateWorldSwapOpts[] = [];
   const worldLookups: string[] = [];
@@ -66,6 +73,7 @@ function setup(opts?: {
       );
     },
     logger: noopLogger,
+    ...(opts?.dungeons ? { dungeons: opts.dungeons } : {}),
   });
   return { controller, initiations, worldLookups };
 }
@@ -235,5 +243,101 @@ describe("WorldSwapController onPortalContact", () => {
     expect(initiations).toHaveLength(1);
     expect(worldLookups).toHaveLength(1);
     expect(PORTAL_SWAP_RETRY_COOLDOWN_MS).toBeGreaterThan(0);
+  });
+});
+
+describe("WorldSwapController rifts to dungeons", () => {
+  function fakeDungeons(created: WorldDefinition | null): IDungeonController & {
+    entered: IEnterDungeonOpts[];
+  } {
+    const entered: IEnterDungeonOpts[] = [];
+    return {
+      entered,
+      ensureDungeonWorld: (opts: IEnterDungeonOpts) => {
+        entered.push(opts);
+        return Promise.resolve(created);
+      },
+      onDungeonPortalsClosed: () => {},
+      onWorldClosed: () => {},
+      purgeDungeonsAtBoot: () => Promise.resolve(0),
+    };
+  }
+
+  const ENTRANCE = {
+    dungeon_type_id: "old_crypt" as const,
+    return_position: [10.5, 0, 22.5] as [number, number, number],
+  };
+
+  test("the first step through a rift creates its dungeon, then carries the player in", async () => {
+    const dungeons = fakeDungeons(storedWorld("dungeon-abcdefghijkl"));
+    const { controller, initiations } = setup({ dungeons });
+    controller.onPortalContact({
+      uid: UID,
+      from_world_id: "lorahworld",
+      destination_world_id: "dungeon-abcdefghijkl",
+      dungeon_entrance: ENTRANCE,
+    });
+    await flush();
+    expect(dungeons.entered).toEqual([
+      { dungeon_world_id: "dungeon-abcdefghijkl", from_world_id: "lorahworld", entrance: ENTRANCE },
+    ]);
+    expect(initiations).toEqual([
+      {
+        uid: UID,
+        from_world_id: "lorahworld",
+        to_world_id: "dungeon-abcdefghijkl",
+        reason: "You stepped through a rift into The Old Crypt.",
+      },
+    ]);
+  });
+
+  test("a rift whose dungeon already exists just carries the player in", async () => {
+    const dungeons = fakeDungeons(null);
+    const { controller, initiations } = setup({
+      dungeons,
+      existingWorlds: ["lorahworld", "dungeon-abcdefghijkl"],
+    });
+    controller.onPortalContact({
+      uid: UID,
+      from_world_id: "lorahworld",
+      destination_world_id: "dungeon-abcdefghijkl",
+      dungeon_entrance: ENTRANCE,
+    });
+    await flush();
+    expect(dungeons.entered).toHaveLength(0);
+    expect(initiations).toHaveLength(1);
+  });
+
+  test("a dungeon's way out sets the player down in front of the rift they came in by", async () => {
+    const { controller, initiations } = setup();
+    controller.onPortalContact({
+      uid: UID,
+      from_world_id: "dungeon-abcdefghijkl",
+      destination_world_id: "lorahworld",
+      arrival_position: [10.5, 0, 22.5],
+    });
+    await flush();
+    expect(initiations).toEqual([
+      {
+        uid: UID,
+        from_world_id: "dungeon-abcdefghijkl",
+        to_world_id: "lorahworld",
+        reason: "You stepped back out through the rift to world 'lorahworld'.",
+        arrival_position: [10.5, 0, 22.5],
+      },
+    ]);
+  });
+
+  test("a rift to a dungeon that could not be created is dead", async () => {
+    const dungeons = fakeDungeons(null);
+    const { controller, initiations } = setup({ dungeons });
+    controller.onPortalContact({
+      uid: UID,
+      from_world_id: "lorahworld",
+      destination_world_id: "dungeon-abcdefghijkl",
+      dungeon_entrance: ENTRANCE,
+    });
+    await flush();
+    expect(initiations).toHaveLength(0);
   });
 });

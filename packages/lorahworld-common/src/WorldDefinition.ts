@@ -124,6 +124,38 @@ export function createInventoryOnDeathSettingSchema(z: typeof zod) {
 }
 
 /**
+ * Per-world dungeon portal setting — whether rifts to dungeons (see
+ * `@/Dungeons`) tear open near the players now and then:
+ * - "enabled": every so often a rift opens a short walk from a player and
+ *   stands open for a while; stepping through it creates (on the first
+ *   entry) and enters a dungeon world of its own.
+ * - "disabled": no rifts open, and switching to it closes any standing
+ *   open. Dungeon worlds themselves and the test worlds are always
+ *   disabled.
+ */
+export const DUNGEON_PORTALS_SETTINGS = [
+  "enabled",
+  "disabled",
+] as const satisfies readonly string[];
+
+export type DungeonPortalsSetting = (typeof DUNGEON_PORTALS_SETTINGS)[number];
+
+export const DEFAULT_DUNGEON_PORTALS_SETTING =
+  "enabled" as const satisfies DungeonPortalsSetting;
+
+export function isValidDungeonPortalsSetting(
+  val: string,
+): val is DungeonPortalsSetting {
+  return (
+    DUNGEON_PORTALS_SETTINGS satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createDungeonPortalsSettingSchema(z: typeof zod) {
+  return z.enum(DUNGEON_PORTALS_SETTINGS);
+}
+
+/**
  * Per-world movement friction, per second (see `physics/MovementFriction.ts`):
  * how quickly a player's horizontal velocity bleeds away while they stand on
  * the ground and while they are airborne. Lower is slipperier; 0 is
@@ -233,6 +265,9 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       atmosphere: createAtmosphereTypeIdSchema(z).describe(
         "The world's atmosphere type (see Atmosphere/AtmosphereType.ts): 'overworld' has an open sky following the day/night cycle with clear, cloudy and rainy weather; 'cavern' is a dark cave everywhere with no daylight and no weather.",
       ),
+      dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
+        "Whether rifts to dungeons open near players in this world: 'enabled' opens one now and then (each leads to a dungeon world created on the first entry), 'disabled' never does.",
+      ),
     })
     .required({
       type: true,
@@ -247,6 +282,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       ground_friction: true,
       air_friction: true,
       atmosphere: true,
+      dungeon_portals: true,
     })
     .strict();
 }

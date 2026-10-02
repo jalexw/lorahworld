@@ -12,6 +12,31 @@ import { horizontalDistance, moveAlongTerrain, yawTowards } from "./mob-movement
 import { launchMobProjectile } from "./mob-ranged-attack";
 import { wander, type IMobIntent } from "./mob-wander";
 import { getMobFleeHeading } from "./mob-fleeing";
+import { hasLineOfSight, SIGHT_TARGET_HEIGHT } from "./mob-sight";
+
+/**
+ * Whether a mob may set on a player it is not already chasing. In a
+ * dungeon a monster must see them (walls hide players); elsewhere being
+ * inside the aggro radius is enough. A player the mob is already chasing
+ * is never lost behind a corner.
+ */
+function maySetOn(
+  opts: ICombatSimulationOpts,
+  mob: ServerMobState,
+  definition: MobTypeDefinition,
+  uid: string,
+  position: readonly [number, number, number],
+  sampleGroundHeight: () => TGroundHeightSampler,
+): boolean {
+  if (!opts.state.dungeon || mob.target_uid === uid) {
+    return true;
+  }
+  return hasLineOfSight(
+    sampleGroundHeight(),
+    [mob.position[0], mob.position[1] + definition.hitbox_center_height, mob.position[2]],
+    [position[0], position[1] + SIGHT_TARGET_HEIGHT, position[2]],
+  );
+}
 
 /** The nearest living player inside the mob's aggro radius, if any. */
 function findAggroTarget(
@@ -20,6 +45,9 @@ function findAggroTarget(
   definition: MobTypeDefinition,
 ): { uid: string; position: [number, number, number] } | null {
   const { state, livingPlayers } = opts;
+  let sampler: TGroundHeightSampler | null = null;
+  const sampleGroundHeight = (): TGroundHeightSampler =>
+    (sampler ??= groundSamplerForGameState(state, opts.config.chunk_size));
   let nearest: { uid: string; position: [number, number, number] } | null = null;
   let nearestDistance: number = Infinity;
   for (const uid of livingPlayers) {
@@ -32,7 +60,11 @@ function findAggroTarget(
       playerMovement.position[1] - mob.position[1],
       playerMovement.position[2] - mob.position[2],
     );
-    if (distance <= definition.aggro_radius && distance < nearestDistance) {
+    if (
+      distance <= definition.aggro_radius &&
+      distance < nearestDistance &&
+      maySetOn(opts, mob, definition, uid, playerMovement.position, sampleGroundHeight)
+    ) {
       nearestDistance = distance;
       nearest = { uid, position: playerMovement.position };
     }

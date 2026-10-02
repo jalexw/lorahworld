@@ -19,6 +19,18 @@ function boundsOf(geometry: BufferGeometry): Box3 {
   return geometry.boundingBox!.clone();
 }
 
+/** The lowest point of a geometry over the middle of the eye's front. */
+function lowestFrontY(geometry: BufferGeometry): number {
+  const positions = geometry.getAttribute("position");
+  let lowest: number = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < positions.count; index++) {
+    if (positions.getZ(index) > 0.1 && Math.abs(positions.getX(index)) < 0.03) {
+      lowest = Math.min(lowest, positions.getY(index));
+    }
+  }
+  return lowest;
+}
+
 describe("eye style registry", () => {
   test("draws every eye style the shared schema allows", () => {
     for (const eyeType of validEyeTypes) {
@@ -126,8 +138,12 @@ describe("eye style registry", () => {
     const eye: Box3 = boundsOf(sleepy.getEyeGeometry());
 
     expect(lid.max.y).toBeGreaterThanOrEqual(eye.max.y);
-    expect(lid.min.y).toBeLessThan(0);
-    expect(lid.min.y).toBeGreaterThan(eye.min.y);
+    // Over the front of the eye it droops just past the middle, leaving
+    // the bottom of the eye showing (behind, inside the head, it reaches
+    // further down)
+    const frontLowest: number = lowestFrontY(sleepy.getLidGeometry!());
+    expect(frontLowest).toBeLessThan(0);
+    expect(frontLowest).toBeGreaterThan(eye.min.y / 2);
     // The lid sits on the outside of the eyeball.
     expect(lid.max.z).toBeGreaterThan(eye.max.z);
   });

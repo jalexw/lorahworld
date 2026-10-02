@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite, chibi) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or chibi proportions, body parts, the head, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite, chibi) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or chibi proportions, body parts, the head, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -55,16 +55,22 @@ pointed or roman noses, no blush).
 ### Rig styles
 
 Every build is big-headed: the face (chin to crown) is at least two fifths
-of the standing height (head scales classic 1.05, petite 1.15, chibi 1.38;
-face shares about 0.43, 0.48 and 0.58), the room made by a shorter torso
+of the standing height (head scales classic 0.98, petite 1.07, chibi 1.28;
+face shares about 0.41, 0.46 and 0.55), the room made by a shorter torso
 and legs. The head stands on a short **neck**: its joint sits just over
-the chin's depth above the top of the torso (classic 0.569, petite 0.597,
-chibi 0.71), so the chin clears the shoulders and the head sits close on
-them. Standing heights stay under three blocks at the default height
-(classic 2.9, petite 2.85, chibi 2.84). The classic and petite builds keep
-the shoulders, arms and eye-above-shoulder height (0.79) the bow clips were
+the chin's depth above the top of the torso (classic 0.534, petite 0.557,
+chibi 0.66), so the chin clears the shoulders and the head sits close on
+them, and the shoulders slope softly up to it (a generous
+`shoulderDistanceBelowTorsoTop`: classic 0.236, petite 0.212, chibi 0.19).
+Standing heights stay under three blocks at the default height (classic
+2.85, petite 2.8, chibi 2.77). The classic and petite builds keep the
+shoulders, arms and eye-above-shoulder height (0.79) the bow clips were
 solved against — when retuning a build, move the head, torso and legs, not
-the arms (the registry test pins the classic's). The cute builds
+the arms (the registry test pins the classic's). Resizing a head is done
+round its eyes: keep the eye-above-shoulder height and the chin's
+clearance, and take up the difference in the shoulder slope and the
+torso's length (how the heads were made smaller, about 7%, after the cute
+rework). The cute builds
 (`petite`: slimmer, narrower shoulders, a bigger head than the classic's;
 `chibi`: a huge head well over half the standing height on a round little
 body with stubby limbs — the toy-like, cartoon-villager look) are
@@ -236,9 +242,9 @@ to sit at a fixed depth and bulge a whole radius out of the head.)
 style in `eye-style-registry.ts` is authored in *unit eye space* — an eye of size 1 centred on its socket whose eyeball reaches
 `EYE_FRONT_Z` — as memoized, shared geometry: an eyeball, an optional
 `iris` (`{ getGeometry, z }`), a pupil placed at the style's `pupilZ`
-(black), an optional skin-coloured lid (`sleepy`), an optional dark liner
-(`getLinerGeometry`, `lashes`), and an `extent` (how far the eyeball
-reaches from the socket). A style **with an iris** is drawn as
+(black), an optional skin-coloured upper lid (`getLidGeometry`) with a
+dark lash line along its edge (`getLinerGeometry`), and an `extent` (how
+far the eyeball reaches from the socket). A style **with an iris** is drawn as
 a white eyeball (the sclera, `SCLERA_COLOR` in `Eyes.tsx`), the iris in the
 appearance's eye colour, the black pupil on top, and the sparkle: the
 catchlights of `EYE_HIGHLIGHTS` — a big white glint on the pupil's upper
@@ -254,15 +260,28 @@ squashed with its eyeball. A style **without** paints the whole eyeball in the
 eye colour: `cat` (the goblin's yellow slit eye), `star` and `heart`. The
 registry test pins that an iris style's layers each show in front of the
 one beneath, that each disc is smaller than the last, and which styles
-have an iris. The **`lashes`** style is the round eye lined along its top
-in a soft near-black (`LINER_COLOR` in `Eyes.tsx`) — a band on a shell
-just outside the eyeball, iris and pupil, thin at the inner corner and
-thickening outward, its outer edge running on under the face so the face
-shapes the line — with a couple of lashes flicking up and out from the
-outer corner (`eye-liner-geometry.ts`, tested by
-`eye-liner-geometry.test.ts`). The liner is authored for the eye on the
-+x side; `Eyes` draws it mirrored (`scale.x = -1`) on the other eye so
-both eyes' lashes flick outward.
+have an iris.
+
+**Eyelids** (`eye-lid-geometry.ts`, tested by `eye-lid-geometry.test.ts`):
+every iris style but the blocky `square` has a skin-coloured **upper lid**
+over the top of the eye (`createUpperLidGeometry`) — a cap of a shell
+(`EYE_LID_RADIUS`) just outside the eyeball, iris, pupil and catchlights,
+so it hides the top of them without cutting into them. Its cut leans back
+from the horizontal (`LID_TILT`), so from the front its edge arches —
+crossing the middle of the eye at the style's edge height and curving down
+to the corners — which reads as a drawn upper lid rather than a flat,
+sleepy line. Open eyes (`round`, `oval`, `lashes`) put the edge at
+`OPEN_LID_EDGE_Y` (just over half way up the eye, the top of the iris
+tucked under it; the main catchlight sits just below it); `sleepy` droops
+it past the middle; the oval squashes it with its eyeball. Along the edge
+runs a **lash line** in a soft near-black (`LINER_COLOR` in `Eyes.tsx`,
+`createLashLineGeometry`): a band on a shell just outside the lid,
+covering its edge, tapering in at the inner corner and fuller outward —
+`THIN_LASH_LINE` on the plain eyes, and on the **`lashes`** style the bold
+`BOLD_LASH_LINE` with two lashes flicking up and out from the outer
+corner. The lash line is authored for the eye on the +x side; `Eyes` draws
+it mirrored (`scale.x = -1`) on the other eye so both flick outward. The
+`cat`, `star` and `heart` eyes have no lid.
 `Eyes.tsx` places, turns and scales that whole space by the layout's
 `EyePlacement` (the appearance's `eyeSize`, flattened in depth), so the
 pupil stays on the surface of a big eye instead of sinking inside it (the

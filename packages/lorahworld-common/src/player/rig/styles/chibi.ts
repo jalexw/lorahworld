@@ -1,7 +1,7 @@
 import type { RigProportions } from "../RigProportions";
 
 /**
- * A chibi build: a huge round head, well over half the standing height, on
+ * A chibi build: a huge round head, over half the standing height, on
  * a short, round little body with stubby arms and legs and small sloping
  * shoulders — the toy-like look of a village of cartoon animals. The whole
  * rig stands a little under the classic one.
@@ -16,15 +16,15 @@ export const CHIBI_RIG: RigProportions = {
     ankleHeightAboveGround: 0.15,
     shinLength: 0.225,
     femurLength: 0.225,
-    torsoLength: 0.56,
-    shoulderDistanceBelowTorsoTop: 0.14,
+    torsoLength: 0.61,
+    shoulderDistanceBelowTorsoTop: 0.19,
     shoulderDistanceFromCenter: { male: 0.34, female: 0.3 },
     armLength: 0.29,
     forearmLength: 0.27,
     tPoseShoulderAngleDegrees: 74,
-    headJointAboveTorsoTop: 0.71,
+    headJointAboveTorsoTop: 0.66,
   },
-  head: { scale: 1.38, radius: 0.7, eyeHeightAboveCenter: 0.02 },
+  head: { scale: 1.28, radius: 0.7, eyeHeightAboveCenter: 0.02 },
   neck: { radius: { male: 0.165, female: 0.155 } },
   torso: {
     profile: {

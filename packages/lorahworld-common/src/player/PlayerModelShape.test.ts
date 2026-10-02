@@ -7,8 +7,8 @@ describe("PlayerModelShape", () => {
     const male = new PlayerModelShape({ bodyType: "male" });
 
     expect(defaulted.shoulderLeft.x).toBe(male.shoulderLeft.x);
-    expect(defaulted.head.y).toBeCloseTo(2.165);
-    expect(defaulted.torsoTop.y).toBeCloseTo(1.596);
+    expect(defaulted.head.y).toBeCloseTo(2.166);
+    expect(defaulted.torsoTop.y).toBeCloseTo(1.632);
     expect(defaulted.hipLeft.y).toBeCloseTo(0.82);
   });
 

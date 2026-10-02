@@ -31,12 +31,11 @@ const standStill = parkourInput({ moveForward: false });
 
 /**
  * Characters taller than the three-block roofs standing, but not crouched:
- * a classic rig a tenth taller than default, and a chibi a little taller
- * than its default.
+ * a classic rig and a chibi, each a tenth taller than their default.
  */
 const TOO_TALL_TO_STAND = [
   ["a tall classic character", { height: 1.1 }],
-  ["a tall chibi character", { rigStyle: "chibi", height: 1.08 }],
+  ["a tall chibi character", { rigStyle: "chibi", height: 1.1 }],
 ] as const;
 
 const horizontalSpeed = (runner: IParkourRunner): number =>

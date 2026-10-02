@@ -8,7 +8,15 @@ import {
   SphereGeometry,
 } from "three";
 import { EYE_FRONT_Z, EYE_RADIUS } from "./eye-layout";
-import { createEyeLinerGeometry } from "./eye-liner-geometry";
+import {
+  BOLD_LASH_LINE,
+  createLashLineGeometry,
+  createUpperLidGeometry,
+  EYE_LID_RADIUS,
+  THIN_LASH_LINE,
+  type EyeShape,
+  type LashLineStyle,
+} from "./eye-lid-geometry";
 
 /**
  * How one eye style is drawn. Geometry is authored in unit eye space (see
@@ -47,14 +55,16 @@ export interface EyeStyleDefinition {
    */
   readonly pupilZ: number;
   /**
-   * An optional skin-coloured eyelid drawn over the eyeball (a half-closed
-   * eye), in the same unit eye space.
+   * An optional skin-coloured upper eyelid drawn over the top of the
+   * eyeball, in the same unit eye space (see `eye-lid-geometry.ts`): every
+   * iris style has one, and the sleepy one droops past the middle.
    */
   readonly getLidGeometry?: () => BufferGeometry;
   /**
-   * An optional dark eyeliner and lashes drawn over the eye, in the same
-   * unit eye space, authored for the eye on the +x side: the other eye
-   * draws it mirrored, so the lashes flick outward on both.
+   * An optional dark lash line along the lid's edge (with lashes, on the
+   * `lashes` style), in the same unit eye space, authored for the eye on
+   * the +x side: the other eye draws it mirrored, so the lashes flick
+   * outward on both.
    */
   readonly getLinerGeometry?: () => BufferGeometry;
   /**
@@ -126,13 +136,14 @@ export interface EyeHighlight {
 /**
  * The catchlights every iris-style eye shares — the sparkle that makes a
  * cute character's eyes shine: a big glint up and toward the character's
- * left on the pupil's edge, as if lit from over the viewer's left
- * shoulder, and a small one low on the opposite side. The same offsets for
+ * left on the pupil's edge (just clear of the upper lid), as if lit from
+ * over the viewer's left shoulder, and a small one low on the opposite
+ * side. The same offsets for
  * both eyes, as a drawn character's glints are. The first is the main one.
  */
 export const EYE_HIGHLIGHTS: readonly [EyeHighlight, ...EyeHighlight[]] = [
-  { radius: 0.038, x: -0.04, y: 0.046 },
-  { radius: 0.018, x: 0.042, y: -0.04 },
+  { radius: 0.036, x: -0.042, y: 0.028 },
+  { radius: 0.018, x: 0.042, y: -0.05 },
 ];
 /** How far past the pupil's front the catchlights poke. */
 export const EYE_HIGHLIGHT_LIFT: number = 0.012;
@@ -199,6 +210,26 @@ export function createHeartShape(width: number, height: number): Shape {
   return shape;
 }
 
+/**
+ * Where the upper lid's edge crosses the middle of an open eye (unit eye
+ * space; it arches down toward the corners): it covers the top of the eye
+ * — the top of the iris tucked under it — so the eye reads as lidded
+ * rather than a staring disc.
+ */
+const OPEN_LID_EDGE_Y: number = 0.55 * EYE_RADIUS;
+
+/** An eye's upper lid and its lash line, built once and shared. */
+function lidded(
+  edgeY: number,
+  lashLine: LashLineStyle,
+  shape?: EyeShape,
+): Pick<EyeStyleDefinition, "getLidGeometry" | "getLinerGeometry"> {
+  return {
+    getLidGeometry: memoizeGeometry(() => createUpperLidGeometry(edgeY, shape)),
+    getLinerGeometry: memoizeGeometry(() => createLashLineGeometry(edgeY, lashLine, shape)),
+  };
+}
+
 const roundEye: EyeStyleDefinition = {
   id: "round",
   extent: EYE_RADIUS,
@@ -213,6 +244,7 @@ const roundEye: EyeStyleDefinition = {
     createEyeCapGeometry(EYE_RADIUS + PUPIL_SHELL, PUPIL_ANGLE),
   ),
   pupilZ: 0,
+  ...lidded(OPEN_LID_EDGE_Y, THIN_LASH_LINE),
 };
 
 /** An upright almond: narrower than the round eye and a little taller. */
@@ -239,6 +271,7 @@ const ovalEye: EyeStyleDefinition = {
     createEyeCapGeometry(EYE_RADIUS + PUPIL_SHELL, PUPIL_ANGLE, OVAL_EYE_SCALE),
   ),
   pupilZ: 0,
+  ...lidded(OPEN_LID_EDGE_Y, THIN_LASH_LINE, OVAL_EYE_SCALE),
 };
 
 const STAR_OUTER_RADIUS: number = 0.23;
@@ -319,43 +352,26 @@ const squareEye: EyeStyleDefinition = {
 };
 
 /**
- * The lid is a shell outside the eyeball — and the iris, pupil and
- * catchlights on it — so nothing pokes through it.
+ * Where the sleepy lid's edge sits: drooping just past the eye's middle,
+ * leaving the lower half of the pupil showing.
  */
-const LID_RADIUS: number = EYE_RADIUS + 0.028;
-/**
- * How far past the eye's equator the lid droops, as a polar angle: the lid
- * covers the top of the eyeball down to just below its centre line, leaving
- * the lower half of the pupil showing.
- */
-const LID_DROOP: number = 0.12;
+const SLEEPY_LID_EDGE_Y: number = -EYE_LID_RADIUS * Math.sin(0.12);
 
 /** A round eye half hidden under a drooping, skin-coloured lid. */
 const sleepyEye: EyeStyleDefinition = {
   id: "sleepy",
-  extent: LID_RADIUS,
+  extent: EYE_LID_RADIUS,
   getEyeGeometry: roundEye.getEyeGeometry,
   iris: roundEye.iris,
   getPupilGeometry: roundEye.getPupilGeometry,
   pupilZ: roundEye.pupilZ,
-  getLidGeometry: memoizeGeometry(
-    () =>
-      new SphereGeometry(
-        LID_RADIUS,
-        24,
-        10,
-        0,
-        Math.PI * 2,
-        0,
-        Math.PI / 2 + LID_DROOP,
-      ),
-  ),
+  ...lidded(SLEEPY_LID_EDGE_Y, THIN_LASH_LINE),
 };
 
 /**
- * The round eye lined in dark along its top, the line thickening toward
- * the outer corner where a few lashes flick up and out (see
- * `eye-liner-geometry.ts`) — the big, doll-like eyes of a cute character.
+ * The round eye with a bold dark liner along its lid, thickening toward
+ * the outer corner where two lashes flick up and out (see
+ * `eye-lid-geometry.ts`) — the big, doll-like eyes of a cute character.
  */
 const lashesEye: EyeStyleDefinition = {
   id: "lashes",
@@ -364,7 +380,7 @@ const lashesEye: EyeStyleDefinition = {
   iris: roundEye.iris,
   getPupilGeometry: roundEye.getPupilGeometry,
   pupilZ: roundEye.pupilZ,
-  getLinerGeometry: memoizeGeometry(createEyeLinerGeometry),
+  ...lidded(OPEN_LID_EDGE_Y, BOLD_LASH_LINE),
 };
 
 /**

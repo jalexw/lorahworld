@@ -36,12 +36,12 @@ describe("rig style registry", () => {
 
     const classic = new PlayerModelShape({ rigStyle: "classic" });
     expect(classic.rig).toBe(CLASSIC_RIG);
-    expect(classic.head.y).toBeCloseTo(2.165);
-    expect(classic.torsoTop.y).toBeCloseTo(1.596);
+    expect(classic.head.y).toBeCloseTo(2.166);
+    expect(classic.torsoTop.y).toBeCloseTo(1.632);
     expect(classic.hipLeft.y).toBeCloseTo(0.82);
-    expect(classic.chest.y).toBeCloseTo(1.337, 3);
+    expect(classic.chest.y).toBeCloseTo(1.361, 3);
     expect(classic.eyes.y).toBeCloseTo(2.186);
-    expect(classic.top.y).toBeCloseTo(2.9);
+    expect(classic.top.y).toBeCloseTo(2.852);
     expect(getCrouchHipDrop(classic)).toBeCloseTo(0.253, 2);
   });
 

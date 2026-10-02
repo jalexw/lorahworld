@@ -35,7 +35,7 @@ const PUPIL_COLOR: string = "#000000";
 const SCLERA_COLOR: string = "#f6f6f2";
 /** The catchlight glints on the pupil. */
 const HIGHLIGHT_COLOR: string = "#ffffff";
-/** Eyeliner and lashes, for styles that draw them: a soft near-black. */
+/** The lash line along the eyelid (and the lashes style's liner and lashes): a soft near-black. */
 const LINER_COLOR: string = "#1e1418";
 
 interface EyeProps {

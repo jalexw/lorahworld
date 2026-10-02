@@ -5,11 +5,21 @@ import { resolveTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator";
 import { hashStringToSeed } from "@/Terrain/ChunkTerrainGenerator/noise";
 import type { IGenerateChunkTerrainContext } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import MockServerConfig from "@/tests/MockServerConfig";
-import type { WorldBlockDefinition } from "@/Blocks/Block";
+import { BLOCK_SIZE, type WorldBlockDefinition } from "@/Blocks/Block";
+import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import { CHARACTER_HEIGHT_SCALE } from "@/player/character-height";
+import { getPlayerCollisionBody } from "@/player/character-metrics";
+import { rigStyleIds } from "@/player/rig/RigStyleId";
 import {
   DUNGEON_FLOOR_Y,
+  DUNGEON_GATE_HEIGHT,
+  DUNGEON_GATE_RIFT_HEIGHT,
+  DUNGEON_GATE_RIFT_WIDTH,
+  DUNGEON_GATE_WIDTH,
   dungeonGateApproaches,
-  dungeonGateArrivalColumn,
+  dungeonGateArrivalColumns,
+  dungeonGateArrivalPosition,
+  dungeonGateRiftMiddle,
   dungeonGateBlocks,
   dungeonGateFootprint,
   dungeonGateLayout,
@@ -101,29 +111,60 @@ describe("the dungeon terrain generators", () => {
 });
 
 describe("the rift arch", () => {
-  test("is three wide and three tall around a rift two tall, all of it unbreakable", () => {
+  test("is four wide and five tall around a rift two wide and four tall, all of it unbreakable", () => {
     const plan = { anchor: [5, 2, 7] as [number, number, number], axis: "x" as const };
     const layout = dungeonGateLayout(plan);
-    expect(layout).toHaveLength(9);
-    expect(layout.filter((cell) => cell.block_type === "DUNGEON_PORTAL").map((cell) => cell.cell)).toEqual([
-      [5, 2, 7],
-      [5, 3, 7],
-    ]);
-    const blocks = dungeonGateBlocks(plan, "lorahworld");
-    expect(blocks.filter((block) => block.portal_destination === "lorahworld")).toHaveLength(2);
-    expect(dungeonGateFootprint(plan)).toEqual([[4, 7], [5, 7], [6, 7]]);
+    expect(layout).toHaveLength(DUNGEON_GATE_WIDTH * DUNGEON_GATE_HEIGHT);
+    expect(layout).toHaveLength(20);
+    const rift = layout.filter((cell) => cell.block_type === "DUNGEON_PORTAL").map((cell) => cell.cell);
+    expect(rift).toHaveLength(DUNGEON_GATE_RIFT_WIDTH * DUNGEON_GATE_RIFT_HEIGHT);
+    for (const up of [0, 1, 2, 3]) {
+      expect(rift).toContainEqual([5, 2 + up, 7]);
+      expect(rift).toContainEqual([6, 2 + up, 7]);
+    }
+    // The rim: a pillar either side, a lintel over the top
+    const rim = layout.filter((cell) => cell.block_type === "DUNGEON_GATE").map((cell) => cell.cell);
+    expect(rim).toContainEqual([4, 2, 7]);
+    expect(rim).toContainEqual([7, 5, 7]);
+    expect(rim).toContainEqual([5, 6, 7]);
+    for (const block of dungeonGateBlocks(plan, "lorahworld")) {
+      expect(getBlockTypeDefinition(block.block_type).unbreakable).toBe(true);
+      expect(block.portal_destination).toBe(
+        block.block_type === "DUNGEON_PORTAL" ? "lorahworld" : undefined,
+      );
+    }
+    expect(dungeonGateFootprint(plan)).toEqual([[4, 7], [5, 7], [6, 7], [7, 7]]);
   });
 
   test("is walked through along the axis it does not span, and sets returners down clear of it", () => {
     for (const axis of ["x", "z"] as const) {
       const plan = { anchor: [0, 0, 0] as [number, number, number], axis };
       const footprint = dungeonGateFootprint(plan).map(([x, z]) => `${x},${z}`);
-      for (const [x, z] of [...dungeonGateApproaches(plan), dungeonGateArrivalColumn(plan)]) {
+      const approaches = dungeonGateApproaches(plan);
+      const arrival = dungeonGateArrivalColumns(plan);
+      expect(approaches).toHaveLength(2 * DUNGEON_GATE_RIFT_WIDTH);
+      expect(arrival).toHaveLength(DUNGEON_GATE_RIFT_WIDTH);
+      for (const [x, z] of [...approaches, ...arrival]) {
         expect(footprint.includes(`${x},${z}`)).toBe(false);
       }
-      const [ax, az] = dungeonGateArrivalColumn(plan);
-      expect(Math.abs(ax) + Math.abs(az)).toBe(2);
-      expect(axis === "x" ? ax : az).toBe(0);
+      // Two blocks out, square in front of the rift's middle
+      const [ax, , az] = dungeonGateArrivalPosition(plan);
+      const [mx, mz] = dungeonGateRiftMiddle(plan);
+      expect(axis === "x" ? [ax, az - mz] : [az, ax - mx]).toEqual([1, 2]);
+      expect(axis === "x" ? mx : mz).toBe(1);
+      for (const [x, z] of arrival) {
+        expect(Math.abs(x + 0.5 - ax)).toBeLessThan(1);
+        expect(Math.abs(z + 0.5 - az)).toBeLessThan(1);
+      }
+    }
+  });
+
+  test("lets the tallest character of every rig style walk through standing", () => {
+    for (const rigStyle of rigStyleIds) {
+      const body = getPlayerCollisionBody({ rigStyle, height: CHARACTER_HEIGHT_SCALE.max });
+      expect(body.height).toBeLessThan(DUNGEON_GATE_RIFT_HEIGHT * BLOCK_SIZE);
+      // ...and through the rift's width with room either side
+      expect(body.radius * 2).toBeLessThan(DUNGEON_GATE_RIFT_WIDTH * BLOCK_SIZE);
     }
   });
 });

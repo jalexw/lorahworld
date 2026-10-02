@@ -40,6 +40,7 @@ import {
 } from "@/Dungeons/dungeon-progress";
 import { getDungeonTypeDefinition } from "@/Dungeons/dungeons/registry";
 import type { IDungeonGatePlan } from "@/Dungeons/dungeon-gate";
+import { DUNGEON_EXIT_GATE_AXIS } from "@/Dungeons/parse-dungeon-map";
 import { createSpawnedMob } from "../create-spawned-mob";
 import type { IDungeonSimulationOptsBase } from "./dungeon-log";
 import { isDungeonGateOpen, placeDungeonGate } from "./dungeon-gate-blocks";
@@ -64,7 +65,7 @@ export function dungeonLayoutForState(
 
 /** The exit rift's arch in a dungeon: on the exit tile, spanning x. */
 export function dungeonExitGatePlan(layout: IDungeonLayout): IDungeonGatePlan {
-  return { anchor: dungeonTileFloorCell(layout.exit), axis: "x" };
+  return { anchor: dungeonTileFloorCell(layout.exit), axis: DUNGEON_EXIT_GATE_AXIS };
 }
 
 function isTileStreamed(

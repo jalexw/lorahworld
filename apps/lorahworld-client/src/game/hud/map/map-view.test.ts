@@ -3,6 +3,7 @@ import {
   fitWorldSpan,
   mapPixelsPerWorldUnit,
   overheadRasterDestinationRect,
+  pinnedMapPixel,
   playerMarkerRotationDegrees,
   worldToMapPixel,
   type OverheadMapViewport,
@@ -78,5 +79,32 @@ describe("playerMarkerRotationDegrees", () => {
 
   test("facing south (yaw 0) points down", () => {
     expect(Math.abs(playerMarkerRotationDegrees(0))).toBeCloseTo(180);
+  });
+});
+
+describe("pinnedMapPixel", () => {
+  // 200×100 canvas, 2 px per unit, centred on (10, -20)
+  test("a point inside the inset rim stays put", () => {
+    expect(pinnedMapPixel(view, 15, -20, 10)).toEqual({
+      x: 110,
+      y: 50,
+      pinned: false,
+    });
+  });
+
+  test("a point beyond the edge is pulled in along the line from the player", () => {
+    // 100 units east lands at x = 300; the rim is 90 px from the centre
+    const east = pinnedMapPixel(view, 110, -20, 10);
+    expect(east.pinned).toBe(true);
+    expect(east.x).toBeCloseTo(190);
+    expect(east.y).toBeCloseTo(50);
+  });
+
+  test("the axis that overshoots most decides where it lands", () => {
+    // (+80 px, -80 px) from the centre: the 40 px vertical rim binds first
+    const northEast = pinnedMapPixel(view, 50, -60, 10);
+    expect(northEast.pinned).toBe(true);
+    expect(northEast.x).toBeCloseTo(140);
+    expect(northEast.y).toBeCloseTo(10);
   });
 });

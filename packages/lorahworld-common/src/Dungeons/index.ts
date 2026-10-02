@@ -39,6 +39,8 @@ export {
   FIXED_DUNGEON_MAP_LEGEND,
   parseDungeonMap,
   hasRoomForExitGate,
+  exitGateRoomTiles,
+  DUNGEON_EXIT_GATE_AXIS,
 } from "./parse-dungeon-map";
 export { generateProceduralDungeonLayout } from "./procedural/procedural-dungeon-layout";
 export { walkDistancesFrom } from "./procedural/walk-distances";
@@ -54,14 +56,17 @@ export {
 export { listDungeonTerrainGenerators } from "./dungeon-terrain-generators";
 export {
   DUNGEON_GATE_AXES,
+  DUNGEON_GATE_WIDTH,
   DUNGEON_GATE_HEIGHT,
+  DUNGEON_GATE_RIFT_WIDTH,
   DUNGEON_GATE_RIFT_HEIGHT,
   DUNGEON_GATE_ARRIVAL_DISTANCE,
   dungeonGateLayout,
   dungeonGateBlocks,
   dungeonGateFootprint,
   dungeonGateApproaches,
-  dungeonGateArrivalColumn,
+  dungeonGateArrivalColumns,
+  dungeonGateRiftMiddle,
   dungeonGateArrivalPosition,
 } from "./dungeon-gate";
 export type {

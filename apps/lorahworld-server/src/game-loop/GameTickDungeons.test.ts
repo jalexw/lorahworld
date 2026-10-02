@@ -13,7 +13,11 @@ import type {
 import type { TPersistedBlockEdit } from "@lorahworld/common/Blocks";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
-import { getDungeonTypeDefinition } from "@lorahworld/common/Dungeons";
+import {
+  DUNGEON_GATE_RIFT_HEIGHT,
+  DUNGEON_GATE_RIFT_WIDTH,
+  getDungeonTypeDefinition,
+} from "@lorahworld/common/Dungeons";
 import gameTick from "./game-tick";
 import ServerConfigLoader from "@/utils/config";
 import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
@@ -141,7 +145,7 @@ describe("Game ticks in a dungeon world", () => {
     );
     // The arch rises for everyone, but never reaches the database
     const rifts = clearing.placed.filter((event) => event.block.block_type === "DUNGEON_PORTAL");
-    expect(rifts).toHaveLength(2);
+    expect(rifts).toHaveLength(DUNGEON_GATE_RIFT_WIDTH * DUNGEON_GATE_RIFT_HEIGHT);
     expect(rifts.every((event) => event.by_uid === null && event.block.portal_destination === "lorahworld")).toBe(
       true,
     );

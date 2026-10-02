@@ -17,6 +17,7 @@ import {
   type BlockCellPosition,
 } from "@/Blocks/Block";
 import {
+  dungeonGateLayout,
   dungeonTileCentre,
   dungeonTileFloorCell,
   resolveDungeonLayout,
@@ -143,7 +144,7 @@ describe("clearing a dungeon", () => {
     expect(rift.block_type).toBe("DUNGEON_PORTAL");
     expect(rift.portal_destination).toBe(DUNGEON_TEST_RETURN_WORLD);
     const edits = builder.drainBlockEdits();
-    expect(edits).toHaveLength(9);
+    expect(edits).toHaveLength(dungeonGateLayout(plan).length);
     // The arch is the world's doing, and never persisted
     expect(edits.every((edit) => edit.kind === "blockPlaced" && edit.by_uid === null)).toBe(true);
     expect(edits.filter(isPersistedBlockEdit)).toHaveLength(0);

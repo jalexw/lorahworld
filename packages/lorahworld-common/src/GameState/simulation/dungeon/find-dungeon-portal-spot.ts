@@ -3,10 +3,11 @@
 // Where a rift may tear open in an overworld: a spot in the ring between
 // DUNGEON_PORTAL_SPAWN_MIN_RADIUS and _MAX_RADIUS around a random living
 // player (inside the streamed chunks, so it can be seen and walked to), on
-// level dry land — the arch's three columns, the steps in and out of it
-// and the spot a returning adventurer stands on all on one flat surface at
-// a whole-block height, not water — with nothing built or growing in any
-// of those cells, clear of every player and of the other rifts.
+// level dry land — the arch's columns, the steps in and out of it and the
+// spot a returning adventurer stands on all on one flat surface at a
+// whole-block height, not water — with nothing built or growing in any of
+// those cells (as high as the rift stands), clear of every player and of
+// the other rifts.
 
 import type { ILorahworldServerGameState } from "../../game-state-schema";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
@@ -17,18 +18,26 @@ import {
   DUNGEON_PORTAL_SPAWN_MIN_RADIUS,
 } from "@/Dungeons/dungeon-constants";
 import {
+  DUNGEON_GATE_RIFT_HEIGHT,
   dungeonGateApproaches,
-  dungeonGateArrivalColumn,
+  dungeonGateArrivalColumns,
   dungeonGateFootprint,
   dungeonGateLayout,
+  dungeonGateRiftMiddle,
   type IDungeonGatePlan,
 } from "@/Dungeons/dungeon-gate";
 import { surfaceAt, surfaceTerrainsNear } from "../../surface-terrain";
 
-/** How near a player (or another rift) a new rift may open, at the closest. */
+/**
+ * How near a player a new rift may open, at the closest (to the rift's
+ * middle), and how near another rift's anchor its anchor may be.
+ */
 const DUNGEON_PORTAL_CLEARANCE = 6 as const satisfies number;
-/** How many cells above the ground the steps in and out must be empty. */
-const DUNGEON_PORTAL_HEADROOM = 2 as const satisfies number;
+/**
+ * How many cells above the ground the steps in and out must be empty: as
+ * many as the rift is tall, so whoever fits through it fits up to it.
+ */
+const DUNGEON_PORTAL_HEADROOM = DUNGEON_GATE_RIFT_HEIGHT;
 
 const HEIGHT_EPSILON = 1e-6;
 
@@ -80,7 +89,7 @@ function isClearOfEverything(
     }
   }
   const y: number = plan.anchor[1];
-  for (const [x, z] of [...dungeonGateApproaches(plan), dungeonGateArrivalColumn(plan)]) {
+  for (const [x, z] of [...dungeonGateApproaches(plan), ...dungeonGateArrivalColumns(plan)]) {
     for (let up = 0; up < DUNGEON_PORTAL_HEADROOM; up++) {
       const cell: BlockCellPosition = [x, y + up, z];
       if (getWorldBlock(state.blocks, cell)) {
@@ -88,8 +97,7 @@ function isClearOfEverything(
       }
     }
   }
-  const ax: number = blockCellCenter(plan.anchor[0]);
-  const az: number = blockCellCenter(plan.anchor[2]);
+  const [ax, az] = dungeonGateRiftMiddle(plan);
   for (const uid of livingPlayers) {
     const position = state.player_positions[uid]?.position;
     if (position && Math.hypot(position[0] - ax, position[2] - az) < player_clearance) {
@@ -125,7 +133,7 @@ export function planDungeonPortalAt(
   const level: number | null = levelDryGround(state, chunk_size, [
     ...dungeonGateFootprint(flat),
     ...dungeonGateApproaches(flat),
-    dungeonGateArrivalColumn(flat),
+    ...dungeonGateArrivalColumns(flat),
   ]);
   if (level === null) {
     return null;
@@ -134,8 +142,11 @@ export function planDungeonPortalAt(
   return isClearOfEverything(state, livingPlayers, plan, player_clearance) ? plan : null;
 }
 
-/** How close to the player an admin's rift may open (just not on top of them). */
-const ADMIN_DUNGEON_PORTAL_CLEARANCE = 2 as const satisfies number;
+/**
+ * How close to the player the middle of an admin's rift may open: just not
+ * on top of them — the arch reaches two blocks either side of it.
+ */
+const ADMIN_DUNGEON_PORTAL_CLEARANCE = 3 as const satisfies number;
 /** The rings of distances an admin's rift is tried at, nearest first. */
 const ADMIN_DUNGEON_PORTAL_DISTANCES = [4, 5, 6, 7, 8, 10, 12] as const;
 const ADMIN_DUNGEON_PORTAL_ANGLE_STEPS = 16 as const satisfies number;

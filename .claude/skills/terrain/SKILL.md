@@ -302,8 +302,14 @@ change inside the streaming commit. `map-view.ts` is the viewport math (where th
 raster and world points land on a player-centred canvas, `fitWorldSpan` for
 the full-screen fit, the camera-yaw marker rotation), and
 `OverheadTerrainCanvas.tsx` blits the raster to a canvas, redrawing at most
-once per animation frame as the player moves or turns. A new terrain type
-needs nothing here beyond its `terrain-colors.ts` swatch.
+once per animation frame as the player moves or turns or the blocks change.
+On top it marks every open dungeon rift among the loaded blocks
+(`map-dungeon-rifts.ts`, pure: one marker per rift, its `DUNGEON_PORTAL`
+cells grouped by destination; `draw-map-dungeon-rifts.ts` caches the list
+per block-map snapshot under the `map.rifts` span and draws a crimson rift
+in a rift-stone rim, a rift beyond the canvas pinned fainter to its rim by
+`pinnedMapPixel` — see `dungeons`). A new terrain type needs nothing here
+beyond its `terrain-colors.ts` swatch.
 
 ## Textures (`apps/lorahworld-client/src/game/world/textures/`)
 

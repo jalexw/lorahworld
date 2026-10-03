@@ -1,8 +1,8 @@
 import { BufferAttribute, BufferGeometry } from "three";
 import { torsoRingAt, type TorsoRing } from "./torso-profile";
 
-/** How square the torso's cross sections are (2 = an ellipse). */
-const CROSS_SECTION_EXPONENT: number = 2.5;
+/** How square the torso's cross sections are (2 = an ellipse): nearly round, for a soft, rounded body. */
+const CROSS_SECTION_EXPONENT: number = 2.15;
 const AROUND: number = 28;
 
 /** `sign(value) * |value| ^ power`. */

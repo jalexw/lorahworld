@@ -43,15 +43,19 @@ export interface ChinStyleDefinition {
   readonly carve: readonly ChinPrimitive[];
 }
 
+// Every chin is soft: the jaw stays wide and full down to a low, rounded
+// bottom, so the face reads as round and chubby-cheeked (the cute look),
+// and the styles differ in how the bottom of that round face is finished.
+
 const roundChin: ChinStyleDefinition = {
   id: "round",
   label: "Round",
-  description: "A soft, rounded chin.",
-  jawTaper: 0.34,
-  jawCurve: 1.4,
-  chinY: -0.56,
+  description: "A soft, round little chin under full cheeks.",
+  jawTaper: 0.14,
+  jawCurve: 2.4,
+  chinY: -0.5,
   add: [
-    { kind: "ellipsoid", center: [0, -0.46, 0.4], radii: [0.17, 0.11, 0.13], blend: 0.1 },
+    { kind: "ellipsoid", center: [0, -0.4, 0.42], radii: [0.2, 0.12, 0.13], blend: 0.14 },
   ],
   carve: [],
 };
@@ -59,12 +63,12 @@ const roundChin: ChinStyleDefinition = {
 const pointedChin: ChinStyleDefinition = {
   id: "pointed",
   label: "Pointed",
-  description: "A narrow jaw tapering to a point.",
-  jawTaper: 0.46,
-  jawCurve: 1,
-  chinY: -0.6,
+  description: "A heart-shaped face tapering to a soft point.",
+  jawTaper: 0.34,
+  jawCurve: 1.4,
+  chinY: -0.55,
   add: [
-    { kind: "ellipsoid", center: [0, -0.5, 0.38], radii: [0.09, 0.12, 0.12], blend: 0.12 },
+    { kind: "ellipsoid", center: [0, -0.46, 0.4], radii: [0.11, 0.11, 0.12], blend: 0.14 },
   ],
   carve: [],
 };
@@ -72,17 +76,17 @@ const pointedChin: ChinStyleDefinition = {
 const squareChin: ChinStyleDefinition = {
   id: "square",
   label: "Square",
-  description: "A broad jaw with a flat, squared-off chin.",
-  jawTaper: 0.12,
-  jawCurve: 2.6,
-  chinY: -0.55,
+  description: "A broad, soft jaw with a wide, flat little chin.",
+  jawTaper: 0.04,
+  jawCurve: 3,
+  chinY: -0.5,
   add: [
     {
       kind: "box",
-      center: [0, -0.45, 0.33],
-      halfSize: [0.25, 0.1, 0.15],
-      rounding: 0.08,
-      blend: 0.1,
+      center: [0, -0.4, 0.36],
+      halfSize: [0.24, 0.09, 0.14],
+      rounding: 0.1,
+      blend: 0.14,
     },
   ],
   carve: [],
@@ -91,27 +95,27 @@ const squareChin: ChinStyleDefinition = {
 const cleftChin: ChinStyleDefinition = {
   id: "cleft",
   label: "Cleft",
-  description: "A firm chin with a dimple down its middle.",
-  jawTaper: 0.24,
-  jawCurve: 1.8,
-  chinY: -0.57,
+  description: "A round chin with a little dimple down its middle.",
+  jawTaper: 0.16,
+  jawCurve: 2.2,
+  chinY: -0.51,
   add: [
-    { kind: "ellipsoid", center: [0, -0.47, 0.41], radii: [0.2, 0.12, 0.13], blend: 0.1 },
+    { kind: "ellipsoid", center: [0, -0.42, 0.42], radii: [0.21, 0.12, 0.13], blend: 0.14 },
   ],
   carve: [
-    { kind: "ellipsoid", center: [0, -0.49, 0.555], radii: [0.022, 0.07, 0.04], blend: 0.04 },
+    { kind: "ellipsoid", center: [0, -0.44, 0.565], radii: [0.02, 0.06, 0.04], blend: 0.04 },
   ],
 };
 
 const strongChin: ChinStyleDefinition = {
   id: "strong",
   label: "Strong",
-  description: "A prominent chin jutting forward.",
-  jawTaper: 0.22,
-  jawCurve: 1.8,
-  chinY: -0.6,
+  description: "A rounded chin that juts forward.",
+  jawTaper: 0.14,
+  jawCurve: 2.2,
+  chinY: -0.54,
   add: [
-    { kind: "ellipsoid", center: [0, -0.49, 0.45], radii: [0.19, 0.12, 0.14], blend: 0.1 },
+    { kind: "ellipsoid", center: [0, -0.44, 0.46], radii: [0.19, 0.12, 0.14], blend: 0.12 },
   ],
   carve: [],
 };

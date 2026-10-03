@@ -2,13 +2,11 @@ import type { RigProportions } from "./RigProportions";
 import { DEFAULT_RIG_STYLE_ID, migrateRigStyleId, type RigStyleId } from "./RigStyleId";
 import { CLASSIC_RIG } from "./styles/classic";
 import { PETITE_RIG } from "./styles/petite";
-import { CHIBI_RIG } from "./styles/chibi";
 
 /** Every rig style, keyed by id; an id without proportions is a type error. */
 export const RIG_STYLES: Record<RigStyleId, RigProportions> = {
   classic: CLASSIC_RIG,
   petite: PETITE_RIG,
-  chibi: CHIBI_RIG,
 };
 
 export function getRigProportions(rig_style_id: RigStyleId): RigProportions {

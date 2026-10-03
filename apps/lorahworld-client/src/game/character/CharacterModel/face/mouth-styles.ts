@@ -24,7 +24,7 @@ const lipsMouth: MouthStyleDefinition = {
   id: "lips",
   label: "Lips",
   description: "A closed mouth; the smile bends its corners.",
-  build: (smile) => closedLips(0.22, smileLift(smile)),
+  build: (smile) => closedLips(0.15, smileLift(smile, 0.04)),
 };
 
 const grinMouth: MouthStyleDefinition = {
@@ -32,8 +32,8 @@ const grinMouth: MouthStyleDefinition = {
   label: "Grin",
   description: "An open smile showing the top teeth.",
   build: (smile) => {
-    const top = smileLift(smile, 0.05);
-    return openMouth(0.24, top, grinBottom(top, 0.06 + 0.025 * Math.max(0, smile)), true);
+    const top = smileLift(smile, 0.042);
+    return openMouth(0.17, top, grinBottom(top, 0.055 + 0.02 * Math.max(0, smile)), true);
   },
 };
 
@@ -47,7 +47,7 @@ const openMouthStyle: MouthStyleDefinition = {
       0.03 * Math.sqrt(Math.max(0, Math.sin(Math.PI * t))) + lift * Math.abs(2 * t - 1);
     const bottom = (t: number): number =>
       -0.035 * Math.sqrt(Math.max(0, Math.sin(Math.PI * t))) + lift * Math.abs(2 * t - 1);
-    return openMouth(0.1, top, bottom, false);
+    return openMouth(0.085, top, bottom, false);
   },
 };
 
@@ -58,7 +58,7 @@ const smirkMouth: MouthStyleDefinition = {
   build: (smile) => {
     const raise: number = 0.025 + 0.035 * Math.max(0, smile);
     const droop: number = 0.012 * Math.min(0, smile);
-    return closedLips(0.2, (t: number): number => raise * t * t + droop * (1 - t) * (1 - t) - 0.008);
+    return closedLips(0.15, (t: number): number => raise * t * t + droop * (1 - t) * (1 - t) - 0.008);
   },
 };
 
@@ -73,7 +73,7 @@ const catMouth: MouthStyleDefinition = {
     for (let index = 0; index < samples; index++) {
       const t: number = index / (samples - 1);
       const u: number = 2 * t - 1;
-      points.push([u * 0.08, -0.022 * Math.abs(Math.sin(Math.PI * u)) + corners * u * u, 0.004]);
+      points.push([u * 0.066, -0.02 * Math.abs(Math.sin(Math.PI * u)) + corners * u * u, 0.004]);
     }
     return [{ color: "mouthLine", geometry: tube(points, () => 0.008, 0.6) }];
   },
@@ -84,12 +84,12 @@ const cheekyMouth: MouthStyleDefinition = {
   label: "Cheeky",
   description: "An open grin with the tongue poking out.",
   build: (smile) => {
-    const top = smileLift(smile, 0.05);
-    const bottom = grinBottom(top, 0.06 + 0.02 * Math.max(0, smile));
-    const tongue = new SphereGeometry(0.042, 12, 8)
+    const top = smileLift(smile, 0.042);
+    const bottom = grinBottom(top, 0.055 + 0.018 * Math.max(0, smile));
+    const tongue = new SphereGeometry(0.034, 12, 8)
       .scale(1, 0.8, 0.55)
-      .translate(0.012, bottom(0.55) + 0.006, 0.008);
-    return [...openMouth(0.22, top, bottom, true), { color: "tongue", geometry: tongue }];
+      .translate(0.01, bottom(0.55) + 0.006, 0.008);
+    return [...openMouth(0.16, top, bottom, true), { color: "tongue", geometry: tongue }];
   },
 };
 

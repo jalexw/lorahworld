@@ -15,6 +15,8 @@ export {
   isNoseStyle,
   isChinStyle,
   CHEEKBONES_RANGE,
+  BLUSH_RANGE,
+  FRECKLES_RANGE,
   EYE_SPACING_RANGE,
   SMILE_RANGE,
   NOSE_SIZE_RANGE,
@@ -63,7 +65,6 @@ export {
   resolveRigProportions,
   CLASSIC_RIG,
   PETITE_RIG,
-  CHIBI_RIG,
 } from "./rig";
 export type { RigStyleId, RigProportions, ILimbSegmentRadii, TRigStyledAppearance } from "./rig";
 

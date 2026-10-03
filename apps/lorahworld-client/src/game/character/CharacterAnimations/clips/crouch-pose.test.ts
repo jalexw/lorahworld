@@ -61,8 +61,8 @@ describe("crouch poses", () => {
               for (const side of ["Left", "Right"] as const) {
                 // The bent legs give the hips back exactly what the position
                 // tracks take off, so the character squats instead of sinking
-                // into the terrain or hovering above it — on stubby chibi
-                // legs as much as on the classic rig's
+                // into the terrain or hovering above it — on the petite
+                // build's shorter legs as much as on the classic rig's
                 expect(ankleHeight(shape, keyframe, side)).toBeCloseTo(
                   shape.ankleLeft.y,
                   2,
@@ -83,8 +83,8 @@ describe("crouch poses", () => {
           );
         }
         // A shorter-legged rig squats less far in absolute units
-        const chibi = createCrouchingClip(new PlayerModelShape({ rigStyle: "chibi" }));
-        expect(chibi.keyframes[0]!.transforms.torso!.position![1]).toBeGreaterThan(
+        const petite = createCrouchingClip(new PlayerModelShape({ rigStyle: "petite" }));
+        expect(petite.keyframes[0]!.transforms.torso!.position![1]).toBeGreaterThan(
           crouching.keyframes[0]!.transforms.torso!.position![1],
         );
       });

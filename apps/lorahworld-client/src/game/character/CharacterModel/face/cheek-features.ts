@@ -14,10 +14,13 @@ const CHEEKBONE_RADIUS: number = 0.15;
 const CHEEKBONE_BLEND: number = 0.13;
 /** The cheekbones' direction from the head's centre (right side). */
 export const CHEEKBONE_DIRECTION: Vec3 = normalize([0.6, -0.02, 0.8]);
-/** The full lower cheeks of a soft face, and the hollows under high cheekbones. */
-const CHEEK_RADIUS: number = 0.17;
-const CHEEK_DIRECTION: Vec3 = normalize([0.52, -0.38, 0.76]);
-const CHEEK_BLEND: number = 0.12;
+/**
+ * The full lower cheeks of a soft face — round and chubby, the heart of a
+ * cute face — and the hollows under high cheekbones.
+ */
+const CHEEK_RADIUS: number = 0.21;
+export const CHEEK_DIRECTION: Vec3 = normalize([0.56, -0.4, 0.72]);
+const CHEEK_BLEND: number = 0.16;
 
 function normalize(vector: Vec3): Vec3 {
   const length: number = Math.hypot(vector[0], vector[1], vector[2]);
@@ -62,7 +65,7 @@ export function createCheekFeatures(skull: DistanceField, cheekbonesSetting: num
     skull,
     CHEEK_DIRECTION,
     CHEEK_RADIUS,
-    -CHEEK_RADIUS + lerp(0.035, -0.06, cheekbones),
+    -CHEEK_RADIUS + lerp(0.06, -0.06, cheekbones),
   );
   // Out of reach of the blend when the cheekbones are soft; dipping into
   // the cheek as they sharpen

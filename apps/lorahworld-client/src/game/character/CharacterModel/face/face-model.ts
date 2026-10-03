@@ -1,6 +1,8 @@
 import type { BufferGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createBlushGeometry } from "./blush-geometry";
 import { conformToFace } from "./conform-to-face";
+import { createFreckleGeometry } from "./freckle-geometry";
 import { BROW_LIFT, createFaceLayout, MOUTH_Y, type FaceLayout, type FaceLayoutInput } from "./face-layout";
 import { fieldNormal } from "./head-surface";
 import { createHeadGeometry } from "./head-geometry";
@@ -10,8 +12,8 @@ import { createTaperedTubeGeometry } from "./tube-geometry";
 
 /**
  * Everything drawn for one face, in head space: the sculpted head (nose
- * and chin included), both brows as one geometry and the mouth's parts
- * wrapped onto the face — plus the layout the eyes and glasses are hung
+ * and chin included), both brows as one geometry, the mouth's parts and
+ * the cheeks' blush and freckles wrapped onto the face — plus the layout the eyes and glasses are hung
  * from. Built once per distinct face (see `useFaceModel`).
  */
 export interface FaceModel {
@@ -19,11 +21,15 @@ export interface FaceModel {
   readonly headGeometry: BufferGeometry;
   readonly browGeometry: BufferGeometry;
   readonly mouthParts: readonly MouthPart[];
+  /** Both cheeks' blush (drawn as strongly as the appearance's `blush`). */
+  readonly blushGeometry: BufferGeometry;
+  /** Both cheeks' freckles (drawn as strongly as the appearance's `freckles`). */
+  readonly frecklesGeometry: BufferGeometry;
 }
 
 /** The brow's thickness from its inner end (t = 0) to its tail. */
 function browRadius(t: number): number {
-  return 0.026 - 0.012 * t * t;
+  return 0.018 - 0.008 * t * t;
 }
 
 const BROW_FLATTEN: number = 0.5;
@@ -68,12 +74,16 @@ export function createFaceModel(input: FaceLayoutInput): FaceModel {
     headGeometry: createHeadGeometry(layout.head.field),
     browGeometry: createBrowGeometry(layout),
     mouthParts,
+    blushGeometry: createBlushGeometry(layout),
+    frecklesGeometry: createFreckleGeometry(layout),
   };
 }
 
 export function disposeFaceModel(model: FaceModel): void {
   model.headGeometry.dispose();
   model.browGeometry.dispose();
+  model.blushGeometry.dispose();
+  model.frecklesGeometry.dispose();
   for (const part of model.mouthParts) {
     part.geometry.dispose();
   }

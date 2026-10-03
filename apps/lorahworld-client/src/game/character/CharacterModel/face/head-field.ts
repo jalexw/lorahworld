@@ -44,19 +44,22 @@ export interface HeadField {
  */
 export const HEAD_FEATURES_TOP_Y: number = 0.42;
 
-/** The jaw starts narrowing below this height (just under the cheekbones). */
-const JAW_TAPER_START_Y: number = 0.02;
+/**
+ * The jaw starts narrowing below this height — low, under the full cheeks,
+ * so the face stays round and wide down to the chin.
+ */
+const JAW_TAPER_START_Y: number = -0.12;
 /** Depth of the chin's lowest point, where the jaw line under it starts. */
 const CHIN_Z: number = 0.38;
 /** How steeply the jaw line under the chin rises toward the neck. */
 const JAW_LINE_SLOPE: number = 0.34;
 const JAW_LINE_NORMAL_LENGTH: number = Math.hypot(1, JAW_LINE_SLOPE);
-/** How rounded the corner where the face meets the jaw line is. */
-const JAW_LINE_BLEND: number = 0.14;
+/** How rounded the corner where the face meets the jaw line is (soft and round). */
+const JAW_LINE_BLEND: number = 0.22;
 
 /** The slight forward swell of the mouth over the teeth. */
 const MUZZLE_RADII: Vec3 = [0.22, 0.12, 0.14];
-const MUZZLE_Y: number = -0.3;
+const MUZZLE_Y: number = -0.29;
 const MUZZLE_BULGE: number = 0.025;
 const MUZZLE_BLEND: number = 0.12;
 

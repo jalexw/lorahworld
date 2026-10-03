@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import {
   BODY_SCALE_RANGE,
   CHARACTER_HEIGHT_RANGE,
+  BLUSH_SLIDER,
   CHEEKBONES_SLIDER,
   CHIN_STYLE_OPTIONS,
+  FRECKLES_SLIDER,
   EYE_SPACING_SLIDER,
   MOUTH_STYLE_OPTIONS,
   NOSE_SIZE_SLIDER,
@@ -72,6 +75,8 @@ describe("character appearance presets", () => {
       expect(appearance.noseStyle).toBeDefined();
       expect(appearance.noseSize).toBeDefined();
       expect(appearance.chinStyle).toBeDefined();
+      expect(appearance.blush).toBeDefined();
+      expect(appearance.freckles).toBeDefined();
     },
   );
 
@@ -104,6 +109,8 @@ describe("character appearance presets", () => {
         [appearance.eyeSpacing!, EYE_SPACING_SLIDER],
         [appearance.smile!, SMILE_SLIDER],
         [appearance.noseSize!, NOSE_SIZE_SLIDER],
+        [appearance.blush!, BLUSH_SLIDER],
+        [appearance.freckles!, FRECKLES_SLIDER],
       ] as const) {
         expect(value).toBeGreaterThanOrEqual(slider.min);
         expect(value).toBeLessThanOrEqual(slider.max);
@@ -111,14 +118,25 @@ describe("character appearance presets", () => {
     },
   );
 
-  test("Alex is a brown-eyed boy with a comb over and Lorah a petite, blue-eyed girl with long hair", () => {
-    const [alex, lorah] = CHARACTER_APPEARANCE_PRESETS;
+  test("Alex is a brown-eyed boy with a comb over", () => {
+    const [alex] = CHARACTER_APPEARANCE_PRESETS;
     expect(alex?.appearance.bodyType).toBe("male");
     expect(alex?.appearance.hairStyle).toBe("combover");
     expect(alex?.appearance.eyeColor).toBe("#6b4423");
-    expect(lorah?.appearance.bodyType).toBe("female");
-    expect(lorah?.appearance.rigStyle).toBe("petite");
-    expect(lorah?.appearance.hairStyle).toBe("long");
-    expect(lorah?.appearance.eyeColor).toBe("#3b82f6");
+  });
+
+  test("Lorah is a petite blue-eyed girl with lashes, freckles, rosy cheeks and long side-swept blonde hair", () => {
+    const lorah = CHARACTER_APPEARANCE_PRESETS[1]?.appearance;
+    expect(lorah?.bodyType).toBe("female");
+    expect(lorah?.rigStyle).toBe("petite");
+    expect(lorah?.hairStyle).toBe("long_swept");
+    expect(lorah?.eyeType).toBe("lashes");
+    expect(lorah?.eyeColor).toBe("#3b82f6");
+    expect(lorah?.freckles).toBeGreaterThan(0.5);
+    expect(lorah?.blush).toBe(1);
+  });
+
+  test("Lorah is the default look every new character starts from", () => {
+    expect(CHARACTER_APPEARANCE_PRESETS[1]?.appearance).toEqual(DefaultCharacterAppearance);
   });
 });

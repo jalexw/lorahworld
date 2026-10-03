@@ -7,9 +7,9 @@ describe("PlayerModelShape", () => {
     const male = new PlayerModelShape({ bodyType: "male" });
 
     expect(defaulted.shoulderLeft.x).toBe(male.shoulderLeft.x);
-    expect(defaulted.head.y).toBeCloseTo(2.27);
-    expect(defaulted.torsoTop.y).toBeCloseTo(1.77);
-    expect(defaulted.hipLeft.y).toBeCloseTo(0.92);
+    expect(defaulted.head.y).toBeCloseTo(2.168);
+    expect(defaulted.torsoTop.y).toBeCloseTo(1.664);
+    expect(defaulted.hipLeft.y).toBeCloseTo(0.82);
   });
 
   test("the female build narrows the shoulders without touching their height", () => {

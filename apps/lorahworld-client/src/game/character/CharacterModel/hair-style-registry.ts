@@ -30,6 +30,7 @@ export { dreadlocks } from "./hair-styles/dreads";
 export { mohawk } from "./hair-styles/mohawk";
 export { bobHair } from "./hair-styles/bob";
 export { longHair } from "./hair-styles/long";
+export { longSweptHair } from "./hair-styles/long-swept";
 export { ponytail } from "./hair-styles/ponytail";
 export { pigtails } from "./hair-styles/pigtails";
 export { bun } from "./hair-styles/bun";

@@ -12,6 +12,7 @@ export const validEyeTypes = [
   "cat",
   "square",
   "sleepy",
+  "lashes",
 ] as const satisfies readonly string[];
 
 export type EyeType = typeof validEyeTypes[number];

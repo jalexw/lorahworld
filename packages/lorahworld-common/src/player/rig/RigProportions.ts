@@ -54,12 +54,19 @@ export interface RigProportions {
     /**
      * Uniform scale on the whole head space (the head sphere, eyes, hair,
      * hats) on top of the appearance's own `headScale`. The classic rig is
-     * 1; a chibi build is drawn with a big head this way, so hair and eye
+     * near 1; a cute build is drawn with a bigger head this way, so hair and eye
      * styles authored for the classic head keep fitting.
      */
     readonly scale: number;
     /** Radius of the unscaled head sphere (head space, see the client's `Head`). */
     readonly radius: number;
+    /**
+     * How deep the head is drawn front to back, as a share of its width
+     * and height: the whole head space (the head, face, hair and hats) is
+     * squashed by it, so a round head does not run long from the face to
+     * the back of the skull.
+     */
+    readonly depth: number;
     /** Height of the eye sockets above the head centre (head space). */
     readonly eyeHeightAboveCenter: number;
   };
@@ -73,9 +80,10 @@ export interface RigProportions {
     /**
      * The torso's silhouette per body type: half-widths of its cross
      * sections at the hips, the waist and the chest, how deep it is front
-     * to back as a share of its width, and how far a bust stands forward
-     * (0 for none). The client lofts a smooth body through them (see
-     * `Torso`), with the shoulders sloping down from the neck.
+     * to back as a share of its width, how far a bust stands forward (0 for
+     * none), and the shape of the shoulders and seat. The client lofts a
+     * smooth body through them (see `Torso`), with the shoulders sloping
+     * down from the neck.
      */
     readonly profile: Record<
       BodyType,
@@ -85,6 +93,30 @@ export interface RigProportions {
         readonly chest: number;
         readonly depth: number;
         readonly bust: number;
+        /**
+         * The torso's half-width at the shoulder line as a share of the
+         * shoulder joints' spread (at least the chest's): a broad, square
+         * build reaches right out to the shoulder joints.
+         */
+        readonly shoulderWidth: number;
+        /**
+         * How much of the shoulder line's width the torso keeps as it rises
+         * toward the neck: high for square shoulders, low for sloping ones.
+         */
+        readonly shoulderSquareness: number;
+        /** How far the seat stands out behind, as a share of the thighs' radius. */
+        readonly seat: number;
+        /**
+         * Where the trousers' waistband sits, as a share of the torso's
+         * length above the hip joints: low makes a long shirt over short
+         * hips, high a short shirt over tall ones.
+         */
+        readonly waistband: number;
+        /**
+         * How far below the hip joints the crotch sits, as a share of the
+         * thighs' radius: shallow makes long legs under short hips.
+         */
+        readonly crotch: number;
       }
     >;
   };
@@ -93,6 +125,12 @@ export interface RigProportions {
     /** The deltoid ball at the shoulder, per body type. */
     readonly shoulderSphereRadius: Record<BodyType, number>;
     readonly upperArm: Record<BodyType, ILimbSegmentRadii>;
+    /**
+     * How far the deltoid swells the top of the upper arm, just below the
+     * shoulder, per body type — what gives a masculine build a defined
+     * shoulder rather than a smooth slope into the arm.
+     */
+    readonly deltoid: Record<BodyType, number>;
     readonly forearm: ILimbSegmentRadii;
     readonly elbowSphereRadius: number;
     readonly handSphereRadius: number;

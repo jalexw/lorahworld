@@ -43,6 +43,9 @@ export interface IScheduleNextTick {
   // Times every tick when set; it also takes over reporting ticks that run
   // over budget (with what they spent their time on).
   profiler?: IGameLoopProfiler;
+  // Spare tick time to spend preloading chunks (see preload-chunks.ts);
+  // unset = none.
+  chunk_preload_budget_ms?: number;
 }
 
 export function scheduleNextTick(opts: IScheduleNextTick): void {
@@ -91,7 +94,8 @@ export function scheduleNextTick(opts: IScheduleNextTick): void {
       debug,
       state,
       hooks,
-      logger
+      logger,
+      chunk_preload_budget_ms: opts.chunk_preload_budget_ms,
     });
     const tickResult = profiler ? profiler.measure("tick", runTick) : runTick();
     profiler?.endTick(tickResult.state);

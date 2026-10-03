@@ -26,6 +26,7 @@ import { measurePerfSpan } from "@lorahworld/common/Perf";
 import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
+import { PRELOAD_TICK_DEADLINE_MS, preloadChunksAroundPlayers } from "./preload-chunks";
 import gatherFreshlySpawnedPlayers from "./gather-freshly-spawned-players";
 import gatherPlayersWhoChangedChunks, {
   mapPlayerChunkIds,
@@ -41,6 +42,7 @@ function gameTick({
   ...opts
 }: IGameTickRunOptions): IGameTickOutput {
   const startTickRealWorldTime: number = Date.now();
+  const tickStartedAt: number = performance.now();
   const server_tick: number = opts.state.server_tick;
 
   /** Initialize/load state to be modified by this game tick */
@@ -201,6 +203,26 @@ function gameTick({
     dungeonLog,
     terrain_generator: opts.terrain_generator,
   }));
+
+  // With time to spare, generate the chunks players are about to walk into
+  // (a tick that already ran long leaves it for a quieter one)
+  const preloadBudget: number = Math.min(
+    opts.chunk_preload_budget_ms ?? 0,
+    PRELOAD_TICK_DEADLINE_MS - (performance.now() - tickStartedAt),
+  );
+  if (preloadBudget > 0) {
+    measurePerfSpan("terrain.preload", () =>
+      preloadChunksAroundPlayers({
+        state: nextState,
+        config: server_config,
+        world_id,
+        terrain_generator: opts.terrain_generator,
+        onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
+        budget_ms: preloadBudget,
+        now: (): number => performance.now(),
+      }),
+    );
+  }
 
   if (
     adminPlayerCommandResults.length > 0 &&

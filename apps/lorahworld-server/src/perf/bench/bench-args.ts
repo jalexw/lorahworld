@@ -2,6 +2,8 @@
 //
 // The walk benchmark's command line: `--name=value` flags, all optional.
 
+import { DEFAULT_CHUNK_PRELOAD_BUDGET_MS } from "@/game-loop/preload-chunks";
+
 export interface IWalkBenchmarkArgs {
   /** World id (seeds the terrain). */
   world_id: string;
@@ -13,6 +15,8 @@ export interface IWalkBenchmarkArgs {
   speed: number;
   /** Players, each walking a straight line out from spawn on its own heading. */
   players: number;
+  /** Spare tick time spent preloading chunks (the game loop's default; 0 = off). */
+  preload_ms: number;
   /** Write the full JSON report here too. */
   json_path: string | null;
 }
@@ -23,6 +27,7 @@ export const DEFAULT_WALK_BENCHMARK_ARGS: IWalkBenchmarkArgs = {
   seconds: 60,
   speed: 10.4,
   players: 1,
+  preload_ms: DEFAULT_CHUNK_PRELOAD_BUDGET_MS,
   json_path: null,
 };
 
@@ -57,6 +62,9 @@ export function parseWalkBenchmarkArgs(argv: readonly string[]): IWalkBenchmarkA
         break;
       case "players":
         args.players = Math.max(1, Math.floor(positiveNumber(name, raw)));
+        break;
+      case "preload":
+        args.preload_ms = positiveNumber(name, raw, true);
         break;
       case "json":
         args.json_path = raw;

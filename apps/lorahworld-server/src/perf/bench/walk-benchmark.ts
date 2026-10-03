@@ -10,7 +10,7 @@
 // would spend encoding each one.
 //
 //   bun run perf:walk -- --explored=30 --seconds=60 --players=1 --speed=10.4
-//   bun run perf:walk -- --explored=0 --json=report.json
+//   bun run perf:walk -- --explored=0 --preload=0 --json=report.json
 
 import gameTick from "@/game-loop/game-tick";
 import ServerConfigLoader from "@/utils/config";
@@ -47,6 +47,7 @@ function runTick(inputs: readonly TGameTickInput[]): void {
     terrain_generator: BENCH_TERRAIN_GENERATOR,
     broadcaster: bench.broadcaster,
     logger: silent,
+    chunk_preload_budget_ms: walking ? args.preload_ms : 0,
     hooks: {
       // Step each player along their heading inside the tick (after the
       // tick noted which chunk they stood in), like walking — minus getting
@@ -112,7 +113,7 @@ const kb = (bytes: number): string => `${(bytes / 1024).toFixed(0)} KB`;
 const sizes = summarizeDurations(payloadBytes);
 const encodes = summarizeDurations(encodeMs);
 console.log(
-  `walk benchmark: ${args.players} player(s) at ${args.speed} m/s for ${args.seconds}s of game time, ` +
+  `walk benchmark: ${args.players} player(s) at ${args.speed} m/s for ${args.seconds}s of game time, preloading ${args.preload_ms} ms/tick, ` +
     `world pre-explored to radius ${args.explored_radius} (${(2 * args.explored_radius + 1) ** 2} chunks, generated in ${preExploreMs.toFixed(0)} ms)`,
 );
 for (const line of formatWorldPerfReport(report!, { maxSpans: 14, maxHeavyTicks: 5 })) {

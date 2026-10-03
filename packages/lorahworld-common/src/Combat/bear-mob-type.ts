@@ -56,7 +56,9 @@ export const BEAR_MOB_TYPES = {
     // `BearModel` is drawn to match)
     hit_radius: 0.85,
     hitbox_center_height: 0.85,
-    // Against the deer (2) and the rabbits (3): about one daytime roll in six
+    // Against the deer (2) and the rabbits (3): about one daytime roll in
+    // six — fewer where a biome's own animals (sheep, goats, penguins,
+    // camels, turkeys) join the roll on their ground
     spawn_weight: 1,
     max_per_world: BEAR_MAX_PER_WORLD,
     spawns_in: "daylight",

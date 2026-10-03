@@ -416,6 +416,11 @@ describe("mob wiki stats", () => {
     expect(mobSpawnShare(getMobTypeDefinition("bear"))).toBeCloseTo(1 / 6);
     // The turkey on its own ground, against everything else out by day there
     expect(mobSpawnShare(getMobTypeDefinition("turkey"))).toBeCloseTo(4 / 10);
+    // ...and so each biome's own animal, on the first ground it spawns on
+    expect(mobSpawnShare(getMobTypeDefinition("sheep"))).toBeCloseTo(3 / 9);
+    expect(mobSpawnShare(getMobTypeDefinition("mountain_goat"))).toBeCloseTo(3 / 9);
+    expect(mobSpawnShare(getMobTypeDefinition("penguin"))).toBeCloseTo(3 / 9);
+    expect(mobSpawnShare(getMobTypeDefinition("camel"))).toBeCloseTo(2 / 8);
     // The evil wizard only ever guards a wizard totem
     expect(mobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
     expect(
@@ -433,6 +438,19 @@ describe("mob wiki stats", () => {
     expect(statValue(turkey, "Drops")).toContain("Meat");
     const deer = buildMobWikiStats(getMobTypeDefinition("deer"));
     expect(deer.some((stat) => stat.label === "Spawns in")).toBeFalse();
+    // Each biome's own animal lists every biome carpeted with its ground
+    const spawnsIn: [MobTypeDefinition["mob_type_id"], string][] = [
+      ["sheep", "Plains, Forest, Cherry Grove, Jungle"],
+      ["mountain_goat", "Tundra, Taiga, Mountains, Snowy Mountains"],
+      ["penguin", "Frozen Ocean, Stony Shore, Tundra, Taiga, Snowy Mountains"],
+      ["camel", "Beach, Desert, Savanna"],
+    ];
+    for (const [mob_type_id, biomes] of spawnsIn) {
+      const stats = buildMobWikiStats(getMobTypeDefinition(mob_type_id));
+      expect(statValue(stats, "Spawns in")).toBe(biomes);
+      expect(statValue(stats, "Temperament")).toBe("Passive");
+      expect(statValue(stats, "Drops")).toContain("Meat");
+    }
   });
 
   test("animals document how they run instead of how they fight, and what they drop", () => {

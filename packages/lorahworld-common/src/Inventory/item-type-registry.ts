@@ -407,7 +407,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     item_type_id: "meat",
     display_name: "Meat",
     description:
-      "A cut of wild game, hunted from the deer, rabbits and turkeys that graze by day — or, for the brave, a bear. Eat it to mend your wounds — more than berries do, and more slowly.",
+      "A cut of wild game, hunted from the animals that graze by day — deer, rabbits, turkeys, sheep, mountain goats, penguins and camels — or, for the brave, a bear. Eat it to mend your wounds — more than berries do, and more slowly.",
     icon_path: "/items/meat.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: {

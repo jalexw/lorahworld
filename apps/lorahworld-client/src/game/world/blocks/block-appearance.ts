@@ -45,6 +45,7 @@ import {
   DUNGEON_PORTAL_EMISSIVE_INTENSITY,
   DUNGEON_GATE_EMISSIVE_INTENSITY,
   FORGE_WALL_EMISSIVE_INTENSITY,
+  CASTLE_WALL_EMISSIVE_INTENSITY,
   WIZARD_TOTEM_EMISSIVE_INTENSITY,
 } from "./block-colors";
 import {
@@ -62,6 +63,7 @@ import {
   createFarmBlockMaterial,
   createTilledSoilGeometry,
 } from "./farm-block-appearance";
+import { createCastleBlockMaterial, createCastleShapeGeometry } from "./castle-block-appearance";
 
 /**
  * What a block draws with: one material, or — for cubes whose faces differ
@@ -319,6 +321,12 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "crop":
         geometry = createCropGeometry();
         break;
+      // The castle's furniture lives in castle-block-appearance.ts
+      case "carpet":
+      case "banner":
+      case "throne":
+        geometry = createCastleShapeGeometry(shape)!;
+        break;
     }
     geometries[shape] = geometry;
   }
@@ -327,10 +335,11 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
 
 /**
  * Whether instances of a shape throw shadows: cut-out sprites (plants,
- * crops) would throw square ones, and tilled soil lies flat on the ground.
+ * crops) would throw square ones, and tilled soil and carpet lie flat on
+ * the ground.
  */
 export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
-  return shape !== "cross" && shape !== "crop" && shape !== "tilled_soil";
+  return shape !== "cross" && shape !== "crop" && shape !== "tilled_soil" && shape !== "carpet";
 }
 
 /**
@@ -345,7 +354,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * (one per geometry group, see {@link CAMPFIRE_FLAME_GROUP}). Ice is a
  * little translucent and glossy, and a wizard totem's runes glow. The
  * farming blocks (tilled soil, crops, the bee hive, whose variant is its
- * growth stage) come from farm-block-appearance.ts.
+ * growth stage) come from farm-block-appearance.ts, the castle's carpet,
+ * banners and throne from castle-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -356,6 +366,10 @@ export function createBlockMaterial(
     return farm;
   }
   const { shape } = getBlockTypeDefinition(block_type);
+  const castle = createCastleBlockMaterial(block_type, shape);
+  if (castle) {
+    return castle;
+  }
   if (shape === "cross") {
     return new MeshStandardMaterial({
       map: getCrossSpriteTexture(block_type, variant),
@@ -444,11 +458,12 @@ export function createBlockMaterial(
       material.emissiveMap = map;
       material.emissiveIntensity = DUNGEON_GATE_EMISSIVE_INTENSITY;
     }
-    if (block_type === "FORGE_WALL" && map) {
-      // The forge's basalt still glows along its seams
+    if ((block_type === "FORGE_WALL" || block_type === "CASTLE_WALL") && map) {
+      // The forge's basalt still glows along its seams, demonstone along its mortar
       material.emissive = new Color("#FFFFFF");
       material.emissiveMap = map;
-      material.emissiveIntensity = FORGE_WALL_EMISSIVE_INTENSITY;
+      material.emissiveIntensity =
+        block_type === "FORGE_WALL" ? FORGE_WALL_EMISSIVE_INTENSITY : CASTLE_WALL_EMISSIVE_INTENSITY;
     }
     if (block_type === "WIZARD_TOTEM" && map) {
       // The runes glow: the face texture doubles as the emissive map, so

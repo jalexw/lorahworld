@@ -21,6 +21,9 @@ import {
 } from "./SpiderModel";
 import WraithModel, { WRAITH_HEALTH_BAR_HEIGHT } from "./WraithModel";
 import StoneGolemModel, { STONE_GOLEM_HEALTH_BAR_HEIGHT } from "./StoneGolemModel";
+import HellhoundModel, { HELLHOUND_HEALTH_BAR_HEIGHT } from "./HellhoundModel";
+import DreadKnightModel, { DREAD_KNIGHT_HEALTH_BAR_HEIGHT } from "./DreadKnightModel";
+import DemonKingModel, { DEMON_KING_HEALTH_BAR_HEIGHT } from "./DemonKingModel";
 
 /** How a mob type is drawn, and how tall the thing drawn is. */
 export interface MobModelRegistryEntry {
@@ -60,6 +63,11 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
   },
   wraith: { Model: WraithModel, health_bar_height: WRAITH_HEALTH_BAR_HEIGHT },
   stone_golem: { Model: StoneGolemModel, health_bar_height: STONE_GOLEM_HEALTH_BAR_HEIGHT },
+  // The Demon King's Castle: clear of the hound's flaming mane, the
+  // knight's helm horns and the king's crown and horns
+  hellhound: { Model: HellhoundModel, health_bar_height: HELLHOUND_HEALTH_BAR_HEIGHT },
+  dread_knight: { Model: DreadKnightModel, health_bar_height: DREAD_KNIGHT_HEALTH_BAR_HEIGHT },
+  demon_king: { Model: DemonKingModel, health_bar_height: DEMON_KING_HEALTH_BAR_HEIGHT },
 };
 
 export function getMobModel(mob_type_id: MobTypeId): MobModelRegistryEntry {

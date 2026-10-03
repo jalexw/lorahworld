@@ -25,6 +25,9 @@ export const mobTypeIds = [
   "broodmother",
   "wraith",
   "stone_golem",
+  "hellhound",
+  "dread_knight",
+  "demon_king",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
@@ -79,15 +82,19 @@ export interface IMobVariantDefinition {
  * exactly like a player's cast of it), carrying the mob's `attack_damage`.
  * The mob closes to its `attack_range`, then holds off — and backs away
  * from anyone closer than `keep_distance`, so it is never a sitting duck
- * for a melee rush.
+ * for a melee rush. A mob with a `melee` reach fights hand to hand as
+ * well: anyone within it is struck by a swing (for the melee damage)
+ * instead of a projectile.
  */
 export interface IMobRangedAttack {
   /** The spell whose projectile the mob launches (must be a projectile spell). */
   readonly spell_id: SpellId;
   /** Height above the mob's feet its projectiles leave from. */
   readonly cast_height: number;
-  /** Closer than this and the mob retreats to keep its distance. */
+  /** Closer than this and the mob retreats to keep its distance (0: never). */
   readonly keep_distance: number;
+  /** Within `range` the mob swings for `damage` instead of firing. */
+  readonly melee?: { readonly range: number; readonly damage: number };
 }
 
 export interface MobTypeDefinition {

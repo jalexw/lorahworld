@@ -31,6 +31,7 @@ export const BARROW: IDungeonTypeDefinition = {
     boss: "wraith",
     braziers_per_room: [1, 2],
   },
+  objective: "slay_all",
   wall_height: 4,
   wall_block_type: "BARROW_WALL",
   floor_terrain_type: "DIRT",

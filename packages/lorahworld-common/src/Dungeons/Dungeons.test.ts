@@ -16,6 +16,12 @@ import {
   DUNGEON_WORLD_ID_PREFIX,
   OLD_CRYPT,
   CATACOMBS,
+  GOLEM_FORGE,
+  dungeonObjectiveTargets,
+  getDungeonObjectiveDefinition,
+  isDungeonObjectiveMet,
+  listDungeonObjectiveDefinitions,
+  nameDungeonTargets,
   type DungeonTile,
   type IDungeonLayout,
   type IFixedDungeonLayoutSpec,
@@ -164,6 +170,56 @@ describe("dungeon layouts", () => {
   });
 });
 
+describe("dungeon objectives", () => {
+  test("every dungeon sets one, and a dungeon that asks for its bosses always has one to slay", () => {
+    const objectives = new Set(listDungeonObjectiveDefinitions().map((objective) => objective.objective_id));
+    for (const definition of listDungeonTypeDefinitions()) {
+      expect(objectives.has(definition.objective)).toBe(true);
+    }
+    for (const { name, layout } of everyLayout()) {
+      const definition = getDungeonTypeDefinition(name.split("@")[0] as Parameters<typeof getDungeonTypeDefinition>[0]);
+      const targets = dungeonObjectiveTargets(definition.objective, layout);
+      expect({ name, targets: targets.length > 0 }).toEqual({ name, targets: true });
+    }
+  });
+
+  test("slaying every monster is met by the whole roster; slaying the bosses by the bosses alone", () => {
+    const layout = resolveDungeonLayout("golem_forge", 0);
+    const all = layout.monsters.map((monster) => monster.spawn_id);
+    const bosses = layout.monsters.filter((monster) => monster.boss).map((monster) => monster.spawn_id);
+    expect(bosses).toHaveLength(1);
+    expect(isDungeonObjectiveMet("slay_all", layout, all.slice(1))).toBe(false);
+    expect(isDungeonObjectiveMet("slay_all", layout, all)).toBe(true);
+    expect(isDungeonObjectiveMet("slay_bosses", layout, all.filter((id) => !bosses.includes(id)))).toBe(false);
+    expect(isDungeonObjectiveMet("slay_bosses", layout, bosses)).toBe(true);
+    expect(GOLEM_FORGE.objective).toBe("slay_all");
+  });
+
+  test("word their goals and their ends", () => {
+    expect(getDungeonObjectiveDefinition("slay_all").describeGoal(["slime", "imp"])).toBe(
+      "Slay the 2 monsters lurking here to open the way out.",
+    );
+    expect(getDungeonObjectiveDefinition("slay_bosses").describeGoal(["demon_king"])).toBe(
+      "Slay the Demon King to open the way out.",
+    );
+    expect(nameDungeonTargets(["stone_golem", "wraith", "stone_golem"])).toBe("the 2 Stone Golems and the Wraith");
+    expect(getDungeonObjectiveDefinition("slay_all").describeCompletion("The Old Crypt", [])).toBe(
+      "The Old Crypt is cleared! A rift back to the surface has opened.",
+    );
+  });
+
+  test("the procedural dungeons' bosses and the hand-drawn ones' boss letters are marked", () => {
+    const catacombs = resolveDungeonLayout("catacombs", 3);
+    expect(catacombs.monsters.filter((monster) => monster.boss).map((monster) => monster.mob_type_id)).toEqual([
+      "evil_wizard",
+    ]);
+    const crypt = resolveDungeonLayout("old_crypt", 0);
+    expect(crypt.monsters.filter((monster) => monster.boss).map((monster) => monster.mob_type_id)).toEqual([
+      "evil_wizard",
+    ]);
+  });
+});
+
 describe("parseDungeonMap", () => {
   const legend = { g: "goblin" } as const;
   const valid = ["#######", "#S....#", "#.....#", "#..E.g#", "#.....#", "#######"];
@@ -172,7 +228,15 @@ describe("parseDungeonMap", () => {
     const layout = parseDungeonMap({ kind: "fixed", rows: valid, monsters: legend });
     expect(layout.entry).toEqual([[1, 1]]);
     expect(layout.exit).toEqual([3, 3]);
-    expect(layout.monsters).toEqual([{ spawn_id: 0, mob_type_id: "goblin", tile: [5, 3] }]);
+    expect(layout.monsters).toEqual([{ spawn_id: 0, mob_type_id: "goblin", tile: [5, 3], boss: false }]);
+  });
+
+  test("marks the monsters on its boss letters as bosses", () => {
+    const layout = parseDungeonMap({ kind: "fixed", rows: valid, monsters: legend, bosses: ["g"] });
+    expect(layout.monsters.map((monster) => monster.boss)).toEqual([true]);
+    expect(() =>
+      parseDungeonMap({ kind: "fixed", rows: valid, monsters: legend, bosses: ["w"] }),
+    ).toThrow();
   });
 
   test("refuses broken maps", () => {

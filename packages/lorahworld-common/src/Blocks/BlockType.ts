@@ -15,7 +15,9 @@ import { DUNGEON_BLOCK_TYPE_DEFINITIONS } from "./dungeon-block-types";
  * ferns and mushrooms in `undergrowth-block-types.ts`, the autumn forests'
  * logs and pumpkins in `autumn-block-types.ts` and the farming blocks (the
  * bee hive, tilled soil, wheat) in `farm-block-types.ts`, and the dungeon
- * blocks (the walls, the rift stone and the rift) in `dungeon-block-types.ts`.
+ * blocks (the walls, the rift stone and the rift) in `dungeon-block-types.ts`
+ * — the Demon King's Castle's furnishings among them, in
+ * `castle-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -100,6 +102,14 @@ export const BLOCK_TYPES = [
   "FORGE_WALL",
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
+  // The Demon King's Castle (see dungeon-block-types.ts and
+  // castle-block-types.ts): its demonstone walls, and the drawbridge,
+  // carpet, banners and throne it is furnished with.
+  "CASTLE_WALL",
+  "DRAWBRIDGE",
+  "ROYAL_CARPET",
+  "DEMON_BANNER",
+  "DEMON_THRONE",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -132,6 +142,12 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `crop`: the same furrowed layer with a crop's stalks rising from it in
  *   a hash of sprite planes; the stalks' look follows the crop's growth
  *   stage.
+ * - `carpet`: a thin square of cloth lying flat on the cell floor.
+ * - `banner`: an iron standard with a cloth banner hanging from its
+ *   crossbar, standing on the cell floor and facing south (+z).
+ * - `throne`: a high-backed, horned throne on the cell floor, facing south
+ *   (+z) — the castle's throne room runs from its doors in the south up to
+ *   it.
  *
  * Shape is presentation: the client's block renderer picks its geometry from
  * it. Collision comes from `solid` alone, and every non-cubic shape is
@@ -147,6 +163,9 @@ export const BLOCK_SHAPES = [
   "pumpkin",
   "tilled_soil",
   "crop",
+  "carpet",
+  "banner",
+  "throne",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];

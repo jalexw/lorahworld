@@ -41,3 +41,5 @@ export type * from "./farm-block-types";
 
 export * from "./dungeon-block-types";
 export type * from "./dungeon-block-types";
+export * from "./castle-block-types";
+export type * from "./castle-block-types";

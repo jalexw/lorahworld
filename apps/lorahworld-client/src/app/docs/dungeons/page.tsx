@@ -53,7 +53,7 @@ function DungeonMap({ definition }: { definition: IDungeonTypeDefinition }): Rea
       <p className="text-xs text-muted-foreground">
         {definition.layout.kind === "fixed" ? "The map" : "One example roll"}: # wall,
         S where you arrive, E where the way out opens, c a brazier
-        {map.legend.map(({ letter, label }) => `, ${letter} ${label}`).join("")}.
+        {[...map.features, ...map.legend].map(({ letter, label }) => `, ${letter} ${label}`).join("")}.
       </p>
       <pre className="overflow-x-auto rounded bg-muted p-2 text-[9px] leading-[9px] text-muted-foreground">
         {map.rows.join("\n")}
@@ -128,10 +128,12 @@ export default function DocsDungeonsPage(): ReactElement {
           and you are back in the entry hall.
         </p>
         <p className="text-sm text-muted-foreground">
-          The way out only opens once every monster is dead: a rift rises
-          where the dungeon keeps it and carries you back to the spot in front
-          of the rift you came in by. A cleared dungeon crumbles away once the
-          last adventurer has left — and so does one whose rift has closed.
+          The way out only opens once the dungeon&apos;s objective (below) is
+          met — in most, every monster dead; in some, only the boss. Then a
+          rift rises where the dungeon keeps it and
+          carries you back to the spot in front of the rift you came in by. A
+          cleared dungeon crumbles away once the last adventurer has left —
+          and so does one whose rift has closed.
         </p>
       </DocsArticleHeader>
 

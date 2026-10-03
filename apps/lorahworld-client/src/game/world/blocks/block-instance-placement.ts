@@ -82,9 +82,14 @@ function cellHash(cell: BlockCellPosition, salt: number): number {
   );
 }
 
-/** The farming shapes, which lie square in their cell (see the header). */
+/** The farming shapes and the carpet, which lie square in their cell (see the header). */
 function isSquareFloorShape(shape: BlockShape): boolean {
-  return shape === "tilled_soil" || shape === "crop";
+  return shape === "tilled_soil" || shape === "crop" || shape === "carpet";
+}
+
+/** The furniture that always faces south, at its display scale (see the header). */
+function isSouthFacingShape(shape: BlockShape): boolean {
+  return shape === "banner" || shape === "throne";
 }
 
 /** A growing block's stage as its variant, within its stages. */
@@ -109,6 +114,14 @@ export function computeBlockInstancePlacement(
       yaw: grows ? Math.floor(cellHash(cell, 3) * 4) * (Math.PI / 2) : 0,
       scale: display_scale,
       variant: grows ? growthStageVariant(block_type, growth_stage) : 0,
+    };
+  }
+  if (isSouthFacingShape(shape)) {
+    return {
+      position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
+      yaw: 0,
+      scale: display_scale,
+      variant: 0,
     };
   }
   if (isSquareFloorShape(shape)) {

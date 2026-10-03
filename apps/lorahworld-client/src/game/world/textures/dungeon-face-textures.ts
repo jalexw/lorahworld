@@ -3,9 +3,10 @@
 // The dungeon blocks' pixel-art recipes: each dungeon's walls — the Old
 // Crypt's and the Catacombs' soot-black masonry, a barrow's mossy
 // fieldstone, a spider warren's cobwebbed rock, the Golem Forge's basalt
-// with its glowing seams — and the rune-cut rift stone of a rift's arch.
-// The same on every face. Spread into BLOCK_FACE_TEXTURE_RECIPES by
-// block-face-textures.ts.
+// with its glowing seams, the Demon King's demonstone with its crimson
+// mortar — the castle's drawbridge planks and carpet, and the rune-cut
+// rift stone of a rift's arch. The same on every face. Spread into
+// BLOCK_FACE_TEXTURE_RECIPES by block-face-textures.ts.
 
 import type { DungeonBlockType } from "@lorahworld/common/Blocks";
 import type { ISurfaceTextureRecipe } from "./pixel-textures";
@@ -63,6 +64,43 @@ export const DUNGEON_FACE_TEXTURE_RECIPES: Partial<
     flecks: [
       { chance: 0.006, color: [200, 84, 28] }, // embers
       { chance: 0.05, color: [22, 20, 22] },
+    ],
+  },
+  // Demonstone: blood-dark bricks laid in courses of crimson mortar (strata
+  // and bark lay the bricks, as the dungeon wall's do) that glow — the
+  // texture doubles as the emissive map, the bright mortar shining and the
+  // dark bricks hardly at all.
+  CASTLE_WALL: {
+    seed: 0xca57,
+    base: [58, 34, 38],
+    contrast: 0.12,
+    strata: { color: [178, 36, 30], period: 4 },
+    bark: { color: [150, 30, 26], period: 8 },
+    flecks: [
+      { chance: 0.04, color: [34, 20, 24] }, // soot
+      { chance: 0.01, color: [220, 70, 40] }, // embers in the mortar
+    ],
+  },
+  // The drawbridge: black-oak planks (bark stripes are the gaps between
+  // them) studded with iron nails.
+  DRAWBRIDGE: {
+    seed: 0xb41d,
+    base: [92, 62, 38],
+    contrast: 0.16,
+    bark: { color: [46, 30, 18], period: 4 },
+    flecks: [
+      { chance: 0.02, color: [74, 74, 80] }, // nail heads
+      { chance: 0.05, color: [72, 48, 28] }, // grain
+    ],
+  },
+  // The throne room's carpet: crimson velvet worked with gold thread.
+  ROYAL_CARPET: {
+    seed: 0xc4a9,
+    base: [150, 26, 40],
+    contrast: 0.08,
+    flecks: [
+      { chance: 0.025, color: [214, 170, 64] }, // gold thread
+      { chance: 0.04, color: [118, 18, 30] }, // the nap's shadow
     ],
   },
   // Rift stone: near-black rock cut with runes that glow a sullen red

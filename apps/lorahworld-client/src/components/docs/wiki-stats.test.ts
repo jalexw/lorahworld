@@ -466,9 +466,15 @@ describe("mob wiki stats", () => {
   test("dungeon-only mobs name the dungeons they lurk in instead of a share", () => {
     expect(listDungeonOnlyMobTypes().map((mob) => mob.mob_type_id).sort()).toEqual([
       "broodmother",
+      "demon_king",
+      "dread_knight",
+      "hellhound",
       "stone_golem",
       "wraith",
     ]);
+    expect(statValue(buildMobWikiStats(getMobTypeDefinition("demon_king")), "Lurks in")).toBe(
+      "The Demon King's Castle",
+    );
     const golem = buildMobWikiStats(getMobTypeDefinition("stone_golem"));
     expect(golem.some((stat) => stat.label === "Spawn share")).toBeFalse();
     expect(statValue(golem, "Lurks in")).toBe("The Golem Forge");
@@ -482,11 +488,13 @@ describe("mob wiki stats", () => {
     // A mob that roams the night and fills dungeons says both
     const skeleton = buildMobWikiStats(getMobTypeDefinition("skeleton"));
     expect(skeleton.some((stat) => stat.label === "Spawn share")).toBeTrue();
-    expect(statValue(skeleton, "Dungeons")).toBe("The Barrow, The Spider Warren, The Golem Forge");
+    expect(statValue(skeleton, "Dungeons")).toBe(
+      "The Barrow, The Spider Warren, The Golem Forge, The Demon King's Castle",
+    );
     // The wizard guards its totems and the crypts alike
     const wizard = buildMobWikiStats(getMobTypeDefinition("evil_wizard"));
     expect(statValue(wizard, "Spawns at")).toBe("Wizard Totem");
-    expect(statValue(wizard, "Dungeons")).toBe("The Old Crypt, The Catacombs");
+    expect(statValue(wizard, "Dungeons")).toBe("The Old Crypt, The Catacombs, The Demon King's Castle");
   });
 
   test("the bear fights like a monster but comes out by day, capped, in its coats", () => {

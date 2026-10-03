@@ -1,6 +1,6 @@
 ---
 name: dungeons
-description: Lorahworld's dungeons — the dungeon registry (the hand-drawn Old Crypt and Golem Forge, the procedural Catacombs, Barrow and Spider Warren), fixed ASCII maps and procedural room-and-corridor layouts, the dungeon terrain generators (each dungeon's floor and its own unbreakable wall block — DUNGEON_WALL, BARROW_WALL, WEBBED_WALL, FORGE_WALL — in columns, braziers), rifts to dungeons opening at random in the overworld (the per-world dungeon_portals setting, /dungeonportals, the admin /rift), the rift arch (DUNGEON_GATE + DUNGEON_PORTAL), creating the dungeon world on first entry, posting its monster roster, counting the slain, the exit rift opening once every monster is dead, returning to the overworld beside the rift, the world_dungeons table, cleaning up dungeon worlds, the dungeon HUD and the /docs/dungeons wiki page. Use when the user mentions dungeons, rifts, dungeon portals, clearing a dungeon, the crypt, catacombs, barrow, spider warren or golem forge, dungeon walls, an exit portal, or adding a new dungeon.
+description: Lorahworld's dungeons — the dungeon registry (the hand-drawn Old Crypt and Golem Forge, the procedural Catacombs, Barrow and Spider Warren, and the rolled Demon King's Castle with its moat, drawbridge, courtyards and throne room), fixed ASCII maps, procedural room-and-corridor layouts and procedural castles, dungeon objectives (slay every monster, or only the boss), layout features (walls of other heights and blocks, sunken floors like a moat, furniture blocks), the dungeon terrain generators (each dungeon's floor and its own unbreakable wall block — DUNGEON_WALL, BARROW_WALL, WEBBED_WALL, FORGE_WALL, CASTLE_WALL — in columns, braziers), rifts to dungeons opening at random in the overworld (the per-world dungeon_portals setting, /dungeonportals, the admin /rift), the rift arch (DUNGEON_GATE + DUNGEON_PORTAL), creating the dungeon world on first entry, posting its monster roster, counting the slain, the exit rift opening once the dungeon's objective is met, returning to the overworld beside the rift, the world_dungeons table, cleaning up dungeon worlds, the dungeon HUD and the /docs/dungeons wiki page. Use when the user mentions dungeons, rifts, dungeon portals, clearing a dungeon, a dungeon's objective or win condition, bosses, the crypt, catacombs, barrow, spider warren, golem forge or the Demon King's castle, castles, moats, drawbridges, throne rooms, dungeon walls, an exit portal, or adding a new dungeon.
 ---
 
 # Dungeons
@@ -8,7 +8,8 @@ description: Lorahworld's dungeons — the dungeon registry (the hand-drawn Old 
 A dungeon is a **world of its own** built on the worlds system: a
 fixed-size map of halls walled in unbreakable stone, a roster of monsters
 posted when the first adventurer arrives, and a rift back out that only
-opens once every one of them is dead. Rifts to dungeons open at random in
+opens once the dungeon's **objective** is met — every one of them dead,
+or (the Demon King's Castle) only its boss. Rifts to dungeons open at random in
 overworlds whose `dungeon_portals` setting is `enabled`; nothing about a
 dungeon exists until someone steps through its rift. Shared code:
 `packages/lorahworld-common/src/Dungeons/` (`@lorahworld/common/Dungeons`)
@@ -18,17 +19,75 @@ and `GameState/simulation/dungeon/`.
 
 | File | Role |
 | --- | --- |
-| `Dungeons/DungeonType.ts` | `dungeonTypeIds` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`), `IDungeonTypeDefinition` (display name, description, `terrain_generator_id`, `layout`, `wall_height`, `wall_block_type` — one of `DUNGEON_WALL_BLOCK_TYPES`, the unbreakable block its walls are built of —, `floor_terrain_type` — the ground of its halls —, `portal_weight` — how often a random rift leads there). A layout is either `IFixedDungeonLayoutSpec` (`rows` of map characters + `monsters`: map letter → mob) or `IProceduralDungeonLayoutSpec` (map size, room count / size ranges, corridor width, monsters per room, a weighted `roster`, a `boss` beside the exit, braziers per room). |
-| `Dungeons/dungeons/old-crypt.ts`, `catacombs.ts`, `barrow.ts`, `spider-warren.ts`, `golem-forge.ts`, `registry.ts` | One entry per file, assembled into `DUNGEON_TYPES` (`getDungeonTypeDefinition`, `listDungeonTypeDefinitions`, `findDungeonTypeByTerrainGenerator`). The Old Crypt is a 32×32 hand-drawn map (`crypt_v1`, 23 monsters: slimes, imps, goblins, an evil wizard by the exit). The Catacombs (`catacombs_v1`) are rolled per dungeon world: 48×48, 6-9 rooms joined by 3-wide corridors, slimes / goblins / imps, an evil wizard boss. Both are soot-black `DUNGEON_WALL` on a `STONE` floor. The Barrow (`barrows_v1`): rolled, 44×44, 5-8 burial chambers, skeletons / slimes / wraiths with a wraith boss, mossy `BARROW_WALL` on `DIRT`. The Spider Warren (`spider_warren_v1`): rolled, 50×50, 8-12 small chambers joined by 1-wide tunnels, cave spiders and skeletons, the broodmother as boss, low (3) cobwebbed `WEBBED_WALL` on `GRAVEL`. The Golem Forge (`golem_forge_v1`): a 36×34 hand-drawn map with the tallest walls (6) of glowing `FORGE_WALL` basalt on `STONE` — imps in the bellows gallery, stone golems in the anvil hall, skeletons in the slag pits, and a warden golem (`G`) by the exit; 21 monsters. |
-| `Dungeons/DungeonLayout.ts` | `IDungeonLayout` — what both kinds resolve to: `width` × `depth` tiles, a `walls` bitmap, `entry` tiles (arrival and respawn), the `exit` tile, `monsters` (`spawn_id` = index, `mob_type_id`, `tile`) and `braziers`. The map sits at `DUNGEON_ORIGIN_X/Z` (0), its floor at `DUNGEON_FLOOR_Y` (0); tile helpers (`dungeonTileFloorCell`, `dungeonTileCentre`, `worldCellToDungeonTile`, `isDungeonWallTile`, `dungeonWorldBounds`). |
+| `Dungeons/DungeonType.ts` | `dungeonTypeIds` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`, `demon_castle`), `IDungeonTypeDefinition` (display name, description, `terrain_generator_id`, `layout`, `objective` — see Objectives below —, `wall_height`, `wall_block_type` — one of `DUNGEON_WALL_BLOCK_TYPES`, the unbreakable block its walls are built of —, `floor_terrain_type` — the ground of its halls —, `portal_weight` — how often a random rift leads there). A layout is `IFixedDungeonLayoutSpec` (`rows` of map characters + `monsters`: map letter → mob, + `bosses`: the letters that mark bosses), `IProceduralDungeonLayoutSpec` (map size, room count / size ranges, corridor width, monsters per room, a weighted `roster`, a `boss` beside the exit, braziers per room) or `ICastleDungeonLayoutSpec` (`castle/CastleLayoutSpec.ts`, see The castle below). |
+| `Dungeons/dungeons/old-crypt.ts`, `catacombs.ts`, `barrow.ts`, `spider-warren.ts`, `golem-forge.ts`, `demon-castle.ts`, `registry.ts` | One entry per file, assembled into `DUNGEON_TYPES` (`getDungeonTypeDefinition`, `listDungeonTypeDefinitions`, `findDungeonTypeByTerrainGenerator`). The Old Crypt is a 32×32 hand-drawn map (`crypt_v1`, 23 monsters: slimes, imps, goblins, an evil wizard by the exit). The Catacombs (`catacombs_v1`) are rolled per dungeon world: 48×48, 6-9 rooms joined by 3-wide corridors, slimes / goblins / imps, an evil wizard boss. Both are soot-black `DUNGEON_WALL` on a `STONE` floor. The Barrow (`barrows_v1`): rolled, 44×44, 5-8 burial chambers, skeletons / slimes / wraiths with a wraith boss, mossy `BARROW_WALL` on `DIRT`. The Spider Warren (`spider_warren_v1`): rolled, 50×50, 8-12 small chambers joined by 1-wide tunnels, cave spiders and skeletons, the broodmother as boss, low (3) cobwebbed `WEBBED_WALL` on `GRAVEL`. The Golem Forge (`golem_forge_v1`): a 36×34 hand-drawn map with the tallest walls (6) of glowing `FORGE_WALL` basalt on `STONE` — imps in the bellows gallery, stone golems in the anvil hall, skeletons in the slag pits, and a warden golem (`G`, its boss letter) by the exit; 21 monsters. The Old Crypt's wizard (`w`) is its boss letter. All five are `slay_all`. The Demon King's Castle (`demon_castle_v1`): a rolled castle (below) of `CASTLE_WALL` demonstone 5 high on `STONE`, towers and keep 7, the cavern rim `FORGE_WALL` 8 high; hellhounds / skeletons / imps / goblins in the outer courtyards, evil wizards joining them round the keep, dread knights at every gate and in the court, and the Demon King (`demon_king`) before his throne — its objective `slay_bosses`, so only he has to die. |
+| `Dungeons/DungeonLayout.ts` | `IDungeonLayout` — what every kind resolves to: `width` × `depth` tiles, a `walls` bitmap, `entry` tiles (arrival and respawn), the `exit` tile, `monsters` (`spawn_id` = index, `mob_type_id`, `tile`, `boss`), `braziers`, and optional `features` (below). The map sits at `DUNGEON_ORIGIN_X/Z` (0), its floor at `DUNGEON_FLOOR_Y` (0); tile helpers (`dungeonTileFloorCell`, `dungeonTileCentre`, `worldCellToDungeonTile`, `isDungeonWallTile`, `dungeonWorldBounds`). |
 | `Dungeons/parse-dungeon-map.ts` | Fixed maps → layouts. `FIXED_DUNGEON_MAP_LEGEND`: `#` wall, `.` floor, `S` entry, `E` exit, `c` brazier, plus the map's monster letters. Strict: a ragged map, an open edge, no entry / exit or no room round the exit tile for the arch and its steps (`exitGateRoomTiles` / `hasRoomForExitGate`: the arch's footprint and approaches, spanning `DUNGEON_EXIT_GATE_AXIS` — 4 tiles along the exit's row plus the 2 rift columns on the rows either side) throws, so a broken map fails the registry test. The procedural stocking keeps the same tiles free of monsters and braziers. |
 | `Dungeons/procedural/` | `rooms.ts` (place non-overlapping rooms, carve L-shaped corridors between nearest neighbours), `walk-distances.ts` (BFS over floor tiles), `stocking.ts` (monsters and braziers per room), `procedural-dungeon-layout.ts` (first room = entry, the room farthest on foot = exit + boss; rerolls a salted seed up to 16 times if fewer than two rooms fit). Deterministic per seed. |
+| `Dungeons/dungeon-layout-features.ts`, `dungeon-ground-terrains.ts` | **Layout features** — what a richer dungeon (the castle) lays out beyond plain walls and floor (`IDungeonLayoutFeatures`): `wall_columns` (tile index → `IDungeonWallColumn`: a wall tile of another unbreakable wall block or height — towers, battlement merlons, the cavern rim), `ground` (`IDungeonGroundPatch` rectangles of floor at another `level` and `terrain_type`, later over earlier, only ever reshaping floor tiles — the moat sunk 2 levels as `OCEAN`, gravel courtyards) and `blocks` (`IDungeonFeatureBlock`: a block on a tile, `up` cells above the floor, negative to sink it — the drawbridge's planks at -1, steps in the moat, carpet, banners, the throne). `dungeonTileGround` / `dungeonWallColumnAt` / `hasDungeonGroundPatches` read them (the patched ground is worked out once per layout). A chunk whose floor is patched is built by `dungeonGroundTerrains`: its cells merged into flat rectangles by level and ground, and a `STONE` cliff face on every edge where a cell stands above its neighbour (the higher side emits it, as the chunk generators' border faces are — the rock beyond the map seals its own border). |
 | `Dungeons/resolve-dungeon-layout.ts` | `resolveDungeonLayout(dungeon_type_id, seed)` with a cache. The seed is `hashStringToSeed(world id)`, so the terrain generator and the simulation see the same dungeon. |
-| `Dungeons/dungeon-terrain-generator.ts`, `dungeon-terrain-generators.ts` | One terrain generator per dungeon type. Chunks overlapping the map are a flat floor of the dungeon's `floor_terrain_type` at y=0 with `wall_height` blocks of its `wall_block_type` per wall tile and `CAMPFIRE` braziers; every other chunk is solid `STONE` rock at the wall height, its cliff face sealing the map's edge. There is no ceiling: the halls are open to the cavern's dark sky (the third-person camera keeps out of the walls by its own collision — see `character-and-camera`). Registered lazily in `Terrain/ChunkTerrainGenerator/registry.ts` (unlisted: not offered when creating a world). |
+| `Dungeons/dungeon-terrain-generator.ts`, `dungeon-terrain-generators.ts` | One terrain generator per dungeon type. Chunks overlapping the map are a flat floor of the dungeon's `floor_terrain_type` at y=0 (or, for a layout with ground patches, `dungeonGroundTerrains`) with `wall_height` blocks of its `wall_block_type` per wall tile (or the tile's own wall column), `CAMPFIRE` braziers and the layout's feature blocks; every other chunk is solid `STONE` rock at the wall height, its cliff face sealing the map's edge. There is no ceiling: the halls are open to the cavern's dark sky (the third-person camera keeps out of the walls by its own collision — see `character-and-camera`). Registered lazily in `Terrain/ChunkTerrainGenerator/registry.ts` (unlisted: not offered when creating a world). |
 | `Dungeons/dungeon-gate.ts` | The rift arch: a rift `DUNGEON_GATE_RIFT_WIDTH` (2) wide and `DUNGEON_GATE_RIFT_HEIGHT` (4) tall of `DUNGEON_PORTAL` cells, framed by a pillar of `DUNGEON_GATE` either side and a lintel over the top (4×5 in all), spanning `x` or `z`; `anchor` is the rift's bottom cell at one end, the rift running from it along the axis. The rift stone is solid, so the rift must clear the tallest character of every rig style standing (the gate test checks it against `getPlayerCollisionBody` at the maximum height scale). Every helper derives from those two constants: `dungeonGateLayout` / `Blocks` / `Footprint` / `Approaches` / `ArrivalColumns`, `dungeonGateRiftMiddle` and `dungeonGateArrivalPosition` (two blocks in front of the rift's middle, where returners are set down). |
-| `Dungeons/DungeonState.ts`, `dungeon-progress.ts` | Schemas: `WorldDungeon` (the `world_dungeons` row: type, return world, return position, `slain_spawn_ids`, `cleared`), `DungeonState` (that plus in-memory `posted_spawn_ids`, on `state.dungeon`), `DungeonPortalSite` (an open rift: type, anchor, axis, return position, `closes_at_tick`). `summarizeDungeonProgress` is the HUD / wiki count. |
+| `Dungeons/DungeonState.ts`, `dungeon-progress.ts` | Schemas: `WorldDungeon` (the `world_dungeons` row: type, return world, return position, `slain_spawn_ids`, `cleared`), `DungeonState` (that plus in-memory `posted_spawn_ids`, on `state.dungeon`), `DungeonPortalSite` (an open rift: type, anchor, axis, return position, `closes_at_tick`). `summarizeDungeonProgress` (`summarizeDungeonLayoutProgress` for a resolved layout) is the HUD / greeting / worlds-page count: `objective_id`, `monsters_total` / `monsters_slain`, `targets_total` / `targets_slain` (the objective's targets) and `targets_remaining` (the mob type of each target still standing). |
+| `Dungeons/objectives/` | **Objectives** — what has to die before the way out opens, as a registry (`DungeonObjective.ts`: `dungeonObjectiveIds`, `IDungeonObjectiveDefinition`; one file per objective; `registry.ts`): `slay_all` (every roster monster — the classic dungeon) and `slay_bosses` (only the roster's `boss` monsters; the rest can be fought or slipped past, and they stay in the world once it is met). Each names its `targets(layout)` and words its goal (`describeGoal`, from the targets still standing: "Slay the Demon King to open the way out.") and its end (`describeCompletion`: "The Demon King has fallen! … is conquered — a rift back to the surface has opened."); `nameDungeonTargets` ("the 2 Stone Golems and the Wraith"). `dungeonObjectiveTargets`, `isDungeonObjectiveMet(objective, layout, slain)`. A dungeon type sets one (`objective`); the registry test holds every dungeon's every roll to having a target. |
 | `Dungeons/dungeon-constants.ts`, `dungeon-world-id.ts` | Rift tuning (every 60 s, 40% chance, at most 2 open, 20 min lifetime, 12-28 blocks from a player) and `createDungeonWorldId` (`dungeon-` + 12 base-36 chars). |
 | `Blocks/dungeon-block-types.ts` | The walls (`DUNGEON_WALL_BLOCK_TYPES`: `DUNGEON_WALL` soot-black masonry, `BARROW_WALL` "Barrow Stone", `WEBBED_WALL` "Webbed Rock", `FORGE_WALL` "Forge Basalt" — all solid stone), `DUNGEON_GATE` ("Rift Stone"), `DUNGEON_PORTAL` (non-solid, carries `portal_destination`). All are `unbreakable` and drop nothing; see `voxel-blocks`. |
+
+## The castle (`Dungeons/castle/`)
+
+`generateCastleDungeonLayout(spec, seed, wall)` rolls a castle from the
+dungeon world's seed (the `wall` is the definition's own: the curtain
+wall's block and height). Small pure modules, run in order:
+
+- `castle-plan.ts` — `planCastle`: every rectangle, from the outside in
+  (north up, the gate facing south): the cavern's rim → a bank
+  (`bank_width`) → the moat (`moat_width`, sunk `moat_depth` levels, at
+  least 2 — deeper than a jump) → the curtain wall (`castle_width` odd ×
+  `castle_depth`, `CASTLE_WALL_THICKNESS` 2) → 2-3 courtyards (`wards`,
+  each at least `MIN_CASTLE_WARD_DEPTH` deep; fewer when the castle is too
+  shallow) from the gatehouse inward, each walled off from the next by a
+  cross wall with a gate of its own (`CASTLE_GATE_WIDTH` 3, alternating
+  sides), the innermost wrapping round the keep → the keep against the
+  north wall, centred on the gate's column, its throne room inside
+  (`throne_room_width` odd × `throne_room_depth`, keeping
+  `MIN_CASTLE_KEEP_FLANK` of courtyard either side). The throne stands at
+  the head of the hall, the exit three rows before it and the boss two rows
+  before that; arrivals land on the shore (`approach_depth`) in front of
+  the drawbridge, on the gate's column.
+- `castle-geometry.ts` — tile rectangles and the grid (`walls` +
+  `wall_columns`); `buildCastleWall` crenellates a rectangle's rim (every
+  other tile a merlon one block taller).
+- `castle-walls.ts` — the rim (`rim_wall`), the curtain wall, 4×4 corner
+  towers and 3×3 flank towers jutting into the courtyards
+  (`tower_height`), the gatehouse's twin towers, the cross walls (a block
+  lower), the keep (`keep_height`, turrets at its corners), the doors, and
+  two rows of pillars down the throne room (`throneRoomPillars`). Nothing
+  overhangs: mobs see the world as a heightfield, so a lintel would wall a
+  gate off for them.
+- `castle-ground.ts` — the ground patches: the banks `DIRT`, the moat
+  `OCEAN` at `-moat_depth`, the courtyards `GRAVEL`, the keep `STONE`.
+- `castle-furnishings.ts` — feature blocks: `DRAWBRIDGE` planks across the
+  moat at `up` -1 (flush with the banks), `CASTLE_WALL` steps up out of the
+  moat every `CASTLE_MOAT_STEP_SPACING` tiles along its outer bank (a
+  block a level below the bank: two jumps out), the `ROYAL_CARPET` runner
+  from the keep's door to the throne (broken round the exit's arch), the
+  `DEMON_THRONE`, `DEMON_BANNER`s along the carpet, beside the throne and
+  either side of the drawbridge, and braziers (the shore, the courtyards'
+  corners, the keep's door, the throne room's corners). Nothing is laid on
+  the exit arch's tiles (`exitGateRoomTiles`).
+- `castle-stocking.ts` — the boss (`boss: true`) first, so it is spawn 0;
+  a pair of `gate_guard`s inside the gatehouse, inside every inner gate and
+  before the keep's door; the court (`court_size` from `court_roster`) in
+  the hall south of the exit; and `ward_monsters` per courtyard
+  (`outer_ward_roster`, the innermost `inner_ward_roster`). Monsters may
+  stand on the carpet, never on other furniture or a brazier.
+
+`castle/castle-dungeon-layout.test.ts` holds every roll to: the same castle
+per seed; the king the only target, before his throne; the moat all round,
+water too deep to jump out of, everything that stands at floor level; the
+whole castle reached on foot from the shore over the drawbridge without a
+jump or a drop; every side of the moat climbable by its steps (and not
+without them); nothing laid on the exit's tiles or in a wall.
 
 ## Simulation (`GameState/simulation/dungeon/`)
 
@@ -43,8 +102,11 @@ Run from the server's `simulate.ts` right after the structure garrisons:
   streams in, with `home_position` and `dungeon_spawn_id`; a monster the
   world's mob spawning setting keeps out (peaceful) counts as slain at once.
   A posted monster gone from `state.mobs` is slain; any change logs
-  `dungeonProgress`. When every spawn is slain the dungeon is `cleared`, a
-  `worldMessage` goes to the world, and the exit arch
+  `dungeonProgress`. Once the dungeon's objective is met
+  (`isDungeonObjectiveMet`: the whole roster slain for `slay_all`, its
+  bosses for `slay_bosses` — the rest of the roster stays in the world and
+  goes on being counted) the dungeon is `cleared`, the objective's
+  `describeCompletion` goes to the world as a `worldMessage`, and the exit arch
   (`dungeonExitGatePlan`: on the exit tile, spanning x) rises once its chunk
   is streamed, its rift leading to `return_world_id`. A cleared dungeon
   booted again puts the arch straight back.
@@ -94,11 +156,18 @@ created worlds; the PR screenshot bot runs with it `disabled`.
 ## Client
 
 Block colours and textures (`block-colors.ts`, `textures/dungeon-face-textures.ts` —
-every dungeon wall's and the rift stone's pixel-art recipe —,
+every dungeon wall's, the castle's drawbridge planks' and carpet's, and the
+rift stone's pixel-art recipe —,
 `block-appearance.ts`: the crimson rift, glowing rune stone, the forge
-basalt's glowing seams);
+basalt's glowing seams and the demonstone's glowing mortar;
+`castle-block-appearance.ts`: the `carpet`, `banner` and `throne` shapes —
+the banner and the throne always face south, drawn at their display
+scale, see `block-instance-placement.ts`);
 `block-mining-controller.ts` never starts on an unbreakable block. The HUD's
-`DungeonStatusPanel` (`game/hud/dungeon/`, top centre) reads
+`DungeonStatusPanel` (`game/hud/dungeon/`, top centre; `dungeon-status.ts`
+words it: a `slay_all` dungeon counts its slain, a `slay_bosses` one names
+who must die — "Slay the Demon King" — and fills its bar as the bosses
+fall) reads
 `game/stores/useDungeonStatusStore.ts`, fed by
 `useHandleDungeonStatusEvent` (ignores other worlds' events) and cleared
 with the world-scoped stores. Chat commands `dungeonportals.ts` and
@@ -110,7 +179,11 @@ into one marker each, `draw-map-dungeon-rifts.ts` draws it, pinned to the
 minimap's rim when the rift lies beyond it) — the overworld's rifts and a
 cleared dungeon's way out alike. `/docs/dungeons`
 (`components/docs/dungeon-wiki-stats.ts`, `dungeon-map-text.ts`) lists each
-dungeon with its map, monsters, walls and rift odds; the map marks each kind
+dungeon with its layout stats (`dungeon-layout-wiki-stats.ts`, per kind —
+a castle's walls, moat, courtyards and throne room), objective, map,
+monsters (`dungeon-monster-entries.ts`: bosses first; a castle's by where
+they stand), walls and rift odds; the map marks a castle's moat `~`,
+drawbridge `=` and throne `T`, and each kind
 of monster with a letter of its own (`assignDungeonMonsterLetters`: the
 first free initial, then letters of its last word — never `c`, the
 brazier's), and `listDungeonsHolding` tells the mob page which dungeons
@@ -119,10 +192,13 @@ hold a mob (a dungeon-only mob "Lurks in" them).
 ## Tests
 
 Common: `Dungeons/Dungeons.test.ts` (maps parse, procedural layouts are
-connected and deterministic), `Dungeons/dungeon-terrain-generator.test.ts`,
-`GameState/DungeonMonsters.test.ts` (the dungeon monsters),
-`GameState/Dungeons.test.ts` (roster, progress, clearing, exit rift,
-unbreakable walls), `GameState/DungeonPortals.test.ts` (rifts opening,
+connected and deterministic, objectives), `Dungeons/castle/castle-dungeon-layout.test.ts`,
+`Dungeons/dungeon-terrain-generator.test.ts` (the castle's moat and walls
+too), `GameState/DungeonMonsters.test.ts` (the dungeon monsters),
+`GameState/CastleMonsters.test.ts` (the hellhound, the dread knight and
+the Demon King's meteors and cleaver),
+`GameState/Dungeons.test.ts` (roster, progress, clearing, exit rift, the
+boss objective, unbreakable walls), `GameState/DungeonPortals.test.ts` (rifts opening,
 capping, closing, `/rift`, arrival positions), `simulation/mob-sight.test.ts`
 (the fixtures are in `tests/dungeon-test-world.ts`). Server:
 `dungeons/DungeonController.test.ts`, `game-loop/GameTickDungeons.test.ts`,
@@ -138,9 +214,12 @@ every floor tile of every dungeon),
 1. Add the id to `dungeonTypeIds` and a module under `Dungeons/dungeons/`:
    a fixed map (walls all round, an `S` entry, an `E` exit with floor for
    the arch — one tile west of it to two east, and the two rift tiles (E and
-   east of it) on the rows either side — monster letters mapped to mobs) or a procedural spec
+   east of it) on the rows either side — monster letters mapped to mobs,
+   `bosses` naming the boss letters), a procedural spec
    (`corridor_width` 1 carves single-block tunnels; an even width carves
-   one wider); give it a new `terrain_generator_id` (a base64url string, so
+   one wider) or a castle spec; pick its `objective` (`slay_all`, or
+   `slay_bosses` — it must have a boss; a new kind of win condition is an
+   entry in `objectives/`); give it a new `terrain_generator_id` (a base64url string, so
    its length must not be 1 more than a multiple of 4 — `barrow_v1` fails,
    `barrows_v1` passes), a `wall_height` (at least 3), a `wall_block_type`
    (a new look is a block in `DUNGEON_WALL_BLOCK_TYPES` with a colour, a

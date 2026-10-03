@@ -632,8 +632,9 @@ the eyes to a pivot `boomPivotRise` over them (a metric of
 `getCharacterCameraMetrics`, 0.5 × the height scale; a low ceiling lowers
 it and the boom with it), then back to the placed camera. Each leg is
 traced as a bundle of five rays (`THIRD_PERSON_CAMERA_PROBE_RADIUS`) —
-a voxel walk for the solid blocks, a march for the terrain on the centre
-ray (`CameraRaycast.ts`) — and the camera stops
+a voxel walk for the solid blocks and a march for the terrain on every
+ray (`CameraRaycast.ts`; the terrain on all five, so a narrow terrain step
+like a castle's moat bank is seen at a grazing angle too) — and the camera stops
 `THIRD_PERSON_CAMERA_COLLISION_MARGIN` in front of the first hit, so a
 wall behind the character draws it in and down toward the pivot: it looks
 out over their head, the character low in the frame and clear of the
@@ -645,8 +646,10 @@ the head the character's model is hidden as in first person.
 `aimed-block-target.ts` clears its camera the same way (without the
 easing), so the block the crosshair marks stays the one under it.
 `CameraClearance.test.ts` sweeps every floor tile of every dungeon in
-eight directions, four pitches and three shoulder offsets and checks the
-camera — and its near plane — never ends up inside a wall or the rock.
+eight directions, four pitches and three shoulder offsets — the castle's
+with its real wall heights, its sunken moat and its drawbridge (the
+layout's features) — and checks the camera — and its near plane — never
+ends up inside a wall, the terrain or the rock.
 
 The field of view is `BASE_FIELD_OF_VIEW_DEGREES` (50) and opens up to
 `SPRINT_FIELD_OF_VIEW_MULTIPLIER` wider as the controlled player goes past

@@ -141,4 +141,36 @@ describe("block shape geometry", () => {
     disposeBlockMaterial(empty);
     disposeBlockMaterial(full);
   });
+
+  it("draws the castle's carpet flat and textured, its banner and throne in their own colours, the throne's back to the north", () => {
+    const carpet = createBlockMaterial("ROYAL_CARPET") as MeshStandardMaterial;
+    expect(carpet.map).not.toBeNull();
+    carpet.dispose();
+    const carpetBox = new Box3().setFromBufferAttribute(getBlockShapeGeometry("carpet").getAttribute("position") as never);
+    expect(carpetBox.max.y).toBeLessThan(0.1);
+    for (const block_type of ["DEMON_BANNER", "DEMON_THRONE"] as const) {
+      const material = createBlockMaterial(block_type) as MeshStandardMaterial;
+      expect(material.vertexColors).toBe(true);
+      material.dispose();
+    }
+    expect(doesBlockShapeCastShadow("carpet")).toBe(false);
+    expect(doesBlockShapeCastShadow("banner")).toBe(true);
+    expect(doesBlockShapeCastShadow("throne")).toBe(true);
+    // The throne's high back stands behind its seat (to the north, -z), so it faces south
+    const throne = getBlockShapeGeometry("throne").getAttribute("position");
+    let backZ = 0;
+    let backCount = 0;
+    let seatZ = 0;
+    let seatCount = 0;
+    for (let i = 0; i < throne.count; i++) {
+      if (throne.getY(i) > 0.7) {
+        backZ += throne.getZ(i);
+        backCount++;
+      } else if (throne.getY(i) > 0.3 && throne.getY(i) < 0.45) {
+        seatZ += throne.getZ(i);
+        seatCount++;
+      }
+    }
+    expect(backZ / backCount).toBeLessThan(seatZ / seatCount);
+  });
 });

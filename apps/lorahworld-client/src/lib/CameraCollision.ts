@@ -34,9 +34,8 @@ export const THIRD_PERSON_CAMERA_COLLISION_MARGIN = 0.3 as const satisfies numbe
 
 /**
  * The boom is traced as a bundle of rays this far around its centre line
- * (a cheap stand-in for a sphere cast), so one grazing a block's edge
- * still sees it. The terrain — a heightfield of tiles at least a block
- * wide — is traced along the centre line alone.
+ * (a cheap stand-in for a sphere cast), so one grazing a block's edge — or
+ * the lip of a terrain step, a castle moat's bank — still sees it.
  */
 export const THIRD_PERSON_CAMERA_PROBE_RADIUS = 0.2 as const satisfies number;
 
@@ -123,11 +122,8 @@ export function measureCameraBoomClearance({
     }
   }
   let nearest: number = length + margin;
-  for (const [index, origin] of origins.entries()) {
-    const hit: number | null = castCameraRay(origin, direction, nearest, {
-      isSolidBlockAt: world.isSolidBlockAt,
-      sampleTerrainHeight: index === 0 ? world.sampleTerrainHeight : undefined,
-    });
+  for (const origin of origins) {
+    const hit: number | null = castCameraRay(origin, direction, nearest, world);
     if (hit !== null && hit < nearest) {
       nearest = hit;
     }

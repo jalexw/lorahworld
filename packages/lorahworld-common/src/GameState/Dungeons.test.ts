@@ -117,9 +117,16 @@ describe("clearing a dungeon", () => {
     builder.advanceDungeon();
     expect(builder.drainDungeonLog()).toEqual([]);
     const state = builder.exportState();
+    const layout = layoutOf(state);
     expect(dungeonStatusForState(state)).toEqual({
-      monsters_total: layoutOf(state).monsters.length,
+      objective_id: "slay_all",
+      monsters_total: layout.monsters.length,
       monsters_slain: 2,
+      targets_total: layout.monsters.length,
+      targets_slain: 2,
+      targets_remaining: layout.monsters
+        .filter((spawn) => spawn.spawn_id !== 0 && spawn.spawn_id !== 3)
+        .map((spawn) => spawn.mob_type_id),
       cleared: false,
     });
     // The slain stay slain
@@ -192,6 +199,75 @@ describe("clearing a dungeon", () => {
     const state = builder.exportState();
     expect(rosterMobs(state)).toHaveLength(0);
     expect(state.dungeon!.cleared).toBe(true);
+  });
+});
+
+describe("a dungeon whose objective is its boss", () => {
+  test("stays shut however many fall while the Demon King stands, and opens the moment he falls", () => {
+    const builder = dungeonBuilder({ dungeon_type_id: "demon_castle" });
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    const layout = layoutOf(state);
+    const boss = layout.monsters.find((spawn) => spawn.boss)!;
+    expect(boss.mob_type_id).toBe("demon_king");
+    expect(rosterMobs(state)).toHaveLength(layout.monsters.length);
+    expect(dungeonStatusForState(state)).toMatchObject({
+      objective_id: "slay_bosses",
+      targets_total: 1,
+      targets_slain: 0,
+      targets_remaining: ["demon_king"],
+    });
+
+    // Every last one of his servants
+    kill(state, layout.monsters.filter((spawn) => !spawn.boss).map((spawn) => spawn.spawn_id));
+    builder.advanceDungeon();
+    expect(state.dungeon!.cleared).toBe(false);
+    expect(builder.drainDungeonLog().map((entry) => entry.kind)).toEqual(["dungeonProgress"]);
+    expect(dungeonStatusForState(state)).toMatchObject({
+      monsters_slain: layout.monsters.length - 1,
+      targets_slain: 0,
+      cleared: false,
+    });
+
+    kill(state, [boss.spawn_id]);
+    builder.advanceDungeon();
+    expect(state.dungeon!.cleared).toBe(true);
+    const log = builder.drainDungeonLog();
+    expect(log[0]).toEqual({
+      kind: "worldMessage",
+      message:
+        "The Demon King has fallen! The Demon King's Castle is conquered — a rift back to the surface has opened.",
+    });
+    expect(getWorldBlock(state.blocks, dungeonExitGatePlan(layout).anchor)?.block_type).toBe("DUNGEON_PORTAL");
+  });
+
+  test("leaves the king's servants standing when he falls first", () => {
+    const builder = dungeonBuilder({ dungeon_type_id: "demon_castle" });
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    const layout = layoutOf(state);
+    kill(state, layout.monsters.filter((spawn) => spawn.boss).map((spawn) => spawn.spawn_id));
+    builder.advanceDungeon();
+    expect(state.dungeon!.cleared).toBe(true);
+    expect(rosterMobs(state)).toHaveLength(layout.monsters.length - 1);
+    expect(dungeonStatusForState(state)).toMatchObject({
+      monsters_slain: 1,
+      targets_slain: 1,
+      targets_remaining: [],
+      cleared: true,
+    });
+    // ...and they still count as they fall
+    kill(state, [layout.monsters.find((spawn) => !spawn.boss)!.spawn_id]);
+    builder.advanceDungeon();
+    expect(dungeonStatusForState(state)).toMatchObject({ monsters_slain: 2 });
+  });
+
+  test("puts its arrivals on the shore before the drawbridge", () => {
+    const state = dungeonBuilder({ dungeon_type_id: "demon_castle" }).exportState();
+    const position = state.player_positions[DUNGEON_TEST_PLAYER]!.position;
+    const entry = layoutOf(state).entry.map((tile) => dungeonTileCentre(tile));
+    expect(entry.some(([x, , z]) => x === position[0] && z === position[2])).toBe(true);
+    expect(position[1]).toBe(0);
   });
 });
 

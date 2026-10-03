@@ -29,6 +29,7 @@ export const SPIDER_WARREN: IDungeonTypeDefinition = {
     boss: "broodmother",
     braziers_per_room: [1, 2],
   },
+  objective: "slay_all",
   wall_height: 3,
   wall_block_type: "WEBBED_WALL",
   floor_terrain_type: "GRAVEL",

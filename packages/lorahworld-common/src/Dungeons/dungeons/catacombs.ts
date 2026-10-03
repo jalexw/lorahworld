@@ -31,6 +31,7 @@ export const CATACOMBS: IDungeonTypeDefinition = {
     boss: "evil_wizard",
     braziers_per_room: [1, 3],
   },
+  objective: "slay_all",
   wall_height: 4,
   wall_block_type: "DUNGEON_WALL",
   floor_terrain_type: "STONE",

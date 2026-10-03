@@ -93,6 +93,22 @@ export {
   STONE_GOLEM_HITBOX_CENTER_HEIGHT,
 } from "./stone-golem-mob-type";
 export {
+  HELLHOUND_MEAT_DROP_CHANCE,
+  HELLHOUND_HIT_RADIUS,
+  HELLHOUND_HITBOX_CENTER_HEIGHT,
+} from "./hellhound-mob-type";
+export {
+  DREAD_KNIGHT_IRON_SWORD_DROP_CHANCE,
+  DREAD_KNIGHT_HIT_RADIUS,
+  DREAD_KNIGHT_HITBOX_CENTER_HEIGHT,
+} from "./dread-knight-mob-type";
+export {
+  DEMON_KING_IRON_SWORD_DROP_CHANCE,
+  DEMON_KING_HIT_RADIUS,
+  DEMON_KING_HITBOX_CENTER_HEIGHT,
+  DEMON_KING_CAST_HEIGHT,
+} from "./demon-king-mob-type";
+export {
   MOB_VARIANT_ID_PATTERN,
   createMobVariantIdSchema,
   listMobVariants,

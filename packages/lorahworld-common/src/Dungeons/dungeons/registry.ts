@@ -14,6 +14,7 @@ import CATACOMBS from "./catacombs";
 import BARROW from "./barrow";
 import SPIDER_WARREN from "./spider-warren";
 import GOLEM_FORGE from "./golem-forge";
+import DEMON_CASTLE from "./demon-castle";
 
 export const DUNGEON_TYPES: Readonly<Record<DungeonTypeId, IDungeonTypeDefinition>> = {
   old_crypt: OLD_CRYPT,
@@ -21,6 +22,7 @@ export const DUNGEON_TYPES: Readonly<Record<DungeonTypeId, IDungeonTypeDefinitio
   barrow: BARROW,
   spider_warren: SPIDER_WARREN,
   golem_forge: GOLEM_FORGE,
+  demon_castle: DEMON_CASTLE,
 };
 
 export function getDungeonTypeDefinition(

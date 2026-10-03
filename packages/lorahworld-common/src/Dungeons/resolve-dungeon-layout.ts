@@ -2,7 +2,7 @@
 //
 // A dungeon world's layout, from its dungeon type and its seed (the hash of
 // the world id, the same seed its terrain is generated from): a hand-drawn
-// map parsed, or a procedural one rolled. The terrain generator (per chunk)
+// map parsed, or a procedural one (rooms and corridors, or a castle) rolled. The terrain generator (per chunk)
 // and the simulation (per tick) both ask, so layouts are cached — a world
 // keeps the same layout for its whole life.
 
@@ -11,6 +11,7 @@ import type { IDungeonLayout } from "./DungeonLayout";
 import { getDungeonTypeDefinition } from "./dungeons/registry";
 import { parseDungeonMap } from "./parse-dungeon-map";
 import { generateProceduralDungeonLayout } from "./procedural/procedural-dungeon-layout";
+import { generateCastleDungeonLayout } from "./castle/castle-dungeon-layout";
 
 /** How many layouts are kept (a server runs a handful of dungeons at once). */
 const MAX_CACHED_DUNGEON_LAYOUTS = 64 as const satisfies number;
@@ -19,9 +20,17 @@ const cache = new Map<string, IDungeonLayout>();
 
 function buildLayout(definition: IDungeonTypeDefinition, seed: number): IDungeonLayout {
   const spec = definition.layout;
-  return spec.kind === "fixed"
-    ? parseDungeonMap(spec)
-    : generateProceduralDungeonLayout(spec, seed);
+  switch (spec.kind) {
+    case "fixed":
+      return parseDungeonMap(spec);
+    case "procedural":
+      return generateProceduralDungeonLayout(spec, seed);
+    case "castle":
+      return generateCastleDungeonLayout(spec, seed, {
+        block_type: definition.wall_block_type,
+        height: definition.wall_height,
+      });
+  }
 }
 
 export function resolveDungeonLayout(

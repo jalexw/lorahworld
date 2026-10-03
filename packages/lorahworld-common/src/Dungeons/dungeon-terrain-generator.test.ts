@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import ChunkCoordinates from "@/ChunkCoordinates";
-import { isSurfaceTerrainDefinition, type TerrainDefinition } from "@/Terrain";
+import { isSurfaceTerrainDefinition, type CliffTerrainDefinition, type TerrainDefinition } from "@/Terrain";
+import { TerrainHeightIndex } from "@/Terrain/TerrainGeometry";
 import { resolveTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator";
 import { hashStringToSeed } from "@/Terrain/ChunkTerrainGenerator/noise";
 import type { IGenerateChunkTerrainContext } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import MockServerConfig from "@/tests/MockServerConfig";
 import { BLOCK_SIZE, type WorldBlockDefinition } from "@/Blocks/Block";
-import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import { getBlockTypeDefinition, type BlockType } from "@/Blocks/BlockType";
 import { CHARACTER_HEIGHT_SCALE } from "@/player/character-height";
 import { getPlayerCollisionBody } from "@/player/character-metrics";
 import { rigStyleIds } from "@/player/rig/RigStyleId";
@@ -24,6 +25,8 @@ import {
   dungeonGateFootprint,
   dungeonGateLayout,
   doesChunkOverlapDungeon,
+  dungeonTileGround,
+  dungeonWallColumnAt,
   getDungeonTypeDefinition,
   isDungeonWallTile,
   resolveDungeonLayout,
@@ -108,6 +111,67 @@ describe("the dungeon terrain generators", () => {
   test("is deterministic", () => {
     expect(generate("catacombs", 10, 1, 2).blocks).toEqual(generate("catacombs", 10, 1, 2).blocks);
   });
+
+  for (const chunk_size of [10, 16]) {
+    test(`the castle at chunk size ${chunk_size}: its moat sunk and walled in stone, its walls and furniture as laid out`, () => {
+      const definition = getDungeonTypeDefinition("demon_castle");
+      const layout = resolveDungeonLayout("demon_castle", hashStringToSeed(WORLD_ID));
+      const chunks = Math.ceil(Math.max(layout.width, layout.depth) / chunk_size);
+      const heights = new TerrainHeightIndex(chunk_size);
+      const faces: CliffTerrainDefinition[] = [];
+      const columns = new Map<string, { block_type: BlockType; height: number }>();
+      const others: WorldBlockDefinition[] = [];
+      for (let chunk_x = -1; chunk_x <= chunks; chunk_x++) {
+        for (let chunk_y = -1; chunk_y <= chunks; chunk_y++) {
+          const { terrains, blocks } = generate("demon_castle", chunk_size, chunk_x, chunk_y);
+          const surfaces = terrains.filter(isSurfaceTerrainDefinition);
+          // The chunk's cells, every one covered exactly once
+          expect(surfaces.reduce((area, surface) => area + surface.width * surface.length, 0)).toBe(
+            chunk_size * chunk_size,
+          );
+          for (const terrain of terrains) {
+            heights.add(terrain);
+            if (terrain.geometry_type === "cliff") faces.push(terrain);
+          }
+          for (const block of blocks) {
+            const [x, y, z] = block.position;
+            const [col, row] = worldCellToDungeonTile(x, z);
+            if (isDungeonWallTile(layout, col, row) && y >= DUNGEON_FLOOR_Y) {
+              const column = columns.get(`${x},${z}`) ?? { block_type: block.block_type, height: 0 };
+              expect(block.block_type).toBe(column.block_type);
+              columns.set(`${x},${z}`, { ...column, height: column.height + 1 });
+            } else {
+              others.push(block);
+            }
+          }
+        }
+      }
+      // The ground under every cell of the map is the layout's
+      let drops = 0;
+      for (let row = 0; row < layout.depth; row++) {
+        for (let col = 0; col < layout.width; col++) {
+          const level = dungeonTileGround(layout, definition.floor_terrain_type, col, row).level;
+          expect(heights.sample(col + 0.5, row + 0.5)).toBe(DUNGEON_FLOOR_Y + level);
+          for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            const there = dungeonTileGround(layout, definition.floor_terrain_type, col + dc, row + dr).level;
+            if (level > there) drops += level - there;
+          }
+          if (isDungeonWallTile(layout, col, row)) {
+            const plain = { block_type: definition.wall_block_type, height: definition.wall_height };
+            expect(columns.get(`${col},${row}`)).toEqual(dungeonWallColumnAt(layout, plain, col, row));
+          }
+        }
+      }
+      // Every drop into the moat is walled by a cliff face (the rock's border faces aside)
+      const moatWalls = faces.filter((face) => face.origin[1] < DUNGEON_FLOOR_Y);
+      expect(moatWalls.reduce((sum, face) => sum + (face.width + face.length) * (face.top_start - face.origin[1]), 0)).toBe(drops);
+      // The drawbridge's planks lie flush with the banks, over the water
+      const planks = others.filter((block) => block.block_type === "DRAWBRIDGE");
+      expect(planks.length).toBeGreaterThan(0);
+      expect(planks.every((block) => block.position[1] === DUNGEON_FLOOR_Y - 1)).toBe(true);
+      expect(others.filter((block) => block.block_type === "DEMON_THRONE")).toHaveLength(1);
+    });
+  }
 });
 
 describe("the rift arch", () => {

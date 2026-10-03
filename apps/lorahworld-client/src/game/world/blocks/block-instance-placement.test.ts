@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import {
   BLOCK_TYPES,
   BUSH_DISPLAY_SCALE,
+  DEMON_BANNER_DISPLAY_SCALE,
+  DEMON_THRONE_DISPLAY_SCALE,
   getBlockGrowthStageCount,
   getBlockDisplayScale,
   getBlockTypeDefinition,
@@ -120,6 +122,28 @@ describe("computeBlockInstancePlacement", () => {
         expect(placement.position).toEqual([i + 0.5, 2, -i + 0.5]);
         expect(placement.yaw).toBe(0);
         expect(placement.scale).toBe(1);
+      }
+    }
+  });
+
+  it("lays the castle's carpet square, and stands its banners and throne facing south at their size", () => {
+    for (let i = 0; i < 20; i++) {
+      expect(computeBlockInstancePlacement("ROYAL_CARPET", [i, 0, -i])).toEqual({
+        position: [i + 0.5, 0, -i + 0.5],
+        yaw: 0,
+        scale: 1,
+        variant: 0,
+      });
+      for (const [block_type, scale] of [
+        ["DEMON_BANNER", DEMON_BANNER_DISPLAY_SCALE],
+        ["DEMON_THRONE", DEMON_THRONE_DISPLAY_SCALE],
+      ] as const) {
+        expect(computeBlockInstancePlacement(block_type, [i, 0, 2 * i])).toEqual({
+          position: [i + 0.5, 0, 2 * i + 0.5],
+          yaw: 0,
+          scale,
+          variant: 0,
+        });
       }
     }
   });

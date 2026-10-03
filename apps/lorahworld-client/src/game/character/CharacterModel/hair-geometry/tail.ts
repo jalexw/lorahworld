@@ -40,7 +40,7 @@ export function createShapedHairTailGeometry(
 
 /**
  * A uniform Catmull-Rom spline through `points`, sampled by `t` in [0, 1]:
- * the path of a tail, a lock or a braid.
+ * the path of a tail or a lock.
  */
 export function sampleHairCurve(points: readonly Vector3[]): (t: number) => Vector3 {
   if (points.length < 2) {

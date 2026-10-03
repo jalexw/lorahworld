@@ -29,7 +29,6 @@ export const validHairTypes = [
   "ponytail",
   "high_ponytail",
   "pigtails",
-  "french_braids",
   "bun",
   "bald",
 ] as const satisfies readonly string[];

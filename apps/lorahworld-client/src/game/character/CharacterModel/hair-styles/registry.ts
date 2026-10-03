@@ -21,7 +21,6 @@ import { halfUpHair } from "./half-up";
 import { ponytail } from "./ponytail";
 import { highPonytail } from "./high-ponytail";
 import { pigtails } from "./pigtails";
-import { frenchBraids } from "./french-braids";
 import { bun } from "./bun";
 import { bald } from "./bald";
 
@@ -51,7 +50,6 @@ export const HAIR_STYLE_REGISTRY: Readonly<Record<HairStyle, HairStyleDefinition
   ponytail,
   high_ponytail: highPonytail,
   pigtails,
-  french_braids: frenchBraids,
   bun,
   bald,
 };

@@ -147,7 +147,6 @@ describe("hair style registry", () => {
       "ponytail",
       "high_ponytail",
       "pigtails",
-      "french_braids",
     ] as const) {
       expect(boundsOf(geometryOf(hairStyle)).min.y).toBeLessThan(-0.6);
     }

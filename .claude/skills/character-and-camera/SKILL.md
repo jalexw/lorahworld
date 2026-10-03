@@ -392,8 +392,8 @@ flat shell radii, the gathered hairline, `buildCurlClumps`), **one module per
 style** (`short.ts`, `buzz.ts`, … `bald.ts`) and `registry.ts`, which keys
 them into the record. Likewise `hair-geometry.ts` is a barrel over
 `hair-geometry/` (`head-space`, `hairline`, `solid-sheet`, `shell`, `skirt`,
-`strands`, `tail`, `lock`, `braid`, `merge`) — the toolkit every style is
-built from:
+`strands`, `tail`, `lock`, `merge`) — the toolkit every style is built
+from:
 
 - `createHairShellGeometry` — a cap over the scalp with a `Hairline` (polar
   angle the hair reaches, per azimuth: `createSymmetricHairline` /
@@ -412,12 +412,6 @@ built from:
   per `t`, rings carried by parallel transport, both ends rounded off): use
   it where beads would show as a string of pearls — a thin face-framing
   lock, a big swept tail.
-- `createHairBraidGeometry` — a three-strand braid along a curve:
-  `layoutBraidPlaits` (pure, tested) puts plaits evenly down it,
-  alternately to either side of its line, each slanting in toward the
-  middle and overlapping the next, facing away from the head's centre (out
-  of the scalp, or backward hanging down the back), drawn as
-  `createHairLobeGeometry` ellipsoids over a thin core of beads.
 - `forEachRingDirection` walks a `HairRing` (evenly spaced points at one
   polar angle, with a `frontalGap` that keeps clumps off the face).
 
@@ -435,11 +429,9 @@ until clear of the eyes, then down to the cheekbones — with the top half
 drawn back into a little smooth tail tied high on the back of the crown),
 `ponytail`, `high_ponytail` (a smooth tail tied on the crown that springs up
 and back before falling, and a smooth lock slipping from each temple past
-the cheek, clear of the eye, curling in toward the jaw), `pigtails`,
-`french_braids` (two braids woven from the front hairline either side of a
-centre part dented into a flat cap, back over the crown to the nape, then
-hanging down the back to a tie and a tuft), `bun`, `bald`. The registry test pins that every schema id has geometry, that
-it sits on the head (not floating above or sunk inside it) and that no
+the cheek, clear of the eye, curling in toward the jaw), `pigtails`, `bun`,
+`bald`. The registry test pins that every schema id has geometry, that it
+sits on the head (not floating above or sunk inside it) and that no
 *visible* vertex enters the eye zone in front of the face — a fringe may come
 close to the eyes but never cover them. Ids are persisted in saved
 characters, so never rename or remove one.

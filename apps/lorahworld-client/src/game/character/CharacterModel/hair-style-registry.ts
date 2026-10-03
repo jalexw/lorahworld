@@ -35,7 +35,6 @@ export { halfUpHair } from "./hair-styles/half-up";
 export { ponytail } from "./hair-styles/ponytail";
 export { highPonytail } from "./hair-styles/high-ponytail";
 export { pigtails } from "./hair-styles/pigtails";
-export { frenchBraids } from "./hair-styles/french-braids";
 export { bun } from "./hair-styles/bun";
 export { bald } from "./hair-styles/bald";
 

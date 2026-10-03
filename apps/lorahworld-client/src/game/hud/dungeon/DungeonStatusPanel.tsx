@@ -5,9 +5,9 @@ import useDungeonStatusStore from "@/stores/useDungeonStatusStore";
 import { describeDungeonStatus } from "./dungeon-status";
 
 /**
- * Top-centre banner while the player is in a dungeon: its name and how much
- * of its roster is slain, turning gold once the rift out has opened.
- * Nothing outside dungeons.
+ * Top-centre banner while the player is in a dungeon: its name, who must
+ * die when that is not everyone (a boss), and how far along its objective
+ * is, turning gold once the rift out has opened. Nothing outside dungeons.
  */
 export function DungeonStatusPanel(): ReactNode {
   const status = useDungeonStatusStore((state) => state.status);
@@ -21,12 +21,15 @@ export function DungeonStatusPanel(): ReactNode {
       aria-live="polite"
     >
       <p className="text-sm font-bold tracking-wide">{view.title}</p>
+      {view.objective_label && (
+        <p className="text-xs font-semibold text-red-300">{view.objective_label}</p>
+      )}
       <div
         role="progressbar"
-        aria-label="Monsters slain"
+        aria-label={view.objective_label ?? "Monsters slain"}
         aria-valuemin={0}
-        aria-valuemax={status.monsters_total}
-        aria-valuenow={Math.min(status.monsters_slain, status.monsters_total)}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(view.fraction * 100)}
         className="h-2 w-full overflow-hidden rounded-full border border-gray-400/60 bg-black/40"
       >
         <div

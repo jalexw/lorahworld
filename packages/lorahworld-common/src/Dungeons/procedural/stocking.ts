@@ -48,9 +48,13 @@ export function stockDungeonRooms(
 ): IDungeonStocking {
   const taken = new Set<string>(exitGateRoomTiles(exit).map(tileKey));
   const monsters: IDungeonMonsterSpawn[] = [];
-  const post = (mob_type_id: IDungeonMonsterSpawn["mob_type_id"], tile: DungeonTile): void => {
+  const post = (
+    mob_type_id: IDungeonMonsterSpawn["mob_type_id"],
+    tile: DungeonTile,
+    boss: boolean = false,
+  ): void => {
     taken.add(tileKey(tile));
-    monsters.push({ spawn_id: monsters.length, mob_type_id, tile });
+    monsters.push({ spawn_id: monsters.length, mob_type_id, tile, boss });
   };
   if (spec.boss) {
     // Standing guard just in front of the rift it keeps shut
@@ -59,7 +63,7 @@ export function stockDungeonRooms(
     const free: DungeonTile[] = roomTiles(exitRoom).filter((tile) => !taken.has(tileKey(tile)));
     const tile: DungeonTile | null = inRoom ? front : takeRandom(free, random);
     if (tile) {
-      post(spec.boss, tile);
+      post(spec.boss, tile, true);
     }
   }
   for (const room of rooms) {

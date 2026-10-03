@@ -79,9 +79,23 @@ function isAttackReady(mob: ServerMobState, server_tick: number): boolean {
 }
 
 /**
+ * The damage a mob's swing deals a target this far away, or null if it
+ * fires instead: a melee mob always swings; a ranged one only within its
+ * `melee` reach, if it has one.
+ */
+function meleeDamageAt(definition: MobTypeDefinition, distance: number): number | null {
+  const ranged = definition.ranged_attack;
+  if (!ranged) {
+    return definition.attack_damage;
+  }
+  return ranged.melee && distance <= ranged.melee.range ? ranged.melee.damage : null;
+}
+
+/**
  * Engage a target: melee mobs close to attack range and swing; ranged mobs
- * close to their attack range, fire, and back off from anyone inside their
- * keep distance. Either way the mob faces its target.
+ * close to their attack range, fire (or swing at anyone inside their melee
+ * reach, if they have one), and back off from anyone inside their keep
+ * distance. Either way the mob faces its target.
  */
 function engageTarget(
   opts: ICombatSimulationOpts,
@@ -96,10 +110,11 @@ function engageTarget(
   const distance: number = horizontalDistance(mob.position, target.position);
   const ranged = definition.ranged_attack;
   if (distance <= definition.attack_range && isAttackReady(mob, server_tick)) {
-    if (ranged) {
+    const meleeDamage: number | null = meleeDamageAt(definition, distance);
+    if (meleeDamage === null && ranged) {
       launchMobProjectile(opts, mob, definition, ranged, target.uid);
     } else {
-      damagePlayer(opts, target.uid, definition.attack_damage, {
+      damagePlayer(opts, target.uid, meleeDamage ?? definition.attack_damage, {
         kind: "mob",
         mob_id: mob.mob_id,
       });

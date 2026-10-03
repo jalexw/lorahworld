@@ -23,4 +23,18 @@ describe("describeWorldDungeon", () => {
       "The Catacombs: cleared",
     );
   });
+
+  test("names the boss still standing in a dungeon that only asks for him", () => {
+    const world_id = "dungeon-castlecastle";
+    const total = resolveDungeonLayout("demon_castle", hashStringToSeed(world_id)).monsters.length;
+    expect(
+      describeWorldDungeon(world_id, {
+        dungeon_type_id: "demon_castle",
+        return_world_id: "lorahworld",
+        return_position: null,
+        slain_spawn_ids: [1, 2, 3],
+        cleared: false,
+      }).label,
+    ).toBe(`The Demon King's Castle: the Demon King stands (3 / ${total} slain)`);
+  });
 });

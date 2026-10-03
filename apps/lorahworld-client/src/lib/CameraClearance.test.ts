@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  dungeonTileGround,
+  dungeonWallColumnAt,
+  getDungeonTypeDefinition,
   isDungeonWallTile,
   listDungeonTypeDefinitions,
   resolveDungeonLayout,
@@ -7,6 +10,7 @@ import {
   type DungeonTypeId,
   type IDungeonLayout,
 } from "@lorahworld/common/Dungeons";
+import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import { PLAYER_COLLISION_RADIUS } from "@lorahworld/common/physics";
 import calculateCameraPosition, {
   getCharacterCameraMetrics,
@@ -25,24 +29,40 @@ import Position from "./Position";
 const METRICS = getCharacterCameraMetrics(null);
 
 /**
- * A dungeon as the camera meets it: wall columns `wall_height` tall on the
- * floor, and the rock beyond the map standing as high as the walls.
+ * A dungeon as the camera meets it: wall columns on the floor (`wall_height`
+ * tall, or as its features build them — a castle's towers and keep), the
+ * solid blocks its features lay (a castle's drawbridge), its floor at the
+ * level its features sink it to (a castle's moat), and the rock beyond the
+ * map standing as high as the walls.
  */
 function dungeonWorld(
   dungeon_type_id: DungeonTypeId,
   wall_height: number,
-): { layout: IDungeonLayout; world: ICameraCollisionWorld } {
+): { layout: IDungeonLayout; world: ICameraCollisionWorld; floorAt: (col: number, row: number) => number } {
   const layout = resolveDungeonLayout(dungeon_type_id, 0);
-  const isWallColumn = (x: number, z: number): boolean => {
+  const definition = getDungeonTypeDefinition(dungeon_type_id);
+  const plain = { block_type: definition.wall_block_type, height: wall_height };
+  const solidFeatures = new Set<string>(
+    (layout.features?.blocks ?? [])
+      .filter((block) => getBlockTypeDefinition(block.block_type).solid)
+      .map((block) => `${block.tile[0]},${block.up},${block.tile[1]}`),
+  );
+  const floorAt = (col: number, row: number): number =>
+    dungeonTileGround(layout, definition.floor_terrain_type, col, row).level;
+  const wallHeightAt = (x: number, z: number): number => {
     const [col, row] = worldCellToDungeonTile(x, z);
-    return isDungeonWallTile(layout, col, row);
+    return isDungeonWallTile(layout, col, row) ? dungeonWallColumnAt(layout, plain, col, row).height : 0;
   };
   return {
     layout,
+    floorAt,
     world: {
-      isSolidBlockAt: (x, y, z) => y >= 0 && y < wall_height && isWallColumn(x, z),
+      isSolidBlockAt: (x, y, z) =>
+        (y >= 0 && y < wallHeightAt(x, z)) || solidFeatures.has(`${x},${y},${z}`),
       sampleTerrainHeight: (x, z) =>
-        x < 0 || z < 0 || x >= layout.width || z >= layout.depth ? wall_height : 0,
+        x < 0 || z < 0 || x >= layout.width || z >= layout.depth
+          ? wall_height
+          : floorAt(Math.floor(x), Math.floor(z)),
     },
   };
 }
@@ -79,14 +99,17 @@ describe("the camera in a dungeon", () => {
     const NEAR = 0.1;
     const probes = [[0, 0, 0], [NEAR, 0, 0], [-NEAR, 0, 0], [0, NEAR, 0], [0, -NEAR, 0], [0, 0, NEAR], [0, 0, -NEAR]] as const;
     for (const definition of listDungeonTypeDefinitions()) {
-      const { layout, world } = dungeonWorld(definition.dungeon_type_id, definition.wall_height);
+      const { layout, world, floorAt } = dungeonWorld(definition.dungeon_type_id, definition.wall_height);
       const buried: string[] = [];
       let pulledIn = 0;
       let placements = 0;
       for (let row = 0; row < layout.depth; row++) {
         for (let col = 0; col < layout.width; col++) {
           if (isDungeonWallTile(layout, col, row)) continue;
-          const player = new Position(col + 0.5, 0, row + 0.5);
+          // Standing on the floor, or on the planks over it (a castle's drawbridge)
+          const floor = floorAt(col, row);
+          const planked = world.isSolidBlockAt(col, -1, row) && floor < 0;
+          const player = new Position(col + 0.5, planked ? 0 : floor, row + 0.5);
           for (let step = 0; step < 8; step++) {
             for (const pitch of [-0.7, -0.17, 0.4, 0.78]) {
               for (const shoulderOffset of [0, 1.25, -3]) {
@@ -114,7 +137,9 @@ describe("the camera in a dungeon", () => {
       // The halls are narrow enough that the boom is often pulled in
       expect(pulledIn).toBeGreaterThan(placements / 10);
     }
-  });
+    // Every floor tile of every dungeon — the castle's courtyards and moat
+    // among them — takes a while
+  }, 60_000);
 
   test("pulling the camera in keeps the crosshair on the same aim point", () => {
     // In the Golem Forge's entry hall, looking east with the west wall

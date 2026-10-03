@@ -1,20 +1,30 @@
 // dungeon-map-text.ts
 //
 // A dungeon's layout as lines of text for the wiki: walls `#`, floor `·`,
-// where you arrive `S`, where the way out opens `E`, braziers `c`, and each
+// where you arrive `S`, where the way out opens `E`, braziers `c`, a
+// castle's moat `~`, drawbridge `=` and throne `T`, and each
 // monster a lower-case letter of its own (the legend says which) — the
 // first letter of its name where that is free, else the next free letter
 // of it, so a skeleton, a slime and a stone golem in one dungeon never
 // share one. A rolled dungeon is shown as one example roll.
 
-import type { IDungeonLayout } from "@lorahworld/common/Dungeons";
+import { dungeonTileGround, type IDungeonLayout } from "@lorahworld/common/Dungeons";
 import { getMobTypeDefinition, type MobTypeId } from "@lorahworld/common/Combat";
 
 export interface IDungeonMapText {
   rows: string[];
   /** Letter → what it marks, for the monsters on the map. */
   legend: { letter: string; label: string }[];
+  /** Symbol → what it marks, for the features this map has (a castle's moat). */
+  features: { letter: string; label: string }[];
 }
+
+/** The features a layout can show, and how. */
+const FEATURE_SYMBOLS = {
+  moat: { letter: "~", label: "the moat" },
+  drawbridge: { letter: "=", label: "the drawbridge" },
+  throne: { letter: "T", label: "the throne" },
+} as const;
 
 /** Map letters a monster can never take: the brazier's. */
 const RESERVED_MONSTER_LETTERS: ReadonlySet<string> = new Set(["c"]);
@@ -67,6 +77,26 @@ export function renderDungeonMapText(layout: IDungeonLayout): IDungeonMapText {
       line[col] = letter;
     }
   };
+  const features = new Set<keyof typeof FEATURE_SYMBOLS>();
+  if (layout.features) {
+    for (let row = 0; row < layout.depth; row++) {
+      for (let col = 0; col < layout.width; col++) {
+        if (layout.walls[row * layout.width + col] === 0 && dungeonTileGround(layout, "STONE", col, row).level < 0) {
+          mark([col, row], FEATURE_SYMBOLS.moat.letter);
+          features.add("moat");
+        }
+      }
+    }
+    for (const block of layout.features.blocks) {
+      if (block.block_type === "DRAWBRIDGE") {
+        mark(block.tile, FEATURE_SYMBOLS.drawbridge.letter);
+        features.add("drawbridge");
+      } else if (block.block_type === "DEMON_THRONE") {
+        mark(block.tile, FEATURE_SYMBOLS.throne.letter);
+        features.add("throne");
+      }
+    }
+  }
   for (const tile of layout.braziers) mark(tile, "c");
   for (const tile of layout.entry) mark(tile, "S");
   mark(layout.exit, "E");
@@ -82,5 +112,6 @@ export function renderDungeonMapText(layout: IDungeonLayout): IDungeonMapText {
       letter,
       label: getMobTypeDefinition(mob_type_id).display_name,
     })),
+    features: [...features].map((feature) => FEATURE_SYMBOLS[feature]),
   };
 }

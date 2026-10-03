@@ -68,6 +68,11 @@ export const BLOCK_TYPES_DROPPING_NOTHING = [
   "FORGE_WALL",
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
+  "CASTLE_WALL",
+  "DRAWBRIDGE",
+  "ROYAL_CARPET",
+  "DEMON_BANNER",
+  "DEMON_THRONE",
 ] as const satisfies readonly BlockType[];
 
 /** How many berries a broken berry bush drops (inclusive range). */
@@ -145,6 +150,11 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   FORGE_WALL: [],
   DUNGEON_GATE: [],
   DUNGEON_PORTAL: [],
+  CASTLE_WALL: [],
+  DRAWBRIDGE: [],
+  ROYAL_CARPET: [],
+  DEMON_BANNER: [],
+  DEMON_THRONE: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
 };
 

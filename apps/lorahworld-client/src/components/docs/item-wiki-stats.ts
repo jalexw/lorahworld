@@ -97,6 +97,9 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   pumpkin: "Pumpkin",
   tilled_soil: "Tilled soil",
   crop: "Crop",
+  carpet: "Carpet",
+  banner: "Banner",
+  throne: "Throne",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -109,6 +112,9 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   pumpkin: "A squat, ribbed pumpkin with a curling stem, sitting on the cell floor",
   tilled_soil: "A thin layer of furrowed earth lying on the cell floor",
   crop: "Furrowed earth on the cell floor with a crop's stalks rising from it, drawn by its growth stage",
+  carpet: "A thin square of cloth lying flat on the cell floor",
+  banner: "A cloth banner hanging from an iron standard on the cell floor, facing south",
+  throne: "A high-backed, horned throne on the cell floor, facing south",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {

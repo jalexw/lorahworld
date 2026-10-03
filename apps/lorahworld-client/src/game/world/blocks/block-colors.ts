@@ -69,6 +69,11 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   FORGE_WALL: "#282426",
   DUNGEON_GATE: "#2C1E24",
   DUNGEON_PORTAL: "#B0202E",
+  CASTLE_WALL: "#3E2428",
+  DRAWBRIDGE: "#5C3E24",
+  ROYAL_CARPET: "#96182A",
+  DEMON_BANNER: "#1E161A",
+  DEMON_THRONE: "#2C2226",
 };
 
 /**
@@ -110,6 +115,12 @@ export const DUNGEON_GATE_EMISSIVE_INTENSITY = 0.5 as const satisfies number;
  * texture is the emissive map, so the dark stone stays dark).
  */
 export const FORGE_WALL_EMISSIVE_INTENSITY = 0.45 as const satisfies number;
+
+/**
+ * How brightly the Demon King's demonstone glows along its crimson mortar
+ * (the texture is the emissive map; the dark bricks barely show).
+ */
+export const CASTLE_WALL_EMISSIVE_INTENSITY = 0.35 as const satisfies number;
 
 /**
  * The campfire's parts, baked into its vertex colours: the charred logs,

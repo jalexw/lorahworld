@@ -8,7 +8,10 @@ import {
   type ILorahworldServerGameState,
   type TDungeonLogEntry,
 } from "@lorahworld/common/GameState";
-import { getDungeonTypeDefinition } from "@lorahworld/common/Dungeons";
+import {
+  getDungeonObjectiveDefinition,
+  getDungeonTypeDefinition,
+} from "@lorahworld/common/Dungeons";
 import type {
   PlayerAppearanceDefinition,
   PlayerMovementEvent,
@@ -679,10 +682,9 @@ export default function postTickBroadcast({
       return;
     }
     const name: string = getDungeonTypeDefinition(state.dungeon.dungeon_type_id).display_name;
-    const remaining: number = status.monsters_total - status.monsters_slain;
     const message: string = status.cleared
       ? `You have entered ${name}. It has been cleared — the rift back out stands open.`
-      : `You have entered ${name}. Slay the ${remaining} monster${remaining === 1 ? "" : "s"} lurking here to open the way out.`;
+      : `You have entered ${name}. ${getDungeonObjectiveDefinition(status.objective_id).describeGoal(status.targets_remaining)}`;
     broadcaster.serverMessage({ type: "serverMessage", server_timestamp: timestamp, message }, uid);
     broadcastDungeonStatus(uid);
   }

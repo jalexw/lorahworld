@@ -74,6 +74,8 @@ export function launchMobProjectile(
     ],
     impact: { kind: "damage", amount: definition.attack_damage },
     hit_radius: projectileConfig.hit_radius,
+    // Drawn at the spell's size: the Demon King's meteors are as great as a player's
+    ...(projectileConfig.scale !== undefined ? { scale: projectileConfig.scale } : {}),
     spawned_at_tick: server_tick,
     expires_at_tick:
       server_tick +

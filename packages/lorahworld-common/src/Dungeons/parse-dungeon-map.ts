@@ -71,6 +71,12 @@ export function parseDungeonMap(spec: IFixedDungeonLayoutSpec): IDungeonLayout {
       throw new Error(`Invalid monster letter '${letter}' in a dungeon map legend`);
     }
   }
+  const bosses: ReadonlySet<string> = new Set(spec.bosses ?? []);
+  for (const letter of bosses) {
+    if (!spec.monsters[letter]) {
+      throw new Error(`Boss letter '${letter}' is not one of the map's monsters`);
+    }
+  }
   const walls = new Uint8Array(width * depth);
   const entry: DungeonTile[] = [];
   const exits: DungeonTile[] = [];
@@ -105,7 +111,12 @@ export function parseDungeonMap(spec: IFixedDungeonLayoutSpec): IDungeonLayout {
         if (!mob_type_id) {
           throw new Error(`Unknown dungeon map character '${character}' at (${col}, ${row})`);
         }
-        monsters.push({ spawn_id: monsters.length, mob_type_id, tile });
+        monsters.push({
+          spawn_id: monsters.length,
+          mob_type_id,
+          tile,
+          boss: bosses.has(character),
+        });
       }
     }
   });

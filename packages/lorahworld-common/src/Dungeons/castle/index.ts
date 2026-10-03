@@ -1,0 +1,15 @@
+// The castle dungeons: rolled castles on a moated island in a cavern.
+
+export type { ICastleDungeonLayoutSpec } from "./CastleLayoutSpec";
+export { generateCastleDungeonLayout } from "./castle-dungeon-layout";
+export {
+  CASTLE_WALL_THICKNESS,
+  CASTLE_GATE_WIDTH,
+  MIN_CASTLE_WARD_DEPTH,
+  MIN_CASTLE_KEEP_FLANK,
+  planCastle,
+  type ICastlePlan,
+  type ICastleWardPlan,
+} from "./castle-plan";
+export { CASTLE_MOAT_STEP_SPACING } from "./castle-furnishings";
+export type { ITileRect } from "./castle-geometry";

@@ -11,6 +11,7 @@
 import type { BlockCellPosition } from "@/Blocks/Block";
 import { blockCellCenter } from "@/Blocks/Block";
 import type { MobTypeId } from "@/Combat/MobType";
+import type { IDungeonLayoutFeatures } from "./dungeon-layout-features";
 
 /** World cell column of the map's north-west tile. */
 export const DUNGEON_ORIGIN_X = 0 as const satisfies number;
@@ -31,6 +32,11 @@ export interface IDungeonMonsterSpawn {
   readonly spawn_id: number;
   readonly mob_type_id: MobTypeId;
   readonly tile: DungeonTile;
+  /**
+   * Whether it is one of the dungeon's bosses (the monster guarding the
+   * way out) — the ones a `slay_bosses` objective asks to be slain.
+   */
+  readonly boss: boolean;
 }
 
 export interface IDungeonLayout {
@@ -45,6 +51,13 @@ export interface IDungeonLayout {
   readonly monsters: readonly IDungeonMonsterSpawn[];
   /** Floor tiles a brazier (a CAMPFIRE block) burns on. */
   readonly braziers: readonly DungeonTile[];
+  /**
+   * What a richer dungeon (the castle) builds beyond plain walls and floor:
+   * walls of other heights and blocks, floor at other levels (a moat), and
+   * blocks laid about (see `dungeon-layout-features.ts`). Absent for the
+   * plain dungeons.
+   */
+  readonly features?: IDungeonLayoutFeatures;
 }
 
 /** Whether a tile lies on the map at all. */

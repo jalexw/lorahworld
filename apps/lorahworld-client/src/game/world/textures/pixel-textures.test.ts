@@ -120,15 +120,17 @@ describe("terrain textures", () => {
 });
 
 describe("block textures", () => {
-  it("textures every cube block except the portals (and the rift) and the hive, and tilled soil's slab", () => {
+  it("textures every cube block except the portals (and the rift) and the hive, and tilled soil's and the carpet's slabs", () => {
     for (const block_type of BLOCK_TYPES) {
       const definition = getBlockTypeDefinition(block_type);
       const image = renderBlockFaceTexture(block_type);
       // The hive is drawn per fill stage (bee-hive-textures.ts); tilled
-      // soil is the one non-cube with a face recipe, its furrowed slab
+      // soil and the castle's carpet are the non-cubes with a face recipe,
+      // their slabs
       const textured =
         (definition.shape === "cube" && !isPortalBlockType(block_type) && block_type !== "BEE_HIVE") ||
-        block_type === "TILLED_SOIL";
+        block_type === "TILLED_SOIL" ||
+        block_type === "ROYAL_CARPET";
       if (!textured) {
         expect(image).toBeNull();
         continue;

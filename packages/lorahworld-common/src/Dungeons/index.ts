@@ -1,5 +1,6 @@
 // Dungeons — fixed-size worlds of monster-filled halls behind rifts that open
-// in the overworld, with a way out only once every monster is dead.
+// in the overworld, with a way out only once the dungeon's objective is met
+// (every monster dead, or just the bosses).
 
 export { dungeonTypeIds, isDungeonTypeId } from "./DungeonType";
 export type {
@@ -10,6 +11,7 @@ export type {
   IProceduralDungeonLayoutSpec,
   TDungeonLayoutSpec,
 } from "./DungeonType";
+export type { ICastleDungeonLayoutSpec } from "./castle";
 export {
   DUNGEON_TYPES,
   getDungeonTypeDefinition,
@@ -21,6 +23,7 @@ export { CATACOMBS } from "./dungeons/catacombs";
 export { BARROW } from "./dungeons/barrow";
 export { SPIDER_WARREN } from "./dungeons/spider-warren";
 export { GOLEM_FORGE, GOLEM_FORGE_MAP } from "./dungeons/golem-forge";
+export { DEMON_CASTLE } from "./dungeons/demon-castle";
 export {
   DUNGEON_ORIGIN_X,
   DUNGEON_ORIGIN_Z,
@@ -46,12 +49,57 @@ export {
   DUNGEON_EXIT_GATE_AXIS,
 } from "./parse-dungeon-map";
 export { generateProceduralDungeonLayout } from "./procedural/procedural-dungeon-layout";
+export {
+  generateCastleDungeonLayout,
+  planCastle,
+  CASTLE_WALL_THICKNESS,
+  CASTLE_GATE_WIDTH,
+  CASTLE_MOAT_STEP_SPACING,
+  MIN_CASTLE_WARD_DEPTH,
+  MIN_CASTLE_KEEP_FLANK,
+  type ICastlePlan,
+  type ICastleWardPlan,
+  type ITileRect,
+} from "./castle";
+export {
+  dungeonTileGround,
+  dungeonWallColumnAt,
+  hasDungeonGroundPatches,
+  type IDungeonWallColumn,
+  type IDungeonGroundPatch,
+  type IDungeonFeatureBlock,
+  type IDungeonLayoutFeatures,
+  type IDungeonTileGround,
+} from "./dungeon-layout-features";
+export {
+  dungeonGroundSurfaces,
+  dungeonGroundFaces,
+  dungeonGroundTerrains,
+} from "./dungeon-ground-terrains";
 export { walkDistancesFrom } from "./procedural/walk-distances";
 export { resolveDungeonLayout } from "./resolve-dungeon-layout";
 export {
   summarizeDungeonProgress,
+  summarizeDungeonLayoutProgress,
   type IDungeonProgressSummary,
 } from "./dungeon-progress";
+export {
+  dungeonObjectiveIds,
+  isDungeonObjectiveId,
+  DUNGEON_OBJECTIVES,
+  getDungeonObjectiveDefinition,
+  listDungeonObjectiveDefinitions,
+  dungeonObjectiveTargets,
+  isDungeonObjectiveMet,
+  SLAY_ALL_OBJECTIVE,
+  SLAY_BOSSES_OBJECTIVE,
+  nameDungeonTargets,
+  nameDungeonTargetsCapitalised,
+} from "./objectives";
+export type {
+  DungeonObjectiveId,
+  IDungeonObjectiveDefinition,
+} from "./objectives";
 export {
   createDungeonTerrainGenerator,
   doesChunkOverlapDungeon,

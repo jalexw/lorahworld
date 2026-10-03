@@ -10,8 +10,9 @@
 // 2. Keeping count — a posted monster no longer in the world (killed, or
 //    cleared away by an admin) is slain; every change is logged as the
 //    dungeon's progress, for the server to save and the players' HUDs.
-// 3. Opening the way out — once the whole roster is slain the dungeon is
-//    cleared, and the exit rift's arch rises on the layout's exit tile,
+// 3. Opening the way out — once the dungeon's objective is met (the whole
+//    roster slain, or just its bosses — see `@/Dungeons/objectives`) the
+//    dungeon is cleared, and the exit rift's arch rises on the layout's exit tile,
 //    leading back to the world the adventurers came from. A cleared
 //    dungeon booted again puts its arch straight back up (the arch, like
 //    every rift, is never persisted).
@@ -39,6 +40,11 @@ import {
   type IDungeonProgressSummary,
 } from "@/Dungeons/dungeon-progress";
 import { getDungeonTypeDefinition } from "@/Dungeons/dungeons/registry";
+import {
+  dungeonObjectiveTargets,
+  getDungeonObjectiveDefinition,
+  isDungeonObjectiveMet,
+} from "@/Dungeons/objectives/registry";
 import type { IDungeonGatePlan } from "@/Dungeons/dungeon-gate";
 import { DUNGEON_EXIT_GATE_AXIS } from "@/Dungeons/parse-dungeon-map";
 import { createSpawnedMob } from "../create-spawned-mob";
@@ -155,14 +161,21 @@ export function advanceDungeon(opts: IAdvanceDungeonOpts): void {
     changed = postRoster(opts, dungeon, layout) || changed;
   }
   changed = countSlain(state, dungeon) || changed;
-  if (!dungeon.cleared && dungeon.slain_spawn_ids.length >= layout.monsters.length) {
+  const definition = getDungeonTypeDefinition(dungeon.dungeon_type_id);
+  if (
+    !dungeon.cleared &&
+    isDungeonObjectiveMet(definition.objective, layout, dungeon.slain_spawn_ids)
+  ) {
     dungeon.cleared = true;
     changed = true;
-    const name: string = getDungeonTypeDefinition(dungeon.dungeon_type_id).display_name;
+    const name: string = definition.display_name;
+    const targets = dungeonObjectiveTargets(definition.objective, layout).map(
+      (target) => target.mob_type_id,
+    );
     opts.logger.log(`Dungeon '${state.world}' (${name}) has been cleared.`);
     opts.log({
       kind: "worldMessage",
-      message: `${name} is cleared! A rift back to the surface has opened.`,
+      message: getDungeonObjectiveDefinition(definition.objective).describeCompletion(name, targets),
     });
   }
   if (changed) {

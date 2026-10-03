@@ -6,7 +6,8 @@
  *
  * Mobs come in two temperaments: the hostile monsters (slimes, imps,
  * goblins, evil wizards, skeletons and cave spiders — and the dungeon
- * dwellers: wraiths, stone golems and the broodmother) that come out in
+ * dwellers: wraiths, stone golems, the broodmother, and the Demon King's
+ * hellhounds and dread knights and the king himself) that come out in
  * the dark and hunt players, and
  * the passive animals (deer, rabbits, and the wild turkeys of the autumn
  * forests — `animal-mob-types.ts`) that graze by day and bolt from
@@ -32,6 +33,9 @@ import { SKELETON_MOB_TYPES } from "./skeleton-mob-type";
 import { SPIDER_MOB_TYPES } from "./spider-mob-types";
 import { WRAITH_MOB_TYPES } from "./wraith-mob-type";
 import { STONE_GOLEM_MOB_TYPES } from "./stone-golem-mob-type";
+import { HELLHOUND_MOB_TYPES } from "./hellhound-mob-type";
+import { DREAD_KNIGHT_MOB_TYPES } from "./dread-knight-mob-type";
+import { DEMON_KING_MOB_TYPES } from "./demon-king-mob-type";
 import type { MobTypeDefinition, MobTypeId } from "./MobTypeDefinition";
 
 export {
@@ -188,6 +192,9 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
   ...SPIDER_MOB_TYPES,
   ...WRAITH_MOB_TYPES,
   ...STONE_GOLEM_MOB_TYPES,
+  ...HELLHOUND_MOB_TYPES,
+  ...DREAD_KNIGHT_MOB_TYPES,
+  ...DEMON_KING_MOB_TYPES,
 };
 
 export function getMobTypeDefinition(mob_type_id: MobTypeId): MobTypeDefinition {

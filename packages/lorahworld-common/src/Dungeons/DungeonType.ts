@@ -4,10 +4,12 @@
 // a fixed-size map of halls walled in unbreakable stone (laid out by hand,
 // or rolled from the dungeon world's seed), a roster of monsters posted
 // through it when the first adventurer arrives, and a rift back out that
-// only opens once every one of them is dead. Like every other registry,
+// only opens once the dungeon's objective is met. Like every other registry,
 // adding a dungeon is one entry: its layout (what the dungeon's terrain
-// generator builds and where the monsters stand) and the numbers the wiki
-// quotes. Rifts to dungeons open in the overworld (see
+// generator builds and where the monsters stand), its objective (what has to
+// die before the way out opens — every monster, or just the bosses; see
+// `objectives/`) and the numbers the wiki quotes. Rifts to dungeons open in
+// the overworld (see
 // `GameState/simulation/dungeon/`); the server creates the dungeon's world
 // the first time someone steps through.
 
@@ -15,6 +17,8 @@ import type { MobTypeId } from "@/Combat/MobType";
 import type { DungeonWallBlockType } from "@/Blocks/dungeon-block-types";
 import type { TerrainType } from "@/Terrain";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
+import type { DungeonObjectiveId } from "./objectives/DungeonObjective";
+import type { ICastleDungeonLayoutSpec } from "./castle/CastleLayoutSpec";
 
 export const dungeonTypeIds = [
   "old_crypt",
@@ -22,6 +26,7 @@ export const dungeonTypeIds = [
   "barrow",
   "spider_warren",
   "golem_forge",
+  "demon_castle",
 ] as const satisfies readonly string[];
 
 export type DungeonTypeId = (typeof dungeonTypeIds)[number];
@@ -44,6 +49,8 @@ export interface IFixedDungeonLayoutSpec {
   readonly rows: readonly string[];
   /** Which mob stands on each monster letter of the map. */
   readonly monsters: Readonly<Record<string, MobTypeId>>;
+  /** The monster letters that mark the dungeon's bosses (none if omitted). */
+  readonly bosses?: readonly string[];
 }
 
 /** One kind of monster a procedural dungeon's rooms are stocked from. */
@@ -81,7 +88,8 @@ export interface IProceduralDungeonLayoutSpec {
 
 export type TDungeonLayoutSpec =
   | IFixedDungeonLayoutSpec
-  | IProceduralDungeonLayoutSpec;
+  | IProceduralDungeonLayoutSpec
+  | ICastleDungeonLayoutSpec;
 
 export interface IDungeonTypeDefinition {
   readonly dungeon_type_id: DungeonTypeId;
@@ -95,6 +103,11 @@ export interface IDungeonTypeDefinition {
    */
   readonly terrain_generator_id: TerrainGeneratorId;
   readonly layout: TDungeonLayoutSpec;
+  /**
+   * What has to die before the way out opens: `slay_all` the whole
+   * roster, `slay_bosses` only its bosses (see `objectives/`).
+   */
+  readonly objective: DungeonObjectiveId;
   /** How many blocks tall the walls stand; the rock around is this high. */
   readonly wall_height: number;
   /** The (unbreakable) block its walls are built of. */

@@ -15,7 +15,7 @@ export default function DocsArticleHeader({
 }: DocsArticleHeaderProps): ReactElement {
   return (
     <header className="flex flex-col gap-2">
-      <h1 className="text-2xl font-bold md:text-3xl">{title}</h1>
+      <h1 className="font-display text-2xl font-bold tracking-wide md:text-3xl">{title}</h1>
       <p className="text-muted-foreground">{description}</p>
       {children}
     </header>

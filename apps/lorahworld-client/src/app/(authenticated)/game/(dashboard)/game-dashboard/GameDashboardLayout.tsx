@@ -34,7 +34,7 @@ export default function GameDashboardLayout({
 
   return (
     <DashboardLayout
-      wordmark={<span className="text-nowrap text-lg font-bold">Lorahworld</span>}
+      wordmark={<span className="text-nowrap font-display text-lg font-bold tracking-wide text-primary">Lorahworld</span>}
       logo={<GameDashboardLogo />}
       Link={GameDashboardLink}
       brandHref="/game/lobby"

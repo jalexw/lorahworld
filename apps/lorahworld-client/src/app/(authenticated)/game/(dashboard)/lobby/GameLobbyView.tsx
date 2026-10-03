@@ -36,7 +36,7 @@ function GameLobby({ config }: GameLobbyProps): ReactElement {
         className={cn("flex flex-col", "justify-start items-stretch", "gap-4")}
       >
         <div className="flex-shrink-0">
-          <h1 className="font-bold text-2xl">{config.server_name}</h1>
+          <h1 className="font-display font-bold text-2xl tracking-wide">{config.server_name}</h1>
           <h2 className="font-light text-muted-foreground">
             {config.api_server_id}
           </h2>

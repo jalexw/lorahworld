@@ -3,11 +3,14 @@
 import useGameLoadingState from "@/hooks/useGameLoadingState";
 import {
   gameInitialLoadingItemLabels,
+  gameLoadingProgress,
   iterateLoadingStates,
   type GameInitialLoadingState,
+  type GameLoadingProgress,
 } from "@/lib/GameInitialLoadingState";
+import TitleScreen from "@/components/title-screen/TitleScreen";
 import { Button, cn, VisuallyHidden } from "@schemavaults/ui";
-import { CheckCircle, Loader2, LogOut, X } from "lucide-react";
+import { CheckCircle, Loader2, LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { useCancelLoadingGameHref } from "./CancelLoadingGameHrefContext";
@@ -29,30 +32,56 @@ function ExitToHomepage({ cancelLoadingHref }: CancelJoiningGameButtonProps): Re
   );
 }
 
+function LoadingProgressBar({ completed, total, fraction }: GameLoadingProgress): ReactElement {
+  return (
+    <div
+      role="progressbar"
+      aria-label="Loading progress"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={completed}
+      className="h-2.5 w-full overflow-hidden rounded-full border border-primary/40 bg-black/50"
+    >
+      <div
+        className="h-full rounded-full bg-gradient-to-r from-[#9a6b23] via-[#d4a94f] to-[#f7e4ad] transition-[width] duration-500 ease-out"
+        style={{ width: `${Math.round(fraction * 100)}%` }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The loading screen between the lobby and the world: the title screen's
+ * night sky and wordmark, a gold progress bar, and each thing the game is
+ * waiting on ticking off as it arrives.
+ */
 function GameLoadingPage(): ReactElement {
   const loadingStates: GameInitialLoadingState = useGameLoadingState();
   const cancelLoadingHref = useCancelLoadingGameHref();
+  const progress: GameLoadingProgress = gameLoadingProgress(loadingStates);
 
   return (
-    <>
-      <main
-        className={cn(
-          "w-screen h-screen inset-0 fixed",
-          "flex flex-col",
-          "justify-start items-center",
-          "gap-4 md:gap-6 lg:gap-8",
-        )}
+    <div className="fixed inset-0 overflow-y-auto">
+      <TitleScreen
+        tagline="Entering the world"
+        panelClassName="max-w-md p-4 md:p-6"
+        overlay={<ExitToHomepage cancelLoadingHref={cancelLoadingHref} />}
       >
-        <h1 className="text-4xl font-bold">@lorahworld/client</h1>
-        <div className="flex flex-row justify-start items-center gap-4 md:gap-6 lg:gap-8">
-          <h2 className="text-2xl">Loading game...</h2>
-          <Loader2 className="animate-spin w-12 h-12" />
-        </div>
-        <div className="w-full md:max-w-[50vw] lg:max-w-[40vw] p-4 md:p-8">
-          <ul className="flex flex-col justify-start items-stretch">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-row items-center justify-between gap-4">
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              Loading game…
+            </h2>
+            <span className="text-sm tabular-nums text-muted-foreground">
+              {progress.completed} / {progress.total}
+            </span>
+          </div>
+          <LoadingProgressBar {...progress} />
+          <ul className="flex flex-col justify-start items-stretch gap-1 text-sm">
             {iterateLoadingStates(
               loadingStates,
-              ([key, isLoading]): ReactElement => {
+              ([key, loaded]): ReactElement => {
                 const label: string = gameInitialLoadingItemLabels[key];
                 return (
                   <li
@@ -61,11 +90,12 @@ function GameLoadingPage(): ReactElement {
                       "w-full",
                       "flex flex-row",
                       "items-center justify-between",
+                      loaded ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
                     <span>{label}</span>
-                    {isLoading ? (
-                      <CheckCircle className="h-4 w-4 text-green-500" />
+                    {loaded ? (
+                      <CheckCircle className="h-4 w-4 text-primary" />
                     ) : (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     )}
@@ -75,9 +105,8 @@ function GameLoadingPage(): ReactElement {
             )}
           </ul>
         </div>
-      </main>
-      <ExitToHomepage cancelLoadingHref={cancelLoadingHref} />
-    </>
+      </TitleScreen>
+    </div>
   );
 }
 

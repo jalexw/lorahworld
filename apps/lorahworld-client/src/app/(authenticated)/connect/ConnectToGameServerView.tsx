@@ -5,6 +5,7 @@ import GameServerConnectionForm from "@/components/game-server-connection-form";
 import { Button, VisuallyHidden } from "@schemavaults/ui";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
+import TitleScreen from "@/components/title-screen/TitleScreen";
 
 export interface ConnectToGameServerViewProps {
   default_game_server_url: string;
@@ -26,17 +27,16 @@ function ExitToHomepage(): ReactElement {
 
 export default function ConnectToGameServerView({ default_game_server_url, allow_insecure_dev_uid }: ConnectToGameServerViewProps): ReactElement {
   return (
-    <>
-      <main className="flex flex-col items-center justify-start gap-4 md:gap-6 lg:gap-8">
-        <h1 className="text-4xl font-bold py-8">@lorahworld/client</h1>
-
-        <GameServerConnectionForm
-          default_game_server_url={default_game_server_url}
-          allow_insecure_dev_uid={allow_insecure_dev_uid}
-          connect_submit_route="/game/lobby"
-        />
-      </main>
-      <ExitToHomepage />
-    </>
+    <TitleScreen
+      tagline="Choose a realm"
+      panelClassName="max-w-lg"
+      overlay={<ExitToHomepage />}
+    >
+      <GameServerConnectionForm
+        default_game_server_url={default_game_server_url}
+        allow_insecure_dev_uid={allow_insecure_dev_uid}
+        connect_submit_route="/game/lobby"
+      />
+    </TitleScreen>
   )
 }

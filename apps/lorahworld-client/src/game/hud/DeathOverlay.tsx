@@ -121,7 +121,7 @@ export default function DeathOverlay(): ReactNode {
     >
       {dead && (
         <>
-          <h2 className="text-5xl font-extrabold uppercase tracking-widest text-red-500 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-6xl">
+          <h2 className="font-display text-5xl font-extrabold uppercase tracking-widest text-red-500 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-6xl">
             You died
           </h2>
           <RespawnTimer uid={uid} />

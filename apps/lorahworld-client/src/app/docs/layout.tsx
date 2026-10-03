@@ -27,7 +27,7 @@ export default function DocsLayout({
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-4 md:gap-6 md:py-6">
         <header className="flex flex-row flex-wrap items-center justify-between gap-2 border-b pb-4">
           <div className="flex flex-col">
-            <Link href="/docs" className="text-xl font-bold hover:underline">
+            <Link href="/docs" className="font-display text-xl font-bold tracking-wide text-primary hover:underline">
               Lorahworld Wiki
             </Link>
             <p className="text-sm text-muted-foreground">{DOCS_DESCRIPTION}</p>

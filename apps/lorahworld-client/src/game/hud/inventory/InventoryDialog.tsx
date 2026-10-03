@@ -144,7 +144,7 @@ export default function InventoryDialog(): ReactElement {
         )}
       >
         <DialogHeader>
-          <DialogTitle>Inventory</DialogTitle>
+          <DialogTitle className="font-display tracking-wide">Inventory</DialogTitle>
           <DialogDescription>
             Drag a stack onto another slot to move or swap it — or onto an
             equipment slot to wear it — or click it, then click where it goes.

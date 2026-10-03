@@ -21,7 +21,7 @@ export const GameDashboardTopBarTitle: CustomizableDashboardLayoutComponent =
     const title: string = resolveGameDashboardPageTitle(pathname) ?? "Lorahworld";
     return (
       <div className="flex min-w-0 flex-col leading-tight">
-        <h2 className="truncate text-lg font-bold">{title}</h2>
+        <h2 className="truncate font-display text-lg font-bold tracking-wide">{title}</h2>
         {config && (
           <p className="truncate text-xs font-light text-muted-foreground">
             {config.server_name}

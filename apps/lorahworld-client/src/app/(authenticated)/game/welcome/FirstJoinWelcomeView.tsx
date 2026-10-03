@@ -9,6 +9,7 @@ import type { Character } from "@/lib/Character";
 import useGameServerConfig from "@/hooks/useGameServerConfig";
 import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import useMyCharactersStore from "@/hooks/useMyCharactersStore";
+import SkyBackdrop from "@/components/sky-backdrop/SkyBackdrop";
 import WelcomeStepIndicator from "./WelcomeStepIndicator";
 import CharacterNameStep from "./CharacterNameStep";
 import CharacterLookStep from "./CharacterLookStep";
@@ -40,15 +41,16 @@ export default function FirstJoinWelcomeView(): ReactElement {
   return (
     <main
       className={cn(
-        "min-h-screen w-full bg-background",
+        "relative isolate min-h-screen w-full",
         "flex flex-col items-center justify-start gap-6 p-4 py-8 md:py-12",
       )}
     >
+      <SkyBackdrop />
       <header className="flex max-w-xl flex-col items-center gap-2 text-center">
-        <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="font-display text-sm font-medium uppercase tracking-[0.2em] text-foreground/80">
           Welcome to
         </p>
-        <h1 className="text-balance text-3xl font-bold md:text-4xl">
+        <h1 className="text-balance font-display text-3xl font-bold tracking-wide text-primary md:text-4xl">
           {config?.server_name ?? "Lorahworld"}
         </h1>
         <p className="text-muted-foreground">

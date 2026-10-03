@@ -61,8 +61,10 @@ worlds).
 | `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`post-tick-broadcast.ts`). |
 | `terrain.stream`, `terrain.gatherChunks`, `terrain.post` | Chunk streaming: everything, gathering a payload's chunks (and generating misses), handing it to the main thread (a structured clone). |
 | `terrain.generateChunk` → `terrain.generateSurface`, `terrain.generateBlocks` | Generating a chunk (`TerrainMap`, common). |
+| `terrain.preload` | Generating chunks ahead of players in spare tick time (`game-loop/preload-chunks.ts`); counter `terrain.chunksPreloaded`. |
 | `persist.postChunk` | Posting a generated chunk to the main thread for Postgres. |
-| `collision.rebuild` | Rebuilding a state's world collision index (`GameState/ground-sampler.ts`, common). |
+| `collision.rebuild` | Building a state's world collision index from scratch (`GameState/ground-sampler.ts`, common) — once per world state; more means a new block record. |
+| `collision.addTerrain`, `collision.updateBlocks` | Keeping that index current: indexing newly generated chunks' terrain, re-reading chunks whose blocks changed. |
 | counters `input.dropped` / `input.held` | Movement inputs trimmed from a full queue (a step the client predicted that the server never runs — a correction on that client) / steps run on the held input because the next one was late (`player-input-queue.ts`). |
 | counters `terrain.*`, `collision.rebuilds`, `broadcast.messages` | Payloads, chunks / terrain pieces / blocks sent, chunks generated, players streamed, terrain queries, index rebuilds, worker → main messages. |
 
@@ -83,6 +85,32 @@ as the worker's perf sink and passes it to `GameLoop`
 (`schedule-next-tick.ts` brackets each tick); `WorldHandle` forwards
 `perfReport` messages and times `relay.<event>`; `SocketEventHandler.ts`
 times every socket handler; `main.ts` starts the `ServerPerfMonitor`.
+
+## Known causes
+
+What the profiler found behind "lag while walking around" (walk benchmark:
+one player sprinting through a world explored to radius 30 — 3721 chunks,
+120k blocks — plus a real world worker fed 60 inputs/s), each fixed in its
+own commit:
+
+| Cause | Symptom in the report | Fix |
+| --- | --- | --- |
+| The scheduler slept "period − last tick's time", so timer lateness accumulated: ~38.4 ticks/s instead of 40. | `effective_tickrate` < target, `interval` p50 26 ms, `input.dropped` every window even with no slow ticks — clients send 60 inputs/s, the server consumed ~57.6, each 4-input queue overflowed and steps the client had predicted were dropped (a correction each: rubber-banding). | `tick-pacing.ts`: fixed-rate deadlines, bounded catch-up. |
+| Every growing bee hive counted flowers over 847 cells on the same once-a-second tick. | `sim.farming` 70-90 ms every 40 ticks. | Flower counts cached per hive until a nearby chunk changes (`farming`). |
+| The world collision index was rebuilt from every terrain piece and block after each chunk generation / block edit, and its validity check counted all terrain keys on every call. | `collision.rebuild` 25-35 ms after each crossing into fresh terrain; `sim.players` / `sim.mobs` self time growing with the world. | Incremental index (`movement-physics`). |
+| Every border crossing re-sent the whole 11 × 11 chunk square. | `terrain.gatherChunks` + `terrain.post` 10-30 ms per crossing, 100-750 KB payloads (`terrain.chunksSent` 121 per crossing). | Only chunks entering range are pushed (`terrain`). |
+| Generating the column entering range on the crossing tick. | `terrain.generateBlocks` 1-26 ms on crossing ticks. | Preloading in spare tick time. |
+
+Before → after (explored radius 30, 60 s): tick p99 64 → 3 ms, max 96 →
+8 ms, 64 → 0 ticks over budget, payloads 15.8 → 1.5 MB a minute; a real
+worker runs 40.0 ticks/s with no dropped inputs. Redis was considered and
+not needed: a world's generated chunks are all in its worker's memory
+(loaded from Postgres at boot), the costs were computing, not fetching.
+
+Still worth knowing: single chunks occasionally take 5-20 ms to generate
+(mostly GC pauses, now on preload ticks); placing a block scans every
+terrain piece for the buried-block check (`apply-block-edit.ts`
+`terrainHeightAtCellCenter`, ~1 ms in a large world).
 
 ## Adding a measurement
 

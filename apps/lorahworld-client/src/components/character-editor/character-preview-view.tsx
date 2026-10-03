@@ -20,7 +20,6 @@ import {
 import CharacterPreviewLoadingFallback from "./CharacterPreviewLoadingFallback";
 import { useLoadAllAnimations } from "@/game/character/CharacterAnimations";
 import useDebug from "@/hooks/useDebug";
-import useResetCharacterAppearance from "@/components/character-editor/hooks/useResetCharacterAppearance";
 import useSavedCharacterAppearanceStore from "@/hooks/useSavedCharacterAppearanceStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
@@ -30,6 +29,7 @@ import type { CharacterEditorMode } from "@/components/character-editor/Characte
 import RandomizeCharacterAppearanceButton from "./RandomizeCharacterAppearanceButton";
 import ResetCharacterAppearanceToDefaultButton from "./ResetCharacterAppearanceToDefaultButton";
 import CharacterHeadshotPreview from "./character-headshot-preview";
+import CharacterPreviewToolbar from "./character-preview-toolbar";
 
 const DynamicCharacterPreview = dynamic(
   () => import("./character-preview-scene").then((mod) => mod.default),
@@ -43,11 +43,11 @@ const DynamicCharacterPreview = dynamic(
   },
 );
 
-export interface SaveAndPlayButtoProps {
+export interface SaveAndPlayButtonProps {
   resumeHref: string;
 }
 
-function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtoProps): ReactElement {
+function SaveAndPlayButton({ resumeHref }: SaveAndPlayButtonProps): ReactElement {
   const { toast } = useToast();
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
   const router = useRouter();
@@ -119,7 +119,9 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
 
   return (
     <div className="lg:col-span-2">
-      <Card className="h-[760px]">
+      {/* A fixed-height column: the viewport takes whatever the header and
+          the toolbar leave. */}
+      <Card className="flex h-[800px] flex-col">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
@@ -137,10 +139,11 @@ function CharacterPreviewView({ resumeHref }: CharacterPreviewViewProps): ReactE
             </div>
           </div>
         </CardHeader>
-        <CardContent className="relative h-[700px] p-0 overflow-hidden">
+        <CardContent className="relative min-h-0 flex-1 p-0 overflow-hidden">
           <CharacterHeadshotPreview />
           <DynamicCharacterPreview />
         </CardContent>
+        <CharacterPreviewToolbar />
       </Card>
     </div>
   );

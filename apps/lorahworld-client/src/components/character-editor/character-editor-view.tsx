@@ -8,7 +8,6 @@ import CHARACTER_EDITOR_DESCRIPTION, {
 import CharacterEditorControlTabs from "./character-editor-control-tabs";
 import CharacterPreviewView from "./character-preview-view";
 import ExitCharacterEditorWithoutSavingButton from "./exit-character-editor-without-saving";
-import PreviewSettingsRow from "./preview-settings-row";
 import CharacterAppearanceJsonRow from "./character-appearance-json-row";
 import CharacterAppearancePresetsRow from "./character-appearance-presets-row";
 import EditingCharacterName from "./editing-character-name";
@@ -59,13 +58,12 @@ export function CharacterEditor({
             <CharacterEditorControlTabs />
           </div>
 
-          {/* Rows below (and outside of) the preview + customization tabs */}
+          {/* Rows below (and outside of) the preview + customization tabs;
+              the raw JSON stays last, collapsed until asked for. */}
           <div className="mt-6 space-y-6">
-            <PreviewSettingsRow />
+            <CharacterAppearancePresetsRow />
 
             <CharacterAppearanceJsonRow />
-
-            <CharacterAppearancePresetsRow />
           </div>
         </div>
       </div>

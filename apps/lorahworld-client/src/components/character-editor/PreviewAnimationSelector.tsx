@@ -3,7 +3,7 @@
 import { type ReactElement, useContext } from "react";
 import { useAvailableCharacterPreviewAnimations } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import { CharacterEditorDispatchPreviewAnimationContext } from "@/components/character-editor/contexts/CharacterEditorPreviewAnimationContext";
-import { Loader2 } from "lucide-react";
+import { Loader2, Play } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -13,7 +13,9 @@ import {
 } from "@schemavaults/ui";
 import useActivePreviewAnimation from "@/components/character-editor/hooks/useActivePreviewAnimation";
 import type { CharacterAnimationClipId } from "@/game/character";
+import PreviewToolbarTooltip from "./PreviewToolbarTooltip";
 
+/** Picks the clip the preview character plays; an item of the preview toolbar. */
 function PreviewAnimationSelector(): ReactElement {
   const availableAnimations = useAvailableCharacterPreviewAnimations();
   const activePreviewAnimation = useActivePreviewAnimation();
@@ -23,8 +25,12 @@ function PreviewAnimationSelector(): ReactElement {
 
   if (!availableAnimations || availableAnimations.size === 0) {
     return (
-      <span className="flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <span
+        role="status"
+        aria-label="Loading animations"
+        className="flex h-8 w-44 items-center justify-center"
+      >
+        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
       </span>
     );
   }
@@ -46,9 +52,19 @@ function PreviewAnimationSelector(): ReactElement {
         return;
       }}
     >
-      <SelectTrigger className="max-w-[12rem]">
-        <SelectValue placeholder="Select an animation" />
-      </SelectTrigger>
+      <PreviewToolbarTooltip label="Animation">
+        {/* data-toolbar-item + tabIndex join the toolbar's arrow-key focus */}
+        <SelectTrigger
+          size="sm"
+          aria-label="Animation"
+          data-toolbar-item=""
+          tabIndex={-1}
+          className="w-44"
+        >
+          <Play aria-hidden="true" />
+          <SelectValue placeholder="Select an animation" />
+        </SelectTrigger>
+      </PreviewToolbarTooltip>
       <SelectContent>
         {availableAnimations.map((animation) => (
           <SelectItem

@@ -112,6 +112,8 @@ export type { IWikiLink } from "./farming-wiki-links";
 export {
   buildMobWikiStats,
   describeMobSpawn,
+  describeMobDungeons,
+  listDungeonOnlyMobTypes,
   mobDamagePerSecond,
   mobSpawnShare,
   mobWikiAnchorId,
@@ -132,6 +134,7 @@ export {
   dungeonRiftShare,
   dungeonWikiAnchorId,
   listDungeonMonsters,
+  listDungeonsHolding,
 } from "./dungeon-wiki-stats";
 export type { IDungeonMonsterEntry } from "./dungeon-wiki-stats";
 export { renderDungeonMapText } from "./dungeon-map-text";

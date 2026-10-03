@@ -1,5 +1,9 @@
 import type { ComponentType } from "react";
-import { DEER_BODY_SCALE, type MobTypeId } from "@lorahworld/common/Combat";
+import {
+  BROODMOTHER_BODY_SCALE,
+  DEER_BODY_SCALE,
+  type MobTypeId,
+} from "@lorahworld/common/Combat";
 import type { MobModelProps } from "./MobModelProps";
 import SlimeModel from "./SlimeModel";
 import ImpModel from "./ImpModel";
@@ -9,6 +13,14 @@ import DeerModel from "./DeerModel";
 import RabbitModel from "./RabbitModel";
 import BearModel, { BEAR_HEALTH_BAR_HEIGHT } from "./BearModel";
 import TurkeyModel from "./TurkeyModel";
+import SkeletonModel, { SKELETON_HEALTH_BAR_HEIGHT } from "./SkeletonModel";
+import {
+  BroodmotherModel,
+  CaveSpiderModel,
+  SPIDER_HEALTH_BAR_HEIGHT,
+} from "./SpiderModel";
+import WraithModel, { WRAITH_HEALTH_BAR_HEIGHT } from "./WraithModel";
+import StoneGolemModel, { STONE_GOLEM_HEALTH_BAR_HEIGHT } from "./StoneGolemModel";
 
 /** How a mob type is drawn, and how tall the thing drawn is. */
 export interface MobModelRegistryEntry {
@@ -37,6 +49,17 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
   rabbit: { Model: RabbitModel, health_bar_height: 0.85 },
   bear: { Model: BearModel, health_bar_height: BEAR_HEALTH_BAR_HEIGHT },
   turkey: { Model: TurkeyModel, health_bar_height: 1.1 },
+  // The creatures of the dark and the dungeons: clear of the skull, the
+  // spiders' backs (the broodmother at her size), the wraith's hood and
+  // the golem's shoulders
+  skeleton: { Model: SkeletonModel, health_bar_height: SKELETON_HEALTH_BAR_HEIGHT },
+  cave_spider: { Model: CaveSpiderModel, health_bar_height: SPIDER_HEALTH_BAR_HEIGHT },
+  broodmother: {
+    Model: BroodmotherModel,
+    health_bar_height: SPIDER_HEALTH_BAR_HEIGHT * BROODMOTHER_BODY_SCALE,
+  },
+  wraith: { Model: WraithModel, health_bar_height: WRAITH_HEALTH_BAR_HEIGHT },
+  stone_golem: { Model: StoneGolemModel, health_bar_height: STONE_GOLEM_HEALTH_BAR_HEIGHT },
 };
 
 export function getMobModel(mob_type_id: MobTypeId): MobModelRegistryEntry {

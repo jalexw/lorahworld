@@ -91,9 +91,13 @@ export const BLOCK_TYPES = [
   "TILLED_SOIL",
   "WHEAT",
   // The dungeon blocks (see dungeon-block-types.ts and @/Dungeons): the
-  // walls of the dungeon worlds, and the rift stone and rift of the
-  // portals that lead into them (and out again).
+  // walls of the dungeon worlds (each dungeon builds with its own), and
+  // the rift stone and rift of the portals that lead into them (and out
+  // again).
   "DUNGEON_WALL",
+  "BARROW_WALL",
+  "WEBBED_WALL",
+  "FORGE_WALL",
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
 ] as const satisfies readonly string[];
@@ -243,8 +247,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...AUTUMN_BLOCK_TYPE_DEFINITIONS,
   // The farming blocks (BEE_HIVE, TILLED_SOIL, WHEAT) in farm-block-types.ts.
   ...FARM_BLOCK_TYPE_DEFINITIONS,
-  // The dungeon blocks (DUNGEON_WALL, DUNGEON_GATE, DUNGEON_PORTAL) in
-  // dungeon-block-types.ts.
+  // The dungeon blocks (the dungeon walls, DUNGEON_GATE, DUNGEON_PORTAL)
+  // in dungeon-block-types.ts.
   ...DUNGEON_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",

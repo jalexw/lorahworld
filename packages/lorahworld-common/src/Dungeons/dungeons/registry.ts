@@ -11,10 +11,16 @@ import {
 } from "../DungeonType";
 import OLD_CRYPT from "./old-crypt";
 import CATACOMBS from "./catacombs";
+import BARROW from "./barrow";
+import SPIDER_WARREN from "./spider-warren";
+import GOLEM_FORGE from "./golem-forge";
 
 export const DUNGEON_TYPES: Readonly<Record<DungeonTypeId, IDungeonTypeDefinition>> = {
   old_crypt: OLD_CRYPT,
   catacombs: CATACOMBS,
+  barrow: BARROW,
+  spider_warren: SPIDER_WARREN,
+  golem_forge: GOLEM_FORGE,
 };
 
 export function getDungeonTypeDefinition(

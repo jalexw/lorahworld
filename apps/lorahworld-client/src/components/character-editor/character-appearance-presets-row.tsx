@@ -63,7 +63,7 @@ function CharacterAppearancePresetCard({
 }
 
 /**
- * Full-width row at the bottom of the editor offering ready-made characters.
+ * Full-width row below the editor offering ready-made characters.
  * Choosing one replaces every current editor setting with the preset's
  * appearance (it can still be tweaked afterwards, like any other appearance).
  */

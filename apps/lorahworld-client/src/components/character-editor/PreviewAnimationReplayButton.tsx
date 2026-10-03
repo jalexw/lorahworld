@@ -1,17 +1,13 @@
 "use client";
 
 import type { ReactElement } from "react";
-import {
-  Button,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@schemavaults/ui";
+import { ToolbarButton } from "@schemavaults/ui";
 import { RotateCcw } from "lucide-react";
 import { useAvailableCharacterPreviewAnimations } from "@/components/character-editor/hooks/useAvailableCharacterPreviewAnimationsStore";
 import useActivePreviewAnimation from "@/components/character-editor/hooks/useActivePreviewAnimation";
 import useReplayPreviewAnimation from "@/components/character-editor/hooks/useReplayPreviewAnimation";
 import { shouldOfferPreviewAnimationReplay } from "@/components/character-editor/preview-animation-replay";
+import PreviewToolbarTooltip from "./PreviewToolbarTooltip";
 
 /**
  * Replays the selected preview animation. Only rendered for one-shot clips
@@ -33,24 +29,15 @@ export default function PreviewAnimationReplayButton(): ReactElement | null {
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={(e): void => {
-            e.preventDefault();
-            replayPreviewAnimation();
-          }}
-          className="flex flex-row gap-2 flex-nowrap"
-        >
-          <RotateCcw className="h-4 w-4" />
-          Play again
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        Play this one-shot animation again from the start
-      </TooltipContent>
-    </Tooltip>
+    <PreviewToolbarTooltip label="Play again">
+      <ToolbarButton
+        aria-label="Play the animation again"
+        onClick={(): void => {
+          replayPreviewAnimation();
+        }}
+      >
+        <RotateCcw aria-hidden="true" />
+      </ToolbarButton>
+    </PreviewToolbarTooltip>
   );
 }

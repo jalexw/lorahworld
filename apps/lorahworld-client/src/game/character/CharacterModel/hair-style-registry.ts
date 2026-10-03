@@ -31,8 +31,11 @@ export { mohawk } from "./hair-styles/mohawk";
 export { bobHair } from "./hair-styles/bob";
 export { longHair } from "./hair-styles/long";
 export { longSweptHair } from "./hair-styles/long-swept";
+export { halfUpHair } from "./hair-styles/half-up";
 export { ponytail } from "./hair-styles/ponytail";
+export { highPonytail } from "./hair-styles/high-ponytail";
 export { pigtails } from "./hair-styles/pigtails";
+export { frenchBraids } from "./hair-styles/french-braids";
 export { bun } from "./hair-styles/bun";
 export { bald } from "./hair-styles/bald";
 

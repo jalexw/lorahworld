@@ -6,7 +6,9 @@
  * `head-space.ts` (the frame styles are authored in), `hairline.ts`
  * (hairlines and shell radius profiles), `solid-sheet.ts` (the slab builder
  * shells and skirts share), `shell.ts`, `skirt.ts`, `strands.ts` (rings,
- * clumps, spikes, strands), `tail.ts` (beads along a spline) and `merge.ts`.
+ * clumps, spikes, strands), `tail.ts` (beads along a spline), `lock.ts` (a
+ * smooth tapered tube along a spline), `braid.ts` (plaits along a spline,
+ * and the lobes they are made of) and `merge.ts`.
  */
 export {
   HEAD_RADIUS,
@@ -46,6 +48,19 @@ export {
   createHairStrandGeometry,
 } from "./hair-geometry/strands";
 
-export { createHairTailGeometry } from "./hair-geometry/tail";
+export {
+  createHairTailGeometry,
+  createShapedHairTailGeometry,
+  sampleHairCurve,
+} from "./hair-geometry/tail";
+
+export { createHairLockGeometry } from "./hair-geometry/lock";
+
+export type { BraidPlait, HairBraidOptions } from "./hair-geometry/braid";
+export {
+  createHairBraidGeometry,
+  createHairLobeGeometry,
+  layoutBraidPlaits,
+} from "./hair-geometry/braid";
 
 export { mergeHairParts } from "./hair-geometry/merge";

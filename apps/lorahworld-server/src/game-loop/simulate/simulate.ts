@@ -7,6 +7,7 @@ import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import type { TDungeonLogEntry } from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
+import { measurePerfSpan } from "@lorahworld/common/Perf";
 
 export interface ISimulateResult {
   state: ILorahworldServerGameState;
@@ -51,35 +52,36 @@ function simulateWithCombatLog(
   const newState: LorahworldServerGameStateBuilder =
     LorahworldServerGameStateBuilder.fromGameState({ state, config, logger });
 
-  const { aliveStatus, livingPlayers, deadPlayers } =
-    newState.gatherLivingAndDeadPlayers();
+  measurePerfSpan("sim.playerSpawns", (): void => {
+    const { deadPlayers } = newState.gatherLivingAndDeadPlayers();
 
-  /**
-   * Clear inputs for dead players
-   */
-  newState.clearPlayerInputs([...deadPlayers.values()]);
+    /**
+     * Clear inputs for dead players
+     */
+    newState.clearPlayerInputs([...deadPlayers.values()]);
 
-  /**
-   * Handle scheduling spawns for players that are dead
-   */
-  newState.scheduleDeadPlayerSpawns();
+    /**
+     * Handle scheduling spawns for players that are dead
+     */
+    newState.scheduleDeadPlayerSpawns();
 
-  /**
-   * Handle initializing players for any scheduled spawns
-   */
-  newState.applyScheduledPlayerSpawns();
+    /**
+     * Handle initializing players for any scheduled spawns
+     */
+    newState.applyScheduledPlayerSpawns();
+  });
 
   /**
    * Compute new positions for living players
    */
-  newState.updatePlayerPositions();
+  measurePerfSpan("sim.players", () => newState.updatePlayerPositions());
 
   /**
    * Mining: one tick of progress on every block a player is breaking, from
    * where they now stand (walking out of reach abandons the break); blocks
    * that give way drop their items for the step below to fly and land.
    */
-  newState.advanceBlockBreaking();
+  measurePerfSpan("sim.blockBreaking", () => newState.advanceBlockBreaking());
 
   /**
    * Combat: regenerate mana, pay out the health regeneration of eaten food,
@@ -94,13 +96,15 @@ function simulateWithCombatLog(
    * rule the moment it lands, so those drops fly and land with the others
    * below.
    */
-  newState.regenerateMana();
-  newState.regenerateHealth();
-  newState.updateMobs();
-  newState.updateProjectiles();
-  newState.maybeDespawnDistantMobs();
-  newState.maybeSpawnMobs();
-  newState.maybeSpawnStructureGarrisons();
+  measurePerfSpan("sim.vitals", (): void => {
+    newState.regenerateMana();
+    newState.regenerateHealth();
+  });
+  measurePerfSpan("sim.mobs", () => newState.updateMobs());
+  measurePerfSpan("sim.projectiles", () => newState.updateProjectiles());
+  measurePerfSpan("sim.despawnMobs", () => newState.maybeDespawnDistantMobs());
+  measurePerfSpan("sim.spawnMobs", () => newState.maybeSpawnMobs());
+  measurePerfSpan("sim.garrisons", () => newState.maybeSpawnStructureGarrisons());
 
   /**
    * Dungeons: in a dungeon world, post its roster as adventurers arrive,
@@ -109,27 +113,27 @@ function simulateWithCombatLog(
    * player (see @lorahworld/common/Dungeons). After the mobs above, so a
    * monster killed this tick is counted this tick.
    */
-  newState.advanceDungeon();
-  newState.maybeSpawnDungeonPortals();
+  measurePerfSpan("sim.dungeon", () => newState.advanceDungeon());
+  measurePerfSpan("sim.dungeonPortals", () => newState.maybeSpawnDungeonPortals());
 
   /**
    * Weather: roll the current spell forward on the schedule the world's
    * atmosphere allows (a cavern never changes).
    */
-  newState.advanceWeather();
+  measurePerfSpan("sim.weather", () => newState.advanceWeather());
 
   /**
    * Farming: once a farming interval, crops grow and bee hives fill —
    * faster by water, in the rain, among flowers (see
    * @lorahworld/common/Farming). Stage changes join this tick's block edits.
    */
-  newState.advanceFarming();
+  measurePerfSpan("sim.farming", () => newState.advanceFarming());
 
   /**
    * Items on the ground: fly / land the drops, then let players standing
    * over collectable ones pocket them.
    */
-  newState.updateDroppedItems();
+  measurePerfSpan("sim.droppedItems", () => newState.updateDroppedItems());
 
   return {
     state: {

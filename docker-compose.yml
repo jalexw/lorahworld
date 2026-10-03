@@ -81,6 +81,12 @@ services:
       TICKRATE: ${TICKRATE:-40}
       DEBUG: ${DEBUG:-false}
 
+      # Performance reporting: report window length, and whether every
+      # window's summary is logged (slow ticks always warn; admins read the
+      # latest report in game with /perf).
+      PERF_REPORT_INTERVAL_SECONDS: ${PERF_REPORT_INTERVAL_SECONDS:-10}
+      PERF_LOG_REPORTS: ${PERF_LOG_REPORTS:-false}
+
       # Optional shared password every player must enter on the client's
       # /connect screen before the server accepts their socket. Unset/blank
       # (the default) leaves the server open to any authenticated player.
@@ -140,6 +146,8 @@ services:
       DEFAULT_TERRAIN_GENERATOR: biome_v1
       TICKRATE: "40"
       DEBUG: "true"
+      # Log every performance window's summary (see the server-performance skill).
+      PERF_LOG_REPORTS: ${PERF_LOG_REPORTS:-true}
 
       # Same optional shared password gate as the production service, so the
       # feature can be exercised locally: set GAME_SERVER_PASSWORD in .env and

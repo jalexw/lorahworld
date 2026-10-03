@@ -36,10 +36,16 @@ import type {
   WorldDungeonProgress,
 } from "@lorahworld/common/Dungeons";
 import { isKnownTerrainGeneratorId } from "@lorahworld/common/ChunkTerrainGenerator";
+import { measurePerfSpan, setPerfSink } from "@lorahworld/common/Perf";
+import { WorldLoopProfiler } from "@/perf/WorldLoopProfiler";
+import { parsePerfReportingConfig } from "@/utils/perf-config";
 
 // Captured from GameLoop's setupListeners callback when the loop is built.
 let listeners: ISetupGameLoopEventListeners | null = null;
 let gameLoop: GameLoop | null = null;
+// Times the loop's ticks; installed as this thread's perf sink so the shared
+// simulation and terrain code reports its spans into it too.
+let profiler: WorldLoopProfiler | null = null;
 
 /**
  * How often a player still standing inside the same portal is re-reported to
@@ -84,16 +90,18 @@ function buildHooks(config: LorahworldServerConfig, world_id: WorldId): IGameTic
           `[${world_id}] Generated terrain for chunk '${chunk.chunk_id}' (${terrains.length} definitions, ${blocks.length} blocks); requesting persistence...`,
         );
       }
-      postMessage({
-        type: "persistChunk",
-        chunk: {
-          chunk_x: chunk.x,
-          chunk_y: chunk.y,
-          chunk_size: chunk.chunk_size,
-        },
-        terrains,
-        blocks,
-      });
+      measurePerfSpan("persist.postChunk", () =>
+        postMessage({
+          type: "persistChunk",
+          chunk: {
+            chunk_x: chunk.x,
+            chunk_y: chunk.y,
+            chunk_size: chunk.chunk_size,
+          },
+          terrains,
+          blocks,
+        }),
+      );
     },
     onBlockEditsApplied: (edits): void => {
       if (debug) {
@@ -228,6 +236,17 @@ function handleInit(msg: IWorldInitMessage): void {
   const config: LorahworldServerConfig = msg.config;
   LOGGER.verbose(`Starting game loop for world '${msg.world_id}' in worker thread.`);
 
+  profiler = new WorldLoopProfiler({
+    world_id,
+    tickrate: config.tickrate,
+    settings: msg.perf ?? parsePerfReportingConfig({}),
+    onReport: (report): void => {
+      postMessage({ type: "perfReport", report });
+    },
+    warn: (message: string): void => LOGGER.warn(message),
+  });
+  setPerfSink(profiler);
+
   gameLoop = new GameLoop({
     config,
     world_id,
@@ -241,6 +260,7 @@ function handleInit(msg: IWorldInitMessage): void {
       listeners = l;
     },
     logger: LOGGER,
+    profiler,
     onStopped: (state: ILorahworldServerGameState): void => {
       // Anyone still in the world (a deletion kicks players without a
       // leave; a graceful stop can beat a queued leave) carries their
@@ -299,6 +319,9 @@ function handleInput(msg: TWorldInputMessage): void {
       listeners.addToJoinQueue(msg.req);
       return;
     case "move":
+      if (msg.received_at !== undefined) {
+        profiler?.noteInputReceived(msg.received_at);
+      }
       listeners.setLastPlayerInputs(msg.input);
       return;
     case "leave":

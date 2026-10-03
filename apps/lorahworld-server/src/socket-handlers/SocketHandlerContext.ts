@@ -25,6 +25,7 @@ import type { IWorldCreationController } from "@/admin/WorldCreationController";
 import type { IWorldDeletionController } from "@/admin/WorldDeletionController";
 import type { IWorldSwapController } from "@/world/WorldSwapController";
 import type { IAdminPlayerCommandController } from "@/admin/AdminPlayerCommandController";
+import type { IServerPerfReporter } from "@/perf/ServerPerfMonitor";
 
 /** A connected client, typed with the shared wire protocol. */
 export type TGameServerSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -60,6 +61,11 @@ export interface ISocketHandlerDependencies {
    * command; omitted (tests) means no world is a dungeon.
    */
   listWorldDungeons?: () => Promise<ReadonlyMap<string, WorldDungeon>>;
+  /**
+   * The server's latest performance report, for the admin
+   * queryServerPerformance command; omitted (tests) means none is kept.
+   */
+  perf?: IServerPerfReporter;
   /**
    * Public (wire-safe) config, already stripped of server-only flags — see
    * toPublicServerConfig in utils/config.ts.

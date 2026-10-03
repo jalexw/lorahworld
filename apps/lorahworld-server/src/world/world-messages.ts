@@ -91,6 +91,8 @@ import type {
   WorldDungeon,
   WorldDungeonProgress,
 } from "@lorahworld/common/Dungeons";
+import type { WorldPerfReport } from "@lorahworld/common/Perf";
+import type { IPerfReportingConfig } from "@/utils/perf-config";
 
 // ---------------------------------------------------------------------------
 // Main thread -> Worker
@@ -131,6 +133,9 @@ export interface IWorldInitMessage {
   // What makes the world a dungeon (its world_dungeons row): which dungeon,
   // its way out and its saved progress. Unset for every ordinary world.
   dungeon?: WorldDungeon | null;
+  // How the world's game loop profiler reports (window length, slow tick
+  // warnings); unset = the defaults.
+  perf?: IPerfReportingConfig;
 }
 
 /**
@@ -140,7 +145,9 @@ export interface IWorldInitMessage {
  */
 export type TWorldInputMessage =
   | { type: "input"; kind: "join"; req: WorldJoinRequest }
-  | { type: "input"; kind: "move"; input: ClientControlsInput }
+  // received_at: Date.now() when the main thread got it off the socket, so
+  // the worker can measure how long it waited for a tick
+  | { type: "input"; kind: "move"; input: ClientControlsInput; received_at?: number }
   | { type: "input"; kind: "leave"; uid: string }
   | { type: "input"; kind: "queryTerrain"; query: StampedQueryTerrainRequest }
   | { type: "input"; kind: "meleeAttack"; attack: MeleeAttackRequest }
@@ -371,6 +378,12 @@ export interface IWorldDungeonPortalsMessage {
   closed: readonly WorldId[];
 }
 
+/** The world's game loop performance over the last report window. */
+export interface IWorldPerfReportMessage {
+  type: "perfReport";
+  report: WorldPerfReport;
+}
+
 /** Sent in response to a "shutdown" once the loop has stopped scheduling ticks. */
 export interface IWorldStoppedMessage {
   type: "stopped";
@@ -385,4 +398,5 @@ export type TWorkerToMainMessage =
   | IWorldAdminPlayerCommandResultsMessage
   | IWorldPersistDungeonProgressMessage
   | IWorldDungeonPortalsMessage
+  | IWorldPerfReportMessage
   | IWorldStoppedMessage;

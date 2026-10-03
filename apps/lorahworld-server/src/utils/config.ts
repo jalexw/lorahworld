@@ -46,6 +46,7 @@ import {
 } from "@lorahworld/common/Atmosphere";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { z } from "zod";
+import { parsePerfReportingConfig, type IPerfReportingConfig } from "./perf-config";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;
 
@@ -82,6 +83,8 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * Server-only: who the admins are is nobody else's business.
    */
   admin_uids: readonly string[];
+  /** Performance reporting (`PERF_*` env vars, see ./perf-config.ts). Server-only. */
+  perf: IPerfReportingConfig;
 };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
@@ -531,6 +534,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
       process.env.GAME_SERVER_PASSWORD,
     ),
     admin_uids: parseAdminUids(process.env.ADMIN_UIDS),
+    perf: parsePerfReportingConfig(process.env),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -569,6 +573,7 @@ export function toPublicServerConfig(
     dangerously_allow_insecure_uid_auth: _server_only,
     game_server_password: _secret,
     admin_uids: _admins,
+    perf: _perf,
     ...publicConfig
   } = config;
   return serverConfigSchema.parse(

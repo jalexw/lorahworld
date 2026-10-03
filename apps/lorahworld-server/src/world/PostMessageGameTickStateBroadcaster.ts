@@ -38,11 +38,13 @@ import type {
 } from "@lorahworld/common/player";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 import type { TWorldBroadcastMessage } from "./world-messages";
+import { countPerfEvent } from "@lorahworld/common/Perf";
 
 class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   private post(message: TWorldBroadcastMessage): void {
     // Global `postMessage` sends to the parent thread (no-op on the main
     // thread, but this class only ever runs inside a worker).
+    countPerfEvent("broadcast.messages");
     postMessage(message);
   }
 

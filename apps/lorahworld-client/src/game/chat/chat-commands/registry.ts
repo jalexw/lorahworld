@@ -14,6 +14,7 @@ import god from "./commands/god";
 import heal from "./commands/heal";
 import item from "./commands/item";
 import mobs from "./commands/mobs";
+import perf from "./commands/perf";
 import ondeath from "./commands/ondeath";
 import dungeonportals from "./commands/dungeonportals";
 import rift from "./commands/rift";
@@ -48,6 +49,7 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   xp,
   god,
   announce,
+  perf,
 };
 
 /**

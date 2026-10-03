@@ -18,6 +18,7 @@
 // the network does, and no client can gain speed by sending faster.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
+import { countPerfEvent } from "@/Perf";
 
 /**
  * How many inputs a player's queue may hold. Enough to absorb the arrival
@@ -45,6 +46,11 @@ export function enqueuePlayerInputs(
       continue;
     }
     const merged: ClientControlsInput[] = [...(next[uid] ?? []), ...inputs];
+    if (merged.length > capacity) {
+      // Steps the client predicted that the server will never run: each
+      // one is a correction (a rubber-band) on that client
+      countPerfEvent("input.dropped", merged.length - capacity);
+    }
     next[uid] =
       merged.length > capacity ? merged.slice(merged.length - capacity) : merged;
   }
@@ -62,6 +68,10 @@ export function takeNextPlayerInput(
 ): ClientControlsInput | undefined {
   const queue: ClientControlsInput[] | undefined = queues[uid];
   if (!queue || queue.length === 0) {
+    if (held) {
+      // The step runs on the held input: the client's next input is late
+      countPerfEvent("input.held");
+    }
     return held;
   }
   const next: ClientControlsInput = queue[0]!;

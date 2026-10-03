@@ -17,6 +17,7 @@ import {
   isKnownTerrainGeneratorId,
   resolveTerrainGenerator,
 } from "@lorahworld/common/ChunkTerrainGenerator";
+import { countPerfEvent, measurePerfSpan } from "@lorahworld/common/Perf";
 import loadUserChunk from "./load-user-chunk";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -107,29 +108,38 @@ function broadcastChunksTerrainData({
   const blocks = new Map<string, WorldBlockDefinition>();
   const chunkPairs: [number, number][] = [];
   const visitedChunks = new Set<ChunkId>();
-  for (const chunk of chunks) {
-    if (visitedChunks.has(chunk.chunk_id)) {
-      continue;
+  measurePerfSpan("terrain.gatherChunks", (): void => {
+    for (const chunk of chunks) {
+      if (visitedChunks.has(chunk.chunk_id)) {
+        continue;
+      }
+      visitedChunks.add(chunk.chunk_id);
+      chunkPairs.push([chunk.x, chunk.y]);
+      // Loading may generate the chunk (terrain AND blocks) on a miss, so the
+      // chunk's blocks are gathered after the load.
+      for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
+        terrains.set(terrain.id, terrain);
+      }
+      for (const block of blocksInChunk(state.blocks, chunk.chunk_id)) {
+        const [x, y, z] = block.position;
+        blocks.set(blockCellKey(x, y, z), block);
+      }
     }
-    visitedChunks.add(chunk.chunk_id);
-    chunkPairs.push([chunk.x, chunk.y]);
-    // Loading may generate the chunk (terrain AND blocks) on a miss, so the
-    // chunk's blocks are gathered after the load.
-    for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
-      terrains.set(terrain.id, terrain);
-    }
-    for (const block of blocksInChunk(state.blocks, chunk.chunk_id)) {
-      const [x, y, z] = block.position;
-      blocks.set(blockCellKey(x, y, z), block);
-    }
-  }
-  broadcastTerrainData({
-    broadcaster,
-    terrain: [...terrains.values()],
-    blocks: [...blocks.values()],
-    chunks: chunkPairs,
-    to_uid,
   });
+  countPerfEvent("terrain.payloads");
+  countPerfEvent("terrain.chunksSent", chunkPairs.length);
+  countPerfEvent("terrain.terrainsSent", terrains.size);
+  countPerfEvent("terrain.blocksSent", blocks.size);
+  // Handing the payload to the main thread copies it (structured clone)
+  measurePerfSpan("terrain.post", () =>
+    broadcastTerrainData({
+      broadcaster,
+      terrain: [...terrains.values()],
+      blocks: [...blocks.values()],
+      chunks: chunkPairs,
+      to_uid,
+    }),
+  );
   return;
 }
 

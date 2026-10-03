@@ -40,6 +40,7 @@ import type {
 } from "@lorahworld/common/WorldDefinition";
 import type { TAdminPlayerCommand, TAdminWorldCommand } from "@lorahworld/common/GameState";
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
+import type { IGameLoopProfiler } from "./IGameLoopProfiler";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -57,6 +58,8 @@ export interface IGameLoopConstructorOpts {
   // Invoked once the loop has actually stopped scheduling ticks after
   // stop(), with the state it stopped on.
   onStopped?: (state: ILorahworldServerGameState) => void;
+  // Times every tick (a world worker's TickProfiler); absent = unprofiled.
+  profiler?: IGameLoopProfiler;
 }
 
 export class GameLoop implements IGameLoop {
@@ -103,6 +106,7 @@ export class GameLoop implements IGameLoop {
     | ((state: ILorahworldServerGameState) => void)
     | undefined;
   private stopped: boolean = false;
+  private readonly profiler: IGameLoopProfiler | undefined;
 
   public constructor({
     broadcaster,
@@ -114,6 +118,7 @@ export class GameLoop implements IGameLoop {
     setupListeners,
     logger,
     onStopped,
+    profiler,
   }: IGameLoopConstructorOpts) {
     this.broadcaster = broadcaster;
     this.config = config;
@@ -128,6 +133,7 @@ export class GameLoop implements IGameLoop {
     this.actionInputQueue = [];
     this.logger = logger;
     this.onStopped = onStopped ?? undefined;
+    this.profiler = profiler ?? undefined;
     const listeners: ISetupGameLoopEventListeners = {
       addToJoinQueue: (joinGameRequest: WorldJoinRequest): void => {
         this.joinGameQueue.push(joinGameRequest);
@@ -282,6 +288,7 @@ export class GameLoop implements IGameLoop {
       logger: this.logger,
       shouldStop: (): boolean => this.stopped,
       onStopped: this.onStopped,
+      profiler: this.profiler,
     });
   }
 

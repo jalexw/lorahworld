@@ -9,6 +9,7 @@ import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
+import type { IGameLoopProfiler } from "./IGameLoopProfiler";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -33,6 +34,9 @@ export interface IScheduleNextTick {
   // Invoked once when the loop stops because shouldStop() returned true,
   // with the state the loop stopped on (players still in it included).
   onStopped?: (state: ILorahworldServerGameState) => void;
+  // Times every tick when set; it also takes over reporting ticks that run
+  // over budget (with what they spent their time on).
+  profiler?: IGameLoopProfiler;
 }
 
 export function scheduleNextTick({
@@ -50,6 +54,7 @@ export function scheduleNextTick({
   logger,
   shouldStop,
   onStopped,
+  profiler,
 }: IScheduleNextTick): void {
   const { tickrate, debug }: LorahworldServerConfig = server_config;
   const milliseconds_per_tick: number = 1000 / tickrate;
@@ -63,10 +68,11 @@ export function scheduleNextTick({
       return;
     }
 
+    profiler?.beginTick(state.server_tick);
     const inputs = getInputs();
     const terrain_queries = getTerrainQueries ? getTerrainQueries() : [];
 
-    const tickResult = process_tick({
+    const runTick = () => process_tick({
       inputs,
       terrain_queries,
       server_config,
@@ -79,6 +85,8 @@ export function scheduleNextTick({
       hooks,
       logger
     });
+    const tickResult = profiler ? profiler.measure("tick", runTick) : runTick();
+    profiler?.endTick(tickResult.state);
 
     if (tickResult.stop) {
       logger.verbose("Received stop signal from game tick processing result!");
@@ -101,6 +109,7 @@ export function scheduleNextTick({
       logger,
       shouldStop,
       onStopped,
+      profiler,
     });
     return;
   }
@@ -111,9 +120,12 @@ export function scheduleNextTick({
     return;
   }
   if (lastTickProcessingTime >= milliseconds_per_tick) {
-    logger.warn(
-      `Can't keep up! Last tick took ${lastTickProcessingTime}ms to process! (desired time per tick: ${milliseconds_per_tick}ms)`,
-    );
+    // A profiled loop reports its slow ticks itself, with their breakdown
+    if (!profiler) {
+      logger.warn(
+        `Can't keep up! Last tick took ${lastTickProcessingTime}ms to process! (desired time per tick: ${milliseconds_per_tick}ms)`,
+      );
+    }
     setTimeout(tick, 0);
   } else {
     const sleepDuration: number =

@@ -5,6 +5,7 @@ import {
   createWorldCollisionHeightSampler,
   type IWorldCollision,
 } from "@/physics/collision/WorldCollision";
+import { countPerfEvent, measurePerfSpan } from "@/Perf";
 
 // A game state's world collision (and the heightfield view of it) is cached
 // per game-state instance and rebuilt when either collision source changes:
@@ -38,10 +39,11 @@ function cachedWorldCollision(
   ) {
     return cached;
   }
-  const collision: IWorldCollision = createWorldCollision(
-    Object.values(terrains),
-    blocks,
-    chunk_size,
+  // Rebuilt from every terrain definition and block in the world: the cost
+  // grows with how much of the world has been explored
+  countPerfEvent("collision.rebuilds");
+  const collision: IWorldCollision = measurePerfSpan("collision.rebuild", () =>
+    createWorldCollision(Object.values(terrains), blocks, chunk_size),
   );
   const entry: ICachedWorldCollision = {
     terrain_count,

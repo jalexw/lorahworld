@@ -94,7 +94,10 @@ import {
   createAnnounceServerConfigEventSchema,
   createAnnounceServerPlayerListEventSchema,
   createQueryWorldsResponseSchema,
+  createQueryServerPerformanceResponseSchema,
+  type QueryServerPerformanceResponse,
 } from "@lorahworld/common/SocketEvents";
+import type { ServerPerfReport } from "@lorahworld/common/Perf";
 import { z } from "zod";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 
@@ -244,6 +247,13 @@ function fakeSocket(
 }
 
 /** Wire up handlers and return the per-socket event triggers + a join spy. */
+/** What the fake perf reporter answers queryServerPerformance with. */
+const FAKE_PERF_REPORT: ServerPerfReport = {
+  generated_at_ms: 1_000,
+  main: null,
+  worlds: [],
+};
+
 function setup(
   authedUid: string | undefined,
   store: ICharacterStore = fakeCharacterStore([characterFor(AUTHED_UID)]),
@@ -719,6 +729,7 @@ function setup(
     worldSwap: worldSwapController,
     adminPlayerCommands,
     listWorlds,
+    perf: { report: (): ServerPerfReport => FAKE_PERF_REPORT },
     config: TEST_SERVER_CONFIG,
   });
   if (!connectionHandler) {
@@ -2769,6 +2780,35 @@ describe("setupConnectionHandlers grantGodMode", () => {
     expect(grantGodModeCalls).toHaveLength(0);
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can grant god mode." },
+    ]);
+  });
+});
+
+describe("setupConnectionHandlers queryServerPerformance", () => {
+  function ackCollector(): {
+    ack: (response: QueryServerPerformanceResponse) => void;
+    responses: QueryServerPerformanceResponse[];
+  } {
+    const responses: QueryServerPerformanceResponse[] = [];
+    return { ack: (response) => void responses.push(response), responses };
+  }
+
+  test("answers an admin with the server's latest performance report", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("queryServerPerformance", ack);
+    await flush();
+    expect(responses).toEqual([{ ok: true, report: FAKE_PERF_REPORT }]);
+    expect(createQueryServerPerformanceResponseSchema(z).safeParse(responses[0]).success).toBe(true);
+  });
+
+  test("refuses a player that is not an admin", async () => {
+    const { trigger } = setup(AUTHED_UID, undefined, [OTHER_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("queryServerPerformance", ack);
+    await flush();
+    expect(responses).toEqual([
+      { ok: false, reason: "Only admins can read the server's performance report." },
     ]);
   });
 });

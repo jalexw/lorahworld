@@ -192,6 +192,7 @@ function gameTick({
       state: nextState,
       chunk_size: server_config.chunk_size,
     }),
+    previousChunkIds: chunkIdsBeforeTick,
     terrainQueries: opts.terrain_queries ?? [],
     onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
     combatLog: [...inputCombatLog, ...simulateCombatLog],

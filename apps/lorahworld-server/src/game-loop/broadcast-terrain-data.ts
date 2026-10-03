@@ -147,13 +147,25 @@ export interface IGatherChunksAroundPlayerInputs {
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
   uid: string;
+  /**
+   * The chunk the player stood in before this border crossing: chunks
+   * within the render distance of it were pushed then, so only the ones
+   * entering range are gathered. Unset = the whole square (a join, a spawn).
+   */
+  previous_chunk?: readonly [number, number];
 }
 
-/** All chunks within the configured render distance of a player */
+/**
+ * The chunks within the configured render distance of a player — just the
+ * ones newly in range when they crossed in from `previous_chunk` (one row
+ * or column of the square for a step into a neighbour, instead of re-sending
+ * all (2r+1)² chunks the client already holds on every crossing).
+ */
 function gatherChunksAroundPlayer({
   state,
   uid,
   config,
+  previous_chunk,
 }: IGatherChunksAroundPlayerInputs): ChunkCoordinates[] {
   const chunk_render_distance = config.chunk_render_distance;
   if (
@@ -185,6 +197,13 @@ function gatherChunksAroundPlayer({
       y <= chunk.y + chunk_render_distance;
       y++
     ) {
+      if (
+        previous_chunk &&
+        Math.abs(x - previous_chunk[0]) <= chunk_render_distance &&
+        Math.abs(y - previous_chunk[1]) <= chunk_render_distance
+      ) {
+        continue; // in range before the crossing too: already pushed
+      }
       chunks.push(
         new ChunkCoordinates({
           chunk_x: x,

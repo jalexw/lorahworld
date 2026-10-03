@@ -28,6 +28,8 @@ import type {
 } from "@lorahworld/common/Inventory";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
+import { chunkPairFromId } from "./gather-players-who-changed-chunks";
+import type { ChunkId } from "@lorahworld/common/ChunkCoordinates";
 import printVector from "@/utils/printCoordinates";
 import {
   broadcastChunksTerrainData,
@@ -63,6 +65,10 @@ export interface IPostTickBroadcastOptions {
   // set of uids of players whose position crossed into a new chunk this
   // tick (includes players whose position appeared for the first time)
   playersWhoChangedChunks: Set<string>;
+  // the chunk each player stood in before this tick (players with no
+  // position then are absent): a crossing only pushes the chunks entering
+  // range; absent = the whole square
+  previousChunkIds?: ReadonlyMap<string, ChunkId>;
   // terrain queries received from clients since the last tick (uid-stamped
   // and admin-resolved by the socket layer)
   terrainQueries: readonly StampedQueryTerrainRequest[];
@@ -742,13 +748,26 @@ export default function postTickBroadcast({
       onChunkGenerated: opts.onChunkGenerated,
     });
     for (const uid of playersNeedingTerrain) {
-      broadcastChunksTerrainData({
-        broadcaster,
-        chunks: gatherChunksAroundPlayer({ state, config, uid }),
+      // A joining player gets the whole square; a player crossing a border
+      // only the chunks entering range (the rest were pushed before)
+      const previous: ChunkId | undefined = opts.justJoinedPlayers.has(uid)
+        ? undefined
+        : opts.previousChunkIds?.get(uid);
+      const chunks = gatherChunksAroundPlayer({
         state,
-        terrainMap,
-        to_uid: uid,
+        config,
+        uid,
+        ...(previous ? { previous_chunk: chunkPairFromId(previous) } : {}),
       });
+      if (chunks.length > 0) {
+        broadcastChunksTerrainData({
+          broadcaster,
+          chunks,
+          state,
+          terrainMap,
+          to_uid: uid,
+        });
+      }
     }
     for (const query of opts.terrainQueries) {
       const chunks = gatherChunksForTerrainQuery({

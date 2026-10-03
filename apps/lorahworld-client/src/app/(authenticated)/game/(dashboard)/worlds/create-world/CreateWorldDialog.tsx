@@ -162,7 +162,7 @@ export default function CreateWorldDialog({
       <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto">
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
           <DialogHeader>
-            <DialogTitle>Create world</DialogTitle>
+            <DialogTitle className="font-display tracking-wide">Create world</DialogTitle>
             <DialogDescription>
               Start from a standard world or a copy of a test world, then adjust
               its generator and settings. The world loads the first time a

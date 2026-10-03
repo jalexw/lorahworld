@@ -91,7 +91,7 @@ export default function SkillsDialog(): ReactElement {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Skills</DialogTitle>
+          <DialogTitle className="font-display tracking-wide">Skills</DialogTitle>
           <DialogDescription>
             {synced
               ? "Every level a tree earns is a point to spend on its skills. Click a glowing skill to learn a rank; bind learned abilities to a weapon in your inventory (I). Press K or Esc to close."

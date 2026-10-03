@@ -208,7 +208,7 @@ function GameServerConnectionForm(
         onSubmit={form.handleSubmit(onSubmit, onSubmitFailure)}
         className="w-full md:max-w-[28rem] lg:max-w-[32rem] p-2 sm:p-4 md:p-6 lg:p-8"
       >
-        <h2 className="text-center">Connection options:</h2>
+        <h2 className="text-center font-display text-lg font-semibold">Connection options</h2>
 
         <FormField
           control={form.control}

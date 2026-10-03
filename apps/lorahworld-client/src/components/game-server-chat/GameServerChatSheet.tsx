@@ -94,7 +94,7 @@ export default function GameServerChatSheet({
       </SheetTrigger>
       <SheetContent side="right" className="flex w-full flex-col gap-4 sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Server chat</SheetTitle>
+          <SheetTitle className="font-display tracking-wide">Server chat</SheetTitle>
           <SheetDescription>
             Everything said on the game server, live from the lobby.
           </SheetDescription>

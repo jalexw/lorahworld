@@ -291,12 +291,22 @@ function connectionSettingsSeed(playerUid: string): string {
 /**
  * A browser context whose localStorage is pre-seeded for the given player:
  * the connection settings (server url + uid) and the render distance.
+ *
+ * It also asks for reduced motion, which holds the title screen's sky still
+ * (its glows and twinkling stars stop under `prefers-reduced-motion`). On the
+ * GPU-less runner every animating frame is composited in software: the sky
+ * alone kept all four of the runner's cores busy, slowing the dev server's
+ * page compiles until a navigation timed out. A still sky also shoots the
+ * same on every run, where a twinkle would be caught at a random phase.
  */
 async function newPlayerContext(
   browser: Browser,
   playerUid: string,
 ): Promise<BrowserContext> {
-  const context = await browser.newContext({ viewport: VIEWPORT });
+  const context = await browser.newContext({
+    viewport: VIEWPORT,
+    reducedMotion: "reduce",
+  });
   // Every wait in the capture already allows PAGE_TIMEOUT_MS, but plain
   // actions (fill, click) fall back to Playwright's 30s default. On the
   // GPU-less runner a page can stall for the better part of a minute while

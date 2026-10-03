@@ -18,35 +18,35 @@ function CharacterEditorControlTabs(): ReactElement {
         <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger
             value="appearance"
-            className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
+            className={cn("flex items-center gap-1 p-2", "hover:bg-accent hover:text-accent-foreground")}
           >
             <Palette className="w-4 h-4" />
             <span className="hidden sm:inline">Face</span>
           </TabsTrigger>
           <TabsTrigger
             value="features"
-            className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
+            className={cn("flex items-center gap-1 p-2", "hover:bg-accent hover:text-accent-foreground")}
           >
             <Smile className="w-4 h-4" />
             <span className="hidden sm:inline">Features</span>
           </TabsTrigger>
           <TabsTrigger
             value="body"
-            className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
+            className={cn("flex items-center gap-1 p-2", "hover:bg-accent hover:text-accent-foreground")}
           >
             <PersonStanding className="w-4 h-4" />
             <span className="hidden sm:inline">Body</span>
           </TabsTrigger>
           <TabsTrigger
             value="clothing"
-            className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
+            className={cn("flex items-center gap-1 p-2", "hover:bg-accent hover:text-accent-foreground")}
           >
             <Shirt className="w-4 h-4" />
             <span className="hidden sm:inline">Outfit</span>
           </TabsTrigger>
           <TabsTrigger
             value="extra"
-            className={cn("flex items-center gap-1 p-2", "hover:bg-gray-200")}
+            className={cn("flex items-center gap-1 p-2", "hover:bg-accent hover:text-accent-foreground")}
           >
             <Eye className="w-4 h-4" />
             <span className="hidden sm:inline">Extra</span>

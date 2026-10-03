@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   canRenderGameLogic,
   DefaultInitialGameLoadingState,
+  gameLoadingProgress,
   isGameReady,
   resetWorldSessionLoadingFlags,
   type GameInitialLoadingState,
@@ -16,6 +17,23 @@ describe("game loading state", () => {
     expect(isGameReady(DefaultInitialGameLoadingState)).toBeFalse();
     expect(isGameReady(ALL_READY)).toBeTrue();
     expect(isGameReady({ ...ALL_READY, terrain: false })).toBeFalse();
+  });
+
+  test("progress counts the loaded items toward the full list", () => {
+    const total: number = Object.keys(DefaultInitialGameLoadingState).length;
+    expect(gameLoadingProgress(DefaultInitialGameLoadingState)).toEqual({
+      completed: 0,
+      total,
+      fraction: 0,
+    });
+    expect(gameLoadingProgress(ALL_READY)).toEqual({ completed: total, total, fraction: 1 });
+    const halfway = gameLoadingProgress({
+      ...DefaultInitialGameLoadingState,
+      connectionSettings: true,
+      connection: true,
+    });
+    expect(halfway.completed).toBe(2);
+    expect(halfway.fraction).toBeCloseTo(2 / total, 10);
   });
 
   test("the game logic waits for the connection and the character controller", () => {

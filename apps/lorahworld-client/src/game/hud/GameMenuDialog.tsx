@@ -75,7 +75,7 @@ function GameMenuDialog(): ReactElement {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Game menu</DialogTitle>
+          <DialogTitle className="font-display tracking-wide">Game menu</DialogTitle>
           <DialogDescription>Edit your game settings here!</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 items-stretch justify-start">

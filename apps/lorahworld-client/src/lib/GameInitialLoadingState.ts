@@ -65,6 +65,23 @@ export function isGameReady(loadingState: GameInitialLoadingState): boolean {
   return Object.values(loadingState).every((v) => !!v);
 }
 
+export interface GameLoadingProgress {
+  /** Items that have finished loading. */
+  completed: number;
+  total: number;
+  /** completed / total, in [0, 1] — what the loading screen's bar fills to. */
+  fraction: number;
+}
+
+export function gameLoadingProgress(
+  loadingState: GameInitialLoadingState,
+): GameLoadingProgress {
+  const flags: boolean[] = Object.values(loadingState);
+  const completed: number = flags.filter((loaded: boolean) => loaded).length;
+  const total: number = flags.length;
+  return { completed, total, fraction: total === 0 ? 1 : completed / total };
+}
+
 export const DefaultInitialGameLoadingState: GameInitialLoadingState = {
   connectionSettings: false,
   connection: false,

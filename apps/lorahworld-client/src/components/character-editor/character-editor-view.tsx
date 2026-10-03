@@ -38,7 +38,7 @@ export function CharacterEditor({
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="mb-6 text-center">
-            <h1 className="text-4xl font-bold text-foreground mb-2 text-balance">
+            <h1 className="font-display text-4xl font-bold tracking-wide text-foreground mb-2 text-balance">
               <span className="hidden md:inline">Lorahworld </span>Character
               Editor
             </h1>

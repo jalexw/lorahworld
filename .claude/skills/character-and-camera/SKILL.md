@@ -713,10 +713,12 @@ active user's locally selected character).
 eyes, hair —, **Features** — `features.tsx`: chin, cheekbones, eye
 distance and blush, nose and nose size, mouth and smile, its style buttons walking
 the face registries and its sliders `CHEEKBONES_SLIDER` etc. from
-`character-appearance-options.ts`, and a Freckles slider beside Blush —, Body, Outfit, Extra), with "Preview Settings",
-"Character Data" (appearance JSON + export/import validated by the
-shared schema, `lib/parseCharacterAppearanceJson.ts`) and "Presets" rows
-below. Presets (`character-appearance-presets-row.tsx`) are the *complete*
+`character-appearance-options.ts`, and a Freckles slider beside Blush —, Body, Outfit, Extra), with the
+"Presets" row below and, last, the "Character Data" section
+(`character-appearance-json-row.tsx`: appearance JSON + export/import
+validated by the shared schema, `lib/parseCharacterAppearanceJson.ts`) in a
+`Collapsible` that starts closed — its JSON is only built while it is open.
+Presets (`character-appearance-presets-row.tsx`) are the *complete*
 appearances in `lib/character-appearance-presets.ts` ("Alex", a comb over;
 "Lorah", drawn after a reference picture of an Animal Crossing–style girl:
 a petite girl with big lashed blue eyes, freckles, full blush, a little pointed
@@ -726,11 +728,16 @@ card draws a `CharacterHeadshot` of the preset and "Use preset"
 (`hooks/useApplyCharacterAppearancePreset.ts`) replaces every current editor
 setting with it (the face settings included). The test pins that each preset is a full appearance built
 only from the editor's own swatches and slider ranges. The
-preview card's header is kept to its title and action buttons so the
-viewport gets the height: everything that only configures the preview —
-the animation clip selector (plus the one-shot replay button), the "Held
-item" selector, the grid and auto-rotate toggles, and a second copy of the
-randomize/reset appearance buttons — lives in `preview-settings-row.tsx`.
+preview card's header is kept to its title and action buttons (randomize,
+reset, "Save and play") so the viewport gets the height: everything that only
+configures the preview sits in the toolbar under the viewport
+(`character-preview-toolbar.tsx`, the UI kit's `Toolbar`) — the animation clip
+select (plus a replay button for one-shot clips), the "Held item" select, and
+the grid and auto-rotate `ToolbarToggle`s. Its controls show icons and values,
+not written labels: each is labelled by `PreviewToolbarTooltip` (which opens on
+focus only for keyboard focus, so a select's label does not pop up after a
+mouse pick) plus an `aria-label`, and the select triggers carry
+`data-toolbar-item` to join the toolbar's arrow-key focus.
 The Body tab's "Build" buttons walk `RIG_STYLE_OPTIONS` (the rig
 styles); the Outfit tab holds the *default* shirt / pants / shoe colours
 (what the first-join clothes are dyed) and a **Try On** section

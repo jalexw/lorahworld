@@ -14,13 +14,16 @@ import {
 } from "@lorahworld/common/Inventory";
 import { CharacterEditorDispatchPreviewItemContext } from "@/components/character-editor/contexts/CharacterEditorPreviewItemContext";
 import useActivePreviewItem from "@/components/character-editor/hooks/useActivePreviewItem";
+import { Hand } from "lucide-react";
+import PreviewToolbarTooltip from "./PreviewToolbarTooltip";
 
 /** Sentinel select value for previewing the character with empty hands. */
 const NO_ITEM_VALUE = "none";
 
 /**
  * Picks which item the 3D preview character holds, so players can see their
- * character gripping each item before equipping it in game.
+ * character gripping each item before equipping it in game. An item of the
+ * preview toolbar.
  */
 function PreviewItemSelector(): ReactElement {
   const activePreviewItem = useActivePreviewItem();
@@ -35,9 +38,19 @@ function PreviewItemSelector(): ReactElement {
         setActivePreviewItem(isItemTypeId(value) ? value : null);
       }}
     >
-      <SelectTrigger className="max-w-[12rem]">
-        <SelectValue placeholder="Select an item" />
-      </SelectTrigger>
+      <PreviewToolbarTooltip label="Held item">
+        {/* data-toolbar-item + tabIndex join the toolbar's arrow-key focus */}
+        <SelectTrigger
+          size="sm"
+          aria-label="Held item"
+          data-toolbar-item=""
+          tabIndex={-1}
+          className="w-48"
+        >
+          <Hand aria-hidden="true" />
+          <SelectValue placeholder="Select an item" />
+        </SelectTrigger>
+      </PreviewToolbarTooltip>
       <SelectContent>
         <SelectItem value={NO_ITEM_VALUE} className="hover:cursor-pointer">
           None

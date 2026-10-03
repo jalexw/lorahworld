@@ -9,11 +9,9 @@ import {
 } from "react";
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   JsonViewer,
   type JsonValue,
 } from "@schemavaults/ui";
@@ -80,11 +78,11 @@ function ImportCharacterAppearanceButton(): ReactElement {
 }
 
 /**
- * Full-width row (below the preview and the customization tabs) showing the
- * appearance the editor currently has open, plus the JSON import/export
- * controls that read and replace it.
+ * The open section's body: the JSON (built only while the section is open, so
+ * a closed section costs nothing as the appearance is tweaked) and the
+ * import/export controls that read and replace it.
  */
-export default function CharacterAppearanceJsonRow(): ReactElement {
+function CharacterAppearanceJsonPanel(): ReactElement {
   const config: PlayerAppearanceDefinition = useCharacterEditorConfig();
 
   // Round-tripping through JSON drops the `undefined` values an appearance
@@ -95,34 +93,52 @@ export default function CharacterAppearanceJsonRow(): ReactElement {
   );
 
   return (
-    <Card>
-      <CardHeader className="pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Braces className="w-5 h-5" />
-              Character Data
-            </CardTitle>
-            <CardDescription className="text-xs text-muted-foreground mt-2">
-              This JSON data represents your character configuration. Export it
-              to a file, or import a previously exported file to replace the
-              appearance you are editing.
-            </CardDescription>
-          </div>
-          <div className="flex gap-2">
-            <ImportCharacterAppearanceButton />
-            <ExportCharacterAppearanceButton />
-          </div>
+    // px-1 lines the panel up with the trigger's wider (card-like) padding.
+    <div className="space-y-4 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          Export it to a file, or import a previously exported file to replace
+          the appearance you are editing.
+        </p>
+        <div className="flex gap-2">
+          <ImportCharacterAppearanceButton />
+          <ExportCharacterAppearanceButton />
         </div>
-      </CardHeader>
-      <CardContent>
-        <JsonViewer
-          value={json}
-          title={CHARACTER_APPEARANCE_EXPORT_FILENAME}
-          defaultExpandLevel={Infinity}
-          maxHeight="16rem"
-        />
-      </CardContent>
-    </Card>
+      </div>
+      <JsonViewer
+        value={json}
+        title={CHARACTER_APPEARANCE_EXPORT_FILENAME}
+        defaultExpandLevel={Infinity}
+        maxHeight="16rem"
+      />
+    </div>
+  );
+}
+
+/**
+ * Collapsed-by-default section at the bottom of the editor showing the
+ * appearance the editor currently has open as JSON, with import/export.
+ */
+export default function CharacterAppearanceJsonRow(): ReactElement {
+  return (
+    <Collapsible
+      defaultOpen={false}
+      variant="outline"
+      size="lg"
+      className="bg-card text-card-foreground shadow-sm"
+    >
+      <CollapsibleTrigger className="px-6">
+        <span className="flex items-center gap-2 text-lg font-semibold leading-none tracking-tight">
+          <Braces className="w-5 h-5" aria-hidden="true" />
+          Character Data
+        </span>
+        <span className="mt-2 block text-xs font-normal text-muted-foreground">
+          This JSON data represents your character configuration.
+        </span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <CharacterAppearanceJsonPanel />
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

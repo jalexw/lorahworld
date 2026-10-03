@@ -123,6 +123,9 @@ describe("rig style registry", () => {
       expect(male.shoulderWidth).toBeGreaterThan(female.shoulderWidth);
       expect(male.shoulderSquareness).toBeGreaterThan(female.shoulderSquareness);
       expect(male.seat).toBeLessThan(female.seat);
+      // A long shirt over short hips: the waistband lower, the crotch higher
+      expect(male.waistband).toBeLessThan(female.waistband);
+      expect(male.crotch).toBeLessThan(female.crotch);
       expect(arms.deltoid.male).toBeGreaterThan(arms.deltoid.female);
       expect(arms.shoulderSphereRadius.male).toBeGreaterThan(arms.shoulderSphereRadius.female);
       // The female build keeps its waist

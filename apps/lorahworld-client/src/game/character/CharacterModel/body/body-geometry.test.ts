@@ -79,6 +79,12 @@ describe("the lofted torso", () => {
       // ...where the female build pinches in at the waist
       expect(waistOf(female)).toBeLessThan(hipsOf(female));
       expect(seatOf(male)).toBeLessThan(seatOf(female));
+      // A long shirt over short hips: the crotch higher and the waistband
+      // lower than the female build's
+      const maleProfile = new PlayerModelShape({ rigStyle }).rig.torso.profile.male;
+      const femaleProfile = new PlayerModelShape({ rigStyle }).rig.torso.profile.female;
+      expect(male[0]!.y).toBeGreaterThan(female[0]!.y);
+      expect(maleProfile.waistband).toBeLessThan(femaleProfile.waistband);
       // Square shoulders: the torso keeps more of its width rising to the neck
       const slope = (rings: typeof male): number => rings[9]!.halfWidth / rings[8]!.halfWidth;
       expect(slope(male)).toBeGreaterThan(slope(female));

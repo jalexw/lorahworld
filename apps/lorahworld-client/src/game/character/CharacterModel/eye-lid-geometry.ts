@@ -24,8 +24,12 @@ import type { Vec3 } from "./face/sdf";
 export const EYE_LID_RADIUS: number = EYE_RADIUS + 0.028;
 /** The lash line's shell, just outside the lid. */
 const LASH_LINE_RADIUS: number = EYE_LID_RADIUS + 0.004;
-/** How far the lid's cut leans back from the horizontal (radians): what arches its edge. */
-export const LID_TILT: number = 0.5;
+/**
+ * How far the lid's cut leans back from the horizontal (radians): what
+ * arches its edge. Steep, so the edge curves round like the top of the eye
+ * itself — a straight-across lid reads as drowsy.
+ */
+export const LID_TILT: number = 0.85;
 /** How far below the lid's edge the lash line reaches, covering the seam (polar angle). */
 const LASH_LINE_OVERLAP: number = 0.02;
 /** How far round the eye the lash line runs either side of the front (azimuth): on past the eye's visible edge. */

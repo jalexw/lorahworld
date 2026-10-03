@@ -37,6 +37,8 @@ export const CHIBI_RIG: RigProportions = {
         shoulderWidth: 1,
         shoulderSquareness: 0.88,
         seat: 1.1,
+        waistband: 0.16,
+        crotch: 0.5,
       },
       female: {
         hips: 0.34,
@@ -47,6 +49,8 @@ export const CHIBI_RIG: RigProportions = {
         shoulderWidth: 0.92,
         shoulderSquareness: 0.78,
         seat: 1.3,
+        waistband: 0.3,
+        crotch: 0.8,
       },
     },
   },

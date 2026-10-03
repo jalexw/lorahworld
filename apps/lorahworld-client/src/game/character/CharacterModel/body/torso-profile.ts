@@ -27,6 +27,8 @@ export interface TorsoShapeInput {
   readonly shoulderSquareness: number;
   /** How far the seat stands out behind, as a share of the thighs' radius. */
   readonly seat: number;
+  /** How far below the hip joints the crotch sits, as a share of the thighs' radius. */
+  readonly crotch: number;
   /** The shoulder joints' distance from the centre line, and drop below the neck. */
   readonly shoulderX: number;
   readonly shoulderDrop: number;
@@ -72,8 +74,8 @@ export function createTorsoRings(input: TorsoShapeInput): TorsoRing[] {
     // ...and below the hip joints the pelvis tucks in *between* the thighs
     // (inside their outer edges) rather than rounding out under them like
     // a nappy: the crotch, then the seat's lower curve
-    ring(-thigh * 0.8, input.hipJointX * 0.55, thigh * 0.7, thigh * 0.8),
-    ring(-thigh * 0.45, input.hipJointX * 0.95, thigh * 1.05, thigh * input.seat, -0.01),
+    ring(-thigh * input.crotch, input.hipJointX * 0.55, thigh * 0.7, thigh * 0.8),
+    ring(-thigh * input.crotch * 0.56, input.hipJointX * 0.95, thigh * 1.05, thigh * input.seat, -0.01),
     ring(0, thighOuter * 0.98, hips * depth * 0.82, hips * depth * 1.02, -0.01),
     ring(length * 0.12, hips, hips * depth * 0.88, hips * depth * 1.04, -0.01),
     ring(length * 0.28, (hips + waist) / 2, waist * depth * 1.02, waist * depth * 1.0),

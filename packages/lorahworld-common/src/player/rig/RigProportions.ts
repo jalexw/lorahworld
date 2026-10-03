@@ -99,6 +99,17 @@ export interface RigProportions {
         readonly shoulderSquareness: number;
         /** How far the seat stands out behind, as a share of the thighs' radius. */
         readonly seat: number;
+        /**
+         * Where the trousers' waistband sits, as a share of the torso's
+         * length above the hip joints: low makes a long shirt over short
+         * hips, high a short shirt over tall ones.
+         */
+        readonly waistband: number;
+        /**
+         * How far below the hip joints the crotch sits, as a share of the
+         * thighs' radius: shallow makes long legs under short hips.
+         */
+        readonly crotch: number;
       }
     >;
   };

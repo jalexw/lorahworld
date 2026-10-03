@@ -6,10 +6,10 @@ import { DoubleSide, Group, Mesh, MeshStandardMaterial } from "three";
 import type { EyeType } from "@lorahworld/common/player";
 import BodyParts, { type CharacterBodyPart } from "./CharacterBodyPartEnum";
 import {
-  EYE_HIGHLIGHTS,
   getEyeHighlightGeometry,
   getEyeHighlightPosition,
   getEyeStyle,
+  type EyeHighlight,
   type EyeStyleDefinition,
 } from "./eye-style-registry";
 import type { EyePlacement } from "./face/face-layout";
@@ -28,6 +28,8 @@ export interface EyesProps {
   leftEye: EyePlacement;
   /** Colours the eyelid of styles that draw one. */
   skinColor: string;
+  /** The catchlights on an iris eye (see `face/body-type-face-style.ts`). */
+  highlights: readonly EyeHighlight[];
 }
 
 const PUPIL_COLOR: string = "#000000";
@@ -45,6 +47,7 @@ interface EyeProps {
   skinColor: string;
   name: CharacterBodyPart;
   pupilName: CharacterBodyPart;
+  highlights: readonly EyeHighlight[];
   /**
    * The eye on the -x side: its style's liner (authored for the +x eye) is
    * drawn mirrored so its lashes flick outward.
@@ -69,6 +72,7 @@ function Eye({
   name,
   pupilName,
   mirrored,
+  highlights,
 }: EyeProps): ReactElement {
   const iris = style.iris;
   return (
@@ -98,7 +102,7 @@ function Eye({
       </mesh>
 
       {iris &&
-        EYE_HIGHLIGHTS.map((highlight, index) => (
+        highlights.map((highlight, index) => (
           <mesh
             key={index}
             geometry={getEyeHighlightGeometry(highlight)}
@@ -136,7 +140,14 @@ function Eye({
  * Both eyes, rendered inside the head group (which applies the head's
  * position and scale, so the eyes follow head and torso animation).
  */
-function Eyes({ eyeType, eyeColor, rightEye, leftEye, skinColor }: EyesProps): ReactElement {
+function Eyes({
+  eyeType,
+  eyeColor,
+  rightEye,
+  leftEye,
+  skinColor,
+  highlights,
+}: EyesProps): ReactElement {
   const style: EyeStyleDefinition = getEyeStyle(eyeType);
 
   return (
@@ -149,6 +160,7 @@ function Eyes({ eyeType, eyeColor, rightEye, leftEye, skinColor }: EyesProps): R
         name={BodyParts.eyeLeft}
         pupilName={BodyParts.eyePupilLeft}
         mirrored={leftEye.position[0] < 0}
+        highlights={highlights}
       />
       <Eye
         style={style}
@@ -158,6 +170,7 @@ function Eyes({ eyeType, eyeColor, rightEye, leftEye, skinColor }: EyesProps): R
         name={BodyParts.eyeRight}
         pupilName={BodyParts.eyePupilRight}
         mirrored={rightEye.position[0] < 0}
+        highlights={highlights}
       />
     </group>
   );

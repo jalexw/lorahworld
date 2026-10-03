@@ -212,11 +212,11 @@ export function createHeartShape(width: number, height: number): Shape {
 
 /**
  * Where the upper lid's edge crosses the middle of an open eye (unit eye
- * space; it arches down toward the corners): it covers the top of the eye
- * — the top of the iris tucked under it — so the eye reads as lidded
- * rather than a staring disc.
+ * space; it curves down toward the corners): a crescent over the top of
+ * the eye, just catching the top of the iris, so the eye reads as lidded
+ * but wide awake — lower, and it looks heavy-lidded.
  */
-const OPEN_LID_EDGE_Y: number = 0.55 * EYE_RADIUS;
+const OPEN_LID_EDGE_Y: number = 0.7 * EYE_RADIUS;
 
 /** An eye's upper lid and its lash line, built once and shared. */
 function lidded(

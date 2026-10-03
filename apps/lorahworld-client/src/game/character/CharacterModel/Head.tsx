@@ -18,6 +18,7 @@ import Glasses from "./Glasses";
 import Face from "./Face";
 import useFaceModel from "./face/use-face-model";
 import { getFaceColors, type FaceColors } from "./face/face-colors";
+import { getBodyTypeFaceStyle } from "./face/body-type-face-style";
 import type { HeadCovering } from "./hair-under-hat";
 
 extend({
@@ -100,6 +101,8 @@ function Head({
   const totalHeadScale: number = rigHead.scale * headScale;
 
   const faceModel = useFaceModel({ features: face, eyeType, eyeSize });
+  // A boy's face is finished with fainter blush and less sparkle
+  const faceStyle = getBodyTypeFaceStyle(bodyType);
   const faceColors: FaceColors = useMemo(
     () => getFaceColors(skinColor, hairColor),
     [skinColor, hairColor],
@@ -136,7 +139,7 @@ function Head({
           <Face
             model={faceModel}
             colors={faceColors}
-            blush={face.blush}
+            blush={face.blush * faceStyle.blushStrength}
             freckles={face.freckles}
           />
 
@@ -146,6 +149,7 @@ function Head({
             rightEye={faceModel.layout.rightEye}
             leftEye={faceModel.layout.leftEye}
             skinColor={skinColor}
+            highlights={faceStyle.highlights}
           />
 
           {hasGlasses && (

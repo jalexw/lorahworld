@@ -35,7 +35,7 @@ function lowestFrontYAt(geometry: BufferGeometry, x: number, band: number = 0.02
   );
 }
 
-const EDGE_Y: number = 0.55 * EYE_RADIUS;
+const EDGE_Y: number = 0.7 * EYE_RADIUS;
 
 describe("eyelids", () => {
   test("every iris style has an upper lid and a lash line; the novelty and slit eyes do not", () => {
@@ -99,7 +99,7 @@ describe("eyelids", () => {
     const outermost: number = Math.max(...points.map((point) => point.x));
     const innermost: number = Math.min(...points.map((point) => point.x));
     expect(outermost).toBeGreaterThan(-innermost + 0.02);
-    expect(Math.max(...points.map((point) => point.y))).toBeGreaterThan(EDGE_Y + 0.04);
+    expect(Math.max(...points.map((point) => point.y))).toBeGreaterThan(EDGE_Y + 0.03);
     expect(EYE_HIGHLIGHT_LIFT).toBeGreaterThan(0);
   });
 });

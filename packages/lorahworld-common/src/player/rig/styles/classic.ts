@@ -30,7 +30,8 @@ export const CLASSIC_RIG: RigProportions = {
   torso: {
     profile: {
       // No waist to speak of: straight sides up into a broad chest and
-      // square shoulders, over a flat seat
+      // square shoulders, over a flat seat; a long shirt over short hips
+      // and long-looking legs
       male: {
         hips: 0.4,
         waist: 0.44,
@@ -40,6 +41,8 @@ export const CLASSIC_RIG: RigProportions = {
         shoulderWidth: 1,
         shoulderSquareness: 0.92,
         seat: 1.1,
+        waistband: 0.16,
+        crotch: 0.5,
       },
       female: {
         hips: 0.42,
@@ -50,6 +53,8 @@ export const CLASSIC_RIG: RigProportions = {
         shoulderWidth: 0.92,
         shoulderSquareness: 0.78,
         seat: 1.3,
+        waistband: 0.3,
+        crotch: 0.8,
       },
     },
   },

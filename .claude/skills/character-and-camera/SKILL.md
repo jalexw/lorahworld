@@ -17,7 +17,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
 | `player/face-features.ts` | **The tunable face**: `validMouthStyles` / `validNoseStyles` / `validChinStyles` (ids persisted in saved characters — never rename one), the numeric settings' bounds and defaults (`CHEEKBONES_RANGE` 0–1, default a soft 0.15; `BLUSH_RANGE` 0–1, default 0.5; `FRECKLES_RANGE` 0–1, default 0 (none); `EYE_SPACING_RANGE` 0.85–1.15, `SMILE_RANGE` −1–1, `NOSE_SIZE_RANGE` 0.6–1.4), and `resolveFaceFeatures(appearance)` — every setting filled in (absent = default, out of range = clamped), which is all the client reads. The appearance schema carries them as optional `cheekbones`, `blush`, `freckles`, `eyeSpacing`, `mouthStyle`, `smile`, `noseStyle`, `noseSize`, `chinStyle`; the goblin and evil wizard set `blush: 0`. `face-features.test.ts` pins the defaults, clamping and schema. |
-| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` → `chibi`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust, shoulder width and squareness, seat —, arm/leg radii and the per-body-type `deltoid`, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is at least two fifths of its height, that the cute builds have bigger heads and narrower shoulders, that every male build is a broad, square-shouldered V with defined deltoids and every female build keeps a waist and sloping shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
+| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` → `chibi`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust, shoulder width and squareness, seat, waistband and crotch —, arm/leg radii and the per-body-type `deltoid`, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is at least two fifths of its height, that the cute builds have bigger heads and narrower shoulders, that every male build is a broad, square-shouldered V with defined deltoids and every female build keeps a waist and sloping shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
 | `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
 | `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getCharacterCrouchingHeight` (head top in the crouch pose), `getPlayerCollisionBody` (the movement collision box: as tall as the standing height, the crouching height while crouched, `PLAYER_COLLISION_RADIUS` wide — see `movement-physics`), `getPlayerBodyHeight` (neck; the portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
 | `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
@@ -106,12 +106,18 @@ small bust. **Body types** differ in the profile: the `male` builds are a
 broad V — no waist pinched in (`waist ≥ hips`), a chest well over the
 hips, the torso reaching right out to the shoulder joints
 (`shoulderWidth` 1) and keeping its width up toward the neck
-(`shoulderSquareness` ~0.9), a flatter seat (`seat`) — with big shoulder
+(`shoulderSquareness` ~0.9), a flatter seat (`seat`), and a long shirt
+over short hips — the waistband low (`waistband` 0.16 of the torso above
+the hip joints) and the crotch high (`crotch` 0.5 of the thighs' radius
+below them), so the legs read long and the torso human — with big shoulder
 caps and a `deltoid` swelling the top of the upper arm; the `female`
 builds pinch at the waist, slope at the shoulders (`shoulderWidth` 0.92,
-`shoulderSquareness` 0.78), carry a small bust and no deltoid. (After the
-cute rework the boys read too feminine — sloping shoulders over hips the
-chubby thighs push wide — which is what these fields fix.) `Torso` draws
+`shoulderSquareness` 0.78), carry a small bust and no deltoid, with the
+waistband at 0.3 and the crotch at 0.8. (After the cute rework the boys
+read too feminine — sloping shoulders over hips the chubby thighs push
+wide, on a tall block of hips under a short shirt — which is what these
+fields fix. Joint heights never differ between body types, so the torso
+is lengthened by where its sections are drawn, not by moving joints.) `Torso` draws
 three sections of the same body:
 the **trousers** from the crotch to the waistband, a **belt** a shade darker
 than the trousers (only when trousers are worn), and the **shirt** from
@@ -226,7 +232,8 @@ the eye, mirrored) floated just over the blush (`FRECKLE_LIFT`), drawn in
 geometry with its layout; `use-face-model.ts` shares one model
 between every mounted rig with the same face (keyed by `faceModelKey`,
 reference counted, disposed when the last lets go), so a camp of goblins
-sculpts one head. `Face.tsx` draws the brows, mouth, blush and freckles. The face tests pin
+sculpts one head. `Face.tsx` draws the brows, mouth, blush and freckles
+(the blush at the body type's strength, see below). The face tests pin
 the cranium staying the hair's sphere round the sides, back and crown,
 `HEAD_FEATURES_TOP_Y` being honest, outward faces, the chin styles being
 visibly different, the cheekbones and noses standing out as dialled, the
@@ -261,9 +268,11 @@ dark lash line along its edge (`getLinerGeometry`), and an `extent` (how
 far the eyeball reaches from the socket). A style **with an iris** is drawn as
 a white eyeball (the sclera, `SCLERA_COLOR` in `Eyes.tsx`), the iris in the
 appearance's eye colour, the black pupil on top, and the sparkle: the
-catchlights of `EYE_HIGHLIGHTS` — a big white glint on the pupil's upper
-edge and a small one low on the other side (`getEyeHighlightGeometry` /
-`getEyeHighlightPosition`, the same offsets on both eyes) — so pupils read
+catchlights — a girl's eyes get `EYE_HIGHLIGHTS`, a big white glint on the
+pupil's upper edge and a small one low on the other side; a boy's one
+smaller glint (`face/body-type-face-style.ts`, which also draws a boy's
+blush at a little over half strength) — (`getEyeHighlightGeometry` /
+`getEyeHighlightPosition`, the same offsets on both eyes), so pupils read
 as pupils rather than beads on a coloured ball; `round`, `oval`, `sleepy`,
 `lashes` and `square` have one. The round eyes' iris and pupil are caps of
 concentric shells just outside the eyeball (`createEyeCapGeometry`) rather
@@ -281,12 +290,14 @@ every iris style but the blocky `square` has a skin-coloured **upper lid**
 over the top of the eye (`createUpperLidGeometry`) — a cap of a shell
 (`EYE_LID_RADIUS`) just outside the eyeball, iris, pupil and catchlights,
 so it hides the top of them without cutting into them. Its cut leans back
-from the horizontal (`LID_TILT`), so from the front its edge arches —
-crossing the middle of the eye at the style's edge height and curving down
-to the corners — which reads as a drawn upper lid rather than a flat,
-sleepy line. Open eyes (`round`, `oval`, `lashes`) put the edge at
-`OPEN_LID_EDGE_Y` (just over half way up the eye, the top of the iris
-tucked under it; the main catchlight sits just below it); `sleepy` droops
+steeply from the horizontal (`LID_TILT`), so from the front its edge
+curves round like the top of the eye itself — crossing the middle of the
+eye at the style's edge height and falling away to the corners — which
+reads as a drawn upper lid rather than a flat line. Open eyes (`round`,
+`oval`, `lashes`) put the edge at `OPEN_LID_EDGE_Y` (0.7 of the way up the
+eye: a crescent just catching the top of the iris, the main catchlight
+below it). Keep it high and round: a lower or flatter lid made everyone
+look drowsy ("stoned", in Laura's words); `sleepy` droops
 it past the middle; the oval squashes it with its eyeball. Along the edge
 runs a **lash line** in a soft near-black (`LINER_COLOR` in `Eyes.tsx`,
 `createLashLineGeometry`): a band on a shell just outside the lid,

@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { Vector3 } from "three";
 import { PlayerModelShape, rigStyleIds, validBodyTypes } from "@lorahworld/common/player";
-import { createTorsoRings, torsoRingAt, type TorsoShapeInput } from "./torso-profile";
+import {
+  createTorsoRings,
+  createTorsoShapeInput,
+  torsoRingAt,
+  type TorsoShapeInput,
+} from "./torso-profile";
 import { createTorsoSectionGeometry } from "./torso-geometry";
 import {
   createLimbGeometry,
@@ -12,17 +17,7 @@ import {
 } from "./limb-geometry";
 
 function torsoInput(shape: PlayerModelShape, bodyType: "male" | "female"): TorsoShapeInput {
-  const { rig } = shape;
-  const profile = rig.torso.profile[bodyType];
-  return {
-    length: shape.torsoTop.y - shape.torsoBottom.y,
-    ...profile,
-    shoulderX: shape.shoulderRight.x,
-    shoulderDrop: rig.joints.shoulderDistanceBelowTorsoTop,
-    neckRadius: rig.neck.radius[bodyType],
-    thighRadius: rig.legs.thigh.top,
-    hipJointX: shape.hipRight.x,
-  };
+  return createTorsoShapeInput(shape, bodyType);
 }
 
 describe("the lofted torso", () => {

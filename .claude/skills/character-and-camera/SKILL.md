@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs, and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers, shorts, skirts or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -27,7 +27,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `game/character/CharacterModel/hair-under-hat.ts` | `HeadCovering` (the inside of a hat's crown), `tuckPointUnderHat`, `isInsideCrown`, `getHairGeometry(style, covering)` (each style tucked under each hat, built once and shared). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
 | `game/character/CharacterModel/hair-style-registry.ts` (barrel over `hair-styles/`), `hair-geometry.ts` (barrel over `hair-geometry/`) | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
-| `game/equipment/` (client) | `wearable-models.ts` (`HEAD_WEARABLE_MODELS`: the model, head-space `top_y` and `covering` of every head-worn item — `wearables/WizardHatModel.tsx` + `wizard-hat-geometry.ts` (brim, straight crown, a tip bent back off its top), `StrawHatModel.tsx` + `straw-hat-geometry.ts`), `rig-headroom.ts` (`getDressedRigHealthBarHeight(appearance, loadout, extraHeadSpaceTop?)`: the arithmetic health-bar anchor over a hat or horns, used by the mobs). See `inventory-and-items` for the equipment system itself. |
+| `game/equipment/` (client) | `legwear-styles.ts` (`LEGWEAR_STYLES`: how every legs wearable is cut — see "Dressing the rig"), `wearable-models.ts` (`HEAD_WEARABLE_MODELS`: the model, head-space `top_y` and `covering` of every head-worn item — `wearables/WizardHatModel.tsx` + `wizard-hat-geometry.ts` (brim, straight crown, a tip bent back off its top), `StrawHatModel.tsx` + `straw-hat-geometry.ts`), `rig-headroom.ts` (`getDressedRigHealthBarHeight(appearance, loadout, extraHeadSpaceTop?)`: the arithmetic health-bar anchor over a hat or horns, used by the mobs). See `inventory-and-items` for the equipment system itself. |
 
 **Everything body-anchored is derived from the rig**, never a constant: a
 rest-pose landmark of `createPlayerModelShape(appearance)` (the rig style
@@ -151,6 +151,48 @@ pins the footprint, the flat sole and the lack of corners.
 shirt, pants and shoe paint (null = bare skin; no shoes at all), and the
 head piece's model from `HEAD_WEARABLE_MODELS` is hung in head space beside
 any `headAccessory`.
+
+**Legwear is cut to a style.** `LEGWEAR_STYLES`
+(`game/equipment/legwear-styles.ts`, one entry per legs wearable — the
+registry test fails without one; unlisted items fall back to the cloth
+pants' `DEFAULT_LEGWEAR_STYLE`) says how each legs piece is drawn, and
+`resolveWornLegwear` turns the worn piece into either trousers for the
+legs or a skirt for the torso. A **hem** is measured down the leg — 0–1
+along the thigh, 1–2 along the shin (`getHemDepthBelowHips`) — so it falls
+at the same place on every build. **Trousers** (`{ fit, hem }`) paint the
+hips, belt and legs: each leg segment is a `LegSegment.tsx` — the trouser
+leg in its fit where the hem covers all of it, the bare limb where it
+covers none, and the bare limb under a cuffed shell where the hem falls
+partway (`body/trouser-leg.ts`: `trouserLegCover`, `trouserLegRadius`,
+`createTrouserCuffGeometry`). Every fit fills the thigh the same; below the
+knee `straight` (the cloth pants) hangs as a tube, `fitted` (leather) hugs
+the calf down to the ankle, `flared` bells out at the cuff (never reaching
+the other leg); `cloth_shorts` end at 0.62, baring the knees and shins. A
+**skirt** (`{ hem, flare, ripples?, hemTrim? }`) leaves the legs bare and
+hangs `Skirt.tsx` in the animated torso group: `body/skirt-profile.ts`
+builds its shape off the wearer's own torso rings — from the waistband
+(under the belt, over the shirt's hem) down over the body, never tucking in
+below the widest of the hips, clear of the thighs (also on a slim
+`bodyScale`), widening by its A-line `flare` with a soft start —, with
+pleats (a triangle wave) or folds (a sine) deepening toward the hem;
+`body/skirt-geometry.ts` lofts it as closed cloth (an inside facing the
+legs, a lip round the hem, the outside — solid from below without a
+double-sided material, so it compiles no new shader program) with the seam
+down the back; `body/skirt-parts.ts` puts it together per rig (plus the
+long skirt's darker hem trim). **The skirt swings with the legs**:
+`skirt-rig.ts` finds the rig's named leg groups from the skirt's place in
+the torso and reads their swing relative to the torso's lean, and
+`body/skirt-pose.ts` rotates every vertex about the hip joints' axis by the
+legs' swing at its depth — the front with the leg furthest forward, the
+back with the leg furthest back, each side with its own leg, blended round
+the skirt and eased in below the hips; below the knee it follows the chord
+to the bent shin (`legChordAngle`), so a long skirt follows a shin kicked
+back — so a stride stretches the cloth between the legs and a crouch lifts
+it into a lap instead of the legs poking through. The pose is skipped while
+the legs have not moved (an idle skirt is left alone). `skirt.test.ts` pins
+the waistband fit, the rest clearance on every build and body size, the
+inside/outside facing, and (in each leg's own frame) the legs staying
+inside every skirt through a stride, a sprint and a tuck.
 
 **Nothing pokes through a hat.** Every head wearable's entry has a
 `covering` (`HeadCovering` in `hair-under-hat.ts`): the underside of its

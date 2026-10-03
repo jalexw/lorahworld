@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import BodyParts from "./CharacterBodyPartEnum";
 import type { IPlayerModelShape } from "@lorahworld/common/player";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
@@ -12,12 +12,9 @@ import {
   SphereGeometry,
 } from "three";
 import Shoe from "./Shoe";
-import {
-  createLimbGeometry,
-  shinRadius,
-  thighRadius,
-  trouserShinRadius,
-} from "./body/limb-geometry";
+import LegSegment from "./LegSegment";
+import { trouserLegCover } from "./body/trouser-leg";
+import type { IWornTrousers, TrouserFit } from "@/game/equipment/legwear-styles";
 
 extend({
   SphereGeometry,
@@ -27,8 +24,11 @@ extend({
 
 export interface LegProps {
   skinColor: string;
-  /** What the legs piece paints the leg, or null for a bare leg. */
-  pantsColor: string | null;
+  /**
+   * The trousers on the leg — their colour, cut and hem — or null for a
+   * bare leg (nothing worn, or a skirt, which the torso hangs).
+   */
+  trousers: IWornTrousers | null;
   /** What the feet piece paints the shoe, or null for a bare foot. */
   shoeColor: string | null;
   name: typeof BodyParts.legLeft | typeof BodyParts.legRight;
@@ -45,12 +45,16 @@ export interface LegProps {
  */
 function Leg({
   skinColor,
-  pantsColor: wornPantsColor,
+  trousers,
   shoeColor,
   name,
 }: LegProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
-  const pantsColor: string = wornPantsColor ?? skinColor;
+  // Trousers cover the leg down to their hem (0 = bare, 2 = to the ankle)
+  // in their cut; below it, and under a skirt, the leg is skin
+  const pantsColor: string = trousers?.color ?? skinColor;
+  const hem: number = trousers?.hem ?? 0;
+  const fit: TrouserFit = trousers?.fit ?? "straight";
 
   if (name !== BodyParts.legLeft && name !== BodyParts.legRight) {
     throw new TypeError(
@@ -74,27 +78,6 @@ function Leg({
   const shinLength: number = kneePosition.y - anklePosition.y;
 
   const { legs } = jointPositions.rig;
-  // Trousers hang straight from the knee; a bare leg shows its calf
-  const trousered: boolean = wornPantsColor !== null;
-  const thighGeometry = useMemo(
-    () => createLimbGeometry(thighLength, thighRadius(legs.thigh)),
-    [thighLength, legs.thigh],
-  );
-  const shinGeometry = useMemo(
-    () =>
-      createLimbGeometry(
-        shinLength,
-        trousered ? trouserShinRadius(legs.shin) : shinRadius(legs.shin),
-      ),
-    [shinLength, legs.shin, trousered],
-  );
-  useEffect(
-    () => () => {
-      thighGeometry.dispose();
-      shinGeometry.dispose();
-    },
-    [thighGeometry, shinGeometry],
-  );
   const hipSphereRadius: number = legs.hipSphereRadius;
   const kneeSphereRadius: number = legs.kneeSphereRadius;
   const jointSphereSegments: number = 12;
@@ -109,13 +92,19 @@ function Leg({
           <sphereGeometry
             args={[hipSphereRadius, jointSphereSegments, jointSphereSegments]}
           />
-          <meshStandardMaterial color={pantsColor} />
+          <meshStandardMaterial color={hem > 0 ? pantsColor : skinColor} />
         </mesh>
 
         {/** Thigh / Upper Leg: turned on a lathe down from the hip */}
-        <mesh geometry={thighGeometry} rotation={[Math.PI, 0, 0]} dispose={null}>
-          <meshStandardMaterial color={pantsColor} />
-        </mesh>
+        <LegSegment
+          segment="thigh"
+          length={thighLength}
+          radii={legs.thigh}
+          cover={trouserLegCover("thigh", hem)}
+          fit={fit}
+          skinColor={skinColor}
+          pantsColor={pantsColor}
+        />
 
         {/** Lower leg pivots at the knee */}
         <group position={[0, -thighLength, 0]}>
@@ -129,13 +118,19 @@ function Leg({
                   jointSphereSegments,
                 ]}
               />
-              <meshStandardMaterial color={pantsColor} />
+              <meshStandardMaterial color={hem > 1 ? pantsColor : skinColor} />
             </mesh>
 
             {/** Shin / Calf, down from the knee */}
-            <mesh geometry={shinGeometry} rotation={[Math.PI, 0, 0]} dispose={null}>
-              <meshStandardMaterial color={pantsColor} />
-            </mesh>
+            <LegSegment
+              segment="shin"
+              length={shinLength}
+              radii={legs.shin}
+              cover={trouserLegCover("shin", hem)}
+              fit={fit}
+              skinColor={skinColor}
+              pantsColor={pantsColor}
+            />
 
             {/** Foot / Shoe */}
             <Shoe

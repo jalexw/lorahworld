@@ -23,10 +23,11 @@ export interface HeadWearableModelRegistryEntry {
 /**
  * The client-side half of the wearables: items worn on the head are
  * geometry hung in the rig's head space, one model per item type here.
- * Everything worn elsewhere (shirts, trousers, shoes) is *paint* — the
- * rig's body parts take their colours from the loadout through
- * `resolveOutfitColors` — so it needs no model. A head wearable without an
- * entry here is a type error.
+ * Shirts and shoes are *paint* — the rig's body parts take their colours
+ * from the loadout through `resolveOutfitColors` — and legwear is paint
+ * cut to a style (trousers of a fit and length, or a skirt hung from the
+ * waistband: `legwear-styles.ts`), so neither needs a model. A head
+ * wearable without an entry here is a type error.
  */
 export const HEAD_WEARABLE_MODELS: Partial<
   Record<ItemTypeId, HeadWearableModelRegistryEntry>

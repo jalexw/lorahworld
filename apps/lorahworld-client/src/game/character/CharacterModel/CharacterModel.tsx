@@ -24,6 +24,7 @@ import {
   type IOutfitColors,
 } from "@lorahworld/common/Equipment";
 import { getHeadWearableModel } from "@/game/equipment/wearable-models";
+import { resolveWornLegwear, type IWornLegwear } from "@/game/equipment/legwear-styles";
 import BodyParts from "./CharacterBodyPartEnum";
 import { CHARACTER_RIG_NAME } from "./character-rig-name";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
@@ -33,6 +34,7 @@ import Torso from "./Torso";
 import Head from "./Head";
 import Leg from "./Leg";
 import Arm from "./Arm";
+import Skirt from "./Skirt";
 
 export interface CharacterModelProps {
   ref: RefObject<Group | null>;
@@ -42,9 +44,10 @@ export interface CharacterModelProps {
   /**
    * What the character wears (see `@lorahworld/common/Equipment`): the
    * torso, legs and feet pieces paint the rig's body parts (bare where
-   * nothing is worn — skin, and no shoes), the head piece hangs its model
-   * in head space. A player's live equipment, a mob's fixed loadout, or the
-   * editor's try-on. Omitted, the character is dressed in the starter
+   * nothing is worn — skin, and no shoes) — trousers in their cut down to
+   * their hem, a skirt hung from the waistband (`LEGWEAR_STYLES`) —, the
+   * head piece hangs its model in head space. A player's live equipment, a
+   * mob's fixed loadout, or the editor's try-on. Omitted, the character is dressed in the starter
    * outfit dyed their appearance's default colours — what a lobby headshot
    * or a wiki preview shows.
    */
@@ -166,6 +169,11 @@ function CharacterModel({
     () => resolveOutfitColors(loadout),
     [loadout],
   );
+  // Trousers dress the legs down to their hem; a skirt hangs from the torso
+  const legwear: IWornLegwear = useMemo(
+    () => resolveWornLegwear(loadout.legs),
+    [loadout],
+  );
   const headWearable = loadout.head
     ? getHeadWearableModel(loadout.head.item_type_id)
     : null;
@@ -196,6 +204,14 @@ function CharacterModel({
                 bodyScale={bodyScale}
                 bodyType={bodyType}
               />
+              {legwear.skirt && (
+                <Skirt
+                  style={legwear.skirt.style}
+                  color={legwear.skirt.color}
+                  bodyType={bodyType}
+                  bodyScale={bodyScale}
+                />
+              )}
 
               <Head
                 skinColor={skinColor}
@@ -240,13 +256,13 @@ function CharacterModel({
           {/* Legs pivot at the hips */}
           <Leg
             skinColor={skinColor}
-            pantsColor={outfit.pants}
+            trousers={legwear.trousers}
             shoeColor={outfit.shoes}
             name={BodyParts.legLeft}
           />
           <Leg
             skinColor={skinColor}
-            pantsColor={outfit.pants}
+            trousers={legwear.trousers}
             shoeColor={outfit.shoes}
             name={BodyParts.legRight}
           />

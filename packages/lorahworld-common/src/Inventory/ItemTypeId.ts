@@ -31,7 +31,8 @@
  * and pumpkins (grouped in `autumn-item-types.ts`) — and the farming kit
  * (grouped in `farming-item-types.ts`): the hoe that tills the ground,
  * wheat seeds and the wheat they grow, honey from a bee hive, and the hive
- * itself.
+ * itself — and more legwear (grouped with the clothes): cloth shorts,
+ * leather and flared trousers, and the pleated, cloth and long skirts.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -109,6 +110,12 @@ export const itemTypeIds = [
   "wheat",
   "honey",
   "bee_hive",
+  "cloth_shorts",
+  "leather_trousers",
+  "flared_trousers",
+  "pleated_skirt",
+  "cloth_skirt",
+  "long_skirt",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

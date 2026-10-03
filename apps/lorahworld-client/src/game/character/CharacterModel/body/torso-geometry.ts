@@ -10,6 +10,23 @@ function signedPower(value: number, power: number): number {
   return Math.sign(value) * Math.pow(Math.abs(value), power);
 }
 
+/**
+ * Where a point of a torso cross section lies (`[x, z]`): `angle` round it
+ * from the front (+z) toward +x, `inflate` outside the body. Garments built
+ * over the torso (the skirt) use it to sit on the same body.
+ */
+export function torsoSectionPoint(
+  ring: TorsoRing,
+  angle: number,
+  inflate: number,
+): [number, number] {
+  const power: number = 2 / CROSS_SECTION_EXPONENT;
+  const across: number = signedPower(Math.sin(angle), power);
+  const forward: number = signedPower(Math.cos(angle), power);
+  const reach: number = forward >= 0 ? ring.front : ring.back;
+  return [across * (ring.halfWidth + inflate), ring.z + forward * (reach + inflate)];
+}
+
 export interface TorsoSectionOptions {
   /** How far outside the body this layer sits (a shirt over the skin, a belt over the trousers). */
   readonly inflate?: number;
@@ -32,7 +49,6 @@ export function createTorsoSectionGeometry(
 ): BufferGeometry {
   const rows: number = options.rows ?? 16;
   const inflate: number = options.inflate ?? 0;
-  const power: number = 2 / CROSS_SECTION_EXPONENT;
   const positions: number[] = [];
   const indices: number[] = [];
 
@@ -42,14 +58,8 @@ export function createTorsoSectionGeometry(
     for (let step = 0; step <= AROUND; step++) {
       // Angle 0 faces forward (+z), increasing toward +x
       const angle: number = (step / AROUND) * Math.PI * 2;
-      const across: number = signedPower(Math.sin(angle), power);
-      const forward: number = signedPower(Math.cos(angle), power);
-      const reach: number = forward >= 0 ? ring.front : ring.back;
-      positions.push(
-        across * (ring.halfWidth + inflate),
-        y,
-        ring.z + forward * (reach + inflate),
-      );
+      const [x, z] = torsoSectionPoint(ring, angle, inflate);
+      positions.push(x, y, z);
     }
   }
   const columns: number = AROUND + 1;

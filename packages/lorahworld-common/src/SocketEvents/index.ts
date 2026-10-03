@@ -93,6 +93,8 @@ export type { SetDungeonPortalsRequest, SetDungeonPortalsResponse } from './SetD
 
 export { createWorldOverviewSchema, createQueryWorldsResponseSchema } from './QueryWorldsRequest';
 export type { WorldOverview, QueryWorldsResponse } from './QueryWorldsRequest';
+export { createQueryServerPerformanceResponseSchema } from './QueryServerPerformanceRequest';
+export type { QueryServerPerformanceResponse } from './QueryServerPerformanceRequest';
 
 export { CREATED_WORLD_ID_PATTERN, createCreateWorldRequestSchema, createCreateWorldResponseSchema } from './CreateWorldRequest';
 export type { CreateWorldRequest, CreateWorldResponse } from './CreateWorldRequest';

@@ -10,6 +10,7 @@
 // listener whose signature does not match the event — is a type error.
 
 import type { ClientToServerEvents } from "@lorahworld/common/SocketEvents";
+import { measurePerfSpan } from "@lorahworld/common/Perf";
 import type { ISocketHandlerContext } from "./SocketHandlerContext";
 
 /**
@@ -44,7 +45,16 @@ function registerSocketEventHandler<E extends THandledClientEvent>(
   // Socket.IO's typed `on` cannot follow a generic event name through its
   // conditional listener type; the registry's mapped type already ties each
   // handler to its event's signature.
-  context.socket.on(event, handler(context) as never);
+  const listener = handler(context) as (...args: unknown[]) => unknown;
+  // Timed for the main thread's performance report (the synchronous part:
+  // parsing, validating, forwarding; an async handler's awaits are not
+  // counted). A plain call when no profiler is installed.
+  const label: string = `socket.${event}`;
+  context.socket.on(
+    event,
+    ((...args: unknown[]): unknown =>
+      measurePerfSpan(label, () => listener(...args))) as never,
+  );
 }
 
 /** Attach every handler in the registry to the context's socket. */

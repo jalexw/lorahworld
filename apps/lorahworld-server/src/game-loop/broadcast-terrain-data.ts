@@ -17,6 +17,7 @@ import {
   isKnownTerrainGeneratorId,
   resolveTerrainGenerator,
 } from "@lorahworld/common/ChunkTerrainGenerator";
+import { countPerfEvent, measurePerfSpan } from "@lorahworld/common/Perf";
 import loadUserChunk from "./load-user-chunk";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -107,29 +108,38 @@ function broadcastChunksTerrainData({
   const blocks = new Map<string, WorldBlockDefinition>();
   const chunkPairs: [number, number][] = [];
   const visitedChunks = new Set<ChunkId>();
-  for (const chunk of chunks) {
-    if (visitedChunks.has(chunk.chunk_id)) {
-      continue;
+  measurePerfSpan("terrain.gatherChunks", (): void => {
+    for (const chunk of chunks) {
+      if (visitedChunks.has(chunk.chunk_id)) {
+        continue;
+      }
+      visitedChunks.add(chunk.chunk_id);
+      chunkPairs.push([chunk.x, chunk.y]);
+      // Loading may generate the chunk (terrain AND blocks) on a miss, so the
+      // chunk's blocks are gathered after the load.
+      for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
+        terrains.set(terrain.id, terrain);
+      }
+      for (const block of blocksInChunk(state.blocks, chunk.chunk_id)) {
+        const [x, y, z] = block.position;
+        blocks.set(blockCellKey(x, y, z), block);
+      }
     }
-    visitedChunks.add(chunk.chunk_id);
-    chunkPairs.push([chunk.x, chunk.y]);
-    // Loading may generate the chunk (terrain AND blocks) on a miss, so the
-    // chunk's blocks are gathered after the load.
-    for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
-      terrains.set(terrain.id, terrain);
-    }
-    for (const block of blocksInChunk(state.blocks, chunk.chunk_id)) {
-      const [x, y, z] = block.position;
-      blocks.set(blockCellKey(x, y, z), block);
-    }
-  }
-  broadcastTerrainData({
-    broadcaster,
-    terrain: [...terrains.values()],
-    blocks: [...blocks.values()],
-    chunks: chunkPairs,
-    to_uid,
   });
+  countPerfEvent("terrain.payloads");
+  countPerfEvent("terrain.chunksSent", chunkPairs.length);
+  countPerfEvent("terrain.terrainsSent", terrains.size);
+  countPerfEvent("terrain.blocksSent", blocks.size);
+  // Handing the payload to the main thread copies it (structured clone)
+  measurePerfSpan("terrain.post", () =>
+    broadcastTerrainData({
+      broadcaster,
+      terrain: [...terrains.values()],
+      blocks: [...blocks.values()],
+      chunks: chunkPairs,
+      to_uid,
+    }),
+  );
   return;
 }
 
@@ -137,13 +147,25 @@ export interface IGatherChunksAroundPlayerInputs {
   state: ILorahworldServerGameState;
   config: LorahworldServerConfig;
   uid: string;
+  /**
+   * The chunk the player stood in before this border crossing: chunks
+   * within the render distance of it were pushed then, so only the ones
+   * entering range are gathered. Unset = the whole square (a join, a spawn).
+   */
+  previous_chunk?: readonly [number, number];
 }
 
-/** All chunks within the configured render distance of a player */
+/**
+ * The chunks within the configured render distance of a player — just the
+ * ones newly in range when they crossed in from `previous_chunk` (one row
+ * or column of the square for a step into a neighbour, instead of re-sending
+ * all (2r+1)² chunks the client already holds on every crossing).
+ */
 function gatherChunksAroundPlayer({
   state,
   uid,
   config,
+  previous_chunk,
 }: IGatherChunksAroundPlayerInputs): ChunkCoordinates[] {
   const chunk_render_distance = config.chunk_render_distance;
   if (
@@ -175,6 +197,13 @@ function gatherChunksAroundPlayer({
       y <= chunk.y + chunk_render_distance;
       y++
     ) {
+      if (
+        previous_chunk &&
+        Math.abs(x - previous_chunk[0]) <= chunk_render_distance &&
+        Math.abs(y - previous_chunk[1]) <= chunk_render_distance
+      ) {
+        continue; // in range before the crossing too: already pushed
+      }
       chunks.push(
         new ChunkCoordinates({
           chunk_x: x,

@@ -1,6 +1,15 @@
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import ChunkCoordinates, { type ChunkId } from "@lorahworld/common/ChunkCoordinates";
 
+/** The [chunk_x, chunk_y] pair a canonical "(x,y)" chunk id names. */
+export function chunkPairFromId(chunk_id: ChunkId): [number, number] {
+  const match = /^\((-?\d+),(-?\d+)\)$/.exec(chunk_id);
+  if (!match) {
+    throw new TypeError(`Not a chunk id: '${chunk_id}'`);
+  }
+  return [Number(match[1]), Number(match[2])];
+}
+
 /** Current chunk id of every player that has a position in the game state */
 export function mapPlayerChunkIds(
   state: ILorahworldServerGameState,

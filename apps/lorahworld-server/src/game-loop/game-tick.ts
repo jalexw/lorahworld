@@ -22,9 +22,11 @@ import {
   getWorldDayLengthMs,
   getWorldTimeOfDayPhase,
 } from "@lorahworld/common/WorldTime";
+import { measurePerfSpan } from "@lorahworld/common/Perf";
 import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
+import { PRELOAD_TICK_DEADLINE_MS, preloadChunksAroundPlayers } from "./preload-chunks";
 import gatherFreshlySpawnedPlayers from "./gather-freshly-spawned-players";
 import gatherPlayersWhoChangedChunks, {
   mapPlayerChunkIds,
@@ -40,6 +42,7 @@ function gameTick({
   ...opts
 }: IGameTickRunOptions): IGameTickOutput {
   const startTickRealWorldTime: number = Date.now();
+  const tickStartedAt: number = performance.now();
   const server_tick: number = opts.state.server_tick;
 
   /** Initialize/load state to be modified by this game tick */
@@ -70,10 +73,10 @@ function gameTick({
   /**
    * Process inputs/events from players to modify how they will act this tick
    */
-  const { newPlayersThisTick, playersLeavingThisTick } = processInputs({
-    inputs,
-    state: stateBuilder,
-  });
+  const { newPlayersThisTick, playersLeavingThisTick } = measurePerfSpan(
+    "tick.processInputs",
+    () => processInputs({ inputs, state: stateBuilder }),
+  );
   // Combat resolved while processing inputs (melee swings, spell casts)
   const inputCombatLog: readonly TCombatLogEntry[] =
     stateBuilder.drainCombatLog();
@@ -118,7 +121,9 @@ function gameTick({
     inventoryLog: simulateInventoryLog,
     blockEdits: simulateBlockEdits,
     dungeonLog: simulateDungeonLog,
-  } = simulateWithCombatLog(finalStateToSimulate, server_config, logger);
+  } = measurePerfSpan("tick.simulate", () =>
+    simulateWithCombatLog(finalStateToSimulate, server_config, logger),
+  );
   // Every dungeon happening this tick, in order: rifts closed by commands,
   // then the simulation's. Progress and rifts go to the hook (persistence,
   // the main thread's bookkeeping); chat lines and status to the broadcast.
@@ -161,8 +166,10 @@ function gameTick({
   // Players standing inside a portal block after this tick's movement: report
   // them so the main thread can move them to the portal's destination world.
   if (typeof opts.hooks?.onPortalContacts === "function") {
-    const portalContacts: readonly IPortalContact[] =
-      detectPortalContacts(nextState);
+    const portalContacts: readonly IPortalContact[] = measurePerfSpan(
+      "tick.portalContacts",
+      () => detectPortalContacts(nextState),
+    );
     if (portalContacts.length > 0) {
       opts.hooks.onPortalContacts(portalContacts);
     }
@@ -171,7 +178,7 @@ function gameTick({
   /**
    * Broadcast state
    */
-  postTickBroadcast({
+  measurePerfSpan("tick.broadcast", () => postTickBroadcast({
     broadcaster: opts.broadcaster,
     state: nextState,
     config: server_config,
@@ -187,6 +194,7 @@ function gameTick({
       state: nextState,
       chunk_size: server_config.chunk_size,
     }),
+    previousChunkIds: chunkIdsBeforeTick,
     terrainQueries: opts.terrain_queries ?? [],
     onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
     combatLog: [...inputCombatLog, ...simulateCombatLog],
@@ -194,7 +202,27 @@ function gameTick({
     inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
     dungeonLog,
     terrain_generator: opts.terrain_generator,
-  });
+  }));
+
+  // With time to spare, generate the chunks players are about to walk into
+  // (a tick that already ran long leaves it for a quieter one)
+  const preloadBudget: number = Math.min(
+    opts.chunk_preload_budget_ms ?? 0,
+    PRELOAD_TICK_DEADLINE_MS - (performance.now() - tickStartedAt),
+  );
+  if (preloadBudget > 0) {
+    measurePerfSpan("terrain.preload", () =>
+      preloadChunksAroundPlayers({
+        state: nextState,
+        config: server_config,
+        world_id,
+        terrain_generator: opts.terrain_generator,
+        onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
+        budget_ms: preloadBudget,
+        now: (): number => performance.now(),
+      }),
+    );
+  }
 
   if (
     adminPlayerCommandResults.length > 0 &&

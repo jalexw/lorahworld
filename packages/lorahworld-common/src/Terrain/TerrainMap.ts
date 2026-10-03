@@ -14,6 +14,8 @@ import type { z as zod } from "zod";
 import { WorldId } from "@/WorldDefinition";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
 import { setWorldBlock, type IWorldBlockData } from "@/Blocks/WorldBlockData";
+import { countPerfEvent, measurePerfSpan } from "@/Perf";
+import { noteChunkTerrainGenerated } from "./terrain-generation-journal";
 
 type Terrain_UUID = string;
 
@@ -130,18 +132,26 @@ class TerrainMap {
       this.worldTerrain.chunks[chunk_id] ?? [];
     if (terrain_ids.length === 0) {
       // no terrains exist! generate for this chunk!
-      const newTerrains = this.generateChunk(chunkCoords);
-      for (const newTerrain of newTerrains) {
-        this.worldTerrain.terrains[newTerrain.id] = newTerrain;
-      }
-      this.worldTerrain.chunks[chunk_id] = newTerrains.map(
-        (terrain) => terrain.id,
-      );
-      const newBlocks = this.generateChunkBlocks(chunkCoords);
-      if (this.onChunkGenerated) {
-        this.onChunkGenerated(chunkCoords, newTerrains, newBlocks);
-      }
-      return newTerrains;
+      countPerfEvent("terrain.chunksGenerated");
+      return measurePerfSpan("terrain.generateChunk", () => {
+        const newTerrains = measurePerfSpan("terrain.generateSurface", () =>
+          this.generateChunk(chunkCoords),
+        );
+        for (const newTerrain of newTerrains) {
+          this.worldTerrain.terrains[newTerrain.id] = newTerrain;
+        }
+        this.worldTerrain.chunks[chunk_id] = newTerrains.map(
+          (terrain) => terrain.id,
+        );
+        noteChunkTerrainGenerated(this.worldTerrain.terrains, chunk_id);
+        const newBlocks = measurePerfSpan("terrain.generateBlocks", () =>
+          this.generateChunkBlocks(chunkCoords),
+        );
+        if (this.onChunkGenerated) {
+          this.onChunkGenerated(chunkCoords, newTerrains, newBlocks);
+        }
+        return newTerrains;
+      });
     }
     const terrains: readonly TerrainDefinition[] = [
       ...terrain_ids

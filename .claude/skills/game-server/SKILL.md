@@ -37,6 +37,8 @@ Default 40 ticks/sec. Per tick (`game-tick.ts`): process inputs → simulate →
 
 Game logic itself lives in the common package so the client can predict with the same physics; see the `socket-events` skill for the input → simulation → broadcast wiring recipe.
 
+Every loop runs with a profiler (`IGameLoopProfiler`, the worker's `WorldLoopProfiler`): the scheduler brackets each tick, the pipeline's phases and the shared simulation / terrain code report spans into it, and it posts a `perfReport` to the main thread once a window and warns about over-budget ticks. See the `server-performance` skill.
+
 ## Persistence
 
 All of a world's terrain/block writes — and the state of players leaving it — go through `terrain/WorldPersistenceQueue.ts`: one serial queue per world, applied in game-loop order (so a break of a freshly generated tree block can never be overtaken by the chunk's INSERT and resurrect on reboot). Each chunk's terrain + generated blocks are one transaction; failed writes retry with backoff (writes are idempotent) before being dropped with an error. Chunks are deterministic from the world id + generator, so a chunk is only ever generated once.

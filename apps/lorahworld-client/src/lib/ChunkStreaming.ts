@@ -26,11 +26,27 @@ export interface IComputeMissingChunkRangesOpts {
   /** Whether a chunk is already loaded client-side. */
   isChunkLoaded: (chunk_x: number, chunk_y: number) => boolean;
   /**
-   * A square of chunks that should not be queried even when missing —
-   * typically the square the server is about to push for this same border
-   * cross (config.chunk_render_distance around the player).
+   * Chunks that should not be queried even when missing because the server
+   * is about to push them for this same border cross: the square of
+   * config.chunk_render_distance around the player — minus, when the
+   * player crossed in from `previous_center`, the square around that chunk
+   * (the server only pushes the chunks entering range; anything missing in
+   * the overlap, a push that never arrived, is queried like the rest).
    */
-  exclude?: { center: readonly [number, number]; radius: number };
+  exclude?: {
+    center: readonly [number, number];
+    radius: number;
+    previous_center?: readonly [number, number];
+  };
+}
+
+function withinSquare(
+  x: number,
+  y: number,
+  center: readonly [number, number],
+  radius: number,
+): boolean {
+  return Math.abs(x - center[0]) <= radius && Math.abs(y - center[1]) <= radius;
 }
 
 /**
@@ -51,8 +67,11 @@ export function computeMissingChunkRanges({
       const inSquare = x <= center[0] + radius;
       const excluded =
         !!exclude &&
-        Math.abs(x - exclude.center[0]) <= exclude.radius &&
-        Math.abs(y - exclude.center[1]) <= exclude.radius;
+        withinSquare(x, y, exclude.center, exclude.radius) &&
+        !(
+          exclude.previous_center &&
+          withinSquare(x, y, exclude.previous_center, exclude.radius)
+        );
       const missing = inSquare && !excluded && !isChunkLoaded(x, y);
       if (missing && runStart === null) {
         runStart = x;

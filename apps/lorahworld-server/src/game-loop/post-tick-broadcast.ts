@@ -28,6 +28,8 @@ import type {
 } from "@lorahworld/common/Inventory";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
+import { chunkPairFromId } from "./gather-players-who-changed-chunks";
+import type { ChunkId } from "@lorahworld/common/ChunkCoordinates";
 import printVector from "@/utils/printCoordinates";
 import {
   broadcastChunksTerrainData,
@@ -41,6 +43,7 @@ import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import { getWorldDayLengthMs } from "@lorahworld/common/WorldTime";
+import { countPerfEvent, measurePerfSpan } from "@lorahworld/common/Perf";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
@@ -62,6 +65,10 @@ export interface IPostTickBroadcastOptions {
   // set of uids of players whose position crossed into a new chunk this
   // tick (includes players whose position appeared for the first time)
   playersWhoChangedChunks: Set<string>;
+  // the chunk each player stood in before this tick (players with no
+  // position then are absent): a crossing only pushes the chunks entering
+  // range; absent = the whole square
+  previousChunkIds?: ReadonlyMap<string, ChunkId>;
   // terrain queries received from clients since the last tick (uid-stamped
   // and admin-resolved by the socket layer)
   terrainQueries: readonly StampedQueryTerrainRequest[];
@@ -430,17 +437,19 @@ export default function postTickBroadcast({
     broadcastNewPlayerJoinedWorldEvent(newPlayerUid);
   }
 
-  if (typeof state.player_positions === "object" && !!state.player_positions) {
-    for (const player of Object.values(state.player_positions)) {
-      broadcastPlayerPosition(player.uid);
+  measurePerfSpan("broadcast.players", (): void => {
+    if (typeof state.player_positions === "object" && !!state.player_positions) {
+      for (const player of Object.values(state.player_positions)) {
+        broadcastPlayerPosition(player.uid);
+      }
     }
-  }
 
-  if (typeof state.player_states === "object" && !!state.player_states) {
-    for (const player of Object.values(state.player_states)) {
-      broadcastPlayerHealthState(player.uid);
+    if (typeof state.player_states === "object" && !!state.player_states) {
+      for (const player of Object.values(state.player_states)) {
+        broadcastPlayerHealthState(player.uid);
+      }
     }
-  }
+  });
 
   // Block edits carry only what the builder knew; world id, tick, and
   // wall-clock timestamp are stamped here, exactly like the combat log.
@@ -678,11 +687,13 @@ export default function postTickBroadcast({
     broadcastDungeonStatus(uid);
   }
 
-  broadcastMobStates();
-  broadcastCombatLog(opts.combatLog);
-  broadcastBlockEdits(opts.blockEdits);
-  broadcastInventoryLog(opts.inventoryLog);
-  broadcastDungeonLog(opts.dungeonLog ?? []);
+  measurePerfSpan("broadcast.mobs", broadcastMobStates);
+  measurePerfSpan("broadcast.logs", (): void => {
+    broadcastCombatLog(opts.combatLog);
+    broadcastBlockEdits(opts.blockEdits);
+    broadcastInventoryLog(opts.inventoryLog);
+    broadcastDungeonLog(opts.dungeonLog ?? []);
+  });
 
   // A player who just joined has never heard of the drops already lying
   // around: catch them up with a snapshot of each, to their own room — and
@@ -723,6 +734,12 @@ export default function postTickBroadcast({
     ...opts.playersWhoChangedChunks,
   ]);
   if (playersNeedingTerrain.size > 0 || opts.terrainQueries.length > 0) {
+    countPerfEvent("terrain.streamedPlayers", playersNeedingTerrain.size);
+    countPerfEvent("terrain.queries", opts.terrainQueries.length);
+    measurePerfSpan("terrain.stream", () => streamTerrain(playersNeedingTerrain));
+  }
+
+  function streamTerrain(playersNeedingTerrain: ReadonlySet<string>): void {
     const terrainMap = createTickTerrainMap({
       state,
       config,
@@ -731,13 +748,26 @@ export default function postTickBroadcast({
       onChunkGenerated: opts.onChunkGenerated,
     });
     for (const uid of playersNeedingTerrain) {
-      broadcastChunksTerrainData({
-        broadcaster,
-        chunks: gatherChunksAroundPlayer({ state, config, uid }),
+      // A joining player gets the whole square; a player crossing a border
+      // only the chunks entering range (the rest were pushed before)
+      const previous: ChunkId | undefined = opts.justJoinedPlayers.has(uid)
+        ? undefined
+        : opts.previousChunkIds?.get(uid);
+      const chunks = gatherChunksAroundPlayer({
         state,
-        terrainMap,
-        to_uid: uid,
+        config,
+        uid,
+        ...(previous ? { previous_chunk: chunkPairFromId(previous) } : {}),
       });
+      if (chunks.length > 0) {
+        broadcastChunksTerrainData({
+          broadcaster,
+          chunks,
+          state,
+          terrainMap,
+          to_uid: uid,
+        });
+      }
     }
     for (const query of opts.terrainQueries) {
       const chunks = gatherChunksForTerrainQuery({

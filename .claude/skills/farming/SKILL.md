@@ -58,7 +58,12 @@ goblins carry hoes and seeds (`GOBLIN_HOE_DROP_CHANCE`,
   with their multiplier from `farm-world-lookups.ts`
   (`createFarmGrowthSurroundings`), and log each stage change as
   `blockUpdated` (`by_uid: null`). Blocks grow wherever they are, players
-  near or not.
+  near or not. A hive's flower count (847 cell lookups) is cached per cell
+  by `nearby-block-counts.ts` and recounted only once a chunk its reach
+  overlaps has changed (`Blocks/block-chunk-revisions.ts`, stamped by
+  `setWorldBlock` / `removeWorldBlock`) — uncached, a world with ~200 wild
+  hives spent 70-90 ms on one tick a second here (see
+  `server-performance`).
 - **`apply-farming-actions.ts`**: `resolveTillSoil` (the held slot's item
   tills; `checkTillCell` against the state via `createTillingLookups`; a
   cleared decoration drops as if broken; logs `blockPlaced` of the soil),

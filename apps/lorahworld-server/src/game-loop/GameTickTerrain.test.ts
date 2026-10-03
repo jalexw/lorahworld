@@ -202,6 +202,20 @@ describe("game tick terrain broadcasting", () => {
     const easternChunkTerrainIds = harness.state.terrain.chunks[easternChunkId];
     expect(easternChunkTerrainIds).toBeDefined();
     expect(easternChunkTerrainIds!.length).toBeGreaterThan(0);
+
+    // Only the column entering range is pushed, not the whole square again:
+    // the client still holds the rest from earlier pushes
+    const roamEvents = harness.terrainEvents.slice(eventsBeforeRoam);
+    expect(roamEvents).toHaveLength(1);
+    const r = server_config.chunk_render_distance;
+    const pushed = [...roamEvents[0]!.chunks!].sort((a, b) => a[1] - b[1]);
+    expect(pushed).toEqual(
+      Array.from({ length: 2 * r + 1 }, (_, i): [number, number] => [1 + r, i - r]),
+    );
+    // ...and its terrain and blocks are those chunks' alone
+    for (const terrain of roamEvents[0]!.terrain) {
+      expect(terrain.origin[0]).toBeGreaterThanOrEqual((1 + r) * chunk_size - 1e-6);
+    }
   });
 
   test("admin terrain queries are answered with generated chunks anywhere", () => {

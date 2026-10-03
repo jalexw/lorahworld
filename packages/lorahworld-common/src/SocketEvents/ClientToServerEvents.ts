@@ -37,6 +37,7 @@ import type {
   MobSpawningSetting,
 } from "@/WorldDefinition";
 import type { QueryWorldsResponse } from "./QueryWorldsRequest";
+import type { QueryServerPerformanceResponse } from "./QueryServerPerformanceRequest";
 import type {
   CreateWorldRequest,
   CreateWorldResponse,
@@ -264,6 +265,15 @@ export interface ClientToServerEvents {
    * listed in the server's admins table.
    */
   queryWorlds: (ack: (response: QueryWorldsResponse) => void) => void;
+  /**
+   * Admin command: the server's latest performance report (each running
+   * world's game loop over its last report window, and the main thread's).
+   * Answered through the acknowledgement — a refusal with a reason for
+   * players that are not listed in the server's admins table.
+   */
+  queryServerPerformance: (
+    ack: (response: QueryServerPerformanceResponse) => void,
+  ) => void;
   /**
    * Admin command: store a brand new world with the chosen id, name,
    * terrain generator (a world generator or a test world fixture) and

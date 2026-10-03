@@ -401,6 +401,15 @@ sudo -iu lorahworld-updater
 exit
 ```
 
+- **Performance.** Every world's game loop is profiled all the time. A tick
+  that overruns its 25 ms budget logs a `Can't keep up!` warning naming what
+  it spent its time on (at most one every 10 s per world), and an admin can
+  type `/perf` in game for the latest report (ticks per second against the
+  target, tick time percentiles, dropped movement inputs, the heaviest
+  ticks broken down). Set `PERF_LOG_REPORTS=true` in `.env` to log every
+  report window (`PERF_REPORT_INTERVAL_SECONDS`, default 10) as well. To
+  reproduce a walk through a large world offline:
+  `cd apps/lorahworld-server && bun run perf:walk -- --explored=30`.
 - **Database data** persists on the host in
   `/home/lorahworld/lorahworld/docker/postgres/data` (bind mount) — include
   it in VM backups. The app role/database are only

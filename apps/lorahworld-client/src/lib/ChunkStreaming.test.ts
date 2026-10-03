@@ -72,6 +72,23 @@ describe("computeMissingChunkRanges", () => {
     expect(chunks.has("(7,7)")).toBe(true);
   });
 
+  test("after a crossing, excludes only the chunks entering the push square", () => {
+    // Stepped east from (9,10) into (10,10): the server pushes column x=12
+    // only, so a chunk missing elsewhere in its square is still queried
+    const missing = new Set(["(11,9)", "(12,9)", "(13,10)"]);
+    const ranges = computeMissingChunkRanges({
+      center: [10, 10],
+      radius: 3,
+      isChunkLoaded: (x, y) => !missing.has(`(${x},${y})`),
+      exclude: { center: [10, 10], radius: 2, previous_center: [9, 10] },
+    });
+    const chunks = chunksInRanges(ranges);
+    expect(chunks.has("(11,9)")).toBe(true); // in the overlap: never re-pushed
+    expect(chunks.has("(12,9)")).toBe(false); // entering range: pushed
+    expect(chunks.has("(13,10)")).toBe(true); // beyond the push square
+    expect(chunks.size).toBe(2);
+  });
+
   test("returns nothing when the exclusion covers the whole request", () => {
     const ranges = computeMissingChunkRanges({
       center: [0, 0],

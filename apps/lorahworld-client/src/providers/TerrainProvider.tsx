@@ -63,16 +63,19 @@ function isChunkLoaded(chunk_x: number, chunk_y: number): boolean {
 
 /**
  * Ask for the chunks around a position that the client does not already
- * hold. `excludeServerPush` skips the square the server is about to push
- * for this same border cross, so the two streaming paths do not double-send;
- * the initial spawn query keeps it off as a belt-and-braces fallback in
- * case the join push was missed.
+ * hold. `excludeServerPush` skips the chunks the server is about to push
+ * for this same border cross, so the two streaming paths do not double-send:
+ * the whole push square on the first look, only the chunks entering range
+ * when crossing in from `previousChunk` (the server pushes just those; a
+ * chunk missing anywhere else in its square is queried). The initial spawn
+ * query keeps it off as a belt-and-braces fallback in case the join push
+ * was missed.
  */
 function queryMissingChunksAround(
   connection: GameServerConnection,
   world_id: WorldId,
   position: [number, number, number],
-  opts: { excludeServerPush: boolean },
+  opts: { excludeServerPush: boolean; previousChunk?: readonly [number, number] },
 ): void {
   const chunk = ChunkCoordinates.fromWorldPositionTuple(
     position,
@@ -83,7 +86,11 @@ function queryMissingChunksAround(
     radius: currentRenderDistance(),
     isChunkLoaded,
     exclude: opts.excludeServerPush
-      ? { center: [chunk.x, chunk.y], radius: serverPushRadius() }
+      ? {
+          center: [chunk.x, chunk.y],
+          radius: serverPushRadius(),
+          ...(opts.previousChunk ? { previous_center: opts.previousChunk } : {}),
+        }
       : undefined,
   });
   const [firstRange, ...restRanges] = ranges;
@@ -175,6 +182,7 @@ export default function TerrainProvider({
     const connection = connectionRef.current;
 
     let lastChunkId: string | null = null;
+    let lastChunk: readonly [number, number] | undefined = undefined;
     // Eviction walks every loaded block and terrain piece, and nothing is
     // waiting on it: run it when the main thread is idle rather than in the
     // same beat as the border crossing's streaming, and fold consecutive
@@ -196,9 +204,12 @@ export default function TerrainProvider({
       );
       if (chunk.chunk_id === lastChunkId) return;
       lastChunkId = chunk.chunk_id;
+      const previousChunk = lastChunk;
+      lastChunk = [chunk.x, chunk.y];
       measurePerf("terrain.queryMissing", (): void =>
         queryMissingChunksAround(connection, world_id, position, {
           excludeServerPush: true,
+          ...(previousChunk ? { previousChunk } : {}),
         }),
       );
       eviction.request();

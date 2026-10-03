@@ -26,6 +26,8 @@ import type {
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
 import type { DungeonTypeId, WorldDungeon } from "@lorahworld/common/Dungeons";
+import { measurePerfSpan, type WorldPerfReport } from "@lorahworld/common/Perf";
+import type { IPerfReportingConfig } from "@/utils/perf-config";
 import type {
   AtmosphereTypeId,
   WeatherCondition,
@@ -97,6 +99,10 @@ export interface IWorldHandleOpts {
   // (after onTerminated), with what the world was: e.g. so a cleared
   // dungeon nobody is in any more can be deleted.
   onClosed?: (summary: IWorldHandleClosedSummary) => void;
+  // How the worker's game loop profiler reports (unset = the defaults).
+  perf?: IPerfReportingConfig;
+  // The worker's game loop performance over each report window.
+  onPerfReport?: (report: WorldPerfReport) => void;
 }
 
 /** What a world that just finished closing was, for whoever tidies up after it. */
@@ -166,6 +172,11 @@ export class WorldHandle {
     return this.players;
   }
 
+  /** Terrain / block / player writes queued for Postgres and not yet settled. */
+  public get pendingWrites(): number {
+    return this.persistence.pendingWrites;
+  }
+
   /** True while the worker is spawning or running (i.e. usable for new joins). */
   public get isActive(): boolean {
     return this.state === "spawning" || this.state === "ready";
@@ -223,6 +234,7 @@ export class WorldHandle {
       inventory_on_death: loaded.inventory_on_death,
       dungeon_portals: loaded.dungeon_portals,
       dungeon: loaded.dungeon,
+      perf: this.opts.perf,
     });
     this.loadedAtmosphere = loaded.atmosphere;
     this.loadedDungeon = loaded.dungeon;
@@ -474,7 +486,12 @@ export class WorldHandle {
   private onWorkerMessage(message: TWorkerToMainMessage): void {
     switch (message.type) {
       case "broadcast":
-        this.relayBroadcast(message);
+        // Emitting encodes the payload and writes it to every socket in the
+        // room, on the main thread every socket's events also wait on
+        measurePerfSpan(`relay.${message.event}`, () => this.relayBroadcast(message));
+        return;
+      case "perfReport":
+        this.opts.onPerfReport?.(message.report);
         return;
       case "persistChunk": {
         const chunk = new ChunkCoordinates({

@@ -27,6 +27,7 @@ import type {
   MoveInventoryItemRequest,
   PlaceBlockRequest,
   QueryWorldsResponse,
+  QueryServerPerformanceResponse,
   SendChatMessageRequest,
   ServerToClientEvents,
   SetTimeResponse,
@@ -543,6 +544,33 @@ class GameServerConnection {
         .emit(
           "queryWorlds",
           (err: Error | null, response: QueryWorldsResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: the server's latest performance report (each running
+   * world's game loop over its last report window, and the main thread's).
+   * Resolves with the server's answer — a refusal when the player is not an
+   * admin — or rejects if the server never answers.
+   */
+  public queryServerPerformance(
+    timeoutMs: number,
+  ): Promise<QueryServerPerformanceResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "queryServerPerformance",
+          (err: Error | null, response: QueryServerPerformanceResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

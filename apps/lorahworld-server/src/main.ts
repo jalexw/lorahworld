@@ -47,6 +47,7 @@ import listWorldDungeons from "@/db/queries/world-dungeons/listWorldDungeons";
 import WorldDungeonPortalsController from "@/admin/WorldDungeonPortalsController";
 import DungeonController from "@/dungeons/DungeonController";
 import setupConnectionHandlers from "@/setup-connection-handlers";
+import ServerPerfMonitor from "@/perf/ServerPerfMonitor";
 import {
   GAME_SERVER_API_SERVER_ID_ROUTE,
   GAME_SERVER_HEALTHCHECK_ROUTE,
@@ -197,6 +198,19 @@ export default async function main(): Promise<void> {
   // as players leave (see world-runtime.ts).
   const characterStateStore = new DbCharacterStateStore(dbh.db);
 
+  // Performance reporting (see the server-performance skill): the main
+  // thread profiles itself, every world worker profiles its game loop and
+  // reports once a window; the admin /perf command reads the lot. (The
+  // counters close over worldManager below; they are only read once a
+  // window closes.)
+  const perfMonitor = new ServerPerfMonitor({
+    settings: config.perf,
+    logger: LOGGER,
+    countSockets: (): number => server.sockets.sockets.size,
+    countPendingWrites: (): number => worldManager.pendingWrites,
+  });
+  perfMonitor.start();
+
   const worldManager = new WorldManager({
     server,
     config,
@@ -220,6 +234,8 @@ export default async function main(): Promise<void> {
     onWorldClosed: (summary): void => {
       dungeonController.onWorldClosed(summary);
     },
+    perf: config.perf,
+    onPerfReport: (report): void => perfMonitor.onWorldReport(report),
   });
 
   // Dungeons: created on the first step through a rift, dropped once
@@ -324,6 +340,7 @@ export default async function main(): Promise<void> {
     adminPlayerCommands: adminPlayerCommandController,
     listWorlds: () => listWorlds(dbh.db),
     listWorldDungeons: () => listWorldDungeons(dbh.db),
+    perf: perfMonitor,
     config: toPublicServerConfig(config),
   });
 

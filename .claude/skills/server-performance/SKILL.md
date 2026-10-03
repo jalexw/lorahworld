@@ -1,0 +1,121 @@
+---
+name: server-performance
+description: Lorahworld's game server profiler — the world workers' tick profiler (per-tick spans and counts, self vs. total time, tick intervals and the loop's real tick rate, movement input wait, dropped/held movement inputs, the heaviest ticks broken down), the shared perf sink the common package's simulation and terrain code reports into, slow-tick warnings, the main thread's profile (socket handlers, relaying broadcasts, event loop lag), the report windows and PERF_* settings, the admin /perf command, the walk benchmark (`bun run perf:walk`), and the known causes of server lag. Use when the user mentions server lag, tick time, "Can't keep up!", tick rate, rubber-banding, dropped inputs, profiling the server, the /perf command, a performance report or window, or making a simulation step, chunk streaming or the collision index cheaper.
+---
+
+# Server performance (`apps/lorahworld-server/src/perf/`)
+
+Every world worker profiles its game loop all the time; the main thread
+profiles itself. Recording costs two `performance.now()` calls per span and
+a few small objects per tick, so the evidence for a lag spike always exists.
+The client has its own frame profiler — see `client-performance`.
+
+## Reading it
+
+- **`/perf`** (admin chat command → acked `queryServerPerformance`) prints
+  the latest window of every running world and of the main thread, and logs
+  the full JSON report to the browser console.
+- **Slow-tick warnings**: a tick over its budget (1000 / tickrate = 25 ms)
+  logs `[world] Can't keep up! Tick N took X ms (budget 25 ms): <heaviest
+  spans by self time> [counters]` — at most one per world every 10 s, with
+  how many were held back.
+- **`PERF_LOG_REPORTS=true`** logs every window's summary (`[perf] …`);
+  `PERF_REPORT_INTERVAL_SECONDS` (default 10) sets the window. Both are read
+  in `utils/perf-config.ts` and stripped from the public config.
+- **`bun run perf:walk`** (in `apps/lorahworld-server`) reproduces walking
+  around in process: `--explored=<radius>` chunks generated up front (a
+  long-lived world), `--seconds`, `--players` (each on its own heading),
+  `--speed` (m/s, sprint 10.4), `--json=<path>`. Ticks run back to back, so
+  read its tick times and spans, not its tick rate. It also measures each
+  terrain payload's JSON size and the main thread's encode time.
+
+A world report (`WorldPerfReport`, schema in
+`packages/lorahworld-common/src/Perf/perf-report.ts`):
+
+| Field | Meaning |
+| --- | --- |
+| `effective_tickrate` | Ticks actually run per second. Below the target the server consumes fewer movement inputs than clients send (see "Known causes"). |
+| `tick` | Tick processing time percentiles. |
+| `interval` | Time between tick starts — the loop's real pace and jitter. |
+| `input_latency` | How long a movement input waited between the main thread taking it off the socket (`received_at`, stamped in `WorldManager.move`) and the tick that picked it up. |
+| `over_budget_ticks` | Ticks longer than the budget. |
+| `spans` | Per label over the window: calls, `total_ms` (with nested spans), `self_ms` (without), `max_ms`. Sum self times to attribute without double counting; `tick`'s self time is uninstrumented tick work. |
+| `counters` | Counts over the window (below). |
+| `heaviest_ticks` | The window's five longest ticks, each with its spans (by self time) and counters. |
+| `world` | Players, mobs, projectiles, drops, chunks, terrain pieces, blocks, growing blocks when the window closed. |
+
+The main thread report has `event_loop_lag` (a 50 ms timer's lateness —
+everything queued on the main thread waited that long), its `spans`
+(`socket.<event>`: the synchronous part of each socket handler;
+`relay.<event>`: emitting a worker broadcast to its room, i.e. encoding and
+writing it), `sockets` and `pending_writes` (Postgres writes queued across
+worlds).
+
+### Labels
+
+| Label | What |
+| --- | --- |
+| `tick` | The whole tick (scheduler). |
+| `tick.processInputs`, `tick.simulate`, `tick.portalContacts`, `tick.broadcast` | The tick's phases (`game-tick.ts`). |
+| `sim.*` | One per simulation step (`simulate/simulate.ts`): `playerSpawns`, `players`, `blockBreaking`, `vitals`, `mobs`, `projectiles`, `despawnMobs`, `spawnMobs`, `garrisons`, `dungeon`, `dungeonPortals`, `weather`, `farming`, `droppedItems`. |
+| `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`post-tick-broadcast.ts`). |
+| `terrain.stream`, `terrain.gatherChunks`, `terrain.post` | Chunk streaming: everything, gathering a payload's chunks (and generating misses), handing it to the main thread (a structured clone). |
+| `terrain.generateChunk` → `terrain.generateSurface`, `terrain.generateBlocks` | Generating a chunk (`TerrainMap`, common). |
+| `terrain.preload` | Generating chunks ahead of players in spare tick time (`game-loop/preload-chunks.ts`); counter `terrain.chunksPreloaded`. |
+| `persist.postChunk` | Posting a generated chunk to the main thread for Postgres. |
+| `collision.rebuild` | Building a state's world collision index from scratch (`GameState/ground-sampler.ts`, common) — once per world state; more means a new block record. |
+| `collision.addTerrain`, `collision.updateBlocks` | Keeping that index current: indexing newly generated chunks' terrain, re-reading chunks whose blocks changed. |
+| counters `input.dropped` / `input.held` | Movement inputs trimmed from a full queue (a step the client predicted that the server never runs — a correction on that client) / steps run on the held input because the next one was late (`player-input-queue.ts`). |
+| counters `terrain.*`, `collision.rebuilds`, `broadcast.messages` | Payloads, chunks / terrain pieces / blocks sent, chunks generated, players streamed, terrain queries, index rebuilds, worker → main messages. |
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `packages/lorahworld-common/src/Perf/perf-sink.ts` | `measurePerfSpan(label, fn)` / `countPerfEvent(label, n)` for shared code, recorded by whatever `setPerfSink` installed on the thread (nothing in tests: a span is then a plain call). |
+| `packages/lorahworld-common/src/Perf/perf-report.ts`, `format-perf-report.ts` | Report schemas (the wire type of `/perf`) and the summary lines the logs and the chat print. |
+| `TickProfiler.ts` | Pure core (injected clocks): brackets ticks, per-tick and per-window span tables, intervals, input ages, heaviest ticks, window reports, `flush`. |
+| `span-recorder.ts`, `span-table.ts`, `heavy-ticks.ts`, `duration-summary.ts` | Nested span timing (self vs. total), per-label tables and counters, the heaviest-tick list, percentiles. |
+| `WorldLoopProfiler.ts`, `slow-tick-warnings.ts`, `world-perf-context.ts` | What a world worker attaches to its `GameLoop` (`IGameLoopProfiler`): reports → `perfReport` worker message, rate-limited slow-tick warnings, the world's size from the chunk indexes. |
+| `MainThreadProfiler.ts`, `event-loop-lag.ts`, `ServerPerfMonitor.ts` | The main thread: its spans and lag, the latest report per world (stale ones dropped), logging, `report()` for `/perf`. |
+| `bench/` | The walk benchmark. |
+
+Wiring: `world/world.worker.ts` creates the `WorldLoopProfiler`, installs it
+as the worker's perf sink and passes it to `GameLoop`
+(`schedule-next-tick.ts` brackets each tick); `WorldHandle` forwards
+`perfReport` messages and times `relay.<event>`; `SocketEventHandler.ts`
+times every socket handler; `main.ts` starts the `ServerPerfMonitor`.
+
+## Known causes
+
+What the profiler found behind "lag while walking around" (walk benchmark:
+one player sprinting through a world explored to radius 30 — 3721 chunks,
+120k blocks — plus a real world worker fed 60 inputs/s), each fixed in its
+own commit:
+
+| Cause | Symptom in the report | Fix |
+| --- | --- | --- |
+| The scheduler slept "period − last tick's time", so timer lateness accumulated: ~38.4 ticks/s instead of 40. | `effective_tickrate` < target, `interval` p50 26 ms, `input.dropped` every window even with no slow ticks — clients send 60 inputs/s, the server consumed ~57.6, each 4-input queue overflowed and steps the client had predicted were dropped (a correction each: rubber-banding). | `tick-pacing.ts`: fixed-rate deadlines, bounded catch-up. |
+| Every growing bee hive counted flowers over 847 cells on the same once-a-second tick. | `sim.farming` 70-90 ms every 40 ticks. | Flower counts cached per hive until a nearby chunk changes (`farming`). |
+| The world collision index was rebuilt from every terrain piece and block after each chunk generation / block edit, and its validity check counted all terrain keys on every call. | `collision.rebuild` 25-35 ms after each crossing into fresh terrain; `sim.players` / `sim.mobs` self time growing with the world. | Incremental index (`movement-physics`). |
+| Every border crossing re-sent the whole 11 × 11 chunk square. | `terrain.gatherChunks` + `terrain.post` 10-30 ms per crossing, 100-750 KB payloads (`terrain.chunksSent` 121 per crossing). | Only chunks entering range are pushed (`terrain`). |
+| Generating the column entering range on the crossing tick. | `terrain.generateBlocks` 1-26 ms on crossing ticks. | Preloading in spare tick time. |
+
+Before → after (explored radius 30, 60 s): tick p99 64 → 3 ms, max 96 →
+8 ms, 64 → 0 ticks over budget, payloads 15.8 → 1.5 MB a minute; a real
+worker runs 40.0 ticks/s with no dropped inputs. Redis was considered and
+not needed: a world's generated chunks are all in its worker's memory
+(loaded from Postgres at boot), the costs were computing, not fetching.
+
+Still worth knowing: single chunks occasionally take 5-20 ms to generate
+(mostly GC pauses, now on preload ticks); placing a block scans every
+terrain piece for the buried-block check (`apply-block-edit.ts`
+`terrainHeightAtCellCenter`, ~1 ms in a large world).
+
+## Adding a measurement
+
+Wrap the work: `measurePerfSpan("area.thing", () => doThing())` (returns
+the result) — in the server or in shared code, both report into the
+worker's profiler. Count cheap, frequent things with
+`countPerfEvent("area.thing", n)`. Measure a loop, not each iteration of a
+tight one. New labels need no registration; add them to the table above.

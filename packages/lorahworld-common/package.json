@@ -231,6 +231,11 @@
       "import": "./dist/Atmosphere/*.js",
       "require": "./dist/Atmosphere/*.js"
     },
+    "./Perf": {
+      "types": "./dist/Perf/index.d.ts",
+      "import": "./dist/Perf/index.js",
+      "require": "./dist/Perf/index.js"
+    },
     "./GameServerHttpRoutes": {
       "types": "./dist/GameServerHttpRoutes.d.ts",
       "import": "./dist/GameServerHttpRoutes.js",

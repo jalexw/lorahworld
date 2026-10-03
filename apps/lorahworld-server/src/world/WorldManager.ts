@@ -11,6 +11,8 @@ import type {
   InventoryOnDeathSetting,
   MobSpawningSetting,
 } from "@lorahworld/common/WorldDefinition";
+import type { WorldPerfReport } from "@lorahworld/common/Perf";
+import type { IPerfReportingConfig } from "@/utils/perf-config";
 import type { DungeonTypeId } from "@lorahworld/common/Dungeons";
 import type { JoinGameRequest, WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type {
@@ -172,6 +174,10 @@ export interface IWorldManagerOpts {
    * emptied out, or was closed), e.g. to delete a cleared dungeon.
    */
   onWorldClosed?: (summary: IWorldHandleClosedSummary) => void;
+  /** How world workers' game loop profilers report (unset = the defaults). */
+  perf?: IPerfReportingConfig;
+  /** Each world worker's game loop performance over each report window. */
+  onPerfReport?: (report: WorldPerfReport) => void;
 }
 
 export class WorldManager {
@@ -197,6 +203,15 @@ export class WorldManager {
   public constructor(opts: IWorldManagerOpts) {
     this.opts = opts;
     this.idleShutdownMs = opts.idleShutdownMs ?? DEFAULT_WORLD_IDLE_SHUTDOWN_MS;
+  }
+
+  /** Writes queued for Postgres and not yet settled, across every world. */
+  public get pendingWrites(): number {
+    let total = 0;
+    for (const handle of this.worlds.values()) {
+      total += handle.pendingWrites;
+    }
+    return total;
   }
 
   private roomName(worldId: string): string {
@@ -237,6 +252,8 @@ export class WorldManager {
       onClosed: (summary: IWorldHandleClosedSummary): void => {
         this.opts.onWorldClosed?.(summary);
       },
+      ...(this.opts.perf ? { perf: this.opts.perf } : {}),
+      ...(this.opts.onPerfReport ? { onPerfReport: this.opts.onPerfReport } : {}),
       onTerminated: (): void => {
         // Only drop it if it is still the current handle for this world (a
         // replacement may already have been spawned).
@@ -394,7 +411,7 @@ export class WorldManager {
     }
     this.worlds
       .get(association.world_id)
-      ?.sendInput({ type: "input", kind: "move", input });
+      ?.sendInput({ type: "input", kind: "move", input, received_at: Date.now() });
   }
 
   /**

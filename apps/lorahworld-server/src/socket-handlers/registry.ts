@@ -49,6 +49,7 @@ import setInventoryOnDeath from "./admin/setInventoryOnDeath";
 import setDungeonPortals from "./admin/setDungeonPortals";
 import openDungeonPortal from "./admin/openDungeonPortal";
 import queryWorlds from "./admin/queryWorlds";
+import queryServerPerformance from "./admin/queryServerPerformance";
 import createWorld from "./admin/createWorld";
 import deleteWorld from "./admin/deleteWorld";
 import swapWorld from "./admin/swapWorld";
@@ -97,6 +98,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   setDungeonPortals,
   openDungeonPortal,
   queryWorlds,
+  queryServerPerformance,
   createWorld,
   deleteWorld,
   swapWorld,

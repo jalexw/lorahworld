@@ -27,4 +27,8 @@ export interface IGameTickRunOptions {
   hooks?: IGameTickHooks;
   // Enable additional debug logging or behaviour
   debug?: boolean;
+  // Milliseconds of spare tick time to spend generating the chunks just
+  // beyond each player's pushed square (see preload-chunks.ts); 0 / unset =
+  // no preloading (tests count generated chunks exactly)
+  chunk_preload_budget_ms?: number;
 }

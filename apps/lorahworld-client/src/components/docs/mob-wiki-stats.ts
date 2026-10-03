@@ -107,9 +107,17 @@ export function listDungeonOnlyMobTypes(): MobTypeDefinition[] {
   );
 }
 
+/** How a ranged mob keeps its distance: backing off, or (a boss) holding its ground. */
+function describeRangedFooting(keep_distance: number): string {
+  return keep_distance > 0
+    ? `backs off from anyone closer than ${formatDistance(keep_distance)}`
+    : "never gives ground";
+}
+
 /** How a hostile mob fights: its damage, reach and what draws it. */
 function describeHostileMob(definition: MobTypeDefinition): WikiStat[] {
   const ranged = definition.ranged_attack;
+  const melee = ranged?.melee;
   return [
     {
       label: ranged ? "Projectile damage" : "Attack damage",
@@ -120,13 +128,22 @@ function describeHostileMob(definition: MobTypeDefinition): WikiStat[] {
       ? {
           label: "Ranged attack",
           value: `${getSpellDefinition(ranged.spell_id).display_name} projectile`,
-          hint: `Fires from up to ${formatDistance(definition.attack_range)} away every ${formatSeconds(definition.attack_cooldown_seconds)}, and backs off from anyone closer than ${formatDistance(ranged.keep_distance)}`,
+          hint: `Fires from up to ${formatDistance(definition.attack_range)} away every ${formatSeconds(definition.attack_cooldown_seconds)}, and ${describeRangedFooting(ranged.keep_distance)}`,
         }
       : {
           label: "Attack range",
           value: formatDistance(definition.attack_range),
           hint: `Attacks every ${formatSeconds(definition.attack_cooldown_seconds)}`,
         },
+    ...(melee
+      ? [
+          {
+            label: "Melee damage",
+            value: String(melee.damage),
+            hint: `Swings instead of firing at anyone within ${formatDistance(melee.range)}`,
+          },
+        ]
+      : []),
     {
       label: "Aggro radius",
       value: formatDistance(definition.aggro_radius),

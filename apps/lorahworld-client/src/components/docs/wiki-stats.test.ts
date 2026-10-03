@@ -472,9 +472,11 @@ describe("mob wiki stats", () => {
       "stone_golem",
       "wraith",
     ]);
-    expect(statValue(buildMobWikiStats(getMobTypeDefinition("demon_king")), "Lurks in")).toBe(
-      "The Demon King's Castle",
-    );
+    const king = buildMobWikiStats(getMobTypeDefinition("demon_king"));
+    expect(statValue(king, "Lurks in")).toBe("The Demon King's Castle");
+    expect(statValue(king, "Ranged attack")).toBe("Meteor projectile");
+    expect(king.find((stat) => stat.label === "Ranged attack")?.hint).toContain("never gives ground");
+    expect(statValue(king, "Melee damage")).toBe("30");
     const golem = buildMobWikiStats(getMobTypeDefinition("stone_golem"));
     expect(golem.some((stat) => stat.label === "Spawn share")).toBeFalse();
     expect(statValue(golem, "Lurks in")).toBe("The Golem Forge");
@@ -482,6 +484,8 @@ describe("mob wiki stats", () => {
     const wraith = buildMobWikiStats(getMobTypeDefinition("wraith"));
     expect(statValue(wraith, "Lurks in")).toBe("The Barrow");
     expect(statValue(wraith, "Ranged attack")).toBe("Wind Gust projectile");
+    expect(wraith.some((stat) => stat.label === "Melee damage")).toBeFalse();
+    expect(wraith.find((stat) => stat.label === "Ranged attack")?.hint).toContain("backs off from anyone closer than");
     expect(statValue(buildMobWikiStats(getMobTypeDefinition("broodmother")), "Lurks in")).toBe(
       "The Spider Warren",
     );

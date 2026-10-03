@@ -32,6 +32,8 @@ export const CATACOMBS: IDungeonTypeDefinition = {
     braziers_per_room: [1, 3],
   },
   wall_height: 4,
+  wall_block_type: "DUNGEON_WALL",
+  floor_terrain_type: "STONE",
   portal_weight: 2,
 };
 

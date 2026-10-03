@@ -25,7 +25,7 @@ describe("Archery on the wiki", () => {
   test("the arrow's page says who carries it", () => {
     const stats = buildItemWikiStats(getItemTypeDefinition("arrow"));
     const carried = stats.find((stat) => stat.label === "Carried by");
-    expect(carried?.value).toMatch(/^Goblin \(2–5, 75% chance\)$/);
+    expect(carried?.value).toMatch(/^Goblin \(2–5, 75% chance\), Skeleton \(1–3, 50% chance\)$/);
     expect(listMobsDroppingItem("longbow").map(({ mob }) => mob.mob_type_id)).toEqual(["goblin"]);
   });
 

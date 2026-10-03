@@ -1,6 +1,7 @@
 import {
   getMobSpawnShare,
   getSpellDefinition,
+  listMobTypeDefinitions,
   MOB_FLEE_SECONDS,
   type MobSpawnLight,
   type MobTypeDefinition,
@@ -17,6 +18,7 @@ import {
 import { describeMobLoot } from "./mob-loot-wiki-stats";
 import { describeMobVariants } from "./mob-variant-wiki-stats";
 import { describeMobSpawnGround } from "./mob-spawn-ground-wiki-stats";
+import { listDungeonsHolding } from "./dungeon-wiki-stats";
 
 /**
  * How often a mob type is picked when the world spawns something in its
@@ -48,7 +50,8 @@ export function mobDamagePerSecond(definition: MobTypeDefinition): number {
 /**
  * Where a mob comes from: the weighted ambient roll among the types that
  * come out in its light, or — for a type with no spawn weight — only as
- * the garrison of the structures that post it.
+ * the garrison of the structures that post it, or only in the dungeons
+ * that hold it.
  */
 export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
   const structures = listStructuresGarrisonedBy(definition.mob_type_id);
@@ -57,6 +60,14 @@ export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
       label: "Spawns at",
       value: structures.map((structure) => structure.display_name).join(", "),
       hint: "Never a random spawn: only appears to guard these structures",
+    };
+  }
+  const dungeons = listDungeonsHolding(definition.mob_type_id);
+  if (definition.spawn_weight <= 0 && dungeons.length > 0) {
+    return {
+      label: "Lurks in",
+      value: dungeons.map((dungeon) => dungeon.display_name).join(", "),
+      hint: "Never a random spawn: only met in these dungeons",
     };
   }
   const light: string = MOB_SPAWN_LIGHT_LABELS[definition.spawns_in].toLowerCase();
@@ -70,6 +81,30 @@ export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
     value: `${formatNumber(mobSpawnShare(definition) * 100, 0)}%`,
     hint: `Of the mobs that spawn ${light}${where} (spawn weight ${definition.spawn_weight})${cap}`,
   };
+}
+
+/**
+ * The dungeons a mob also turns up in, beside wherever else it spawns
+ * (null for a mob no dungeon holds, and for a dungeon-only one, whose
+ * spawn row already names them).
+ */
+export function describeMobDungeons(definition: MobTypeDefinition): WikiStat | null {
+  const dungeons = listDungeonsHolding(definition.mob_type_id);
+  if (dungeons.length === 0 || describeMobSpawn(definition).label === "Lurks in") {
+    return null;
+  }
+  return {
+    label: "Dungeons",
+    value: dungeons.map((dungeon) => dungeon.display_name).join(", "),
+    hint: "Also lurks in these dungeons",
+  };
+}
+
+/** The mob types only ever met in a dungeon (for the mob page). */
+export function listDungeonOnlyMobTypes(): MobTypeDefinition[] {
+  return listMobTypeDefinitions().filter(
+    (definition) => describeMobSpawn(definition).label === "Lurks in",
+  );
 }
 
 /** How a hostile mob fights: its damage, reach and what draws it. */
@@ -122,6 +157,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
   const loot: WikiStat | null = describeMobLoot(definition);
   const variants: WikiStat | null = describeMobVariants(definition);
   const ground: WikiStat | null = describeMobSpawnGround(definition);
+  const dungeons: WikiStat | null = describeMobDungeons(definition);
   return [
     { label: "Health", value: String(definition.max_health) },
     ...(definition.temperament === "passive"
@@ -132,7 +168,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
       value: formatSpeed(definition.wander_speed),
       hint:
         definition.wander_idle_chance > 0
-          ? `While nobody has its attention; it stops to graze ${formatNumber(definition.wander_idle_chance * 100, 0)}% of the time`
+          ? `While nobody has its attention; it ${definition.temperament === "passive" ? "stops to graze" : "stands still"} ${formatNumber(definition.wander_idle_chance * 100, 0)}% of the time`
           : "While nobody has its attention",
     },
     {
@@ -145,6 +181,7 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
       : []),
     ...(ground ? [ground] : []),
     describeMobSpawn(definition),
+    ...(dungeons ? [dungeons] : []),
     ...(variants ? [variants] : []),
     ...(loot ? [loot] : []),
   ];

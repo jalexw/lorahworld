@@ -44,6 +44,7 @@ import {
   DUNGEON_PORTAL_EMISSIVE_COLOR,
   DUNGEON_PORTAL_EMISSIVE_INTENSITY,
   DUNGEON_GATE_EMISSIVE_INTENSITY,
+  FORGE_WALL_EMISSIVE_INTENSITY,
   WIZARD_TOTEM_EMISSIVE_INTENSITY,
 } from "./block-colors";
 import {
@@ -442,6 +443,12 @@ export function createBlockMaterial(
       material.emissive = new Color("#FFFFFF");
       material.emissiveMap = map;
       material.emissiveIntensity = DUNGEON_GATE_EMISSIVE_INTENSITY;
+    }
+    if (block_type === "FORGE_WALL" && map) {
+      // The forge's basalt still glows along its seams
+      material.emissive = new Color("#FFFFFF");
+      material.emissiveMap = map;
+      material.emissiveIntensity = FORGE_WALL_EMISSIVE_INTENSITY;
     }
     if (block_type === "WIZARD_TOTEM" && map) {
       // The runes glow: the face texture doubles as the emissive map, so

@@ -8,6 +8,7 @@ import {
   type DungeonTypeId,
   type IDungeonTypeDefinition,
 } from "@lorahworld/common/Dungeons";
+import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import type { WikiStat } from "./wiki-stat-list";
 import { formatPercent } from "./stat-formatting";
 
@@ -75,6 +76,13 @@ export function dungeonRiftShare(definition: IDungeonTypeDefinition): number {
   return total > 0 ? definition.portal_weight / total : 0;
 }
 
+/** The dungeons whose monsters include a mob type, for the mob page. */
+export function listDungeonsHolding(mob_type_id: MobTypeId): IDungeonTypeDefinition[] {
+  return listDungeonTypeDefinitions().filter((definition) =>
+    listDungeonMonsters(definition).some((entry) => entry.mob_type_id === mob_type_id),
+  );
+}
+
 /** The stats the wiki shows for a dungeon, straight from the registry. */
 export function buildDungeonWikiStats(definition: IDungeonTypeDefinition): WikiStat[] {
   const spec = definition.layout;
@@ -117,8 +125,8 @@ export function buildDungeonWikiStats(definition: IDungeonTypeDefinition): WikiS
   return [
     ...layoutStats,
     {
-      label: "Wall height",
-      value: `${definition.wall_height} blocks`,
+      label: "Walls",
+      value: `${getBlockTypeDefinition(definition.wall_block_type).display_name}, ${definition.wall_height} blocks high`,
       hint: "Dungeon walls cannot be broken",
     },
     {

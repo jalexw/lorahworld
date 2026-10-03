@@ -20,6 +20,11 @@ export const mobTypeIds = [
   "rabbit",
   "bear",
   "turkey",
+  "skeleton",
+  "cave_spider",
+  "broodmother",
+  "wraith",
+  "stone_golem",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];

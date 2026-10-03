@@ -5,7 +5,9 @@
  * and the 3D model shown for each mob type is registered client-side.
  *
  * Mobs come in two temperaments: the hostile monsters (slimes, imps,
- * goblins, evil wizards) that come out in the dark and hunt players, and
+ * goblins, evil wizards, skeletons and cave spiders — and the dungeon
+ * dwellers: wraiths, stone golems and the broodmother) that come out in
+ * the dark and hunt players, and
  * the passive animals (deer, rabbits, and the wild turkeys of the autumn
  * forests — `animal-mob-types.ts`) that graze by day and bolt from
  * whatever hurts them. The bear (`bear-mob-type.ts`) is
@@ -26,6 +28,10 @@ import type { EquipmentLoadout } from "@/Equipment/EquipmentLoadout";
 import { createStarterLoadout } from "@/Equipment/starter-outfit";
 import { ANIMAL_MOB_TYPES } from "./animal-mob-types";
 import { BEAR_MOB_TYPES } from "./bear-mob-type";
+import { SKELETON_MOB_TYPES } from "./skeleton-mob-type";
+import { SPIDER_MOB_TYPES } from "./spider-mob-types";
+import { WRAITH_MOB_TYPES } from "./wraith-mob-type";
+import { STONE_GOLEM_MOB_TYPES } from "./stone-golem-mob-type";
 import type { MobTypeDefinition, MobTypeId } from "./MobTypeDefinition";
 
 export {
@@ -178,6 +184,10 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
   },
   ...ANIMAL_MOB_TYPES,
   ...BEAR_MOB_TYPES,
+  ...SKELETON_MOB_TYPES,
+  ...SPIDER_MOB_TYPES,
+  ...WRAITH_MOB_TYPES,
+  ...STONE_GOLEM_MOB_TYPES,
 };
 
 export function getMobTypeDefinition(mob_type_id: MobTypeId): MobTypeDefinition {

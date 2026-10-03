@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs, and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers, shorts, skirts or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs, and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the camera clipping into walls or ceilings, camera collision, the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers, shorts, skirts or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -623,6 +623,38 @@ the pointer lock is kept so looking resumes on respawn without a re-click.
 
 - `first_person`: camera at the character's eyes (the rig's `eyes` landmark, sinking by the derived crouch eye drop while crouching), model hidden.
 - `third_person`: a follow-behind / over-the-shoulder aiming camera. Distance, height and *signed* shoulder offset (positive = right shoulder) are player settings (game menu "Camera Settings", bounded by `THIRD_PERSON_*_RANGE`, persisted in `game/stores/useCameraSettingsStore.ts`). It looks *down the character's aim ray* — starting at the metrics' `aimHeight` = `getSpellCastHeight(appearance)` (the rig's chest), so it is exactly the line a projectile flies — converging on `THIRD_PERSON_AIM_CONVERGENCE_DISTANCE`, and is held at least `THIRD_PERSON_MIN_CAMERA_HEIGHT` above the feet so aiming up never buries it. Defaults: centred, nine back, five up. Tests pin that ±1.25 shoulder offset clears the widest build.
+
+**Camera collision** (`lib/CameraRaycast.ts`, `lib/CameraCollision.ts`,
+`lib/CameraClearance.ts`; the world lookup is
+`game/world/camera-collision-world.ts`: solid blocks from the block store
+and the terrain from the shared `game/world/terrain/terrain-only-sampler.ts`).
+Nothing would otherwise stop the camera hanging inside a wall or the rock
+(a dungeon's halls are narrow, its walls up to six high), so every frame
+the placement is pulled in clear of the world: both views hang off a boom
+from the middle of the head at eye level (`getCameraBoomAnchor`, sinking
+with the crouch — a point the collision body keeps clear). The
+first-person boom is the step to just in front of the face
+(`FIRST_PERSON_CAMERA_COLLISION_MARGIN`), and its look target moves with
+it. The third-person boom has an elbow (`clearCameraPlacement`): up from
+the eyes to a pivot `boomPivotRise` over them (a metric of
+`getCharacterCameraMetrics`, 0.5 × the height scale; a low ceiling lowers
+it and the boom with it), then back to the placed camera. Each leg is
+traced as a bundle of five rays (`THIRD_PERSON_CAMERA_PROBE_RADIUS`) —
+a voxel walk for the solid blocks, a march for the terrain on the centre
+ray (`CameraRaycast.ts`) — and the camera stops
+`THIRD_PERSON_CAMERA_COLLISION_MARGIN` in front of the first hit, so a
+wall behind the character draws it in and down toward the pivot: it looks
+out over their head, the character low in the frame and clear of the
+crosshair. The look target stays the aim point, so aiming is unchanged.
+The camera snaps in at once and eases back out
+(`easeCameraBoomFraction`, `CAMERA_BOOM_EASE_OUT_SECONDS`, never past this
+frame's clearance), and within `THIRD_PERSON_HIDE_CHARACTER_DISTANCE` of
+the head the character's model is hidden as in first person.
+`aimed-block-target.ts` clears its camera the same way (without the
+easing), so the block the crosshair marks stays the one under it.
+`CameraClearance.test.ts` sweeps every floor tile of every dungeon in
+eight directions, four pitches and three shoulder offsets and checks the
+camera — and its near plane — never ends up inside a wall or the rock.
 
 The field of view is `BASE_FIELD_OF_VIEW_DEGREES` (50) and opens up to
 `SPRINT_FIELD_OF_VIEW_MULTIPLIER` wider as the controlled player goes past

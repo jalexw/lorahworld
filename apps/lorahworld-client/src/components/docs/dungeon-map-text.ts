@@ -2,8 +2,10 @@
 //
 // A dungeon's layout as lines of text for the wiki: walls `#`, floor `·`,
 // where you arrive `S`, where the way out opens `E`, braziers `c`, and each
-// monster the first letter of its kind (the legend says which). A rolled
-// dungeon is shown as one example roll.
+// monster a lower-case letter of its own (the legend says which) — the
+// first letter of its name where that is free, else the next free letter
+// of it, so a skeleton, a slime and a stone golem in one dungeon never
+// share one. A rolled dungeon is shown as one example roll.
 
 import type { IDungeonLayout } from "@lorahworld/common/Dungeons";
 import { getMobTypeDefinition, type MobTypeId } from "@lorahworld/common/Combat";
@@ -12,6 +14,42 @@ export interface IDungeonMapText {
   rows: string[];
   /** Letter → what it marks, for the monsters on the map. */
   legend: { letter: string; label: string }[];
+}
+
+/** Map letters a monster can never take: the brazier's. */
+const RESERVED_MONSTER_LETTERS: ReadonlySet<string> = new Set(["c"]);
+
+/**
+ * A letter for each kind of monster, in the order given, all different:
+ * the first free one among the initials of its name's words, then the
+ * letters of its last word (the "spider" of a cave spider), then the rest
+ * of its name's, then the alphabet.
+ */
+export function assignDungeonMonsterLetters(
+  mob_type_ids: readonly MobTypeId[],
+): Map<MobTypeId, string> {
+  const taken = new Set<string>(RESERVED_MONSTER_LETTERS);
+  const letters = new Map<MobTypeId, string>();
+  for (const mob_type_id of mob_type_ids) {
+    if (letters.has(mob_type_id)) {
+      continue;
+    }
+    const name: string = getMobTypeDefinition(mob_type_id).display_name.toLowerCase();
+    const words: string[] = name.split(/[^a-z]+/).filter(Boolean);
+    const candidates: string[] = [
+      ...words.map((word) => word[0]!),
+      ...(words[words.length - 1] ?? ""),
+      ...words.join(""),
+      ..."abcdefghijklmnopqrstuvwxyz",
+    ];
+    const letter: string | undefined = candidates.find((candidate) => !taken.has(candidate));
+    if (letter === undefined) {
+      throw new Error("Ran out of letters to mark a dungeon's monsters with");
+    }
+    taken.add(letter);
+    letters.set(mob_type_id, letter);
+  }
+  return letters;
 }
 
 export function renderDungeonMapText(layout: IDungeonLayout): IDungeonMapText {
@@ -32,11 +70,11 @@ export function renderDungeonMapText(layout: IDungeonLayout): IDungeonMapText {
   for (const tile of layout.braziers) mark(tile, "c");
   for (const tile of layout.entry) mark(tile, "S");
   mark(layout.exit, "E");
-  const letters = new Map<MobTypeId, string>();
+  const letters = assignDungeonMonsterLetters(
+    layout.monsters.map((monster) => monster.mob_type_id),
+  );
   for (const { mob_type_id, tile } of layout.monsters) {
-    const letter: string = mob_type_id.charAt(0).toLowerCase();
-    letters.set(mob_type_id, letter);
-    mark(tile, letter);
+    mark(tile, letters.get(mob_type_id)!);
   }
   return {
     rows: grid.map((line) => line.join("")),

@@ -18,6 +18,9 @@ export {
 } from "./dungeons/registry";
 export { OLD_CRYPT, OLD_CRYPT_MAP } from "./dungeons/old-crypt";
 export { CATACOMBS } from "./dungeons/catacombs";
+export { BARROW } from "./dungeons/barrow";
+export { SPIDER_WARREN } from "./dungeons/spider-warren";
+export { GOLEM_FORGE, GOLEM_FORGE_MAP } from "./dungeons/golem-forge";
 export {
   DUNGEON_ORIGIN_X,
   DUNGEON_ORIGIN_Z,

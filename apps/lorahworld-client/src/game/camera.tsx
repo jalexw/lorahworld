@@ -22,6 +22,14 @@ import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import FirstPersonHeldItem from "@/game/items/FirstPersonHeldItem";
 import useSprintFieldOfView from "@/game/hooks/useSprintFieldOfView";
 import { BASE_FIELD_OF_VIEW_DEGREES } from "@/lib/CameraFieldOfView";
+import {
+  cameraDistanceFromAnchor,
+  clearCameraPlacement,
+  getCameraBoomAnchor,
+  type ICameraClearance,
+} from "@/lib/CameraClearance";
+import { THIRD_PERSON_HIDE_CHARACTER_DISTANCE } from "@/lib/CameraCollision";
+import getCameraCollisionWorld from "@/game/world/camera-collision-world";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
@@ -38,6 +46,10 @@ function Camera(): ReactElement {
   const mode = useCameraViewModeStore((state) => state.mode);
   // How far the view has eased into the crouch: 0 standing, 1 crouched
   const crouchFractionRef = useRef<number>(0);
+  // How far out along its boom the third-person camera rides: pulled in at
+  // once when a wall comes between it and the character, eased back out
+  // once the way clears (null: no frame drawn in this mode yet)
+  const clearanceRef = useRef<ICameraClearance | null>(null);
   // Eye level, crouch drop and the aim ray's origin ride the character's
   // rig and height (appearances are join-time data, so once per player)
   const cameraMetrics = useMemo(
@@ -55,6 +67,7 @@ function Camera(): ReactElement {
   // Restore the character model when leaving first-person (or unmounting):
   // the frame loop below hides it while the first-person view is active.
   useEffect(() => {
+    clearanceRef.current = null;
     return () => {
       const model = player.modelRef.current;
       if (model) {
@@ -73,9 +86,6 @@ function Camera(): ReactElement {
       const model = player.modelRef.current;
       let playerPosition: [number, number, number];
       if (model) {
-        // In first-person the controlled character's own head would fill the
-        // frame, so hide the model while this view is active.
-        model.visible = mode !== "first_person";
         playerPosition = [
           model.position.x,
           model.position.y,
@@ -115,14 +125,49 @@ function Camera(): ReactElement {
       // straight off the store so slider changes land the same frame.
       const { distance, height, shoulderOffset } =
         useCameraSettingsStore.getState();
+      const characterPosition = new Position(
+        playerPosition[0],
+        playerPosition[1],
+        playerPosition[2],
+      );
       const placement: CameraPlacement = calculateCameraPosition(
-        new Position(playerPosition[0], playerPosition[1], playerPosition[2]),
+        characterPosition,
         { yaw, pitch: pitchByMode[mode] },
         { ...defaultCameraSettings, mode, distance, height, shoulderOffset },
         crouchFractionRef.current,
         cameraMetrics,
       );
-      const { position, lookTarget } = placement;
+
+      // Keep the camera out of the walls: trace its boom from the character
+      // and pull it in to just in front of anything solid in the way
+      const anchor: Position = getCameraBoomAnchor(
+        characterPosition,
+        crouchFractionRef.current,
+        cameraMetrics,
+      );
+      const { placement: cleared, clearance } = clearCameraPlacement({
+        placement,
+        anchor,
+        mode,
+        world: getCameraCollisionWorld(),
+        pivotRise: cameraMetrics.boomPivotRise,
+        previous:
+          mode === "third_person"
+            ? { clearance: clearanceRef.current, delta }
+            : undefined,
+      });
+      clearanceRef.current = clearance;
+
+      if (model) {
+        // In first-person the controlled character's own head would fill the
+        // frame, so hide the model while this view is active — and likewise
+        // while a wall has pulled the third-person camera right in on them.
+        model.visible =
+          mode !== "first_person" &&
+          cameraDistanceFromAnchor(cleared, anchor) >=
+            THIRD_PERSON_HIDE_CHARACTER_DISTANCE;
+      }
+      const { position, lookTarget } = cleared;
       cameraRef.current.position.set(position.x, position.y, position.z);
       cameraRef.current.lookAt(lookTarget.x, lookTarget.y, lookTarget.z);
     }

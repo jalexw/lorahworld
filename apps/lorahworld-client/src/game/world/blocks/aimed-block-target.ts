@@ -6,45 +6,22 @@ import {
   raycastWorldTarget,
   type TWorldTargetRaycastHit,
 } from "@lorahworld/common/Blocks";
-import {
-  createTerrainHeightSampler,
-  type TGroundHeightSampler,
-} from "@lorahworld/common/TerrainGeometry";
 import { getSpellCastHeight } from "@lorahworld/common/Combat";
-import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import calculateCameraPosition, {
   getCharacterCameraMetrics,
 } from "@/lib/CameraPosition";
+import { clearCameraPlacement, getCameraBoomAnchor } from "@/lib/CameraClearance";
 import { defaultCameraSettings } from "@/lib/CameraSettings";
 import Position from "@/lib/Position";
-import useTerrainStore from "@/stores/useTerrainStore";
 import { isBlockAtCell } from "@/stores/useBlocksStore";
+import terrainOnlySampler from "@/game/world/terrain/terrain-only-sampler";
+import getCameraCollisionWorld from "@/game/world/camera-collision-world";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraSettingsStore from "@/stores/useCameraSettingsStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
-
-// The terrain-only ground sampler is rebuilt lazily whenever the terrain map
-// object changes identity (the store replaces it on every save). Blocks are
-// deliberately NOT part of this sampler: the raycast tests block cells
-// discretely, and folding block column tops into the "terrain" would make
-// the space beneath tree canopies read as solid ground.
-let cachedSampler: TGroundHeightSampler | null = null;
-let cachedTerrainMapRef: object | null = null;
-
-function terrainOnlySampler(): TGroundHeightSampler {
-  const terrain_map = useTerrainStore.getState().terrain_map;
-  if (!cachedSampler || cachedTerrainMapRef !== terrain_map) {
-    cachedSampler = createTerrainHeightSampler(
-      Object.values(terrain_map),
-      DefaultChunkSize,
-    );
-    cachedTerrainMapRef = terrain_map;
-  }
-  return cachedSampler;
-}
 
 /**
  * What the local player's crosshair is aimed at, within block interaction
@@ -80,16 +57,31 @@ export function computeAimedWorldTarget(
 
   // Place the camera exactly the way the render camera is placed this
   // frame: same view mode, same tuned distance/height/shoulder offset, same
-  // crouch drop and character height scale.
+  // crouch drop and character height scale — and pulled in clear of the
+  // walls the same way.
   const { distance, height, shoulderOffset } =
     useCameraSettingsStore.getState();
-  const { position: camera, lookTarget } = calculateCameraPosition(
-    new Position(px, py, pz),
+  const crouchFraction: number = useLocalPlayerCrouchStore.getState().crouching
+    ? 1
+    : 0;
+  const metrics = getCharacterCameraMetrics(appearance);
+  const playerPosition = new Position(px, py, pz);
+  const placement = calculateCameraPosition(
+    playerPosition,
     { yaw, pitch: pitchByMode[mode] },
     { ...defaultCameraSettings, mode, distance, height, shoulderOffset },
-    useLocalPlayerCrouchStore.getState().crouching ? 1 : 0,
-    getCharacterCameraMetrics(appearance),
+    crouchFraction,
+    metrics,
   );
+  const {
+    placement: { position: camera, lookTarget },
+  } = clearCameraPlacement({
+    placement,
+    anchor: getCameraBoomAnchor(playerPosition, crouchFraction, metrics),
+    mode,
+    world: getCameraCollisionWorld(),
+    pivotRise: metrics.boomPivotRise,
+  });
 
   // The sight line: from the camera through the crosshair at screen centre.
   const sightLength: number = Math.hypot(

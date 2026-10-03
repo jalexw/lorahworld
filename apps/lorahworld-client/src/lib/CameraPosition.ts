@@ -46,6 +46,12 @@ export interface ICharacterCameraMetrics {
    * rather than near it, for short and tall characters alike.
    */
   aimHeight: number;
+  /**
+   * How far above the eyes the third-person camera's boom pivots when a
+   * wall draws the camera in (see `CameraClearance.ts`): a little over the
+   * top of the head, scaling with the character's height.
+   */
+  boomPivotRise: number;
 }
 
 /**
@@ -53,6 +59,12 @@ export interface ICharacterCameraMetrics {
  * the classic rig at height 1 (see `ICharacterCameraMetrics.forwardOffset`).
  */
 const FIRST_PERSON_FORWARD_OFFSET = 0.5;
+
+/**
+ * How far above the eyes the third-person boom pivots, for the classic rig
+ * at height 1 (see `ICharacterCameraMetrics.boomPivotRise`).
+ */
+export const THIRD_PERSON_BOOM_PIVOT_RISE = 0.5;
 
 /** The camera metrics of a character, from their appearance. */
 export function getCharacterCameraMetrics(
@@ -63,6 +75,7 @@ export function getCharacterCameraMetrics(
     forwardOffset: FIRST_PERSON_FORWARD_OFFSET * getCharacterHeightScale(appearance),
     crouchEyeDrop: getCharacterCrouchEyeDrop(appearance),
     aimHeight: getSpellCastHeight(appearance),
+    boomPivotRise: THIRD_PERSON_BOOM_PIVOT_RISE * getCharacterHeightScale(appearance),
   };
 }
 

@@ -2,7 +2,7 @@ import type { RigProportions } from "../RigProportions";
 
 /**
  * The original Lorahworld build, drawn cute: a big round head close on
- * softly sloping shoulders, a short, soft body and chubby limbs, about 2.85
+ * softly sloping shoulders, a short, soft body and chubby limbs, about 2.8
  * units tall. Its shoulders and arms — and how far the eyes sit above the
  * shoulders — are the ones the bow clips were solved against, so the head
  * is sized round them: the room it takes comes from the torso and legs,
@@ -17,15 +17,15 @@ export const CLASSIC_RIG: RigProportions = {
     ankleHeightAboveGround: 0.2,
     shinLength: 0.31,
     femurLength: 0.31,
-    torsoLength: 0.812,
-    shoulderDistanceBelowTorsoTop: 0.236,
+    torsoLength: 0.844,
+    shoulderDistanceBelowTorsoTop: 0.268,
     shoulderDistanceFromCenter: { male: 0.5, female: 0.42 },
     armLength: 0.42,
     forearmLength: 0.4,
     tPoseShoulderAngleDegrees: 70,
-    headJointAboveTorsoTop: 0.534,
+    headJointAboveTorsoTop: 0.504,
   },
-  head: { scale: 0.98, radius: 0.7, eyeHeightAboveCenter: 0.02 },
+  head: { scale: 0.92, radius: 0.7, depth: 0.86, eyeHeightAboveCenter: 0.02 },
   neck: { radius: { male: 0.21, female: 0.19 } },
   torso: {
     profile: {

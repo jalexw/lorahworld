@@ -4,7 +4,7 @@ import type { RigProportions } from "../RigProportions";
  * A gentler, smaller build than the classic: slimmer, with narrower
  * shoulders, a shorter body and a bigger head (nearly half its height).
  * Reads as the same character, just softer — for players who find the
- * classic shoulders too big but do not want a full chibi.
+ * classic shoulders too big.
  */
 export const PETITE_RIG: RigProportions = {
   id: "petite",
@@ -16,15 +16,15 @@ export const PETITE_RIG: RigProportions = {
     ankleHeightAboveGround: 0.17,
     shinLength: 0.28,
     femurLength: 0.28,
-    torsoLength: 0.76,
-    shoulderDistanceBelowTorsoTop: 0.212,
+    torsoLength: 0.796,
+    shoulderDistanceBelowTorsoTop: 0.248,
     shoulderDistanceFromCenter: { male: 0.4, female: 0.34 },
     armLength: 0.37,
     forearmLength: 0.35,
     tPoseShoulderAngleDegrees: 72,
-    headJointAboveTorsoTop: 0.557,
+    headJointAboveTorsoTop: 0.522,
   },
-  head: { scale: 1.07, radius: 0.7, eyeHeightAboveCenter: 0.02 },
+  head: { scale: 1, radius: 0.7, depth: 0.86, eyeHeightAboveCenter: 0.02 },
   neck: { radius: { male: 0.175, female: 0.16 } },
   torso: {
     profile: {

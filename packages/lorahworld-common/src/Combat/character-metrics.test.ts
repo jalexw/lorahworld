@@ -4,15 +4,15 @@ import {
   getPlayerHitboxRadius,
   getPlayerHitboxCenterHeight,
 } from "./character-metrics";
-import { CHIBI_RIG, createPlayerModelShape } from "@/player";
+import { PETITE_RIG, createPlayerModelShape } from "@/player";
 
 // The classic rig's measurements: the chest sits two thirds up the torso
-// (0.82 + 0.812 * 2/3), the hitbox spans the ankles (0.2) to the neck
-// (1.632). They are derived, but pinned here so a retune of the classic rig
+// (0.82 + 0.844 * 2/3), the hitbox spans the ankles (0.2) to the neck
+// (1.664). They are derived, but pinned here so a retune of the classic rig
 // is a deliberate change.
-const CLASSIC_CAST_HEIGHT = 0.82 + (0.812 * 2) / 3;
-const CLASSIC_HITBOX_RADIUS = 0.716;
-const CLASSIC_HITBOX_CENTER = 0.916;
+const CLASSIC_CAST_HEIGHT = 0.82 + (0.844 * 2) / 3;
+const CLASSIC_HITBOX_RADIUS = 0.732;
+const CLASSIC_HITBOX_CENTER = 0.932;
 
 describe("character combat metrics", () => {
   test("an appearance without a height or rig style resolves to the classic rig", () => {
@@ -49,15 +49,15 @@ describe("character combat metrics", () => {
     );
   });
 
-  test("a chibi character casts from its own, lower chest", () => {
-    const chibi = { rigStyle: "chibi" };
-    const shape = createPlayerModelShape(chibi);
-    expect(shape.rig).toBe(CHIBI_RIG);
-    expect(getSpellCastHeight(chibi)).toBeCloseTo(shape.chest.y);
-    expect(getSpellCastHeight(chibi)).toBeLessThan(CLASSIC_CAST_HEIGHT);
+  test("a petite character casts from its own, lower chest", () => {
+    const petite = { rigStyle: "petite" };
+    const shape = createPlayerModelShape(petite);
+    expect(shape.rig).toBe(PETITE_RIG);
+    expect(getSpellCastHeight(petite)).toBeCloseTo(shape.chest.y);
+    expect(getSpellCastHeight(petite)).toBeLessThan(CLASSIC_CAST_HEIGHT);
     // ...and is a smaller target, sized to its shorter body
-    expect(getPlayerHitboxRadius(chibi)).toBeLessThan(CLASSIC_HITBOX_RADIUS);
-    expect(getPlayerHitboxCenterHeight(chibi)).toBeCloseTo(
+    expect(getPlayerHitboxRadius(petite)).toBeLessThan(CLASSIC_HITBOX_RADIUS);
+    expect(getPlayerHitboxCenterHeight(petite)).toBeCloseTo(
       (shape.ankleLeft.y + shape.torsoTop.y) / 2,
     );
   });

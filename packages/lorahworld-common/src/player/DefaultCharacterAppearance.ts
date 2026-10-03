@@ -3,7 +3,7 @@ import type { PlayerAppearanceDefinition } from "./player-appearance-definition"
 
 /**
  * The look every new character starts from (and the editor resets to):
- * Lorah — a freckled, rosy-cheeked chibi girl with big lashed blue eyes and
+ * Lorah — a freckled, rosy-cheeked girl on the petite build, with big lashed blue eyes and
  * long golden hair swept to one side, in a periwinkle top and brown
  * trousers. The client's "Lorah" preset is this appearance.
  *
@@ -16,7 +16,7 @@ export const DefaultCharacterAppearance = {
   version: CurrentCharacterAppearanceConfigVersion,
   skinColor: "#fdbcb4",
   bodyType: "female",
-  rigStyle: "chibi",
+  rigStyle: "petite",
   bodyScale: 1,
   headScale: 1,
   height: 1,

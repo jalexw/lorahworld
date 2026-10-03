@@ -125,10 +125,10 @@ describe("character appearance presets", () => {
     expect(alex?.appearance.eyeColor).toBe("#6b4423");
   });
 
-  test("Lorah is a chibi blue-eyed girl with lashes, freckles, rosy cheeks and long side-swept blonde hair", () => {
+  test("Lorah is a petite blue-eyed girl with lashes, freckles, rosy cheeks and long side-swept blonde hair", () => {
     const lorah = CHARACTER_APPEARANCE_PRESETS[1]?.appearance;
     expect(lorah?.bodyType).toBe("female");
-    expect(lorah?.rigStyle).toBe("chibi");
+    expect(lorah?.rigStyle).toBe("petite");
     expect(lorah?.hairStyle).toBe("long_swept");
     expect(lorah?.eyeType).toBe("lashes");
     expect(lorah?.eyeColor).toBe("#3b82f6");

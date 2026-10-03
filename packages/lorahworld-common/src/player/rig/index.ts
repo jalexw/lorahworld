@@ -17,4 +17,3 @@ export {
 export type { TRigStyledAppearance } from "./registry";
 export { CLASSIC_RIG } from "./styles/classic";
 export { PETITE_RIG } from "./styles/petite";
-export { CHIBI_RIG } from "./styles/chibi";

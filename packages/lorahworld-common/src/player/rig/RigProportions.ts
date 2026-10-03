@@ -54,12 +54,19 @@ export interface RigProportions {
     /**
      * Uniform scale on the whole head space (the head sphere, eyes, hair,
      * hats) on top of the appearance's own `headScale`. The classic rig is
-     * 1; a chibi build is drawn with a big head this way, so hair and eye
+     * near 1; a cute build is drawn with a bigger head this way, so hair and eye
      * styles authored for the classic head keep fitting.
      */
     readonly scale: number;
     /** Radius of the unscaled head sphere (head space, see the client's `Head`). */
     readonly radius: number;
+    /**
+     * How deep the head is drawn front to back, as a share of its width
+     * and height: the whole head space (the head, face, hair and hats) is
+     * squashed by it, so a round head does not run long from the face to
+     * the back of the skull.
+     */
+    readonly depth: number;
     /** Height of the eye sockets above the head centre (head space). */
     readonly eyeHeightAboveCenter: number;
   };

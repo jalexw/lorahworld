@@ -65,7 +65,6 @@ export {
   resolveRigProportions,
   CLASSIC_RIG,
   PETITE_RIG,
-  CHIBI_RIG,
 } from "./rig";
 export type { RigStyleId, RigProportions, ILimbSegmentRadii, TRigStyledAppearance } from "./rig";
 

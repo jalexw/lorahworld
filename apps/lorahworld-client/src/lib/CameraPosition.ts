@@ -12,7 +12,7 @@ import Position from "@/lib/Position";
  * The body-anchored heights the camera is placed from, all derived from the
  * character's rig (their appearance's rig style and body type) at their
  * height — see `character-metrics.ts` in the common package. Nothing here
- * is a hand-typed constant, so a retuned or chibi rig moves the camera with
+ * is a hand-typed constant, so a retuned rig or another build moves the camera with
  * it.
  */
 export interface ICharacterCameraMetrics {

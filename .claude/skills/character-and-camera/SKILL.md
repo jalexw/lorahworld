@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite, chibi) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or chibi proportions, body parts, the head, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -13,11 +13,11 @@ code is in `packages/lorahworld-common/src/player/`.
 | File | Role |
 | --- | --- |
 | `player/player-appearance-definition.ts`, `character-schema.ts`, `character-name-schema.ts` | Appearance schema (versioned via `CurrentCharacterAppearanceConfigVersion.ts`), the character (unique id + unique name + appearance). |
-| `player/DefaultCharacterAppearance.ts` | **The default look: Lorah** (a freckled chibi girl with lashed blue eyes and long side-swept golden hair) — what a new character starts from, what the editor resets to and the client's "Lorah" preset, and the fallback for any field a saved appearance lacks (face numbers fall back to their ranges' defaults, a missing rig style to classic). Many server and common tests spawn players with it, so a test that depends on a classic-sized body says `rigStyle: "classic"` itself. |
+| `player/DefaultCharacterAppearance.ts` | **The default look: Lorah** (a freckled girl on the petite build with lashed blue eyes and long side-swept golden hair) — what a new character starts from, what the editor resets to and the client's "Lorah" preset, and the fallback for any field a saved appearance lacks (face numbers fall back to their ranges' defaults, a missing rig style to classic). Many server and common tests spawn players with it, so a test that depends on a classic-sized body says `rigStyle: "classic"` itself. |
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
 | `player/face-features.ts` | **The tunable face**: `validMouthStyles` / `validNoseStyles` / `validChinStyles` (ids persisted in saved characters — never rename one), the numeric settings' bounds and defaults (`CHEEKBONES_RANGE` 0–1, default a soft 0.15; `BLUSH_RANGE` 0–1, default 0.5; `FRECKLES_RANGE` 0–1, default 0 (none); `EYE_SPACING_RANGE` 0.85–1.15, `SMILE_RANGE` −1–1, `NOSE_SIZE_RANGE` 0.6–1.4), and `resolveFaceFeatures(appearance)` — every setting filled in (absent = default, out of range = clamped), which is all the client reads. The appearance schema carries them as optional `cheekbones`, `blush`, `freckles`, `eyeSpacing`, `mouthStyle`, `smile`, `noseStyle`, `noseSize`, `chinStyle`; the goblin and evil wizard set `blush: 0`. `face-features.test.ts` pins the defaults, clamping and schema. |
-| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` → `chibi`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust, shoulder width and squareness, seat, waistband and crotch —, arm/leg radii and the per-body-type `deltoid`, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is at least two fifths of its height, that the cute builds have bigger heads and narrower shoulders, that every male build is a broad, square-shouldered V with defined deltoids and every female build keeps a waist and sloping shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
+| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` and `chibi` → `petite`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale, radius and depth, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust, shoulder width and squareness, seat, waistband and crotch —, arm/leg radii and the per-body-type `deltoid`, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is well over a third of its height and its head shallower than it is wide, that the petite build has a bigger head and narrower shoulders than the classic, that every male build is a broad, square-shouldered V with defined deltoids and every female build keeps a waist and sloping shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
 | `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
 | `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getCharacterCrouchingHeight` (head top in the crouch pose), `getPlayerCollisionBody` (the movement collision box: as tall as the standing height, the crouching height while crouched, `PLAYER_COLLISION_RADIUS` wide — see `movement-physics`), `getPlayerBodyHeight` (neck; the portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
 | `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
@@ -38,7 +38,7 @@ ray, headshot and editor framing, and the overhead health bar fallbacks.
 The uniform parent scale is what keeps hand-authored clips honest (their
 position tracks scale with the limbs) and scales held items with the hand;
 the crouch clips' position tracks are additionally *built per rig style*
-(below), because a stubby chibi leg squats less far than a classic one.
+(below), because the petite build's shorter leg squats less far than a classic one.
 
 ### The cute look
 
@@ -55,39 +55,40 @@ pointed or roman noses, no blush).
 
 ### Rig styles
 
-Every build is big-headed: the face (chin to crown) is at least two fifths
-of the standing height (head scales classic 0.98, petite 1.07, chibi 1.28;
-face shares about 0.41, 0.46 and 0.55), the room made by a shorter torso
-and legs. The head stands on a short **neck**: its joint sits just over
-the chin's depth above the top of the torso (classic 0.534, petite 0.557,
-chibi 0.66), so the chin clears the shoulders and the head sits close on
-them, and the shoulders slope softly up to it (a generous
-`shoulderDistanceBelowTorsoTop`: classic 0.236, petite 0.212, chibi 0.19).
-Standing heights stay under three blocks at the default height (classic
-2.85, petite 2.8, chibi 2.77). The classic and petite builds keep the
+Every build is big-headed: the face (chin to crown) is well over a third
+of the standing height (head scales classic 0.92, petite 1.0; face shares
+about 0.39 and 0.43), the room made by a shorter torso and legs. The whole
+head space is drawn shallower front to back than it is wide (the rig's
+head `depth`, 0.86 — `Head` scales its z by it, so the face, hair and hats
+squash together), because a round head ran long from the face to the back
+of the skull. The head stands on a short **neck**: its joint sits just over
+the chin's depth above the top of the torso (classic 0.504, petite 0.522),
+so the chin clears the shoulders and the head sits close on them, and the
+shoulders slope softly up to it (a generous
+`shoulderDistanceBelowTorsoTop`: classic 0.268, petite 0.248). Standing
+heights stay under three blocks at the default height (classic 2.81,
+petite 2.75). The classic and petite builds keep the
 shoulders, arms and eye-above-shoulder height (0.79) the bow clips were
 solved against — when retuning a build, move the head, torso and legs, not
 the arms (the registry test pins the classic's). Resizing a head is done
 round its eyes: keep the eye-above-shoulder height and the chin's
 clearance, and take up the difference in the shoulder slope and the
-torso's length (how the heads were made smaller, about 7%, after the cute
-rework). The cute builds
-(`petite`: slimmer, narrower shoulders, a bigger head than the classic's;
-`chibi`: a huge head well over half the standing height on a round little
-body with stubby limbs — the toy-like, cartoon-villager look) are
-proportions data, not separate rigs: the same joints,
-meshes, clips, hair and eye styles, laid out from their `RigProportions`.
-The rig's head scale multiplies the whole head space, so hair and hats grow
-with a chibi head. A player picks theirs on the editor's Body tab
-("Build"); `randomCharacterAppearance` rolls one and the "Lorah" preset is a
-`chibi` female. Mobs keep the rig style of their common appearance.
+torso's length (how the heads were made smaller twice, about 7% and then
+6%, after the cute rework). The builds (`petite`: slimmer, narrower
+shoulders, a bigger head than the classic's) are proportions data, not
+separate rigs: the same joints, meshes, clips, hair and eye styles, laid
+out from their `RigProportions`. The rig's head scale multiplies the whole
+head space, so hair and hats grow with a bigger head. A player picks
+theirs on the editor's Body tab ("Build"); `randomCharacterAppearance`
+rolls one and the "Lorah" preset is a `petite` female. Mobs keep the rig style of their common appearance.
 **Adding a style:** add the id to `rigStyleIds`, a `styles/<id>.ts`, key it
 into `RIG_STYLES`; the registry test, the editor buttons and the clip builds
 pick it up. Ids are persisted in saved characters, so never rename one;
 **removing** one means moving its id to `RETIRED_RIG_STYLE_IDS` with the
 style its characters are redrawn on (the schema accepts it and rewrites it,
 so those saved characters still load — `plush`, whose head was far too big,
-went this way, to `chibi`).
+and then `chibi`, a big-headed, stubby-limbed build, went this way, both to
+`petite`).
 
 ### Body (`Torso.tsx`, `Leg.tsx`, `Arm.tsx`, `body/`)
 
@@ -629,7 +630,7 @@ shared schema, `lib/parseCharacterAppearanceJson.ts`) and "Presets" rows
 below. Presets (`character-appearance-presets-row.tsx`) are the *complete*
 appearances in `lib/character-appearance-presets.ts` ("Alex", a comb over;
 "Lorah", drawn after a reference picture of an Animal Crossing–style girl:
-a chibi with big lashed blue eyes, freckles, full blush, a little pointed
+a petite girl with big lashed blue eyes, freckles, full blush, a little pointed
 nose, a smile and long golden hair swept to one side, in a periwinkle
 top); each
 card draws a `CharacterHeadshot` of the preset and "Use preset"

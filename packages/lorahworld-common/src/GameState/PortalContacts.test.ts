@@ -15,7 +15,7 @@ const UID = "11111111-1111-4111-8111-111111111111";
 const WORLD_ID = "example";
 const DESTINATION = "far_realm";
 /**
- * A classic-build character (the default look is a short chibi): their
+ * A classic-build character (the default look is on the shorter petite build): their
  * sampled body reaches from the ground to well over a block up.
  */
 const APPEARANCE = { ...DefaultCharacterAppearance, rigStyle: "classic" } as const;

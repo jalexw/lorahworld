@@ -276,7 +276,6 @@ export class GameLoop implements IGameLoop {
       getTerrainQueries: gatherTerrainQueries,
       process_tick: gameTick,
       server_config: this.config,
-      lastTickProcessingTime: 0,
       state,
       world_id,
       terrain_generator: this.terrain_generator,

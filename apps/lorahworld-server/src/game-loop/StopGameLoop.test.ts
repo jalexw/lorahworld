@@ -37,7 +37,6 @@ describe("game loop stop signal", () => {
     scheduleNextTick({
       server_config,
       broadcaster: noopBroadcaster,
-      lastTickProcessingTime: 0,
       state: initialState,
       world_id: DEFAULT_WORLD_ID,
       getWorldTimeEpochMs: () => Date.now(),

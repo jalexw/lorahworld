@@ -10,6 +10,7 @@ import type { ILogger } from "@lorahworld/common/ILogger";
 import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { IGameLoopProfiler } from "./IGameLoopProfiler";
+import { paceNextTick } from "./tick-pacing";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -22,7 +23,12 @@ export interface IScheduleNextTick {
   getWorldTimeEpochMs: () => number;
   process_tick: TGameTickEvaluator;
   broadcaster: IGameTickStateBroadcaster;
-  lastTickProcessingTime: number;
+  // When the tick being scheduled is due, on `now`'s clock; unset = at once
+  // (the loop's first tick). Ticks are paced against these deadlines, not
+  // against how long the last tick took (see tick-pacing.ts).
+  tickDueAt?: number;
+  // Monotonic milliseconds; performance.now() unless a test injects one.
+  now?: () => number;
   state: ILorahworldServerGameState;
   logger: ILogger;
   getInputs: () => readonly TGameTickInput[];
@@ -39,25 +45,27 @@ export interface IScheduleNextTick {
   profiler?: IGameLoopProfiler;
 }
 
-export function scheduleNextTick({
-  broadcaster,
-  process_tick,
-  server_config,
-  world_id,
-  terrain_generator,
-  getWorldTimeEpochMs,
-  lastTickProcessingTime,
-  state,
-  getInputs,
-  getTerrainQueries,
-  hooks,
-  logger,
-  shouldStop,
-  onStopped,
-  profiler,
-}: IScheduleNextTick): void {
+export function scheduleNextTick(opts: IScheduleNextTick): void {
+  const {
+    broadcaster,
+    process_tick,
+    server_config,
+    world_id,
+    terrain_generator,
+    getWorldTimeEpochMs,
+    state,
+    getInputs,
+    getTerrainQueries,
+    hooks,
+    logger,
+    shouldStop,
+    onStopped,
+    profiler,
+  } = opts;
   const { tickrate, debug }: LorahworldServerConfig = server_config;
   const milliseconds_per_tick: number = 1000 / tickrate;
+  const now: () => number = opts.now ?? ((): number => performance.now());
+  const due: number = opts.tickDueAt ?? now();
 
   function tick() {
     if (shouldStop && shouldStop()) {
@@ -92,46 +100,31 @@ export function scheduleNextTick({
       logger.verbose("Received stop signal from game tick processing result!");
       return;
     }
-    const newState = tickResult.state;
 
+    // A profiled loop reports its slow ticks itself, with their breakdown
+    if (!profiler && tickResult.processing_duration >= milliseconds_per_tick) {
+      logger.warn(
+        `Can't keep up! Last tick took ${tickResult.processing_duration}ms to process! (desired time per tick: ${milliseconds_per_tick}ms)`,
+      );
+    }
+    const pace = paceNextTick(due, milliseconds_per_tick, now());
+    if (pace.skipped > 0) {
+      logger.warn(
+        `[${world_id}] Game loop fell ${pace.skipped} ticks behind; skipping them rather than catching up.`,
+      );
+    }
     scheduleNextTick({
-      getInputs,
-      getTerrainQueries,
-      process_tick,
-      broadcaster,
-      server_config,
-      lastTickProcessingTime: tickResult.processing_duration,
-      state: newState,
-      world_id,
-      terrain_generator,
-      getWorldTimeEpochMs,
-      hooks,
-      logger,
-      shouldStop,
-      onStopped,
-      profiler,
+      ...opts,
+      state: tickResult.state,
+      tickDueAt: pace.due,
     });
     return;
   }
 
-  if (state.server_tick === 0) {
-    setTimeout(tick, 0);
+  const delay: number = Math.max(0, due - now());
+  if (opts.tickDueAt === undefined) {
     logger.verbose("Scheduled first tick for immediate execution!");
-    return;
   }
-  if (lastTickProcessingTime >= milliseconds_per_tick) {
-    // A profiled loop reports its slow ticks itself, with their breakdown
-    if (!profiler) {
-      logger.warn(
-        `Can't keep up! Last tick took ${lastTickProcessingTime}ms to process! (desired time per tick: ${milliseconds_per_tick}ms)`,
-      );
-    }
-    setTimeout(tick, 0);
-  } else {
-    const sleepDuration: number =
-      milliseconds_per_tick - lastTickProcessingTime;
-    // verbose(`Scheduling next tick for execution in ${sleepDuration}ms`)
-    setTimeout(tick, sleepDuration);
-  }
+  setTimeout(tick, delay);
   return;
 }

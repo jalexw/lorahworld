@@ -58,12 +58,12 @@ export function tube(points: Vec3[], radius: (t: number) => number, flatten: num
 
 /** A closed mouth: the line between the lips and the swell of the lower lip. */
 export function closedLips(width: number, lift: (t: number) => number): MouthPart[] {
-  const lower = (t: number): number => lift(0.2 + 0.6 * t) - 0.024;
+  const lower = (t: number): number => lift(0.2 + 0.6 * t) - 0.02;
   return [
     { color: "mouthLine", geometry: tube(mouthLine(width, lift, 0.004), taper(0.014, 0.007), 0.6) },
     {
       color: "lip",
-      geometry: tube(mouthLine(width * 0.6, lower, 0.002), taper(0.02, 0.007), 0.55),
+      geometry: tube(mouthLine(width * 0.55, lower, 0.002), taper(0.015, 0.006), 0.55),
     },
   ];
 }

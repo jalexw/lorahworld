@@ -672,14 +672,10 @@ describe("Spell casts", () => {
     const builder = builderWithPlayerAt(short, [0, 0, 0]);
     addPlayerAt(builder, tall, [10, 0, 10]);
     const state = builder.exportState();
-    state.player_appearances[short] = {
-      ...DefaultCharacterAppearance,
-      height: 0.8,
-    };
-    state.player_appearances[tall] = {
-      ...DefaultCharacterAppearance,
-      height: 1.2,
-    };
+    const shortLook = { ...DefaultCharacterAppearance, height: 0.8 };
+    const tallLook = { ...DefaultCharacterAppearance, height: 1.2 };
+    state.player_appearances[short] = shortLook;
+    state.player_appearances[tall] = tallLook;
 
     // Aimed flat, so the spawn height is exactly the caster's cast height
     builder.applyCastSpell(fireballCastFrom(short, 0, 0));
@@ -689,8 +685,9 @@ describe("Spell casts", () => {
       .map((projectile) => projectile.position[1])
       .sort((a, b) => a - b);
     expect(spawnHeights).toHaveLength(2);
-    expect(spawnHeights[0]).toBeCloseTo(getSpellCastHeight({ height: 0.8 }));
-    expect(spawnHeights[1]).toBeCloseTo(getSpellCastHeight({ height: 1.2 }));
+    expect(spawnHeights[0]).toBeCloseTo(getSpellCastHeight(shortLook));
+    expect(spawnHeights[1]).toBeCloseTo(getSpellCastHeight(tallLook));
+    expect(spawnHeights[1]).toBeGreaterThan(spawnHeights[0]! + 0.2);
     expect(isValidGameState(builder.exportState())).toBeTrue();
   });
 

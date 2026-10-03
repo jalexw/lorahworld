@@ -24,6 +24,7 @@ export const validHairTypes = [
   "mohawk",
   "bob",
   "long",
+  "long_swept",
   "ponytail",
   "pigtails",
   "bun",

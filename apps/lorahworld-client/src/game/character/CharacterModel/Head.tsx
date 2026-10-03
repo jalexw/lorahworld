@@ -18,6 +18,7 @@ import Glasses from "./Glasses";
 import Face from "./Face";
 import useFaceModel from "./face/use-face-model";
 import { getFaceColors, type FaceColors } from "./face/face-colors";
+import { getBodyTypeFaceStyle } from "./face/body-type-face-style";
 import type { HeadCovering } from "./hair-under-hat";
 
 extend({
@@ -33,7 +34,7 @@ export interface HeadProps {
   eyeSize: number;
   eyeColor: string;
   eyeType: EyeType;
-  /** The face's tunable features (chin, cheekbones, nose, mouth, eye spacing). */
+  /** The face's tunable features (chin, cheekbones, nose, mouth, eye spacing, blush, freckles). */
   face: IFaceFeatures;
   hasGlasses: boolean;
   hairStyle: HairStyle;
@@ -92,14 +93,19 @@ function Head({
   accessory,
 }: HeadProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
-  // The rig style's own head size (a chibi build's big head) multiplies the
-  // appearance's head scale; everything in head space — the head, face,
-  // hair, hats — scales together, so styles authored for the classic head
-  // keep fitting
+  // The rig style's own head size (the petite build's bigger head)
+  // multiplies the appearance's head scale; everything in head space — the
+  // head, face, hair, hats — scales together, so styles authored for the
+  // classic head keep fitting. The whole head space is drawn a little
+  // shallower front to back than it is wide (the rig's head depth), so the
+  // round head does not run long from the face to the back of the skull
   const rigHead = jointPositions.rig.head;
   const totalHeadScale: number = rigHead.scale * headScale;
+  const headDepthScale: number = totalHeadScale * rigHead.depth;
 
   const faceModel = useFaceModel({ features: face, eyeType, eyeSize });
+  // A boy's face is finished with fainter blush and less sparkle
+  const faceStyle = getBodyTypeFaceStyle(bodyType);
   const faceColors: FaceColors = useMemo(
     () => getFaceColors(skinColor, hairColor),
     [skinColor, hairColor],
@@ -128,12 +134,17 @@ function Head({
       </mesh>
 
       <group name={BodyParts.head}>
-        <group scale={[totalHeadScale, totalHeadScale, totalHeadScale]}>
+        <group scale={[totalHeadScale, totalHeadScale, headDepthScale]}>
           <mesh geometry={faceModel.headGeometry} dispose={null}>
             <meshStandardMaterial ref={headMaterialRef} color={skinColor} />
           </mesh>
 
-          <Face model={faceModel} colors={faceColors} />
+          <Face
+            model={faceModel}
+            colors={faceColors}
+            blush={face.blush * faceStyle.blushStrength}
+            freckles={face.freckles}
+          />
 
           <Eyes
             eyeType={eyeType}
@@ -141,6 +152,7 @@ function Head({
             rightEye={faceModel.layout.rightEye}
             leftEye={faceModel.layout.leftEye}
             skinColor={skinColor}
+            highlights={faceStyle.highlights}
           />
 
           {hasGlasses && (

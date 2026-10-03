@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite, chibi) and the body measurements derived from the rig, height and body type, the sculpted head and its tunable face (chin, cheekbones, eye distance, nose, mouth and smile, brows, eyes seated in sockets), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, rig, rig styles or chibi proportions, body parts, the head, face, chin, nose, mouth, smile, cheekbones, eyebrows or eye distance, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -13,16 +13,17 @@ code is in `packages/lorahworld-common/src/player/`.
 | File | Role |
 | --- | --- |
 | `player/player-appearance-definition.ts`, `character-schema.ts`, `character-name-schema.ts` | Appearance schema (versioned via `CurrentCharacterAppearanceConfigVersion.ts`), the character (unique id + unique name + appearance). |
+| `player/DefaultCharacterAppearance.ts` | **The default look: Lorah** (a freckled girl on the petite build with lashed blue eyes and long side-swept golden hair) — what a new character starts from, what the editor resets to and the client's "Lorah" preset, and the fallback for any field a saved appearance lacks (face numbers fall back to their ranges' defaults, a missing rig style to classic). Many server and common tests spawn players with it, so a test that depends on a classic-sized body says `rigStyle: "classic"` itself. |
 | `player/character-height.ts` | `CHARACTER_HEIGHT_SCALE` bounds and `getCharacterHeightScale` — height is **never read raw**. |
 | `player/valid-body-types.ts`, `valid-hair-styles.ts`, `valid-eye-styles.ts` | Option lists. |
-| `player/face-features.ts` | **The tunable face**: `validMouthStyles` / `validNoseStyles` / `validChinStyles` (ids persisted in saved characters — never rename one), the numeric settings' bounds and defaults (`CHEEKBONES_RANGE` 0–1, `EYE_SPACING_RANGE` 0.85–1.15, `SMILE_RANGE` −1–1, `NOSE_SIZE_RANGE` 0.6–1.4), and `resolveFaceFeatures(appearance)` — every setting filled in (absent = default, out of range = clamped), which is all the client reads. The appearance schema carries them as optional `cheekbones`, `eyeSpacing`, `mouthStyle`, `smile`, `noseStyle`, `noseSize`, `chinStyle`. |
-| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`, `chibi`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` → `chibi`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale and radius, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust —, arm/leg radii, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that the cute builds have bigger heads and narrower shoulders, and that a saved retired id still parses. |
+| `player/face-features.ts` | **The tunable face**: `validMouthStyles` / `validNoseStyles` / `validChinStyles` (ids persisted in saved characters — never rename one), the numeric settings' bounds and defaults (`CHEEKBONES_RANGE` 0–1, default a soft 0.15; `BLUSH_RANGE` 0–1, default 0.5; `FRECKLES_RANGE` 0–1, default 0 (none); `EYE_SPACING_RANGE` 0.85–1.15, `SMILE_RANGE` −1–1, `NOSE_SIZE_RANGE` 0.6–1.4), and `resolveFaceFeatures(appearance)` — every setting filled in (absent = default, out of range = clamped), which is all the client reads. The appearance schema carries them as optional `cheekbones`, `blush`, `freckles`, `eyeSpacing`, `mouthStyle`, `smile`, `noseStyle`, `noseSize`, `chinStyle`; the goblin and evil wizard set `blush: 0`. `face-features.test.ts` pins the defaults, clamping and schema. |
+| `player/rig/` | **Rig styles**: `RigStyleId.ts` (`classic`, `petite`; `DEFAULT_RIG_STYLE_ID` = classic; `RETIRED_RIG_STYLE_IDS` + `migrateRigStyleId` for styles that were removed — `plush` and `chibi` → `petite`), `RigProportions.ts` (every number of the rig: joint lengths, per-body-type shoulder placement, the rig-level head scale, radius and depth, the neck radius, the torso's silhouette `profile` per body type — hips, waist, chest, depth, bust, shoulder width and squareness, seat, waistband and crotch —, arm/leg radii and the per-body-type `deltoid`, shoe size), one `styles/<id>.ts` per style, `registry.ts` (`RIG_STYLES`, `resolveRigStyleId(appearance)`, `resolveRigProportions`). A character's `rigStyle` appearance field picks theirs (absent/unknown = classic, retired = its replacement). The registry test pins joint order, that each build's chin clears the base of its neck, that every build stands under three blocks at its default height, that every build's face is well over a third of its height and its head shallower than it is wide, that the petite build has a bigger head and narrower shoulders than the classic, that every male build is a broad, square-shouldered V with defined deltoids and every female build keeps a waist and sloping shoulders, that the classic keeps the shoulders, arms and eye line the bow clips were solved against, and that a saved retired id still parses. |
 | `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
 | `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getCharacterCrouchingHeight` (head top in the crouch pose), `getPlayerCollisionBody` (the movement collision box: as tall as the standing height, the crouching height while crouched, `PLAYER_COLLISION_RADIUS` wide — see `movement-physics`), `getPlayerBodyHeight` (neck; the portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
 | `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
-| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape — `new PlayerModelShape({ bodyType, rigStyle })` — through `BaseCharacterModelJointsContext`; resolves the face with `resolveFaceFeatures`; takes an `equipment` loadout and paints the body parts from it, see "Dressing the rig" below), `Torso.tsx` / `Arm.tsx` / `Leg.tsx` / `Shoe.tsx` (the body, see "Body" below; colours are nullable — null paints skin, a bare foot is the shoe shape in skin), `Head.tsx` (the neck, then the sculpted head — see "The face" below — scaled by the rig's head scale × the appearance's `headScale`, with `Face.tsx` (brows, mouth), `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, the worn head item's model, plus an `accessory` slot in head space and a `headMaterialRef` on the head mesh — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape — `new PlayerModelShape({ bodyType, rigStyle })` — through `BaseCharacterModelJointsContext`; resolves the face with `resolveFaceFeatures`; takes an `equipment` loadout and paints the body parts from it, see "Dressing the rig" below), `Torso.tsx` / `Arm.tsx` / `Leg.tsx` / `Shoe.tsx` (the body, see "Body" below; colours are nullable — null paints skin, a bare foot is the shoe shape in skin, smaller and without the sole), `Head.tsx` (the neck, then the sculpted head — see "The face" below — scaled by the rig's head scale × the appearance's `headScale`, with `Face.tsx` (brows, mouth, blush, freckles), `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, the worn head item's model, plus an `accessory` slot in head space and a `headMaterialRef` on the head mesh — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/face/` | The sculpted head and face (see "The face" below). |
-| `game/character/CharacterModel/body/` | `torso-profile.ts` + `torso-geometry.ts` (the lofted torso), `limb-geometry.ts` (lathe-turned limb segments). |
+| `game/character/CharacterModel/body/` | `torso-profile.ts` + `torso-geometry.ts` (the lofted torso), `limb-geometry.ts` (lathe-turned limb segments), `shoe-geometry.ts` (the round bean shoe). |
 | `game/character/CharacterModel/hair-under-hat.ts` | `HeadCovering` (the inside of a hat's crown), `tuckPointUnderHat`, `isInsideCrown`, `getHairGeometry(style, covering)` (each style tucked under each hat, built once and shared). |
 | `game/character/CharacterModel/eye-style-registry.ts`, `eye-layout.ts`, `glasses-geometry.ts` | Eye styles as data (see below) and the glasses fitted around them. |
 | `game/character/CharacterModel/hair-style-registry.ts` (barrel over `hair-styles/`), `hair-geometry.ts` (barrel over `hair-geometry/`) | Hair styles as data (see below) and the shell/skirt/strand builders they are made of. |
@@ -37,31 +38,57 @@ ray, headshot and editor framing, and the overhead health bar fallbacks.
 The uniform parent scale is what keeps hand-authored clips honest (their
 position tracks scale with the limbs) and scales held items with the hand;
 the crouch clips' position tracks are additionally *built per rig style*
-(below), because a stubby chibi leg squats less far than a classic one.
+(below), because the petite build's shorter leg squats less far than a classic one.
+
+### The cute look
+
+Every character is drawn **cute** — Animal Crossing, Pokémon and Ghibli are
+the references: a big round head, a round chubby-cheeked face with big
+sparkly eyes set low and wide, a tiny nose and a small mouth, rosy blush,
+a short soft body, chubby limbs, big round mitten hands and round bean
+shoes. None of it is a separate mode: it is the rig proportions below, the
+face's data (soft chins, full cheeks, small noses, the eye layout) and the
+body's shapes. Keep new content in that spirit: round rather than angular,
+features small and low on the face. Menace is the mobs' business, through
+their appearances (the goblin's and evil wizard's sculpted cheekbones,
+pointed or roman noses, no blush).
 
 ### Rig styles
 
-Every build stands its head on a short **neck**: the head joint sits about
-half a head-radius above the top of the torso (classic 0.5, petite 0.52,
-chibi 0.69), so the chin clears the shoulders and the whole face shows
-(the head used to sink half into the shoulder line). Standing heights stay
-under three blocks at the default height (classic 2.9, petite 2.83, chibi
-2.85) — the torsos are shorter and the legs longer to make the room. The
-cute builds (`petite`: slimmer, narrower shoulders, a slightly bigger head
-than the classic's 0.9; `chibi`: a head nearly half the standing height,
-stubby limbs) are proportions data, not separate rigs: the same joints,
-meshes, clips, hair and eye styles, laid out from their `RigProportions`.
-The rig's head scale multiplies the whole head space, so hair and hats grow
-with a chibi head. A player picks theirs on the editor's Body tab
-("Build"); `randomCharacterAppearance` rolls one and the "Lorah" preset is a
-`petite` female. Mobs keep the rig style of their common appearance.
+Every build is big-headed: the face (chin to crown) is well over a third
+of the standing height (head scales classic 0.92, petite 1.0; face shares
+about 0.39 and 0.43), the room made by a shorter torso and legs. The whole
+head space is drawn shallower front to back than it is wide (the rig's
+head `depth`, 0.86 — `Head` scales its z by it, so the face, hair and hats
+squash together), because a round head ran long from the face to the back
+of the skull. The head stands on a short **neck**: its joint sits just over
+the chin's depth above the top of the torso (classic 0.504, petite 0.522),
+so the chin clears the shoulders and the head sits close on them, and the
+shoulders slope softly up to it (a generous
+`shoulderDistanceBelowTorsoTop`: classic 0.268, petite 0.248). Standing
+heights stay under three blocks at the default height (classic 2.81,
+petite 2.75). The classic and petite builds keep the
+shoulders, arms and eye-above-shoulder height (0.79) the bow clips were
+solved against — when retuning a build, move the head, torso and legs, not
+the arms (the registry test pins the classic's). Resizing a head is done
+round its eyes: keep the eye-above-shoulder height and the chin's
+clearance, and take up the difference in the shoulder slope and the
+torso's length (how the heads were made smaller twice, about 7% and then
+6%, after the cute rework). The builds (`petite`: slimmer, narrower
+shoulders, a bigger head than the classic's) are proportions data, not
+separate rigs: the same joints, meshes, clips, hair and eye styles, laid
+out from their `RigProportions`. The rig's head scale multiplies the whole
+head space, so hair and hats grow with a bigger head. A player picks
+theirs on the editor's Body tab ("Build"); `randomCharacterAppearance`
+rolls one and the "Lorah" preset is a `petite` female. Mobs keep the rig style of their common appearance.
 **Adding a style:** add the id to `rigStyleIds`, a `styles/<id>.ts`, key it
 into `RIG_STYLES`; the registry test, the editor buttons and the clip builds
 pick it up. Ids are persisted in saved characters, so never rename one;
 **removing** one means moving its id to `RETIRED_RIG_STYLE_IDS` with the
 style its characters are redrawn on (the schema accepts it and rewrites it,
 so those saved characters still load — `plush`, whose head was far too big,
-went this way, to `chibi`).
+and then `chibi`, a big-headed, stubby-limbed build, went this way, both to
+`petite`).
 
 ### Body (`Torso.tsx`, `Leg.tsx`, `Arm.tsx`, `body/`)
 
@@ -73,8 +100,26 @@ edges, so the trousers never round out under them like a nappy), the hips
 flaring over the thigh tops (always at least `hipJointX + thigh radius`
 wide), the waist pinching in, the chest (and, with a `bust`, the bust
 standing forward), the shoulders sloping in to the neck — and
-`torso-geometry.ts` lofts a squared-ellipse section through them, smoothly
-interpolated (`torsoRingAt`). `Torso` draws three sections of the same body:
+`torso-geometry.ts` lofts a nearly round (barely squared) ellipse section
+through them, smoothly interpolated (`torsoRingAt`), for a soft, rounded
+body — the profiles are deep front to back, with little waist and only a
+small bust. **Body types** differ in the profile: the `male` builds are a
+broad V — no waist pinched in (`waist ≥ hips`), a chest well over the
+hips, the torso reaching right out to the shoulder joints
+(`shoulderWidth` 1) and keeping its width up toward the neck
+(`shoulderSquareness` ~0.9), a flatter seat (`seat`), and a long shirt
+over short hips — the waistband low (`waistband` 0.16 of the torso above
+the hip joints) and the crotch high (`crotch` 0.5 of the thighs' radius
+below them), so the legs read long and the torso human — with big shoulder
+caps and a `deltoid` swelling the top of the upper arm; the `female`
+builds pinch at the waist, slope at the shoulders (`shoulderWidth` 0.92,
+`shoulderSquareness` 0.78), carry a small bust and no deltoid, with the
+waistband at 0.3 and the crotch at 0.8. (After the cute rework the boys
+read too feminine — sloping shoulders over hips the chubby thighs push
+wide, on a tall block of hips under a short shirt — which is what these
+fields fix. Joint heights never differ between body types, so the torso
+is lengthened by where its sections are drawn, not by moving joints.) `Torso` draws
+three sections of the same body:
 the **trousers** from the crotch to the waistband, a **belt** a shade darker
 than the trousers (only when trousers are worn), and the **shirt** from
 just below the belt (its hem hangs over it) to the neck. `bodyScale`
@@ -82,10 +127,21 @@ widens it without changing its height. The limbs are turned on a lathe
 (`limb-geometry.ts`, `createLimbGeometry` from the near joint toward the
 far one): the thigh full at the hip, a calf swelling below the knee (a
 trouser leg instead hangs straight from the knee and flares at the cuff),
-the upper arm easing from the shoulder, the forearm full below the elbow;
-a worn shirt's sleeve ends in a cuff ring. The body test pins the hips
-covering the thighs, the seat tucking between them, the female waist and
-bust, and outward-facing surfaces.
+the upper arm easing from the shoulder (swollen just below it by the
+rig's `deltoid`, `upperArmRadius`), the forearm full below the elbow
+— all chubby and only gently tapered; a worn shirt's sleeve ends in a
+cuff ring, and the hands are big round mittens (`handSphereRadius`). The
+body test pins the hips covering the thighs, the seat tucking between them,
+the female waist and bust, the male V (shoulders past the hips, straight
+sides, a flat seat, squarer shoulders), the deltoid's swell, and
+outward-facing surfaces. **Shoes**
+(`Shoe.tsx`, `body/shoe-geometry.ts`) are round, chunky beans: a ball
+stretched over the rig's `shoeLength` × `shoeWidth` footprint, its
+underside pressed flat into a sole, the toe longer and lower than the heel,
+reaching a little above the ankle, over a darker sole; the foot group still
+pivots halfway up the shoe (the crouch clips tilt it). A bare foot is the
+same bean in skin, smaller and without the sole. `shoe-geometry.test.ts`
+pins the footprint, the flat sole and the lack of corners.
 
 ### Dressing the rig
 
@@ -124,17 +180,21 @@ The head is **sculpted per face** rather than a sphere. `head-field.ts`
 builds a signed distance field in head space, layer by layer, each layer
 seated on the surface beneath it: the **skull** (the 0.7 cranium sphere the
 hair and hats are fitted to, its lower half narrowed into a jaw and cut
-underneath by a jaw line rising from the chin to the neck) plus the chin
-style's own shapes (`chin-styles.ts`: `round`, `pointed`, `square`, `cleft`
-— a groove carved down the chin —, `strong`; jaw taper, curve and depth
-and the blobs added or carved, as data); the **cheeks**
-(`cheek-features.ts`: cheekbones, the full lower cheeks of a soft face and
-the hollows under high cheekbones, all dialled by `cheekbones`); the swell
-of the mouth; the **nose** (`nose-styles.ts` + `nose-field.ts`: blobs — a
-tapering bridge, tip, nostrils, a Roman hump — standing out of the face,
-scaled by `noseSize`, blended in so it grows out of the face with no seam:
-`button`, `pointed`, `broad`, `upturned`, `roman`, `dot`); then the **eye
-sockets**. The primitives and smooth blends are `sdf.ts`; `head-features.ts`
+underneath by a softly rounded jaw line rising from the chin to the neck)
+plus the chin style's own shapes (`chin-styles.ts`: `round`, `pointed` — a
+heart-shaped face —, `square`, `cleft` — a dimple down the chin —,
+`strong`; jaw taper, curve and depth and the blobs added or carved, as
+data). Every chin is soft: the jaw only starts narrowing low, under the
+cheeks (`JAW_TAPER_START_Y`), so the face stays round and wide down to a
+short chin. Then the **cheeks** (`cheek-features.ts`: cheekbones, the full,
+chubby lower cheeks of a soft face and the hollows under high cheekbones,
+all dialled by `cheekbones`); the swell of the mouth; the **nose**
+(`nose-styles.ts` + `nose-field.ts`: blobs — a bridge sunk into the face
+so it barely shows, tip, nostrils, a Roman hump — standing out of the
+face, scaled by `noseSize`, blended in so it grows out of the face with no
+seam: `button`, `pointed`, `broad`, `upturned`, `roman`, `dot`; every one a
+small nub low on the face, level with the bottoms of the eyes —
+`NOSE_ANCHOR_Y`); then the **eye sockets**. The primitives and smooth blends are `sdf.ts`; `head-features.ts`
 holds the feature list (`withFeatures` flattens the layers into one loop,
 and every feature has a bounding sphere so far-off samples skip it).
 `head-geometry.ts` meshes it: a latitude/longitude grid packed tightly over
@@ -146,23 +206,41 @@ against only the features that can reach it — a head builds in a few
 milliseconds.
 
 `face-layout.ts` (`createFaceLayout`) places everything else on that head:
-the eyes (below), the **brows** arched over them (`BROW_*`, drawn in the
-hair colour, a touch darker — `face-colors.ts`), and the mouth's centre.
+the eyes (below), the **brows** — short, thin, soft arcs well up over them
+(`BROW_*`, drawn in the hair colour, darker — fair hair gets light brown
+brows — `face-colors.ts`),
+and the mouth's centre, small and close under the nose (`MOUTH_Y`).
 The **mouth** styles (`mouth-styles.ts`, built from `mouth-parts.ts`:
 `lips` — a closed mouth and the swell of the lower lip —, `grin` — open,
 top teeth showing —, `open`, `smirk`, `cat` (":3"), `cheeky` — a grin with
 the tongue out) are drawn flat in mouth space, every one bent by `smile`
 (−1 frown to 1 broad smile), then wrapped onto the face
 (`conform-to-face.ts`); lips take a rose tint of the skin. Tubes (brows,
-lips) are `tube-geometry.ts`. `face-model.ts` bundles a face's head, brows
-and mouth geometry with its layout; `use-face-model.ts` shares one model
+lips) are `tube-geometry.ts`. The **blush** (`blush-geometry.ts`) is a
+soft oval on each cheek, under and outside the eye (`getBlushCenter`, off
+the layout's `eyeReach`), wrapped onto the face and lifted just off it,
+its white RGBA vertex colour fading from a solid middle to nothing at the
+edge (`blushFalloff`); `Face.tsx` draws it in `FaceColors.blush` (the skin
+flushed rosy pink) as a transparent, polygon-offset layer whose opacity is
+the appearance's `blush` — so the strength is not part of the face's
+shape or its cache key, and a `blush` of 0 draws nothing. **Freckles**
+(`freckle-geometry.ts`) work the same way: a fixed, hand-placed scatter of
+small spots (`FRECKLE_SPOTS`, two loose rows across each cheek just under
+the eye, mirrored) floated just over the blush (`FRECKLE_LIFT`), drawn in
+`FaceColors.freckle` (the skin a warm brown deeper) at the appearance's
+`freckles` as opacity — 0, the default, draws nothing.
+`face-model.ts` bundles a face's head, brows, mouth, blush and freckle
+geometry with its layout; `use-face-model.ts` shares one model
 between every mounted rig with the same face (keyed by `faceModelKey`,
 reference counted, disposed when the last lets go), so a camp of goblins
-sculpts one head. `Face.tsx` draws the brows and mouth. The face tests pin
+sculpts one head. `Face.tsx` draws the brows, mouth, blush and freckles
+(the blush at the body type's strength, see below). The face tests pin
 the cranium staying the hair's sphere round the sides, back and crown,
 `HEAD_FEATURES_TOP_Y` being honest, outward faces, the chin styles being
 visibly different, the cheekbones and noses standing out as dialled, the
-brows over the eyes, every mouth style lifting its corners with the smile.
+brows over the eyes, every mouth style lifting its corners with the smile,
+the blush sitting on both cheeks, clear of the eyes, fading at its edge,
+and the freckles under the eyes, over the blush, mirrored.
 
 **Adding a chin, nose or mouth style:** add the id to the list in common's
 `face-features.ts` (rebuild it), add its entry to `CHIN_STYLE_REGISTRY` /
@@ -172,9 +250,12 @@ Features tab and "Randomize Character" walk the registries and the id lists.
 
 ### Eyes and glasses
 
-Eyes are seated by the face layout: each socket sits `EYE_SOCKET_X ×
-eyeSpacing` from the centre line (never so close that an eye reaches the
-bridge of the nose) at `EYE_SOCKET_Y`, a socket is carved into the head
+Eyes are big (`EYE_RADIUS` 0.175), set wide (`EYE_SOCKET_X` 0.28) and low
+(`EYE_SOCKET_Y` 0.02, about the middle of the face, leaving a big round
+forehead — the baby-faced proportion; the rig's `eyeHeightAboveCenter`
+matches it for the camera). They are seated by the face layout: each
+socket sits `EYE_SOCKET_X × eyeSpacing` from the centre line (never so
+close that an eye reaches the bridge of the nose) at `EYE_SOCKET_Y`, a socket is carved into the head
 round it, and the eye is **flattened front to back** (`EYE_DEPTH_SCALE`),
 set back into the socket so its front stands just `EYE_PROUD` out of the
 face at any size, and turned to follow the face's curve. (A round eye used
@@ -183,18 +264,50 @@ to sit at a fixed depth and bulge a whole radius out of the head.)
 style in `eye-style-registry.ts` is authored in *unit eye space* — an eye of size 1 centred on its socket whose eyeball reaches
 `EYE_FRONT_Z` — as memoized, shared geometry: an eyeball, an optional
 `iris` (`{ getGeometry, z }`), a pupil placed at the style's `pupilZ`
-(black), an optional skin-coloured lid (`sleepy`), and an `extent` (how far
-the eyeball reaches from the socket). A style **with an iris** is drawn as
+(black), an optional skin-coloured upper lid (`getLidGeometry`) with a
+dark lash line along its edge (`getLinerGeometry`), and an `extent` (how
+far the eyeball reaches from the socket). A style **with an iris** is drawn as
 a white eyeball (the sclera, `SCLERA_COLOR` in `Eyes.tsx`), the iris in the
-appearance's eye colour, the black pupil on top, and a small white
-catchlight on the pupil's upper edge (`getEyeHighlightGeometry` /
-`getEyeHighlightPosition`, the same offset on both eyes) — so pupils read
-as pupils rather than beads on a coloured ball; `round`, `oval`, `sleepy`
-and `square` have one. A style **without** paints the whole eyeball in the
+appearance's eye colour, the black pupil on top, and the sparkle: the
+catchlights — a girl's eyes get `EYE_HIGHLIGHTS`, a big white glint on the
+pupil's upper edge and a small one low on the other side; a boy's one
+smaller glint (`face/body-type-face-style.ts`, which also draws a boy's
+blush at a little over half strength) — (`getEyeHighlightGeometry` /
+`getEyeHighlightPosition`, the same offsets on both eyes), so pupils read
+as pupils rather than beads on a coloured ball; `round`, `oval`, `sleepy`,
+`lashes` and `square` have one. The round eyes' iris and pupil are caps of
+concentric shells just outside the eyeball (`createEyeCapGeometry`) rather
+than spheres sunk into it — a flattened eye's intersecting spheres met at a
+shallow, speckled seam — and the iris fills most of the eye (only a rim of
+white shows) with the pupil filling half the iris; the oval's caps are
+squashed with its eyeball. A style **without** paints the whole eyeball in the
 eye colour: `cat` (the goblin's yellow slit eye), `star` and `heart`. The
 registry test pins that an iris style's layers each show in front of the
 one beneath, that each disc is smaller than the last, and which styles
 have an iris.
+
+**Eyelids** (`eye-lid-geometry.ts`, tested by `eye-lid-geometry.test.ts`):
+every iris style but the blocky `square` has a skin-coloured **upper lid**
+over the top of the eye (`createUpperLidGeometry`) — a cap of a shell
+(`EYE_LID_RADIUS`) just outside the eyeball, iris, pupil and catchlights,
+so it hides the top of them without cutting into them. Its cut leans back
+steeply from the horizontal (`LID_TILT`), so from the front its edge
+curves round like the top of the eye itself — crossing the middle of the
+eye at the style's edge height and falling away to the corners — which
+reads as a drawn upper lid rather than a flat line. Open eyes (`round`,
+`oval`, `lashes`) put the edge at `OPEN_LID_EDGE_Y` (0.7 of the way up the
+eye: a crescent just catching the top of the iris, the main catchlight
+below it). Keep it high and round: a lower or flatter lid made everyone
+look drowsy ("stoned", in Laura's words); `sleepy` droops
+it past the middle; the oval squashes it with its eyeball. Along the edge
+runs a **lash line** in a soft near-black (`LINER_COLOR` in `Eyes.tsx`,
+`createLashLineGeometry`): a band on a shell just outside the lid,
+covering its edge, tapering in at the inner corner and fuller outward —
+`THIN_LASH_LINE` on the plain eyes, and on the **`lashes`** style the bold
+`BOLD_LASH_LINE` with two lashes flicking up and out from the outer
+corner. The lash line is authored for the eye on the +x side; `Eyes` draws
+it mirrored (`scale.x = -1`) on the other eye so both flick outward. The
+`cat`, `star` and `heart` eyes have no lid.
 `Eyes.tsx` places, turns and scales that whole space by the layout's
 `EyePlacement` (the appearance's `eyeSize`, flattened in depth), so the
 pupil stays on the surface of a big eye instead of sinking inside it (the
@@ -203,7 +316,8 @@ so a new id in common's `valid-eye-styles.ts` is a client type error until
 it has a definition; the registry test then pins that the pupil pokes out
 past the eyeball (and past the iris, where there is one), that the eyeball
 reaches the shared front plane, and that `extent` is honest. Styles: `round`, `oval`, `star`, `heart` (flat extruded
-outlines), `cat` (slit pupil), `square` (blocky), `sleepy` (drooping lid).
+outlines), `cat` (slit pupil), `square` (blocky), `sleepy` (drooping lid),
+`lashes` (lined, with lashes).
 
 `hasGlasses` draws `Glasses.tsx`: `getGlassesLayout` hangs the lens rings
 on the face layout's eye sockets, sizes them from the style's
@@ -259,7 +373,10 @@ Styles: `short` (default), `buzz`, the faded cuts `fade`, `combover`
 `hair-geometry`'s `fadedRadius`, which thins a shell to `STUBBLE_RADIUS`
 between `FADE_START` and the hairline around the sides and back —, `swept`
 (asymmetric fringe), `spiky`, `curly`, `afro`, `dreads`, `mohawk`, `bob`,
-`long`, `ponytail`, `pigtails`, `bun`, `bald`. The registry test pins that every schema id has geometry, that
+`long`, `long_swept` (the long cut under a side-swept fringe set a little
+higher than `swept`'s so the brows show; `long-swept.ts` reuses `long.ts`'s
+skirt and `swept.ts`'s fringe volume), `ponytail`, `pigtails`, `bun`,
+`bald`. The registry test pins that every schema id has geometry, that
 it sits on the head (not floating above or sunk inside it) and that no
 *visible* vertex enters the eye zone in front of the face — a fringe may come
 close to the eyes but never cover them. Ids are persisted in saved
@@ -347,7 +464,7 @@ as `PlayerRenderer` and the editor preview do.
 **Movement feel** comes from
 `packages/lorahworld-common/src/physics/PlayerMovementTuning.ts`: normal
 movement `WALK_SPEED` (6.5 units/s, a jog sized for this rig — its eyes sit
-at 2.3 against a Minecraft player's 1.62, so Minecraft's 4.3 reads as a
+at about 2.2 against a Minecraft player's 1.62, so Minecraft's 4.3 reads as a
 shuffle), sprinting ×1.6 (10.4 units/s), crouching ×0.3, a sprint-jump
 lunge of `SPRINT_JUMP_BOOST`, a normalised wish direction (diagonals are no
 faster), a ~1.28-unit jump, weak air control that can never build more than
@@ -504,18 +621,21 @@ active user's locally selected character).
 ## Character editor (`components/character-editor/`)
 
 3D preview + customization tabs (`editor-tabs/`: Face — skin, head size,
-eyes, hair —, **Features** — `features.tsx`: chin, cheekbones and eye
-distance, nose and nose size, mouth and smile, its style buttons walking
+eyes, hair —, **Features** — `features.tsx`: chin, cheekbones, eye
+distance and blush, nose and nose size, mouth and smile, its style buttons walking
 the face registries and its sliders `CHEEKBONES_SLIDER` etc. from
-`character-appearance-options.ts` —, Body, Outfit, Extra), with "Preview Settings",
+`character-appearance-options.ts`, and a Freckles slider beside Blush —, Body, Outfit, Extra), with "Preview Settings",
 "Character Data" (appearance JSON + export/import validated by the
 shared schema, `lib/parseCharacterAppearanceJson.ts`) and "Presets" rows
 below. Presets (`character-appearance-presets-row.tsx`) are the *complete*
 appearances in `lib/character-appearance-presets.ts` ("Alex", a comb over;
-"Lorah", long hair); each
+"Lorah", drawn after a reference picture of an Animal Crossing–style girl:
+a petite girl with big lashed blue eyes, freckles, full blush, a little pointed
+nose, a smile and long golden hair swept to one side, in a periwinkle
+top); each
 card draws a `CharacterHeadshot` of the preset and "Use preset"
 (`hooks/useApplyCharacterAppearancePreset.ts`) replaces every current editor
-setting with it ("Lorah" is a `petite` female, the face settings included). The test pins that each preset is a full appearance built
+setting with it (the face settings included). The test pins that each preset is a full appearance built
 only from the editor's own swatches and slider ranges. The
 preview card's header is kept to its title and action buttons so the
 viewport gets the height: everything that only configures the preview —
@@ -540,7 +660,7 @@ the tabs also read, so a random character is always one the controls could
 build. `CharacterEditorMode.ts`: `online` (`/game/character-editor`, edits
 the selected character via `updateCharacterAppearance`, "Save and play") vs
 `offline` (`/offline-character-appearance-editor`, no auth or server, starts
-from the default, exports JSON only). The "Held item" selector previews any
+from the default — Lorah —, exports JSON only). The "Held item" selector previews any
 item in hand (a bow's string and nocked arrow follow the "Drawing a Bow" /
 "Loosing an Arrow" clips through `preview-bow-draw.ts`). The preview camera is aimed at the middle of the torso, not at
 the origin under the character's feet: `character-preview-framing.ts` measures

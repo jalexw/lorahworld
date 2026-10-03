@@ -20,8 +20,6 @@ export interface TorsoProps {
   bodyType: BodyType;
 }
 
-/** Where the trousers' waistband sits, as a share of the torso's length. */
-const WAISTBAND_HEIGHT: number = 0.3;
 const BELT_HALF_HEIGHT: number = 0.028;
 const BELT_INFLATE: number = 0.012;
 /** How far a shirt's hem hangs over the waistband. */
@@ -72,6 +70,10 @@ function Torso({
       chest: profile.chest,
       depth: profile.depth,
       bust: profile.bust,
+      shoulderWidth: profile.shoulderWidth,
+      shoulderSquareness: profile.shoulderSquareness,
+      seat: profile.seat,
+      crotch: profile.crotch,
       shoulderX,
       shoulderDrop: rig.joints.shoulderDistanceBelowTorsoTop,
       neckRadius,
@@ -80,7 +82,8 @@ function Torso({
     });
     const bottom: number = rings[0]!.y;
     const top: number = rings[rings.length - 1]!.y;
-    const waistband: number = length * WAISTBAND_HEIGHT;
+    // (the profile's share of the torso's length above the hip joints)
+    const waistband: number = length * profile.waistband;
     return {
       hips: createTorsoSectionGeometry(rings, bottom, waistband + BELT_HALF_HEIGHT, {
         capBottom: true,

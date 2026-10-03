@@ -534,7 +534,7 @@ describe("calculateCameraPosition (character height and rig)", () => {
       { height: 0.8 },
       { height: 1 },
       { height: 1.2 },
-      { height: 1, rigStyle: "chibi" },
+      { height: 1, rigStyle: "petite" },
     ]) {
       const metrics = getCharacterCameraMetrics(appearance);
       const { position } = calculateCameraPosition(
@@ -548,11 +548,11 @@ describe("calculateCameraPosition (character height and rig)", () => {
       expect(position.z).toBeCloseTo(5 + metrics.forwardOffset);
     }
     // ...and those levels really follow the body: a short character and a
-    // chibi one both look out from lower down than the classic rig
+    // petite one both look out from lower down than the classic rig
     expect(getCharacterCameraMetrics({ height: 0.8 }).eyeHeight).toBeCloseTo(
       FIRST_PERSON_EYE_HEIGHT * 0.8,
     );
-    expect(getCharacterCameraMetrics({ rigStyle: "chibi" }).eyeHeight).toBeLessThan(
+    expect(getCharacterCameraMetrics({ rigStyle: "petite" }).eyeHeight).toBeLessThan(
       FIRST_PERSON_EYE_HEIGHT,
     );
   });
@@ -574,7 +574,7 @@ describe("calculateCameraPosition (character height and rig)", () => {
 
   test("third person keeps the crosshair on the character's own cast flight line", () => {
     const player = new Position(3, 1, 5);
-    for (const appearance of [{ height: 0.8 }, { height: 1.2 }, { rigStyle: "chibi" }]) {
+    for (const appearance of [{ height: 0.8 }, { height: 1.2 }, { rigStyle: "petite" }]) {
       for (const yaw of [0, 0.7, Math.PI]) {
         for (const pitch of [DEFAULT_PITCH, 0, 0.4]) {
           const { lookTarget } = calculateCameraPosition(

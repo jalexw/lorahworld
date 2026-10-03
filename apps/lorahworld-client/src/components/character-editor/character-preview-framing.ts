@@ -26,7 +26,7 @@ const CAMERA_HEIGHT_ABOVE_FOCUS = 2.6 as const satisfies number;
  * appearance's height scale because the whole model is rendered inside one
  * uniformly scaled group.
  *
- * The rig style sets the joint heights (a chibi torso sits lower); body type
+ * The rig style sets the joint heights (a petite torso sits lower); body type
  * shapes the rig's width, not its joint heights, so it does not enter into
  * this.
  */

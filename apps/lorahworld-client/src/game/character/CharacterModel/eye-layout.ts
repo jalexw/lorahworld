@@ -13,15 +13,22 @@
  * nothing about an eye has to be re-derived when it grows.
  */
 
-/** Horizontal distance of each eye socket from the face's centre line. */
-export const EYE_SOCKET_X: number = 0.25;
-/** Height of the eye sockets above the head centre. */
-export const EYE_SOCKET_Y: number = 0.1;
+/**
+ * Horizontal distance of each eye socket from the face's centre line: set
+ * wide apart, as a cute face's eyes are.
+ */
+export const EYE_SOCKET_X: number = 0.28;
+/**
+ * Height of the eye sockets above the head centre: low on the head, at
+ * about the middle of the face, leaving a big round forehead above them —
+ * the baby-faced proportion every cute character shares.
+ */
+export const EYE_SOCKET_Y: number = 0.02;
 /** Nominal depth of the eye sockets in front of the head centre (the real seat is per face). */
 export const EYE_SOCKET_Z: number = 0.6;
 
-/** Radius of a size-1 round eyeball. */
-export const EYE_RADIUS: number = 0.15;
+/** Radius of a size-1 round eyeball: big, for big bright eyes. */
+export const EYE_RADIUS: number = 0.175;
 /**
  * How far every size-1 eyeball reaches toward the viewer from its socket.
  * Styles keep to this so the pupil and the glasses can sit just in front of

@@ -21,6 +21,14 @@ export interface TorsoShapeInput {
   readonly depth: number;
   /** How far a bust stands forward (0 for none). */
   readonly bust: number;
+  /** The shoulder line's half-width as a share of the shoulder joints' spread. */
+  readonly shoulderWidth: number;
+  /** How much of the shoulder line's width is kept rising toward the neck. */
+  readonly shoulderSquareness: number;
+  /** How far the seat stands out behind, as a share of the thighs' radius. */
+  readonly seat: number;
+  /** How far below the hip joints the crotch sits, as a share of the thighs' radius. */
+  readonly crotch: number;
   /** The shoulder joints' distance from the centre line, and drop below the neck. */
   readonly shoulderX: number;
   readonly shoulderDrop: number;
@@ -58,14 +66,16 @@ export function createTorsoRings(input: TorsoShapeInput): TorsoRing[] {
     back: number,
     z: number = 0,
   ): TorsoRing => ({ y, halfWidth, front, back, z });
-  const shoulderWidth: number = Math.max(chest, shoulderX * 0.92);
+  const shoulderWidth: number = Math.max(chest, shoulderX * input.shoulderWidth);
+  // Square shoulders keep their width up to the neck; sloping ones fall away
+  const squareness: number = input.shoulderSquareness;
   const thigh: number = input.thighRadius;
   return [
     // ...and below the hip joints the pelvis tucks in *between* the thighs
     // (inside their outer edges) rather than rounding out under them like
     // a nappy: the crotch, then the seat's lower curve
-    ring(-thigh * 0.8, input.hipJointX * 0.55, thigh * 0.7, thigh * 0.8),
-    ring(-thigh * 0.45, input.hipJointX * 0.95, thigh * 1.05, thigh * 1.3, -0.01),
+    ring(-thigh * input.crotch, input.hipJointX * 0.55, thigh * 0.7, thigh * 0.8),
+    ring(-thigh * input.crotch * 0.56, input.hipJointX * 0.95, thigh * 1.05, thigh * input.seat, -0.01),
     ring(0, thighOuter * 0.98, hips * depth * 0.82, hips * depth * 1.02, -0.01),
     ring(length * 0.12, hips, hips * depth * 0.88, hips * depth * 1.04, -0.01),
     ring(length * 0.28, (hips + waist) / 2, waist * depth * 1.02, waist * depth * 1.0),
@@ -74,7 +84,7 @@ export function createTorsoRings(input: TorsoShapeInput): TorsoRing[] {
     ring(length * 0.72, chest, chest * depth + bust, chest * depth, bust * 0.15),
     ring(shoulderY - shoulderDrop * 0.1, shoulderWidth, chest * depth * 0.92, chest * depth * 0.95),
     // The shoulders slope in to the neck
-    ring(shoulderY + shoulderDrop * 0.55, shoulderWidth * 0.78, chest * depth * 0.72, chest * depth * 0.8),
+    ring(shoulderY + shoulderDrop * 0.55, shoulderWidth * squareness, chest * depth * 0.72, chest * depth * 0.8),
     ring(length - 0.01, neckRadius * 1.6, neckRadius * 1.15, neckRadius * 1.25),
     ring(length + 0.03, neckRadius * 1.05, neckRadius * 0.95, neckRadius),
   ];

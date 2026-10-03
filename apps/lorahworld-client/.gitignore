@@ -22,3 +22,8 @@ client.log
 error.log
 server.log
 lorahworld-server.log
+
+# Agent notes `next dev` writes beside the app (Next.js agentRules). The
+# project's own agent docs live in the repo-root CLAUDE.md and .claude/skills.
+/AGENTS.md
+/CLAUDE.md

@@ -12,19 +12,21 @@ import {
 import type { MobModelProps } from "./MobModelProps";
 import { advanceGaitPhase, gaitAmplitude, horizontalSpeed } from "./animal-gait";
 import { getCamelPalette, type ICamelPalette } from "./animal-palettes";
-import { QUADRUPED_LEG_CORNERS, quadrupedLegPhaseOffset } from "./quadruped-gait";
+import { CAMEL_BODY, layQuadrupedLegs } from "./quadruped-bodies";
 import { sideViewSegmentBetween } from "./limb-segment";
 
 extend({ Mesh, MeshStandardMaterial, SphereGeometry, CylinderGeometry });
 
-/** Hip height: the legs hang from here, the upper and lower leg each half of it. */
-const LEG_LENGTH = 1;
-const UPPER_LEG = 0.48;
+/**
+ * The legs swing from hips sunk into the body's underside (`CAMEL_BODY`),
+ * bending at the knee at this height above the ground.
+ */
+const KNEE_HEIGHT = 0.52;
+const UPPER_LEG = CAMEL_BODY.hipHeight - KNEE_HEIGHT;
 /** World units travelled per full cycle of the pace. */
 const STRIDE_LENGTH = 2.4;
 /** Speed at which the legs swing through their full arc. */
 const FULL_STRIDE_SPEED = 4.5;
-const LEG_SWING = 0.45;
 /** How far a lifted foot folds back at the knee at a full stride (radians). */
 const KNEE_BEND = 0.7;
 /** How far the body sways from side to side with the pace (radians). */
@@ -34,11 +36,7 @@ const PACE_SWAY = 0.05;
 export const CAMEL_HEALTH_BAR_HEIGHT = 2.35 as const satisfies number;
 
 /** Where each leg hangs, and its phase in the pace (each side's legs in step). */
-const LEGS = QUADRUPED_LEG_CORNERS.map((corner) => ({
-  x: corner.side * 0.2,
-  z: corner.front ? 0.45 : -0.45,
-  phaseOffset: quadrupedLegPhaseOffset("pace", corner),
-}));
+const LEGS = layQuadrupedLegs(CAMEL_BODY, "pace");
 
 /** The neck dips forward from the shoulders, then rises to the head: joints in [y, z]. */
 const NECK_BEND = [-0.12, 0.42] as const;
@@ -59,11 +57,16 @@ function CamelLeg({
   kneeRef: RefObject<Group | null>;
   palette: ICamelPalette;
 }): ReactElement {
-  const lower: number = LEG_LENGTH - UPPER_LEG;
+  const lower: number = KNEE_HEIGHT;
   return (
-    <group ref={legRef} position={[x, LEG_LENGTH, z]}>
+    <group ref={legRef} position={[x, CAMEL_BODY.hipHeight, z]}>
+      {/* The haunch, swelling out of the body's underside into the leg */}
+      <mesh position={[0, -0.16, 0]} scale={[1, 2.2, 1.2]}>
+        <sphereGeometry args={[0.11, 10, 8]} />
+        <meshStandardMaterial color={palette.coat} roughness={0.9} />
+      </mesh>
       <mesh position={[0, -UPPER_LEG / 2, 0]}>
-        <cylinderGeometry args={[0.12, 0.065, UPPER_LEG, 7]} />
+        <cylinderGeometry args={[CAMEL_BODY.legTopRadius, 0.06, UPPER_LEG, 7]} />
         <meshStandardMaterial color={palette.coat} roughness={0.9} />
       </mesh>
       <group ref={kneeRef} position={[0, -UPPER_LEG, 0]}>
@@ -185,7 +188,7 @@ export default function CamelModel({
       const legPhase: number = phase + leg.phaseOffset;
       const legGroup = legRefs[index]?.current;
       if (legGroup) {
-        legGroup.rotation.x = Math.sin(legPhase) * LEG_SWING * amplitude;
+        legGroup.rotation.x = Math.sin(legPhase) * CAMEL_BODY.legSwing * amplitude;
       }
       // The foot folds back while the leg swings forward through the air
       const knee = kneeRefs[index]?.current;
@@ -225,8 +228,8 @@ export default function CamelModel({
         />
       ))}
       {/* A deep body, the great hump on its back crowned with shaggier hair */}
-      <mesh position={[0, 1.32, 0]} scale={[0.72, 0.66, 1.3]}>
-        <sphereGeometry args={[0.5, 16, 12]} />
+      <mesh position={[...CAMEL_BODY.torso.center]} scale={[...CAMEL_BODY.torso.semiAxes]}>
+        <sphereGeometry args={[1, 16, 12]} />
         <meshStandardMaterial ref={bodyMaterialRef} color={palette.coat} roughness={0.9} />
       </mesh>
       <mesh position={[0, 1.68, -0.02]} scale={[0.8, 0.85, 1.1]}>

@@ -17,19 +17,17 @@ import {
   horizontalSpeed,
 } from "./animal-gait";
 import { getSheepPalette, type ISheepPalette } from "./animal-palettes";
-import { QUADRUPED_LEG_CORNERS, quadrupedLegPhaseOffset } from "./quadruped-gait";
+import { SHEEP_BODY, layQuadrupedLegs } from "./quadruped-bodies";
 import { getSheepFleeceGeometry } from "./sheep-fleece";
 
 extend({ Mesh, MeshStandardMaterial, SphereGeometry, CylinderGeometry });
 
-/** Hip height: the legs hang from here, their tops tucked into the fleece. */
-const LEG_LENGTH = 0.38;
+/** Hip height: the legs hang from here, their tops sunk into the fleece (`SHEEP_BODY`). */
+const LEG_LENGTH = SHEEP_BODY.hipHeight;
 /** World units travelled per full cycle of the trot. */
 const STRIDE_LENGTH = 0.9;
 /** Speed at which the legs swing through their full arc. */
 const FULL_STRIDE_SPEED = 3;
-/** How far a leg swings forward and back at a full stride (radians). */
-const LEG_SWING = 0.55;
 /** How far the neck dips to crop the grass (radians). */
 const GRAZE_PITCH = 1.1;
 
@@ -37,11 +35,7 @@ const GRAZE_PITCH = 1.1;
 export const SHEEP_HEALTH_BAR_HEIGHT = 1.3 as const satisfies number;
 
 /** Where each leg hangs, and its phase in the trot (diagonal pairs in step). */
-const LEGS = QUADRUPED_LEG_CORNERS.map((corner) => ({
-  x: corner.side * 0.14,
-  z: corner.front ? 0.24 : -0.24,
-  phaseOffset: quadrupedLegPhaseOffset("trot", corner),
-}));
+const LEGS = layQuadrupedLegs(SHEEP_BODY, "trot");
 
 function SheepLeg({
   x,
@@ -57,7 +51,7 @@ function SheepLeg({
   return (
     <group ref={legRef} position={[x, LEG_LENGTH, z]}>
       <mesh position={[0, -LEG_LENGTH / 2, 0]}>
-        <cylinderGeometry args={[0.05, 0.035, LEG_LENGTH, 6]} />
+        <cylinderGeometry args={[SHEEP_BODY.legTopRadius, 0.035, LEG_LENGTH, 6]} />
         <meshStandardMaterial color={palette.face} roughness={0.85} />
       </mesh>
       <mesh position={[0, -LEG_LENGTH + 0.025, 0]}>
@@ -147,7 +141,7 @@ export default function SheepModel({
       const legGroup = legRefs[index]?.current;
       if (legGroup) {
         legGroup.rotation.x =
-          Math.sin(gaitPhaseRef.current + leg.phaseOffset) * LEG_SWING * amplitude;
+          Math.sin(gaitPhaseRef.current + leg.phaseOffset) * SHEEP_BODY.legSwing * amplitude;
       }
     });
     const neck = neckRef.current;

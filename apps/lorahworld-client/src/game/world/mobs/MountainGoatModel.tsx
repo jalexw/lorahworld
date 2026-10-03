@@ -18,18 +18,17 @@ import {
   horizontalSpeed,
 } from "./animal-gait";
 import { getMountainGoatPalette, type IMountainGoatPalette } from "./animal-palettes";
-import { QUADRUPED_LEG_CORNERS, quadrupedLegPhaseOffset } from "./quadruped-gait";
+import { MOUNTAIN_GOAT_BODY, layQuadrupedLegs } from "./quadruped-bodies";
 import { sideViewSegmentBetween, type ISideViewSegment } from "./limb-segment";
 
 extend({ Mesh, MeshStandardMaterial, SphereGeometry, CylinderGeometry, ConeGeometry });
 
-/** Hip height: the legs hang from here, their tops sunk into the body. */
-const LEG_LENGTH = 0.52;
+/** Hip height: the legs hang from here, their tops sunk into the body (`MOUNTAIN_GOAT_BODY`). */
+const LEG_LENGTH = MOUNTAIN_GOAT_BODY.hipHeight;
 /** World units travelled per full cycle of the bounding gait. */
 const STRIDE_LENGTH = 1.4;
 /** Speed at which the legs swing through their full arc. */
 const FULL_STRIDE_SPEED = 4;
-const LEG_SWING = 0.6;
 /** How far the body rocks, front up then hind up, with each bound (radians). */
 const BOUND_ROCK = 0.08;
 /** How high each bound springs it off the ground. */
@@ -41,11 +40,7 @@ const LOOK_YAW = 0.6;
 export const MOUNTAIN_GOAT_HEALTH_BAR_HEIGHT = 1.6 as const satisfies number;
 
 /** Where each leg hangs, and its phase in the bound (front pair, then hind pair). */
-const LEGS = QUADRUPED_LEG_CORNERS.map((corner) => ({
-  x: corner.side * 0.13,
-  z: corner.front ? 0.24 : -0.24,
-  phaseOffset: quadrupedLegPhaseOffset("bound", corner),
-}));
+const LEGS = layQuadrupedLegs(MOUNTAIN_GOAT_BODY, "bound");
 
 /** A horn rises from the crown and sweeps back: joints in [y, z], radius tapering to the tip. */
 const HORN_JOINTS = [
@@ -75,8 +70,8 @@ function GoatLeg({
   return (
     <group ref={legRef} position={[x, LEG_LENGTH, z]}>
       {/* The long hair of its "pantaloons" over the upper leg */}
-      <mesh position={[0, -0.13, 0]}>
-        <cylinderGeometry args={[0.08, 0.065, 0.3, 7]} />
+      <mesh position={[0, -0.21, 0]}>
+        <cylinderGeometry args={[MOUNTAIN_GOAT_BODY.legTopRadius, 0.06, 0.42, 7]} />
         <meshStandardMaterial color={palette.shag} roughness={1} />
       </mesh>
       <mesh position={[0, -LEG_LENGTH / 2 - 0.05, 0]}>
@@ -195,7 +190,8 @@ export default function MountainGoatModel({
     LEGS.forEach((leg, index) => {
       const legGroup = legRefs[index]?.current;
       if (legGroup) {
-        legGroup.rotation.x = Math.sin(phase + leg.phaseOffset) * LEG_SWING * amplitude;
+        legGroup.rotation.x =
+          Math.sin(phase + leg.phaseOffset) * MOUNTAIN_GOAT_BODY.legSwing * amplitude;
       }
     });
     const body = bodyRef.current;
@@ -224,8 +220,8 @@ export default function MountainGoatModel({
         <GoatLeg key={index} x={leg.x} z={leg.z} legRef={legRefs[index]!} palette={palette} />
       ))}
       {/* A stocky body, the long hair hanging beneath it, a hump at the shoulders */}
-      <mesh position={[0, 0.74, 0]} scale={[0.85, 0.9, 1.35]}>
-        <sphereGeometry args={[0.3, 16, 12]} />
+      <mesh position={[...MOUNTAIN_GOAT_BODY.torso.center]} scale={[...MOUNTAIN_GOAT_BODY.torso.semiAxes]}>
+        <sphereGeometry args={[1, 16, 12]} />
         <meshStandardMaterial ref={bodyMaterialRef} color={palette.coat} roughness={0.9} />
       </mesh>
       <mesh position={[0, 0.66, 0.04]} scale={[0.82, 0.72, 1.2]}>

@@ -48,21 +48,56 @@ export function generateStarField({
   return stars;
 }
 
+/** A star layer's CSS background: one small background tile per star. */
+export interface StarFieldBackground {
+  backgroundImage: string;
+  backgroundSize: string;
+  backgroundPosition: string;
+  backgroundRepeat: string;
+}
+
 /**
- * The stars as one CSS `background-image`: a tiny soft-edged radial gradient
- * per star. One element per layer of stars keeps the twinkle a single
- * compositor-only opacity animation rather than one per star.
+ * The stars as one element's background: a soft-edged radial gradient per
+ * star, each sized to the star's own diameter and placed on its spot. One
+ * element per layer of stars keeps the twinkle a single compositor-only
+ * opacity animation rather than one per star.
+ *
+ * The tiles matter: an unsized background gradient fills the whole element,
+ * so every repaint would shade every star across the full viewport. Under
+ * software rendering that cost the loading screen about 15 CPU-seconds (and
+ * 8-9 s) per game join; sized tiles shade a few pixels each.
  */
-export function starFieldBackgroundImage(
+export function starFieldBackground(
   stars: readonly BackdropStar[],
-): string {
-  return stars
-    .map(
-      ({ x, y, radius, alpha }: BackdropStar): string =>
-        `radial-gradient(circle ${radius}px at ${x}% ${y}%, ` +
+): StarFieldBackground {
+  const images: string[] = [];
+  const sizes: string[] = [];
+  const positions: string[] = [];
+  for (const { x, y, radius, alpha } of stars) {
+    const size: number = round(2 * radius, 2);
+    images.push(
+      `radial-gradient(circle closest-side, ` +
         `rgba(255, 246, 224, ${alpha}) 0%, rgba(255, 246, 224, 0) 100%)`,
-    )
-    .join(", ");
+    );
+    sizes.push(`${size}px ${size}px`);
+    positions.push(`${tileOffset(x, size)} ${tileOffset(y, size)}`);
+  }
+  return {
+    backgroundImage: images.join(", "),
+    backgroundSize: sizes.join(", "),
+    backgroundPosition: positions.join(", "),
+    backgroundRepeat: "no-repeat",
+  };
+}
+
+/**
+ * A `background-position` coordinate that centres a `size`-px tile on
+ * `percent`% of the element. A percentage positions a tile within the
+ * element minus the tile, so it is shifted back by the difference.
+ */
+export function tileOffset(percent: number, size: number): string {
+  const shift: number = round(size * (percent / 100 - 0.5), 2);
+  return `calc(${percent}% + ${shift}px)`;
 }
 
 function round(value: number, digits: number): number {

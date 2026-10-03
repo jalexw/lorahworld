@@ -2,7 +2,11 @@ import { getAtmosphereTypeDefinition } from "@lorahworld/common/Atmosphere";
 import { hashStringToSeed } from "@lorahworld/common/Terrain/ChunkTerrainGenerator/noise";
 import { createSeededRandom } from "@lorahworld/common/Terrain/ChunkTerrainGenerator/seeded-random";
 import { buildHorizonRidgePath } from "./horizon-ridge";
-import { generateStarField, starFieldBackgroundImage } from "./star-field";
+import {
+  generateStarField,
+  starFieldBackground,
+  type StarFieldBackground,
+} from "./star-field";
 
 // The layers of the title screen's sky, top to bottom of the stack: the
 // overworld's own night sky, glows that breathe in and out, stars that
@@ -17,10 +21,14 @@ export const SKY_GRADIENT: string =
   `linear-gradient(to bottom, ${OVERWORLD_NIGHT_SKY} 0%, #0a0f2a 45%, ` +
   "#1a1636 72%, #2b1b30 100%)";
 
+/** A layer's CSS background: its image list, and for stars each tile's size and spot. */
+export type SkyLayerBackground = Pick<StarFieldBackground, "backgroundImage"> &
+  Partial<StarFieldBackground>;
+
 /** A layer whose opacity loops (`animate-sky-glow` / `animate-twinkle`). */
 export interface AnimatedSkyLayer {
   id: string;
-  backgroundImage: string;
+  background: SkyLayerBackground;
   durationSeconds: number;
   /** Negative, so each layer starts mid-cycle instead of all in step. */
   delaySeconds: number;
@@ -33,25 +41,31 @@ export interface AnimatedSkyLayer {
 export const SKY_GLOW_LAYERS: readonly AnimatedSkyLayer[] = [
   {
     id: "sunset",
-    backgroundImage:
-      "radial-gradient(ellipse 75% 45% at 50% 100%, rgba(214, 140, 74, 0.55) 0%, " +
-      "rgba(155, 42, 47, 0.25) 45%, rgba(155, 42, 47, 0) 75%)",
+    background: {
+      backgroundImage:
+        "radial-gradient(ellipse 75% 45% at 50% 100%, rgba(214, 140, 74, 0.55) 0%, " +
+        "rgba(155, 42, 47, 0.25) 45%, rgba(155, 42, 47, 0) 75%)",
+    },
     durationSeconds: 16,
     delaySeconds: 0,
   },
   {
     id: "violet-aurora",
-    backgroundImage:
-      "radial-gradient(ellipse 55% 40% at 18% 22%, rgba(110, 86, 200, 0.35) 0%, " +
-      "rgba(110, 86, 200, 0) 70%)",
+    background: {
+      backgroundImage:
+        "radial-gradient(ellipse 55% 40% at 18% 22%, rgba(110, 86, 200, 0.35) 0%, " +
+        "rgba(110, 86, 200, 0) 70%)",
+    },
     durationSeconds: 16,
     delaySeconds: -8,
   },
   {
     id: "teal-aurora",
-    backgroundImage:
-      "radial-gradient(ellipse 50% 35% at 82% 28%, rgba(56, 160, 170, 0.22) 0%, " +
-      "rgba(56, 160, 170, 0) 70%)",
+    background: {
+      backgroundImage:
+        "radial-gradient(ellipse 50% 35% at 82% 28%, rgba(56, 160, 170, 0.22) 0%, " +
+        "rgba(56, 160, 170, 0) 70%)",
+    },
     durationSeconds: 22,
     delaySeconds: -5,
   },
@@ -69,7 +83,7 @@ export const STAR_LAYERS: readonly AnimatedSkyLayer[] = (
   ] as const
 ).map(({ count, durationSeconds, delaySeconds }, layer: number) => ({
   id: `stars-${layer}`,
-  backgroundImage: starFieldBackgroundImage(
+  background: starFieldBackground(
     generateStarField({
       count,
       horizon: STAR_HORIZON,

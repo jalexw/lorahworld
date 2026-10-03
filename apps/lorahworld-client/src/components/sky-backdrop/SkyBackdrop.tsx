@@ -14,7 +14,7 @@ import {
 
 function animatedLayerStyle(layer: AnimatedSkyLayer): CSSProperties {
   return {
-    backgroundImage: layer.backgroundImage,
+    ...layer.background,
     animationDuration: `${layer.durationSeconds}s`,
     animationDelay: `${layer.delaySeconds}s`,
   };

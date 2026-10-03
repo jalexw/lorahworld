@@ -17,7 +17,9 @@ import { mohawk } from "./mohawk";
 import { bobHair } from "./bob";
 import { longHair } from "./long";
 import { longSweptHair } from "./long-swept";
+import { halfUpHair } from "./half-up";
 import { ponytail } from "./ponytail";
+import { highPonytail } from "./high-ponytail";
 import { pigtails } from "./pigtails";
 import { bun } from "./bun";
 import { bald } from "./bald";
@@ -44,7 +46,9 @@ export const HAIR_STYLE_REGISTRY: Readonly<Record<HairStyle, HairStyleDefinition
   bob: bobHair,
   long: longHair,
   long_swept: longSweptHair,
+  half_up: halfUpHair,
   ponytail,
+  high_ponytail: highPonytail,
   pigtails,
   bun,
   bald,

@@ -10,6 +10,8 @@
  * Heights are measured up from the hip joints (the torso group's origin).
  */
 
+import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
+
 /** Everything a torso's shape is built from, in rig units. */
 export interface TorsoShapeInput {
   /** Hip joints to the base of the neck. */
@@ -37,6 +39,32 @@ export interface TorsoShapeInput {
   readonly thighRadius: number;
   /** The hip joints' distance from the centre line. */
   readonly hipJointX: number;
+}
+
+/** The torso shape of a rig for a body type, read off its joints and proportions. */
+export function createTorsoShapeInput(
+  shape: IPlayerModelShape,
+  bodyType: BodyType,
+): TorsoShapeInput {
+  const { rig } = shape;
+  const profile = rig.torso.profile[bodyType];
+  return {
+    length: shape.torsoTop.y - shape.torsoBottom.y,
+    hips: profile.hips,
+    waist: profile.waist,
+    chest: profile.chest,
+    depth: profile.depth,
+    bust: profile.bust,
+    shoulderWidth: profile.shoulderWidth,
+    shoulderSquareness: profile.shoulderSquareness,
+    seat: profile.seat,
+    crotch: profile.crotch,
+    shoulderX: shape.shoulderRight.x,
+    shoulderDrop: rig.joints.shoulderDistanceBelowTorsoTop,
+    neckRadius: rig.neck.radius[bodyType],
+    thighRadius: rig.legs.thigh.top,
+    hipJointX: shape.hipRight.x,
+  };
 }
 
 /** One cross section of the torso. */

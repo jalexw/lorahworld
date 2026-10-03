@@ -5,7 +5,11 @@ import { extend } from "@react-three/fiber";
 import { Color, Mesh, MeshStandardMaterial, type BufferGeometry } from "three";
 import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoints";
 import type { BodyType, IPlayerModelShape } from "@lorahworld/common/player";
-import { createTorsoRings, type TorsoRing } from "./body/torso-profile";
+import {
+  createTorsoRings,
+  createTorsoShapeInput,
+  type TorsoRing,
+} from "./body/torso-profile";
 import { createTorsoSectionGeometry } from "./body/torso-geometry";
 
 extend({ Mesh, MeshStandardMaterial });
@@ -56,30 +60,13 @@ function Torso({
   const shirtColor: string = wornShirtColor ?? skinColor;
   const pantsColor: string = wornPantsColor ?? skinColor;
 
-  const rig = jointPositions.rig;
   const length: number = jointPositions.torsoTop.y - jointPositions.torsoBottom.y;
-  const profile = rig.torso.profile[bodyType];
-  const shoulderX: number = jointPositions.shoulderRight.x;
-  const neckRadius: number = rig.neck.radius[bodyType];
+  const profile = jointPositions.rig.torso.profile[bodyType];
 
   const geometries: TorsoGeometries = useMemo(() => {
-    const rings: TorsoRing[] = createTorsoRings({
-      length,
-      hips: profile.hips,
-      waist: profile.waist,
-      chest: profile.chest,
-      depth: profile.depth,
-      bust: profile.bust,
-      shoulderWidth: profile.shoulderWidth,
-      shoulderSquareness: profile.shoulderSquareness,
-      seat: profile.seat,
-      crotch: profile.crotch,
-      shoulderX,
-      shoulderDrop: rig.joints.shoulderDistanceBelowTorsoTop,
-      neckRadius,
-      thighRadius: rig.legs.thigh.top,
-      hipJointX: jointPositions.hipRight.x,
-    });
+    const rings: TorsoRing[] = createTorsoRings(
+      createTorsoShapeInput(jointPositions, bodyType),
+    );
     const bottom: number = rings[0]!.y;
     const top: number = rings[rings.length - 1]!.y;
     // (the profile's share of the torso's length above the hip joints)
@@ -101,7 +88,7 @@ function Torso({
         rows: 24,
       }),
     };
-  }, [length, profile, shoulderX, neckRadius, rig, jointPositions]);
+  }, [length, profile, bodyType, jointPositions]);
 
   useEffect(
     () => () => {

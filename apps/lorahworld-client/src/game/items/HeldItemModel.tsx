@@ -98,6 +98,12 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   leather_tunic: () => <WearableItemModel item_type_id="leather_tunic" />,
   straw_hat: () => <WearableItemModel item_type_id="straw_hat" />,
   wizard_hat: () => <WearableItemModel item_type_id="wizard_hat" />,
+  cloth_shorts: () => <WearableItemModel item_type_id="cloth_shorts" />,
+  leather_trousers: () => <WearableItemModel item_type_id="leather_trousers" />,
+  flared_trousers: () => <WearableItemModel item_type_id="flared_trousers" />,
+  pleated_skirt: () => <WearableItemModel item_type_id="pleated_skirt" />,
+  cloth_skirt: () => <WearableItemModel item_type_id="cloth_skirt" />,
+  long_skirt: () => <WearableItemModel item_type_id="long_skirt" />,
   // The bows follow the local player's draw (see HeldBowDrawContext)
   hunting_bow: () => <BowModel bow_id="hunting_bow" />,
   longbow: () => <BowModel bow_id="longbow" />,

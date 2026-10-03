@@ -139,7 +139,15 @@ describe("hair style registry", () => {
   );
 
   test("long styles hang below the head, short ones do not", () => {
-    for (const hairStyle of ["long", "long_swept", "bob", "ponytail", "pigtails"] as const) {
+    for (const hairStyle of [
+      "long",
+      "long_swept",
+      "half_up",
+      "bob",
+      "ponytail",
+      "high_ponytail",
+      "pigtails",
+    ] as const) {
       expect(boundsOf(geometryOf(hairStyle)).min.y).toBeLessThan(-0.6);
     }
     for (const hairStyle of [

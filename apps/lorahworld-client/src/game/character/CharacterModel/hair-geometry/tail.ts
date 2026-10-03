@@ -12,18 +12,37 @@ export function createHairTailGeometry(
   tipRadius: number,
   beads: number = 10,
 ): BufferGeometry {
+  return createShapedHairTailGeometry(
+    points,
+    (t: number): number => rootRadius + (tipRadius - rootRadius) * t,
+    beads,
+  );
+}
+
+/**
+ * A tail of beads along `points` whose radius at `t` (0 at the root, 1 at
+ * the tip) is `radius(t)` — for a tail that puffs out past its tie before
+ * tapering, or a lock that thins to a wisp.
+ */
+export function createShapedHairTailGeometry(
+  points: readonly Vector3[],
+  radius: (t: number) => number,
+  beads: number = 10,
+): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const curve = catmullRom(points);
+  const curve = sampleHairCurve(points);
   for (let index = 0; index < beads; index++) {
     const t: number = beads > 1 ? index / (beads - 1) : 0;
-    const radius: number = rootRadius + (tipRadius - rootRadius) * t;
-    parts.push(createHairClumpGeometry(curve(t), radius, 8));
+    parts.push(createHairClumpGeometry(curve(t), radius(t), 8));
   }
   return mergeHairParts(parts);
 }
 
-/** A uniform Catmull-Rom spline through `points`, sampled by `t` in [0, 1]. */
-function catmullRom(points: readonly Vector3[]): (t: number) => Vector3 {
+/**
+ * A uniform Catmull-Rom spline through `points`, sampled by `t` in [0, 1]:
+ * the path of a tail or a lock.
+ */
+export function sampleHairCurve(points: readonly Vector3[]): (t: number) => Vector3 {
   if (points.length < 2) {
     throw new Error("A hair tail needs at least two points!");
   }

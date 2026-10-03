@@ -34,8 +34,14 @@ surface (a heightfield) plus every solid block as a 3D cell
 (`solidBlockCellsInColumn`, ascending y per lattice column). Built by
 `createWorldCollision(terrains, blocks, chunk_size)` in
 `Blocks/block-collision.ts`; the server caches it per game state
-(`worldCollisionForGameState` in `GameState/ground-sampler.ts`), the client
-rebuilds it on terrain/block changes (`game/physics/PhysicsEngineProvider.tsx`).
+(`worldCollisionForGameState` in `GameState/ground-sampler.ts`) and keeps it
+up to date incrementally — chunks `TerrainMap` generated since the last read
+(`Terrain/terrain-generation-journal.ts`) have their pieces added to its
+`TerrainHeightIndex`, chunks whose blocks changed
+(`Blocks/block-chunk-revisions.ts`) are re-read into its
+`SolidBlockColumnIndex` — instead of rebuilding from the whole world (25-35
+ms per generated chunk in an explored world; see `server-performance`). The
+client rebuilds it on terrain/block changes (`game/physics/PhysicsEngineProvider.tsx`).
 Mobs, projectiles, dropped items and spawn heights still use the
 *heightfield view* of the same data (`createWorldCollisionHeightSampler` /
 `groundSamplerForGameState`: a column's ground is its highest solid top).

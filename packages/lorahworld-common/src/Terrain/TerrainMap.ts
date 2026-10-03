@@ -15,6 +15,7 @@ import { WorldId } from "@/WorldDefinition";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
 import { setWorldBlock, type IWorldBlockData } from "@/Blocks/WorldBlockData";
 import { countPerfEvent, measurePerfSpan } from "@/Perf";
+import { noteChunkTerrainGenerated } from "./terrain-generation-journal";
 
 type Terrain_UUID = string;
 
@@ -142,6 +143,7 @@ class TerrainMap {
         this.worldTerrain.chunks[chunk_id] = newTerrains.map(
           (terrain) => terrain.id,
         );
+        noteChunkTerrainGenerated(this.worldTerrain.terrains, chunk_id);
         const newBlocks = measurePerfSpan("terrain.generateBlocks", () =>
           this.generateChunkBlocks(chunkCoords),
         );

@@ -130,55 +130,49 @@ function spatialBucketKey(bucket_x: number, bucket_z: number): string {
 }
 
 /**
- * Builds a ground height sampler over a set of terrain definitions.
- *
- * Surfaces are indexed into a spatial hash with cells of `bucket_size` world
- * units (any positive size works; the chunk size is a natural choice). At a
- * sampled point covered by multiple surfaces (e.g. shared tile borders) the
- * highest surface wins; where no surface exists the sampler reports
- * DEFAULT_GROUND_HEIGHT.
+ * The walkable terrain surfaces bucketed into a spatial hash with cells of
+ * `bucket_size` world units (any positive size works; the chunk size is a
+ * natural choice), answering the ground height at a point: at a point
+ * covered by several surfaces (e.g. shared tile borders) the highest wins;
+ * where none exists, DEFAULT_GROUND_HEIGHT. Surfaces can be added one at a
+ * time, so a world's index grows with the chunks generated instead of being
+ * rebuilt from every surface.
  */
-export function createTerrainHeightSampler(
-  terrains: Iterable<TerrainDefinition>,
-  bucket_size: number,
-): TGroundHeightSampler {
-  if (
-    typeof bucket_size !== "number" ||
-    !Number.isFinite(bucket_size) ||
-    bucket_size <= 0
-  ) {
-    throw new TypeError("Expected 'bucket_size' to be a positive number!");
+export class TerrainHeightIndex {
+  private readonly buckets = new Map<string, SurfaceTerrainDefinition[]>();
+
+  public constructor(private readonly bucket_size: number) {
+    if (typeof bucket_size !== "number" || !Number.isFinite(bucket_size) || bucket_size <= 0) {
+      throw new TypeError("Expected 'bucket_size' to be a positive number!");
+    }
   }
 
-  const buckets = new Map<string, SurfaceTerrainDefinition[]>();
-  for (const terrain of terrains) {
+  /** Index a terrain piece (cliff faces are vertical; they never provide ground height). */
+  public add(terrain: TerrainDefinition): void {
     if (!isSurfaceTerrainDefinition(terrain)) {
-      continue; // cliff faces are vertical; they never provide ground height
+      return;
     }
+    const size: number = this.bucket_size;
     const [ox, , oz] = terrain.origin;
-    const min_bucket_x = Math.floor(ox / bucket_size);
-    const max_bucket_x = Math.floor((ox + terrain.width) / bucket_size);
-    const min_bucket_z = Math.floor(oz / bucket_size);
-    const max_bucket_z = Math.floor((oz + terrain.length) / bucket_size);
-    for (let bx = min_bucket_x; bx <= max_bucket_x; bx++) {
-      for (let bz = min_bucket_z; bz <= max_bucket_z; bz++) {
+    const max_bucket_x = Math.floor((ox + terrain.width) / size);
+    const max_bucket_z = Math.floor((oz + terrain.length) / size);
+    for (let bx = Math.floor(ox / size); bx <= max_bucket_x; bx++) {
+      for (let bz = Math.floor(oz / size); bz <= max_bucket_z; bz++) {
         const key = spatialBucketKey(bx, bz);
-        const bucket = buckets.get(key);
+        const bucket = this.buckets.get(key);
         if (bucket) {
           bucket.push(terrain);
         } else {
-          buckets.set(key, [terrain]);
+          this.buckets.set(key, [terrain]);
         }
       }
     }
   }
 
-  return function sampleGroundHeight(x: number, z: number): number {
-    const key = spatialBucketKey(
-      Math.floor(x / bucket_size),
-      Math.floor(z / bucket_size),
+  public readonly sample: TGroundHeightSampler = (x: number, z: number): number => {
+    const candidates = this.buckets.get(
+      spatialBucketKey(Math.floor(x / this.bucket_size), Math.floor(z / this.bucket_size)),
     );
-    const candidates = buckets.get(key);
     if (!candidates) {
       return DEFAULT_GROUND_HEIGHT;
     }
@@ -191,4 +185,16 @@ export function createTerrainHeightSampler(
     }
     return highest ?? DEFAULT_GROUND_HEIGHT;
   };
+}
+
+/** A ground height sampler over a fixed set of terrain definitions (see TerrainHeightIndex). */
+export function createTerrainHeightSampler(
+  terrains: Iterable<TerrainDefinition>,
+  bucket_size: number,
+): TGroundHeightSampler {
+  const index = new TerrainHeightIndex(bucket_size);
+  for (const terrain of terrains) {
+    index.add(terrain);
+  }
+  return index.sample;
 }

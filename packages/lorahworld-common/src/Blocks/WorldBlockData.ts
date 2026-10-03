@@ -19,6 +19,7 @@ import {
   type BlockCellPosition,
   type WorldBlockDefinition,
 } from "./Block";
+import { touchBlockChunk } from "./block-chunk-revisions";
 
 // Keys are canonical BlockCellKey / ChunkId strings, but typed as plain
 // strings so the zod-inferred game state record (whose keys are strings)
@@ -101,6 +102,7 @@ export function setWorldBlock(
     }
   }
   data.revision += 1;
+  touchBlockChunk(data, chunk_id);
 }
 
 /** Remove the block in a cell; returns the removed block, if there was one. */
@@ -128,6 +130,7 @@ export function removeWorldBlock(
     }
   }
   data.revision += 1;
+  touchBlockChunk(data, chunk_id);
   return removed;
 }
 

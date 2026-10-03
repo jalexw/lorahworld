@@ -8,7 +8,6 @@
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import {
   blockTypeLookupOf,
-  findBlocksNearCell,
   isWaterNearCell,
   sampleTerrainSurface,
   surfaceTerrainsNearColumn,
@@ -17,6 +16,7 @@ import {
 import type { IFarmGrowthSurroundings } from "@/Farming/farm-growth";
 import type { ITillingLookups } from "@/Farming/tilling";
 import { worldToBlockCellCoordinate } from "@/Blocks/Block";
+import { countBlocksNearCellCached } from "./nearby-block-counts";
 
 /** What the growth boosts of the world's growing blocks look at. */
 export function createFarmGrowthSurroundings(
@@ -25,8 +25,18 @@ export function createFarmGrowthSurroundings(
 ): IFarmGrowthSurroundings {
   const blockTypeAt: TBlockTypeLookup = blockTypeLookupOf(state.blocks.blocks);
   return {
+    // Cached per cell until a block near it changes (the flowers round a
+    // hive rarely do)
     countBlocksNear: (cell, block_types, radius, vertical_radius) =>
-      findBlocksNearCell(blockTypeAt, cell, block_types, radius, vertical_radius).length,
+      countBlocksNearCellCached(
+        state.blocks,
+        blockTypeAt,
+        chunk_size,
+        cell,
+        block_types,
+        radius,
+        vertical_radius,
+      ),
     isWaterNear: (cell, radius, max_depth) =>
       isWaterNearCell(state.terrain, chunk_size, cell, radius, max_depth),
     weather: state.weather,

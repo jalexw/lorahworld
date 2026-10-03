@@ -20,6 +20,7 @@ export type * from "./Block";
 
 export * from "./WorldBlockData";
 export type * from "./WorldBlockData";
+export * from "./block-chunk-revisions";
 
 export * from "./block-collision";
 export type * from "./block-collision";

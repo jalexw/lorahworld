@@ -14,7 +14,7 @@ import {
   dungeonWikiAnchorId,
   listDungeonMonsters,
 } from "./dungeon-wiki-stats";
-import { renderDungeonMapText } from "./dungeon-map-text";
+import { assignDungeonMonsterLetters, renderDungeonMapText } from "./dungeon-map-text";
 
 describe("dungeon wiki stats", () => {
   test("a hand-drawn dungeon counts its monsters exactly", () => {
@@ -56,5 +56,31 @@ describe("dungeon wiki stats", () => {
     expect(map.legend.map((entry) => entry.label).sort()).toEqual(
       ["Evil Wizard", "Goblin", "Imp", "Slime"],
     );
+  });
+
+  test("every kind of monster on a map gets a letter of its own, never a brazier's", () => {
+    const letters = assignDungeonMonsterLetters(["skeleton", "slime", "stone_golem", "cave_spider", "skeleton"]);
+    expect([...letters.entries()]).toEqual([
+      ["skeleton", "s"],
+      ["slime", "l"],
+      ["stone_golem", "g"],
+      ["cave_spider", "p"],
+    ]);
+    for (const definition of listDungeonTypeDefinitions()) {
+      const map = renderDungeonMapText(resolveDungeonLayout(definition.dungeon_type_id, 0));
+      const used = map.legend.map((entry) => entry.letter);
+      expect(new Set(used).size).toBe(used.length);
+      expect(used).not.toContain("c");
+    }
+  });
+
+  test("a dungeon names the block its walls are built of", () => {
+    const walls = (id: Parameters<typeof resolveDungeonLayout>[0]) =>
+      buildDungeonWikiStats(listDungeonTypeDefinitions().find((d) => d.dungeon_type_id === id)!).find(
+        (stat) => stat.label === "Walls",
+      )?.value;
+    expect(walls("old_crypt")).toBe("Dungeon Wall, 4 blocks high");
+    expect(walls("golem_forge")).toBe("Forge Basalt, 6 blocks high");
+    expect(walls("spider_warren")).toBe("Webbed Rock, 3 blocks high");
   });
 });

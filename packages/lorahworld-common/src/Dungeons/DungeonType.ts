@@ -12,11 +12,16 @@
 // the first time someone steps through.
 
 import type { MobTypeId } from "@/Combat/MobType";
+import type { DungeonWallBlockType } from "@/Blocks/dungeon-block-types";
+import type { TerrainType } from "@/Terrain";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 
 export const dungeonTypeIds = [
   "old_crypt",
   "catacombs",
+  "barrow",
+  "spider_warren",
+  "golem_forge",
 ] as const satisfies readonly string[];
 
 export type DungeonTypeId = (typeof dungeonTypeIds)[number];
@@ -92,6 +97,10 @@ export interface IDungeonTypeDefinition {
   readonly layout: TDungeonLayoutSpec;
   /** How many blocks tall the walls stand; the rock around is this high. */
   readonly wall_height: number;
+  /** The (unbreakable) block its walls are built of. */
+  readonly wall_block_type: DungeonWallBlockType;
+  /** The ground underfoot in its halls. */
+  readonly floor_terrain_type: TerrainType;
   /** How often a rift leads here, relative to the other dungeons. */
   readonly portal_weight: number;
 }

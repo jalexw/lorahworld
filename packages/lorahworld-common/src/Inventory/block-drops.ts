@@ -63,6 +63,9 @@ export const BLOCK_TYPES_DROPPING_NOTHING = [
   "TILLED_SOIL",
   // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
   "DUNGEON_WALL",
+  "BARROW_WALL",
+  "WEBBED_WALL",
+  "FORGE_WALL",
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
 ] as const satisfies readonly BlockType[];
@@ -137,6 +140,9 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   BEE_HIVE: [{ item_type_id: "bee_hive", chance: 1 }],
   TILLED_SOIL: [],
   DUNGEON_WALL: [],
+  BARROW_WALL: [],
+  WEBBED_WALL: [],
+  FORGE_WALL: [],
   DUNGEON_GATE: [],
   DUNGEON_PORTAL: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],

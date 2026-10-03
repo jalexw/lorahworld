@@ -1,17 +1,30 @@
 // dungeon-block-types.ts
 //
-// The dungeon blocks, grouped like the flowers: the brick the dungeon
-// worlds are walled with, the rune-cut stone a dungeon rift's arch is
-// built of, and the rift itself — a portal into a dungeon (and, once a
-// dungeon is cleared, back out of it). All three are `unbreakable`: a
-// dungeon's walls are what makes it a dungeon, and a rift is the world's
-// doing, not a player's (see `@/Dungeons`). None of them has an item:
-// nobody can mine one, so nobody can carry one away.
+// The dungeon blocks, grouped like the flowers: the walls the dungeon
+// worlds are built of (each dungeon names its own — the Old Crypt's and
+// the Catacombs' soot-black masonry, a barrow's mossy fieldstone, the
+// spider warrens' cobwebbed rock, the Golem Forge's glowing basalt), the
+// rune-cut stone a dungeon rift's arch is built of, and the rift itself —
+// a portal into a dungeon (and, once a dungeon is cleared, back out of
+// it). All of them are `unbreakable`: a dungeon's walls are what makes it
+// a dungeon, and a rift is the world's doing, not a player's (see
+// `@/Dungeons`). None of them has an item: nobody can mine one, so nobody
+// can carry one away.
 
 import type { IBlockTypeDefinition } from "./BlockType";
 
-export const DUNGEON_BLOCK_TYPES = [
+/** The blocks a dungeon's walls can be built of (`wall_block_type`). */
+export const DUNGEON_WALL_BLOCK_TYPES = [
   "DUNGEON_WALL",
+  "BARROW_WALL",
+  "WEBBED_WALL",
+  "FORGE_WALL",
+] as const satisfies readonly string[];
+
+export type DungeonWallBlockType = (typeof DUNGEON_WALL_BLOCK_TYPES)[number];
+
+export const DUNGEON_BLOCK_TYPES = [
+  ...DUNGEON_WALL_BLOCK_TYPES,
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
 ] as const satisfies readonly string[];
@@ -34,6 +47,39 @@ export const DUNGEON_BLOCK_TYPE_DEFINITIONS: Record<
     display_name: "Dungeon Wall",
     description:
       "Ancient, soot-black masonry walling the halls of a dungeon. No pick has ever chipped it — the only way through a dungeon is through its monsters.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
+    hardness: 3,
+    unbreakable: true,
+  },
+  BARROW_WALL: {
+    block_type: "BARROW_WALL",
+    display_name: "Barrow Stone",
+    description:
+      "Rough fieldstone piled up by hands long dead to wall a barrow's burial halls, furred with moss and threaded with roots. Old as it is, nothing breaks it.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
+    hardness: 3,
+    unbreakable: true,
+  },
+  WEBBED_WALL: {
+    block_type: "WEBBED_WALL",
+    display_name: "Webbed Rock",
+    description:
+      "Raw cave rock shrouded in years of cobweb, walling the tunnels of a spider warren. Under the silk it is as hard as any dungeon wall.",
+    shape: "cube",
+    solid: true,
+    material: "stone",
+    hardness: 3,
+    unbreakable: true,
+  },
+  FORGE_WALL: {
+    block_type: "FORGE_WALL",
+    display_name: "Forge Basalt",
+    description:
+      "Black basalt walling the halls of the Golem Forge, its seams still glowing with the heat of fires that went out an age ago. No pick has ever chipped it.",
     shape: "cube",
     solid: true,
     material: "stone",

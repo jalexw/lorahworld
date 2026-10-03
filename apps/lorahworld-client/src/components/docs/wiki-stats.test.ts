@@ -61,6 +61,7 @@ import {
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
   buildMobWikiStats,
+  listDungeonOnlyMobTypes,
   mobDamagePerSecond,
   mobSpawnShare,
   mobWikiAnchorId,
@@ -405,9 +406,11 @@ describe("mob wiki stats", () => {
         .map(mobSpawnShare);
       expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
     }
-    expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
-    expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
-    expect(mobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 14);
+    expect(mobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 21);
+    expect(mobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 21);
+    expect(mobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 21);
+    expect(mobSpawnShare(getMobTypeDefinition("skeleton"))).toBeCloseTo(4 / 21);
+    expect(mobSpawnShare(getMobTypeDefinition("cave_spider"))).toBeCloseTo(3 / 21);
     expect(mobSpawnShare(getMobTypeDefinition("deer"))).toBeCloseTo(2 / 6);
     expect(mobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 6);
     expect(mobSpawnShare(getMobTypeDefinition("bear"))).toBeCloseTo(1 / 6);
@@ -458,6 +461,32 @@ describe("mob wiki stats", () => {
     const goblin = buildMobWikiStats(getMobTypeDefinition("goblin"));
     expect(goblin.some((stat) => stat.label === "Spawn share")).toBeTrue();
     expect(goblin.some((stat) => stat.label === "Attack range")).toBeTrue();
+  });
+
+  test("dungeon-only mobs name the dungeons they lurk in instead of a share", () => {
+    expect(listDungeonOnlyMobTypes().map((mob) => mob.mob_type_id).sort()).toEqual([
+      "broodmother",
+      "stone_golem",
+      "wraith",
+    ]);
+    const golem = buildMobWikiStats(getMobTypeDefinition("stone_golem"));
+    expect(golem.some((stat) => stat.label === "Spawn share")).toBeFalse();
+    expect(statValue(golem, "Lurks in")).toBe("The Golem Forge");
+    expect(statValue(golem, "Wander speed")).toBeDefined();
+    const wraith = buildMobWikiStats(getMobTypeDefinition("wraith"));
+    expect(statValue(wraith, "Lurks in")).toBe("The Barrow");
+    expect(statValue(wraith, "Ranged attack")).toBe("Wind Gust projectile");
+    expect(statValue(buildMobWikiStats(getMobTypeDefinition("broodmother")), "Lurks in")).toBe(
+      "The Spider Warren",
+    );
+    // A mob that roams the night and fills dungeons says both
+    const skeleton = buildMobWikiStats(getMobTypeDefinition("skeleton"));
+    expect(skeleton.some((stat) => stat.label === "Spawn share")).toBeTrue();
+    expect(statValue(skeleton, "Dungeons")).toBe("The Barrow, The Spider Warren, The Golem Forge");
+    // The wizard guards its totems and the crypts alike
+    const wizard = buildMobWikiStats(getMobTypeDefinition("evil_wizard"));
+    expect(statValue(wizard, "Spawns at")).toBe("Wizard Totem");
+    expect(statValue(wizard, "Dungeons")).toBe("The Old Crypt, The Catacombs");
   });
 
   test("the bear fights like a monster but comes out by day, capped, in its coats", () => {

@@ -1,10 +1,10 @@
 // dungeon-terrain-generator.ts
 //
 // Builds a dungeon world from its layout. Every chunk the map touches is a
-// flat stone floor at DUNGEON_FLOOR_Y; on it, every wall tile — and every
-// cell of those chunks that lies off the map — is a column of unbreakable
-// DUNGEON_WALL blocks `wall_height` tall, and every brazier tile a
-// CAMPFIRE. Every chunk beyond is solid rock: a flat stone surface level
+// flat floor (of the dungeon's `floor_terrain_type`) at DUNGEON_FLOOR_Y;
+// on it, every wall tile — and every cell of those chunks that lies off
+// the map — is a column of the dungeon's unbreakable `wall_block_type`
+// `wall_height` tall, and every brazier tile a CAMPFIRE. Every chunk beyond is solid rock: a flat stone surface level
 // with the wall tops, its cliff faces sealing the border with the floor
 // (emitted by the higher, rock side, as every generator does). So the
 // dungeon is a fixed-size pit of halls carved out of endless rock, whatever
@@ -66,7 +66,7 @@ function describeChunkSurface(
     type: "terrain",
     id: BLANK_EXAMPLE_UUID,
     geometry_type: "flat",
-    terrain_type: "STONE",
+    terrain_type: inDungeon ? definition.floor_terrain_type : "STONE",
     width: chunk_size,
     length: chunk_size,
     origin: [
@@ -134,7 +134,9 @@ export function createDungeonTerrainGenerator(
             continue;
           }
           for (let up = 0; up < definition.wall_height; up++) {
-            blocks.push(createWorldBlock("DUNGEON_WALL", [x, DUNGEON_FLOOR_Y + up, z]));
+            blocks.push(
+              createWorldBlock(definition.wall_block_type, [x, DUNGEON_FLOOR_Y + up, z]),
+            );
           }
         }
       }

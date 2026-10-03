@@ -64,6 +64,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   TILLED_SOIL: "#624026",
   WHEAT: "#D6B648",
   DUNGEON_WALL: "#464248",
+  BARROW_WALL: "#5E5C4E",
+  WEBBED_WALL: "#5C524A",
+  FORGE_WALL: "#282426",
   DUNGEON_GATE: "#2C1E24",
   DUNGEON_PORTAL: "#B0202E",
 };
@@ -101,6 +104,12 @@ export const DUNGEON_PORTAL_EMISSIVE_INTENSITY = 0.85 as const satisfies number;
 
 /** How brightly a rift stone's carved runes glow (its texture is its emissive map). */
 export const DUNGEON_GATE_EMISSIVE_INTENSITY = 0.5 as const satisfies number;
+
+/**
+ * How brightly the Golem Forge's basalt walls glow along their seams (the
+ * texture is the emissive map, so the dark stone stays dark).
+ */
+export const FORGE_WALL_EMISSIVE_INTENSITY = 0.45 as const satisfies number;
 
 /**
  * The campfire's parts, baked into its vertex colours: the charred logs,

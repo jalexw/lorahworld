@@ -27,6 +27,7 @@ import {
   buildMobWikiStats,
   DocsArticleHeader,
   listGarrisonOnlyMobTypes,
+  listDungeonOnlyMobTypes,
   listMobPreviewVariantOptions,
   listStructuresGarrisonedBy,
   MobPreview,
@@ -90,6 +91,7 @@ function MobWikiEntry({
 export default function DocsMobsPage(): ReactElement {
   const mobs: readonly MobTypeDefinition[] = listMobTypeDefinitions();
   const garrisonOnly: readonly MobTypeDefinition[] = listGarrisonOnlyMobTypes();
+  const dungeonOnly: readonly MobTypeDefinition[] = listDungeonOnlyMobTypes();
   // The hostile creatures that come out by day (the bear), in words
   const dayHunters: string = listAmbientSpawnPool("daylight")
     .filter((mob) => mob.temperament === "hostile")
@@ -134,6 +136,15 @@ export default function DocsMobsPage(): ReactElement {
               never spawn at random at all, only as the garrison of a{" "}
               <Link href="/docs/structures" className="underline underline-offset-4">
                 structure
+              </Link>
+            </>
+          )}
+          {dungeonOnly.length > 0 && (
+            <>
+              ; {dungeonOnly.map((mob) => `${mob.display_name}s`).join(", ").replace(/, ([^,]*)$/, " and $1")}{" "}
+              are only ever met in{" "}
+              <Link href="/docs/dungeons" className="underline underline-offset-4">
+                dungeons
               </Link>
             </>
           )}

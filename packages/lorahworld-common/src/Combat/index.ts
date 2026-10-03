@@ -71,6 +71,28 @@ export {
 } from "./bear-mob-type";
 export type { BearVariantId } from "./bear-mob-type";
 export {
+  SKELETON_ARROW_DROP_CHANCE,
+  SKELETON_ARROW_DROP_RANGE,
+  SKELETON_HIT_RADIUS,
+  SKELETON_HITBOX_CENTER_HEIGHT,
+} from "./skeleton-mob-type";
+export {
+  CAVE_SPIDER_HIT_RADIUS,
+  CAVE_SPIDER_HITBOX_CENTER_HEIGHT,
+  BROODMOTHER_BODY_SCALE,
+} from "./spider-mob-types";
+export {
+  WRAITH_WIND_STAFF_DROP_CHANCE,
+  WRAITH_HIT_RADIUS,
+  WRAITH_HITBOX_CENTER_HEIGHT,
+  WRAITH_CAST_HEIGHT,
+} from "./wraith-mob-type";
+export {
+  STONE_GOLEM_STONE_DROP_RANGE,
+  STONE_GOLEM_HIT_RADIUS,
+  STONE_GOLEM_HITBOX_CENTER_HEIGHT,
+} from "./stone-golem-mob-type";
+export {
   MOB_VARIANT_ID_PATTERN,
   createMobVariantIdSchema,
   listMobVariants,

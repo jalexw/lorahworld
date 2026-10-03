@@ -30,8 +30,15 @@ describe("mob spawn pool", () => {
   test("the dark brings out the monsters, the daylight the animals — and the bear", () => {
     expect(getMobSpawnLight(true)).toBe("darkness");
     expect(getMobSpawnLight(false)).toBe("daylight");
-    // The evil wizard has no spawn weight: it only guards its totems
-    expect(ids(listAmbientSpawnPool("darkness"))).toEqual(["goblin", "imp", "slime"]);
+    // The evil wizard has no spawn weight: it only guards its totems — nor
+    // do the dungeon dwellers (wraith, stone golem, broodmother)
+    expect(ids(listAmbientSpawnPool("darkness"))).toEqual([
+      "cave_spider",
+      "goblin",
+      "imp",
+      "skeleton",
+      "slime",
+    ]);
     expect(ids(listAmbientSpawnPool("daylight"))).toEqual(["bear", "deer", "rabbit", "turkey"]);
     for (const definition of listAmbientSpawnPool("darkness")) {
       expect(definition.temperament).toBe("hostile");
@@ -79,13 +86,17 @@ describe("mob spawn pool", () => {
   });
 
   test("spawn shares split each light's pool by weight", () => {
-    expect(getMobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 14);
-    expect(getMobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 14);
-    expect(getMobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 14);
+    expect(getMobSpawnShare(getMobTypeDefinition("slime"))).toBeCloseTo(7 / 21);
+    expect(getMobSpawnShare(getMobTypeDefinition("imp"))).toBeCloseTo(3 / 21);
+    expect(getMobSpawnShare(getMobTypeDefinition("goblin"))).toBeCloseTo(4 / 21);
+    expect(getMobSpawnShare(getMobTypeDefinition("skeleton"))).toBeCloseTo(4 / 21);
+    expect(getMobSpawnShare(getMobTypeDefinition("cave_spider"))).toBeCloseTo(3 / 21);
     expect(getMobSpawnShare(getMobTypeDefinition("deer"))).toBeCloseTo(2 / 6);
     expect(getMobSpawnShare(getMobTypeDefinition("rabbit"))).toBeCloseTo(3 / 6);
     expect(getMobSpawnShare(getMobTypeDefinition("bear"))).toBeCloseTo(1 / 6);
-    expect(getMobSpawnShare(getMobTypeDefinition("evil_wizard"))).toBe(0);
+    for (const id of ["evil_wizard", "wraith", "stone_golem", "broodmother"] as const) {
+      expect(getMobSpawnShare(getMobTypeDefinition(id))).toBe(0);
+    }
     // The turkey is quoted on its own ground, against everything out by
     // day there too: deer (2), rabbits (3), the bear (1) and itself (4)
     expect(getMobSpawnShare(getMobTypeDefinition("turkey"))).toBeCloseTo(4 / 10);

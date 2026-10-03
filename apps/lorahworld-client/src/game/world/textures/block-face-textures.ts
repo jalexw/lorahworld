@@ -22,6 +22,7 @@ import {
 } from "./pixel-textures";
 import { LOG_FACE_TEXTURE_RECIPES } from "./log-face-textures";
 import { LEAF_FACE_TEXTURE_RECIPES } from "./leaf-face-textures";
+import { DUNGEON_FACE_TEXTURE_RECIPES } from "./dungeon-face-textures";
 
 /** The faces of a cube block that can carry their own texture. */
 export const BLOCK_FACES = ["side", "top", "bottom"] as const;
@@ -57,6 +58,8 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   // (leaf-face-textures.ts).
   ...LOG_FACE_TEXTURE_RECIPES,
   ...LEAF_FACE_TEXTURE_RECIPES,
+  // The dungeons' walls and the rift stone (dungeon-face-textures.ts).
+  ...DUNGEON_FACE_TEXTURE_RECIPES,
   // Mossy stone: the stone's grey, green moss speckled over it and
   // creeping along its seams.
   MOSSY_STONE: {
@@ -130,33 +133,6 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
         { chance: 0.04, color: [70, 44, 24] },
       ],
     },
-  },
-  // The dungeon walls: soot-black masonry — mortar courses every four
-  // pixels, joints every eight (bark and strata together lay the bricks),
-  // the odd pale chip and patch of grime.
-  DUNGEON_WALL: {
-    seed: 0xd0a1,
-    base: [74, 70, 76],
-    contrast: 0.14,
-    strata: { color: [38, 36, 42], period: 4 },
-    bark: { color: [44, 42, 48], period: 8 },
-    flecks: [
-      { chance: 0.04, color: [104, 100, 106] }, // chipped edges
-      { chance: 0.04, color: [52, 58, 46] }, // damp grime
-    ],
-  },
-  // Rift stone: near-black rock cut with runes that glow a sullen red
-  // (drawn as bright "cracks" where the noise seams run; the texture
-  // doubles as the emissive map, so only the runes shine).
-  DUNGEON_GATE: {
-    seed: 0xd0a7,
-    base: [44, 30, 36],
-    contrast: 0.16,
-    cracks: { color: [220, 56, 52], width: 0.04 },
-    flecks: [
-      { chance: 0.03, color: [150, 40, 40] },
-      { chance: 0.03, color: [24, 16, 20] },
-    ],
   },
   // Ribbed like bark, spined like nothing else: dark vertical grooves
   // between the ribs and pale spines flecked across the green on the

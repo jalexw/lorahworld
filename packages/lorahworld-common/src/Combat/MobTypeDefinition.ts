@@ -1,7 +1,7 @@
 // MobTypeDefinition.ts
 //
 // The shape of a mob type registry entry (`MobType.ts` holds the registry
-// itself, `animal-mob-types.ts` the animals): the mob type ids, the
+// itself, `animal-mob-types.ts` and its neighbours the animals): the mob type ids, the
 // temperaments and spawn lights, and every stat a mob type carries.
 
 import type { SpellId } from "./Spell";
@@ -28,6 +28,10 @@ export const mobTypeIds = [
   "hellhound",
   "dread_knight",
   "demon_king",
+  "sheep",
+  "mountain_goat",
+  "penguin",
+  "camel",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
@@ -144,8 +148,10 @@ export interface MobTypeDefinition {
   /**
    * The ground it spawns on: the ambient spawner only rolls it for a spot
    * whose surface is one of these terrain types (the wild turkey forages
-   * the autumn forests' fallen leaves), and there its weight competes with
-   * everything else of its light. Omitted, it spawns on any ground.
+   * the autumn forests' fallen leaves, the penguin the ice and snow), and
+   * there its weight competes with everything else of its light. The first
+   * is the ground the wiki quotes its spawn share on. Omitted, it spawns on
+   * any ground.
    */
   readonly spawn_terrain?: readonly TerrainType[];
   /**

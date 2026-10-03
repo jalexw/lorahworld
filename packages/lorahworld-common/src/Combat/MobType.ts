@@ -10,12 +10,14 @@
  * hellhounds and dread knights and the king himself) that come out in
  * the dark and hunt players, and
  * the passive animals (deer, rabbits, and the wild turkeys of the autumn
- * forests — `animal-mob-types.ts`) that graze by day and bolt from
- * whatever hurts them. The bear (`bear-mob-type.ts`) is
- * the exception: hostile, but out by day with the animals. A type may come
- * in cosmetic variants (a rabbit's or a bear's coat, a turkey's plumage —
- * see `mob-variants.ts`), and may only spawn on certain ground
- * (`spawn_terrain`).
+ * forests — `animal-mob-types.ts` — and the animals of their own biomes:
+ * the sheep of the grasslands, the mountain goats of the stone and snow,
+ * the penguins of the ice and the camels of the sand, a file each) that
+ * graze by day and bolt from whatever hurts them. The bear
+ * (`bear-mob-type.ts`) is the exception: hostile, but out by day with the
+ * animals. A type may come in cosmetic variants (a rabbit's or a bear's
+ * coat, a turkey's plumage, a sheep's fleece — see `mob-variants.ts`), and
+ * may only spawn on certain ground (`spawn_terrain`).
  */
 
 import {
@@ -29,6 +31,10 @@ import type { EquipmentLoadout } from "@/Equipment/EquipmentLoadout";
 import { createStarterLoadout } from "@/Equipment/starter-outfit";
 import { ANIMAL_MOB_TYPES } from "./animal-mob-types";
 import { BEAR_MOB_TYPES } from "./bear-mob-type";
+import { SHEEP_MOB_TYPES } from "./sheep-mob-type";
+import { MOUNTAIN_GOAT_MOB_TYPES } from "./mountain-goat-mob-type";
+import { PENGUIN_MOB_TYPES } from "./penguin-mob-type";
+import { CAMEL_MOB_TYPES } from "./camel-mob-type";
 import { SKELETON_MOB_TYPES } from "./skeleton-mob-type";
 import { SPIDER_MOB_TYPES } from "./spider-mob-types";
 import { WRAITH_MOB_TYPES } from "./wraith-mob-type";
@@ -187,6 +193,10 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     },
   },
   ...ANIMAL_MOB_TYPES,
+  ...SHEEP_MOB_TYPES,
+  ...MOUNTAIN_GOAT_MOB_TYPES,
+  ...PENGUIN_MOB_TYPES,
+  ...CAMEL_MOB_TYPES,
   ...BEAR_MOB_TYPES,
   ...SKELETON_MOB_TYPES,
   ...SPIDER_MOB_TYPES,

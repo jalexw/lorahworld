@@ -13,6 +13,10 @@ import DeerModel from "./DeerModel";
 import RabbitModel from "./RabbitModel";
 import BearModel, { BEAR_HEALTH_BAR_HEIGHT } from "./BearModel";
 import TurkeyModel from "./TurkeyModel";
+import SheepModel, { SHEEP_HEALTH_BAR_HEIGHT } from "./SheepModel";
+import MountainGoatModel, { MOUNTAIN_GOAT_HEALTH_BAR_HEIGHT } from "./MountainGoatModel";
+import PenguinModel, { PENGUIN_HEALTH_BAR_HEIGHT } from "./PenguinModel";
+import CamelModel, { CAMEL_HEALTH_BAR_HEIGHT } from "./CamelModel";
 import SkeletonModel, { SKELETON_HEALTH_BAR_HEIGHT } from "./SkeletonModel";
 import {
   BroodmotherModel,
@@ -52,6 +56,12 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
   rabbit: { Model: RabbitModel, health_bar_height: 0.85 },
   bear: { Model: BearModel, health_bar_height: BEAR_HEALTH_BAR_HEIGHT },
   turkey: { Model: TurkeyModel, health_bar_height: 1.1 },
+  // Each biome's own animal: clear of the sheep's fleece, the goat's
+  // horns, the penguin's head and the camel's head and hump
+  sheep: { Model: SheepModel, health_bar_height: SHEEP_HEALTH_BAR_HEIGHT },
+  mountain_goat: { Model: MountainGoatModel, health_bar_height: MOUNTAIN_GOAT_HEALTH_BAR_HEIGHT },
+  penguin: { Model: PenguinModel, health_bar_height: PENGUIN_HEALTH_BAR_HEIGHT },
+  camel: { Model: CamelModel, health_bar_height: CAMEL_HEALTH_BAR_HEIGHT },
   // The creatures of the dark and the dungeons: clear of the skull, the
   // spiders' backs (the broodmother at her size), the wraith's hood and
   // the golem's shoulders

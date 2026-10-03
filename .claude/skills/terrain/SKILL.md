@@ -77,6 +77,12 @@ along the border between the temperate lands and the cold ones and climb
 the hillsides of a mild region (the lapse rate) on the way up to its
 snow. Dry land there stays tundra, and the sea, shores and peaks keep
 their cold variants (a frozen sea can border an autumn forest).
+A biome's surface also decides which ground-bound animals graze it (each
+type's `spawn_terrain`, see `combat-and-mobs`): turkeys on `AUTUMN_GRASS`,
+sheep on `GRASS`, mountain goats on `STONE` and `SNOW`, penguins on `ICE`,
+`GRAVEL` and `SNOW`, camels on `SAND` and `DRY_GRASS` — so a new biome
+surface (or a changed one) changes its animals, and the wiki's "Spawns in"
+lists follow.
 
 `biomes/biome-registry.ts` is the registry: `BIOME_DEFINITIONS` gives each
 biome its `display_name`, `surface`, `topsoil`, `is_water` and its tree

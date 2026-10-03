@@ -7,11 +7,19 @@ import {
 } from "@lorahworld/common/Combat";
 import {
   BEAR_PALETTES,
+  CAMEL_PALETTES,
   getBearPalette,
+  getCamelPalette,
+  getMountainGoatPalette,
+  getPenguinPalette,
   getRabbitPalette,
+  getSheepPalette,
   getTurkeyPalette,
+  MOUNTAIN_GOAT_PALETTES,
+  PENGUIN_PALETTES,
   RABBIT_PALETTES,
   resolveMobPalette,
+  SHEEP_PALETTES,
   TURKEY_PALETTES,
 } from "./animal-palettes";
 
@@ -23,6 +31,10 @@ describe("animal palettes", () => {
       ["rabbit", RABBIT_PALETTES],
       ["bear", BEAR_PALETTES],
       ["turkey", TURKEY_PALETTES],
+      ["sheep", SHEEP_PALETTES],
+      ["mountain_goat", MOUNTAIN_GOAT_PALETTES],
+      ["penguin", PENGUIN_PALETTES],
+      ["camel", CAMEL_PALETTES],
     ];
     for (const [mob_type_id, byVariant] of palettes) {
       const variantIds = listMobVariants(getMobTypeDefinition(mob_type_id)).map(
@@ -44,6 +56,14 @@ describe("animal palettes", () => {
     expect(new Set(bearFurs).size).toBe(bearFurs.length);
     const plumages = Object.values(TURKEY_PALETTES).map((palette) => palette.body);
     expect(new Set(plumages).size).toBe(plumages.length);
+    for (const looks of [
+      Object.values(SHEEP_PALETTES).map((palette) => palette.wool),
+      Object.values(MOUNTAIN_GOAT_PALETTES).map((palette) => palette.coat),
+      Object.values(PENGUIN_PALETTES).map((palette) => palette.patch),
+      Object.values(CAMEL_PALETTES).map((palette) => palette.coat),
+    ]) {
+      expect(new Set(looks).size).toBe(looks.length);
+    }
   });
 
   test("a known variant draws its own palette; a missing or unknown one the default", () => {
@@ -69,5 +89,19 @@ describe("animal palettes", () => {
       TURKEY_PALETTES[getDefaultMobVariant(getMobTypeDefinition("turkey"))!.variant_id as "bronze"],
     );
     expect(getTurkeyPalette("slate")).toBe(TURKEY_PALETTES.slate);
+    const defaults: [MobTypeId, (variant_id: string | undefined) => object, Readonly<Record<string, object>>][] = [
+      ["sheep", getSheepPalette, SHEEP_PALETTES],
+      ["mountain_goat", getMountainGoatPalette, MOUNTAIN_GOAT_PALETTES],
+      ["penguin", getPenguinPalette, PENGUIN_PALETTES],
+      ["camel", getCamelPalette, CAMEL_PALETTES],
+    ];
+    for (const [mob_type_id, getPalette, byVariant] of defaults) {
+      const defaultId = getDefaultMobVariant(getMobTypeDefinition(mob_type_id))!.variant_id;
+      expect(getPalette(undefined)).toBe(byVariant[defaultId]!);
+      expect(getPalette("nonsense")).toBe(byVariant[defaultId]!);
+      for (const [variant_id, palette] of Object.entries(byVariant)) {
+        expect(getPalette(variant_id)).toBe(palette);
+      }
+    }
   });
 });

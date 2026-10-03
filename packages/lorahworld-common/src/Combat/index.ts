@@ -65,6 +65,30 @@ export {
 } from "./animal-mob-types";
 export type { RabbitVariantId, TurkeyVariantId } from "./animal-mob-types";
 export {
+  SHEEP_MEAT_DROP_RANGE,
+  SHEEP_SPAWN_TERRAIN,
+  SHEEP_VARIANTS,
+} from "./sheep-mob-type";
+export type { SheepVariantId } from "./sheep-mob-type";
+export {
+  MOUNTAIN_GOAT_MEAT_DROP_RANGE,
+  MOUNTAIN_GOAT_SPAWN_TERRAIN,
+  MOUNTAIN_GOAT_VARIANTS,
+} from "./mountain-goat-mob-type";
+export type { MountainGoatVariantId } from "./mountain-goat-mob-type";
+export {
+  PENGUIN_MEAT_DROP_CHANCE,
+  PENGUIN_SPAWN_TERRAIN,
+  PENGUIN_VARIANTS,
+} from "./penguin-mob-type";
+export type { PenguinVariantId } from "./penguin-mob-type";
+export {
+  CAMEL_MEAT_DROP_RANGE,
+  CAMEL_SPAWN_TERRAIN,
+  CAMEL_VARIANTS,
+} from "./camel-mob-type";
+export type { CamelVariantId } from "./camel-mob-type";
+export {
   BEAR_MAX_PER_WORLD,
   BEAR_MEAT_DROP_RANGE,
   BEAR_VARIANTS,

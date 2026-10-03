@@ -6,10 +6,14 @@
 // chase — or a job for a bow. Slain, they are the world's source of meat.
 // Deer and rabbits roam anywhere; wild turkeys only forage the autumn
 // forests (`spawn_terrain`). Spread into the `MOB_TYPES` registry by
-// `MobType.ts`. (The bear is an
-// animal too, but no prey: it has its own file, `bear-mob-type.ts`.)
+// `MobType.ts`. The animals of other biomes have a file each — sheep
+// (`sheep-mob-type.ts`), mountain goats (`mountain-goat-mob-type.ts`),
+// penguins (`penguin-mob-type.ts`) and camels (`camel-mob-type.ts`) — and
+// share `ANIMAL_BASE` with these. (The bear is an animal too, but no prey:
+// it has its own file, `bear-mob-type.ts`.)
 
 import type { TerrainType } from "@/Terrain";
+import { ANIMAL_BASE } from "./animal-base";
 import type {
   IMobVariantDefinition,
   MobTypeDefinition,
@@ -61,18 +65,6 @@ export const TURKEY_VARIANTS = [
   { variant_id: "white", display_name: "White", spawn_weight: 1 },
 ] as const satisfies readonly IMobVariantDefinition[];
 export type TurkeyVariantId = (typeof TURKEY_VARIANTS)[number]["variant_id"];
-
-/** The fields every animal shares: no attack, no aggression, daylight spawns. */
-const ANIMAL_BASE = {
-  temperament: "passive",
-  attack_damage: 0,
-  attack_range: 0,
-  // Never used — a passive mob never attacks — but kept positive so
-  // anything dividing by it stays finite
-  attack_cooldown_seconds: 1,
-  aggro_radius: 0,
-  spawns_in: "daylight",
-} as const satisfies Partial<MobTypeDefinition>;
 
 export const ANIMAL_MOB_TYPES = {
   deer: {

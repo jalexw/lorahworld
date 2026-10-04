@@ -81,7 +81,14 @@ export default function ChestDialog(): ReactElement {
 
   return (
     <Dialog open={open && contents !== null} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        // Focus nothing on open: a focused slot would take (or store) its
+        // stack on a stray Enter or Space
+        onOpenAutoFocus={(event): void => {
+          event.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">{title}</DialogTitle>
           <DialogDescription>

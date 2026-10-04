@@ -50,6 +50,12 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   Record<BlockType, BlockFaceTextureRecipe>
 > = {
   DIRT: TERRAIN_TEXTURE_RECIPES.DIRT,
+  // A sod of turf: the meadow's grass on top, earth below and round the sides
+  GRASS_BLOCK: {
+    side: TERRAIN_TEXTURE_RECIPES.DIRT,
+    top: TERRAIN_TEXTURE_RECIPES.GRASS,
+    bottom: TERRAIN_TEXTURE_RECIPES.DIRT,
+  },
   SAND: TERRAIN_TEXTURE_RECIPES.SAND,
   STONE: TERRAIN_TEXTURE_RECIPES.STONE,
   SNOW: TERRAIN_TEXTURE_RECIPES.SNOW,

@@ -21,9 +21,14 @@ import {
 } from "./castle-geometry";
 import { CASTLE_GATE_WIDTH, CASTLE_WALL_THICKNESS, type ICastlePlan } from "./castle-plan";
 
-/** A corner tower's footprint, and a flank tower's (wall included, jutting into the courtyard). */
+/**
+ * A corner tower's footprint, and a flank tower's (wall included, jutting
+ * into the courtyard), unless the spec sizes them.
+ */
 const CORNER_TOWER_SIZE = 4 as const satisfies number;
 const FLANK_TOWER_SIZE = 3 as const satisfies number;
+
+type TTowerSpec = Pick<ICastleShapeSpec, "corner_tower_size" | "flank_tower_size">;
 /** Rows between the towers along the flanks (inclusive range). */
 const FLANK_TOWER_SPACING = [7, 10] as const satisfies readonly [number, number];
 
@@ -40,6 +45,12 @@ function gateThrough(col: number, row: number, depth: number): ITileRect {
   };
 }
 
+/** The castle's gate: through the middle of the curtain wall's south side, the wall's thickness deep. */
+export function castleGateRect(plan: ICastlePlan): ITileRect {
+  const T: number = plan.curtain_thickness;
+  return gateThrough(plan.gate_col, plan.castle.row + plan.castle.depth - T, T);
+}
+
 function buildRim(grid: ICastleGrid, rim: IDungeonWallColumn): void {
   for (let col = 0; col < grid.width; col++) {
     setCastleWall(grid, col, 0, rim);
@@ -52,7 +63,7 @@ function buildRim(grid: ICastleGrid, rim: IDungeonWallColumn): void {
 }
 
 function buildCurtainWall(grid: ICastleGrid, plan: ICastlePlan, wall: IDungeonWallColumn): void {
-  const T: number = CASTLE_WALL_THICKNESS;
+  const T: number = plan.curtain_thickness;
   const { castle } = plan;
   const strips: ITileRect[] = [
     { col: castle.col, row: castle.row, width: castle.width, depth: T },
@@ -69,12 +80,13 @@ function buildTowers(
   grid: ICastleGrid,
   plan: ICastlePlan,
   tower: IDungeonWallColumn,
+  sizes: TTowerSpec,
   random: TSeededRandom,
 ): void {
   const { castle } = plan;
   const right: number = castle.col + castle.width;
   const bottom: number = castle.row + castle.depth;
-  const C: number = CORNER_TOWER_SIZE;
+  const C: number = sizes.corner_tower_size ?? CORNER_TOWER_SIZE;
   for (const [col, row] of [
     [castle.col, castle.row],
     [right - C, castle.row],
@@ -84,7 +96,7 @@ function buildTowers(
     buildCastleWall(grid, { col, row, width: C, depth: C }, tower);
   }
   // Along both flanks, between the corner towers, jutting a tile inward
-  const F: number = FLANK_TOWER_SIZE;
+  const F: number = sizes.flank_tower_size ?? FLANK_TOWER_SIZE;
   let row: number = castle.row + C + integerInRange(FLANK_TOWER_SPACING, random());
   while (row + F <= bottom - C - 2) {
     buildCastleWall(grid, { col: castle.col, row, width: F, depth: F }, tower);
@@ -96,10 +108,7 @@ function buildTowers(
   for (const col of [plan.gate_col - half - F, plan.gate_col + half + 1]) {
     buildCastleWall(grid, { col, row: bottom - F, width: F, depth: F }, tower);
   }
-  carveCastleFloor(
-    grid,
-    gateThrough(plan.gate_col, bottom - CASTLE_WALL_THICKNESS, CASTLE_WALL_THICKNESS),
-  );
+  carveCastleFloor(grid, castleGateRect(plan));
 }
 
 function buildCrossWalls(grid: ICastleGrid, plan: ICastlePlan, wall: IDungeonWallColumn): void {
@@ -148,7 +157,10 @@ export function throneRoomPillars(plan: Pick<ICastlePlan, "throne_room" | "gate_
 export function buildCastleWalls(
   grid: ICastleGrid,
   plan: ICastlePlan,
-  spec: Pick<ICastleShapeSpec, "tower_height" | "keep_height" | "rim_wall">,
+  spec: Pick<
+    ICastleShapeSpec,
+    "tower_height" | "keep_height" | "rim_wall" | "corner_tower_size" | "flank_tower_size"
+  >,
   wall: IDungeonWallColumn,
   random: TSeededRandom,
 ): void {
@@ -158,7 +170,7 @@ export function buildCastleWalls(
     buildRim(grid, spec.rim_wall);
   }
   buildCurtainWall(grid, plan, wall);
-  buildTowers(grid, plan, tower, random);
+  buildTowers(grid, plan, tower, spec, random);
   buildCrossWalls(grid, plan, wall);
   buildKeep(grid, plan, keep);
   for (const [col, row] of throneRoomPillars(plan)) {

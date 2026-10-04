@@ -88,10 +88,13 @@ export const BERRY_BUSH_BERRY_DROP_RANGE = [1, 4] as const satisfies readonly [
  */
 export const BLOCK_DROP_REPLACEMENTS: Partial<Record<BlockType, BlockType>> = {
   BERRY_BUSH: "BUSH",
+  GRASS_BLOCK: "DIRT",
 };
 
 export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = {
   DIRT: [{ item_type_id: "dirt_block", chance: 1 }],
+  // The grass comes away: a sod of turf digs up as dirt
+  GRASS_BLOCK: [{ item_type_id: "dirt_block", chance: 1 }],
   SAND: [{ item_type_id: "sand_block", chance: 1 }],
   STONE: [{ item_type_id: "stone_block", chance: 1 }],
   WOOD_LOG: [{ item_type_id: "wood_block", chance: 1 }],

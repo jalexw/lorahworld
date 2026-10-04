@@ -230,7 +230,8 @@ describe("buildItemWikiStats", () => {
     );
     const dirt = buildItemWikiStats(getItemTypeDefinition("dirt_block"));
     expect(statValue(dirt, "Stack size")).toBe("64");
-    expect(statValue(dirt, "Dropped by")).toBe("Dirt Block");
+    // A sod of turf digs up as dirt too
+    expect(statValue(dirt, "Dropped by")).toBe("Dirt Block, Grass Block");
     const staff = buildItemWikiStats(getItemTypeDefinition("fire_staff"));
     expect(staff.some((stat) => stat.label === "Dropped by")).toBe(false);
   });

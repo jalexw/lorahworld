@@ -40,6 +40,15 @@ export interface ICastleShapeSpec {
   readonly keep_height: number;
   /** The rock round the map's rim (a cavern's), or null for none (open ground). */
   readonly rim_wall: IDungeonWallColumn | null;
+  /**
+   * How thick the curtain wall is (default `CASTLE_WALL_THICKNESS`, 2: a
+   * merlon row and a one-tile walk); a thicker wall carries a wider walk.
+   * The cross walls and the keep keep the default.
+   */
+  readonly curtain_wall_thickness?: number;
+  /** The corner towers' footprint (default 4) and the flank and gatehouse towers' (default 3). */
+  readonly corner_tower_size?: number;
+  readonly flank_tower_size?: number;
 }
 
 export interface ICastleDungeonLayoutSpec extends ICastleShapeSpec {

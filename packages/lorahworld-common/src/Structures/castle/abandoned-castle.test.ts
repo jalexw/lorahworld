@@ -11,6 +11,7 @@ import { blockFacingStep } from "@/Blocks/block-facing";
 import { getItemMaxStackSize } from "@/Inventory/inventory-slots";
 import {
   ABANDONED_CASTLE,
+  abandonedCastleBlocks,
   castleSiteGroundCellY,
   isCellInCastleSite,
   planCastleSite,
@@ -21,8 +22,11 @@ import {
   type TCastleSiteGround,
 } from "../index";
 import { castleTileToCell } from "./castle-transform";
+import { castleZoneAt, isCastleWallWalkTile } from "./castle-zones";
+import { rectTiles } from "@/Dungeons/castle/castle-geometry";
 
 const CHUNK_SIZE = 10;
+const OPAQUE = new Set<string>(["STONE_BRICKS", "COBBLESTONE", "MOSSY_STONE", "GRASS_BLOCK", "GRAVEL"]);
 const blockSchema = createWorldBlockDefinitionSchema(z);
 
 /** Ground stepping down a level every other chunk eastward, within the plinth's reach. */
@@ -100,16 +104,58 @@ describe("abandoned castle blocks", () => {
     }
   });
 
-  test("every solid block stands on something solid or on the ground", () => {
+  test("nothing floats: every block stands on the ground or something solid, but a lintel or a roof spanning a gap", () => {
     for (const plan of PLANS) {
-      const blocks = structureBlocks(plan);
+      // Every block it is made of, the hidden ones included
+      const blocks = abandonedCastleBlocks(ABANDONED_CASTLE, plan, { keep_hidden: true });
       const cells = blockMap(blocks);
       const site = plan.site!;
+      const solidAt = (x: number, y: number, z: number): boolean => {
+        const block = cells.get(blockCellKey(x, y, z));
+        return block !== undefined && getBlockTypeDefinition(block.block_type).solid;
+      };
       for (const block of blocks) {
         const [x, y, z] = block.position;
-        const below = cells.get(blockCellKey(x, y - 1, z));
-        const on_ground: boolean = y === castleSiteGroundCellY(site, x, z);
-        expect(on_ground || (below !== undefined && getBlockTypeDefinition(below.block_type).solid)).toBeTrue();
+        const supported: boolean = y === castleSiteGroundCellY(site, x, z) || solidAt(x, y - 1, z);
+        if (OPAQUE.has(block.block_type)) {
+          // The gate's lintel and a tower's roof over the wall walk's passage
+          const braced: boolean = [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ].some(([dx, dz]) => solidAt(x + dx!, y, z + dz!));
+          expect(supported || braced).toBeTrue();
+        } else {
+          expect(supported).toBeTrue();
+        }
+      }
+    }
+  });
+
+  test("leave out exactly the masonry hidden inside the walls and the plinth", () => {
+    for (const plan of PLANS.slice(0, 4)) {
+      const site = plan.site!;
+      const all = blockMap(abandonedCastleBlocks(ABANDONED_CASTLE, plan, { keep_hidden: true }));
+      const shown = blockMap(structureBlocks(plan));
+      expect(shown.size).toBeLessThan(all.size * 0.85);
+      const opaqueAt = (x: number, y: number, z: number): boolean => {
+        const block = all.get(blockCellKey(x, y, z));
+        return block ? OPAQUE.has(block.block_type) : y < castleSiteGroundCellY(site, x, z);
+      };
+      for (const [key, block] of all) {
+        const [x, y, z] = block.position;
+        const hidden: boolean =
+          OPAQUE.has(block.block_type) &&
+          [
+            [1, 0, 0],
+            [-1, 0, 0],
+            [0, 1, 0],
+            [0, -1, 0],
+            [0, 0, 1],
+            [0, 0, -1],
+          ].every(([dx, dy, dz]) => opaqueAt(x + dx!, y + dy!, z + dz!));
+        expect(shown.has(key)).toBe(!hidden);
       }
     }
   });
@@ -162,21 +208,112 @@ describe("abandoned castle blocks", () => {
   });
 });
 
+/** The layout tiles of a plan's castle, turned to world cells, with the zone helpers. */
+function layoutOf(plan: IStructurePlan) {
+  const site = plan.site!;
+  const { plan: layout } = rollAbandonedCastleLayout(ABANDONED_CASTLE.castle, site.seed);
+  const toCell = (col: number, row: number) => castleTileToCell(site, layout.width, layout.depth, col, row);
+  return { site, layout, toCell };
+}
+
 describe("the wall walk", () => {
-  test("a flight of stairs climbs the inside of the curtain wall to its walk", () => {
-    let flights = 0;
+  const W: number = ABANDONED_CASTLE.castle.wall_height;
+
+  test("runs all the way round on top of the curtain wall — through the towers and over the gate — with headroom everywhere", () => {
     for (const plan of PLANS) {
-      const site = plan.site!;
-      const stairs = structureBlocks(plan).filter(
-        (block) => block.block_type === "STONE_STAIRS" && block.position[1] > site.floor_y,
+      const { site, layout, toCell } = layoutOf(plan);
+      const cells = blockMap(structureBlocks(plan));
+      const walk = rectTiles(layout.castle).filter(([col, row]) =>
+        isCastleWallWalkTile(layout, col, row),
       );
-      if (stairs.length === 0) continue;
-      flights++;
-      const heights = stairs.map((stair) => stair.position[1] - site.floor_y).sort((a, b) => a - b);
-      expect(heights).toEqual(
-        Array.from({ length: ABANDONED_CASTLE.castle.wall_height }, (_, step) => step + 1),
-      );
+      expect(walk.length).toBeGreaterThan(100);
+      const walkable = new Set<string>();
+      for (const [col, row] of walk) {
+        const [x, z] = toCell(col, row);
+        const floor = cells.get(blockCellKey(x, site.floor_y + W, z));
+        expect(floor && getBlockTypeDefinition(floor.block_type).solid).toBeTrue();
+        for (let up = 1; up <= ABANDONED_CASTLE.castle.wall_walk_headroom; up++) {
+          expect(cells.has(blockCellKey(x, site.floor_y + W + up, z))).toBeFalse();
+        }
+        walkable.add(`${col},${row}`);
+      }
+      // One ring: every walk tile reached from any other
+      const [first] = walk;
+      const seen = new Set<string>([`${first![0]},${first![1]}`]);
+      const queue: [number, number][] = [[first![0], first![1]]];
+      while (queue.length > 0) {
+        const [col, row] = queue.pop()!;
+        for (const [dc, dr] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          const key = `${col + dc},${row + dr}`;
+          if (walkable.has(key) && !seen.has(key)) {
+            seen.add(key);
+            queue.push([col + dc, row + dr]);
+          }
+        }
+      }
+      expect(seen.size).toBe(walkable.size);
     }
-    expect(flights).toBeGreaterThan(PLANS.length / 2);
+  });
+
+  test("two flights of stairs climb the inside of the curtain wall, the top step coming out on the walk", () => {
+    for (const plan of PLANS) {
+      const { site, layout, toCell } = layoutOf(plan);
+      const cells = blockMap(structureBlocks(plan));
+      const tops = structureBlocks(plan).filter(
+        (block) => block.block_type === "STONE_STAIRS" && block.position[1] === site.floor_y + W,
+      );
+      expect(tops).toHaveLength(2);
+      for (const stair of structureBlocks(plan).filter(
+        (block) => block.block_type === "STONE_STAIRS" && block.position[1] > site.floor_y,
+      )) {
+        expect(stair.position[1] - site.floor_y).toBeLessThanOrEqual(W);
+      }
+      const walkCells = new Set(
+        rectTiles(layout.castle)
+          .filter(([col, row]) => isCastleWallWalkTile(layout, col, row))
+          .map(([col, row]) => toCell(col, row).join(",")),
+      );
+      for (const top of tops) {
+        const [x, , z] = top.position;
+        const beside = [
+          [x + 1, z],
+          [x - 1, z],
+          [x, z + 1],
+          [x, z - 1],
+        ].some(([nx, nz]) => walkCells.has(`${nx},${nz}`));
+        expect(beside).toBeTrue();
+        expect(cells.has(blockCellKey(x, top.position[1] + 1, z))).toBeFalse();
+      }
+    }
+  });
+});
+
+describe("the courtyard", () => {
+  test("is grass but for a cobbled path from the gate to the keep's door", () => {
+    for (const plan of PLANS) {
+      const { site, layout, toCell } = layoutOf(plan);
+      const cells = blockMap(structureBlocks(plan));
+      let grass = 0;
+      let floor = 0;
+      for (const [col, row] of rectTiles(layout.castle)) {
+        if (castleZoneAt(layout, col, row) !== "courtyard") continue;
+        const [x, z] = toCell(col, row);
+        const block = cells.get(blockCellKey(x, site.floor_y, z));
+        if (!block || block.block_type === "STONE_BRICKS" || block.block_type === "MOSSY_STONE") continue; // a tower's jut
+        floor++;
+        if (block.block_type === "GRASS_BLOCK") grass++;
+      }
+      expect(grass / floor).toBeGreaterThan(0.8);
+      // The path: from inside the gate up to the keep's door, along the gate's column
+      for (let row = layout.keep.row + layout.keep.depth; row < layout.interior.row + layout.interior.depth; row++) {
+        const [x, z] = toCell(layout.gate_col, row);
+        expect(["COBBLESTONE", "GRAVEL"]).toContain(cells.get(blockCellKey(x, site.floor_y, z))?.block_type as string);
+      }
+    }
   });
 });

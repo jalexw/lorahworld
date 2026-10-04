@@ -146,7 +146,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs, cacti, the wizard totem, sandstone and tilled soil different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti, the wizard totem, sandstone, tilled soil and turf different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -162,14 +162,20 @@ describe("block textures", () => {
       "MAPLE_LOG",
       "ASPEN_LOG",
       "TILLED_SOIL",
+      "GRASS_BLOCK",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");
       if (!image) continue;
       const top = renderBlockFaceTexture(block_type, "top")!;
       const bottom = renderBlockFaceTexture(block_type, "bottom")!;
-      // A missing bottom recipe reuses the top: the cut ends of a log match
-      expect(bottom.data).toEqual(top.data);
+      if (block_type === "GRASS_BLOCK") {
+        // Turf is earth underneath, like its sides
+        expect(bottom.data).toEqual(image.data);
+      } else {
+        // A missing bottom recipe reuses the top: the cut ends of a log match
+        expect(bottom.data).toEqual(top.data);
+      }
       if (hasPerFaceTextures(block_type)) {
         expect(top.data).not.toEqual(image.data);
       } else {

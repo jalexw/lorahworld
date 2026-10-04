@@ -123,6 +123,8 @@ export const BLOCK_TYPES = [
   "STONE_BATTLEMENT",
   // ...and the chest that holds items (see chest-block-types.ts).
   "CHEST",
+  // Turf: earth with grass growing on top — an abandoned castle's courtyard.
+  "GRASS_BLOCK",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -334,6 +336,16 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     block_type: "DIRT",
     display_name: "Dirt Block",
     description: "A humble clod of earth. The bedrock of every great castle.",
+    shape: "cube",
+    solid: true,
+    material: "earth",
+    hardness: 0.75,
+  },
+  GRASS_BLOCK: {
+    block_type: "GRASS_BLOCK",
+    display_name: "Grass Block",
+    description:
+      "A sod of earth with grass growing on top, like the meadows themselves — what an abandoned castle's courtyard has grown over with. Dig it up and the grass comes away, leaving dirt.",
     shape: "cube",
     solid: true,
     material: "earth",

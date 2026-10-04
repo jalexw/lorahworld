@@ -18,8 +18,9 @@ const PAVING_SALT = 0x9a7e_d1ce as const satisfies number;
 export const CASTLE_RUIN_PATCH_TILES = 4 as const satisfies number;
 /** The most courses a wall has lost off its top. */
 export const CASTLE_RUIN_MAX_DECAY = 3 as const satisfies number;
-/** How often a paving stone is missing from a courtyard. */
-export const CASTLE_PAVING_GAP_CHANCE = 0.07 as const satisfies number;
+/** How often a tuft of tall grass, and a flower, grows in the courtyard. */
+export const CASTLE_COURTYARD_GRASS_CHANCE = 0.12 as const satisfies number;
+export const CASTLE_COURTYARD_FLOWER_CHANCE = 0.03 as const satisfies number;
 
 /**
  * The block a course of wall is built of: `course` counts up from the
@@ -42,7 +43,7 @@ export function castleRuinDecay(seed: number, col: number, row: number): number 
   return Math.max(0, Math.min(CASTLE_RUIN_MAX_DECAY, Math.floor((wear - 0.5) * 9)));
 }
 
-/** A roll in [0, 1) for a tile's paving (whether it has lifted, what grows there). */
+/** A roll in [0, 1) for a tile's floor (what it is paved with, what grows there). */
 export function castlePavingRoll(seed: number, col: number, row: number, salt: number = 0): number {
   return hashLatticePoint((seed + PAVING_SALT + salt) >>> 0, col, row);
 }

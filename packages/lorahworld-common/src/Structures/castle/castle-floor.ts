@@ -1,17 +1,30 @@
 // castle-floor.ts
 //
-// An abandoned castle's plinth and paving: under the whole walled area the
+// An abandoned castle's plinth and floor: under the whole walled area the
 // ground is made up with cobblestone to one level (the highest ground the
-// site found), and paved over — cobbles in the courtyards, dressed stone in
-// the keep — with a stone here and there lifted out of it, and grass
-// pushing up where the paving lies straight on the earth. Before the gate a
-// flight of stone stairs runs down to the ground.
+// site found). The courtyard on top of it has grassed over — tall grass and
+// the odd flower growing wild — but for a cobbled path from the gate to the
+// keep's door; the gate passage is cobbled and the keep paved in dressed
+// stone. Before the gate a flight of stone stairs runs down to the ground.
 
-import type { ITileRect } from "@/Dungeons/castle/castle-geometry";
-import { isInRect, rectTiles } from "@/Dungeons/castle/castle-geometry";
+import type { BlockType } from "@/Blocks/BlockType";
+import { rectTiles } from "@/Dungeons/castle/castle-geometry";
 import { CASTLE_GATE_WIDTH } from "@/Dungeons/castle/castle-plan";
-import { CASTLE_PAVING_GAP_CHANCE, castlePavingRoll } from "./castle-masonry";
+import {
+  CASTLE_COURTYARD_FLOWER_CHANCE,
+  CASTLE_COURTYARD_GRASS_CHANCE,
+  castlePavingRoll,
+} from "./castle-masonry";
+import { castleZoneAt } from "./castle-zones";
 import { tileKey, type ICastleBuild } from "./CastleBuild";
+
+/** The wildflowers of a castle courtyard, one picked per flowering tile. */
+const COURTYARD_FLOWERS = [
+  "FLOWER",
+  "DAISY",
+  "DANDELION",
+  "POPPY",
+] as const satisfies readonly BlockType[];
 
 /** Cobblestone from the ground up to (not including) `top`. */
 function foundation(build: ICastleBuild, col: number, row: number, top: number): void {
@@ -20,29 +33,54 @@ function foundation(build: ICastleBuild, col: number, row: number, top: number):
   }
 }
 
-/** The plinth under the walled area, and its paving. */
+/** Whether a courtyard tile is on the path from the gate to the keep's door. */
+function isOnPath(build: ICastleBuild, col: number, row: number): boolean {
+  const { plan } = build.layout;
+  const half: number = Math.floor(CASTLE_GATE_WIDTH / 2);
+  return Math.abs(col - plan.gate_col) <= half && row >= plan.keep.row + plan.keep.depth;
+}
+
+/** A courtyard tile: the path's cobbles and gravel, or grass and what grows on it. */
+function courtyardTile(build: ICastleBuild, col: number, row: number): void {
+  const { floor_y, seed } = build.site;
+  if (isOnPath(build, col, row)) {
+    const gravel: boolean = castlePavingRoll(seed, col, row, 3) < 0.18;
+    build.emit({ col, row, y: floor_y, block_type: gravel ? "GRAVEL" : "COBBLESTONE" });
+    return;
+  }
+  build.emit({ col, row, y: floor_y, block_type: "GRASS_BLOCK" });
+  if (build.taken.has(tileKey(col, row))) {
+    return;
+  }
+  const roll: number = castlePavingRoll(seed, col, row);
+  if (roll < CASTLE_COURTYARD_GRASS_CHANCE) {
+    build.emit({ col, row, y: floor_y + 1, block_type: "TALL_GRASS" });
+  } else if (roll < CASTLE_COURTYARD_GRASS_CHANCE + CASTLE_COURTYARD_FLOWER_CHANCE) {
+    const pick: number = castlePavingRoll(seed, col, row, 4);
+    const flower = COURTYARD_FLOWERS[Math.floor(pick * COURTYARD_FLOWERS.length)]!;
+    build.emit({ col, row, y: floor_y + 1, block_type: flower });
+  }
+}
+
+/** The plinth under the walled area, and its floor. */
 export function buildCastleFloor(build: ICastleBuild): void {
   const { plan } = build.layout;
-  const { floor_y, seed } = build.site;
-  const keep: ITileRect = plan.keep;
+  const { floor_y } = build.site;
   for (const [col, row] of rectTiles(plan.castle)) {
     foundation(build, col, row, floor_y);
     if (build.isWall(col, row)) {
       continue; // the wall's own plinth course is the wall builder's
     }
-    const lifted: boolean =
-      !build.taken.has(tileKey(col, row)) &&
-      castlePavingRoll(seed, col, row) < CASTLE_PAVING_GAP_CHANCE;
-    if (!lifted) {
-      build.emit({
-        col,
-        row,
-        y: floor_y,
-        block_type: isInRect(keep, col, row) ? "STONE_BRICKS" : "COBBLESTONE",
-      });
-    } else if (build.groundY(col, row) === floor_y && castlePavingRoll(seed, col, row, 1) < 0.6) {
-      // Earth showing through the gap: a tuft of grass has found it
-      build.emit({ col, row, y: floor_y, block_type: "TALL_GRASS" });
+    switch (castleZoneAt(plan, col, row)) {
+      case "keep":
+        build.emit({ col, row, y: floor_y, block_type: "STONE_BRICKS" });
+        break;
+      case "curtain":
+        // The gate passage through the curtain wall
+        build.emit({ col, row, y: floor_y, block_type: "COBBLESTONE" });
+        break;
+      default:
+        courtyardTile(build, col, row);
     }
   }
 }

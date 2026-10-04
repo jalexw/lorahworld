@@ -43,9 +43,11 @@ Tests: `Structures/structures.test.ts` (fixed layouts inside their clearing,
 garrisons name real mobs, triggers inside the streamed chunks),
 `Structures/castle/abandoned-castle.test.ts` (sites refuse rough or
 unbuildable ground; blocks deterministic, schema-valid, inside the
-footprint, never buried, every one supported; the treasure chest at the
-head of the hall and the storeroom chests, full; the gate stairs down to
-the ground; the wall-walk flight), `biomes/castles.test.ts` (castles in
+footprint, never buried, nothing floating; exactly the hidden masonry left
+out; the treasure chest at the head of the hall and the storeroom chests,
+full; the gate stairs down to the ground; the wall walk one ring with
+headroom all round, through the towers and over the gate; both flights
+coming out on it; the courtyard grass with its path to the keep), `biomes/castles.test.ts` (castles in
 the real generator: kept from spawn, on land, plinth within its reach, no
 footprint overlapping another structure, every covered chunk laying
 exactly its share and nothing else growing inside),
@@ -61,43 +63,66 @@ the client's `structure wiki stats` in `wiki-stats.test.ts`.
 ## Abandoned castles (`Structures/castle/`)
 
 The Demon King's castle plan (`@/Dungeons/castle`: `planCastle` and
-`buildCastleWalls`, from the shared `ICastleShapeSpec` — no moat, no rim)
-rolled smaller and built in quarriable stone on open ground. Small pure
-modules:
+`buildCastleWalls`, from the shared `ICastleShapeSpec` — no moat, no rim,
+and its own `curtain_wall_thickness` (4), `corner_tower_size` and
+`flank_tower_size` (5)) built in quarriable stone on open ground: a thick
+curtain wall whose walk runs all the way round, enclosing one grassy
+courtyard (`wards: [1, 1]`) and the keep. Small pure modules:
 
-- `AbandonedCastleSpec.ts` — the shape, `wall_height` (4), how many levels
-  of ground the plinth makes up (`max_foundation_levels`, 2), the treasure
-  and storeroom loot tables and how many storeroom chests (2-3).
+- `AbandonedCastleSpec.ts` — the shape, `wall_height` (5: the walk's
+  height), `gate_height` (4: the gate's opening, the walk crossing over
+  it), `wall_walk_headroom` (4: the walk's passage through each tower —
+  towers stand at least a course above it), how many levels of ground the
+  plinth makes up (`max_foundation_levels`, 2), the treasure and storeroom
+  loot tables and how many storeroom chests (2-3).
 - `castle-layout.ts` — `rollAbandonedCastleLayout(spec, seed)` (cached): the
   plan and the wall grid; the grid lends the builder each wall tile's
   height and its `parapet` / `merlon` flags (`buildCastleWall` marks them),
   never its block. `abandonedCastleMaxExtent` / `FootprintRange`.
+- `castle-zones.ts` — which part a layout tile is in: the curtain band
+  (`castleEdgeDistance` under the wall's thickness — its outer row the
+  battlements, the rest the walk, `isCastleWallWalkTile`), the keep or the
+  courtyard.
 - `castle-site.ts` — `planCastleSite(definition, world_seed, cx, cy,
   chunk_size, ground)`: the site's seed (`castleSiteSeed`), rotation (0-3
   quarter turns), footprint starting anywhere in the chunk; null unless
   every chunk it covers is buildable and the ground falls at most
   `max_foundation_levels` below its highest point, where the floor
-  (`floor_y`, the paving's cell) is laid. `castleSiteSpanChunks` (≤ 5 at
+  (`floor_y`, the paving's cell) is laid. `castleSiteSpanChunks` (≤ 6 at
   chunk size 10 — under the structure spacing, so footprints never meet),
   `castleSiteGroundCellY`, `isCellInCastleSite`, `sampleCastleSite` (on
   level ground, for the wiki).
 - `castle-transform.ts` — layout tile → world cell, and facings, turned with
   the site.
 - `castle-masonry.ts` — mostly `STONE_BRICKS`, patched with `COBBLESTONE`
-  and the lower courses `MOSSY_STONE`; `castleRuinDecay` (0-3 courses lost,
-  in patches of value noise) and the paving rolls.
-- `castle-furniture.ts` (first, so the paving under it is whole) — the
+  and the lower courses `MOSSY_STONE`; `castleRuinDecay` (0-3 courses, in
+  patches of value noise) and the floor rolls.
+- `castle-furniture.ts` (first, so the floor under it is whole) — the
   treasure `CHEST` where the Demon King's throne stands, storeroom chests in
-  the hall's and courtyards' corners facing in, and a flight of
-  `STONE_STAIRS` up the inner face of the curtain wall to its walk (the
-  first courtyard with room). `castle-floor.ts` — the cobblestone plinth
-  from the ground up under the walled area, paving (cobbles, stone bricks
-  in the keep) with stones lifted out and grass in the gaps on bare earth,
-  and the stairs down from the gate to the ground. `castle-walls.ts` —
-  every wall tile to its height less its decay, a `STONE_BATTLEMENT` on
-  each intact parapet tile, `STONES` rubble below badly crumbled walls.
-- `castle-blocks.ts` — assembles them in layout space, turns them onto the
-  site, caches the built castle grouped per chunk and hands out copies.
+  the hall's and the courtyard's corners (stepping inward past a tower's
+  jut) facing in, and a flight of `STONE_STAIRS` up each side of the
+  curtain wall's inner face, the top step coming out on the walk.
+  `castle-floor.ts` — the cobblestone plinth from the ground up under the
+  walled area; the courtyard turfed with `GRASS_BLOCK` (tall grass and
+  wildflowers on some), a cobbled (and gravelled) path from the gate to the
+  keep's door, the gate passage cobbled and the keep paved in stone bricks;
+  the stairs down from the gate to the ground. `castle-walls.ts` — the
+  curtain wall whole (no courses lost, so the walk is unbroken) with its
+  battlements gapped in stretches; towers tunnelled where the walk runs
+  through them and crumbling only above the passage's roof; the keep and
+  its pillars crumbling 0-3 courses with `STONES` rubble below; a lintel
+  over the gate carrying the walk across.
+- `castle-blocks.ts` — assembles them in layout space (integer cell keys),
+  leaves out every opaque cube hidden on all six sides by others or the
+  ground (the cores of the thick walls and towers, the plinth under the
+  floor — about half the blocks; `keep_hidden` builds the whole for tests),
+  turns the rest onto the site, caches the built castle grouped per chunk
+  and hands out copies. A castle costs ~6-16 ms to build, once per world
+  process.
+
+Mobs see the world as a heightfield, so the lintel over the gate reads to
+them as wall: monsters outside cannot follow a player in through the gate
+(nothing guards a castle, so nothing needs to).
 
 A castle spans several chunks and the world may already have generated
 some of them, so a castle added to (or moved in) an existing world can

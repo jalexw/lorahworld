@@ -8,6 +8,7 @@
 import type { BlockType } from "@/Blocks/BlockType";
 import type { BlockFacing } from "@/Blocks/block-facing";
 import type { IInventoryItem } from "@/Inventory/IInventoryItem";
+import type { IDungeonWallColumn } from "@/Dungeons/dungeon-layout-features";
 import type { IStructureSite } from "../StructureType";
 import type { IAbandonedCastleSpec } from "./AbandonedCastleSpec";
 import type { IAbandonedCastleLayout } from "./castle-layout";
@@ -30,6 +31,8 @@ export interface ICastleBuild {
   groundY(col: number, row: number): number;
   /** Whether a layout tile is a wall. */
   isWall(col: number, row: number): boolean;
+  /** How a wall tile is built (its height, parapet and merlon), or undefined for a floor tile. */
+  wallColumnAt(col: number, row: number): IDungeonWallColumn | undefined;
   /** Collect a block (a later one in the same cell replaces it). */
   emit(block: ICastleTileBlock): void;
   /** The block emitted in a cell so far, if any. */
@@ -39,3 +42,8 @@ export interface ICastleBuild {
 }
 
 export const tileKey = (col: number, row: number): string => `${col},${row}`;
+
+/** The courses a wall tile stands above the floor, its merlon not counted. */
+export function wallCourses(column: IDungeonWallColumn): number {
+  return column.merlon ? column.height - 1 : column.height;
+}

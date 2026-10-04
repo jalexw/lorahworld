@@ -10,6 +10,7 @@ import type { BlockType } from "@lorahworld/common/Blocks";
  */
 export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   DIRT: "#7A5230",
+  GRASS_BLOCK: "#3AA02A",
   SAND: "#E8D8A0",
   STONE: "#8A8580",
   WOOD_LOG: "#6E4A24",

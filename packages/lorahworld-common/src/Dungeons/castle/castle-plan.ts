@@ -40,6 +40,8 @@ export interface ICastlePlan {
   readonly width: number;
   readonly depth: number;
   readonly moat_width: number;
+  /** How thick the curtain wall is (the spec's, or `CASTLE_WALL_THICKNESS`). */
+  readonly curtain_thickness: number;
   /** The curtain wall's footprint, and the courtyards inside it. */
   readonly castle: ITileRect;
   readonly interior: ITileRect;
@@ -92,6 +94,7 @@ function rollInnerGate(interior: ITileRect, previous: number, roll: number): num
 
 export function planCastle(spec: ICastleShapeSpec, random: TSeededRandom): ICastlePlan {
   const T: number = CASTLE_WALL_THICKNESS;
+  const curtain: number = spec.curtain_wall_thickness ?? CASTLE_WALL_THICKNESS;
   const castle_width: number = oddInRange(spec.castle_width, random());
   const castle_depth: number = integerInRange(spec.castle_depth, random());
   const moat_width: number = integerInRange(spec.moat_width, random());
@@ -104,7 +107,7 @@ export function planCastle(spec: ICastleShapeSpec, random: TSeededRandom): ICast
     width: castle_width,
     depth: castle_depth,
   };
-  const interior: ITileRect = insetRect(castle, T);
+  const interior: ITileRect = insetRect(castle, curtain);
   const gate_col: number = castle.col + Math.floor(castle_width / 2);
 
   // The keep, centred on the gate's column against the north wall, with
@@ -163,6 +166,7 @@ export function planCastle(spec: ICastleShapeSpec, random: TSeededRandom): ICast
     width,
     depth,
     moat_width,
+    curtain_thickness: curtain,
     castle,
     interior,
     moat: {

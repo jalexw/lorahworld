@@ -143,15 +143,19 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
     // other's leaves so no trunk is left with a gap in it.
     const tree_blocks = new Map<BlockCellKey, WorldBlockDefinition>();
     const planted_trees: ITreePlan[] = [];
+    // A castle keeps its whole footprint clear, canopies hanging in from
+    // outside included
+    const castles: IStructurePlan[] = structures.filter((plan) => plan.site !== undefined);
     for (const plan of planChunkTrees(seed, chunkCoords.x, chunkCoords.y, chunk_size)) {
       const tree = treeBlocks(plan);
       if (
         tree.some(
           ({ position: [x, y, z] }) =>
-            y === plan.base_y && isCellInAnyStructureClearing(structures, x, z),
+            (y === plan.base_y && isCellInAnyStructureClearing(structures, x, z)) ||
+            isCellInAnyStructureClearing(castles, x, z),
         )
       ) {
-        continue; // rooted (a trunk, a stem or a root) in a structure's clearing
+        continue; // rooted (a trunk, a stem or a root) in a structure's clearing, or reaching into a castle
       }
       planted_trees.push(plan);
       for (const block of tree) {

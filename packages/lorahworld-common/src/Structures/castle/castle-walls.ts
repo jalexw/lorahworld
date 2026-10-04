@@ -5,9 +5,11 @@
 // curtain wall stands whole, so its walk runs all the way round: where a
 // tower stands across it the walk tunnels through (`wall_walk_headroom`
 // courses high, the tower standing on over it), and over the gate a lintel
-// carries it across. The years show elsewhere: the battlements gapped in
-// stretches, the towers' tops broken (never down into a passage's roof),
-// the keep crumbling, and some of its fallen stone in the hall below.
+// carries it across. Along its outer edge runs an unbroken parapet two
+// blocks high — a course of masonry crowned with battlements — that nobody
+// can jump over or slip through. The years show elsewhere: the towers'
+// tops broken (never down into a passage's roof) and their battlements
+// gapped, the keep crumbling, and some of its fallen stone in the hall.
 
 import type { IDungeonWallColumn } from "@/Dungeons/dungeon-layout-features";
 import { rectTiles } from "@/Dungeons/castle/castle-geometry";
@@ -50,9 +52,16 @@ function decayOf(build: ICastleBuild, kind: TWallKind, col: number, row: number)
   }
 }
 
-/** Whether a battlement on the tile has fallen (the gaps run in stretches). */
-function battlementFallen(build: ICastleBuild, col: number, row: number): boolean {
-  return castleRuinDecay(build.site.seed, col, row) > 0;
+/**
+ * The wall walk's parapet on a tile of the curtain wall's outer edge: a
+ * course of masonry over the walk, crowned with a battlement — two blocks,
+ * too high to jump.
+ */
+function buildParapet(build: ICastleBuild, col: number, row: number): void {
+  const { floor_y, seed } = build.site;
+  const course: number = build.spec.wall_height + 1;
+  build.emit({ col, row, y: floor_y + course, block_type: castleMasonryAt(seed, col, row, course) });
+  build.emit({ col, row, y: floor_y + course + 1, block_type: "STONE_BATTLEMENT" });
 }
 
 /** A floor tile beside a wall tile, for its rubble. */
@@ -107,9 +116,9 @@ function buildWallTiles(build: ICastleBuild): void {
         build.emit({ col, row, y: floor_y + course, block_type: castleMasonryAt(seed, col, row, course) });
       }
     }
-    const crowned: boolean =
-      column.parapet === true && (kind === "curtain" ? !battlementFallen(build, col, row) : decay === 0);
-    if (crowned) {
+    if (kind === "curtain" && castleEdgeDistance(plan, col, row) === 0) {
+      buildParapet(build, col, row);
+    } else if (column.parapet === true && decay === 0) {
       build.emit({ col, row, y: floor_y + courses + 1, block_type: "STONE_BATTLEMENT" });
     }
     if (kind === "keep" && decay >= 2) {
@@ -120,7 +129,7 @@ function buildWallTiles(build: ICastleBuild): void {
 
 /**
  * The lintel over the gate: from the top of the opening up to the walk, so
- * the walk crosses the gate, with the battlements along its outer edge.
+ * the walk crosses the gate, with the parapet along its outer edge.
  */
 function buildGateLintel(build: ICastleBuild): void {
   const { plan } = build.layout;
@@ -130,8 +139,8 @@ function buildGateLintel(build: ICastleBuild): void {
     for (let course = gate_height + 1; course <= wall_height; course++) {
       build.emit({ col, row, y: floor_y + course, block_type: castleMasonryAt(seed, col, row, course) });
     }
-    if (castleEdgeDistance(plan, col, row) === 0 && !battlementFallen(build, col, row)) {
-      build.emit({ col, row, y: floor_y + wall_height + 1, block_type: "STONE_BATTLEMENT" });
+    if (castleEdgeDistance(plan, col, row) === 0) {
+      buildParapet(build, col, row);
     }
   }
 }

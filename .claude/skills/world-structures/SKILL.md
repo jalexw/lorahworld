@@ -101,15 +101,21 @@ courtyard (`wards: [1, 1]`) and the keep. Small pure modules:
   treasure `CHEST` where the Demon King's throne stands, storeroom chests in
   the hall's and the courtyard's corners (stepping inward past a tower's
   jut) facing in, and a flight of `STONE_STAIRS` up each side of the
-  curtain wall's inner face, the top step coming out on the walk.
+  curtain wall's inner face, the top step coming out on the walk (with two
+  open tiles before its foot, and never a one-tile pocket at either end:
+  the player body snags in a pocket one tile wide when pressing diagonally
+  into it).
   `castle-floor.ts` — the cobblestone plinth from the ground up under the
   walled area; the courtyard turfed with `GRASS_BLOCK` (tall grass and
   wildflowers on some), a cobbled (and gravelled) path from the gate to the
   keep's door, the gate passage cobbled and the keep paved in stone bricks;
   the stairs down from the gate to the ground. `castle-walls.ts` — the
-  curtain wall whole (no courses lost, so the walk is unbroken) with its
-  battlements gapped in stretches; towers tunnelled where the walk runs
-  through them and crumbling only above the passage's roof; the keep and
+  curtain wall whole (no courses lost, so the walk is unbroken) with an
+  unbroken parapet along its outer edge — a course of masonry crowned with
+  battlements, two blocks over the walk, so nobody jumps or slips off the
+  outside (the inner edge is open to the courtyard); towers tunnelled where
+  the walk runs through them, crumbling only above the passage's roof and
+  their battlements gapped; the keep and
   its pillars crumbling 0-3 courses with `STONES` rubble below; a lintel
   over the gate carrying the walk across.
 - `castle-blocks.ts` — assembles them in layout space (integer cell keys),

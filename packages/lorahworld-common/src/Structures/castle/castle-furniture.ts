@@ -87,8 +87,9 @@ function placeChests(build: ICastleBuild, random: TSeededRandom): void {
  * Where a flight of `flight` stairs fits along one inner face of the
  * curtain wall in a courtyard: its foot's row (the southernmost step), or
  * null. Every step needs a floor tile against a plain stretch of the
- * curtain wall (not a tower: the top step comes out on the walk), and the
- * tile south of the foot stays clear to walk up to it.
+ * curtain wall (not a tower: the top step comes out on the walk), the two
+ * tiles south of the foot stay clear to walk up to it, and the flight never
+ * leaves a pocket one tile deep at either end to snag on.
  */
 function findFlight(
   build: ICastleBuild,
@@ -103,9 +104,16 @@ function findFlight(
   };
   const free = (row: number): boolean =>
     !build.isWall(col, row) && against_curtain(row) && !build.taken.has(tileKey(col, row));
-  for (let foot = ward.row + ward.depth - 2; foot - flight + 1 >= ward.row; foot--) {
+  const open = (row: number): boolean => !build.isWall(col, row) && !build.taken.has(tileKey(col, row));
+  for (let foot = ward.row + ward.depth - 3; foot - flight + 1 >= ward.row; foot--) {
     const rows: number[] = Array.from({ length: flight }, (_, step) => foot - step);
-    if (rows.every(free) && !build.isWall(col, foot + 1) && !build.taken.has(tileKey(col, foot + 1))) {
+    const top: number = foot - flight + 1;
+    // Room to walk up to the foot (two tiles: a one-tile pocket against a
+    // wall snags anyone pressing into it), and no one-tile pocket past the
+    // top step either — the flight runs right up to a wall or leaves room
+    const approach: boolean = open(foot + 1) && open(foot + 2);
+    const beyond: boolean = !open(top - 1) || open(top - 2);
+    if (rows.every(free) && approach && beyond) {
       return foot;
     }
   }
@@ -123,8 +131,10 @@ function layFlight(build: ICastleBuild, col: number, foot: number, flight: numbe
     }
     build.emit({ col, row, y: top, block_type: "STONE_STAIRS", facing: "south" });
   }
-  // Keep the foot of the flight clear to walk up to
-  build.taken.add(tileKey(col, foot + 1));
+  // Keep the way up to the foot, and past the top, clear of chests
+  for (const row of [foot + 1, foot + 2, foot - flight]) {
+    build.taken.add(tileKey(col, row));
+  }
 }
 
 /**

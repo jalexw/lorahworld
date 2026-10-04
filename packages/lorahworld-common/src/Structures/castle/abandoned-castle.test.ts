@@ -22,7 +22,7 @@ import {
   type TCastleSiteGround,
 } from "../index";
 import { castleTileToCell } from "./castle-transform";
-import { castleZoneAt, isCastleWallWalkTile } from "./castle-zones";
+import { castleEdgeDistance, castleZoneAt, isCastleWallWalkTile } from "./castle-zones";
 import { rectTiles } from "@/Dungeons/castle/castle-geometry";
 
 const CHUNK_SIZE = 10;
@@ -260,6 +260,22 @@ describe("the wall walk", () => {
     }
   });
 
+  test("is walled on its outer edge by a parapet too high to jump, unbroken all the way round", () => {
+    for (const plan of PLANS) {
+      const { site, layout, toCell } = layoutOf(plan);
+      const all = blockMap(abandonedCastleBlocks(ABANDONED_CASTLE, plan, { keep_hidden: true }));
+      for (const [col, row] of rectTiles(layout.castle)) {
+        if (castleEdgeDistance(layout, col, row) !== 0) continue;
+        const [x, z] = toCell(col, row);
+        // Solid from the walk's level two blocks up (a tower stands taller still)
+        for (const up of [1, 2]) {
+          const block = all.get(blockCellKey(x, site.floor_y + W + up, z));
+          expect(block && getBlockTypeDefinition(block.block_type).solid).toBeTrue();
+        }
+      }
+    }
+  });
+
   test("two flights of stairs climb the inside of the curtain wall, the top step coming out on the walk", () => {
     for (const plan of PLANS) {
       const { site, layout, toCell } = layoutOf(plan);
@@ -278,6 +294,29 @@ describe("the wall walk", () => {
           .filter(([col, row]) => isCastleWallWalkTile(layout, col, row))
           .map(([col, row]) => toCell(col, row).join(",")),
       );
+      // No pocket a single tile deep at either end of a flight to snag on
+      const solidAt = (x: number, y: number, z: number): boolean => {
+        const block = cells.get(blockCellKey(x, y, z));
+        return block !== undefined && getBlockTypeDefinition(block.block_type).solid;
+      };
+      for (const stair of structureBlocks(plan).filter(
+        (block) => block.block_type === "STONE_STAIRS" && block.position[1] === site.floor_y + 1,
+      )) {
+        const [x, y, z] = stair.position;
+        const [dx, dz] = blockFacingStep(stair.facing!);
+        // Two tiles of open courtyard before the foot
+        expect(solidAt(x + dx, y, z + dz)).toBeFalse();
+        expect(solidAt(x + 2 * dx, y, z + 2 * dz)).toBeFalse();
+      }
+      for (const top of tops) {
+        const [x, y, z] = top.position;
+        const [dx, dz] = blockFacingStep(top.facing!);
+        // Past the top step: a wall right there, or at least two open tiles
+        const next = solidAt(x - dx, site.floor_y + 1, z - dz);
+        const after = solidAt(x - 2 * dx, site.floor_y + 1, z - 2 * dz);
+        expect(next || !after).toBeTrue();
+        expect(y).toBe(site.floor_y + W);
+      }
       for (const top of tops) {
         const [x, , z] = top.position;
         const beside = [

@@ -123,11 +123,18 @@ export {
   buildStructureWikiStats,
   countStructureBlocks,
   describeStructureBiomes,
+  describeStructureFootprint,
   describeStructureGarrison,
   listGarrisonOnlyMobTypes,
   listStructuresGarrisonedBy,
   structureWikiAnchorId,
 } from "./structure-wiki-stats";
+export {
+  describeCastleLootChests,
+  listCastleLootTables,
+  listLootWikiEntries,
+  type ILootWikiEntry,
+} from "./loot-wiki-stats";
 export {
   buildDungeonWikiStats,
   describeDungeonMonster,

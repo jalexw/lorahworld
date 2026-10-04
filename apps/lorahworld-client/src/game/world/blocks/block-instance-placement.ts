@@ -22,17 +22,28 @@
 // farming shapes (tilled soil, crops) lie square in their cell, unrotated and
 // unscaled, so a field's furrows line up, and a hive turns its entrance to
 // one of the four sides.
+//
+// The solid shapes that are not cubes — stairs, battlements, chests — stand
+// on the cell floor square in their cell, unscaled. An orientable block (a
+// stair, a chest) is turned about the cell's vertical axis by its facing
+// (`blockFacingYaw`): its shape is authored with its front to the south
+// (+z), so a chest facing east has its latch on the +x side.
 
 import {
   BLOCK_TYPES,
+  DEFAULT_BLOCK_FACING,
   blockCellCenter,
   blockCellMinCorner,
+  blockFacingYaw,
   getBlockDisplayScale,
   getBlockGrowthStageCount,
   getBlockTypeDefinition,
   isFlowerBlockType,
+  isOrientableBlockType,
+  isSolidBlockShape,
   isUndergrowthBlockType,
   type BlockCellPosition,
+  type BlockFacing,
   type BlockShape,
   type BlockType,
 } from "@lorahworld/common/Blocks";
@@ -98,22 +109,44 @@ function growthStageVariant(block_type: BlockType, growth_stage: number | undefi
   return Math.max(0, Math.min(stages - 1, growth_stage ?? 0));
 }
 
+/**
+ * The yaw an orientable block type is turned by for its facing (south when
+ * none is given), or null for a type that looks the same from every side.
+ */
+export function orientableBlockYaw(block_type: BlockType, facing?: BlockFacing): number | null {
+  if (!isOrientableBlockType(block_type)) {
+    return null;
+  }
+  return blockFacingYaw(facing ?? DEFAULT_BLOCK_FACING);
+}
+
 export function computeBlockInstancePlacement(
   block_type: BlockType,
   cell: BlockCellPosition,
   growth_stage?: number,
+  facing?: BlockFacing,
 ): IBlockInstancePlacement {
   const shape: BlockShape = getBlockTypeDefinition(block_type).shape;
   const display_scale: number = getBlockDisplayScale(block_type);
   const grows: boolean = getBlockGrowthStageCount(block_type) !== null;
+  const facing_yaw: number | null = orientableBlockYaw(block_type, facing);
   const [x, y, z] = cell;
   if (shape === "cube") {
     return {
       position: [blockCellCenter(x), blockCellCenter(y), blockCellCenter(z)],
       // A growing cube (the hive) faces one of the four sides, by cell
-      yaw: grows ? Math.floor(cellHash(cell, 3) * 4) * (Math.PI / 2) : 0,
+      yaw: facing_yaw ?? (grows ? Math.floor(cellHash(cell, 3) * 4) * (Math.PI / 2) : 0),
       scale: display_scale,
       variant: grows ? growthStageVariant(block_type, growth_stage) : 0,
+    };
+  }
+  if (isSolidBlockShape(shape)) {
+    // Stairs, battlements, chests: square on the cell floor, turned by facing
+    return {
+      position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
+      yaw: facing_yaw ?? 0,
+      scale: display_scale,
+      variant: 0,
     };
   }
   if (isSouthFacingShape(shape)) {

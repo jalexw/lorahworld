@@ -78,7 +78,9 @@ import {
   listGarrisonOnlyMobTypes,
   listStructuresGarrisonedBy,
   structureWikiAnchorId,
+  describeStructureFootprint,
 } from "./structure-wiki-stats";
+import { describeCastleLootChests, listLootWikiEntries } from "./loot-wiki-stats";
 import {
   getStructureDefinition,
   listStructureDefinitions,
@@ -687,16 +689,16 @@ describe("buildAtmosphereWikiStats", () => {
 });
 
 describe("structure wiki stats", () => {
-  test("every structure documents its garrison, trigger radius, blocks and biomes", () => {
+  test("every structure documents its garrison (or loot), footprint, blocks and biomes", () => {
     for (const definition of listStructureDefinitions()) {
       const stats = buildStructureWikiStats(definition);
       const labels = stats.map((stat) => stat.label);
+      const guarded: boolean = definition.garrison.length > 0;
       expect(labels).toEqual([
         "Garrison",
-        "Trigger radius",
-        "Respawn time",
+        ...(guarded ? ["Trigger radius", "Respawn time"] : ["Loot chests"]),
         "Footprint",
-        "Built from",
+        guarded ? "Built from" : "Built from (a typical one)",
         "Found in",
         "Kept apart by",
         "Kept from spawn by",
@@ -712,7 +714,11 @@ describe("structure wiki stats", () => {
         `structure-${definition.structure_id}`,
       );
       const counted = countStructureBlocks(definition).reduce((sum, b) => sum + b.count, 0);
-      expect(counted).toBe(definition.blocks.length);
+      if (definition.layout === "fixed") {
+        expect(counted).toBe(definition.blocks.length);
+      } else {
+        expect(counted).toBeGreaterThan(1000);
+      }
     }
   });
 
@@ -725,6 +731,23 @@ describe("structure wiki stats", () => {
       "WOOD_LOG",
     );
     expect(describeStructureBiomes("goblin_camp")).toContain("Plains (2.5% of chunks)");
+  });
+
+  test("an abandoned castle documents its loot and its rolled footprint", () => {
+    const castle = getStructureDefinition("abandoned_castle");
+    if (castle.layout !== "castle") throw new Error("expected a castle");
+    expect(describeStructureGarrison(castle)).toBe("None — abandoned");
+    expect(describeCastleLootChests(castle)).toBe(
+      "1 Castle Treasure Chest, 2–3 Castle Storeroom Chests",
+    );
+    expect(describeStructureFootprint(castle)).toMatch(/^\d+–\d+ × \d+–\d+ cells$/);
+    const blocks = countStructureBlocks(castle).map((entry) => entry.block_type);
+    for (const type of ["STONE_BRICKS", "COBBLESTONE", "STONE_STAIRS", "STONE_BATTLEMENT", "CHEST"]) {
+      expect(blocks).toContain(type as never);
+    }
+    const treasure = listLootWikiEntries("castle_treasure");
+    expect(treasure.find((entry) => entry.item_type_id === "arrow")?.label).toBe("Arrow ×12–32");
+    expect(treasure.find((entry) => entry.item_type_id === "iron_sword")?.chance).toBe("45%");
   });
 });
 

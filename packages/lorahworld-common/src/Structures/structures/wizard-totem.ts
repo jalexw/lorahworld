@@ -1,4 +1,4 @@
-import type { IStructureBlock, IStructureDefinition } from "../StructureType";
+import type { IFixedStructureDefinition, IStructureBlock } from "../StructureType";
 import { HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS } from "../structure-constants";
 
 /** How many rune-carved blocks tall the totem pole stands. */
@@ -34,8 +34,9 @@ function wizardTotemBlocks(): IStructureBlock[] {
  * braziers on four corner pillars. Two evil wizards stand watch and hurl
  * fire at anyone who approaches.
  */
-export const WIZARD_TOTEM: IStructureDefinition = {
+export const WIZARD_TOTEM: IFixedStructureDefinition = {
   structure_id: "wizard_totem",
+  layout: "fixed",
   display_name: "Wizard Totem",
   description:
     "A pole of dark stone carved with glowing runes, raised on a plinth between four brazier-topped pillars. Evil wizards keep the fires burning — and hurl fireballs at anyone who comes near.",

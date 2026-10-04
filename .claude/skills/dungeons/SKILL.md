@@ -37,7 +37,12 @@ and `GameState/simulation/dungeon/`.
 
 `generateCastleDungeonLayout(spec, seed, wall)` rolls a castle from the
 dungeon world's seed (the `wall` is the definition's own: the curtain
-wall's block and height). Small pure modules, run in order:
+wall's block and height). The architecture alone is `ICastleShapeSpec`
+(`CastleLayoutSpec.ts`; the dungeon spec extends it with the monsters and
+a cavern `rim_wall`): `planCastle` and `buildCastleWalls` take only that, so
+the overworld's abandoned castles (`world-structures`) roll from the same
+code — with no moat, no rim (`rim_wall: null`) and their own masonry. Small
+pure modules, run in order:
 
 - `castle-plan.ts` — `planCastle`: every rectangle, from the outside in
   (north up, the gate facing south): the cavern's rim → a bank
@@ -56,7 +61,11 @@ wall's block and height). Small pure modules, run in order:
   the drawbridge, on the gate's column.
 - `castle-geometry.ts` — tile rectangles and the grid (`walls` +
   `wall_columns`); `buildCastleWall` crenellates a rectangle's rim (every
-  other tile a merlon one block taller).
+  other tile a merlon one block taller), marking every rim tile `parapet`
+  and every merlon `merlon` on its column (the dungeon generator ignores
+  the flags; an abandoned castle crowns its parapets with battlement
+  blocks). A wall column's `block_type` is any block — a dungeon's are
+  always its unbreakable wall blocks.
 - `castle-walls.ts` — the rim (`rim_wall`), the curtain wall, 4×4 corner
   towers and 3×3 flank towers jutting into the courtyards
   (`tower_height`), the gatehouse's twin towers, the cross walls (a block

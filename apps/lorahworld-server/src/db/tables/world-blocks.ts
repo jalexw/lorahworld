@@ -1,9 +1,12 @@
 import type {
   ColumnType,
   Insertable,
+  JSONColumnType,
   Selectable,
   Updateable,
 } from "@schemavaults/dbh";
+import type { BlockFacing } from "@lorahworld/common/Blocks";
+import type { IInventoryItem } from "@lorahworld/common/Inventory";
 
 /**
  * One row per occupied voxel block cell on a world's integer lattice. Rows
@@ -29,6 +32,20 @@ export interface LorahworldWorldBlocksTable {
    * @lorahworld/common/Farming); null for every other block type.
    */
   growth_stage: ColumnType<number | null, number | null | undefined, number | null>;
+  /**
+   * The side an orientable block (a stair, a chest) faces; null for every
+   * other block type. Validated on load (see loadWorldBlocks).
+   */
+  facing: ColumnType<BlockFacing | null, BlockFacing | null | undefined, BlockFacing | null>;
+  /**
+   * What a container block (a chest) holds — one inventory stack or null
+   * per slot, as JSON; null for every other block type. Validated on load.
+   */
+  contents: JSONColumnType<
+    (IInventoryItem | null)[] | null,
+    string | null | undefined,
+    string | null
+  >;
   created_at: ColumnType<Date, string | undefined, never>;
 }
 

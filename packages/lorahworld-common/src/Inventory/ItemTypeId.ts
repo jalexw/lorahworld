@@ -33,7 +33,10 @@
  * (grouped in `farming-item-types.ts`): the hoe that tills the ground,
  * wheat seeds and the wheat they grow, honey from a bee hive, and the hive
  * itself — and more legwear (grouped with the clothes): cloth shorts,
- * leather and flared trousers, and the pleated, cloth and long skirts.
+ * leather and flared trousers, and the pleated, cloth and long skirts —
+ * and the dressed stone of the abandoned castles and the chest (grouped in
+ * `masonry-item-types.ts`): stone bricks, cobblestone, stone stairs, the
+ * stone battlement and the chest.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -117,6 +120,11 @@ export const itemTypeIds = [
   "pleated_skirt",
   "cloth_skirt",
   "long_skirt",
+  "stone_bricks",
+  "cobblestone",
+  "stone_stairs",
+  "stone_battlement",
+  "chest",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

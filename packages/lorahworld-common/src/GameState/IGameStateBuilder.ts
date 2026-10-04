@@ -9,6 +9,7 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
+import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -88,6 +89,8 @@ export interface IGameStateBuilder {
   applyPlantSeed(request: PlantSeedRequest): void;
   /** A ripe crop or a full bee hive is harvested. */
   applyHarvestBlock(request: HarvestBlockRequest): void;
+  /** Items move between a chest and the player's inventory. */
+  applyChestTransfer(request: ChestTransferRequest): void;
   /** Grow the world's crops and fill its hives (once a farming interval). */
   advanceFarming(): void;
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;

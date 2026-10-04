@@ -27,12 +27,13 @@ import useInventoryStore from "@/stores/useInventoryStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
-import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
+import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
+import placementFacingForCameraYaw from "@/game/world/blocks/placement-facing";
 import wouldSolidBlockOverlapLocalPlayer from "@/game/world/blocks/local-block-edit-checks";
 import useBlocksStore from "@/stores/useBlocksStore";
 import createBlockMiningController, {
@@ -41,7 +42,6 @@ import createBlockMiningController, {
 import createBowDrawController, {
   type IBowDrawController,
 } from "@/game/archery/bow-draw-controller";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
 import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
@@ -51,6 +51,7 @@ import {
   performFarmingAction,
   resolveAimedFarmingAction,
 } from "./farming-controls";
+import { openAimedChest } from "@/game/chests/chest-controls";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -119,8 +120,9 @@ export function canItemMine(
  * secondary spell (the healing staff's self-mend) if it has one, tills the
  * ground with a hoe, sows seeds on tilled soil, or lowers a drawn bow
  * without loosing it — it does nothing for anything else. Before any of
- * that, a ripe crop or a full bee hive under the crosshair is harvested,
- * whatever is held (see farming-controls.ts). Block and food requests name the equipped
+ * that, a chest under the crosshair is opened (see chests/chest-controls.ts)
+ * and a ripe crop or a full bee hive is harvested, whatever is held (see
+ * farming-controls.ts). Block and food requests name the equipped
  * slot, since the server takes the block or the food out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
@@ -178,10 +180,8 @@ export default function useCombatControls(): void {
       if (useGameMenuOpenStore.getState().open) {
         return;
       }
-      if (useInventoryOpenStore.getState().open) {
-        return;
-      }
-      if (useSkillsOpenStore.getState().open) {
+      // The inventory, the skills, the map or an open chest (menu-dialogs.ts)
+      if (isMenuDialogOpen()) {
         return;
       }
       const connection = connectionRef.current;
@@ -259,6 +259,10 @@ export default function useCombatControls(): void {
         // A drawn bow is lowered without a shot
         if (bow.drawing) {
           bow.cancel();
+          return;
+        }
+        // A chest under the crosshair opens, whatever is held
+        if (openAimedChest(uid)) {
           return;
         }
         // Farming: a ripe crop or full hive under the crosshair is
@@ -381,18 +385,18 @@ export default function useCombatControls(): void {
         useLocalPlayerCombatStore
           .getState()
           .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+        // An orientable block (a stair, a chest) turns its front towards
+        // us; every other block has no facing
+        const facing = placementFacingForCameraYaw(useAction.block_type, yaw);
         // Show the block immediately; the server's blockPlaced confirms it
         // (or the pending edit rolls back if the server refused)
         useBlocksStore
           .getState()
           .optimisticPlaceBlock(
-            createWorldBlock(
-              useAction.block_type,
-              place_cell,
-              portal_destination !== undefined
-                ? { portal_destination }
-                : undefined,
-            ),
+            createWorldBlock(useAction.block_type, place_cell, {
+              ...(portal_destination !== undefined ? { portal_destination } : {}),
+              ...(facing !== undefined ? { facing } : {}),
+            }),
           );
         connection.placeBlock({
           type: "placeBlock",
@@ -401,6 +405,7 @@ export default function useCombatControls(): void {
           block_type: useAction.block_type,
           inventory_slot: equippedSlot,
           ...(portal_destination !== undefined ? { portal_destination } : {}),
+          ...(facing !== undefined ? { facing } : {}),
           timestamp: Date.now(),
         });
         return;

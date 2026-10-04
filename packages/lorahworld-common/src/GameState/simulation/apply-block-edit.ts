@@ -24,9 +24,11 @@ import {
   blockCellCenter,
   blockCellMinCorner,
   createWorldBlock,
+  getWorldBlockContents,
   isBlockCellWithinInteractionReach,
   isBlockYInWorldBounds,
   type BlockCellPosition,
+  type WorldBlockDefinition,
 } from "@/Blocks/Block";
 import {
   getWorldBlock,
@@ -49,7 +51,8 @@ import {
   getBlockBreakSeconds,
   getBlockBreakTicks,
 } from "@/Inventory/block-breaking";
-import { scatterDropsFromCell } from "./scatter-block-drops";
+import { scatterDropsFromCell, type TScatteredDrop } from "./scatter-block-drops";
+import { getInventoryItemAttributes } from "@/Inventory/item-attributes";
 import { applyFarmBlockBreak } from "./farm-block-breaks";
 
 export { scatterDropsFromCell } from "./scatter-block-drops";
@@ -207,14 +210,17 @@ export function resolvePlaceBlock(
     return;
   }
   // A portal placement carries the world it leads to (the socket layer has
-  // already verified that world exists); other block types never do.
-  const block = createWorldBlock(
-    request.block_type,
-    cell,
-    request.portal_destination !== undefined
+  // already verified that world exists); other block types never do. An
+  // orientable block faces the way the placer asked (towards them), and a
+  // facing on any other block is ignored rather than refused.
+  const block = createWorldBlock(request.block_type, cell, {
+    ...(request.portal_destination !== undefined
       ? { portal_destination: request.portal_destination }
-      : undefined,
-  );
+      : {}),
+    ...(request.facing !== undefined && definition.orientable
+      ? { facing: request.facing }
+      : {}),
+  });
   setWorldBlock(state.blocks, block, config.chunk_size);
   opts.log({ kind: "blockPlaced", block, by_uid: request.uid });
   // Placed: one block leaves the stack it came from
@@ -246,8 +252,25 @@ function breakBlockAt(
   opts.log({ kind: "blockBroken", position: cell, by_uid: uid });
   const roll: TDropRoll = opts.dropRoll ?? Math.random;
   scatterDropsFromCell(opts, cell, rollBlockDrops(removed.block_type, roll));
+  // A chest spills everything it held
+  scatterDropsFromCell(opts, cell, containerSpill(removed));
   applyFarmBlockBreak(opts, uid, removed);
   return true;
+}
+
+/** What a broken container (a chest) spills: every stack it held, as it was. */
+function containerSpill(block: WorldBlockDefinition): TScatteredDrop[] {
+  return (getWorldBlockContents(block) ?? []).flatMap((item): TScatteredDrop[] =>
+    item
+      ? [
+          {
+            item_type_id: item.item_type_id,
+            quantity: item.quantity,
+            attributes: getInventoryItemAttributes(item),
+          },
+        ]
+      : [],
+  );
 }
 
 /** The item type in a player's hotbar slot, or null for a bare hand. */

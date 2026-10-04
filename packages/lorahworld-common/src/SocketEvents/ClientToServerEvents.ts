@@ -13,6 +13,7 @@ import type { StartBreakingBlockRequest } from "./StartBreakingBlockRequest";
 import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
+import type { ChestTransferRequest } from "./ChestTransferRequest";
 import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
@@ -99,6 +100,14 @@ export interface ClientToServerEvents {
    * Ignored for anything not ready to harvest.
    */
   harvestBlock: (request: HarvestBlockRequest) => void;
+  /**
+   * Move items between the aimed-at chest and the player's inventory (the
+   * chest dialog): take a chest slot's stack, store an inventory slot's, or
+   * take everything that fits. Within reach only; the chest's new contents
+   * go out as blockUpdated, the inventory as inventoryUpdated. Ignored when
+   * nothing moves.
+   */
+  chestTransfer: (request: ChestTransferRequest) => void;
   /** Reorder the player's own inventory slots (inventory menu). */
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   /** Throw items out of an inventory slot onto the ground. */

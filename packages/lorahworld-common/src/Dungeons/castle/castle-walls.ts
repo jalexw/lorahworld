@@ -1,7 +1,7 @@
 // castle-walls.ts
 //
 // Raises a planned castle's walls on its grid: the cavern's rim round the
-// map, the crenellated curtain wall with a tower at each corner and more
+// map (when it stands in one), the crenellated curtain wall with a tower at each corner and more
 // along its flanks, the gatehouse's twin towers astride the gate, the
 // cross walls between the courtyards (each with its gate), and the keep —
 // taller still, a turret at each corner — with its door, its throne room
@@ -11,7 +11,7 @@
 
 import { integerInRange, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { IDungeonWallColumn } from "../dungeon-layout-features";
-import type { ICastleDungeonLayoutSpec } from "./CastleLayoutSpec";
+import type { ICastleShapeSpec } from "./CastleLayoutSpec";
 import {
   buildCastleWall,
   carveCastleFloor,
@@ -148,13 +148,15 @@ export function throneRoomPillars(plan: Pick<ICastlePlan, "throne_room" | "gate_
 export function buildCastleWalls(
   grid: ICastleGrid,
   plan: ICastlePlan,
-  spec: ICastleDungeonLayoutSpec,
+  spec: Pick<ICastleShapeSpec, "tower_height" | "keep_height" | "rim_wall">,
   wall: IDungeonWallColumn,
   random: TSeededRandom,
 ): void {
   const tower: IDungeonWallColumn = { ...wall, height: spec.tower_height };
   const keep: IDungeonWallColumn = { ...wall, height: spec.keep_height };
-  buildRim(grid, spec.rim_wall);
+  if (spec.rim_wall) {
+    buildRim(grid, spec.rim_wall);
+  }
   buildCurtainWall(grid, plan, wall);
   buildTowers(grid, plan, tower, random);
   buildCrossWalls(grid, plan, wall);

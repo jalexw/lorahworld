@@ -15,8 +15,24 @@ import {
   structureTypeIds,
   STRUCTURE_TYPES,
   isStructureTypeId,
+  type IFixedStructureDefinition,
+  type IStructureDefinition,
   type IStructurePlan,
 } from "./index";
+
+const fixedStructures = (): IFixedStructureDefinition[] =>
+  listStructureDefinitions().filter(
+    (definition: IStructureDefinition): definition is IFixedStructureDefinition =>
+      definition.layout === "fixed",
+  );
+
+function fixedStructure(structure_id: "goblin_camp" | "wizard_totem"): IFixedStructureDefinition {
+  const definition = getStructureDefinition(structure_id);
+  if (definition.layout !== "fixed") {
+    throw new Error(`${structure_id} is not a fixed structure`);
+  }
+  return definition;
+}
 
 const blockSchema = createWorldBlockDefinitionSchema(z);
 
@@ -33,8 +49,8 @@ describe("structure registry", () => {
     ]);
   });
 
-  test("every block of every structure lies inside its clearing and rests on or above the ground", () => {
-    for (const definition of listStructureDefinitions()) {
+  test("every block of every fixed structure lies inside its clearing and rests on or above the ground", () => {
+    for (const definition of fixedStructures()) {
       expect(definition.blocks.length).toBeGreaterThan(0);
       for (const { offset, block_type } of definition.blocks) {
         expect(Math.abs(offset[0])).toBeLessThanOrEqual(definition.clear_radius);
@@ -48,8 +64,8 @@ describe("structure registry", () => {
     }
   });
 
-  test("every structure fits inside a default-size chunk with its clearing", () => {
-    for (const definition of listStructureDefinitions()) {
+  test("every fixed structure fits inside a default-size chunk with its clearing", () => {
+    for (const definition of fixedStructures()) {
       expect(definition.clear_radius * 2).toBeLessThan(DefaultChunkSize);
     }
   });
@@ -57,6 +73,11 @@ describe("structure registry", () => {
   test("a structure's guards appear inside the chunks the server has already streamed to the player, and inside the despawn distance", () => {
     const streamed: number = DefaultChunkRenderDistance * DefaultChunkSize;
     for (const definition of listStructureDefinitions()) {
+      if (definition.garrison.length === 0) {
+        // Abandoned: nobody to post, nothing to trigger
+        expect(definition.trigger_radius).toBe(0);
+        continue;
+      }
       expect(definition.trigger_radius).toBeLessThan(streamed);
       expect(definition.trigger_radius + definition.garrison_spawn_radius).toBeLessThan(
         MOB_DESPAWN_DISTANCE,
@@ -71,7 +92,7 @@ describe("structure registry", () => {
   });
 
   test("the goblin camp is built round a campfire and manned by goblins", () => {
-    const camp = getStructureDefinition("goblin_camp");
+    const camp = fixedStructure("goblin_camp");
     expect(camp.blocks.find((b) => b.offset.join(",") === "0,0,0")?.block_type).toBe(
       "CAMPFIRE",
     );
@@ -79,7 +100,7 @@ describe("structure registry", () => {
   });
 
   test("the wizard totem stacks rune blocks on a stone plinth and is manned by evil wizards", () => {
-    const totem = getStructureDefinition("wizard_totem");
+    const totem = fixedStructure("wizard_totem");
     const pole = totem.blocks.filter((b) => b.block_type === "WIZARD_TOTEM");
     expect(pole.length).toBeGreaterThanOrEqual(3);
     expect(pole.every((b) => b.offset[0] === 0 && b.offset[2] === 0)).toBeTrue();
@@ -98,7 +119,7 @@ describe("structureBlocks", () => {
   test("translates the layout to the anchor and yields schema-valid blocks", () => {
     const plan: IStructurePlan = { structure_id: "goblin_camp", anchor: [10, 2, -7] };
     const blocks = structureBlocks(plan);
-    const definition = getStructureDefinition("goblin_camp");
+    const definition = fixedStructure("goblin_camp");
     expect(blocks).toHaveLength(definition.blocks.length);
     for (const block of blocks) {
       expect(blockSchema.safeParse(block).success).toBeTrue();

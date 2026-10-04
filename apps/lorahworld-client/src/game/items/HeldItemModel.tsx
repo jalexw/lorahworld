@@ -115,6 +115,12 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   wheat: WheatModel,
   honey: HoneyModel,
   bee_hive: () => <BlockItemModel block_type="BEE_HIVE" />,
+  // Dressed stone and the chest
+  stone_bricks: () => <BlockItemModel block_type="STONE_BRICKS" />,
+  cobblestone: () => <BlockItemModel block_type="COBBLESTONE" />,
+  stone_stairs: () => <BlockItemModel block_type="STONE_STAIRS" />,
+  stone_battlement: () => <BlockItemModel block_type="STONE_BATTLEMENT" />,
+  chest: () => <BlockItemModel block_type="CHEST" />,
 };
 
 export interface HeldItemModelProps {

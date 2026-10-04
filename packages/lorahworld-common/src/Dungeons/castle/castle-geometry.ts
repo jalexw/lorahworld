@@ -97,7 +97,9 @@ export function clearCastleWall(grid: ICastleGrid, col: number, row: number): vo
  * Build a block of wall over a rectangle, `height` tall — crenellated
  * along `edge` (every other tile of it a merlon one block taller), when
  * given: the whole rectangle's rim for a tower, or the outer face's rect
- * for a stretch of curtain wall.
+ * for a stretch of curtain wall. Every tile along that edge is marked a
+ * `parapet` and every merlon a `merlon`, so a builder that crowns its walls
+ * with battlement blocks (the overworld's castles) knows where they go.
  */
 export function buildCastleWall(
   grid: ICastleGrid,
@@ -108,7 +110,17 @@ export function buildCastleWall(
   for (const [col, row] of rectTiles(rect)) {
     const merlon: boolean =
       battlements !== null && isOnRectEdge(battlements, col, row) && (col + row) % 2 === 0;
-    setCastleWall(grid, col, row, merlon ? { ...column, height: column.height + 1 } : column);
+    const parapet: boolean = battlements !== null && isOnRectEdge(battlements, col, row);
+    setCastleWall(
+      grid,
+      col,
+      row,
+      merlon
+        ? { ...column, height: column.height + 1, parapet: true, merlon: true }
+        : parapet
+          ? { ...column, parapet: true }
+          : column,
+    );
   }
 }
 

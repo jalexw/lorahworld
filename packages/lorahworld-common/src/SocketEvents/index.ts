@@ -188,6 +188,11 @@ export type { PlantSeedRequest } from './PlantSeedRequest';
 
 export { createHarvestBlockRequestSchema } from './HarvestBlockRequest';
 export type { HarvestBlockRequest } from './HarvestBlockRequest';
+export {
+  createChestTransferRequestSchema,
+  CHEST_TRANSFER_ACTIONS,
+} from './ChestTransferRequest';
+export type { ChestTransferRequest, ChestTransferAction } from './ChestTransferRequest';
 
 export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
 export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';

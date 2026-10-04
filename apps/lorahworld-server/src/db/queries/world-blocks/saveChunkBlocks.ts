@@ -2,6 +2,7 @@ import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type { NewWorldBlocksTableRow } from "@/db/tables/world-blocks";
 import type { WorldBlockDefinition } from "@lorahworld/common/Blocks";
+import { worldBlockRowColumns } from "./world-block-row-mapping";
 
 export interface ISaveChunkBlocksOpts {
   world_id: string;
@@ -12,7 +13,8 @@ export interface ISaveChunkBlocksOpts {
 
 /**
  * Persist the voxel blocks generated for one chunk (tree trunks, canopies,
- * wild bee hives with the stage they were found at).
+ * wild bee hives with the stage they were found at, a castle's stairs with
+ * their facing and its loot chests with what they hold).
  * Idempotent, and never overwrites an existing row: if a player has already
  * edited a cell, their edit wins over a regenerated block.
  */
@@ -35,8 +37,7 @@ export default async function saveChunkBlocks(
       chunk_x,
       chunk_y,
       placed_by_uid: null,
-      portal_destination: block.portal_destination ?? null,
-      growth_stage: block.growth_stage ?? null,
+      ...worldBlockRowColumns(block),
     }),
   );
   await db

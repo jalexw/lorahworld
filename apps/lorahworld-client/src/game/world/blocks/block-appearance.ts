@@ -64,6 +64,8 @@ import {
   createTilledSoilGeometry,
 } from "./farm-block-appearance";
 import { createCastleBlockMaterial, createCastleShapeGeometry } from "./castle-block-appearance";
+import { createMasonryBlockMaterial, createMasonryShapeGeometry } from "./masonry-block-appearance";
+import { createChestGeometry, createChestMaterial } from "./chest-block-appearance";
 
 /**
  * What a block draws with: one material, or — for cubes whose faces differ
@@ -327,6 +329,14 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "throne":
         geometry = createCastleShapeGeometry(shape)!;
         break;
+      // The shaped masonry and the chest live in their own modules
+      case "stairs":
+      case "battlement":
+        geometry = createMasonryShapeGeometry(shape)!;
+        break;
+      case "chest":
+        geometry = createChestGeometry();
+        break;
     }
     geometries[shape] = geometry;
   }
@@ -355,7 +365,10 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * little translucent and glossy, and a wizard totem's runes glow. The
  * farming blocks (tilled soil, crops, the bee hive, whose variant is its
  * growth stage) come from farm-block-appearance.ts, the castle's carpet,
- * banners and throne from castle-block-appearance.ts.
+ * banners and throne from castle-block-appearance.ts, the stairs and
+ * battlements (stone bricks, cut in cell space) from
+ * masonry-block-appearance.ts and the chest's oak, iron and brass from
+ * chest-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -369,6 +382,13 @@ export function createBlockMaterial(
   const castle = createCastleBlockMaterial(block_type, shape);
   if (castle) {
     return castle;
+  }
+  const masonry = createMasonryBlockMaterial(shape);
+  if (masonry) {
+    return masonry;
+  }
+  if (shape === "chest") {
+    return createChestMaterial();
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

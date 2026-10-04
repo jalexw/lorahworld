@@ -16,6 +16,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -90,6 +91,7 @@ export class GameLoop implements IGameLoop {
     | TillSoilRequest
     | PlantSeedRequest
     | HarvestBlockRequest
+    | ChestTransferRequest
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
@@ -187,6 +189,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       harvestBlock: (request: HarvestBlockRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      chestTransfer: (request: ChestTransferRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

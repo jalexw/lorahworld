@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { blockCellKey } from "@lorahworld/common/Blocks";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
+import usePointerLockStore from "@/stores/usePointerLockStore";
+import useBlocksStore from "@/stores/useBlocksStore";
+import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
+import { describeChestTarget, type IChestTargetHint } from "@/game/chests/chest-right-click";
+
+/** How often the aim is re-read for the hint: plenty for a label. */
+const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
+
+/**
+ * Under the crosshair, while it rests on a chest within reach: its name and
+ * "Right click to open" (see chest-right-click.ts). Polled like the farming
+ * hint, re-rendering only when the aimed chest comes or goes.
+ */
+export default function ChestTargetHint(): ReactNode {
+  const uid: string = useActiveUserUid();
+  const locked = usePointerLockStore((state) => state.locked);
+  const [hint, setHint] = useState<IChestTargetHint | null>(null);
+
+  useEffect(() => {
+    if (!locked) {
+      setHint(null);
+      return;
+    }
+    let current: IChestTargetHint | null = null;
+    const poll = (): void => {
+      const target = computeAimedWorldTarget(uid);
+      const block =
+        target?.kind === "block"
+          ? useBlocksStore.getState().block_map[blockCellKey(...target.cell)]
+          : undefined;
+      const next = describeChestTarget(block);
+      if (current?.title !== next?.title || current?.action !== next?.action) {
+        current = next;
+        setHint(next);
+      }
+    };
+    const interval = setInterval(poll, CHEST_TARGET_HINT_INTERVAL_MS);
+    return (): void => {
+      clearInterval(interval);
+    };
+  }, [locked, uid]);
+
+  if (!locked || !hint) {
+    return null;
+  }
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none absolute left-1/2 top-1/2 mt-6 -translate-x-1/2 select-none text-center text-xs text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]"
+    >
+      <div className="font-semibold">{hint.title}</div>
+      <div className="text-amber-200">{hint.action}</div>
+    </div>
+  );
+}

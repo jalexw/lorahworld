@@ -201,6 +201,11 @@ export default function processInputs({
         state.applyHarvestBlock(input);
         continue;
 
+      // Moving items between a chest and the inventory (the chest dialog).
+      case "chestTransfer":
+        state.applyChestTransfer(input);
+        continue;
+
       // Inventory actions are discrete too: reordering slots from the
       // inventory menu, throwing an item onto the ground, and eating food.
       case "moveInventoryItem":

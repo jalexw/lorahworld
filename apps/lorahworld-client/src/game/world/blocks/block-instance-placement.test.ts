@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import {
+  BLOCK_FACINGS,
   BLOCK_TYPES,
   BUSH_DISPLAY_SCALE,
   DEMON_BANNER_DISPLAY_SCALE,
   DEMON_THRONE_DISPLAY_SCALE,
+  blockFacingStep,
+  createWorldBlock,
   getBlockGrowthStageCount,
   getBlockDisplayScale,
   getBlockTypeDefinition,
@@ -13,7 +16,9 @@ import {
   DECORATION_MIN_SCALE,
   computeBlockInstancePlacement,
   getBlockVariantCount,
+  orientableBlockYaw,
 } from "./block-instance-placement";
+import { blockInstancePlacementOf } from "./block-instance-groups";
 
 describe("computeBlockInstancePlacement", () => {
   it("centres cubes in their cell, unrotated and unscaled", () => {
@@ -158,5 +163,52 @@ describe("computeBlockInstancePlacement", () => {
       yaws.add(placement.yaw);
     }
     expect(yaws.size).toBeGreaterThan(1);
+  });
+
+  it("stands stairs, battlements and chests square on the cell floor, unscaled", () => {
+    for (const block_type of ["STONE_STAIRS", "STONE_BATTLEMENT", "CHEST"] as const) {
+      for (let i = 0; i < 20; i++) {
+        expect(computeBlockInstancePlacement(block_type, [i, 3, -2 * i])).toEqual({
+          position: [i + 0.5, 3, -2 * i + 0.5],
+          yaw: 0, // facing south, as authored (a battlement has no facing)
+          scale: 1,
+          variant: 0,
+        });
+      }
+    }
+    // The dressed-stone cubes fill their cell like any cube
+    expect(computeBlockInstancePlacement("STONE_BRICKS", [1, 2, 3])).toEqual({
+      position: [1.5, 2.5, 3.5],
+      yaw: 0,
+      scale: 1,
+      variant: 0,
+    });
+  });
+
+  it("turns an orientable block's front (authored to the south, +z) to its facing", () => {
+    for (const block_type of ["STONE_STAIRS", "CHEST"] as const) {
+      for (const facing of BLOCK_FACINGS) {
+        const { yaw, position } = computeBlockInstancePlacement(block_type, [4, 0, 4], undefined, facing);
+        expect(position).toEqual([4.5, 0, 4.5]);
+        // Rotating +z by the yaw about +y (three.js's convention) lands on the facing's step
+        const [dx, dz] = blockFacingStep(facing);
+        expect(Math.sin(yaw)).toBeCloseTo(dx, 10);
+        expect(Math.cos(yaw)).toBeCloseTo(dz, 10);
+      }
+    }
+    // A chest facing east has its front (its latch) towards +x
+    expect(Math.sin(computeBlockInstancePlacement("CHEST", [0, 0, 0], undefined, "east").yaw)).toBeCloseTo(1, 10);
+    // Types without a facing ignore one
+    expect(orientableBlockYaw("STONE_BATTLEMENT", "east")).toBeNull();
+    expect(computeBlockInstancePlacement("STONE_BATTLEMENT", [0, 0, 0], undefined, "east").yaw).toBe(0);
+  });
+
+  it("reads a placed block's facing off its definition", () => {
+    const west = createWorldBlock("CHEST", [1, 1, 1], { facing: "west" });
+    expect(blockInstancePlacementOf(west).yaw).toBeCloseTo(-Math.PI / 2, 10);
+    const unset = createWorldBlock("STONE_STAIRS", [2, 1, 1]);
+    expect(blockInstancePlacementOf(unset).yaw).toBe(0);
+    const north = createWorldBlock("STONE_STAIRS", [3, 1, 1], { facing: "north" });
+    expect(blockInstancePlacementOf(north).yaw).toBeCloseTo(Math.PI, 10);
   });
 });

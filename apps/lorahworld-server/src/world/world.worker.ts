@@ -354,6 +354,9 @@ function handleInput(msg: TWorldInputMessage): void {
     case "harvestBlock":
       listeners.harvestBlock(msg.request);
       return;
+    case "chestTransfer":
+      listeners.chestTransfer(msg.request);
+      return;
     case "moveInventoryItem":
       listeners.moveInventoryItem(msg.request);
       return;

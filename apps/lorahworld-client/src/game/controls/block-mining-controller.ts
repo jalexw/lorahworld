@@ -20,8 +20,7 @@ import { blockLeftBehindWhenBroken } from "@/game/farming/farm-right-click";
 import useInventoryStore from "@/stores/useInventoryStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
-import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
+import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 
 /**
@@ -131,10 +130,8 @@ export function createBlockMiningController({
     if (useGameMenuOpenStore.getState().open) {
       return false;
     }
-    if (useInventoryOpenStore.getState().open) {
-      return false;
-    }
-    if (useSkillsOpenStore.getState().open) {
+    // The inventory, the skills, the map or an open chest (menu-dialogs.ts)
+    if (isMenuDialogOpen()) {
       return false;
     }
     const playerState = usePlayerStatesStore.getState().player_states[uid];

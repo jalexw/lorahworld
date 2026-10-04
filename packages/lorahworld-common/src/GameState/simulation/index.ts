@@ -74,6 +74,7 @@ export {
   resolvePlantSeed,
   resolveHarvestBlock,
 } from "./apply-farming-actions";
+export { resolveChestTransfer } from "./apply-chest-actions";
 export {
   advanceFarming,
   isFarmingUpdateTick,

@@ -1,35 +1,54 @@
 ---
 name: world-structures
-description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth), their block layouts and the CAMPFIRE / WIZARD_TOTEM blocks, where the biome_v1 generator places them and the clearing it keeps around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins spawning in the world (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
+description: Lorahworld's generated structures — the structure registry (goblin camps around a campfire, wizard totems on a plinth, and the multi-chunk abandoned castles rolled from the Demon King's castle plan, with their loot chests and loot tables), fixed and rolled (castle) layouts, the CAMPFIRE / WIZARD_TOTEM blocks, where the biome_v1 generator places them (spacing, spawn exclusion, castles judging the ground under their whole footprint and raising a plinth over it) and the clearing it keeps around them, the server's structure sites and the garrisons (goblins, evil wizards) it posts when a player comes near, guard home positions and the leash, and the wiki's structures page. Use when the user mentions structures, a goblin camp, a wizard totem or tower, campfires, garrisons or guards, ruins or abandoned castles spawning in the world, loot chests or loot tables, structures spanning chunks (dungeons and their rifts are the `dungeons` skill), mobs spawning at a place, or adding a new kind of structure.
 ---
 
 # World structures
 
 Structures are landmarks the world generator builds into the landscape
-(a goblin camp, a wizard's totem) that the server mans with a garrison of
-mobs when a player comes near. They are data end to end: a registry entry
-gives the layout, the garrison and the numbers; the biome generator rolls
-where they stand; the simulation reads the same plans to know when to post
-the guards. Shared code: `packages/lorahworld-common/src/Structures/`
-(`@lorahworld/common/Structures`).
+(a goblin camp, a wizard's totem, an abandoned castle) that the server mans
+with a garrison of mobs when a player comes near — or, abandoned, leaves
+empty with its loot chests full. They are data end to end: a registry
+entry gives the layout, the garrison and the numbers; the biome generator
+rolls where they stand; the simulation reads the same plans to know when
+to post the guards. Shared code:
+`packages/lorahworld-common/src/Structures/` (`@lorahworld/common/Structures`).
+
+A layout is one of two kinds (`IStructureDefinition` is a union on
+`layout`): **`fixed`** — the same blocks wherever it stands, inside one
+chunk (`blocks` as offsets from the anchor, `clear_radius`); **`castle`** —
+rolled afresh for every site from the site's seed, spanning several chunks
+(`castle: IAbandonedCastleSpec`; the plan carries an `IStructureSite`:
+seed, rotation, footprint, floor level and the ground under it, so its
+blocks are a pure function of the plan).
 
 | File | Role |
 | --- | --- |
-| `Structures/StructureType.ts` | `structureTypeIds` (`goblin_camp`, `wizard_totem`), `IStructureDefinition` (display name / description, `blocks` as `{ offset: [dx, dy, dz], block_type }` relative to the anchor cell resting on the surface, `clear_radius`, `spawn_exclusion_chunk_radius`, `garrison: { mob_type_id, count }[]`, `trigger_radius`, `garrison_spawn_radius`, `respawn_seconds`), `IStructurePlan` (`structure_id` + `anchor` cell) and `structureSiteKey(plan)` (`"<id>@x,y,z"`). |
-| `Structures/structures/goblin-camp.ts`, `wizard-totem.ts`, `registry.ts` | One entry per file, assembled into `STRUCTURE_TYPES` (`getStructureDefinition`, `listStructureDefinitions`). The camp: a `CAMPFIRE` ringed by `WOOD_LOG` seats and `STONES`, with a log-and-`LEAVES` lean-to; three goblins. The totem: a 3×3 `STONE` plinth, `WIZARD_TOTEM_HEIGHT` (4) rune blocks stacked in the middle, four corner pillars each topped by a campfire brazier; two evil wizards. |
-| `Structures/structure-blocks.ts` | `structureBlocks(plan)` — the layout translated to world cells — and `isCellInStructureClearing` / `isCellInAnyStructureClearing`: the `clear_radius` square around the anchor. |
-| `Structures/structure-constants.ts` | `STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS` (1.5), `STRUCTURE_GUARD_LEASH_RADIUS` (8) and `HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS` (50) — the `spawn_exclusion_chunk_radius` every garrisoned structure uses, so the starting lands are free of camps and totems. |
+| `Structures/StructureType.ts` | `structureTypeIds` (`goblin_camp`, `wizard_totem`, `abandoned_castle`), `IStructureDefinition` = `IFixedStructureDefinition` (`layout: "fixed"`, `blocks` as `{ offset: [dx, dy, dz], block_type }` relative to the anchor cell resting on the surface, `clear_radius`) \| `ICastleStructureDefinition` (`layout: "castle"`, `castle` spec), both with display name / description, `spawn_exclusion_chunk_radius`, `garrison: { mob_type_id, count }[]` (empty for an abandoned structure), `trigger_radius`, `garrison_spawn_radius`, `respawn_seconds`; `IStructurePlan` (`structure_id` + `anchor` cell, + `site` for a castle) and `structureSiteKey(plan)` (`"<id>@x,y,z"`). |
+| `Structures/structures/goblin-camp.ts`, `wizard-totem.ts`, `abandoned-castle.ts`, `registry.ts` | One entry per file, assembled into `STRUCTURE_TYPES` (`getStructureDefinition`, `listStructureDefinitions`). The camp: a `CAMPFIRE` ringed by `WOOD_LOG` seats and `STONES`, with a log-and-`LEAVES` lean-to; three goblins. The totem: a 3×3 `STONE` plinth, `WIZARD_TOTEM_HEIGHT` (4) rune blocks stacked in the middle, four corner pillars each topped by a campfire brazier; two evil wizards. The abandoned castle: no garrison, see "Abandoned castles" below. |
+| `Structures/structure-blocks.ts` | `structureBlocks(plan)` — the layout translated to world cells (a castle's built by `castle/castle-blocks.ts`) —, `structureBlocksInChunk` (a chunk's share), `structureFootprint` (the cells a plan owns) and `isCellInStructureClearing` / `isCellInAnyStructureClearing`: the `clear_radius` square around the anchor, or a castle's whole footprint. |
+| `Structures/structure-constants.ts` | `STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS` (1.5), `STRUCTURE_GUARD_LEASH_RADIUS` (8), `HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS` (50) — the `spawn_exclusion_chunk_radius` every garrisoned structure uses, so the starting lands are free of camps and totems — and `ABANDONED_CASTLE_SPAWN_EXCLUSION_CHUNKS` (16: no castle within sight of spawn, but within a journey). |
+| `Structures/loot/` | Loot tables (`LootTable.ts`: `lootTableIds` — `castle_treasure`, `castle_storeroom` —, `ILootTableDefinition`: display name, description, `entries` in the drop-table shape `IItemDropEntry`; one file per table; `registry.ts`: `LOOT_TABLES`, `getLootTableDefinition`) and `roll-loot.ts`: `rollLootContents(table, capacity, random)` fills a chest's slots from a seeded stream (never empty, stacks split at their size, scattered through the slots, ids from `Inventory/seeded-inventory-item.ts` so a regenerated chunk's chests are identical). |
 | `Structures/StructureSiteState.ts` | `structure_sites` record schema for the game state: per roused site its `structure_id`, `anchor`, `mob_ids` (the current garrison, dead or alive), `slain`, and `respawn_at_tick` once fully cleared. In memory only — a restarted world garrisons every structure afresh. |
 | `Blocks/BlockType.ts` | The structure blocks: `CAMPFIRE` (shape `campfire`, non-solid, wood, hardness 1 — you can walk through the flames) and `WIZARD_TOTEM` (solid stone cube, hardness 3). Both have items (`campfire`, `wizard_totem`) and drop themselves, so players can build camps of their own. See `voxel-blocks` for the client's geometry and glow. |
-| `Terrain/ChunkTerrainGenerator/biomes/structure-chances.ts` | `BIOME_STRUCTURE_CHANCES` (per biome, the chance a chunk *rolls* each structure — camps in the greener lowlands, totems in bleaker places; water and shores none; 1-3%, and far fewer are built than rolled), `STRUCTURE_ORDER` (part of the seed, append only), `MAX_BIOME_STRUCTURE_CHANCE` (the one-hash early-out), `structureForRoll` and `listBiomesBuildingStructure`. |
+| `Terrain/ChunkTerrainGenerator/biomes/structure-chances.ts` | `BIOME_STRUCTURE_CHANCES` (per biome, the chance a chunk *rolls* each structure — camps in the greener lowlands, totems in bleaker places, castles on most land (0.2-0.7%); water and shores none; 1-3% in all, and far fewer are built than rolled), `STRUCTURE_ORDER` (part of the seed, append only), `MAX_BIOME_STRUCTURE_CHANCE` (the one-hash early-out), `structureForRoll` and `listBiomesBuildingStructure`. |
 | `Terrain/ChunkTerrainGenerator/biomes/structure-spacing.ts` | The rule that keeps structures apart, as a pure function of a chunk plus a candidacy predicate: `chunkStructurePriority` (a hash rank per chunk) and `outranksNearbyStructureCandidates`, true when no candidate within `STRUCTURE_MIN_CHUNK_DISTANCE` (8, `biomes/constants.ts`) chunks ranks higher (ties to the lower chunk coordinate, so of any two exactly one wins). Ranking by hash rather than by what has been generated keeps the answer independent of generation order. |
-| `Terrain/ChunkTerrainGenerator/biomes/structures.ts` | `chunkStructureCandidate(seed, cx, cy, chunk_size)` — what a chunk would build alone: the roll, its biome, `chunkDistanceFromSpawn` against the structure's `spawn_exclusion_chunk_radius`, flat land, not the spawn plaza — and `planChunkStructures(seed, cx, cy, chunk_size)`, which builds that candidate only if it also outranks every candidate nearby, anchored `clear_radius` cells in from every chunk edge so the whole structure lies in its chunk (per-chunk generation stays independent, like trees). Hashes are salted by `STRUCTURE_SEED_OFFSET` / `STRUCTURE_PRIORITY_SEED_OFFSET`. |
-| `Terrain/ChunkTerrainGenerator/biomes/generator.ts` | `generateChunkBlocks` emits structure blocks first, then skips any tree rooted in a structure's clearing and any decoration inside it. `planChunkStructures` on the generator (optional on `IChunkTerrainGenerator`) exposes the same plans to the server. |
-| `GameState/simulation/spawn-structure-garrisons.ts` | `spawnStructureGarrisonsIfDue` (builder `maybeSpawnStructureGarrisons`, run right after `maybeSpawnMobs` in the server's `simulate.ts`): on its interval, resolves the world's generator from `state.terrain_generator` (set from the `worlds` row by `world.worker.ts`; the config default when unset), gathers `listStructuresNear` every living player within the widest trigger radius, and for each triggered plan mans its site: the full garrison on the first visit, whichever guards vanished without dying (despawned while nobody was near) on later ones, nothing while the garrison stands. Guards get `home_position` (the anchor) and `structure_site_key`; `damageMob` bumps the site's `slain` when one dies. Once `slain` reaches the garrison size the site waits `respawn_seconds` and then starts over. Garrisons ignore `MAX_HOSTILE_MOBS_PER_WORLD` but count towards it; guards are monsters, so peaceful and no-mobs worlds post nobody. Guards (a `home_position`) are exempt from the dawn despawn that clears the night's other monsters (see `combat-and-mobs`). |
+| `Terrain/ChunkTerrainGenerator/biomes/structures.ts` | `chunkStructureCandidate(seed, cx, cy, chunk_size)` — what a chunk would build alone: the roll, its biome, `chunkDistanceFromSpawn` against the structure's `spawn_exclusion_chunk_radius`, not the spawn plaza, and flat land (a fixed structure) or a castle site the ground will take (`castle-sites.ts`) — and `planChunkStructures(seed, cx, cy, chunk_size)`, which builds that candidate only if it also outranks every candidate nearby: a fixed structure anchored `clear_radius` cells in from every chunk edge so the whole structure lies in its chunk, a castle with its footprint starting in it. `planStructuresOverlappingChunk` gathers every plan reaching into a chunk — its own and the castles of the `structureSpanChunks` chunks behind it (west / north) — so per-chunk generation stays independent of order, like trees. Hashes are salted by `STRUCTURE_SEED_OFFSET` / `STRUCTURE_PRIORITY_SEED_OFFSET`. |
+| `Terrain/ChunkTerrainGenerator/biomes/castle-sites.ts` | The biome side of a castle site: `biomeCastleSiteGround` (per chunk: buildable — land, off the plaza, outside the spawn exclusion — and the cell y at its surface's lowest and highest point) and `planBiomeCastleSite`. |
+| `Terrain/ChunkTerrainGenerator/biomes/generator.ts` | `generateChunkBlocks` emits the blocks of every structure overlapping the chunk first (`structureBlocksInChunk`), then skips any tree rooted in a structure's clearing and any boulder or decoration inside it. `planChunkStructures` on the generator (optional on `IChunkTerrainGenerator`) exposes the plans by their origin chunk to the server. |
+| `GameState/simulation/spawn-structure-garrisons.ts` | (Structures with no garrison — the castles — are skipped.) `spawnStructureGarrisonsIfDue` (builder `maybeSpawnStructureGarrisons`, run right after `maybeSpawnMobs` in the server's `simulate.ts`): on its interval, resolves the world's generator from `state.terrain_generator` (set from the `worlds` row by `world.worker.ts`; the config default when unset), gathers `listStructuresNear` every living player within the widest trigger radius, and for each triggered plan mans its site: the full garrison on the first visit, whichever guards vanished without dying (despawned while nobody was near) on later ones, nothing while the garrison stands. Guards get `home_position` (the anchor) and `structure_site_key`; `damageMob` bumps the site's `slain` when one dies. Once `slain` reaches the garrison size the site waits `respawn_seconds` and then starts over. Garrisons ignore `MAX_HOSTILE_MOBS_PER_WORLD` but count towards it; guards are monsters, so peaceful and no-mobs worlds post nobody. Guards (a `home_position`) are exempt from the dawn despawn that clears the night's other monsters (see `combat-and-mobs`). |
 | `GameState/simulation/simulate-mobs.ts` | A wandering mob with a `home_position` farther than `STRUCTURE_GUARD_LEASH_RADIUS` from it turns for home; chasing is never leashed. |
 
-Tests: `Structures/structures.test.ts` (layouts inside their clearing,
+Tests: `Structures/structures.test.ts` (fixed layouts inside their clearing,
 garrisons name real mobs, triggers inside the streamed chunks),
+`Structures/castle/abandoned-castle.test.ts` (sites refuse rough or
+unbuildable ground; blocks deterministic, schema-valid, inside the
+footprint, never buried, every one supported; the treasure chest at the
+head of the hall and the storeroom chests, full; the gate stairs down to
+the ground; the wall-walk flight), `biomes/castles.test.ts` (castles in
+the real generator: kept from spawn, on land, plinth within its reach, no
+footprint overlapping another structure, every covered chunk laying
+exactly its share and nothing else growing inside),
 `biomes/structures.test.ts` (determinism, in-chunk, the spacing and spawn
 exclusion held across 100 chunks of world, every structure within
 100 chunks of spawn, clearings honoured), `biomes/structure-spacing.test.ts`
@@ -38,6 +57,52 @@ exclusion held across 100 chunks of world, every structure within
 (trigger radius, peaceful and no-mobs, replacing despawned guards, clear → respawn),
 `GameState/RangedMobs.test.ts` (the wizard's fireballs and the leash), and
 the client's `structure wiki stats` in `wiki-stats.test.ts`.
+
+## Abandoned castles (`Structures/castle/`)
+
+The Demon King's castle plan (`@/Dungeons/castle`: `planCastle` and
+`buildCastleWalls`, from the shared `ICastleShapeSpec` — no moat, no rim)
+rolled smaller and built in quarriable stone on open ground. Small pure
+modules:
+
+- `AbandonedCastleSpec.ts` — the shape, `wall_height` (4), how many levels
+  of ground the plinth makes up (`max_foundation_levels`, 2), the treasure
+  and storeroom loot tables and how many storeroom chests (2-3).
+- `castle-layout.ts` — `rollAbandonedCastleLayout(spec, seed)` (cached): the
+  plan and the wall grid; the grid lends the builder each wall tile's
+  height and its `parapet` / `merlon` flags (`buildCastleWall` marks them),
+  never its block. `abandonedCastleMaxExtent` / `FootprintRange`.
+- `castle-site.ts` — `planCastleSite(definition, world_seed, cx, cy,
+  chunk_size, ground)`: the site's seed (`castleSiteSeed`), rotation (0-3
+  quarter turns), footprint starting anywhere in the chunk; null unless
+  every chunk it covers is buildable and the ground falls at most
+  `max_foundation_levels` below its highest point, where the floor
+  (`floor_y`, the paving's cell) is laid. `castleSiteSpanChunks` (≤ 5 at
+  chunk size 10 — under the structure spacing, so footprints never meet),
+  `castleSiteGroundCellY`, `isCellInCastleSite`, `sampleCastleSite` (on
+  level ground, for the wiki).
+- `castle-transform.ts` — layout tile → world cell, and facings, turned with
+  the site.
+- `castle-masonry.ts` — mostly `STONE_BRICKS`, patched with `COBBLESTONE`
+  and the lower courses `MOSSY_STONE`; `castleRuinDecay` (0-3 courses lost,
+  in patches of value noise) and the paving rolls.
+- `castle-furniture.ts` (first, so the paving under it is whole) — the
+  treasure `CHEST` where the Demon King's throne stands, storeroom chests in
+  the hall's and courtyards' corners facing in, and a flight of
+  `STONE_STAIRS` up the inner face of the curtain wall to its walk (the
+  first courtyard with room). `castle-floor.ts` — the cobblestone plinth
+  from the ground up under the walled area, paving (cobbles, stone bricks
+  in the keep) with stones lifted out and grass in the gaps on bare earth,
+  and the stairs down from the gate to the ground. `castle-walls.ts` —
+  every wall tile to its height less its decay, a `STONE_BATTLEMENT` on
+  each intact parapet tile, `STONES` rubble below badly crumbled walls.
+- `castle-blocks.ts` — assembles them in layout space, turns them onto the
+  site, caches the built castle grouped per chunk and hands out copies.
+
+A castle spans several chunks and the world may already have generated
+some of them, so a castle added to (or moved in) an existing world can
+stand cut off at the edge of what had been explored — regenerate the
+world for whole ones.
 
 ## Client
 
@@ -58,7 +123,11 @@ shape and the totem's glowing rune faces are in `block-appearance.ts` /
 in `combat-and-mobs`. `/docs/structures` (`structure-wiki-stats.ts`) lists
 every structure with its garrison (linked to `/docs/mobs`), trigger
 radius, respawn time, footprint, block counts (linked to `/docs/items`),
-the biomes that roll it, the spacing and the distance it keeps from spawn;
+the biomes that roll it, the spacing and the distance it keeps from spawn —
+an abandoned one its loot chests instead of a garrison, a castle the range
+of its rolled footprint and a typical one's block counts
+(`sampleCastleSite`), and each loot table's items and odds
+(`loot-wiki-stats.ts`);
 a garrison-only mob's entry says "Spawns at" the structure instead of a
 spawn share.
 
@@ -66,7 +135,8 @@ spawn share.
 
 Three rules decide it, and only the first is per biome:
 
-1. **The roll** — `BIOME_STRUCTURE_CHANCES`, a percent or three per chunk.
+1. **The roll** — `BIOME_STRUCTURE_CHANCES`, a percent or three per chunk
+   (a castle must also find ground its plinth can level).
 2. **The spacing** — a rolled structure is only built if it outranks every
    other chunk that rolled one within `STRUCTURE_MIN_CHUNK_DISTANCE`
    chunks. This is what stops a huddle of totems in one valley, and it
@@ -76,7 +146,8 @@ Three rules decide it, and only the first is per biome:
 3. **The starting lands** — nothing with a garrison is built within
    `HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS` chunks of spawn, so a new
    player meets wandering mobs but never a manned camp until they go
-   looking.
+   looking; no castle within `ABANDONED_CASTLE_SPAWN_EXCLUSION_CHUNKS`
+   (every chunk of its footprint).
 
 Changing any of the three (or the seed offsets) moves structures in every
 *ungenerated* chunk only: a world that already has camps near its spawn
@@ -85,8 +156,9 @@ keeps them until it is regenerated from Manage Worlds.
 ## Adding a structure
 
 1. Add the id to `structureTypeIds` and a definition module under
-   `Structures/structures/` (layout offsets, `clear_radius` covering every
-   block and under half the chunk size, garrison, trigger radius below the
+   `Structures/structures/` (`layout: "fixed"` with layout offsets and a
+   `clear_radius` covering every block and under half the chunk size — or
+   another `castle` spec —, garrison (empty for an abandoned place), trigger radius below the
    streamed chunk distance, spawn radius, respawn time, and
    `spawn_exclusion_chunk_radius`: `HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS`
    if anything there would attack a player, `0` for a harmless one);

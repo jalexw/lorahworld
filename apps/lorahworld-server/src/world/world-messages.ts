@@ -23,6 +23,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
   AnnounceProjectileSpawnedEvent,
@@ -158,6 +159,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "tillSoil"; request: TillSoilRequest }
   | { type: "input"; kind: "plantSeed"; request: PlantSeedRequest }
   | { type: "input"; kind: "harvestBlock"; request: HarvestBlockRequest }
+  | { type: "input"; kind: "chestTransfer"; request: ChestTransferRequest }
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }

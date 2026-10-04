@@ -7,13 +7,18 @@
 // of its own, and at the back of the innermost the keep, whose throne room
 // holds the throne, its court and the boss. See `castle-dungeon-layout.ts`
 // for how one is rolled.
+//
+// The architecture alone — the castle's size, its courtyards, its keep and
+// how tall it all stands — is `ICastleShapeSpec`, which the abandoned
+// castles of the overworld (`@/Structures`) roll from too: the same plan and
+// walls, on open ground instead of in a cavern.
 
 import type { MobTypeId } from "@/Combat/MobType";
 import type { IDungeonRosterEntry } from "../DungeonType";
 import type { IDungeonWallColumn } from "../dungeon-layout-features";
 
-export interface ICastleDungeonLayoutSpec {
-  readonly kind: "castle";
+/** A castle's architecture: what `planCastle` and `buildCastleWalls` roll from. */
+export interface ICastleShapeSpec {
   /** The castle's outer wall footprint, walls included (inclusive ranges; the width is rolled odd). */
   readonly castle_width: readonly [min: number, max: number];
   readonly castle_depth: readonly [min: number, max: number];
@@ -33,6 +38,12 @@ export interface ICastleDungeonLayoutSpec {
   /** How tall the towers and the keep stand (the curtain walls are the dungeon's `wall_height`). */
   readonly tower_height: number;
   readonly keep_height: number;
+  /** The rock round the map's rim (a cavern's), or null for none (open ground). */
+  readonly rim_wall: IDungeonWallColumn | null;
+}
+
+export interface ICastleDungeonLayoutSpec extends ICastleShapeSpec {
+  readonly kind: "castle";
   /** The cavern's rock round the map's rim. */
   readonly rim_wall: IDungeonWallColumn;
   /** How many monsters prowl each courtyard (inclusive range). */

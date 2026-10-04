@@ -26,6 +26,7 @@ import stopBreakingBlock from "./world-inputs/stopBreakingBlock";
 import tillSoil from "./world-inputs/tillSoil";
 import plantSeed from "./world-inputs/plantSeed";
 import harvestBlock from "./world-inputs/harvestBlock";
+import chestTransfer from "./world-inputs/chestTransfer";
 import moveInventoryItem from "./world-inputs/moveInventoryItem";
 import dropInventoryItem from "./world-inputs/dropInventoryItem";
 import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
@@ -77,6 +78,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   tillSoil,
   plantSeed,
   harvestBlock,
+  chestTransfer,
   moveInventoryItem,
   dropInventoryItem,
   consumeInventoryItem,

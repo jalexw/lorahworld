@@ -31,12 +31,12 @@ import { treeBlocks } from "./tree-shapes";
 import { planChunkBoulders } from "./boulders";
 import { boulderBlocks } from "./boulder-shape";
 import { planChunkDecorations } from "./decorations";
-import { planChunkStructures } from "./structures";
+import { planChunkStructures, planStructuresOverlappingChunk } from "./structures";
 import { planTreeBeeHive } from "./bee-hives";
 import type { ITreePlan } from "./tree-shapes";
 import {
   isCellInAnyStructureClearing,
-  structureBlocks,
+  structureBlocksInChunk,
   type IStructurePlan,
 } from "@/Structures";
 
@@ -51,8 +51,9 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
     "giants, tall spruces, forked acacias, birch clumps), cactus columns and " +
     "saguaros, mossy and snow-capped boulders, meadows of grass and flowers, " +
     "ferns and mushrooms on the woodland floor, snow and ice in the cold, " +
-    "layered cliffs showing the stone beneath the topsoil, and the odd " +
-    "goblin camp or wizard totem with its guards.",
+    "layered cliffs showing the stone beneath the topsoil, the odd " +
+    "goblin camp or wizard totem with its guards, and, far from spawn, " +
+    "abandoned castles crumbling on their plinths with loot chests inside.",
   generateChunkTerrain(chunkCoords, { config, seed, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;
     const chunk_x: number = chunkCoords.x;
@@ -124,15 +125,16 @@ export const BiomesTerrainGenerator: IChunkTerrainGenerator = {
     const blocks: WorldBlockDefinition[] = [];
     const seen = new Set<BlockCellKey>();
     // Structures first: they own their clearing, so no tree or decoration
-    // is planted through a campfire or a plinth.
-    const structures: IStructurePlan[] = planChunkStructures(
+    // is planted through a campfire or a plinth. A castle reaching in from a
+    // chunk behind this one lays its share of blocks here too.
+    const structures: IStructurePlan[] = planStructuresOverlappingChunk(
       seed,
       chunkCoords.x,
       chunkCoords.y,
       chunk_size,
     );
     for (const plan of structures) {
-      for (const block of structureBlocks(plan)) {
+      for (const block of structureBlocksInChunk(plan, chunkCoords.x, chunkCoords.y, chunk_size)) {
         seen.add(blockCellKey(block.position[0], block.position[1], block.position[2]));
         blocks.push(block);
       }

@@ -8,9 +8,10 @@ import useMovementControls from "@/game/controls/useMovementControls";
 import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useChatStore from "@/stores/useChatStore";
-import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
-import useMapOpenStore from "@/stores/useMapOpenStore";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
+import {
+  isMenuDialogOpen,
+  wasMenuDialogToggledRecently,
+} from "@/stores/menu-dialogs";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
@@ -64,27 +65,13 @@ export function useGameLoop(): void {
       Math.abs(Date.now() - chat.lastStateModification) <
       MENU_BUTTON_PRESS_COOLDOWN_MS;
 
-    // The inventory menu closes itself on Escape (it is a dialog); the
-    // same cooldown keeps that Escape from opening the game menu too.
-    const inventoryMenu = useInventoryOpenStore.getState();
-    const inventoryOpen: boolean = inventoryMenu.open;
-    const wasInventoryStateModifiedRecently: boolean =
-      Math.abs(Date.now() - inventoryMenu.lastStateModification) <
-      MENU_BUTTON_PRESS_COOLDOWN_MS;
-
-    // Likewise the full-screen map (M), also a dialog closed by Escape.
-    const mapDialog = useMapOpenStore.getState();
-    const mapOpen: boolean = mapDialog.open;
-    const wasMapStateModifiedRecently: boolean =
-      Math.abs(Date.now() - mapDialog.lastStateModification) <
-      MENU_BUTTON_PRESS_COOLDOWN_MS;
-
-    // ...and the skills dialog (K).
-    const skillsDialog = useSkillsOpenStore.getState();
-    const skillsOpen: boolean = skillsDialog.open;
-    const wasSkillsStateModifiedRecently: boolean =
-      Math.abs(Date.now() - skillsDialog.lastStateModification) <
-      MENU_BUTTON_PRESS_COOLDOWN_MS;
+    // The menu dialogs (the inventory, the skills, the map, an open chest
+    // — see menu-dialogs.ts) close themselves on Escape; the same cooldown
+    // keeps that Escape from opening the game menu too.
+    const dialogOpen: boolean = isMenuDialogOpen();
+    const wasDialogStateModifiedRecently: boolean = wasMenuDialogToggledRecently(
+      MENU_BUTTON_PRESS_COOLDOWN_MS,
+    );
 
     const wasMenuStateModifiedRecently: boolean =
       Math.abs(Date.now() - gameMenu.lastStateModification) <
@@ -93,12 +80,8 @@ export function useGameLoop(): void {
       !chatOpen &&
       !wasChatStateModifiedRecently &&
       !wasMenuStateModifiedRecently &&
-      !inventoryOpen &&
-      !wasInventoryStateModifiedRecently &&
-      !mapOpen &&
-      !wasMapStateModifiedRecently &&
-      !skillsOpen &&
-      !wasSkillsStateModifiedRecently;
+      !dialogOpen &&
+      !wasDialogStateModifiedRecently;
     if (!gameMenu.open && escape && canToggleMenu) {
       if (debug) {
         console.log("[useGameLoop] Opening game menu");
@@ -119,16 +102,11 @@ export function useGameLoop(): void {
     const dead: boolean =
       localPlayerState !== undefined && localPlayerState.health <= 0;
 
-    // Suppress movement while the menu or the chat input is open (keys
-    // held before opening the chat would otherwise keep the player moving
-    // while they type), and while dead.
+    // Suppress movement while the menu, a menu dialog or the chat input is
+    // open (keys held before opening the chat would otherwise keep the
+    // player moving while they type), and while dead.
     const shouldSendMovementInputs: boolean =
-      !gameMenu.open &&
-      !chatOpen &&
-      !inventoryOpen &&
-      !mapOpen &&
-      !skillsOpen &&
-      !dead;
+      !gameMenu.open && !chatOpen && !dialogOpen && !dead;
 
     // Handle movement. While the menu is open, keep the loop running with
     // no keys held: the server would otherwise keep applying the last

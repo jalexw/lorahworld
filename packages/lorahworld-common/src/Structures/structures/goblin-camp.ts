@@ -1,4 +1,4 @@
-import type { IStructureBlock, IStructureDefinition } from "../StructureType";
+import type { IFixedStructureDefinition, IStructureBlock } from "../StructureType";
 import { HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS } from "../structure-constants";
 
 /**
@@ -37,8 +37,9 @@ function goblinCampBlocks(): IStructureBlock[] {
  * A goblin camp: a campfire ringed by log seats and scattered stones, with a
  * lean-to at its edge. Three goblins come out to meet anyone who wanders in.
  */
-export const GOBLIN_CAMP: IStructureDefinition = {
+export const GOBLIN_CAMP: IFixedStructureDefinition = {
   structure_id: "goblin_camp",
+  layout: "fixed",
   display_name: "Goblin Camp",
   description:
     "A campfire burning in a ring of log seats and scattered stones, with a leafy lean-to at its edge. Goblins gather here — come close and they rush out to defend it.",

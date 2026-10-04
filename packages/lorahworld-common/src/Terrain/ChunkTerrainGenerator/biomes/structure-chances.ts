@@ -18,7 +18,9 @@ const NO_STRUCTURES: StructureChances = {};
  * The chance, per chunk of a biome, that it is built on — one structure at
  * most, the roll shared between the kinds in `STRUCTURE_ORDER`. Exported so
  * the wiki can quote which biomes each structure haunts. Goblins camp in
- * the greener lowlands; wizards raise their totems in bleaker places.
+ * the greener lowlands; wizards raise their totems in bleaker places; the
+ * abandoned castles stand on most land that is level enough to hold one
+ * (most often the open plains and woods, rarely the jungle or desert).
  *
  * These are the odds of a chunk *rolling* a structure. Far fewer are built:
  * the winner must also be flat ground outside the starting lands and must
@@ -31,17 +33,17 @@ export const BIOME_STRUCTURE_CHANCES: Record<BiomeId, StructureChances> = {
   frozen_ocean: NO_STRUCTURES,
   beach: NO_STRUCTURES,
   stony_shore: NO_STRUCTURES,
-  desert: { wizard_totem: 0.012 },
-  plains: { goblin_camp: 0.025, wizard_totem: 0.008 },
-  forest: { goblin_camp: 0.02, wizard_totem: 0.008 },
-  cherry_grove: { goblin_camp: 0.01 },
-  dead_forest: { goblin_camp: 0.025, wizard_totem: 0.02 },
-  savanna: { goblin_camp: 0.025, wizard_totem: 0.008 },
-  jungle: { goblin_camp: 0.015 },
-  tundra: { wizard_totem: 0.015 },
-  taiga: { goblin_camp: 0.015, wizard_totem: 0.008 },
-  autumn_forest: { goblin_camp: 0.02, wizard_totem: 0.008 },
-  mountains: { wizard_totem: 0.015 },
+  desert: { wizard_totem: 0.012, abandoned_castle: 0.002 },
+  plains: { goblin_camp: 0.025, wizard_totem: 0.008, abandoned_castle: 0.007 },
+  forest: { goblin_camp: 0.02, wizard_totem: 0.008, abandoned_castle: 0.006 },
+  cherry_grove: { goblin_camp: 0.01, abandoned_castle: 0.005 },
+  dead_forest: { goblin_camp: 0.025, wizard_totem: 0.02, abandoned_castle: 0.007 },
+  savanna: { goblin_camp: 0.025, wizard_totem: 0.008, abandoned_castle: 0.005 },
+  jungle: { goblin_camp: 0.015, abandoned_castle: 0.002 },
+  tundra: { wizard_totem: 0.015, abandoned_castle: 0.005 },
+  taiga: { goblin_camp: 0.015, wizard_totem: 0.008, abandoned_castle: 0.005 },
+  autumn_forest: { goblin_camp: 0.02, wizard_totem: 0.008, abandoned_castle: 0.006 },
+  mountains: { wizard_totem: 0.015, abandoned_castle: 0.004 },
   snowy_mountains: { wizard_totem: 0.012 },
 };
 

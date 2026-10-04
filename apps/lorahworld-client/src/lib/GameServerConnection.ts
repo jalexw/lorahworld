@@ -6,6 +6,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
@@ -250,6 +251,11 @@ class GameServerConnection {
 
   public harvestBlock(request: HarvestBlockRequest): void {
     this.io.emit("harvestBlock", request);
+    return;
+  }
+
+  public chestTransfer(request: ChestTransferRequest): void {
+    this.io.emit("chestTransfer", request);
     return;
   }
 

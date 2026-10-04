@@ -15,7 +15,7 @@
 
 import { integerInRange, type TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { DungeonTile } from "../DungeonLayout";
-import type { ICastleDungeonLayoutSpec } from "./CastleLayoutSpec";
+import type { ICastleShapeSpec } from "./CastleLayoutSpec";
 import { insetRect, type ITileRect } from "./castle-geometry";
 
 /** How thick the curtain wall, the cross walls and the keep's walls are. */
@@ -90,7 +90,7 @@ function rollInnerGate(interior: ITileRect, previous: number, roll: number): num
     : integerInRange([Math.min(high, centre + 2), high], roll);
 }
 
-export function planCastle(spec: ICastleDungeonLayoutSpec, random: TSeededRandom): ICastlePlan {
+export function planCastle(spec: ICastleShapeSpec, random: TSeededRandom): ICastlePlan {
   const T: number = CASTLE_WALL_THICKNESS;
   const castle_width: number = oddInRange(spec.castle_width, random());
   const castle_depth: number = integerInRange(spec.castle_depth, random());

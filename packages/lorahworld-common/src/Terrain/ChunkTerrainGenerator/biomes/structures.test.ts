@@ -99,14 +99,18 @@ describe("planChunkStructures", () => {
         const biome = chunkBiome(SEED, x, y);
         expect(BIOME_DEFINITIONS[biome].is_water).toBeFalse();
         expect(BIOME_STRUCTURE_CHANCES[biome][plan.structure_id] ?? 0).toBeGreaterThan(0);
-        expect(describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE).geometry_type).toBe("flat");
         const surface_cell_y = blockCellIndexAtSurface(
           biomeChunkHeightLevel(SEED, x, y) * TERRAIN_HEIGHT_STEP,
         );
-        expect(plan.anchor[1]).toBe(surface_cell_y);
         const min_x = x * CHUNK_SIZE;
         const min_z = y * CHUNK_SIZE;
-        const { clear_radius } = getStructureDefinition(plan.structure_id);
+        const definition = getStructureDefinition(plan.structure_id);
+        if (definition.layout !== "fixed") {
+          continue; // a castle spans chunks (see castles.test.ts)
+        }
+        expect(plan.anchor[1]).toBe(surface_cell_y);
+        expect(describeBiomeChunkSurface(SEED, x, y, CHUNK_SIZE).geometry_type).toBe("flat");
+        const { clear_radius } = definition;
         expect(plan.anchor[0] - clear_radius).toBeGreaterThanOrEqual(min_x);
         expect(plan.anchor[0] + clear_radius).toBeLessThan(min_x + CHUNK_SIZE);
         expect(plan.anchor[2] - clear_radius).toBeGreaterThanOrEqual(min_z);
@@ -184,7 +188,9 @@ describe("planChunkStructures", () => {
     // Structures only stand outside the starting lands, so look there
     for (let x = 50; x <= SEARCH_RADIUS && checked < 12; x++) {
       for (let y = 50; y <= SEARCH_RADIUS && checked < 12; y++) {
-        const plans = planChunkStructures(SEED, x, y, CHUNK_SIZE);
+        const plans = planChunkStructures(SEED, x, y, CHUNK_SIZE).filter(
+          (plan) => getStructureDefinition(plan.structure_id).layout === "fixed",
+        );
         if (plans.length === 0) continue;
         checked++;
         const generated = BiomesTerrainGenerator.generateChunkBlocks!(

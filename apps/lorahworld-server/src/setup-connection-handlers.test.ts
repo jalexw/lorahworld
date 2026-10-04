@@ -73,6 +73,7 @@ import type {
   PlaceBlockRequest,
   SuicideRequest,
   SetItemAbilityRequest,
+  ChestTransferRequest,
   QueryWorldsResponse,
   SetTimeResponse,
   SetWeatherResponse,
@@ -305,6 +306,8 @@ function setup(
   suicideCalls: { socket_id: string; request: SuicideRequest }[];
   /** setItemAbility requests forwarded into the fake WorldManager, with the socket. */
   setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[];
+  /** chestTransfer requests forwarded into the fake WorldManager, with the socket. */
+  chestTransferCalls: { socket_id: string; request: ChestTransferRequest }[];
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -325,6 +328,7 @@ function setup(
   const placeBlockCalls: PlaceBlockRequest[] = [];
   const suicideCalls: { socket_id: string; request: SuicideRequest }[] = [];
   const setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[] = [];
+  const chestTransferCalls: { socket_id: string; request: ChestTransferRequest }[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -341,6 +345,9 @@ function setup(
     },
     setItemAbility: (socket_id: string, request: SetItemAbilityRequest): void => {
       setItemAbilityCalls.push({ socket_id, request });
+    },
+    chestTransfer: (socket_id: string, request: ChestTransferRequest): void => {
+      chestTransferCalls.push({ socket_id, request });
     },
   } as unknown as WorldManager;
 
@@ -771,6 +778,7 @@ function setup(
     placeBlockCalls,
     suicideCalls,
     setItemAbilityCalls,
+    chestTransferCalls,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -2217,6 +2225,50 @@ describe("setupConnectionHandlers setItemAbility", () => {
     trigger("setItemAbility", { ...request, skill_id: undefined });
 
     expect(setItemAbilityCalls).toHaveLength(0);
+  });
+});
+
+describe("setupConnectionHandlers chestTransfer", () => {
+  const take: ChestTransferRequest = {
+    type: "chestTransfer",
+    uid: AUTHED_UID,
+    position: [2, 0, -3],
+    action: "take",
+    slot: 4,
+    timestamp: 1,
+  };
+
+  test("forwards takes, stores and take-alls to the socket's world", () => {
+    const { trigger, chestTransferCalls, socket } = setup(AUTHED_UID);
+    const store: ChestTransferRequest = { ...take, action: "store", slot: 39 };
+    const takeAll: ChestTransferRequest = {
+      type: "chestTransfer",
+      uid: AUTHED_UID,
+      position: [2, 0, -3],
+      action: "take_all",
+      timestamp: 1,
+    };
+    trigger("chestTransfer", take);
+    trigger("chestTransfer", store);
+    trigger("chestTransfer", takeAll);
+
+    expect(chestTransferCalls).toEqual([
+      { socket_id: socket.id, request: take },
+      { socket_id: socket.id, request: store },
+      { socket_id: socket.id, request: takeAll },
+    ]);
+  });
+
+  test("drops a malformed transfer at the schema", () => {
+    const { trigger, chestTransferCalls } = setup(AUTHED_UID);
+    trigger("chestTransfer", { ...take, action: "steal" });
+    trigger("chestTransfer", { ...take, slot: 40 });
+    trigger("chestTransfer", { ...take, slot: undefined });
+    trigger("chestTransfer", { ...take, action: "take_all" });
+    trigger("chestTransfer", { ...take, position: [2.5, 0, -3] });
+    trigger("chestTransfer", { ...take, uid: "not-a-uuid" });
+
+    expect(chestTransferCalls).toHaveLength(0);
   });
 });
 

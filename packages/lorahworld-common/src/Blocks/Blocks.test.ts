@@ -12,7 +12,7 @@ import {
 import {
   DUNGEON_BLOCK_TYPES,
 } from "./dungeon-block-types";
-import { isBlockTypeUnbreakable, isPortalBlockType } from "./BlockType";
+import { isBlockTypeUnbreakable, isPortalBlockType, isSolidBlockShape } from "./BlockType";
 import {
   blocksInChunk,
   createEmptyWorldBlockData,
@@ -43,11 +43,11 @@ const flatTile = (origin: [number, number, number]): FlatTerrainDefinition => ({
 });
 
 describe("Block type registry", () => {
-  it("keeps every non-cubic shape non-solid (decorations are walked through)", () => {
+  it("keeps every decoration shape non-solid (decorations are walked through)", () => {
     const definitions = listBlockTypeDefinitions();
     expect(definitions.length).toBeGreaterThan(0);
     for (const definition of definitions) {
-      if (definition.shape !== "cube") {
+      if (!isSolidBlockShape(definition.shape)) {
         expect(definition.solid).toBe(false);
       }
     }

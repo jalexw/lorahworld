@@ -156,6 +156,12 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   DEMON_BANNER: [],
   DEMON_THRONE: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
+  STONE_BRICKS: [{ item_type_id: "stone_bricks", chance: 1 }],
+  COBBLESTONE: [{ item_type_id: "cobblestone", chance: 1 }],
+  STONE_STAIRS: [{ item_type_id: "stone_stairs", chance: 1 }],
+  STONE_BATTLEMENT: [{ item_type_id: "stone_battlement", chance: 1 }],
+  // What the chest held spills out besides (see apply-block-edit.ts)
+  CHEST: [{ item_type_id: "chest", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

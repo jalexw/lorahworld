@@ -74,6 +74,15 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   ROYAL_CARPET: "#96182A",
   DEMON_BANNER: "#1E161A",
   DEMON_THRONE: "#2C2226",
+  // Dressed stone: the bricks' grey a touch cooler and paler than the
+  // living rock's, the cobbles a shade darker for their mortar; the shaped
+  // masonry is stone bricks
+  STONE_BRICKS: "#848482",
+  COBBLESTONE: "#76746F",
+  STONE_STAIRS: "#848482",
+  STONE_BATTLEMENT: "#848482",
+  // The oak a chest is built of (its body, see chest-block-appearance.ts)
+  CHEST: "#8A5A2E",
 };
 
 /**

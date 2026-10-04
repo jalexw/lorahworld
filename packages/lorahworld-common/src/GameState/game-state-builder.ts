@@ -13,6 +13,7 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
+import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -76,6 +77,7 @@ import {
   resolveTillSoil,
   resolvePlantSeed,
   resolveHarvestBlock,
+  resolveChestTransfer,
   advanceFarming,
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
@@ -1118,6 +1120,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyHarvestBlock(request: HarvestBlockRequest): void {
     resolveHarvestBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  public applyChestTransfer(request: ChestTransferRequest): void {
+    resolveChestTransfer(this.blockEditSimulationOpts(), request);
   }
 
   /** Grow crops and fill hives (see simulation/advance-farming.ts). */

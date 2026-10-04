@@ -21,6 +21,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -524,6 +525,22 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "harvestBlock",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /**
+   * Forward a chest transfer (the chest dialog) into the socket's world
+   * (uid stamped, as above).
+   */
+  public chestTransfer(socketId: string, request: ChestTransferRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "chestTransfer",
       request: { ...request, uid: association.uid },
     });
   }

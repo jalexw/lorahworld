@@ -4,9 +4,7 @@ import { useEffect } from "react";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useSkillsStore from "@/stores/useSkillsStore";
 import useItemAbilitySelectionStore from "@/stores/useItemAbilitySelectionStore";
-import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
-import useMapOpenStore from "@/stores/useMapOpenStore";
+import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import isKeyboardClaimedElsewhere from "@/game/controls/isKeyboardClaimedElsewhere";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import { nextHeldAbilityIndex, resolveHeldAbilities } from "@/game/abilities/held-ability";
@@ -23,11 +21,7 @@ export default function useAbilityKeyBindings(): void {
       if (event.code !== "KeyR" || isKeyboardClaimedElsewhere(event)) {
         return;
       }
-      if (
-        useInventoryOpenStore.getState().open ||
-        useSkillsOpenStore.getState().open ||
-        useMapOpenStore.getState().open
-      ) {
+      if (isMenuDialogOpen()) {
         return;
       }
       const inventory = useInventoryStore.getState();

@@ -17,7 +17,6 @@
 //   planks, a throne, a carpet runner.
 
 import type { BlockType } from "@/Blocks/BlockType";
-import type { DungeonWallBlockType } from "@/Blocks/dungeon-block-types";
 import type { TerrainType } from "@/Terrain";
 import {
   isDungeonWallTile,
@@ -26,11 +25,21 @@ import {
   type IDungeonLayout,
 } from "./DungeonLayout";
 
-/** How a wall tile is built when it is not the dungeon's plain wall. */
+/**
+ * How a wall tile is built when it is not the dungeon's plain wall. A
+ * dungeon's columns are always one of its unbreakable wall blocks (the
+ * `DUNGEON_WALL_BLOCK_TYPES`); the castle builder is shared with the
+ * overworld's abandoned castles, whose stone is anyone's to quarry, so the
+ * type is any block.
+ */
 export interface IDungeonWallColumn {
-  readonly block_type: DungeonWallBlockType;
+  readonly block_type: BlockType;
   /** Blocks tall, from the floor up. */
   readonly height: number;
+  /** On the crenellated edge of a wall's top (see `buildCastleWall`). */
+  readonly parapet?: true;
+  /** A merlon: a parapet tile standing a block taller than the wall. */
+  readonly merlon?: true;
 }
 
 /** A rectangle of floor tiles at another level or of another ground. */

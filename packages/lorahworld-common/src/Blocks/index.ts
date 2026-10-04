@@ -43,3 +43,10 @@ export * from "./dungeon-block-types";
 export type * from "./dungeon-block-types";
 export * from "./castle-block-types";
 export type * from "./castle-block-types";
+
+export * from "./masonry-block-types";
+export type * from "./masonry-block-types";
+export * from "./chest-block-types";
+export type * from "./chest-block-types";
+export * from "./block-facing";
+export type * from "./block-facing";

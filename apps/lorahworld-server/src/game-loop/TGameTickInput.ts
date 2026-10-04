@@ -5,6 +5,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -40,6 +41,8 @@ export type TGameTickInput =
   | TillSoilRequest
   | PlantSeedRequest
   | HarvestBlockRequest
+  // The chest dialog: moving items between a chest and the inventory
+  | ChestTransferRequest
   | MoveInventoryItemRequest
   | DropInventoryItemRequest
   | ConsumeInventoryItemRequest

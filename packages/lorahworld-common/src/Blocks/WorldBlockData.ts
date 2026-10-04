@@ -10,7 +10,12 @@
 
 import type { z as zod } from "zod";
 import type { ChunkId } from "@/ChunkCoordinates";
-import { getBlockGrowthStageCount, isGrowingBlockType } from "./BlockType";
+import {
+  getBlockContainerCapacity,
+  getBlockGrowthStageCount,
+  isGrowingBlockType,
+} from "./BlockType";
+import type { IInventoryItem } from "@/Inventory/IInventoryItem";
 import {
   blockCellChunkId,
   blockCellKey,
@@ -163,6 +168,32 @@ export function setWorldBlockGrowthStage(
   data.blocks[key] = grown;
   data.growth_progress[key] = 0;
   return grown;
+}
+
+/**
+ * Replace what a container block (a chest) holds, in place: the block
+ * definition in its cell is replaced by one carrying the new contents. Like
+ * a growth stage, contents never change what collision reads, so the
+ * revision is left alone. Returns the new block, or undefined when the cell
+ * holds no container or the slot list is not the container's size.
+ */
+export function setWorldBlockContents(
+  data: IWorldBlockData,
+  position: BlockCellPosition,
+  contents: readonly (IInventoryItem | null)[],
+): WorldBlockDefinition | undefined {
+  const key = blockCellKey(position[0], position[1], position[2]);
+  const block = data.blocks[key];
+  const capacity: number | null = block ? getBlockContainerCapacity(block.block_type) : null;
+  if (!block || capacity === null || contents.length !== capacity) {
+    return undefined;
+  }
+  const filled: WorldBlockDefinition = {
+    ...block,
+    contents: contents.map((item) => (item ? { ...item } : null)),
+  };
+  data.blocks[key] = filled;
+  return filled;
 }
 
 /** All blocks whose cells lie inside a chunk. */

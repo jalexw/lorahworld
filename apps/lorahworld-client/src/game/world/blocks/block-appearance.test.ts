@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { Box3, Color, type MeshStandardMaterial } from "three";
-import { BLOCK_SHAPES, BLOCK_SIZE, LEAF_BLOCK_TYPES } from "@lorahworld/common/Blocks";
+import { Box3, Color, Matrix4, Quaternion, Vector3, type BufferGeometry, type MeshStandardMaterial } from "three";
+import {
+  BLOCK_FACINGS,
+  BLOCK_SHAPES,
+  BLOCK_SIZE,
+  LEAF_BLOCK_TYPES,
+  blockFacingStep,
+} from "@lorahworld/common/Blocks";
 import {
   createBlockMaterial,
   disposeBlockMaterial,
@@ -13,6 +19,50 @@ import {
   CROP_STALK_GROUP,
   beeHiveHoneyGlow,
 } from "./farm-block-appearance";
+import { getBlockFaceTexture } from "../textures/texture-factory";
+import { BATTLEMENT_BASE_HEIGHT, STAIR_TREAD_HEIGHT } from "./masonry-block-appearance";
+import { CHEST_HEIGHT, CHEST_LATCH_COLOR, CHEST_SIZE } from "./chest-block-appearance";
+import { computeBlockInstancePlacement } from "./block-instance-placement";
+
+/** The highest point of a geometry over the column of the cell around (x, z). */
+function topOver(geometry: BufferGeometry, x: number, z: number, radius = 0.05): number {
+  const position = geometry.getAttribute("position");
+  let top = -Infinity;
+  for (let i = 0; i < position.count; i += 3) {
+    // Any triangle whose footprint covers the point: test its bounding box
+    const xs = [0, 1, 2].map((k) => position.getX(i + k));
+    const zs = [0, 1, 2].map((k) => position.getZ(i + k));
+    if (
+      Math.min(...xs) <= x + radius &&
+      Math.max(...xs) >= x - radius &&
+      Math.min(...zs) <= z + radius &&
+      Math.max(...zs) >= z - radius
+    ) {
+      for (let k = 0; k < 3; k++) {
+        top = Math.max(top, position.getY(i + k));
+      }
+    }
+  }
+  return top;
+}
+
+/** The vertices of a vertex-coloured geometry painted in one colour. */
+function verticesColoured(geometry: BufferGeometry, color: string): Vector3[] {
+  const { r, g, b } = new Color(color);
+  const position = geometry.getAttribute("position");
+  const colors = geometry.getAttribute("color");
+  const found: Vector3[] = [];
+  for (let i = 0; i < position.count; i++) {
+    if (
+      Math.abs(colors.getX(i) - r) < 1e-6 &&
+      Math.abs(colors.getY(i) - g) < 1e-6 &&
+      Math.abs(colors.getZ(i) - b) < 1e-6
+    ) {
+      found.push(new Vector3(position.getX(i), position.getY(i), position.getZ(i)));
+    }
+  }
+  return found;
+}
 
 describe("block shape geometry", () => {
   it("keeps every standing shape inside its cell footprint and on the floor", () => {
@@ -172,5 +222,90 @@ describe("block shape geometry", () => {
       }
     }
     expect(backZ / backCount).toBeLessThan(seatZ / seatCount);
+  });
+
+  it("builds the stair as a low tread at the front (+z) and a full-height step behind it", () => {
+    const stairs = getBlockShapeGeometry("stairs");
+    expect(topOver(stairs, 0, 0.3)).toBeCloseTo(STAIR_TREAD_HEIGHT, 6);
+    expect(topOver(stairs, 0.3, 0.3)).toBeCloseTo(STAIR_TREAD_HEIGHT, 6);
+    expect(topOver(stairs, 0, -0.3)).toBeCloseTo(BLOCK_SIZE, 6);
+    expect(topOver(stairs, -0.3, -0.3)).toBeCloseTo(BLOCK_SIZE, 6);
+    // It spans the whole cell, floor to top
+    const box = new Box3().setFromBufferAttribute(stairs.getAttribute("position") as never);
+    expect(box.min.toArray()).toEqual([-0.5, 0, -0.5]);
+    expect(box.max.toArray()).toEqual([0.5, 1, 0.5]);
+  });
+
+  it("crowns the battlement's base course with a merlon at each corner", () => {
+    const battlement = getBlockShapeGeometry("battlement");
+    for (const [x, z] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]] as const) {
+      expect(topOver(battlement, x, z)).toBeCloseTo(BLOCK_SIZE, 6);
+    }
+    // The crenels: the middle of every edge, and the centre, stop at the base course
+    for (const [x, z] of [[0, 0], [0, 0.45], [0, -0.45], [0.45, 0], [-0.45, 0]] as const) {
+      expect(topOver(battlement, x, z)).toBeCloseTo(BATTLEMENT_BASE_HEIGHT, 6);
+    }
+  });
+
+  it("cuts the stairs and the battlement from the stone bricks' texture, in cell space", () => {
+    for (const block_type of ["STONE_STAIRS", "STONE_BATTLEMENT"] as const) {
+      const material = createBlockMaterial(block_type) as MeshStandardMaterial;
+      expect(Array.isArray(material)).toBe(false);
+      expect(material.map).toBe(getBlockFaceTexture("STONE_BRICKS"));
+      material.dispose();
+    }
+    // Half-height faces take half the texture, so the courses are not squashed
+    const uv = getBlockShapeGeometry("stairs").getAttribute("uv");
+    const position = getBlockShapeGeometry("stairs").getAttribute("position");
+    const normal = getBlockShapeGeometry("stairs").getAttribute("normal");
+    for (let i = 0; i < uv.count; i++) {
+      if (normal.getY(i) === 0) {
+        expect(uv.getY(i)).toBeCloseTo(position.getY(i), 6);
+      }
+    }
+    expect(doesBlockShapeCastShadow("stairs")).toBe(true);
+    expect(doesBlockShapeCastShadow("battlement")).toBe(true);
+  });
+
+  it("builds the chest a little smaller than its cell, its latch on the front (+z)", () => {
+    const chest = getBlockShapeGeometry("chest");
+    const box = new Box3().setFromBufferAttribute(chest.getAttribute("position") as never);
+    expect(box.max.y).toBeGreaterThanOrEqual(CHEST_HEIGHT);
+    expect(box.max.y).toBeLessThan(0.95);
+    expect(box.max.x - box.min.x).toBeGreaterThanOrEqual(CHEST_SIZE);
+    expect(box.max.x - box.min.x).toBeLessThan(0.95);
+    const latch = verticesColoured(chest, CHEST_LATCH_COLOR);
+    expect(latch.length).toBeGreaterThan(0);
+    for (const vertex of latch) {
+      expect(vertex.z).toBeGreaterThanOrEqual(CHEST_SIZE / 2 - 1e-6);
+      expect(Math.abs(vertex.x)).toBeLessThan(0.1);
+    }
+    const material = createBlockMaterial("CHEST") as MeshStandardMaterial;
+    expect(material.vertexColors).toBe(true);
+    material.dispose();
+    expect(doesBlockShapeCastShadow("chest")).toBe(true);
+  });
+
+  it("turns the chest's latch to whichever side it faces once placed", () => {
+    const latch = verticesColoured(getBlockShapeGeometry("chest"), CHEST_LATCH_COLOR);
+    for (const facing of BLOCK_FACINGS) {
+      const placement = computeBlockInstancePlacement("CHEST", [10, 0, 20], undefined, facing);
+      const matrix = new Matrix4().compose(
+        new Vector3(...placement.position),
+        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), placement.yaw),
+        new Vector3(placement.scale, placement.scale, placement.scale),
+      );
+      const [dx, dz] = blockFacingStep(facing);
+      for (const vertex of latch) {
+        const world = vertex.clone().applyMatrix4(matrix);
+        // Out past the chest's side on the facing's side of the cell centre
+        expect((world.x - 10.5) * dx + (world.z - 20.5) * dz).toBeGreaterThan(0.4);
+        // ...and still inside the cell
+        expect(world.x).toBeGreaterThan(10);
+        expect(world.x).toBeLessThan(11);
+        expect(world.z).toBeGreaterThan(20);
+        expect(world.z).toBeLessThan(21);
+      }
+    }
   });
 });

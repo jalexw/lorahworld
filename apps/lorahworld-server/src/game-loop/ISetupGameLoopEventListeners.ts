@@ -5,6 +5,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -40,6 +41,8 @@ export interface ISetupGameLoopEventListeners {
   plantSeed: (request: PlantSeedRequest) => void;
   /** Queue a player harvesting a ripe crop or a full bee hive. */
   harvestBlock: (request: HarvestBlockRequest) => void;
+  /** Queue a player moving items between a chest and their inventory. */
+  chestTransfer: (request: ChestTransferRequest) => void;
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;

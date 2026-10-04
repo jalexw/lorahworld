@@ -158,7 +158,9 @@ describe("the dungeon terrain generators", () => {
           }
           if (isDungeonWallTile(layout, col, row)) {
             const plain = { block_type: definition.wall_block_type, height: definition.wall_height };
-            expect(columns.get(`${col},${row}`)).toEqual(dungeonWallColumnAt(layout, plain, col, row));
+            // What the column is built of (its parapet / merlon flags are the layout's own)
+            const { block_type, height } = dungeonWallColumnAt(layout, plain, col, row);
+            expect(columns.get(`${col},${row}`)).toEqual({ block_type, height });
           }
         }
       }

@@ -1,6 +1,6 @@
 ---
 name: movement-physics
-description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells: footing, walls swept on lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody) and the server's sub-stepped simulation, and the parkour test world and suites. Use when the user mentions movement, physics, collision, clipping or walking through walls, getting stuck, jumping onto ledges, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
+description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody) and the server's sub-stepped simulation, and the parkour test world and suites. Use when the user mentions movement, physics, collision, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
 ---
 
 # Movement physics
@@ -44,20 +44,34 @@ ms per generated chunk in an explored world; see `server-performance`). The
 client rebuilds it on terrain/block changes (`game/physics/PhysicsEngineProvider.tsx`).
 Mobs, projectiles, dropped items and spawn heights still use the
 *heightfield view* of the same data (`createWorldCollisionHeightSampler` /
-`groundSamplerForGameState`: a column's ground is its highest solid top).
+`groundSamplerForGameState`: the ground at a point is the highest solid top
+over it).
+
+Most solid blocks fill their cell. A cell in a column carries its shape
+(`ISolidBlockCell`: its `y` and its `boxes`, null for the whole cell, from
+`Blocks/block-collision-shapes.ts`): a stair is its tread (the lower half,
+all the way across) and its step (the full-height half away from its
+facing). Every query reads cells through `cell-boxes.ts`, box by box, so a
+stair is ground half a block up over its tread and a whole block up over
+its step — and since both are within `MAX_PLAYER_STEP_UP_HEIGHT` (0.55) of
+the one before, a flight is walked up (and down, planted by
+`MAX_STEP_DOWN_HEIGHT`) half a block at a time. From the side, a stair's
+step is a one-block wall.
 
 | File | Rule |
 | --- | --- |
 | `body-footprint.ts` | The footprint square (inset by `FOOTPRINT_INSET` so a body flush against a face is not "in" the cell behind it); the highest terrain under it, sampled exactly at the footprint corners and every lattice line crossing (terrain tiles are chunk tiles on the lattice, flat or linear). |
-| `body-contacts.ts` | **Footing** (`bodySupportHeight`): the highest terrain under the footprint, or block top within `MAX_PLAYER_STEP_UP_HEIGHT` of the feet — the body stands on a ledge while any of the footprint is over it. **Obstruction** (`isBodyObstructed`): terrain more than a step up, or any solid cell overlapping the body from its footing to the top of its head. **Ceiling** (`bodyCeilingHeight`): the first cell bottom a rising head meets. `overlappedBlockCells`: cells a body is already inside. |
-| `sweep-body.ts` | `sweepBodyAlongAxis`: walls stand on lattice lines, so the sweep tests the body just past each line its leading edge crosses and stops it `CONTACT_SKIN` short of the first one in the way — the same resting distance at any speed, and no tunnelling however fast. |
+| `cell-boxes.ts` | A cell's boxes against a footprint or a point: the highest top within reach (`cellTopWithinReach`), overlap with a height span (`cellOverlapsSpan`), the lowest bottom above a head (`cellBottomFrom`), the top over a point (`cellTopAtPoint`, the heightfield). |
+| `body-contacts.ts` | **Footing** (`bodySupportHeight`): the highest terrain under the footprint, or block top (of a box under the footprint) within `MAX_PLAYER_STEP_UP_HEIGHT` of the feet — the body stands on a ledge while any of the footprint is over it. **Obstruction** (`isBodyObstructed`): terrain more than a step up, or any solid box overlapping the body from its footing to the top of its head. **Ceiling** (`bodyCeilingHeight`): the first box bottom a rising head meets. `overlappedBlockCells`: cells a body is already inside. |
+| `sweep-body.ts` | `sweepBodyAlongAxis`: walls stand on half-lattice lines (`BLOCK_COLLISION_GRID`: whole blocks' faces on the lattice, a stair's riser across the middle of its cell, terrain cliffs on chunk borders), so the sweep tests the body just past each such line its leading edge crosses and stops it `CONTACT_SKIN` short of the first one in the way — the same resting distance at any speed, and no tunnelling however fast. A partly-solid shape's boxes must keep to that grid. |
 | `move-body.ts` | `moveBodyHorizontally`: x then z (so pushing diagonally into a wall slides along it), with **corner sliding** — a body stopped by the edge of a wall within `CORNER_SLIDE_DISTANCE` (0.2) of clearing it is eased sideways (never faster than it was moving, never against deliberate strafing) so it slips into doorways and hallways. A flat wall never slides anyone. |
 | `step-body-position.ts` | Across (swept), then up (ceiling clamp, `vy` zeroed), then down: footing is looked up from the pre-move feet so any fall lands on the first floor it passes; stepping up onto a ledge snaps to its top with `vy = 0` (so a jump never chains two steps into a two-block climb); `MAX_STEP_DOWN_HEIGHT` keeps walkers planted downhill. Cells the body is already inside (streamed in late, generated on top of it) are let go of, never trapping it. |
 | `player-crouch.ts` | `resolvePlayerCrouch`: a player crouches while holding crouch **or while their standing box would be obstructed where they are** — so under a ceiling lower than they stand, letting go of crouch never stands them into the roof: they stay down, creeping at crouch speed and unable to sprint, until the whole body is out from under it. Stateless (movement never takes a body where it does not fit), so server and prediction agree from the position alone. `updatePlayerPosition` picks the crouched box with it; `stepPlayerMovement` (`crouchGatedInput`) makes the forced crouch a crouch in every respect. The client's `useLocalPlayerCrouchStore` follows the prediction's `isPlayerCrouching`, so the camera and animation stay down too. |
 | `body-clear-height.ts` | `bodyClearHeight`: where to *put* a body (spawns, see `spawnPlayerFromSchedule`): on its footing, climbing on top of any blocks built over the spot until it fits. |
 
 What this adds up to: a one-block ledge needs a jump (feet must clear
-1 − 0.55 of it; the jump peaks at ~1.28), a two-block wall is out of reach,
+1 − 0.55 of it; the jump peaks at ~1.28), a flight of stairs needs none
+(no slower than walking the flat), a two-block wall is out of reach,
 a one-block hallway fits with 0.1 to spare each side, a tunnel needs
 headroom over the character's height (or crouched height, crouching),
 overhead blocks are ceilings (not pillars), and two blocks touching at a
@@ -78,20 +92,30 @@ the wider combat hitbox).
 - `collision/BodyCollision.test.ts` — the rules in isolation (resting
   distance at any speed, no tunnelling, negative lattice lines, fast
   falls, overhead blocks, walking out of blocks, spawn placement).
+- `collision/StairCollision.test.ts` — a stair's shape (every solid
+  shape on the half grid, tread and step heights per facing), stepping
+  onto it, its step as a wall from the ground, the riser stopping a body
+  flush on the half-line, ceilings under stairs.
 - **Parkour suite** — `physics/parkour/ParkourClimbing.test.ts` (ledge,
-  wall, stairs, gap), `ParkourPassages.test.ts` (hallway, tunnel, corner
+  wall, one-block risers, gap), `ParkourStairs.test.ts` (the stone stairs
+  walked and sprinted up and walked down, planted on a half-block every
+  step; jumped up; a step's side as a wall), `ParkourPassages.test.ts` (hallway, tunnel, corner
   squeeze, beam) and `ParkourCrouching.test.ts` (too-tall characters
   crouch-walking the tunnel and under the beam, held in the crouch after
   letting go until out, crouch speed, no sprint, crouched head bumps) run
   `tests/parkour-runner.ts`, which steps `stepPlayerMovement` and checks
   after every step, independently of the collision code, that the body —
   crouched or standing as the step ran — is inside no block
-  (`violations`); `runner.crouching()` is the step's crouch.
+  (`violations`, measuring each block by its shape's boxes —
+  `blockOverlapDepth`); `runner.crouching()` is the step's crouch.
+- `Structures/castle/castle-stairs-walk.test.ts` — an abandoned castle's
+  gate stairs and wall-walk flights walked, not jumped.
 - `apps/lorahworld-server/src/game-loop/ParkourE2E.test.ts` — the same
   course through the real game loop with a client `PhysicsEngine` beside
   it: asserts outcomes, no overlap, and prediction equal to the server —
   position and crouch — (so a missing `setPlayerCollisionBody` or world
-  rebuild fails loudly), including a crouch held down by the tunnel roof.
+  rebuild fails loudly), including a crouch held down by the tunnel roof
+  and the stone stairs walked up.
 - `updatePlayerPosition*.test.ts` — speed, friction, sprint, crouch,
   terrain (ramps, cliffs, step-down).
 
@@ -99,15 +123,18 @@ the wider combat hitbox).
 
 `TestWorlds/parkour-test-world.ts` (`test-parkour`, flat grass, no mobs)
 builds the course from `TestWorlds/parkour-course-layout.ts`:
-`parkourCourseLayout()` returns each station's cells, block type, start
-position and key coordinates, in lanes running east from
-`PARKOUR_COURSE_START_X` (clear of the random spawn area). Walk it yourself
-with `DEFAULT_WORLD_ID=test-parkour`.
+`parkourCourseLayout()` returns each station's cells, block type, optional
+`stairs` (a flight of one stair type, all facing one way — the
+`stone_stairs` station's, on brick supports), start position and key
+coordinates, in lanes running east from `PARKOUR_COURSE_START_X` (clear of
+the random spawn area); `parkourStationBlocks(station)` is every block a
+station is built of. Walk it yourself with `DEFAULT_WORLD_ID=test-parkour`.
 
 **Adding a station:** add its entry (own lane, cells, the numbers a test
-needs) to `IParkourCourseLayout` / `parkourCourseLayout()` — the generator
-and `TestWorlds.test.ts` pick up every station's cells — then add its tests
-to the parkour suite (always asserting `runner.violations` is empty).
+needs) to `IParkourCourseLayout` / `parkourCourseLayout()` — the generator,
+the runner and `TestWorlds.test.ts` pick up every station's blocks through
+`parkourStationBlocks` — then add its tests to the parkour suite (always
+asserting `runner.violations` is empty).
 
 ## Changing the rules
 

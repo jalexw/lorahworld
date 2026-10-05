@@ -2,20 +2,20 @@
 //
 // Moving a body along one horizontal axis without passing into anything.
 //
-// Every wall in the world stands on a lattice line: block faces do by
-// construction, and terrain cliffs run along chunk borders. So instead of
-// testing only where a move ends (which lets a fast body skip clean through
-// a thin wall, and stops a slow one wherever its last step happened to
-// land), the sweep walks the lattice lines the body's leading edge crosses
-// in order, tests the body just past each one, and at the first that is in
-// the way stops the body flush against it — CONTACT_SKIN short of the face,
-// the same distance every time, at any speed.
+// Every wall in the world stands on a half-lattice line
+// (`BLOCK_COLLISION_GRID`): whole blocks' faces lie on the lattice, a
+// stair's riser halfway across its cell, and terrain cliffs run along chunk
+// borders. So instead of testing only where a move ends (which lets a fast
+// body skip clean through a thin wall, and stops a slow one wherever its
+// last step happened to land), the sweep walks the lines the body's leading
+// edge crosses in order, tests the body just past each one, and at the
+// first that is in the way stops the body flush against it — CONTACT_SKIN
+// short of the face, the same distance every time, at any speed.
 
 import {
-  blockCellMinCorner,
-  worldToBlockCellCoordinate,
-} from "@/Blocks/Block";
-import type { IWorldCollision } from "./WorldCollision";
+  BLOCK_COLLISION_GRID,
+  type IWorldCollision,
+} from "./WorldCollision";
 import type { ICollisionBox } from "./PlayerCollisionBody";
 import { FOOTPRINT_INSET } from "./body-footprint";
 import {
@@ -30,7 +30,7 @@ import {
  */
 export const CONTACT_SKIN = 1e-3 as const satisfies number;
 
-/** How far past a lattice line the leading edge is tested. */
+/** How far past a collision line the leading edge is tested. */
 const PROBE_DEPTH: number = 2 * CONTACT_SKIN;
 
 /** 0 = the x axis, 2 = the z axis (indices into a position). */
@@ -42,8 +42,9 @@ export interface IBodyAxisSweep {
   /** Whether something stopped it short of the full move. */
   blocked: boolean;
   /**
-   * The lattice line the body was stopped against, when it was stopped by
-   * a wall (null when unobstructed, or blocked mid-cell by a steep slope).
+   * The collision line the body was stopped against, when it was stopped by
+   * a wall (null when unobstructed, or blocked between lines by a steep
+   * slope).
    */
   wall_line: number | null;
 }
@@ -53,6 +54,16 @@ export interface IBodySweepContext {
   body: ICollisionBox;
   feet_y: number;
   overlapped: TOverlappedBlockCells;
+}
+
+/** The index of the collision line at or below `value`. */
+function lineIndex(value: number): number {
+  return Math.floor(value / BLOCK_COLLISION_GRID);
+}
+
+/** The position of a collision line. */
+function linePosition(index: number): number {
+  return index * BLOCK_COLLISION_GRID;
 }
 
 /** Whether the body would be in the way of something at (x, z). */
@@ -84,7 +95,7 @@ function probeAt(
     : isObstructedAt(context, x, along);
 }
 
-/** Whether the body is in the way just past a lattice line it reaches. */
+/** Whether the body is in the way just past a collision line it reaches. */
 export function isObstructedPastLine(
   context: IBodySweepContext,
   axis: THorizontalAxis,
@@ -128,29 +139,29 @@ export function sweepBodyAlongAxis(
 
   if (direction > 0) {
     for (
-      let cell = worldToBlockCellCoordinate(lead_from - FOOTPRINT_INSET) + 1;
-      blockCellMinCorner(cell) < lead_to - FOOTPRINT_INSET;
-      cell++
+      let index = lineIndex(lead_from - FOOTPRINT_INSET) + 1;
+      linePosition(index) < lead_to - FOOTPRINT_INSET;
+      index++
     ) {
-      const line: number = blockCellMinCorner(cell);
+      const line: number = linePosition(index);
       if (isObstructedPastLine(context, axis, x, z, line, direction)) {
         return stopAgainst(line);
       }
     }
   } else {
     for (
-      let cell = worldToBlockCellCoordinate(lead_from + FOOTPRINT_INSET);
-      blockCellMinCorner(cell) > lead_to + FOOTPRINT_INSET;
-      cell--
+      let index = lineIndex(lead_from + FOOTPRINT_INSET);
+      linePosition(index) > lead_to + FOOTPRINT_INSET;
+      index--
     ) {
-      const line: number = blockCellMinCorner(cell);
+      const line: number = linePosition(index);
       if (isObstructedPastLine(context, axis, x, z, line, direction)) {
         return stopAgainst(line);
       }
     }
   }
 
-  // No wall on a lattice line; a slope too steep to climb can still rise
+  // No wall on a collision line; a slope too steep to climb can still rise
   // mid-cell, so the destination itself gets the final say
   if (probeAt(context, axis, x, z, to)) {
     return { position: from, blocked: true, wall_line: null };

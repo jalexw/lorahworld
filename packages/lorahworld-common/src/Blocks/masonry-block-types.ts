@@ -7,10 +7,11 @@
 // `@/Structures`), and every one drops itself, so a ruin can be quarried
 // for a castle of your own.
 //
-// The stairs and the battlement are solid however they are drawn: like
-// every solid block they collide as their whole cell (a stair is climbed
-// with a hop, like any block), their shapes are how they look. A stair is
-// orientable — its low step faces whoever placed it (`block-facing.ts`).
+// The battlement collides as its whole cell, like a cube. A stair collides
+// as it looks — a half-height tread before a full-height step
+// (`block-collision-shapes.ts`) — so a flight of them is walked up half a
+// block at a time, no jumping. A stair is orientable: its tread faces
+// whoever placed it (`block-facing.ts`).
 
 import type { BlockType, IBlockTypeDefinition } from "./BlockType";
 

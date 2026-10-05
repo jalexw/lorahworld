@@ -8,8 +8,11 @@
 //   bridges and through tunnels and bump their heads on ceilings.
 // - `createWorldGroundHeightSampler`: the heightfield view of the same
 //   world, a ground height per (x, z) where solid blocks contribute the top
-//   of the highest solid block in their lattice column. Mob locomotion,
-//   projectile impacts and spawn heights use this.
+//   of the highest solid block over the point (a stair: its tread or its
+//   step). Mob locomotion, projectile impacts and spawn heights use this.
+//
+// A solid block collides as the part of its cell its shape fills
+// (`block-collision-shapes.ts`).
 //
 // Non-solid block types (leaves, decorations, portals) contribute nothing:
 // bodies pass through them, which keeps the space beneath tree canopies
@@ -21,7 +24,6 @@ import {
   type TGroundHeightSampler,
 } from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
-import { getBlockTypeDefinition } from "./BlockType";
 import {
   blockCellMinCorner,
   worldToBlockCellCoordinate,
@@ -30,9 +32,11 @@ import {
 import type { IWorldBlockData } from "./WorldBlockData";
 import {
   createWorldCollisionHeightSampler,
+  type ISolidBlockCell,
   type IWorldCollision,
   type TSolidBlockColumnSampler,
 } from "@/physics/collision/WorldCollision";
+import { solidBlockCell } from "./block-collision-shapes";
 
 type ColumnKey = `${number},${number}`;
 
@@ -45,33 +49,34 @@ function blocksOf(
 }
 
 /**
- * Index the solid blocks by lattice column: each column's cell y indices,
- * ascending.
+ * Index the solid blocks by lattice column: each column's cells, ascending,
+ * with the parts of them their shapes fill.
  */
 export function createSolidBlockColumnSampler(
   blocks: Iterable<WorldBlockDefinition>,
 ): TSolidBlockColumnSampler {
-  const columns = new Map<ColumnKey, number[]>();
+  const columns = new Map<ColumnKey, ISolidBlockCell[]>();
   for (const block of blocks) {
-    if (!getBlockTypeDefinition(block.block_type).solid) {
+    const cell: ISolidBlockCell | null = solidBlockCell(block);
+    if (!cell) {
       continue;
     }
-    const [bx, by, bz] = block.position;
+    const [bx, , bz] = block.position;
     const key: ColumnKey = `${bx},${bz}`;
     const cells = columns.get(key);
     if (cells) {
-      cells.push(by);
+      cells.push(cell);
     } else {
-      columns.set(key, [by]);
+      columns.set(key, [cell]);
     }
   }
   for (const cells of columns.values()) {
-    cells.sort((a, b) => a - b);
+    cells.sort((a, b) => a.y - b.y);
   }
   return function solidBlockCellsInColumn(
     cell_x: number,
     cell_z: number,
-  ): readonly number[] | undefined {
+  ): readonly ISolidBlockCell[] | undefined {
     return columns.get(`${cell_x},${cell_z}`);
   };
 }
@@ -106,9 +111,9 @@ export function createBlockColumnTopSampler(
       worldToBlockCellCoordinate(x),
       worldToBlockCellCoordinate(z),
     );
-    const top_cell: number | undefined = cells?.[cells.length - 1];
-    // World height of the top face of the highest cell
-    return top_cell === undefined ? null : blockCellMinCorner(top_cell + 1);
+    const top_cell: ISolidBlockCell | undefined = cells?.[cells.length - 1];
+    // World height of the top of the highest cell
+    return top_cell === undefined ? null : blockCellMinCorner(top_cell.y + 1);
   };
 }
 

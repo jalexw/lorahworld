@@ -1,8 +1,11 @@
 export {
+  BLOCK_COLLISION_GRID,
   FLAT_WORLD_COLLISION,
   terrainOnlyWorldCollision,
   resolveWorldCollision,
   createWorldCollisionHeightSampler,
+  type ICellBox,
+  type ISolidBlockCell,
   type IWorldCollision,
   type TSolidBlockColumnSampler,
   type TWorldCollisionSource,
@@ -44,5 +47,6 @@ export {
   stepBodyPosition,
   type IBodyStepFooting,
 } from "./step-body-position";
+export { WHOLE_CELL_BOX, cellBoxes } from "./cell-boxes";
 export { bodyClearHeight } from "./body-clear-height";
 export { resolvePlayerCrouch } from "./player-crouch";

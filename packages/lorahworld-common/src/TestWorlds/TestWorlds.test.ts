@@ -40,13 +40,14 @@ import {
   ParkourTestWorld,
   PARKOUR_TEST_WORLD_ID,
   listParkourStations,
+  parkourStationBlocks,
   FarmTestWorld,
   FARM_TEST_WORLD_ID,
   farmTestWorldLayout,
   listFarmTestWorldBlocks,
 } from "./index";
 import { BEE_HIVE_FLOWER_RADIUS } from "@/Farming/farm-blocks/bee-hive";
-import { blockCellKey, type BlockType } from "@/Blocks";
+import { blockCellKey, type WorldBlockDefinition } from "@/Blocks";
 
 const config = MockServerConfig;
 const chunk_size = config.chunk_size;
@@ -275,18 +276,19 @@ describe("parkour test world", () => {
 
   test("generates every course block exactly where the layout puts it, and nothing else", () => {
     const { blocks } = generateTestWorldArea(ParkourTestWorld, area);
-    const expected = new Map<string, BlockType>();
+    const expected = new Map<string, WorldBlockDefinition>();
     for (const station of listParkourStations()) {
-      for (const [x, y, z] of station.cells) {
-        const key = blockCellKey(x, y, z);
-        // Stations never share a cell
+      for (const block of parkourStationBlocks(station)) {
+        const key = blockCellKey(...block.position);
+        // Stations (and a station's stairs and supports) never share a cell
         expect(expected.has(key)).toBe(false);
-        expected.set(key, station.block_type);
+        expected.set(key, block);
       }
     }
     expect(Object.keys(blocks.blocks).sort()).toEqual([...expected.keys()].sort());
-    for (const [key, block_type] of expected) {
-      expect(blocks.blocks[key]!.block_type).toBe(block_type);
+    for (const [key, block] of expected) {
+      expect(blocks.blocks[key]!.block_type).toBe(block.block_type);
+      expect(blocks.blocks[key]!.facing).toBe(block.facing);
     }
   });
 
@@ -298,7 +300,7 @@ describe("parkour test world", () => {
     }
     // generateRandomSpawnLocation: x in [-4, 4], z in [0, 8]
     for (const station of listParkourStations()) {
-      for (const [x] of station.cells) {
+      for (const { position: [x] } of parkourStationBlocks(station)) {
         expect(x).toBeGreaterThan(4 + 1);
       }
     }

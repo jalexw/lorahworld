@@ -11,9 +11,17 @@
 //   body steps up onto it.
 // - Any other solid block overlapping the body — from its footing to the
 //   top of its head — is in the way.
+// Blocks are measured by the parts of their cells they fill (`cell-boxes.ts`):
+// a stair is ground half a block up over its tread, a whole block up over
+// its step, so a body walks up a flight of them a half-block step at a time.
 
 import { MAX_PLAYER_STEP_UP_HEIGHT } from "@/Terrain/TerrainGeometry";
 import { blockCellKey, blockCellMinCorner } from "@/Blocks/Block";
+import {
+  cellBottomFrom,
+  cellOverlapsSpan,
+  cellTopWithinReach,
+} from "./cell-boxes";
 import type { IWorldCollision } from "./WorldCollision";
 import type { ICollisionBox } from "./PlayerCollisionBody";
 import {
@@ -57,8 +65,8 @@ function footprintGround(
     // Cells are ascending: the first top within reach from above is the
     // highest block this column offers to stand on
     for (let i = cells.length - 1; i >= 0; i--) {
-      const top: number = blockCellMinCorner(cells[i]! + 1);
-      if (top <= reach) {
+      const top: number | null = cellTopWithinReach(cells[i]!, cx, cz, footprint, reach);
+      if (top !== null) {
         support = Math.max(support, top);
         break;
       }
@@ -103,11 +111,14 @@ function someOverlappedCell(
     if (!cells) {
       return false;
     }
-    for (const cy of cells) {
-      if (blockCellMinCorner(cy) >= top) {
+    for (const cell of cells) {
+      if (blockCellMinCorner(cell.y) >= top) {
         break; // ascending: everything further up clears the head
       }
-      if (blockCellMinCorner(cy + 1) > bottom && visit(cx, cy, cz)) {
+      if (
+        cellOverlapsSpan(cell, cx, cz, footprint, bottom, top) &&
+        visit(cx, cell.y, cz)
+      ) {
         return true;
       }
     }
@@ -188,14 +199,21 @@ export function bodyCeilingHeight(
   radius: number,
 ): number | null {
   let ceiling: number | null = null;
-  someFootprintColumn(bodyFootprint(x, z, radius), (cx, cz): boolean => {
+  const footprint: IBodyFootprint = bodyFootprint(x, z, radius);
+  someFootprintColumn(footprint, (cx, cz): boolean => {
     const cells = collision.solidBlockCellsInColumn(cx, cz);
     if (!cells) {
       return false;
     }
-    for (const cy of cells) {
-      const bottom: number = blockCellMinCorner(cy);
-      if (bottom < head_from - HEIGHT_EPSILON) {
+    for (const cell of cells) {
+      const bottom: number | null = cellBottomFrom(
+        cell,
+        cx,
+        cz,
+        footprint,
+        head_from - HEIGHT_EPSILON,
+      );
+      if (bottom === null) {
         continue;
       }
       if (bottom < head_to && (ceiling === null || bottom < ceiling)) {

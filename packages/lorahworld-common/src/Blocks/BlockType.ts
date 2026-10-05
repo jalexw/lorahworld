@@ -170,10 +170,12 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `chest`: a lidded chest a little smaller than its cell, its latch on
  *   the side the block faces.
  *
- * Shape is presentation: the client's block renderer picks its geometry from
- * it. Collision comes from `solid` alone: a solid block collides as its whole
- * cell however it is drawn. The decorations' shapes are all non-solid — a
- * plant you walk through, never a ledge you stand on — and only the
+ * The client's block renderer picks its geometry from the shape. Whether a
+ * block collides at all comes from `solid`; a solid block collides as the
+ * part of its cell its shape fills (`block-collision-shapes.ts`) — all of it
+ * for nearly every shape, a stair's tread and step for a stair, so a flight
+ * of them is walked up. The decorations' shapes are all non-solid — a plant
+ * you walk through, never a ledge you stand on — and only the
  * `SOLID_BLOCK_SHAPES` (the cube and the stone and wood shapes that fill
  * most of their cell) may be solid.
  */
@@ -198,9 +200,10 @@ export const BLOCK_SHAPES = [
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
 /**
- * The shapes a solid block may have: the cube, and the masonry and the
- * chest, which fill most of their cell and collide as all of it. Every
- * other shape is a decoration and never solid.
+ * The shapes a solid block may have: the cube, the masonry and the chest.
+ * The battlement and the chest fill most of their cell and collide as all
+ * of it; the stair collides as its tread and step. Every other shape is a
+ * decoration and never solid.
  */
 export const SOLID_BLOCK_SHAPES = [
   "cube",
@@ -209,7 +212,9 @@ export const SOLID_BLOCK_SHAPES = [
   "chest",
 ] as const satisfies readonly BlockShape[];
 
-export function isSolidBlockShape(shape: BlockShape): boolean {
+export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];
+
+export function isSolidBlockShape(shape: BlockShape): shape is SolidBlockShape {
   return (SOLID_BLOCK_SHAPES as readonly BlockShape[]).includes(shape);
 }
 

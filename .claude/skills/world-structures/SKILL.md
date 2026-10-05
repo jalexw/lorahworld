@@ -47,7 +47,11 @@ footprint, never buried, nothing floating; exactly the hidden masonry left
 out; the treasure chest at the head of the hall and the storeroom chests,
 full; the gate stairs down to the ground; the wall walk one ring with
 headroom all round, through the towers and over the gate; both flights
-coming out on it; the courtyard grass with its path to the keep), `biomes/castles.test.ts` (castles in
+coming out on it; the courtyard grass with its path to the keep),
+`Structures/castle/castle-stairs-walk.test.ts` (a player body walking —
+never jumping — up the gate stairs into the courtyard and up each flight
+onto the walk; stairs collide as their tread and step, see
+`movement-physics`), `biomes/castles.test.ts` (castles in
 the real generator: kept from spawn, on land, plinth within its reach, no
 footprint overlapping another structure, every covered chunk laying
 exactly its share and nothing else growing inside),

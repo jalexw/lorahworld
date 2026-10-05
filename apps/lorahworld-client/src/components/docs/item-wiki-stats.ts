@@ -118,7 +118,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   carpet: "A thin square of cloth lying flat on the cell floor",
   banner: "A cloth banner hanging from an iron standard on the cell floor, facing south",
   throne: "A high-backed, horned throne on the cell floor, facing south",
-  stairs: "A half-height tread before a full-height step, the tread towards whoever placed it; solid as its whole cell",
+  stairs: "A half-height tread before a full-height step, the tread towards whoever placed it; solid as it looks, so a flight is walked up without jumping",
   battlement: "A half-height course of masonry with a merlon at each corner, so a row of them crenellates a wall top; solid as its whole cell",
   chest: "An iron-banded chest a little smaller than its cell, its latch towards whoever placed it; solid as its whole cell",
 };

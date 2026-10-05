@@ -11,8 +11,13 @@
 // of the random spawn area around the origin — so tests can walk exact
 // paths through it.
 
-import type { BlockCellPosition } from "@/Blocks/Block";
+import {
+  createWorldBlock,
+  type BlockCellPosition,
+  type WorldBlockDefinition,
+} from "@/Blocks/Block";
 import type { BlockType } from "@/Blocks/BlockType";
+import type { BlockFacing } from "@/Blocks/block-facing";
 
 /** The world x where every station's obstacle begins. */
 export const PARKOUR_COURSE_START_X = 12 as const satisfies number;
@@ -46,6 +51,12 @@ interface IParkourStationBase {
   start: [number, number, number];
   block_type: BlockType;
   cells: readonly BlockCellPosition[];
+  /** A flight of stair blocks, all facing one way, if the station has one. */
+  stairs?: {
+    block_type: BlockType;
+    facing: BlockFacing;
+    cells: readonly BlockCellPosition[];
+  };
 }
 
 export interface IParkourCourseLayout {
@@ -77,6 +88,16 @@ export interface IParkourCourseLayout {
   corner: IParkourStationBase & { pillar_a: BlockCellPosition; pillar_b: BlockCellPosition };
   /** A beam overhead, three blocks up: walk under it, don't climb it. */
   beam: IParkourStationBase & { beam_x: number; beam_bottom_y: number };
+  /**
+   * A flight of stone stairs — half-block treads and steps — on brick
+   * supports, up to a landing three blocks high: walked, never jumped.
+   */
+  stone_stairs: IParkourStationBase & {
+    /** World x of the first stair's front face. */
+    face_x: number;
+    landing_x: number;
+    top_y: number;
+  };
 }
 
 export type TParkourStationId = keyof IParkourCourseLayout;
@@ -101,6 +122,7 @@ export function parkourCourseLayout(): IParkourCourseLayout {
   const gapLane = lane(32);
   const cornerLane = lane(38);
   const beamLane = lane(44);
+  const stoneStairsLane = lane(50);
   const hallwayWalls = (z: number, length: number): BlockCellPosition[] => [
     ...boxCells([x0, 0, z - 1], [x0 + length - 1, 2, z - 1]),
     ...boxCells([x0, 0, z + 1], [x0 + length - 1, 2, z + 1]),
@@ -213,7 +235,44 @@ export function parkourCourseLayout(): IParkourCourseLayout {
       beam_x: x0 + 2,
       beam_bottom_y: 3,
     },
+    stone_stairs: {
+      description:
+        "A flight of stone stairs climbing east to a landing three blocks " +
+        "up: every tread and step is half a block, so walking takes a " +
+        "player up and down it without a jump.",
+      ...stoneStairsLane,
+      start: approach(stoneStairsLane.lane_z),
+      block_type: "STONE_BRICKS",
+      cells: [
+        // The supports under the second and third stairs, then the landing
+        ...boxCells([x0 + 1, 0, 49], [x0 + 1, 0, 51]),
+        ...boxCells([x0 + 2, 0, 49], [x0 + 2, 1, 51]),
+        ...boxCells([x0 + 3, 0, 49], [x0 + 5, 2, 51]),
+      ],
+      stairs: {
+        block_type: "STONE_STAIRS",
+        // Low treads towards the approach, so the flight climbs away east
+        facing: "west",
+        cells: [0, 1, 2].flatMap((k) => boxCells([x0 + k, k, 49], [x0 + k, k, 51])),
+      },
+      face_x: x0,
+      landing_x: x0 + 3,
+      top_y: 3,
+    },
   };
+}
+
+/** Every block a station is built of: its cells, then its stairs. */
+export function parkourStationBlocks(
+  station: Pick<IParkourStationBase, "block_type" | "cells" | "stairs">,
+): WorldBlockDefinition[] {
+  const { stairs } = station;
+  return [
+    ...station.cells.map((cell) => createWorldBlock(station.block_type, cell)),
+    ...(stairs?.cells ?? []).map((cell) =>
+      createWorldBlock(stairs!.block_type, cell, { facing: stairs!.facing }),
+    ),
+  ];
 }
 
 /** Every station, in course order. */

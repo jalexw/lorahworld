@@ -3,21 +3,20 @@
 // The parkour test world: the flat test world's endless grass plane with
 // the parkour course built on it in solid blocks (see
 // `parkour-course-layout.ts`) — a ledge, a wall, a staircase, a one-block
-// hallway, a roofed tunnel, a gap jump, a corner squeeze and an overhead
-// beam. The movement physics' parkour suites walk it; boot a server with
+// hallway, a roofed tunnel, a gap jump, a corner squeeze, an overhead
+// beam and a flight of stone stairs. The movement physics' parkour suites walk it; boot a server with
 // DEFAULT_WORLD_ID=test-parkour to run it yourself.
 
 import type { TerrainDefinition } from "@/Terrain";
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import generateUniqueTerrainId from "@/Terrain/ChunkTerrainGenerator/generateUniqueTerrainId";
-import {
-  blockCellChunkId,
-  createWorldBlock,
-  type WorldBlockDefinition,
-} from "@/Blocks/Block";
+import { blockCellChunkId, type WorldBlockDefinition } from "@/Blocks/Block";
 import { DEFAULT_WORLD_MOVEMENT_FRICTION } from "@/WorldDefinition";
 import type { ITestWorldDefinition } from "./ITestWorldDefinition";
-import { listParkourStations } from "./parkour-course-layout";
+import {
+  listParkourStations,
+  parkourStationBlocks,
+} from "./parkour-course-layout";
 
 export const PARKOUR_TEST_WORLD_GENERATOR_ID = "test_parkour_v1" as const;
 export const PARKOUR_TEST_WORLD_ID = "test-parkour" as const;
@@ -32,8 +31,8 @@ export const ParkourTestWorldTerrainGenerator: IChunkTerrainGenerator = {
     "E2e test fixture: flat grass at height 0 with a block parkour course " +
     "east of spawn — a one-block ledge, a two-block wall, a staircase, a " +
     "one-block-wide hallway, a roofed tunnel three blocks high, a gap " +
-    "between pillars, two pillars touching at a corner and an overhead " +
-    "beam. Exercises player body collision: climbing what a jump reaches, " +
+    "between pillars, two pillars touching at a corner, an overhead beam " +
+    "and a flight of stone stairs. Exercises player body collision: climbing what a jump reaches, " +
     "fitting through what the body fits, and never passing into a wall.",
   generateChunkTerrain(chunkCoords, { config, isTerrainIdTaken }) {
     const chunk_size: number = config.chunk_size;
@@ -56,9 +55,10 @@ export const ParkourTestWorldTerrainGenerator: IChunkTerrainGenerator = {
     const chunk_id = `(${chunkCoords.x},${chunkCoords.y})`;
     const blocks: WorldBlockDefinition[] = [];
     for (const station of listParkourStations()) {
-      for (const cell of station.cells) {
-        if (blockCellChunkId(cell[0], cell[2], config.chunk_size) === chunk_id) {
-          blocks.push(createWorldBlock(station.block_type, cell));
+      for (const block of parkourStationBlocks(station)) {
+        const [x, , z] = block.position;
+        if (blockCellChunkId(x, z, config.chunk_size) === chunk_id) {
+          blocks.push(block);
         }
       }
     }

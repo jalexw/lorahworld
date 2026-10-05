@@ -56,7 +56,9 @@ stair is ground half a block up over its tread and a whole block up over
 its step — and since both are within `MAX_PLAYER_STEP_UP_HEIGHT` (0.55) of
 the one before, a flight is walked up (and down, planted by
 `MAX_STEP_DOWN_HEIGHT`) half a block at a time. From the side, a stair's
-step is a one-block wall.
+step is a one-block wall. Each step-up is an instant snap in the physics;
+the client eases it away in the drawing only (`game/hooks/step-smoothing.ts`,
+see `character-and-camera`), never in the prediction.
 
 | File | Rule |
 | --- | --- |

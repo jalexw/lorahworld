@@ -6,6 +6,11 @@ import type { Group } from "three";
 import type { PlayerMovementsStoreItem } from "@/stores/usePlayerMovementsStore";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { shouldSnapCharacterToTarget } from "./characterPlacement";
+import {
+  advanceStepSmoothing,
+  INITIAL_STEP_SMOOTHING,
+  type IStepSmoothing,
+} from "./step-smoothing";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 
 /**
@@ -32,6 +37,8 @@ export default function useCharacterPositionController(
   // Until then it sits at the group default origin, which is not a real
   // location — it must never be lerped from, only snapped away from.
   const placedRef = useRef<boolean>(false);
+  // The local player's eased steps up and down stairs (see step-smoothing)
+  const stepSmoothingRef = useRef<IStepSmoothing>(INITIAL_STEP_SMOOTHING);
 
   // Runs ahead of the camera (which follows the model it writes here) so the
   // two never disagree about where the character is this frame.
@@ -44,13 +51,24 @@ export default function useCharacterPositionController(
     if (isLocalPlayer && physicsEngine && physicsEngine.hasPlayer(playerId)) {
       // Local player: the prediction engine's render position is already
       // smooth — interpolated between its last two fixed steps and gliding
-      // through server corrections — so it is applied as is. Any smoothing
-      // here would only add lag between the keys and the character.
+      // through server corrections — so it is applied as is, but for the
+      // snap of stepping onto a stair or a ledge, eased away here (the
+      // camera follows the model, so the view rises smoothly too). Any other
+      // smoothing would only add lag between the keys and the character.
       target = physicsEngine.getRenderPosition(playerId);
-      current.set(target[0], target[1], target[2]);
+      const grounded: boolean = physicsEngine.getVelocity(playerId)[1] === 0;
+      const smoothing: IStepSmoothing = advanceStepSmoothing(
+        stepSmoothingRef.current,
+        target[1],
+        grounded,
+        delta,
+      );
+      stepSmoothingRef.current = smoothing;
+      current.set(target[0], target[1] + smoothing.offset, target[2]);
       placedRef.current = true;
       return;
     }
+    stepSmoothingRef.current = INITIAL_STEP_SMOOTHING;
 
     // Remote player (or local before prediction starts): velocity
     // extrapolation from the last server broadcast, timed from when this

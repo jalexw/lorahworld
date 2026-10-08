@@ -12,4 +12,13 @@ export {
   type ICastleWardPlan,
 } from "./castle-plan";
 export { CASTLE_MOAT_STEP_SPACING } from "./castle-furnishings";
+export type { ICastleRampartsSpec } from "./castle-ramparts";
+export {
+  castleEdgeDistance,
+  isCastleWallWalkTile,
+  planWallWalkFlights,
+  wallCourses,
+  wallWalkFlightTiles,
+  type IWallWalkFlight,
+} from "./castle-wall-walk";
 export type { ITileRect } from "./castle-geometry";

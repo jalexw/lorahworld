@@ -75,6 +75,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   ROYAL_CARPET: "#96182A",
   DEMON_BANNER: "#1E161A",
   DEMON_THRONE: "#2C2226",
+  // The Demon King's ramparts are demonstone, shaped
+  CASTLE_BATTLEMENT: "#3E2428",
+  CASTLE_STAIRS: "#3E2428",
   // Dressed stone: the bricks' grey a touch cooler and paler than the
   // living rock's, the cobbles a shade darker for their mortar; the shaped
   // masonry is stone bricks
@@ -131,6 +134,18 @@ export const FORGE_WALL_EMISSIVE_INTENSITY = 0.45 as const satisfies number;
  * (the texture is the emissive map; the dark bricks barely show).
  */
 export const CASTLE_WALL_EMISSIVE_INTENSITY = 0.35 as const satisfies number;
+
+/** The blocks of demonstone: the Demon King's walls, and his ramparts' battlements and stairs. */
+const DEMONSTONE_BLOCK_TYPES: ReadonlySet<BlockType> = new Set<BlockType>([
+  "CASTLE_WALL",
+  "CASTLE_BATTLEMENT",
+  "CASTLE_STAIRS",
+]);
+
+/** Whether a block is demonstone, whose mortar glows (`CASTLE_WALL_EMISSIVE_INTENSITY`). */
+export function isDemonstone(block_type: BlockType): boolean {
+  return DEMONSTONE_BLOCK_TYPES.has(block_type);
+}
 
 /**
  * The campfire's parts, baked into its vertex colours: the charred logs,

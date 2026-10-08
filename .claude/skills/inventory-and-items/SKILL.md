@@ -30,10 +30,11 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 | `../GameState/simulation/apply-death-drops.ts` | `dropInventoryOnDeath`: turns those slots into drops popping out of the body — see "Death" below. |
 | `../GameState/simulation/apply-inventory-actions.ts` | `moveInventoryItem` / `dropInventoryItem` resolution. |
 | `../GameState/simulation/apply-consume-item.ts` | `consumeInventoryItem` resolution (`resolveConsumeInventoryItem`) and the per-tick `regeneratePlayerHealth` step — see "Food" below. |
-| `../GameState/simulation/dropped-items.ts` | Drops spawn with an `origin` — `block`, `thrown`, `death`, `loot` (a slain mob's, `apply-mob-loot.ts`) or `projectile` (a missed arrow where it landed) — which picks their pop and pickup delay. `simulateDroppedItems` (gravity to the shared ground sampler — terrain + solid blocks —, friction to rest, expiry; only moved drops are logged) and `collectDroppedItems` (drops past `pickup_ready_tick` go to living players within `DROPPED_ITEM_PICKUP_RADIUS`; partial fits shrink the drop). |
+| `../GameState/simulation/dropped-items.ts` | Drops spawn with an `origin` — `block`, `thrown`, `death`, `loot` (a slain mob's, `apply-mob-loot.ts`) or `projectile` (a missed arrow where it landed) — which picks their pop and pickup delay. `simulateDroppedItems` (gravity down to the floor beneath the drop — terrain and solid blocks as they stand (`floorHeightBelow`, `physics/collision/point-queries.ts`), so a drop under a lintel or in a tunnel lands on its floor, not on the roof; a block placed in a resting drop's cell lifts it; a wall stops a sliding drop rather than lifting it on top —, friction to rest, expiry; only moved drops are logged) and `collectDroppedItems` (drops past `pickup_ready_tick` go to living players within `DROPPED_ITEM_PICKUP_RADIUS`; partial fits shrink the drop). |
 | `../tests/giveInventoryItem.ts` | Test helper for seeding an inventory. |
 
 Tests: `Inventory/*.test.ts`, `GameState/DroppedItems.test.ts`,
+`GameState/Overhangs.test.ts` (drops under a lintel and against a wall),
 `GameState/ConsumeItems.test.ts`,
 `apps/lorahworld-server/src/game-loop/GameTickItems.test.ts`.
 

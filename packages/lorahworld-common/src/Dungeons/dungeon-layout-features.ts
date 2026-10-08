@@ -8,15 +8,18 @@
 //
 // - `wall_columns`: wall tiles built of another (unbreakable) wall block or
 //   to another height — a tower standing taller than the curtain wall, the
-//   cavern rock round the map's rim.
+//   cavern rock round the map's rim — crowned with another block (a
+//   battlement) or pierced by a passage (the wall walk through a tower).
 // - `ground`: rectangles of floor at another level or of another ground —
 //   a moat of water sunk below the banks, a gravel courtyard. Later patches
 //   lie over earlier ones; they only ever reshape floor tiles (a wall
 //   always stands on the dungeon's floor level).
-// - `blocks`: blocks laid besides the walls — battlements, the drawbridge's
-//   planks, a throne, a carpet runner.
+// - `blocks`: blocks laid besides the walls — the drawbridge's planks, a
+//   throne, a carpet runner, the lintel over a gate, a flight of stairs —
+//   at any height over their tile, facing a way when they are orientable.
 
 import type { BlockType } from "@/Blocks/BlockType";
+import type { BlockFacing } from "@/Blocks/block-facing";
 import type { TerrainType } from "@/Terrain";
 import {
   isDungeonWallTile,
@@ -40,6 +43,13 @@ export interface IDungeonWallColumn {
   readonly parapet?: true;
   /** A merlon: a parapet tile standing a block taller than the wall. */
   readonly merlon?: true;
+  /** A block laid on the column's top (a battlement along a parapet). */
+  readonly crown?: BlockType;
+  /**
+   * Courses left open through the column, counted from the floor:
+   * `[from, to)` — the wall walk's passage through a tower.
+   */
+  readonly passage?: readonly [from: number, to: number];
 }
 
 /** A rectangle of floor tiles at another level or of another ground. */
@@ -59,6 +69,8 @@ export interface IDungeonFeatureBlock {
   readonly tile: DungeonTile;
   /** Cells above the floor: 0 rests on it, -1 is sunk just below it. */
   readonly up: number;
+  /** For an orientable block (a stair): which way its front faces. */
+  readonly facing?: BlockFacing;
 }
 
 export interface IDungeonLayoutFeatures {

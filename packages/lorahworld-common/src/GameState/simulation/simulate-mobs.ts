@@ -4,11 +4,17 @@ import {
 } from "@/Combat/MobType";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import { secondsToTicks } from "@/Combat/combat-constants";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-import { groundSamplerForGameState } from "../ground-sampler";
+import type { IWorldCollision } from "@/physics/collision/WorldCollision";
+import { worldCollisionForGameState } from "../ground-sampler";
 import { damagePlayer } from "./apply-damage";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
-import { horizontalDistance, moveAlongTerrain, yawTowards } from "./mob-movement";
+import {
+  horizontalDistance,
+  mobStandingHeight,
+  moveAlongTerrain,
+  settleMobHeight,
+  yawTowards,
+} from "./mob-movement";
 import { launchMobProjectile } from "./mob-ranged-attack";
 import { wander, type IMobIntent } from "./mob-wander";
 import { getMobFleeHeading } from "./mob-fleeing";
@@ -26,13 +32,13 @@ function maySetOn(
   definition: MobTypeDefinition,
   uid: string,
   position: readonly [number, number, number],
-  sampleGroundHeight: () => TGroundHeightSampler,
+  world: () => IWorldCollision,
 ): boolean {
   if (!opts.state.dungeon || mob.target_uid === uid) {
     return true;
   }
   return hasLineOfSight(
-    sampleGroundHeight(),
+    world(),
     [mob.position[0], mob.position[1] + definition.hitbox_center_height, mob.position[2]],
     [position[0], position[1] + SIGHT_TARGET_HEIGHT, position[2]],
   );
@@ -45,9 +51,9 @@ function findAggroTarget(
   definition: MobTypeDefinition,
 ): { uid: string; position: [number, number, number] } | null {
   const { state, livingPlayers } = opts;
-  let sampler: TGroundHeightSampler | null = null;
-  const sampleGroundHeight = (): TGroundHeightSampler =>
-    (sampler ??= groundSamplerForGameState(state, opts.config.chunk_size));
+  let collision: IWorldCollision | null = null;
+  const world = (): IWorldCollision =>
+    (collision ??= worldCollisionForGameState(state, opts.config.chunk_size));
   let nearest: { uid: string; position: [number, number, number] } | null = null;
   let nearestDistance: number = Infinity;
   for (const uid of livingPlayers) {
@@ -63,7 +69,7 @@ function findAggroTarget(
     if (
       distance <= definition.aggro_radius &&
       distance < nearestDistance &&
-      maySetOn(opts, mob, definition, uid, playerMovement.position, sampleGroundHeight)
+      maySetOn(opts, mob, definition, uid, playerMovement.position, world)
     ) {
       nearestDistance = distance;
       nearest = { uid, position: playerMovement.position };
@@ -166,8 +172,9 @@ function decideMobIntent(
  * projectile — or wanders aimlessly when nobody is close, re-rolling the
  * heading every few seconds (a structure's guard never wanders far from its
  * post); a passive mob wanders and grazes, and bolts from whatever hurts it.
- * Mobs walk on the terrain and are blocked by anything taller than a player
- * could step up.
+ * Mobs walk on the terrain and the blocks, under overhangs as well as
+ * over the open ground, and are blocked by anything taller than a player
+ * could step up or too low to stand under.
  */
 export function simulateMobs(opts: ICombatSimulationOpts): void {
   const { state, config } = opts;
@@ -175,10 +182,7 @@ export function simulateMobs(opts: ICombatSimulationOpts): void {
   if (mobIds.length === 0) {
     return;
   }
-  const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
-    state,
-    config.chunk_size,
-  );
+  const world: IWorldCollision = worldCollisionForGameState(state, config.chunk_size);
   const dt: number = 1 / config.tickrate;
 
   for (const mob_id of mobIds) {
@@ -190,19 +194,21 @@ export function simulateMobs(opts: ICombatSimulationOpts): void {
     const intent: IMobIntent = decideMobIntent(opts, mob, definition);
 
     const previous: [number, number, number] = mob.position;
+    const height: number = mobStandingHeight(definition);
     let next: [number, number, number];
     if (intent.yaw !== null && intent.speed > 0) {
       next = moveAlongTerrain(
         previous,
         Math.sin(intent.yaw) * intent.speed * dt,
         Math.cos(intent.yaw) * intent.speed * dt,
-        sampleGroundHeight,
+        world,
+        height,
       );
     } else {
-      // Stationary mobs stay glued to the ground under them
+      // Stationary mobs stay glued to the floor under them
       next = [
         previous[0],
-        sampleGroundHeight(previous[0], previous[2]),
+        settleMobHeight(world, previous[0], previous[2], previous[1], height),
         previous[2],
       ];
     }

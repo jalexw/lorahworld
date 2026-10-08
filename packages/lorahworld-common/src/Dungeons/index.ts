@@ -57,9 +57,16 @@ export {
   CASTLE_MOAT_STEP_SPACING,
   MIN_CASTLE_WARD_DEPTH,
   MIN_CASTLE_KEEP_FLANK,
+  castleEdgeDistance,
+  isCastleWallWalkTile,
+  planWallWalkFlights,
+  wallCourses,
+  wallWalkFlightTiles,
   type ICastlePlan,
+  type ICastleRampartsSpec,
   type ICastleWardPlan,
   type ITileRect,
+  type IWallWalkFlight,
 } from "./castle";
 export {
   dungeonTileGround,

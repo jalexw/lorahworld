@@ -1,34 +1,92 @@
+import { MAX_PLAYER_STEP_UP_HEIGHT } from "@/Terrain/TerrainGeometry";
 import {
-  MAX_PLAYER_STEP_UP_HEIGHT,
-  type TGroundHeightSampler,
-} from "@/Terrain/TerrainGeometry";
+  resolveWorldCollision,
+  type IWorldCollision,
+  type TWorldCollisionSource,
+} from "@/physics/collision/WorldCollision";
+import {
+  ceilingHeightAbove,
+  floorHeightBelow,
+} from "@/physics/collision/point-queries";
+import type { MobTypeDefinition } from "@/Combat/MobType";
+
+/** How tall a mob stands, for the headroom it needs: twice its hitbox centre. */
+export function mobStandingHeight(
+  definition: Pick<MobTypeDefinition, "hitbox_center_height">,
+): number {
+  return 2 * definition.hitbox_center_height;
+}
+
+/**
+ * Where a mob of `height` with its feet at `feet_y` stands at (x, z): the
+ * floor there within a step of its feet — going down any distance — or
+ * null when it cannot go there (a rise taller than a player could step up,
+ * or less headroom over the floor than the mob is tall). Floors and
+ * ceilings are the world's at that point, so a mob walks under a gate's
+ * lintel, along a tunnel or beneath a bridge.
+ */
+export function mobFootingAt(
+  world: IWorldCollision,
+  x: number,
+  z: number,
+  feet_y: number,
+  height: number,
+): number | null {
+  const floor: number = floorHeightBelow(world, x, z, feet_y + MAX_PLAYER_STEP_UP_HEIGHT);
+  if (floor - feet_y > MAX_PLAYER_STEP_UP_HEIGHT + 1e-6) {
+    return null; // terrain rising too steeply
+  }
+  if (ceilingHeightAbove(world, x, z, floor) < floor + height) {
+    return null;
+  }
+  return floor;
+}
 
 /**
  * Ground-locked movement for mobs: step horizontally, refusing (or sliding
- * along) rises taller than a player could step up — the same wall rule
- * player movement uses — and snap to the ground height at the destination.
+ * along) rises taller than a player could step up and gaps too low to
+ * stand in — the same wall rule player movement uses — and settle on the
+ * floor at the destination.
  */
 export function moveAlongTerrain(
   position: readonly [number, number, number],
   stepX: number,
   stepZ: number,
-  sampleGroundHeight: TGroundHeightSampler,
+  source: TWorldCollisionSource,
+  height: number = 0,
 ): [number, number, number] {
-  const isBlocked = (atX: number, atZ: number): boolean =>
-    sampleGroundHeight(atX, atZ) - position[1] > MAX_PLAYER_STEP_UP_HEIGHT;
+  const world: IWorldCollision = resolveWorldCollision(source);
+  const footing = (atX: number, atZ: number): number | null =>
+    mobFootingAt(world, atX, atZ, position[1], height);
   let x: number = position[0] + stepX;
   let z: number = position[2] + stepZ;
-  if (isBlocked(x, z)) {
-    if (!isBlocked(x, position[2])) {
+  if (footing(x, z) === null) {
+    if (footing(x, position[2]) !== null) {
       z = position[2];
-    } else if (!isBlocked(position[0], z)) {
+    } else if (footing(position[0], z) !== null) {
       x = position[0];
     } else {
       x = position[0];
       z = position[2];
     }
   }
-  return [x, sampleGroundHeight(x, z), z];
+  return [x, settleMobHeight(world, x, z, position[1], height), z];
+}
+
+/**
+ * The height a mob comes to rest at on (x, z): its footing there, or —
+ * should the world have closed in on it (a block placed where it stands) —
+ * on top of whatever fills that spot.
+ */
+export function settleMobHeight(
+  source: TWorldCollisionSource,
+  x: number,
+  z: number,
+  feet_y: number,
+  height: number = 0,
+): number {
+  const world: IWorldCollision = resolveWorldCollision(source);
+  return mobFootingAt(world, x, z, feet_y, height) ?? floorHeightBelow(world, x, z, Infinity);
 }
 
 /** Horizontal distance between two positions. */

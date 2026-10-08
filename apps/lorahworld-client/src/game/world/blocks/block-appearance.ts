@@ -47,6 +47,7 @@ import {
   FORGE_WALL_EMISSIVE_INTENSITY,
   CASTLE_WALL_EMISSIVE_INTENSITY,
   WIZARD_TOTEM_EMISSIVE_INTENSITY,
+  isDemonstone,
 } from "./block-colors";
 import {
   getBlockFaceTexture,
@@ -383,7 +384,7 @@ export function createBlockMaterial(
   if (castle) {
     return castle;
   }
-  const masonry = createMasonryBlockMaterial(shape);
+  const masonry = createMasonryBlockMaterial(block_type, shape);
   if (masonry) {
     return masonry;
   }
@@ -478,7 +479,7 @@ export function createBlockMaterial(
       material.emissiveMap = map;
       material.emissiveIntensity = DUNGEON_GATE_EMISSIVE_INTENSITY;
     }
-    if ((block_type === "FORGE_WALL" || block_type === "CASTLE_WALL") && map) {
+    if ((block_type === "FORGE_WALL" || isDemonstone(block_type)) && map) {
       // The forge's basalt still glows along its seams, demonstone along its mortar
       material.emissive = new Color("#FFFFFF");
       material.emissiveMap = map;

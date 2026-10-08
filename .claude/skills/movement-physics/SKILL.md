@@ -42,10 +42,16 @@ up to date incrementally — chunks `TerrainMap` generated since the last read
 `SolidBlockColumnIndex` — instead of rebuilding from the whole world (25-35
 ms per generated chunk in an explored world; see `server-performance`). The
 client rebuilds it on terrain/block changes (`game/physics/PhysicsEngineProvider.tsx`).
-Mobs, projectiles, dropped items and spawn heights still use the
-*heightfield view* of the same data (`createWorldCollisionHeightSampler` /
+What moves without a player's body — mobs, projectiles, dropped items, a
+monster's line of sight — reads the same world at a single point
+(`point-queries.ts`: `solidSpansAt` merges the solid spans over a point;
+`isPointInsideSolid`, `floorHeightBelow` (the floor under a height),
+`ceilingHeightAbove` (the room over it) and `segmentSolidEntry` (where a
+path first goes into something) build on it), so they go under overhangs —
+a gate's lintel, a tunnel, a bridge. Only spawning still uses the
+*heightfield view* (`createWorldCollisionHeightSampler` /
 `groundSamplerForGameState`: the ground at a point is the highest solid top
-over it).
+over it), putting what spawns on top of whatever stands there.
 
 Most solid blocks fill their cell. A cell in a column carries its shape
 (`ISolidBlockCell`: its `y` and its `boxes`, null for the whole cell, from
@@ -94,6 +100,8 @@ the wider combat hitbox).
 - `collision/BodyCollision.test.ts` — the rules in isolation (resting
   distance at any speed, no tunnelling, negative lattice lines, fast
   falls, overhead blocks, walking out of blocks, spawn placement).
+- `GameState/Overhangs.test.ts` — the point queries in play: mobs,
+  sight, projectiles and drops through a gate under a lintel.
 - `collision/StairCollision.test.ts` — a stair's shape (every solid
   shape on the half grid, tread and step heights per facing), stepping
   onto it, its step as a wall from the ground, the riser stopping a body

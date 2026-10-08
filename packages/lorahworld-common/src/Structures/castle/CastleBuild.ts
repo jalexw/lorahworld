@@ -43,7 +43,4 @@ export interface ICastleBuild {
 
 export const tileKey = (col: number, row: number): string => `${col},${row}`;
 
-/** The courses a wall tile stands above the floor, its merlon not counted. */
-export function wallCourses(column: IDungeonWallColumn): number {
-  return column.merlon ? column.height - 1 : column.height;
-}
+export { wallCourses } from "@/Dungeons/castle/castle-wall-walk";

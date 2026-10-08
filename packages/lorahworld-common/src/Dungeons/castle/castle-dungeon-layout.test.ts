@@ -34,19 +34,28 @@ function groundAt(layout: IDungeonLayout, tile: DungeonTile) {
 
 /**
  * How high a player stands on each tile: the ground, or the top of the
- * solid blocks laid there (the drawbridge, a step out of the moat); null
- * for a wall.
+ * solid blocks stacked on it from there (the drawbridge, a step out of the
+ * moat, a stair) — not a lintel high over a gate; null for a wall.
  */
 function standingHeights(layout: IDungeonLayout): (tile: DungeonTile) => number | null {
-  const tops = new Map<string, number>();
+  const solid = new Map<string, Set<number>>();
   for (const block of layout.features!.blocks) {
     if (getBlockTypeDefinition(block.block_type).solid) {
-      tops.set(key(block.tile), Math.max(tops.get(key(block.tile)) ?? -Infinity, block.up + 1));
+      const ups = solid.get(key(block.tile)) ?? new Set<number>();
+      ups.add(block.up);
+      solid.set(key(block.tile), ups);
     }
   }
   return (tile) => {
     if (isDungeonWallTile(layout, tile[0], tile[1])) return null;
-    return Math.max(groundAt(layout, tile).level, tops.get(key(tile)) ?? -Infinity);
+    const ground: number = groundAt(layout, tile).level;
+    const ups = solid.get(key(tile));
+    // The stack from the lowest block up, if it starts within a step of
+    // the ground (sunk planks and steps lie lower than the floor)
+    let top: number = ups ? Math.min(...ups) : Infinity;
+    if (top > ground + 1) return ground;
+    while (ups!.has(top)) top += 1;
+    return Math.max(ground, top);
   };
 }
 

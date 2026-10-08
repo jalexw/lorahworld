@@ -1,13 +1,19 @@
 // mob-sight.ts
 //
-// Whether a mob can see a player: nothing solid rises across the straight
-// line from its eyes to the player's chest, sampled along the world's
-// heightfield (terrain, and solid blocks as columns). Used where walls are
+// Whether a mob can see a player: nothing solid lies across the straight
+// line from its eyes to the player's chest, sampled along it point by
+// point (terrain, and solid blocks as they stand — so a monster sees under
+// a gate's lintel or a bridge, but not through a wall). Used where walls are
 // meant to hide players — in a dungeon, a monster only notices someone it
 // can see, rather than everyone within its aggro radius through the wall
 // (see simulate-mobs.ts).
 
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import {
+  resolveWorldCollision,
+  type IWorldCollision,
+  type TWorldCollisionSource,
+} from "@/physics/collision/WorldCollision";
+import { isPointInsideSolid } from "@/physics/collision/point-queries";
 
 /** How far apart the sight line is sampled (world units). */
 const SIGHT_SAMPLE_SPACING = 0.5 as const satisfies number;
@@ -15,10 +21,11 @@ const SIGHT_SAMPLE_SPACING = 0.5 as const satisfies number;
 export const SIGHT_TARGET_HEIGHT = 1 as const satisfies number;
 
 export function hasLineOfSight(
-  sampleGroundHeight: TGroundHeightSampler,
+  source: TWorldCollisionSource,
   from: readonly [number, number, number],
   to: readonly [number, number, number],
 ): boolean {
+  const world: IWorldCollision = resolveWorldCollision(source);
   const dx: number = to[0] - from[0];
   const dy: number = to[1] - from[1];
   const dz: number = to[2] - from[2];
@@ -27,8 +34,7 @@ export function hasLineOfSight(
   // Skip both ends: the mob's and the player's own footing
   for (let i = 1; i < samples; i++) {
     const t: number = i / samples;
-    const ground: number = sampleGroundHeight(from[0] + dx * t, from[2] + dz * t);
-    if (ground > from[1] + dy * t) {
+    if (isPointInsideSolid(world, from[0] + dx * t, from[1] + dy * t, from[2] + dz * t)) {
       return false;
     }
   }

@@ -106,10 +106,14 @@ describe("the camera in a dungeon", () => {
       for (let row = 0; row < layout.depth; row++) {
         for (let col = 0; col < layout.width; col++) {
           if (isDungeonWallTile(layout, col, row)) continue;
-          // Standing on the floor, or on the planks over it (a castle's drawbridge)
+          // Standing on the floor, or on the planks over it (a castle's
+          // drawbridge), or on top of what is stacked there (a castle's
+          // stairs up to its wall walk)
           const floor = floorAt(col, row);
           const planked = world.isSolidBlockAt(col, -1, row) && floor < 0;
-          const player = new Position(col + 0.5, planked ? 0 : floor, row + 0.5);
+          let feet: number = planked ? 0 : floor;
+          while (world.isSolidBlockAt(col, feet, row)) feet += 1;
+          const player = new Position(col + 0.5, feet, row + 0.5);
           for (let step = 0; step < 8; step++) {
             for (const pitch of [-0.7, -0.17, 0.4, 0.78]) {
               for (const shoulderOffset of [0, 1.25, -3]) {

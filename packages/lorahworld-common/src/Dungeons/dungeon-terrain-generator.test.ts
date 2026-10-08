@@ -119,7 +119,8 @@ describe("the dungeon terrain generators", () => {
       const chunks = Math.ceil(Math.max(layout.width, layout.depth) / chunk_size);
       const heights = new TerrainHeightIndex(chunk_size);
       const faces: CliffTerrainDefinition[] = [];
-      const columns = new Map<string, { block_type: BlockType; height: number }>();
+      // Each wall tile's blocks, from the floor up: "up:type"
+      const columns = new Map<string, string[]>();
       const others: WorldBlockDefinition[] = [];
       for (let chunk_x = -1; chunk_x <= chunks; chunk_x++) {
         for (let chunk_y = -1; chunk_y <= chunks; chunk_y++) {
@@ -137,9 +138,10 @@ describe("the dungeon terrain generators", () => {
             const [x, y, z] = block.position;
             const [col, row] = worldCellToDungeonTile(x, z);
             if (isDungeonWallTile(layout, col, row) && y >= DUNGEON_FLOOR_Y) {
-              const column = columns.get(`${x},${z}`) ?? { block_type: block.block_type, height: 0 };
-              expect(block.block_type).toBe(column.block_type);
-              columns.set(`${x},${z}`, { ...column, height: column.height + 1 });
+              columns.set(`${x},${z}`, [
+                ...(columns.get(`${x},${z}`) ?? []),
+                `${y - DUNGEON_FLOOR_Y}:${block.block_type}`,
+              ]);
             } else {
               others.push(block);
             }
@@ -158,9 +160,17 @@ describe("the dungeon terrain generators", () => {
           }
           if (isDungeonWallTile(layout, col, row)) {
             const plain = { block_type: definition.wall_block_type, height: definition.wall_height };
-            // What the column is built of (its parapet / merlon flags are the layout's own)
-            const { block_type, height } = dungeonWallColumnAt(layout, plain, col, row);
-            expect(columns.get(`${col},${row}`)).toEqual({ block_type, height });
+            // What the column is built of: its height of its block, but for
+            // a passage through it, and its crown on top
+            const column = dungeonWallColumnAt(layout, plain, col, row);
+            const expected: string[] = [];
+            for (let up = 0; up < column.height; up++) {
+              if (!column.passage || up < column.passage[0] || up >= column.passage[1]) {
+                expected.push(`${up}:${column.block_type}`);
+              }
+            }
+            if (column.crown) expected.push(`${column.height}:${column.crown}`);
+            expect((columns.get(`${col},${row}`) ?? []).sort()).toEqual(expected.sort());
           }
         }
       }

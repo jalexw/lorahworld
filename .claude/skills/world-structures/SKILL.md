@@ -130,9 +130,12 @@ courtyard (`wards: [1, 1]`) and the keep. Small pure modules:
   and hands out copies. A castle costs ~6-16 ms to build, once per world
   process.
 
-Mobs see the world as a heightfield, so the lintel over the gate reads to
-them as wall: monsters outside cannot follow a player in through the gate
-(nothing guards a castle, so nothing needs to).
+Mobs, projectiles and drops read the blocks as they stand, so they go
+through the gate under its lintel and along the walk's passages (see
+`combat-and-mobs`). The walk's zones (`castleEdgeDistance`,
+`isCastleWallWalkTile`), `wallCourses` and where the flights of stairs fit
+(`planWallWalkFlights`) are shared with the Demon King's castle's
+ramparts, in `Dungeons/castle/castle-wall-walk.ts` (see `dungeons`).
 
 A castle spans several chunks and the world may already have generated
 some of them, so a castle added to (or moved in) an existing world can

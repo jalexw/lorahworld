@@ -3,11 +3,13 @@
 // The Demon King's Castle's furnishings, grouped like the flowers: the
 // planks of the drawbridge across its moat, the crimson carpet running up
 // its throne room, the war banners standing along it and the throne at its
-// head (the castle's walls are a dungeon wall, CASTLE_WALL, in
-// dungeon-block-types.ts). Like every dungeon block they are `unbreakable`
-// and have no item — the castle is the dungeon's, not loot — and only the
-// drawbridge is solid: the rest are furniture you walk through, which keeps
-// the throne room's floor clear for the monsters that guard it.
+// head, and the demonstone shaped for its ramparts — the battlements along
+// the parapets and the stairs up to the wall walk (the castle's walls are a
+// dungeon wall, CASTLE_WALL, in dungeon-block-types.ts). Like every dungeon
+// block they are `unbreakable` and have no item — the castle is the
+// dungeon's, not loot. The drawbridge, the battlements and the stairs are
+// solid; the rest are furniture you walk through, which keeps the throne
+// room's floor clear for the monsters that guard it.
 
 import type { IBlockTypeDefinition } from "./BlockType";
 
@@ -25,6 +27,8 @@ export const CASTLE_BLOCK_TYPES = [
   "ROYAL_CARPET",
   "DEMON_BANNER",
   "DEMON_THRONE",
+  "CASTLE_BATTLEMENT",
+  "CASTLE_STAIRS",
 ] as const satisfies readonly string[];
 
 export type CastleBlockType = (typeof CASTLE_BLOCK_TYPES)[number];
@@ -82,5 +86,28 @@ export const CASTLE_BLOCK_TYPE_DEFINITIONS: Record<CastleBlockType, IBlockTypeDe
     hardness: 3,
     unbreakable: true,
     display_scale: DEMON_THRONE_DISPLAY_SCALE,
+  },
+  CASTLE_BATTLEMENT: {
+    block_type: "CASTLE_BATTLEMENT",
+    display_name: "Demonstone Battlement",
+    description:
+      "A course of demonstone crowned with merlons, its crimson mortar aglow — the Demon King's parapets, too high to climb and too hard to break.",
+    shape: "battlement",
+    solid: true,
+    material: "stone",
+    hardness: 3,
+    unbreakable: true,
+  },
+  CASTLE_STAIRS: {
+    block_type: "CASTLE_STAIRS",
+    display_name: "Demonstone Stairs",
+    description:
+      "A flight-step of demonstone, a low tread before a high one, climbing to the Demon King's wall walk. Walked up, never broken.",
+    shape: "stairs",
+    solid: true,
+    material: "stone",
+    hardness: 3,
+    unbreakable: true,
+    orientable: true,
   },
 };

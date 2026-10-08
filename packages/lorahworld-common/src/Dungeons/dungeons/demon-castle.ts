@@ -2,8 +2,11 @@
 //
 // The Demon King's Castle: a castle dungeon, rolled afresh behind every
 // rift (see castle/). It stands on an island in a cavern of glowing basalt,
-// ringed by a moat too deep to climb out of but at its steps, its demonstone
-// curtain wall crenellated and towered, reached over a drawbridge. Hellhounds,
+// ringed by a moat too deep to climb out of but at its steps, reached over
+// a drawbridge. Its demonstone curtain wall is the abandoned castles' kind:
+// thick enough to walk on behind a battlemented parapet, the walk running
+// all the way round — through its towers and over the gate — and stairs
+// climbing to it from the courtyards. Hellhounds,
 // skeletons, imps and goblins prowl the outer courtyards, evil wizards join
 // them round the keep, dread knights keep every gate, and in the throne room
 // the Demon King holds court before his throne. Unlike every other dungeon
@@ -16,12 +19,12 @@ export const DEMON_CASTLE: IDungeonTypeDefinition = {
   dungeon_type_id: "demon_castle",
   display_name: "The Demon King's Castle",
   description:
-    "A towering demonstone castle on a moated island in a cavern of glowing basalt, never the same twice: cross the drawbridge, fight through courtyards of hellhounds, skeletons and imps past the dread knights at every gate, and storm the keep. Only the Demon King himself, waiting before his throne, has to die for the way out to open.",
+    "A towering demonstone castle on a moated island in a cavern of glowing basalt, never the same twice: cross the drawbridge, fight through courtyards of hellhounds, skeletons and imps past the dread knights at every gate — or climb to the battlements and walk the walls round them — and storm the keep. Only the Demon King himself, waiting before his throne, has to die for the way out to open.",
   terrain_generator_id: "demon_castle_v1",
   layout: {
     kind: "castle",
-    castle_width: [33, 39],
-    castle_depth: [40, 46],
+    castle_width: [37, 43],
+    castle_depth: [44, 50],
     moat_width: [3, 4],
     moat_depth: 2,
     bank_width: 3,
@@ -29,9 +32,19 @@ export const DEMON_CASTLE: IDungeonTypeDefinition = {
     wards: [2, 3],
     throne_room_width: [11, 15],
     throne_room_depth: [11, 15],
-    tower_height: 7,
-    keep_height: 7,
-    rim_wall: { block_type: "FORGE_WALL", height: 8 },
+    // Tall enough for the walk's passage through them, with a roof over it
+    tower_height: 11,
+    keep_height: 10,
+    rim_wall: { block_type: "FORGE_WALL", height: 12 },
+    curtain_wall_thickness: 4,
+    corner_tower_size: 5,
+    flank_tower_size: 5,
+    ramparts: {
+      wall_walk_headroom: 4,
+      gate_height: 4,
+      battlement_block: "CASTLE_BATTLEMENT",
+      stairs_block: "CASTLE_STAIRS",
+    },
     ward_monsters: [5, 8],
     outer_ward_roster: [
       { mob_type_id: "hellhound", spawn_weight: 4 },

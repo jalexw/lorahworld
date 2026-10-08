@@ -8,22 +8,13 @@
 
 import { isInRect } from "@/Dungeons/castle/castle-geometry";
 import type { ICastlePlan } from "@/Dungeons/castle/castle-plan";
+import { castleEdgeDistance } from "@/Dungeons/castle/castle-wall-walk";
+
+// The edge distance and the walk's tiles are the Demon King's castle's
+// too, and live with its walls
+export { castleEdgeDistance, isCastleWallWalkTile } from "@/Dungeons/castle/castle-wall-walk";
 
 export type TCastleZone = "outside" | "curtain" | "keep" | "courtyard";
-
-/** How many tiles in from the castle's outer edge a tile lies (0 on the edge; -1 outside). */
-export function castleEdgeDistance(plan: ICastlePlan, col: number, row: number): number {
-  const { castle } = plan;
-  if (!isInRect(castle, col, row)) {
-    return -1;
-  }
-  return Math.min(
-    col - castle.col,
-    row - castle.row,
-    castle.col + castle.width - 1 - col,
-    castle.row + castle.depth - 1 - row,
-  );
-}
 
 export function castleZoneAt(plan: ICastlePlan, col: number, row: number): TCastleZone {
   const distance: number = castleEdgeDistance(plan, col, row);
@@ -34,13 +25,4 @@ export function castleZoneAt(plan: ICastlePlan, col: number, row: number): TCast
     return "curtain";
   }
   return isInRect(plan.keep, col, row) ? "keep" : "courtyard";
-}
-
-/**
- * Whether a tile is on the wall walk: in the curtain wall's band, inside
- * its battlement row — where the walk runs, through any tower in its way.
- */
-export function isCastleWallWalkTile(plan: ICastlePlan, col: number, row: number): boolean {
-  const distance: number = castleEdgeDistance(plan, col, row);
-  return distance >= 1 && distance < plan.curtain_thickness;
 }

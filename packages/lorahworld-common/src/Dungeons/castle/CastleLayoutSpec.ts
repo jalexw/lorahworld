@@ -16,6 +16,7 @@
 import type { MobTypeId } from "@/Combat/MobType";
 import type { IDungeonRosterEntry } from "../DungeonType";
 import type { IDungeonWallColumn } from "../dungeon-layout-features";
+import type { ICastleRampartsSpec } from "./castle-ramparts";
 
 /** A castle's architecture: what `planCastle` and `buildCastleWalls` roll from. */
 export interface ICastleShapeSpec {
@@ -68,4 +69,11 @@ export interface ICastleDungeonLayoutSpec extends ICastleShapeSpec {
   readonly court_roster: readonly IDungeonRosterEntry[];
   /** The monster before the throne — the castle's boss. */
   readonly boss: MobTypeId;
+  /**
+   * The wall walk round the top of the curtain wall (whose thickness is
+   * `curtain_wall_thickness`): its headroom through the towers, the gate's
+   * height under the lintel carrying it, and the blocks of its battlements
+   * and stairs (see `castle-ramparts.ts`).
+   */
+  readonly ramparts: ICastleRampartsSpec;
 }

@@ -147,10 +147,15 @@ function stepsInward(tile: DungeonTile, plan: ICastlePlan): DungeonTile[] {
   return [1, 2].map((step): DungeonTile => [tile[0] + dc * step, tile[1] + dr * step]);
 }
 
+/**
+ * @param reserved tiles already spoken for (the stairs up to the wall walk
+ *   and the room before them): nothing is stood there.
+ */
 export function furnishCastle(
   grid: ICastleGrid,
   plan: ICastlePlan,
   spec: Pick<ICastleDungeonLayoutSpec, "moat_depth">,
+  reserved: readonly DungeonTile[] = [],
 ): ICastleFurnishings {
   const blocks: IDungeonFeatureBlock[] = [
     ...drawbridge(plan),
@@ -159,7 +164,7 @@ export function furnishCastle(
     ...approachBanners(plan),
   ].filter((block) => block.up < 0 || !isCastleWall(grid, block.tile[0], block.tile[1]));
   // The way out's ground stays clear of everything
-  const taken = new Set<string>(exitGateRoomTiles(plan.exit).map(tileKey));
+  const taken = new Set<string>([...exitGateRoomTiles(plan.exit), ...reserved].map(tileKey));
   const furnished: IDungeonFeatureBlock[] = blocks.filter(
     (block) => block.up < 0 || !taken.has(tileKey(block.tile)),
   );

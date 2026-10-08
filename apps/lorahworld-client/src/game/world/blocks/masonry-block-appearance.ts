@@ -12,15 +12,17 @@
 //     wall top reads as crenellations — two half-merlons meet over every
 //     joint, with a crenel between them in the middle of each block.
 //
-// Both are built of stone bricks: their faces are cut from the STONE_BRICKS
-// texture in cell space (cell-box-faces.ts), so their courses line up with
-// a wall of stone brick cubes rather than being squashed into each face.
-// The stone bricks and cobblestone themselves are plain textured cubes.
+// Both are built of the stone of the wall they crown or climb — stone
+// bricks, or for the Demon King's ramparts demonstone, its mortar aglow:
+// their faces are cut from that stone's texture in cell space
+// (cell-box-faces.ts), so their courses line up with a wall of its cubes
+// rather than being squashed into each face. The stone bricks and
+// cobblestone themselves are plain textured cubes.
 
 import { BufferGeometry, Color, MeshStandardMaterial } from "three";
-import type { BlockShape } from "@lorahworld/common/Blocks";
+import type { BlockShape, BlockType } from "@lorahworld/common/Blocks";
 import { getBlockFaceTexture } from "../textures/texture-factory";
-import { BLOCK_TYPE_COLORS } from "./block-colors";
+import { BLOCK_TYPE_COLORS, CASTLE_WALL_EMISSIVE_INTENSITY, isDemonstone } from "./block-colors";
 import { CellBoxBuilder } from "./cell-box-faces";
 
 /** How high a stair's front tread rises: half the block. */
@@ -72,18 +74,34 @@ export function createMasonryShapeGeometry(shape: BlockShape): BufferGeometry | 
   }
 }
 
+/** The cube whose stone a shaped block is cut from. */
+export function shapedMasonryStone(block_type: BlockType): BlockType {
+  return isDemonstone(block_type) ? "CASTLE_WALL" : "STONE_BRICKS";
+}
+
 /**
- * The material of the shaped masonry — stone bricks, matte like the brick
- * cube — or null for every other shape.
+ * The material of the shaped masonry — its stone's, matte like the cube
+ * (and glowing along the mortar like it, for demonstone) — or null for
+ * every other shape.
  */
-export function createMasonryBlockMaterial(shape: BlockShape): MeshStandardMaterial | null {
+export function createMasonryBlockMaterial(
+  block_type: BlockType,
+  shape: BlockShape,
+): MeshStandardMaterial | null {
   if (shape !== "stairs" && shape !== "battlement") {
     return null;
   }
-  const map = getBlockFaceTexture("STONE_BRICKS");
-  return new MeshStandardMaterial({
-    color: map ? new Color("#FFFFFF") : new Color(BLOCK_TYPE_COLORS.STONE_BRICKS),
+  const stone: BlockType = shapedMasonryStone(block_type);
+  const map = getBlockFaceTexture(stone);
+  const material = new MeshStandardMaterial({
+    color: map ? new Color("#FFFFFF") : new Color(BLOCK_TYPE_COLORS[stone]),
     map,
     roughness: 0.95,
   });
+  if (isDemonstone(block_type) && map) {
+    material.emissive = new Color("#FFFFFF");
+    material.emissiveMap = map;
+    material.emissiveIntensity = CASTLE_WALL_EMISSIVE_INTENSITY;
+  }
+  return material;
 }

@@ -27,8 +27,8 @@ registry entry, not a code path.
 | `harvest-yield.ts` | `rollFarmHarvest(definition, modifiers, roll)`: roll the harvest table, scale each stack by its yield's multiplier with stochastic rounding (`scaleHarvestQuantity`: +20% on one item is a one-in-five chance of a second), double the produce on a double harvest — never the `UNDOUBLED_HARVEST_YIELDS` (seeds). |
 
 Blocks (`Blocks/farm-block-types.ts`): `BEE_HIVE` (non-solid `cube` —
-wild hives hang under canopies, and a solid floating block would be an
-invisible wall in the mobs' heightfield — `growth_stages` 5), `TILLED_SOIL`
+wild hives hang under canopies, and a solid floating block would be a
+ledge for mobs to spawn on (spawning reads the heightfield) — `growth_stages` 5), `TILLED_SOIL`
 (shape `tilled_soil`, hardness 0.4, drops nothing — `BLOCK_TYPES_DROPPING_NOTHING`),
 `WHEAT` (shape `crop`, hardness 0, `growth_stages` 5, drops its seed back).
 A block type with `growth_stages` carries `growth_stage` on its

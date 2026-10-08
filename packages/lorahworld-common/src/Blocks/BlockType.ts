@@ -125,6 +125,10 @@ export const BLOCK_TYPES = [
   "CHEST",
   // Turf: earth with grass growing on top — an abandoned castle's courtyard.
   "GRASS_BLOCK",
+  // The Demon King's ramparts: demonstone battlements and stairs (see
+  // castle-block-types.ts).
+  "CASTLE_BATTLEMENT",
+  "CASTLE_STAIRS",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];

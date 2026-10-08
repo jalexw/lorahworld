@@ -17,6 +17,12 @@ import {
 } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { DungeonTile } from "@/Dungeons/DungeonLayout";
 import type { ITileRect } from "@/Dungeons/castle/castle-geometry";
+import {
+  planWallWalkFlights,
+  wallWalkFlightClearTiles,
+  wallWalkFlightTiles,
+  type IWallWalkFlight,
+} from "@/Dungeons/castle/castle-wall-walk";
 import type { LootTableId } from "../loot/LootTable";
 import { rollLootContents } from "../loot/roll-loot";
 import { tileKey, wallCourses, type ICastleBuild } from "./CastleBuild";
@@ -83,56 +89,18 @@ function placeChests(build: ICastleBuild, random: TSeededRandom): void {
   }
 }
 
-/**
- * Where a flight of `flight` stairs fits along one inner face of the
- * curtain wall in a courtyard: its foot's row (the southernmost step), or
- * null. Every step needs a floor tile against a plain stretch of the
- * curtain wall (not a tower: the top step comes out on the walk), the two
- * tiles south of the foot stay clear to walk up to it, and the flight never
- * leaves a pocket one tile deep at either end to snag on.
- */
-function findFlight(
-  build: ICastleBuild,
-  ward: ITileRect,
-  col: number,
-  wall_col: number,
-  flight: number,
-): number | null {
-  const against_curtain = (row: number): boolean => {
-    const column = build.wallColumnAt(wall_col, row);
-    return column !== undefined && wallCourses(column) === build.spec.wall_height;
-  };
-  const free = (row: number): boolean =>
-    !build.isWall(col, row) && against_curtain(row) && !build.taken.has(tileKey(col, row));
-  const open = (row: number): boolean => !build.isWall(col, row) && !build.taken.has(tileKey(col, row));
-  for (let foot = ward.row + ward.depth - 3; foot - flight + 1 >= ward.row; foot--) {
-    const rows: number[] = Array.from({ length: flight }, (_, step) => foot - step);
-    const top: number = foot - flight + 1;
-    // Room to walk up to the foot (two tiles: a one-tile pocket against a
-    // wall snags anyone pressing into it), and no one-tile pocket past the
-    // top step either — the flight runs right up to a wall or leaves room
-    const approach: boolean = open(foot + 1) && open(foot + 2);
-    const beyond: boolean = !open(top - 1) || open(top - 2);
-    if (rows.every(free) && approach && beyond) {
-      return foot;
-    }
-  }
-  return null;
-}
-
 /** Lay a flight: a step per course, climbing north, each on a stack of stone bricks. */
-function layFlight(build: ICastleBuild, col: number, foot: number, flight: number): void {
-  for (let step = 0; step < flight; step++) {
-    const row: number = foot - step;
+function layFlight(build: ICastleBuild, flight: IWallWalkFlight): void {
+  wallWalkFlightTiles(flight).forEach(([col, row], step) => {
     build.taken.add(tileKey(col, row));
     const top: number = build.site.floor_y + 1 + step;
     for (let y = build.site.floor_y + 1; y < top; y++) {
       build.emit({ col, row, y, block_type: "STONE_BRICKS" });
     }
     build.emit({ col, row, y: top, block_type: "STONE_STAIRS", facing: "south" });
-  }
+  });
   // Keep the way up to the foot, and past the top, clear of chests
-  for (const row of [foot + 1, foot + 2, foot - flight]) {
+  for (const [col, row] of wallWalkFlightClearTiles(flight)) {
     build.taken.add(tileKey(col, row));
   }
 }
@@ -140,24 +108,23 @@ function layFlight(build: ICastleBuild, col: number, foot: number, flight: numbe
 /**
  * Stairs up the inner faces of the curtain wall, one flight along each of
  * its west and east sides (in the first courtyard, going inward, with room),
- * the last step level with the wall walk.
+ * the last step level with the wall walk (`planWallWalkFlights`).
  */
 function placeWallWalkStairs(build: ICastleBuild): void {
-  const { plan } = build.layout;
-  const flight: number = build.spec.wall_height;
-  const west_col: number = plan.interior.col;
-  const east_col: number = plan.interior.col + plan.interior.width - 1;
-  for (const [col, wall_col] of [
-    [west_col, west_col - 1],
-    [east_col, east_col + 1],
-  ] as const) {
-    for (const { rect: ward } of plan.wards) {
-      const foot: number | null = findFlight(build, ward, col, wall_col, flight);
-      if (foot !== null) {
-        layFlight(build, col, foot, flight);
-        break;
-      }
-    }
+  const flights = planWallWalkFlights(
+    build.layout.plan,
+    {
+      isWall: build.isWall,
+      isPlainCurtain: (col, row): boolean => {
+        const column = build.wallColumnAt(col, row);
+        return column !== undefined && wallCourses(column) === build.spec.wall_height;
+      },
+      isTaken: (col, row): boolean => build.taken.has(tileKey(col, row)),
+    },
+    build.spec.wall_height,
+  );
+  for (const flight of flights) {
+    layFlight(build, flight);
   }
 }
 

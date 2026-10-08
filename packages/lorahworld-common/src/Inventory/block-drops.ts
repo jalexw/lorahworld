@@ -73,6 +73,8 @@ export const BLOCK_TYPES_DROPPING_NOTHING = [
   "ROYAL_CARPET",
   "DEMON_BANNER",
   "DEMON_THRONE",
+  "CASTLE_BATTLEMENT",
+  "CASTLE_STAIRS",
 ] as const satisfies readonly BlockType[];
 
 /** How many berries a broken berry bush drops (inclusive range). */
@@ -158,6 +160,8 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   ROYAL_CARPET: [],
   DEMON_BANNER: [],
   DEMON_THRONE: [],
+  CASTLE_BATTLEMENT: [],
+  CASTLE_STAIRS: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
   STONE_BRICKS: [{ item_type_id: "stone_bricks", chance: 1 }],
   COBBLESTONE: [{ item_type_id: "cobblestone", chance: 1 }],

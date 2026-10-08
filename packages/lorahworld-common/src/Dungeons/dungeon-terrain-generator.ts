@@ -14,8 +14,8 @@
 // reshapes that: its ground patches sink or change the floor (a chunk's
 // cells are then merged into flat rectangles, with cliff faces where the
 // floor drops — see `dungeon-ground-terrains.ts`), its wall columns build
-// wall tiles of other blocks and heights, and its feature blocks are laid
-// in their cells.
+// wall tiles of other blocks and heights (crowned, or pierced by a
+// passage), and its feature blocks are laid in their cells.
 
 import type { ChunkCoordinates } from "@/ChunkCoordinates";
 import {
@@ -182,8 +182,14 @@ export function createDungeonTerrainGenerator(
             continue;
           }
           const column: IDungeonWallColumn = dungeonWallColumnAt(layout, plain, col, row);
+          const [open_from, open_to] = column.passage ?? [0, 0];
           for (let up = 0; up < column.height; up++) {
-            blocks.push(createWorldBlock(column.block_type, [x, DUNGEON_FLOOR_Y + up, z]));
+            if (up < open_from || up >= open_to) {
+              blocks.push(createWorldBlock(column.block_type, [x, DUNGEON_FLOOR_Y + up, z]));
+            }
+          }
+          if (column.crown) {
+            blocks.push(createWorldBlock(column.crown, [x, DUNGEON_FLOOR_Y + column.height, z]));
           }
         }
       }
@@ -197,7 +203,9 @@ export function createDungeonTerrainGenerator(
         const [x, y, z] = dungeonTileFloorCell(feature.tile);
         const cell: [number, number, number] = [x, y + feature.up, z];
         if (isCellInChunk(cell, x0, z0, chunk_size)) {
-          blocks.push(createWorldBlock(feature.block_type, cell));
+          blocks.push(
+            createWorldBlock(feature.block_type, cell, feature.facing ? { facing: feature.facing } : undefined),
+          );
         }
       }
       return blocks;

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import {
+  CASTLE_DRAWBRIDGE_WIDTH,
   DEMON_CASTLE,
   dungeonObjectiveTargets,
   dungeonTileGround,
@@ -152,8 +153,24 @@ describe("the Demon King's Castle", () => {
         expect(heightOf([col, row])).toBe(0);
       }
       const bridge = layout.features!.blocks.filter((block) => block.block_type === "DRAWBRIDGE");
-      expect(bridge).toHaveLength(plan.moat_width * 3);
+      expect(bridge).toHaveLength(plan.moat_width * CASTLE_DRAWBRIDGE_WIDTH);
       expect(bridge.every((block) => block.up === -1)).toBe(true);
+      // Railed along both edges, all the way across, facing out over the water
+      const railing = layout.features!.blocks.filter((block) => block.block_type === "DRAWBRIDGE_RAILING");
+      const half = Math.floor(CASTLE_DRAWBRIDGE_WIDTH / 2);
+      expect(railing).toHaveLength(plan.moat_width * 2);
+      for (const rail of railing) {
+        expect(rail.up).toBe(0);
+        expect(Math.abs(rail.tile[0] - plan.gate_col)).toBe(half);
+        expect(rail.facing).toBe(rail.tile[0] < plan.gate_col ? "west" : "east");
+        expect(heightOf(rail.tile)).toBeGreaterThan(0);
+      }
+      // ...leaving the gate's width to walk across
+      for (let row = plan.castle.row + plan.castle.depth; row < plan.approach.row; row++) {
+        for (let col = plan.gate_col - half + 1; col < plan.gate_col + half; col++) {
+          expect(walkable.has(key([col, row]))).toBe(true);
+        }
+      }
     }
   });
 

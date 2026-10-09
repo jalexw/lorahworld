@@ -4,12 +4,13 @@
 // planks of the drawbridge across its moat, the crimson carpet running up
 // its throne room, the war banners standing along it and the throne at its
 // head, and the demonstone shaped for its ramparts — the battlements along
-// the parapets and the stairs up to the wall walk (the castle's walls are a
+// the parapets and the stairs up to the wall walk, and the railing along the
+// drawbridge that keeps anyone crossing it out of the moat (the castle's walls are a
 // dungeon wall, CASTLE_WALL, in dungeon-block-types.ts). Like every dungeon
 // block they are `unbreakable` and have no item — the castle is the
-// dungeon's, not loot. The drawbridge, the battlements and the stairs are
-// solid; the rest are furniture you walk through, which keeps the throne
-// room's floor clear for the monsters that guard it.
+// dungeon's, not loot. The drawbridge, its railing, the battlements and the
+// stairs are solid; the rest are furniture you walk through, which keeps
+// the throne room's floor clear for the monsters that guard it.
 
 import type { IBlockTypeDefinition } from "./BlockType";
 
@@ -29,6 +30,7 @@ export const CASTLE_BLOCK_TYPES = [
   "DEMON_THRONE",
   "CASTLE_BATTLEMENT",
   "CASTLE_STAIRS",
+  "DRAWBRIDGE_RAILING",
 ] as const satisfies readonly string[];
 
 export type CastleBlockType = (typeof CASTLE_BLOCK_TYPES)[number];
@@ -106,6 +108,18 @@ export const CASTLE_BLOCK_TYPE_DEFINITIONS: Record<CastleBlockType, IBlockTypeDe
     shape: "stairs",
     solid: true,
     material: "stone",
+    hardness: 3,
+    unbreakable: true,
+    orientable: true,
+  },
+  DRAWBRIDGE_RAILING: {
+    block_type: "DRAWBRIDGE_RAILING",
+    display_name: "Drawbridge Railing",
+    description:
+      "Posts and rails of the same black oak as the drawbridge, capped in iron, running along both its edges so nobody crossing it — fleeing or chasing — goes into the moat.",
+    shape: "railing",
+    solid: true,
+    material: "wood",
     hardness: 3,
     unbreakable: true,
     orientable: true,

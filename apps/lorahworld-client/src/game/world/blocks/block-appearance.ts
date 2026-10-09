@@ -328,6 +328,7 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "carpet":
       case "banner":
       case "throne":
+      case "railing":
         geometry = createCastleShapeGeometry(shape)!;
         break;
       // The shaped masonry and the chest live in their own modules

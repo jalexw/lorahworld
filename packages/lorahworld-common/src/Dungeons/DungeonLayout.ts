@@ -39,6 +39,14 @@ export interface IDungeonMonsterSpawn {
   readonly boss: boolean;
 }
 
+/** A rectangle of tiles: `width` × `depth` from (col, row). */
+export interface IDungeonTileArea {
+  readonly col: number;
+  readonly row: number;
+  readonly width: number;
+  readonly depth: number;
+}
+
 export interface IDungeonLayout {
   readonly width: number;
   readonly depth: number;
@@ -58,6 +66,18 @@ export interface IDungeonLayout {
    * plain dungeons.
    */
   readonly features?: IDungeonLayoutFeatures;
+  /**
+   * Where the dungeon's monsters keep to while they are after nobody: a
+   * castle's walls. One outside it (lured out by a player) walks back in
+   * once it gives up, and wandering never takes one out. Absent: they keep
+   * only to their leash.
+   */
+  readonly monster_area?: IDungeonTileArea;
+}
+
+/** Whether a tile lies inside an area. */
+export function isTileInDungeonArea(area: IDungeonTileArea, col: number, row: number): boolean {
+  return col >= area.col && row >= area.row && col < area.col + area.width && row < area.row + area.depth;
 }
 
 /** Whether a tile lies on the map at all. */

@@ -5,9 +5,8 @@ import {
   MOB_WANDER_CHANGE_MAX_SECONDS,
   secondsToTicks,
 } from "@/Combat/combat-constants";
-import { STRUCTURE_GUARD_LEASH_RADIUS } from "@/Structures/structure-constants";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
-import { horizontalDistance, yawTowards } from "./mob-movement";
+import { homeHeading, mustHeadHome, wouldWanderOut } from "./mob-homing";
 
 /** Where a mob wants to go this tick, and how fast. */
 export interface IMobIntent {
@@ -18,8 +17,11 @@ export interface IMobIntent {
 /**
  * Wander aimlessly, re-rolling the heading every few seconds — and, for a
  * type with a `wander_idle_chance`, sometimes standing still for the
- * stretch instead (an animal stopping to graze) — except that a
- * structure's guard that has strayed past its leash heads home instead.
+ * stretch instead (an animal stopping to graze) — except that a mob with a
+ * home (a structure's guard, a dungeon's monster) that has strayed past its
+ * leash, or out of the area its dungeon keeps it to (a castle's walls),
+ * heads home instead, round the walls; and never wanders out of that area
+ * (see `mob-homing.ts`).
  * `roll` is a random source in [0, 1), injectable for tests.
  */
 export function wander(
@@ -44,12 +46,12 @@ export function wander(
     mob.next_wander_tick =
       server_tick + secondsToTicks(wanderSeconds, config.tickrate);
   }
-  if (
-    mob.home_position &&
-    horizontalDistance(mob.position, mob.home_position) > STRUCTURE_GUARD_LEASH_RADIUS
-  ) {
-    mob.wander_yaw = yawTowards(mob.position, mob.home_position);
+  if (mustHeadHome(state, mob)) {
+    mob.wander_yaw = homeHeading(state, mob);
     delete mob.wander_idle;
+  } else if (!mob.wander_idle && wouldWanderOut(state, mob, mob.wander_yaw)) {
+    // Turn back in rather than step out of the walls
+    mob.wander_yaw = homeHeading(state, mob);
   }
   mob.facing_yaw = mob.wander_yaw;
   return {

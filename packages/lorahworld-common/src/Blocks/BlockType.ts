@@ -129,6 +129,8 @@ export const BLOCK_TYPES = [
   // castle-block-types.ts).
   "CASTLE_BATTLEMENT",
   "CASTLE_STAIRS",
+  // ...and the railing along its drawbridge.
+  "DRAWBRIDGE_RAILING",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -173,6 +175,9 @@ export function isValidBlockType(value: unknown): value is BlockType {
  *   so a row of them along a wall top reads as crenellations.
  * - `chest`: a lidded chest a little smaller than its cell, its latch on
  *   the side the block faces.
+ * - `railing`: a post in the middle of the cell with two rails through it,
+ *   running across the side the block faces, so a row of them is a railing
+ *   along the edge of a bridge.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -199,21 +204,24 @@ export const BLOCK_SHAPES = [
   "stairs",
   "battlement",
   "chest",
+  "railing",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
 /**
- * The shapes a solid block may have: the cube, the masonry and the chest.
- * The battlement and the chest fill most of their cell and collide as all
- * of it; the stair collides as its tread and step. Every other shape is a
- * decoration and never solid.
+ * The shapes a solid block may have: the cube, the masonry, the chest and
+ * the railing. The battlement, the chest and the railing collide as their
+ * whole cell (a railing stops a body at its cell's edge, a block high — no
+ * monster steps over it); the stair collides as its tread and step. Every
+ * other shape is a decoration and never solid.
  */
 export const SOLID_BLOCK_SHAPES = [
   "cube",
   "stairs",
   "battlement",
   "chest",
+  "railing",
 ] as const satisfies readonly BlockShape[];
 
 export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];

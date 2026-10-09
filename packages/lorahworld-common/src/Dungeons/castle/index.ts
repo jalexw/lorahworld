@@ -11,7 +11,7 @@ export {
   type ICastlePlan,
   type ICastleWardPlan,
 } from "./castle-plan";
-export { CASTLE_MOAT_STEP_SPACING } from "./castle-furnishings";
+export { CASTLE_DRAWBRIDGE_WIDTH, CASTLE_MOAT_STEP_SPACING } from "./castle-furnishings";
 export type { ICastleRampartsSpec } from "./castle-ramparts";
 export {
   castleEdgeDistance,

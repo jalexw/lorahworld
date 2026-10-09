@@ -78,6 +78,8 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   // The Demon King's ramparts are demonstone, shaped
   CASTLE_BATTLEMENT: "#3E2428",
   CASTLE_STAIRS: "#3E2428",
+  // The drawbridge's railing is its black oak
+  DRAWBRIDGE_RAILING: "#5C3E24",
   // Dressed stone: the bricks' grey a touch cooler and paler than the
   // living rock's, the cobbles a shade darker for their mortar; the shaped
   // masonry is stone bricks

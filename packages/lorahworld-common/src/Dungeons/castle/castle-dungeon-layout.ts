@@ -61,6 +61,8 @@ export function generateCastleDungeonLayout(
     exit: plan.exit,
     monsters,
     braziers,
+    // Its monsters keep inside the curtain wall unless they are after someone
+    monster_area: plan.castle,
     features: {
       wall_columns: grid.wall_columns,
       ground: planCastleGround(plan, spec),

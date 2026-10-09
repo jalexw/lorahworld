@@ -1,6 +1,6 @@
 ---
 name: dungeons
-description: Lorahworld's dungeons — the dungeon registry (the hand-drawn Old Crypt and Golem Forge, the procedural Catacombs, Barrow and Spider Warren, and the rolled Demon King's Castle with its moat, drawbridge, walkable ramparts, courtyards and throne room), fixed ASCII maps, procedural room-and-corridor layouts and procedural castles, dungeon objectives (slay every monster, or only the boss), layout features (walls of other heights and blocks, sunken floors like a moat, furniture blocks), the dungeon terrain generators (each dungeon's floor and its own unbreakable wall block — DUNGEON_WALL, BARROW_WALL, WEBBED_WALL, FORGE_WALL, CASTLE_WALL — in columns, braziers), rifts to dungeons opening at random in the overworld (the per-world dungeon_portals setting, /dungeonportals, the admin /rift), the rift arch (DUNGEON_GATE + DUNGEON_PORTAL), creating the dungeon world on first entry, posting its monster roster, counting the slain, the exit rift opening once the dungeon's objective is met, returning to the overworld beside the rift, the world_dungeons table, cleaning up dungeon worlds, the dungeon HUD and the /docs/dungeons wiki page. Use when the user mentions dungeons, rifts, dungeon portals, clearing a dungeon, a dungeon's objective or win condition, bosses, the crypt, catacombs, barrow, spider warren, golem forge or the Demon King's castle, castles, moats, drawbridges, throne rooms, dungeon walls, an exit portal, or adding a new dungeon.
+description: Lorahworld's dungeons — the dungeon registry (the hand-drawn Old Crypt and Golem Forge, the procedural Catacombs, Barrow and Spider Warren, and the rolled Demon King's Castle with its moat, railed drawbridge, walkable ramparts, courtyards and throne room, its garrison kept inside the walls), fixed ASCII maps, procedural room-and-corridor layouts and procedural castles, dungeon objectives (slay every monster, or only the boss), layout features (walls of other heights and blocks, sunken floors like a moat, furniture blocks), the dungeon terrain generators (each dungeon's floor and its own unbreakable wall block — DUNGEON_WALL, BARROW_WALL, WEBBED_WALL, FORGE_WALL, CASTLE_WALL — in columns, braziers), rifts to dungeons opening at random in the overworld (the per-world dungeon_portals setting, /dungeonportals, the admin /rift), the rift arch (DUNGEON_GATE + DUNGEON_PORTAL), creating the dungeon world on first entry, posting its monster roster, counting the slain, the exit rift opening once the dungeon's objective is met, returning to the overworld beside the rift, the world_dungeons table, cleaning up dungeon worlds, the dungeon HUD and the /docs/dungeons wiki page. Use when the user mentions dungeons, rifts, dungeon portals, clearing a dungeon, a dungeon's objective or win condition, bosses, the crypt, catacombs, barrow, spider warren, golem forge or the Demon King's castle, castles, moats, drawbridges, throne rooms, dungeon walls, an exit portal, or adding a new dungeon.
 ---
 
 # Dungeons
@@ -97,7 +97,11 @@ pure modules, run in order:
 - `castle-ground.ts` — the ground patches: the banks `DIRT`, the moat
   `OCEAN` at `-moat_depth`, the courtyards `GRAVEL`, the keep `STONE`.
 - `castle-furnishings.ts` — feature blocks: `DRAWBRIDGE` planks across the
-  moat at `up` -1 (flush with the banks), `CASTLE_WALL` steps up out of the
+  moat at `up` -1 (flush with the banks), `CASTLE_DRAWBRIDGE_WIDTH` (the
+  gate's width and a tile either side) wide, with a `DRAWBRIDGE_RAILING`
+  (solid, unbreakable, a block high, facing out) along both edges — so the
+  way across is the gate's width and nobody, monsters chasing at a slant
+  included, steps off into the water —, `CASTLE_WALL` steps up out of the
   moat every `CASTLE_MOAT_STEP_SPACING` tiles along its outer bank (a
   block a level below the bank: two jumps out), the `ROYAL_CARPET` runner
   from the keep's door to the throne (broken round the exit's arch), the
@@ -123,7 +127,31 @@ shared movement physics: the walk one ring all the way round (through
 every tower and over the gate) with headroom, behind a parapet two blocks
 high; both flights walked up onto it and the walk walked through the
 towers; players in through the gate under the lintel, and a dread knight
-out through it.
+out through it. `castle/castle-garrison.test.ts` holds the garrison in:
+every post reached from the shore round the walls (never over the moat, a
+railing or a stair), monsters lured onto the shore back inside within a
+minute once after nobody, wandering monsters never stepping out over
+ninety seconds, and a dread knight charging slantwise over the drawbridge
+kept on it by the railing.
+
+## Keeping monsters home (`Dungeons/dungeon-navigation.ts`)
+
+A dungeon's monsters are posted with a `home_position` (their roster tile)
+and wander within `STRUCTURE_GUARD_LEASH_RADIUS` of it while after nobody
+(`GameState/simulation/mob-homing.ts`, called from `mob-wander.ts`). A
+layout may name a `monster_area` (`IDungeonTileArea`; the castle's is its
+curtain wall's footprint): a monster outside it — lured out by a player who
+then got away or died — turns for home as soon as it is after nobody, and a
+wandering one turns back rather than step out of it. Their way home is the
+layout's navigation field, not a straight line: `isDungeonTileWalkable`
+(not a wall, not sunk — the moat —, nothing solid standing on the floor —
+a stair, a railing —; the drawbridge's planks count, a lintel overhead is
+no obstacle), `dungeonHomeField(layout, home)` (`walkDistancesFrom` over the
+walkable tiles, cached per layout and home) and `nextStepHome` (the
+neighbour nearest home, diagonals only where neither corner tile is
+blocked), so a monster on the shore goes over the drawbridge and in
+through the gate. Where no way leads home (on the wall walk, in the moat)
+it heads straight for it. Chasing a player is never held back.
 
 ## Simulation (`GameState/simulation/dungeon/`)
 

@@ -54,7 +54,8 @@ import type {
 import type {
   IAdminPlayerCommandController,
   IGiveItemOpts,
-  IGrantGodModeOpts,
+  IGrantLoadoutOpts,
+  ISetGodModeOpts,
   IOpenDungeonPortalOpts,
   IGrantSkillExperienceOpts,
   IHealPlayerOpts,
@@ -66,7 +67,8 @@ import type {
   CreateWorldResponse,
   DeleteWorldResponse,
   GiveItemResponse,
-  GrantGodModeResponse,
+  GrantLoadoutResponse,
+  SetGodModeResponse,
   OpenDungeonPortalResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
@@ -293,8 +295,9 @@ function setup(
   giveItemCalls: IGiveItemOpts[];
   /** grantSkillExperience commands that made it past the admin check. */
   grantSkillExperienceCalls: IGrantSkillExperienceOpts[];
-  /** grantGodMode commands that made it past the admin check. */
-  grantGodModeCalls: IGrantGodModeOpts[];
+  /** grantLoadout commands that made it past the admin check. */
+  grantLoadoutCalls: IGrantLoadoutOpts[];
+  setGodModeCalls: ISetGodModeOpts[];
   openDungeonPortalCalls: IOpenDungeonPortalOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
@@ -628,7 +631,8 @@ function setup(
   const healPlayerCalls: IHealPlayerOpts[] = [];
   const giveItemCalls: IGiveItemOpts[] = [];
   const grantSkillExperienceCalls: IGrantSkillExperienceOpts[] = [];
-  const grantGodModeCalls: IGrantGodModeOpts[] = [];
+  const grantLoadoutCalls: IGrantLoadoutOpts[] = [];
+  const setGodModeCalls: ISetGodModeOpts[] = [];
   const openDungeonPortalCalls: IOpenDungeonPortalOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
@@ -688,8 +692,20 @@ function setup(
         position: [4, 0, 9],
       });
     },
-    grantGodMode: (opts: IGrantGodModeOpts): Promise<GrantGodModeResponse> => {
-      grantGodModeCalls.push(opts);
+    setGodMode: (opts: ISetGodModeOpts): Promise<SetGodModeResponse> => {
+      setGodModeCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        enabled: opts.enabled ?? true,
+      });
+    },
+    grantLoadout: (opts: IGrantLoadoutOpts): Promise<GrantLoadoutResponse> => {
+      grantLoadoutCalls.push(opts);
       return Promise.resolve({
         ok: true,
         target: {
@@ -771,7 +787,8 @@ function setup(
     healPlayerCalls,
     giveItemCalls,
     grantSkillExperienceCalls,
-    grantGodModeCalls,
+    grantLoadoutCalls,
+    setGodModeCalls,
     openDungeonPortalCalls,
     portalPlacementChecks,
     portalPlacement,
@@ -2761,14 +2778,14 @@ describe("setupConnectionHandlers grantSkillExperience", () => {
   });
 });
 
-describe("setupConnectionHandlers grantGodMode", () => {
+describe("setupConnectionHandlers grantLoadout", () => {
   function ackCollector(): {
-    ack: (response: GrantGodModeResponse) => void;
-    responses: GrantGodModeResponse[];
+    ack: (response: GrantLoadoutResponse) => void;
+    responses: GrantLoadoutResponse[];
   } {
-    const responses: GrantGodModeResponse[] = [];
+    const responses: GrantLoadoutResponse[] = [];
     return {
-      ack: (response: GrantGodModeResponse): void => {
+      ack: (response: GrantLoadoutResponse): void => {
         responses.push(response);
       },
       responses,
@@ -2776,63 +2793,104 @@ describe("setupConnectionHandlers grantGodMode", () => {
   }
 
   test("empowers the requester for an admin", async () => {
-    const { trigger, grantGodModeCalls, socket } = setup(
+    const { trigger, grantLoadoutCalls, socket } = setup(
       AUTHED_UID,
       undefined,
       [AUTHED_UID],
     );
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", {}, ack);
+    trigger("grantLoadout", {}, ack);
     await flush();
 
-    expect(grantGodModeCalls).toEqual([
+    expect(grantLoadoutCalls).toEqual([
       { socket_id: socket.id, admin_uid: AUTHED_UID },
     ]);
     expect(responses[0]).toMatchObject({ ok: true, skill_trees: ["archery"] });
   });
 
   test("reads a missing request as the requester", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID, undefined, [
       AUTHED_UID,
     ]);
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", undefined, ack);
+    trigger("grantLoadout", undefined, ack);
     await flush();
-    expect(grantGodModeCalls).toHaveLength(1);
-    expect(grantGodModeCalls[0]?.target).toBeUndefined();
+    expect(grantLoadoutCalls).toHaveLength(1);
+    expect(grantLoadoutCalls[0]?.target).toBeUndefined();
     expect(responses[0]?.ok).toBe(true);
   });
 
   test("passes a named target through", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID, undefined, [
       AUTHED_UID,
     ]);
     const { ack } = ackCollector();
-    trigger("grantGodMode", { target: "Bob" }, ack);
+    trigger("grantLoadout", { target: "Bob" }, ack);
     await flush();
-    expect(grantGodModeCalls[0]).toMatchObject({ target: "Bob" });
+    expect(grantLoadoutCalls[0]).toMatchObject({ target: "Bob" });
   });
 
   test("refuses unexpected fields", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID, undefined, [
       AUTHED_UID,
     ]);
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", { target: "Bob", invulnerable: true }, ack);
+    trigger("grantLoadout", { target: "Bob", invulnerable: true }, ack);
     await flush();
-    expect(grantGodModeCalls).toHaveLength(0);
+    expect(grantLoadoutCalls).toHaveLength(0);
     expect(responses[0]?.ok).toBe(false);
   });
 
   test("refuses a player who is not an admin", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID);
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID);
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", {}, ack);
+    trigger("grantLoadout", {}, ack);
     await flush();
-    expect(grantGodModeCalls).toHaveLength(0);
+    expect(grantLoadoutCalls).toHaveLength(0);
     expect(responses).toEqual([
-      { ok: false, reason: "Only admins can grant god mode." },
+      { ok: false, reason: "Only admins can hand out the loadout." },
     ]);
+  });
+});
+
+describe("setupConnectionHandlers setGodMode", () => {
+  function ackCollector(): {
+    ack: (response: SetGodModeResponse) => void;
+    responses: SetGodModeResponse[];
+  } {
+    const responses: SetGodModeResponse[] = [];
+    return { ack: (response) => void responses.push(response), responses };
+  }
+
+  test("passes an admin's on/off and target through to the controller", async () => {
+    const { trigger, setGodModeCalls, socket } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setGodMode", {}, ack);
+    trigger("setGodMode", { enabled: false, target: "Bob" }, ack);
+    await flush();
+    expect(setGodModeCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID },
+      { socket_id: socket.id, admin_uid: AUTHED_UID, target: "Bob", enabled: false },
+    ]);
+    expect(responses.map((response) => response.ok)).toEqual([true, true]);
+  });
+
+  test("refuses anything but on/off and a target", async () => {
+    const { trigger, setGodModeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setGodMode", { enabled: "yes" }, ack);
+    await flush();
+    expect(setGodModeCalls).toHaveLength(0);
+    expect(responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses a player who is not an admin", async () => {
+    const { trigger, setGodModeCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("setGodMode", {}, ack);
+    await flush();
+    expect(setGodModeCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Only admins can use god mode." }]);
   });
 });
 

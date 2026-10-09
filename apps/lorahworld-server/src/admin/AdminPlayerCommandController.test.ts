@@ -48,7 +48,13 @@ function setup(opts?: {
   remaining?: number;
 }) {
   const ran: IRanCommand[] = [];
+  const godMode = new Set<string>();
   const worlds: IAdminPlayerCommandWorlds = {
+    isPlayerInGodMode: (uid: string): boolean => godMode.has(uid),
+    setPlayerGodMode: (uid: string, enabled: boolean): void => {
+      if (enabled) godMode.add(uid);
+      else godMode.delete(uid);
+    },
     getSocketPlayer: (socketId: string): IConnectedPlayer | null =>
       socketId === ADMIN_SOCKET && (opts?.adminPlaying ?? true)
         ? ADMIN_PLAYER
@@ -95,11 +101,11 @@ function setup(opts?: {
           level: 2,
         });
       }
-      if (spec.type === "grantGodMode") {
+      if (spec.type === "grantLoadout") {
         return Promise.resolve({
           request_id,
           ok: true,
-          type: "grantGodMode",
+          type: "grantLoadout",
           uid: spec.uid,
           skill_trees: ["archery", "stamina"],
           weapons: [
@@ -110,6 +116,15 @@ function setup(opts?: {
             },
           ],
           not_given: ["fire_staff"],
+        });
+      }
+      if (spec.type === "setGodMode") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "setGodMode",
+          uid: spec.uid,
+          enabled: spec.enabled,
         });
       }
       if (spec.type === "openDungeonPortal") {
@@ -139,7 +154,7 @@ function setup(opts?: {
     worlds,
     logger: noopLogger,
   });
-  return { controller, ran };
+  return { controller, ran, godMode };
 }
 
 describe("AdminPlayerCommandController.healPlayer", () => {
@@ -398,15 +413,15 @@ describe("AdminPlayerCommandController.grantSkillExperience", () => {
   });
 });
 
-describe("AdminPlayerCommandController.grantGodMode", () => {
+describe("AdminPlayerCommandController.grantLoadout", () => {
   test("empowers the requester and reports the trees and weapons", async () => {
     const { controller, ran } = setup();
-    const response = await controller.grantGodMode({
+    const response = await controller.grantLoadout({
       socket_id: ADMIN_SOCKET,
       admin_uid: ADMIN_UID,
     });
     expect(ran).toEqual([
-      { world_id: "lorahworld", spec: { type: "grantGodMode", uid: ADMIN_UID } },
+      { world_id: "lorahworld", spec: { type: "grantLoadout", uid: ADMIN_UID } },
     ]);
     expect(response).toEqual({
       ok: true,
@@ -429,20 +444,20 @@ describe("AdminPlayerCommandController.grantGodMode", () => {
 
   test("empowers a named player in their own world", async () => {
     const { controller, ran } = setup();
-    await controller.grantGodMode({
+    await controller.grantLoadout({
       socket_id: ADMIN_SOCKET,
       admin_uid: ADMIN_UID,
       target: BOB_UID,
     });
     expect(ran).toEqual([
-      { world_id: "other_world", spec: { type: "grantGodMode", uid: BOB_UID } },
+      { world_id: "other_world", spec: { type: "grantLoadout", uid: BOB_UID } },
     ]);
   });
 
   test("refuses an admin who is not playing and names nobody", async () => {
     const { controller, ran } = setup({ adminPlaying: false });
     expect(
-      await controller.grantGodMode({
+      await controller.grantLoadout({
         socket_id: ADMIN_SOCKET,
         admin_uid: ADMIN_UID,
       }),
@@ -456,7 +471,7 @@ describe("AdminPlayerCommandController.grantGodMode", () => {
   test("phrases the world not answering", async () => {
     const { controller } = setup({ failure: "timed_out" });
     expect(
-      await controller.grantGodMode({
+      await controller.grantLoadout({
         socket_id: ADMIN_SOCKET,
         admin_uid: ADMIN_UID,
       }),
@@ -464,6 +479,46 @@ describe("AdminPlayerCommandController.grantGodMode", () => {
       ok: false,
       reason: "World 'lorahworld' did not answer in time.",
     });
+  });
+});
+
+describe("AdminPlayerCommandController.setGodMode", () => {
+  test("toggles the requester's god mode in their world, and remembers it for the next", async () => {
+    const { controller, ran, godMode } = setup();
+    const on = await controller.setGodMode({ socket_id: ADMIN_SOCKET, admin_uid: ADMIN_UID });
+    expect(on).toEqual({
+      ok: true,
+      target: { uid: ADMIN_UID, character_name: "Admiral Admin", world: "lorahworld" },
+      enabled: true,
+    });
+    expect(godMode.has(ADMIN_UID)).toBe(true);
+    const off = await controller.setGodMode({ socket_id: ADMIN_SOCKET, admin_uid: ADMIN_UID });
+    expect(off).toMatchObject({ ok: true, enabled: false });
+    expect(godMode.has(ADMIN_UID)).toBe(false);
+    expect(ran.map(({ spec }) => spec)).toEqual([
+      { type: "setGodMode", uid: ADMIN_UID, enabled: true },
+      { type: "setGodMode", uid: ADMIN_UID, enabled: false },
+    ]);
+  });
+
+  test("sets a named player's god mode as asked, in their own world", async () => {
+    const { controller, ran, godMode } = setup();
+    for (const enabled of [true, true, false]) {
+      await controller.setGodMode({ socket_id: ADMIN_SOCKET, admin_uid: ADMIN_UID, target: "bob the builder", enabled });
+    }
+    expect(ran.map(({ world_id, spec }) => [world_id, spec])).toEqual([
+      ["other_world", { type: "setGodMode", uid: BOB_UID, enabled: true }],
+      ["other_world", { type: "setGodMode", uid: BOB_UID, enabled: true }],
+      ["other_world", { type: "setGodMode", uid: BOB_UID, enabled: false }],
+    ]);
+    expect(godMode.has(BOB_UID)).toBe(false);
+  });
+
+  test("remembers nothing when the world refuses", async () => {
+    const { controller, godMode } = setup({ failure: "not_in_world" });
+    const response = await controller.setGodMode({ socket_id: ADMIN_SOCKET, admin_uid: ADMIN_UID, enabled: true });
+    expect(response.ok).toBe(false);
+    expect(godMode.size).toBe(0);
   });
 });
 

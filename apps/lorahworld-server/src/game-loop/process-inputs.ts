@@ -283,8 +283,12 @@ export default function processInputs({
         state.applyGrantSkillExperience(input);
         continue;
 
-      case "grantGodMode":
-        state.applyGrantGodMode(input);
+      case "grantLoadout":
+        state.applyGrantLoadout(input);
+        continue;
+
+      case "setGodMode":
+        state.applySetGodMode(input);
         continue;
 
       default:

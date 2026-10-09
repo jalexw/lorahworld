@@ -1,10 +1,10 @@
-// GrantGodModeRequest.ts
+// GrantLoadoutRequest.ts
 //
-// The admin `grantGodMode` command (the chat's `/god`): max out every one of
+// The admin `grantLoadout` command (the chat's `/loadout`): max out every one of
 // a player's skill trees — every skill learned to its top rank — and hand
 // them one of each ability weapon (every staff and the iron sword) with its
 // tree's abilities already bound, hotbar slots first. Sent as
-// `grantGodMode(request, ack)` and validated as this object; refused for
+// `grantLoadout(request, ack)` and validated as this object; refused for
 // players that are not admins. `target` names the player exactly like
 // healPlayer's (character name or uid; omitted means the requester). The
 // player hears it as a `skillsUpdated` and an `inventoryUpdated`.
@@ -20,7 +20,7 @@ import {
   createPlayerTargetSchema,
 } from "./HealPlayerRequest";
 
-export function createGrantGodModeRequestSchema(z: typeof zod) {
+export function createGrantLoadoutRequestSchema(z: typeof zod) {
   return z
     .object({
       target: createPlayerTargetSchema(z)
@@ -30,17 +30,17 @@ export function createGrantGodModeRequestSchema(z: typeof zod) {
     .strict();
 }
 
-export type GrantGodModeRequest = zod.infer<
-  ReturnType<typeof createGrantGodModeRequestSchema>
+export type GrantLoadoutRequest = zod.infer<
+  ReturnType<typeof createGrantLoadoutRequestSchema>
 >;
 
 /**
- * Acknowledgement of a `grantGodMode` command: the trees maxed, the weapons
+ * Acknowledgement of a `grantLoadout` command: the trees maxed, the weapons
  * that landed (with their slot and bound abilities) and any that did not
  * fit, or a refusal (with a reason the caller can show the player) when the
  * requester is not an admin or names a player who is not online.
  */
-export function createGrantGodModeResponseSchema(z: typeof zod) {
+export function createGrantLoadoutResponseSchema(z: typeof zod) {
   return z.discriminatedUnion("ok", [
     z
       .object({
@@ -74,6 +74,6 @@ export function createGrantGodModeResponseSchema(z: typeof zod) {
   ]);
 }
 
-export type GrantGodModeResponse = zod.infer<
-  ReturnType<typeof createGrantGodModeResponseSchema>
+export type GrantLoadoutResponse = zod.infer<
+  ReturnType<typeof createGrantLoadoutResponseSchema>
 >;

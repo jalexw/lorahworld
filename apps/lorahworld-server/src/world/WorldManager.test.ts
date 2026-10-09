@@ -466,6 +466,26 @@ describe("WorldManager", () => {
     expect(manager.getWorld(DEFAULT_WORLD_ID)?.playerCount).toBe(1);
   });
 
+  test("a player in god mode carries it into every world they join, until it is switched off", async () => {
+    const { manager, workers } = setup();
+    const god = joinReq("immortal");
+    const mortal = joinReq("mortal");
+    manager.setPlayerGodMode(god.uid, true);
+    await manager.join(fakeSocket("s1"), god);
+    await manager.join(fakeSocket("s2"), mortal);
+    await flush();
+    const joinOf = (uid: string) =>
+      workers[0]!.posted.find(
+        (m): m is Extract<TMainToWorkerMessage, { type: "input"; kind: "join" }> =>
+          m.type === "input" && m.kind === "join" && m.req.uid === uid,
+      );
+    expect(joinOf(god.uid)?.req.god_mode).toBe(true);
+    expect(joinOf(mortal.uid)?.req.god_mode).toBeUndefined();
+    expect(manager.isPlayerInGodMode(god.uid)).toBeTrue();
+    manager.setPlayerGodMode(god.uid, false);
+    expect(manager.isPlayerInGodMode(god.uid)).toBeFalse();
+  });
+
   test("rejects a join that names an unknown character", async () => {
     const { manager, workers } = setup();
     const socket = fakeSocket("s1");

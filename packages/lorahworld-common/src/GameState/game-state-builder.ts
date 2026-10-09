@@ -39,7 +39,8 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -89,7 +90,9 @@ import {
   resolveHealPlayer,
   resolveGiveItem,
   resolveGrantSkillExperience,
-  resolveGrantGodMode,
+  resolveGrantLoadout,
+  resolveSetGodMode,
+  setPlayerGodMode,
   simulateDroppedItems,
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
@@ -390,6 +393,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       },
       player_resume_states,
     };
+    setPlayerGodMode(this.state, uid, joinReq.god_mode === true);
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -441,6 +445,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_equipment[uid];
     delete this._state.player_stats[uid];
     delete this._state.player_skills[uid];
+    setPlayerGodMode(this._state, uid, false);
     // A break in progress goes with the player; tell the room to clear
     // the cracks it was drawing for them
     const breaking = this._state.block_breaking[uid];
@@ -1080,10 +1085,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     );
   }
 
-  /** Admin `/god`: every tree maxed and the ability weapons handed out. */
-  public applyGrantGodMode(command: IGrantGodModeCommand): void {
+  /** Admin `/god`: the player made invulnerable, or mortal again. */
+  public applySetGodMode(command: ISetGodModeCommand): void {
+    this.adminPlayerCommandResults.push(resolveSetGodMode(this._state, command));
+  }
+
+  /** Admin `/loadout`: every tree maxed and the ability weapons handed out. */
+  public applyGrantLoadout(command: IGrantLoadoutCommand): void {
     this.adminPlayerCommandResults.push(
-      resolveGrantGodMode(this.combatSimulationOpts(), command),
+      resolveGrantLoadout(this.combatSimulationOpts(), command),
     );
   }
 

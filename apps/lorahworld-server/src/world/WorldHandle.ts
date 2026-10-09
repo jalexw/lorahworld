@@ -34,7 +34,8 @@ import type {
 } from "@lorahworld/common/Atmosphere";
 import type {
   IGiveItemCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -65,7 +66,8 @@ export type TAdminPlayerCommandSpec =
   | Omit<IHealPlayerCommand, "request_id">
   | Omit<IGiveItemCommand, "request_id">
   | Omit<IGrantSkillExperienceCommand, "request_id">
-  | Omit<IGrantGodModeCommand, "request_id">
+  | Omit<IGrantLoadoutCommand, "request_id">
+  | Omit<ISetGodModeCommand, "request_id">
   | Omit<IOpenDungeonPortalCommand, "request_id">;
 
 interface IPendingAdminPlayerCommand {

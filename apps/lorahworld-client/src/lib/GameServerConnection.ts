@@ -44,8 +44,10 @@ import type {
   GiveItemResponse,
   GrantSkillExperienceRequest,
   GrantSkillExperienceResponse,
-  GrantGodModeRequest,
-  GrantGodModeResponse,
+  GrantLoadoutRequest,
+  GrantLoadoutResponse,
+  SetGodModeRequest,
+  SetGodModeResponse,
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
   SendServerAnnouncementRequest,
@@ -777,22 +779,52 @@ class GameServerConnection {
 
   /**
    * Admin command: max out every one of a player's skill trees and hand them
-   * one of each ability weapon, abilities bound (the chat's `/god`).
+   * one of each ability weapon, abilities bound (the chat's `/loadout`).
    * Resolves with the server's acknowledgement — the trees maxed and where
    * each weapon landed, or a refusal with a reason — and rejects if none
    * arrives within `timeoutMs`.
    */
-  public grantGodMode(
-    request: GrantGodModeRequest,
+  public grantLoadout(
+    request: GrantLoadoutRequest,
     timeoutMs: number,
-  ): Promise<GrantGodModeResponse> {
+  ): Promise<GrantLoadoutResponse> {
     return new Promise((resolve, reject): void => {
       this.io
         .timeout(timeoutMs)
         .emit(
-          "grantGodMode",
+          "grantLoadout",
           request,
-          (err: Error | null, response: GrantGodModeResponse): void => {
+          (err: Error | null, response: GrantLoadoutResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: switch god mode — nothing can hurt the player — on or off
+   * for a player (the chat's `/god`), toggling it when `enabled` is left
+   * out. Resolves with the server's acknowledgement — whether it is now on,
+   * or a refusal with a reason — and rejects if none arrives within
+   * `timeoutMs`.
+   */
+  public setGodMode(
+    request: SetGodModeRequest,
+    timeoutMs: number,
+  ): Promise<SetGodModeResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setGodMode",
+          request,
+          (err: Error | null, response: SetGodModeResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

@@ -135,10 +135,15 @@ export type {
 } from './GrantSkillExperienceRequest';
 
 export {
-  createGrantGodModeRequestSchema,
-  createGrantGodModeResponseSchema,
-} from './GrantGodModeRequest';
-export type { GrantGodModeRequest, GrantGodModeResponse } from './GrantGodModeRequest';
+  createGrantLoadoutRequestSchema,
+  createGrantLoadoutResponseSchema,
+} from './GrantLoadoutRequest';
+export type { GrantLoadoutRequest, GrantLoadoutResponse } from './GrantLoadoutRequest';
+export {
+  createSetGodModeRequestSchema,
+  createSetGodModeResponseSchema,
+} from './SetGodModeRequest';
+export type { SetGodModeRequest, SetGodModeResponse } from './SetGodModeRequest';
 export {
   createOpenDungeonPortalRequestSchema,
   createOpenDungeonPortalResponseSchema,

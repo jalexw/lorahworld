@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import type {
-  GrantGodModeRequest,
-  GrantGodModeResponse,
+  SetGodModeRequest,
+  SetGodModeResponse,
 } from "@lorahworld/common/SocketEvents";
-import { skillTreeIds } from "@lorahworld/common/SkillTrees";
 import { runChatCommand, type IChatCommandContext } from "../../chat-commands";
+import { parseGodModeArguments } from "./god";
 
 const flush = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
@@ -16,14 +16,14 @@ const target = {
   world: "lorahworld",
 };
 
-function godContext(response: GrantGodModeResponse | Error): IChatCommandContext & {
-  requests: GrantGodModeRequest[];
+function godContext(response: SetGodModeResponse | Error): IChatCommandContext & {
+  requests: SetGodModeRequest[];
   systemMessages: string[];
 } {
-  const requests: GrantGodModeRequest[] = [];
+  const requests: SetGodModeRequest[] = [];
   const systemMessages: string[] = [];
   const connection: Partial<GameServerConnection> = {
-    grantGodMode: (request: GrantGodModeRequest): Promise<GrantGodModeResponse> => {
+    setGodMode: (request: SetGodModeRequest): Promise<SetGodModeResponse> => {
       requests.push(request);
       return response instanceof Error
         ? Promise.reject(response)
@@ -45,71 +45,59 @@ function godContext(response: GrantGodModeResponse | Error): IChatCommandContext
   };
 }
 
-const STAFF_AND_SWORD = [
-  { item_type_id: "fire_staff", inventory_slot: 0, abilities: [] },
-  { item_type_id: "iron_sword", inventory_slot: 1, abilities: [] },
-] as const;
+describe("parseGodModeArguments", () => {
+  test("reads a leading on/off, in any case, and the player after it", () => {
+    expect(parseGodModeArguments([])).toEqual({});
+    expect(parseGodModeArguments(["ON"])).toEqual({ enabled: true });
+    expect(parseGodModeArguments(["off", "bob", "the", "builder"])).toEqual({
+      enabled: false,
+      target: "bob the builder",
+    });
+  });
+
+  test("takes anything else as the player, to toggle", () => {
+    expect(parseGodModeArguments(["bob", "the", "builder"])).toEqual({
+      target: "bob the builder",
+    });
+  });
+});
 
 describe("/god", () => {
-  test("empowers you and reports the trees and weapons", async () => {
-    const context = godContext({
-      ok: true,
-      target,
-      skill_trees: [...skillTreeIds],
-      weapons: STAFF_AND_SWORD.map((weapon) => ({ ...weapon, abilities: [] })),
-      not_given: [],
-    });
+  test("toggles god mode for you and says it is on", async () => {
+    const context = godContext({ ok: true, target, enabled: true });
     runChatCommand("/god", context);
     await flush();
     expect(context.requests).toEqual([{}]);
     expect(context.systemMessages).toEqual([
-      `God mode for you: all ${skillTreeIds.length} skill trees maxed, every skill learned. Gave Fire Staff and Iron Sword, abilities bound (in the hotbar).`,
+      "God mode on for you: nothing can hurt you.",
     ]);
   });
 
-  test("names the player it empowered and where the weapons went", async () => {
-    const context = godContext({
-      ok: true,
-      target,
-      skill_trees: ["archery"],
-      weapons: [
-        { item_type_id: "water_staff", inventory_slot: 9, abilities: [] },
-        { item_type_id: "wind_staff", inventory_slot: 10, abilities: [] },
-      ],
-      not_given: ["earth_staff", "iron_sword"],
-    });
-    runChatCommand("/god bob the builder", context);
+  test("switches it for a named player as asked", async () => {
+    const context = godContext({ ok: true, target, enabled: false });
+    runChatCommand("/god off bob the builder", context);
     await flush();
-    expect(context.requests).toEqual([{ target: "bob the builder" }]);
+    expect(context.requests).toEqual([
+      { enabled: false, target: "bob the builder" },
+    ]);
+    expect(context.systemMessages).toEqual(["God mode off for Bob the Builder."]);
+  });
+
+  test("names the player it protects", async () => {
+    const context = godContext({ ok: true, target, enabled: true });
+    runChatCommand("/god on bob the builder", context);
+    await flush();
     expect(context.systemMessages).toEqual([
-      "God mode for Bob the Builder: all 1 skill trees maxed, every skill learned. Gave Water Staff and Wind Staff, abilities bound (1 in the hotbar, 1 in the backpack). No room for Earth Staff and Iron Sword: the inventory is full.",
+      "God mode on for Bob the Builder: nothing can hurt them.",
     ]);
-  });
-
-  test("says when nothing fit", async () => {
-    const context = godContext({
-      ok: true,
-      target,
-      skill_trees: [...skillTreeIds],
-      weapons: [],
-      not_given: ["fire_staff"],
-    });
-    runChatCommand("/god", context);
-    await flush();
-    expect(context.systemMessages[0]).toEndWith(
-      "every skill learned. No room for Fire Staff: the inventory is full.",
-    );
   });
 
   test("prints the server's refusal", async () => {
-    const context = godContext({
-      ok: false,
-      reason: "Only admins can grant god mode.",
-    });
-    runChatCommand("/god", context);
+    const context = godContext({ ok: false, reason: "Only admins can use god mode." });
+    runChatCommand("/god on", context);
     await flush();
     expect(context.systemMessages).toEqual([
-      "Could not grant god mode: Only admins can grant god mode.",
+      "Could not set god mode: Only admins can use god mode.",
     ]);
   });
 
@@ -118,7 +106,7 @@ describe("/god", () => {
     runChatCommand("/god", context);
     await flush();
     expect(context.systemMessages).toEqual([
-      "Granting god mode failed: No response from the server within 5000ms.",
+      "Setting god mode failed: No response from the server within 5000ms.",
     ]);
   });
 });

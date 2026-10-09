@@ -2,7 +2,7 @@
 //
 // Applies the admin per-player chat commands — `/heal [player]`,
 // `/item <item> [quantity] [player]`, `/xp <tree> <amount> [player]`,
-// `/god [player]` and `/rift [dungeon] [player]` —
+// `/loadout [player]`, `/god [on|off] [player]` and `/rift [dungeon] [player]` —
 // for the socket layer, which has already verified the requester is an
 // admin. What lives here is everything
 // between the wire request and the game loop: resolving *who* the command
@@ -23,7 +23,8 @@ import type { TAdminPlayerCommandResult } from "@lorahworld/common/GameState";
 import type {
   AdminCommandTarget,
   GiveItemResponse,
-  GrantGodModeResponse,
+  GrantLoadoutResponse,
+  SetGodModeResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   OpenDungeonPortalResponse,
@@ -44,6 +45,9 @@ export interface IAdminPlayerCommandWorlds {
     worldId: string,
     spec: TAdminPlayerCommandSpec,
   ): Promise<TAdminPlayerCommandResult>;
+  /** Whether a player is in god mode, and remembering it across worlds. */
+  isPlayerInGodMode(uid: string): boolean;
+  setPlayerGodMode(uid: string, enabled: boolean): void;
 }
 
 export interface IAdminPlayerCommandOpts {
@@ -66,7 +70,12 @@ export interface IGrantSkillExperienceOpts extends IAdminPlayerCommandOpts {
   amount: number;
 }
 
-export interface IGrantGodModeOpts extends IAdminPlayerCommandOpts {}
+export interface IGrantLoadoutOpts extends IAdminPlayerCommandOpts {}
+
+export interface ISetGodModeOpts extends IAdminPlayerCommandOpts {
+  /** On or off; omitted toggles the player's god mode. */
+  enabled?: boolean;
+}
 
 export interface IOpenDungeonPortalOpts extends IAdminPlayerCommandOpts {
   /** The dungeon the rift leads to; omitted rolls one like any rift's. */
@@ -79,7 +88,8 @@ export interface IAdminPlayerCommandController {
   grantSkillExperience(
     opts: IGrantSkillExperienceOpts,
   ): Promise<GrantSkillExperienceResponse>;
-  grantGodMode(opts: IGrantGodModeOpts): Promise<GrantGodModeResponse>;
+  grantLoadout(opts: IGrantLoadoutOpts): Promise<GrantLoadoutResponse>;
+  setGodMode(opts: ISetGodModeOpts): Promise<SetGodModeResponse>;
   openDungeonPortal(opts: IOpenDungeonPortalOpts): Promise<OpenDungeonPortalResponse>;
 }
 
@@ -184,11 +194,11 @@ export class AdminPlayerCommandController
     };
   }
 
-  public async grantGodMode(
-    opts: IGrantGodModeOpts,
-  ): Promise<GrantGodModeResponse> {
-    const outcome = await this.runOnTarget(opts, "grantGodMode", (uid) => ({
-      type: "grantGodMode",
+  public async grantLoadout(
+    opts: IGrantLoadoutOpts,
+  ): Promise<GrantLoadoutResponse> {
+    const outcome = await this.runOnTarget(opts, "grantLoadout", (uid) => ({
+      type: "grantLoadout",
       uid,
     }));
     if (!outcome.ok) {
@@ -196,7 +206,7 @@ export class AdminPlayerCommandController
     }
     const { player, result } = outcome;
     this.opts.logger.log(
-      `Admin '${opts.admin_uid}' granted player '${player.uid}' ('${player.character_name}') god mode in world '${player.world_id}': ${result.skill_trees.length} skill trees maxed, ${result.weapons.length} weapon(s) given${result.not_given.length > 0 ? ` (${result.not_given.join(", ")} did not fit)` : ""}.`,
+      `Admin '${opts.admin_uid}' granted player '${player.uid}' ('${player.character_name}') the full loadout in world '${player.world_id}': ${result.skill_trees.length} skill trees maxed, ${result.weapons.length} weapon(s) given${result.not_given.length > 0 ? ` (${result.not_given.join(", ")} did not fit)` : ""}.`,
     );
     return {
       ok: true,
@@ -205,6 +215,28 @@ export class AdminPlayerCommandController
       weapons: result.weapons,
       not_given: result.not_given,
     };
+  }
+
+  /**
+   * Turn a player's god mode on or off (toggled when unsaid) in the world
+   * they are in, then remember it for every world they join after.
+   */
+  public async setGodMode(opts: ISetGodModeOpts): Promise<SetGodModeResponse> {
+    const { worlds } = this.opts;
+    const outcome = await this.runOnTarget(opts, "setGodMode", (uid) => ({
+      type: "setGodMode",
+      uid,
+      enabled: opts.enabled ?? !worlds.isPlayerInGodMode(uid),
+    }));
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    worlds.setPlayerGodMode(player.uid, result.enabled);
+    this.opts.logger.log(
+      `Admin '${opts.admin_uid}' turned god mode ${result.enabled ? "on" : "off"} for player '${player.uid}' ('${player.character_name}') in world '${player.world_id}'.`,
+    );
+    return { ok: true, target: describeTarget(player), enabled: result.enabled };
   }
 
   public async openDungeonPortal(

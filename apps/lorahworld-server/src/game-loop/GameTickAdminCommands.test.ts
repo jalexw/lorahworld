@@ -259,7 +259,7 @@ describe("Game tick admin player commands", () => {
     expect(order).toEqual(["skillsUpdated", "results"]);
   });
 
-  test("god mode maxes the trees and arms the player, then the admin hears back", () => {
+  test("the loadout maxes the trees and arms the player, then the admin hears back", () => {
     const uid = crypto.randomUUID();
     const { results, inventories, broadcaster, hooks } = capture();
     const order: string[] = [];
@@ -267,7 +267,7 @@ describe("Game tick admin player commands", () => {
 
     const result = gameTick({
       state: stateWithSpawnedPlayer(uid),
-      inputs: [{ type: "grantGodMode", request_id: "god-1", uid }],
+      inputs: [{ type: "grantLoadout", request_id: "loadout-1", uid }],
       server_config,
       world_id: DEFAULT_WORLD_ID,
       world_time_epoch_ms: Date.now(),
@@ -307,9 +307,9 @@ describe("Game tick admin player commands", () => {
     expect(results).toEqual([
       [
         {
-          request_id: "god-1",
+          request_id: "loadout-1",
           ok: true,
-          type: "grantGodMode",
+          type: "grantLoadout",
           uid,
           skill_trees: [...skillTreeIds],
           weapons: kit.map(({ item_type_id, abilities }, index) => ({

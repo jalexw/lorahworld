@@ -111,9 +111,14 @@ export {
 } from "./apply-admin-player-commands";
 export { resolveGrantSkillExperience } from "./apply-admin-grant-skill-experience";
 export {
-  resolveGrantGodMode,
-  type IGrantGodModeOpts,
-} from "./apply-admin-grant-god-mode";
+  resolveGrantLoadout,
+  type IGrantLoadoutOpts,
+} from "./apply-admin-grant-loadout";
+export {
+  isPlayerInGodMode,
+  resolveSetGodMode,
+  setPlayerGodMode,
+} from "./apply-admin-set-god-mode";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

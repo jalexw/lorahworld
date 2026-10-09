@@ -57,7 +57,8 @@ import swapWorld from "./admin/swapWorld";
 import healPlayer from "./admin/healPlayer";
 import giveItem from "./admin/giveItem";
 import grantSkillExperience from "./admin/grantSkillExperience";
-import grantGodMode from "./admin/grantGodMode";
+import grantLoadout from "./admin/grantLoadout";
+import setGodMode from "./admin/setGodMode";
 import sendServerAnnouncement from "./admin/sendServerAnnouncement";
 
 export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
@@ -107,7 +108,8 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   healPlayer,
   giveItem,
   grantSkillExperience,
-  grantGodMode,
+  grantLoadout,
+  setGodMode,
   sendServerAnnouncement,
 };
 

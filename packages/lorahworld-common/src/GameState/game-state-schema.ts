@@ -142,6 +142,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // uid => what the player's first spawn after joining resumes from
       // (their persisted vitals and position); consumed by that spawn
       player_resume_states: z.record(uuidSchema, createPlayerResumeStateSchema(z)),
+      // uid => true for a player in god mode (the admin `/god`): nothing
+      // damages them. Set by the join (the main thread remembers it across
+      // worlds) and the setGodMode command; dropped on leave.
+      player_god_mode: z.record(uuidSchema, z.literal(true)).optional(),
     })
     .required({
       world: true,

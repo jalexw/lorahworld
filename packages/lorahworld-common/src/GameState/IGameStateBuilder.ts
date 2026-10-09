@@ -26,7 +26,8 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -104,7 +105,9 @@ export interface IGameStateBuilder {
   applyOpenDungeonPortal(command: IOpenDungeonPortalCommand): void;
   applyGiveItem(command: IGiveItemCommand): void;
   applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void;
-  applyGrantGodMode(command: IGrantGodModeCommand): void;
+  applyGrantLoadout(command: IGrantLoadoutCommand): void;
+  /** Admin `/god`: make a player invulnerable or mortal again (answered like the others). */
+  applySetGodMode(command: ISetGodModeCommand): void;
   regenerateMana(): void;
   regenerateHealth(): void;
   updateMobs(): void;

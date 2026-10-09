@@ -49,6 +49,9 @@ export function createWorldJoinRequestSchema(z: typeof zod) {
       arrival_position: z
         .tuple([z.number(), z.number(), z.number()])
         .optional(),
+      // The player is in god mode (the admin `/god`, which the main thread
+      // remembers across worlds): nothing damages them here either.
+      god_mode: z.literal(true).optional(),
     })
     .required({
       type: true,

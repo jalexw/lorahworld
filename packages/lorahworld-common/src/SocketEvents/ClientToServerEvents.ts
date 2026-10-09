@@ -52,9 +52,13 @@ import type {
   GrantSkillExperienceResponse,
 } from "./GrantSkillExperienceRequest";
 import type {
-  GrantGodModeRequest,
-  GrantGodModeResponse,
-} from "./GrantGodModeRequest";
+  GrantLoadoutRequest,
+  GrantLoadoutResponse,
+} from "./GrantLoadoutRequest";
+import type {
+  SetGodModeRequest,
+  SetGodModeResponse,
+} from "./SetGodModeRequest";
 import type {
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
@@ -359,7 +363,7 @@ export interface ClientToServerEvents {
     ack: (response: GrantSkillExperienceResponse) => void,
   ) => void;
   /**
-   * Admin command (the chat's `/god`): max out every one of a player's
+   * Admin command (the chat's `/loadout`): max out every one of a player's
    * skill trees, every skill learned, and hand them one of each ability
    * weapon (every staff and the iron sword) with its abilities bound,
    * hotbar slots first (target resolved exactly like healPlayer's). The
@@ -367,9 +371,21 @@ export interface ClientToServerEvents {
    * that did not fit; the player hears a `skillsUpdated` and an
    * `inventoryUpdated`. Admins only.
    */
-  grantGodMode: (
-    request: GrantGodModeRequest,
-    ack: (response: GrantGodModeResponse) => void,
+  grantLoadout: (
+    request: GrantLoadoutRequest,
+    ack: (response: GrantLoadoutResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/god`): make a player invulnerable — no
+   * monster, spell or arrow takes any of their health — or mortal again
+   * (`enabled`; omitted toggles). Remembered for the player across worlds
+   * until turned off or the server restarts. Target resolved exactly like
+   * healPlayer's; the acknowledgement says whether they are now in god
+   * mode. Admins only.
+   */
+  setGodMode: (
+    request: SetGodModeRequest,
+    ack: (response: SetGodModeResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/rift`): tear a rift to a dungeon open right

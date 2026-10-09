@@ -195,6 +195,12 @@ export class WorldManager {
   // uid rather than socket id because the swap spans a leave-and-rejoin —
   // and may even span a reconnect on a fresh socket.
   private readonly pendingSwaps: Map<string, IPendingWorldSwap> = new Map();
+  /**
+   * Players in god mode (the admin `/god`): every world they join is told,
+   * so it follows them through rifts and swaps until it is turned off or
+   * the server restarts.
+   */
+  private readonly godModePlayers: Set<string> = new Set();
   // uid => the save of the state that player carried out of the world they
   // just left; their next join waits on it so a quick rejoin (a world swap)
   // never loads the row from before the save.
@@ -360,6 +366,7 @@ export class WorldManager {
       ...(pendingSwap?.arrival_position && pendingSwap.world_id === worldId
         ? { arrival_position: pendingSwap.arrival_position }
         : {}),
+      ...(this.godModePlayers.has(req.uid) ? { god_mode: true as const } : {}),
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
     // Mark the start of this world session in the socket's event stream
@@ -828,6 +835,23 @@ export class WorldManager {
       }
     }
     return null;
+  }
+
+  /** Whether a player is in god mode (whatever world they are in). */
+  public isPlayerInGodMode(uid: string): boolean {
+    return this.godModePlayers.has(uid);
+  }
+
+  /**
+   * Remember a player's god mode for every world they join from now on (the
+   * world they are in is told by the `setGodMode` command itself).
+   */
+  public setPlayerGodMode(uid: string, enabled: boolean): void {
+    if (enabled) {
+      this.godModePlayers.add(uid);
+    } else {
+      this.godModePlayers.delete(uid);
+    }
   }
 
   /**

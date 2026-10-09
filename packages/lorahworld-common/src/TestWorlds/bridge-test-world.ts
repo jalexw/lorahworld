@@ -212,6 +212,7 @@ export const BridgeTestWorld: ITestWorldDefinition = {
   mob_despawning: "never",
   inventory_on_death: "keep_all",
   dungeon_portals: "disabled",
+  building: "enabled",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,
   atmosphere: "overworld",
   terrain_generator: BridgeTestWorldTerrainGenerator,

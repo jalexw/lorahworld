@@ -585,7 +585,20 @@ straight on `IPhysicsEngine.getRenderPosition` instead: the prediction
 engine interpolates between its last two fixed steps (the input loop drives
 it through `step(delta, onFixedStep)` from `useSendPlayerInputs`) and glides
 reconciliation corrections away (`physics/PredictionSmoothing.ts`), so no
-lerp — and no lag — is needed on top. The input loop itself is a `useFrame`
+lerp — and no lag — is needed on top. The one exception is a step: the
+physics snaps a walking body up (or down) onto a stair's tread or a ledge in
+a single fixed step, so `game/hooks/step-smoothing.ts`
+(`advanceStepSmoothing`, pure and tested) eases the drawn height instead —
+while the body stands on the ground this frame and the last (the
+prediction's vertical velocity is 0), any sudden change in height becomes an
+offset the model starts from, shrunk away quickly (`STEP_SMOOTHING_SECONDS`
+0.05) and never slower than `STEP_SMOOTHING_MIN_SPEED` (6 units/s, above
+any slope's rise, so walking over terrain is drawn exactly). Jumps, falls,
+landings and anything over a block (teleports) are drawn as they are. Only
+the model moves — the camera rides it, so the view climbs a flight
+smoothly in either view mode — never the prediction or collision. Remote
+players need none of this: their lerp already smooths a step. The input
+loop itself is a `useFrame`
 at `INPUT_FRAME_PRIORITY` (`game/frameLoopPriorities.ts`), ahead of the
 character transforms and the camera. Each remote player has a
 `BillboardHealthBar` fed by `playerStateUpdated` (per-player `max_health`),

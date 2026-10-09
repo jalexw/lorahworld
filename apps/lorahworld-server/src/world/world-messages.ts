@@ -23,6 +23,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   AnnounceMobStateEvent,
   AnnounceMobDespawnedEvent,
   AnnounceProjectileSpawnedEvent,
@@ -77,6 +78,7 @@ import type {
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldId,
@@ -130,6 +132,9 @@ export interface IWorldInitMessage {
   // Whether rifts to dungeons open in the world (worlds row); defaults to
   // 'disabled' when unset.
   dungeon_portals?: DungeonPortalsSetting;
+  // Whether players may change the world's blocks (worlds row); defaults to
+  // 'enabled' when unset ('disabled' in a dungeon world).
+  building?: BuildingSetting;
   // What makes the world a dungeon (its world_dungeons row): which dungeon,
   // its way out and its saved progress. Unset for every ordinary world.
   dungeon?: WorldDungeon | null;
@@ -158,6 +163,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "tillSoil"; request: TillSoilRequest }
   | { type: "input"; kind: "plantSeed"; request: PlantSeedRequest }
   | { type: "input"; kind: "harvestBlock"; request: HarvestBlockRequest }
+  | { type: "input"; kind: "chestTransfer"; request: ChestTransferRequest }
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
@@ -217,6 +223,17 @@ export interface IWorldSetInventoryOnDeathMessage {
 }
 
 /**
+ * Switches whether players may change the world's blocks (an admin's
+ * `setBuilding` command). The main thread has already written it to the
+ * world's row; the loop applies it in game-loop order, so it decides the
+ * next edit, and the next timeSync announces it.
+ */
+export interface IWorldSetBuildingMessage {
+  type: "setBuilding";
+  building: BuildingSetting;
+}
+
+/**
  * Switches whether rifts to dungeons open in the world (an admin's
  * `setDungeonPortals`; the row has already been written). Disabling closes
  * every rift standing open, in game-loop order.
@@ -248,6 +265,7 @@ export type TMainToWorkerMessage =
   | IWorldSetWeatherMessage
   | IWorldSetMobSpawningMessage
   | IWorldSetInventoryOnDeathMessage
+  | IWorldSetBuildingMessage
   | IWorldSetDungeonPortalsMessage
   | IWorldCloseDungeonPortalMessage
   | IWorldShutdownMessage;

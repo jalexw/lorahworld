@@ -13,16 +13,16 @@ import {
 } from "@/Inventory";
 import { isAdminPlayerCommand } from "./admin-player-commands";
 import type {
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const STRANGER_UID = "22222222-2222-4222-8222-222222222222";
-const REQUEST_ID = "req-god";
+const REQUEST_ID = "req-loadout";
 
-const GOD: IGrantGodModeCommand = {
-  type: "grantGodMode",
+const LOADOUT: IGrantLoadoutCommand = {
+  type: "grantLoadout",
   request_id: REQUEST_ID,
   uid: UID,
 };
@@ -72,18 +72,18 @@ function only(
   return results[0]!;
 }
 
-describe("applyGrantGodMode", () => {
+describe("applyGrantLoadout", () => {
   it("is an admin player command", () => {
-    expect(isAdminPlayerCommand(GOD)).toBeTrue();
+    expect(isAdminPlayerCommand(LOADOUT)).toBeTrue();
   });
 
   it("maxes every skill tree and tells the player", () => {
     const builder = joined();
-    builder.applyGrantGodMode(GOD);
+    builder.applyGrantLoadout(LOADOUT);
     const result = only(builder.drainAdminPlayerCommandResults());
     expect(result).toMatchObject({
       ok: true,
-      type: "grantGodMode",
+      type: "grantLoadout",
       uid: UID,
       skill_trees: [...skillTreeIds],
     });
@@ -100,7 +100,7 @@ describe("applyGrantGodMode", () => {
   it("raises a living player's maximum health with the stamina tree", () => {
     const builder = joined({ spawned: true });
     const before = builder.exportState().player_states[UID]!.max_health;
-    builder.applyGrantGodMode(GOD);
+    builder.applyGrantLoadout(LOADOUT);
     const after = builder.exportState().player_states[UID]!;
     expect(after.max_health).toBeGreaterThan(before);
     // A player at full health stays full
@@ -109,7 +109,7 @@ describe("applyGrantGodMode", () => {
 
   it("puts one of each ability weapon, abilities bound, into the hotbar", () => {
     const builder = joined();
-    builder.applyGrantGodMode(GOD);
+    builder.applyGrantLoadout(LOADOUT);
     const kit = createAbilityWeaponKit();
     expect(only(builder.drainAdminPlayerCommandResults())).toMatchObject({
       ok: true,
@@ -135,13 +135,13 @@ describe("applyGrantGodMode", () => {
 
   it("gives another set on a second run", () => {
     const builder = joined();
-    builder.applyGrantGodMode(GOD);
-    builder.applyGrantGodMode(GOD);
+    builder.applyGrantLoadout(LOADOUT);
+    builder.applyGrantLoadout(LOADOUT);
     const [, second] = builder.drainAdminPlayerCommandResults();
     const count = listAbilityWeaponItemTypeIds().length;
     expect(second).toMatchObject({ ok: true, not_given: [] });
     expect(
-      second?.ok && second.type === "grantGodMode"
+      second?.ok && second.type === "grantLoadout"
         ? second.weapons.map((weapon) => weapon.inventory_slot)
         : [],
     ).toEqual(Array.from({ length: count }, (_, index) => count + index));
@@ -150,10 +150,10 @@ describe("applyGrantGodMode", () => {
   it("spills into the backpack once the hotbar is full", () => {
     const builder = joined();
     fillSlots(builder, HOTBAR_SLOT_COUNT - 2);
-    builder.applyGrantGodMode(GOD);
+    builder.applyGrantLoadout(LOADOUT);
     const result = only(builder.drainAdminPlayerCommandResults());
     expect(
-      result.ok && result.type === "grantGodMode"
+      result.ok && result.type === "grantLoadout"
         ? result.weapons.map((weapon) => weapon.inventory_slot)
         : [],
     ).toEqual([8, 9, 10, 11, 12, 13]);
@@ -162,7 +162,7 @@ describe("applyGrantGodMode", () => {
   it("still maxes the trees when the inventory is full, reporting the weapons", () => {
     const builder = joined();
     fillSlots(builder, INVENTORY_CAPACITY);
-    builder.applyGrantGodMode(GOD);
+    builder.applyGrantLoadout(LOADOUT);
     expect(only(builder.drainAdminPlayerCommandResults())).toMatchObject({
       ok: true,
       weapons: [],
@@ -177,7 +177,7 @@ describe("applyGrantGodMode", () => {
 
   it("refuses a player who is not in the world", () => {
     const builder = joined();
-    builder.applyGrantGodMode({ ...GOD, uid: STRANGER_UID });
+    builder.applyGrantLoadout({ ...LOADOUT, uid: STRANGER_UID });
     expect(only(builder.drainAdminPlayerCommandResults())).toEqual({
       request_id: REQUEST_ID,
       ok: false,
@@ -188,6 +188,6 @@ describe("applyGrantGodMode", () => {
 
   it("rejects a malformed command", () => {
     const builder = joined();
-    expect(() => builder.applyGrantGodMode({ ...GOD, uid: "not-a-uid" })).toThrow();
+    expect(() => builder.applyGrantLoadout({ ...LOADOUT, uid: "not-a-uid" })).toThrow();
   });
 });

@@ -32,6 +32,7 @@ import type { IWorldBlockData } from "@lorahworld/common/Blocks";
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldMovementFriction,
@@ -99,6 +100,8 @@ export interface ILoadedWorldTerrain {
   inventory_on_death: InventoryOnDeathSetting;
   // Whether rifts to dungeons open in the world (DB row is authoritative).
   dungeon_portals: DungeonPortalsSetting;
+  // Whether players may change the world's blocks (DB row is authoritative).
+  building: BuildingSetting;
   // What makes the world a dungeon (its world_dungeons row), or null.
   dungeon: WorldDungeon | null;
 }
@@ -167,6 +170,7 @@ export function createWorldRuntime({
         atmosphere: config.default_atmosphere,
         inventory_on_death: config.default_inventory_on_death,
         dungeon_portals: config.default_dungeon_portals,
+        building: config.default_building,
       });
       const dungeon: WorldDungeon | null = await getWorldDungeon(db, worldId);
       const terrain: IWorldTerrainData = await loadWorldTerrain(db, worldId, logger);
@@ -196,6 +200,7 @@ export function createWorldRuntime({
         atmosphere: world.atmosphere,
         inventory_on_death: world.inventory_on_death,
         dungeon_portals: world.dungeon_portals,
+        building: world.building,
         dungeon,
       };
     },

@@ -1,7 +1,9 @@
 import {
   getBlockTypeDefinition,
   type BlockType,
+  type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
+import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import {
   getMobTypeDefinition,
   listMobTypeDefinitions,
@@ -9,7 +11,10 @@ import {
   type MobTypeId,
 } from "@lorahworld/common/Combat";
 import {
+  abandonedCastleFootprintRange,
   listStructureDefinitions,
+  sampleCastleSite,
+  structureBlocks,
   STRUCTURE_GUARD_LEASH_RADIUS,
   type IStructureDefinition,
   type StructureTypeId,
@@ -22,13 +27,38 @@ import {
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { WikiStat } from "./wiki-stat-list";
 import { formatDistance, formatNumber, formatSeconds } from "./stat-formatting";
+import { describeCastleLootChests } from "./loot-wiki-stats";
 
-/** How many blocks of each type a structure is built of, most first. */
+/** The world seed the wiki's typical castle is rolled from. */
+const SAMPLE_CASTLE_SEED = 1 as const satisfies number;
+
+const sampleBlocks = new Map<StructureTypeId, readonly WorldBlockDefinition[]>();
+
+/**
+ * The blocks a structure is built of: a fixed structure's own, or a
+ * typical rolled castle's (standing on level ground).
+ */
+function structureBlockTypes(definition: IStructureDefinition): readonly { block_type: BlockType }[] {
+  if (definition.layout === "fixed") {
+    return definition.blocks;
+  }
+  let blocks = sampleBlocks.get(definition.structure_id);
+  if (!blocks) {
+    blocks = structureBlocks(sampleCastleSite(definition, SAMPLE_CASTLE_SEED, DefaultChunkSize));
+    sampleBlocks.set(definition.structure_id, blocks);
+  }
+  return blocks;
+}
+
+/**
+ * How many blocks of each type a structure is built of, most first — for a
+ * rolled castle, a typical one's.
+ */
 export function countStructureBlocks(
   definition: IStructureDefinition,
 ): { block_type: BlockType; count: number }[] {
   const counts = new Map<BlockType, number>();
-  for (const { block_type } of definition.blocks) {
+  for (const { block_type } of structureBlockTypes(definition)) {
     counts.set(block_type, (counts.get(block_type) ?? 0) + 1);
   }
   return [...counts.entries()]
@@ -36,10 +66,13 @@ export function countStructureBlocks(
     .sort((a, b) => b.count - a.count);
 }
 
-/** "3 goblins" / "2 evil wizards": the garrison in words. */
+/** "3 goblins" / "2 evil wizards": the garrison in words ("None" when abandoned). */
 export function describeStructureGarrison(
   definition: IStructureDefinition,
 ): string {
+  if (definition.garrison.length === 0) {
+    return "None — abandoned";
+  }
   return definition.garrison
     .map(({ mob_type_id, count }) => {
       const name: string = getMobTypeDefinition(mob_type_id).display_name;
@@ -76,10 +109,38 @@ export function describeStructureBiomes(structure_id: StructureTypeId): string {
     .join(", ");
 }
 
-/** The stats the wiki shows for a structure, straight from the registry. */
-export function buildStructureWikiStats(
-  definition: IStructureDefinition,
-): WikiStat[] {
+/** "7×7 cells" / "27–33 × 33–39 cells": a structure's footprint. */
+export function describeStructureFootprint(definition: IStructureDefinition): string {
+  if (definition.layout === "fixed") {
+    const side: number = definition.clear_radius * 2 + 1;
+    return `${side}×${side} cells`;
+  }
+  const { width, depth } = abandonedCastleFootprintRange(definition.castle);
+  const range = ([min, max]: [number, number]): string =>
+    min === max ? formatNumber(min) : `${formatNumber(min)}–${formatNumber(max)}`;
+  return `${range(width)} × ${range(depth)} cells`;
+}
+
+/** What a structure's guards (or, abandoned, its loot) are like. */
+function garrisonStats(definition: IStructureDefinition): WikiStat[] {
+  if (definition.garrison.length === 0) {
+    return [
+      {
+        label: "Garrison",
+        value: describeStructureGarrison(definition),
+        hint: "Nobody guards it any more — only the monsters that roam everywhere at night",
+      },
+      ...(definition.layout === "castle"
+        ? [
+            {
+              label: "Loot chests",
+              value: describeCastleLootChests(definition),
+              hint: "Filled when the castle is generated; take what you like (right click a chest), and break a chest to spill everything left in it",
+            },
+          ]
+        : []),
+    ];
+  }
   return [
     {
       label: "Garrison",
@@ -96,20 +157,34 @@ export function buildStructureWikiStats(
       value: formatSeconds(definition.respawn_seconds),
       hint: "How long the site stands empty after every guard is slain before it is manned again",
     },
+  ];
+}
+
+/** The stats the wiki shows for a structure, straight from the registry. */
+export function buildStructureWikiStats(
+  definition: IStructureDefinition,
+): WikiStat[] {
+  const rolled: boolean = definition.layout === "castle";
+  return [
+    ...garrisonStats(definition),
     {
       label: "Footprint",
-      value: `${definition.clear_radius * 2 + 1}×${definition.clear_radius * 2 + 1} cells`,
-      hint: "The clearing the generator keeps free of trees and undergrowth around it",
+      value: describeStructureFootprint(definition),
+      hint: rolled
+        ? "Rolled afresh for every castle (and turned to face any way) — the castle and the open ground round it, which the generator keeps free of trees and undergrowth"
+        : "The clearing the generator keeps free of trees and undergrowth around it",
     },
     {
-      label: "Built from",
+      label: rolled ? "Built from (a typical one)" : "Built from",
       value: countStructureBlocks(definition)
         .map(
           ({ block_type, count }) =>
             `${count}× ${getBlockTypeDefinition(block_type).display_name}`,
         )
         .join(", "),
-      hint: "Every block can be mined like any other; the garrison does not rebuild",
+      hint: rolled
+        ? "Every castle is different; this one stood on level ground. Its stone can be quarried like any other"
+        : "Every block can be mined like any other; the garrison does not rebuild",
     },
     {
       label: "Found in",
@@ -127,7 +202,7 @@ export function buildStructureWikiStats(
         definition.spawn_exclusion_chunk_radius > 0
           ? `${formatNumber(definition.spawn_exclusion_chunk_radius)} chunks`
           : "Nothing",
-      hint: "How far out from the world spawn the nearest one can stand — the starting lands are left free of guarded places",
+      hint: "How far out from the world spawn the nearest one can stand — the starting lands are left free of guarded places and castles alike",
     },
   ];
 }

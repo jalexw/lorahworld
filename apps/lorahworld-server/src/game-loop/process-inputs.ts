@@ -201,6 +201,11 @@ export default function processInputs({
         state.applyHarvestBlock(input);
         continue;
 
+      // Moving items between a chest and the inventory (the chest dialog).
+      case "chestTransfer":
+        state.applyChestTransfer(input);
+        continue;
+
       // Inventory actions are discrete too: reordering slots from the
       // inventory menu, throwing an item onto the ground, and eating food.
       case "moveInventoryItem":
@@ -249,6 +254,12 @@ export default function processInputs({
         state.applySetInventoryOnDeath(input);
         continue;
 
+      // Admin whole-world command: switch whether players may change the
+      // world's blocks (the row is already written); decides the next edit
+      case "setBuilding":
+        state.applySetBuilding(input);
+        continue;
+
       // Admin whole-world command: switch whether rifts to dungeons open
       // (the row is already written); disabling closes the open ones
       case "setDungeonPortals":
@@ -278,8 +289,12 @@ export default function processInputs({
         state.applyGrantSkillExperience(input);
         continue;
 
-      case "grantGodMode":
-        state.applyGrantGodMode(input);
+      case "grantLoadout":
+        state.applyGrantLoadout(input);
+        continue;
+
+      case "setGodMode":
+        state.applySetGodMode(input);
         continue;
 
       default:

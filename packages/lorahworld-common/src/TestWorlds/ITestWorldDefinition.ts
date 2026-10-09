@@ -11,6 +11,7 @@
 import type { IChunkTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator/IChunkTerrainGenerator";
 import type { AtmosphereTypeId } from "@/Atmosphere/AtmosphereType";
 import type {
+  BuildingSetting,
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
@@ -50,6 +51,12 @@ export interface ITestWorldDefinition {
    * blocks in a scene laid out to exact coordinates.
    */
   dungeon_portals: DungeonPortalsSetting;
+  /**
+   * Whether players may change the world's blocks. Fixtures should be
+   * "enabled" unless they test the opposite: building, tilling and the
+   * like are much of what they exercise.
+   */
+  building: BuildingSetting;
   /**
    * The world's ground / air movement friction (per second). Fixtures that
    * walk players across exact coordinates should keep the defaults so a

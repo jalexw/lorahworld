@@ -1,6 +1,6 @@
-// apply-admin-grant-god-mode.ts
+// apply-admin-grant-loadout.ts
 //
-// The admin `/god` command (see ../admin-player-commands.ts): every skill
+// The admin `/loadout` command (see ../admin-player-commands.ts): every skill
 // tree maxed out with every skill learned, and one of each ability weapon —
 // the staves and the iron sword — put in the inventory with its tree's
 // abilities bound, hotbar slots first. The player hears it like any other
@@ -15,13 +15,13 @@ import { skillTreeIds } from "@/SkillTrees/SkillTreeId";
 import isValidUuid from "@/isValidUuid";
 import type {
   IGrantedAbilityWeapon,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
   TAdminPlayerCommandResult,
 } from "../admin-player-commands";
 import type { ISkillSimulationOpts } from "./apply-skill-actions";
 import { refreshPlayerMaxHealth } from "./player-vitals";
 
-export interface IGrantGodModeOpts extends ISkillSimulationOpts {
+export interface IGrantLoadoutOpts extends ISkillSimulationOpts {
   /** Records the inventory change for this tick's broadcast. */
   logInventory: (entry: TInventoryLogEntry) => void;
 }
@@ -36,17 +36,17 @@ function findChangedSlot(before: InventorySlots, after: InventorySlots): number 
  * players too — skills and the inventory are the character's, not their
  * body's. Weapons that do not fit are reported, never dropped.
  */
-export function resolveGrantGodMode(
-  opts: IGrantGodModeOpts,
-  command: IGrantGodModeCommand,
+export function resolveGrantLoadout(
+  opts: IGrantLoadoutOpts,
+  command: IGrantLoadoutCommand,
 ): TAdminPlayerCommandResult {
-  if (command.type !== "grantGodMode") {
+  if (command.type !== "grantLoadout") {
     throw new TypeError(
-      "Invalid command instance for god mode! type !== 'grantGodMode'",
+      "Invalid command instance for a loadout! type !== 'grantLoadout'",
     );
   }
   if (!isValidUuid(command.uid)) {
-    throw new TypeError("Invalid user ID for god mode!");
+    throw new TypeError("Invalid user ID for a loadout!");
   }
   const { state } = opts;
   const { request_id, uid } = command;
@@ -84,7 +84,7 @@ export function resolveGrantGodMode(
   return {
     request_id,
     ok: true,
-    type: "grantGodMode",
+    type: "grantLoadout",
     uid,
     skill_trees: [...skillTreeIds],
     weapons,

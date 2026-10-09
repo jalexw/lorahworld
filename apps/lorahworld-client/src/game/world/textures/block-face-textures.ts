@@ -23,6 +23,7 @@ import {
 import { LOG_FACE_TEXTURE_RECIPES } from "./log-face-textures";
 import { LEAF_FACE_TEXTURE_RECIPES } from "./leaf-face-textures";
 import { DUNGEON_FACE_TEXTURE_RECIPES } from "./dungeon-face-textures";
+import { MASONRY_FACE_TEXTURE_RECIPES } from "./masonry-face-textures";
 
 /** The faces of a cube block that can carry their own texture. */
 export const BLOCK_FACES = ["side", "top", "bottom"] as const;
@@ -49,6 +50,12 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   Record<BlockType, BlockFaceTextureRecipe>
 > = {
   DIRT: TERRAIN_TEXTURE_RECIPES.DIRT,
+  // A sod of turf: the meadow's grass on top, earth below and round the sides
+  GRASS_BLOCK: {
+    side: TERRAIN_TEXTURE_RECIPES.DIRT,
+    top: TERRAIN_TEXTURE_RECIPES.GRASS,
+    bottom: TERRAIN_TEXTURE_RECIPES.DIRT,
+  },
   SAND: TERRAIN_TEXTURE_RECIPES.SAND,
   STONE: TERRAIN_TEXTURE_RECIPES.STONE,
   SNOW: TERRAIN_TEXTURE_RECIPES.SNOW,
@@ -60,6 +67,8 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   ...LEAF_FACE_TEXTURE_RECIPES,
   // The dungeons' walls and the rift stone (dungeon-face-textures.ts).
   ...DUNGEON_FACE_TEXTURE_RECIPES,
+  // Stone bricks and cobblestone (masonry-face-textures.ts).
+  ...MASONRY_FACE_TEXTURE_RECIPES,
   // Mossy stone: the stone's grey, green moss speckled over it and
   // creeping along its seams.
   MOSSY_STONE: {

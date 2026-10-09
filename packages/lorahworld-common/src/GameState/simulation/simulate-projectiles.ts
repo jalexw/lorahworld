@@ -7,13 +7,18 @@ import {
 } from "@/Combat/character-metrics";
 import { distancePointToSegment } from "@/Combat/combat-math";
 import { isSameCombatEntity } from "@/Combat/CombatEntityRef";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import type { IWorldCollision } from "@/physics/collision/WorldCollision";
+import {
+  floorHeightBelow,
+  segmentSolidEntry,
+  type ISegmentSolidEntry,
+} from "@/physics/collision/point-queries";
 import { stepProjectileFlight } from "@/Combat/projectile-flight";
 import {
   getHealingExperience,
   getMobHitExperience,
 } from "@/SkillTrees/skill-experience";
-import { groundSamplerForGameState } from "../ground-sampler";
+import { worldCollisionForGameState } from "../ground-sampler";
 import { damageMob, damagePlayer } from "./apply-damage";
 import { healMob, healPlayer } from "./apply-healing";
 import { grantSkillExperience } from "./apply-skill-actions";
@@ -128,7 +133,8 @@ function leaveProjectileDrop(
  * what it runs into. Each projectile's travel for the tick is swept against
  * entity hitboxes rather than point-tested at its destination, so a fast
  * projectile cannot tunnel through a target between ticks; projectiles also
- * burst on terrain and fizzle out once their lifetime elapses.
+ * burst on terrain and blocks (under an overhang as readily as on open
+ * ground) and fizzle out once their lifetime elapses.
  *
  * The impact (damage or healing) and hit radius come from the projectile
  * itself (copied from the casting spell, or the drawn bow, when it
@@ -143,10 +149,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
   if (projectileIds.length === 0) {
     return;
   }
-  const sampleGroundHeight: TGroundHeightSampler = groundSamplerForGameState(
-    state,
-    config.chunk_size,
-  );
+  const world: IWorldCollision = worldCollisionForGameState(state, config.chunk_size);
   const dt: number = 1 / config.tickrate;
   const server_tick: number = state.server_tick;
 
@@ -163,6 +166,10 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       dt,
     );
     const to: [number, number, number] = flight.position;
+    // Where this tick's travel first runs into terrain or a block: nothing
+    // behind that point can be struck
+    const solid: ISegmentSolidEntry | null = segmentSolidEntry(world, from, to);
+    const reach: number = solid ? solid.entry : Infinity;
 
     // Sweep the per-tick travel segment against entity hitboxes and keep
     // the earliest hit so a projectile cannot pass through one target to
@@ -187,6 +194,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       const { distance, t } = distancePointToSegment(center, from, to);
       if (
         distance <= projectile.hit_radius + definition.hit_radius &&
+        t <= reach &&
         (!hit || t < hit.t)
       ) {
         const mob_id: string = mob.mob_id;
@@ -219,6 +227,7 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       if (
         distance <=
           projectile.hit_radius + getPlayerHitboxRadius(otherAppearance) &&
+        t <= reach &&
         (!hit || t < hit.t)
       ) {
         hit = {
@@ -245,23 +254,23 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       continue;
     }
 
-    // Terrain impact: the sampler reports the highest surface, so flying
-    // into a cliff face reads as the destination sinking below ground.
-    const groundHeight: number = sampleGroundHeight(to[0], to[2]);
-    if (to[1] <= groundHeight) {
+    // Terrain or block impact: it bursts at the last point still in the
+    // open — the ground, a wall's face, a ceiling — and a missed arrow
+    // drops to the floor beneath that point (under a lintel, not on it)
+    if (solid) {
       delete state.projectiles[projectile_id];
-      const impact: [number, number, number] = [
-        to[0],
-        Math.max(to[1], groundHeight),
-        to[2],
-      ];
+      const impact: [number, number, number] = pointAlongSegment(from, to, solid.clear);
       opts.log({
         kind: "projectileRemoved",
         projectile_id,
         position: impact,
         reason: "hit",
       });
-      leaveProjectileDrop(opts, projectile, [to[0], groundHeight, to[2]]);
+      leaveProjectileDrop(opts, projectile, [
+        impact[0],
+        floorHeightBelow(world, impact[0], impact[2], impact[1]),
+        impact[2],
+      ]);
       continue;
     }
 

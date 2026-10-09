@@ -1,19 +1,22 @@
 // solid-block-column-index.ts
 //
-// The solid voxel blocks indexed by lattice column (each column's cell y
-// indices, ascending) — what player bodies collide with besides terrain.
+// The solid voxel blocks indexed by lattice column (each column's cells,
+// ascending, with the parts of them their shapes fill) — what player bodies collide with besides terrain.
 // A column lies in exactly one chunk, so the index is kept per chunk: after
 // edits it re-reads just the chunks that changed (see
 // block-chunk-revisions.ts) rather than every block in the world.
 
-import { getBlockTypeDefinition } from "./BlockType";
 import type { IWorldBlockData } from "./WorldBlockData";
-import type { TSolidBlockColumnSampler } from "@/physics/collision/WorldCollision";
+import type {
+  ISolidBlockCell,
+  TSolidBlockColumnSampler,
+} from "@/physics/collision/WorldCollision";
+import { solidBlockCell } from "./block-collision-shapes";
 
 type ColumnKey = `${number},${number}`;
 
 export class SolidBlockColumnIndex {
-  private readonly columns = new Map<ColumnKey, number[]>();
+  private readonly columns = new Map<ColumnKey, ISolidBlockCell[]>();
   private readonly columnsByChunk = new Map<string, ColumnKey[]>();
 
   /** Index every chunk of a world's block record. */
@@ -41,21 +44,22 @@ export class SolidBlockColumnIndex {
     const added: ColumnKey[] = [];
     for (const key of data.chunks[chunk_id] ?? []) {
       const block = data.blocks[key];
-      if (!block || !getBlockTypeDefinition(block.block_type).solid) {
+      const cell: ISolidBlockCell | null = block ? solidBlockCell(block) : null;
+      if (!block || !cell) {
         continue;
       }
-      const [bx, by, bz] = block.position;
+      const [bx, , bz] = block.position;
       const column: ColumnKey = `${bx},${bz}`;
       const cells = this.columns.get(column);
       if (cells) {
-        cells.push(by);
+        cells.push(cell);
       } else {
-        this.columns.set(column, [by]);
+        this.columns.set(column, [cell]);
         added.push(column);
       }
     }
     for (const column of added) {
-      this.columns.get(column)!.sort((a, b) => a - b);
+      this.columns.get(column)!.sort((a, b) => a.y - b.y);
     }
     if (added.length > 0) {
       this.columnsByChunk.set(chunk_id, added);

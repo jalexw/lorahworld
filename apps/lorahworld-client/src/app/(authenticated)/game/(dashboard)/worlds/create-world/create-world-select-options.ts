@@ -8,10 +8,12 @@
 
 import {
   DUNGEON_PORTALS_SETTINGS,
+  BUILDING_SETTINGS,
   INVENTORY_ON_DEATH_SETTINGS,
   MOB_DESPAWNING_SETTINGS,
   MOB_SPAWNING_SETTINGS,
   type DungeonPortalsSetting,
+  type BuildingSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
   type MobSpawningSetting,
@@ -24,6 +26,7 @@ import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
 import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
 import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
 import { getDungeonPortalsLabel } from "@/lib/dungeon-portals-labels";
+import { getBuildingLabel } from "@/lib/building-labels";
 import type { ICreateWorldGeneratorOption } from "./create-world-options";
 import {
   STANDARD_WORLD_TEMPLATE_ID,
@@ -73,6 +76,15 @@ export const DUNGEON_PORTALS_OPTIONS: IWorldSettingOptionGroup<DungeonPortalsSet
     options: DUNGEON_PORTALS_SETTINGS.map((value) => ({
       value,
       ...getDungeonPortalsLabel(value),
+    })),
+  },
+];
+
+export const BUILDING_OPTIONS: IWorldSettingOptionGroup<BuildingSetting>[] = [
+  {
+    options: BUILDING_SETTINGS.map((value) => ({
+      value,
+      ...getBuildingLabel(value),
     })),
   },
 ];

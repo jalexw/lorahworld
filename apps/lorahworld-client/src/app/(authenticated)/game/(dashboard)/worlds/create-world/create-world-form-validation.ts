@@ -59,6 +59,7 @@ export function validateCreateWorldForm(
     mob_despawning: form.mob_despawning,
     inventory_on_death: form.inventory_on_death,
     dungeon_portals: form.dungeon_portals,
+    building: form.building,
     ground_friction: ground_friction ?? Number.NaN,
     air_friction: air_friction ?? Number.NaN,
   });

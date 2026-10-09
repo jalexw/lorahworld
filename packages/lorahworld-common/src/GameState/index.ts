@@ -46,6 +46,7 @@ export type {
   ISetWeatherCommand,
   ISetMobSpawningCommand,
   ISetInventoryOnDeathCommand,
+  ISetBuildingCommand,
   ISetDungeonPortalsCommand,
   ICloseDungeonPortalCommand,
   TAdminWorldCommand,
@@ -77,6 +78,11 @@ export {
   type IApplyInventoryOnDeathSettingResult,
 } from "./simulation/apply-set-inventory-on-death";
 export {
+  applyBuildingSetting,
+  isBuildingEnabled,
+  type IApplyBuildingSettingResult,
+} from "./simulation/apply-set-building";
+export {
   dropInventoryOnDeath,
   type IDeathDrops,
 } from "./simulation/apply-death-drops";
@@ -90,7 +96,8 @@ export type {
   IHealPlayerCommand,
   IGiveItemCommand,
   IGrantSkillExperienceCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IOpenDungeonPortalCommand,
   IGrantedAbilityWeapon,
   TAdminPlayerCommand,

@@ -22,6 +22,7 @@
 
 import {
   createDungeonPortalsSettingSchema,
+  createBuildingSettingSchema,
   createInventoryOnDeathSettingSchema,
   createMobDespawningSettingSchema,
   createMobSpawningSettingSchema,
@@ -68,6 +69,9 @@ export function createCreateWorldRequestSchema(z: typeof zod) {
       ),
       dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
         "Whether rifts to dungeons open near the world's players ('enabled' or 'disabled').",
+      ),
+      building: createBuildingSettingSchema(z).describe(
+        "Whether players may change the world's blocks — place, break, till, sow ('enabled' or 'disabled').",
       ),
       ground_friction: createMovementFrictionCoefficientSchema(z).describe(
         "Per-second friction on players' horizontal velocity on the ground (0 = frictionless).",

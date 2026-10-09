@@ -1,6 +1,10 @@
 import type { Kysely, Transaction } from "@schemavaults/dbh";
 import type { LorahworldServerDatabaseTables } from "@/db/tables";
 import type { TPersistedBlockEdit } from "@lorahworld/common/Blocks";
+import {
+  worldBlockRowColumns,
+  type IWorldBlockRowColumns,
+} from "./world-block-row-mapping";
 
 export interface IApplyBlockEditOpts {
   world_id: string;
@@ -13,8 +17,8 @@ export interface IApplyBlockEditOpts {
  * already validated the cell; upsert keeps the write idempotent under
  * retries, and lets a placement replace what stood there — a crop sown on
  * tilled soil), a break deletes it, and an update (a growing block moving
- * to another stage) rewrites the row's type and stage, keeping whoever
- * placed it.
+ * to another stage, a chest's contents changing) rewrites the row's type
+ * and per-block columns, keeping whoever placed it.
  */
 export default async function applyBlockEdit(
   db:
@@ -25,6 +29,7 @@ export default async function applyBlockEdit(
   switch (edit.kind) {
     case "blockPlaced": {
       const [x, y, z] = edit.block.position;
+      const columns: IWorldBlockRowColumns = worldBlockRowColumns(edit.block);
       const chunk_x = Math.floor(x / chunk_size);
       const chunk_y = Math.floor(z / chunk_size);
       await db
@@ -38,15 +43,13 @@ export default async function applyBlockEdit(
           chunk_x,
           chunk_y,
           placed_by_uid: edit.by_uid,
-          portal_destination: edit.block.portal_destination ?? null,
-          growth_stage: edit.block.growth_stage ?? null,
+          ...columns,
         })
         .onConflict((oc) =>
           oc.columns(["world_id", "x", "y", "z"]).doUpdateSet({
             block_type: edit.block.block_type,
             placed_by_uid: edit.by_uid,
-            portal_destination: edit.block.portal_destination ?? null,
-            growth_stage: edit.block.growth_stage ?? null,
+            ...columns,
           }),
         )
         .execute();
@@ -54,6 +57,7 @@ export default async function applyBlockEdit(
     }
     case "blockUpdated": {
       const [x, y, z] = edit.block.position;
+      const columns: IWorldBlockRowColumns = worldBlockRowColumns(edit.block);
       await db
         .insertInto("world_blocks")
         .values({
@@ -65,13 +69,14 @@ export default async function applyBlockEdit(
           chunk_x: Math.floor(x / chunk_size),
           chunk_y: Math.floor(z / chunk_size),
           placed_by_uid: null,
-          portal_destination: edit.block.portal_destination ?? null,
-          growth_stage: edit.block.growth_stage ?? null,
+          ...columns,
         })
         .onConflict((oc) =>
           oc.columns(["world_id", "x", "y", "z"]).doUpdateSet({
             block_type: edit.block.block_type,
-            growth_stage: edit.block.growth_stage ?? null,
+            growth_stage: columns.growth_stage,
+            facing: columns.facing,
+            contents: columns.contents,
           }),
         )
         .execute();

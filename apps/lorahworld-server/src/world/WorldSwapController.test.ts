@@ -39,6 +39,7 @@ function storedWorld(id: string): WorldDefinition {
     air_friction: 1.2,
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     inventory_on_death: "keep_all",
   };
 }

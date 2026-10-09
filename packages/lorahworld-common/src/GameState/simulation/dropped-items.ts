@@ -12,7 +12,13 @@ import type { ILogger } from "@/ILogger";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { ServerDroppedItemState } from "@/Inventory/DroppedItem";
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
-import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
+import { MAX_PLAYER_STEP_UP_HEIGHT } from "@/Terrain/TerrainGeometry";
+import { BLOCK_SIZE } from "@/Blocks/Block";
+import type { IWorldCollision } from "@/physics/collision/WorldCollision";
+import {
+  floorHeightBelow,
+  isPointInsideSolid,
+} from "@/physics/collision/point-queries";
 import {
   BROKEN_BLOCK_DROP_PICKUP_DELAY_SECONDS,
   DEATH_DROP_PICKUP_DELAY_SECONDS,
@@ -31,7 +37,7 @@ import {
   type InventoryItemAttributes,
 } from "@/Inventory/item-attributes";
 import { secondsToTicks } from "@/Combat/combat-constants";
-import { groundSamplerForGameState } from "../ground-sampler";
+import { worldCollisionForGameState } from "../ground-sampler";
 
 /** What the dropped item steps operate on; mirrors ICombatSimulationOpts. */
 export interface IDroppedItemSimulationOpts {
@@ -102,12 +108,21 @@ export function spawnDroppedItem(
   return dropped;
 }
 
+/** How high a sliding drop rides up onto what lies ahead (a stair's tread, a slope). */
+const DROPPED_ITEM_STEP_UP: number = MAX_PLAYER_STEP_UP_HEIGHT;
+/** How far above itself the floor under a drop is looked for: a block placed in its cell lifts it. */
+const DROPPED_ITEM_LIFT: number = BLOCK_SIZE;
+/** How far above its floor a drop's body is tested against what is ahead of it. */
+const DROPPED_ITEM_CLEARANCE = 0.05 as const satisfies number;
+
 /**
  * Advance every dropped item by one tick: falling ones accelerate under
- * gravity and land on the ground sampler (terrain + solid blocks — a drop
- * on top of a placed block stays on it, one whose floor is mined out falls
- * again); landed ones slide to a halt and rest. Only items that moved are
- * logged, so a field of resting drops costs no bandwidth. Expired drops are
+ * gravity and land on the floor beneath them (terrain and solid blocks, as
+ * they stand — under a lintel or in a tunnel a drop lands on the floor
+ * there, never on the roof above; one on top of a placed block stays on it,
+ * one whose floor is mined out falls again); a wall stops a sliding drop;
+ * landed ones slide to a halt and rest. Only items that moved are logged,
+ * so a field of resting drops costs no bandwidth. Expired drops are
  * removed.
  */
 export function simulateDroppedItems(opts: IDroppedItemSimulationOpts): void {
@@ -118,10 +133,7 @@ export function simulateDroppedItems(opts: IDroppedItemSimulationOpts): void {
   }
   const dt: number = 1 / config.tickrate;
   const tick: number = state.server_tick;
-  const sampleGround: TGroundHeightSampler = groundSamplerForGameState(
-    state,
-    config.chunk_size,
-  );
+  const world: IWorldCollision = worldCollisionForGameState(state, config.chunk_size);
   const friction: number = Math.pow(
     DROPPED_ITEM_GROUND_FRICTION_PER_SECOND,
     dt,
@@ -144,7 +156,7 @@ export function simulateDroppedItems(opts: IDroppedItemSimulationOpts): void {
     }
 
     const [x, y, z] = dropped.position;
-    const ground: number = sampleGround(x, z);
+    const ground: number = floorHeightBelow(world, x, z, y + DROPPED_ITEM_LIFT);
     if (dropped.resting) {
       // The floor moved (a block placed under it lifts it, one mined out
       // from under it lets it fall again)
@@ -159,7 +171,21 @@ export function simulateDroppedItems(opts: IDroppedItemSimulationOpts): void {
     let nx: number = x + vx * dt;
     let ny: number = y + vy * dt;
     let nz: number = z + vz * dt;
-    const groundAhead: number = sampleGround(nx, nz);
+    // The floor it falls to is the first it passes, looked up from where it was
+    let groundAhead: number = floorHeightBelow(world, nx, nz, y + DROPPED_ITEM_STEP_UP);
+    if (isPointInsideSolid(world, nx, Math.max(ny, groundAhead) + DROPPED_ITEM_CLEARANCE, nz)) {
+      // A wall ahead: stop against it, rather than pass in or climb on top
+      nx = x;
+      nz = z;
+      vx = 0;
+      vz = 0;
+      groundAhead = floorHeightBelow(world, x, z, y + DROPPED_ITEM_STEP_UP);
+    }
+    if (vy > 0 && isPointInsideSolid(world, nx, ny + DROPPED_ITEM_CLEARANCE, nz)) {
+      // Popped up into a ceiling
+      ny = y;
+      vy = 0;
+    }
     if (ny <= groundAhead) {
       // Landed (or was pushed up): sit on the floor and bleed off speed
       ny = groundAhead;

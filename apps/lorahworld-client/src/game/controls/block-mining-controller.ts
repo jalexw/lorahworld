@@ -20,9 +20,9 @@ import { blockLeftBehindWhenBroken } from "@/game/farming/farm-right-click";
 import useInventoryStore from "@/stores/useInventoryStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
-import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
+import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 
 /**
  * How often the arm swings (and the knock sounds) while the button is held
@@ -131,10 +131,8 @@ export function createBlockMiningController({
     if (useGameMenuOpenStore.getState().open) {
       return false;
     }
-    if (useInventoryOpenStore.getState().open) {
-      return false;
-    }
-    if (useSkillsOpenStore.getState().open) {
+    // The inventory, the skills, the map or an open chest (menu-dialogs.ts)
+    if (isMenuDialogOpen()) {
       return false;
     }
     const playerState = usePlayerStatesStore.getState().player_states[uid];
@@ -146,8 +144,9 @@ export function createBlockMiningController({
 
   function startOn(cell: BlockCellPosition, slot: number, item: ItemTypeId | null, t: number): void {
     const block = useBlocksStore.getState().block_map[blockCellKey(...cell)];
-    // Nothing breaks a dungeon's walls or a rift: no cracks, no swing
-    if (!block || isBlockTypeUnbreakable(block.block_type)) {
+    // Nothing breaks a rift, nor anything in a world that disallows
+    // building (a dungeon's walls): no cracks, no swing
+    if (!block || isBlockTypeUnbreakable(block.block_type) || !isWorldBuildingEnabled()) {
       return;
     }
     const durationMs: number = getBlockBreakSeconds(block.block_type, item) * 1000;

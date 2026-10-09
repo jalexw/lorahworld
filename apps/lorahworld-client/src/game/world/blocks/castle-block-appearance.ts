@@ -9,7 +9,8 @@
 // cushioned, under a high back crowned with gold and a pair of curling
 // horns. The banner and the throne face south (+z) and are built of
 // vertex-coloured parts merged into one geometry each, drawn larger than
-// their cell by their type's display scale.
+// their cell by their type's display scale. The drawbridge's `railing`
+// lives in railing-block-appearance.ts.
 
 import {
   BoxGeometry,
@@ -23,6 +24,7 @@ import { BLOCK_SIZE, type BlockShape, type BlockType } from "@lorahworld/common/
 import { getBlockFaceTexture } from "../textures/texture-factory";
 import { BLOCK_TYPE_COLORS } from "./block-colors";
 import { paintGeometry } from "./paint-geometry";
+import { createRailingGeometry } from "./railing-block-appearance";
 
 /** How thick the carpet lies on the floor (one texture pixel). */
 export const CARPET_HEIGHT = BLOCK_SIZE / 16;
@@ -143,6 +145,8 @@ export function createCastleShapeGeometry(shape: BlockShape): BufferGeometry | n
       return createBannerGeometry();
     case "throne":
       return createThroneGeometry();
+    case "railing":
+      return createRailingGeometry();
     default:
       return null;
   }
@@ -164,7 +168,7 @@ export function createCastleBlockMaterial(
       roughness: 1,
     });
   }
-  if (shape === "banner" || shape === "throne") {
+  if (shape === "banner" || shape === "throne" || shape === "railing") {
     return new MeshStandardMaterial({
       vertexColors: true,
       roughness: shape === "throne" ? 0.7 : 0.95,

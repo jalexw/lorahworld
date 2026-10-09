@@ -2,7 +2,7 @@
 //
 // A tree mastered outright — every skill at its highest rank, and the
 // experience of the tree's top level so the points it spends were earned —
-// for the admin `/god` command. Pure, like the rest of the skill rules.
+// for the admin `/loadout` command. Pure, like the rest of the skill rules.
 
 import { skillTreeIds, type SkillTreeId } from "./SkillTreeId";
 import type { PlayerSkills, SkillTreeProgress } from "./SkillTreeProgress";

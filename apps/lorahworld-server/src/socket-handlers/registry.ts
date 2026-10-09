@@ -26,6 +26,7 @@ import stopBreakingBlock from "./world-inputs/stopBreakingBlock";
 import tillSoil from "./world-inputs/tillSoil";
 import plantSeed from "./world-inputs/plantSeed";
 import harvestBlock from "./world-inputs/harvestBlock";
+import chestTransfer from "./world-inputs/chestTransfer";
 import moveInventoryItem from "./world-inputs/moveInventoryItem";
 import dropInventoryItem from "./world-inputs/dropInventoryItem";
 import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
@@ -46,6 +47,7 @@ import setTime from "./admin/setTime";
 import setWeather from "./admin/setWeather";
 import setMobSpawning from "./admin/setMobSpawning";
 import setInventoryOnDeath from "./admin/setInventoryOnDeath";
+import setBuilding from "./admin/setBuilding";
 import setDungeonPortals from "./admin/setDungeonPortals";
 import openDungeonPortal from "./admin/openDungeonPortal";
 import queryWorlds from "./admin/queryWorlds";
@@ -56,7 +58,8 @@ import swapWorld from "./admin/swapWorld";
 import healPlayer from "./admin/healPlayer";
 import giveItem from "./admin/giveItem";
 import grantSkillExperience from "./admin/grantSkillExperience";
-import grantGodMode from "./admin/grantGodMode";
+import grantLoadout from "./admin/grantLoadout";
+import setGodMode from "./admin/setGodMode";
 import sendServerAnnouncement from "./admin/sendServerAnnouncement";
 
 export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
@@ -77,6 +80,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   tillSoil,
   plantSeed,
   harvestBlock,
+  chestTransfer,
   moveInventoryItem,
   dropInventoryItem,
   consumeInventoryItem,
@@ -95,6 +99,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   setWeather,
   setMobSpawning,
   setInventoryOnDeath,
+  setBuilding,
   setDungeonPortals,
   openDungeonPortal,
   queryWorlds,
@@ -105,7 +110,8 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   healPlayer,
   giveItem,
   grantSkillExperience,
-  grantGodMode,
+  grantLoadout,
+  setGodMode,
   sendServerAnnouncement,
 };
 

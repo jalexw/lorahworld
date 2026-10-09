@@ -115,6 +115,25 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   wheat: WheatModel,
   honey: HoneyModel,
   bee_hive: () => <BlockItemModel block_type="BEE_HIVE" />,
+  // Dressed stone and the chest
+  stone_bricks: () => <BlockItemModel block_type="STONE_BRICKS" />,
+  cobblestone: () => <BlockItemModel block_type="COBBLESTONE" />,
+  stone_stairs: () => <BlockItemModel block_type="STONE_STAIRS" />,
+  stone_battlement: () => <BlockItemModel block_type="STONE_BATTLEMENT" />,
+  chest: () => <BlockItemModel block_type="CHEST" />,
+  // The dungeons' blocks
+  dungeon_wall: () => <BlockItemModel block_type="DUNGEON_WALL" />,
+  barrow_stone: () => <BlockItemModel block_type="BARROW_WALL" />,
+  webbed_rock: () => <BlockItemModel block_type="WEBBED_WALL" />,
+  forge_basalt: () => <BlockItemModel block_type="FORGE_WALL" />,
+  demonstone: () => <BlockItemModel block_type="CASTLE_WALL" />,
+  demonstone_battlement: () => <BlockItemModel block_type="CASTLE_BATTLEMENT" />,
+  demonstone_stairs: () => <BlockItemModel block_type="CASTLE_STAIRS" />,
+  drawbridge_planks: () => <BlockItemModel block_type="DRAWBRIDGE" />,
+  drawbridge_railing: () => <BlockItemModel block_type="DRAWBRIDGE_RAILING" />,
+  royal_carpet: () => <BlockItemModel block_type="ROYAL_CARPET" />,
+  demon_banner: () => <BlockItemModel block_type="DEMON_BANNER" />,
+  demon_throne: () => <BlockItemModel block_type="DEMON_THRONE" />,
 };
 
 export interface HeldItemModelProps {

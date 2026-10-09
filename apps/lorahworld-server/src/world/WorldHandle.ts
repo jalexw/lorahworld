@@ -22,6 +22,7 @@ import type {
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -34,7 +35,8 @@ import type {
 } from "@lorahworld/common/Atmosphere";
 import type {
   IGiveItemCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -65,7 +67,8 @@ export type TAdminPlayerCommandSpec =
   | Omit<IHealPlayerCommand, "request_id">
   | Omit<IGiveItemCommand, "request_id">
   | Omit<IGrantSkillExperienceCommand, "request_id">
-  | Omit<IGrantGodModeCommand, "request_id">
+  | Omit<IGrantLoadoutCommand, "request_id">
+  | Omit<ISetGodModeCommand, "request_id">
   | Omit<IOpenDungeonPortalCommand, "request_id">;
 
 interface IPendingAdminPlayerCommand {
@@ -233,6 +236,7 @@ export class WorldHandle {
       atmosphere: loaded.atmosphere,
       inventory_on_death: loaded.inventory_on_death,
       dungeon_portals: loaded.dungeon_portals,
+      building: loaded.building,
       dungeon: loaded.dungeon,
       perf: this.opts.perf,
     });
@@ -292,6 +296,15 @@ export class WorldHandle {
    */
   public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
     this.sendInput({ type: "setInventoryOnDeath", inventory_on_death });
+  }
+
+  /**
+   * Switch whether players may change this world's blocks (an admin's
+   * `setBuilding`; the row has already been written). Buffered like any
+   * other message while the worker is still spawning.
+   */
+  public setBuilding(building: BuildingSetting): void {
+    this.sendInput({ type: "setBuilding", building });
   }
 
   /**

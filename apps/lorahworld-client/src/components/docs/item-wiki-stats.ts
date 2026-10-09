@@ -100,6 +100,10 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   carpet: "Carpet",
   banner: "Banner",
   throne: "Throne",
+  stairs: "Stairs",
+  battlement: "Battlement",
+  chest: "Chest",
+  railing: "Railing",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -115,6 +119,10 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   carpet: "A thin square of cloth lying flat on the cell floor",
   banner: "A cloth banner hanging from an iron standard on the cell floor, facing south",
   throne: "A high-backed, horned throne on the cell floor, facing south",
+  stairs: "A half-height tread before a full-height step, the tread towards whoever placed it; solid as it looks, so a flight is walked up without jumping",
+  battlement: "A half-height course of masonry with a merlon at each corner, so a row of them crenellates a wall top; solid as its whole cell",
+  chest: "An iron-banded chest a little smaller than its cell, its latch towards whoever placed it; solid as its whole cell",
+  railing: "A post with two rails through it, running across the way it faces, so a row of them rails a bridge's edge; solid as its whole cell",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {

@@ -2,6 +2,7 @@
 
 import {
   memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,7 +11,10 @@ import {
 } from "react";
 import { extend } from "@react-three/fiber";
 import { DynamicDrawUsage, InstancedMesh, MeshStandardMaterial } from "three";
-import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import {
+  getBlockTypeDefinition,
+  type WorldBlockDefinition,
+} from "@lorahworld/common/Blocks";
 import useBlocksStore from "@/stores/useBlocksStore";
 import {
   createBlockMaterial,
@@ -58,7 +62,6 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
   group,
 }: IBlockTypeInstancesProps): ReactElement | null {
   const { block_type, variant, blocks } = group;
-  const meshRef = useRef<InstancedMesh>(null);
   const shape = getBlockTypeDefinition(block_type).shape;
   const geometry = getBlockShapeGeometry(shape);
 
@@ -74,23 +77,50 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
 
   const capacity = instanceCapacityFor(blocks.length);
 
-  // Layout effect (not a plain effect) so the matrices are written before
-  // the browser paints: a freshly (re)mounted mesh never shows a frame with
-  // count 0, and a newly placed block appears the same frame it lands in
-  // the store. `writeBlockInstances` also refreshes the mesh's bounding
-  // sphere — the one three.js frustum-culls the whole group against — so
-  // blocks from chunks streamed in later are never culled along with the
-  // first chunk's cluster.
-  useLayoutEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh) {
+  // The instances are written whenever the mesh or its blocks change, and
+  // only then: from the ref callback when a mesh attaches (mounted,
+  // remounted at a new capacity, or rebuilt by react-three-fiber, which
+  // creates the three.js object in its own commit step), and from a layout
+  // effect when the blocks change under the same mesh. Waiting for a block
+  // change alone could leave a fresh mesh never written — a group that
+  // arrived in one payload and never changed again (a castle's stone, all
+  // streamed in one go) drawn as nothing until the next rejoin. Writing in
+  // the commit, before the browser paints, means a new mesh never shows a
+  // frame of unwritten instances, and a placed block appears the frame it
+  // lands in the store. `writeBlockInstances` sets the draw count and
+  // refreshes the mesh's bounding sphere — the one three.js frustum-culls
+  // the whole group against — so blocks from chunks streamed in later are
+  // never culled along with the first chunk's cluster.
+  const meshRef = useRef<InstancedMesh | null>(null);
+  const blocksRef = useRef<readonly WorldBlockDefinition[]>(blocks);
+  blocksRef.current = blocks;
+  const writtenRef = useRef<{
+    mesh: InstancedMesh | null;
+    blocks: readonly WorldBlockDefinition[] | null;
+  }>({ mesh: null, blocks: null });
+  const syncInstances = useCallback((mesh: InstancedMesh): void => {
+    const current: readonly WorldBlockDefinition[] = blocksRef.current;
+    if (writtenRef.current.mesh === mesh && writtenRef.current.blocks === current) {
       return;
     }
-    measurePerf("blocks.writeInstances", (): void =>
-      writeBlockInstances(mesh, blocks),
-    );
-    countPerfEvent("blocks.instancesWritten", blocks.length);
-  }, [blocks]);
+    measurePerf("blocks.writeInstances", (): void => writeBlockInstances(mesh, current));
+    countPerfEvent("blocks.instancesWritten", current.length);
+    writtenRef.current = { mesh, blocks: current };
+  }, []);
+  const attachMesh = useCallback(
+    (mesh: InstancedMesh | null): void => {
+      meshRef.current = mesh;
+      if (mesh) {
+        syncInstances(mesh);
+      }
+    },
+    [syncInstances],
+  );
+  useLayoutEffect(() => {
+    if (meshRef.current) {
+      syncInstances(meshRef.current);
+    }
+  }, [blocks, syncInstances]);
 
   if (blocks.length === 0) {
     return null;
@@ -101,11 +131,11 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
       // Reallocating (capacity growth/shrink) must rebuild the mesh: the
       // instance buffer size is fixed at construction.
       key={capacity}
-      ref={meshRef}
+      ref={attachMesh}
       args={[geometry, material, capacity]}
-      // Draw nothing until the layout effect above has written real
-      // matrices; it raises the count to the live block total afterwards.
-      count={0}
+      // No `count` prop: the draw count is only ever the instances written
+      // (react-three-fiber re-applies props when it rebuilds an object,
+      // which would zero a count the ref callback had just set)
       onUpdate={(mesh: InstancedMesh): void => {
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       }}

@@ -76,6 +76,8 @@ export function describeDungeonWorld(
     air_friction: opts.origin?.air_friction ?? DEFAULT_WORLD_MOVEMENT_FRICTION.air_friction,
     atmosphere: "cavern",
     dungeon_portals: "disabled",
+    // Nobody builds in a dungeon: that is what keeps its walls standing
+    building: "disabled",
   };
   const dungeon: WorldDungeon = {
     dungeon_type_id: definition.dungeon_type_id,

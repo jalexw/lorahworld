@@ -13,6 +13,7 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
+import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -38,7 +39,8 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -54,6 +56,7 @@ import type {
   ICloseDungeonPortalCommand,
   ISetDungeonPortalsCommand,
   ISetInventoryOnDeathCommand,
+  ISetBuildingCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -76,6 +79,7 @@ import {
   resolveTillSoil,
   resolvePlantSeed,
   resolveHarvestBlock,
+  resolveChestTransfer,
   advanceFarming,
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
@@ -87,7 +91,9 @@ import {
   resolveHealPlayer,
   resolveGiveItem,
   resolveGrantSkillExperience,
-  resolveGrantGodMode,
+  resolveGrantLoadout,
+  resolveSetGodMode,
+  setPlayerGodMode,
   simulateDroppedItems,
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
@@ -100,6 +106,8 @@ import {
   type IApplyMobSpawningSettingResult,
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
+  applyBuildingSetting,
+  type IApplyBuildingSettingResult,
   dropInventoryOnDeath,
   advanceDungeon,
   spawnDungeonPortalsIfDue,
@@ -388,6 +396,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       },
       player_resume_states,
     };
+    setPlayerGodMode(this.state, uid, joinReq.god_mode === true);
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -439,6 +448,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_equipment[uid];
     delete this._state.player_stats[uid];
     delete this._state.player_skills[uid];
+    setPlayerGodMode(this._state, uid, false);
     // A break in progress goes with the player; tell the room to clear
     // the cracks it was drawing for them
     const breaking = this._state.block_breaking[uid];
@@ -1044,6 +1054,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return result;
   }
 
+  /** Admin `/building`: switch whether players may change the world's blocks. */
+  public applySetBuilding(command: ISetBuildingCommand): IApplyBuildingSettingResult {
+    const result = applyBuildingSetting(this._state, command.building);
+    this.logger.log(
+      `Building in world '${this.world_id}' set to ${result.building} by an admin (was ${result.previous}).`,
+    );
+    return result;
+  }
+
   /** Snapshots of the players who left since the last drain (to persist). */
   public drainPlayerStateSnapshots(): readonly IPlayerStateSnapshot[] {
     const snapshots: IPlayerStateSnapshot[] = this.playerStateSnapshots;
@@ -1078,10 +1097,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     );
   }
 
-  /** Admin `/god`: every tree maxed and the ability weapons handed out. */
-  public applyGrantGodMode(command: IGrantGodModeCommand): void {
+  /** Admin `/god`: the player made invulnerable, or mortal again. */
+  public applySetGodMode(command: ISetGodModeCommand): void {
+    this.adminPlayerCommandResults.push(resolveSetGodMode(this._state, command));
+  }
+
+  /** Admin `/loadout`: every tree maxed and the ability weapons handed out. */
+  public applyGrantLoadout(command: IGrantLoadoutCommand): void {
     this.adminPlayerCommandResults.push(
-      resolveGrantGodMode(this.combatSimulationOpts(), command),
+      resolveGrantLoadout(this.combatSimulationOpts(), command),
     );
   }
 
@@ -1118,6 +1142,10 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyHarvestBlock(request: HarvestBlockRequest): void {
     resolveHarvestBlock(this.blockEditSimulationOpts(), request);
+  }
+
+  public applyChestTransfer(request: ChestTransferRequest): void {
+    resolveChestTransfer(this.blockEditSimulationOpts(), request);
   }
 
   /** Grow crops and fill hives (see simulation/advance-farming.ts). */

@@ -1,0 +1,77 @@
+// menu-dialogs.ts
+//
+// The HUD's menu dialogs — the inventory (I), the skills (K), the map (M)
+// and an open chest — as one notion. Each frees the mouse while it is open
+// and owns the input: the game's controls (movement, combat, mining, the
+// bow, the hotbar, the ability keys, opening the chat) pause while any is
+// open, only one opens at a time, and the Escape that closes one must not
+// open the game menu in the same breath. Every one of those checks asks
+// here, so a new dialog is one entry in `MENU_DIALOG_STORES`.
+
+import useInventoryOpenStore from "./useInventoryOpenStore";
+import useSkillsOpenStore from "./useSkillsOpenStore";
+import useMapOpenStore from "./useMapOpenStore";
+import useChestDialogStore from "./useChestDialogStore";
+
+/** What every menu dialog's store holds. */
+export interface IMenuDialogState {
+  open: boolean;
+  /** When it last opened or closed (ms since the epoch). */
+  lastStateModification: number;
+}
+
+interface IMenuDialogStore {
+  getState: () => IMenuDialogState;
+}
+
+export const MENU_DIALOG_STORES = {
+  inventory: useInventoryOpenStore,
+  skills: useSkillsOpenStore,
+  map: useMapOpenStore,
+  chest: useChestDialogStore,
+} as const satisfies Record<string, IMenuDialogStore>;
+
+export type MenuDialogId = keyof typeof MENU_DIALOG_STORES;
+
+export type MenuDialogStates = Readonly<Record<MenuDialogId, IMenuDialogState>>;
+
+const MENU_DIALOG_IDS = Object.keys(MENU_DIALOG_STORES) as MenuDialogId[];
+
+/** Whether any dialog but `except` is open. Pure. */
+export function anyMenuDialogOpen(states: MenuDialogStates, except?: MenuDialogId): boolean {
+  return MENU_DIALOG_IDS.some((id) => id !== except && states[id].open);
+}
+
+/** Whether any dialog opened or closed less than `window_ms` before `now`. Pure. */
+export function anyMenuDialogToggledWithin(
+  states: MenuDialogStates,
+  window_ms: number,
+  now: number,
+): boolean {
+  return MENU_DIALOG_IDS.some(
+    (id) => Math.abs(now - states[id].lastStateModification) < window_ms,
+  );
+}
+
+/** Every menu dialog's current state, read from its store. */
+export function readMenuDialogStates(): MenuDialogStates {
+  const states = {} as Record<MenuDialogId, IMenuDialogState>;
+  for (const id of MENU_DIALOG_IDS) {
+    const { open, lastStateModification } = MENU_DIALOG_STORES[id].getState();
+    states[id] = { open, lastStateModification };
+  }
+  return states;
+}
+
+/**
+ * Whether a menu dialog is open (any but `except` — a dialog's own key
+ * asks whether another one is in the way).
+ */
+export function isMenuDialogOpen(except?: MenuDialogId): boolean {
+  return anyMenuDialogOpen(readMenuDialogStates(), except);
+}
+
+/** Whether a menu dialog opened or closed within the last `window_ms`. */
+export function wasMenuDialogToggledRecently(window_ms: number, now: number = Date.now()): boolean {
+  return anyMenuDialogToggledWithin(readMenuDialogStates(), window_ms, now);
+}

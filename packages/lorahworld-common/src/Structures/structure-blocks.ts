@@ -3,39 +3,92 @@
 // From a structure plan (which structure, where) to the voxel blocks the
 // generator emits for it, and the clearing the structure keeps around
 // itself. Pure functions of the registry, shared by the generator and the
-// tests that pin every structure inside its own clearing.
+// tests that pin every structure inside its own clearing. A fixed
+// structure's clearing is the `clear_radius` square round its anchor; a
+// castle's is its whole footprint (see `castle/`).
 
-import { createWorldBlock, type WorldBlockDefinition } from "@/Blocks/Block";
+import type { WorldBlockDefinition } from "@/Blocks/Block";
+import { createWorldBlock } from "@/Blocks/Block";
 import type { IStructurePlan } from "./StructureType";
 import { getStructureDefinition } from "./structures/registry";
+import { abandonedCastleBlocks, abandonedCastleBlocksInChunk } from "./castle/castle-blocks";
+import { isCellInCastleSite } from "./castle/castle-site";
 
 /** The blocks a planned structure is built of, in world lattice cells. */
 export function structureBlocks(plan: IStructurePlan): WorldBlockDefinition[] {
+  const definition = getStructureDefinition(plan.structure_id);
+  if (definition.layout === "castle") {
+    return abandonedCastleBlocks(definition, plan);
+  }
   const [ax, ay, az] = plan.anchor;
-  return getStructureDefinition(plan.structure_id).blocks.map(
-    ({ offset, block_type }) =>
-      createWorldBlock(block_type, [
-        ax + offset[0],
-        ay + offset[1],
-        az + offset[2],
-      ]),
+  return definition.blocks.map(({ offset, block_type }) =>
+    createWorldBlock(block_type, [ax + offset[0], ay + offset[1], az + offset[2]]),
   );
+}
+
+/** The blocks of a planned structure that lie in one chunk. */
+export function structureBlocksInChunk(
+  plan: IStructurePlan,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
+): WorldBlockDefinition[] {
+  const definition = getStructureDefinition(plan.structure_id);
+  if (definition.layout === "castle") {
+    return abandonedCastleBlocksInChunk(definition, plan, chunk_x, chunk_y);
+  }
+  return structureBlocks(plan).filter(
+    ({ position: [x, , z] }) =>
+      Math.floor(x / chunk_size) === chunk_x && Math.floor(z / chunk_size) === chunk_y,
+  );
+}
+
+/**
+ * The cells (x / z, inclusive) a planned structure owns: its clearing's
+ * square, or a castle's footprint.
+ */
+export function structureFootprint(plan: IStructurePlan): {
+  min_x: number;
+  min_z: number;
+  max_x: number;
+  max_z: number;
+} {
+  const definition = getStructureDefinition(plan.structure_id);
+  if (definition.layout === "castle" && plan.site) {
+    const { site } = plan;
+    return {
+      min_x: site.min_x,
+      min_z: site.min_z,
+      max_x: site.min_x + site.size_x - 1,
+      max_z: site.min_z + site.size_z - 1,
+    };
+  }
+  const radius: number = definition.layout === "fixed" ? definition.clear_radius : 0;
+  return {
+    min_x: plan.anchor[0] - radius,
+    min_z: plan.anchor[2] - radius,
+    max_x: plan.anchor[0] + radius,
+    max_z: plan.anchor[2] + radius,
+  };
 }
 
 /**
  * Whether a ground cell (by its x / z) lies inside a planned structure's
  * clearing — the square of `clear_radius` cells around its anchor that the
- * generator keeps free of trees and decorations.
+ * generator keeps free of trees and decorations, or a castle's footprint.
  */
 export function isCellInStructureClearing(
   plan: IStructurePlan,
   x: number,
   z: number,
 ): boolean {
-  const { clear_radius } = getStructureDefinition(plan.structure_id);
+  const definition = getStructureDefinition(plan.structure_id);
+  if (definition.layout === "castle") {
+    return plan.site !== undefined && isCellInCastleSite(plan.site, x, z);
+  }
   return (
-    Math.abs(x - plan.anchor[0]) <= clear_radius &&
-    Math.abs(z - plan.anchor[2]) <= clear_radius
+    Math.abs(x - plan.anchor[0]) <= definition.clear_radius &&
+    Math.abs(z - plan.anchor[2]) <= definition.clear_radius
   );
 }
 

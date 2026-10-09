@@ -147,11 +147,11 @@ stands exactly where its tree always stood. Rules the tests
   `max(TREE_CHUNK_EDGE_MARGIN (2), reach)` from every chunk edge
   (`treeVariantEdgeMargin`) and the builder clips anything beyond the
   reach, so trees stay fully inside their own chunk.
-- **Grounded wood.** Mobs, projectiles and spawns see the world as a
-  heightfield — a column's ground is the top of its highest solid block —
-  so a log floating over open air would make an invisible wall of the
-  space beneath it for them (players, colliding with blocks as 3D cells,
-  would walk under it: see `movement-physics`). Wood only stands
+- **Grounded wood.** Mob spawning sees the world as a heightfield — a
+  column's ground is the top of its highest solid block — so a log
+  floating over open air would have monsters spawning up on it (players,
+  mobs and projectiles, reading blocks as they stand, would go under it:
+  see `movement-physics`). Wood only stands
   in grounded columns (trunks, stems, roots; a saguaro arm's one-cell gap
   is too low to walk through); spread comes from foliage, never limbs.
 - Leaves never sit on the ground (dy ≥ 1) and never overwrite wood; the

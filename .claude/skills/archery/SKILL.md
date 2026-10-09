@@ -59,7 +59,8 @@ per-tick steps and the client's extrapolation from the single
 `projectileSpawned` event (which carries `gravity` when non-zero) agree.
 `simulate-projectiles.ts` grants the owner archery experience when the
 arrow wounds a mob (see `skill-trees`, "Experience"), and an arrow striking
-terrain or a block drops its `drop_item_type_id` where it landed
+terrain or a block drops its `drop_item_type_id` on the floor beneath where
+it struck — in a gateway under a lintel, not up on the walk —
 (`origin: "projectile"`) for anyone to pick up.
 
 ## Loot

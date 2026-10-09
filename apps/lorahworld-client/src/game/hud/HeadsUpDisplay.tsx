@@ -15,9 +15,11 @@ import PlayerInfoPanel from "./PlayerInfoPanel";
 import ChatOverlay from "./ChatOverlay";
 import Crosshair from "./Crosshair";
 import FarmTargetHint from "./farming/FarmTargetHint";
+import ChestTargetHint from "./chest/ChestTargetHint";
 import DamageVignette from "./DamageVignette";
 import DeathOverlay from "./DeathOverlay";
 import InventoryDialog from "./inventory/InventoryDialog";
+import ChestDialog from "./chest/ChestDialog";
 import Minimap from "./map/Minimap";
 import MapDialog from "./map/MapDialog";
 import PerfOverlay from "./perf/PerfOverlay";
@@ -105,6 +107,9 @@ export function HeadsUpDisplay(): ReactElement {
       {/* A crop's or bee hive's stage, and its harvest when ready */}
       <FarmTargetHint />
 
+      {/* "Right click to open" under the crosshair on a chest */}
+      <ChestTargetHint />
+
       {/* A bow's draw charge ring and the arrows left, around the crosshair */}
       <BowDrawIndicator />
 
@@ -131,6 +136,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* The full inventory (I key): organize slots, character panel */}
       <InventoryDialog />
+
+      {/* An open chest (right click on one): its slots over the inventory */}
+      <ChestDialog />
 
       {/* The full-screen world map (M key) */}
       <MapDialog />

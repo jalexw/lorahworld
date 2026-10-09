@@ -4,6 +4,11 @@ import type {
   ISetWorldInventoryOnDeathResult,
 } from "@/admin/WorldInventoryOnDeathController";
 import type {
+  IWorldBuildingController,
+  ISetWorldBuildingCommandOpts,
+  ISetWorldBuildingResult,
+} from "@/admin/WorldBuildingController";
+import type {
   IWorldDungeonPortalsController,
   ISetWorldDungeonPortalsCommandOpts,
   ISetWorldDungeonPortalsResult,
@@ -11,6 +16,7 @@ import type {
 import type {
   SetDungeonPortalsResponse,
   SetInventoryOnDeathResponse,
+  SetBuildingResponse,
 } from "@lorahworld/common/SocketEvents";
 import { describe, expect, test } from "bun:test";
 import setupConnectionHandlers from "./setup-connection-handlers";
@@ -54,7 +60,8 @@ import type {
 import type {
   IAdminPlayerCommandController,
   IGiveItemOpts,
-  IGrantGodModeOpts,
+  IGrantLoadoutOpts,
+  ISetGodModeOpts,
   IOpenDungeonPortalOpts,
   IGrantSkillExperienceOpts,
   IHealPlayerOpts,
@@ -66,13 +73,15 @@ import type {
   CreateWorldResponse,
   DeleteWorldResponse,
   GiveItemResponse,
-  GrantGodModeResponse,
+  GrantLoadoutResponse,
+  SetGodModeResponse,
   OpenDungeonPortalResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   PlaceBlockRequest,
   SuicideRequest,
   SetItemAbilityRequest,
+  ChestTransferRequest,
   QueryWorldsResponse,
   SetTimeResponse,
   SetWeatherResponse,
@@ -130,6 +139,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_air_friction: 1.2,
   default_atmosphere: "overworld",
   default_dungeon_portals: "enabled",
+  default_building: "enabled",
   default_inventory_on_death: "keep_all",
 };
 
@@ -153,6 +163,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     air_friction: 1.2,
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -275,6 +286,8 @@ function setup(
   setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[];
   /** setInventoryOnDeath commands that made it past the admin check. */
   setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[];
+  /** setBuilding commands that made it past the admin check. */
+  setBuildingCalls: ISetWorldBuildingCommandOpts[];
   setDungeonPortalsCalls: ISetWorldDungeonPortalsCommandOpts[];
   /** createWorld commands that made it past the admin check. */
   createWorldCalls: ICreateWorldOpts[];
@@ -292,8 +305,9 @@ function setup(
   giveItemCalls: IGiveItemOpts[];
   /** grantSkillExperience commands that made it past the admin check. */
   grantSkillExperienceCalls: IGrantSkillExperienceOpts[];
-  /** grantGodMode commands that made it past the admin check. */
-  grantGodModeCalls: IGrantGodModeOpts[];
+  /** grantLoadout commands that made it past the admin check. */
+  grantLoadoutCalls: IGrantLoadoutOpts[];
+  setGodModeCalls: ISetGodModeOpts[];
   openDungeonPortalCalls: IOpenDungeonPortalOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
@@ -305,6 +319,8 @@ function setup(
   suicideCalls: { socket_id: string; request: SuicideRequest }[];
   /** setItemAbility requests forwarded into the fake WorldManager, with the socket. */
   setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[];
+  /** chestTransfer requests forwarded into the fake WorldManager, with the socket. */
+  chestTransferCalls: { socket_id: string; request: ChestTransferRequest }[];
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -325,6 +341,7 @@ function setup(
   const placeBlockCalls: PlaceBlockRequest[] = [];
   const suicideCalls: { socket_id: string; request: SuicideRequest }[] = [];
   const setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[] = [];
+  const chestTransferCalls: { socket_id: string; request: ChestTransferRequest }[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -341,6 +358,9 @@ function setup(
     },
     setItemAbility: (socket_id: string, request: SetItemAbilityRequest): void => {
       setItemAbilityCalls.push({ socket_id, request });
+    },
+    chestTransfer: (socket_id: string, request: ChestTransferRequest): void => {
+      chestTransferCalls.push({ socket_id, request });
     },
   } as unknown as WorldManager;
 
@@ -394,6 +414,7 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: "enabled",
+          building: "enabled",
           inventory_on_death: "keep_all",
         })),
       );
@@ -427,6 +448,7 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: opts.dungeon_portals,
+          building: "enabled",
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -460,6 +482,38 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: "enabled",
+          building: "enabled",
+        })),
+        live: targets.filter((id: string): boolean => id === "lorahworld"),
+      });
+    },
+  };
+  // Fake building controller: like the inventory-on-death one above.
+  const setBuildingCalls: ISetWorldBuildingCommandOpts[] = [];
+  const worldBuilding: IWorldBuildingController = {
+    setWorldBuilding: (opts: ISetWorldBuildingCommandOpts): Promise<ISetWorldBuildingResult> => {
+      setBuildingCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      return Promise.resolve({
+        updated: targets.map((id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: null,
+          mob_spawning: "standard",
+          mob_despawning: "distant",
+          inventory_on_death: "keep_all",
+          ground_friction: 6,
+          air_friction: 1.2,
+          atmosphere: "overworld",
+          dungeon_portals: "enabled",
+          building: opts.building,
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -492,6 +546,7 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: "enabled",
+          building: "enabled",
           inventory_on_death: "keep_all",
         }),
       );
@@ -621,7 +676,8 @@ function setup(
   const healPlayerCalls: IHealPlayerOpts[] = [];
   const giveItemCalls: IGiveItemOpts[] = [];
   const grantSkillExperienceCalls: IGrantSkillExperienceOpts[] = [];
-  const grantGodModeCalls: IGrantGodModeOpts[] = [];
+  const grantLoadoutCalls: IGrantLoadoutOpts[] = [];
+  const setGodModeCalls: ISetGodModeOpts[] = [];
   const openDungeonPortalCalls: IOpenDungeonPortalOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
@@ -681,8 +737,20 @@ function setup(
         position: [4, 0, 9],
       });
     },
-    grantGodMode: (opts: IGrantGodModeOpts): Promise<GrantGodModeResponse> => {
-      grantGodModeCalls.push(opts);
+    setGodMode: (opts: ISetGodModeOpts): Promise<SetGodModeResponse> => {
+      setGodModeCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        enabled: opts.enabled ?? true,
+      });
+    },
+    grantLoadout: (opts: IGrantLoadoutOpts): Promise<GrantLoadoutResponse> => {
+      grantLoadoutCalls.push(opts);
       return Promise.resolve({
         ok: true,
         target: {
@@ -723,6 +791,7 @@ function setup(
     worldWeather,
     worldMobSpawning,
     worldInventoryOnDeath,
+    worldBuilding,
     worldDungeonPortals,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
@@ -755,6 +824,7 @@ function setup(
     setWeatherCalls,
     setMobSpawningCalls,
     setInventoryOnDeathCalls,
+    setBuildingCalls,
     setDungeonPortalsCalls,
     createWorldCalls,
     worldCreation,
@@ -764,13 +834,15 @@ function setup(
     healPlayerCalls,
     giveItemCalls,
     grantSkillExperienceCalls,
-    grantGodModeCalls,
+    grantLoadoutCalls,
+    setGodModeCalls,
     openDungeonPortalCalls,
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
     suicideCalls,
     setItemAbilityCalls,
+    chestTransferCalls,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -1275,6 +1347,7 @@ describe("setupConnectionHandlers createWorld", () => {
     terrain_generator: "test_flat_v1",
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     mob_spawning: "no-mobs",
     mob_despawning: "never",
     inventory_on_death: "keep_all",
@@ -2220,6 +2293,50 @@ describe("setupConnectionHandlers setItemAbility", () => {
   });
 });
 
+describe("setupConnectionHandlers chestTransfer", () => {
+  const take: ChestTransferRequest = {
+    type: "chestTransfer",
+    uid: AUTHED_UID,
+    position: [2, 0, -3],
+    action: "take",
+    slot: 4,
+    timestamp: 1,
+  };
+
+  test("forwards takes, stores and take-alls to the socket's world", () => {
+    const { trigger, chestTransferCalls, socket } = setup(AUTHED_UID);
+    const store: ChestTransferRequest = { ...take, action: "store", slot: 39 };
+    const takeAll: ChestTransferRequest = {
+      type: "chestTransfer",
+      uid: AUTHED_UID,
+      position: [2, 0, -3],
+      action: "take_all",
+      timestamp: 1,
+    };
+    trigger("chestTransfer", take);
+    trigger("chestTransfer", store);
+    trigger("chestTransfer", takeAll);
+
+    expect(chestTransferCalls).toEqual([
+      { socket_id: socket.id, request: take },
+      { socket_id: socket.id, request: store },
+      { socket_id: socket.id, request: takeAll },
+    ]);
+  });
+
+  test("drops a malformed transfer at the schema", () => {
+    const { trigger, chestTransferCalls } = setup(AUTHED_UID);
+    trigger("chestTransfer", { ...take, action: "steal" });
+    trigger("chestTransfer", { ...take, slot: 40 });
+    trigger("chestTransfer", { ...take, slot: undefined });
+    trigger("chestTransfer", { ...take, action: "take_all" });
+    trigger("chestTransfer", { ...take, position: [2.5, 0, -3] });
+    trigger("chestTransfer", { ...take, uid: "not-a-uuid" });
+
+    expect(chestTransferCalls).toHaveLength(0);
+  });
+});
+
 describe("setupConnectionHandlers setWeather", () => {
   function ackCollector(): {
     ack: (response: SetWeatherResponse) => void;
@@ -2414,6 +2531,79 @@ describe("setupConnectionHandlers setInventoryOnDeath", () => {
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can set what happens to inventories on death." },
     ]);
+  });
+});
+
+describe("setupConnectionHandlers setBuilding", () => {
+  function ackCollector(): {
+    ack: (response: SetBuildingResponse) => void;
+    responses: SetBuildingResponse[];
+  } {
+    const responses: SetBuildingResponse[] = [];
+    return {
+      ack: (response: SetBuildingResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("switches building in every world when none is named, reporting which were live", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "disabled", undefined, ack);
+    await flush();
+
+    expect(setBuildingCalls).toEqual([{ building: "disabled", world: null, admin_uid: AUTHED_UID }]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        building: "disabled",
+        worlds: ["lorahworld", "other_world"],
+        live_worlds: ["lorahworld"],
+      },
+    ]);
+  });
+
+  test("switches it in a single named world", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "enabled", "other_world", ack);
+    await flush();
+
+    expect(setBuildingCalls).toEqual([
+      { building: "enabled", world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, building: "enabled", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
+  test("refuses an unknown world and an unknown setting", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "disabled", "nowhere", ack);
+    trigger("setBuilding", "creative", undefined, ack);
+    await flush();
+
+    // The bad setting never reaches the controller
+    expect(setBuildingCalls).toHaveLength(1);
+    expect(responses).toHaveLength(2);
+    expect(responses).toContainEqual({ ok: false, reason: "Unknown world 'nowhere'." });
+    expect(responses).toContainEqual({
+      ok: false,
+      reason: "Unknown building setting 'creative': expected one of enabled, disabled.",
+    });
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "disabled", undefined, ack);
+    await flush();
+
+    expect(setBuildingCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Only admins can switch building." }]);
   });
 });
 
@@ -2709,14 +2899,14 @@ describe("setupConnectionHandlers grantSkillExperience", () => {
   });
 });
 
-describe("setupConnectionHandlers grantGodMode", () => {
+describe("setupConnectionHandlers grantLoadout", () => {
   function ackCollector(): {
-    ack: (response: GrantGodModeResponse) => void;
-    responses: GrantGodModeResponse[];
+    ack: (response: GrantLoadoutResponse) => void;
+    responses: GrantLoadoutResponse[];
   } {
-    const responses: GrantGodModeResponse[] = [];
+    const responses: GrantLoadoutResponse[] = [];
     return {
-      ack: (response: GrantGodModeResponse): void => {
+      ack: (response: GrantLoadoutResponse): void => {
         responses.push(response);
       },
       responses,
@@ -2724,63 +2914,104 @@ describe("setupConnectionHandlers grantGodMode", () => {
   }
 
   test("empowers the requester for an admin", async () => {
-    const { trigger, grantGodModeCalls, socket } = setup(
+    const { trigger, grantLoadoutCalls, socket } = setup(
       AUTHED_UID,
       undefined,
       [AUTHED_UID],
     );
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", {}, ack);
+    trigger("grantLoadout", {}, ack);
     await flush();
 
-    expect(grantGodModeCalls).toEqual([
+    expect(grantLoadoutCalls).toEqual([
       { socket_id: socket.id, admin_uid: AUTHED_UID },
     ]);
     expect(responses[0]).toMatchObject({ ok: true, skill_trees: ["archery"] });
   });
 
   test("reads a missing request as the requester", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID, undefined, [
       AUTHED_UID,
     ]);
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", undefined, ack);
+    trigger("grantLoadout", undefined, ack);
     await flush();
-    expect(grantGodModeCalls).toHaveLength(1);
-    expect(grantGodModeCalls[0]?.target).toBeUndefined();
+    expect(grantLoadoutCalls).toHaveLength(1);
+    expect(grantLoadoutCalls[0]?.target).toBeUndefined();
     expect(responses[0]?.ok).toBe(true);
   });
 
   test("passes a named target through", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID, undefined, [
       AUTHED_UID,
     ]);
     const { ack } = ackCollector();
-    trigger("grantGodMode", { target: "Bob" }, ack);
+    trigger("grantLoadout", { target: "Bob" }, ack);
     await flush();
-    expect(grantGodModeCalls[0]).toMatchObject({ target: "Bob" });
+    expect(grantLoadoutCalls[0]).toMatchObject({ target: "Bob" });
   });
 
   test("refuses unexpected fields", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID, undefined, [
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID, undefined, [
       AUTHED_UID,
     ]);
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", { target: "Bob", invulnerable: true }, ack);
+    trigger("grantLoadout", { target: "Bob", invulnerable: true }, ack);
     await flush();
-    expect(grantGodModeCalls).toHaveLength(0);
+    expect(grantLoadoutCalls).toHaveLength(0);
     expect(responses[0]?.ok).toBe(false);
   });
 
   test("refuses a player who is not an admin", async () => {
-    const { trigger, grantGodModeCalls } = setup(AUTHED_UID);
+    const { trigger, grantLoadoutCalls } = setup(AUTHED_UID);
     const { ack, responses } = ackCollector();
-    trigger("grantGodMode", {}, ack);
+    trigger("grantLoadout", {}, ack);
     await flush();
-    expect(grantGodModeCalls).toHaveLength(0);
+    expect(grantLoadoutCalls).toHaveLength(0);
     expect(responses).toEqual([
-      { ok: false, reason: "Only admins can grant god mode." },
+      { ok: false, reason: "Only admins can hand out the loadout." },
     ]);
+  });
+});
+
+describe("setupConnectionHandlers setGodMode", () => {
+  function ackCollector(): {
+    ack: (response: SetGodModeResponse) => void;
+    responses: SetGodModeResponse[];
+  } {
+    const responses: SetGodModeResponse[] = [];
+    return { ack: (response) => void responses.push(response), responses };
+  }
+
+  test("passes an admin's on/off and target through to the controller", async () => {
+    const { trigger, setGodModeCalls, socket } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setGodMode", {}, ack);
+    trigger("setGodMode", { enabled: false, target: "Bob" }, ack);
+    await flush();
+    expect(setGodModeCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID },
+      { socket_id: socket.id, admin_uid: AUTHED_UID, target: "Bob", enabled: false },
+    ]);
+    expect(responses.map((response) => response.ok)).toEqual([true, true]);
+  });
+
+  test("refuses anything but on/off and a target", async () => {
+    const { trigger, setGodModeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setGodMode", { enabled: "yes" }, ack);
+    await flush();
+    expect(setGodModeCalls).toHaveLength(0);
+    expect(responses[0]?.ok).toBe(false);
+  });
+
+  test("refuses a player who is not an admin", async () => {
+    const { trigger, setGodModeCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("setGodMode", {}, ack);
+    await flush();
+    expect(setGodModeCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Only admins can use god mode." }]);
   });
 });
 

@@ -12,11 +12,13 @@ import {
   type IApplyDamageOpts,
 } from "./combat-simulation-opts";
 import { startMobFleeing } from "./mob-fleeing";
+import { isPlayerInGodMode } from "./apply-admin-set-god-mode";
 
 /**
- * Deal damage to a player. Already-dead (or unspawned) players are ignored,
- * and a killing blow records the death tick, which is what the respawn
- * scheduling in the next tick keys off.
+ * Deal damage to a player. Already-dead (or unspawned) players, and players
+ * in god mode (the admin `/god`), are ignored, and a killing blow records
+ * the death tick, which is what the respawn scheduling in the next tick
+ * keys off.
  *
  * `amount` is the raw hit (a swing's or projectile's damage); what the
  * player actually loses is that after their Defense stat and their
@@ -32,7 +34,7 @@ export function damagePlayer(
   const { state, log } = opts;
   const playerState = state.player_states[uid];
   const movementData = state.player_positions[uid];
-  if (!playerState || !movementData || playerState.health <= 0) {
+  if (!playerState || !movementData || playerState.health <= 0 || isPlayerInGodMode(state, uid)) {
     return;
   }
   const mitigated: number =

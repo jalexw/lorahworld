@@ -247,6 +247,9 @@ export function spawnStructureGarrisonsIfDue(opts: ICombatSimulationOpts): void 
       }
       visited.add(key);
       const definition = getStructureDefinition(plan.structure_id);
+      if (structureGarrisonSize(definition) === 0) {
+        continue; // abandoned: nobody to post (an abandoned castle)
+      }
       if (isStructureTriggered(opts, plan, definition)) {
         manStructure(opts, plan, definition, sampleGroundHeight);
       }

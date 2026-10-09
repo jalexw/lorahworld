@@ -11,12 +11,14 @@ import announce from "./commands/announce";
 import clear from "./commands/clear";
 import exit from "./commands/exit";
 import god from "./commands/god";
+import loadout from "./commands/loadout";
 import heal from "./commands/heal";
 import item from "./commands/item";
 import mobs from "./commands/mobs";
 import perf from "./commands/perf";
 import ondeath from "./commands/ondeath";
 import dungeonportals from "./commands/dungeonportals";
+import building from "./commands/building";
 import rift from "./commands/rift";
 import ping from "./commands/ping";
 import portal from "./commands/portal";
@@ -41,12 +43,14 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   mobs,
   ondeath,
   dungeonportals,
+  building,
   rift,
   world,
   worlds,
   heal,
   item,
   xp,
+  loadout,
   god,
   announce,
   perf,

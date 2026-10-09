@@ -19,6 +19,12 @@
 import type { TerrainType } from "@lorahworld/common/Terrain";
 import { hashLatticePoint } from "@lorahworld/common/Terrain";
 import { rasterizeSprite, type SpritePalette } from "./sprite-raster";
+import {
+  applyBrickLayer,
+  applyFieldstoneLayer,
+  type IBrickLayer,
+  type IFieldstoneLayer,
+} from "./masonry-texture-layers";
 
 /** Texels per world unit — the pixel-art density every texture shares. */
 export const PIXELS_PER_WORLD_UNIT = 16 as const satisfies number;
@@ -146,6 +152,14 @@ export interface ISurfaceTextureRecipe {
    * tiling terrain — a ring pattern does not repeat.
    */
   readonly rings?: { color: RGB; spacing: number; wobble: number; rim: RGB };
+  /**
+   * Masonry laid over everything above (masonry-texture-layers.ts):
+   * square-cut bricks in staggered courses between mortar lines (stone
+   * bricks), or rounded fieldstones of varying shades packed in mortar
+   * (cobblestone). The noise and flecks beneath stay as the stone's grain.
+   */
+  readonly bricks?: IBrickLayer;
+  readonly fieldstones?: IFieldstoneLayer;
 }
 
 export const TERRAIN_TEXTURE_RECIPES: Record<TerrainType, ISurfaceTextureRecipe> = {
@@ -312,6 +326,12 @@ export function renderSurfaceTexture(
             break;
           }
         }
+      }
+      if (recipe.bricks) {
+        color = applyBrickLayer(color, x, y, size, recipe.seed, recipe.bricks);
+      }
+      if (recipe.fieldstones) {
+        color = applyFieldstoneLayer(color, recipe.base, x, y, size, recipe.seed, recipe.fieldstones);
       }
       const offset = (y * size + x) * 4;
       data[offset] = clampByte(color[0]);

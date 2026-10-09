@@ -1,7 +1,9 @@
 // castle-furnishings.ts
 //
 // What a castle is furnished with besides its walls: the drawbridge's
-// planks lowered across the moat (their tops flush with the banks), stone
+// planks lowered across the moat (their tops flush with the banks), a tile
+// wider each side than the gate and railed along both edges, so the way
+// across stays the gate's width and nobody steps off it into the water; stone
 // steps up out of the moat every few tiles along its outer bank (the water
 // lies deeper than anyone can jump), the crimson carpet up the throne
 // room — broken only where the way out will open before the throne —, the
@@ -19,6 +21,9 @@ import { CASTLE_GATE_WIDTH, type ICastlePlan } from "./castle-plan";
 /** Tiles between the steps up out of the moat, along its outer bank. */
 export const CASTLE_MOAT_STEP_SPACING = 6 as const satisfies number;
 
+/** How wide the drawbridge's deck is: the gate's width, and a railing either side. */
+export const CASTLE_DRAWBRIDGE_WIDTH: number = CASTLE_GATE_WIDTH + 2;
+
 export interface ICastleFurnishings {
   blocks: IDungeonFeatureBlock[];
   braziers: DungeonTile[];
@@ -30,12 +35,17 @@ const tileKey = (tile: DungeonTile): string => `${tile[0]},${tile[1]}`;
 
 function drawbridge(plan: ICastlePlan): IDungeonFeatureBlock[] {
   const blocks: IDungeonFeatureBlock[] = [];
-  const half: number = Math.floor(CASTLE_GATE_WIDTH / 2);
+  const half: number = Math.floor(CASTLE_DRAWBRIDGE_WIDTH / 2);
   const firstRow: number = plan.castle.row + plan.castle.depth;
   for (let row = firstRow; row < firstRow + plan.moat_width; row++) {
     for (let col = plan.gate_col - half; col <= plan.gate_col + half; col++) {
       blocks.push({ block_type: "DRAWBRIDGE", tile: [col, row], up: -1 });
     }
+    // The railings on the deck's edges, facing out over the water
+    blocks.push(
+      { block_type: "DRAWBRIDGE_RAILING", tile: [plan.gate_col - half, row], up: 0, facing: "west" },
+      { block_type: "DRAWBRIDGE_RAILING", tile: [plan.gate_col + half, row], up: 0, facing: "east" },
+    );
   }
   return blocks;
 }
@@ -147,10 +157,15 @@ function stepsInward(tile: DungeonTile, plan: ICastlePlan): DungeonTile[] {
   return [1, 2].map((step): DungeonTile => [tile[0] + dc * step, tile[1] + dr * step]);
 }
 
+/**
+ * @param reserved tiles already spoken for (the stairs up to the wall walk
+ *   and the room before them): nothing is stood there.
+ */
 export function furnishCastle(
   grid: ICastleGrid,
   plan: ICastlePlan,
   spec: Pick<ICastleDungeonLayoutSpec, "moat_depth">,
+  reserved: readonly DungeonTile[] = [],
 ): ICastleFurnishings {
   const blocks: IDungeonFeatureBlock[] = [
     ...drawbridge(plan),
@@ -159,7 +174,7 @@ export function furnishCastle(
     ...approachBanners(plan),
   ].filter((block) => block.up < 0 || !isCastleWall(grid, block.tile[0], block.tile[1]));
   // The way out's ground stays clear of everything
-  const taken = new Set<string>(exitGateRoomTiles(plan.exit).map(tileKey));
+  const taken = new Set<string>([...exitGateRoomTiles(plan.exit), ...reserved].map(tileKey));
   const furnished: IDungeonFeatureBlock[] = blocks.filter(
     (block) => block.up < 0 || !taken.has(tileKey(block.tile)),
   );

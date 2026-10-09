@@ -12,8 +12,7 @@ import type GameServerConnection from "@/lib/GameServerConnection";
 import useInventoryStore from "@/stores/useInventoryStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
-import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
-import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
+import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useSkillsStore from "@/stores/useSkillsStore";
 import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
@@ -95,8 +94,7 @@ export function createBowDrawController({
     if (
       !usePointerLockStore.getState().locked ||
       useGameMenuOpenStore.getState().open ||
-      useInventoryOpenStore.getState().open ||
-      useSkillsOpenStore.getState().open
+      isMenuDialogOpen()
     ) {
       return false;
     }

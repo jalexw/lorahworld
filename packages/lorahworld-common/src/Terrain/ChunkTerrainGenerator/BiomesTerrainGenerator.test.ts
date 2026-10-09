@@ -57,7 +57,7 @@ import {
 } from "./hills-terrain-generator";
 import type { IGenerateChunkTerrainContext } from "./IChunkTerrainGenerator";
 import type { WorldBlockDefinition } from "@/Blocks/Block";
-import { planChunkStructures } from "./biomes/structures";
+import { planStructuresOverlappingChunk } from "./biomes/structures";
 import { isCellInAnyStructureClearing } from "@/Structures";
 
 const terrainDefinitionSchema = createTerrainDefinitionSchema(z);
@@ -405,7 +405,7 @@ describe("BiomesTerrainGenerator", () => {
         const surface_y = level * TERRAIN_HEIGHT_STEP;
         const min_x = x * CHUNK_SIZE;
         const min_z = y * CHUNK_SIZE;
-        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
+        const structures = planStructuresOverlappingChunk(SEED, x, y, CHUNK_SIZE);
         const generated = new Map(
           generateBlocks(x, y).map((block) => [block.position.join(","), block]),
         );
@@ -503,7 +503,7 @@ describe("BiomesTerrainGenerator", () => {
             treeBlocks(plan).map((block) => block.position.join(",")),
           ),
         );
-        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
+        const structures = planStructuresOverlappingChunk(SEED, x, y, CHUNK_SIZE);
         const generated = new Map(
           generateBlocks(x, y).map((block) => [block.position.join(","), block]),
         );
@@ -620,7 +620,7 @@ describe("BiomesTerrainGenerator", () => {
         // ...and the generated chunk carries every planned decoration
         // (except those a structure's clearing keeps bare)
         const generated = generateBlocks(x, y);
-        const structures = planChunkStructures(SEED, x, y, CHUNK_SIZE);
+        const structures = planStructuresOverlappingChunk(SEED, x, y, CHUNK_SIZE);
         for (const plan of plans) {
           if (isCellInAnyStructureClearing(structures, plan.cell[0], plan.cell[2])) {
             continue;

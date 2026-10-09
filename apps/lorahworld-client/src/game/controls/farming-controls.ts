@@ -15,6 +15,7 @@ import type GameServerConnection from "@/lib/GameServerConnection";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import useBlocksStore from "@/stores/useBlocksStore";
 import useTerrainStore from "@/stores/useTerrainStore";
+import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import {
   optimisticFarmingBlock,
@@ -27,18 +28,23 @@ function terrainSurfaceAt(x: number, z: number): ITerrainSurfaceSample | null {
   return sampleTerrainSurface(Object.values(useTerrainStore.getState().terrain_map), x, z);
 }
 
-/** What a right click would do to the farm under the local player's crosshair. */
+/**
+ * What a right click would do to the farm under the local player's
+ * crosshair. Where the world disallows building only a harvest is left:
+ * tilling and sowing change its blocks.
+ */
 export function resolveAimedFarmingAction(
   uid: string,
   held: ItemUseAction | undefined,
 ): TFarmingRightClick | null {
   const block_map = useBlocksStore.getState().block_map;
-  return resolveFarmingRightClick({
+  const action = resolveFarmingRightClick({
     target: computeAimedWorldTarget(uid),
     blockAt: (x, y, z) => block_map[blockCellKey(x, y, z)],
     terrainSurfaceAt,
     held,
   });
+  return action && action.kind !== "harvest" && !isWorldBuildingEnabled() ? null : action;
 }
 
 export interface IPerformFarmingActionOpts {

@@ -4,20 +4,21 @@
 // world's course, stepped through the same `stepPlayerMovement` the server
 // simulates with, that checks after every step — independently of the
 // collision code under test — that the body (standing or crouched, as the
-// step ran) overlaps no solid block and never sinks below the ground.
+// step ran) overlaps no solid block and never sinks below the ground. A
+// block is measured by the boxes its shape fills (a stair's tread and step).
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { createWorldCollision } from "@/Blocks/block-collision";
 import {
   BLOCK_SIZE,
   blockCellMinCorner,
-  createWorldBlock,
-  type BlockCellPosition,
   type WorldBlockDefinition,
 } from "@/Blocks/Block";
+import { solidBlockCell } from "@/Blocks/block-collision-shapes";
 import type { TerrainDefinition } from "@/Terrain";
 import {
   listParkourStations,
+  parkourStationBlocks,
   PARKOUR_TEST_WORLD_GROUND_Y,
 } from "@/TestWorlds";
 import {
@@ -27,6 +28,7 @@ import {
   type IPlayerMovementStepState,
 } from "@/physics";
 import {
+  cellBoxes,
   playerCollisionBox,
   type ICollisionBox,
   type IPlayerCollisionBody,
@@ -41,9 +43,7 @@ export const PARKOUR_OVERLAP_TOLERANCE = 1e-4;
 
 /** The course's blocks, as the parkour test world generates them. */
 export function parkourCourseBlocks(): WorldBlockDefinition[] {
-  return listParkourStations().flatMap((station) =>
-    station.cells.map((cell) => createWorldBlock(station.block_type, cell)),
-  );
+  return listParkourStations().flatMap(parkourStationBlocks);
 }
 
 /** One flat grass tile under the whole course (and well beyond it). */
@@ -88,20 +88,37 @@ export function parkourInput(
   };
 }
 
-/** How far (the smallest axis overlap) a body box pokes into a block cell. */
-function overlapDepth(
-  position: TVector3,
+/**
+ * How far (the smallest axis overlap) a body box pokes into a block — into
+ * the deepest of the boxes its shape fills.
+ */
+export function blockOverlapDepth(
+  position: readonly [number, number, number],
   body: ICollisionBox,
-  cell: BlockCellPosition,
+  block: WorldBlockDefinition,
 ): number {
+  const cell = solidBlockCell(block);
+  if (!cell) {
+    return 0;
+  }
   const [x, y, z] = position;
-  const along = (min: number, max: number, cell_min: number): number =>
-    Math.min(max, cell_min + BLOCK_SIZE) - Math.max(min, cell_min);
-  return Math.min(
-    along(x - body.radius, x + body.radius, blockCellMinCorner(cell[0])),
-    along(y, y + body.height, blockCellMinCorner(cell[1])),
-    along(z - body.radius, z + body.radius, blockCellMinCorner(cell[2])),
-  );
+  const [bx, by, bz] = block.position;
+  /** The overlap along one axis of the body's span and the box's. */
+  const along = (min: number, max: number, cell: number, from: number, to: number): number =>
+    Math.min(max, blockCellMinCorner(cell) + to * BLOCK_SIZE) -
+    Math.max(min, blockCellMinCorner(cell) + from * BLOCK_SIZE);
+  let deepest = 0;
+  for (const box of cellBoxes(cell)) {
+    deepest = Math.max(
+      deepest,
+      Math.min(
+        along(x - body.radius, x + body.radius, bx, box.min_x, box.max_x),
+        along(y, y + body.height, by, box.min_y, box.max_y),
+        along(z - body.radius, z + body.radius, bz, box.min_z, box.max_z),
+      ),
+    );
+  }
+  return deepest;
 }
 
 export interface IParkourRunner {
@@ -131,9 +148,7 @@ export function createParkourRunner(
   opts: { appearance?: { height?: number; rigStyle?: string } | null } = {},
 ): IParkourRunner {
   const collision: IWorldCollision = parkourCourseCollision();
-  const cells: BlockCellPosition[] = parkourCourseBlocks().map(
-    (block) => block.position,
-  );
+  const blocks: WorldBlockDefinition[] = parkourCourseBlocks();
   const body: IPlayerCollisionBody = getPlayerCollisionBody(
     opts.appearance ?? null,
   );
@@ -172,11 +187,11 @@ export function createParkourRunner(
       if (state.position[1] < PARKOUR_TEST_WORLD_GROUND_Y - PARKOUR_OVERLAP_TOLERANCE) {
         runner.violations.push(`step ${steps}: below the ground at ${state.position}`);
       }
-      for (const cell of cells) {
-        const depth: number = overlapDepth(state.position, box, cell);
+      for (const block of blocks) {
+        const depth: number = blockOverlapDepth(state.position, box, block);
         if (depth > PARKOUR_OVERLAP_TOLERANCE) {
           runner.violations.push(
-            `step ${steps}: ${depth.toFixed(4)} into block ${cell} at ${state.position}`,
+            `step ${steps}: ${depth.toFixed(4)} into block ${block.position} at ${state.position}`,
           );
         }
       }

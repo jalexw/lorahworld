@@ -5,7 +5,9 @@
 // bee hive (see `@/Farming`). Like the block edits, a malformed request
 // throws (the socket layer already validated the wire schema) while an
 // ineffective one — out of reach, the wrong item, ground that cannot be
-// tilled, a crop not yet ripe — is simply ignored.
+// tilled, a crop not yet ripe, tilling or sowing where the world's
+// building is disabled — is simply ignored. Harvesting changes no block
+// for good, so it works whatever the setting.
 
 import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
@@ -38,6 +40,7 @@ import {
   validateBlockEditActor,
   type IBlockEditSimulationOpts,
 } from "./apply-block-edit";
+import { isBuildingEnabled } from "./apply-set-building";
 import { scatterDropsFromCell } from "./scatter-block-drops";
 import { createTillingLookups } from "./farm-world-lookups";
 import { payOutFarmHarvest } from "./harvest-farm-block";
@@ -70,7 +73,7 @@ export function resolveTillSoil(
   }
   const { state, config } = opts;
   const cell = requestCell(request.position);
-  if (!validateBlockEditActor(opts, request.uid, cell)) {
+  if (!isBuildingEnabled(state) || !validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }
   if (heldUseAction(opts, request.uid, request.inventory_slot)?.kind !== "till") {
@@ -102,7 +105,7 @@ export function resolvePlantSeed(
   }
   const { state, config } = opts;
   const cell = requestCell(request.position);
-  if (!validateBlockEditActor(opts, request.uid, cell)) {
+  if (!isBuildingEnabled(state) || !validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }
   const action = heldUseAction(opts, request.uid, request.inventory_slot);

@@ -131,6 +131,8 @@ export type { IBoulderPlan, IBoulderCell } from "./boulder-shape";
 export { planChunkBoulders, boulderCountForRoll } from "./boulders";
 export {
   planChunkStructures,
+  planStructuresOverlappingChunk,
+  structureSpanChunks,
   chunkStructureCandidate,
   chunkDistanceFromSpawn,
   chunkStructurePriority,
@@ -142,4 +144,5 @@ export {
   STRUCTURE_ORDER,
 } from "./structures";
 export type { StructureChances, TIsStructureCandidate } from "./structures";
+export { biomeCastleSiteGround, planBiomeCastleSite } from "./castle-sites";
 export { BiomesTerrainGenerator, default } from "./generator";

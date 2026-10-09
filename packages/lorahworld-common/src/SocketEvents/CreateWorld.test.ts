@@ -20,6 +20,7 @@ const REQUEST: CreateWorldRequest = {
   mob_despawning: "distant",
   inventory_on_death: "keep_all",
   dungeon_portals: "enabled",
+  building: "enabled",
   ground_friction: 11,
   air_friction: 1.9,
 };

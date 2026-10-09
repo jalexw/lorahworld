@@ -16,10 +16,20 @@ import { createWorldIdSchema, type WorldId } from "@/WorldDefinition";
 import {
   isValidBlockType,
   getBlockGrowthStageCount,
+  getBlockContainerCapacity,
+  isOrientableBlockType,
   isPortalBlockType,
   BLOCK_TYPES,
   type BlockType,
 } from "./BlockType";
+import {
+  createBlockFacingSchema,
+  DEFAULT_BLOCK_FACING,
+  isBlockFacing,
+  type BlockFacing,
+} from "./block-facing";
+import { createInventoryItemSchema } from "@/Inventory/InventoryItemSchema";
+import type { IInventoryItem } from "@/Inventory/IInventoryItem";
 
 /**
  * Edge length of a block in world units — the pitch of the lattice. One
@@ -166,6 +176,11 @@ export function createBlockCellPositionSchema(z: typeof zod) {
  * `growth_stages`) carries its current `growth_stage` the same way — part
  * of the block, streamed with its chunk and persisted with its row, so the
  * client can draw each stage and a restart keeps it (see `@/Farming`).
+ *
+ * An orientable block (a stair, a chest: its type is `orientable`) carries
+ * its `facing` (see `block-facing.ts`), and a container (a chest: its type
+ * has a `container_capacity`) its `contents` — a slot list exactly that
+ * long, empty slots null — likewise streamed and persisted with it.
  */
 export function createWorldBlockDefinitionSchema(z: typeof zod) {
   return z
@@ -185,6 +200,18 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
         .optional()
         .describe(
           "How far a growing block (a crop, a bee hive) has grown, from 0. Only block types with growth stages may carry one.",
+        ),
+      facing: createBlockFacingSchema(z)
+        .optional()
+        .describe(
+          "The side an orientable block's front is on (a stair's low step, a chest's latch). Only orientable block types may carry one.",
+        ),
+      contents: createInventoryItemSchema(z)
+        .nullable()
+        .array()
+        .optional()
+        .describe(
+          "What a container block (a chest) holds: one entry per slot, empty slots null. Only container block types may carry contents, exactly as many slots as the type holds.",
         ),
     })
     .required({
@@ -217,6 +244,26 @@ export function createWorldBlockDefinitionSchema(z: typeof zod) {
           });
         }
       }
+      if (block.facing !== undefined && !isOrientableBlockType(block.block_type)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["facing"],
+          message: "Only orientable block types may carry a facing.",
+        });
+      }
+      if (block.contents !== undefined) {
+        const capacity: number | null = getBlockContainerCapacity(block.block_type);
+        if (capacity === null || block.contents.length !== capacity) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["contents"],
+            message:
+              capacity === null
+                ? "Only container block types may carry contents."
+                : `A ${block.block_type} block holds exactly ${capacity} slots.`,
+          });
+        }
+      }
     });
 }
 
@@ -232,6 +279,32 @@ export interface ICreateWorldBlockOpts {
    * types that never grow, and clamped to the type's last stage.
    */
   growth_stage?: number;
+  /**
+   * The side an orientable block faces (default south); rejected for
+   * block types that look the same from every side.
+   */
+  facing?: BlockFacing;
+  /**
+   * What a container block holds (default: empty), one entry per slot —
+   * shorter lists are padded with empty slots, longer ones rejected.
+   * Rejected for block types that hold nothing.
+   */
+  contents?: readonly (IInventoryItem | null)[];
+}
+
+/** A container's slot list: `contents` padded to `capacity` with empty slots. */
+function containerSlots(
+  capacity: number,
+  contents: readonly (IInventoryItem | null)[] = [],
+): (IInventoryItem | null)[] {
+  if (contents.length > capacity) {
+    throw new TypeError(`A container of ${capacity} slots cannot hold ${contents.length}!`);
+  }
+  const slots: (IInventoryItem | null)[] = new Array<IInventoryItem | null>(capacity).fill(null);
+  contents.forEach((item, index) => {
+    slots[index] = item ? { ...item } : null;
+  });
+  return slots;
 }
 
 export function createWorldBlock(
@@ -268,7 +341,46 @@ export function createWorldBlock(
   } else if (opts?.growth_stage !== undefined) {
     throw new TypeError(`${block_type} blocks do not grow!`);
   }
+  // Every orientable block faces somewhere, and every container carries its
+  // slots, so neither has to be guessed downstream
+  if (isOrientableBlockType(block_type)) {
+    const facing: BlockFacing = opts?.facing ?? DEFAULT_BLOCK_FACING;
+    if (!isBlockFacing(facing)) {
+      throw new TypeError(`Invalid block facing: '${String(facing)}'`);
+    }
+    block.facing = facing;
+  } else if (opts?.facing !== undefined) {
+    throw new TypeError(`${block_type} blocks have no facing!`);
+  }
+  const capacity: number | null = getBlockContainerCapacity(block_type);
+  if (capacity !== null) {
+    block.contents = containerSlots(capacity, opts?.contents);
+  } else if (opts?.contents !== undefined) {
+    throw new TypeError(`${block_type} blocks hold nothing!`);
+  }
   return block;
+}
+
+/** The side an orientable block faces (south if somehow unset), null for any other. */
+export function getWorldBlockFacing(block: WorldBlockDefinition): BlockFacing | null {
+  if (!isOrientableBlockType(block.block_type)) {
+    return null;
+  }
+  return block.facing ?? DEFAULT_BLOCK_FACING;
+}
+
+/**
+ * A container block's slots (padded to its capacity if somehow short),
+ * null for a block that holds nothing.
+ */
+export function getWorldBlockContents(
+  block: WorldBlockDefinition,
+): (IInventoryItem | null)[] | null {
+  const capacity: number | null = getBlockContainerCapacity(block.block_type);
+  if (capacity === null) {
+    return null;
+  }
+  return containerSlots(capacity, (block.contents ?? []).slice(0, capacity));
 }
 
 /**

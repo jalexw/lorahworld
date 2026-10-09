@@ -13,6 +13,7 @@ import type { StartBreakingBlockRequest } from "./StartBreakingBlockRequest";
 import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
+import type { ChestTransferRequest } from "./ChestTransferRequest";
 import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
@@ -31,7 +32,9 @@ import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { SetMobSpawningResponse } from "./SetMobSpawningRequest";
 import type { SetInventoryOnDeathResponse } from "./SetInventoryOnDeathRequest";
 import type { SetDungeonPortalsResponse } from "./SetDungeonPortalsRequest";
+import type { SetBuildingResponse } from "./SetBuildingRequest";
 import type {
+  BuildingSetting,
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
@@ -51,9 +54,13 @@ import type {
   GrantSkillExperienceResponse,
 } from "./GrantSkillExperienceRequest";
 import type {
-  GrantGodModeRequest,
-  GrantGodModeResponse,
-} from "./GrantGodModeRequest";
+  GrantLoadoutRequest,
+  GrantLoadoutResponse,
+} from "./GrantLoadoutRequest";
+import type {
+  SetGodModeRequest,
+  SetGodModeResponse,
+} from "./SetGodModeRequest";
 import type {
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
@@ -99,6 +106,14 @@ export interface ClientToServerEvents {
    * Ignored for anything not ready to harvest.
    */
   harvestBlock: (request: HarvestBlockRequest) => void;
+  /**
+   * Move items between the aimed-at chest and the player's inventory (the
+   * chest dialog): take a chest slot's stack, store an inventory slot's, or
+   * take everything that fits. Within reach only; the chest's new contents
+   * go out as blockUpdated, the inventory as inventoryUpdated. Ignored when
+   * nothing moves.
+   */
+  chestTransfer: (request: ChestTransferRequest) => void;
   /** Reorder the player's own inventory slots (inventory menu). */
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   /** Throw items out of an inventory slot onto the ground. */
@@ -259,6 +274,21 @@ export interface ClientToServerEvents {
     ack: (response: SetDungeonPortalsResponse) => void,
   ) => void;
   /**
+   * Admin command: switch whether players may change the blocks of the
+   * named world (or every world when `world` is undefined): 'enabled' or
+   * 'disabled' — no placing, breaking, tilling or sowing (a dungeon world
+   * starts disabled). Persisted to the world's row and pushed into any
+   * running worker, where it decides the next edit and announces itself on
+   * the next timeSync. Answered through the acknowledgement — a refusal
+   * with a reason for players that are not listed in the server's admins
+   * table.
+   */
+  setBuilding: (
+    building: BuildingSetting,
+    world: WorldId | undefined,
+    ack: (response: SetBuildingResponse) => void,
+  ) => void;
+  /**
    * Admin command: list every world stored on the server, with creation time
    * and a snapshot of live state (loaded? how many players?). Answered through
    * the acknowledgement — a refusal with a reason for players that are not
@@ -350,7 +380,7 @@ export interface ClientToServerEvents {
     ack: (response: GrantSkillExperienceResponse) => void,
   ) => void;
   /**
-   * Admin command (the chat's `/god`): max out every one of a player's
+   * Admin command (the chat's `/loadout`): max out every one of a player's
    * skill trees, every skill learned, and hand them one of each ability
    * weapon (every staff and the iron sword) with its abilities bound,
    * hotbar slots first (target resolved exactly like healPlayer's). The
@@ -358,9 +388,21 @@ export interface ClientToServerEvents {
    * that did not fit; the player hears a `skillsUpdated` and an
    * `inventoryUpdated`. Admins only.
    */
-  grantGodMode: (
-    request: GrantGodModeRequest,
-    ack: (response: GrantGodModeResponse) => void,
+  grantLoadout: (
+    request: GrantLoadoutRequest,
+    ack: (response: GrantLoadoutResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/god`): make a player invulnerable — no
+   * monster, spell or arrow takes any of their health — or mortal again
+   * (`enabled`; omitted toggles). Remembered for the player across worlds
+   * until turned off or the server restarts. Target resolved exactly like
+   * healPlayer's; the acknowledgement says whether they are now in god
+   * mode. Admins only.
+   */
+  setGodMode: (
+    request: SetGodModeRequest,
+    ack: (response: SetGodModeResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/rift`): tear a rift to a dungeon open right

@@ -88,6 +88,8 @@ export { createSetMobSpawningRequestSchema, createSetMobSpawningResponseSchema }
 export type { SetMobSpawningRequest, SetMobSpawningResponse } from './SetMobSpawningRequest';
 export { createSetInventoryOnDeathRequestSchema, createSetInventoryOnDeathResponseSchema } from './SetInventoryOnDeathRequest';
 export type { SetInventoryOnDeathRequest, SetInventoryOnDeathResponse } from './SetInventoryOnDeathRequest';
+export { createSetBuildingRequestSchema, createSetBuildingResponseSchema } from './SetBuildingRequest';
+export type { SetBuildingRequest, SetBuildingResponse } from './SetBuildingRequest';
 export { createSetDungeonPortalsRequestSchema, createSetDungeonPortalsResponseSchema } from './SetDungeonPortalsRequest';
 export type { SetDungeonPortalsRequest, SetDungeonPortalsResponse } from './SetDungeonPortalsRequest';
 
@@ -135,10 +137,15 @@ export type {
 } from './GrantSkillExperienceRequest';
 
 export {
-  createGrantGodModeRequestSchema,
-  createGrantGodModeResponseSchema,
-} from './GrantGodModeRequest';
-export type { GrantGodModeRequest, GrantGodModeResponse } from './GrantGodModeRequest';
+  createGrantLoadoutRequestSchema,
+  createGrantLoadoutResponseSchema,
+} from './GrantLoadoutRequest';
+export type { GrantLoadoutRequest, GrantLoadoutResponse } from './GrantLoadoutRequest';
+export {
+  createSetGodModeRequestSchema,
+  createSetGodModeResponseSchema,
+} from './SetGodModeRequest';
+export type { SetGodModeRequest, SetGodModeResponse } from './SetGodModeRequest';
 export {
   createOpenDungeonPortalRequestSchema,
   createOpenDungeonPortalResponseSchema,
@@ -188,6 +195,11 @@ export type { PlantSeedRequest } from './PlantSeedRequest';
 
 export { createHarvestBlockRequestSchema } from './HarvestBlockRequest';
 export type { HarvestBlockRequest } from './HarvestBlockRequest';
+export {
+  createChestTransferRequestSchema,
+  CHEST_TRANSFER_ACTIONS,
+} from './ChestTransferRequest';
+export type { ChestTransferRequest, ChestTransferAction } from './ChestTransferRequest';
 
 export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
 export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';

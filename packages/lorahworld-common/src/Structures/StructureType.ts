@@ -1,21 +1,29 @@
 // StructureType.ts
 //
 // The structures the world generator scatters across the land — a goblin
-// camp around its campfire, a wizard's totem on its plinth — as data. Like
-// every other registry, adding a structure is one entry: its block layout
-// (what the generator builds), the mobs that garrison it (what the server
-// spawns when a player comes near) and the numbers the wiki quotes. The
-// biome generator decides where structures stand (see the `biome_v1`
-// generator's `structures.ts`); the simulation's garrison step decides when
-// their guards appear.
+// camp around its campfire, a wizard's totem on its plinth, an abandoned
+// castle — as data. Like every other registry, adding a structure is one
+// entry: its layout (what the generator builds), the mobs that garrison it
+// (what the server spawns when a player comes near) and the numbers the
+// wiki quotes. The biome generator decides where structures stand (see the
+// `biome_v1` generator's `structures.ts`); the simulation's garrison step
+// decides when their guards appear.
+//
+// A layout is one of two kinds. A `fixed` structure is the same blocks
+// wherever it stands, small enough to sit inside one chunk (the camp, the
+// totem). A `castle` is rolled afresh for every site from the site's seed
+// (see `castle/`), spans several chunks and is raised on a plinth over the
+// ground it finds; its plan carries everything the roll needs (`site`).
 
 import type { BlockType } from "@/Blocks/BlockType";
 import type { BlockCellPosition } from "@/Blocks/Block";
 import type { MobTypeId } from "@/Combat/MobType";
+import type { IAbandonedCastleSpec } from "./castle/AbandonedCastleSpec";
 
 export const structureTypeIds = [
   "goblin_camp",
   "wizard_totem",
+  "abandoned_castle",
 ] as const satisfies readonly string[];
 
 export type StructureTypeId = (typeof structureTypeIds)[number];
@@ -43,19 +51,10 @@ export interface IStructureGarrison {
   readonly count: number;
 }
 
-export interface IStructureDefinition {
+interface IStructureDefinitionBase {
   readonly structure_id: StructureTypeId;
   readonly display_name: string;
   readonly description: string;
-  /** The blocks the structure is built of, relative to its anchor cell. */
-  readonly blocks: readonly IStructureBlock[];
-  /**
-   * Half-width (in cells) of the square around the anchor that belongs to
-   * the structure: every block lies inside it, the generator keeps trees
-   * and ground decorations out of it, and the anchor stays this far from
-   * every chunk edge so the whole structure sits in one chunk.
-   */
-  readonly clear_radius: number;
   /**
    * How many chunks from the world spawn the generator keeps the structure
    * away: a chunk nearer than this to chunk (0, 0) never builds it. A
@@ -64,7 +63,10 @@ export interface IStructureDefinition {
    * quiet; a harmless one can set `0` and stand anywhere off the plaza.
    */
   readonly spawn_exclusion_chunk_radius: number;
-  /** The mobs that appear to defend the structure when a player comes near. */
+  /**
+   * The mobs that appear to defend the structure when a player comes near
+   * (none for an abandoned one).
+   */
   readonly garrison: readonly IStructureGarrison[];
   /**
    * A living player closer than this (horizontally) to the anchor rouses
@@ -81,11 +83,74 @@ export interface IStructureDefinition {
   readonly respawn_seconds: number;
 }
 
+/** A structure that is the same blocks wherever it stands, inside one chunk. */
+export interface IFixedStructureDefinition extends IStructureDefinitionBase {
+  readonly layout: "fixed";
+  /** The blocks the structure is built of, relative to its anchor cell. */
+  readonly blocks: readonly IStructureBlock[];
+  /**
+   * Half-width (in cells) of the square around the anchor that belongs to
+   * the structure: every block lies inside it, the generator keeps trees
+   * and ground decorations out of it, and the anchor stays this far from
+   * every chunk edge so the whole structure sits in one chunk.
+   */
+  readonly clear_radius: number;
+}
+
+/**
+ * A castle rolled afresh for every site (see `castle/`): its footprint —
+ * the castle and the open ground round it — spans several chunks and is
+ * its clearing.
+ */
+export interface ICastleStructureDefinition extends IStructureDefinitionBase {
+  readonly layout: "castle";
+  readonly castle: IAbandonedCastleSpec;
+}
+
+export type IStructureDefinition = IFixedStructureDefinition | ICastleStructureDefinition;
+
+/**
+ * Where a rolled structure (a castle) stands and what its roll needs, so
+ * its blocks are a pure function of its plan: the site's own seed, how its
+ * layout is turned, its footprint, the level its floor is laid at and the
+ * ground under it (which its plinth makes up).
+ */
+export interface IStructureSite {
+  /** The site's own seed: its layout, its ruin and its loot are rolled from it. */
+  readonly seed: number;
+  /** Quarter turns clockwise (seen from above) of the layout; 0 has its gate facing south. */
+  readonly rotation: number;
+  /** The footprint: its north-west cell and its size along x and z (rotation applied). */
+  readonly min_x: number;
+  readonly min_z: number;
+  readonly size_x: number;
+  readonly size_z: number;
+  /** The cell y of the castle's paving, resting on the highest ground under the footprint. */
+  readonly floor_y: number;
+  /**
+   * The ground under the footprint, chunk by chunk: the cell y resting on
+   * each chunk's surface at its lowest point (row-major, `columns` chunks
+   * along x from `chunk_x`, `rows` along z from `chunk_y`).
+   */
+  readonly ground: IStructureSiteGround;
+}
+
+export interface IStructureSiteGround {
+  readonly chunk_size: number;
+  readonly chunk_x: number;
+  readonly chunk_y: number;
+  readonly columns: number;
+  readonly rows: number;
+  readonly cell_y: readonly number[];
+}
+
 /** A structure the generator decided to build, and where. */
 export interface IStructurePlan {
   readonly structure_id: StructureTypeId;
-  /** The lattice cell at the structure's centre, resting on the surface. */
+  /** The lattice cell at the structure's centre, resting on the surface (a castle's: on its floor). */
   readonly anchor: BlockCellPosition;
+  /** Set for a rolled structure (a castle): everything its roll needs. */
+  readonly site?: IStructureSite;
 }
 
 /** Canonical key of a structure site in the game state's `structure_sites`. */

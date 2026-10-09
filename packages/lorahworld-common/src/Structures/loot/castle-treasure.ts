@@ -1,0 +1,31 @@
+import type { ILootTableDefinition } from "./LootTable";
+
+/**
+ * The lord's hoard, in the chest at the head of an abandoned castle's great
+ * hall: arms and armour left behind when the castle fell — a sword, a bow,
+ * a staff now and then — with arrows and provisions.
+ */
+export const CASTLE_TREASURE_LOOT: ILootTableDefinition = {
+  loot_table_id: "castle_treasure",
+  display_name: "Castle Treasure Chest",
+  description:
+    "The chest at the head of an abandoned castle's great hall, where its lord kept what mattered: a sword or a bow, sometimes a wizard's staff, good leathers, arrows and provisions.",
+  entries: [
+    { item_type_id: "arrow", chance: 0.85, quantity: [12, 32] },
+    { item_type_id: "iron_sword", chance: 0.45 },
+    { item_type_id: "longbow", chance: 0.25 },
+    { item_type_id: "stone_axe", chance: 0.3 },
+    { item_type_id: "fire_staff", chance: 0.1 },
+    { item_type_id: "water_staff", chance: 0.1 },
+    { item_type_id: "wind_staff", chance: 0.1 },
+    { item_type_id: "earth_staff", chance: 0.1 },
+    { item_type_id: "healing_staff", chance: 0.1 },
+    { item_type_id: "leather_tunic", chance: 0.3 },
+    { item_type_id: "leather_trousers", chance: 0.25 },
+    { item_type_id: "wizard_hat", chance: 0.1 },
+    { item_type_id: "honey", chance: 0.5, quantity: [1, 4] },
+    { item_type_id: "meat", chance: 0.5, quantity: [2, 6] },
+  ],
+};
+
+export default CASTLE_TREASURE_LOOT;

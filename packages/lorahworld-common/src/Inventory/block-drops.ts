@@ -62,17 +62,8 @@ export const TALL_GRASS_SEED_DROP_CHANCE = 0.125 as const satisfies number;
 export const BLOCK_TYPES_DROPPING_NOTHING = [
   "TILLED_SOIL",
   // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
-  "DUNGEON_WALL",
-  "BARROW_WALL",
-  "WEBBED_WALL",
-  "FORGE_WALL",
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
-  "CASTLE_WALL",
-  "DRAWBRIDGE",
-  "ROYAL_CARPET",
-  "DEMON_BANNER",
-  "DEMON_THRONE",
 ] as const satisfies readonly BlockType[];
 
 /** How many berries a broken berry bush drops (inclusive range). */
@@ -88,10 +79,13 @@ export const BERRY_BUSH_BERRY_DROP_RANGE = [1, 4] as const satisfies readonly [
  */
 export const BLOCK_DROP_REPLACEMENTS: Partial<Record<BlockType, BlockType>> = {
   BERRY_BUSH: "BUSH",
+  GRASS_BLOCK: "DIRT",
 };
 
 export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = {
   DIRT: [{ item_type_id: "dirt_block", chance: 1 }],
+  // The grass comes away: a sod of turf digs up as dirt
+  GRASS_BLOCK: [{ item_type_id: "dirt_block", chance: 1 }],
   SAND: [{ item_type_id: "sand_block", chance: 1 }],
   STONE: [{ item_type_id: "stone_block", chance: 1 }],
   WOOD_LOG: [{ item_type_id: "wood_block", chance: 1 }],
@@ -144,18 +138,30 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   // A full hive also gives its honey, a ripe crop its harvest (@/Farming)
   BEE_HIVE: [{ item_type_id: "bee_hive", chance: 1 }],
   TILLED_SOIL: [],
-  DUNGEON_WALL: [],
-  BARROW_WALL: [],
-  WEBBED_WALL: [],
-  FORGE_WALL: [],
+  // The dungeons' blocks drop themselves wherever building lets them be
+  // broken (never inside a dungeon, see apply-set-building.ts)
+  DUNGEON_WALL: [{ item_type_id: "dungeon_wall", chance: 1 }],
+  BARROW_WALL: [{ item_type_id: "barrow_stone", chance: 1 }],
+  WEBBED_WALL: [{ item_type_id: "webbed_rock", chance: 1 }],
+  FORGE_WALL: [{ item_type_id: "forge_basalt", chance: 1 }],
+  CASTLE_WALL: [{ item_type_id: "demonstone", chance: 1 }],
+  DRAWBRIDGE: [{ item_type_id: "drawbridge_planks", chance: 1 }],
+  ROYAL_CARPET: [{ item_type_id: "royal_carpet", chance: 1 }],
+  DEMON_BANNER: [{ item_type_id: "demon_banner", chance: 1 }],
+  DEMON_THRONE: [{ item_type_id: "demon_throne", chance: 1 }],
+  CASTLE_BATTLEMENT: [{ item_type_id: "demonstone_battlement", chance: 1 }],
+  CASTLE_STAIRS: [{ item_type_id: "demonstone_stairs", chance: 1 }],
+  DRAWBRIDGE_RAILING: [{ item_type_id: "drawbridge_railing", chance: 1 }],
+  // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
   DUNGEON_GATE: [],
   DUNGEON_PORTAL: [],
-  CASTLE_WALL: [],
-  DRAWBRIDGE: [],
-  ROYAL_CARPET: [],
-  DEMON_BANNER: [],
-  DEMON_THRONE: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
+  STONE_BRICKS: [{ item_type_id: "stone_bricks", chance: 1 }],
+  COBBLESTONE: [{ item_type_id: "cobblestone", chance: 1 }],
+  STONE_STAIRS: [{ item_type_id: "stone_stairs", chance: 1 }],
+  STONE_BATTLEMENT: [{ item_type_id: "stone_battlement", chance: 1 }],
+  // What the chest held spills out besides (see apply-block-edit.ts)
+  CHEST: [{ item_type_id: "chest", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

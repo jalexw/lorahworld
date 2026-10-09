@@ -7,13 +7,19 @@
 // of its own, and at the back of the innermost the keep, whose throne room
 // holds the throne, its court and the boss. See `castle-dungeon-layout.ts`
 // for how one is rolled.
+//
+// The architecture alone — the castle's size, its courtyards, its keep and
+// how tall it all stands — is `ICastleShapeSpec`, which the abandoned
+// castles of the overworld (`@/Structures`) roll from too: the same plan and
+// walls, on open ground instead of in a cavern.
 
 import type { MobTypeId } from "@/Combat/MobType";
 import type { IDungeonRosterEntry } from "../DungeonType";
 import type { IDungeonWallColumn } from "../dungeon-layout-features";
+import type { ICastleRampartsSpec } from "./castle-ramparts";
 
-export interface ICastleDungeonLayoutSpec {
-  readonly kind: "castle";
+/** A castle's architecture: what `planCastle` and `buildCastleWalls` roll from. */
+export interface ICastleShapeSpec {
   /** The castle's outer wall footprint, walls included (inclusive ranges; the width is rolled odd). */
   readonly castle_width: readonly [min: number, max: number];
   readonly castle_depth: readonly [min: number, max: number];
@@ -33,6 +39,21 @@ export interface ICastleDungeonLayoutSpec {
   /** How tall the towers and the keep stand (the curtain walls are the dungeon's `wall_height`). */
   readonly tower_height: number;
   readonly keep_height: number;
+  /** The rock round the map's rim (a cavern's), or null for none (open ground). */
+  readonly rim_wall: IDungeonWallColumn | null;
+  /**
+   * How thick the curtain wall is (default `CASTLE_WALL_THICKNESS`, 2: a
+   * merlon row and a one-tile walk); a thicker wall carries a wider walk.
+   * The cross walls and the keep keep the default.
+   */
+  readonly curtain_wall_thickness?: number;
+  /** The corner towers' footprint (default 4) and the flank and gatehouse towers' (default 3). */
+  readonly corner_tower_size?: number;
+  readonly flank_tower_size?: number;
+}
+
+export interface ICastleDungeonLayoutSpec extends ICastleShapeSpec {
+  readonly kind: "castle";
   /** The cavern's rock round the map's rim. */
   readonly rim_wall: IDungeonWallColumn;
   /** How many monsters prowl each courtyard (inclusive range). */
@@ -48,4 +69,11 @@ export interface ICastleDungeonLayoutSpec {
   readonly court_roster: readonly IDungeonRosterEntry[];
   /** The monster before the throne — the castle's boss. */
   readonly boss: MobTypeId;
+  /**
+   * The wall walk round the top of the curtain wall (whose thickness is
+   * `curtain_wall_thickness`): its headroom through the towers, the gate's
+   * height under the lintel carrying it, and the blocks of its battlements
+   * and stairs (see `castle-ramparts.ts`).
+   */
+  readonly ramparts: ICastleRampartsSpec;
 }

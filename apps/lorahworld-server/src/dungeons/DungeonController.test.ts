@@ -32,6 +32,7 @@ function overworld(overrides: Partial<WorldDefinition> = {}): WorldDefinition {
     air_friction: 2,
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     ...overrides,
   };
 }
@@ -115,6 +116,7 @@ describe("describeDungeonWorld", () => {
       air_friction: 2,
       atmosphere: "cavern",
       dungeon_portals: "disabled",
+      building: "disabled",
     });
     expect(dungeon).toEqual(dungeonRecord());
   });

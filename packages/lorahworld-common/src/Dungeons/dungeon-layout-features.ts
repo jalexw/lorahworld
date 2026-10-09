@@ -6,18 +6,20 @@
 // column of the dungeon's own wall block, its own wall height tall, and
 // every floor tile is its floor terrain at DUNGEON_FLOOR_Y.
 //
-// - `wall_columns`: wall tiles built of another (unbreakable) wall block or
+// - `wall_columns`: wall tiles built of another wall block or
 //   to another height — a tower standing taller than the curtain wall, the
-//   cavern rock round the map's rim.
+//   cavern rock round the map's rim — crowned with another block (a
+//   battlement) or pierced by a passage (the wall walk through a tower).
 // - `ground`: rectangles of floor at another level or of another ground —
 //   a moat of water sunk below the banks, a gravel courtyard. Later patches
 //   lie over earlier ones; they only ever reshape floor tiles (a wall
 //   always stands on the dungeon's floor level).
-// - `blocks`: blocks laid besides the walls — battlements, the drawbridge's
-//   planks, a throne, a carpet runner.
+// - `blocks`: blocks laid besides the walls — the drawbridge's planks, a
+//   throne, a carpet runner, the lintel over a gate, a flight of stairs —
+//   at any height over their tile, facing a way when they are orientable.
 
 import type { BlockType } from "@/Blocks/BlockType";
-import type { DungeonWallBlockType } from "@/Blocks/dungeon-block-types";
+import type { BlockFacing } from "@/Blocks/block-facing";
 import type { TerrainType } from "@/Terrain";
 import {
   isDungeonWallTile,
@@ -26,11 +28,28 @@ import {
   type IDungeonLayout,
 } from "./DungeonLayout";
 
-/** How a wall tile is built when it is not the dungeon's plain wall. */
+/**
+ * How a wall tile is built when it is not the dungeon's plain wall. A
+ * dungeon's columns are always one of its wall blocks (the
+ * `DUNGEON_WALL_BLOCK_TYPES`); the castle builder is shared with the
+ * overworld's abandoned castles, built of the overworld's masonry, so the
+ * type is any block.
+ */
 export interface IDungeonWallColumn {
-  readonly block_type: DungeonWallBlockType;
+  readonly block_type: BlockType;
   /** Blocks tall, from the floor up. */
   readonly height: number;
+  /** On the crenellated edge of a wall's top (see `buildCastleWall`). */
+  readonly parapet?: true;
+  /** A merlon: a parapet tile standing a block taller than the wall. */
+  readonly merlon?: true;
+  /** A block laid on the column's top (a battlement along a parapet). */
+  readonly crown?: BlockType;
+  /**
+   * Courses left open through the column, counted from the floor:
+   * `[from, to)` — the wall walk's passage through a tower.
+   */
+  readonly passage?: readonly [from: number, to: number];
 }
 
 /** A rectangle of floor tiles at another level or of another ground. */
@@ -50,6 +69,8 @@ export interface IDungeonFeatureBlock {
   readonly tile: DungeonTile;
   /** Cells above the floor: 0 rests on it, -1 is sunk just below it. */
   readonly up: number;
+  /** For an orientable block (a stair): which way its front faces. */
+  readonly facing?: BlockFacing;
 }
 
 export interface IDungeonLayoutFeatures {

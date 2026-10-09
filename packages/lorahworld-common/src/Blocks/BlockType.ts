@@ -4,6 +4,8 @@ import { LEAF_BLOCK_TYPE_DEFINITIONS } from "./leaf-block-types";
 import { UNDERGROWTH_BLOCK_TYPE_DEFINITIONS } from "./undergrowth-block-types";
 import { FARM_BLOCK_TYPE_DEFINITIONS } from "./farm-block-types";
 import { DUNGEON_BLOCK_TYPE_DEFINITIONS } from "./dungeon-block-types";
+import { MASONRY_BLOCK_TYPE_DEFINITIONS } from "./masonry-block-types";
+import { CHEST_BLOCK_TYPE_DEFINITIONS } from "./chest-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -17,7 +19,9 @@ import { DUNGEON_BLOCK_TYPE_DEFINITIONS } from "./dungeon-block-types";
  * bee hive, tilled soil, wheat) in `farm-block-types.ts`, and the dungeon
  * blocks (the walls, the rift stone and the rift) in `dungeon-block-types.ts`
  * — the Demon King's Castle's furnishings among them, in
- * `castle-block-types.ts`.
+ * `castle-block-types.ts` —, the dressed stone of the overworld's abandoned
+ * castles (stone bricks, cobblestone, stairs, battlements) in
+ * `masonry-block-types.ts` and the chest in `chest-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -110,6 +114,23 @@ export const BLOCK_TYPES = [
   "ROYAL_CARPET",
   "DEMON_BANNER",
   "DEMON_THRONE",
+  // Dressed stone (see masonry-block-types.ts): what the overworld's
+  // abandoned castles are built of (see @/Structures), and anyone's to
+  // build with...
+  "STONE_BRICKS",
+  "COBBLESTONE",
+  "STONE_STAIRS",
+  "STONE_BATTLEMENT",
+  // ...and the chest that holds items (see chest-block-types.ts).
+  "CHEST",
+  // Turf: earth with grass growing on top — an abandoned castle's courtyard.
+  "GRASS_BLOCK",
+  // The Demon King's ramparts: demonstone battlements and stairs (see
+  // castle-block-types.ts).
+  "CASTLE_BATTLEMENT",
+  "CASTLE_STAIRS",
+  // ...and the railing along its drawbridge.
+  "DRAWBRIDGE_RAILING",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -148,10 +169,24 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `throne`: a high-backed, horned throne on the cell floor, facing south
  *   (+z) — the castle's throne room runs from its doors in the south up to
  *   it.
+ * - `stairs`: a stair — a half-height tread across the cell's front and a
+ *   full-height step behind it, the tread on the side the block faces.
+ * - `battlement`: a course of masonry crowned with a merlon at each corner,
+ *   so a row of them along a wall top reads as crenellations.
+ * - `chest`: a lidded chest a little smaller than its cell, its latch on
+ *   the side the block faces.
+ * - `railing`: a post in the middle of the cell with two rails through it,
+ *   running across the side the block faces, so a row of them is a railing
+ *   along the edge of a bridge.
  *
- * Shape is presentation: the client's block renderer picks its geometry from
- * it. Collision comes from `solid` alone, and every non-cubic shape is
- * non-solid — a decoration you walk through, never a ledge you stand on.
+ * The client's block renderer picks its geometry from the shape. Whether a
+ * block collides at all comes from `solid`; a solid block collides as the
+ * part of its cell its shape fills (`block-collision-shapes.ts`) — all of it
+ * for nearly every shape, a stair's tread and step for a stair, so a flight
+ * of them is walked up. The decorations' shapes are all non-solid — a plant
+ * you walk through, never a ledge you stand on — and only the
+ * `SOLID_BLOCK_SHAPES` (the cube and the stone and wood shapes that fill
+ * most of their cell) may be solid.
  */
 export const BLOCK_SHAPES = [
   "cube",
@@ -166,9 +201,34 @@ export const BLOCK_SHAPES = [
   "carpet",
   "banner",
   "throne",
+  "stairs",
+  "battlement",
+  "chest",
+  "railing",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
+
+/**
+ * The shapes a solid block may have: the cube, the masonry, the chest and
+ * the railing. The battlement, the chest and the railing collide as their
+ * whole cell (a railing stops a body at its cell's edge, a block high — no
+ * monster steps over it); the stair collides as its tread and step. Every
+ * other shape is a decoration and never solid.
+ */
+export const SOLID_BLOCK_SHAPES = [
+  "cube",
+  "stairs",
+  "battlement",
+  "chest",
+  "railing",
+] as const satisfies readonly BlockShape[];
+
+export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];
+
+export function isSolidBlockShape(shape: BlockShape): shape is SolidBlockShape {
+  return (SOLID_BLOCK_SHAPES as readonly BlockShape[]).includes(shape);
+}
 
 /**
  * What a block is made of, for the purposes of *breaking* it: a tool that
@@ -236,13 +296,32 @@ export interface IBlockTypeDefinition {
    */
   readonly growth_stages?: number;
   /**
-   * Set for a block no player can break, whatever they hold: the server
+   * Set for a block no player can break, whatever they hold and whatever
+   * the world allows — the bedrock of the block registry: the server
    * refuses to start breaking it and the client never starts the cracks.
-   * The dungeon walls and the rifts are unbreakable (see
+   * The rifts and their rift stone are unbreakable (see
    * `dungeon-block-types.ts`); `hardness` is then only what the wiki would
-   * quote were it ever breakable. Omitted for every ordinary block.
+   * quote were it ever breakable. Omitted for every ordinary block — a
+   * dungeon's walls included, which stand because the dungeon's world
+   * disallows building (the `building` world setting), not because of
+   * what they are.
    */
   readonly unbreakable?: true;
+  /**
+   * Set for a block that looks different from each side (a stair, a
+   * chest): every block of the type carries a `facing` on its definition in
+   * the world (`WorldBlockDefinition.facing`, see `block-facing.ts`) — the
+   * side its front is on, turned towards whoever placed it. Omitted for
+   * every block that looks the same all round.
+   */
+  readonly orientable?: true;
+  /**
+   * For a block that holds items (a chest): how many slots it has. Every
+   * block of the type carries its `contents` — that many slots, empty ones
+   * null — on its definition in the world (see `chest-block-types.ts`).
+   * Omitted for every block that holds nothing.
+   */
+  readonly container_capacity?: number;
 }
 
 /** The uniform multiplier a block type is drawn at (see `display_scale`). */
@@ -269,10 +348,25 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // The dungeon blocks (the dungeon walls, DUNGEON_GATE, DUNGEON_PORTAL)
   // in dungeon-block-types.ts.
   ...DUNGEON_BLOCK_TYPE_DEFINITIONS,
+  // The dressed stone (STONE_BRICKS, COBBLESTONE, STONE_STAIRS,
+  // STONE_BATTLEMENT) in masonry-block-types.ts, the CHEST in
+  // chest-block-types.ts.
+  ...MASONRY_BLOCK_TYPE_DEFINITIONS,
+  ...CHEST_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",
     description: "A humble clod of earth. The bedrock of every great castle.",
+    shape: "cube",
+    solid: true,
+    material: "earth",
+    hardness: 0.75,
+  },
+  GRASS_BLOCK: {
+    block_type: "GRASS_BLOCK",
+    display_name: "Grass Block",
+    description:
+      "A sod of earth with grass growing on top, like the meadows themselves — what an abandoned castle's courtyard has grown over with. Dig it up and the grass comes away, leaving dirt.",
     shape: "cube",
     solid: true,
     material: "earth",
@@ -563,6 +657,24 @@ export type PortalBlockType = (typeof PORTAL_BLOCK_TYPES)[number];
 
 export function isPortalBlockType(block_type: BlockType): block_type is PortalBlockType {
   return (PORTAL_BLOCK_TYPES as readonly BlockType[]).includes(block_type);
+}
+
+/** Whether blocks of a type carry a facing (see `orientable`). */
+export function isOrientableBlockType(block_type: BlockType): boolean {
+  return getBlockTypeDefinition(block_type).orientable === true;
+}
+
+/**
+ * How many slots a container block type holds (see `container_capacity`),
+ * or null for a block that holds nothing.
+ */
+export function getBlockContainerCapacity(block_type: BlockType): number | null {
+  return getBlockTypeDefinition(block_type).container_capacity ?? null;
+}
+
+/** Whether blocks of a type hold items (carry `contents`). */
+export function isContainerBlockType(block_type: BlockType): boolean {
+  return getBlockContainerCapacity(block_type) !== null;
 }
 
 /** Whether blocks of a type grow or fill over time (carry a growth stage). */

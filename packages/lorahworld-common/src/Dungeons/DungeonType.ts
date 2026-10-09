@@ -1,7 +1,7 @@
 // DungeonType.ts
 //
 // The dungeons a rift can lead to, as data. A dungeon is a world of its own:
-// a fixed-size map of halls walled in unbreakable stone (laid out by hand,
+// a fixed-size map of halls walled in stone (laid out by hand,
 // or rolled from the dungeon world's seed), a roster of monsters posted
 // through it when the first adventurer arrives, and a rift back out that
 // only opens once the dungeon's objective is met. Like every other registry,
@@ -110,7 +110,7 @@ export interface IDungeonTypeDefinition {
   readonly objective: DungeonObjectiveId;
   /** How many blocks tall the walls stand; the rock around is this high. */
   readonly wall_height: number;
-  /** The (unbreakable) block its walls are built of. */
+  /** The block its walls are built of (standing because the dungeon's world disallows building). */
   readonly wall_block_type: DungeonWallBlockType;
   /** The ground underfoot in its halls. */
   readonly floor_terrain_type: TerrainType;

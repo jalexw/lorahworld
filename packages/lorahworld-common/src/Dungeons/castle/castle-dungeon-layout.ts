@@ -1,7 +1,8 @@
 // castle-dungeon-layout.ts
 //
 // Rolls a castle dungeon's layout from a seed (see CastleLayoutSpec.ts):
-// plan it, raise its walls, lay its ground, furnish it and stock it. The
+// plan it, raise its walls and their ramparts, lay its ground, furnish it
+// and stock it. The
 // same seed always rolls the same castle — the terrain generator and the
 // simulation both resolve it from the dungeon world's id. Everything that
 // is not a plain wall or floor travels in the layout's `features`.
@@ -18,6 +19,7 @@ import type { ICastleDungeonLayoutSpec } from "./CastleLayoutSpec";
 import { createCastleGrid, isCastleWall, type ICastleGrid } from "./castle-geometry";
 import { planCastle, type ICastlePlan } from "./castle-plan";
 import { buildCastleWalls } from "./castle-walls";
+import { raiseCastleRamparts } from "./castle-ramparts";
 import { planCastleGround } from "./castle-ground";
 import { furnishCastle } from "./castle-furnishings";
 import { stockCastle } from "./castle-stocking";
@@ -42,7 +44,8 @@ export function generateCastleDungeonLayout(
   if (!hasRoomForExitGate(isWall, plan.exit)) {
     throw new Error("A castle's throne room left no room for the way out");
   }
-  const { blocks, braziers, taken } = furnishCastle(grid, plan, spec);
+  const ramparts = raiseCastleRamparts(grid, plan, spec.ramparts, wall);
+  const { blocks, braziers, taken } = furnishCastle(grid, plan, spec, ramparts.reserved);
   const entry: DungeonTile[] = tilesAround(plan.entry_centre).filter(
     ([col, row]) => !isWall(col, row),
   );
@@ -58,10 +61,12 @@ export function generateCastleDungeonLayout(
     exit: plan.exit,
     monsters,
     braziers,
+    // Its monsters keep inside the curtain wall unless they are after someone
+    monster_area: plan.castle,
     features: {
       wall_columns: grid.wall_columns,
       ground: planCastleGround(plan, spec),
-      blocks,
+      blocks: [...blocks, ...ramparts.blocks],
     },
   };
 }

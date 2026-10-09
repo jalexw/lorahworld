@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import { isDungeonBlockType } from "@/Blocks/dungeon-block-types";
 import {
+  CASTLE_DRAWBRIDGE_WIDTH,
   DEMON_CASTLE,
   dungeonObjectiveTargets,
   dungeonTileGround,
@@ -34,19 +36,28 @@ function groundAt(layout: IDungeonLayout, tile: DungeonTile) {
 
 /**
  * How high a player stands on each tile: the ground, or the top of the
- * solid blocks laid there (the drawbridge, a step out of the moat); null
- * for a wall.
+ * solid blocks stacked on it from there (the drawbridge, a step out of the
+ * moat, a stair) — not a lintel high over a gate; null for a wall.
  */
 function standingHeights(layout: IDungeonLayout): (tile: DungeonTile) => number | null {
-  const tops = new Map<string, number>();
+  const solid = new Map<string, Set<number>>();
   for (const block of layout.features!.blocks) {
     if (getBlockTypeDefinition(block.block_type).solid) {
-      tops.set(key(block.tile), Math.max(tops.get(key(block.tile)) ?? -Infinity, block.up + 1));
+      const ups = solid.get(key(block.tile)) ?? new Set<number>();
+      ups.add(block.up);
+      solid.set(key(block.tile), ups);
     }
   }
   return (tile) => {
     if (isDungeonWallTile(layout, tile[0], tile[1])) return null;
-    return Math.max(groundAt(layout, tile).level, tops.get(key(tile)) ?? -Infinity);
+    const ground: number = groundAt(layout, tile).level;
+    const ups = solid.get(key(tile));
+    // The stack from the lowest block up, if it starts within a step of
+    // the ground (sunk planks and steps lie lower than the floor)
+    let top: number = ups ? Math.min(...ups) : Infinity;
+    if (top > ground + 1) return ground;
+    while (ups!.has(top)) top += 1;
+    return Math.max(ground, top);
   };
 }
 
@@ -143,8 +154,24 @@ describe("the Demon King's Castle", () => {
         expect(heightOf([col, row])).toBe(0);
       }
       const bridge = layout.features!.blocks.filter((block) => block.block_type === "DRAWBRIDGE");
-      expect(bridge).toHaveLength(plan.moat_width * 3);
+      expect(bridge).toHaveLength(plan.moat_width * CASTLE_DRAWBRIDGE_WIDTH);
       expect(bridge.every((block) => block.up === -1)).toBe(true);
+      // Railed along both edges, all the way across, facing out over the water
+      const railing = layout.features!.blocks.filter((block) => block.block_type === "DRAWBRIDGE_RAILING");
+      const half = Math.floor(CASTLE_DRAWBRIDGE_WIDTH / 2);
+      expect(railing).toHaveLength(plan.moat_width * 2);
+      for (const rail of railing) {
+        expect(rail.up).toBe(0);
+        expect(Math.abs(rail.tile[0] - plan.gate_col)).toBe(half);
+        expect(rail.facing).toBe(rail.tile[0] < plan.gate_col ? "west" : "east");
+        expect(heightOf(rail.tile)).toBeGreaterThan(0);
+      }
+      // ...leaving the gate's width to walk across
+      for (let row = plan.castle.row + plan.castle.depth; row < plan.approach.row; row++) {
+        for (let col = plan.gate_col - half + 1; col < plan.gate_col + half; col++) {
+          expect(walkable.has(key([col, row]))).toBe(true);
+        }
+      }
     }
   });
 
@@ -182,9 +209,9 @@ describe("the Demon King's Castle", () => {
       for (const [index, column] of layout.features!.wall_columns) {
         expect(layout.walls[index]).toBe(1);
         expect(column.height).toBeGreaterThanOrEqual(DEMON_CASTLE.wall_height - 1);
-        expect(getBlockTypeDefinition(column.block_type).unbreakable).toBe(true);
+        expect(isDungeonBlockType(column.block_type)).toBe(true);
       }
-      expect(layout.features!.blocks.every((block) => getBlockTypeDefinition(block.block_type).unbreakable)).toBe(true);
+      expect(layout.features!.blocks.every((block) => isDungeonBlockType(block.block_type))).toBe(true);
     }
   });
 });

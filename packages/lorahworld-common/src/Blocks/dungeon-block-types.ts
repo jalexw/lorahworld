@@ -8,10 +8,13 @@
 // (castle-block-types.ts), the rune-cut stone a dungeon rift's arch is
 // built of, and the rift itself —
 // a portal into a dungeon (and, once a dungeon is cleared, back out of
-// it). All of them are `unbreakable`: a dungeon's walls are what makes it
-// a dungeon, and a rift is the world's doing, not a player's (see
-// `@/Dungeons`). None of them has an item: nobody can mine one, so nobody
-// can carry one away.
+// it). The walls and the furnishings are ordinary blocks with items of
+// their own (`Inventory/dungeon-item-types.ts`): what keeps a dungeon's
+// walls standing is its world, which disallows building (the `building`
+// world setting) — anywhere building is allowed they break and place like
+// any stone. The rift and its rift stone are `unbreakable` wherever they
+// stand: a rift is the world's doing, not a player's (see `@/Dungeons`),
+// so neither has an item.
 
 import type { IBlockTypeDefinition } from "./BlockType";
 import { CASTLE_BLOCK_TYPES, CASTLE_BLOCK_TYPE_DEFINITIONS } from "./castle-block-types";
@@ -52,23 +55,21 @@ export const DUNGEON_BLOCK_TYPE_DEFINITIONS: Record<
     block_type: "DUNGEON_WALL",
     display_name: "Dungeon Wall",
     description:
-      "Ancient, soot-black masonry walling the halls of a dungeon. No pick has ever chipped it — the only way through a dungeon is through its monsters.",
+      "Ancient, soot-black masonry walling the halls of a dungeon. Inside one no pick chips it — the only way through a dungeon is through its monsters — but carried out, it builds like any stone.",
     shape: "cube",
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
   },
   BARROW_WALL: {
     block_type: "BARROW_WALL",
     display_name: "Barrow Stone",
     description:
-      "Rough fieldstone piled up by hands long dead to wall a barrow's burial halls, furred with moss and threaded with roots. Old as it is, nothing breaks it.",
+      "Rough fieldstone piled up by hands long dead to wall a barrow's burial halls, furred with moss and threaded with roots.",
     shape: "cube",
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
   },
   WEBBED_WALL: {
     block_type: "WEBBED_WALL",
@@ -79,29 +80,26 @@ export const DUNGEON_BLOCK_TYPE_DEFINITIONS: Record<
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
   },
   FORGE_WALL: {
     block_type: "FORGE_WALL",
     display_name: "Forge Basalt",
     description:
-      "Black basalt walling the halls of the Golem Forge, its seams still glowing with the heat of fires that went out an age ago. No pick has ever chipped it.",
+      "Black basalt walling the halls of the Golem Forge, its seams still glowing with the heat of fires that went out an age ago.",
     shape: "cube",
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
   },
   CASTLE_WALL: {
     block_type: "CASTLE_WALL",
     display_name: "Demonstone",
     description:
-      "Blood-dark masonry quarried from the deep places, laid in courses with crimson mortar that never quite stops glowing. The Demon King's Castle is built of it, and nothing has ever breached it.",
+      "Blood-dark masonry quarried from the deep places, laid in courses with crimson mortar that never quite stops glowing. The Demon King's Castle is built of it, and nothing has ever breached it there.",
     shape: "cube",
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
   },
   DUNGEON_GATE: {
     block_type: "DUNGEON_GATE",

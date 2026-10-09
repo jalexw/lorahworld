@@ -1,6 +1,7 @@
 import type { z as zod } from "zod";
 import { BLOCK_TYPES } from "@/Blocks/BlockType";
 import { createBlockCellPositionSchema } from "@/Blocks/Block";
+import { createBlockFacingSchema } from "@/Blocks/block-facing";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { HOTBAR_SLOT_COUNT } from "@/Inventory/InventoryCapacity";
 
@@ -19,6 +20,10 @@ import { HOTBAR_SLOT_COUNT } from "@/Inventory/InventoryCapacity";
  * The block is taken out of the player's inventory: `inventory_slot` names
  * the equipped hotbar slot, and the placement is refused unless that slot
  * holds an item that places `block_type` (one of which is consumed).
+ *
+ * An orientable block (a stair, a chest) is placed with the `facing` the
+ * client names — its front turned towards the player placing it; a facing
+ * on any other block type is ignored.
  */
 export function createPlaceBlockRequestSchema(z: typeof zod) {
   return z
@@ -34,6 +39,11 @@ export function createPlaceBlockRequestSchema(z: typeof zod) {
         .optional()
         .describe(
           "World the placed portal leads to. Required for PORTAL placements, refused for every other block type.",
+        ),
+      facing: createBlockFacingSchema(z)
+        .optional()
+        .describe(
+          "The side an orientable block's front faces (towards the placer). Ignored for block types that look the same from every side; south when omitted.",
         ),
       timestamp: z.number().nonnegative(),
     })

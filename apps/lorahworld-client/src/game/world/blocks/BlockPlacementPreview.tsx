@@ -14,6 +14,9 @@ import {
 import {
   BLOCK_SIZE,
   blockCellCenter,
+  blockCellKey,
+  getBlockTypeDefinition,
+  isOrientableBlockType,
   type BlockCellPosition,
 } from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
@@ -21,8 +24,14 @@ import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useInventoryStore from "@/stores/useInventoryStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
+import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import computeAimedWorldTarget from "./aimed-block-target";
 import { BLOCK_TYPE_COLORS } from "./block-colors";
+import { getBlockShapeGeometry } from "./block-appearance";
+import { computeBlockInstancePlacement } from "./block-instance-placement";
+import placementFacingForCameraYaw from "./placement-facing";
+import useBlocksStore from "@/stores/useBlocksStore";
+import { resolveChestRightClick } from "@/game/chests/chest-right-click";
 
 extend({ Mesh, MeshStandardMaterial, BoxGeometry, LineSegments, LineBasicMaterial });
 
@@ -45,7 +54,11 @@ function centerOfCell(cell: BlockCellPosition): [number, number, number] {
  * while a block item is equipped: a dark outline around the aimed-at block
  * (the left-click mining target) and a translucent ghost of the held block
  * in the cell a right click would fill. Re-aimed every frame from the same
- * raycast the click handlers use, so the preview never lies.
+ * raycast the click handlers use, so the preview never lies. An orientable
+ * block (a stair, a chest) is ghosted as its own shape, turned to the
+ * facing a right click would give it (placement-facing.ts) — so you see
+ * which way the stair will climb before placing it; every other block as a
+ * plain box filling the cell.
  */
 export default function BlockPlacementPreview(): ReactElement {
   const uid: string = useActiveUserUid();
@@ -95,11 +108,31 @@ export default function BlockPlacementPreview(): ReactElement {
       outline.visible = false;
     }
 
-    // Ghost the block a right click would place
-    const place_cell = target.place_cell;
+    // Ghost the block a right click would place — unless the right click
+    // would open the chest under the crosshair instead
+    const block_map = useBlocksStore.getState().block_map;
+    const opens_chest: boolean =
+      resolveChestRightClick(target, (x, y, z) => block_map[blockCellKey(x, y, z)]) !== null;
+    const place_cell = opens_chest ? null : target.place_cell;
     if (place_cell) {
       ghost.visible = true;
-      ghost.position.set(...centerOfCell(place_cell));
+      const block_type = useAction.block_type;
+      if (isOrientableBlockType(block_type)) {
+        const { yaw } = useCameraOrientationStore.getState();
+        const placement = computeBlockInstancePlacement(
+          block_type,
+          place_cell,
+          undefined,
+          placementFacingForCameraYaw(block_type, yaw),
+        );
+        ghost.geometry = getBlockShapeGeometry(getBlockTypeDefinition(block_type).shape);
+        ghost.position.set(...placement.position);
+        ghost.rotation.set(0, placement.yaw, 0);
+      } else {
+        ghost.geometry = UNIT_BOX;
+        ghost.position.set(...centerOfCell(place_cell));
+        ghost.rotation.set(0, 0, 0);
+      }
       const material = ghostMaterialRef.current;
       if (material) {
         material.color.set(BLOCK_TYPE_COLORS[useAction.block_type]);

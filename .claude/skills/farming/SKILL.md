@@ -27,8 +27,8 @@ registry entry, not a code path.
 | `harvest-yield.ts` | `rollFarmHarvest(definition, modifiers, roll)`: roll the harvest table, scale each stack by its yield's multiplier with stochastic rounding (`scaleHarvestQuantity`: +20% on one item is a one-in-five chance of a second), double the produce on a double harvest — never the `UNDOUBLED_HARVEST_YIELDS` (seeds). |
 
 Blocks (`Blocks/farm-block-types.ts`): `BEE_HIVE` (non-solid `cube` —
-wild hives hang under canopies, and a solid floating block would be an
-invisible wall in the mobs' heightfield — `growth_stages` 5), `TILLED_SOIL`
+wild hives hang under canopies, and a solid floating block would be a
+ledge for mobs to spawn on (spawning reads the heightfield) — `growth_stages` 5), `TILLED_SOIL`
 (shape `tilled_soil`, hardness 0.4, drops nothing — `BLOCK_TYPES_DROPPING_NOTHING`),
 `WHEAT` (shape `crop`, hardness 0, `growth_stages` 5, drops its seed back).
 A block type with `growth_stages` carries `growth_stage` on its
@@ -127,7 +127,7 @@ last, so nothing else in a chunk moved. `biomes/bee-hives.test.ts`.
 | `game/world/blocks/block-instance-placement.ts` | A growing block's *variant* is its growth stage (so each stage is its own instanced mesh); soil and crops lie square (yaw 0, scale 1) so a field's furrows line up; a hive turns its entrance to a hashed side. |
 | `game/world/textures/bee-hive-textures.ts`, `crop-sprites.ts`, `farming-sprites.ts` | The hive's faces per stage (honey drips grow with the stage; `renderBeeHiveHoneyMask`), each crop's stage sprites (`CROP_SPRITES`), the farming item icons (re-run `scripts/render-item-icons.ts`). `TILLED_SOIL`'s furrows are in `block-face-textures.ts`. |
 | `game/farming/farm-right-click.ts` | Pure: `resolveFarmingRightClick` (harvest a ripe crop / full hive whatever is held, else a hoe tills the aimed cell or the one before it, else seeds are sown on the aimed soil), `blockLeftBehindWhenBroken`, `optimisticFarmingBlock`. |
-| `game/controls/farming-controls.ts` | Reads the aim and the stores, sends `harvestBlock` / `tillSoil` / `plantSeed`, shows tilled soil or the sown crop optimistically (`optimisticPlaceBlock` / `optimisticReplaceBlock`), plays `harvest` / `till_soil` / `plant_seed`. `useCombatControls` runs it first on right click. |
+| `game/controls/farming-controls.ts` | Reads the aim and the stores (where the world's `building` setting is disabled only a harvest is left — tilling and sowing change blocks, and the server refuses them there too), sends `harvestBlock` / `tillSoil` / `plantSeed`, shows tilled soil or the sown crop optimistically (`optimisticPlaceBlock` / `optimisticReplaceBlock`), plays `harvest` / `till_soil` / `plant_seed`. `useCombatControls` runs it first on right click. |
 | `game/stores/useBlocksStore.ts` | `applyBlockUpdated` (skipped while an edit is in flight), `optimisticReplaceBlock` (rolls back to the replaced block), `optimisticBreakBlock(…, leaves_behind)` (the mining controller shows a broken crop's soil at once). |
 | `game/hud/farming/FarmTargetHint.tsx`, `farm-target-hint.ts` | Under the crosshair: the crop's or hive's stage ("Half full (3/5)") and, when ready, "Right click: Collect honey". |
 | `game/world/effects/bees/` | The bee particle effect: bees flying between the nearest hives and the flowers in their reach (the same `findBlocksNearCell` rule the server's boost uses), buzzing round a hive with none. |

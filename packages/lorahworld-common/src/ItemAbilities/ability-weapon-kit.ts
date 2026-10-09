@@ -2,7 +2,7 @@
 //
 // One of every weapon that can be taught abilities — every item type with
 // `ability_slots`: the five staves and the iron sword today — each with its
-// tree's abilities already bound. The admin `/god` command hands this out.
+// tree's abilities already bound. The admin `/loadout` command hands this out.
 // Registry-driven, so a new ability weapon joins the kit by existing.
 
 import { itemTypeIds, type ItemTypeId } from "@/Inventory/ItemTypeId";

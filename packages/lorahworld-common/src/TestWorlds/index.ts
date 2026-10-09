@@ -51,6 +51,7 @@ export {
   PARKOUR_APPROACH_X,
   parkourCourseLayout,
   listParkourStations,
+  parkourStationBlocks,
 } from "./parkour-course-layout";
 export type {
   IParkourCourseLayout,

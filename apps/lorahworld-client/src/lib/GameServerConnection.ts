@@ -6,6 +6,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   ClientToServerEvents,
   CreateCharacterRequest,
@@ -34,6 +35,7 @@ import type {
   SetWeatherResponse,
   SetMobSpawningResponse,
   SetInventoryOnDeathResponse,
+  SetBuildingResponse,
   SetDungeonPortalsResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
@@ -43,8 +45,10 @@ import type {
   GiveItemResponse,
   GrantSkillExperienceRequest,
   GrantSkillExperienceResponse,
-  GrantGodModeRequest,
-  GrantGodModeResponse,
+  GrantLoadoutRequest,
+  GrantLoadoutResponse,
+  SetGodModeRequest,
+  SetGodModeResponse,
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
   SendServerAnnouncementRequest,
@@ -55,6 +59,7 @@ import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 import type {
   InventoryOnDeathSetting,
+  BuildingSetting,
   DungeonPortalsSetting,
   MobSpawningSetting,
   WorldId,
@@ -250,6 +255,11 @@ class GameServerConnection {
 
   public harvestBlock(request: HarvestBlockRequest): void {
     this.io.emit("harvestBlock", request);
+    return;
+  }
+
+  public chestTransfer(request: ChestTransferRequest): void {
+    this.io.emit("chestTransfer", request);
     return;
   }
 
@@ -487,6 +497,38 @@ class GameServerConnection {
           inventory_on_death,
           world,
           (err: Error | null, response: SetInventoryOnDeathResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Run the admin `setBuilding` command: switch whether players may change
+   * the blocks of the named world (or every world but the dungeons when
+   * `world` is undefined). Resolves with the server's acknowledgement —
+   * including a refusal when the player is not an admin or the world is
+   * unknown — or rejects if the server never answers.
+   */
+  public setBuilding(
+    building: BuildingSetting,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetBuildingResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setBuilding",
+          building,
+          world,
+          (err: Error | null, response: SetBuildingResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),
@@ -771,22 +813,52 @@ class GameServerConnection {
 
   /**
    * Admin command: max out every one of a player's skill trees and hand them
-   * one of each ability weapon, abilities bound (the chat's `/god`).
+   * one of each ability weapon, abilities bound (the chat's `/loadout`).
    * Resolves with the server's acknowledgement — the trees maxed and where
    * each weapon landed, or a refusal with a reason — and rejects if none
    * arrives within `timeoutMs`.
    */
-  public grantGodMode(
-    request: GrantGodModeRequest,
+  public grantLoadout(
+    request: GrantLoadoutRequest,
     timeoutMs: number,
-  ): Promise<GrantGodModeResponse> {
+  ): Promise<GrantLoadoutResponse> {
     return new Promise((resolve, reject): void => {
       this.io
         .timeout(timeoutMs)
         .emit(
-          "grantGodMode",
+          "grantLoadout",
           request,
-          (err: Error | null, response: GrantGodModeResponse): void => {
+          (err: Error | null, response: GrantLoadoutResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: switch god mode — nothing can hurt the player — on or off
+   * for a player (the chat's `/god`), toggling it when `enabled` is left
+   * out. Resolves with the server's acknowledgement — whether it is now on,
+   * or a refusal with a reason — and rejects if none arrives within
+   * `timeoutMs`.
+   */
+  public setGodMode(
+    request: SetGodModeRequest,
+    timeoutMs: number,
+  ): Promise<SetGodModeResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setGodMode",
+          request,
+          (err: Error | null, response: SetGodModeResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

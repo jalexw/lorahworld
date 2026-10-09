@@ -9,6 +9,7 @@ import type { Socket } from "socket.io";
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobSpawningSetting,
 } from "@lorahworld/common/WorldDefinition";
 import type { WorldPerfReport } from "@lorahworld/common/Perf";
@@ -21,6 +22,7 @@ import type {
   TillSoilRequest,
   PlantSeedRequest,
   HarvestBlockRequest,
+  ChestTransferRequest,
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -194,6 +196,12 @@ export class WorldManager {
   // uid rather than socket id because the swap spans a leave-and-rejoin —
   // and may even span a reconnect on a fresh socket.
   private readonly pendingSwaps: Map<string, IPendingWorldSwap> = new Map();
+  /**
+   * Players in god mode (the admin `/god`): every world they join is told,
+   * so it follows them through rifts and swaps until it is turned off or
+   * the server restarts.
+   */
+  private readonly godModePlayers: Set<string> = new Set();
   // uid => the save of the state that player carried out of the world they
   // just left; their next join waits on it so a quick rejoin (a world swap)
   // never loads the row from before the save.
@@ -359,6 +367,7 @@ export class WorldManager {
       ...(pendingSwap?.arrival_position && pendingSwap.world_id === worldId
         ? { arrival_position: pendingSwap.arrival_position }
         : {}),
+      ...(this.godModePlayers.has(req.uid) ? { god_mode: true as const } : {}),
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
     // Mark the start of this world session in the socket's event stream
@@ -524,6 +533,22 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "harvestBlock",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /**
+   * Forward a chest transfer (the chest dialog) into the socket's world
+   * (uid stamped, as above).
+   */
+  public chestTransfer(socketId: string, request: ChestTransferRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "chestTransfer",
       request: { ...request, uid: association.uid },
     });
   }
@@ -813,6 +838,23 @@ export class WorldManager {
     return null;
   }
 
+  /** Whether a player is in god mode (whatever world they are in). */
+  public isPlayerInGodMode(uid: string): boolean {
+    return this.godModePlayers.has(uid);
+  }
+
+  /**
+   * Remember a player's god mode for every world they join from now on (the
+   * world they are in is told by the `setGodMode` command itself).
+   */
+  public setPlayerGodMode(uid: string, enabled: boolean): void {
+    if (enabled) {
+      this.godModePlayers.add(uid);
+    } else {
+      this.godModePlayers.delete(uid);
+    }
+  }
+
   /**
    * Run an admin per-player command in the named world and resolve with the
    * game loop's answer (see WorldHandle.runAdminPlayerCommand). A world that
@@ -1058,6 +1100,21 @@ export class WorldManager {
       return false;
     }
     handle.setInventoryOnDeath(inventory_on_death);
+    return true;
+  }
+
+  /**
+   * Push a new building setting into a world's running worker (an admin's
+   * `setBuilding`). Returns true when the world has a worker to push it
+   * into, false when it does not — the caller has already persisted the
+   * setting, so the world will start with it the next time it is loaded.
+   */
+  public setWorldBuilding(worldId: string, building: BuildingSetting): boolean {
+    const handle = this.worlds.get(worldId);
+    if (!handle?.isActive) {
+      return false;
+    }
+    handle.setBuilding(building);
     return true;
   }
 

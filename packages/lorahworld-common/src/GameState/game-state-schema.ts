@@ -8,6 +8,7 @@ import {
   createMobDespawningSettingSchema,
   createInventoryOnDeathSettingSchema,
   createDungeonPortalsSettingSchema,
+  createBuildingSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -100,6 +101,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // whether rifts to dungeons open near the players now and then (see
       // @/Dungeons); always 'disabled' in a dungeon world itself
       dungeon_portals: createDungeonPortalsSettingSchema(z),
+      // whether players may change the world's blocks — place, break, till,
+      // sow ('disabled' in a dungeon world, so its walls stand); announced
+      // on every timeSync so the client never tries
+      building: createBuildingSettingSchema(z),
       // dungeon world id => a rift standing open in this world, leading there
       // (in memory only, like the rift's blocks: a restart closes them all)
       dungeon_portal_sites: z.record(createWorldIdSchema(z), createDungeonPortalSiteSchema(z)),
@@ -142,6 +147,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // uid => what the player's first spawn after joining resumes from
       // (their persisted vitals and position); consumed by that spawn
       player_resume_states: z.record(uuidSchema, createPlayerResumeStateSchema(z)),
+      // uid => true for a player in god mode (the admin `/god`): nothing
+      // damages them. Set by the join (the main thread remembers it across
+      // worlds) and the setGodMode command; dropped on leave.
+      player_god_mode: z.record(uuidSchema, z.literal(true)).optional(),
     })
     .required({
       world: true,
@@ -164,6 +173,7 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       mob_despawning: true,
       inventory_on_death: true,
       dungeon_portals: true,
+      building: true,
       dungeon_portal_sites: true,
       ground_friction: true,
       air_friction: true,

@@ -12,7 +12,7 @@ import {
 import {
   DUNGEON_BLOCK_TYPES,
 } from "./dungeon-block-types";
-import { isBlockTypeUnbreakable, isPortalBlockType } from "./BlockType";
+import { isBlockTypeUnbreakable, isPortalBlockType, isSolidBlockShape } from "./BlockType";
 import {
   blocksInChunk,
   createEmptyWorldBlockData,
@@ -43,11 +43,11 @@ const flatTile = (origin: [number, number, number]): FlatTerrainDefinition => ({
 });
 
 describe("Block type registry", () => {
-  it("keeps every non-cubic shape non-solid (decorations are walked through)", () => {
+  it("keeps every decoration shape non-solid (decorations are walked through)", () => {
     const definitions = listBlockTypeDefinitions();
     expect(definitions.length).toBeGreaterThan(0);
     for (const definition of definitions) {
-      if (definition.shape !== "cube") {
+      if (!isSolidBlockShape(definition.shape)) {
         expect(definition.solid).toBe(false);
       }
     }
@@ -271,9 +271,13 @@ describe("dungeon blocks", () => {
     ).toBe(false);
   });
 
-  it("are unbreakable, and only the rift is a portal", () => {
+  it("are breakable but for the rift and its stone, and only the rift is a portal", () => {
+    // A dungeon's walls stand because its world disallows building; only
+    // the rift is the world's own, wherever it opens
     for (const block_type of DUNGEON_BLOCK_TYPES) {
-      expect(isBlockTypeUnbreakable(block_type)).toBe(true);
+      expect(isBlockTypeUnbreakable(block_type)).toBe(
+        block_type === "DUNGEON_PORTAL" || block_type === "DUNGEON_GATE",
+      );
       expect(isPortalBlockType(block_type)).toBe(block_type === "DUNGEON_PORTAL");
     }
     expect(isBlockTypeUnbreakable("STONE")).toBe(false);

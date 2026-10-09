@@ -19,6 +19,7 @@ import type { IWorldTimeController } from "@/admin/WorldTimeController";
 import type { IWorldWeatherController } from "@/admin/WorldWeatherController";
 import type { IWorldMobSpawningController } from "@/admin/WorldMobSpawningController";
 import type { IWorldInventoryOnDeathController } from "@/admin/WorldInventoryOnDeathController";
+import type { IWorldBuildingController } from "@/admin/WorldBuildingController";
 import type { IWorldDungeonPortalsController } from "@/admin/WorldDungeonPortalsController";
 import type { WorldDungeon } from "@lorahworld/common/Dungeons";
 import type { IWorldCreationController } from "@/admin/WorldCreationController";
@@ -44,6 +45,8 @@ export interface ISocketHandlerDependencies {
   worldMobSpawning: IWorldMobSpawningController;
   /** Applies the admin setInventoryOnDeath command (persistence + live worlds). */
   worldInventoryOnDeath: IWorldInventoryOnDeathController;
+  /** Applies the admin setBuilding command (persistence + live worlds). */
+  worldBuilding: IWorldBuildingController;
   /** Applies the admin setDungeonPortals command (persistence + live worlds). */
   worldDungeonPortals: IWorldDungeonPortalsController;
   /** Applies the admin createWorld command (stores a new world row). */
@@ -52,7 +55,7 @@ export interface ISocketHandlerDependencies {
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */
   worldSwap: IWorldSwapController;
-  /** Applies the admin healPlayer / giveItem / grantSkillExperience / grantGodMode commands. */
+  /** Applies the admin healPlayer / giveItem / grantSkillExperience / grantLoadout / setGodMode commands. */
   adminPlayerCommands: IAdminPlayerCommandController;
   /** Lists every stored world, for the admin queryWorlds command. */
   listWorlds: () => Promise<readonly WorldDefinition[]>;

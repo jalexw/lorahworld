@@ -3,8 +3,12 @@
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
 // the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit, the sword
-// and the farming kit — the hoe, seeds, wheat, honey and the bee hive) and from block face textures
-// (the snow, ice, gravel, cactus, mossy stone, sandstone and wizard totem blocks, the
+// and the farming kit — the hoe, seeds, wheat, honey and the bee hive —, the stone stairs and
+// battlement cut from the stone bricks' face, and the chest, and the dungeons' shaped blocks — the
+// demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne)
+// and from block face textures
+// (the snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone and wizard totem blocks,
+// the dungeons' walls and the drawbridge planks, the
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
 // block is exactly what the block draws with — and the icons of the spells the
@@ -45,6 +49,8 @@ import { WEAPON_SPRITES } from "../src/game/world/textures/weapon-sprites";
 import { FOOD_SPRITES } from "../src/game/world/textures/food-sprites";
 import { AUTUMN_SPRITES } from "../src/game/world/textures/autumn-sprites";
 import { FARMING_SPRITES } from "../src/game/world/textures/farming-sprites";
+import { MASONRY_SPRITES } from "../src/game/world/textures/masonry-sprites";
+import { DUNGEON_SPRITES } from "../src/game/world/textures/dungeon-sprites";
 import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
 import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
 
@@ -185,6 +191,20 @@ const ICONS: Record<string, () => IPixelImage> = {
   aspen_log: blockFaceIcon("ASPEN_LOG"),
   aspen_leaves: blockFaceIcon("ASPEN_LEAVES"),
   ...AUTUMN_SPRITES,
+  // Dressed stone: the bricks and the cobbles as their faces, the stairs,
+  // the battlement and the chest as sprites
+  stone_bricks: blockFaceIcon("STONE_BRICKS"),
+  cobblestone: blockFaceIcon("COBBLESTONE"),
+  ...MASONRY_SPRITES,
+  // The dungeons' blocks: the walls and the drawbridge planks as their
+  // faces, the shaped furnishings as sprites
+  dungeon_wall: blockFaceIcon("DUNGEON_WALL"),
+  barrow_stone: blockFaceIcon("BARROW_WALL"),
+  webbed_rock: blockFaceIcon("WEBBED_WALL"),
+  forge_basalt: blockFaceIcon("FORGE_WALL"),
+  demonstone: blockFaceIcon("CASTLE_WALL"),
+  drawbridge_planks: blockFaceIcon("DRAWBRIDGE"),
+  ...DUNGEON_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -33,6 +33,7 @@ function overview(
       air_friction: 1.9,
       atmosphere: "overworld",
       dungeon_portals: "enabled",
+      building: "enabled",
       ...overrides,
     },
     dungeon: null,

@@ -119,11 +119,13 @@ export function worldCollisionForGameState(
 
 /**
  * The ground height sampler for a game state's currently loaded terrain and
- * voxel blocks — the heightfield view of its world collision. Shared by
- * everything that stands on the world without a body of its own: mob
- * locomotion, projectile impacts, dropped items and spawning. Solid blocks
- * raise the ground to their column top; non-solid blocks (leaves) are
- * ignored.
+ * voxel blocks — the heightfield view of its world collision: solid blocks
+ * raise the ground to the top of their column, non-solid blocks (leaves)
+ * are ignored. What spawns mobs and garrisons puts them on top of whatever
+ * stands there with it. What moves through the world — mobs walking,
+ * projectiles, dropped items, a monster's line of sight — reads the world
+ * collision itself instead (`@/physics/collision/point-queries`), so it
+ * goes under overhangs rather than over them.
  */
 export function groundSamplerForGameState(
   state: ILorahworldServerGameState,

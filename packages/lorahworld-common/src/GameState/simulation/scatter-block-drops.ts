@@ -5,6 +5,7 @@
 
 import type { TDropRoll } from "@/Inventory/block-drops";
 import type { IRolledItemDrop } from "@/Inventory/item-drops";
+import type { InventoryItemAttributes } from "@/Inventory/item-attributes";
 import type { BlockCellPosition } from "@/Blocks/Block";
 import { BLOCK_SIZE, blockCellCenter, blockCellMinCorner } from "@/Blocks/Block";
 import {
@@ -15,6 +16,12 @@ import type { IBlockEditSimulationOpts } from "./apply-block-edit";
 import { spawnDroppedItem } from "./dropped-items";
 
 /**
+ * A stack to pop out of a cell; one that was stored somewhere (a chest's
+ * contents) keeps its dye and bound abilities.
+ */
+export type TScatteredDrop = IRolledItemDrop & { attributes?: InventoryItemAttributes };
+
+/**
  * Pop item stacks out of a cell, Minecraft-style: from the cell's centre
  * with a little scatter each, so a burst of mining (or a harvest) leaves a
  * visible pile to walk over.
@@ -22,7 +29,7 @@ import { spawnDroppedItem } from "./dropped-items";
 export function scatterDropsFromCell(
   opts: IBlockEditSimulationOpts,
   cell: BlockCellPosition,
-  drops: readonly IRolledItemDrop[],
+  drops: readonly TScatteredDrop[],
 ): void {
   const { state, config } = opts;
   const roll: TDropRoll = opts.dropRoll ?? Math.random;
@@ -51,6 +58,7 @@ export function scatterDropsFromCell(
           Math.sin(scatterAngle) * BROKEN_BLOCK_DROP_SCATTER_SPEED,
         ],
         origin: "block",
+        ...(drop.attributes ? { attributes: drop.attributes } : {}),
       },
     );
   }

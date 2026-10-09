@@ -6,6 +6,7 @@ import useDebug from "@/hooks/useDebug";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import TimeSyncEventsStore from "@/lib/TimeSyncEventsStore";
 import useWorldAtmosphereStore from "@/stores/useWorldAtmosphereStore";
+import useWorldBuildingStore from "@/stores/useWorldBuildingStore";
 import type { WorldTimeSyncEvent } from "@lorahworld/common/SocketEvents";
 import {
   useCallback,
@@ -42,6 +43,8 @@ export default function TimeSyncProvider({
         atmosphere: e.atmosphere,
         weather: e.weather,
       });
+      // ...and whether players may build, for the block controls
+      useWorldBuildingStore.getState().syncFromServer(e.building);
       // The sync also carries the world's movement friction: hand it to the
       // prediction engine so the client simulates with the values the
       // server does (fresh on join, after a world swap, or after a retune)

@@ -26,6 +26,7 @@ import type { ILogger } from "@lorahworld/common/ILogger";
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobDespawningSetting,
   MobSpawningSetting,
   WorldDefinition,
@@ -94,6 +95,7 @@ export interface IWorldDeletionControllerConfig {
   default_air_friction: number;
   default_atmosphere: AtmosphereTypeId;
   default_dungeon_portals: DungeonPortalsSetting;
+  default_building: BuildingSetting;
 }
 
 export interface IWorldDeletionControllerOpts {
@@ -142,6 +144,7 @@ export class WorldDeletionController implements IWorldDeletionController {
             atmosphere: config.default_atmosphere,
             inventory_on_death: config.default_inventory_on_death,
             dungeon_portals: config.default_dungeon_portals,
+            building: config.default_building,
           });
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,

@@ -3,6 +3,7 @@ import type {
   OpenDungeonPortalResponse,
   SetDungeonPortalsResponse,
   SetInventoryOnDeathResponse,
+  SetBuildingResponse,
 } from "@lorahworld/common/SocketEvents";
 import { beforeEach, describe, expect, test } from "bun:test";
 import type GameServerConnection from "@/lib/GameServerConnection";
@@ -148,6 +149,7 @@ describe("/help", () => {
     expect(context.helpTables).toHaveLength(1);
     expect(context.helpTables[0]!.map((entry) => entry.name)).toEqual([
       "announce",
+      "building",
       "clear",
       "dungeonportals",
       "exit",
@@ -155,6 +157,7 @@ describe("/help", () => {
       "heal",
       "help",
       "item",
+      "loadout",
       "mobs",
       "ondeath",
       "perf",
@@ -181,10 +184,12 @@ describe("/help", () => {
       .map((entry) => entry.name);
     expect(adminOnly).toEqual([
       "announce",
+      "building",
       "dungeonportals",
       "god",
       "heal",
       "item",
+      "loadout",
       "mobs",
       "ondeath",
       "perf",
@@ -1069,6 +1074,69 @@ describe("/ondeath", () => {
     await flush();
     expect(context.calls).toHaveLength(0);
     expect(context.systemMessages[0]).toContain("drop_some");
+  });
+});
+
+describe("/building", () => {
+  /** Capture what the command asks the connection to set. */
+  function setBuildingContext(
+    response: SetBuildingResponse,
+  ): ReturnType<typeof fakeContext> & {
+    calls: { building: string; world: string | undefined }[];
+  } {
+    const calls: { building: string; world: string | undefined }[] = [];
+    const context = fakeContext({
+      setBuilding: (building: string, world: string | undefined): Promise<SetBuildingResponse> => {
+        calls.push({ building, world });
+        return Promise.resolve(response);
+      },
+    });
+    return { ...context, calls };
+  }
+
+  test("switches building in every world but the dungeons", async () => {
+    const context = setBuildingContext({
+      ok: true,
+      building: "disabled",
+      worlds: ["lorahworld"],
+      live_worlds: ["lorahworld"],
+    });
+    runChatCommand("/building disabled", context);
+    await flush();
+    expect(context.calls).toEqual([{ building: "disabled", world: undefined }]);
+    expect(context.systemMessages).toEqual(["Building disabled in lorahworld."]);
+  });
+
+  test("passes a named world through and lowercases the setting", async () => {
+    const context = setBuildingContext({
+      ok: true,
+      building: "enabled",
+      worlds: ["dungeon-abc"],
+      live_worlds: [],
+    });
+    runChatCommand("/building Enabled dungeon-abc", context);
+    await flush();
+    expect(context.calls).toEqual([{ building: "enabled", world: "dungeon-abc" }]);
+    expect(context.systemMessages).toEqual([
+      "Building enabled in dungeon-abc. dungeon-abc is not loaded and will start that way.",
+    ]);
+  });
+
+  test("prints the server's refusal, and explains a missing or unknown setting itself", async () => {
+    const refused = setBuildingContext({ ok: false, reason: "Only admins can switch building." });
+    runChatCommand("/building disabled", refused);
+    await flush();
+    expect(refused.systemMessages).toEqual([
+      "Could not switch building: Only admins can switch building.",
+    ]);
+
+    const context = setBuildingContext({ ok: false, reason: "unused" });
+    runChatCommand("/building", context);
+    runChatCommand("/building creative", context);
+    await flush();
+    expect(context.calls).toHaveLength(0);
+    expect(context.systemMessages[0]).toContain("Usage: /building");
+    expect(context.systemMessages[1]).toContain("creative");
   });
 });
 

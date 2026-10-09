@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /rift, /heal, /item, /xp, /god, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -21,24 +21,27 @@ animals by day (see `combat-and-mobs`). A state with no phase counts as
 night. `WorldDefinition.ts` is the world row shape (id, name,
 terrain generator, `time_epoch_ms`, override fields, `mob_spawning`,
 `mob_despawning`, `inventory_on_death`, `ground_friction`, `air_friction`,
-`atmosphere`).
+`atmosphere`, `dungeon_portals`, `building`).
 `mob_spawning` (`standard` | `peaceful` | `no-mobs`: every mob, only the
 passive animals, or none at all — `MOB_SPAWNING_TEMPERAMENTS` in
 `Combat/mob-spawn-pool.ts` maps each to the temperaments it lets in),
 `mob_despawning` (`distant` |
 `never`, the latter for dungeon worlds that must be cleared),
 `dungeon_portals` (`enabled` | `disabled`: whether rifts to dungeons open
-near the players — see `dungeons`) and
+near the players — see `dungeons`), `building` (`enabled` | `disabled`:
+whether players may place and break blocks, till and sow — dungeon worlds
+are created disabled, which is what keeps their walls standing; see
+`voxel-blocks`) and
 `inventory_on_death` (`keep_all` | `drop_all` | `keep_equipment`: what a
 killed player's pockets do — see the `inventory-and-items` skill, "Death")
 are per-world settings: the row is seeded from `DEFAULT_MOB_SPAWNING` /
 `DEFAULT_MOB_DESPAWNING` / `DEFAULT_DUNGEON_PORTALS` /
-`DEFAULT_INVENTORY_ON_DEATH` (or the test world's own values; test worlds
-keep rifts off) when the world is first created, the stored row wins
+`DEFAULT_INVENTORY_ON_DEATH` / `DEFAULT_BUILDING` (or the test world's own
+values; test worlds keep rifts off) when the world is first created, the stored row wins
 afterwards, and all of them ride into the world worker's game state through
-the `init` message. `mob_spawning`, `inventory_on_death` and `dungeon_portals` can be
-switched later by an admin (`/mobs`, `/ondeath` and `/dungeonportals`,
-below); `mob_despawning` has no
+the `init` message. `mob_spawning`, `inventory_on_death`, `dungeon_portals`
+and `building` can be switched later by an admin (`/mobs`, `/ondeath`,
+`/dungeonportals` and `/building`, below); `mob_despawning` has no
 command yet. Adding such a setting
 touches `WorldDefinition.ts`, the game state schema and
 `createDefaultGameState`, `LorahworldServerConfig` + `utils/config.ts`, a
@@ -49,7 +52,8 @@ touches `WorldDefinition.ts`, the game state schema and
 stats. (`atmosphere`, migration 00013, followed exactly this path;
 `inventory_on_death`, migration 00015, followed it with an admin command
 on top — copy that pair of changes for the next switchable setting;
-`dungeon_portals`, migration 00020, is the latest to have done so.)
+`dungeon_portals`, migration 00020, and `building`, migration 00023, are
+the latest to have done so.)
 
 ## Atmosphere & weather
 
@@ -192,6 +196,21 @@ worker; an unloaded world boots with the new rule. Tests: common
 `admin/WorldInventoryOnDeathController.test.ts`, the `setInventoryOnDeath`
 block of `setup-connection-handlers.test.ts`, client `chat-commands.test.ts`.
 
+**Admin `/building <enabled|disabled> [world]`** → `setBuilding` (ack) →
+`admin/WorldBuildingController.ts`, the `/ondeath` shape exactly, except
+that with no world named `db/queries/worlds/setWorldBuilding.ts` writes
+every world *but the dungeons* (like `/dungeonportals`): a dungeon's walls
+stand because its building is off, so one is only opened up by name. Live:
+`WorldManager.setWorldBuilding` → `setBuilding` worker message →
+`GameLoop.setBuilding` → `TAdminWorldCommand` → `applySetBuilding` →
+`GameState/simulation/apply-set-building.ts`; the next `timeSync` carries
+it to the clients. Migration 00023 added the column (`enabled`) and turned
+it off in every existing dungeon world; `describeDungeonWorld` creates new
+ones with it off. Tests: common `GameState/BuildingSetting.test.ts`, server
+`game-loop/GameTickBuilding.test.ts`, `admin/WorldBuildingController.test.ts`,
+the `setBuilding` block of `setup-connection-handlers.test.ts`, client
+`chat-commands.test.ts`.
+
 `setTime` (admin, acknowledged; no world = every world) never rewrites
 `time_epoch_ms`: the `worlds` row records the override
 (`time_override_phase` / `_at_ms` / `_by_uid`) and `resolveWorldTimeEpochMs`
@@ -262,11 +281,13 @@ the chat prints the server's real outcome, including refusals:
 | `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
 | `/mobs <standard\|peaceful\|no-mobs> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears the monsters, no-mobs every mob) |
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
+| `/building <enabled\|disabled> [world]` | `setBuilding` | `admin/WorldBuildingController.ts` (persisted for every world but dungeons unless one is named + live; decides the next block edit) |
 | `/dungeonportals <enabled\|disabled> [world]` | `setDungeonPortals` | `admin/WorldDungeonPortalsController.ts` (persisted for every world but dungeons + live; disabling closes the open rifts — see `dungeons`) |
 | `/heal [player]` | `healPlayer` | `admin/AdminPlayerCommandController.ts` |
 | `/item <item> [quantity] [player]` | `giveItem` | `admin/AdminPlayerCommandController.ts` |
 | `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (see `skill-trees`) |
-| `/god [player]` | `grantGodMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-grant-god-mode.ts`: every skill tree maxed with every skill learned, then one of each ability weapon (every staff + the iron sword) with its abilities bound, hotbar slots first, then the backpack; what does not fit is reported, never dropped. Works on the dead and not-yet-spawned; each run hands out another set. |
+| `/loadout [player]` | `grantLoadout` | `admin/AdminPlayerCommandController.ts` → `apply-admin-grant-loadout.ts`: every skill tree maxed with every skill learned, then one of each ability weapon (every staff + the iron sword) with its abilities bound, hotbar slots first, then the backpack; what does not fit is reported, never dropped. Works on the dead and not-yet-spawned; each run hands out another set. |
+| `/god [on\|off] [player]` (toggles without on/off) | `setGodMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-set-god-mode.ts`: invulnerability — the world's `player_god_mode` marks the player and `damagePlayer` takes nothing off them (monsters, arrows, spells, other players; `/suicide` still works). The main thread's `WorldManager` remembers it (`setPlayerGodMode`) and stamps `god_mode` on the player's every later `WorldJoinRequest`, so it follows them through swaps, portals and rifts until switched off or the server restarts; leaving a world clears the world's own mark. |
 | `/rift [<dungeon type id>] [player]` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`, `demon_castle` — the usage walks `dungeonTypeIds`) | `openDungeonPortal` | `admin/AdminPlayerCommandController.ts` → `apply-admin-open-dungeon-portal.ts`: a rift to a fresh dungeon right in front of the player (a random dungeon when unnamed), whatever the world's setting; refused inside a dungeon or with no level ground near |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
 | `/worlds` | `queryWorlds` | `socket-handlers/admin/queryWorlds.ts` (the worlds page's listing: one chat line per stored world, by id — name, generator, atmosphere, loaded / player count; `commands/worlds.ts`'s `describeWorldListing`) |
@@ -404,7 +425,7 @@ attributed to a character, i.e. from a socket that has joined a world.
 (`app/(authenticated)/game/(dashboard)/worlds/GameWorldsView.tsx`, a `@schemavaults/ui`
 Datatable: id, name, generator, creation time = `time_epoch_ms`, current
 in-game clock via the shared `getWorldDaylightCyclePhase` /
-`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, dungeon rifts, status, and for a dungeon world its dungeon and progress — `lib/world-dungeon-label.ts`). The dashboard sidebar's
+`formatDaylightCycleClock`, mob settings, the inventory-on-death rule, friction, atmosphere, dungeon rifts, building, status, and for a dungeon world its dungeon and progress — `lib/world-dungeon-label.ts`). The dashboard sidebar's
 admin-only "Admin" group links it ("Worlds"); everyone else never sees the
 link, and the page itself renders the server's refusal.
 
@@ -414,7 +435,7 @@ The worlds page's **Create world** button opens a dialog
 (`worlds/create-world/`) that sends the admin `createWorld` command
 (`SocketEvents/CreateWorldRequest.ts`: id, name, terrain generator,
 atmosphere, `mob_spawning`, `mob_despawning`, `inventory_on_death`,
-`dungeon_portals`, ground and air friction — a world definition minus what the server owns). The
+`dungeon_portals`, `building`, ground and air friction — a world definition minus what the server owns). The
 dialog starts from a **template**: "Standard world" (the server's
 `default_*` settings for new worlds) or a copy of one of the hardcoded test
 worlds (the fixture's generator and settings, its id suggested — suffixed

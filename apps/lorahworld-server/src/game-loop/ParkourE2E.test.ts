@@ -10,8 +10,9 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
-import { createWorldCollision } from "@lorahworld/common/Blocks";
+import { createWorldCollision, solidBlockCell } from "@lorahworld/common/Blocks";
 import {
+  cellBoxes,
   PhysicsEngine,
   PHYSICS_FIXED_TIMESTEP,
   type IPlayerCollisionBody,
@@ -48,7 +49,8 @@ function substepsAt(tick: number): number {
 
 /**
  * How deep the body — crouched or standing, as the server simulated it —
- * pokes into the nearest solid block of the world.
+ * pokes into the nearest solid block of the world (into the boxes its shape
+ * fills: a stair's tread and step).
  */
 function deepestBlockOverlap(
   harness: ITestWorldHarness,
@@ -60,17 +62,23 @@ function deepestBlockOverlap(
     : body.height;
   let deepest = 0;
   for (const block of Object.values(harness.state.blocks.blocks)) {
+    const cell = solidBlockCell(block);
+    if (!cell) {
+      continue;
+    }
     const [bx, by, bz] = block.position;
-    const along = (min: number, max: number, cell: number): number =>
-      Math.min(max, cell + 1) - Math.max(min, cell);
-    deepest = Math.max(
-      deepest,
-      Math.min(
-        along(x - body.radius, x + body.radius, bx),
-        along(y, y + height, by),
-        along(z - body.radius, z + body.radius, bz),
-      ),
-    );
+    const along = (min: number, max: number, from: number, to: number): number =>
+      Math.min(max, to) - Math.max(min, from);
+    for (const box of cellBoxes(cell)) {
+      deepest = Math.max(
+        deepest,
+        Math.min(
+          along(x - body.radius, x + body.radius, bx + box.min_x, bx + box.max_x),
+          along(y, y + height, by + box.min_y, by + box.max_y),
+          along(z - body.radius, z + body.radius, bz + box.min_z, bz + box.max_z),
+        ),
+      );
+    }
   }
   return deepest;
 }
@@ -197,6 +205,22 @@ describe("parkour test world e2e", () => {
     expect(x).toBeGreaterThan(ledge.face_x);
     expect(x).toBeLessThan(ledge.far_x);
     expect(y).toBe(ledge.top_y);
+    expect(session.deepestOverlap).toBeLessThan(1e-4);
+    expect(session.worstMisprediction).toBeLessThan(1e-9);
+  });
+
+  test("a player walks up the flight of stone stairs without a jump, and the client predicts every half step", () => {
+    const { stone_stairs: stairs } = course;
+    const session = startParkour(stairs.start);
+    const heights = new Set<number>();
+    session.hold({}, seconds(3), () => {
+      heights.add(session.harness.position()[1]);
+      return session.harness.position()[0] > stairs.landing_x + 0.5;
+    });
+    expect(session.harness.position()[1]).toBe(stairs.top_y);
+    // Up half a block at a time, standing on a tread or a step every tick
+    expect([...heights].every((y) => Number.isInteger(y * 2))).toBe(true);
+    expect(heights.size).toBeGreaterThan(5);
     expect(session.deepestOverlap).toBeLessThan(1e-4);
     expect(session.worstMisprediction).toBeLessThan(1e-9);
   });

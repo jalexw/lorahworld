@@ -25,6 +25,7 @@ import type {
   IWorldSetWeatherMessage,
   IWorldSetMobSpawningMessage,
   IWorldSetInventoryOnDeathMessage,
+  IWorldSetBuildingMessage,
   IWorldSetDungeonPortalsMessage,
   IWorldCloseDungeonPortalMessage,
   TMainToWorkerMessage,
@@ -297,6 +298,7 @@ function handleInit(msg: IWorldInitMessage): void {
         atmosphere: msg.atmosphere,
         inventory_on_death: msg.inventory_on_death,
         dungeon_portals: msg.dungeon_portals,
+        ...(msg.building ? { building: msg.building } : {}),
         ...(msg.dungeon ? { dungeon: msg.dungeon } : {}),
         ...(msg.terrain_generator && isKnownTerrainGeneratorId(msg.terrain_generator)
           ? { terrain_generator: msg.terrain_generator }
@@ -353,6 +355,9 @@ function handleInput(msg: TWorldInputMessage): void {
       return;
     case "harvestBlock":
       listeners.harvestBlock(msg.request);
+      return;
+    case "chestTransfer":
+      listeners.chestTransfer(msg.request);
       return;
     case "moveInventoryItem":
       listeners.moveInventoryItem(msg.request);
@@ -434,6 +439,14 @@ function handleSetInventoryOnDeath(msg: IWorldSetInventoryOnDeathMessage): void 
   gameLoop.setInventoryOnDeath(msg.inventory_on_death);
 }
 
+function handleSetBuilding(msg: IWorldSetBuildingMessage): void {
+  if (!gameLoop) {
+    LOGGER.warn("World worker received a setBuilding before init; dropping it.");
+    return;
+  }
+  gameLoop.setBuilding(msg.building);
+}
+
 function handleSetDungeonPortals(msg: IWorldSetDungeonPortalsMessage): void {
   if (!gameLoop) {
     LOGGER.warn(
@@ -484,6 +497,9 @@ addEventListener("message", (event: MessageEvent): void => {
       return;
     case "setInventoryOnDeath":
       handleSetInventoryOnDeath(msg);
+      return;
+    case "setBuilding":
+      handleSetBuilding(msg);
       return;
     case "setDungeonPortals":
       handleSetDungeonPortals(msg);

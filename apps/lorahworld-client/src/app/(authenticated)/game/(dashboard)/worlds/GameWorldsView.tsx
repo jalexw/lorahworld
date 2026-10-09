@@ -50,6 +50,7 @@ import {
 } from "@lorahworld/common/WorldTime";
 import type {
   DungeonPortalsSetting,
+  BuildingSetting,
   InventoryOnDeathSetting,
   MobDespawningSetting,
   MobSpawningSetting,
@@ -63,6 +64,7 @@ import { getMobSpawningLabel } from "@/lib/mob-spawning-labels";
 import { getMobDespawningLabel } from "@/lib/mob-despawning-labels";
 import { getInventoryOnDeathLabel } from "@/lib/inventory-on-death-labels";
 import { getDungeonPortalsLabel } from "@/lib/dungeon-portals-labels";
+import { getBuildingLabel } from "@/lib/building-labels";
 import { describeWorldDungeon } from "@/lib/world-dungeon-label";
 import type { ICreateWorldOptions } from "./create-world/create-world-options";
 import type { ICreateWorldExistingWorlds } from "./create-world/create-world-form";
@@ -103,6 +105,8 @@ interface IWorldTableRow {
   inventory_on_death: InventoryOnDeathSetting;
   /** Whether rifts to dungeons open near the world's players. */
   dungeon_portals: DungeonPortalsSetting;
+  /** Whether players may change the world's blocks. */
+  building: BuildingSetting;
   /** For a dungeon world: which dungeon, and how far it is cleared. */
   dungeon: WorldDungeon | null;
   /** Per-second friction on players' horizontal velocity on the ground. */
@@ -221,6 +225,19 @@ const WORLD_TABLE_COLUMNS: ColumnDef<IWorldTableRow>[] = [
     },
   },
   {
+    accessorKey: "building",
+    header: "Building",
+    cell: ({ row }): ReactElement => {
+      const setting: BuildingSetting = row.original.building;
+      const { label, description } = getBuildingLabel(setting);
+      return (
+        <Badge variant={setting === "enabled" ? "outline" : "secondary"} title={description}>
+          {label}
+        </Badge>
+      );
+    },
+  },
+  {
     id: "dungeon",
     header: "Dungeon",
     cell: ({ row }): ReactElement => {
@@ -294,6 +311,7 @@ const WORLD_TABLE_VISIBLE_COLUMNS: Record<string, boolean> = {
   mob_despawning: true,
   inventory_on_death: true,
   dungeon_portals: true,
+  building: true,
   dungeon: true,
   ground_friction: true,
   atmosphere: true,
@@ -530,6 +548,7 @@ export default function GameWorldsView({
         mob_despawning: overview.world.mob_despawning,
         inventory_on_death: overview.world.inventory_on_death,
         dungeon_portals: overview.world.dungeon_portals,
+        building: overview.world.building,
         dungeon: overview.dungeon,
         ground_friction: overview.world.ground_friction,
         air_friction: overview.world.air_friction,

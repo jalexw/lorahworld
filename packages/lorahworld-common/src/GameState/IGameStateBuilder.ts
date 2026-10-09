@@ -9,6 +9,7 @@ import type { StopBreakingBlockRequest } from "@/SocketEvents/StopBreakingBlockR
 import type { TillSoilRequest } from "@/SocketEvents/TillSoilRequest";
 import type { PlantSeedRequest } from "@/SocketEvents/PlantSeedRequest";
 import type { HarvestBlockRequest } from "@/SocketEvents/HarvestBlockRequest";
+import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
@@ -25,7 +26,8 @@ import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type {
   IGiveItemCommand,
-  IGrantGodModeCommand,
+  IGrantLoadoutCommand,
+  ISetGodModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -35,6 +37,7 @@ import type {
   ICloseDungeonPortalCommand,
   ISetDungeonPortalsCommand,
   ISetInventoryOnDeathCommand,
+  ISetBuildingCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -43,6 +46,7 @@ import type { TDungeonLogEntry } from "./simulation/dungeon/dungeon-log";
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
 import type { IApplyInventoryOnDeathSettingResult } from "./simulation/apply-set-inventory-on-death";
+import type { IApplyBuildingSettingResult } from "./simulation/apply-set-building";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type { IPlayerStateSnapshot } from "./player-persistence";
 import type TerrainMap from "@/Terrain/TerrainMap";
@@ -88,6 +92,8 @@ export interface IGameStateBuilder {
   applyPlantSeed(request: PlantSeedRequest): void;
   /** A ripe crop or a full bee hive is harvested. */
   applyHarvestBlock(request: HarvestBlockRequest): void;
+  /** Items move between a chest and the player's inventory. */
+  applyChestTransfer(request: ChestTransferRequest): void;
   /** Grow the world's crops and fill its hives (once a farming interval). */
   advanceFarming(): void;
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;
@@ -101,7 +107,9 @@ export interface IGameStateBuilder {
   applyOpenDungeonPortal(command: IOpenDungeonPortalCommand): void;
   applyGiveItem(command: IGiveItemCommand): void;
   applyGrantSkillExperience(command: IGrantSkillExperienceCommand): void;
-  applyGrantGodMode(command: IGrantGodModeCommand): void;
+  applyGrantLoadout(command: IGrantLoadoutCommand): void;
+  /** Admin `/god`: make a player invulnerable or mortal again (answered like the others). */
+  applySetGodMode(command: ISetGodModeCommand): void;
   regenerateMana(): void;
   regenerateHealth(): void;
   updateMobs(): void;
@@ -124,6 +132,8 @@ export interface IGameStateBuilder {
   applySetInventoryOnDeath(
     command: ISetInventoryOnDeathCommand,
   ): IApplyInventoryOnDeathSettingResult;
+  /** Admin `/building`: switch whether players may change the world's blocks. */
+  applySetBuilding(command: ISetBuildingCommand): IApplyBuildingSettingResult;
   /** Admin `/dungeonportals`: switch whether rifts open; disabling closes them. */
   applySetDungeonPortals(
     command: ISetDungeonPortalsCommand,

@@ -27,3 +27,11 @@ export const STRUCTURE_GUARD_LEASH_RADIUS = 8 as const satisfies number;
  * mobs still spawn near spawn — this only holds back the structures.)
  */
 export const HOSTILE_STRUCTURE_SPAWN_EXCLUSION_CHUNKS = 50 as const satisfies number;
+
+/**
+ * How many chunks from the world spawn the generator keeps the abandoned
+ * castles: they hold no garrison, but they are landmarks worth a journey
+ * (and full of loot), so none stands within sight of where a new player
+ * begins — far enough out that finding one means setting off to explore.
+ */
+export const ABANDONED_CASTLE_SPAWN_EXCLUSION_CHUNKS = 16 as const satisfies number;

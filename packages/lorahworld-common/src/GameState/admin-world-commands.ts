@@ -3,8 +3,9 @@
 // Privileged commands an admin runs against a whole world's live game state
 // rather than one player in it — switching the world's weather (the chat's
 // `/weather`), its mob spawning setting (`/mobs`), its inventory-on-death
-// rule (`/ondeath`) or whether rifts to dungeons open in it
-// (`/dungeonportals`) — and the one the server itself sends a world: close
+// rule (`/ondeath`), whether rifts to dungeons open in it
+// (`/dungeonportals`) or whether players may build in it (`/building`) —
+// and the one the server itself sends a world: close
 // the rift to a dungeon that is gone. They ride the game
 // loop's discrete action queue like
 // the per-player commands in `admin-player-commands.ts`, so they apply in
@@ -15,6 +16,7 @@
 
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type {
+  BuildingSetting,
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
@@ -59,6 +61,16 @@ export interface ISetDungeonPortalsCommand {
 }
 
 /**
+ * Switch whether players may change the world's blocks (see
+ * simulation/apply-set-building.ts); disabling stops every break in
+ * progress.
+ */
+export interface ISetBuildingCommand {
+  type: "setBuilding";
+  building: BuildingSetting;
+}
+
+/**
  * Close the rift leading to a dungeon world, if one stands open in this
  * world: the server sends it once that dungeon is gone (cleared and left,
  * so deleted), so nobody steps into a dungeon that no longer exists.
@@ -73,6 +85,7 @@ export type TAdminWorldCommand =
   | ISetMobSpawningCommand
   | ISetInventoryOnDeathCommand
   | ISetDungeonPortalsCommand
+  | ISetBuildingCommand
   | ICloseDungeonPortalCommand;
 
 export function isAdminWorldCommand(
@@ -86,6 +99,7 @@ export function isAdminWorldCommand(
     input.type === "setMobSpawning" ||
     input.type === "setInventoryOnDeath" ||
     input.type === "setDungeonPortals" ||
+    input.type === "setBuilding" ||
     input.type === "closeDungeonPortal"
   );
 }

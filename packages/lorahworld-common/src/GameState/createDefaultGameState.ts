@@ -1,8 +1,10 @@
 import {
+  DEFAULT_BUILDING_SETTING,
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
   DEFAULT_WORLD_MOVEMENT_FRICTION,
+  type BuildingSetting,
   type DungeonPortalsSetting,
   type InventoryOnDeathSetting,
   type MobDespawningSetting,
@@ -36,6 +38,12 @@ export interface IDefaultGameStateWorldSettings {
    * open beside its player. A dungeon world is always disabled.
    */
   dungeon_portals?: DungeonPortalsSetting;
+  /**
+   * Whether players may change the world's blocks. Defaults to enabled —
+   * or, for a dungeon world, disabled (the server creates dungeon rows that
+   * way), so its walls stand.
+   */
+  building?: BuildingSetting;
   /**
    * What makes the world a dungeon (its `world_dungeons` row on the
    * server): which dungeon, its way out and its saved progress. Unset for
@@ -104,6 +112,9 @@ export function createDefaultGameState(
     dungeon_portals: settings.dungeon
       ? "disabled"
       : (settings.dungeon_portals ?? "disabled"),
+    building:
+      settings.building ??
+      (settings.dungeon ? "disabled" : DEFAULT_BUILDING_SETTING),
     dungeon_portal_sites: {},
     ...(settings.dungeon
       ? {

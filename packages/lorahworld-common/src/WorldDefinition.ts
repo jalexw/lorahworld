@@ -156,6 +156,37 @@ export function createDungeonPortalsSettingSchema(z: typeof zod) {
 }
 
 /**
+ * Per-world building setting — whether players may change the world's
+ * blocks:
+ * - "enabled": players place and break blocks, till and sow (the
+ *   overworld).
+ * - "disabled": nobody places or breaks a block, tills or sows; chests
+ *   still open and ripe crops still harvest. Dungeon worlds are created
+ *   with it, which is what keeps their walls standing — their blocks are
+ *   ordinary blocks anywhere else. (A block that must never break
+ *   whatever the world allows, like a rift, is `unbreakable` instead.)
+ */
+export const BUILDING_SETTINGS = [
+  "enabled",
+  "disabled",
+] as const satisfies readonly string[];
+
+export type BuildingSetting = (typeof BUILDING_SETTINGS)[number];
+
+export const DEFAULT_BUILDING_SETTING =
+  "enabled" as const satisfies BuildingSetting;
+
+export function isValidBuildingSetting(val: string): val is BuildingSetting {
+  return (
+    BUILDING_SETTINGS satisfies readonly string[] as readonly string[]
+  ).includes(val);
+}
+
+export function createBuildingSettingSchema(z: typeof zod) {
+  return z.enum(BUILDING_SETTINGS);
+}
+
+/**
  * Per-world movement friction, per second (see `physics/MovementFriction.ts`):
  * how quickly a player's horizontal velocity bleeds away while they stand on
  * the ground and while they are airborne. Lower is slipperier; 0 is
@@ -268,6 +299,9 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
         "Whether rifts to dungeons open near players in this world: 'enabled' opens one now and then (each leads to a dungeon world created on the first entry), 'disabled' never does.",
       ),
+      building: createBuildingSettingSchema(z).describe(
+        "Whether players may change this world's blocks: 'enabled' lets them place and break blocks, till and sow; 'disabled' (a dungeon world's) lets nobody.",
+      ),
     })
     .required({
       type: true,
@@ -283,6 +317,7 @@ export function createWorldDefinitionSchema(z: typeof zod) {
       air_friction: true,
       atmosphere: true,
       dungeon_portals: true,
+      building: true,
     })
     .strict();
 }

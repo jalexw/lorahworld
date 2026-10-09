@@ -1,7 +1,7 @@
 // castle-ramparts.ts
 //
 // The Demon King's castle's ramparts — the walls the overworld's abandoned
-// castles stand behind, in unbreakable demonstone: a curtain wall thick
+// castles stand behind, in demonstone: a curtain wall thick
 // enough to walk on, its walk running all the way round — through a
 // passage in every tower it meets and over the gate on a lintel — behind
 // an unbroken parapet two blocks high along its outer edge (a course of

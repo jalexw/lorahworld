@@ -24,6 +24,7 @@ import {
   generatorGroups,
   INVENTORY_ON_DEATH_OPTIONS,
   DUNGEON_PORTALS_OPTIONS,
+  BUILDING_OPTIONS,
   MOB_DESPAWNING_OPTIONS,
   MOB_SPAWNING_OPTIONS,
   templateGroups,
@@ -170,6 +171,14 @@ export default function CreateWorldFormFields({
           value={form.dungeon_portals}
           groups={DUNGEON_PORTALS_OPTIONS}
           onChange={(dungeon_portals) => onChange({ dungeon_portals })}
+          disabled={disabled}
+        />
+        <WorldSettingSelect
+          id="create-world-building"
+          label="Building"
+          value={form.building}
+          groups={BUILDING_OPTIONS}
+          onChange={(building) => onChange({ building })}
           disabled={disabled}
         />
         <FormTextField

@@ -35,6 +35,7 @@ import type {
   SetWeatherResponse,
   SetMobSpawningResponse,
   SetInventoryOnDeathResponse,
+  SetBuildingResponse,
   SetDungeonPortalsResponse,
   SwapWorldResponse,
   UpdateCharacterAppearanceRequest,
@@ -58,6 +59,7 @@ import type { QueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { GameServerConnectionSettingsFormData } from "./GameServerConnectionSettings";
 import type {
   InventoryOnDeathSetting,
+  BuildingSetting,
   DungeonPortalsSetting,
   MobSpawningSetting,
   WorldId,
@@ -495,6 +497,38 @@ class GameServerConnection {
           inventory_on_death,
           world,
           (err: Error | null, response: SetInventoryOnDeathResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Run the admin `setBuilding` command: switch whether players may change
+   * the blocks of the named world (or every world but the dungeons when
+   * `world` is undefined). Resolves with the server's acknowledgement —
+   * including a refusal when the player is not an admin or the world is
+   * unknown — or rejects if the server never answers.
+   */
+  public setBuilding(
+    building: BuildingSetting,
+    world: WorldId | undefined,
+    timeoutMs: number,
+  ): Promise<SetBuildingResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setBuilding",
+          building,
+          world,
+          (err: Error | null, response: SetBuildingResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

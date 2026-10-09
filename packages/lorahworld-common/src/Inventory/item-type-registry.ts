@@ -9,6 +9,7 @@ import { ARCHERY_ITEM_TYPES } from "./archery-item-types";
 import { WEAPON_ITEM_TYPES } from "./weapon-item-types";
 import { FARMING_ITEM_TYPES } from "./farming-item-types";
 import { MASONRY_ITEM_TYPES } from "./masonry-item-types";
+import { DUNGEON_ITEM_TYPES } from "./dungeon-item-types";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
 export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
@@ -392,6 +393,9 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // The hoe, seeds, wheat, honey and the bee hive live in farming-item-types.ts.
   ...FARMING_ITEM_TYPES,
   ...MASONRY_ITEM_TYPES,
+  // Each dungeon's walls and the Demon King's Castle's furnishings live in
+  // dungeon-item-types.ts.
+  ...DUNGEON_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

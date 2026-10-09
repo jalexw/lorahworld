@@ -32,7 +32,9 @@ import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { SetMobSpawningResponse } from "./SetMobSpawningRequest";
 import type { SetInventoryOnDeathResponse } from "./SetInventoryOnDeathRequest";
 import type { SetDungeonPortalsResponse } from "./SetDungeonPortalsRequest";
+import type { SetBuildingResponse } from "./SetBuildingRequest";
 import type {
+  BuildingSetting,
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
   MobSpawningSetting,
@@ -270,6 +272,21 @@ export interface ClientToServerEvents {
     dungeon_portals: DungeonPortalsSetting,
     world: WorldId | undefined,
     ack: (response: SetDungeonPortalsResponse) => void,
+  ) => void;
+  /**
+   * Admin command: switch whether players may change the blocks of the
+   * named world (or every world when `world` is undefined): 'enabled' or
+   * 'disabled' — no placing, breaking, tilling or sowing (a dungeon world
+   * starts disabled). Persisted to the world's row and pushed into any
+   * running worker, where it decides the next edit and announces itself on
+   * the next timeSync. Answered through the acknowledgement — a refusal
+   * with a reason for players that are not listed in the server's admins
+   * table.
+   */
+  setBuilding: (
+    building: BuildingSetting,
+    world: WorldId | undefined,
+    ack: (response: SetBuildingResponse) => void,
   ) => void;
   /**
    * Admin command: list every world stored on the server, with creation time

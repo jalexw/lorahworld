@@ -37,6 +37,7 @@ function storedWorld(
     air_friction: 1.2,
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -113,6 +114,7 @@ function setup(opts: ISetupOpts = {}) {
       default_air_friction: 1.2,
       default_atmosphere: "overworld",
       default_dungeon_portals: "enabled",
+      default_building: "enabled",
       default_inventory_on_death: "keep_all",
     },
     logger: noopLogger,
@@ -197,6 +199,7 @@ describe("WorldDeletionController", () => {
         movement_friction: { ground_friction: 6, air_friction: 1.2 },
         atmosphere: "overworld",
         dungeon_portals: "enabled",
+        building: "enabled",
         inventory_on_death: "keep_all",
       },
     ]);

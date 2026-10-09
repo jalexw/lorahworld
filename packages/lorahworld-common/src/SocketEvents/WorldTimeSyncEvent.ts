@@ -1,4 +1,4 @@
-import { createWorldIdSchema } from "@/WorldDefinition";
+import { createBuildingSettingSchema, createWorldIdSchema } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
 import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
@@ -37,6 +37,11 @@ export function createWorldTimeSyncEventSchema(z: typeof zod) {
       weather: createWeatherConditionSchema(z).describe(
         "The world's current weather condition.",
       ),
+      // Whether players may change the world's blocks, so the client never
+      // starts a break or places a block the server would refuse.
+      building: createBuildingSettingSchema(z).describe(
+        "Whether players may place, break, till and sow in the world ('enabled' or 'disabled').",
+      ),
       type: z.literal("timeSync"),
     })
     .required({
@@ -49,6 +54,7 @@ export function createWorldTimeSyncEventSchema(z: typeof zod) {
       air_friction: true,
       atmosphere: true,
       weather: true,
+      building: true,
       type: true,
     })
     .strict();

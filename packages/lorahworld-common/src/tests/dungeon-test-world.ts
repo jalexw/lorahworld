@@ -14,7 +14,7 @@ import { resolveTerrainGenerator } from "@/Terrain/ChunkTerrainGenerator";
 import type { IDefaultGameStateWorldSettings } from "@/GameState/createDefaultGameState";
 import { getDungeonTypeDefinition } from "@/Dungeons/dungeons/registry";
 import type { WorldDungeon } from "@/Dungeons/DungeonState";
-import type { MobSpawningSetting } from "@/WorldDefinition";
+import type { BuildingSetting, MobSpawningSetting } from "@/WorldDefinition";
 import MockServerConfig from "./MockServerConfig";
 import logger from "./TestsLogger";
 
@@ -70,6 +70,8 @@ export interface IDungeonStateOpts {
   slain_spawn_ids?: number[];
   cleared?: boolean;
   mob_spawning?: MobSpawningSetting;
+  /** The world row's building setting (default: none given, so a dungeon's disabled). */
+  building?: BuildingSetting;
   /** Whether the player joins (an empty dungeon posts nobody). */
   join?: boolean;
   /** How many chunks around the map's corner to stream in (default: all of it). */
@@ -85,6 +87,7 @@ export function dungeonBuilder(opts: IDungeonStateOpts = {}): LorahworldServerGa
     mob_spawning: opts.mob_spawning ?? "standard",
     mob_despawning: "never",
     atmosphere: "cavern",
+    ...(opts.building ? { building: opts.building } : {}),
     dungeon: {
       dungeon_type_id,
       return_world_id: DUNGEON_TEST_RETURN_WORLD,

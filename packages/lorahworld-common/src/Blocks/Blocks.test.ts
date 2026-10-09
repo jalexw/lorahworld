@@ -271,9 +271,13 @@ describe("dungeon blocks", () => {
     ).toBe(false);
   });
 
-  it("are unbreakable, and only the rift is a portal", () => {
+  it("are breakable but for the rift and its stone, and only the rift is a portal", () => {
+    // A dungeon's walls stand because its world disallows building; only
+    // the rift is the world's own, wherever it opens
     for (const block_type of DUNGEON_BLOCK_TYPES) {
-      expect(isBlockTypeUnbreakable(block_type)).toBe(true);
+      expect(isBlockTypeUnbreakable(block_type)).toBe(
+        block_type === "DUNGEON_PORTAL" || block_type === "DUNGEON_GATE",
+      );
       expect(isPortalBlockType(block_type)).toBe(block_type === "DUNGEON_PORTAL");
     }
     expect(isBlockTypeUnbreakable("STONE")).toBe(false);

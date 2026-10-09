@@ -296,11 +296,15 @@ export interface IBlockTypeDefinition {
    */
   readonly growth_stages?: number;
   /**
-   * Set for a block no player can break, whatever they hold: the server
+   * Set for a block no player can break, whatever they hold and whatever
+   * the world allows — the bedrock of the block registry: the server
    * refuses to start breaking it and the client never starts the cracks.
-   * The dungeon walls and the rifts are unbreakable (see
+   * The rifts and their rift stone are unbreakable (see
    * `dungeon-block-types.ts`); `hardness` is then only what the wiki would
-   * quote were it ever breakable. Omitted for every ordinary block.
+   * quote were it ever breakable. Omitted for every ordinary block — a
+   * dungeon's walls included, which stand because the dungeon's world
+   * disallows building (the `building` world setting), not because of
+   * what they are.
    */
   readonly unbreakable?: true;
   /**

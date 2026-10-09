@@ -272,7 +272,7 @@ describe("a dungeon whose objective is its boss", () => {
 });
 
 describe("dungeon walls", () => {
-  test("cannot be broken", () => {
+  test("stand because nobody may build in a dungeon, not because of what they are", () => {
     const builder = dungeonBuilder();
     const state = builder.exportState();
     const position = state.player_positions[DUNGEON_TEST_PLAYER]!.position;
@@ -296,8 +296,14 @@ describe("dungeon walls", () => {
     startBreaking(wall.position);
     expect(state.block_breaking[DUNGEON_TEST_PLAYER]).toBeUndefined();
     expect(builder.drainBlockEdits()).toEqual([]);
-    // ...while an ordinary stone block in the same spot would start to crack
+    // ...nor would an ordinary stone block in the same spot
+    const wallBlock = getWorldBlock(state.blocks, wall.position)!;
     setWorldBlock(state.blocks, createWorldBlock("STONE", wall.position), MockServerConfig.chunk_size);
+    startBreaking(wall.position);
+    expect(state.block_breaking[DUNGEON_TEST_PLAYER]).toBeUndefined();
+    // An admin opening the dungeon to building lets the wall crack like any stone
+    setWorldBlock(state.blocks, wallBlock, MockServerConfig.chunk_size);
+    builder.applySetBuilding({ type: "setBuilding", building: "enabled" });
     startBreaking(wall.position);
     expect(state.block_breaking[DUNGEON_TEST_PLAYER]).toBeDefined();
   });

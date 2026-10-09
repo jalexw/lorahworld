@@ -6,7 +6,7 @@
 // column of the dungeon's own wall block, its own wall height tall, and
 // every floor tile is its floor terrain at DUNGEON_FLOOR_Y.
 //
-// - `wall_columns`: wall tiles built of another (unbreakable) wall block or
+// - `wall_columns`: wall tiles built of another wall block or
 //   to another height — a tower standing taller than the curtain wall, the
 //   cavern rock round the map's rim — crowned with another block (a
 //   battlement) or pierced by a passage (the wall walk through a tower).
@@ -30,9 +30,9 @@ import {
 
 /**
  * How a wall tile is built when it is not the dungeon's plain wall. A
- * dungeon's columns are always one of its unbreakable wall blocks (the
+ * dungeon's columns are always one of its wall blocks (the
  * `DUNGEON_WALL_BLOCK_TYPES`); the castle builder is shared with the
- * overworld's abandoned castles, whose stone is anyone's to quarry, so the
+ * overworld's abandoned castles, built of the overworld's masonry, so the
  * type is any block.
  */
 export interface IDungeonWallColumn {

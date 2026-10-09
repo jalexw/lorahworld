@@ -432,6 +432,8 @@ export default function postTickBroadcast({
       // ...as do the atmosphere and live weather the client draws from
       atmosphere: state.atmosphere,
       weather: state.weather,
+      // ...and whether players may build, so clients never try where not
+      building: state.building,
     });
   }
   broadcastTime();

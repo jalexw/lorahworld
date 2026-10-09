@@ -36,6 +36,7 @@ function worldWith(
     air_friction: 1.2,
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
   };
 }
 

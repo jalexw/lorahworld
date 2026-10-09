@@ -134,6 +134,14 @@ function testWorldFixtureStats(world: ITestWorldDefinition): WikiStat[] {
           : "No rift ever opens, so nothing appears in the fixture's laid-out scene",
     },
     {
+      label: "Building",
+      value: world.building === "enabled" ? "Allowed" : "Off",
+      hint:
+        world.building === "enabled"
+          ? "Players place and break blocks, till and sow"
+          : "Nobody places or breaks blocks, tills or sows",
+    },
+    {
       label: "Movement friction",
       value: `${world.movement_friction.ground_friction} ground / ${world.movement_friction.air_friction} air`,
       hint: "Per-second friction on players' horizontal velocity on the ground and in the air (0 = frictionless); the world's setting, so tests walking exact coordinates keep the shipped feel",

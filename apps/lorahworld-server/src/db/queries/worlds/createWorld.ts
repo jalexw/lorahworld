@@ -46,6 +46,7 @@ export default async function createWorld(
     atmosphere: newWorld.atmosphere,
     inventory_on_death: newWorld.inventory_on_death,
     dungeon_portals: newWorld.dungeon_portals,
+    building: newWorld.building,
   };
 
   // No conflict target: skip the insert whichever unique column clashed.

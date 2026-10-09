@@ -4,6 +4,11 @@ import type {
   ISetWorldInventoryOnDeathResult,
 } from "@/admin/WorldInventoryOnDeathController";
 import type {
+  IWorldBuildingController,
+  ISetWorldBuildingCommandOpts,
+  ISetWorldBuildingResult,
+} from "@/admin/WorldBuildingController";
+import type {
   IWorldDungeonPortalsController,
   ISetWorldDungeonPortalsCommandOpts,
   ISetWorldDungeonPortalsResult,
@@ -11,6 +16,7 @@ import type {
 import type {
   SetDungeonPortalsResponse,
   SetInventoryOnDeathResponse,
+  SetBuildingResponse,
 } from "@lorahworld/common/SocketEvents";
 import { describe, expect, test } from "bun:test";
 import setupConnectionHandlers from "./setup-connection-handlers";
@@ -133,6 +139,7 @@ const TEST_SERVER_CONFIG: LorahworldServerConfig = {
   default_air_friction: 1.2,
   default_atmosphere: "overworld",
   default_dungeon_portals: "enabled",
+  default_building: "enabled",
   default_inventory_on_death: "keep_all",
 };
 
@@ -156,6 +163,7 @@ function storedWorld(id: string, time_epoch_ms: number): WorldDefinition {
     air_friction: 1.2,
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     inventory_on_death: "keep_all",
   };
 }
@@ -278,6 +286,8 @@ function setup(
   setMobSpawningCalls: ISetWorldMobSpawningCommandOpts[];
   /** setInventoryOnDeath commands that made it past the admin check. */
   setInventoryOnDeathCalls: ISetWorldInventoryOnDeathCommandOpts[];
+  /** setBuilding commands that made it past the admin check. */
+  setBuildingCalls: ISetWorldBuildingCommandOpts[];
   setDungeonPortalsCalls: ISetWorldDungeonPortalsCommandOpts[];
   /** createWorld commands that made it past the admin check. */
   createWorldCalls: ICreateWorldOpts[];
@@ -404,6 +414,7 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: "enabled",
+          building: "enabled",
           inventory_on_death: "keep_all",
         })),
       );
@@ -437,6 +448,7 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: opts.dungeon_portals,
+          building: "enabled",
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -470,6 +482,38 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: "enabled",
+          building: "enabled",
+        })),
+        live: targets.filter((id: string): boolean => id === "lorahworld"),
+      });
+    },
+  };
+  // Fake building controller: like the inventory-on-death one above.
+  const setBuildingCalls: ISetWorldBuildingCommandOpts[] = [];
+  const worldBuilding: IWorldBuildingController = {
+    setWorldBuilding: (opts: ISetWorldBuildingCommandOpts): Promise<ISetWorldBuildingResult> => {
+      setBuildingCalls.push(opts);
+      const targets: readonly string[] = opts.world
+        ? existingWorlds.has(opts.world)
+          ? [opts.world]
+          : []
+        : [...existingWorlds];
+      return Promise.resolve({
+        updated: targets.map((id: string): WorldDefinition => ({
+          type: "world-definition",
+          id,
+          name: id,
+          terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
+          time_epoch_ms: 0,
+          time_override: null,
+          mob_spawning: "standard",
+          mob_despawning: "distant",
+          inventory_on_death: "keep_all",
+          ground_friction: 6,
+          air_friction: 1.2,
+          atmosphere: "overworld",
+          dungeon_portals: "enabled",
+          building: opts.building,
         })),
         live: targets.filter((id: string): boolean => id === "lorahworld"),
       });
@@ -502,6 +546,7 @@ function setup(
           air_friction: 1.2,
           atmosphere: "overworld",
           dungeon_portals: "enabled",
+          building: "enabled",
           inventory_on_death: "keep_all",
         }),
       );
@@ -746,6 +791,7 @@ function setup(
     worldWeather,
     worldMobSpawning,
     worldInventoryOnDeath,
+    worldBuilding,
     worldDungeonPortals,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,
@@ -778,6 +824,7 @@ function setup(
     setWeatherCalls,
     setMobSpawningCalls,
     setInventoryOnDeathCalls,
+    setBuildingCalls,
     setDungeonPortalsCalls,
     createWorldCalls,
     worldCreation,
@@ -1300,6 +1347,7 @@ describe("setupConnectionHandlers createWorld", () => {
     terrain_generator: "test_flat_v1",
     atmosphere: "overworld",
     dungeon_portals: "enabled",
+    building: "enabled",
     mob_spawning: "no-mobs",
     mob_despawning: "never",
     inventory_on_death: "keep_all",
@@ -2483,6 +2531,79 @@ describe("setupConnectionHandlers setInventoryOnDeath", () => {
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can set what happens to inventories on death." },
     ]);
+  });
+});
+
+describe("setupConnectionHandlers setBuilding", () => {
+  function ackCollector(): {
+    ack: (response: SetBuildingResponse) => void;
+    responses: SetBuildingResponse[];
+  } {
+    const responses: SetBuildingResponse[] = [];
+    return {
+      ack: (response: SetBuildingResponse): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("switches building in every world when none is named, reporting which were live", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "disabled", undefined, ack);
+    await flush();
+
+    expect(setBuildingCalls).toEqual([{ building: "disabled", world: null, admin_uid: AUTHED_UID }]);
+    expect(responses).toEqual([
+      {
+        ok: true,
+        building: "disabled",
+        worlds: ["lorahworld", "other_world"],
+        live_worlds: ["lorahworld"],
+      },
+    ]);
+  });
+
+  test("switches it in a single named world", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "enabled", "other_world", ack);
+    await flush();
+
+    expect(setBuildingCalls).toEqual([
+      { building: "enabled", world: "other_world", admin_uid: AUTHED_UID },
+    ]);
+    expect(responses).toEqual([
+      { ok: true, building: "enabled", worlds: ["other_world"], live_worlds: [] },
+    ]);
+  });
+
+  test("refuses an unknown world and an unknown setting", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "disabled", "nowhere", ack);
+    trigger("setBuilding", "creative", undefined, ack);
+    await flush();
+
+    // The bad setting never reaches the controller
+    expect(setBuildingCalls).toHaveLength(1);
+    expect(responses).toHaveLength(2);
+    expect(responses).toContainEqual({ ok: false, reason: "Unknown world 'nowhere'." });
+    expect(responses).toContainEqual({
+      ok: false,
+      reason: "Unknown building setting 'creative': expected one of enabled, disabled.",
+    });
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, setBuildingCalls } = setup(AUTHED_UID, undefined, []);
+    const { ack, responses } = ackCollector();
+    trigger("setBuilding", "disabled", undefined, ack);
+    await flush();
+
+    expect(setBuildingCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Only admins can switch building." }]);
   });
 });
 

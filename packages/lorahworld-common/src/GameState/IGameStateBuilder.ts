@@ -37,6 +37,7 @@ import type {
   ICloseDungeonPortalCommand,
   ISetDungeonPortalsCommand,
   ISetInventoryOnDeathCommand,
+  ISetBuildingCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -45,6 +46,7 @@ import type { TDungeonLogEntry } from "./simulation/dungeon/dungeon-log";
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
 import type { IApplyInventoryOnDeathSettingResult } from "./simulation/apply-set-inventory-on-death";
+import type { IApplyBuildingSettingResult } from "./simulation/apply-set-building";
 import type { IGatherLivingAndDeadPlayersResult } from "./gatherLivingAndDeadPlayers";
 import type { IPlayerStateSnapshot } from "./player-persistence";
 import type TerrainMap from "@/Terrain/TerrainMap";
@@ -130,6 +132,8 @@ export interface IGameStateBuilder {
   applySetInventoryOnDeath(
     command: ISetInventoryOnDeathCommand,
   ): IApplyInventoryOnDeathSettingResult;
+  /** Admin `/building`: switch whether players may change the world's blocks. */
+  applySetBuilding(command: ISetBuildingCommand): IApplyBuildingSettingResult;
   /** Admin `/dungeonportals`: switch whether rifts open; disabling closes them. */
   applySetDungeonPortals(
     command: ISetDungeonPortalsCommand,

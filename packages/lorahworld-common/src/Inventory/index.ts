@@ -26,6 +26,8 @@ export type { UndergrowthItemTypeId } from "./undergrowth-item-types";
 export { AUTUMN_ITEM_TYPE_IDS, AUTUMN_ITEM_TYPES } from "./autumn-item-types";
 export { MASONRY_ITEM_TYPE_IDS, MASONRY_ITEM_TYPES } from "./masonry-item-types";
 export type { MasonryItemTypeId } from "./masonry-item-types";
+export { DUNGEON_ITEM_TYPE_IDS, DUNGEON_ITEM_TYPES } from "./dungeon-item-types";
+export type { DungeonItemTypeId } from "./dungeon-item-types";
 export type { AutumnItemTypeId } from "./autumn-item-types";
 export { CLOTHING_ITEM_TYPE_IDS, CLOTHING_ITEM_TYPES } from "./clothing-item-types";
 export type { ClothingItemTypeId } from "./clothing-item-types";

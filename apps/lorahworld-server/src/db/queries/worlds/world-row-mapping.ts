@@ -7,6 +7,7 @@
 
 import {
   createWorldDefinitionSchema,
+  DEFAULT_BUILDING_SETTING,
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
@@ -34,6 +35,7 @@ export const WORLD_ROW_COLUMNS = [
   "atmosphere",
   "inventory_on_death",
   "dungeon_portals",
+  "building",
 ] as const;
 
 /** A `worlds` row as selected with {@link WORLD_ROW_COLUMNS}. */
@@ -66,6 +68,9 @@ export interface ISelectedWorldRow {
   // NOT NULL DEFAULT 'disabled' since migration 00020; null tolerated for
   // rows read before the migration has been applied
   dungeon_portals: string | null;
+  // NOT NULL DEFAULT 'enabled' since migration 00023; null tolerated for
+  // rows read before the migration has been applied
+  building: string | null;
 }
 
 /**
@@ -122,6 +127,7 @@ export function parseWorldRow(
     inventory_on_death:
       row.inventory_on_death ?? DEFAULT_INVENTORY_ON_DEATH_SETTING,
     dungeon_portals: row.dungeon_portals ?? "disabled",
+    building: row.building ?? DEFAULT_BUILDING_SETTING,
   });
   if (!parsed.success) {
     throw new TypeError(`Invalid world definition stored for '${row.id}'!`, {

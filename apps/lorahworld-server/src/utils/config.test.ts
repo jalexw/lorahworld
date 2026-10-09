@@ -1,4 +1,4 @@
-import { resolveDefaultDungeonPortals, resolveDefaultInventoryOnDeath } from "./config";
+import { resolveDefaultBuilding, resolveDefaultDungeonPortals, resolveDefaultInventoryOnDeath } from "./config";
 import { describe, expect, test } from "bun:test";
 import {
   parseAdminUids,
@@ -460,6 +460,7 @@ describe("toPublicServerConfig", () => {
     default_air_friction: 1.2,
     default_atmosphere: "overworld",
     default_dungeon_portals: "enabled",
+    default_building: "enabled",
     default_inventory_on_death: "keep_all",
   };
 
@@ -570,5 +571,26 @@ describe("resolveDefaultDungeonPortals", () => {
     expect(() =>
       resolveDefaultDungeonPortals({ raw_value: "sometimes", default_world_id: "lorahworld" }),
     ).toThrow("DEFAULT_DUNGEON_PORTALS");
+  });
+});
+
+describe("resolveDefaultBuilding", () => {
+  test.each([undefined, "", "   "])(
+    "defaults to 'enabled' when the variable is %p, test worlds included",
+    (raw_value) => {
+      expect(resolveDefaultBuilding({ raw_value, default_world_id: "lorahworld" })).toBe("enabled");
+      expect(resolveDefaultBuilding({ raw_value, default_world_id: FLAT_TEST_WORLD_ID })).toBe(
+        resolveTestWorld(FLAT_TEST_WORLD_ID)!.building,
+      );
+    },
+  );
+
+  test("an explicit setting wins, and a typo is refused", () => {
+    expect(resolveDefaultBuilding({ raw_value: " disabled ", default_world_id: "lorahworld" })).toBe(
+      "disabled",
+    );
+    expect(() => resolveDefaultBuilding({ raw_value: "creative", default_world_id: "lorahworld" })).toThrow(
+      "DEFAULT_BUILDING",
+    );
   });
 });

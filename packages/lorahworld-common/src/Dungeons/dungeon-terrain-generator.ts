@@ -3,7 +3,7 @@
 // Builds a dungeon world from its layout. Every chunk the map touches is a
 // flat floor (of the dungeon's `floor_terrain_type`) at DUNGEON_FLOOR_Y;
 // on it, every wall tile — and every cell of those chunks that lies off
-// the map — is a column of the dungeon's unbreakable `wall_block_type`
+// the map — is a column of the dungeon's `wall_block_type`
 // `wall_height` tall, and every brazier tile a CAMPFIRE. Every chunk
 // beyond is solid rock: a flat stone surface level with the wall tops, its
 // cliff faces sealing the border with the floor (emitted by the higher,

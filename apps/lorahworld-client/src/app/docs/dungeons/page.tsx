@@ -120,7 +120,8 @@ export default function DocsDungeonsPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           Behind each rift is a dungeon of its own, made the moment the first
           adventurer steps through and shared by everyone who follows: a dark
-          cavern of unbreakable walls where its monsters wait at their posts
+          cavern where nobody can build or break a block — its walls stand
+          however hard you dig — and its monsters wait at their posts
           (wandering no more than {formatDistance(STRUCTURE_GUARD_LEASH_RADIUS)}{" "}
           from them until they see you — walls hide you). They never despawn,
           nothing else ever spawns there, and a monster slain stays slain even

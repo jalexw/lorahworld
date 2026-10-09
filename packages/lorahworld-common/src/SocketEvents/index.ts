@@ -88,6 +88,8 @@ export { createSetMobSpawningRequestSchema, createSetMobSpawningResponseSchema }
 export type { SetMobSpawningRequest, SetMobSpawningResponse } from './SetMobSpawningRequest';
 export { createSetInventoryOnDeathRequestSchema, createSetInventoryOnDeathResponseSchema } from './SetInventoryOnDeathRequest';
 export type { SetInventoryOnDeathRequest, SetInventoryOnDeathResponse } from './SetInventoryOnDeathRequest';
+export { createSetBuildingRequestSchema, createSetBuildingResponseSchema } from './SetBuildingRequest';
+export type { SetBuildingRequest, SetBuildingResponse } from './SetBuildingRequest';
 export { createSetDungeonPortalsRequestSchema, createSetDungeonPortalsResponseSchema } from './SetDungeonPortalsRequest';
 export type { SetDungeonPortalsRequest, SetDungeonPortalsResponse } from './SetDungeonPortalsRequest';
 

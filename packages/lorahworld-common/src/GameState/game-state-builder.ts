@@ -56,6 +56,7 @@ import type {
   ICloseDungeonPortalCommand,
   ISetDungeonPortalsCommand,
   ISetInventoryOnDeathCommand,
+  ISetBuildingCommand,
   ISetMobSpawningCommand,
   ISetWeatherCommand,
 } from "./admin-world-commands";
@@ -105,6 +106,8 @@ import {
   type IApplyMobSpawningSettingResult,
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
+  applyBuildingSetting,
+  type IApplyBuildingSettingResult,
   dropInventoryOnDeath,
   advanceDungeon,
   spawnDungeonPortalsIfDue,
@@ -1047,6 +1050,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     });
     this.logger.log(
       `Inventory on death in world '${this.world_id}' set to ${result.inventory_on_death} by an admin (was ${result.previous}).`,
+    );
+    return result;
+  }
+
+  /** Admin `/building`: switch whether players may change the world's blocks. */
+  public applySetBuilding(command: ISetBuildingCommand): IApplyBuildingSettingResult {
+    const result = applyBuildingSetting(this._state, command.building);
+    this.logger.log(
+      `Building in world '${this.world_id}' set to ${result.building} by an admin (was ${result.previous}).`,
     );
     return result;
   }

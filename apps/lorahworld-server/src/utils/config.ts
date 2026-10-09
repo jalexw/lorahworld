@@ -13,6 +13,10 @@ import {
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import {
   DEFAULT_DUNGEON_PORTALS_SETTING,
+  DEFAULT_BUILDING_SETTING,
+  BUILDING_SETTINGS,
+  isValidBuildingSetting,
+  type BuildingSetting,
   DEFAULT_INVENTORY_ON_DEATH_SETTING,
   DEFAULT_MOB_DESPAWNING_SETTING,
   DEFAULT_MOB_SPAWNING_SETTING,
@@ -244,6 +248,42 @@ export function resolveDefaultDungeonPortals(opts: {
 function parseDungeonPortals(default_world_id: string): DungeonPortalsSetting {
   return resolveDefaultDungeonPortals({
     raw_value: process.env.DEFAULT_DUNGEON_PORTALS,
+    default_world_id,
+  });
+}
+
+/**
+ * Resolve the default building setting from the environment. Pure so it can
+ * be unit tested.
+ *
+ * Mirrors {@link resolveDefaultDungeonPortals}: when DEFAULT_BUILDING is
+ * unset and the default world id names one of the hardcoded test worlds,
+ * the test world's own setting wins — otherwise worlds default to
+ * 'enabled'.
+ */
+export function resolveDefaultBuilding(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): BuildingSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    const testWorld = resolveTestWorld(opts.default_world_id);
+    if (testWorld) {
+      return testWorld.building;
+    }
+    return DEFAULT_BUILDING_SETTING;
+  }
+  if (!isValidBuildingSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_BUILDING' must be one of: ${BUILDING_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
+}
+
+function parseBuilding(default_world_id: string): BuildingSetting {
+  return resolveDefaultBuilding({
+    raw_value: process.env.DEFAULT_BUILDING,
     default_world_id,
   });
 }
@@ -556,6 +596,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     default_atmosphere: parseAtmosphere(default_world_id),
     default_inventory_on_death: parseInventoryOnDeath(default_world_id),
     default_dungeon_portals: parseDungeonPortals(default_world_id),
+    default_building: parseBuilding(default_world_id),
   } as const satisfies LorahworldServerRuntimeConfig;
 }
 

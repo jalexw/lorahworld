@@ -46,6 +46,7 @@ export type {
   ISetWeatherCommand,
   ISetMobSpawningCommand,
   ISetInventoryOnDeathCommand,
+  ISetBuildingCommand,
   ISetDungeonPortalsCommand,
   ICloseDungeonPortalCommand,
   TAdminWorldCommand,
@@ -76,6 +77,11 @@ export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
 } from "./simulation/apply-set-inventory-on-death";
+export {
+  applyBuildingSetting,
+  isBuildingEnabled,
+  type IApplyBuildingSettingResult,
+} from "./simulation/apply-set-building";
 export {
   dropInventoryOnDeath,
   type IDeathDrops,

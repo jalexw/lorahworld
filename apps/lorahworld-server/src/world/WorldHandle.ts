@@ -22,6 +22,7 @@ import type {
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -235,6 +236,7 @@ export class WorldHandle {
       atmosphere: loaded.atmosphere,
       inventory_on_death: loaded.inventory_on_death,
       dungeon_portals: loaded.dungeon_portals,
+      building: loaded.building,
       dungeon: loaded.dungeon,
       perf: this.opts.perf,
     });
@@ -294,6 +296,15 @@ export class WorldHandle {
    */
   public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
     this.sendInput({ type: "setInventoryOnDeath", inventory_on_death });
+  }
+
+  /**
+   * Switch whether players may change this world's blocks (an admin's
+   * `setBuilding`; the row has already been written). Buffered like any
+   * other message while the worker is still spawning.
+   */
+  public setBuilding(building: BuildingSetting): void {
+    this.sendInput({ type: "setBuilding", building });
   }
 
   /**

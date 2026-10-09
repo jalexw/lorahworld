@@ -82,6 +82,12 @@ export interface LorahworldWorldsTable {
    * database, so inserts may omit it.
    */
   dungeon_portals: ColumnType<string, string | undefined, string>;
+  /**
+   * Per-world building setting: 'enabled' (players place and break blocks,
+   * till and sow) or 'disabled' (a dungeon world's). Defaults to 'enabled'
+   * in the database, so inserts may omit it.
+   */
+  building: ColumnType<string, string | undefined, string>;
 }
 
 export type WorldsTableRow = Selectable<LorahworldWorldsTable>;

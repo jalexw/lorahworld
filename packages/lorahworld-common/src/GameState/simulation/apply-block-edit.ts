@@ -5,7 +5,8 @@
 // completion. Like the combat
 // actions, a malformed request throws (the socket layer already validated
 // the wire schema), while an ineffective request — out of reach, cell
-// occupied/empty, would crush a player — is simply ignored.
+// occupied/empty, would crush a player, building disabled in the world —
+// is simply ignored.
 
 import type { PlaceBlockRequest } from "@/SocketEvents/PlaceBlockRequest";
 import type { StartBreakingBlockRequest } from "@/SocketEvents/StartBreakingBlockRequest";
@@ -54,6 +55,7 @@ import {
 import { scatterDropsFromCell, type TScatteredDrop } from "./scatter-block-drops";
 import { getInventoryItemAttributes } from "@/Inventory/item-attributes";
 import { applyFarmBlockBreak } from "./farm-block-breaks";
+import { isBuildingEnabled } from "./apply-set-building";
 
 export { scatterDropsFromCell } from "./scatter-block-drops";
 
@@ -174,7 +176,7 @@ export function resolvePlaceBlock(
     request.position[1],
     request.position[2],
   ];
-  if (!validateBlockEditActor(opts, request.uid, cell)) {
+  if (!isBuildingEnabled(state) || !validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }
   // The block comes out of the player's pocket: the named hotbar slot must
@@ -306,7 +308,7 @@ function abandonBlockBreaking(opts: IBlockEditSimulationOpts, uid: string): void
  * has been mined for the block's break time with whatever is in the named
  * hotbar slot. A player breaks one block at a time: starting another
  * abandons the current one, as does an ineffective start (out of reach,
- * empty cell, an unbreakable block). The optimistic client draws its
+ * empty cell, an unbreakable block, building disabled). The optimistic client draws its
  * cracks from the same break time, so the server never needs to announce
  * progress, only the start.
  */
@@ -327,7 +329,7 @@ export function resolveStartBreakingBlock(
   ];
   // Whatever was being broken before, this request supersedes it
   abandonBlockBreaking(opts, request.uid);
-  if (!validateBlockEditActor(opts, request.uid, cell)) {
+  if (!isBuildingEnabled(state) || !validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }
   const block = getWorldBlock(state.blocks, cell);
@@ -335,7 +337,7 @@ export function resolveStartBreakingBlock(
     return; // nothing there to break
   }
   if (isBlockTypeUnbreakable(block.block_type)) {
-    return; // a dungeon's walls, a rift: nothing breaks them
+    return; // a rift: nothing breaks it, whatever the world allows
   }
   const held: ItemTypeId | null = heldItemTypeInSlot(
     state,
@@ -386,7 +388,8 @@ export function resolveStopBreakingBlock(
  * block still there — and abandoned (announced as stopped) otherwise, so a
  * player cannot bank progress on a block they walked away from. The item in
  * the hotbar slot is re-read each tick, so swapping tools mid-break changes
- * the pace from then on. Once the banked ticks reach the break time, the
+ * the pace from then on, and switching the world's building off abandons
+ * every break. Once the banked ticks reach the break time, the
  * block gives way like any other break: removed, drops scattered,
  * blockBroken logged.
  */
@@ -399,7 +402,7 @@ export function advanceBlockBreaking(opts: IBlockEditSimulationOpts): void {
       breaking.position[2],
     ];
     const block = getWorldBlock(state.blocks, cell);
-    if (!block || !validateBlockEditActor(opts, uid, cell)) {
+    if (!block || !isBuildingEnabled(state) || !validateBlockEditActor(opts, uid, cell)) {
       abandonBlockBreaking(opts, uid);
       continue;
     }

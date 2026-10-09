@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  BUILDING_SETTINGS,
   DUNGEON_PORTALS_SETTINGS,
   INVENTORY_ON_DEATH_SETTINGS,
   MOB_DESPAWNING_SETTINGS,
@@ -7,6 +8,7 @@ import {
 import { MOB_DESPAWNING_LABELS } from "./mob-despawning-labels";
 import { INVENTORY_ON_DEATH_LABELS } from "./inventory-on-death-labels";
 import { DUNGEON_PORTALS_LABELS } from "./dungeon-portals-labels";
+import { BUILDING_LABELS } from "./building-labels";
 
 describe("world setting labels", () => {
   test("every mob despawning setting is named once, and no two share a name", () => {
@@ -36,6 +38,12 @@ describe("world setting labels", () => {
     const labels = DUNGEON_PORTALS_SETTINGS.map(
       (setting) => DUNGEON_PORTALS_LABELS[setting].label,
     );
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  test("every building setting is named once, and no two share a name", () => {
+    expect(Object.keys(BUILDING_LABELS).sort()).toEqual([...BUILDING_SETTINGS].sort());
+    const labels = BUILDING_SETTINGS.map((setting) => BUILDING_LABELS[setting].label);
     expect(new Set(labels).size).toBe(labels.length);
   });
 });

@@ -36,6 +36,7 @@ import type {
 import type {
   DungeonPortalsSetting,
   InventoryOnDeathSetting,
+  BuildingSetting,
   MobSpawningSetting,
   WorldId,
 } from "@lorahworld/common/WorldDefinition";
@@ -330,6 +331,15 @@ export class GameLoop implements IGameLoop {
    */
   public setInventoryOnDeath(inventory_on_death: InventoryOnDeathSetting): void {
     this.actionInputQueue.push({ type: "setInventoryOnDeath", inventory_on_death });
+  }
+
+  /**
+   * Switch whether players may change the world's blocks (an admin's
+   * `setBuilding`): queued as a discrete action so it applies in game-loop
+   * order on the next tick and decides the next edit.
+   */
+  public setBuilding(building: BuildingSetting): void {
+    this.actionInputQueue.push({ type: "setBuilding", building });
   }
 
   /**

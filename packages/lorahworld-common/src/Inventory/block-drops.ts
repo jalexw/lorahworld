@@ -62,20 +62,8 @@ export const TALL_GRASS_SEED_DROP_CHANCE = 0.125 as const satisfies number;
 export const BLOCK_TYPES_DROPPING_NOTHING = [
   "TILLED_SOIL",
   // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
-  "DUNGEON_WALL",
-  "BARROW_WALL",
-  "WEBBED_WALL",
-  "FORGE_WALL",
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
-  "CASTLE_WALL",
-  "DRAWBRIDGE",
-  "ROYAL_CARPET",
-  "DEMON_BANNER",
-  "DEMON_THRONE",
-  "CASTLE_BATTLEMENT",
-  "CASTLE_STAIRS",
-  "DRAWBRIDGE_RAILING",
 ] as const satisfies readonly BlockType[];
 
 /** How many berries a broken berry bush drops (inclusive range). */
@@ -150,20 +138,23 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   // A full hive also gives its honey, a ripe crop its harvest (@/Farming)
   BEE_HIVE: [{ item_type_id: "bee_hive", chance: 1 }],
   TILLED_SOIL: [],
-  DUNGEON_WALL: [],
-  BARROW_WALL: [],
-  WEBBED_WALL: [],
-  FORGE_WALL: [],
+  // The dungeons' blocks drop themselves wherever building lets them be
+  // broken (never inside a dungeon, see apply-set-building.ts)
+  DUNGEON_WALL: [{ item_type_id: "dungeon_wall", chance: 1 }],
+  BARROW_WALL: [{ item_type_id: "barrow_stone", chance: 1 }],
+  WEBBED_WALL: [{ item_type_id: "webbed_rock", chance: 1 }],
+  FORGE_WALL: [{ item_type_id: "forge_basalt", chance: 1 }],
+  CASTLE_WALL: [{ item_type_id: "demonstone", chance: 1 }],
+  DRAWBRIDGE: [{ item_type_id: "drawbridge_planks", chance: 1 }],
+  ROYAL_CARPET: [{ item_type_id: "royal_carpet", chance: 1 }],
+  DEMON_BANNER: [{ item_type_id: "demon_banner", chance: 1 }],
+  DEMON_THRONE: [{ item_type_id: "demon_throne", chance: 1 }],
+  CASTLE_BATTLEMENT: [{ item_type_id: "demonstone_battlement", chance: 1 }],
+  CASTLE_STAIRS: [{ item_type_id: "demonstone_stairs", chance: 1 }],
+  DRAWBRIDGE_RAILING: [{ item_type_id: "drawbridge_railing", chance: 1 }],
+  // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
   DUNGEON_GATE: [],
   DUNGEON_PORTAL: [],
-  CASTLE_WALL: [],
-  DRAWBRIDGE: [],
-  ROYAL_CARPET: [],
-  DEMON_BANNER: [],
-  DEMON_THRONE: [],
-  CASTLE_BATTLEMENT: [],
-  CASTLE_STAIRS: [],
-  DRAWBRIDGE_RAILING: [],
   WHEAT: [{ item_type_id: "wheat_seeds", chance: 1 }],
   STONE_BRICKS: [{ item_type_id: "stone_bricks", chance: 1 }],
   COBBLESTONE: [{ item_type_id: "cobblestone", chance: 1 }],

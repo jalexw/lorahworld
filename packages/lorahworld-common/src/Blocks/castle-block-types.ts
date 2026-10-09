@@ -6,10 +6,10 @@
 // head, and the demonstone shaped for its ramparts — the battlements along
 // the parapets and the stairs up to the wall walk, and the railing along the
 // drawbridge that keeps anyone crossing it out of the moat (the castle's walls are a
-// dungeon wall, CASTLE_WALL, in dungeon-block-types.ts). Like every dungeon
-// block they are `unbreakable` and have no item — the castle is the
-// dungeon's, not loot. The drawbridge, its railing, the battlements and the
-// stairs are solid; the rest are furniture you walk through, which keeps
+// dungeon wall, CASTLE_WALL, in dungeon-block-types.ts). Like the dungeon
+// walls they are ordinary blocks with items of their own — the castle's
+// world disallows building, which is what keeps them in place there. The
+// drawbridge, its railing, the battlements and the stairs are solid; the rest are furniture you walk through, which keeps
 // the throne room's floor clear for the monsters that guard it.
 
 import type { IBlockTypeDefinition } from "./BlockType";
@@ -47,69 +47,63 @@ export const CASTLE_BLOCK_TYPE_DEFINITIONS: Record<CastleBlockType, IBlockTypeDe
     block_type: "DRAWBRIDGE",
     display_name: "Drawbridge Planks",
     description:
-      "Iron-banded planks of black oak, lowered across a castle's moat on chains as thick as an arm. They have borne armies; no axe will split them.",
+      "Iron-banded planks of black oak, lowered across a castle's moat on chains as thick as an arm. They have borne armies.",
     shape: "cube",
     solid: true,
     material: "wood",
     hardness: 3,
-    unbreakable: true,
   },
   ROYAL_CARPET: {
     block_type: "ROYAL_CARPET",
     display_name: "Royal Carpet",
     description:
-      "A runner of crimson velvet edged in gold thread, laid from a throne room's doors to the foot of the throne. It cannot be taken up.",
+      "A runner of crimson velvet edged in gold thread, laid from a throne room's doors to the foot of the throne.",
     shape: "carpet",
     solid: false,
     material: "foliage",
     hardness: 0,
-    unbreakable: true,
   },
   DEMON_BANNER: {
     block_type: "DEMON_BANNER",
     display_name: "Demon Banner",
     description:
-      "A war banner of black cloth bearing the Demon King's horned sigil in crimson, hung from an iron standard. It stands fast however hard it is pulled.",
+      "A war banner of black cloth bearing the Demon King's horned sigil in crimson, hung from an iron standard.",
     shape: "banner",
     solid: false,
     material: "wood",
     hardness: 1,
-    unbreakable: true,
     display_scale: DEMON_BANNER_DISPLAY_SCALE,
   },
   DEMON_THRONE: {
     block_type: "DEMON_THRONE",
     display_name: "Demon Throne",
     description:
-      "A towering throne of black stone, horned and crimson-cushioned, from which the Demon King rules. It is fixed to the castle as surely as its walls.",
+      "A towering throne of black stone, horned and crimson-cushioned, from which the Demon King rules.",
     shape: "throne",
     solid: false,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
     display_scale: DEMON_THRONE_DISPLAY_SCALE,
   },
   CASTLE_BATTLEMENT: {
     block_type: "CASTLE_BATTLEMENT",
     display_name: "Demonstone Battlement",
     description:
-      "A course of demonstone crowned with merlons, its crimson mortar aglow — the Demon King's parapets, too high to climb and too hard to break.",
+      "A course of demonstone crowned with merlons, its crimson mortar aglow — the Demon King's parapets, too high to climb.",
     shape: "battlement",
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
   },
   CASTLE_STAIRS: {
     block_type: "CASTLE_STAIRS",
     display_name: "Demonstone Stairs",
     description:
-      "A flight-step of demonstone, a low tread before a high one, climbing to the Demon King's wall walk. Walked up, never broken.",
+      "A flight-step of demonstone, a low tread before a high one, climbing to the Demon King's wall walk.",
     shape: "stairs",
     solid: true,
     material: "stone",
     hardness: 3,
-    unbreakable: true,
     orientable: true,
   },
   DRAWBRIDGE_RAILING: {
@@ -121,7 +115,6 @@ export const CASTLE_BLOCK_TYPE_DEFINITIONS: Record<CastleBlockType, IBlockTypeDe
     solid: true,
     material: "wood",
     hardness: 3,
-    unbreakable: true,
     orientable: true,
   },
 };

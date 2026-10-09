@@ -23,6 +23,7 @@ const REQUEST: CreateWorldRequest = {
   terrain_generator: DEFAULT_TERRAIN_GENERATOR_ID,
   atmosphere: "overworld",
   dungeon_portals: "enabled",
+  building: "enabled",
   mob_spawning: "peaceful",
   mob_despawning: "distant",
   inventory_on_death: "drop_all",

@@ -11,18 +11,19 @@
 // shade lighter than the body above a dark seam, iron straps and corner
 // caps, and the brass latch.
 
+import type { BlockType } from "@lorahworld/common/Blocks";
 import { renderBlockFaceTexture } from "./block-face-textures";
 import type { IPixelImage } from "./pixel-textures";
 import { rasterizeSprite, type SpritePalette } from "./sprite-raster";
 
 /** Profile of the stair: the high step on the left, the low tread on the right. */
-const STAIRS_MASK: readonly string[] = [
+export const STAIRS_MASK: readonly string[] = [
   ...Array.from({ length: 8 }, (): string => "########........"),
   ...Array.from({ length: 8 }, (): string => "################"),
 ];
 
 /** Profile of the battlement: the base course and a five-pixel merlon at each end. */
-const BATTLEMENT_MASK: readonly string[] = [
+export const BATTLEMENT_MASK: readonly string[] = [
   ...Array.from({ length: 8 }, (): string => "#####......#####"),
   ...Array.from({ length: 8 }, (): string => "################"),
 ];
@@ -32,14 +33,17 @@ const TOP_EDGE_LIGHT = 1.15;
 const RIGHT_EDGE_SHADE = 0.8;
 
 /**
- * Cuts the stone bricks' face texture to a silhouette (`#` kept, `.`
- * transparent), lighting the top edge of every surface and shading every
- * right-hand edge.
+ * Cuts a block's face texture to a silhouette (`#` kept, `.` transparent),
+ * lighting the top edge of every surface and shading every right-hand
+ * edge — a shaped block's icon in its own material.
  */
-export function cutStoneBrickSilhouette(mask: readonly string[]): IPixelImage {
-  const face: IPixelImage | null = renderBlockFaceTexture("STONE_BRICKS");
+export function cutBlockFaceSilhouette(
+  block_type: BlockType,
+  mask: readonly string[],
+): IPixelImage {
+  const face: IPixelImage | null = renderBlockFaceTexture(block_type);
   if (!face) {
-    throw new Error("Stone bricks have no face texture to cut an icon from");
+    throw new Error(`${block_type} has no face texture to cut an icon from`);
   }
   const { width, height } = face;
   const filled = (x: number, y: number): boolean =>
@@ -101,7 +105,7 @@ export const CHEST_PALETTE: SpritePalette = {
 
 /** The masonry and chest icons drawn as sprites, by item type id. */
 export const MASONRY_SPRITES = {
-  stone_stairs: (): IPixelImage => cutStoneBrickSilhouette(STAIRS_MASK),
-  stone_battlement: (): IPixelImage => cutStoneBrickSilhouette(BATTLEMENT_MASK),
+  stone_stairs: (): IPixelImage => cutBlockFaceSilhouette("STONE_BRICKS", STAIRS_MASK),
+  stone_battlement: (): IPixelImage => cutBlockFaceSilhouette("STONE_BRICKS", BATTLEMENT_MASK),
   chest: (): IPixelImage => rasterizeSprite(CHEST_SPRITE, CHEST_PALETTE),
 } as const;

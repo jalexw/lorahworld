@@ -8,6 +8,7 @@ import {
   createMobDespawningSettingSchema,
   createInventoryOnDeathSettingSchema,
   createDungeonPortalsSettingSchema,
+  createBuildingSettingSchema,
   createWorldIdSchema,
 } from "@/WorldDefinition";
 import { createMovementFrictionCoefficientSchema } from "@/physics/MovementFriction";
@@ -109,6 +110,9 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_dungeon_portals: createDungeonPortalsSettingSchema(z).describe(
         "Dungeon portal setting used for the default world and new worlds without one specified: 'enabled' opens rifts to dungeons near players now and then, 'disabled' never does.",
       ),
+      default_building: createBuildingSettingSchema(z).describe(
+        "Building setting used for the default world and new worlds without one specified: 'enabled' lets players place and break blocks, till and sow; 'disabled' lets nobody. Dungeon worlds are always created disabled.",
+      ),
 
     })
     .required({
@@ -135,6 +139,7 @@ export function createLorahworldServerConfigSchema(z: typeof zod) {
       default_air_friction: true,
       default_atmosphere: true,
       default_dungeon_portals: true,
+      default_building: true,
     })
     .strict();
 }

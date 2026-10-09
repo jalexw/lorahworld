@@ -52,6 +52,7 @@ import {
   resolveAimedFarmingAction,
 } from "./farming-controls";
 import { openAimedChest } from "@/game/chests/chest-controls";
+import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -70,6 +71,8 @@ const EAT_ACTION_ANIMATION_SECONDS = 0.45;
  * the block's hardness instead — see block-mining-controller.ts.)
  */
 const BLOCK_EDIT_LOCAL_COOLDOWN_SECONDS = 0.15;
+/** How often, at most, the "building is disabled" toast shows. */
+const BUILDING_DISABLED_TOAST_INTERVAL_MS = 4000;
 
 /**
  * Whether left click with this item (null = empty hand) mines blocks: an
@@ -140,6 +143,19 @@ export default function useCombatControls(): void {
     let castReadyAtMs: number = 0;
     let blockEditReadyAtMs: number = 0;
     let eatReadyAtMs: number = 0;
+    let buildingDisabledToastReadyAtMs: number = 0;
+
+    /** Say (now and then, not every click) why nothing happens to the blocks. */
+    function notifyBuildingDisabled(now: number): void {
+      if (now < buildingDisabledToastReadyAtMs) {
+        return;
+      }
+      buildingDisabledToastReadyAtMs = now + BUILDING_DISABLED_TOAST_INTERVAL_MS;
+      toast({
+        title: "Building is disabled here",
+        description: "Nobody can place or break blocks in this world.",
+      });
+    }
 
     // Hold-to-mine: begun on left mousedown, ended on mouseup. Each swing
     // while mining plays the same arm clip as a melee attack plus a knock.
@@ -324,6 +340,10 @@ export default function useCombatControls(): void {
         if (!useAction || useAction.kind !== "place_block") {
           return;
         }
+        if (!isWorldBuildingEnabled()) {
+          notifyBuildingDisabled(now);
+          return;
+        }
         if (now < blockEditReadyAtMs) {
           return;
         }
@@ -421,7 +441,15 @@ export default function useCombatControls(): void {
       if (canItemMine(definition)) {
         const aimedAtBlock: boolean =
           computeAimedWorldTarget(uid)?.kind === "block";
-        if (useAction?.kind !== "melee" || aimedAtBlock) {
+        // Where nobody may break blocks a melee tool swings at the air
+        // instead (no nagging mid-fight); anything else says why nothing
+        // happens
+        if (aimedAtBlock && !isWorldBuildingEnabled()) {
+          if (useAction?.kind !== "melee") {
+            notifyBuildingDisabled(now);
+            return;
+          }
+        } else if (useAction?.kind !== "melee" || aimedAtBlock) {
           mining.begin();
           return;
         }

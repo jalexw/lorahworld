@@ -147,6 +147,11 @@ export {
   type IApplyInventoryOnDeathSettingResult,
 } from "./apply-set-inventory-on-death";
 export {
+  applyBuildingSetting,
+  isBuildingEnabled,
+  type IApplyBuildingSettingResult,
+} from "./apply-set-building";
+export {
   dropInventoryOnDeath,
   type IApplyDeathDropsOpts,
   type IDeathDrops,

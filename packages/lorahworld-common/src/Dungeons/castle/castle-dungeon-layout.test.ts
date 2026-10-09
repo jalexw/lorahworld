@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import { getBlockTypeDefinition } from "@/Blocks/BlockType";
+import { isDungeonBlockType } from "@/Blocks/dungeon-block-types";
 import {
   CASTLE_DRAWBRIDGE_WIDTH,
   DEMON_CASTLE,
@@ -208,9 +209,9 @@ describe("the Demon King's Castle", () => {
       for (const [index, column] of layout.features!.wall_columns) {
         expect(layout.walls[index]).toBe(1);
         expect(column.height).toBeGreaterThanOrEqual(DEMON_CASTLE.wall_height - 1);
-        expect(getBlockTypeDefinition(column.block_type).unbreakable).toBe(true);
+        expect(isDungeonBlockType(column.block_type)).toBe(true);
       }
-      expect(layout.features!.blocks.every((block) => getBlockTypeDefinition(block.block_type).unbreakable)).toBe(true);
+      expect(layout.features!.blocks.every((block) => isDungeonBlockType(block.block_type))).toBe(true);
     }
   });
 });

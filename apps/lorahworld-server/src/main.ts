@@ -29,6 +29,7 @@ import WorldTimeController from "@/admin/WorldTimeController";
 import WorldWeatherController from "@/admin/WorldWeatherController";
 import WorldMobSpawningController from "@/admin/WorldMobSpawningController";
 import WorldInventoryOnDeathController from "@/admin/WorldInventoryOnDeathController";
+import WorldBuildingController from "@/admin/WorldBuildingController";
 import WorldCreationController from "@/admin/WorldCreationController";
 import WorldDeletionController from "@/admin/WorldDeletionController";
 import WorldSwapController from "@/world/WorldSwapController";
@@ -36,6 +37,7 @@ import ensureAdminExists from "@/db/queries/admins/ensureAdminExists";
 import setWorldTimeOverride from "@/db/queries/worlds/setWorldTimeOverride";
 import setWorldMobSpawning from "@/db/queries/worlds/setWorldMobSpawning";
 import setWorldInventoryOnDeath from "@/db/queries/worlds/setWorldInventoryOnDeath";
+import setWorldBuilding from "@/db/queries/worlds/setWorldBuilding";
 import listWorlds from "@/db/queries/worlds/listWorlds";
 import createWorld from "@/db/queries/worlds/createWorld";
 import deleteWorld from "@/db/queries/worlds/deleteWorld";
@@ -118,6 +120,7 @@ export default async function main(): Promise<void> {
     atmosphere: config.default_atmosphere,
     inventory_on_death: config.default_inventory_on_death,
     dungeon_portals: config.default_dungeon_portals,
+    building: config.default_building,
   });
   if (defaultWorld.terrain_generator !== config.default_terrain_generator) {
     LOGGER.log(
@@ -285,6 +288,14 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     logger: LOGGER,
   });
+  // Whether players may build is a persisted world setting that also
+  // applies live: the controller writes the row, then pushes it into any
+  // running worker, where it decides the next block edit.
+  const worldBuildingController = new WorldBuildingController({
+    persist: (buildingOpts) => setWorldBuilding(dbh.db, buildingOpts),
+    worlds: worldManager,
+    logger: LOGGER,
+  });
   // Whether rifts to dungeons open is a persisted world setting that also
   // applies live: the controller writes the row, then pushes it into any
   // running worker (disabling closes its open rifts).
@@ -333,6 +344,7 @@ export default async function main(): Promise<void> {
     worldWeather: worldWeatherController,
     worldMobSpawning: worldMobSpawningController,
     worldInventoryOnDeath: worldInventoryOnDeathController,
+    worldBuilding: worldBuildingController,
     worldDungeonPortals: worldDungeonPortalsController,
     worldCreation: worldCreationController,
     worldDeletion: worldDeletionController,

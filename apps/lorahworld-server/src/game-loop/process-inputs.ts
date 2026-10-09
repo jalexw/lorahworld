@@ -254,6 +254,12 @@ export default function processInputs({
         state.applySetInventoryOnDeath(input);
         continue;
 
+      // Admin whole-world command: switch whether players may change the
+      // world's blocks (the row is already written); decides the next edit
+      case "setBuilding":
+        state.applySetBuilding(input);
+        continue;
+
       // Admin whole-world command: switch whether rifts to dungeons open
       // (the row is already written); disabling closes the open ones
       case "setDungeonPortals":

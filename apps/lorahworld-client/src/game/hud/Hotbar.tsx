@@ -10,12 +10,15 @@ import {
 } from "@lorahworld/common/Inventory";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useHotbarKeyBindings from "@/game/controls/useHotbarKeyBindings";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import ItemSlotContents from "./inventory/ItemSlotContents";
 
 interface HotbarSlotProps {
   item: IInventoryItem | null;
   index: number;
   selected: boolean;
+  /** Smaller slots, so ten fit between the touch controls' thumbs. */
+  compact: boolean;
   onSelect: (index: number) => void;
 }
 
@@ -28,6 +31,7 @@ function HotbarSlot({
   item,
   index,
   selected,
+  compact,
   onSelect,
 }: HotbarSlotProps): ReactElement {
   const definition: ItemTypeDefinition | null = item
@@ -48,8 +52,8 @@ function HotbarSlot({
         onSelect(index);
       }}
       className={cn(
-        "relative h-11 w-11 rounded-md border-2 sm:h-14 sm:w-14",
-        "bg-black/40 transition-colors",
+        "relative rounded-md border-2 bg-black/40 transition-colors",
+        compact ? "h-9 w-9 sm:h-10 sm:w-10" : "h-11 w-11 sm:h-14 sm:w-14",
         selected
           ? "border-yellow-400 bg-black/60"
           : "border-gray-400/60 hover:border-gray-200",
@@ -66,11 +70,14 @@ function HotbarSlot({
 /**
  * The inventory hotbar pinned to the bottom of the screen: the first row of
  * the inventory. Slots are equipped with the number keys (1-9, 0) or by
- * clicking; the equipped slot's item is held by the player's character. The
- * rest of the inventory opens with the I key.
+ * clicking (tapping); the equipped slot's item is held by the player's
+ * character. The rest of the inventory opens with the I key. With the touch
+ * controls on the slots are drawn smaller, so all ten fit between the
+ * stick and the action buttons on a phone held sideways.
  */
 export function Hotbar(): ReactElement {
   useHotbarKeyBindings();
+  const compact: boolean = useTouchControlsStore((state) => state.enabled);
   const slots = useInventoryStore((state) => state.slots);
   const selectedSlotIndex = useInventoryStore(
     (state) => state.selectedSlotIndex,
@@ -82,8 +89,9 @@ export function Hotbar(): ReactElement {
       role="toolbar"
       aria-label="Inventory hotbar"
       className={cn(
-        "absolute bottom-3 left-1/2 -translate-x-1/2",
-        "flex gap-1 rounded-lg bg-black/30 p-1 backdrop-blur-sm sm:gap-1.5",
+        "absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2",
+        "flex rounded-lg bg-black/30 p-1 backdrop-blur-sm",
+        compact ? "gap-0.5 sm:gap-1" : "gap-1 sm:gap-1.5",
       )}
     >
       {hotbarSlots(slots).map((item, index) => (
@@ -92,6 +100,7 @@ export function Hotbar(): ReactElement {
           item={item}
           index={index}
           selected={index === selectedSlotIndex}
+          compact={compact}
           onSelect={selectSlot}
         />
       ))}

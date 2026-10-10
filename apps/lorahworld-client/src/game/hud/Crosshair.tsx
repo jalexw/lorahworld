@@ -1,19 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { useAimEngaged } from "@/game/controls/aim-engaged";
 
 /**
- * A minimal center-screen crosshair, shown only while the pointer is locked
- * (when clicks swing the equipped weapon or cast at what's under the dot).
+ * A minimal center-screen crosshair, shown only while the aim is engaged —
+ * the pointer locked, or the touch controls on (see aim-engaged.ts) — when
+ * clicks and the action buttons swing the equipped weapon or cast at
+ * what's under the dot.
  * Both view modes aim through it: the third-person camera looks down the
  * character's aim ray rather than at the character, so screen centre is what
  * a cast flies at there too.
  */
 export default function Crosshair(): ReactNode {
-  const locked = usePointerLockStore((state) => state.locked);
+  const engaged: boolean = useAimEngaged();
 
-  if (!locked) {
+  if (!engaged) {
     return null;
   }
 

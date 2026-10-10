@@ -16,6 +16,7 @@ import useChatStore, {
 } from "@/stores/useChatStore";
 import useChatOpenKeyBindings from "@/game/controls/useChatOpenKeyBindings";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import useLeaveGameServer from "@/hooks/useLeaveGameServer";
 import { submitChatInput } from "@/game/chat/submit-chat-input";
 import { chatStoreOutput } from "@/game/chat/chat-store-output";
@@ -27,6 +28,8 @@ const MESSAGE_VISIBLE_MS = 10_000;
 const MESSAGE_FADE_MS = 1_000;
 /** Most recent messages shown while the chat input is closed. */
 const CLOSED_HISTORY_LINES = 8;
+/** The same on a touch screen, where the chat shares a short screen with the controls. */
+const CLOSED_HISTORY_LINES_TOUCH = 4;
 /** Most recent messages shown while the chat input is open. */
 const OPEN_HISTORY_LINES = 20;
 
@@ -137,6 +140,8 @@ export function ChatOverlay(): ReactElement {
   const open = useChatStore((state) => state.open);
   const draft = useChatStore((state) => state.draft);
   const closeChat = useChatStore((state) => state.closeChat);
+  // Beside the touch controls' stick rather than under it, and shorter
+  const touch: boolean = useTouchControlsStore((state) => state.enabled);
 
   const [value, setValue] = useState<string>("");
   useEffect(() => {
@@ -163,13 +168,22 @@ export function ChatOverlay(): ReactElement {
   }
 
   const visibleMessages: readonly IChatMessage[] = messages.slice(
-    open ? -OPEN_HISTORY_LINES : -CLOSED_HISTORY_LINES,
+    open
+      ? -OPEN_HISTORY_LINES
+      : touch
+        ? -CLOSED_HISTORY_LINES_TOUCH
+        : -CLOSED_HISTORY_LINES,
   );
 
   return (
     <div
       aria-label="Chat"
-      className="absolute bottom-20 left-3 z-10 flex w-full max-w-md flex-col gap-0.5 pointer-events-none"
+      className={cn(
+        "absolute z-10 flex w-full flex-col gap-0.5 pointer-events-none",
+        touch
+          ? "bottom-[max(14.5rem,calc(env(safe-area-inset-bottom)+14.5rem))] left-[max(0.75rem,env(safe-area-inset-left))] max-w-[min(28rem,55vw)]"
+          : "bottom-20 left-3 max-w-md",
+      )}
     >
       {visibleMessages.map((message) => (
         <ChatMessageLine

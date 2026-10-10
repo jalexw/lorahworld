@@ -5,6 +5,14 @@ import useKeyboardInput, {
   type KeyboardState,
 } from "@/game/controls/useKeyboardInput";
 import useMovementControls from "@/game/controls/useMovementControls";
+import {
+  IDLE_MOVEMENT_INTENT,
+  mergeMovementIntents,
+  movementIntentFromKeys,
+  movementIntentFromTouch,
+  type MovementIntent,
+} from "@/game/controls/movement-intent";
+import useTouchInputStore from "@/stores/useTouchInputStore";
 import useDebug from "@/hooks/useDebug";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useChatStore from "@/stores/useChatStore";
@@ -51,8 +59,13 @@ export function useGameLoop(): void {
       MAX_FRAME_DELTA_SECONDS,
     );
 
-    // Get current keyboard state
+    // Get current keyboard state, and what the touch controls hold (their
+    // stick steers over the keys when pushed; see movement-intent.ts)
     const keys: KeyboardState = getKeys();
+    const intent: MovementIntent = mergeMovementIntents(
+      movementIntentFromKeys(keys),
+      movementIntentFromTouch(useTouchInputStore.getState()),
+    );
 
     const escape: boolean = isEscapeKeyPressed(keys);
 
@@ -109,10 +122,13 @@ export function useGameLoop(): void {
       !gameMenu.open && !chatOpen && !dialogOpen && !dead;
 
     // Handle movement. While the menu is open, keep the loop running with
-    // no keys held: the server would otherwise keep applying the last
+    // nothing held: the server would otherwise keep applying the last
     // input it received (e.g. a held movement key) forever.
     measurePerf("input.movement", (): void =>
-      handleMovement(shouldSendMovementInputs ? keys : {}, clampedDeltaTime),
+      handleMovement(
+        shouldSendMovementInputs ? intent : IDLE_MOVEMENT_INTENT,
+        clampedDeltaTime,
+      ),
     );
   }, INPUT_FRAME_PRIORITY);
 }

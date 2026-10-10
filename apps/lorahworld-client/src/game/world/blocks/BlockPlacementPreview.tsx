@@ -22,7 +22,7 @@ import {
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useInventoryStore from "@/stores/useInventoryStore";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { isAimEngaged } from "@/game/controls/aim-engaged";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import computeAimedWorldTarget from "./aimed-block-target";
@@ -75,7 +75,7 @@ export default function BlockPlacementPreview(): ReactElement {
       return;
     }
 
-    const locked: boolean = usePointerLockStore.getState().locked;
+    const locked: boolean = isAimEngaged();
     const menuOpen: boolean = useGameMenuOpenStore.getState().open;
     if (!locked || menuOpen) {
       group.visible = false;

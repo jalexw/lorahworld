@@ -3,7 +3,8 @@
 // Drives a headless Chromium (Playwright) against a locally running
 // Lorahworld stack and captures screenshots of the first-join welcome, the game lobby, the spawn
 // area, the overworld sky in each weather condition, the night sky's stars
-// and the sun, a two-player multiplayer shot, and the character editor. The
+// and the sun, a two-player multiplayer shot, the touch controls on a
+// phone-sized screen, and the character editor. The
 // stack must be running in
 // insecure dev mode (DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true on both client
 // and server) so the bot can self-declare player uids without an auth
@@ -179,6 +180,18 @@ declare global {
 const READY_TIMEOUT_MS = 240_000;
 const PAGE_TIMEOUT_MS = 120_000;
 const VIEWPORT = { width: 1440, height: 810 } as const;
+/**
+ * A phone held sideways, for the touch controls shot: the viewport of a
+ * common phone in landscape, drawn at 2× like a phone screen, emulating a
+ * touch screen — a coarse primary pointer is what turns the client's
+ * on-screen controls on (see the client's mobile-touch-controls skill).
+ */
+const PHONE_CONTEXT = {
+  viewport: { width: 844, height: 390 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+} as const;
 /** Extra settle time on 3D scenes: terrain streaming, HDR/env loading, fonts. */
 const SCENE_SETTLE_MS = 10_000;
 const UI_SETTLE_MS = 4_000;
@@ -302,9 +315,10 @@ function connectionSettingsSeed(playerUid: string): string {
 async function newPlayerContext(
   browser: Browser,
   playerUid: string,
+  device: typeof PHONE_CONTEXT | { viewport: typeof VIEWPORT } = { viewport: VIEWPORT },
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
-    viewport: VIEWPORT,
+    ...device,
     reducedMotion: "reduce",
   });
   // Every wait in the capture already allows PAGE_TIMEOUT_MS, but plain
@@ -868,6 +882,42 @@ async function captureMultiplayer(
   }
 }
 
+/**
+ * The touch controls, on a phone held sideways. The first player rejoins
+ * from a phone-sized, touch-emulating context of their own (after the
+ * desktop context has left — two sockets on one uid are one player to the
+ * server), and the HUD is shot with the movement stick, the action
+ * buttons, the menu row, the compact hotbar and the fullscreen offer in
+ * place. The world is still no-mobs and clear from the earlier shots.
+ */
+async function captureTouchControls(browser: Browser): Promise<void> {
+  log("rejoining from a phone-sized touch context for the touch controls shot...");
+  const context = await newPlayerContext(browser, PLAYER_UID, PHONE_CONTEXT);
+  try {
+    const page = await context.newPage();
+    wirePageLogging(page, "capture:phone");
+    await selectOrCreateCharacter(page, CHARACTER_NAME);
+    log("phone context joining the game...");
+    await page.goto(`${CLIENT_URL}/game/play`, {
+      waitUntil: "domcontentloaded",
+      timeout: PAGE_TIMEOUT_MS,
+    });
+    await page
+      .locator("canvas")
+      .first()
+      .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    await waitForTerrainToStream(page, "capture:phone");
+    // The touch layer mounts with the HUD once the device reads as touch-first
+    await page
+      .getByRole("slider", { name: "Movement stick" })
+      .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    await page.waitForTimeout(SCENE_SETTLE_MS);
+    await screenshot(page, "touch-controls-phone");
+  } finally {
+    await context.close();
+  }
+}
+
 async function main(): Promise<void> {
   log(`client: ${CLIENT_URL}`);
   log(`game server: ${GAME_SERVER_URL}`);
@@ -903,6 +953,10 @@ async function main(): Promise<void> {
     await captureSpawnArea(page);
     await captureWeather(page);
     await captureMultiplayer(browser, page);
+    // The phone shot rejoins as the same player, so the desktop context
+    // leaves first
+    await context.close();
+    await captureTouchControls(browser);
   } finally {
     await browser.close();
   }

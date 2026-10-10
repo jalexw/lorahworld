@@ -14,6 +14,7 @@ import { chunkIdFromPair } from "@/lib/ChunkStreaming";
 import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
+import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import { CAMERA_PITCH_LIMITS } from "@/lib/CameraSettings";
 import useGameServerConnectionRef from "@/hooks/useGameServerConnectionRef";
 import useWorldAtmosphereStore, {
@@ -81,6 +82,12 @@ export interface ILorahworldGameDebugHandle {
    * limits.
    */
   setCameraOrientation: (yaw: number, pitch?: number) => void;
+  /**
+   * Where the camera is pointed: the shared yaw and the active view mode's
+   * pitch, in the same convention — what a scripted look (a mouse move, a
+   * finger dragged across the canvas) is checked against.
+   */
+  getCameraOrientation: () => { yaw: number; pitch: number };
   /**
    * The current world's atmosphere type and live weather as last announced
    * by the server, or null before the first timeSync. Polling this is how
@@ -195,6 +202,10 @@ export default function useExposeGameDebugHandle(): void {
                 }
               : state.pitchByMode,
         }));
+      },
+      getCameraOrientation: (): { yaw: number; pitch: number } => {
+        const { yaw, pitchByMode } = useCameraOrientationStore.getState();
+        return { yaw, pitch: pitchByMode[useCameraViewModeStore.getState().mode] };
       },
       getWorldWeather: (): WorldAtmosphereSnapshot | null =>
         useWorldAtmosphereStore.getState().current,

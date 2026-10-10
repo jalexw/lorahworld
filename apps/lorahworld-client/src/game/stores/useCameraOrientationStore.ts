@@ -30,12 +30,15 @@ export interface ICameraOrientationStore {
   /**
    * Turn the camera by a pointer-locked mouse movement (pixels). Moving the
    * mouse right turns right; moving it up looks up. Only the given view
-   * mode's pitch is affected, clamped to that mode's limits.
+   * mode's pitch is affected, clamped to that mode's limits. A finger
+   * dragged across the canvas turns it the same way, at the touch
+   * controls' own `sensitivity` (radians per pixel; the mouse's by default).
    */
   applyMouseLookDelta: (
     deltaXPixels: number,
     deltaYPixels: number,
     mode: CameraViewMode,
+    sensitivity?: number,
   ) => void;
   reset: () => void;
 }
@@ -47,18 +50,19 @@ const useCameraOrientationStore = create<ICameraOrientationStore>((set) => ({
     deltaXPixels: number,
     deltaYPixels: number,
     mode: CameraViewMode,
+    sensitivity: number = MOUSE_LOOK_SENSITIVITY,
   ) =>
     set((state) => {
       const limits = CAMERA_PITCH_LIMITS[mode];
       return {
-        yaw: wrapAngle(state.yaw - deltaXPixels * MOUSE_LOOK_SENSITIVITY),
+        yaw: wrapAngle(state.yaw - deltaXPixels * sensitivity),
         pitchByMode: {
           ...state.pitchByMode,
           [mode]: Math.min(
             limits.maxRadians,
             Math.max(
               limits.minRadians,
-              state.pitchByMode[mode] - deltaYPixels * MOUSE_LOOK_SENSITIVITY,
+              state.pitchByMode[mode] - deltaYPixels * sensitivity,
             ),
           ),
         },

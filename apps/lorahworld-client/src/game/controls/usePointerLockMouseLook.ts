@@ -6,6 +6,7 @@ import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import usePointerLockStore from "@/stores/usePointerLockStore";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import { isPlayerDead } from "@/game/hooks/usePlayerAlive";
 import { PointerLockLookDeltaFilter } from "./PointerLockLookDeltaFilter";
 
@@ -18,6 +19,9 @@ import { PointerLockLookDeltaFilter } from "./PointerLockLookDeltaFilter";
  * The view is frozen while `uid` (the controlled player) is dead: from the
  * death until the server respawns them, mouse movement turns nothing. The
  * lock itself is kept, so looking resumes on respawn without a re-click.
+ *
+ * With the touch controls on (`useTouchControlsStore`) taps never ask for
+ * the lock — dragging the canvas looks instead (`useTouchLook`).
  */
 export function usePointerLockMouseLook(uid: string): void {
   const canvas = useThree((state) => state.gl.domElement);
@@ -32,8 +36,17 @@ export function usePointerLockMouseLook(uid: string): void {
       return document.pointerLockElement === canvas;
     }
 
-    function handleClick(): void {
+    function handleClick(event: MouseEvent): void {
       if (useGameMenuOpenStore.getState().open || isLocked()) {
+        return;
+      }
+      // With the touch controls on, a tap on the canvas is the start of a
+      // look (useTouchLook) and the action buttons swing: nothing to lock.
+      // A mouse plugged into such a device still locks on its own clicks.
+      if (
+        useTouchControlsStore.getState().enabled &&
+        (event as Partial<PointerEvent>).pointerType !== "mouse"
+      ) {
         return;
       }
       // Browsers reject a re-lock too soon after an Esc release (and may

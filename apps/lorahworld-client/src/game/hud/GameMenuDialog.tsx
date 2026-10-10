@@ -43,6 +43,12 @@ import {
   effectiveRenderDistance,
 } from "@/lib/RenderDistance";
 import { DefaultClientMaxRenderDistance } from "@lorahworld/common/LorahworldServerConfig";
+import useTouchControlsPreferenceStore from "@/stores/useTouchControlsPreferenceStore";
+import {
+  TOUCH_CONTROLS_PREFERENCE_LABELS,
+  touchControlsPreferenceSchema,
+} from "@/lib/InputDevice";
+import useFullscreen from "@/hooks/useFullscreen";
 
 function GameMenuDialog(): ReactElement {
   const { open, setOpen } = useGameMenuOpenStore();
@@ -58,6 +64,15 @@ function GameMenuDialog(): ReactElement {
     setShoulderOffset,
   } = useCameraSettingsStore();
   const { handedness, setHandedness } = useHandednessStore();
+  // The on-screen stick and buttons: by the device, always, or never
+  const touchControlsPreference = useTouchControlsPreferenceStore(
+    (store) => store.preference,
+  );
+  const setTouchControlsPreference = useTouchControlsPreferenceStore(
+    (store) => store.setPreference,
+  );
+  // Only offered where the browser can go fullscreen (not on an iPhone)
+  const fullscreen = useFullscreen();
   const { renderDistance, setRenderDistance } = useRenderDistanceStore();
   const perfOverlayOpen = usePerfOverlayStore((store) => store.open);
   const setPerfOverlayOpen = usePerfOverlayStore((store) => store.setOpen);
@@ -73,7 +88,7 @@ function GameMenuDialog(): ReactElement {
   const player = useControlledPlayer();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">Game menu</DialogTitle>
           <DialogDescription>Edit your game settings here!</DialogDescription>
@@ -134,6 +149,57 @@ function GameMenuDialog(): ReactElement {
               </SelectContent>
             </Select>
           </div>
+          {/* The touch controls: shown on touch screens by default, or forced
+              on or off (a touchscreen laptop, a phone with a mouse) */}
+          <div className="flex flex-row justify-between items-center">
+            <Label htmlFor="touch-controls">Touch Controls</Label>
+            <Select
+              value={touchControlsPreference}
+              onValueChange={(value: string): void => {
+                const parsed = touchControlsPreferenceSchema.safeParse(value);
+                if (parsed.success) {
+                  setTouchControlsPreference(parsed.data);
+                }
+              }}
+            >
+              <SelectTrigger
+                id="touch-controls"
+                className="w-[180px] hover:cursor-pointer pointer-events-auto"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {touchControlsPreferenceSchema.options.map((preference) => (
+                  <SelectItem
+                    value={preference}
+                    key={preference}
+                    className="hover:cursor-pointer"
+                  >
+                    {TOUCH_CONTROLS_PREFERENCE_LABELS[preference]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {/* Fullscreen, where the browser offers it: a phone's own bars take
+              a good part of a short screen */}
+          {fullscreen.supported && (
+            <div className="flex flex-row justify-between items-center">
+              <Label htmlFor="fullscreen">Fullscreen</Label>
+              <Checkbox
+                id="fullscreen"
+                name="fullscreen"
+                checked={fullscreen.active}
+                onCheckedChange={(checked): void => {
+                  if (checked === true) {
+                    fullscreen.enter();
+                  } else {
+                    fullscreen.exit();
+                  }
+                }}
+              />
+            </div>
+          )}
           <div className="flex flex-col gap-2">
             <Label htmlFor="render-distance">
               Render distance: {shownRenderDistance} chunks

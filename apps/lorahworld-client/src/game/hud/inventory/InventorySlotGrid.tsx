@@ -74,7 +74,9 @@ function SlotButton({
       }
       className={cn(
         "relative aspect-square w-full rounded-md border-2 bg-black/40 transition-colors",
-        "pointer-events-auto hover:cursor-pointer",
+        // touch-none: a finger dragging a stack moves it (useInventoryDrag)
+        // rather than scrolling the dialog
+        "pointer-events-auto touch-none hover:cursor-pointer",
         picked || dropTarget
           ? "border-sky-400 bg-sky-400/20"
           : equipped

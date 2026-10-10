@@ -17,6 +17,7 @@ import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useCameraSettingsStore from "@/stores/useCameraSettingsStore";
 import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import usePointerLockMouseLook from "@/game/controls/usePointerLockMouseLook";
+import useTouchLook from "@/game/controls/useTouchLook";
 import { CAMERA_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import FirstPersonHeldItem from "@/game/items/FirstPersonHeldItem";
@@ -60,6 +61,10 @@ function Camera(): ReactElement {
   // Click-to-lock mouse look drives the camera orientation store (frozen
   // while the player is dead and waiting to respawn)
   usePointerLockMouseLook(player.uid);
+
+  // With the touch controls on, a finger dragged across the canvas does
+  // the same (frozen while dead too)
+  useTouchLook(player.uid);
 
   // The view opens up while the player sprints
   useSprintFieldOfView(cameraRef, player.uid);

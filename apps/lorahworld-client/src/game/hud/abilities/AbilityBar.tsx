@@ -12,6 +12,7 @@ import useInventoryStore from "@/stores/useInventoryStore";
 import useSkillsStore from "@/stores/useSkillsStore";
 import useItemAbilitySelectionStore from "@/stores/useItemAbilitySelectionStore";
 import useAbilityKeyBindings from "@/game/controls/useAbilityKeyBindings";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import { resolveHeldAbilities } from "@/game/abilities/held-ability";
 
 /**
@@ -25,6 +26,8 @@ import { resolveHeldAbilities } from "@/game/abilities/held-ability";
  */
 export default function AbilityBar(): ReactNode {
   useAbilityKeyBindings();
+  // Over the hotbar, which is drawn smaller under the touch controls
+  const compact: boolean = useTouchControlsStore((state) => state.enabled);
   const item: IInventoryItem | null = useInventoryStore(
     (state) => state.slots[state.selectedSlotIndex] ?? null,
   );
@@ -55,7 +58,10 @@ export default function AbilityBar(): ReactNode {
       role="toolbar"
       aria-label={`${definition.display_name} abilities`}
       className={cn(
-        "absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 sm:bottom-[5.25rem]",
+        "absolute left-1/2 -translate-x-1/2",
+        compact
+          ? "bottom-[max(3.75rem,calc(env(safe-area-inset-bottom)+3rem))] sm:bottom-[max(4rem,calc(env(safe-area-inset-bottom)+3.25rem))]"
+          : "bottom-[4.5rem] sm:bottom-[5.25rem]",
         "flex select-none flex-row items-center gap-1 rounded-lg bg-black/30 p-1 backdrop-blur-sm",
       )}
     >

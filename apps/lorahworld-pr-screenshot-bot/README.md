@@ -4,7 +4,8 @@ Captures screenshots of the running Lorahworld game — the **first-join
 welcome**, the **game lobby**, the
 **spawn area** (in both third- and first-person views), the **overworld sky
 in each weather condition** (clear, cloudy, rain), a **two-player
-multiplayer shot**, and the **character editor** — and posts them as a
+multiplayer shot**, the **touch controls on a phone-sized screen**, and the
+**character editor** — and posts them as a
 single, continuously updated comment on pull requests.
 
 ## How it works
@@ -74,6 +75,12 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
      player one's third-person camera straight at player two before
      screenshotting: the remote character rendered by `MultiPlayerRenderer`,
      overhead health bar included.
+   - **touch controls** — after the desktop context has left, the first
+     player rejoins from a phone-sized (844×390 at 2×), touch-emulating
+     browser context — a coarse primary pointer is what turns the client's
+     on-screen controls on — and the HUD is shot with the movement stick,
+     the Attack / Use / Jump / Crouch buttons, the menu row, the compact
+     hotbar and the "Play fullscreen" offer in place.
 3. The workflow commits the PNGs to the **`pr-screenshots` branch** under
    `pr-<number>/`, appending a commit per run (no force pushes, so older
    commits stay resolvable). Each publish also copies the client's

@@ -10,7 +10,7 @@ import {
 import { countItemsOfType } from "@lorahworld/common/Inventory";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import useInventoryStore from "@/stores/useInventoryStore";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { isAimEngaged } from "@/game/controls/aim-engaged";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
@@ -92,7 +92,7 @@ export function createBowDrawController({
       return false;
     }
     if (
-      !usePointerLockStore.getState().locked ||
+      !isAimEngaged() ||
       useGameMenuOpenStore.getState().open ||
       isMenuDialogOpen()
     ) {

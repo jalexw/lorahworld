@@ -7,11 +7,13 @@ import Link from "next/link";
 import type { Character } from "@/lib/Character";
 import CharacterHeadshot from "@/components/character-headshot";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
+import JoinGameFullscreenButton from "./JoinGameFullscreenButton";
 
 /**
  * The lobby's "playing as" card: the character the player picked on the
- * characters page (headshot + name) with the way into the game, or, with
- * nothing picked yet, a pointer to the characters page.
+ * characters page (headshot + name) with the way into the game — and, on a
+ * phone-sized screen, the same join taking the whole screen first —, or,
+ * with nothing picked yet, a pointer to the characters page.
  */
 export default function SelectedCharacterCard(): ReactElement {
   const selectedCharacter: Character | null = useSelectedCharacterStore(
@@ -51,6 +53,7 @@ export default function SelectedCharacterCard(): ReactElement {
                 <Play className="h-4 w-4" /> Join game as {selectedCharacter.name}
               </Button>
             </Link>
+            <JoinGameFullscreenButton />
             <Link href="/game/characters">
               <Button
                 variant="outline"

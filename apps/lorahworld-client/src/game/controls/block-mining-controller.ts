@@ -18,7 +18,7 @@ import useBlocksStore, {
 import useBlockBreakingStore from "@/stores/useBlockBreakingStore";
 import { blockLeftBehindWhenBroken } from "@/game/farming/farm-right-click";
 import useInventoryStore from "@/stores/useInventoryStore";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { isAimEngaged } from "@/game/controls/aim-engaged";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
@@ -125,7 +125,8 @@ export function createBlockMiningController({
   }
 
   function mayMineNow(): boolean {
-    if (!usePointerLockStore.getState().locked) {
+    // The pointer lock, or the touch controls (aim-engaged.ts)
+    if (!isAimEngaged()) {
       return false;
     }
     if (useGameMenuOpenStore.getState().open) {

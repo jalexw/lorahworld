@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useToast } from "@schemavaults/ui";
 import {
   getItemTypeDefinition,
@@ -29,6 +29,8 @@ import useCameraViewModeStore from "@/stores/useCameraViewModeStore";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import usePointerLockStore from "@/stores/usePointerLockStore";
+import { isAimEngaged } from "@/game/controls/aim-engaged";
+import type { IGameActions } from "@/game/controls/game-actions";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
@@ -131,11 +133,18 @@ export function canItemMine(
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
  * reach, and cell rules are enforced server-side; the local gates here just
  * avoid spamming doomed requests and keep the action animations honest.
+ *
+ * The same two hands are returned as {@link IGameActions} for the touch
+ * controls' Attack and Use buttons (hud/touch/), which have no mouse and
+ * no pointer lock: a press there runs exactly the code a click does.
  */
-export default function useCombatControls(): void {
+export default function useCombatControls(): IGameActions {
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();
   const { toast } = useToast();
+  // The actions live in the effect below (they close over its controllers);
+  // the stable object returned calls through to whichever are mounted.
+  const actionsRef = useRef<IGameActions | null>(null);
 
   useEffect(() => {
     // performance.now() timestamps before which each action is unavailable
@@ -185,14 +194,11 @@ export default function useCombatControls(): void {
       },
     });
 
-    function onMouseDown(event: MouseEvent): void {
-      if (event.button !== 0 && event.button !== 2) {
-        return;
-      }
-      // The first click acquires pointer lock; only locked clicks attack
-      if (!usePointerLockStore.getState().locked) {
-        return;
-      }
+    /**
+     * The "attack" hand (button 0) or the "use" hand (button 2) went down —
+     * a mouse button while pointer-locked, or a touch action button.
+     */
+    function press(button: 0 | 2): void {
       if (useGameMenuOpenStore.getState().open) {
         return;
       }
@@ -271,7 +277,7 @@ export default function useCombatControls(): void {
       // item that means placing its block into the aimed-at cell, for food
       // it means eating one, for a focus with a second spell it means
       // casting that one (a self-mend).
-      if (event.button === 2) {
+      if (button === 2) {
         // A drawn bow is lowered without a shot
         if (bow.drawing) {
           bow.cancel();
@@ -514,27 +520,50 @@ export default function useCombatControls(): void {
       }
     }
 
-    // Letting go of the left button abandons the break in progress, or
+    // Letting go of the "attack" hand abandons the break in progress, or
     // looses the drawn bow
+    function release(): void {
+      mining.end();
+      bow.release();
+    }
+
+    function onMouseDown(event: MouseEvent): void {
+      if (event.button !== 0 && event.button !== 2) {
+        return;
+      }
+      // The first click acquires pointer lock; only locked clicks attack
+      // (the touch controls press through the returned actions instead)
+      if (!usePointerLockStore.getState().locked) {
+        return;
+      }
+      press(event.button === 2 ? 2 : 0);
+    }
+
     function onMouseUp(event: MouseEvent): void {
       if (event.button === 0) {
-        mining.end();
-        bow.release();
+        release();
       }
     }
 
-    // While pointer-locked, right click is the break-block action; keep the
-    // browser context menu from swallowing it.
+    // While pointer-locked, right click is the use action, and with the
+    // touch controls on a long press on the canvas is the start of a look;
+    // keep the browser context menu from swallowing either.
     function onContextMenu(event: MouseEvent): void {
-      if (usePointerLockStore.getState().locked) {
+      if (isAimEngaged()) {
         event.preventDefault();
       }
     }
 
+    actionsRef.current = {
+      pressPrimary: (): void => press(0),
+      releasePrimary: release,
+      pressSecondary: (): void => press(2),
+    };
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("contextmenu", onContextMenu);
     return function unsubscribe(): void {
+      actionsRef.current = null;
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("contextmenu", onContextMenu);
@@ -542,4 +571,13 @@ export default function useCombatControls(): void {
       bow.dispose();
     };
   }, [connectionRef, uid, toast]);
+
+  return useMemo<IGameActions>(
+    () => ({
+      pressPrimary: (): void => actionsRef.current?.pressPrimary(),
+      releasePrimary: (): void => actionsRef.current?.releasePrimary(),
+      pressSecondary: (): void => actionsRef.current?.pressSecondary(),
+    }),
+    [],
+  );
 }

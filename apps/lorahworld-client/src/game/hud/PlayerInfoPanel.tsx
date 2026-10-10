@@ -9,6 +9,7 @@ import useControlledPlayer from "@/game/hooks/useControlledPlayer";
 import type ControlledPlayer from "@/lib/ControlledPlayer";
 import useGameServerConfig from "@/hooks/useGameServerConfig";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import { getHealthBarFill, type HealthBarFill } from "./health-bar";
 import { getManaBarFill, type ManaBarFill } from "./mana-bar";
 import StaminaBar from "./StaminaBar";
@@ -130,10 +131,13 @@ function ManaBar({ mana, maxMana }: ManaBarProps): ReactElement {
 /**
  * The controlled player's identity card in the bottom-left corner of the HUD:
  * their character's headshot, name, and current health, mana and stamina.
+ * With the touch controls on it moves to the top-left corner, out from
+ * under the movement stick.
  */
 export function PlayerInfoPanel(): ReactElement {
   const player: ControlledPlayer = useControlledPlayer();
   const config: LorahworldServerConfig | null = useGameServerConfig();
+  const touch: boolean = useTouchControlsStore((state) => state.enabled);
   // Broadcast every tick for every player in the world, so this is only
   // briefly null right after joining. The store rebuilds the player's entry
   // on every broadcast, so select just the values drawn here (compared
@@ -157,8 +161,10 @@ export function PlayerInfoPanel(): ReactElement {
       aria-label="Player info"
       className={cn(
         // Sits above the centered hotbar on viewports too narrow to fit both
-        // side by side.
-        "absolute bottom-20 left-3 lg:bottom-3",
+        // side by side; the touch controls' stick takes that corner instead.
+        touch
+          ? "absolute left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.75rem,env(safe-area-inset-top))]"
+          : "absolute bottom-20 left-3 lg:bottom-3",
         "flex flex-row items-center gap-2",
         "rounded-lg bg-black/30 p-2 backdrop-blur-sm",
       )}

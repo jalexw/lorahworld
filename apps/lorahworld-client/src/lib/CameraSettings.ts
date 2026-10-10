@@ -129,6 +129,14 @@ export const defaultCameraSettings: CameraSettings = {
 export const MOUSE_LOOK_SENSITIVITY = 0.0025;
 
 /**
+ * Radians of camera rotation per CSS pixel of a finger dragged across the
+ * canvas (the touch controls' look). A thumb has far less travel than a
+ * mouse — a swipe across a phone held sideways is a few hundred pixels —
+ * so it turns twice as far per pixel: about a half turn per swipe.
+ */
+export const TOUCH_LOOK_SENSITIVITY = 0.005;
+
+/**
  * Initial look pitch per view mode, in radians (positive looks up). First
  * person starts level at the horizon; third person starts aiming slightly
  * below it, so the ground ahead of the character is in frame.

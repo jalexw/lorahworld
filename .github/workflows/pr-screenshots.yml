@@ -3,7 +3,8 @@ name: PR Screenshots
 # Boots the full Lorahworld stack (Postgres + game server + client) in insecure
 # dev mode, captures screenshots of the game lobby, spawn area, the overworld
 # sky in each weather condition, the night sky's stars and the sun, a
-# two-player multiplayer scene, and the character editor with the
+# two-player multiplayer scene, the touch controls on a phone-sized screen,
+# and the character editor with the
 # @lorahworld/pr-screenshot-bot workspace, publishes the PNGs to the
 # `pr-screenshots` branch, and upserts a single PR comment. The bot's player
 # uid is seeded as a game server admin so it can switch the weather and the

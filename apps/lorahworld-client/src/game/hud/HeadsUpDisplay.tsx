@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactElement, ReactNode } from "react";
+import { cn } from "@schemavaults/ui";
 import useLocalPlayerPosition from "@/game/hooks/useLocalPlayerPosition";
 import useDebug from "@/hooks/useDebug";
 import useCameraViewKeyBindings from "@/game/controls/useCameraViewKeyBindings";
@@ -10,6 +11,9 @@ import useMapKeyBindings from "@/game/controls/useMapKeyBindings";
 import useSkillsKeyBindings from "@/game/controls/useSkillsKeyBindings";
 import usePerfOverlayKeyBinding from "@/game/controls/usePerfOverlayKeyBinding";
 import usePointerLockStore from "@/stores/usePointerLockStore";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
+import useSyncTouchControlsEnabled from "@/game/controls/useSyncTouchControlsEnabled";
+import type { IGameActions } from "@/game/controls/game-actions";
 import Hotbar from "./Hotbar";
 import PlayerInfoPanel from "./PlayerInfoPanel";
 import ChatOverlay from "./ChatOverlay";
@@ -28,6 +32,7 @@ import SkillsDialog from "./skills/SkillsDialog";
 import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
 import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
+import { FullscreenPrompt, TouchControls } from "./touch";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -57,11 +62,15 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
   );
 }
 
-/** Tells the player how to engage mouse look until the pointer is locked. */
+/**
+ * Tells the player how to engage mouse look until the pointer is locked.
+ * Not with the touch controls on: they have their own hint (hud/touch/).
+ */
 function MouseLookHint(): ReactNode {
   const locked = usePointerLockStore((state) => state.locked);
+  const touch = useTouchControlsStore((state) => state.enabled);
 
-  if (locked) {
+  if (locked || touch) {
     return null;
   }
 
@@ -75,11 +84,16 @@ function MouseLookHint(): ReactNode {
 export function HeadsUpDisplay(): ReactElement {
   const debug: boolean = useDebug();
 
+  // The touch controls (the stick, the action buttons, drag-to-look) on a
+  // touch screen, or wherever the game menu's setting asks for them
+  const touch: boolean = useSyncTouchControlsEnabled();
+
   // Swap between first- and third-person views with the V key
   useCameraViewKeyBindings();
 
-  // Left click uses the equipped item: stick swings, fire staff casts
-  useCombatControls();
+  // Left click uses the equipped item: stick swings, fire staff casts — and
+  // the same two hands as actions for the touch controls' buttons
+  const actions: IGameActions = useCombatControls();
 
   // I opens the inventory menu, Q throws the held item on the ground
   useInventoryKeyBindings();
@@ -119,8 +133,14 @@ export function HeadsUpDisplay(): ReactElement {
       {/* In a dungeon: its name and how much of it is cleared */}
       <DungeonStatusPanel />
 
-      {/* Top-right column: the minimap (wide viewports only) and debug info */}
-      <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+      {/* Top-right column: the minimap (wide viewports only) and debug info —
+          under the touch controls' menu row when that is there */}
+      <div
+        className={cn(
+          "absolute right-3 flex flex-col items-end gap-2",
+          touch ? "top-14" : "top-3",
+        )}
+      >
         <Minimap />
         {debug && <LocalPlayerMovementDebugPanel />}
       </div>
@@ -151,6 +171,12 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* Mouse-look pointer lock hint */}
       <MouseLookHint />
+
+      {/* The stick, the action buttons and the menu row, on touch screens */}
+      <TouchControls actions={actions} />
+
+      {/* On a phone-sized screen: the offer to play fullscreen */}
+      <FullscreenPrompt />
 
       {/* Frame timing / hitch attribution (F3) */}
       <PerfOverlay />

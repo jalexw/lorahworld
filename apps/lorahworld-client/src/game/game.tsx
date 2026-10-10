@@ -12,7 +12,11 @@ import ShaderWarmup from "./shaders/ShaderWarmup";
 
 function Game(): ReactElement {
   return (
-    <main className="w-screen h-screen fixed left-0 right-0">
+    // touch-none / select-none / overscroll-none: on a touch screen every
+    // touch is the game's — no panning, pinch zoom, pull-to-refresh, text
+    // selection or long-press callout over the canvas and the HUD (the
+    // dialogs are portaled outside and keep scrolling).
+    <main className="w-screen h-screen fixed left-0 right-0 touch-none select-none overscroll-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]">
       <Canvas className="w-screen h-screen inset-0">
         {/* A fixed set of point lights lent to glowing things (see world/lights) */}
         <PointLightPool>

@@ -11,6 +11,14 @@ import displayFont from "./fonts/display-font";
 export const metadata = {
   title: `${process.env.NODE_ENV === 'development' ? "[DEV] " : ""}Lorahworld`,
   description: 'A game built for Lorah with love',
+  // Added to a phone's home screen (the web app manifest, app/manifest.ts,
+  // asks for fullscreen landscape) the game runs without the browser's
+  // bars — the only fullscreen an iPhone offers a page.
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Lorahworld",
+  },
 }
 
 export const viewport: Viewport = {

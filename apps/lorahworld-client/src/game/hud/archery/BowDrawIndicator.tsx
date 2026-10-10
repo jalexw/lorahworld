@@ -6,7 +6,7 @@ import {
   getBowForItemType,
 } from "@lorahworld/common/Archery";
 import { countItemsOfType } from "@lorahworld/common/Inventory";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { useAimEngaged } from "@/game/controls/aim-engaged";
 import useInventoryStore from "@/stores/useInventoryStore";
 import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import { getLocalBowDrawFraction } from "@/game/archery/bow-draw-state";
@@ -28,7 +28,7 @@ const RING_SIZE = 2 * RING_RADIUS + 6;
  * animation loop straight onto the SVG, so a draw re-renders nothing.
  */
 export default function BowDrawIndicator(): ReactNode {
-  const locked = usePointerLockStore((state) => state.locked);
+  const locked: boolean = useAimEngaged();
   const bow = useInventoryStore((state) => {
     const held = state.slots[state.selectedSlotIndex] ?? null;
     return held ? getBowForItemType(held.item_type_id) : null;

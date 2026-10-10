@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
-import useDebug from "@/hooks/useDebug";
 import useSendPlayerInputs, {
   type SimplifiedControlInputs,
 } from "@/game/hooks/useSendPlayerInputs";
 import useGameLoadingState from "@/hooks/useGameLoadingState";
-import type { KeyboardState } from "@/game/controls/useKeyboardInput";
+import type { MovementIntent } from "@/game/controls/movement-intent";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useCameraOrientationStore from "@/stores/useCameraOrientationStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
@@ -14,78 +13,32 @@ import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 
 export function useMovementControls() {
-  const debug: boolean = useDebug();
   const uid = useActiveUserUid();
   const loading = useGameLoadingState();
   const physicsEngine = usePhysicsEngine();
 
-  // const { updateLocalPlayerAnimation, setLocalPlayerMoving } = usePlayerStore();
-
   const sendMovement = useSendPlayerInputs();
 
   const handleMovement = useCallback(
-    (keys: KeyboardState, deltaTime: number) => {
+    (intent: MovementIntent, deltaTime: number) => {
       if (!loading.join || !loading.spawn || !loading.characterController) {
         return;
       }
 
-      let isMoving = false;
-      let MoveUp: boolean = false;
-      let MoveLeft: boolean = false;
-      let MoveRight: boolean = false;
-      let MoveDown: boolean = false;
-      let Jump: boolean = false;
-      let Crouch: boolean = false;
-      let Sprint: boolean = false;
-
-      // Calculate movement based on keys
-      if (keys["w"] || keys["ArrowUp"]) {
-        MoveUp = true;
-        isMoving = true;
-      }
-      if (keys["s"] || keys["ArrowDown"]) {
-        MoveDown = true;
-        isMoving = true;
-      }
-      if (keys["a"] || keys["ArrowLeft"]) {
-        MoveLeft = true;
-        isMoving = true;
-      }
-      if (keys["d"] || keys["ArrowRight"]) {
-        isMoving = true;
-        MoveRight = true;
-      }
-      if (keys[" "] || keys["Space"]) {
-        isMoving = true;
-        Jump = true;
-      }
-      // Crouch is held, not toggled: either Control key or C
-      if (
-        keys["control"] ||
-        keys["ControlLeft"] ||
-        keys["ControlRight"] ||
-        keys["c"]
-      ) {
-        Crouch = true;
-      }
-
-      // Sprint is held too: either Shift key
-      if (keys["shift"] || keys["ShiftLeft"] || keys["ShiftRight"]) {
-        Sprint = true;
-      }
-
       const inputs: SimplifiedControlInputs = {
         uid,
-        moveBackward: MoveDown,
-        moveLeft: MoveLeft,
-        moveRight: MoveRight,
-        moveForward: MoveUp,
-        jump: Jump,
-        crouch: Crouch,
-        sprint: Sprint,
-        // Movement is applied relative to the mouse-look heading, by the
-        // server and the local prediction alike
-        cameraYaw: useCameraOrientationStore.getState().yaw,
+        moveBackward: intent.backward,
+        moveLeft: intent.left,
+        moveRight: intent.right,
+        moveForward: intent.forward,
+        jump: intent.jump,
+        crouch: intent.crouch,
+        sprint: intent.sprint,
+        // Movement is applied relative to the look heading, by the server
+        // and the local prediction alike — turned by the stick's own heading
+        // when the touch controls steer (see movement-intent.ts), so the
+        // character walks exactly where the thumb points
+        cameraYaw: useCameraOrientationStore.getState().yaw + intent.headingOffset,
       };
 
       // Send to server (this also runs the prediction's fixed steps)
@@ -98,7 +51,7 @@ export function useMovementControls() {
       useLocalPlayerCrouchStore
         .getState()
         .setCrouching(
-          Crouch ||
+          intent.crouch ||
             (physicsEngine.hasPlayer(uid) &&
               physicsEngine.isPlayerCrouching(uid)),
         );
@@ -111,7 +64,7 @@ export function useMovementControls() {
           physicsEngine.hasPlayer(uid) && physicsEngine.isPlayerSprinting(uid),
         );
     },
-    [sendMovement, debug, loading, uid, physicsEngine],
+    [sendMovement, loading, uid, physicsEngine],
   );
 
   return { handleMovement };

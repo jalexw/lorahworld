@@ -73,6 +73,12 @@ export const SCREENS = [
       "`/game/play` — a second player joins the same world from a separate browser session, and the first player's camera is aimed at them: the remote character rendered by MultiPlayerRenderer, with its overhead health bar.",
   },
   {
+    id: "touch-controls-phone",
+    title: "Touch Controls — Phone",
+    description:
+      "`/game/play` from a phone-sized (844×390), touch-emulating browser context, rejoined as the first player: the on-screen controls a touch-first device gets — the movement stick, the Attack / Use / Jump / Crouch buttons, the menu row, the compact hotbar and the offer to play fullscreen (see the client's `mobile-touch-controls` skill).",
+  },
+  {
     id: "character-editor",
     title: "Character Editor",
     description:

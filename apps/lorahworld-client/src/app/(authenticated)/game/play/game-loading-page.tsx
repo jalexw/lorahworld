@@ -14,6 +14,7 @@ import { CheckCircle, Loader2, LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { useCancelLoadingGameHref } from "./CancelLoadingGameHrefContext";
+import { FullscreenPrompt } from "@/game/hud/touch";
 
 interface CancelJoiningGameButtonProps {
   cancelLoadingHref: string;
@@ -53,7 +54,9 @@ function LoadingProgressBar({ completed, total, fraction }: GameLoadingProgress)
 /**
  * The loading screen between the lobby and the world: the title screen's
  * night sky and wordmark, a gold progress bar, and each thing the game is
- * waiting on ticking off as it arrives.
+ * waiting on ticking off as it arrives — and, on a phone-sized screen, the
+ * offer to play fullscreen, so the whole screen is the game's by the time
+ * it opens.
  */
 function GameLoadingPage(): ReactElement {
   const loadingStates: GameInitialLoadingState = useGameLoadingState();
@@ -65,7 +68,12 @@ function GameLoadingPage(): ReactElement {
       <TitleScreen
         tagline="Entering the world"
         panelClassName="max-w-md p-4 md:p-6"
-        overlay={<ExitToHomepage cancelLoadingHref={cancelLoadingHref} />}
+        overlay={
+          <>
+            <ExitToHomepage cancelLoadingHref={cancelLoadingHref} />
+            <FullscreenPrompt />
+          </>
+        }
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-row items-center justify-between gap-4">

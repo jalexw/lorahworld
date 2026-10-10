@@ -65,7 +65,7 @@ function EquipmentSlotButton({
         onPointerDown={worn ? onPointerDown : undefined}
         className={cn(
           "relative aspect-square w-12 shrink-0 rounded-md border-2 bg-black/40 transition-colors",
-          "pointer-events-auto hover:cursor-pointer",
+          "pointer-events-auto touch-none hover:cursor-pointer",
           canReceivePicked
             ? "border-sky-400 bg-sky-400/20"
             : "border-gray-400/60 hover:border-gray-200",

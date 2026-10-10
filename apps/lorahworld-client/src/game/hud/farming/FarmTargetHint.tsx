@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { blockCellKey } from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { useAimEngaged } from "@/game/controls/aim-engaged";
 import useBlocksStore from "@/stores/useBlocksStore";
 import useInventoryStore from "@/stores/useInventoryStore";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
@@ -25,7 +25,7 @@ const FARM_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
  */
 export default function FarmTargetHint(): ReactNode {
   const uid: string = useActiveUserUid();
-  const locked = usePointerLockStore((state) => state.locked);
+  const locked: boolean = useAimEngaged();
   const [hint, setHint] = useState<IFarmTargetHint | null>(null);
 
   useEffect(() => {

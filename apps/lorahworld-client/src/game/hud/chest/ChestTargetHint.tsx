@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { blockCellKey } from "@lorahworld/common/Blocks";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
-import usePointerLockStore from "@/stores/usePointerLockStore";
+import { useAimEngaged } from "@/game/controls/aim-engaged";
 import useBlocksStore from "@/stores/useBlocksStore";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import { describeChestTarget, type IChestTargetHint } from "@/game/chests/chest-right-click";
@@ -18,7 +18,7 @@ const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
  */
 export default function ChestTargetHint(): ReactNode {
   const uid: string = useActiveUserUid();
-  const locked = usePointerLockStore((state) => state.locked);
+  const locked: boolean = useAimEngaged();
   const [hint, setHint] = useState<IChestTargetHint | null>(null);
 
   useEffect(() => {

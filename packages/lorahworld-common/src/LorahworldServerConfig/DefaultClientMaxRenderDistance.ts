@@ -4,8 +4,9 @@
  * `queryTerrain` requests for — and therefore the upper bound of the
  * client's render distance setting. Admins are exempt from the cap.
  *
- * Kept under 15 so a full render-distance square stays within the game
- * loop's per-query chunk cap ((2*15+1)^2 = 961 <= 1024).
+ * Kept at 15 or less so a full render-distance square stays within the
+ * game loop's per-query chunk cap ((2*14+1)^2 = 841 <= 1024; 15 would be
+ * 961).
  */
-export const DefaultClientMaxRenderDistance = 12 as const satisfies number;
+export const DefaultClientMaxRenderDistance = 14 as const satisfies number;
 export default DefaultClientMaxRenderDistance;

@@ -133,6 +133,12 @@ iPhones have no Fullscreen API for pages, so `supported` is false there and
 nothing is offered; `app/manifest.ts` (display `fullscreen`, orientation
 `landscape`, the `app/icon.png` icon) plus the root layout's `appleWebApp`
 metadata make "Add to Home Screen" open the game without browser bars.
+The home screen icons are opaque tiles of the unicorn on the title
+screen's night sky, drawn by `next/og` at build time from
+`components/brand-images/AppIconTile.tsx`: `app/apple-icon.tsx` (180px,
+iOS's `apple-touch-icon`) and `app/maskable-icon.png/route.tsx` (512px, the
+manifest's `maskable` icon, the unicorn shrunk into Android's safe zone —
+`app-icon-layout.ts` and its test).
 `app/(authenticated)/game/play/layout.tsx` exports the game page's
 viewport: `viewport-fit=cover` (reach under the notch; the safe-area insets
 above keep the controls clear), no user scaling (every touch is a control).

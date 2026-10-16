@@ -8,9 +8,19 @@ import isInsecureDevUidAuthAllowed from "@/lib/config/InsecureDevUidAuth";
 import { LORAHWORLD_DARK_PALETTE, LORAHWORLD_THEME_STYLE } from "@/lib/theme/lorahworld-theme";
 import displayFont from "./fonts/display-font";
 
+const description = 'A game built for Lorah with love';
+
 export const metadata = {
   title: `${process.env.NODE_ENV === 'development' ? "[DEV] " : ""}Lorahworld`,
-  description: 'A game built for Lorah with love',
+  description,
+  // The link preview's image is app/opengraph-image.tsx (Next adds it here
+  // and copies it to the Twitter card).
+  openGraph: {
+    type: "website",
+    siteName: "Lorahworld",
+    title: "Lorahworld",
+    description,
+  },
   // Added to a phone's home screen (the web app manifest, app/manifest.ts,
   // asks for fullscreen landscape) the game runs without the browser's
   // bars — the only fullscreen an iPhone offers a page.

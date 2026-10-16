@@ -1,28 +1,43 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
 import { cn } from "@schemavaults/ui";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import useFullscreen from "@/hooks/useFullscreen";
+import useHomeScreenApp from "@/hooks/useHomeScreenApp";
 import { PHONE_SIZE_MEDIA_QUERY } from "@/lib/InputDevice";
+import {
+  resolveFullscreenPrompt,
+  type FullscreenPromptKind,
+} from "@/lib/fullscreen-prompt";
 import useFullscreenPromptStore from "@/stores/useFullscreenPromptStore";
+import FullscreenOffer from "./FullscreenOffer";
+import HomeScreenHint from "./HomeScreenHint";
 
 /**
- * On a phone-sized screen, an offer to play fullscreen — a phone browser's
- * own bars take a good part of a short screen, and only a tap can ask for
- * fullscreen (browsers refuse it without a gesture). Shown over the
- * loading screen and the HUD until the player takes it, waves it away, or
- * is already fullscreen; never where the browser cannot go fullscreen (an
- * iPhone, where adding the game to the home screen is the way).
+ * On a phone-sized screen, an offer of the whole screen — a phone
+ * browser's own bars take a good part of a short screen. Where the
+ * browser has the Fullscreen API it is one tap (browsers refuse it without
+ * one); on an iPhone, which has none, it shows how to add the game to the
+ * home screen instead. Shown over the loading screen and the HUD until the
+ * player takes it or waves it away, and never once the game is fullscreen
+ * or was opened from the home screen (lib/fullscreen-prompt.ts decides).
  */
 export default function FullscreenPrompt(): ReactNode {
   const phoneSized: boolean = useMediaQuery(PHONE_SIZE_MEDIA_QUERY);
+  const homeScreenApp: boolean = useHomeScreenApp();
   const { supported, active, enter } = useFullscreen();
   const dismissed: boolean = useFullscreenPromptStore((state) => state.dismissed);
   const dismiss = useFullscreenPromptStore((state) => state.dismiss);
 
-  if (!phoneSized || !supported || active || dismissed) {
+  const kind: FullscreenPromptKind | null = resolveFullscreenPrompt({
+    phoneSized,
+    homeScreenApp,
+    fullscreenSupported: supported,
+    fullscreenActive: active,
+    dismissed,
+  });
+  if (kind === null) {
     return null;
   }
 
@@ -34,27 +49,19 @@ export default function FullscreenPrompt(): ReactNode {
         // Under the player panel and the folded menu row on a narrow
         // screen; up in the top row's gap on a wide one
         "top-[max(6.75rem,calc(env(safe-area-inset-top)+6.75rem))] sm:top-[max(0.75rem,env(safe-area-inset-top))]",
-        "flex flex-row items-center gap-2 rounded-full border border-primary/40 bg-black/70 py-1 pl-1 pr-1 text-xs text-white shadow-lg backdrop-blur-sm",
       )}
     >
-      <button
-        type="button"
-        onClick={(): void => {
-          enter();
-          dismiss();
-        }}
-        className="rounded-full bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:cursor-pointer"
-      >
-        Play fullscreen
-      </button>
-      <button
-        type="button"
-        aria-label="Not now"
-        onClick={dismiss}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 hover:cursor-pointer hover:bg-white/10"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      {kind === "fullscreen" ? (
+        <FullscreenOffer
+          onEnter={(): void => {
+            enter();
+            dismiss();
+          }}
+          onDismiss={dismiss}
+        />
+      ) : (
+        <HomeScreenHint onDismiss={dismiss} />
+      )}
     </div>
   );
 }

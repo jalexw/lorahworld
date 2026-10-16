@@ -5,8 +5,9 @@ import { LORAHWORLD_DARK_PALETTE } from "@/lib/theme/lorahworld-theme";
  * The web app manifest: added to a phone's home screen, the game opens
  * fullscreen and in landscape, with no browser bars around it — which is
  * also the only way a page gets the whole screen on an iPhone, whose
- * browser has no Fullscreen API for pages (the in-game fullscreen offer is
- * hidden there). The icon is the app icon Next serves from `app/icon.png`.
+ * browser has no Fullscreen API for pages (the in-game fullscreen offer
+ * shows how to add the game to the home screen there). The icon is the app
+ * icon Next serves from `app/icon.png`.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

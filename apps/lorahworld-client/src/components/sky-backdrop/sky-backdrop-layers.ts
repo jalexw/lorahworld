@@ -5,6 +5,7 @@ import { buildHorizonRidgePath } from "./horizon-ridge";
 import {
   generateStarField,
   starFieldBackground,
+  type BackdropStar,
   type StarFieldBackground,
 } from "./star-field";
 
@@ -74,25 +75,34 @@ export const SKY_GLOW_LAYERS: readonly AnimatedSkyLayer[] = [
 /** Stars stay above this line (percent of the height), clear of the hills. */
 const STAR_HORIZON = 72;
 
-/** Three layers of stars twinkling at different rates, so the sky shimmers. */
-export const STAR_LAYERS: readonly AnimatedSkyLayer[] = (
-  [
-    { count: 70, durationSeconds: 4, delaySeconds: 0 },
-    { count: 55, durationSeconds: 6.5, delaySeconds: -2 },
-    { count: 40, durationSeconds: 9, delaySeconds: -5 },
-  ] as const
-).map(({ count, durationSeconds, delaySeconds }, layer: number) => ({
-  id: `stars-${layer}`,
-  background: starFieldBackground(
+const STAR_LAYER_SPECS = [
+  { count: 70, durationSeconds: 4, delaySeconds: 0 },
+  { count: 55, durationSeconds: 6.5, delaySeconds: -2 },
+  { count: 40, durationSeconds: 9, delaySeconds: -5 },
+] as const;
+
+/**
+ * The stars of each twinkling layer, for the sky drawn as a still picture
+ * (the social card and the app icons, `components/brand-images/`).
+ */
+export const STAR_FIELDS: readonly (readonly BackdropStar[])[] =
+  STAR_LAYER_SPECS.map(({ count }, layer: number) =>
     generateStarField({
       count,
       horizon: STAR_HORIZON,
       random: createSeededRandom(hashStringToSeed(`lorahworld-sky-stars-${layer}`)),
     }),
-  ),
-  durationSeconds,
-  delaySeconds,
-}));
+  );
+
+/** Three layers of stars twinkling at different rates, so the sky shimmers. */
+export const STAR_LAYERS: readonly AnimatedSkyLayer[] = STAR_LAYER_SPECS.map(
+  ({ durationSeconds, delaySeconds }, layer: number) => ({
+    id: `stars-${layer}`,
+    background: starFieldBackground(STAR_FIELDS[layer] ?? []),
+    durationSeconds,
+    delaySeconds,
+  }),
+);
 
 export interface HorizonRidgeLayer {
   id: string;

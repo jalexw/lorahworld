@@ -1,6 +1,6 @@
 ---
 name: mobile-touch-controls
-description: Lorahworld's mobile and touch-screen support — how the client decides a device is touch-first or phone-sized (the media queries and the game menu's "Touch controls" preference), the on-screen controls (the virtual movement stick that walks along its own analog heading and sprints at the rim, the Attack / Use / Jump / Crouch buttons that press the same code the mouse buttons do, the top-right menu row for the chat, inventory, skills, map, fullscreen and game menu, drag-to-look on the canvas), how the HUD rearranges around them (compact hotbar, player panel top-left, the chat moved clear of the stick, safe-area insets), the shared "aim engaged" gate that replaces pointer-lock-only checks, the fullscreen offer on phone-sized screens (the Fullscreen API with its WebKit prefixes, the landscape lock, the lobby's "Join fullscreen", the game menu's toggle, the web app manifest for iPhones), the game page's viewport, and the pure modules and tests behind all of it. Use when the user mentions mobile, phones, tablets, touch, touch screens, a joystick or virtual stick, on-screen buttons, drag to look, fullscreen, landscape or portrait, the safe area or notch, pinch zoom, "add to home screen", the web app manifest, pointer: coarse, or the game not fitting a small screen.
+description: Lorahworld's mobile and touch-screen support — how the client decides a device is touch-first or phone-sized (the media queries and the game menu's "Touch controls" preference), the on-screen controls (the virtual movement stick that walks along its own analog heading and sprints at the rim, the Attack / Use / Jump / Crouch buttons that press the same code the mouse buttons do, the top-right menu row for the chat, inventory, skills, map, fullscreen and game menu, drag-to-look on the canvas), how the HUD rearranges around them (compact hotbar, player panel top-left, the chat moved clear of the stick, safe-area insets), the shared "aim engaged" gate that replaces pointer-lock-only checks, the fullscreen offer on phone-sized screens (the Fullscreen API with its WebKit prefixes, the landscape lock, the lobby's "Join fullscreen", the game menu's toggle, the web app manifest for iPhones and the "Add to Home Screen" hint they get instead, hidden once launched from the home screen), the game page's viewport, and the pure modules and tests behind all of it. Use when the user mentions mobile, phones, tablets, touch, touch screens, a joystick or virtual stick, on-screen buttons, drag to look, fullscreen, landscape or portrait, the safe area or notch, pinch zoom, "add to home screen", the web app manifest, pointer: coarse, or the game not fitting a small screen.
 ---
 
 # Mobile & touch controls
@@ -96,7 +96,7 @@ canvas's `touch-action: none` while on.
 | `TouchActionCluster.tsx` | Bottom-right 2×2: Crouch (toggle, `sm`), Use (`md`), Jump (held, `md`), Attack (held, `lg`, under the resting thumb). |
 | `TouchMenuBar.tsx` | Top-right row: Chat (T), Inventory (I), Skills (K), Map (M), Enter / Exit fullscreen (where supported), Game menu (Esc) — each obeying the key bindings' one-dialog-at-a-time rules. |
 | `TouchControlsHint.tsx` | One line on the controls until the first stick push or look drag (`useTouchInputStore.interacted`); the mouse-look hint hides under touch. |
-| `FullscreenPrompt.tsx` | See "Fullscreen" below. |
+| `FullscreenPrompt.tsx` | See "Fullscreen" below; draws `FullscreenOffer.tsx` or `HomeScreenHint.tsx` on the shared `PromptSurface.tsx` look. |
 
 Around them: `Hotbar.tsx` draws compact slots (36px, 40px from `sm`) so ten
 fit between the thumbs on a phone held sideways, and `AbilityBar.tsx` rides
@@ -125,14 +125,19 @@ browser helpers (`enterGameFullscreen`, which also tries
 caller is a tap or click handler and the request is sent synchronously.
 Where it is offered:
 
-- `hud/touch/FullscreenPrompt.tsx` — "Play fullscreen" pill, top-centre, on phone-sized screens where fullscreen is supported and not active, over the loading screen (`game/play/game-loading-page.tsx`'s overlay) and the HUD; dismissal is `game/stores/useFullscreenPromptStore.ts` (shared by both, per visit).
+- `hud/touch/FullscreenPrompt.tsx` — a "Play fullscreen" pill, top-centre, over the loading screen (`game/play/game-loading-page.tsx`'s overlay) and the HUD. `lib/fullscreen-prompt.ts` (`resolveFullscreenPrompt`, pure, tested) decides which: only on a phone-sized screen, never once launched from the home screen or dismissed; where fullscreen is supported (and not active) the one-tap `FullscreenOffer`, otherwise (iPhones) the `HomeScreenHint`, whose tap unfolds the Share → Add to Home Screen → open-from-the-icon steps (and that the home screen app signs in on its own). Dismissal is `game/stores/useFullscreenPromptStore.ts` (shared by both pages and both offers, per visit).
 - The lobby's `SelectedCharacterCard.tsx` adds `JoinGameFullscreenButton.tsx` ("Join fullscreen": request, then `router.push("/game/play")` — fullscreen survives the client-side navigation).
 - The game menu's "Fullscreen" checkbox and the touch menu row's toggle.
 
 iPhones have no Fullscreen API for pages, so `supported` is false there and
-nothing is offered; `app/manifest.ts` (display `fullscreen`, orientation
-`landscape`, the `app/icon.png` icon) plus the root layout's `appleWebApp`
-metadata make "Add to Home Screen" open the game without browser bars.
+the fullscreen toggles are hidden; `app/manifest.ts` (display `fullscreen`,
+orientation `landscape`, the `app/icon.png` icon) plus the root layout's
+`appleWebApp` metadata make "Add to Home Screen" open the game without
+browser bars, which is what the `HomeScreenHint` walks the player through.
+`lib/home-screen-app.ts` (`isHomeScreenApp`, pure, tested) tells a home
+screen launch from a tab — `navigator.standalone` (Apple web apps) or the
+`(display-mode: fullscreen), (display-mode: standalone)` query — and
+`hooks/useHomeScreenApp.ts` reads it (false before hydration).
 The home screen icons are opaque tiles of the unicorn on the title
 screen's night sky, drawn by `next/og` at build time from
 `components/brand-images/AppIconTile.tsx`: `app/apple-icon.tsx` (180px,
@@ -147,6 +152,7 @@ The wiki and lobby keep the root layout's viewport.
 ## Tests
 
 `lib/InputDevice.test.ts`, `lib/fullscreen.test.ts`,
+`lib/fullscreen-prompt.test.ts`, `lib/home-screen-app.test.ts`,
 `game/controls/virtual-joystick.test.ts`,
 `game/controls/movement-intent.test.ts`,
 `game/stores/useTouchInputStore.test.ts`. The PR screenshot bot

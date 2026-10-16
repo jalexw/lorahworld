@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 export interface IFullscreenPromptStore {
-  /** The player waved the "play fullscreen" offer away (until the next visit). */
+  /** The player waved the "play fullscreen" offer (or the home screen hint) away until the next visit. */
   dismissed: boolean;
   dismiss: () => void;
 }

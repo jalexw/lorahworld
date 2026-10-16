@@ -5,8 +5,9 @@
 // good part of a short screen on their own chrome, so the game offers to
 // take the whole screen (and, once it has it, asks for landscape). iPhones
 // have no Fullscreen API for pages at all — there `supported` is false and
-// nothing is offered; the web app manifest's fullscreen display mode covers
-// them once the game is added to the home screen.
+// the offer shows how to add the game to the home screen instead, where the
+// web app manifest's fullscreen display mode covers them
+// (lib/fullscreen-prompt.ts).
 //
 // `resolveFullscreenApi` is pure over a document-like object, so the
 // prefix handling is unit tested; the browser-facing helpers below it read

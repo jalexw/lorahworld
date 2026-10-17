@@ -32,6 +32,12 @@ import {
 import { bodySupportHeight } from "./collision/body-contacts";
 import { stepBodyPosition } from "./collision/step-body-position";
 import { resolvePlayerCrouch } from "./collision/player-crouch";
+import {
+  applyWaterGravity,
+  bodySubmersion,
+  waterJumpMultiplier,
+  waterSpeedMultiplier,
+} from "./water/water-movement";
 
 /**
  * The body a player collides as when the caller names none: the default
@@ -79,8 +85,8 @@ function resolveCameraYaw(inputs: ClientControlsInput | null): number {
  * solid blocks (a bare ground height sampler counts as terrain; none at all
  * is flat ground). A player crouches while holding crouch or while their
  * standing body does not fit where they are (see
- * `collision/player-crouch.ts`). See `collision/` for how the body meets
- * the world.
+ * `collision/player-crouch.ts`), and wades, sinks and jumps weakly in open
+ * water (see `water/`). See `collision/` for how the body meets the world.
  */
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
@@ -136,10 +142,11 @@ function updatePlayerPosition(
 
   const wish = movementWishDirection(inputs, resolveCameraYaw(inputs));
   const sprinting: boolean = isSprintingInput(inputs);
-  const targetSpeed: number = movementTargetSpeed(
-    inputs,
-    movementSpeedMultiplier,
-  );
+  // How deep in open water the body stands slows it and weakens its jump
+  const submersion: number = bodySubmersion(collision, x, z, y, box.height);
+  const targetSpeed: number =
+    movementTargetSpeed(inputs, movementSpeedMultiplier) *
+    waterSpeedMultiplier(submersion);
 
   const groundY: number = bodySupportHeight(collision, x, z, y, box.radius);
   const onGround: boolean = y <= groundY + ON_GROUND_EPSILON;
@@ -147,16 +154,17 @@ function updatePlayerPosition(
   // Jump if on the ground; a sprint-jump also throws the player forward
   let jumped: boolean = false;
   if (inputs?.jump && onGround) {
-    vy = JUMP_FORCE;
+    const strength: number = waterJumpMultiplier(submersion);
+    vy = JUMP_FORCE * strength;
     jumped = true;
     if (sprinting && wish.moving) {
-      vx += wish.x * SPRINT_JUMP_BOOST;
-      vz += wish.z * SPRINT_JUMP_BOOST;
+      vx += wish.x * SPRINT_JUMP_BOOST * strength;
+      vz += wish.z * SPRINT_JUMP_BOOST * strength;
     }
   }
 
-  // Apply gravity
-  vy += GRAVITY * DELTA_TIME;
+  // Apply gravity (mostly cancelled, and dragged on, under water)
+  vy = applyWaterGravity(vy, GRAVITY, submersion, DELTA_TIME);
 
   // Push toward the target speed along the held direction, then let the
   // footing bleed velocity away. The push is sized for the footing, so the

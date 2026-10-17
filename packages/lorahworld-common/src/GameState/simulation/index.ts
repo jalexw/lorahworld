@@ -104,6 +104,7 @@ export {
   stackHealthRegen,
 } from "./apply-consume-item";
 export { resolveSuicide } from "./apply-suicide";
+export { applyDrowning } from "./apply-drowning";
 export {
   resolveHealPlayer,
   resolveGiveItem,

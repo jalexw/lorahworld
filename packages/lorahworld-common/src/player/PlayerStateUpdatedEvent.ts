@@ -26,6 +26,12 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
        * absent when nothing is regenerating. Lets the HUD show mending.
        */
       health_regen_remaining: z.number().positive().optional(),
+      /**
+       * Seconds of breath left while the player's head is (or has just
+       * been) under water; absent when their breath is full. Lets the HUD
+       * show the breath running out.
+       */
+      breath: z.number().nonnegative().optional(),
     })
     .required({
       type: true,

@@ -24,3 +24,10 @@ export type { OnLoadTerrainEvent } from './OnLoadTerrainEvent';
 // ChunkTerrainGenerator
 export * from './ChunkTerrainGenerator';
 export type * from './ChunkTerrainGenerator';
+
+// Smooth heightfield ground and its water
+export * from './heightfield';
+export type * from './heightfield';
+
+// Where things set down on the terrain rest
+export { terrainRestingCellY } from './resting-cell';

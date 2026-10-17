@@ -255,6 +255,8 @@ export default function postTickBroadcast({
         ...(player_state.health_regen && player_state.health_regen.remaining > 0
           ? { health_regen_remaining: player_state.health_regen.remaining }
           : {}),
+        // Only while holding (or getting back) their breath, for the HUD
+        ...(player_state.breath !== undefined ? { breath: player_state.breath } : {}),
       };
       broadcaster.playerStateUpdated(event);
     }

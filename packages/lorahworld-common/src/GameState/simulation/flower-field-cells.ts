@@ -15,6 +15,8 @@ import {
 } from "@/Blocks/Block";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
 import type { TerrainType } from "@/Terrain";
+import { terrainSurfaceTypeAt } from "@/Terrain/TerrainGeometry";
+import { terrainRestingCellY } from "@/Terrain/resting-cell";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import { surfaceAt, surfaceTerrainsNear } from "../surface-terrain";
 
@@ -58,15 +60,20 @@ export function listFlowerFieldCells(
         continue;
       }
       const surface = surfaceAt(terrains, wx, wz);
-      if (
-        !surface ||
-        surface.terrain.geometry_type !== "flat" ||
-        !FLOWER_FIELD_TERRAIN_TYPES.has(surface.terrain.terrain_type) ||
-        Math.abs(surface.height - cy) > radius
-      ) {
+      if (!surface || Math.abs(surface.height - cy) > radius) {
         continue;
       }
-      const y = blockCellIndexAtSurface(surface.height);
+      // Level ground only: a flat tile, or a gentle, dry column of smooth ground
+      const y: number | null =
+        surface.terrain.geometry_type === "flat"
+          ? blockCellIndexAtSurface(surface.height)
+          : surface.terrain.geometry_type === "heightfield"
+            ? terrainRestingCellY(surface.terrain, x, z)
+            : null;
+      const terrain_type = terrainSurfaceTypeAt(surface.terrain, wx, wz);
+      if (y === null || !terrain_type || !FLOWER_FIELD_TERRAIN_TYPES.has(terrain_type)) {
+        continue;
+      }
       const cell: BlockCellPosition = [x, y, z];
       if (!isBlockYInWorldBounds(y) || getWorldBlock(state.blocks, cell)) {
         continue;

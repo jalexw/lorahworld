@@ -20,7 +20,12 @@ import {
   type TerrainDefinition,
   type TerrainType,
 } from "@/Terrain/Terrain";
-import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
+import {
+  terrainSurfaceHeightAt,
+  terrainSurfaceTypeAt,
+} from "@/Terrain/TerrainGeometry";
+import { terrainRestingCellY } from "@/Terrain/resting-cell";
+import { heightfieldWaterLevelAt } from "@/Terrain/heightfield";
 
 /** The block type in a cell, or undefined for an empty cell. */
 export type TBlockTypeLookup = (x: number, y: number, z: number) => BlockType | undefined;
@@ -111,9 +116,40 @@ export function surfaceTerrainsNearColumn(
 }
 
 /**
- * Whether open water (a water terrain surface) lies within `radius` cells
- * of a cell horizontally, no higher than the cell's floor and at most
- * `max_depth` below it.
+ * Whether open water on a smooth surface stands over a block column within
+ * `radius` cells of (x, z), with its surface between `low` and `high`.
+ */
+function isHeightfieldWaterNear(
+  definition: SurfaceTerrainDefinition,
+  x: number,
+  z: number,
+  radius: number,
+  low: number,
+  high: number,
+): boolean {
+  if (
+    definition.geometry_type !== "heightfield" ||
+    !definition.water ||
+    definition.water.frozen ||
+    definition.water.level > high ||
+    definition.water.level < low
+  ) {
+    return false;
+  }
+  for (let dz = -radius; dz <= radius; dz++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (heightfieldWaterLevelAt(definition, x + dx + 0.5, z + dz + 0.5) !== null) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether open water (a water terrain surface, or the water standing over
+ * smooth ground) lies within `radius` cells of a cell horizontally, no
+ * higher than the cell's floor and at most `max_depth` below it.
  */
 export function isWaterNearCell(
   terrain: IWorldTerrainData,
@@ -123,19 +159,27 @@ export function isWaterNearCell(
   max_depth: number,
 ): boolean {
   const floor: number = blockCellMinCorner(cell[1]);
+  const low: number = floor - max_depth - 1e-6;
+  const high: number = floor + 1e-6;
   return surfaceTerrainsNearColumn(terrain, chunk_size, cell[0], cell[2], radius).some(
     (definition) =>
-      isWaterTerrainType(definition.terrain_type) &&
-      definition.origin[1] <= floor + 1e-6 &&
-      definition.origin[1] >= floor - max_depth - 1e-6,
+      (isWaterTerrainType(definition.terrain_type) &&
+        definition.geometry_type !== "heightfield" &&
+        definition.origin[1] <= high &&
+        definition.origin[1] >= low) ||
+      isHeightfieldWaterNear(definition, cell[0], cell[2], radius, low, high),
   );
 }
 
-/** The ground surface under a point: its terrain type, height and whether it is level. */
+/**
+ * The ground surface under a point: its terrain type, height, and the
+ * lattice cell something set down on its block column rests in (null where
+ * the ground is not level enough to take it — see `terrainRestingCellY`).
+ */
 export interface ITerrainSurfaceSample {
   terrain_type: TerrainType;
   height: number;
-  flat: boolean;
+  rest_cell_y: number | null;
 }
 
 /**
@@ -155,9 +199,9 @@ export function sampleTerrainSurface(
     const height = terrainSurfaceHeightAt(definition, x, z);
     if (height !== null && (best === null || height > best.height)) {
       best = {
-        terrain_type: definition.terrain_type,
+        terrain_type: terrainSurfaceTypeAt(definition, x, z) ?? definition.terrain_type,
         height,
-        flat: definition.geometry_type === "flat",
+        rest_cell_y: terrainRestingCellY(definition, Math.floor(x), Math.floor(z)),
       };
     }
   }

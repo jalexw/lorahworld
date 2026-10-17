@@ -35,7 +35,8 @@ export function isClearOfPlayers(
  * Find where a mob spawns: a spot in the ring between `MOB_SPAWN_MIN_RADIUS`
  * and `MOB_SPAWN_MAX_RADIUS` around a random living player (near enough to
  * find them, far enough not to appear on top of them), and no nearer than
- * the inner radius to any other living player either. Tries up to
+ * the inner radius to any other living player either, nor anywhere
+ * `isSpotAllowed` refuses (open water). Tries up to
  * `MOB_SPAWN_PLACEMENT_ATTEMPTS` spots, each around a freshly picked
  * player; null when none of them is clear (a crowd standing in a circle
  * leaves nowhere to spawn this time).
@@ -44,6 +45,7 @@ export function findMobSpawnSpot(
   state: ILorahworldServerGameState,
   livingPlayers: readonly string[],
   roll: TSpawnRoll = Math.random,
+  isSpotAllowed: (x: number, z: number) => boolean = () => true,
 ): { x: number; z: number } | null {
   if (livingPlayers.length === 0) {
     return null;
@@ -60,7 +62,7 @@ export function findMobSpawnSpot(
       MOB_SPAWN_MIN_RADIUS + roll() * (MOB_SPAWN_MAX_RADIUS - MOB_SPAWN_MIN_RADIUS);
     const x: number = anchor.position[0] + Math.sin(angle) * radius;
     const z: number = anchor.position[2] + Math.cos(angle) * radius;
-    if (isClearOfPlayers(state, livingPlayers, x, z)) {
+    if (isClearOfPlayers(state, livingPlayers, x, z) && isSpotAllowed(x, z)) {
       return { x, z };
     }
   }

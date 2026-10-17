@@ -9,6 +9,7 @@ export {
 } from "./updatePlayerPosition";
 
 export * from "./collision";
+export * from "./water";
 
 export {
   WALK_SPEED,

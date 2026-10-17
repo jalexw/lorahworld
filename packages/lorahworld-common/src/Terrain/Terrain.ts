@@ -39,12 +39,15 @@ export function createTerrainTypeIdSchema(z: typeof zod) {
  * - "shallow_ramp": a gently inclined rectangle (walkable slope)
  * - "steep_ramp": a sharply inclined rectangle (still walkable, but steeper)
  * - "cliff": a vertical rock face between two surfaces at different heights
+ * - "heightfield": smooth, rolling ground — a grid of vertex heights one
+ *   block apart, bilinear in between — optionally under water
  */
 export const TERRAIN_GEOMETRY_TYPES = [
   "flat",
   "shallow_ramp",
   "steep_ramp",
   "cliff",
+  "heightfield",
 ] as const satisfies readonly string[];
 
 export type TerrainGeometryType = (typeof TERRAIN_GEOMETRY_TYPES)[number];
@@ -163,12 +166,55 @@ export function createCliffTerrainDefinitionSchema(z: typeof zod) {
     .strict();
 }
 
+/**
+ * The water standing over a heightfield tile: a level surface wherever the
+ * ground dips beneath it (shallow where it barely does, deep where it falls
+ * away). Frozen water is a sheet of ice at that level which is walked on
+ * rather than waded through.
+ */
+export function createTerrainWaterSchema(z: typeof zod) {
+  return z
+    .object({
+      /** World height of the water's surface. */
+      level: z.number(),
+      /** Whether the surface is frozen over into walkable ice. */
+      frozen: z.boolean(),
+    })
+    .strict();
+}
+
+/**
+ * Smooth ground: the height at every lattice vertex of the footprint, one
+ * block apart, bilinearly interpolated in between (see
+ * `heightfield/heightfield-grid.ts`). `width` and `length` are whole blocks
+ * and `origin` sits on the lattice; `origin[1]` is the lowest height inside
+ * the footprint. Neighbouring tiles share their border vertices, so the
+ * ground runs on across tile borders without a seam.
+ *
+ * `heights` is row-major (rows along z) over a grid one vertex wider than
+ * the footprint on every side — (width + 3) × (length + 3) values — so the
+ * ring just outside the footprint (the neighbours' vertices) is at hand for
+ * shading the border smoothly; only the footprint's own vertices are ground.
+ */
+export function createHeightfieldTerrainDefinitionSchema(z: typeof zod) {
+  return z
+    .object({
+      ...createBaseTerrainFields(z),
+      geometry_type: z.literal("heightfield"),
+      heights: z.array(z.number()),
+      /** The water over the tile, or null where there is none. */
+      water: createTerrainWaterSchema(z).nullable(),
+    })
+    .strict();
+}
+
 export function createTerrainDefinitionSchema(z: typeof zod) {
   return z.discriminatedUnion("geometry_type", [
     createFlatTerrainDefinitionSchema(z),
     createShallowRampTerrainDefinitionSchema(z),
     createSteepRampTerrainDefinitionSchema(z),
     createCliffTerrainDefinitionSchema(z),
+    createHeightfieldTerrainDefinitionSchema(z),
   ]);
 }
 
@@ -196,13 +242,26 @@ export type CliffTerrainDefinition = zod.infer<
   ReturnType<typeof createCliffTerrainDefinitionSchema>
 >;
 
+export type HeightfieldTerrainDefinition = zod.infer<
+  ReturnType<typeof createHeightfieldTerrainDefinitionSchema>
+>;
+
+export type TerrainWater = zod.infer<ReturnType<typeof createTerrainWaterSchema>>;
+
 /** Terrain definitions players can stand on (everything except cliff faces) */
 export type SurfaceTerrainDefinition =
   | FlatTerrainDefinition
-  | RampTerrainDefinition;
+  | RampTerrainDefinition
+  | HeightfieldTerrainDefinition;
 
 export function isSurfaceTerrainDefinition(
   terrain: TerrainDefinition,
 ): terrain is SurfaceTerrainDefinition {
   return terrain.geometry_type !== "cliff";
+}
+
+export function isHeightfieldTerrainDefinition(
+  terrain: TerrainDefinition,
+): terrain is HeightfieldTerrainDefinition {
+  return terrain.geometry_type === "heightfield";
 }

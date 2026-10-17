@@ -20,7 +20,7 @@
 
 import {
   DEFAULT_GROUND_HEIGHT,
-  createTerrainHeightSampler,
+  TerrainHeightIndex,
   type TGroundHeightSampler,
 } from "@/Terrain/TerrainGeometry";
 import type { TerrainDefinition } from "@/Terrain";
@@ -82,17 +82,22 @@ export function createSolidBlockColumnSampler(
 }
 
 /**
- * Everything a body collides with in a world: the terrain surface and the
- * solid blocks as 3D cells.
+ * Everything a body collides with in a world: the terrain surface, the
+ * solid blocks as 3D cells, and the open water bodies wade through.
  */
 export function createWorldCollision(
   terrains: Iterable<TerrainDefinition>,
   block_data: IWorldBlockData | Iterable<WorldBlockDefinition>,
   bucket_size: number,
 ): IWorldCollision {
+  const terrain = new TerrainHeightIndex(bucket_size);
+  for (const definition of terrains) {
+    terrain.add(definition);
+  }
   return {
-    sampleTerrainHeight: createTerrainHeightSampler(terrains, bucket_size),
+    sampleTerrainHeight: terrain.sample,
     solidBlockCellsInColumn: createSolidBlockColumnSampler(blocksOf(block_data)),
+    sampleWaterLevel: terrain.sampleWater,
   };
 }
 

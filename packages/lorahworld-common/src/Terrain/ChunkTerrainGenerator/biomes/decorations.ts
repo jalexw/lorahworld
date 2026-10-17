@@ -7,14 +7,12 @@
 // decoration-counts.ts), then the flowers in single-species patches
 // (flower-patches.ts).
 
-import { blockCellIndexAtSurface, type BlockCellPosition } from "@/Blocks/Block";
-import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
+import type { BlockCellPosition } from "@/Blocks/Block";
 import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { createSeededRandom, hashLatticeSeed } from "../seeded-random";
 import { DECORATION_SEED_OFFSET, FLOWER_PATCH_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
-import { biomeChunkHeightLevel } from "./noise-fields";
 import {
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
@@ -24,7 +22,7 @@ import {
 } from "./decoration-counts";
 import { BIOME_FLOWER_PATCHES } from "./flower-patches";
 import { planFlowerPatches } from "./flower-patch-plan";
-import { describeBiomeChunkSurface } from "./surface";
+import { terracedBiomeChunkGround, type TBiomeChunkGround } from "./chunk-ground";
 import { planChunkTrees } from "./trees";
 import { treeCells } from "./tree-shapes";
 import { planChunkBoulders } from "./boulders";
@@ -47,8 +45,10 @@ export interface IDecorationPlan {
 /**
  * Deterministic ground decoration plans for a chunk per
  * {@link BIOME_DECORATION_COUNTS} and {@link BIOME_FLOWER_PATCHES}: first
- * the scattered kinds, then the flower patches. Like trees they never grow
- * on ramps (a tuft would float off the slope) or on the spawn plaza, and a
+ * the scattered kinds, then the flower patches. Like trees they grow only
+ * where the chunk's ground lets them stand (never on ramps — a tuft would
+ * float off the slope —, in the water or on a steep slope), each in the
+ * cell resting on its own column's ground, never on the spawn plaza, and a
  * cell a tree stands in (a trunk, a stem, a root) or a boulder rests on is
  * skipped. Every cell lies inside the chunk, so generation stays per-chunk
  * independent; two decorations rolling the same cell keep only the first.
@@ -58,6 +58,7 @@ export function planChunkDecorations(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  ground: TBiomeChunkGround = terracedBiomeChunkGround,
 ): IDecorationPlan[] {
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return [];
@@ -71,24 +72,19 @@ export function planChunkDecorations(
   ) {
     return [];
   }
-  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
-  if (surface.geometry_type !== "flat") {
-    return [];
-  }
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
-  const surface_cell_y = blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP);
+  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
   // Local cells already standing something on the ground
   const taken = new Set<string>();
   const min_x = chunk_x * chunk_size;
   const min_z = chunk_y * chunk_size;
-  for (const tree of planChunkTrees(seed, chunk_x, chunk_y, chunk_size)) {
+  for (const tree of planChunkTrees(seed, chunk_x, chunk_y, chunk_size, ground)) {
     for (const { dx, dy, dz } of treeCells(tree)) {
       if (dy === 0) {
         taken.add(`${tree.trunk_x + dx - min_x},${tree.trunk_z + dz - min_z}`);
       }
     }
   }
-  for (const boulder of planChunkBoulders(seed, chunk_x, chunk_y, chunk_size)) {
+  for (const boulder of planChunkBoulders(seed, chunk_x, chunk_y, chunk_size, ground)) {
     for (const { dx, dy, dz } of boulderCells(boulder)) {
       if (dy === 0) {
         taken.add(`${boulder.center_x + dx - min_x},${boulder.center_z + dz - min_z}`);
@@ -102,11 +98,14 @@ export function planChunkDecorations(
     if (taken.has(key)) {
       return;
     }
+    const x = chunk_x * chunk_size + local_x;
+    const z = chunk_y * chunk_size + local_z;
+    const cell_y = chunk_ground.restingCellY(x, z);
+    if (cell_y === null) {
+      return; // nothing grows here
+    }
     taken.add(key);
-    plans.push({
-      block_type,
-      cell: [chunk_x * chunk_size + local_x, surface_cell_y, chunk_y * chunk_size + local_z],
-    });
+    plans.push({ block_type, cell: [x, cell_y, z] });
   };
   DECORATION_ORDER.forEach((block_type: ScatteredDecorationBlockType): void => {
     const [min, max] = counts[block_type];

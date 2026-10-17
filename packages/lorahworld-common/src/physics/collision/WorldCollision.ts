@@ -17,6 +17,7 @@
 import {
   DEFAULT_GROUND_HEIGHT,
   type TGroundHeightSampler,
+  type TWaterLevelSampler,
 } from "@/Terrain/TerrainGeometry";
 import {
   BLOCK_SIZE,
@@ -71,6 +72,11 @@ export interface IWorldCollision {
   readonly sampleTerrainHeight: TGroundHeightSampler;
   /** The solid block cells stacked in a lattice column, and their shapes. */
   readonly solidBlockCellsInColumn: TSolidBlockColumnSampler;
+  /**
+   * The surface of the open water over (x, z), if any — what bodies wade
+   * through and sink in (see `physics/water/`). Omitted: a dry world.
+   */
+  readonly sampleWaterLevel?: TWaterLevelSampler;
 }
 
 /**

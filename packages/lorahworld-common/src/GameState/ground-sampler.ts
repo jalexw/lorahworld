@@ -47,6 +47,7 @@ function buildWorldCollision(
     const collision: IWorldCollision = {
       sampleTerrainHeight: terrain.sample,
       solidBlockCellsInColumn: blockColumns.cellsInColumn,
+      sampleWaterLevel: terrain.sampleWater,
     };
     return {
       blocks_ref: state.blocks,

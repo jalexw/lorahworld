@@ -1,0 +1,74 @@
+// constants.ts
+//
+// The tuning of the biome_v2 generator — the smooth-ground variant of the
+// biome world: the same climates, biomes, trees and structures as
+// biome_v1, on rolling heightfield ground with water standing in the
+// hollows. Exported so the wiki can quote them.
+
+// Generator ids must pass the base64url id schema (no length of 4n + 1).
+export const SMOOTH_BIOMES_TERRAIN_GENERATOR_ID = "biome_v2" as const;
+
+/**
+ * The height of the sea's surface (and of every lake: water fills
+ * whatever ground dips beneath it). Just under the spawn plaza, so the
+ * lowest land stands a little proud of the water.
+ */
+export const SEA_LEVEL = -0.3 as const satisfies number;
+
+/**
+ * How the sea bed falls away below the shore, from the elevation field's
+ * level `c` < 0 (depth `d` = -c, 0 at the shore, 2 at the deepest): the
+ * bed lies `d * OCEAN_FLOOR_SLOPE + d² * OCEAN_FLOOR_CURVE` below the
+ * shore line — a band of shallows wading-deep along every coast, then
+ * deep water a body sinks in, over six blocks deep at its deepest.
+ */
+export const OCEAN_FLOOR_SLOPE = 1.2 as const satisfies number;
+export const OCEAN_FLOOR_CURVE = 1.0 as const satisfies number;
+
+/**
+ * Rolling detail over the broad shape of the land: noise periods in world
+ * units, amplitudes in blocks (either way of the broad shape). Laid on
+ * rotated axes so its lattice never lines up with the chunks'.
+ */
+export const GROUND_DETAIL_OCTAVES: readonly { period: number; amplitude: number }[] = [
+  { period: 47, amplitude: 1.6 },
+  { period: 19, amplitude: 0.75 },
+  { period: 7, amplitude: 0.2 },
+];
+
+/** How much of the rolling detail the sea bed and the shore keep (the rest grows in with the land). */
+export const SHORE_DETAIL_FRACTION = 0.35 as const satisfies number;
+
+/**
+ * Ridges raised along the mountains: ridged noise of this period (world
+ * units), up to this many blocks high, growing in from MOUNTAIN_RIDGE_START
+ * to MOUNTAIN_RIDGE_FULL height levels of the elevation field.
+ */
+export const MOUNTAIN_RIDGE_PERIOD = 27 as const satisfies number;
+export const MOUNTAIN_RIDGE_HEIGHT = 5 as const satisfies number;
+export const MOUNTAIN_RIDGE_START = 4 as const satisfies number;
+export const MOUNTAIN_RIDGE_FULL = 9 as const satisfies number;
+
+/** The spawn plaza's level ground, and how far (world units) it blends out into the land around it. */
+export const SPAWN_PLAZA_HEIGHT = 0 as const satisfies number;
+export const SPAWN_PLAZA_BLEND = 14 as const satisfies number;
+
+/**
+ * A camp or a totem is raised only on dry ground at least this far above
+ * the water, rising no more than FIXED_STRUCTURE_MAX_RISE across its
+ * chunk; the ground under its clearing is then levelled to the height at
+ * its anchor. A castle needs its whole footprint this far above the water.
+ */
+export const STRUCTURE_MIN_HEIGHT_ABOVE_WATER = 0.6 as const satisfies number;
+export const FIXED_STRUCTURE_MAX_RISE = 2.5 as const satisfies number;
+
+/**
+ * How far (world units) beyond a levelled clearing the ground slopes back
+ * to its natural height. Less than a chunk, so only a structure's own
+ * chunk and its neighbours are ever levelled by it.
+ */
+export const STRUCTURE_LEVEL_BLEND = 2.5 as const satisfies number;
+
+// Decorrelate the detail and ridge noise from the elevation field
+export const GROUND_DETAIL_SEED_OFFSET = 0xde7a_11ed;
+export const MOUNTAIN_RIDGE_SEED_OFFSET = 0x41d6_e5ed;

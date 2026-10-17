@@ -77,7 +77,7 @@ services:
 
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
       DEFAULT_WORLD_ID: ${DEFAULT_WORLD_ID:-lorahworld}
-      DEFAULT_TERRAIN_GENERATOR: ${DEFAULT_TERRAIN_GENERATOR:-biome_v1}
+      DEFAULT_TERRAIN_GENERATOR: ${DEFAULT_TERRAIN_GENERATOR:-biome_v2}
       TICKRATE: ${TICKRATE:-40}
       DEBUG: ${DEBUG:-false}
 
@@ -143,7 +143,7 @@ services:
 
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
       DEFAULT_WORLD_ID: lorahworld
-      DEFAULT_TERRAIN_GENERATOR: biome_v1
+      DEFAULT_TERRAIN_GENERATOR: biome_v2
       TICKRATE: "40"
       DEBUG: "true"
       # Log every performance window's summary (see the server-performance skill).

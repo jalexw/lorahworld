@@ -1,0 +1,20 @@
+// The biome_v2 generator: biome_v1's climates, biomes and everything that
+// grows or is built on them, on smooth heightfield ground with water in its
+// hollows. See the `terrain` skill.
+export * from "./constants";
+export {
+  continuousElevationLevel,
+  broadGroundHeight,
+  naturalGroundHeight,
+} from "./natural-height";
+export { spawnPlazaWeight, unbuiltGroundHeight } from "./unbuilt-ground";
+export { chunkUnbuiltGroundExtent, smoothBiomeStructureGround } from "./structure-ground";
+export type { IGroundExtent } from "./structure-ground";
+export { clearingLevelWeight, fixedStructuresAround } from "./levelled-clearings";
+export {
+  describeSmoothBiomeChunkTile,
+  isSmoothBiomeWaterFrozen,
+  smoothBiomeSurfaceType,
+} from "./chunk-tile";
+export { smoothBiomeChunkGround } from "./chunk-ground";
+export { SmoothBiomesTerrainGenerator } from "./generator";

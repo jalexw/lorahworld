@@ -1,23 +1,23 @@
 // trees.ts
 //
 // Where the trees (and cactus columns) of a chunk stand, and which kind and
-// variant each one is. Trees only grow on flat chunks (ramps would leave
-// trunks floating off the slope), and every trunk keeps at least its
+// variant each one is. Trees only grow where the chunk's ground lets every
+// one of their wooden feet stand (on biome_v1's terraces, flat chunks only:
+// ramps would leave trunks floating off the slope; on smooth ground, dry
+// columns level enough), rooted in the cell of the lowest of them so no
+// root floats over a dip, and every trunk keeps at least its
 // variant's reach from each chunk edge so no stem, root or canopy crosses
 // into a neighbouring chunk — chunk generation stays independent. Two trees
 // never share a column of wood: a tree whose trunk, stems or roots would
 // stand where an earlier one's do is not planted.
 
-import { blockCellIndexAtSurface } from "@/Blocks/Block";
-import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import { hashLatticePoint } from "../noise";
 import { hashLatticeSeed, integerInRange, pickWeighted } from "../seeded-random";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { TREE_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
-import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS, type IBiomeTreeRoll } from "./biome-registry";
-import { describeBiomeChunkSurface } from "./surface";
+import { terracedBiomeChunkGround, type TBiomeChunkGround } from "./chunk-ground";
 import {
   getTreeKindDefinition,
   treeCells,
@@ -60,15 +60,22 @@ export function treeCountForChunk(
 }
 
 /**
+ * The most a tree's wooden feet may differ in the cells they rest in: on
+ * ground any less even, the uphill feet would be buried deep.
+ */
+const TREE_MAX_FOOTING_STEP = 1;
+
+/**
  * Deterministic tree plans for a chunk, each of one of the biome's tree
  * kinds (rolled by weight) and one of that kind's variants (likewise),
- * rooted on the chunk's surface.
+ * rooted on the chunk's ground.
  */
 export function planChunkTrees(
   seed: number,
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  ground: TBiomeChunkGround = terracedBiomeChunkGround,
 ): ITreePlan[] {
   const count = treeCountForChunk(seed, chunk_x, chunk_y);
   if (count === 0) {
@@ -78,11 +85,7 @@ export function planChunkTrees(
   if (!trees) {
     return [];
   }
-  const surface = describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size);
-  if (surface.geometry_type !== "flat") {
-    return [];
-  }
-  const level = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
   const tree_seed = (seed + TREE_SEED_OFFSET) >>> 0;
   const plans: ITreePlan[] = [];
   // World (x, z) columns already holding an earlier tree's wood
@@ -114,11 +117,24 @@ export function planChunkTrees(
       variant: variant.id,
       trunk_x: chunk_x * chunk_size + margin + Math.floor(hx * span),
       trunk_z: chunk_y * chunk_size + margin + Math.floor(hz * span),
-      // Root the trunk in the lattice cell resting on the chunk's surface
-      base_y: blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP),
+      base_y: 0,
       trunk_height: integerInRange(variant.trunk_height, hh),
       seed: hashLatticeSeed(tree_seed, chunk_x * 43 + i * 17, chunk_y * 47 - i * 19),
     };
+    // Root the tree in the lattice cell resting on the ground under its
+    // lowest wooden foot (the shape is drawn relative to the base, so where
+    // the base lies does not change it)
+    const footing: (number | null)[] = treeCells(plan)
+      .filter((cell) => cell.dy === 0)
+      .map(({ dx, dz }) => chunk_ground.restingCellY(plan.trunk_x + dx, plan.trunk_z + dz));
+    if (footing.length === 0 || footing.some((cell_y) => cell_y === null)) {
+      continue; // a foot would stand in the water, on a slope or off the terraces' flats
+    }
+    const footing_cells = footing as number[];
+    plan.base_y = Math.min(...footing_cells);
+    if (Math.max(...footing_cells) - plan.base_y > TREE_MAX_FOOTING_STEP) {
+      continue; // the ground is too uneven under it
+    }
     const columns = new Set(
       treeCells(plan)
         .filter((cell) => cell.part === "trunk")

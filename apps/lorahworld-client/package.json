@@ -38,6 +38,8 @@
     "build": "bun run auth-codegen && SCHEMAVAULTS_APP_ENVIRONMENT=production next build",
     "test": "bun run test:unit",
     "test:unit": "bun test",
+    "perf:sprint": "bun run ./scripts/perf-sprint-streaming.ts",
+    "perf:sprint:node": "bun build ./scripts/perf-sprint-streaming.ts --target node --outfile ./node_modules/.cache/perf-sprint-streaming.mjs && node ./node_modules/.cache/perf-sprint-streaming.mjs",
     "test:unit:watch": "bun test --watch",
     "typecheck": "bun run auth-codegen && next typegen && tsc --project tsconfig.json --noEmit",
     "auth-codegen": "bunx @schemavaults/auth-server-sdk codegen"

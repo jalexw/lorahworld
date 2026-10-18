@@ -6,6 +6,7 @@
   "scripts": {
     "capture": "bun run ./src/capture.ts",
     "comment": "bun run ./src/post-comment.ts",
+    "profile:sprint": "bun run ./src/sprint-profile.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit"
   },
   "dependencies": {

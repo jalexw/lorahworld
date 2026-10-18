@@ -217,11 +217,25 @@ function gatherChunksAroundPlayer({
 }
 
 /**
- * Upper bound on chunks a single queryTerrain request may load, so a client
- * cannot ask the server to generate (and persist) unbounded amounts of
- * terrain in one tick.
+ * Floor of the cap on chunks a single queryTerrain request may ask for (and
+ * a player may be owed at once), so a client — an admin's above all, whose
+ * queries are not clamped around them — cannot have the server generate
+ * (and persist) unbounded amounts of terrain.
  */
 export const MAX_CHUNKS_PER_TERRAIN_QUERY = 1024 as const satisfies number;
+
+/**
+ * The cap on chunks one query may ask for: the floor above, raised to a
+ * whole render-distance square when the configured distance cap needs more
+ * (queries are answered a budget's worth per tick, so a bigger square no
+ * longer means a longer tick).
+ */
+export function maxChunksPerTerrainQuery(config: LorahworldServerConfig): number {
+  return Math.max(
+    MAX_CHUNKS_PER_TERRAIN_QUERY,
+    (2 * config.client_max_render_distance + 1) ** 2,
+  );
+}
 
 export interface IGatherChunksForTerrainQueryInputs {
   query: StampedQueryTerrainRequest;
@@ -291,6 +305,7 @@ function gatherChunksForTerrainQuery({
   }
 
   let clamped = false;
+  const cap: number = maxChunksPerTerrainQuery(config);
   const chunks: ChunkCoordinates[] = [];
   for (const requested of query.ranges) {
     let range: IChunkRange | null = requested;
@@ -313,9 +328,9 @@ function gatherChunksForTerrainQuery({
     }
     for (let x = range.min[0]; x <= range.max[0]; x++) {
       for (let y = range.min[1]; y <= range.max[1]; y++) {
-        if (chunks.length >= MAX_CHUNKS_PER_TERRAIN_QUERY) {
+        if (chunks.length >= cap) {
           logger.warn(
-            `Terrain query exceeded the ${MAX_CHUNKS_PER_TERRAIN_QUERY} chunk cap; truncating response.`,
+            `Terrain query exceeded the ${cap} chunk cap; truncating response.`,
           );
           return chunks;
         }

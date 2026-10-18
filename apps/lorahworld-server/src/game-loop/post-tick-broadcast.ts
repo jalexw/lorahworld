@@ -31,22 +31,17 @@ import type {
 } from "@lorahworld/common/Inventory";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 import gatherUpcomingSpawns from "./gather-upcoming-spawns";
-import { chunkPairFromId } from "./gather-players-who-changed-chunks";
 import type { ChunkId } from "@lorahworld/common/ChunkCoordinates";
 import printVector from "@/utils/printCoordinates";
-import {
-  broadcastChunksTerrainData,
-  createTickTerrainMap,
-  gatherChunksAroundPlayer,
-  gatherChunksForTerrainQuery,
-} from "./broadcast-terrain-data";
+import streamTerrain from "./stream-terrain";
+import type { TerrainQueryQueue } from "./terrain-queries";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import { getWorldDayLengthMs } from "@lorahworld/common/WorldTime";
-import { countPerfEvent, measurePerfSpan } from "@lorahworld/common/Perf";
+import { measurePerfSpan } from "@lorahworld/common/Perf";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
@@ -75,6 +70,12 @@ export interface IPostTickBroadcastOptions {
   // terrain queries received from clients since the last tick (uid-stamped
   // and admin-resolved by the socket layer)
   terrainQueries: readonly StampedQueryTerrainRequest[];
+  // the chunks earlier ticks' queries still owe (the game loop's, kept
+  // across ticks); unset = a fresh queue
+  terrainQueryQueue?: TerrainQueryQueue;
+  // milliseconds this tick may spend answering queries; unset = answer
+  // everything owed this tick
+  terrainQueryBudgetMs?: number;
   // invoked whenever broadcasting requires generating a brand new chunk
   onChunkGenerated?: TOnChunkTerrainGenerated;
   // combat happenings from this tick (damage, projectiles, mob deaths)
@@ -729,68 +730,22 @@ export default function postTickBroadcast({
     broadcastPlayerSpawnScheduledEvent(upcomingSpawn);
   }
 
-  // Terrain: players that joined or roamed into a new chunk are sent the
-  // chunks around them, and client terrain queries are answered — each
-  // payload to the recipient's own room rather than the whole world (chunk
-  // payloads are heavy, and only that player needs them). One TerrainMap is
-  // shared across the tick's payloads so a chunk generated for one recipient
-  // is reused (and persisted once) for the others.
-  const playersNeedingTerrain = new Set<string>([
-    ...opts.justJoinedPlayers,
-    ...opts.playersWhoChangedChunks,
-  ]);
-  if (playersNeedingTerrain.size > 0 || opts.terrainQueries.length > 0) {
-    countPerfEvent("terrain.streamedPlayers", playersNeedingTerrain.size);
-    countPerfEvent("terrain.queries", opts.terrainQueries.length);
-    measurePerfSpan("terrain.stream", () => streamTerrain(playersNeedingTerrain));
-  }
-
-  function streamTerrain(playersNeedingTerrain: ReadonlySet<string>): void {
-    const terrainMap = createTickTerrainMap({
-      state,
-      config,
-      world_id,
-      terrain_generator: opts.terrain_generator,
-      onChunkGenerated: opts.onChunkGenerated,
-    });
-    for (const uid of playersNeedingTerrain) {
-      // A joining player gets the whole square; a player crossing a border
-      // only the chunks entering range (the rest were pushed before)
-      const previous: ChunkId | undefined = opts.justJoinedPlayers.has(uid)
-        ? undefined
-        : opts.previousChunkIds?.get(uid);
-      const chunks = gatherChunksAroundPlayer({
-        state,
-        config,
-        uid,
-        ...(previous ? { previous_chunk: chunkPairFromId(previous) } : {}),
-      });
-      if (chunks.length > 0) {
-        broadcastChunksTerrainData({
-          broadcaster,
-          chunks,
-          state,
-          terrainMap,
-          to_uid: uid,
-        });
-      }
-    }
-    for (const query of opts.terrainQueries) {
-      const chunks = gatherChunksForTerrainQuery({
-        query,
-        config,
-        state,
-        logger,
-      });
-      if (chunks.length > 0) {
-        broadcastChunksTerrainData({
-          broadcaster,
-          chunks,
-          state,
-          terrainMap,
-          to_uid: query.uid,
-        });
-      }
-    }
-  }
+  // Terrain: pushes around players who joined or crossed into a new chunk,
+  // and client queries answered within the tick's budget (stream-terrain.ts)
+  streamTerrain({
+    broadcaster,
+    state,
+    config,
+    world_id,
+    logger,
+    terrain_generator: opts.terrain_generator,
+    onChunkGenerated: opts.onChunkGenerated,
+    justJoinedPlayers: opts.justJoinedPlayers,
+    justRemovedPlayers: opts.justRemovedPlayers,
+    playersWhoChangedChunks: opts.playersWhoChangedChunks,
+    previousChunkIds: opts.previousChunkIds,
+    terrainQueries: opts.terrainQueries,
+    queryQueue: opts.terrainQueryQueue,
+    queryBudgetMs: opts.terrainQueryBudgetMs,
+  });
 }

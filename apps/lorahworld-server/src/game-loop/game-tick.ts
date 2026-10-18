@@ -27,6 +27,7 @@ import { simulateWithCombatLog } from "./simulate";
 import postTickBroadcast from "./post-tick-broadcast";
 import processInputs from "./process-inputs";
 import { PRELOAD_TICK_DEADLINE_MS, preloadChunksAroundPlayers } from "./preload-chunks";
+import { TerrainQueryQueue } from "./terrain-queries";
 import gatherFreshlySpawnedPlayers from "./gather-freshly-spawned-players";
 import gatherPlayersWhoChangedChunks, {
   mapPlayerChunkIds,
@@ -175,6 +176,11 @@ function gameTick({
     }
   }
 
+  // The chunks clients asked for and have not been sent yet; the game loop
+  // keeps one across ticks, a lone tick answers its queries in full
+  const terrainQueryQueue: TerrainQueryQueue =
+    opts.terrain_query_queue ?? new TerrainQueryQueue();
+
   /**
    * Broadcast state
    */
@@ -196,6 +202,8 @@ function gameTick({
     }),
     previousChunkIds: chunkIdsBeforeTick,
     terrainQueries: opts.terrain_queries ?? [],
+    terrainQueryQueue,
+    terrainQueryBudgetMs: opts.terrain_query_budget_ms,
     onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
     combatLog: [...inputCombatLog, ...simulateCombatLog],
     blockEdits,
@@ -220,6 +228,9 @@ function gameTick({
         onChunkGenerated: opts.hooks?.onChunkTerrainGenerated,
         budget_ms: preloadBudget,
         now: (): number => performance.now(),
+        // Out past each client's render distance, as its queries showed it
+        queryRadius: (uid: string): number | undefined =>
+          terrainQueryQueue.queryRadius(uid),
       }),
     );
   }

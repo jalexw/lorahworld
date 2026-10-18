@@ -11,6 +11,7 @@ import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { IGameLoopProfiler } from "./IGameLoopProfiler";
 import { paceNextTick } from "./tick-pacing";
+import type { TerrainQueryQueue } from "./terrain-queries";
 
 export interface IScheduleNextTick {
   server_config: LorahworldServerConfig;
@@ -46,6 +47,10 @@ export interface IScheduleNextTick {
   // Spare tick time to spend preloading chunks (see preload-chunks.ts);
   // unset = none.
   chunk_preload_budget_ms?: number;
+  // What clients' terrain queries still owe, and the tick time to spend
+  // answering them (see terrain-queries/); unset = answered in full
+  terrain_query_queue?: TerrainQueryQueue;
+  terrain_query_budget_ms?: number;
 }
 
 export function scheduleNextTick(opts: IScheduleNextTick): void {
@@ -96,6 +101,8 @@ export function scheduleNextTick(opts: IScheduleNextTick): void {
       hooks,
       logger,
       chunk_preload_budget_ms: opts.chunk_preload_budget_ms,
+      terrain_query_queue: opts.terrain_query_queue,
+      terrain_query_budget_ms: opts.terrain_query_budget_ms,
     });
     const tickResult = profiler ? profiler.measure("tick", runTick) : runTick();
     profiler?.endTick(tickResult.state);

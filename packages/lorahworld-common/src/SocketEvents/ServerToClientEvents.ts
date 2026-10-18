@@ -9,7 +9,7 @@ import type {
   AnnouncePlayerJoinedServerEvent,
 } from "./AnnouncePlayerJoinedServerEvent";
 import type { WorldTimeSyncEvent } from "./WorldTimeSyncEvent";
-import type { OnLoadTerrainEvent } from "@/Terrain";
+import type { IPackedTerrainPayload } from "@/Terrain";
 import type { AnnounceServerPlayerListEvent } from "./AnnounceServerPlayerListEvent";
 import type { PlayerLeftEvent } from "./LeaveGameEvent";
 import type { AnnounceWorldPlayerListEvent } from "./AnnounceWorldPlayerListEvent";
@@ -130,6 +130,12 @@ export interface ServerToClientEvents {
    * clears its world-scoped stores on it (see AnnounceWorldJoinedEvent).
    */
   worldJoined: (event: AnnounceWorldJoinedEvent) => void;
-  terrainLoaded: (event: OnLoadTerrainEvent) => void;
+  /**
+   * Chunks for the player alone (the ones pushed around them, or the ones
+   * their queryTerrain asked for), packed: blocks, heights and the chunk
+   * list as binary attachments — unpackTerrainPayload gives back the
+   * OnLoadTerrainEvent.
+   */
+  terrainLoaded: (event: IPackedTerrainPayload) => void;
   serverConfig: (event: AnnounceServerConfigEvent) => void;
 }

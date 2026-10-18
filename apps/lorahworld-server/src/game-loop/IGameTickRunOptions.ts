@@ -7,6 +7,7 @@ import type { StampedQueryTerrainRequest } from "@lorahworld/common/Terrain";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
 import type { TGameTickInput } from "./TGameTickInput";
+import type { TerrainQueryQueue } from "./terrain-queries";
 
 export interface IGameTickRunOptions {
   inputs: readonly TGameTickInput[];
@@ -31,4 +32,10 @@ export interface IGameTickRunOptions {
   // beyond each player's pushed square (see preload-chunks.ts); 0 / unset =
   // no preloading (tests count generated chunks exactly)
   chunk_preload_budget_ms?: number;
+  // The chunks clients' terrain queries still owe, kept across ticks by the
+  // game loop (see terrain-queries/); unset = a fresh queue each tick
+  terrain_query_queue?: TerrainQueryQueue;
+  // Milliseconds a tick may spend answering terrain queries; unset = every
+  // query is answered in full in the tick it arrives in (tests)
+  terrain_query_budget_ms?: number;
 }

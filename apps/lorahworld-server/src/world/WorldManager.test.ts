@@ -25,6 +25,11 @@ import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { createEmptyInventorySlots, createInventoryItem } from "@lorahworld/common/Inventory";
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
+import {
+  packTerrainPayload,
+  unpackTerrainPayload,
+  type IPackedTerrainPayload,
+} from "@lorahworld/common/Terrain";
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -937,13 +942,18 @@ describe("WorldManager world session boundary (worldJoined)", () => {
       type: "broadcast" as const,
       event: "terrainLoaded" as const,
       to_uid: uid,
-      payload: {
-        type: "onLoadTerrain" as const,
+      payload: packTerrainPayload({
+        type: "onLoadTerrain",
         terrain: [],
         blocks: [],
-        chunks: [[chunk_x, 0] as [number, number]],
-      },
+        chunks: [[chunk_x, 0]],
+      }),
     };
+  }
+
+  /** The chunks a relayed terrain payload covered. */
+  function payloadChunks(payload: unknown): readonly (readonly [number, number])[] {
+    return unpackTerrainPayload(payload as IPackedTerrainPayload).chunks ?? [];
   }
 
   test("a join names the world to the socket before the socket enters its rooms", async () => {
@@ -1096,13 +1106,13 @@ describe("WorldManager world session boundary (worldJoined)", () => {
     const after = socket.received.slice(joinedAt + 1);
     expect(after.map((e) => e.event)).toEqual(["playerMoved", "terrainLoaded"]);
     expect((after[0]!.payload as PlayerMovementEvent).world).toBe("far_realm");
-    expect(after[1]!.payload).toMatchObject({ chunks: [[3, 0]] });
+    expect(payloadChunks(after[1]!.payload)).toEqual([[3, 0]]);
     // The chunk the old world answered after the leave never arrived
     expect(
       socket.received.some(
         (e) =>
           e.event === "terrainLoaded" &&
-          JSON.stringify((e.payload as { chunks: unknown }).chunks) === "[[2,0]]",
+          JSON.stringify(payloadChunks(e.payload)) === "[[2,0]]",
       ),
     ).toBe(false);
   });

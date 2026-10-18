@@ -44,6 +44,7 @@ import type { TAdminPlayerCommand, TAdminWorldCommand } from "@lorahworld/common
 import type { WeatherCondition } from "@lorahworld/common/Atmosphere";
 import type { IGameLoopProfiler } from "./IGameLoopProfiler";
 import { DEFAULT_CHUNK_PRELOAD_BUDGET_MS } from "./preload-chunks";
+import { DEFAULT_TERRAIN_QUERY_BUDGET_MS, TerrainQueryQueue } from "./terrain-queries";
 
 export interface IGameLoopConstructorOpts {
   config: LorahworldServerConfig;
@@ -66,6 +67,9 @@ export interface IGameLoopConstructorOpts {
   // Spare tick time to spend generating the chunks just beyond players'
   // pushed squares; defaults to DEFAULT_CHUNK_PRELOAD_BUDGET_MS, 0 = off.
   chunkPreloadBudgetMs?: number;
+  // Tick time to spend answering clients' terrain queries (the rest waits
+  // for the next tick); defaults to DEFAULT_TERRAIN_QUERY_BUDGET_MS.
+  terrainQueryBudgetMs?: number;
 }
 
 export class GameLoop implements IGameLoop {
@@ -115,6 +119,9 @@ export class GameLoop implements IGameLoop {
   private stopped: boolean = false;
   private readonly profiler: IGameLoopProfiler | undefined;
   private readonly chunkPreloadBudgetMs: number;
+  private readonly terrainQueryBudgetMs: number;
+  // The chunks clients asked for that ticks have not sent yet
+  private readonly owedTerrain = new TerrainQueryQueue();
 
   public constructor({
     broadcaster,
@@ -128,6 +135,7 @@ export class GameLoop implements IGameLoop {
     onStopped,
     profiler,
     chunkPreloadBudgetMs,
+    terrainQueryBudgetMs,
   }: IGameLoopConstructorOpts) {
     this.broadcaster = broadcaster;
     this.config = config;
@@ -144,6 +152,7 @@ export class GameLoop implements IGameLoop {
     this.onStopped = onStopped ?? undefined;
     this.profiler = profiler ?? undefined;
     this.chunkPreloadBudgetMs = chunkPreloadBudgetMs ?? DEFAULT_CHUNK_PRELOAD_BUDGET_MS;
+    this.terrainQueryBudgetMs = terrainQueryBudgetMs ?? DEFAULT_TERRAIN_QUERY_BUDGET_MS;
     const listeners: ISetupGameLoopEventListeners = {
       addToJoinQueue: (joinGameRequest: WorldJoinRequest): void => {
         this.joinGameQueue.push(joinGameRequest);
@@ -303,6 +312,8 @@ export class GameLoop implements IGameLoop {
       onStopped: this.onStopped,
       profiler: this.profiler,
       chunk_preload_budget_ms: this.chunkPreloadBudgetMs,
+      terrain_query_queue: this.owedTerrain,
+      terrain_query_budget_ms: this.terrainQueryBudgetMs,
     });
   }
 

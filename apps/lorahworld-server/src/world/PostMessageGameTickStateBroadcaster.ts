@@ -36,16 +36,20 @@ import type {
   PlayerMovementEvent,
   PlayerStateUpdatedEvent,
 } from "@lorahworld/common/player";
-import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
+import {
+  packTerrainPayload,
+  packedTerrainPayloadTransferables,
+  type OnLoadTerrainEvent,
+} from "@lorahworld/common/Terrain";
 import type { TWorldBroadcastMessage } from "./world-messages";
 import { countPerfEvent } from "@lorahworld/common/Perf";
 
 class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
-  private post(message: TWorldBroadcastMessage): void {
+  private post(message: TWorldBroadcastMessage, transfer?: ArrayBuffer[]): void {
     // Global `postMessage` sends to the parent thread (no-op on the main
     // thread, but this class only ever runs inside a worker).
     countPerfEvent("broadcast.messages");
-    postMessage(message);
+    postMessage(message, transfer);
   }
 
   public timeSync(e: WorldTimeSyncEvent): void {
@@ -179,8 +183,14 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   }
 
   public terrainLoaded(e: OnLoadTerrainEvent, to_uid?: string): void {
-    this.post({ type: "broadcast", event: "terrainLoaded", payload: e, to_uid });
-    return;
+    // Packed here so the main thread only relays it: the bulk moves over
+    // as transferred buffers (no copy) and goes out as binary attachments
+    // (no JSON encoding)
+    const payload = packTerrainPayload(e);
+    this.post(
+      { type: "broadcast", event: "terrainLoaded", payload, to_uid },
+      packedTerrainPayloadTransferables(payload),
+    );
   }
 
   public serverMessage(e: AnnounceServerMessageEvent, to_uid?: string): void {

@@ -57,7 +57,7 @@ import type {
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
   StampedQueryTerrainRequest,
-  OnLoadTerrainEvent,
+  IPackedTerrainPayload,
   TerrainDefinition,
 } from "@lorahworld/common/Terrain";
 import type {
@@ -314,7 +314,8 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "skillsUpdated"; payload: AnnounceSkillsUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
-  | { type: "broadcast"; event: "terrainLoaded"; payload: OnLoadTerrainEvent }
+  // Packed in the worker; its binary sections are transferred, not copied
+  | { type: "broadcast"; event: "terrainLoaded"; payload: IPackedTerrainPayload }
   | { type: "broadcast"; event: "serverMessage"; payload: AnnounceServerMessageEvent }
   | { type: "broadcast"; event: "dungeonStatus"; payload: AnnounceDungeonStatusEvent }
 );

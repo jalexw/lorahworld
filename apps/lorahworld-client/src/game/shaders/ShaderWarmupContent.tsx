@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, type ReactElement } from "react";
 import { extend } from "@react-three/fiber";
-import { InstancedMesh } from "three";
+import { InstancedMesh, PlaneGeometry } from "three";
 import {
   BLOCK_TYPES,
   getBlockTypeDefinition,
@@ -17,10 +17,11 @@ import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
 import { ProjectilePreviewContext } from "@/game/world/projectiles/useProjectile";
 import { ExplosionEffect } from "@/game/world/effects/CombatEffectsRenderer";
 import HeldItemModel from "@/game/items/HeldItemModel";
-import TerrainQuadMesh, {
-  type TerrainQuadCorners,
-} from "@/game/world/terrain/TerrainQuadMesh";
-import { getTerrainTexture } from "@/game/world/textures/texture-factory";
+import {
+  getTerrainMaterial,
+  terrainCliffMaterialKey,
+  terrainSurfaceMaterialKey,
+} from "@/game/world/terrain/terrain-materials";
 import {
   createBlockMaterial,
   disposeBlockMaterial,
@@ -51,12 +52,7 @@ const SPENT_EFFECT: CombatEffect = {
 function ignoreFinished(): void {}
 
 /** A unit quad for the terrain's two looks: sunlit surfaces and cliff faces. */
-const TERRAIN_QUAD: TerrainQuadCorners = [
-  [0, 0, 0],
-  [0, 0, 1],
-  [1, 0, 0],
-  [1, 0, 1],
-];
+const TERRAIN_QUAD = new PlaneGeometry(1, 1);
 
 /** One instanced mesh per block type, as `BlocksRenderer` draws them. */
 function BlockTypeWarmup({ block_type }: { block_type: BlockType }): ReactElement {
@@ -104,13 +100,8 @@ export default function ShaderWarmupContent(): ReactElement {
       {BLOCK_TYPES.map((block_type) => (
         <BlockTypeWarmup key={block_type} block_type={block_type} />
       ))}
-      <TerrainQuadMesh corners={TERRAIN_QUAD} color="#ffffff" map={getTerrainTexture("GRASS")} />
-      <TerrainQuadMesh
-        corners={TERRAIN_QUAD}
-        color="#ffffff"
-        map={getTerrainTexture("GRASS")}
-        doubleSided
-      />
+      <mesh geometry={TERRAIN_QUAD} material={getTerrainMaterial(terrainSurfaceMaterialKey("GRASS"))} />
+      <mesh geometry={TERRAIN_QUAD} material={getTerrainMaterial(terrainCliffMaterialKey("GRASS"))} />
     </>
   );
 }

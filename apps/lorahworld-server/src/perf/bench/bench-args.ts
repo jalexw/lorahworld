@@ -3,6 +3,7 @@
 // The walk benchmark's command line: `--name=value` flags, all optional.
 
 import { DEFAULT_CHUNK_PRELOAD_BUDGET_MS } from "@/game-loop/preload-chunks";
+import { DEFAULT_TERRAIN_QUERY_BUDGET_MS } from "@/game-loop/terrain-queries";
 
 export interface IWalkBenchmarkArgs {
   /** World id (seeds the terrain). */
@@ -17,6 +18,16 @@ export interface IWalkBenchmarkArgs {
   players: number;
   /** Spare tick time spent preloading chunks (the game loop's default; 0 = off). */
   preload_ms: number;
+  /**
+   * Each player's client render distance in chunks: past the server's push
+   * radius it queries the rest of its square (0 = the push radius, no
+   * queries — the game's default render distance).
+   */
+  query_radius: number;
+  /** Overrides the config's client_max_render_distance (the query cap). */
+  max_render_distance: number | null;
+  /** Tick time spent answering queries (the game loop's default; 0 = one chunk a tick). */
+  query_budget_ms: number;
   /** Write the full JSON report here too. */
   json_path: string | null;
 }
@@ -28,6 +39,9 @@ export const DEFAULT_WALK_BENCHMARK_ARGS: IWalkBenchmarkArgs = {
   speed: 10.4,
   players: 1,
   preload_ms: DEFAULT_CHUNK_PRELOAD_BUDGET_MS,
+  query_radius: 0,
+  max_render_distance: null,
+  query_budget_ms: DEFAULT_TERRAIN_QUERY_BUDGET_MS,
   json_path: null,
 };
 
@@ -65,6 +79,15 @@ export function parseWalkBenchmarkArgs(argv: readonly string[]): IWalkBenchmarkA
         break;
       case "preload":
         args.preload_ms = positiveNumber(name, raw, true);
+        break;
+      case "query-radius":
+        args.query_radius = Math.floor(positiveNumber(name, raw, true));
+        break;
+      case "max-render-distance":
+        args.max_render_distance = Math.floor(positiveNumber(name, raw));
+        break;
+      case "query-budget":
+        args.query_budget_ms = positiveNumber(name, raw, true);
         break;
       case "json":
         args.json_path = raw;

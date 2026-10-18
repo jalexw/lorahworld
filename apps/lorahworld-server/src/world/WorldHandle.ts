@@ -33,6 +33,7 @@ import type {
   AtmosphereTypeId,
   WeatherCondition,
 } from "@lorahworld/common/Atmosphere";
+import { packedTerrainPayloadForSocket } from "./socket-binary";
 import type {
   IGiveItemCommand,
   IGrantLoadoutCommand,
@@ -628,7 +629,7 @@ export class WorldHandle {
         room.emit("droppedItemRemoved", message.payload);
         return;
       case "terrainLoaded":
-        room.emit("terrainLoaded", message.payload);
+        room.emit("terrainLoaded", packedTerrainPayloadForSocket(message.payload));
         return;
       case "serverMessage":
         room.emit("serverMessage", message.payload);

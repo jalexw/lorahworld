@@ -69,7 +69,9 @@ frame's attributed time, but every label is reported — so wrapping a
 function that already runs inside a socket event is fine. Count things that
 are cheap but frequent with `countPerfEvent(label, n)`. Name labels
 `area.thing` (`blocks.writeInstances`, `physics.worldCollision`,
-`map.rasterize`, `terrain.evict`, `input.movement`, `bees.frame` — the bee
+`map.rasterize`, `terrain.evict`, `terrain.unpack` — unpacking a binary
+`terrainLoaded` payload —, `terrain.mergeRegion` — re-merging a terrain
+region's mesh as chunks stream in or out —, `input.movement`, `bees.frame` — the bee
 swarms' per-frame matrices — and `bees.select`, their throttled re-pick of
 hives and flowers). Do not measure inside tight per-instance loops; measure
 the loop.
@@ -118,7 +120,8 @@ the loop.
   - **Everything that can appear mid-game is prepared while loading.**
     `ShaderWarmup` (inside the pool) mounts one of every mob model, held
     item model, projectile model (through `ProjectilePreviewContext`),
-    impact blast, block type and terrain quad (`ShaderWarmupContent.tsx`),
+    impact blast, block type and both terrain materials — sunlit surface
+    and double-sided cliff face (`ShaderWarmupContent.tsx`),
     hidden; compiles the whole scene at every pool size
     (`compile-scene-programs.ts`, span `shaders.warmup`); waits for the
     driver's parallel link, then uses each program once, a few per frame
@@ -133,8 +136,14 @@ the loop.
   Look for `programs_compiled` > 0 / `render.programsCompiled`; after the
   warm-up a totem approach headless compiles nothing, and a count that
   rises names a material the warm-up misses.
+- **Terrain draw calls.** Every terrain piece used to be its own mesh (and
+  each tile's water another), so draw calls grew with the render distance
+  squared: 404 for one view at render distance 14. Terrain is drawn merged
+  by region instead (see `terrain`, "Rendering"): 130 for the same view.
+  Anything drawn per chunk should merge the same way rather than mount a
+  mesh per chunk.
 - **Chunk border crossings** trigger streaming (`socket.terrainLoaded` and
-  its commit: terrain meshes, block instance rewrites, campfire selection),
+  its commit: terrain region re-merges, block instance rewrites, campfire selection),
   the ground-sampler rebuild, eviction and the minimap re-raster. The last
   two run at idle time (`lib/scheduleIdleTask.ts`); keep new per-crossing
   work off the socket handler's path the same way.

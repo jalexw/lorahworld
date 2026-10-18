@@ -3,15 +3,32 @@
 import { useEffect } from "react";
 import useDebug from "@/hooks/useDebug";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
-import type {
-  OnLoadTerrainEvent,
-  TerrainDefinition,
+import {
+  unpackTerrainPayload,
+  type IPackedTerrainPayload,
+  type OnLoadTerrainEvent,
+  type TerrainDefinition,
 } from "@lorahworld/common/Terrain";
 import {
   useGameLoadingState,
   useGameLoadingStateDispatch,
 } from "@/hooks/useGameLoadingState";
 import { applyTerrainChunkPayload } from "@/game/world-session";
+import { measurePerf } from "@/game/perf/frame-profiler-instance";
+
+/**
+ * The event a terrainLoaded payload carries: servers pack it (blocks,
+ * heights and chunks as binary attachments); an older server's arrives as
+ * the plain event.
+ */
+function terrainLoadedEventOf(
+  payload: IPackedTerrainPayload | OnLoadTerrainEvent,
+): OnLoadTerrainEvent {
+  if (payload.type === "onLoadTerrainPacked") {
+    return measurePerf("terrain.unpack", () => unpackTerrainPayload(payload));
+  }
+  return payload;
+}
 
 export default function useHandleTerrainLoadedEvent(): void {
   const debug = useDebug();
@@ -25,8 +42,11 @@ export default function useHandleTerrainLoadedEvent(): void {
     const connection = connectionRef.current;
     let cancel: boolean = false;
 
-    function onTerrainLoaded(terrainLoadedEvent: OnLoadTerrainEvent): void {
+    function onTerrainLoaded(payload: IPackedTerrainPayload): void {
       if (cancel) return;
+      const terrainLoadedEvent: OnLoadTerrainEvent = terrainLoadedEventOf(
+        payload as IPackedTerrainPayload | OnLoadTerrainEvent,
+      );
       if (terrainLoadedEvent.type !== "onLoadTerrain") {
         throw new TypeError(
           "onTerrainLoaded handler triggered for event with type !== 'onLoadTerrain'!",

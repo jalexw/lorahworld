@@ -21,6 +21,10 @@ export type {
 export { createOnLoadTerrainEventSchema } from './OnLoadTerrainEvent';
 export type { OnLoadTerrainEvent } from './OnLoadTerrainEvent';
 
+// The terrainLoaded event as it travels: its bulk in binary arrays
+export * from './packed-terrain-payload';
+export type * from './packed-terrain-payload';
+
 // ChunkTerrainGenerator
 export * from './ChunkTerrainGenerator';
 export type * from './ChunkTerrainGenerator';

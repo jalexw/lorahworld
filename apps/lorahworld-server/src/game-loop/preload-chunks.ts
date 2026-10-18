@@ -1,8 +1,9 @@
 // preload-chunks.ts
 //
 // Chunk preloading: in the time a tick has to spare, generate the chunks
-// just beyond the square pushed to each player (render distance + 1), so
-// the chunks a border crossing brings into range already exist and the
+// just beyond what each player sees — the square pushed to them, or their
+// client's render distance when its queries reach further (+ 1) — so the
+// chunks a border crossing brings into range already exist and the
 // crossing tick only gathers and posts them. Generation is the one cost a
 // crossing still paid after the streaming fixes (1-18 ms for a column of
 // 11 chunks, `terrain.generateBlocks`); here it is spread over quiet ticks
@@ -40,68 +41,91 @@ export interface IPreloadChunksOpts {
   /** Stop starting new chunks once this much time has passed. */
   budget_ms: number;
   now: () => number;
+  /**
+   * How far a player's client streams (its queries' reach, in chunks), when
+   * further than the push radius; unset / undefined = the push radius.
+   */
+  queryRadius?: (uid: string) => number | undefined;
 }
 
-// Per terrain record: the chunk each player's surroundings were last found
-// complete around, so a player standing still costs no rescan
-const completeAround = new WeakMap<object, Map<string, ChunkId>>();
+interface IPreloadProgress {
+  /** The chunk and radius the player was last preloaded around. */
+  around: `${ChunkId}:${number}`;
+  /** Every ring inside this one is known complete (radius + 1 = all of them). */
+  ring: number;
+}
 
-/** The chunks within `radius` of a center, nearest rings first. */
-function* chunksByRing(center: ChunkCoordinates, radius: number): Generator<[number, number]> {
-  yield [center.x, center.y];
-  for (let ring = 1; ring <= radius; ring++) {
-    for (let dx = -ring; dx <= ring; dx++) {
-      for (let dy = -ring; dy <= ring; dy++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === ring) {
-          yield [center.x + dx, center.y + dy];
-        }
-      }
+// Per terrain record: how far each player's surroundings are known to be
+// complete, so a player standing still costs no rescan, and one whose
+// preload ran out of budget resumes at the ring it stopped in rather than
+// rescanning from their feet every tick (thousands of lookups at a large
+// render distance)
+const progressAround = new WeakMap<object, Map<string, IPreloadProgress>>();
+
+/** The chunks exactly `ring` chunks (Chebyshev) from a center. */
+function* chunksInRing(center: ChunkCoordinates, ring: number): Generator<[number, number]> {
+  if (ring === 0) {
+    yield [center.x, center.y];
+    return;
+  }
+  for (let dx = -ring; dx <= ring; dx++) {
+    const edge: boolean = Math.abs(dx) === ring;
+    for (let dy = -ring; dy <= ring; dy += edge ? 1 : 2 * ring) {
+      yield [center.x + dx, center.y + dy];
     }
   }
 }
 
-/** Generate missing chunks around every player until the budget runs out; returns how many. */
+/** Generate missing chunks around every player, nearest rings first, until the budget runs out; returns how many. */
 export function preloadChunksAroundPlayers(opts: IPreloadChunksOpts): number {
   const { state, config } = opts;
   const started: number = opts.now();
-  const radius: number = config.chunk_render_distance + PRELOAD_RING_CHUNKS;
-  let complete = completeAround.get(state.terrain.chunks);
-  if (!complete) {
-    complete = new Map();
-    completeAround.set(state.terrain.chunks, complete);
+  let progress = progressAround.get(state.terrain.chunks);
+  if (!progress) {
+    progress = new Map();
+    progressAround.set(state.terrain.chunks, progress);
   }
   let terrainMap: ReturnType<typeof createTickTerrainMap> | null = null;
   let generated = 0;
+  let outOfBudget = false;
   for (const [uid, movement] of Object.entries(state.player_positions)) {
     const center = ChunkCoordinates.fromWorldPositionTuple(movement.position, config.chunk_size);
-    if (complete.get(uid) === center.chunk_id) {
-      continue;
+    const radius: number =
+      Math.max(config.chunk_render_distance, opts.queryRadius?.(uid) ?? 0) + PRELOAD_RING_CHUNKS;
+    const around = `${center.chunk_id}:${radius}` as const;
+    let player: IPreloadProgress | undefined = progress.get(uid);
+    if (player?.around !== around) {
+      player = { around, ring: 0 };
+      progress.set(uid, player);
     }
-    let missing = false;
-    for (const [chunk_x, chunk_y] of chunksByRing(center, radius)) {
-      if (state.terrain.chunks[`(${chunk_x},${chunk_y})`]) {
-        continue;
+    for (; player.ring <= radius && !outOfBudget; player.ring++) {
+      for (const [chunk_x, chunk_y] of chunksInRing(center, player.ring)) {
+        if (state.terrain.chunks[`(${chunk_x},${chunk_y})`]) {
+          continue;
+        }
+        if (opts.now() - started >= opts.budget_ms) {
+          outOfBudget = true; // the rest of this ring waits for the next tick
+          break;
+        }
+        terrainMap ??= createTickTerrainMap({
+          state,
+          config,
+          world_id: opts.world_id,
+          terrain_generator: opts.terrain_generator,
+          onChunkGenerated: opts.onChunkGenerated,
+        });
+        terrainMap.loadChunkTerrains(
+          new ChunkCoordinates({ chunk_x, chunk_y, chunk_size: config.chunk_size }),
+        );
+        generated += 1;
       }
-      if (opts.now() - started >= opts.budget_ms) {
-        missing = true;
-        break;
+      if (outOfBudget) {
+        break; // without counting this ring complete
       }
-      terrainMap ??= createTickTerrainMap({
-        state,
-        config,
-        world_id: opts.world_id,
-        terrain_generator: opts.terrain_generator,
-        onChunkGenerated: opts.onChunkGenerated,
-      });
-      terrainMap.loadChunkTerrains(
-        new ChunkCoordinates({ chunk_x, chunk_y, chunk_size: config.chunk_size }),
-      );
-      generated += 1;
     }
-    if (missing) {
-      break; // out of budget: the rest waits for the next tick
+    if (outOfBudget) {
+      break;
     }
-    complete.set(uid, center.chunk_id);
   }
   if (generated > 0) {
     countPerfEvent("terrain.chunksPreloaded", generated);

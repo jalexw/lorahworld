@@ -80,4 +80,52 @@ describe("preloadChunksAroundPlayers", () => {
       preloadChunksAroundPlayers({ state, config, world_id: state.world, budget_ms: 0, now: () => 0 }),
     ).toBe(0);
   });
+
+  test("reaches past each client's render distance when its queries reach further", () => {
+    const state = worldWithPlayer();
+    const queried: number = R + 3;
+    const generated = preloadChunksAroundPlayers({
+      state,
+      config,
+      world_id: state.world,
+      terrain_generator: "flat_v1",
+      budget_ms: Number.POSITIVE_INFINITY,
+      now: () => 0,
+      queryRadius: (uid) => (uid === UID ? queried : undefined),
+    });
+    const ring = queried + PRELOAD_RING_CHUNKS;
+    expect(generated).toBe((2 * ring + 1) ** 2 - (2 * R + 1) ** 2);
+    expect(state.terrain.chunks[`(${-ring},${ring})`]).toBeDefined();
+    expect(state.terrain.chunks[`(${ring + 1},0)`]).toBeUndefined();
+  });
+
+  test("resumes in the ring it ran out of budget in, not from the player's feet", () => {
+    const state = worldWithPlayer();
+    const looked: string[] = [];
+    const chunks = state.terrain.chunks;
+    // Count every lookup of the chunk record
+    state.terrain.chunks = new Proxy(chunks, {
+      get: (target, key, receiver) => {
+        if (typeof key === "string") looked.push(key);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    let clock = 0;
+    const tick = () =>
+      preloadChunksAroundPlayers({
+        state,
+        config,
+        world_id: state.world,
+        terrain_generator: "flat_v1",
+        budget_ms: 1,
+        now: () => clock++,
+      });
+    tick();
+    looked.length = 0;
+    clock = 0;
+    tick();
+    // The second pass starts in the outer ring: no lookups of the generated square
+    expect(looked.length).toBeLessThanOrEqual(8 * (R + 1));
+    expect(looked).not.toContain("(0,0)");
+  });
 });

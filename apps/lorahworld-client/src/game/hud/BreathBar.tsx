@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react";
 import { cn } from "@schemavaults/ui";
+import { useShallow } from "zustand/react/shallow";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import { getBreathBubbles, type BreathBubble } from "./breath-bubbles";
 
@@ -23,8 +24,16 @@ const BUBBLE_CLASS_NAMES: Record<BreathBubble, string> = {
  * while the player is holding (or getting back) their breath.
  */
 export function BreathBar({ uid }: BreathBarProps): ReactElement | null {
-  const breath = usePlayerStatesStore((state) => state.player_states[uid]?.breath);
-  const bubbles = getBreathBubbles(breath);
+  // The breath drains on every broadcast under water: re-render when a
+  // bubble changes (or the whole seconds announced to screen readers), not
+  // 40 times a second — the bubbles are compared one by one
+  const bubbles: BreathBubble[] | null = usePlayerStatesStore(
+    useShallow((state) => getBreathBubbles(state.player_states[uid]?.breath)),
+  );
+  const seconds: number | undefined = usePlayerStatesStore((state) => {
+    const breath = state.player_states[uid]?.breath;
+    return breath === undefined ? undefined : Math.ceil(breath);
+  });
   if (!bubbles) {
     return null;
   }
@@ -33,7 +42,7 @@ export function BreathBar({ uid }: BreathBarProps): ReactElement | null {
       role="meter"
       aria-label="Breath"
       aria-valuemin={0}
-      aria-valuenow={breath}
+      aria-valuenow={seconds}
       title="Breath: surface before it runs out, or you will drown"
       className="flex h-2.5 w-40 flex-row items-center gap-0.5"
     >

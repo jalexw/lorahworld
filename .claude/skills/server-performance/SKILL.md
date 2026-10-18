@@ -27,7 +27,14 @@ The client has its own frame profiler — see `client-performance`.
   long-lived world), `--seconds`, `--players` (each on its own heading),
   `--speed` (m/s, sprint 10.4), `--json=<path>`. Ticks run back to back, so
   read its tick times and spans, not its tick rate. It also measures each
-  terrain payload's JSON size and the main thread's encode time.
+  terrain payload's size on the wire and the main thread's encode time.
+  `--query-radius=<chunks>` gives every player a client streaming at that
+  render distance (`bench-client.ts`: its whole square queried on spawn,
+  the missing column on every crossing) and reports how many ticks its
+  square took to fill; `--max-render-distance` overrides the server's cap
+  and `--query-budget` the per-tick query budget. GC pauses land in
+  whatever span is running, so compare medians of a few runs, under the
+  same Bun options (a `--smol` heap collects far more often).
 
 A world report (`WorldPerfReport`, schema in
 `packages/lorahworld-common/src/Perf/perf-report.ts`):
@@ -59,7 +66,8 @@ worlds).
 | `tick.processInputs`, `tick.simulate`, `tick.portalContacts`, `tick.broadcast` | The tick's phases (`game-tick.ts`). |
 | `sim.*` | One per simulation step (`simulate/simulate.ts`): `playerSpawns`, `players`, `blockBreaking`, `vitals`, `mobs`, `projectiles`, `despawnMobs`, `spawnMobs`, `garrisons`, `dungeon`, `dungeonPortals`, `weather`, `farming`, `droppedItems`. |
 | `broadcast.players`, `broadcast.mobs`, `broadcast.logs` | Building and posting the per-tick events (`post-tick-broadcast.ts`). |
-| `terrain.stream`, `terrain.gatherChunks`, `terrain.post` | Chunk streaming: everything, gathering a payload's chunks (and generating misses), handing it to the main thread (a structured clone). |
+| `terrain.stream`, `terrain.gatherChunks`, `terrain.post` | Chunk streaming (`stream-terrain.ts`): everything, gathering a payload's chunks (and generating misses), packing it and handing it to the main thread (its binaries transferred, the rest a structured clone). |
+| `terrain.answerQueries` | Answering what clients' terrain queries are owed, within the tick's query budget (`game-loop/terrain-queries/`); counters `terrain.queryChunksAnswered`, `terrain.queryChunksDropped` (owed chunks the player walked out of range of). |
 | `terrain.generateChunk` → `terrain.generateSurface`, `terrain.generateBlocks` | Generating a chunk (`TerrainMap`, common). |
 | `terrain.preload` | Generating chunks ahead of players in spare tick time (`game-loop/preload-chunks.ts`); counter `terrain.chunksPreloaded`. |
 | `persist.postChunk` | Posting a generated chunk to the main thread for Postgres. |
@@ -100,12 +108,25 @@ own commit:
 | The world collision index was rebuilt from every terrain piece and block after each chunk generation / block edit, and its validity check counted all terrain keys on every call. | `collision.rebuild` 25-35 ms after each crossing into fresh terrain; `sim.players` / `sim.mobs` self time growing with the world. | Incremental index (`movement-physics`). |
 | Every border crossing re-sent the whole 11 × 11 chunk square. | `terrain.gatherChunks` + `terrain.post` 10-30 ms per crossing, 100-750 KB payloads (`terrain.chunksSent` 121 per crossing). | Only chunks entering range are pushed (`terrain`). |
 | Generating the column entering range on the crossing tick. | `terrain.generateBlocks` 1-26 ms on crossing ticks. | Preloading in spare tick time. |
+| A client streaming past the push radius had its terrain queries answered in the tick they arrived, as JSON. | At render distance 14 (`--query-radius=14`): `terrain.gatherChunks` + `terrain.post` 150-500 ms for the 720-chunk spawn query; 30-80 ms crossings into fresh terrain generating the queried 29-chunk column in-tick; 3 MB payloads taking the main thread 20-60 ms to encode. | Owed chunks answered 4 ms a tick (`terrain-queries/`), preloading out to the client's render distance, payloads packed into binary (`terrain`). |
 
 Before → after (explored radius 30, 60 s): tick p99 64 → 3 ms, max 96 →
 8 ms, 64 → 0 ticks over budget, payloads 15.8 → 1.5 MB a minute; a real
 worker runs 40.0 ticks/s with no dropped inputs. Redis was considered and
 not needed: a world's generated chunks are all in its worker's memory
 (loaded from Postgres at boot), the costs were computing, not fetching.
+
+Render distance 14 (`--query-radius=14`, explored radius 30, medians of 3
+runs, default heap): tick max 422 → 53 ms, p99 9.0 → 6.1 ms, 9 → 3 ticks
+over budget, payloads 10.9 → 3.3 MB a minute (largest 3.4 MB → 107 KB),
+main-thread encode max 20 → 0.1 ms; the client's square fills over 7 ticks
+instead of one. In fresh terrain (`--explored=0`, medians of 7 runs): max
+442 → 43 ms, p99 17 → 10 ms, 12 → 6 ticks over budget, while p95 rises
+1.1 → 4.0 ms — the work is spread over ticks by design. At render
+distance 24 (`--max-render-distance=24`): p99 21 → 7 ms, 22 → 6 ticks over
+budget, 19 → 6 MB a minute. What over-budget ticks remain are mostly GC
+pauses landing in whatever span runs (`sim.farming`, `collision.*` with
+nothing to do), and vary a lot from run to run.
 
 Still worth knowing: single chunks occasionally take 5-20 ms to generate
 (mostly GC pauses, now on preload ticks); placing a block scans every

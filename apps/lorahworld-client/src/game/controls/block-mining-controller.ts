@@ -12,9 +12,11 @@ import {
 import type GameServerConnection from "@/lib/GameServerConnection";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import useBlocksStore, {
+  getBlockAtCell,
   hasPendingBlockBreak,
   isPendingBlockEditAtCell,
 } from "@/stores/useBlocksStore";
+import { blockAtCell } from "@/stores/block-chunks";
 import useBlockBreakingStore from "@/stores/useBlockBreakingStore";
 import { blockLeftBehindWhenBroken } from "@/game/farming/farm-right-click";
 import useInventoryStore from "@/stores/useInventoryStore";
@@ -144,7 +146,7 @@ export function createBlockMiningController({
   }
 
   function startOn(cell: BlockCellPosition, slot: number, item: ItemTypeId | null, t: number): void {
-    const block = useBlocksStore.getState().block_map[blockCellKey(...cell)];
+    const block = getBlockAtCell(...cell);
     // Nothing breaks a rift, nor anything in a world that disallows
     // building (a dungeon's walls): no cracks, no swing
     if (!block || isBlockTypeUnbreakable(block.block_type) || !isWorldBuildingEnabled()) {
@@ -214,7 +216,7 @@ export function createBlockMiningController({
         // moments behind and settles the pending edit (the cracks go with
         // the block, so they never outlive it). A crop leaves its soil.
         const blocks = useBlocksStore.getState();
-        const broken = blocks.block_map[blockCellKey(...current.cell)];
+        const broken = blockAtCell(blocks.block_chunks, ...current.cell);
         blocks.optimisticBreakBlock(
           current.cell,
           undefined,

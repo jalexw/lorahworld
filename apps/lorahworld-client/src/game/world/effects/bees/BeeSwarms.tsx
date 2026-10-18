@@ -56,7 +56,7 @@ export default function BeeSwarms(): ReactElement {
     measurePerf("bees.frame", (): void => {
       const { position: viewer } = camera;
       const swarms = tracker.update(
-        useBlocksStore.getState().block_map,
+        useBlocksStore.getState().block_chunks,
         viewer.x,
         viewer.y,
         viewer.z,

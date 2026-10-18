@@ -200,19 +200,42 @@ export class TerrainHeightIndex {
     if (!isSurfaceTerrainDefinition(terrain)) {
       return;
     }
+    this.forEachBucketKey(terrain, (key): void => {
+      const bucket = this.buckets.get(key);
+      if (bucket) {
+        bucket.push(terrain);
+      } else {
+        this.buckets.set(key, [terrain]);
+      }
+    });
+  }
+
+  /** Forget a piece {@link add} indexed (a client evicting the chunk it lies in). */
+  public remove(terrain: TerrainDefinition): void {
+    if (!isSurfaceTerrainDefinition(terrain)) {
+      return;
+    }
+    this.forEachBucketKey(terrain, (key): void => {
+      const bucket = this.buckets.get(key);
+      const at: number = bucket?.indexOf(terrain) ?? -1;
+      if (!bucket || at < 0) {
+        return;
+      }
+      bucket.splice(at, 1);
+      if (bucket.length === 0) {
+        this.buckets.delete(key);
+      }
+    });
+  }
+
+  private forEachBucketKey(terrain: SurfaceTerrainDefinition, visit: (key: string) => void): void {
     const size: number = this.bucket_size;
     const [ox, , oz] = terrain.origin;
     const max_bucket_x = Math.floor((ox + terrain.width) / size);
     const max_bucket_z = Math.floor((oz + terrain.length) / size);
     for (let bx = Math.floor(ox / size); bx <= max_bucket_x; bx++) {
       for (let bz = Math.floor(oz / size); bz <= max_bucket_z; bz++) {
-        const key = spatialBucketKey(bx, bz);
-        const bucket = this.buckets.get(key);
-        if (bucket) {
-          bucket.push(terrain);
-        } else {
-          this.buckets.set(key, [terrain]);
-        }
+        visit(spatialBucketKey(bx, bz));
       }
     }
   }

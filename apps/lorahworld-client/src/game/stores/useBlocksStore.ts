@@ -4,10 +4,19 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import {
   blockCellKey,
-  blockCellMinCorner,
+  parseBlockCellKey,
+  type BlockCellKey,
   type BlockCellPosition,
   type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
+import {
+  EMPTY_BLOCK_CHUNKS,
+  blockAtCell,
+  withBlocksSaved,
+  withCellEdits,
+  withChunksOutsideRadiusEvicted,
+  type TBlockChunks,
+} from "./block-chunks";
 
 /**
  * How long an optimistically applied block edit may wait for the server's
@@ -35,8 +44,12 @@ export interface IPendingBlockEdit {
 }
 
 export interface BlocksStoreState {
-  /** Block cell key ("x,y,z") => the block occupying that cell */
-  block_map: Record<string, WorldBlockDefinition>;
+  /**
+   * The blocks occupying cells, chunk by chunk (see `block-chunks/`): a
+   * change copies only the chunk map and the chunks it touches, and each
+   * chunk's record keeps its identity until a block in it changes.
+   */
+  block_chunks: TBlockChunks;
   /** Cell key => optimistic edit awaiting server confirmation */
   pending_edits: Record<string, IPendingBlockEdit>;
 }
@@ -90,14 +103,14 @@ export interface BlocksStoreActions {
   rollbackExpiredBlockEdits: (now?: number) => void;
   /**
    * Forget blocks in chunks beyond a keep radius (Chebyshev, in chunks)
-   * around a center chunk — the client's render-distance eviction. Cells
+   * around a center chunk (at the default chunk size, which the chunk
+   * record is keyed by) — the client's render-distance eviction. Cells
    * with pending edits are kept (they are near the player by definition).
    */
   evictBlocksOutsideChunkRadius: (
     center_chunk_x: number,
     center_chunk_y: number,
     keep_radius_chunks: number,
-    chunk_size: number,
   ) => void;
   /**
    * Forget every block — for leaving a world entirely (e.g. it was deleted
@@ -119,71 +132,61 @@ function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T
 }
 
 /**
- * Every voxel block the client knows about, keyed by lattice cell. Fed by
+ * Every voxel block the client knows about, by chunk and lattice cell. Fed by
  * chunk streaming (terrainLoaded events carry each chunk's blocks) and kept
  * live by blockPlaced / blockBroken events; the local player's own edits are
  * applied optimistically ahead of the server's confirmation. Uses
  * subscribeWithSelector for the same reason the terrain store does: the
- * physics engine provider subscribes to rebuild its ground sampler when
+ * physics engine provider subscribes to update its world collision when
  * blocks change.
  */
 export const useBlocksStore = create<BlocksStore>()(
   subscribeWithSelector((set) => ({
-    block_map: {},
+    block_chunks: EMPTY_BLOCK_CHUNKS,
     pending_edits: {},
     saveBlocks: (blocks: readonly WorldBlockDefinition[]) =>
       set((state): Partial<BlocksStoreState> => {
-        if (blocks.length === 0) {
-          return state;
-        }
-        // Copy so subscribers (rendering, physics) observe the change
-        const newBlockMap = { ...state.block_map };
-        for (const block of blocks) {
-          const [x, y, z] = block.position;
-          const key = blockCellKey(x, y, z);
-          if (state.pending_edits[key]) {
-            continue;
-          }
-          newBlockMap[key] = block;
-        }
-        return { block_map: newBlockMap };
+        const block_chunks = withBlocksSaved(
+          state.block_chunks,
+          blocks,
+          (key) => key in state.pending_edits,
+        );
+        return block_chunks === state.block_chunks ? state : { block_chunks };
       }),
     applyBlockPlaced: (block: WorldBlockDefinition) =>
       set((state): Partial<BlocksStoreState> => {
         const [x, y, z] = block.position;
-        const key = blockCellKey(x, y, z);
         return {
-          block_map: { ...state.block_map, [key]: block },
-          pending_edits: withoutKey(state.pending_edits, key),
+          block_chunks: withCellEdits(state.block_chunks, [[block.position, block]]),
+          pending_edits: withoutKey(state.pending_edits, blockCellKey(x, y, z)),
         };
       }),
     applyBlockBroken: (position: BlockCellPosition) =>
-      set((state): Partial<BlocksStoreState> => {
-        const key = blockCellKey(position[0], position[1], position[2]);
-        return {
-          block_map: withoutKey(state.block_map, key),
-          pending_edits: withoutKey(state.pending_edits, key),
-        };
-      }),
+      set((state): Partial<BlocksStoreState> => ({
+        block_chunks: withCellEdits(state.block_chunks, [[position, null]]),
+        pending_edits: withoutKey(
+          state.pending_edits,
+          blockCellKey(position[0], position[1], position[2]),
+        ),
+      })),
     applyBlockUpdated: (block: WorldBlockDefinition) =>
       set((state): Partial<BlocksStoreState> => {
         const [x, y, z] = block.position;
-        const key = blockCellKey(x, y, z);
-        if (!state.block_map[key] || state.pending_edits[key]) {
+        if (!blockAtCell(state.block_chunks, x, y, z) || state.pending_edits[blockCellKey(x, y, z)]) {
           return state;
         }
-        return { block_map: { ...state.block_map, [key]: block } };
+        return { block_chunks: withCellEdits(state.block_chunks, [[block.position, block]]) };
       }),
     optimisticReplaceBlock: (block: WorldBlockDefinition, now: number = Date.now()) =>
       set((state): Partial<BlocksStoreState> => {
         const [x, y, z] = block.position;
         const key = blockCellKey(x, y, z);
-        const prev = state.block_map[key];
+        const prev = blockAtCell(state.block_chunks, x, y, z);
         if (!prev || state.pending_edits[key]) {
           return state;
         }
         return {
-          block_map: { ...state.block_map, [key]: block },
+          block_chunks: withCellEdits(state.block_chunks, [[block.position, block]]),
           pending_edits: {
             ...state.pending_edits,
             [key]: { kind: "place", expires_at: now + PENDING_BLOCK_EDIT_TTL_MS, prev },
@@ -194,11 +197,11 @@ export const useBlocksStore = create<BlocksStore>()(
       set((state): Partial<BlocksStoreState> => {
         const [x, y, z] = block.position;
         const key = blockCellKey(x, y, z);
-        if (state.block_map[key] || state.pending_edits[key]) {
+        if (blockAtCell(state.block_chunks, x, y, z) || state.pending_edits[key]) {
           return state;
         }
         return {
-          block_map: { ...state.block_map, [key]: block },
+          block_chunks: withCellEdits(state.block_chunks, [[block.position, block]]),
           pending_edits: {
             ...state.pending_edits,
             [key]: { kind: "place", expires_at: now + PENDING_BLOCK_EDIT_TTL_MS },
@@ -212,14 +215,12 @@ export const useBlocksStore = create<BlocksStore>()(
     ) =>
       set((state): Partial<BlocksStoreState> => {
         const key = blockCellKey(position[0], position[1], position[2]);
-        const prev = state.block_map[key];
+        const prev = blockAtCell(state.block_chunks, ...position);
         if (!prev || state.pending_edits[key]) {
           return state;
         }
         return {
-          block_map: leaves_behind
-            ? { ...state.block_map, [key]: leaves_behind }
-            : withoutKey(state.block_map, key),
+          block_chunks: withCellEdits(state.block_chunks, [[position, leaves_behind ?? null]]),
           pending_edits: {
             ...state.pending_edits,
             [key]: {
@@ -232,70 +233,64 @@ export const useBlocksStore = create<BlocksStore>()(
       }),
     rollbackExpiredBlockEdits: (now: number = Date.now()) =>
       set((state): Partial<BlocksStoreState> => {
-        let changed = false;
-        const newBlockMap = { ...state.block_map };
+        const expired: [string, IPendingBlockEdit][] = Object.entries(
+          state.pending_edits,
+        ).filter(([, pending]) => pending.expires_at <= now);
+        // The sweep runs every second: with nothing expired it must cost
+        // nothing (it used to copy every loaded block each time)
+        if (expired.length === 0) {
+          return state;
+        }
         const newPending = { ...state.pending_edits };
-        for (const [key, pending] of Object.entries(state.pending_edits)) {
-          if (pending.expires_at > now) {
-            continue;
-          }
-          changed = true;
+        const edits: [BlockCellPosition, WorldBlockDefinition | null][] = [];
+        for (const [key, pending] of expired) {
           delete newPending[key];
+          const cell: BlockCellPosition = parseBlockCellKey(key as BlockCellKey);
           if (pending.kind === "place" && !pending.prev) {
             // The placement was never confirmed: take the block back down.
-            delete newBlockMap[key];
+            edits.push([cell, null]);
           } else if (pending.prev) {
             // The break (or the replacing placement) was never confirmed:
             // put the block it took away back up.
-            newBlockMap[key] = pending.prev;
+            edits.push([cell, pending.prev]);
           }
         }
-        if (!changed) {
-          return state;
-        }
-        return { block_map: newBlockMap, pending_edits: newPending };
+        return {
+          block_chunks: withCellEdits(state.block_chunks, edits),
+          pending_edits: newPending,
+        };
       }),
     evictBlocksOutsideChunkRadius: (
       center_chunk_x: number,
       center_chunk_y: number,
       keep_radius_chunks: number,
-      chunk_size: number,
     ) =>
       set((state): Partial<BlocksStoreState> => {
-        let changed = false;
-        const newBlockMap: Record<string, WorldBlockDefinition> = {};
-        for (const [key, block] of Object.entries(state.block_map)) {
-          if (state.pending_edits[key]) {
-            newBlockMap[key] = block;
-            continue;
-          }
-          const [x, , z] = block.position;
-          // Same mapping as blockCellChunkId (chunk y is world z)
-          const chunk_x = Math.floor(blockCellMinCorner(x) / chunk_size);
-          const chunk_y = Math.floor(blockCellMinCorner(z) / chunk_size);
-          if (
-            Math.max(
-              Math.abs(chunk_x - center_chunk_x),
-              Math.abs(chunk_y - center_chunk_y),
-            ) > keep_radius_chunks
-          ) {
-            changed = true;
-            continue;
-          }
-          newBlockMap[key] = block;
-        }
-        if (!changed) {
-          return state;
-        }
-        return { block_map: newBlockMap };
+        const block_chunks = withChunksOutsideRadiusEvicted(
+          state.block_chunks,
+          center_chunk_x,
+          center_chunk_y,
+          keep_radius_chunks,
+          (key) => key in state.pending_edits,
+        );
+        return block_chunks === state.block_chunks ? state : { block_chunks };
       }),
-    clearBlocks: () => set({ block_map: {}, pending_edits: {} }),
+    clearBlocks: () => set({ block_chunks: EMPTY_BLOCK_CHUNKS, pending_edits: {} }),
   })),
 );
 
+/** The block in a lattice cell, if any (imperative lookup). */
+export function getBlockAtCell(
+  x: number,
+  y: number,
+  z: number,
+): WorldBlockDefinition | undefined {
+  return blockAtCell(useBlocksStore.getState().block_chunks, x, y, z);
+}
+
 /** Whether a lattice cell currently holds a block (imperative lookup). */
 export function isBlockAtCell(x: number, y: number, z: number): boolean {
-  return !!useBlocksStore.getState().block_map[blockCellKey(x, y, z)];
+  return getBlockAtCell(x, y, z) !== undefined;
 }
 
 /** Whether a cell has an optimistic edit still awaiting the server. */

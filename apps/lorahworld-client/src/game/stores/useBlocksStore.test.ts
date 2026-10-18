@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
 import useBlocksStore, {
   PENDING_BLOCK_EDIT_TTL_MS,
+  getBlockAtCell,
   isBlockAtCell,
 } from "./useBlocksStore";
+import { EMPTY_BLOCK_CHUNKS } from "./block-chunks";
 
 function resetStore(): void {
-  useBlocksStore.setState({ block_map: {}, pending_edits: {} });
+  useBlocksStore.setState({ block_chunks: EMPTY_BLOCK_CHUNKS, pending_edits: {} });
 }
 
 const T0 = 1_000_000 as const;
@@ -53,7 +55,7 @@ describe("useBlocksStore optimistic edits", () => {
 
     useBlocksStore.getState().rollbackExpiredBlockEdits(AFTER_TTL);
     expect(isBlockAtCell(4, 1, 4)).toBe(true);
-    expect(useBlocksStore.getState().block_map["4,1,4"]).toEqual(block);
+    expect(getBlockAtCell(4, 1, 4)).toEqual(block);
   });
 
   test("blockBroken settles an optimistic break", () => {
@@ -75,7 +77,7 @@ describe("useBlocksStore optimistic edits", () => {
     useBlocksStore
       .getState()
       .optimisticPlaceBlock(createWorldBlock("DIRT", [0, 0, 0]), T0);
-    expect(useBlocksStore.getState().block_map["0,0,0"]).toEqual(existing);
+    expect(getBlockAtCell(0, 0, 0)).toEqual(existing);
     expect(useBlocksStore.getState().pending_edits["0,0,0"]).toBeUndefined();
   });
 
@@ -93,25 +95,45 @@ describe("useBlocksStore optimistic edits", () => {
     const placed = createWorldBlock("DIRT", [8, 1, 8]);
     useBlocksStore.getState().optimisticPlaceBlock(placed, T0);
     useBlocksStore.getState().saveBlocks([createWorldBlock("SAND", [8, 1, 8])]);
-    expect(useBlocksStore.getState().block_map["8,1,8"]).toEqual(placed);
+    expect(getBlockAtCell(8, 1, 8)).toEqual(placed);
   });
 
   test("eviction drops blocks beyond the keep radius but keeps pending cells", () => {
-    const chunk_size = 10;
     const near = createWorldBlock("DIRT", [5, 0, 5]); // chunk (0,0)
     const far = createWorldBlock("STONE", [95, 0, 95]); // chunk (9,9)
     const farPending = createWorldBlock("SAND", [85, 0, 85]); // chunk (8,8)
     useBlocksStore.getState().saveBlocks([near, far]);
     useBlocksStore.getState().optimisticPlaceBlock(farPending, T0);
 
-    useBlocksStore
-      .getState()
-      .evictBlocksOutsideChunkRadius(0, 0, 3, chunk_size);
+    useBlocksStore.getState().evictBlocksOutsideChunkRadius(0, 0, 3);
 
     expect(isBlockAtCell(5, 0, 5)).toBe(true);
     expect(isBlockAtCell(95, 0, 95)).toBe(false);
     // Pending edits survive eviction until they settle or expire
     expect(isBlockAtCell(85, 0, 85)).toBe(true);
+  });
+
+  test("a chunk payload copies only the chunks it lands in", () => {
+    useBlocksStore
+      .getState()
+      .saveBlocks([createWorldBlock("DIRT", [1, 0, 1]), createWorldBlock("STONE", [15, 0, 1])]);
+    const before = useBlocksStore.getState().block_chunks;
+    useBlocksStore.getState().saveBlocks([createWorldBlock("SAND", [2, 0, 2])]);
+    const after = useBlocksStore.getState().block_chunks;
+    expect(after).not.toBe(before);
+    // The other chunk's record is shared, not copied
+    expect(after.get("(1,0)")).toBe(before.get("(1,0)")!);
+    expect(after.get("(0,0)")).not.toBe(before.get("(0,0)")!);
+    expect(after.get("(0,0)")!.size).toBe(2);
+  });
+
+  test("a sweep with nothing expired leaves the store untouched", () => {
+    useBlocksStore.getState().saveBlocks([createWorldBlock("DIRT", [1, 0, 1])]);
+    useBlocksStore.getState().optimisticPlaceBlock(createWorldBlock("SAND", [2, 0, 2]), T0);
+    const before = useBlocksStore.getState();
+    useBlocksStore.getState().rollbackExpiredBlockEdits(T0 + 100);
+    expect(useBlocksStore.getState().block_chunks).toBe(before.block_chunks);
+    expect(useBlocksStore.getState().pending_edits).toBe(before.pending_edits);
   });
 
   test("clearBlocks forgets blocks and pending edits alike", () => {
@@ -120,7 +142,7 @@ describe("useBlocksStore optimistic edits", () => {
       .getState()
       .optimisticPlaceBlock(createWorldBlock("SAND", [2, 2, 2]), T0);
     useBlocksStore.getState().clearBlocks();
-    expect(useBlocksStore.getState().block_map).toEqual({});
+    expect(useBlocksStore.getState().block_chunks.size).toBe(0);
     expect(useBlocksStore.getState().pending_edits).toEqual({});
   });
 });
@@ -132,13 +154,13 @@ describe("useBlocksStore farming edits", () => {
     useBlocksStore.getState().saveBlocks([createWorldBlock("WHEAT", [1, 0, 1])]);
     const grown = createWorldBlock("WHEAT", [1, 0, 1], { growth_stage: 2 });
     useBlocksStore.getState().applyBlockUpdated(grown);
-    expect(useBlocksStore.getState().block_map["1,0,1"]).toBe(grown);
+    expect(getBlockAtCell(1, 0, 1)).toBe(grown);
 
     useBlocksStore.getState().optimisticBreakBlock([1, 0, 1], T0);
     useBlocksStore
       .getState()
       .applyBlockUpdated(createWorldBlock("WHEAT", [1, 0, 1], { growth_stage: 3 }));
-    expect(useBlocksStore.getState().block_map["1,0,1"]).toBeUndefined();
+    expect(getBlockAtCell(1, 0, 1)).toBeUndefined();
   });
 
   test("a growth update for a block the client does not hold is ignored", () => {
@@ -153,9 +175,9 @@ describe("useBlocksStore farming edits", () => {
     useBlocksStore.getState().saveBlocks([soil]);
     const sown = createWorldBlock("WHEAT", [2, 0, 2]);
     useBlocksStore.getState().optimisticReplaceBlock(sown, T0);
-    expect(useBlocksStore.getState().block_map["2,0,2"]).toBe(sown);
+    expect(getBlockAtCell(2, 0, 2)).toBe(sown);
     useBlocksStore.getState().rollbackExpiredBlockEdits(AFTER_TTL);
-    expect(useBlocksStore.getState().block_map["2,0,2"]).toBe(soil);
+    expect(getBlockAtCell(2, 0, 2)).toBe(soil);
     // Nothing to replace in an empty cell
     useBlocksStore.getState().optimisticReplaceBlock(createWorldBlock("WHEAT", [9, 0, 9]), T0);
     expect(isBlockAtCell(9, 0, 9)).toBe(false);
@@ -166,12 +188,12 @@ describe("useBlocksStore farming edits", () => {
     const soil = createWorldBlock("TILLED_SOIL", [3, 0, 3]);
     useBlocksStore.getState().saveBlocks([crop]);
     useBlocksStore.getState().optimisticBreakBlock([3, 0, 3], T0, soil);
-    expect(useBlocksStore.getState().block_map["3,0,3"]).toBe(soil);
+    expect(getBlockAtCell(3, 0, 3)).toBe(soil);
     expect(useBlocksStore.getState().pending_edits["3,0,3"]?.kind).toBe("break");
     // The server's blockBroken then blockPlaced (the soil) settle it
     useBlocksStore.getState().applyBlockBroken([3, 0, 3]);
     useBlocksStore.getState().applyBlockPlaced(soil);
-    expect(useBlocksStore.getState().block_map["3,0,3"]).toBe(soil);
+    expect(getBlockAtCell(3, 0, 3)).toBe(soil);
     expect(useBlocksStore.getState().pending_edits["3,0,3"]).toBeUndefined();
   });
 });

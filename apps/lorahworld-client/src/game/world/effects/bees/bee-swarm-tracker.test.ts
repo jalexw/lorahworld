@@ -1,16 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import {
-  blockCellKey,
-  createWorldBlock,
-  type WorldBlockDefinition,
-} from "@lorahworld/common/Blocks";
+import { createWorldBlock } from "@lorahworld/common/Blocks";
+import { blockChunksOf, withCellEdits } from "@/stores/block-chunks";
 import { BEE_RESELECT_DISTANCE, createBeeSwarmTracker } from "./bee-swarm-tracker";
 
-function blockMapOf(blocks: WorldBlockDefinition[]): Record<string, WorldBlockDefinition> {
-  return Object.fromEntries(blocks.map((block) => [blockCellKey(...block.position), block]));
-}
-
-const MEADOW = blockMapOf([
+const MEADOW = blockChunksOf([
   createWorldBlock("BEE_HIVE", [0, 3, 0]),
   createWorldBlock("ROSE", [2, 1, 1]),
   createWorldBlock("BEE_HIVE", [30, 3, 0]),
@@ -47,10 +40,10 @@ describe("bee swarm tracker", () => {
   it("re-selects when the block map changes", () => {
     const tracker = createBeeSwarmTracker();
     tracker.update(MEADOW, 0, 2, 0);
-    const planted = { ...MEADOW, [blockCellKey(-1, 2, 3)]: createWorldBlock("TULIP", [-1, 2, 3]) };
+    const planted = withCellEdits(MEADOW, [[[-1, 2, 3], createWorldBlock("TULIP", [-1, 2, 3])]]);
     const swarms = tracker.update(planted, 0, 2, 0);
     expect(swarms[0]!.flowers).toHaveLength(2);
-    const { [blockCellKey(30, 3, 0)]: _gone, ...broken } = planted;
+    const broken = withCellEdits(planted, [[[30, 3, 0], null]]);
     expect(tracker.update(broken, 0, 2, 0)).toHaveLength(1);
   });
 
@@ -65,12 +58,12 @@ describe("bee swarm tracker", () => {
     for (let frame = 0; frame < 10; frame++) {
       tracker.update(MEADOW, frame * 0.01, 2, 0);
     }
-    tracker.update({ ...MEADOW }, 0, 2, 0);
+    tracker.update(new Map(MEADOW), 0, 2, 0);
     expect(labels).toEqual(["bees.select", "bees.select"]);
   });
 
   it("selects nothing in a world without hives", () => {
     const tracker = createBeeSwarmTracker();
-    expect(tracker.update(blockMapOf([createWorldBlock("ROSE", [0, 0, 0])]), 0, 0, 0)).toEqual([]);
+    expect(tracker.update(blockChunksOf([createWorldBlock("ROSE", [0, 0, 0])]), 0, 0, 0)).toEqual([]);
   });
 });

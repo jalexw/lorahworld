@@ -8,6 +8,7 @@ import {
   blockCellCenter,
   type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
+import { createPerChunkBlockFilter, type TBlockChunks } from "@/stores/block-chunks";
 
 /** At most this many campfires cast light at once. */
 export const MAX_CAMPFIRE_LIGHTS = 6 as const satisfies number;
@@ -65,6 +66,18 @@ export function selectCampfireLights(
   }
   candidates.sort((a, b) => a.distance - b.distance);
   return candidates.slice(0, Math.max(0, limit)).map((c) => c.placement);
+}
+
+/** The campfires of the loaded chunks, each chunk filtered once. */
+const campfiresOf = createPerChunkBlockFilter((block) => block.block_type === "CAMPFIRE");
+
+/** {@link selectCampfireLights} over the loaded chunks. */
+export function selectLoadedCampfireLights(
+  block_chunks: TBlockChunks,
+  viewer: readonly [number, number, number],
+  limit: number = MAX_CAMPFIRE_LIGHTS,
+): ICampfireLightPlacement[] {
+  return selectCampfireLights(campfiresOf(block_chunks), viewer, limit);
 }
 
 /**

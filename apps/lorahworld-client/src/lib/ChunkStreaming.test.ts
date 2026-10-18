@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   chunkIdFromPair,
   computeMissingChunkRanges,
+  chunkSquareBounds,
   terrainFootprintTouchesChunkSquare,
   type IChunkRangeTuple,
 } from "./ChunkStreaming";
@@ -131,6 +132,18 @@ describe("terrainFootprintTouchesChunkSquare", () => {
     expect(
       terrainFootprintTouchesChunkSquare(cliff, 0, 0, 1, chunk_size),
     ).toBe(false);
+  });
+});
+
+describe("chunkSquareBounds", () => {
+  test("is the square itself unaligned", () => {
+    expect(chunkSquareBounds(3, -2, 2)).toEqual({ min_x: 1, max_x: 5, min_y: -4, max_y: 0 });
+  });
+
+  test("rounds out to whole blocks of chunks when aligned", () => {
+    // Regions of 4: chunks 1..5 lie in the regions spanning 0..7, and
+    // -4..0 in those spanning -4..3
+    expect(chunkSquareBounds(3, -2, 2, 4)).toEqual({ min_x: 0, max_x: 7, min_y: -4, max_y: 3 });
   });
 });
 

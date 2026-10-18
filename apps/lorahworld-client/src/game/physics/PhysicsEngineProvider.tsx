@@ -7,9 +7,9 @@ import useGameLoadingState, {
 } from "@/hooks/useGameLoadingState";
 import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
-import { createWorldCollision } from "@lorahworld/common/Blocks";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
-import { measurePerf } from "@/game/perf/frame-profiler-instance";
+import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
+import ClientWorldCollision from "./client-world-collision";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -38,23 +38,23 @@ export function PhysicsEngineProvider({
   }, [engine, loading.physics, loadingDispatch]);
 
   // Keep client-side prediction colliding with the same world the server
-  // simulates: rebuild the world collision whenever terrain loads OR blocks
-  // change (solid blocks are walls, floors and ceilings).
-  // Rebuilds are coalesced to one per animation frame — a chunk payload plus
-  // its block edits land as several store updates in the same beat, and the
-  // full-world rebuild is the expensive part.
+  // simulates: update the world collision whenever terrain loads OR blocks
+  // change (solid blocks are walls, floors and ceilings). The update is
+  // incremental (`client-world-collision.ts`: the pieces and chunks that
+  // came and went) and coalesced to one per animation frame — a chunk
+  // payload plus its block edits land as several store updates in the same
+  // beat.
   useEffect(() => {
     let cancelled = false;
     let scheduled: number | null = null;
+    const world = new ClientWorldCollision(DefaultChunkSize);
     const applyWorldCollision = (): void => {
       measurePerf("physics.worldCollision", (): void => {
-        engine.setWorldCollision(
-          createWorldCollision(
-            Object.values(useTerrainStore.getState().terrain_map),
-            Object.values(useBlocksStore.getState().block_map),
-            DefaultChunkSize,
-          ),
+        const sync = world.sync(
+          useTerrainStore.getState().terrain_map,
+          useBlocksStore.getState().block_chunks,
         );
+        countPerfEvent("physics.chunksIndexed", sync.chunks_indexed);
       });
     };
     const hasRaf = typeof requestAnimationFrame === "function";
@@ -73,12 +73,13 @@ export function PhysicsEngineProvider({
         : (setTimeout(run, 16) as unknown as number);
     };
     applyWorldCollision();
+    engine.setWorldCollision(world.collision);
     const unsubscribeTerrain = useTerrainStore.subscribe(
       (store) => store.terrain_map,
       scheduleApplyWorldCollision,
     );
     const unsubscribeBlocks = useBlocksStore.subscribe(
-      (store) => store.block_map,
+      (store) => store.block_chunks,
       scheduleApplyWorldCollision,
     );
     return (): void => {

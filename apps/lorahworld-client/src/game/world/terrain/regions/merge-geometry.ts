@@ -19,6 +19,22 @@ interface IIndexRun {
   base: number;
 }
 
+/**
+ * Copy a run of indices into the merged list, offset to where its piece's
+ * vertices landed; returns the next free slot. One monomorphic loop over
+ * typed arrays — it runs for every index of every region merged.
+ */
+function copyOffsetIndices(target: Uint32Array, at: number, run: IIndexRun): number {
+  const source: Uint32Array = run.indices;
+  const base: number = run.base;
+  const end: number = run.start + run.count;
+  let next: number = at;
+  for (let k = run.start; k < end; k++) {
+    target[next++] = source[k]! + base;
+  }
+  return next;
+}
+
 /** The pieces as one geometry with one group per material, or null when there are none. */
 export function mergeTerrainGeometries(parts: readonly ITerrainGeometry[]): ITerrainGeometry | null {
   if (parts.length === 0) {
@@ -55,9 +71,7 @@ export function mergeTerrainGeometries(parts: readonly ITerrainGeometry[]): ITer
   for (const [material, list] of runs) {
     const start: number = next;
     for (const run of list) {
-      for (let k = 0; k < run.count; k++) {
-        indices[next++] = run.indices[run.start + k]! + run.base;
-      }
+      next = copyOffsetIndices(indices, next, run);
     }
     groups.push({ material, start, count: next - start });
   }

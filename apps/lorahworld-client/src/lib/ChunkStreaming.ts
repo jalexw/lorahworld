@@ -115,6 +115,48 @@ export function terrainFootprintTouchesChunkSquare(
   keep_radius_chunks: number,
   chunk_size: number,
 ): boolean {
+  return terrainFootprintTouchesChunkBounds(
+    terrain,
+    chunkSquareBounds(center_chunk_x, center_chunk_y, keep_radius_chunks),
+    chunk_size,
+  );
+}
+
+/** An inclusive rectangle of chunks. */
+export interface IChunkBounds {
+  min_x: number;
+  max_x: number;
+  min_y: number;
+  max_y: number;
+}
+
+/**
+ * The square of `radius` chunks around a centre chunk, rounded out to whole
+ * blocks of `align` chunks a side (1: the square itself) — the terrain
+ * renderer's regions, so eviction drops a region whole rather than shaving
+ * a column off it (and re-merging it) on every border crossing.
+ */
+export function chunkSquareBounds(
+  center_chunk_x: number,
+  center_chunk_y: number,
+  radius: number,
+  align: number = 1,
+): IChunkBounds {
+  const down = (chunk: number): number => Math.floor(chunk / align) * align;
+  return {
+    min_x: down(center_chunk_x - radius),
+    max_x: down(center_chunk_x + radius) + align - 1,
+    min_y: down(center_chunk_y - radius),
+    max_y: down(center_chunk_y + radius) + align - 1,
+  };
+}
+
+/** {@link terrainFootprintTouchesChunkSquare} for any rectangle of chunks. */
+export function terrainFootprintTouchesChunkBounds(
+  terrain: ITerrainFootprint,
+  bounds: IChunkBounds,
+  chunk_size: number,
+): boolean {
   const min_chunk_x = Math.floor(
     (terrain.origin[0] - FOOTPRINT_EDGE_EPSILON) / chunk_size,
   );
@@ -129,9 +171,9 @@ export function terrainFootprintTouchesChunkSquare(
     (terrain.origin[2] + terrain.length + FOOTPRINT_EDGE_EPSILON) / chunk_size,
   );
   return (
-    min_chunk_x <= center_chunk_x + keep_radius_chunks &&
-    max_chunk_x >= center_chunk_x - keep_radius_chunks &&
-    min_chunk_y <= center_chunk_y + keep_radius_chunks &&
-    max_chunk_y >= center_chunk_y - keep_radius_chunks
+    min_chunk_x <= bounds.max_x &&
+    max_chunk_x >= bounds.min_x &&
+    min_chunk_y <= bounds.max_y &&
+    max_chunk_y >= bounds.min_y
   );
 }

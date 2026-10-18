@@ -1,6 +1,6 @@
 ---
 name: movement-physics
-description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody) and the server's sub-stepped simulation, and the parkour test world and suites. Use when the user mentions movement, physics, collision, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
+description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody) and the server's sub-stepped simulation, wading through water and sinking in it, and the parkour test world and suites. Use when the user mentions movement, physics, collision, water movement, wading, swimming or sinking, buoyancy, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
 ---
 
 # Movement physics
@@ -94,6 +94,30 @@ Block placement keeps out of the body the same way:
 server's check and the client's `local-block-edit-checks.ts`) refuses a
 solid block anywhere from the feet to the top of the head (horizontally
 the wider combat hitbox).
+
+## Water (`physics/water/water-movement.ts`)
+
+Open water (the `heightfield` tiles' water, see `terrain`) reaches the step
+through `IWorldCollision.sampleWaterLevel` — built from the same terrain
+index as the ground, on the server (`ground-sampler.ts`) and the client
+(`createWorldCollision`) alike, so prediction agrees. `updatePlayerPosition`
+measures the body's **submersion** (`bodySubmersion`: the fraction of its
+height under the surface at its centre) and then:
+
+- multiplies the target speed by `waterSpeedMultiplier` (knee-deep costs
+  about a quarter, waist-deep and over `WATER_MIN_SPEED_MULTIPLIER` 0.45);
+- weakens a jump (and a sprint-jump's boost) by `waterJumpMultiplier` —
+  wading still jumps freely;
+- applies gravity through `applyWaterGravity`: `WATER_BUOYANCY` (0.82)
+  cancels most of it, `WATER_VERTICAL_DRAG` drags on the rise and fall,
+  and a body at least half under sinks no faster than
+  `WATER_MAX_SINK_SPEED`.
+
+Nothing keeps a body afloat: in water deeper than it is tall it sinks to
+the bottom and walks out along it, and a jump from the bottom of deep
+water never reaches the surface (`water.test.ts`). Holding the breath and
+drowning are the server's (`physics/water/breath.ts`, see
+`combat-and-mobs`). The ice over frozen water is ground like any other.
 
 ## Tests
 

@@ -11,7 +11,7 @@ import {
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
 describe("SOUND_EFFECTS registry", () => {
-  test("covers the combat sounds, the heal chime, the equip swish, eating, mining, the bow, the level-up chime and farming", () => {
+  test("covers the combat sounds, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming and the water", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "bow_draw",
       "bow_release",
@@ -24,13 +24,17 @@ describe("SOUND_EFFECTS registry", () => {
       "melee_attack",
       "mine_block",
       "plant_seed",
+      "splash",
       "take_damage",
       "till_soil",
+      "wade",
     ]);
   });
 
   // Flicking through the hotbar plays the swish on every handoff, so it must
-  // sit under the combat sounds rather than compete with them.
+  // sit under the combat sounds rather than compete with them. The wading
+  // slosh repeats every few steps through the shallows, so it sits under
+  // the swish in turn.
   test("the equip swish is quieter than every combat sound", () => {
     const peakGainOf = (sound_effect_id: SoundEffectId): number =>
       getSoundEffectDefinition(sound_effect_id).layers.reduce(
@@ -39,10 +43,11 @@ describe("SOUND_EFFECTS registry", () => {
       );
     const swish = peakGainOf("equip_swap");
     for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {
-      if (sound_effect_id !== "equip_swap") {
+      if (sound_effect_id !== "equip_swap" && sound_effect_id !== "wade") {
         expect(swish).toBeLessThan(peakGainOf(sound_effect_id));
       }
     }
+    expect(peakGainOf("wade")).toBeLessThan(swish);
   });
 
   for (const sound_effect_id of ALL_SOUND_EFFECT_IDS) {

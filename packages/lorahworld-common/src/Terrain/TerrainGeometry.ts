@@ -10,6 +10,12 @@ import {
   type SurfaceTerrainDefinition,
   type TerrainDefinition,
 } from "@/Terrain";
+import {
+  heightfieldSurfaceHeightAt,
+  heightfieldSurfaceTerrainTypeAt,
+  heightfieldWaterLevelAt,
+} from "./heightfield";
+import type { TerrainType } from "./Terrain";
 
 /** World units of elevation per terrain height level */
 export const TERRAIN_HEIGHT_STEP = 1 as const satisfies number;
@@ -27,6 +33,13 @@ export const DEFAULT_GROUND_HEIGHT = 0 as const satisfies number;
 export type TGroundHeightSampler = (x: number, z: number) => number;
 
 /**
+ * The surface height of open water over (x, z) — water a body wades into
+ * and sinks in — or null where there is none (dry ground, ice, or nothing
+ * loaded).
+ */
+export type TWaterLevelSampler = (x: number, z: number) => number | null;
+
+/**
  * Height of a walkable terrain surface at world position (x, z), or null if
  * the position lies outside the footprint or the terrain is a cliff face
  * (cliffs are vertical, so they have no walkable surface).
@@ -41,6 +54,9 @@ export function terrainSurfaceHeightAt(
 ): number | null {
   if (!isSurfaceTerrainDefinition(terrain)) {
     return null;
+  }
+  if (terrain.geometry_type === "heightfield") {
+    return heightfieldSurfaceHeightAt(terrain, x, z);
   }
   const [ox, oy, oz] = terrain.origin;
   const { width, length } = terrain;
@@ -63,6 +79,37 @@ export function terrainSurfaceHeightAt(
     case "north":
       return oy + terrain.rise * (1 - tz);
   }
+}
+
+/**
+ * The surface height of the open water a terrain piece holds over (x, z),
+ * or null where it holds none (only heightfield tiles hold water).
+ */
+export function terrainWaterLevelAt(
+  terrain: TerrainDefinition,
+  x: number,
+  z: number,
+): number | null {
+  return terrain.geometry_type === "heightfield"
+    ? heightfieldWaterLevelAt(terrain, x, z)
+    : null;
+}
+
+/**
+ * The material a body standing at (x, z) of a surface stands on: the
+ * piece's terrain type, except on a heightfield, where it is read per
+ * block column (sand along the shore, rock on steep slopes, ice over frozen
+ * water — see `heightfield/heightfield-cells.ts`). Null off the piece.
+ */
+export function terrainSurfaceTypeAt(
+  terrain: SurfaceTerrainDefinition,
+  x: number,
+  z: number,
+): TerrainType | null {
+  if (terrain.geometry_type === "heightfield") {
+    return heightfieldSurfaceTerrainTypeAt(terrain, x, z);
+  }
+  return terrainSurfaceHeightAt(terrain, x, z) === null ? null : terrain.terrain_type;
 }
 
 export interface ITerrainSurfaceCornerHeights {
@@ -134,9 +181,10 @@ function spatialBucketKey(bucket_x: number, bucket_z: number): string {
  * `bucket_size` world units (any positive size works; the chunk size is a
  * natural choice), answering the ground height at a point: at a point
  * covered by several surfaces (e.g. shared tile borders) the highest wins;
- * where none exists, DEFAULT_GROUND_HEIGHT. Surfaces can be added one at a
- * time, so a world's index grows with the chunks generated instead of being
- * rebuilt from every surface.
+ * where none exists, DEFAULT_GROUND_HEIGHT — and the open water over it
+ * (`sampleWater`). Surfaces can be added one at a time, so a world's index
+ * grows with the chunks generated instead of being rebuilt from every
+ * surface.
  */
 export class TerrainHeightIndex {
   private readonly buckets = new Map<string, SurfaceTerrainDefinition[]>();
@@ -185,6 +233,55 @@ export class TerrainHeightIndex {
     }
     return highest ?? DEFAULT_GROUND_HEIGHT;
   };
+
+  /**
+   * The open water's surface over (x, z), or null where none stands above
+   * the ground there. Where tiles meet, the highest ground wins as for
+   * `sample`, so the ice at the edge of a frozen tile keeps a body on it.
+   */
+  public readonly sampleWater: TWaterLevelSampler = (x: number, z: number): number | null => {
+    const candidates = this.buckets.get(
+      spatialBucketKey(Math.floor(x / this.bucket_size), Math.floor(z / this.bucket_size)),
+    );
+    if (!candidates) {
+      return null;
+    }
+    let ground: number | null = null;
+    let water: number | null = null;
+    for (const candidate of candidates) {
+      if (candidate.geometry_type !== "heightfield") {
+        const height = terrainSurfaceHeightAt(candidate, x, z);
+        if (height !== null && (ground === null || height > ground)) {
+          ground = height;
+        }
+        continue;
+      }
+      const height = heightfieldSurfaceHeightAt(candidate, x, z);
+      if (height === null) {
+        continue;
+      }
+      if (ground === null || height > ground) {
+        ground = height;
+      }
+      const level = heightfieldWaterLevelAt(candidate, x, z);
+      if (level !== null && (water === null || level > water)) {
+        water = level;
+      }
+    }
+    return water !== null && ground !== null && water > ground ? water : null;
+  };
+}
+
+/** A water level sampler over a fixed set of terrain definitions (see TerrainHeightIndex). */
+export function createTerrainWaterSampler(
+  terrains: Iterable<TerrainDefinition>,
+  bucket_size: number,
+): TWaterLevelSampler {
+  const index = new TerrainHeightIndex(bucket_size);
+  for (const terrain of terrains) {
+    index.add(terrain);
+  }
+  return index.sampleWater;
 }
 
 /** A ground height sampler over a fixed set of terrain definitions (see TerrainHeightIndex). */

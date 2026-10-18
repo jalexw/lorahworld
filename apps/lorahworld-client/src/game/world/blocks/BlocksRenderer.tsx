@@ -24,6 +24,8 @@ import {
   type BlockMaterial,
 } from "./block-appearance";
 import { writeBlockInstances } from "./block-instance-mesh";
+import { blockGroundLift, isGroundHuggingBlockShape } from "./block-ground-lift";
+import { terrainOnlySampler } from "../terrain/terrain-only-sampler";
 import {
   groupBlocksForInstancing,
   instanceGroupKey,
@@ -103,10 +105,18 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
     if (writtenRef.current.mesh === mesh && writtenRef.current.blocks === current) {
       return;
     }
-    measurePerf("blocks.writeInstances", (): void => writeBlockInstances(mesh, current));
+    // Ground cover follows smooth terrain up and down within its cell
+    const sampleTerrain = isGroundHuggingBlockShape(shape) ? terrainOnlySampler() : null;
+    measurePerf("blocks.writeInstances", (): void =>
+      writeBlockInstances(
+        mesh,
+        current,
+        sampleTerrain ? (block) => blockGroundLift(block.position, sampleTerrain) : undefined,
+      ),
+    );
     countPerfEvent("blocks.instancesWritten", current.length);
     writtenRef.current = { mesh, blocks: current };
-  }, []);
+  }, [shape]);
   const attachMesh = useCallback(
     (mesh: InstancedMesh | null): void => {
       meshRef.current = mesh;

@@ -180,7 +180,8 @@ Run from the server's `simulate.ts` right after the structure garrisons:
   never a dungeon). Every interval, with room under the cap and a lucky
   roll, picks a dungeon type by `portal_weight`, a player, and a spot
   (`find-dungeon-portal-spot.ts`: level, dry, integer-height ground under
-  the arch, its approaches and the arrival columns, clear of blocks — the
+  the arch — on smooth ground, dry, level columns resting things within a
+  block of each other, the arch set in the lowest (`terrainRestingCellY`) —, its approaches and the arrival columns, clear of blocks — the
   approaches and arrival as high as the rift — and of water, of players
   (measured to the rift's middle) and of the other rifts), places the arch with its rift naming a
   fresh dungeon world id, and tells nearby players. Sites close (arch

@@ -15,7 +15,10 @@ import {
 import { isWorldDark } from "@/Atmosphere/world-light";
 import type { TerrainType } from "@/Terrain";
 import type { TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-import { groundSamplerForGameState } from "../ground-sampler";
+import {
+  groundSamplerForGameState,
+  worldCollisionForGameState,
+} from "../ground-sampler";
 import { surfaceTerrainTypeAt } from "../surface-terrain";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { findMobSpawnSpot } from "./mob-spawn-placement";
@@ -107,7 +110,14 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
   if (candidates.length === 0) {
     return;
   }
-  const spot = findMobSpawnSpot(state, livingPlayers);
+  // Nothing spawns in open water (it would only drown, or be stranded)
+  const world = worldCollisionForGameState(state, config.chunk_size);
+  const spot = findMobSpawnSpot(
+    state,
+    livingPlayers,
+    Math.random,
+    (x, z): boolean => (world.sampleWaterLevel?.(x, z) ?? null) === null,
+  );
   if (!spot) {
     return;
   }

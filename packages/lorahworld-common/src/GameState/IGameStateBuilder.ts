@@ -112,6 +112,8 @@ export interface IGameStateBuilder {
   applySetGodMode(command: ISetGodModeCommand): void;
   regenerateMana(): void;
   regenerateHealth(): void;
+  /** One tick of breath: held under water, drowned once it runs out. */
+  updateBreath(): void;
   updateMobs(): void;
   updateProjectiles(): void;
   maybeSpawnMobs(): void;

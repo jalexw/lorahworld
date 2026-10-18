@@ -12,7 +12,7 @@
 
 import { getBlockTypeDefinition, type BlockType } from "@/Blocks/BlockType";
 import { isFarmBlockType } from "@/Blocks/farm-block-types";
-import { blockCellMinCorner, type BlockCellPosition } from "@/Blocks/Block";
+import type { BlockCellPosition } from "@/Blocks/Block";
 import type { TerrainType } from "@/Terrain/Terrain";
 import type { TBlockTypeLookup, ITerrainSurfaceSample } from "./farm-surroundings";
 import { getFarmBlockDefinition } from "./farm-registry";
@@ -68,8 +68,9 @@ export type TTillCheck =
 /**
  * Whether a hoe can till the cell: it is empty (or holds a decoration to
  * clear) and rests on tillable ground — the top of a dirt block, or where
- * no block is beneath, a level tillable terrain surface at the cell's
- * floor.
+ * no block is beneath, tillable terrain level enough for the cell to rest
+ * on (flat ground at the cell's floor, or a gentle, dry column of smooth
+ * ground whose lowest point lies in the cell).
  */
 export function checkTillCell(cell: BlockCellPosition, lookups: ITillingLookups): TTillCheck {
   const [x, y, z] = cell;
@@ -87,9 +88,8 @@ export function checkTillCell(cell: BlockCellPosition, lookups: ITillingLookups)
   const surface = lookups.terrainSurfaceAt(x + 0.5, z + 0.5);
   if (
     !surface ||
-    !surface.flat ||
-    !isTillableTerrainType(surface.terrain_type) ||
-    Math.abs(surface.height - blockCellMinCorner(y)) > 1e-6
+    surface.rest_cell_y !== y ||
+    !isTillableTerrainType(surface.terrain_type)
   ) {
     return { ok: false, reason: "not_tillable_ground" };
   }

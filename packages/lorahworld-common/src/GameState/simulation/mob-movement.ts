@@ -10,6 +10,13 @@ import {
 } from "@/physics/collision/point-queries";
 import type { MobTypeDefinition } from "@/Combat/MobType";
 
+/**
+ * The deepest open water a mob wades into. Mobs keep to the shallows: they
+ * never step from shallower water into deeper water than this (but always
+ * back out of it, should they find themselves there).
+ */
+export const MOB_MAX_WADING_DEPTH = 0.5 as const satisfies number;
+
 /** How tall a mob stands, for the headroom it needs: twice its hitbox centre. */
 export function mobStandingHeight(
   definition: Pick<MobTypeDefinition, "hitbox_center_height">,
@@ -21,9 +28,10 @@ export function mobStandingHeight(
  * Where a mob of `height` with its feet at `feet_y` stands at (x, z): the
  * floor there within a step of its feet — going down any distance — or
  * null when it cannot go there (a rise taller than a player could step up,
- * or less headroom over the floor than the mob is tall). Floors and
- * ceilings are the world's at that point, so a mob walks under a gate's
- * lintel, along a tunnel or beneath a bridge.
+ * less headroom over the floor than the mob is tall, or water deeper than
+ * the shallows and deeper than where it stands now). Floors and ceilings
+ * are the world's at that point, so a mob walks under a gate's lintel,
+ * along a tunnel or beneath a bridge.
  */
 export function mobFootingAt(
   world: IWorldCollision,
@@ -38,6 +46,13 @@ export function mobFootingAt(
   }
   if (ceilingHeightAbove(world, x, z, floor) < floor + height) {
     return null;
+  }
+  const water: number | null = world.sampleWaterLevel?.(x, z) ?? null;
+  if (water !== null) {
+    const depth: number = water - floor;
+    if (depth > MOB_MAX_WADING_DEPTH && depth > water - feet_y + 1e-6) {
+      return null; // wading out of its depth
+    }
   }
   return floor;
 }

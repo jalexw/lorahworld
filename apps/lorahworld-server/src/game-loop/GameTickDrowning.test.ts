@@ -1,0 +1,108 @@
+import { describe, expect, test } from "bun:test";
+import LorahworldServerGameStateBuilder, {
+  createDefaultGameState,
+  isValidGameState,
+  type ILorahworldServerGameState,
+} from "@lorahworld/common/GameState";
+import gameTick from "./game-tick";
+import ServerConfigLoader from "@/utils/config";
+import type { ILogger } from "@lorahworld/common/ILogger";
+import { DEFAULT_WORLD_ID } from "@lorahworld/common/WorldDefinition";
+import createNoOpGameTickStateBroadcaster from "@/tests/NoOpGameTickStateBroadcaster";
+import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
+import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
+import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import { createHeightfieldTerrain } from "@lorahworld/common/Terrain";
+import { BREATH_MAX_SECONDS, DROWNING_HIT_FRACTION } from "@lorahworld/common/physics/water/breath";
+
+const server_config = ServerConfigLoader.load();
+
+const logger: ILogger = {
+  log: () => {},
+  verbose: () => {},
+  warn: console.warn,
+  error: console.error,
+};
+
+function joinRequestFor(uid: string): WorldJoinRequest {
+  return {
+    type: "join",
+    uid,
+    character: {
+      character_id: crypto.randomUUID(),
+      owner_uid: uid,
+      name: "swimmer",
+      appearance: DefaultCharacterAppearance,
+    },
+  };
+}
+
+/** A spawned player standing on the bed of a sea 6 deep laid all round spawn. */
+function stateWithPlayerUnderTheSea(uid: string): ILorahworldServerGameState {
+  const state = createDefaultGameState(DEFAULT_WORLD_ID);
+  const size = server_config.chunk_size;
+  const radius = server_config.chunk_render_distance + 2;
+  for (let chunk_x = -radius; chunk_x <= radius; chunk_x++) {
+    for (let chunk_y = -radius; chunk_y <= radius; chunk_y++) {
+      const tile = createHeightfieldTerrain({
+        id: crypto.randomUUID(),
+        terrain_type: "SAND",
+        origin_x: chunk_x * size,
+        origin_z: chunk_y * size,
+        width: size,
+        length: size,
+        heightAt: () => -6,
+        water: { level: 0, frozen: false },
+      });
+      state.terrain.terrains[tile.id] = tile;
+      state.terrain.chunks[`(${chunk_x},${chunk_y})`] = [tile.id];
+    }
+  }
+  const builder = LorahworldServerGameStateBuilder.fromGameState({
+    state,
+    config: server_config,
+    logger,
+  });
+  builder.joinGame(joinRequestFor(uid));
+  builder.spawnPlayerImmediate(uid);
+  const spawned = builder.exportState();
+  spawned.player_positions[uid]!.position[1] = -6;
+  return spawned;
+}
+
+describe("Game tick drowning", () => {
+  test("a player under the sea is told their breath running out, then drowns", () => {
+    const uid = crypto.randomUUID();
+    let state = stateWithPlayerUnderTheSea(uid);
+    expect(state.player_positions[uid]!.position[1]).toBeCloseTo(-6, 6);
+    const max_health = state.player_states[uid]!.max_health;
+    const updates: PlayerStateUpdatedEvent[] = [];
+    const broadcaster = createNoOpGameTickStateBroadcaster({
+      playerStateUpdated: (event: PlayerStateUpdatedEvent) => {
+        updates.push(event);
+      },
+    });
+    const tick = (): void => {
+      state = gameTick({
+        state,
+        inputs: [],
+        server_config,
+        world_id: DEFAULT_WORLD_ID,
+        world_time_epoch_ms: Date.now(),
+        broadcaster,
+        logger,
+      }).state;
+    };
+    tick();
+    expect(isValidGameState(state)).toBeTrue();
+    expect(updates.at(-1)!.breath).toBeLessThan(BREATH_MAX_SECONDS);
+    for (let i = 0; i < server_config.tickrate * (BREATH_MAX_SECONDS + 1.5); i++) {
+      tick();
+    }
+    // Still on the bottom: nothing holds a body up in deep water
+    expect(state.player_positions[uid]!.position[1]).toBeCloseTo(-6, 6);
+    const last = updates.at(-1)!;
+    expect(last.breath).toBe(0);
+    expect(last.health).toBeCloseTo(max_health * (1 - DROWNING_HIT_FRACTION), 6);
+  });
+});

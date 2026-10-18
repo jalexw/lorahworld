@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { TerrainDefinition } from "@lorahworld/common/Terrain";
+import { createHeightfieldTerrain, type TerrainDefinition } from "@lorahworld/common/Terrain";
 import { TERRAIN_TYPE_COLORS } from "@/game/world/terrain/terrain-colors";
 import {
   MAX_OVERHEAD_RASTER_SIDE_PX,
@@ -9,6 +9,7 @@ import {
   terrainWorldBounds,
   type OverheadTerrainRaster,
 } from "./overhead-terrain-raster";
+import { MAP_DEEP_WATER_COLOR, MAP_SHALLOW_WATER_COLOR } from "./overhead-terrain-painters";
 
 function flat(
   id: string,
@@ -184,5 +185,39 @@ describe("rasterizeOverheadTerrain", () => {
     expect(raster.width).toBe(MAX_OVERHEAD_RASTER_SIDE_PX);
     expect(raster.height).toBe(MAX_OVERHEAD_RASTER_SIDE_PX);
     expect(raster.pixels_per_world_unit).toBe(0.5);
+  });
+});
+
+describe("rasterizeOverheadTerrain on smooth ground", () => {
+  test("paints each column's material by its height, and the water from shallow to deep", () => {
+    // Dry grass rising over x >= 5, a beach, then the sea deepening to the west
+    const tile = createHeightfieldTerrain({
+      id: "smooth",
+      terrain_type: "GRASS",
+      origin_x: 0,
+      origin_z: 0,
+      width: 10,
+      length: 10,
+      heightAt: (x) => (x - 4) * 0.6,
+      water: { level: 0, frozen: false },
+    });
+    const raster = rasterizeOverheadTerrain([tile])!;
+    const ppu = raster.pixels_per_world_unit;
+    const at = (x: number): [number, number, number, number] =>
+      pixel(raster, Math.floor(x * ppu), Math.floor(5 * ppu));
+    const grass = parseHexColor(TERRAIN_TYPE_COLORS.GRASS);
+    expect(at(8.5)[1]).toBeGreaterThan(grass[1]); // high ground is brighter
+    const shallow = at(3.5);
+    const deep = at(0.25);
+    // The shallows are close to the shallow swatch, the depths to the deep one
+    const near = (a: readonly number[], b: readonly number[]): number =>
+      Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    const shallowRgb = parseHexColor(MAP_SHALLOW_WATER_COLOR);
+    const deepRgb = parseHexColor(MAP_DEEP_WATER_COLOR);
+    expect(near(shallow, shallowRgb)).toBeLessThan(near(shallow, deepRgb));
+    expect(near(deep, deepRgb)).toBeLessThan(near(deep, shallowRgb));
+    // Deeper water is darker blue than the shallows
+    expect(deep[0] + deep[1]).toBeLessThan(shallow[0] + shallow[1]);
+    expect(deep[2]).toBeGreaterThan(deep[0]);
   });
 });

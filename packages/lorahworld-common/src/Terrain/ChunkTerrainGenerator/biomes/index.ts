@@ -1,6 +1,8 @@
-// The biome_v1 terrain generator, split into its climate fields, biome
-// registry, surface geometry, tree shapes and planners, boulders, ground
-// decorations and the generator entry. See the `terrain` skill for the overview.
+// The biome terrain generators — biome_v1 (terraced) and biome_v2 (smooth,
+// in ./smooth/) — split into their climate fields, biome registry, surface
+// geometry, the grounds things stand on, tree shapes and planners,
+// boulders, ground decorations and the generator entries. See the `terrain`
+// skill for the overview.
 
 export {
   BIOMES_TERRAIN_GENERATOR_ID,
@@ -41,6 +43,7 @@ export {
   moistureBandForMoisture,
   spookinessBandForSpookiness,
   chunkBiome,
+  chunkLandBiome,
   CLIMATE_BANDS,
   MOISTURE_BANDS,
   SPOOKINESS_BANDS,
@@ -145,4 +148,17 @@ export {
 } from "./structures";
 export type { StructureChances, TIsStructureCandidate } from "./structures";
 export { biomeCastleSiteGround, planBiomeCastleSite } from "./castle-sites";
+export {
+  terracedBiomeChunkGround,
+  terracedBiomeStructureGround,
+} from "./chunk-ground";
+export type {
+  IBiomeChunkGround,
+  IBiomeStructureGround,
+  TBiomeChunkGround,
+} from "./chunk-ground";
+export { generateBiomeChunkBlocks } from "./chunk-blocks";
+export type { IBiomeChunkGrounds } from "./chunk-blocks";
+export * from "./smooth";
+export type * from "./smooth";
 export { BiomesTerrainGenerator, default } from "./generator";

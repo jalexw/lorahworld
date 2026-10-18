@@ -20,8 +20,6 @@
 // chunks are generated in — and a candidate that loses frees nothing up, so
 // the answer never depends on what has been generated already.
 
-import { blockCellIndexAtSurface } from "@/Blocks/Block";
-import { TERRAIN_HEIGHT_STEP } from "@/Terrain/TerrainGeometry";
 import {
   castleSiteSpanChunks,
   getStructureDefinition,
@@ -33,10 +31,11 @@ import {
 import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { STRUCTURE_SEED_OFFSET } from "./constants";
-import { chunkBiome } from "./climate";
-import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS } from "./biome-registry";
-import { describeBiomeChunkSurface } from "./surface";
+import {
+  terracedBiomeStructureGround,
+  type IBiomeStructureGround,
+} from "./chunk-ground";
 import {
   BIOME_STRUCTURE_CHANCES,
   MAX_BIOME_STRUCTURE_CHANCE,
@@ -81,6 +80,7 @@ export function chunkStructureCandidate(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  ground: IBiomeStructureGround = terracedBiomeStructureGround,
 ): StructureTypeId | null {
   const structure_seed: number = (seed + STRUCTURE_SEED_OFFSET) >>> 0;
   const roll: number = chunkStructureRoll(structure_seed, chunk_x, chunk_y);
@@ -92,7 +92,7 @@ export function chunkStructureCandidate(
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return null;
   }
-  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const biome = ground.biome(seed, chunk_x, chunk_y, chunk_size);
   if (BIOME_DEFINITIONS[biome].is_water) {
     return null;
   }
@@ -112,17 +112,14 @@ export function chunkStructureCandidate(
   }
   if (definition.layout === "castle") {
     // A castle judges the ground under its whole footprint instead
-    return planBiomeCastleSite(definition, seed, chunk_x, chunk_y, chunk_size)
+    return planBiomeCastleSite(definition, seed, chunk_x, chunk_y, chunk_size, ground)
       ? structure_id
       : null;
   }
   if (chunk_size - definition.clear_radius * 2 <= 0) {
     return null;
   }
-  if (
-    describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size)
-      .geometry_type !== "flat"
-  ) {
+  if (!ground.holdsFixedStructure(seed, chunk_x, chunk_y, chunk_size)) {
     return null;
   }
   return structure_id;
@@ -141,24 +138,26 @@ export function planChunkStructures(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  ground: IBiomeStructureGround = terracedBiomeStructureGround,
 ): IStructurePlan[] {
   const structure_id: StructureTypeId | null = chunkStructureCandidate(
     seed,
     chunk_x,
     chunk_y,
     chunk_size,
+    ground,
   );
   if (!structure_id) {
     return [];
   }
   const isCandidate = (nx: number, ny: number): boolean =>
-    chunkStructureCandidate(seed, nx, ny, chunk_size) !== null;
+    chunkStructureCandidate(seed, nx, ny, chunk_size, ground) !== null;
   if (!outranksNearbyStructureCandidates(seed, chunk_x, chunk_y, isCandidate)) {
     return [];
   }
   const definition = getStructureDefinition(structure_id);
   if (definition.layout === "castle") {
-    const castle = planBiomeCastleSite(definition, seed, chunk_x, chunk_y, chunk_size);
+    const castle = planBiomeCastleSite(definition, seed, chunk_x, chunk_y, chunk_size, ground);
     return castle ? [castle] : [];
   }
   const structure_seed: number = (seed + STRUCTURE_SEED_OFFSET) >>> 0;
@@ -166,14 +165,15 @@ export function planChunkStructures(
   const span: number = chunk_size - margin * 2;
   const hx = hashLatticePoint(structure_seed, chunk_x * 71 + 3, chunk_y * 73 + 5);
   const hz = hashLatticePoint(structure_seed, chunk_y * 79 - 5, chunk_x * 83 - 3);
-  const level: number = biomeChunkHeightLevel(seed, chunk_x, chunk_y);
+  const anchor_x: number = chunk_x * chunk_size + margin + Math.floor(hx * span);
+  const anchor_z: number = chunk_y * chunk_size + margin + Math.floor(hz * span);
   return [
     {
       structure_id,
       anchor: [
-        chunk_x * chunk_size + margin + Math.floor(hx * span),
-        blockCellIndexAtSurface(level * TERRAIN_HEIGHT_STEP),
-        chunk_y * chunk_size + margin + Math.floor(hz * span),
+        anchor_x,
+        ground.fixedStructureCellY(seed, chunk_x, chunk_y, chunk_size, anchor_x, anchor_z),
+        anchor_z,
       ],
     },
   ];
@@ -202,6 +202,7 @@ export function planStructuresOverlappingChunk(
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  ground: IBiomeStructureGround = terracedBiomeStructureGround,
 ): IStructurePlan[] {
   const span: number = structureSpanChunks(chunk_size);
   const min_x: number = chunk_x * chunk_size;
@@ -209,7 +210,7 @@ export function planStructuresOverlappingChunk(
   const plans: IStructurePlan[] = [];
   for (let dy = 0; dy < span; dy++) {
     for (let dx = 0; dx < span; dx++) {
-      for (const plan of planChunkStructures(seed, chunk_x - dx, chunk_y - dy, chunk_size)) {
+      for (const plan of planChunkStructures(seed, chunk_x - dx, chunk_y - dy, chunk_size, ground)) {
         const footprint = structureFootprint(plan);
         if (
           footprint.max_x >= min_x &&

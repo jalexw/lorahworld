@@ -17,7 +17,7 @@ function world(...blocks: WorldBlockDefinition[]) {
   return (x: number, y: number, z: number) => map.get(blockCellKey(x, y, z));
 }
 
-const grass = (): ITerrainSurfaceSample => ({ terrain_type: "GRASS", height: 0, flat: true });
+const grass = (): ITerrainSurfaceSample => ({ terrain_type: "GRASS", height: 0, rest_cell_y: 0 });
 const onGround: TWorldTargetRaycastHit = {
   kind: "terrain",
   point: [2.5, -0.01, 0.5],
@@ -61,7 +61,7 @@ describe("resolveFarmingRightClick", () => {
       resolveFarmingRightClick({
         target: onGround,
         blockAt: world(),
-        terrainSurfaceAt: () => ({ terrain_type: "SAND", height: 0, flat: true }),
+        terrainSurfaceAt: () => ({ terrain_type: "SAND", height: 0, rest_cell_y: 0 }),
         held: { kind: "till" },
       }),
     ).toBeNull();

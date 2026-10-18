@@ -14,7 +14,7 @@ import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import { createTickTerrainMap } from "@/game-loop/broadcast-terrain-data";
 
-export const BENCH_TERRAIN_GENERATOR = "biome_v1" as const;
+export const BENCH_TERRAIN_GENERATOR = "biome_v2" as const;
 
 export function createBenchState(world_id: string): ILorahworldServerGameState {
   return structuredClone(createDefaultGameState(world_id, { mob_spawning: "standard" }));

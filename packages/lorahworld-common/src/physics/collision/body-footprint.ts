@@ -75,10 +75,13 @@ function latticeSamplePoints(min: number, max: number): number[] {
 
 /**
  * The highest terrain surface anywhere under the footprint. Terrain pieces
- * are chunk-sized tiles laid on the block lattice, each flat or a linear
- * ramp, so the lattice lines cut the footprint into pieces that each lie on
- * one tile — and a linear surface peaks at a corner. Sampling the corners
- * of those pieces is therefore exact, not an approximation.
+ * are tiles laid on the block lattice, each flat, a linear ramp, or a
+ * heightfield whose vertices sit on the lattice (bilinear — linear along
+ * each axis — within every block column, the ice of frozen water a level
+ * floor under it), so the lattice lines cut the footprint into pieces that
+ * each lie on one such patch — and every one of them peaks at a corner.
+ * Sampling the corners of those pieces is therefore exact, not an
+ * approximation.
  */
 export function maxTerrainHeightUnderFootprint(
   collision: IWorldCollision,

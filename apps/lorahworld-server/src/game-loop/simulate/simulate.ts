@@ -99,6 +99,7 @@ function simulateWithCombatLog(
   measurePerfSpan("sim.vitals", (): void => {
     newState.regenerateMana();
     newState.regenerateHealth();
+    newState.updateBreath();
   });
   measurePerfSpan("sim.mobs", () => newState.updateMobs());
   measurePerfSpan("sim.projectiles", () => newState.updateProjectiles());

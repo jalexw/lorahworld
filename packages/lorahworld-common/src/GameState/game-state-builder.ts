@@ -87,6 +87,7 @@ import {
   resolveEquipItem,
   resolveUnequipItem,
   resolveSuicide,
+  applyDrowning,
   regeneratePlayerHealth,
   resolveHealPlayer,
   resolveGiveItem,
@@ -1182,6 +1183,19 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   /** Pay out one tick of every living player's food-driven health regen. */
   public regenerateHealth(): void {
     regeneratePlayerHealth(this._state, [...this.livingPlayers]);
+  }
+
+  /**
+   * One tick of breath for every living player: held under water, drowned
+   * once it runs out, refilled above it (see `simulation/apply-drowning.ts`).
+   */
+  public updateBreath(): void {
+    applyDrowning(
+      this.combatSimulationOpts(),
+      this.livingPlayers,
+      this.config.chunk_size,
+      1 / this.config.tickrate,
+    );
   }
 
   public updateProjectiles(): void {

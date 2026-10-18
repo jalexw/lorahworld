@@ -45,6 +45,8 @@ import {
 import {
   BIOME_IDS,
   BIOMES_TERRAIN_GENERATOR_ID,
+  SMOOTH_BIOMES_TERRAIN_GENERATOR_ID,
+  SEA_LEVEL,
   DEFAULT_TERRAIN_GENERATOR_ID,
   ELEVATION_NOISE_OCTAVES,
   FLAT_TERRAIN_GENERATOR_ID,
@@ -629,6 +631,19 @@ describe("terrain generator wiki stats", () => {
     expect(statValue(stats, "Tree kinds")).toBe(String(TREE_KINDS.length));
     expect(statValue(stats, "Tree shapes")).toBe(String(listTreeVariants().length));
     expect(statValue(stats, "Boulders")).toBe(String(BOULDER_KINDS.length));
+  });
+
+  test("the smooth biomes stats describe their ground and water alongside the shared biome stats", () => {
+    const stats: WikiStat[] = buildTerrainGeneratorWikiStats(
+      resolveTerrainGenerator(SMOOTH_BIOMES_TERRAIN_GENERATOR_ID),
+    );
+    expect(statValue(stats, "Ground")).toBe("Smooth heightfield");
+    expect(statValue(stats, "Sea level")).toBe(String(SEA_LEVEL));
+    expect(statValue(stats, "Biomes")).toBe(String(BIOME_IDS.length));
+    expect(statValue(stats, "Tree kinds")).toBe(String(TREE_KINDS.length));
+    expect(statValue(stats, "Voxel decorations")).toBe("Yes");
+    // The terraces' plateau levels are biome_v1's alone
+    expect(stats.some((stat) => stat.label === "Height levels")).toBe(false);
   });
 
   test("the flat legacy world stays a plane with no decorations", () => {

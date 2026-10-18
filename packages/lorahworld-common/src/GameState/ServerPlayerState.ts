@@ -62,6 +62,13 @@ export const serverPlayerStateSchema = z
      * stretches; see `simulation/apply-stamina-training.ts`).
      */
     sprint_training_seconds: z.number().nonnegative().optional(),
+    /**
+     * Seconds of breath left while the player's head is under water (see
+     * `physics/water/breath.ts`); absent is a full breath.
+     */
+    breath: z.number().nonnegative().optional(),
+    /** Seconds spent out of breath towards the next drowning hit, while drowning. */
+    drowning_seconds: z.number().nonnegative().optional(),
   })
   .required({
     uid: true,

@@ -5,7 +5,9 @@
 // player (inside the streamed chunks, so it can be seen and walked to), on
 // level dry land — the arch's columns, the steps in and out of it and the
 // spot a returning adventurer stands on all on one flat surface at a
-// whole-block height, not water — with nothing built or growing in any of
+// whole-block height (on smooth ground, gentle dry columns resting things
+// within a block of each other, the arch set in the lowest), not water —
+// with nothing built or growing in any of
 // those cells (as high as the rift stands), clear of every player and of
 // the other rifts.
 
@@ -27,6 +29,7 @@ import {
   type IDungeonGatePlan,
 } from "@/Dungeons/dungeon-gate";
 import { surfaceAt, surfaceTerrainsNear } from "../../surface-terrain";
+import { terrainRestingCellY } from "@/Terrain/resting-cell";
 
 /**
  * How near a player a new rift may open, at the closest (to the rift's
@@ -60,16 +63,42 @@ function levelDryGround(
     [Math.max(...xs) + 1, Math.max(...zs) + 1],
   );
   let level: number | null = null;
+  let lowest_rest: number = Number.POSITIVE_INFINITY;
+  let highest_rest: number = Number.NEGATIVE_INFINITY;
+  let smooth: boolean = false;
   for (const [x, z] of columns) {
     const surface = surfaceAt(terrains, blockCellCenter(x), blockCellCenter(z));
     if (!surface || surface.terrain.terrain_type === "OCEAN") {
       return null;
     }
+    if (surface.terrain.geometry_type === "heightfield") {
+      // Smooth ground is never one flat height: every column must be level
+      // and dry enough to rest something on, all within a block
+      const rest: number | null = terrainRestingCellY(surface.terrain, x, z);
+      if (rest === null) {
+        return null;
+      }
+      smooth = true;
+      lowest_rest = Math.min(lowest_rest, rest);
+      highest_rest = Math.max(highest_rest, rest);
+      continue;
+    }
+    lowest_rest = Math.min(lowest_rest, surface.height);
+    highest_rest = Math.max(highest_rest, surface.height);
     if (level === null) {
       level = surface.height;
     } else if (Math.abs(surface.height - level) > HEIGHT_EPSILON) {
       return null;
     }
+  }
+  if (smooth) {
+    if (
+      highest_rest - lowest_rest > 1 + HEIGHT_EPSILON ||
+      Math.abs(lowest_rest - Math.round(lowest_rest)) > HEIGHT_EPSILON
+    ) {
+      return null;
+    }
+    return Math.round(lowest_rest);
   }
   if (level === null || Math.abs(level - Math.round(level)) > HEIGHT_EPSILON) {
     return null;

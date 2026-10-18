@@ -155,7 +155,7 @@ describe("growth", () => {
 });
 
 describe("tilling", () => {
-  const grass = { terrain_type: "GRASS" as const, height: 0, flat: true };
+  const grass = { terrain_type: "GRASS" as const, height: 0, rest_cell_y: 0 as number | null };
   function lookups(
     blocks: Record<string, WorldBlockDefinition>,
     surface: ITillingLookups["terrainSurfaceAt"] = () => grass,
@@ -177,7 +177,7 @@ describe("tilling", () => {
     expect(
       checkTillCell([0, 0, 0], lookups({}, () => ({ ...grass, terrain_type: "SAND" }))),
     ).toEqual({ ok: false, reason: "not_tillable_ground" });
-    expect(checkTillCell([0, 0, 0], lookups({}, () => ({ ...grass, flat: false })))).toEqual({
+    expect(checkTillCell([0, 0, 0], lookups({}, () => ({ ...grass, rest_cell_y: null })))).toEqual({
       ok: false,
       reason: "not_tillable_ground",
     });

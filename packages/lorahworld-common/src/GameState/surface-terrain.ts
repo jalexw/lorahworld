@@ -11,7 +11,10 @@ import {
   type SurfaceTerrainDefinition,
   type TerrainType,
 } from "@/Terrain";
-import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
+import {
+  terrainSurfaceHeightAt,
+  terrainSurfaceTypeAt,
+} from "@/Terrain/TerrainGeometry";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 
 /** The loaded surface terrain of every chunk the square [min, max] (x and z) touches. */
@@ -53,7 +56,8 @@ export function surfaceAt(
 
 /**
  * The terrain type of the highest loaded surface over a point of the
- * world; null over ground that is not loaded.
+ * world (on smooth ground, the material of the column there — the sand of
+ * a shore, the ice of a frozen lake); null over ground that is not loaded.
  */
 export function surfaceTerrainTypeAt(
   state: ILorahworldServerGameState,
@@ -62,5 +66,6 @@ export function surfaceTerrainTypeAt(
   z: number,
 ): TerrainType | null {
   const terrains = surfaceTerrainsNear(state, chunk_size, [x, z], [x, z]);
-  return surfaceAt(terrains, x, z)?.terrain.terrain_type ?? null;
+  const surface = surfaceAt(terrains, x, z);
+  return surface ? terrainSurfaceTypeAt(surface.terrain, x, z) : null;
 }

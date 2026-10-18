@@ -1,6 +1,6 @@
 ---
 name: terrain
-description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces), the chunk terrain generator registry (flat_v1, hills_v1, the default biome_v1 with biomes — the autumn forest among them —, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
+description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces, and smooth heightfield tiles with water — shallow or deep, frozen in the cold), the chunk terrain generator registry (flat_v1, hills_v1, the terraced biome_v1 and the default, smooth biome_v2 with biomes — the autumn forest among them —, rolling hills and mountain crags, seas and lakes, the starting lands, levelled structure clearings, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, the smooth terrain mesh and the water shader, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, smooth or curved ground, hills or hilly terrain, heightfields, bumps or steps between chunks, water, seas, lakes, shallow or deep water, ice, the shoreline, waves, the water shader, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
 ---
 
 # Terrain
@@ -11,13 +11,15 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 
 | File | Role |
 | --- | --- |
-| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
-| `TerrainGeometry.ts` | Surface-height / corner math and the ground height sampler (ramps are walkable, cliffs act as walls). |
+| `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces), `heightfield` (smooth ground with its `water` — see "Smooth ground and water" below); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
+| `TerrainGeometry.ts` | Surface-height / corner math, `terrainSurfaceTypeAt` (per column on a heightfield), `terrainWaterLevelAt`, and the ground height sampler — `TerrainHeightIndex.sample`, and `sampleWater` for the open water over a point (ramps are walkable, cliffs act as walls). |
+| `heightfield/` | The smooth tile: its vertex grid and bilinear ground (`heightfield-grid.ts`), its water and ice (`heightfield-water.ts`), what each block column shows and whether things rest on it (`heightfield-cells.ts`), and `createHeightfieldTerrain` (`heightfield-build.ts`). Re-exported by the `Terrain` barrel. |
+| `resting-cell.ts` | `terrainRestingCellY`: the lattice cell something set down on a block column rests in (flat ground at a whole block, or a dry, level heightfield column) — tilling, the Flower Field spell and rift placement read it. |
 | `TerrainMap.ts` | In-memory chunk → terrain map. Lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` for persistence. |
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`, optional `planChunkStructures` (the structures the chunk's blocks were built from, so the server can garrison them — see `world-structures`). |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v1` (default — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `generator.ts`). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v2` (the default: smooth ground with seas and lakes, in `biomes/smooth/` — see below) and `biome_v1` (the terraced biome world, kept for the worlds made with it — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `chunk-ground.ts` (the ground the planners stand things on — see below), `chunk-blocks.ts` (the block pass both biome generators share), `generator.ts`). |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts`, `seeded-random.ts` | Shared border sealing (cliff faces between height levels), seeded noise / `hashLatticePoint`, and the deterministic random stream (`createSeededRandom`, mulberry32) plus `hashLatticeSeed`, `integerInRange` and `pickWeighted` that the procedural trees and boulders roll from. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `../ChunkCoordinates/` | Chunk coordinate system (chunk y maps to world z). |
@@ -26,11 +28,15 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 The world id seeds generation, so every chunk is deterministic and only ever
 generated once. Each world runs the generator stored on its `worlds` row
 (falling back to `config.default_terrain_generator`), so existing worlds keep
-their generator when the default changes.
+their generator when the default changes (migration `00024` pinned the
+oldest rows, stored without one, to `biome_v1` when `biome_v2` became the
+default).
 
 ## `biome_v1`
 
-Noise periods are in chunks and every field is the world's original tuning
+The terraced biome world (`biome_v2`, below, is the same world on smooth
+ground): one flat tile or ramp per chunk at its height level, cliffs
+sealing every step between them. Noise periods are in chunks and every field is the world's original tuning
 stretched `BIOME_NOISE_SCALE` (3) times (`constants.ts`): elevation
 36 / 12, moisture 42 / 15, temperature 54 / 18, spookiness 48 / 15. At the
 original scale the median biome region was two chunks and two chunks in
@@ -274,6 +280,154 @@ through the builder, keep wood in grounded columns, report an honest
 `TREE_SHAPE_BUILDERS`. A new *kind* is a module plus a `TREE_KINDS` entry,
 a log and a leaf block, and a place in some biome's `kinds`.
 
+## Smooth ground and water (`heightfield`, `biome_v2`)
+
+### The heightfield tile
+
+A `heightfield` definition (`Terrain.ts`, helpers in `heightfield/`) is a
+chunk's ground as a height at every block-lattice vertex of its footprint,
+bilinear in between, stored row-major (rows along z) with a one-vertex
+**apron** beyond each edge — `(width + 3) × (length + 3)` heights, rounded to
+`HEIGHTFIELD_HEIGHT_DECIMALS` (2) — so the renderer can shade border
+vertices from both sides. `origin[1]` is the lowest footprint height.
+Neighbouring tiles sample one height function, so they share their border
+vertices exactly: no seams, no steps, no cliff faces to seal. Because the
+vertices sit on the lattice, the ground over any block column is one
+bilinear patch, which peaks at the corners of any rectangle inside it — so
+`maxTerrainHeightUnderFootprint`'s lattice-line sampling stays exact (see
+`movement-physics`).
+
+`water: { level, frozen } | null` is the water standing over the tile:
+wherever the ground dips under `level` there is open water
+(`heightfieldWaterLevelAt`, `TerrainHeightIndex.sampleWater`), shallow
+where it barely dips, deep where it falls away; frozen water is instead
+ice at `level` that bodies stand on (`heightfieldSurfaceHeightAt` returns
+the higher of ground and ice). Where tiles meet, the highest ground wins,
+so the edge of an ice sheet holds a body up.
+
+Each block column has a material (`heightfieldCellTerrainType`): within
+`HEIGHTFIELD_SHORE_BAND` (0.3) of the water — and on the bed — the shore's
+(`SAND`, or `GRAVEL` in the cold), bare `STONE` where it rises more than
+`HEIGHTFIELD_ROCK_CELL_MIN_RISE` across, else the tile's own
+`terrain_type`. `terrainSurfaceTypeAt` reports it per point (and `ICE`
+over frozen water), so mobs' `spawn_terrain`, tilling and the map see what
+the player sees. `heightfieldRestingCellY` is where something set down on a
+column rests: the cell holding its lowest ground, if the column rises no
+more than `HEIGHTFIELD_LEVEL_CELL_MAX_RISE` (0.5) and is not under water.
+
+### `biome_v2` (`biomes/smooth/`)
+
+The same climates, biomes, trees, boulders, decorations and structures as
+`biome_v1`, on smooth ground — a pure function of the seed and a world
+point (`natural-height.ts`, `unbuilt-ground.ts`):
+
+- **Broad shape**: `biome_v1`'s elevation field read continuously
+  (`continuousElevationLevel`) rather than cut into levels, sampled half a
+  chunk off so each chunk's centre stands at its `biome_v1` level — its
+  biome (chosen per chunk, `climate.ts`) fits its ground. Below level 0 the
+  sea bed falls away (`OCEAN_FLOOR_SLOPE`, `OCEAN_FLOOR_CURVE`): a band of
+  wading shallows along every coast, then water ~6 blocks deep.
+- **Hills** (`hills.ts`): `HILL_OCTAVES` (52 / 23 blocks, crests up to
+  ~10 blocks high), each octave on its own rotated axes and pushed towards
+  its extremes (`HILL_CONTRAST`, a smoothstep) so crests round off and
+  valleys flatten; the valleys dip only `HILL_VALLEY_DEPTH` as deep as the
+  crests rise (`valleyShallowed`, a smooth quadratic — no crease), so a
+  lowland valley can hold a lake but the mountains don't fill with them.
+  A slow `hilliness` field (`HILLINESS_OCTAVES`, 230 / 90 blocks) cuts the
+  land into hill country and gentler lowland, which keeps `HILLINESS_MIN`
+  of the height; the hills fade out over the lowest land (up to
+  `HILLS_FULL_LEVEL`) so coasts stay gentle, and over the mountains rise to
+  `MOUNTAIN_HILL_SCALE` whatever the hilliness. `naturalGroundHeight`'s
+  `hill_scale` (0 lays them flat) is how castles stand on level ground.
+- **Detail**: fine rolling `GROUND_DETAIL_OCTAVES` (19 / 7 blocks) on
+  rotated axes, fading to `SHORE_DETAIL_FRACTION` at the shore, and crags
+  over the mountains (`MOUNTAIN_RIDGE_*`): ridged fractal noise, two
+  octaves summed then folded softly (`softAbs`) so a crest is a rounded
+  ridge that branches into ranges.
+- **Water**: every tile carries `{ level: SEA_LEVEL (-0.3), frozen }`, so
+  any hollow below the sea level — the seas, and lakes inland — fills;
+  `isSmoothBiomeWaterFrozen` freezes it in the cold climate (the frozen sea
+  and stony shores always, land everywhere but the autumnal fringe).
+- **Spawn plaza and starting lands**: the plaza is level ground at the
+  natural height of the land around it, to a whole block and never below
+  `SPAWN_PLAZA_MIN_HEIGHT` (`spawnPlazaHeight`, memoized per seed) — a
+  terrace among the hills, not a pit — blending out over
+  `SPAWN_PLAZA_BLEND`; within
+  `STARTING_LAND_RADIUS` of it the ground is raised out of any sea (rolling
+  gently, `STARTING_LAND_ROLL`) and sloped back down over
+  `STARTING_LAND_FADE`, and the sea and shore chunks there take their
+  climate's inland biome (`smoothChunkBiome`, via `chunkLandBiome`) — no
+  world starts its players on a speck of an island.
+- **Structures**: a camp or totem is raised on a chunk whose unbuilt ground
+  is dry and falls at most `FIXED_STRUCTURE_MAX_RISE` (`structure-ground.ts`,
+  memoized extents); its whole clearing is then levelled to the whole block
+  at its anchor, sloping back over `STRUCTURE_LEVEL_BLEND`
+  (`levelled-clearings.ts`) — every tile levels its vertices, apron too, by
+  the structures of its 3 × 3 chunk neighbourhood, so borders still agree.
+  A castle sees each chunk from its lowest ground to its highest and its
+  plinth makes up the difference — judged on the ground without its hills
+  (`chunkUnbuiltGroundExtent(..., hills = false)`), and the hills give way
+  to it in turn (`castle-hills.ts`: flat across its footprint and
+  `CASTLE_HILL_MARGIN` beyond, rising back over `CASTLE_HILL_FADE`; every
+  tile asks `castlesAround` for its 3 × 3 neighbourhood's castles), so hill
+  country doesn't leave a castle unbuildable or its walls buried.
+- **Tile** (`chunk-tile.ts`, `describeSmoothBiomeChunkTile`, memoized): the
+  heights, the water and the biome's surface (`smoothBiomeSurfaceType`:
+  the sea bed is sand, land rising from a frozen sea snow).
+
+**The ground abstraction** (`biomes/chunk-ground.ts`). The planners roll
+the same hashes whatever the ground; an `IBiomeChunkGround` only gives the
+chunk's `biome`, the cell something rests in on each column
+(`restingCellY`, null where nothing may stand) and which cells are wholly
+sunk in a slope (`isCellBuried` — a canopy brushing a hillside is dropped).
+`biome_v1` passes `terracedBiomeChunkGround` (flat chunks only, all at the
+level; its output is byte-for-byte what it always was) and
+`terracedBiomeStructureGround`; `biome_v2` passes `smoothBiomeChunkGround` /
+`smoothBiomeStructureGround`, and `generateBiomeChunkBlocks`
+(`chunk-blocks.ts`) lays both worlds' blocks. A tree or boulder rests in the
+cell of its lowest foot (skipped where its feet differ by more than a cell),
+each decoration in its own column's cell.
+
+Changing any of this tuning moves the ground of every ungenerated chunk:
+regenerate a world (Manage Worlds) rather than extend it, as for
+`biome_v1`. `SmoothBiomesTerrainGenerator.test.ts` holds the seamless
+borders, the dry plaza and starting lands, shallow, deep and frozen water,
+levelled clearings, and that nothing grown floats or stands in the water.
+
+### Rendering (`apps/lorahworld-client/src/game/world/`)
+
+- `terrain/heightfield/`: `buildHeightfieldGeometry` (pure) draws each
+  column as a quad of its own four vertices, grouped by material — one draw
+  call per material per tile, materials shared across tiles
+  (`heightfield-materials.ts`) — with normals by central differences over
+  the whole grid (apron included), so the light runs on across borders;
+  `HeightfieldTerrainMesh` mounts it and its water.
+- `water/`: `buildWaterGeometry` (pure) lays a flat grid at the water level
+  over every wet column, each vertex carrying its depth (negative up the
+  beach). `water-shader.ts` is the WebGL material, one shared by every
+  water mesh: turquoise shallows to dark blue depths (more opaque the
+  deeper), the swell of `water-waves.ts` (whose GLSL is written from the
+  same constants the splashes read) dying down in the shallows, a sun sheen
+  with twinkling sparkles and a fresnel sky reflection, surf breaking along
+  the waterline and ripple rings (`water-ripples.ts`), all snapped to the
+  16-texel pixel grid, lit from `atmosphere/scene-lighting.ts` (which
+  `WorldAtmosphere` writes each frame) and fogged like the scene. Frozen
+  water is a glossy ice sheet. `WaterEffects` (mounted once in the scene)
+  steps the shader's clock and lighting, tracks every body's splashes
+  (`splashes.ts`: a plunge, or a wade every few steps), throws up spray
+  (`splash-particles.ts`, an instanced pool of foam cubes), pushes ripples,
+  plays `splash` / `wade` for the player's own (see `client-audio`) and sets
+  `useUnderwaterStore` for the HUD's `UnderwaterOverlay`.
+- `blocks/block-ground-lift.ts`: ground cover (plants, crops, tilled soil,
+  carpets) is drawn lifted to the terrain's height at its cell's centre
+  when the ground runs through its cell — drawing only, the cell is
+  unchanged.
+- The overhead map paints each column's material by height and the water
+  from shallow to deep (`hud/map/overhead-terrain-painters.ts`).
+
+For wading, sinking and drowning see `movement-physics` and
+`combat-and-mobs`.
+
 ## Streaming and render distance
 
 Two unicast paths (server files in `apps/lorahworld-server/src/game-loop/`):
@@ -366,7 +520,7 @@ world is one fixture module (world + generator) plus a `registry.ts` entry.
 
 ## Adding a terrain generator
 
-1. Implement `IChunkTerrainGenerator` in `ChunkTerrainGenerator/<name>-terrain-generator.ts` with `display_name` / `description`; seal chunk borders with `chunk-border-helpers.ts`; keep generation per-chunk independent (trees/decorations must not cross into neighbouring chunks).
+1. Implement `IChunkTerrainGenerator` in `ChunkTerrainGenerator/<name>-terrain-generator.ts` with `display_name` / `description`; seal chunk borders with `chunk-border-helpers.ts` (or emit `heightfield` tiles sampled from one height function, which need no sealing — `createHeightfieldTerrain`); keep generation per-chunk independent (trees/decorations must not cross into neighbouring chunks).
 2. Register it in `registry.ts` (id must pass `TerrainGeneratorId.ts`'s schema).
 3. Add its wiki stats in `apps/lorahworld-client/src/components/docs/terrain-generator-wiki-stats.ts` (quote the generator's own tuning constants).
 4. Tests live beside the generator (`*.test.ts`); `GameTickTerrain.test.ts` covers streaming.

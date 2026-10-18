@@ -19,9 +19,35 @@ export function getStaminaBarFill(
   const fraction: number =
     max_stamina > 0 ? Math.min(Math.max(stamina / max_stamina, 0), 1) : 0;
 
-  const colorClassName: string = exhausted ? "bg-yellow-800" : "bg-yellow-300";
+  return { fraction, colorClassName: staminaBarColorClassName(exhausted) };
+}
 
-  return { fraction, colorClassName };
+/** The fill's colour: bright while it can pay for a sprint, dimmed while exhausted. */
+export function staminaBarColorClassName(exhausted: boolean): string {
+  return exhausted ? "bg-yellow-800" : "bg-yellow-300";
+}
+
+/** What the bar shows for a stamina reading: kept coarse so it changes only when it visibly would. */
+export interface StaminaBarReadout {
+  /** Fill width, in whole percent of the bar. */
+  width_percent: number;
+  /** "37 / 100" */
+  label: string;
+  /** The label, noting exhaustion — the progressbar's aria-valuetext. */
+  valuetext: string;
+}
+
+export function getStaminaBarReadout(
+  stamina: number,
+  max_stamina: number,
+  exhausted: boolean,
+): StaminaBarReadout {
+  const label = `${Math.round(stamina)} / ${Math.round(max_stamina)}`;
+  return {
+    width_percent: Math.round(getStaminaBarFill(stamina, max_stamina, exhausted).fraction * 100),
+    label,
+    valuetext: exhausted ? `${label}, exhausted` : label,
+  };
 }
 
 export default getStaminaBarFill;

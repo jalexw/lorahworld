@@ -3,21 +3,18 @@ import type {
   TerrainDefinition,
 } from "@lorahworld/common/Terrain";
 import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
-import ChunkCoordinates, { type ChunkId } from "@lorahworld/common/ChunkCoordinates";
+import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import type { ILorahworldServerGameState } from "@lorahworld/common/GameState";
 import TerrainMap, {
   type TOnChunkTerrainGenerated,
 } from "@lorahworld/common/TerrainMap";
-import {
-  blocksInChunk,
-  blockCellKey,
-  type WorldBlockDefinition,
-} from "@lorahworld/common/Blocks";
+import type { WorldBlockDefinition } from "@lorahworld/common/Blocks";
 import {
   isKnownTerrainGeneratorId,
   resolveTerrainGenerator,
 } from "@lorahworld/common/ChunkTerrainGenerator";
-import { countPerfEvent, measurePerfSpan } from "@lorahworld/common/Perf";
+import { measurePerfSpan } from "@lorahworld/common/Perf";
+import { ChunkPayload } from "./chunk-payload";
 import loadUserChunk from "./load-user-chunk";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import type { ILogger } from "@lorahworld/common/ILogger";
@@ -104,43 +101,13 @@ function broadcastChunksTerrainData({
   terrainMap,
   to_uid,
 }: IBroadcastChunkTerrainsDataInputs): void {
-  const terrains = new Map<string, TerrainDefinition>();
-  const blocks = new Map<string, WorldBlockDefinition>();
-  const chunkPairs: [number, number][] = [];
-  const visitedChunks = new Set<ChunkId>();
+  const payload = new ChunkPayload(state, terrainMap);
   measurePerfSpan("terrain.gatherChunks", (): void => {
     for (const chunk of chunks) {
-      if (visitedChunks.has(chunk.chunk_id)) {
-        continue;
-      }
-      visitedChunks.add(chunk.chunk_id);
-      chunkPairs.push([chunk.x, chunk.y]);
-      // Loading may generate the chunk (terrain AND blocks) on a miss, so the
-      // chunk's blocks are gathered after the load.
-      for (const terrain of terrainMap.loadChunkTerrains(chunk)) {
-        terrains.set(terrain.id, terrain);
-      }
-      for (const block of blocksInChunk(state.blocks, chunk.chunk_id)) {
-        const [x, y, z] = block.position;
-        blocks.set(blockCellKey(x, y, z), block);
-      }
+      payload.add(chunk);
     }
   });
-  countPerfEvent("terrain.payloads");
-  countPerfEvent("terrain.chunksSent", chunkPairs.length);
-  countPerfEvent("terrain.terrainsSent", terrains.size);
-  countPerfEvent("terrain.blocksSent", blocks.size);
-  // Handing the payload to the main thread copies it (structured clone)
-  measurePerfSpan("terrain.post", () =>
-    broadcastTerrainData({
-      broadcaster,
-      terrain: [...terrains.values()],
-      blocks: [...blocks.values()],
-      chunks: chunkPairs,
-      to_uid,
-    }),
-  );
-  return;
+  payload.post(broadcaster, to_uid);
 }
 
 export interface IGatherChunksAroundPlayerInputs {

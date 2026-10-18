@@ -12,10 +12,10 @@ import type { ILogger } from "@lorahworld/common/ILogger";
 import { countPerfEvent } from "@lorahworld/common/Perf";
 import type { IGameTickStateBroadcaster } from "../IGameTickStateBroadcaster";
 import {
-  broadcastChunksTerrainData,
   gatherChunksForTerrainQuery,
   maxChunksPerTerrainQuery,
 } from "../broadcast-terrain-data";
+import { ChunkPayload } from "../chunk-payload";
 import { chunkRing, type TChunkPair, type TerrainQueryQueue } from "./TerrainQueryQueue";
 
 /** Default milliseconds a tick spends sending the chunks clients asked for. */
@@ -74,8 +74,8 @@ export interface IAnswerTerrainQueriesInputs {
 /**
  * Send what the queue owes, nearest chunks first, until the budget is
  * spent — always at least one chunk a tick, so a queue drains however busy
- * the world is. A chunk that does not exist yet is generated here, one at a
- * time, so generating counts against the budget. A non-admin's chunk that
+ * the world is. Each chunk is gathered (and generated, when it does not
+ * exist yet) one at a time, so both count against the budget. A non-admin's chunk that
  * has fallen out of range of where they now stand is dropped (their client
  * has moved on), as is everything owed to a non-admin with no position.
  * Returns how many chunks were sent.
@@ -103,13 +103,7 @@ export function answerTerrainQueries({
       queue.clear(uid);
       continue;
     }
-    let batch: ChunkCoordinates[] = [];
-    const post = (): void => {
-      if (batch.length > 0) {
-        broadcastChunksTerrainData({ broadcaster, chunks: batch, state, terrainMap, to_uid: uid });
-        batch = [];
-      }
-    };
+    let payload = new ChunkPayload(state, terrainMap);
     while (!spent()) {
       const pair: TChunkPair | undefined = queue.shift(uid);
       if (!pair) {
@@ -119,15 +113,15 @@ export function answerTerrainQueries({
         countPerfEvent("terrain.queryChunksDropped");
         continue;
       }
-      const chunk = new ChunkCoordinates({ chunk_x: pair[0], chunk_y: pair[1], chunk_size: config.chunk_size });
-      terrainMap.loadChunkTerrains(chunk);
-      batch.push(chunk);
+      // Gathering (and generating) inside the loop, so the clock sees it
+      payload.add(new ChunkCoordinates({ chunk_x: pair[0], chunk_y: pair[1], chunk_size: config.chunk_size }));
       sent += 1;
-      if (batch.length >= MAX_CHUNKS_PER_TERRAIN_PAYLOAD) {
-        post();
+      if (payload.size >= MAX_CHUNKS_PER_TERRAIN_PAYLOAD) {
+        payload.post(broadcaster, uid);
+        payload = new ChunkPayload(state, terrainMap);
       }
     }
-    post();
+    payload.post(broadcaster, uid);
   }
   if (sent > 0) {
     countPerfEvent("terrain.queryChunksAnswered", sent);

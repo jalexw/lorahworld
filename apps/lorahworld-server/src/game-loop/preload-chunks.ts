@@ -48,7 +48,6 @@ export interface IPreloadChunksOpts {
   queryRadius?: (uid: string) => number | undefined;
 }
 
-
 interface IPreloadProgress {
   /** The chunk and radius the player was last preloaded around. */
   around: `${ChunkId}:${number}`;

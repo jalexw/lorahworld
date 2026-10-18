@@ -54,6 +54,21 @@ export const SPAWN_PLAZA_HEIGHT = 0 as const satisfies number;
 export const SPAWN_PLAZA_BLEND = 14 as const satisfies number;
 
 /**
+ * The starting lands: however the sea lies, the ground within
+ * STARTING_LAND_RADIUS world units of the spawn plaza stands at least
+ * STARTING_LAND_MIN_HEIGHT above the water (rolling gently up to
+ * STARTING_LAND_ROLL higher), sloping back down to the
+ * natural sea bed over the last STARTING_LAND_FADE units — so no world
+ * starts its players on a speck of an island in water deep enough to
+ * drown in.
+ */
+export const STARTING_LAND_RADIUS = 40 as const satisfies number;
+export const STARTING_LAND_FADE = 16 as const satisfies number;
+export const STARTING_LAND_MIN_HEIGHT = 0.15 as const satisfies number;
+/** How much higher than that the raised ground rolls, at most. */
+export const STARTING_LAND_ROLL = 0.9 as const satisfies number;
+
+/**
  * A camp or a totem is raised only on dry ground at least this far above
  * the water, rising no more than FIXED_STRUCTURE_MAX_RISE across its
  * chunk; the ground under its clearing is then levelled to the height at

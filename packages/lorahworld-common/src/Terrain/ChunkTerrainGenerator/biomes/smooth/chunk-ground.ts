@@ -12,10 +12,12 @@ import {
 } from "@/Terrain/heightfield";
 import type { TBiomeChunkGround } from "../chunk-ground";
 import { describeSmoothBiomeChunkTile } from "./chunk-tile";
+import { smoothChunkBiome } from "./biome";
 
 export const smoothBiomeChunkGround: TBiomeChunkGround = (seed, chunk_x, chunk_y, chunk_size) => {
   const tile = describeSmoothBiomeChunkTile(seed, chunk_x, chunk_y, chunk_size);
   return {
+    biome: smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size),
     restingCellY: (x: number, z: number): number | null => heightfieldRestingCellY(tile, x, z),
     isCellBuried(x: number, y: number, z: number): boolean {
       const local = heightfieldLocalCell(tile, x, z);

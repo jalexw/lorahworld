@@ -10,7 +10,9 @@ const _up = new Vector3(0, 1, 0);
 
 /**
  * Write one instance per block into the mesh — placement from
- * `computeBlockInstancePlacement`, cached per block definition — set its
+ * `computeBlockInstancePlacement`, cached per block definition, lifted by
+ * `groundLift` when given (ground cover on smooth terrain, see
+ * `block-ground-lift.ts`) — set its
  * draw count, and recompute its bounding sphere from the instances actually
  * written.
  *
@@ -25,11 +27,15 @@ const _up = new Vector3(0, 1, 0);
 export function writeBlockInstances(
   mesh: InstancedMesh,
   blocks: readonly WorldBlockDefinition[],
+  groundLift?: (block: WorldBlockDefinition) => number,
 ): void {
   const count = blocks.length;
   for (let i = 0; i < count; i++) {
     const placement = blockInstancePlacementOf(blocks[i]!);
     _position.set(...placement.position);
+    if (groundLift) {
+      _position.y += groundLift(blocks[i]!);
+    }
     _rotation.setFromAxisAngle(_up, placement.yaw);
     _scale.setScalar(placement.scale);
     _matrix.compose(_position, _rotation, _scale);

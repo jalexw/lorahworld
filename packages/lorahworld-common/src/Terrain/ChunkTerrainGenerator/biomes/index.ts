@@ -43,6 +43,7 @@ export {
   moistureBandForMoisture,
   spookinessBandForSpookiness,
   chunkBiome,
+  chunkLandBiome,
   CLIMATE_BANDS,
   MOISTURE_BANDS,
   SPOOKINESS_BANDS,

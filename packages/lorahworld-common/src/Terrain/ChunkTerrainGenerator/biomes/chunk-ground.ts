@@ -16,11 +16,14 @@ import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { chunkBiome } from "./climate";
 import { biomeChunkHeightLevel } from "./noise-fields";
 import { BIOME_DEFINITIONS } from "./biome-registry";
+import type { BiomeId } from "./biome-registry";
 import { describeBiomeChunkSurface } from "./surface";
 import { chunkDistanceFromSpawn } from "./spawn-distance";
 
 /** One chunk's ground, for planting what stands on it. */
 export interface IBiomeChunkGround {
+  /** The chunk's biome: what grows on it. */
+  readonly biome: BiomeId;
   /**
    * The lattice cell y something planted on world block column (x, z) of
    * the chunk rests in, or null where nothing may stand there (a ramp, the
@@ -50,6 +53,7 @@ export type TBiomeChunkGround = (
  * each chunk it might cover.
  */
 export interface IBiomeStructureGround {
+  biome(seed: number, chunk_x: number, chunk_y: number, chunk_size: number): BiomeId;
   holdsFixedStructure(seed: number, chunk_x: number, chunk_y: number, chunk_size: number): boolean;
   fixedStructureCellY(
     seed: number,
@@ -68,21 +72,19 @@ export interface IBiomeStructureGround {
   ): ICastleSiteChunk;
 }
 
-/** Nothing stands anywhere on it. */
-const BARE_GROUND: IBiomeChunkGround = { restingCellY: () => null };
-
 /**
  * biome_v1's ground: things stand only on a flat chunk, every one of them
  * in the cell resting on the chunk's level.
  */
 export const terracedBiomeChunkGround: TBiomeChunkGround = (seed, chunk_x, chunk_y, chunk_size) => {
+  const biome: BiomeId = chunkBiome(seed, chunk_x, chunk_y);
   if (describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size).geometry_type !== "flat") {
-    return BARE_GROUND;
+    return { biome, restingCellY: () => null }; // nothing stands anywhere on it
   }
   const cell_y = blockCellIndexAtSurface(
     biomeChunkHeightLevel(seed, chunk_x, chunk_y) * TERRAIN_HEIGHT_STEP,
   );
-  return { restingCellY: () => cell_y };
+  return { biome, restingCellY: () => cell_y };
 };
 
 /**
@@ -91,6 +93,7 @@ export const terracedBiomeChunkGround: TBiomeChunkGround = (seed, chunk_x, chunk
  * to its high one.
  */
 export const terracedBiomeStructureGround: IBiomeStructureGround = {
+  biome: (seed, chunk_x, chunk_y) => chunkBiome(seed, chunk_x, chunk_y),
   holdsFixedStructure: (seed, chunk_x, chunk_y, chunk_size) =>
     describeBiomeChunkSurface(seed, chunk_x, chunk_y, chunk_size).geometry_type === "flat",
   fixedStructureCellY: (seed, chunk_x, chunk_y) =>

@@ -5,7 +5,8 @@ import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStor
 import {
   isSurfaceTerrainDefinition,
   type CliffTerrainDefinition,
-  type SurfaceTerrainDefinition,
+  type FlatTerrainDefinition,
+  type RampTerrainDefinition,
   type TerrainDefinition,
 } from "@lorahworld/common/Terrain";
 import {
@@ -21,6 +22,7 @@ import TerrainQuadMesh, {
 import { CLIFF_FACE_TINT, TERRAIN_SURFACE_TINT } from "./terrain-colors";
 import { getTerrainTexture } from "../textures/texture-factory";
 import { TERRAIN_TEXTURE_WORLD_SPAN } from "../textures/pixel-textures";
+import HeightfieldTerrainMesh from "./heightfield/HeightfieldTerrainMesh";
 
 /**
  * Terrain textures are mapped in *world* space — one texture repeat every
@@ -29,7 +31,7 @@ import { TERRAIN_TEXTURE_WORLD_SPAN } from "../textures/pixel-textures";
  * tile's size. Surfaces are projected from above (u = x, v = z); ramps get
  * a slight foreshortening, which is invisible at their pitch.
  */
-function surfaceUvs(terrain: SurfaceTerrainDefinition): TerrainQuadUvs {
+function surfaceUvs(terrain: FlatTerrainDefinition | RampTerrainDefinition): TerrainQuadUvs {
   const [ox, , oz] = terrain.origin;
   const s = TERRAIN_TEXTURE_WORLD_SPAN;
   return [
@@ -62,7 +64,7 @@ function cliffUvs(terrain: CliffTerrainDefinition): TerrainQuadUvs {
 function TerrainSurfaceTile({
   terrain,
 }: {
-  terrain: SurfaceTerrainDefinition;
+  terrain: FlatTerrainDefinition | RampTerrainDefinition;
 }): ReactElement {
   const { grid } = useShouldRenderGridLinesStore();
 
@@ -135,6 +137,9 @@ const TerrainPiece = memo(function TerrainPiece({
 }: {
   terrain: TerrainDefinition;
 }): ReactElement {
+  if (terrain.geometry_type === "heightfield") {
+    return <HeightfieldTerrainMesh terrain={terrain} />;
+  }
   if (isSurfaceTerrainDefinition(terrain)) {
     return <TerrainSurfaceTile terrain={terrain} />;
   }

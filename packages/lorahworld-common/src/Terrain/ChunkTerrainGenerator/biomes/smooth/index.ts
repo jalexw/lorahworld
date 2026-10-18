@@ -7,7 +7,12 @@ export {
   broadGroundHeight,
   naturalGroundHeight,
 } from "./natural-height";
-export { spawnPlazaWeight, unbuiltGroundHeight } from "./unbuilt-ground";
+export {
+  distanceFromSpawnPlaza,
+  spawnPlazaWeight,
+  startingLandWeight,
+  unbuiltGroundHeight,
+} from "./unbuilt-ground";
 export { chunkUnbuiltGroundExtent, smoothBiomeStructureGround } from "./structure-ground";
 export type { IGroundExtent } from "./structure-ground";
 export { clearingLevelWeight, fixedStructuresAround } from "./levelled-clearings";
@@ -17,4 +22,5 @@ export {
   smoothBiomeSurfaceType,
 } from "./chunk-tile";
 export { smoothBiomeChunkGround } from "./chunk-ground";
+export { smoothChunkBiome } from "./biome";
 export { SmoothBiomesTerrainGenerator } from "./generator";

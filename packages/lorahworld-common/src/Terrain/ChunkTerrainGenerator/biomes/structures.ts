@@ -31,7 +31,6 @@ import {
 import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { STRUCTURE_SEED_OFFSET } from "./constants";
-import { chunkBiome } from "./climate";
 import { BIOME_DEFINITIONS } from "./biome-registry";
 import {
   terracedBiomeStructureGround,
@@ -93,7 +92,7 @@ export function chunkStructureCandidate(
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return null;
   }
-  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const biome = ground.biome(seed, chunk_x, chunk_y, chunk_size);
   if (BIOME_DEFINITIONS[biome].is_water) {
     return null;
   }

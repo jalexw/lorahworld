@@ -8,7 +8,7 @@
 
 import { blockCellIndexAtSurface } from "@/Blocks/Block";
 import { isSpawnPlazaChunk } from "../../hills-terrain-generator";
-import { chunkBiome } from "../climate";
+import { smoothChunkBiome } from "./biome";
 import { BIOME_DEFINITIONS } from "../biome-registry";
 import { chunkDistanceFromSpawn } from "../spawn-distance";
 import type { IBiomeStructureGround } from "../chunk-ground";
@@ -58,6 +58,7 @@ function isHighAndDry(extent: IGroundExtent): boolean {
 }
 
 export const smoothBiomeStructureGround: IBiomeStructureGround = {
+  biome: smoothChunkBiome,
   holdsFixedStructure(seed, chunk_x, chunk_y, chunk_size) {
     const extent = chunkUnbuiltGroundExtent(seed, chunk_x, chunk_y, chunk_size);
     return isHighAndDry(extent) && extent.max - extent.min <= FIXED_STRUCTURE_MAX_RISE;
@@ -70,7 +71,7 @@ export const smoothBiomeStructureGround: IBiomeStructureGround = {
     const extent = chunkUnbuiltGroundExtent(seed, chunk_x, chunk_y, chunk_size);
     return {
       buildable:
-        !BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y)].is_water &&
+        !BIOME_DEFINITIONS[smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size)].is_water &&
         !isSpawnPlazaChunk(chunk_x, chunk_y) &&
         chunkDistanceFromSpawn(chunk_x, chunk_y) >= spawn_exclusion_chunk_radius &&
         isHighAndDry(extent),

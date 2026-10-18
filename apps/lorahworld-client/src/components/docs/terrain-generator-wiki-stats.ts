@@ -1,45 +1,22 @@
 import {
-  BEACH_MAX_HEIGHT_LEVEL,
-  BIOME_IDS,
-  BIOME_DEFINITIONS,
-  BIOMES_MAX_LAND_HEIGHT_LEVEL,
-  CHERRY_GROVE_MAX_SPOOKINESS,
-  COLD_MAX_TEMPERATURE,
-  AUTUMN_FOREST_MIN_TEMPERATURE,
-  DEAD_FOREST_MIN_SPOOKINESS,
-  DESERT_MAX_MOISTURE,
-  FOREST_MIN_MOISTURE,
-  HOT_MIN_TEMPERATURE,
-  listBiomeDefinitions,
-  TEMPERATURE_LAPSE_PER_LEVEL,
-  TREE_KIND_DEFINITIONS,
-  TREE_KINDS,
-  listTreeVariants,
-  treeKindTrunkHeightRange,
-  BOULDER_KINDS,
-  BOULDER_KIND_DEFINITIONS,
-  listBiomesWithBoulderKind,
-  listBiomesGrowingFlower,
-  FLOWER_PATCH_RADIUS,
-  BIOMES_OCEAN_HEIGHT_LEVEL,
   BIOMES_TERRAIN_GENERATOR_ID,
-  ELEVATION_NOISE_OCTAVES,
-  MOISTURE_NOISE_OCTAVES,
-  SPOOKINESS_NOISE_OCTAVES,
-  TEMPERATURE_NOISE_OCTAVES,
+  SMOOTH_BIOMES_TERRAIN_GENERATOR_ID,
   DEFAULT_TERRAIN_GENERATOR_ID,
   FLAT_TERRAIN_GENERATOR_ID,
   HILLS_TERRAIN_GENERATOR_ID,
   MAX_LAND_HEIGHT_LEVEL,
-  MOUNTAINS_MIN_HEIGHT_LEVEL,
   OCEAN_HEIGHT_LEVEL,
   SPAWN_PLAZA_CHUNK_RADIUS,
   STONE_MIN_HEIGHT_LEVEL,
   type IChunkTerrainGenerator,
-  type INoiseOctave,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { TerrainGeneratorId } from "@lorahworld/common/Terrain/TerrainGeneratorId";
-import { FLOWER_BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import {
+  biomeClimateWikiStats,
+  biomeGrowthWikiStats,
+  smoothBiomeGroundWikiStats,
+  terracedBiomeGroundWikiStats,
+} from "./biome-generator-wiki-stats";
 import {
   isTestWorldTerrainGeneratorId,
   resolveTestWorldForTerrainGenerator,
@@ -65,11 +42,6 @@ export function isTestWorldFixtureGenerator(
   generator: IChunkTerrainGenerator,
 ): boolean {
   return isTestWorldTerrainGeneratorId(generator.id);
-}
-
-/** "36 / 12 chunks": the periods of a noise field's octaves, largest first. */
-function noisePeriods(octaves: readonly INoiseOctave[]): string {
-  return `${octaves.map((octave) => octave.period).join(" / ")} chunks`;
 }
 
 /** Both noise generators keep the same flat area around the world origin. */
@@ -210,112 +182,21 @@ export function buildTerrainGeneratorWikiStats(
       break;
     case BIOMES_TERRAIN_GENERATOR_ID:
       stats.push(
-        {
-          label: "Biomes",
-          value: String(BIOME_IDS.length),
-          hint: listBiomeDefinitions()
-            .map((biome) => biome.display_name)
-            .join(", "),
-        },
-        {
-          label: "Noise periods",
-          value: `Elevation ${noisePeriods(ELEVATION_NOISE_OCTAVES)}`,
-          hint:
-            "Largest octave first; the wider the periods, the larger every ocean, mountain range and biome region — " +
-            `moisture ${noisePeriods(MOISTURE_NOISE_OCTAVES)}, ` +
-            `temperature ${noisePeriods(TEMPERATURE_NOISE_OCTAVES)}, ` +
-            `spookiness ${noisePeriods(SPOOKINESS_NOISE_OCTAVES)}`,
-        },
-        {
-          label: "Climates",
-          value: "Cold, temperate, hot",
-          hint:
-            `A seeded temperature field: below ${COLD_MAX_TEMPERATURE} is cold (snow, ice, tundra, taiga), ` +
-            `${HOT_MIN_TEMPERATURE} and above is hot (desert, savanna, jungle), between is temperate (plains, forest, desert)`,
-        },
-        {
-          label: "Autumn forests from",
-          value: String(AUTUMN_FOREST_MIN_TEMPERATURE),
-          hint:
-            `The mild fringe of the cold climate: land between ${AUTUMN_FOREST_MIN_TEMPERATURE} and ${COLD_MAX_TEMPERATURE} ` +
-            "that is not dry has turned rather than frozen — autumn forest of maples and aspens, pumpkins and wild turkeys",
-        },
-        {
-          label: "Moisture",
-          value: "Dry, moderate, wet",
-          hint:
-            `A second field: below ${DESERT_MAX_MOISTURE} is dry (desert or tundra), ` +
-            `${FOREST_MIN_MOISTURE} and above is wet (forest, jungle or taiga), between is plains, savanna or tundra`,
-        },
-        {
-          label: "Spookiness",
-          value: "Serene, ordinary, spooky",
-          hint:
-            `A fourth field over temperate land: below ${CHERRY_GROVE_MAX_SPOOKINESS} is serene (cherry groves, unless dry), ` +
-            `${DEAD_FOREST_MIN_SPOOKINESS} and above is spooky (dead forest), between is the ordinary plains, forest and desert`,
-        },
-        {
-          label: "Cooling per level",
-          value: String(TEMPERATURE_LAPSE_PER_LEVEL),
-          hint: "Temperature lost for every height level above sea level, so high plateaus turn to tundra and peaks to snow",
-        },
-        {
-          label: "Height levels",
-          value: `${BIOMES_OCEAN_HEIGHT_LEVEL} to ${BIOMES_MAX_LAND_HEIGHT_LEVEL}`,
-          hint: "Chunk plateaus joined by ramps; cliffs are layered, a band of topsoil over stone",
-        },
-        {
-          label: "Mountains from level",
-          value: String(MOUNTAINS_MIN_HEIGHT_LEVEL),
-          hint: "Land this high up is bare stone — or snow-capped in a cold climate",
-        },
-        {
-          label: "Shores up to level",
-          value: String(BEACH_MAX_HEIGHT_LEVEL),
-          hint: "Low land bordering the ocean turns to a sandy beach, or a gravel shore in the cold",
-        },
-        {
-          label: "Tree kinds",
-          value: String(TREE_KINDS.length),
-          hint: TREE_KINDS.map(
-            (kind) =>
-              `${TREE_KIND_DEFINITIONS[kind].display_name} (${treeKindTrunkHeightRange(kind).join("-")} tall)`,
-          ).join(", "),
-        },
-        {
-          label: "Tree shapes",
-          value: String(listTreeVariants().length),
-          hint:
-            "Each tree rolls one of its kind's shapes, and the procedural ones (every shape but the classics) roll their crowns, stems and roots from the tree's own seed — " +
-            listTreeVariants()
-              .map(({ variant }) => variant.display_name)
-              .join(", "),
-        },
-        {
-          label: "Boulders",
-          value: String(BOULDER_KINDS.length),
-          hint: BOULDER_KINDS.map(
-            (kind) =>
-              `${BOULDER_KIND_DEFINITIONS[kind].display_name} (${listBiomesWithBoulderKind(kind)
-                .map((biome) => BIOME_DEFINITIONS[biome].display_name)
-                .join(", ")})`,
-          ).join("; "),
-        },
-        {
-          label: "Flowers",
-          value: String(FLOWER_BLOCK_TYPES.length),
-          hint:
-            `Grown in patches of one kind, clumped within ${FLOWER_PATCH_RADIUS} blocks of the patch's heart — ` +
-            FLOWER_BLOCK_TYPES.filter((flower) => listBiomesGrowingFlower(flower).length > 0)
-              .map(
-                (flower) =>
-                  `${getBlockTypeDefinition(flower).display_name} (${listBiomesGrowingFlower(flower)
-                    .map((biome) => BIOME_DEFINITIONS[biome].display_name)
-                    .join(", ")})`,
-              )
-              .join("; "),
-        },
+        ...biomeClimateWikiStats(),
+        ...terracedBiomeGroundWikiStats(),
+        ...biomeGrowthWikiStats(),
         spawnPlazaStat(),
+      );
+      break;
+    case SMOOTH_BIOMES_TERRAIN_GENERATOR_ID:
+      stats.push(
+        ...smoothBiomeGroundWikiStats(),
+        ...biomeClimateWikiStats(),
+        ...biomeGrowthWikiStats(),
+        {
+          ...spawnPlazaStat(),
+          hint: "Chunks this close to the origin stay flat grass at height 0, blending into the land around them, so fresh spawns land on level, dry ground",
+        },
       );
       break;
   }

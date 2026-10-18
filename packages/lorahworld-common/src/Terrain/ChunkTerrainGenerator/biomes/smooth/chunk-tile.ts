@@ -13,7 +13,8 @@ import {
 } from "@/Terrain/heightfield";
 import type { HeightfieldTerrainDefinition, TerrainType } from "@/Terrain";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
-import { chunkBiome, climateBandForTemperature, isAutumnalTemperature } from "../climate";
+import { climateBandForTemperature, isAutumnalTemperature } from "../climate";
+import { smoothChunkBiome } from "./biome";
 import { chunkTemperature } from "../noise-fields";
 import { BIOME_DEFINITIONS, type BiomeId } from "../biome-registry";
 import { createBoundedMemo } from "./bounded-memo";
@@ -41,12 +42,17 @@ export function smoothBiomeSurfaceType(biome: BiomeId): TerrainType {
  * sea and its stony shores always, land everywhere but on the climate's
  * mild, autumnal fringe.
  */
-export function isSmoothBiomeWaterFrozen(seed: number, chunk_x: number, chunk_y: number): boolean {
+export function isSmoothBiomeWaterFrozen(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
+): boolean {
   const temperature = chunkTemperature(seed, chunk_x, chunk_y);
   if (climateBandForTemperature(temperature) !== "cold") {
     return false;
   }
-  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const biome = smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size);
   return biome === "frozen_ocean" || biome === "stony_shore" || !isAutumnalTemperature(temperature);
 }
 
@@ -67,13 +73,16 @@ export function describeSmoothBiomeChunkTile(
     const origin_z = chunk_y * chunk_size;
     const tile = createHeightfieldTerrain({
       id: BLANK_EXAMPLE_UUID,
-      terrain_type: smoothBiomeSurfaceType(chunkBiome(seed, chunk_x, chunk_y)),
+      terrain_type: smoothBiomeSurfaceType(smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size)),
       origin_x,
       origin_z,
       width: chunk_size,
       length: chunk_size,
       heightAt: (x, z) => unbuiltGroundHeight(seed, x, z, chunk_size),
-      water: { level: SEA_LEVEL, frozen: isSmoothBiomeWaterFrozen(seed, chunk_x, chunk_y) },
+      water: {
+        level: SEA_LEVEL,
+        frozen: isSmoothBiomeWaterFrozen(seed, chunk_x, chunk_y, chunk_size),
+      },
     });
     levelClearings(
       tile.heights,

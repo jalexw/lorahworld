@@ -21,6 +21,7 @@ import Crosshair from "./Crosshair";
 import FarmTargetHint from "./farming/FarmTargetHint";
 import ChestTargetHint from "./chest/ChestTargetHint";
 import DamageVignette from "./DamageVignette";
+import UnderwaterOverlay from "./UnderwaterOverlay";
 import DeathOverlay from "./DeathOverlay";
 import InventoryDialog from "./inventory/InventoryDialog";
 import ChestDialog from "./chest/ChestDialog";
@@ -109,6 +110,9 @@ export function HeadsUpDisplay(): ReactElement {
 
   return (
     <>
+      {/* The blue-green murk while the camera is under water */}
+      <UnderwaterOverlay />
+
       {/* Red edge flash when the local player takes damage */}
       <DamageVignette />
 

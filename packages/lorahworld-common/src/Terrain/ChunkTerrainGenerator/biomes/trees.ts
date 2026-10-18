@@ -16,7 +16,7 @@ import { hashLatticeSeed, integerInRange, pickWeighted } from "../seeded-random"
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { TREE_SEED_OFFSET } from "./constants";
 import { chunkBiome } from "./climate";
-import { BIOME_DEFINITIONS, type IBiomeTreeRoll } from "./biome-registry";
+import { BIOME_DEFINITIONS, type BiomeId, type IBiomeTreeRoll } from "./biome-registry";
 import { terracedBiomeChunkGround, type TBiomeChunkGround } from "./chunk-ground";
 import {
   getTreeKindDefinition,
@@ -46,11 +46,12 @@ export function treeCountForChunk(
   seed: number,
   chunk_x: number,
   chunk_y: number,
+  biome_id: BiomeId = chunkBiome(seed, chunk_x, chunk_y),
 ): number {
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return 0;
   }
-  const biome = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y)];
+  const biome = BIOME_DEFINITIONS[biome_id];
   const roll = hashLatticePoint(
     (seed + TREE_SEED_OFFSET) >>> 0,
     chunk_x,
@@ -77,15 +78,15 @@ export function planChunkTrees(
   chunk_size: number,
   ground: TBiomeChunkGround = terracedBiomeChunkGround,
 ): ITreePlan[] {
-  const count = treeCountForChunk(seed, chunk_x, chunk_y);
+  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
+  const count = treeCountForChunk(seed, chunk_x, chunk_y, chunk_ground.biome);
   if (count === 0) {
     return [];
   }
-  const trees = BIOME_DEFINITIONS[chunkBiome(seed, chunk_x, chunk_y)].trees;
+  const trees = BIOME_DEFINITIONS[chunk_ground.biome].trees;
   if (!trees) {
     return [];
   }
-  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
   const tree_seed = (seed + TREE_SEED_OFFSET) >>> 0;
   const plans: ITreePlan[] = [];
   // World (x, z) columns already holding an earlier tree's wood

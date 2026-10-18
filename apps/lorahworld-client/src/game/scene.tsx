@@ -11,6 +11,7 @@ import ProjectileRenderer from "./world/projectiles/ProjectileRenderer";
 import DroppedItemsRenderer from "./world/items/DroppedItemsRenderer";
 import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
 import WorldAtmosphere from "./world/atmosphere/WorldAtmosphere";
+import WaterEffects from "./world/water/WaterEffects";
 import { useGameLoop } from "./hooks/useGameLoop";
 
 extend({ AmbientLight, DirectionalLight });
@@ -36,6 +37,8 @@ function Scene(): ReactElement {
       <DroppedItemsRenderer />
       {/** Renders transient explosions and death poofs */}
       <CombatEffectsRenderer />
+      {/** Animates the water and the splashes bodies make in it */}
+      <WaterEffects />
     </>
   );
 }

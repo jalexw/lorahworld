@@ -79,6 +79,7 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
             ),
             friction_multiplier: playerState.friction_multiplier,
             health_regen_remaining: playerState.health_regen_remaining,
+            breath: playerState.breath,
           },
         },
       }))

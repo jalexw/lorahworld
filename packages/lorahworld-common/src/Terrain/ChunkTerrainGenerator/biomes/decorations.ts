@@ -12,7 +12,6 @@ import { hashLatticePoint } from "../noise";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { createSeededRandom, hashLatticeSeed } from "../seeded-random";
 import { DECORATION_SEED_OFFSET, FLOWER_PATCH_SEED_OFFSET } from "./constants";
-import { chunkBiome } from "./climate";
 import {
   BIOME_DECORATION_COUNTS,
   DECORATION_ORDER,
@@ -63,7 +62,8 @@ export function planChunkDecorations(
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return [];
   }
-  const biome = chunkBiome(seed, chunk_x, chunk_y);
+  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
+  const biome = chunk_ground.biome;
   const counts = BIOME_DECORATION_COUNTS[biome];
   const flower_patches = BIOME_FLOWER_PATCHES[biome];
   if (
@@ -72,7 +72,6 @@ export function planChunkDecorations(
   ) {
     return [];
   }
-  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
   // Local cells already standing something on the ground
   const taken = new Set<string>();
   const min_x = chunk_x * chunk_size;

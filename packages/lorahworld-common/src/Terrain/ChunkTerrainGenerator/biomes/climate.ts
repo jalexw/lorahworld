@@ -147,6 +147,20 @@ export function chunkBiome(
       return cold ? "stony_shore" : "beach";
     }
   }
+  return chunkLandBiome(seed, chunk_x, chunk_y);
+}
+
+/**
+ * The biome a chunk's climate makes of it as inland lowland — what
+ * `chunkBiome` falls back on once the sea, the shores and the mountains are
+ * ruled out: the climate table, cherry groves and dead forests by
+ * spookiness, autumn forest on the cold climate's mild fringe.
+ */
+export function chunkLandBiome(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+): BiomeId {
   const temperature = chunkTemperature(seed, chunk_x, chunk_y);
   const climate = climateBandForTemperature(temperature);
   const moisture = moistureBandForMoisture(

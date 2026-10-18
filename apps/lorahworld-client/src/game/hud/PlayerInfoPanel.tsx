@@ -12,6 +12,7 @@ import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import { getHealthBarFill, type HealthBarFill } from "./health-bar";
 import { getManaBarFill, type ManaBarFill } from "./mana-bar";
+import BreathBar from "./BreathBar";
 import StaminaBar from "./StaminaBar";
 
 interface HealthBarProps {
@@ -191,6 +192,7 @@ export function PlayerInfoPanel(): ReactElement {
           maxMana={playerState.max_mana ?? config?.max_mana ?? null}
         />
         <StaminaBar uid={player.uid} />
+        <BreathBar uid={player.uid} />
       </div>
     </section>
   );

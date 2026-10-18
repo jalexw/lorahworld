@@ -45,6 +45,7 @@ import RainRenderer from "./RainRenderer";
 import SunRenderer from "./SunRenderer";
 import StarsRenderer from "./StarsRenderer";
 import { atmosphereBlendFactor, moveToward } from "./atmosphere-easing";
+import { DIRECTIONAL_LIGHT_POSITION, sceneLighting } from "./scene-lighting";
 
 /** Where fog is parked while an atmosphere has none, so it fades out rather than vanishing. */
 const NO_FOG_NEAR = 400 as const satisfies number;
@@ -153,6 +154,11 @@ function WorldAtmosphere(): ReactElement {
       );
     }
 
+    // Shared with the materials that light themselves (the water)
+    sceneLighting.sky.copy(skyColor);
+    sceneLighting.ambient = ambientRef.current?.intensity ?? sceneLighting.ambient;
+    sceneLighting.directional = directionalRef.current?.intensity ?? sceneLighting.directional;
+
     rainIntensityRef.current = moveToward(
       rainIntensityRef.current,
       look.precipitation === "rain" ? 1 : 0,
@@ -170,7 +176,7 @@ function WorldAtmosphere(): ReactElement {
       />
       <directionalLight
         ref={directionalRef}
-        position={[10, 10, 5]}
+        position={DIRECTIONAL_LIGHT_POSITION as [number, number, number]}
         intensity={CONNECTING_LOOK.directional_intensity}
       />
       <StarsRenderer phaseRef={phaseRef} visibilityRef={starVisibilityRef} />

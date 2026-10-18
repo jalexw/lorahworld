@@ -69,8 +69,14 @@ export function broadGroundHeight(level: number): number {
   return -(depth * OCEAN_FLOOR_SLOPE + depth * depth * OCEAN_FLOOR_CURVE);
 }
 
+/** The most the rolling detail lifts (or sinks) the ground: its octaves' amplitudes summed. */
+export const GROUND_DETAIL_TOTAL_AMPLITUDE: number = GROUND_DETAIL_OCTAVES.reduce(
+  (total, octave) => total + octave.amplitude,
+  0,
+);
+
 /** Rolling detail in [-total amplitude, +total amplitude], on axes turned off the lattice. */
-function groundDetail(seed: number, x: number, z: number): number {
+export function groundDetail(seed: number, x: number, z: number): number {
   // A 3-4-5 turn: exact in floating point, so the same everywhere
   const u = x * 0.8 - z * 0.6;
   const v = x * 0.6 + z * 0.8;

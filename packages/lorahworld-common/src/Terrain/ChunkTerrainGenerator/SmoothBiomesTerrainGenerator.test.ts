@@ -25,6 +25,10 @@ import {
   fixedStructuresAround,
   biomeChunkHeightLevel,
   chunkBiome,
+  distanceFromSpawnPlaza,
+  smoothChunkBiome,
+  STARTING_LAND_FADE,
+  STARTING_LAND_RADIUS,
 } from "./biomes";
 
 const CHUNK_SIZE = 10;
@@ -132,6 +136,39 @@ describe("SmoothBiomesTerrainGenerator", () => {
         }
         expect(heightfieldHasSubmergedGround(tile)).toBe(false);
         expect(generateBlocks(SEED, x, y)).toEqual([]);
+      }
+    }
+  });
+
+  it("starts every world on dry land, however the sea lies around its spawn", () => {
+    // Worlds whose spawn would otherwise be in, or ringed by, deep sea
+    for (const world_id of ["waterworld0", "waterworld4", "waterworld25", "lorahworld"]) {
+      const seed = hashStringToSeed(world_id);
+      let checked = 0;
+      for (let x = -4; x <= 4; x++) {
+        for (let y = -4; y <= 4; y++) {
+          const tile = describeSmoothBiomeChunkTile(seed, x, y, CHUNK_SIZE);
+          for (let j = 0; j <= CHUNK_SIZE; j++) {
+            for (let i = 0; i <= CHUNK_SIZE; i++) {
+              const vx = x * CHUNK_SIZE + i;
+              const vz = y * CHUNK_SIZE + j;
+              if (distanceFromSpawnPlaza(vx, vz, CHUNK_SIZE) > STARTING_LAND_RADIUS - STARTING_LAND_FADE) {
+                continue;
+              }
+              checked++;
+              expect(heightfieldVertexHeight(tile, i, j)).toBeGreaterThan(SEA_LEVEL);
+            }
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(3000);
+      // ...and the starting lands take inland biomes, not a sea's or a shore's
+      for (let x = -2; x <= 2; x++) {
+        for (let y = -2; y <= 2; y++) {
+          expect(["ocean", "frozen_ocean", "beach", "stony_shore"]).not.toContain(
+            smoothChunkBiome(seed, x, y, CHUNK_SIZE),
+          );
+        }
       }
     }
   });

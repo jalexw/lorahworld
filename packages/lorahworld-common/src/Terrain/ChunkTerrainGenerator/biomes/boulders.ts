@@ -14,7 +14,6 @@ import { hashLatticePoint } from "../noise";
 import { createSeededRandom, hashLatticeSeed, integerInRange } from "../seeded-random";
 import { isSpawnPlazaChunk } from "../hills-terrain-generator";
 import { BOULDER_SEED_OFFSET } from "./constants";
-import { chunkBiome } from "./climate";
 import { BIOME_BOULDER_ROLLS, type IBiomeBoulderRoll } from "./boulder-kinds";
 import {
   BOULDER_MAX_RADIUS,
@@ -53,7 +52,8 @@ export function planChunkBoulders(
   if (isSpawnPlazaChunk(chunk_x, chunk_y)) {
     return [];
   }
-  const roll = BIOME_BOULDER_ROLLS[chunkBiome(seed, chunk_x, chunk_y)];
+  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
+  const roll = BIOME_BOULDER_ROLLS[chunk_ground.biome];
   const boulder_seed = (seed + BOULDER_SEED_OFFSET) >>> 0;
   const count = boulderCountForRoll(
     roll,
@@ -63,7 +63,6 @@ export function planChunkBoulders(
   if (!roll || count === 0 || span <= 0) {
     return [];
   }
-  const chunk_ground = ground(seed, chunk_x, chunk_y, chunk_size);
   const occupied = new Set<BlockCellKey>();
   for (const tree of planChunkTrees(seed, chunk_x, chunk_y, chunk_size, ground)) {
     for (const { position: [x, y, z] } of treeBlocks(tree)) {

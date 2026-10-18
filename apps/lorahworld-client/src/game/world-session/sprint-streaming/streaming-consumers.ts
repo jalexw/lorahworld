@@ -5,7 +5,8 @@
 // providers run it: the prediction's world collision, the block instance
 // groups and each group's buffer layout, the campfire lights, the map's
 // rifts, the bee swarms, the terrain regions and the region meshes that
-// changed. Each `run` times every consumer and counts what it touched, so a
+// changed — and, once a crossing's changes are over, the overhead map the
+// minimap re-rasterizes at idle time. Each `run` times every consumer and counts what it touched, so a
 // sprint through a generated world shows what one chunk border crossing
 // costs the main thread (see simulate-sprint-streaming.ts). Changed regions
 // go to a rebuild queue, as TerrainRegionMesh's do, and `drainRegions`
@@ -36,6 +37,7 @@ import {
   type TerrainRegionKey,
 } from "@/game/world/terrain/regions/terrain-regions";
 import { RegionRebuildQueue } from "@/game/world/terrain/regions/region-rebuild-queue";
+import { overheadTerrainRasterFor } from "@/game/hud/map/useOverheadTerrainRaster";
 import { buildRegionMeshes, disposeRegionMeshes } from "@/game/world/terrain/regions/region-meshes";
 
 /** Milliseconds a run spent per consumer. */
@@ -118,6 +120,17 @@ export class StreamingConsumers {
       }
     }
     return run;
+  }
+
+  /**
+   * The work the game leaves for an idle moment once a crossing's burst of
+   * changes is over (coalesced to one pass): re-rasterizing the overhead
+   * map from the loaded terrain, as the minimap does. Returns its ms.
+   */
+  public idle(): number {
+    const started: number = performance.now();
+    overheadTerrainRasterFor(useTerrainStore.getState().terrain_map);
+    return performance.now() - started;
   }
 
   /** Rebuild every queued region, a frame's budget at a time, nearest first. */

@@ -57,6 +57,7 @@ for (const render_distance of renderDistances) {
       }
     }
     parts.set("regionMeshes", crossing.regions.total_ms);
+    parts.set("minimap (idle)", crossing.idle_ms);
     for (const [part, ms] of parts) {
       byPart.set(part, [...(byPart.get(part) ?? []), ms]);
     }

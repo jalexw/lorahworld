@@ -57,6 +57,8 @@ export interface ISprintCrossing {
   steps: IStreamingStep[];
   /** The terrain regions it changed, rebuilt a frame's budget at a time. */
   regions: IRegionDrain;
+  /** The idle-time work it left (the minimap's raster), in one go. */
+  idle_ms: number;
   /** Everything the crossing cost: applying, consumers and region rebuilds. */
   total_ms: number;
   blocks_held: number;
@@ -92,15 +94,17 @@ export function simulateSprintStreaming({
   function crossInto(chunk_x: number, steps: IStreamingStep[]): ISprintCrossing {
     // A crossing a second at a sprint leaves the queue some sixty frames
     const regions: IRegionDrain = consumers.drainRegions(viewerIn(chunk_x));
+    const idle_ms: number = consumers.idle();
     const total_ms: number = steps.reduce(
       (sum, step) => sum + step.apply_ms + consumersMs(step.consumers.ms),
-      regions.total_ms,
+      regions.total_ms + idle_ms,
     );
     const { block_chunks } = useBlocksStore.getState();
     return {
       chunk: [chunk_x, 0],
       steps,
       regions,
+      idle_ms,
       total_ms,
       blocks_held: countBlocks(block_chunks),
       chunks_held: block_chunks.size,

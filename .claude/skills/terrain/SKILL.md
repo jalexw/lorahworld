@@ -1,6 +1,6 @@
 ---
 name: terrain
-description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces, and smooth heightfield tiles with water — shallow or deep, frozen in the cold), the chunk terrain generator registry (flat_v1, hills_v1, the terraced biome_v1 and the default, smooth biome_v2 with biomes — the autumn forest among them —, seas and lakes, the starting lands, levelled structure clearings, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, the smooth terrain mesh and the water shader, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, smooth or curved ground, heightfields, bumps or steps between chunks, water, seas, lakes, shallow or deep water, ice, the shoreline, waves, the water shader, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
+description: Lorahworld's terrain system — terrain definition schemas and geometry (flat tiles, ramps, cliff faces, and smooth heightfield tiles with water — shallow or deep, frozen in the cold), the chunk terrain generator registry (flat_v1, hills_v1, the terraced biome_v1 and the default, smooth biome_v2 with biomes — the autumn forest among them —, rolling hills and mountain crags, seas and lakes, the starting lands, levelled structure clearings, geological cliff layers, procedural tree variants, boulders and ground decorations), TerrainMap and chunk generation/persistence, chunk streaming and the render distance setting, procedural pixel-art textures, the smooth terrain mesh and the water shader, and the deterministic TestWorlds fixtures. Use when the user mentions terrain, chunks, a terrain generator, biomes, noise, smooth or curved ground, hills or hilly terrain, heightfields, bumps or steps between chunks, water, seas, lakes, shallow or deep water, ice, the shoreline, waves, the water shader, trees or tree shapes, boulders, ramps or cliffs, ground height, render distance, chunk streaming, textures, or a test world.
 ---
 
 # Terrain
@@ -327,15 +327,32 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   biome (chosen per chunk, `climate.ts`) fits its ground. Below level 0 the
   sea bed falls away (`OCEAN_FLOOR_SLOPE`, `OCEAN_FLOOR_CURVE`): a band of
   wading shallows along every coast, then water ~6 blocks deep.
-- **Detail**: rolling `GROUND_DETAIL_OCTAVES` (47 / 19 / 7 blocks) on
-  rotated axes, fading to `SHORE_DETAIL_FRACTION` at the shore, and ridged
-  noise over the mountains (`MOUNTAIN_RIDGE_*`).
+- **Hills** (`hills.ts`): `HILL_OCTAVES` (52 / 23 blocks, crests up to
+  ~10 blocks high), each octave on its own rotated axes and pushed towards
+  its extremes (`HILL_CONTRAST`, a smoothstep) so crests round off and
+  valleys flatten; the valleys dip only `HILL_VALLEY_DEPTH` as deep as the
+  crests rise (`valleyShallowed`, a smooth quadratic — no crease), so a
+  lowland valley can hold a lake but the mountains don't fill with them.
+  A slow `hilliness` field (`HILLINESS_OCTAVES`, 230 / 90 blocks) cuts the
+  land into hill country and gentler lowland, which keeps `HILLINESS_MIN`
+  of the height; the hills fade out over the lowest land (up to
+  `HILLS_FULL_LEVEL`) so coasts stay gentle, and over the mountains rise to
+  `MOUNTAIN_HILL_SCALE` whatever the hilliness. `naturalGroundHeight`'s
+  `hill_scale` (0 lays them flat) is how castles stand on level ground.
+- **Detail**: fine rolling `GROUND_DETAIL_OCTAVES` (19 / 7 blocks) on
+  rotated axes, fading to `SHORE_DETAIL_FRACTION` at the shore, and crags
+  over the mountains (`MOUNTAIN_RIDGE_*`): ridged fractal noise, two
+  octaves summed then folded softly (`softAbs`) so a crest is a rounded
+  ridge that branches into ranges.
 - **Water**: every tile carries `{ level: SEA_LEVEL (-0.3), frozen }`, so
   any hollow below the sea level — the seas, and lakes inland — fills;
   `isSmoothBiomeWaterFrozen` freezes it in the cold climate (the frozen sea
   and stony shores always, land everywhere but the autumnal fringe).
-- **Spawn plaza and starting lands**: the plaza stays flat at 0
-  (`SPAWN_PLAZA_HEIGHT`), blending out over `SPAWN_PLAZA_BLEND`; within
+- **Spawn plaza and starting lands**: the plaza is level ground at the
+  natural height of the land around it, to a whole block and never below
+  `SPAWN_PLAZA_MIN_HEIGHT` (`spawnPlazaHeight`, memoized per seed) — a
+  terrace among the hills, not a pit — blending out over
+  `SPAWN_PLAZA_BLEND`; within
   `STARTING_LAND_RADIUS` of it the ground is raised out of any sea (rolling
   gently, `STARTING_LAND_ROLL`) and sloped back down over
   `STARTING_LAND_FADE`, and the sea and shore chunks there take their
@@ -348,7 +365,12 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   (`levelled-clearings.ts`) — every tile levels its vertices, apron too, by
   the structures of its 3 × 3 chunk neighbourhood, so borders still agree.
   A castle sees each chunk from its lowest ground to its highest and its
-  plinth makes up the difference.
+  plinth makes up the difference — judged on the ground without its hills
+  (`chunkUnbuiltGroundExtent(..., hills = false)`), and the hills give way
+  to it in turn (`castle-hills.ts`: flat across its footprint and
+  `CASTLE_HILL_MARGIN` beyond, rising back over `CASTLE_HILL_FADE`; every
+  tile asks `castlesAround` for its 3 × 3 neighbourhood's castles), so hill
+  country doesn't leave a castle unbuildable or its walls buried.
 - **Tile** (`chunk-tile.ts`, `describeSmoothBiomeChunkTile`, memoized): the
   heights, the water and the biome's surface (`smoothBiomeSurfaceType`:
   the sea bed is sand, land rising from a frozen sea snow).

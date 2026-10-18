@@ -4,7 +4,8 @@
 // ground's extent over each chunk decides where a camp or a totem may be
 // raised (dry, and gentle enough to level) and how a castle sees each
 // chunk under its footprint (from its lowest ground to its highest — the
-// plinth makes up the difference).
+// plinth makes up the difference — over the land without its hills,
+// which give way to a castle).
 
 import { blockCellIndexAtSurface } from "@/Blocks/Block";
 import { isSpawnPlazaChunk } from "../../hills-terrain-generator";
@@ -27,14 +28,18 @@ export interface IGroundExtent {
 
 const extents = createBoundedMemo<IGroundExtent>(8192);
 
-/** The lowest and highest unbuilt ground over a chunk's vertices. */
+/**
+ * The lowest and highest unbuilt ground over a chunk's vertices — with its
+ * hills, or (`hills` false) as a castle would level it, without them.
+ */
 export function chunkUnbuiltGroundExtent(
   seed: number,
   chunk_x: number,
   chunk_y: number,
   chunk_size: number,
+  hills: boolean = true,
 ): IGroundExtent {
-  return extents.get(`${seed},${chunk_x},${chunk_y},${chunk_size}`, (): IGroundExtent => {
+  return extents.get(`${seed},${chunk_x},${chunk_y},${chunk_size},${hills}`, (): IGroundExtent => {
     let min = Number.POSITIVE_INFINITY;
     let max = Number.NEGATIVE_INFINITY;
     for (let j = 0; j <= chunk_size; j++) {
@@ -44,6 +49,7 @@ export function chunkUnbuiltGroundExtent(
           chunk_x * chunk_size + i,
           chunk_y * chunk_size + j,
           chunk_size,
+          hills ? 1 : 0,
         );
         min = Math.min(min, height);
         max = Math.max(max, height);
@@ -68,7 +74,9 @@ export const smoothBiomeStructureGround: IBiomeStructureGround = {
     return Math.round(unbuiltGroundHeight(seed, anchor_x + 0.5, anchor_z + 0.5, chunk_size));
   },
   castleSiteChunk(seed, chunk_x, chunk_y, chunk_size, spawn_exclusion_chunk_radius) {
-    const extent = chunkUnbuiltGroundExtent(seed, chunk_x, chunk_y, chunk_size);
+    // The hills give way to a castle (`castle-hills.ts`): it is judged on,
+    // and stands on, the land without them
+    const extent = chunkUnbuiltGroundExtent(seed, chunk_x, chunk_y, chunk_size, false);
     return {
       buildable:
         !BIOME_DEFINITIONS[smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size)].is_water &&

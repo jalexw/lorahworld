@@ -7,6 +7,7 @@ import {
   heightfieldCellGround,
   heightfieldGridSize,
   heightfieldHasSubmergedGround,
+  heightfieldMaxHeight,
   heightfieldVertexHeight,
 } from "@/Terrain/heightfield";
 import { blockCellKey, type WorldBlockDefinition } from "@/Blocks/Block";
@@ -27,6 +28,7 @@ import {
   chunkBiome,
   distanceFromSpawnPlaza,
   smoothChunkBiome,
+  spawnPlazaHeight,
   STARTING_LAND_FADE,
   STARTING_LAND_RADIUS,
 } from "./biomes";
@@ -125,19 +127,46 @@ describe("SmoothBiomesTerrainGenerator", () => {
     }
   });
 
-  it("keeps the spawn plaza level, dry ground at height 0", () => {
-    for (let x = -SPAWN_PLAZA_CHUNK_RADIUS; x <= SPAWN_PLAZA_CHUNK_RADIUS; x++) {
-      for (let y = -SPAWN_PLAZA_CHUNK_RADIUS; y <= SPAWN_PLAZA_CHUNK_RADIUS; y++) {
-        const tile = generateTile(SEED, x, y);
-        for (let j = 0; j <= CHUNK_SIZE; j++) {
-          for (let i = 0; i <= CHUNK_SIZE; i++) {
-            expect(heightfieldVertexHeight(tile, i, j)).toBe(0);
+  it("keeps the spawn plaza level, dry ground at a whole block, at the height of the land around it", () => {
+    for (const world_id of ["smooth-biomes-test", "hills-a", "waterworld4"]) {
+      const seed = hashStringToSeed(world_id);
+      const plaza = spawnPlazaHeight(seed, CHUNK_SIZE);
+      expect(Number.isInteger(plaza)).toBe(true);
+      expect(plaza).toBeGreaterThanOrEqual(0);
+      for (let x = -SPAWN_PLAZA_CHUNK_RADIUS; x <= SPAWN_PLAZA_CHUNK_RADIUS; x++) {
+        for (let y = -SPAWN_PLAZA_CHUNK_RADIUS; y <= SPAWN_PLAZA_CHUNK_RADIUS; y++) {
+          const tile = describeSmoothBiomeChunkTile(seed, x, y, CHUNK_SIZE);
+          for (let j = 0; j <= CHUNK_SIZE; j++) {
+            for (let i = 0; i <= CHUNK_SIZE; i++) {
+              expect(heightfieldVertexHeight(tile, i, j)).toBe(plaza);
+            }
           }
+          expect(heightfieldHasSubmergedGround(tile)).toBe(false);
+          expect(generateBlocks(seed, x, y)).toEqual([]);
         }
-        expect(heightfieldHasSubmergedGround(tile)).toBe(false);
-        expect(generateBlocks(SEED, x, y)).toEqual([]);
       }
     }
+    // In hill country the plaza is a terrace among the hills, not a pit
+    expect(spawnPlazaHeight(hashStringToSeed("hills-a"), CHUNK_SIZE)).toBeGreaterThan(3);
+  });
+
+  it("rolls the land into hills, gentler in some regions than others", () => {
+    const seed = hashStringToSeed("hills-a");
+    let hilly = 0;
+    let gentle = 0;
+    for (let x = -60; x < 60; x += 3) {
+      for (let y = -60; y < 60; y += 3) {
+        const tile = describeSmoothBiomeChunkTile(seed, x, y, CHUNK_SIZE);
+        const relief = heightfieldMaxHeight(tile) - tile.origin[1];
+        if (relief > 4) {
+          hilly++;
+        } else if (relief < 1.5) {
+          gentle++;
+        }
+      }
+    }
+    expect(hilly).toBeGreaterThan(100);
+    expect(gentle).toBeGreaterThan(100);
   });
 
   it("starts every world on dry land, however the sea lies around its spawn", () => {
@@ -246,6 +275,42 @@ describe("SmoothBiomesTerrainGenerator", () => {
       }
     }
     expect(blocks_seen).toBeGreaterThan(500);
+  });
+
+  it("lays the hills flat under every castle, so its plinth covers the ground it stands on", () => {
+    let castles = 0;
+    for (const world_id of ["lorahworld", "hills-a", "hills-b"]) {
+      const seed = hashStringToSeed(world_id);
+      for (let x = -60; x < 60; x++) {
+        for (let y = -60; y < 60; y++) {
+          for (const plan of SmoothBiomesTerrainGenerator.planChunkStructures!(
+            new ChunkCoordinates({ chunk_x: x, chunk_y: y, chunk_size: CHUNK_SIZE }),
+            context(seed),
+          )) {
+            if (!plan.site) {
+              continue;
+            }
+            castles++;
+            const { site } = plan;
+            for (let vx = site.min_x; vx <= site.min_x + site.size_x; vx++) {
+              for (let vz = site.min_z; vz <= site.min_z + site.size_z; vz++) {
+                const tile = describeSmoothBiomeChunkTile(
+                  seed,
+                  Math.floor(Math.min(vx, site.min_x + site.size_x - 1) / CHUNK_SIZE),
+                  Math.floor(Math.min(vz, site.min_z + site.size_z - 1) / CHUNK_SIZE),
+                  CHUNK_SIZE,
+                );
+                const height = heightfieldVertexHeight(tile, vx - tile.origin[0], vz - tile.origin[2]);
+                // Never above the castle's floor, never below its foundations
+                expect(height).toBeLessThan(site.floor_y + 1);
+                expect(height).toBeGreaterThanOrEqual(Math.min(...site.ground.cell_y) - 1e-6);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(castles).toBeGreaterThan(2);
   });
 
   it("levels the whole clearing of every camp and totem to the block it stands on", () => {

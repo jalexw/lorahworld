@@ -26,13 +26,49 @@ export const OCEAN_FLOOR_SLOPE = 1.2 as const satisfies number;
 export const OCEAN_FLOOR_CURVE = 1.0 as const satisfies number;
 
 /**
- * Rolling detail over the broad shape of the land: noise periods in world
- * units, amplitudes in blocks (either way of the broad shape). Laid on
- * rotated axes so its lattice never lines up with the chunks'.
+ * The hills over the broad shape of the land: noise periods in world
+ * units, amplitudes in blocks — how high the crests rise (the valleys dip
+ * HILL_VALLEY_DEPTH of that, and in the lowlands can hold a lake). How
+ * much of their height a region gets is its hilliness (below); they fade
+ * out over the lowest land (up to HILLS_FULL_LEVEL) so the coasts stay
+ * gentle.
+ */
+export const HILL_OCTAVES: readonly { period: number; amplitude: number }[] = [
+  { period: 52, amplitude: 7.5 },
+  { period: 23, amplitude: 2.4 },
+];
+export const HILLS_FULL_LEVEL = 1.2 as const satisfies number;
+
+/**
+ * How far each hill octave's noise is pushed towards its extremes: its
+ * middle HILL_CONTRAST either side of 0.5 is stretched over the whole
+ * range (a smoothstep), so crests round off and valleys flatten.
+ */
+export const HILL_CONTRAST = 0.4 as const satisfies number;
+
+/** How deep the hills' valleys dip below the broad shape, as a share of how high their crests rise. */
+export const HILL_VALLEY_DEPTH = 0.35 as const satisfies number;
+
+/**
+ * Hilliness: a slow noise field (periods in world units) cutting the land
+ * into hill country and gentler lowland. Below HILLINESS_GENTLE the hills
+ * keep only HILLINESS_MIN of their height; above HILLINESS_HILLY all of it.
+ */
+export const HILLINESS_OCTAVES: readonly { period: number; amplitude: number }[] = [
+  { period: 230, amplitude: 0.7 },
+  { period: 90, amplitude: 0.3 },
+];
+export const HILLINESS_GENTLE = 0.36 as const satisfies number;
+export const HILLINESS_HILLY = 0.62 as const satisfies number;
+export const HILLINESS_MIN = 0.15 as const satisfies number;
+
+/**
+ * Fine rolling detail over everything: noise periods in world units,
+ * amplitudes in blocks (either way of the ground). Laid, like the hills,
+ * on rotated axes so its lattice never lines up with the chunks'.
  */
 export const GROUND_DETAIL_OCTAVES: readonly { period: number; amplitude: number }[] = [
-  { period: 47, amplitude: 1.6 },
-  { period: 19, amplitude: 0.75 },
+  { period: 19, amplitude: 0.6 },
   { period: 7, amplitude: 0.2 },
 ];
 
@@ -40,17 +76,25 @@ export const GROUND_DETAIL_OCTAVES: readonly { period: number; amplitude: number
 export const SHORE_DETAIL_FRACTION = 0.35 as const satisfies number;
 
 /**
- * Ridges raised along the mountains: ridged noise of this period (world
- * units), up to this many blocks high, growing in from MOUNTAIN_RIDGE_START
- * to MOUNTAIN_RIDGE_FULL height levels of the elevation field.
+ * The mountains, growing in from MOUNTAIN_RIDGE_START to MOUNTAIN_RIDGE_FULL
+ * height levels of the elevation field: their hills rise up to
+ * MOUNTAIN_HILL_SCALE times as high (whatever the region's hilliness), and
+ * crags run over them — ridged fractal noise whose first octave has this
+ * period (world units), up to MOUNTAIN_RIDGE_HEIGHT blocks high.
  */
-export const MOUNTAIN_RIDGE_PERIOD = 27 as const satisfies number;
-export const MOUNTAIN_RIDGE_HEIGHT = 5 as const satisfies number;
+export const MOUNTAIN_HILL_SCALE = 1.4 as const satisfies number;
+export const MOUNTAIN_RIDGE_PERIOD = 41 as const satisfies number;
+export const MOUNTAIN_RIDGE_HEIGHT = 3 as const satisfies number;
 export const MOUNTAIN_RIDGE_START = 4 as const satisfies number;
 export const MOUNTAIN_RIDGE_FULL = 9 as const satisfies number;
 
-/** The spawn plaza's level ground, and how far (world units) it blends out into the land around it. */
-export const SPAWN_PLAZA_HEIGHT = 0 as const satisfies number;
+/**
+ * The spawn plaza is level ground at the natural height of the land around
+ * it (to a whole block), never lower than SPAWN_PLAZA_MIN_HEIGHT — just
+ * above the sea — blending out into the land over SPAWN_PLAZA_BLEND world
+ * units, so in hill country it is a terrace among the hills, not a pit.
+ */
+export const SPAWN_PLAZA_MIN_HEIGHT = 0 as const satisfies number;
 export const SPAWN_PLAZA_BLEND = 14 as const satisfies number;
 
 /**
@@ -75,15 +119,26 @@ export const STARTING_LAND_ROLL = 0.9 as const satisfies number;
  * its anchor. A castle needs its whole footprint this far above the water.
  */
 export const STRUCTURE_MIN_HEIGHT_ABOVE_WATER = 0.6 as const satisfies number;
-export const FIXED_STRUCTURE_MAX_RISE = 2.5 as const satisfies number;
+export const FIXED_STRUCTURE_MAX_RISE = 4 as const satisfies number;
 
 /**
  * How far (world units) beyond a levelled clearing the ground slopes back
  * to its natural height. Less than a chunk, so only a structure's own
  * chunk and its neighbours are ever levelled by it.
  */
-export const STRUCTURE_LEVEL_BLEND = 2.5 as const satisfies number;
+export const STRUCTURE_LEVEL_BLEND = 3.5 as const satisfies number;
+
+/**
+ * The hills give way to a castle: flat across its footprint and
+ * CASTLE_HILL_MARGIN world units beyond, rising back over the next
+ * CASTLE_HILL_FADE. Together less than a chunk (less the apron's vertex),
+ * so a tile only ever needs the castles of its 3 × 3 neighbourhood.
+ */
+export const CASTLE_HILL_MARGIN = 2 as const satisfies number;
+export const CASTLE_HILL_FADE = 7 as const satisfies number;
 
 // Decorrelate the detail and ridge noise from the elevation field
 export const GROUND_DETAIL_SEED_OFFSET = 0xde7a_11ed;
+export const HILL_SEED_OFFSET = 0x4111_5eed;
+export const HILLINESS_SEED_OFFSET = 0x4111_1e55;
 export const MOUNTAIN_RIDGE_SEED_OFFSET = 0x41d6_e5ed;

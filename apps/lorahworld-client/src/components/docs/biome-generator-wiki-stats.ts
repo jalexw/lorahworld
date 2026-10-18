@@ -38,6 +38,9 @@ import {
   OCEAN_FLOOR_SLOPE,
   OCEAN_FLOOR_CURVE,
   GROUND_DETAIL_OCTAVES,
+  HILL_OCTAVES,
+  HILL_VALLEY_DEPTH,
+  HILLINESS_MIN,
   MOUNTAIN_RIDGE_HEIGHT,
   MOUNTAIN_RIDGE_PERIOD,
   SPAWN_PLAZA_BLEND,
@@ -144,16 +147,18 @@ export function smoothBiomeGroundWikiStats(): WikiStat[] {
       hint: "A height at every block corner, blended smoothly in between and continuing seamlessly from chunk to chunk — rolling hills and valleys rather than plateaus and cliffs",
     },
     {
-      label: "Rolling hills",
-      value: GROUND_DETAIL_OCTAVES.map((octave) => `${octave.period}`).join(" / ") + " blocks",
+      label: "Hills",
+      value: `Up to ${HILL_OCTAVES.reduce((sum, octave) => sum + octave.amplitude, 0).toFixed(1)} blocks high`,
       hint:
-        "Wavelengths of the rolling detail laid over the land's broad shape, largest first, up to " +
-        `${GROUND_DETAIL_OCTAVES.reduce((sum, octave) => sum + octave.amplitude, 0).toFixed(2)} blocks either way`,
+        `Hills about ${HILL_OCTAVES.map((octave) => octave.period).join(" / ")} blocks across rise over the land, their valleys dipping ` +
+        `${Math.round(HILL_VALLEY_DEPTH * 100)}% as deep; a slow hilliness field turns whole regions from gentle lowland ` +
+        `(${Math.round(HILLINESS_MIN * 100)}% of the hills' height) to hill country, and the coasts stay gentle. ` +
+        `Finer rolling detail (${GROUND_DETAIL_OCTAVES.map((octave) => octave.period).join(" / ")} blocks) covers everything`,
     },
     {
-      label: "Mountain ridges",
+      label: "Mountain crags",
       value: `Up to ${MOUNTAIN_RIDGE_HEIGHT} blocks`,
-      hint: `Sharp ridges about ${MOUNTAIN_RIDGE_PERIOD} blocks apart rise over the mountains, from level ${MOUNTAINS_MIN_HEIGHT_LEVEL} up`,
+      hint: `Over the mountains (from level ${MOUNTAINS_MIN_HEIGHT_LEVEL} up) the hills rise taller, and branching crags about ${MOUNTAIN_RIDGE_PERIOD} blocks apart run over them`,
     },
     {
       label: "Sea level",

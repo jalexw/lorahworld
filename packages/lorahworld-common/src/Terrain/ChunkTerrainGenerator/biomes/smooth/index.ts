@@ -7,8 +7,10 @@ export {
   broadGroundHeight,
   naturalGroundHeight,
 } from "./natural-height";
+export { hilliness, hillRelief, hillHeight } from "./hills";
 export {
   distanceFromSpawnPlaza,
+  spawnPlazaHeight,
   spawnPlazaWeight,
   startingLandWeight,
   unbuiltGroundHeight,
@@ -16,6 +18,7 @@ export {
 export { chunkUnbuiltGroundExtent, smoothBiomeStructureGround } from "./structure-ground";
 export type { IGroundExtent } from "./structure-ground";
 export { clearingLevelWeight, fixedStructuresAround } from "./levelled-clearings";
+export { castleHillScale, castlesAround } from "./castle-hills";
 export {
   describeSmoothBiomeChunkTile,
   isSmoothBiomeWaterFrozen,

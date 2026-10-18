@@ -1,7 +1,8 @@
 // chunk-tile.ts
 //
 // One biome_v2 chunk's terrain: a heightfield tile of its ground (the
-// unbuilt ground with its camps' and totems' clearings levelled) under the
+// unbuilt ground with its camps' and totems' clearings levelled, and the
+// hills laid flat under any castle) under the
 // sea's level of water — frozen over in the cold — surfaced with its
 // biome's material.
 
@@ -20,6 +21,7 @@ import { BIOME_DEFINITIONS, type BiomeId } from "../biome-registry";
 import { createBoundedMemo } from "./bounded-memo";
 import { unbuiltGroundHeight } from "./unbuilt-ground";
 import { fixedStructuresAround, levelClearings } from "./levelled-clearings";
+import { castleHillScale, castlesAround } from "./castle-hills";
 import { SEA_LEVEL } from "./constants";
 
 /**
@@ -71,6 +73,7 @@ export function describeSmoothBiomeChunkTile(
   return tiles.get(`${seed},${chunk_x},${chunk_y},${chunk_size}`, (): HeightfieldTerrainDefinition => {
     const origin_x = chunk_x * chunk_size;
     const origin_z = chunk_y * chunk_size;
+    const castles = castlesAround(seed, chunk_x, chunk_y, chunk_size);
     const tile = createHeightfieldTerrain({
       id: BLANK_EXAMPLE_UUID,
       terrain_type: smoothBiomeSurfaceType(smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size)),
@@ -78,7 +81,14 @@ export function describeSmoothBiomeChunkTile(
       origin_z,
       width: chunk_size,
       length: chunk_size,
-      heightAt: (x, z) => unbuiltGroundHeight(seed, x, z, chunk_size),
+      heightAt: (x, z) =>
+        unbuiltGroundHeight(
+          seed,
+          x,
+          z,
+          chunk_size,
+          castles.length > 0 ? castleHillScale(castles, x, z) : 1,
+        ),
       water: {
         level: SEA_LEVEL,
         frozen: isSmoothBiomeWaterFrozen(seed, chunk_x, chunk_y, chunk_size),

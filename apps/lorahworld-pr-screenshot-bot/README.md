@@ -144,6 +144,27 @@ Capture configuration (all optional):
 | `SCREENSHOT_SECOND_CHARACTER_NAME` | `Screenshot Bot Two` |
 | `PW_CHROMIUM_EXECUTABLE`     | Playwright's own browser |
 
+## Sprint profile
+
+`bun run profile:sprint` (`src/sprint-profile.ts`) uses the same stack to
+profile sprinting through the world in the browser: it joins, waits for the
+terrain to stream in and the shader warm-up to finish, holds Shift+W
+(hopping and turning when stopped) and prints the client frame profiler's
+heaviest spans, writing the full report as JSON. Frame times under
+software rendering mean nothing for real hardware; compare the CPU spans
+between runs on the same machine (see the client's `client-performance`
+skill).
+
+| Env var                          | Default                     |
+| -------------------------------- | --------------------------- |
+| `SPRINT_PROFILE_RENDER_DISTANCE` | `5` (chunks)                |
+| `SPRINT_PROFILE_SECONDS`         | `30`                        |
+| `SPRINT_PROFILE_MODE`            | `sprint` (or `walk`)        |
+| `SPRINT_PROFILE_VIEWPORT`        | `1024x576` (shows the minimap) |
+| `SPRINT_PROFILE_UID`             | fixed uuid                  |
+| `SPRINT_PROFILE_CHARACTER`       | `Sprint Profiler` (unique per uid) |
+| `SPRINT_PROFILE_OUT`             | `./sprint-profile.json`     |
+
 ## Future ideas
 
 - Capture additional screens (connect form, in-game HUD states, night time, a cavern world).

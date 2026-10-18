@@ -1,6 +1,6 @@
 ---
 name: client-performance
-description: Lorahworld's client frame profiler — frame pacing and dropped-frame attribution (the R3F loop's own work, renderer draw calls and shader compiles, per-socket-event handler and React commit time, instrumented spans, browser Long Animation Frames, GPU timer queries), the F3 performance overlay, the debug handle's performance report, adding a span, and the known causes of hitches. Use when the user mentions frame drops, stutter, hitches, jank, FPS, frame time, performance, profiling, the performance overlay or F3, a performance report, shader compiles, or making something cheaper per frame.
+description: Lorahworld's client frame profiler — frame pacing and dropped-frame attribution (the R3F loop's own work, renderer draw calls and shader compiles, per-socket-event handler and React commit time, instrumented spans, browser Long Animation Frames, GPU timer queries), the F3 performance overlay, the debug handle's performance report, adding a span, the known causes of hitches (per-tick re-renders, shader compiles, chunk border crossings), the sprint streaming benchmark and suite (`bun run perf:sprint`) and the headless sprint profile (`bun run profile:sprint`). Use when the user mentions frame drops, stutter, hitches, jank, FPS, frame time, performance, profiling, the performance overlay or F3, a performance report, shader compiles, lag while walking or sprinting, chunk streaming on the client, or making something cheaper per frame.
 ---
 
 # Client performance (`apps/lorahworld-client/src/game/perf/`)
@@ -68,12 +68,15 @@ result). Measurements nest — only the outermost counts toward a dropped
 frame's attributed time, but every label is reported — so wrapping a
 function that already runs inside a socket event is fine. Count things that
 are cheap but frequent with `countPerfEvent(label, n)`. Name labels
-`area.thing` (`blocks.writeInstances`, `physics.worldCollision`,
-`map.rasterize`, `terrain.evict`, `terrain.unpack` — unpacking a binary
-`terrainLoaded` payload —, `terrain.mergeRegion` — re-merging a terrain
-region's mesh as chunks stream in or out —, `input.movement`, `bees.frame` — the bee
-swarms' per-frame matrices — and `bees.select`, their throttled re-pick of
-hives and flowers). Do not measure inside tight per-instance loops; measure
+`area.thing` (`blocks.writeInstances` — applying a block group's
+instance layout, counted in `blocks.instancesWritten` —,
+`physics.worldCollision` — syncing the prediction's world collision,
+counted in `physics.chunksIndexed` —, `map.rasterize`, `terrain.evict`,
+`terrain.unpack` — unpacking a binary `terrainLoaded` payload —,
+`terrain.mergeRegion` — re-merging a terrain region's mesh as chunks
+stream in or out, one per region the rebuild queue gets to —,
+`input.movement`, `bees.frame` — the bee swarms' per-frame matrices — and
+`bees.select`, their throttled re-pick of hives and flowers). Do not measure inside tight per-instance loops; measure
 the loop.
 
 ## Known causes and rules of thumb
@@ -85,7 +88,15 @@ the loop.
   entry object: select the action, or primitives (`useShallow` for several).
   `socket.<event>.commit` climbing with player count is the symptom — it
   was ~2 ms per tick before `PlayerInfoPanel` and the game-logic hooks were
-  fixed.
+  fixed. Primitives that change a little on every tick are just as bad:
+  stamina drains on every `playerMoved` while sprinting, health while
+  mending, mana while refilling, breath under water. Select what is drawn,
+  rounded to what can be seen (`PlayerInfoPanel`, `BreathBar`'s bubbles),
+  or write a bar straight to the DOM from a store subscription
+  (`StaminaBar`: sprinting made `socket.playerMoved.commit` 45× its walking
+  cost). A closed dialog must not follow a store that updates during play
+  either — sprinting trains the stamina tree, so a whole `skillsUpdated`
+  snapshot arrives every couple of seconds (`useSkillsWhileOpen`).
 - **Shader compiles.** three.js compiles a material's program the first
   frame it is drawn, on the main thread (hundreds of ms each under
   SwiftShader; slow on Windows/ANGLE too), keyed by the material's settings
@@ -142,11 +153,49 @@ the loop.
   by region instead (see `terrain`, "Rendering"): 130 for the same view.
   Anything drawn per chunk should merge the same way rather than mount a
   mesh per chunk.
-- **Chunk border crossings** trigger streaming (`socket.terrainLoaded` and
-  its commit: terrain region re-merges, block instance rewrites, campfire selection),
-  the ground-sampler rebuild, eviction and the minimap re-raster. The last
-  two run at idle time (`lib/scheduleIdleTask.ts`); keep new per-crossing
+- **Chunk border crossings** — one a second at a sprint (10.4 m/s across
+  10-unit chunks), every 1.5 s walking — trigger streaming
+  (`socket.terrainLoaded` and its commit), the world collision sync,
+  terrain region rebuilds, block instance writes, campfire / rift / bee
+  re-selection, eviction and the minimap re-raster. **Everything that
+  reacts to streaming must cost what came and went, never what is
+  loaded**: when the client copied and re-scanned everything on each
+  change, a crossing at render distance 14 (36k blocks, 841 chunks) was
+  ~300 ms of main-thread work plus a ~220 ms eviction and a ~100 ms
+  minimap raster (V8), and 15-30 ms at render distance 5 — the lag of
+  sprinting, and each hitch also starves the input stream, so the
+  server's held steps come back as corrections. Now: blocks are held per
+  chunk (`stores/block-chunks/`) and anything derived from them is
+  cached per chunk record; the world collision is indexed incrementally
+  (`physics/client-world-collision.ts`); a block group's mesh writes only
+  its new segments (`block-instance-layout.ts`); terrain is evicted a
+  region at a time and regions are rebuilt from a budgeted queue
+  (`regions/region-rebuild-queue.ts`); the minimap blits cached per-piece
+  tiles (`hud/map/overhead-terrain-tiles.ts`); the pending-edit sweep
+  returns at once with nothing expired. A steady crossing costs ~5 ms at
+  render distance 5 and ~25 ms at 14 in all (V8 medians on a quiet
+  machine; GC pauses landing in whichever part runs make the tail noisy),
+  the region merges spread over frames and the minimap at idle. Headless,
+  same machine, a 30 s sprint at render distance 10 before → after:
+  `map.rasterize` 2875 → 614 ms (most of it the cold first raster),
+  `physics.worldCollision` 2242 → <42, `terrain.mergeRegion` 5545 → 831
+  (464 → 67 merges), `terrain.evict` 1199 → 174, `blocks.save` 1624 → 72,
+  `blocks.group` 1537 → 103, `socket.playerMoved.commit` 4373 → 62. Eviction and the minimap
+  run at idle time (`lib/scheduleIdleTask.ts`); keep new per-crossing
   work off the socket handler's path the same way.
+  - **Measure it without a browser:** `bun run perf:sprint` (in
+    `apps/lorahworld-client`; `perf:sprint:node` runs it under V8, as
+    Chrome does — Bun's JavaScriptCore differs) sprints through a
+    generated `biome_v2` world streamed into the real stores
+    (`game/world-session/sprint-streaming/`: `simulate-sprint-streaming.ts`
+    drives the crossings, `streaming-consumers.ts` re-runs every consumer
+    the game runs on a store change) and prints each part's cost per
+    crossing; flags `--render-distance`, `--crossings`, `--json`. Rendering
+    and uploads are not in it. `SprintStreaming.test.ts` asserts the same
+    run's work stays proportional (chunks indexed, instances written,
+    regions rebuilt per crossing) — a reader that walks every loaded
+    block on a change fails it. A new consumer of streaming belongs in
+    `StreamingConsumers`.
 - **Block edits** rewrite only the edited type's instance buffer (see
   `voxel-blocks`); anything that rebuilds all blocks per edit shows up as
   `blocks.instancesWritten` far above the edit count.
@@ -159,6 +208,16 @@ localStorage (`server-connection-settings`, `render-distance`, and
 `perf-overlay` = `{"state":{"open":true},"version":1}`), join, wait for
 `getTerrainStreaming().missing_chunks === 0`, `resetPerformanceStats()`, act
 (hold W to walk across chunk borders), then read `getPerformanceReport()`.
+`bun run profile:sprint` in `apps/lorahworld-pr-screenshot-bot`
+(`src/sprint-profile.ts`) does exactly that for a sprint (or a walk:
+`SPRINT_PROFILE_MODE=walk`) against a running stack, waiting out the shader
+warm-up first, and prints the heaviest spans; `SPRINT_PROFILE_RENDER_DISTANCE`,
+`SPRINT_PROFILE_SECONDS`, `SPRINT_PROFILE_VIEWPORT` (1024 px wide by default,
+so the minimap is mounted as on a desktop) and, since character names are
+unique, a fresh `SPRINT_PROFILE_UID` + `SPRINT_PROFILE_CHARACTER` per run to
+start each one at the plaza. A software-rendered page at render distance 14
+runs at 1-3 fps and can starve the socket past its ping timeout (a dropped
+connection shows as the terrain never finishing streaming); retry.
 Headless Chromium renders with SwiftShader (software), so frame intervals
 and GPU numbers there mean nothing for real hardware — but the CPU spans
 (handlers, commits, rebuilds) are real, and `next dev` React is slower than

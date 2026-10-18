@@ -567,7 +567,9 @@ hands them to `setPlayerMaxStamina` / `reconcile`, so the step a sprint
 runs out on is predicted exactly (`GameState/SprintStamina.test.ts`). The
 HUD's `StaminaBar` (under the mana bar in `PlayerInfoPanel`) reads the
 same fields from `usePlayerMovementsStore`, dimmed while exhausted
-(`hud/stamina-bar.ts`). Crouch
+(`hud/stamina-bar.ts`) — through a store subscription writing its fill to
+the DOM when the rounded reading changes, since a sprint changes it on
+every broadcast (see `client-performance`). Crouch
 clips drop the torso *and* both legs (siblings in the rig) by what the bent
 legs give back; `clips/crouch-pose.test.ts` re-derives the ankle height from
 the model's joints.

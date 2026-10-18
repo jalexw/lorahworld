@@ -5,3 +5,4 @@ server.log
 error.log
 node_modules/
 .turbo/
+sprint-profile.json

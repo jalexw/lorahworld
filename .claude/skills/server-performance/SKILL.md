@@ -1,6 +1,6 @@
 ---
 name: server-performance
-description: Lorahworld's game server profiler — the world workers' tick profiler (per-tick spans and counts, self vs. total time, tick intervals and the loop's real tick rate, movement input wait, dropped/held movement inputs, the heaviest ticks broken down), the shared perf sink the common package's simulation and terrain code reports into, slow-tick warnings, the main thread's profile (socket handlers, relaying broadcasts, event loop lag), the report windows and PERF_* settings, the admin /perf command, the walk benchmark (`bun run perf:walk`), and the known causes of server lag. Use when the user mentions server lag, tick time, "Can't keep up!", tick rate, rubber-banding, dropped inputs, profiling the server, the /perf command, a performance report or window, or making a simulation step, chunk streaming or the collision index cheaper.
+description: Lorahworld's game server profiler — the world workers' tick profiler (per-tick spans and counts, self vs. total time, tick intervals and the loop's real tick rate, movement input wait, dropped/held movement inputs, the heaviest ticks broken down), the shared perf sink the common package's simulation and terrain code reports into, slow-tick warnings, the main thread's profile (socket handlers, relaying broadcasts, event loop lag), the report windows and PERF_* settings, the admin /perf command, the walk and sprint benchmarks (`bun run perf:walk`, `bun run perf:sprint`), and the known causes of server lag. Use when the user mentions server lag, tick time, "Can't keep up!", tick rate, rubber-banding, dropped inputs, profiling the server, the /perf command, a performance report or window, or making a simulation step, chunk streaming or the collision index cheaper.
 ---
 
 # Server performance (`apps/lorahworld-server/src/perf/`)
@@ -34,7 +34,20 @@ The client has its own frame profiler — see `client-performance`.
   square took to fill; `--max-render-distance` overrides the server's cap
   and `--query-budget` the per-tick query budget. GC pauses land in
   whatever span is running, so compare medians of a few runs, under the
-  same Bun options (a `--smol` heap collects far more often).
+  same Bun options (a `--smol` heap collects far more often; some shells
+  export `BUN_OPTIONS=--smol` — run with `BUN_OPTIONS=` to measure).
+- **`bun run perf:sprint`** (`bench/sprint-benchmark.ts`) is the walk
+  benchmark's sibling with real inputs: one player *holds sprint* through
+  a generated world (the sprint e2e suite's run, `src/tests/sprint-session/`:
+  real sprint inputs through the real physics, stamina running dry and
+  recovering, a steering bot hopping and turning round what stops it, a
+  client predicting from only what it was streamed). Flags `--seconds`,
+  `--explored`, `--query-radius`, `--max-render-distance`, `--preload`,
+  `--query-budget`, `--json`. Besides the walk benchmark's report it prints
+  how the sprint went: metres covered, borders crossed, time spent
+  sprinting, the client's worst misprediction, the most chunks it lacked
+  near the player. The walk benchmark moves its players by setting their
+  position, so only this one exercises sprinting itself.
 
 A world report (`WorldPerfReport`, schema in
 `packages/lorahworld-common/src/Perf/perf-report.ts`):
@@ -86,7 +99,7 @@ worlds).
 | `span-recorder.ts`, `span-table.ts`, `heavy-ticks.ts`, `duration-summary.ts` | Nested span timing (self vs. total), per-label tables and counters, the heaviest-tick list, percentiles. |
 | `WorldLoopProfiler.ts`, `slow-tick-warnings.ts`, `world-perf-context.ts` | What a world worker attaches to its `GameLoop` (`IGameLoopProfiler`): reports → `perfReport` worker message, rate-limited slow-tick warnings, the world's size from the chunk indexes. |
 | `MainThreadProfiler.ts`, `event-loop-lag.ts`, `ServerPerfMonitor.ts` | The main thread: its spans and lag, the latest report per world (stale ones dropped), logging, `report()` for `/perf`. |
-| `bench/` | The walk benchmark. |
+| `bench/` | The walk benchmark and the sprint benchmark (`sprint-benchmark.ts`, `sprint-args.ts`; the run itself is `src/tests/sprint-session/`). |
 
 Wiring: `world/world.worker.ts` creates the `WorldLoopProfiler`, installs it
 as the worker's perf sink and passes it to `GameLoop`
@@ -128,10 +141,24 @@ budget, 19 → 6 MB a minute. What over-budget ticks remain are mostly GC
 pauses landing in whatever span runs (`sim.farming`, `collision.*` with
 nothing to do), and vary a lot from run to run.
 
+Sprinting (`perf:sprint`, 20 s on the default route, medians of 3 runs):
+fresh terrain tick p99 15 ms / max ~35 ms, 1-4 ticks over budget, all of
+them GC pauses landing in arbitrary spans (`sim.vitals`, `sim.players`,
+`sim.dungeonPortals`); explored to radius 20 with a client at render
+distance 14, p99 17 ms / max 28 ms (the spawn's query answers packing
+60-chunk payloads). The ground ahead is always streamed in time and the
+client's prediction is exact. The lag players felt sprinting was the
+client's — every chunk border crossing (one a second at 10.4 m/s) made it
+copy and re-scan everything loaded; see `client-performance`.
+
 Still worth knowing: single chunks occasionally take 5-20 ms to generate
 (mostly GC pauses, now on preload ticks); placing a block scans every
 terrain piece for the buried-block check (`apply-block-edit.ts`
-`terrainHeightAtCellCenter`, ~1 ms in a large world).
+`terrainHeightAtCellCenter`, ~1 ms in a large world); joining pushes the
+whole square around the spawn twice — at the join tick and again at the
+spawn tick, the same 121 chunks (`stream-terrain.ts`: a joined player and
+a player gaining a position both get the whole square) — which the client
+drops as already held.
 
 ## Adding a measurement
 

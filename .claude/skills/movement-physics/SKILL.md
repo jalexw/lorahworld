@@ -1,6 +1,6 @@
 ---
 name: movement-physics
-description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody) and the server's sub-stepped simulation, wading through water and sinking in it, and the parkour test world and suites. Use when the user mentions movement, physics, collision, water movement, wading, swimming or sinking, buoyancy, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
+description: Lorahworld's player movement physics — the fixed-step movement model (updatePlayerPosition, stepPlayerMovement), the player collision body (a box as tall as the character — shorter while crouching — PLAYER_COLLISION_RADIUS wide) and how it meets the world (terrain heightfield + solid blocks as 3D cells — a stair as its half-height tread and step, walked up without jumping: footing, walls swept on half-lattice lines, ceilings, corner sliding, walking out of blocks, spawn placement, crouching under low ceilings and being held in a crouch by them), the client prediction engine (PhysicsEngine, reconcile, setWorldCollision / setPlayerCollisionBody, the incrementally indexed client world collision) and the server's sub-stepped simulation, wading through water and sinking in it, the parkour test world and suites, and the sprint-through-the-world e2e suite. Use when the user mentions movement, physics, collision, water movement, wading, swimming or sinking, buoyancy, clipping or walking through walls, getting stuck, jumping onto ledges, walking up stairs, hallways, tunnels, ceilings, head bumps, crouch-walking or being unable to stand up, step-up / step-down, the player body or hitbox for movement, prediction mismatches or rubber-banding, the parkour course, or adding a parkour station.
 ---
 
 # Movement physics
@@ -41,7 +41,15 @@ up to date incrementally — chunks `TerrainMap` generated since the last read
 (`Blocks/block-chunk-revisions.ts`) are re-read into its
 `SolidBlockColumnIndex` — instead of rebuilding from the whole world (25-35
 ms per generated chunk in an explored world; see `server-performance`). The
-client rebuilds it on terrain/block changes (`game/physics/PhysicsEngineProvider.tsx`).
+client keeps its own up to date the same way as chunks stream in and out
+(`game/physics/client-world-collision.ts`, synced by
+`PhysicsEngineProvider.tsx` once per animation frame after a terrain or
+block change: terrain pieces that arrived are added to its index and evicted
+ones removed (`TerrainHeightIndex.remove`), and each chunk whose block record
+changed is re-read into its `SolidBlockColumnIndex` (`setChunkBlocks` /
+`removeChunk`)) — the collision object is live, handed to the engine once.
+Rebuilding it from every loaded piece and block was 40-50 ms per streamed
+payload at render distance 14.
 What moves without a player's body — mobs, projectiles, dropped items, a
 monster's line of sight — reads the same world at a single point
 (`point-queries.ts`: `solidSpansAt` merges the solid spans over a point;
@@ -150,6 +158,16 @@ drowning are the server's (`physics/water/breath.ts`, see
   position and crouch — (so a missing `setPlayerCollisionBody` or world
   rebuild fails loudly), including a crouch held down by the tunnel roof
   and the stone stairs walked up.
+- `apps/lorahworld-server/src/game-loop/SprintThroughWorldE2E.test.ts` —
+  sprinting through a generated `biome_v2` world (hills, forest) through
+  the real game loop (`src/tests/sprint-session/`: a steering bot holds
+  sprint and forward, hopping and turning when stopped; stamina runs dry
+  and recovers), with a client beside it that collides only with the
+  chunks streamed to it (`streamed-world.ts`) and reconciles to every
+  broadcast: prediction exact in position and stamina, the ground within
+  the push radius always streamed, crossings sending only the column
+  entering range. `bun run perf:sprint` profiles the same run (see
+  `server-performance`).
 - `updatePlayerPosition*.test.ts` — speed, friction, sprint, crouch,
   terrain (ramps, cliffs, step-down).
 

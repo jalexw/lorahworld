@@ -18,9 +18,13 @@
 //   LORAHWORLD_CLIENT_URL       (default http://localhost:4268)
 //   LORAHWORLD_GAME_SERVER_URL  (default http://localhost:4269)
 //   SPRINT_PROFILE_UID          (default fixed uuid; an admin uid can clear mobs)
+//   SPRINT_PROFILE_CHARACTER    (default "Sprint Profiler"; names are unique per
+//                                server, so give each uid its own)
 //   SPRINT_PROFILE_RENDER_DISTANCE (default 5)
 //   SPRINT_PROFILE_SECONDS      (default 30)
 //   SPRINT_PROFILE_MODE         sprint (default) | walk
+//   SPRINT_PROFILE_VIEWPORT     (default 1024x576: wide enough for the minimap,
+//                                which only mounts at 1024 px and up)
 //   SPRINT_PROFILE_OUT          (default ./sprint-profile.json)
 //   PW_CHROMIUM_EXECUTABLE      (optional chromium binary override)
 
@@ -29,11 +33,14 @@ import { chromium, type Page } from "playwright";
 const CLIENT_URL: string = process.env.LORAHWORLD_CLIENT_URL ?? "http://localhost:4268";
 const GAME_SERVER_URL: string = process.env.LORAHWORLD_GAME_SERVER_URL ?? "http://localhost:4269";
 const UID: string = process.env.SPRINT_PROFILE_UID ?? "5c23e75b-0f21-4d0e-9c1a-8f4a2d6b7e90";
-const CHARACTER_NAME = "Sprint Profiler" as const;
+const CHARACTER_NAME: string = process.env.SPRINT_PROFILE_CHARACTER ?? "Sprint Profiler";
 const RENDER_DISTANCE = Number(process.env.SPRINT_PROFILE_RENDER_DISTANCE ?? 5);
 const SECONDS = Number(process.env.SPRINT_PROFILE_SECONDS ?? 30);
 const MODE: "sprint" | "walk" = process.env.SPRINT_PROFILE_MODE === "walk" ? "walk" : "sprint";
 const OUT: string = process.env.SPRINT_PROFILE_OUT ?? "./sprint-profile.json";
+const [VIEWPORT_WIDTH, VIEWPORT_HEIGHT] = (process.env.SPRINT_PROFILE_VIEWPORT ?? "1024x576")
+  .split("x")
+  .map(Number) as [number, number];
 const TIMEOUT_MS = 240_000 as const satisfies number;
 
 interface ISpanStat {
@@ -164,8 +171,11 @@ const browser = await chromium.launch({
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-dev-shm-usage"],
 });
 try {
-  // A small viewport: software rendering is the bottleneck headless
-  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, reducedMotion: "reduce" });
+  // Small for a desktop: software rendering is the bottleneck headless
+  const context = await browser.newContext({
+    viewport: { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
+    reducedMotion: "reduce",
+  });
   context.setDefaultTimeout(TIMEOUT_MS);
   await context.addInitScript(
     (entries: [string, string][]) => {
@@ -183,7 +193,7 @@ try {
   log("in the world; waiting for terrain and shaders...");
   await settle(page);
   // Mouse look, so the keys move the character the way a player's do
-  await page.mouse.click(320, 180);
+  await page.mouse.click(VIEWPORT_WIDTH / 2, VIEWPORT_HEIGHT / 2);
   await page.waitForTimeout(1_000);
   await run(page);
 } finally {

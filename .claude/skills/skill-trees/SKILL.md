@@ -1,6 +1,6 @@
 ---
 name: skill-trees
-description: Lorahworld's skill tree system — the registry of trees (archery, swordsmanship, fire/water/wind/earth/life magic, stamina, botany), passive skills and ability skills, skill modifiers and how they are scoped per tree, per-tree experience and the level curve, one skill point per level, row unlocks and prerequisites, spending and resetting points, how each tree earns experience (mob hits, healing players, sprinting, harvesting), per-character persistence in character_states.skills, the skillsUpdated event, the skills dialog (K), the level-up toast and points nudge, the wiki's /docs/skills page and the admin /xp and /loadout commands — and weapon abilities: binding learned ability skills to a staff or sword in the inventory (setItemAbility, the abilities panel), switching between them with R (the ability bar), and the server's check that a cast or strike is the held weapon's. Use when the user mentions skill trees, skills, skill points, perks, talents, passives, abilities, binding a spell or technique to a weapon, ability slots, the ability bar, levelling up, experience/XP, the skills dialog, respec/reset, a skill modifier, or adding a skill, an ability or a new tree. For the bow and arrow mechanics themselves see the `archery` skill; for spells and strikes as combat see `combat-and-mobs`.
+description: Lorahworld's skill tree system — the registry of trees (archery, swordsmanship, axemanship, fire/water/wind/earth/life magic, stamina, botany), passive skills and ability skills, skill modifiers and how they are scoped per tree, per-tree experience and the level curve, one skill point per level, row unlocks and prerequisites, spending and resetting points, how each tree earns experience (mob hits, healing players, sprinting, harvesting), per-character persistence in character_states.skills, the skillsUpdated event, the skills dialog (K), the level-up toast and points nudge, the wiki's /docs/skills page and the admin /xp and /loadout commands — and weapon abilities: binding learned ability skills to a staff, a sword or a battleaxe in the inventory (setItemAbility, the abilities panel), switching between them with R (the ability bar), and the server's check that a cast or strike is the held weapon's. Use when the user mentions skill trees, skills, skill points, perks, talents, passives, abilities, binding a spell or technique to a weapon, ability slots, the ability bar, levelling up, experience/XP, the skills dialog, respec/reset, a skill modifier, or adding a skill, an ability or a new tree. For the bow and arrow mechanics themselves see the `archery` skill; for spells and strikes as combat see `combat-and-mobs`.
 ---
 
 # Skill trees and weapon abilities
@@ -28,6 +28,7 @@ top of the governing stat's scaling.
 | --- | --- | --- | --- | --- |
 | `archery` | weapons | arrows wounding mobs | the bow (see `archery`) | — |
 | `swordsmanship` | weapons | sword strikes wounding mobs | sword strike damage, cooldown, reach | Thrust, Crushing Blow, Whirlwind (iron sword) |
+| `axemanship` | weapons | battleaxe strikes wounding mobs | axe strike damage, cooldown, reach | Reaping Sweep, Sunder, Earthshaker (iron battleaxe) |
 | `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs | the school's spell damage, mana cost, cooldown | two spells each (the school's staff) |
 | `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Flower Field, Renewal, Healing Wave (healing staff) |
 | `stamina` | body | seconds spent sprinting | sprint pool, maximum health, food healing, damage taken | — (all passive) |
@@ -47,7 +48,7 @@ before it; it heals no one, so it earns no experience.
 | `SkillModifier.ts` | `skillModifierIds` + `SKILL_MODIFIERS`: what a passive *does*, as a named number with a display name and a format (`formatSkillModifierValue`: "-30%", "+20%", "40%", "+2"). Named for what it tunes (`spell_damage`, `max_health`). Two kinds by how they are summed: **discipline modifiers** (`spell_*`, `melee_*`) are read from the granting tree only; **character modifiers** (the bow's, the body's) over every tree. |
 | `SkillDefinition.ts` | `SkillDefinition` = `PassiveSkillDefinition` (`kind: "passive"`, `effect: { modifier, per_rank }`) \| `AbilitySkillDefinition` (`kind: "ability"`, `max_rank: 1`, `ability`); common fields: tree, name, description, grid `tier` / `column`, `requires`. `isAbilitySkill` / `isPassiveSkill`. `SkillTreeDefinition`: name, description, `category`, `training` (`mob_damage` / `player_healing` / `sprinting` / `harvesting` — informational, the wiki quotes the rate), `experience_source` (the sentence the dialog and wiki show), `tier_point_requirements`, `column_count`. |
 | `SkillAbility.ts` | `SkillAbility`: `{ kind: "spell", spell_id }` \| `{ kind: "melee_strike", strike_id }` — what an ability skill teaches, and what a weapon does on its own. |
-| `trees/<tree>.ts` | One file per tree: its `SkillTreeDefinition` and skills (`archery.ts`, `swordsmanship.ts`, `fire-magic.ts`, `water-magic.ts`, `wind-magic.ts`, `earth-magic.ts`, `life-magic.ts`, `stamina.ts`). |
+| `trees/<tree>.ts` | One file per tree: its `SkillTreeDefinition` and skills (`archery.ts`, `swordsmanship.ts`, `axemanship.ts` — laid out like swordsmanship: damage and cooldown on row 1, a technique, the signature blow and reach on row 2, the great technique on row 3 —, `fire-magic.ts`, `water-magic.ts`, `wind-magic.ts`, `earth-magic.ts`, `life-magic.ts`, `stamina.ts`). |
 | `skill-registry.ts` | `SKILL_TREES`, `SKILLS`, `getSkillTreeDefinition`, `listSkillTreeDefinitions`, `listSkillTreesInCategory`, `getSkillDefinition`, `listSkillsInTree`, `listAbilitySkillsInTree`, `getSkillTreeTierCount`, `getSkillTreeMaxLevel` (every rank of every skill, so a maxed tree has learned everything). |
 | `SkillTreeProgress.ts` | The per-character record: `PlayerSkills` = tree id → `{ experience, ranks }` (zod: `createSkillTreeProgressSchema`, `createPlayerSkillsSchema`); an untrained tree is absent. `getSkillTreeProgress`, `getSkillRank`, `clonePlayerSkills`, `createEmptySkillTreeProgress`. |
 | `max-skill-trees.ts` | `createMaxedSkillTreeProgress` (a tree at its top level, every skill at its highest rank, experience past the cap kept) and `maxAllSkillTrees` — the admin `/loadout` command. |
@@ -81,8 +82,8 @@ needs no code at all.
 ## Weapon abilities (`packages/lorahworld-common/src/ItemAbilities/`, `@lorahworld/common/ItemAbilities`)
 
 A weapon that can be taught abilities has `ability_slots: { tree_id, count }`
-on its item type (`Inventory/item-ability-slots.ts`; the five staves and the
-iron sword, `count` 2, `MAX_ITEM_ABILITY_SLOTS` 4). What a stack has bound is
+on its item type (`Inventory/item-ability-slots.ts`; the five staves, the
+iron sword and the iron battleaxe, `count` 2, `MAX_ITEM_ABILITY_SLOTS` 4). What a stack has bound is
 `IInventoryItem.abilities` (skill ids, packed in slot order) — it rides on
 the stack, so it is persisted with the inventory, travels through throws,
 death spills and pickups (`Inventory/item-attributes.ts`: stacks merge only
@@ -96,7 +97,7 @@ learned.
 | `item-ability-binding.ts` | `checkItemAbilityBinding` (`no_ability_slots`, `slot_out_of_range`, `not_an_ability`, `wrong_tree`, `not_learned`; clearing always allowed), `placeAbilityInSlots` (packed; binding one already on the weapon moves it), `setItemAbility` (the new stack, or null when refused or unchanged). |
 | `item-ability-selection.ts` | `resolveItemAbilityIndex` (the selection, falling back to the first usable option) and `cycleItemAbilityIndex` (skips unlearned options). |
 | `describe-skill-ability.ts` | `describeSkillAbility` — the ability's name, icon and blurb from the spell or strike registry. |
-| `ability-weapon-kit.ts` | `listAbilityWeaponItemTypeIds` (every item type with `ability_slots`, registry order), `getMasteredItemAbilities` (the tree's deepest-row abilities that fit the weapon's slots — the sword gets Crushing Blow + Whirlwind), `createAbilityWeaponKit` — what `/loadout` hands out, so a new ability weapon joins it by existing. |
+| `ability-weapon-kit.ts` | `listAbilityWeaponItemTypeIds` (every item type with `ability_slots`, registry order), `getMasteredItemAbilities` (the tree's deepest-row abilities that fit the weapon's slots — the sword gets Crushing Blow + Whirlwind, the battleaxe Sunder + Earthshaker), `createAbilityWeaponKit` — what `/loadout` hands out, so a new ability weapon joins it by existing. |
 
 **Using an ability.** The client sends the ability with the weapon's slot:
 `castSpell { spell_id, inventory_slot }` and `meleeAttack { inventory_slot,
@@ -126,7 +127,7 @@ the owner's `inventoryUpdated`. Menus work for the dead too.
   (`ServerProjectileState.skill_tree_id`, stamped from the bow or the
   spell's `skill_tree_id`); `simulate-projectiles.ts` grants mob-hit
   experience for damage and healing experience for a heal landing on a
-  player. `apply-melee-attack.ts` grants the strike's tree for each mob hit;
+  player. `apply-melee-attack.ts` grants the strike's tree for each mob hit (a sword's swordsmanship, a battleaxe's axemanship; a stick's or stone axe's plain swing trains nothing);
   `spell-effects.ts` grants life magic for a mend (what it restored) and a
   renewal (what it will restore, up to the missing health) at cast.
   `apply-stamina-training.ts` (`trainSprintStamina`) banks the sprinting

@@ -50,14 +50,20 @@ export function isUpperBodyClipConfig(config: Pick<AnimationClipConfig, "upperBo
 }
 
 /**
+ * Rig groups that carry the whole body, legs and all (see
+ * `CharacterBodyPartEnum`): neither half's to pose under layering.
+ */
+export const WHOLE_BODY_PARTS: readonly string[] = ["body"];
+
+/**
  * Whether an upper-body clip's keyframes stay above the waist: the check
  * that makes layering safe (a leg track in one would fight the legs of the
- * movement clip underneath).
+ * movement clip underneath, and spinning the whole body would carry them).
  */
 export function upperBodyClipTouchesOnlyUpperBody(config: AnimationClipConfig): boolean {
   return config.keyframes.every((keyframe) =>
     Object.entries(keyframe.transforms).every(([node, transform]) => {
-      if (LOWER_BODY_PARTS.includes(node)) {
+      if (LOWER_BODY_PARTS.includes(node) || WHOLE_BODY_PARTS.includes(node)) {
         return false;
       }
       return !(node === "torso" && transform.position !== undefined);

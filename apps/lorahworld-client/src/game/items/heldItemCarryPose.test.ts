@@ -5,6 +5,7 @@ import {
   HELD_ITEM_CARRY_POSE_EASE_SECONDS,
   NEUTRAL_HELD_ITEM_CARRY_POSE,
   easeHeldItemCarryPose,
+  getCarriedArmRotations,
   getHeldItemCarryPoseTarget,
 } from "./heldItemCarryPose";
 import {
@@ -28,6 +29,8 @@ describe("getHeldItemGrip", () => {
         expect(angle).toBeGreaterThanOrEqual(0);
         expect(angle).toBeLessThanOrEqual(Math.PI / 2);
       }
+      expect(grip.arm_swing_damping).toBeGreaterThanOrEqual(0);
+      expect(grip.arm_swing_damping).toBeLessThanOrEqual(1);
       expect(getHeldItemForwardTiltRadians(id)).toBe(grip.forward_tilt_radians);
     }
   });
@@ -48,12 +51,13 @@ describe("getHeldItemGrip", () => {
       "stone_axe",
       "tree_stick",
       "iron_sword",
+      "iron_battleaxe",
     ] as const) {
       expect(getHeldItemGrip(id).shoulder_raise_radians).toBeGreaterThan(0);
     }
   });
 
-  test("swapping staves, or stick for axe, does not move the arm", () => {
+  test("swapping staves, stick for axe, or sword for battleaxe does not move the arm", () => {
     const fire = getHeldItemGrip("fire_staff");
     for (const id of [
       "water_staff",
@@ -70,8 +74,19 @@ describe("getHeldItemGrip", () => {
     expect(axe.shoulder_raise_radians).toBe(stick.shoulder_raise_radians);
     expect(axe.elbow_bend_radians).toBe(stick.elbow_bend_radians);
     const sword = getHeldItemGrip("iron_sword");
-    expect(sword.shoulder_raise_radians).toBe(stick.shoulder_raise_radians);
-    expect(sword.elbow_bend_radians).toBe(stick.elbow_bend_radians);
+    const battleaxe = getHeldItemGrip("iron_battleaxe");
+    expect(battleaxe.shoulder_raise_radians).toBe(sword.shoulder_raise_radians);
+    expect(battleaxe.elbow_bend_radians).toBe(sword.elbow_bend_radians);
+  });
+
+  test("the weapons are held at the ready, higher than a tool, and steady", () => {
+    const sword = getHeldItemGrip("iron_sword");
+    const stick = getHeldItemGrip("tree_stick");
+    expect(sword.elbow_bend_radians).toBeGreaterThan(stick.elbow_bend_radians);
+    for (const id of ["iron_sword", "iron_battleaxe", "tree_stick", "fire_staff"] as const) {
+      expect(getHeldItemGrip(id).arm_swing_damping).toBeGreaterThan(0.5);
+    }
+    expect(DEFAULT_HELD_ITEM_GRIP.arm_swing_damping).toBe(0);
   });
 });
 
@@ -103,6 +118,7 @@ describe("getHeldItemCarryPoseTarget", () => {
     expect(half.shoulderRotationX).toBeCloseTo(full.shoulderRotationX / 2, 10);
     expect(half.elbowRotationX).toBeCloseTo(full.elbowRotationX / 2, 10);
     expect(half.itemRotationX).toBeCloseTo(full.itemRotationX / 2, 10);
+    expect(half.swingDamping).toBeCloseTo(full.swingDamping / 2, 10);
     expect(getHeldItemCarryPoseTarget("fire_staff", 0)).toEqual(
       NEUTRAL_HELD_ITEM_CARRY_POSE,
     );
@@ -110,6 +126,32 @@ describe("getHeldItemCarryPoseTarget", () => {
       NEUTRAL_HELD_ITEM_CARRY_POSE,
     );
     expect(getHeldItemCarryPoseTarget("fire_staff", 7)).toEqual(full);
+  });
+});
+
+describe("getCarriedArmRotations", () => {
+  test("takes back the grip's share of the clip's swing, and only the carry at the hand", () => {
+    const pose = getHeldItemCarryPoseTarget("iron_sword", 1);
+    const rotations = getCarriedArmRotations(pose, -0.8, -1.45);
+    // The arm ends up at the carry plus what is left of the swing
+    expect(rotations.shoulderX + -0.8).toBeCloseTo(
+      pose.shoulderRotationX + (1 - pose.swingDamping) * -0.8,
+      10,
+    );
+    expect(rotations.elbowX + -1.45).toBeCloseTo(
+      pose.elbowRotationX + (1 - pose.swingDamping) * -1.45,
+      10,
+    );
+    expect(rotations.itemX).toBe(pose.itemRotationX);
+  });
+
+  test("an item held without damping leaves the swing alone", () => {
+    const pose = getHeldItemCarryPoseTarget("dirt_block", 1);
+    expect(getCarriedArmRotations(pose, -0.8, -1.45)).toEqual({
+      shoulderX: pose.shoulderRotationX,
+      elbowX: pose.elbowRotationX,
+      itemX: pose.itemRotationX,
+    });
   });
 });
 

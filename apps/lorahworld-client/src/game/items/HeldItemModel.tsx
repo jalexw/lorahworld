@@ -16,6 +16,7 @@ import WearableItemModel from "./WearableItemModel";
 import BowModel from "./bow/BowModel";
 import ArrowItemModel from "./arrow/ArrowItemModel";
 import SwordModel from "./SwordModel";
+import BattleaxeModel from "./BattleaxeModel";
 import HoeModel from "./farming/HoeModel";
 import SeedsModel from "./farming/SeedsModel";
 import WheatModel from "./farming/WheatModel";
@@ -109,6 +110,7 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   longbow: () => <BowModel bow_id="longbow" />,
   arrow: ArrowItemModel,
   iron_sword: SwordModel,
+  iron_battleaxe: BattleaxeModel,
   // The farming kit
   hoe: HoeModel,
   wheat_seeds: SeedsModel,

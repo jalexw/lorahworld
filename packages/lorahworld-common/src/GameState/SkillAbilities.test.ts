@@ -1,6 +1,6 @@
 // The skill trees beyond archery, end to end in the builder: binding
 // learned abilities to weapons and using them (a staff's spells, a sword's
-// techniques), each tree's experience source, and the passives read where
+// and a battleaxe's techniques), each tree's experience source, and the passives read where
 // their discipline is resolved.
 
 import { describe, expect, test } from "bun:test";
@@ -374,6 +374,69 @@ describe("Sword strikes", () => {
     builder.applyMeleeAttack(strike(uid, 0, "whirlwind"));
     expect(state.mobs[ahead.mob_id]!.health).toBe(500 - MELEE_STRIKES.whirlwind.damage);
     expect(state.mobs[behind.mob_id]!.health).toBe(500 - MELEE_STRIKES.whirlwind.damage);
+  });
+});
+
+describe("Battleaxe strikes", () => {
+  test("a battleaxe cleaves harder than a sword slashes and trains axemanship", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayer(uid);
+    const state = builder.exportState();
+    hold(state, uid, "iron_battleaxe");
+    const mob = slimeAt([0, 0, 2]);
+    state.mobs[mob.mob_id] = mob;
+
+    builder.applyMeleeAttack(strike(uid, 0));
+    expect(MELEE_STRIKES.cleave.damage).toBeGreaterThan(MELEE_STRIKES.sword_slash.damage);
+    expect(state.mobs[mob.mob_id]!.health).toBe(500 - MELEE_STRIKES.cleave.damage);
+    expect(state.player_skills[uid]!.axemanship!.experience).toBe(MELEE_STRIKES.cleave.damage);
+    expect(state.player_skills[uid]?.swordsmanship).toBeUndefined();
+    expect(state.player_states[uid]!.melee_ready_tick! - state.server_tick).toBe(
+      Math.round(MELEE_STRIKES.cleave.cooldown_seconds * config.tickrate),
+    );
+  });
+
+  test("a sword's technique cannot be made with a battleaxe, nor an axe's with a sword", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayer(uid);
+    const state = builder.exportState();
+    hold(state, uid, "iron_battleaxe");
+    learn(state, uid, "swordsmanship", { crushing_blow: 1 });
+    builder.applySetItemAbility(bind(uid, "crushing_blow"));
+    expect(state.player_inventories[uid]!.slots[0]!.abilities ?? []).toEqual([]);
+    const mob = slimeAt([0, 0, 2]);
+    state.mobs[mob.mob_id] = mob;
+    builder.applyMeleeAttack(strike(uid, 0, "crushing_blow"));
+    expect(state.mobs[mob.mob_id]!.health).toBe(500);
+  });
+
+  test("Sunder lands the hardest blow once learned and bound, and Earthshaker strikes all around", () => {
+    const uid = crypto.randomUUID();
+    const builder = builderWithPlayer(uid);
+    const state = builder.exportState();
+    hold(state, uid, "iron_battleaxe");
+    const ahead = slimeAt([0, 0, 2]);
+    const behind = slimeAt([0, 0, -2]);
+    state.mobs[ahead.mob_id] = ahead;
+    state.mobs[behind.mob_id] = behind;
+
+    // Not learned yet: nothing happens
+    builder.applyMeleeAttack(strike(uid, 0, "sunder"));
+    expect(state.mobs[ahead.mob_id]!.health).toBe(500);
+
+    learn(state, uid, "axemanship", { sunder: 1, earthshaker: 1 });
+    builder.applySetItemAbility(bind(uid, "sunder"));
+    builder.applySetItemAbility(bind(uid, "earthshaker", 1));
+    builder.applyMeleeAttack(strike(uid, 0, "sunder"));
+    expect(state.mobs[ahead.mob_id]!.health).toBe(500 - MELEE_STRIKES.sunder.damage);
+    expect(state.mobs[behind.mob_id]!.health).toBe(500);
+
+    state.player_states[uid]!.melee_ready_tick = 0;
+    builder.applyMeleeAttack(strike(uid, 0, "earthshaker"));
+    expect(state.mobs[ahead.mob_id]!.health).toBe(
+      500 - MELEE_STRIKES.sunder.damage - MELEE_STRIKES.earthshaker.damage,
+    );
+    expect(state.mobs[behind.mob_id]!.health).toBe(500 - MELEE_STRIKES.earthshaker.damage);
   });
 });
 

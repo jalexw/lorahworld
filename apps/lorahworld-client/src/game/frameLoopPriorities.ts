@@ -23,6 +23,9 @@ export const INPUT_FRAME_PRIORITY = -2 as const satisfies number;
 /**
  * Character transforms (position, rotation) are written next, so anything
  * reading a character's world transform this frame sees the current value.
+ * The animation mixer poses the rig here too, so whatever poses it further
+ * at the default priority — the held item's carry pose taking back the
+ * arm's swing, a skirt following the legs — builds on this frame's clip.
  */
 export const CHARACTER_TRANSFORM_FRAME_PRIORITY = -1 as const satisfies number;
 

@@ -34,6 +34,7 @@ import type { IGameActions } from "@/game/controls/game-actions";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
+import { STRIKE_ANIMATIONS, getStrikeAnimation } from "@/game/combat/strike-animations";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import placementFacingForCameraYaw from "@/game/world/blocks/placement-facing";
 import wouldSolidBlockOverlapLocalPlayer from "@/game/world/blocks/local-block-edit-checks";
@@ -58,10 +59,12 @@ import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 
 /**
  * How long each combat action clip overrides the movement animation for.
- * Must stay in sync with the durations authored in clips/attacking.ts and
+ * The plain swing — which mining, placing and farming play too — is the
+ * `swing` strike's (clips/attacking.ts); each strike's own is in
+ * `game/combat/strike-animations.ts`. The cast must stay in sync with
  * clips/casting.ts.
  */
-const MELEE_ACTION_ANIMATION_SECONDS = 0.35;
+const MELEE_ACTION_ANIMATION_SECONDS = STRIKE_ANIMATIONS.swing.duration_seconds;
 const CAST_ACTION_ANIMATION_SECONDS = 0.45;
 /** Eating raises the hand like a cast; also the local pacing between bites. */
 const EAT_ACTION_ANIMATION_SECONDS = 0.45;
@@ -108,7 +111,8 @@ export function canItemMine(
  * "attack" hand, right click is the "use" hand.
  *
  * Left click acts through the equipped hotbar item's {@link ItemUseAction}:
- * a melee weapon swings, a spell focus casts along the camera's aim — each
+ * a melee weapon strikes (each strike playing its own animation and sound,
+ * see strike-animations.ts), a spell focus casts along the camera's aim — each
  * with the ability selected for it on the ability bar (R switches: a
  * staff's bound spells, a sword's techniques; see held-ability.ts) — a bow
  * is drawn for as long as the button is held and loosed along the aim when
@@ -489,10 +493,13 @@ export default function useCombatControls(): IGameActions {
               : (useAction.strike_id ?? DEFAULT_MELEE_STRIKE_ID);
           meleeReadyAtMs =
             now + resolveMeleeStrike(strike_id, skills).cooldown_seconds * 1000;
+          // Each strike has its own animation and sound: a slash, a lunge,
+          // a spin, a leap and a slam
+          const animation = getStrikeAnimation(strike_id);
           useLocalPlayerCombatStore
             .getState()
-            .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
-          playSoundEffect("melee_attack");
+            .triggerAction(animation.clip_id, animation.duration_seconds * 1000);
+          playSoundEffect(animation.sound);
           connection.meleeAttack({
             type: "meleeAttack",
             uid,

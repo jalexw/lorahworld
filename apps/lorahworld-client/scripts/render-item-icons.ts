@@ -2,7 +2,7 @@
 //
 // Renders the pixel-art item icons that are derived from in-game sprites
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
-// the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit, the sword
+// the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit, the sword, the battleaxe
 // and the farming kit — the hoe, seeds, wheat, honey and the bee hive —, the stone stairs and
 // battlement cut from the stone bricks' face, and the chest, and the dungeons' shaped blocks — the
 // demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne)

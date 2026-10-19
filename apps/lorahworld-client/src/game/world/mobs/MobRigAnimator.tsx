@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useCharacterAnimations } from "@/game/character/CharacterAnimations";
+import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import useCharacterAnimationsController, {
   type ICharacterMovementSnapshot,
 } from "@/game/hooks/useCharacterAnimationsController";
@@ -47,10 +48,12 @@ export default function MobRigAnimator({
     isLocalPlayer: false,
     physicsEngine: null,
   });
+  // Right after the mixer (same priority, called after it), so the arm's
+  // carry pose reads this frame's weight
   useFrame((): void => {
     if (heldItemCarryWeightRef) {
       heldItemCarryWeightRef.current = heldItemCarryWeight.current;
     }
-  });
+  }, CHARACTER_TRANSFORM_FRAME_PRIORITY);
   return null;
 }

@@ -10,7 +10,7 @@ import {
 } from "./index";
 
 describe("the ability weapon kit", () => {
-  test("is one of every staff and the iron sword", () => {
+  test("is one of every staff, the iron sword and the battleaxe", () => {
     expect(listAbilityWeaponItemTypeIds()).toEqual([
       "fire_staff",
       "water_staff",
@@ -18,6 +18,7 @@ describe("the ability weapon kit", () => {
       "earth_staff",
       "healing_staff",
       "iron_sword",
+      "iron_battleaxe",
     ]);
   });
 
@@ -33,6 +34,10 @@ describe("the ability weapon kit", () => {
     expect(getMasteredItemAbilities("iron_sword")).toEqual([
       "crushing_blow",
       "whirlwind",
+    ]);
+    expect(getMasteredItemAbilities("iron_battleaxe")).toEqual([
+      "sunder",
+      "earthshaker",
     ]);
   });
 

@@ -29,9 +29,22 @@ describe("Animation layers", () => {
       "head.quaternion",
       "armLeft.quaternion",
       "lowerArmRight.quaternion",
+      "handRight.quaternion",
+      // The whole body is neither half's: a lower-body variant leaves it be
+      "body.quaternion",
+      "body.position",
     ]) {
       expect(isLowerBodyTrackName(name)).toBeFalse();
     }
+  });
+
+  test("an upper-body clip may not spin or lift the whole body", () => {
+    expect(
+      upperBodyClipTouchesOnlyUpperBody({
+        ...bowDrawing,
+        keyframes: [{ time: 0, transforms: { body: { rotation: [0, 1, 0] } } }],
+      }),
+    ).toBeFalse();
   });
 
   test("a movement clip's lower-body variant keeps only its legs and bob", () => {

@@ -2,8 +2,8 @@
 //
 // How trees earn experience — each tree by doing its thing:
 //
-// - **Wounding mobs** (archery, swordsmanship, fire / water / wind / earth
-//   magic): a projectile carries the tree it trains
+// - **Wounding mobs** (archery, swordsmanship, axemanship, fire / water /
+//   wind / earth magic): a projectile carries the tree it trains
 //   (`ServerProjectileState.skill_tree_id`, stamped from the bow or the
 //   spell) and a melee strike names its tree (`MeleeStrikeDefinition`);
 //   each hit on a mob earns `getMobHitExperience`. Only mobs count, so two

@@ -30,7 +30,8 @@ import { resolveMeleeAttackStrike } from "./melee-strike-source";
  * reach, arc and cooldown come from the strike registry, tuned by the
  * attacker's passive skills in the strike's tree (`resolveMeleeStrike`)
  * and the damage scaled by their Attack stat. A strike that trains a tree
- * (every sword strike trains swordsmanship) earns the attacker experience
+ * (every sword strike trains swordsmanship, every battleaxe strike
+ * axemanship) earns the attacker experience
  * for each mob it wounds. Swings from dead or unspawned players, swings
  * made before the cooldown elapses, and swings the weapon cannot make hit
  * nothing.

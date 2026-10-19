@@ -37,6 +37,7 @@ export {
   WEAPON_ITEM_TYPE_IDS,
   WEAPON_ITEM_TYPES,
   SWORD_ABILITY_SLOT_COUNT,
+  BATTLEAXE_ABILITY_SLOT_COUNT,
 } from "./weapon-item-types";
 export type { WeaponItemTypeId } from "./weapon-item-types";
 export {

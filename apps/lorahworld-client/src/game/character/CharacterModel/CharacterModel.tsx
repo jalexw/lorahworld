@@ -81,6 +81,9 @@ export interface CharacterModelProps {
 /**
  * The playable character model, built as a parented rig:
  *
+ * - The `body` group holds everything below, resting at the rig's origin
+ *   (on the ground under the hips): a strike that spins the character
+ *   round or leaves the ground moves the whole of them through it.
  * - The `torso` group pivots at the hip center and carries the head and both
  *   arms, so torso bobs/leans move the whole upper body together.
  * - Each arm pivots at its shoulder, with a nested lower arm pivoting at the
@@ -194,78 +197,82 @@ function CharacterModel({
           name={CHARACTER_RIG_NAME}
           scale={[heightScale, heightScale, heightScale]}
         >
-          {/* Upper body: torso pivots at the hip center and carries head + arms */}
-          <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
-            <group name={BodyParts.torso}>
-              <Torso
-                skinColor={skinColor}
-                shirtColor={outfit.shirt}
-                pantsColor={outfit.pants}
-                bodyScale={bodyScale}
-                bodyType={bodyType}
-              />
-              {legwear.skirt && (
-                <Skirt
-                  style={legwear.skirt.style}
-                  color={legwear.skirt.color}
-                  bodyType={bodyType}
+          {/* The whole body, resting at the rig's origin: only a strike that
+              spins the character round or lifts them off their feet moves it */}
+          <group name={BodyParts.body}>
+            {/* Upper body: torso pivots at the hip center and carries head + arms */}
+            <group position={[torsoBottom.x, torsoBottom.y, torsoBottom.z]}>
+              <group name={BodyParts.torso}>
+                <Torso
+                  skinColor={skinColor}
+                  shirtColor={outfit.shirt}
+                  pantsColor={outfit.pants}
                   bodyScale={bodyScale}
+                  bodyType={bodyType}
                 />
-              )}
+                {legwear.skirt && (
+                  <Skirt
+                    style={legwear.skirt.style}
+                    color={legwear.skirt.color}
+                    bodyType={bodyType}
+                    bodyScale={bodyScale}
+                  />
+                )}
 
-              <Head
-                skinColor={skinColor}
-                bodyType={bodyType}
-                headScale={headScale}
-                eyeColor={eyeColor}
-                eyeType={eyeType}
-                eyeSize={eyeSize}
-                face={face}
-                hasGlasses={hasGlasses}
-                hairStyle={hairStyle}
-                hairColor={hairColor}
-                headCovering={headWearable?.covering ?? null}
-                headMaterialRef={headMaterialRef}
-                accessory={
-                  <>
-                    {headWearable && headWearableColor !== null && (
-                      <headWearable.Model color={headWearableColor} />
-                    )}
-                    {headAccessory}
-                  </>
-                }
-              />
+                <Head
+                  skinColor={skinColor}
+                  bodyType={bodyType}
+                  headScale={headScale}
+                  eyeColor={eyeColor}
+                  eyeType={eyeType}
+                  eyeSize={eyeSize}
+                  face={face}
+                  hasGlasses={hasGlasses}
+                  hairStyle={hairStyle}
+                  hairColor={hairColor}
+                  headCovering={headWearable?.covering ?? null}
+                  headMaterialRef={headMaterialRef}
+                  accessory={
+                    <>
+                      {headWearable && headWearableColor !== null && (
+                        <headWearable.Model color={headWearableColor} />
+                      )}
+                      {headAccessory}
+                    </>
+                  }
+                />
 
-              <Arm
-                skinColor={skinColor}
-                shirtColor={outfit.shirt}
-                name={BodyParts.armLeft}
-                bodyType={bodyType}
-              />
-              <Arm
-                skinColor={skinColor}
-                shirtColor={outfit.shirt}
-                name={BodyParts.armRight}
-                bodyType={bodyType}
-                heldItemTypeId={heldItemTypeId}
-                heldItemCarryWeightRef={heldItemCarryWeightRef}
-              />
+                <Arm
+                  skinColor={skinColor}
+                  shirtColor={outfit.shirt}
+                  name={BodyParts.armLeft}
+                  bodyType={bodyType}
+                />
+                <Arm
+                  skinColor={skinColor}
+                  shirtColor={outfit.shirt}
+                  name={BodyParts.armRight}
+                  bodyType={bodyType}
+                  heldItemTypeId={heldItemTypeId}
+                  heldItemCarryWeightRef={heldItemCarryWeightRef}
+                />
+              </group>
             </group>
-          </group>
 
-          {/* Legs pivot at the hips */}
-          <Leg
-            skinColor={skinColor}
-            trousers={legwear.trousers}
-            shoeColor={outfit.shoes}
-            name={BodyParts.legLeft}
-          />
-          <Leg
-            skinColor={skinColor}
-            trousers={legwear.trousers}
-            shoeColor={outfit.shoes}
-            name={BodyParts.legRight}
-          />
+            {/* Legs pivot at the hips */}
+            <Leg
+              skinColor={skinColor}
+              trousers={legwear.trousers}
+              shoeColor={outfit.shoes}
+              name={BodyParts.legLeft}
+            />
+            <Leg
+              skinColor={skinColor}
+              trousers={legwear.trousers}
+              shoeColor={outfit.shoes}
+              name={BodyParts.legRight}
+            />
+          </group>
         </group>
       </BaseCharacterModelJointsContext.Provider>
 

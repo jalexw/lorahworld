@@ -8,11 +8,13 @@ import {
 
 /**
  * Every way a weapon can be swung. A melee weapon names its own strike
- * (`ItemUseAction`'s `strike_id` — a stick or an axe swings, a sword
- * slashes) and a sword can be taught more (the swordsmanship tree's
- * techniques, bound to the blade; see `@/ItemAbilities`). Like spells, a
- * strike is data: the `meleeAttack` request names it and the server takes
- * its numbers from here.
+ * (`ItemUseAction`'s `strike_id` — a stick or a stone axe swings, a sword
+ * slashes, a battleaxe cleaves) and a sword or a battleaxe can be taught
+ * more (the swordsmanship and axemanship trees' techniques, bound to the
+ * weapon; see `@/ItemAbilities`). Like spells, a strike is data: the
+ * `meleeAttack` request names it and the server takes its numbers from
+ * here. Each one has its own animation on the client (its strike
+ * animation registry).
  */
 export const meleeStrikeIds = [
   "swing",
@@ -20,6 +22,10 @@ export const meleeStrikeIds = [
   "thrust",
   "crushing_blow",
   "whirlwind",
+  "cleave",
+  "reaping_sweep",
+  "sunder",
+  "earthshaker",
 ] as const satisfies readonly string[];
 
 export type MeleeStrikeId = (typeof meleeStrikeIds)[number];
@@ -111,6 +117,54 @@ export const MELEE_STRIKES: Record<MeleeStrikeId, MeleeStrikeDefinition> = {
     arc_radians: 2 * Math.PI,
     cooldown_seconds: 2.5,
     skill_tree_id: "swordsmanship",
+  },
+  cleave: {
+    strike_id: "cleave",
+    display_name: "Cleave",
+    description:
+      "A heavy two-handed chop down and across: lands harder than a sword's slash, but the axe takes longer to come round again.",
+    icon_path: "/strikes/cleave.png",
+    damage: 21,
+    range: 2.9,
+    arc_radians: (110 * Math.PI) / 180,
+    cooldown_seconds: 0.75,
+    skill_tree_id: "axemanship",
+  },
+  reaping_sweep: {
+    strike_id: "reaping_sweep",
+    display_name: "Reaping Sweep",
+    description:
+      "A long, flat swing at waist height that reaps everything in a half circle in front of you.",
+    icon_path: "/strikes/reaping_sweep.png",
+    damage: 17,
+    range: 3.3,
+    arc_radians: Math.PI,
+    cooldown_seconds: 1.2,
+    skill_tree_id: "axemanship",
+  },
+  sunder: {
+    strike_id: "sunder",
+    display_name: "Sunder",
+    description:
+      "The axe raised high overhead and brought down with all your weight: the hardest single blow of any weapon, but only straight ahead and slow to recover from.",
+    icon_path: "/strikes/sunder.png",
+    damage: 46,
+    range: 2.7,
+    arc_radians: (50 * Math.PI) / 180,
+    cooldown_seconds: 2.4,
+    skill_tree_id: "axemanship",
+  },
+  earthshaker: {
+    strike_id: "earthshaker",
+    display_name: "Earthshaker",
+    description:
+      "Leap and drive the axe into the ground: the shock wounds everything around you — behind you too.",
+    icon_path: "/strikes/earthshaker.png",
+    damage: 30,
+    range: 3.4,
+    arc_radians: 2 * Math.PI,
+    cooldown_seconds: 3.2,
+    skill_tree_id: "axemanship",
   },
 };
 

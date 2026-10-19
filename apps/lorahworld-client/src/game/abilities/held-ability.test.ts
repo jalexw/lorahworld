@@ -63,6 +63,7 @@ describe("Ability summaries", () => {
   test("the weapons holding a tree's abilities are listed by name", () => {
     expect(listAbilityWeaponNames("fire_magic")).toEqual(["Fire Staff"]);
     expect(listAbilityWeaponNames("swordsmanship")).toEqual(["Iron Sword"]);
+    expect(listAbilityWeaponNames("axemanship")).toEqual(["Iron Battleaxe"]);
     expect(formatWeaponList(["Fire Staff"])).toBe("a Fire Staff");
     expect(formatWeaponList(["Iron Sword"])).toBe("an Iron Sword");
     expect(formatWeaponList(["Fire Staff", "Iron Sword"])).toBe("a Fire Staff or an Iron Sword");

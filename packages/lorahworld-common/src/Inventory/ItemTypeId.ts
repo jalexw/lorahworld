@@ -38,7 +38,8 @@
  * `masonry-item-types.ts`): stone bricks, cobblestone, stone stairs, the
  * stone battlement and the chest — and the dungeons' blocks (grouped in
  * `dungeon-item-types.ts`): each dungeon's walls and the Demon King's
- * Castle's furnishings.
+ * Castle's furnishings — and the battleaxe (grouped with the sword in
+ * `weapon-item-types.ts`).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -139,6 +140,7 @@ export const itemTypeIds = [
   "royal_carpet",
   "demon_banner",
   "demon_throne",
+  "iron_battleaxe",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

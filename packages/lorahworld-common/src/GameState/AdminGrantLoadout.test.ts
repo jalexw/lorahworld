@@ -156,7 +156,7 @@ describe("applyGrantLoadout", () => {
       result.ok && result.type === "grantLoadout"
         ? result.weapons.map((weapon) => weapon.inventory_slot)
         : [],
-    ).toEqual([8, 9, 10, 11, 12, 13]);
+    ).toEqual([8, 9, 10, 11, 12, 13, 14]);
   });
 
   it("still maxes the trees when the inventory is full, reporting the weapons", () => {

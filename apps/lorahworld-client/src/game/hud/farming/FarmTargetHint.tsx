@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { blockCellKey } from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { useAimEngaged } from "@/game/controls/aim-engaged";
-import useBlocksStore from "@/stores/useBlocksStore";
+import { getBlockAtCell } from "@/stores/useBlocksStore";
 import useInventoryStore from "@/stores/useInventoryStore";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import {
@@ -38,7 +37,7 @@ export default function FarmTargetHint(): ReactNode {
       const target = computeAimedWorldTarget(uid);
       const block =
         target?.kind === "block"
-          ? useBlocksStore.getState().block_map[blockCellKey(...target.cell)]
+          ? getBlockAtCell(...target.cell)
           : undefined;
       const inventory = useInventoryStore.getState();
       const held = inventory.slots[inventory.selectedSlotIndex] ?? null;

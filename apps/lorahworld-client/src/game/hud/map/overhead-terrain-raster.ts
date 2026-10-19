@@ -10,7 +10,8 @@ import {
   isSurfaceTerrainDefinition,
   type TerrainDefinition,
 } from "@lorahworld/common/Terrain";
-import { paintCliff, paintSurface } from "./overhead-terrain-painters";
+import { paintCliff } from "./overhead-terrain-painters";
+import { blitSurface } from "./overhead-terrain-tiles";
 import {
   MAX_OVERHEAD_RASTER_SIDE_PX,
   OVERHEAD_MAP_PIXELS_PER_WORLD_UNIT,
@@ -84,9 +85,10 @@ export function rasterizeOverheadTerrain(
     origin_z: bounds.min_z,
     pixels_per_world_unit,
   };
+  // Each piece's pixels are painted once and kept (overhead-terrain-tiles.ts)
   for (const terrain of terrains) {
     if (isSurfaceTerrainDefinition(terrain)) {
-      paintSurface(raster, terrain);
+      blitSurface(raster, terrain);
     }
   }
   // Seams go on top of the surfaces they border

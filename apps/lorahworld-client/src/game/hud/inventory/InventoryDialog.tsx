@@ -18,7 +18,7 @@ import InventoryStatsPanel from "./InventoryStatsPanel";
 import InventorySlotGrid from "./InventorySlotGrid";
 import InventoryEquipmentPanel from "./InventoryEquipmentPanel";
 import InventoryAbilitiesPanel from "./InventoryAbilitiesPanel";
-import useSkillsStore from "@/stores/useSkillsStore";
+import useSkillsWhileOpen from "@/game/hud/skills/useSkillsWhileOpen";
 import {
   buildItemAbilitiesPanelView,
   pickAbilitiesPanelSlot,
@@ -114,7 +114,7 @@ export default function InventoryDialog(): ReactElement {
     [pickedSlot, pickedItem, equipment, commands],
   );
   // The abilities panel: the picked-up weapon, else the held one
-  const skills = useSkillsStore((state) => state.skills);
+  const skills = useSkillsWhileOpen(open);
   const abilitiesView = useMemo(() => {
     const index = pickAbilitiesPanelSlot(slots, pickedSlot, equippedSlot);
     return index === null ? null : buildItemAbilitiesPanelView(slots, index, skills);

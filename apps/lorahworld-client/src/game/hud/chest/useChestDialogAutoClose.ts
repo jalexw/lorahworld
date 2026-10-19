@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { blockCellKey } from "@lorahworld/common/Blocks";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useChestDialogStore from "@/stores/useChestDialogStore";
-import useBlocksStore from "@/stores/useBlocksStore";
+import { getBlockAtCell } from "@/stores/useBlocksStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import { shouldChestDialogStayOpen } from "@/game/chests/chest-dialog-rules";
@@ -32,7 +31,7 @@ export default function useChestDialogAutoClose(): void {
       const playerState = usePlayerStatesStore.getState().player_states[uid];
       const stay: boolean = shouldChestDialogStayOpen({
         cell,
-        block: useBlocksStore.getState().block_map[blockCellKey(...cell)],
+        block: getBlockAtCell(...cell),
         position: usePlayerMovementsStore.getState().player_positions[uid]?.position ?? null,
         dead: playerState !== undefined && playerState.health <= 0,
       });

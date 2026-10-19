@@ -3,9 +3,28 @@
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
-import { terrainFootprintTouchesChunkSquare } from "@/lib/ChunkStreaming";
+import {
+  chunkSquareBounds,
+  terrainFootprintTouchesChunkBounds,
+  type IChunkBounds,
+} from "@/lib/ChunkStreaming";
 
 export type TerrainStoreItem = TerrainDefinition;
+
+/**
+ * Whether the chunk a piece's origin lies in is within the bounds — with
+ * bounds made of whole renderer regions, whether its region is (a piece
+ * belongs to the region its origin lies in).
+ */
+function originChunkWithin(
+  terrain: TerrainDefinition,
+  bounds: IChunkBounds,
+  chunk_size: number,
+): boolean {
+  const x: number = Math.floor(terrain.origin[0] / chunk_size);
+  const y: number = Math.floor(terrain.origin[2] / chunk_size);
+  return x >= bounds.min_x && x <= bounds.max_x && y >= bounds.min_y && y <= bounds.max_y;
+}
 
 export interface TerrainStoreState {
   // Terrain ID => Terrain Definition
@@ -28,13 +47,18 @@ export interface TerrainStoreActions {
    * Forget terrain in chunks beyond a keep radius (Chebyshev) around a
    * center chunk, and un-mark those chunks as loaded. Definitions whose
    * footprint still touches a kept chunk survive (border cliffs belong to
-   * two chunks at once).
+   * two chunks at once). With `piece_region_chunks`, a definition is kept
+   * while its region — the square of that many chunks a side its origin
+   * lies in, the terrain renderer's — touches the keep square, so regions
+   * are dropped whole instead of re-merged a column at a time; their
+   * chunks are still un-marked (their blocks are evicted with them).
    */
   evictTerrainOutsideChunkRadius: (
     center_chunk_x: number,
     center_chunk_y: number,
     keep_radius_chunks: number,
     chunk_size: number,
+    piece_region_chunks?: number,
   ) => void;
   /**
    * Forget every terrain definition — for leaving a world entirely (e.g. it
@@ -74,7 +98,9 @@ export const useTerrainStore = create<TerrainStore>()(
       }),
     markChunksLoaded: (chunk_ids: readonly string[]) =>
       set((state): Partial<TerrainStoreState> => {
-        if (chunk_ids.length === 0) {
+        // A re-streamed payload (the server's push past a larger render
+        // distance holds only chunks already queried) marks nothing new
+        if (chunk_ids.every((chunk_id) => state.loaded_chunks[chunk_id])) {
           return state;
         }
         const newLoaded = { ...state.loaded_chunks };
@@ -88,20 +114,25 @@ export const useTerrainStore = create<TerrainStore>()(
       center_chunk_y: number,
       keep_radius_chunks: number,
       chunk_size: number,
+      piece_region_chunks: number = 1,
     ) =>
       set((state): Partial<TerrainStoreState> => {
         let changed = false;
+        const keep = chunkSquareBounds(
+          center_chunk_x,
+          center_chunk_y,
+          keep_radius_chunks,
+          piece_region_chunks,
+        );
+        const kept =
+          piece_region_chunks > 1
+            ? (terrain: TerrainDefinition): boolean =>
+                originChunkWithin(terrain, keep, chunk_size)
+            : (terrain: TerrainDefinition): boolean =>
+                terrainFootprintTouchesChunkBounds(terrain, keep, chunk_size);
         const newTerrainMap: Record<string, TerrainDefinition> = {};
         for (const [id, terrain] of Object.entries(state.terrain_map)) {
-          if (
-            terrainFootprintTouchesChunkSquare(
-              terrain,
-              center_chunk_x,
-              center_chunk_y,
-              keep_radius_chunks,
-              chunk_size,
-            )
-          ) {
+          if (kept(terrain)) {
             newTerrainMap[id] = terrain;
           } else {
             changed = true;

@@ -1,11 +1,14 @@
 // block-instance-groups.ts
 //
-// Splits the block map into the groups the renderer draws as one
-// InstancedMesh each (a block type's variant), reusing the previous
-// grouping's group objects wherever a group's blocks did not change. The
-// renderer rewrites (and re-uploads) a group's whole instance buffer when
-// its group changes, so without the reuse breaking one block rewrote every
-// block of every type in the loaded world. Pure.
+// Splits the loaded blocks into the groups the renderer draws as one
+// InstancedMesh each (a block type's variant). Each chunk is grouped on its
+// own (once per chunk record, see BlocksRenderer), so a group is the
+// segments its chunks hold — and a group whose segments are all the
+// previous grouping's is returned as the previous group object, so its mesh
+// skips the rewrite; one that gained or lost segments tells its mesh
+// exactly which (`block-instance-layout.ts`). Streaming a column of chunks
+// in therefore writes the new chunks' instances, not every block of every
+// type in the loaded world. Pure.
 
 import {
   getWorldBlockFacing,
@@ -17,11 +20,21 @@ import {
   type IBlockInstancePlacement,
 } from "./block-instance-placement";
 
+/** One chunk's blocks of a group. */
+export interface IBlockInstanceSegment {
+  block_type: BlockType;
+  variant: number;
+  blocks: WorldBlockDefinition[];
+}
+
 /** A group of blocks drawn with one geometry + material: a type's variant. */
 export interface IBlockInstanceGroup {
   block_type: BlockType;
   variant: number;
-  blocks: WorldBlockDefinition[];
+  /** The group's blocks, one segment per chunk holding any (each kept while its chunk is). */
+  segments: readonly (readonly WorldBlockDefinition[])[];
+  /** Blocks across the segments. */
+  count: number;
 }
 
 export type InstanceGroupKey = `${BlockType}#${number}`;
@@ -53,40 +66,54 @@ export function blockInstancePlacementOf(block: WorldBlockDefinition): IBlockIns
   return placement;
 }
 
-function sameBlocks(
-  a: readonly WorldBlockDefinition[],
-  b: readonly WorldBlockDefinition[],
+function sameSegments(
+  a: readonly (readonly WorldBlockDefinition[])[],
+  b: readonly (readonly WorldBlockDefinition[])[],
 ): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) {
-      return false;
-    }
-  }
-  return true;
+  return a.length === b.length && a.every((segment, i) => segment === b[i]);
 }
 
-/**
- * Group the blocks by type variant, in block-map order. A group whose
- * blocks are exactly the previous grouping's (same definitions, same order —
- * the store copies its map preserving insertion order) is returned as the
- * previous group object, so its mesh can skip the rewrite.
- */
-export function groupBlocksForInstancing(
+/** One chunk's blocks by type variant, in the chunk's order. */
+export function groupChunkForInstancing(
   blocks: Iterable<WorldBlockDefinition>,
-  previous: readonly IBlockInstanceGroup[] = [],
-): IBlockInstanceGroup[] {
-  const grouped = new Map<InstanceGroupKey, IBlockInstanceGroup>();
+): IBlockInstanceSegment[] {
+  const grouped = new Map<InstanceGroupKey, IBlockInstanceSegment>();
   for (const block of blocks) {
     const { variant } = blockInstancePlacementOf(block);
     const key: InstanceGroupKey = `${block.block_type}#${variant}`;
-    const group = grouped.get(key);
-    if (group) {
-      group.blocks.push(block);
+    const segment = grouped.get(key);
+    if (segment) {
+      segment.blocks.push(block);
     } else {
       grouped.set(key, { block_type: block.block_type, variant, blocks: [block] });
+    }
+  }
+  return [...grouped.values()];
+}
+
+/**
+ * The groups across every chunk's segments, in chunk order. A group whose
+ * segments are exactly the previous grouping's (same arrays, same order —
+ * the store keeps its chunks in insertion order) is returned as the
+ * previous group object, so its mesh can skip the rewrite.
+ */
+export function groupBlocksForInstancing(
+  chunks: Iterable<readonly IBlockInstanceSegment[]>,
+  previous: readonly IBlockInstanceGroup[] = [],
+): IBlockInstanceGroup[] {
+  const grouped = new Map<InstanceGroupKey, IBlockInstanceGroup & {
+    segments: (readonly WorldBlockDefinition[])[];
+  }>();
+  for (const segments of chunks) {
+    for (const { block_type, variant, blocks } of segments) {
+      const key: InstanceGroupKey = `${block_type}#${variant}`;
+      const group = grouped.get(key);
+      if (group) {
+        group.segments.push(blocks);
+        group.count += blocks.length;
+      } else {
+        grouped.set(key, { block_type, variant, segments: [blocks], count: blocks.length });
+      }
     }
   }
   const previousByKey = new Map<InstanceGroupKey, IBlockInstanceGroup>();
@@ -95,6 +122,6 @@ export function groupBlocksForInstancing(
   }
   return [...grouped.entries()].map(([key, group]): IBlockInstanceGroup => {
     const before = previousByKey.get(key);
-    return before && sameBlocks(before.blocks, group.blocks) ? before : group;
+    return before && sameSegments(before.segments, group.segments) ? before : group;
   });
 }

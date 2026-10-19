@@ -9,7 +9,8 @@
     "build": "bun run typecheck && bun run build:bundle && bun run build:migrations",
     "start": "NODE_ENV=production PORT=4269 bun run ./dist/index.js",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "perf:walk": "NODE_ENV=test bun run ./src/perf/bench/walk-benchmark.ts"
+    "perf:walk": "NODE_ENV=test bun run ./src/perf/bench/walk-benchmark.ts",
+    "perf:sprint": "NODE_ENV=test bun run ./src/perf/bench/sprint-benchmark.ts"
   },
   "dependencies": {
     "socket.io": "4.8.3",

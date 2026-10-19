@@ -11,10 +11,7 @@ import {
 } from "react";
 import { extend } from "@react-three/fiber";
 import { DynamicDrawUsage, InstancedMesh, MeshStandardMaterial } from "three";
-import {
-  getBlockTypeDefinition,
-  type WorldBlockDefinition,
-} from "@lorahworld/common/Blocks";
+import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import useBlocksStore from "@/stores/useBlocksStore";
 import {
   createBlockMaterial,
@@ -23,33 +20,19 @@ import {
   getBlockShapeGeometry,
   type BlockMaterial,
 } from "./block-appearance";
-import { writeBlockInstances } from "./block-instance-mesh";
+import { applyBlockInstanceLayoutPlan } from "./block-instance-mesh";
+import {
+  planBlockInstanceLayout,
+  type IBlockInstanceLayout,
+} from "./block-instance-layout";
+import { nextInstanceCapacity } from "./instance-capacity";
 import { blockGroundLift, isGroundHuggingBlockShape } from "./block-ground-lift";
 import { terrainOnlySampler } from "../terrain/terrain-only-sampler";
-import {
-  groupBlocksForInstancing,
-  instanceGroupKey,
-  type IBlockInstanceGroup,
-} from "./block-instance-groups";
+import { instanceGroupKey, type IBlockInstanceGroup } from "./block-instance-groups";
+import { groupLoadedBlocksForInstancing } from "./loaded-block-groups";
 import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
 
 extend({ InstancedMesh, MeshStandardMaterial });
-
-// Instanced meshes are allocated in steps of this many instances: enough
-// headroom that placing blocks rarely reallocates, small enough that a
-// sparse type does not waste a huge buffer. When the block count outgrows
-// the current allocation the mesh is remounted at the next step (matrices
-// are rewritten before paint, so growth never flashes) — blocks are never
-// silently dropped for exceeding a fixed cap.
-const INSTANCE_ALLOCATION_STEP = 4_096;
-
-/** Smallest allocation step count that fits the given block count. */
-function instanceCapacityFor(count: number): number {
-  return (
-    Math.max(1, Math.ceil(count / INSTANCE_ALLOCATION_STEP)) *
-    INSTANCE_ALLOCATION_STEP
-  );
-}
 
 interface IBlockTypeInstancesProps {
   group: IBlockInstanceGroup;
@@ -57,13 +40,15 @@ interface IBlockTypeInstancesProps {
 
 /**
  * One InstancedMesh drawing every block of a single type variant. Memoized
- * on the group object, which the grouping reuses while the group's blocks
- * are unchanged — so editing one block rewrites only that block's group.
+ * on the group object, which the grouping reuses while the group's
+ * segments are unchanged — so streaming or editing a chunk touches only the
+ * groups that chunk holds, and of those only the chunk's own instances
+ * (and the ones after an evicted chunk, slid down over it).
  */
 const BlockTypeInstances = memo(function BlockTypeInstances({
   group,
 }: IBlockTypeInstancesProps): ReactElement | null {
-  const { block_type, variant, blocks } = group;
+  const { block_type, variant, segments, count } = group;
   const shape = getBlockTypeDefinition(block_type).shape;
   const geometry = getBlockShapeGeometry(shape);
 
@@ -77,45 +62,60 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
     };
   }, [material]);
 
-  const capacity = instanceCapacityFor(blocks.length);
+  // Grows past the allocation at once; shrinks only well below it, so a
+  // type whose count hovers about a step does not reallocate every crossing
+  const capacityRef = useRef<number>(0);
+  capacityRef.current = nextInstanceCapacity(capacityRef.current, count);
+  const capacity: number = capacityRef.current;
 
-  // The instances are written whenever the mesh or its blocks change, and
+  // The instances are written whenever the mesh or its segments change, and
   // only then: from the ref callback when a mesh attaches (mounted,
   // remounted at a new capacity, or rebuilt by react-three-fiber, which
   // creates the three.js object in its own commit step), and from a layout
-  // effect when the blocks change under the same mesh. Waiting for a block
+  // effect when the segments change under the same mesh. Waiting for a
   // change alone could leave a fresh mesh never written — a group that
   // arrived in one payload and never changed again (a castle's stone, all
   // streamed in one go) drawn as nothing until the next rejoin. Writing in
   // the commit, before the browser paints, means a new mesh never shows a
   // frame of unwritten instances, and a placed block appears the frame it
-  // lands in the store. `writeBlockInstances` sets the draw count and
-  // refreshes the mesh's bounding sphere — the one three.js frustum-culls
-  // the whole group against — so blocks from chunks streamed in later are
-  // never culled along with the first chunk's cluster.
+  // lands in the store. A fresh mesh is written whole; one already written
+  // goes from the layout it holds to the new one (`block-instance-layout`),
+  // writing only the segments it has not got. The writer sets the draw
+  // count and keeps the mesh's bounding sphere — the one three.js
+  // frustum-culls the whole group against — around every instance, so
+  // blocks from chunks streamed in later are never culled along with the
+  // first chunk's cluster.
   const meshRef = useRef<InstancedMesh | null>(null);
-  const blocksRef = useRef<readonly WorldBlockDefinition[]>(blocks);
-  blocksRef.current = blocks;
+  const segmentsRef = useRef<IBlockInstanceGroup["segments"]>(segments);
+  segmentsRef.current = segments;
   const writtenRef = useRef<{
     mesh: InstancedMesh | null;
-    blocks: readonly WorldBlockDefinition[] | null;
-  }>({ mesh: null, blocks: null });
+    /** The buffer's own order of segments and their offsets. */
+    layout: IBlockInstanceLayout | null;
+    /** The group's segments array that layout was written from. */
+    segments: IBlockInstanceGroup["segments"] | null;
+  }>({ mesh: null, layout: null, segments: null });
   const syncInstances = useCallback((mesh: InstancedMesh): void => {
-    const current: readonly WorldBlockDefinition[] = blocksRef.current;
-    if (writtenRef.current.mesh === mesh && writtenRef.current.blocks === current) {
+    const current = segmentsRef.current;
+    const written = writtenRef.current;
+    if (written.mesh === mesh && written.segments === current) {
       return;
     }
+    const plan = planBlockInstanceLayout(written.mesh === mesh ? written.layout : null, current);
     // Ground cover follows smooth terrain up and down within its cell
     const sampleTerrain = isGroundHuggingBlockShape(shape) ? terrainOnlySampler() : null;
     measurePerf("blocks.writeInstances", (): void =>
-      writeBlockInstances(
+      applyBlockInstanceLayoutPlan(
         mesh,
-        current,
+        plan,
         sampleTerrain ? (block) => blockGroundLift(block.position, sampleTerrain) : undefined,
       ),
     );
-    countPerfEvent("blocks.instancesWritten", current.length);
-    writtenRef.current = { mesh, blocks: current };
+    countPerfEvent(
+      "blocks.instancesWritten",
+      plan.writes.reduce((sum, { segment }) => sum + segment.length, 0),
+    );
+    writtenRef.current = { mesh, layout: plan.layout, segments: current };
   }, [shape]);
   const attachMesh = useCallback(
     (mesh: InstancedMesh | null): void => {
@@ -130,9 +130,9 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
     if (meshRef.current) {
       syncInstances(meshRef.current);
     }
-  }, [blocks, syncInstances]);
+  }, [segments, syncInstances]);
 
-  if (blocks.length === 0) {
+  if (count === 0) {
     return null;
   }
 
@@ -163,16 +163,16 @@ const BlockTypeInstances = memo(function BlockTypeInstances({
  * `block-instance-placement.ts`.
  */
 export default function BlocksRenderer(): ReactElement {
-  const block_map = useBlocksStore((store) => store.block_map);
+  const block_chunks = useBlocksStore((store) => store.block_chunks);
   const previousGroupsRef = useRef<readonly IBlockInstanceGroup[]>([]);
 
   const groups = useMemo((): IBlockInstanceGroup[] => {
     const next = measurePerf("blocks.group", () =>
-      groupBlocksForInstancing(Object.values(block_map), previousGroupsRef.current),
+      groupLoadedBlocksForInstancing(block_chunks, previousGroupsRef.current),
     );
     previousGroupsRef.current = next;
     return next;
-  }, [block_map]);
+  }, [block_chunks]);
 
   return (
     <group>

@@ -9,7 +9,11 @@ import {
 } from "three";
 import type { WorldBlockDefinition } from "@lorahworld/common/Blocks";
 import { getBlockShapeGeometry } from "./block-appearance";
-import { writeBlockInstances } from "./block-instance-mesh";
+import {
+  applyBlockInstanceLayoutPlan,
+  writeBlockInstances,
+} from "./block-instance-mesh";
+import { planBlockInstanceLayout } from "./block-instance-layout";
 
 function block(x: number, y: number, z: number): WorldBlockDefinition {
   return { type: "block", block_type: "WOOD_LOG", position: [x, y, z] };
@@ -87,5 +91,41 @@ describe("writeBlockInstances", () => {
     expect(mesh.boundingSphere).not.toBeNull();
     expect(mesh.boundingSphere!.radius).toBeLessThan(2);
     expect(mesh.boundingSphere!.center.toArray()).toEqual([0.5, 0.5, 0.5]);
+  });
+});
+
+describe("applyBlockInstanceLayoutPlan", () => {
+  const instancePositions = (mesh: InstancedMesh): number[][] => {
+    const matrix = new Matrix4();
+    return Array.from({ length: mesh.count }, (_, i) => {
+      mesh.getMatrixAt(i, matrix);
+      return new Vector3().setFromMatrixPosition(matrix).toArray();
+    });
+  };
+
+  it("streams a chunk in and evicts one, ending where a fresh write would", () => {
+    const west = [block(-5, 0, 0), block(-5, 1, 0)];
+    const home = [block(0, 0, 0)];
+    const east = [block(12, 0, 0), block(12, 1, 0), block(12, 2, 0)];
+    const mesh = createMesh(16);
+    let plan = planBlockInstanceLayout(null, [west, home]);
+    applyBlockInstanceLayoutPlan(mesh, plan);
+
+    // The east chunk streams in: only its instances are uploaded
+    plan = planBlockInstanceLayout(plan.layout, [west, home, east]);
+    applyBlockInstanceLayoutPlan(mesh, plan);
+    expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 3 * 16, count: 3 * 16 }]);
+    expect(mesh.boundingSphere!.containsPoint(new Vector3(12.5, 2.5, 0.5))).toBe(true);
+    mesh.instanceMatrix.clearUpdateRanges();
+
+    // The west chunk is evicted: the rest slide down over it
+    plan = planBlockInstanceLayout(plan.layout, [home, east]);
+    applyBlockInstanceLayoutPlan(mesh, plan);
+    const fresh = createMesh(16);
+    writeBlockInstances(fresh, [...home, ...east]);
+    expect(mesh.count).toBe(4);
+    expect(instancePositions(mesh)).toEqual(instancePositions(fresh));
+    // ...and the bounding sphere shrinks back off the evicted chunk
+    expect(mesh.boundingSphere!.containsPoint(new Vector3(-4.5, 1.5, 0.5))).toBe(false);
   });
 });

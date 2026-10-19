@@ -5,9 +5,11 @@ import useShouldRenderGridLinesStore from "@/stores/useShouldRenderGridLinesStor
 import type { FlatTerrainDefinition, TerrainDefinition } from "@lorahworld/common/Terrain";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import { Grid } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { memo, useMemo, type ReactElement } from "react";
 import TerrainRegionMesh from "./regions/TerrainRegionMesh";
 import { groupTerrainByRegion } from "./regions/terrain-regions";
+import { terrainRegionRebuilds } from "./regions/region-rebuild-queue";
 
 /** The debug grid over a flat tile, one line per block. */
 const FlatTileGridLines = memo(function FlatTileGridLines({
@@ -28,17 +30,21 @@ const FlatTileGridLines = memo(function FlatTileGridLines({
 /**
  * The loaded terrain, drawn region by region (`regions/`): each region's
  * pieces merged into one mesh, so streaming a chunk in rebuilds its region
- * and leaves the rest alone.
+ * and leaves the rest alone — a few regions a frame, nearest the camera
+ * first, from the rebuild queue this frame loop works through.
  */
 function TerrainRenderer(): ReactElement {
   const terrain_map = useTerrainStore((store) => store.terrain_map);
+  useFrame(({ camera }): void => {
+    terrainRegionRebuilds.process(camera.position.x, camera.position.z);
+  });
   const { grid } = useShouldRenderGridLinesStore();
   const terrains: readonly TerrainDefinition[] = useMemo(() => Object.values(terrain_map), [terrain_map]);
   const regions = useMemo(() => groupTerrainByRegion(terrains, DefaultChunkSize), [terrains]);
   return (
     <>
       {[...regions].map(([key, pieces]) => (
-        <TerrainRegionMesh key={key} pieces={pieces} />
+        <TerrainRegionMesh key={key} regionKey={key} pieces={pieces} />
       ))}
       {grid &&
         terrains.map((terrain) =>

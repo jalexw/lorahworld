@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getStaminaBarFill } from "./stamina-bar";
+import { getStaminaBarFill, getStaminaBarReadout } from "./stamina-bar";
 
 describe("getStaminaBarFill", () => {
   test("full stamina fills the whole bar in bright yellow", () => {
@@ -25,5 +25,21 @@ describe("getStaminaBarFill", () => {
 
   test("a zero maximum fills nothing instead of dividing by zero", () => {
     expect(getStaminaBarFill(10, 0, false).fraction).toBe(0);
+  });
+});
+
+describe("getStaminaBarReadout", () => {
+  test("rounds the fill to whole percent, so a draining sprint changes it a few times a second", () => {
+    expect(getStaminaBarReadout(37.26, 100, false).width_percent).toBe(37);
+    // A tick of sprinting (10 stamina a second, 40 ticks) leaves it alone
+    expect(getStaminaBarReadout(37.01, 100, false)).toEqual(getStaminaBarReadout(37.26, 100, false));
+  });
+
+  test("labels the reading, noting exhaustion", () => {
+    expect(getStaminaBarReadout(12.4, 100, true)).toEqual({
+      width_percent: 12,
+      label: "12 / 100",
+      valuetext: "12 / 100, exhausted",
+    });
   });
 });

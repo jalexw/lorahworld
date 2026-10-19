@@ -8,12 +8,12 @@
 // ahead of the server's confirming blockPlaced (it rolls back if the
 // server refuses). A harvest waits for the server, which rolls the yield.
 
-import { blockCellKey } from "@lorahworld/common/Blocks";
 import type { ItemUseAction } from "@lorahworld/common/Inventory";
 import { sampleTerrainSurface, type ITerrainSurfaceSample } from "@lorahworld/common/Farming";
 import type GameServerConnection from "@/lib/GameServerConnection";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import useBlocksStore from "@/stores/useBlocksStore";
+import { blockAtCell } from "@/stores/block-chunks";
 import useTerrainStore from "@/stores/useTerrainStore";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
@@ -37,10 +37,10 @@ export function resolveAimedFarmingAction(
   uid: string,
   held: ItemUseAction | undefined,
 ): TFarmingRightClick | null {
-  const block_map = useBlocksStore.getState().block_map;
+  const { block_chunks } = useBlocksStore.getState();
   const action = resolveFarmingRightClick({
     target: computeAimedWorldTarget(uid),
-    blockAt: (x, y, z) => block_map[blockCellKey(x, y, z)],
+    blockAt: (x, y, z) => blockAtCell(block_chunks, x, y, z),
     terrainSurfaceAt,
     held,
   });
@@ -62,7 +62,7 @@ export function performFarmingAction(
   const shown = optimisticFarmingBlock(action);
   if (shown) {
     const blocks = useBlocksStore.getState();
-    if (blocks.block_map[blockCellKey(...action.cell)]) {
+    if (blockAtCell(blocks.block_chunks, ...action.cell)) {
       blocks.optimisticReplaceBlock(shown);
     } else {
       blocks.optimisticPlaceBlock(shown);

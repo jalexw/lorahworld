@@ -8,7 +8,7 @@ import {
   campfireFlickerIntensity,
   CAMPFIRE_LIGHT_DISTANCE,
   CAMPFIRE_LIGHT_INTENSITY,
-  selectCampfireLights,
+  selectLoadedCampfireLights,
   type ICampfireLightPlacement,
 } from "./campfire-lights";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
@@ -49,24 +49,25 @@ function CampfireLight({ placement }: { placement: ICampfireLightPlacement }): R
 /**
  * Flickering point lights over the nearest few campfires in the loaded
  * blocks (see `campfire-lights.ts` for the selection), so a goblin camp
- * glows at night. Re-selected whenever the block map changes, from where
- * the camera stood at that moment; the scene's point light pool then lends
- * its lights to whichever of them (and of the other glowing things) are
- * nearest the camera each frame.
+ * glows at night. Re-selected whenever the blocks change — from the
+ * campfires each chunk was filtered for once — from where the camera stood
+ * at that moment; the scene's point light pool then lends its lights to
+ * whichever of them (and of the other glowing things) are nearest the
+ * camera each frame.
  */
 export default function CampfireLights(): ReactElement {
-  const block_map = useBlocksStore((store) => store.block_map);
+  const block_chunks = useBlocksStore((store) => store.block_chunks);
   const camera = useThree((state) => state.camera);
   const placements = useMemo(
     (): ICampfireLightPlacement[] =>
       measurePerf("blocks.campfireLights", () =>
-        selectCampfireLights(Object.values(block_map), [
+        selectLoadedCampfireLights(block_chunks, [
           camera.position.x,
           camera.position.y,
           camera.position.z,
         ]),
       ),
-    [block_map, camera],
+    [block_chunks, camera],
   );
   return (
     <>

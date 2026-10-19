@@ -141,18 +141,25 @@ export function PlayerInfoPanel(): ReactElement {
   const touch: boolean = useTouchControlsStore((state) => state.enabled);
   // Broadcast every tick for every player in the world, so this is only
   // briefly null right after joining. The store rebuilds the player's entry
-  // on every broadcast, so select just the values drawn here (compared
-  // shallowly): the panel re-renders when health or mana change, not at the
-  // server's tick rate.
+  // on every broadcast, so select just the values drawn here, rounded to
+  // what the bars can show (compared shallowly): the panel re-renders when a
+  // shown number changes — not on every tick of mending, mana refilling or
+  // drowning, which change them a little on every broadcast.
   const playerState = usePlayerStatesStore(
     useShallow((state) => {
       const current = state.player_states[player.uid];
+      const shown = (value: number | undefined): number | undefined =>
+        value === undefined ? undefined : Math.round(value);
       return {
-        health: current?.health,
+        health: shown(current?.health),
         max_health: current?.max_health,
-        mana: current?.mana,
+        mana: shown(current?.mana),
         max_mana: current?.max_mana,
-        health_regen_remaining: current?.health_regen_remaining,
+        // Up, so the last sliver still owed shows as mending
+        health_regen_remaining:
+          current?.health_regen_remaining === undefined
+            ? undefined
+            : Math.ceil(current.health_regen_remaining),
       };
     }),
   );

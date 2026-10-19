@@ -2,6 +2,7 @@ import { describe, it, expect } from "bun:test";
 import {
   createTerrainHeightSampler,
   DEFAULT_GROUND_HEIGHT,
+  TerrainHeightIndex,
   terrainSurfaceCornerHeights,
   terrainSurfaceHeightAt,
 } from "./TerrainGeometry";
@@ -137,5 +138,21 @@ describe("createTerrainHeightSampler", () => {
 
   it("throws for an invalid bucket size", () => {
     expect(() => createTerrainHeightSampler([], 0)).toThrow(TypeError);
+  });
+});
+
+describe("TerrainHeightIndex.remove", () => {
+  it("forgets a piece, leaving its neighbours and the default ground", () => {
+    const index = new TerrainHeightIndex(10);
+    const west = makeFlat([0, 2, 0]);
+    const east = makeFlat([10, 4, 0]);
+    index.add(west);
+    index.add(east);
+    index.remove(west);
+    expect(index.sample(5, 5)).toBe(DEFAULT_GROUND_HEIGHT);
+    expect(index.sample(15, 5)).toBe(4);
+    // Removing a piece never indexed is a no-op
+    index.remove(makeFlat([40, 9, 0]));
+    expect(index.sample(15, 5)).toBe(4);
   });
 });

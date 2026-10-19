@@ -19,6 +19,13 @@ export function terrainRegionKey(terrain: TerrainDefinition, chunk_size: number)
   return `${Math.floor(terrain.origin[0] / span)},${Math.floor(terrain.origin[2] / span)}`;
 }
 
+/** The world (x, z) of a region's middle. */
+export function terrainRegionCenter(key: TerrainRegionKey, chunk_size: number): [number, number] {
+  const span: number = chunk_size * TERRAIN_REGION_CHUNKS;
+  const [x, z] = key.split(",").map(Number) as [number, number];
+  return [(x + 0.5) * span, (z + 0.5) * span];
+}
+
 /** The pieces of each region, in the order given (the terrain store's, stable as chunks come and go). */
 export function groupTerrainByRegion(
   terrains: readonly TerrainDefinition[],

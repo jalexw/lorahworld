@@ -96,7 +96,7 @@ export default function OverheadTerrainCanvas({
       drawMapDungeonRifts(
         context,
         view,
-        mapDungeonRiftsFor(useBlocksStore.getState().block_map),
+        mapDungeonRiftsFor(useBlocksStore.getState().block_chunks),
       );
       if (markerRef.current) {
         const yaw = useCameraOrientationStore.getState().yaw;
@@ -115,7 +115,7 @@ export default function OverheadTerrainCanvas({
     const unsubscribeOrientation = useCameraOrientationStore.subscribe(schedule);
     // Rifts open and close as blocks
     const unsubscribeBlocks = useBlocksStore.subscribe(
-      (state) => state.block_map,
+      (state) => state.block_chunks,
       schedule,
     );
     schedule();

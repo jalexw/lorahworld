@@ -14,7 +14,6 @@ import {
 import {
   BLOCK_SIZE,
   blockCellCenter,
-  blockCellKey,
   getBlockTypeDefinition,
   isOrientableBlockType,
   type BlockCellPosition,
@@ -31,6 +30,7 @@ import { getBlockShapeGeometry } from "./block-appearance";
 import { computeBlockInstancePlacement } from "./block-instance-placement";
 import placementFacingForCameraYaw from "./placement-facing";
 import useBlocksStore from "@/stores/useBlocksStore";
+import { blockAtCell } from "@/stores/block-chunks";
 import { resolveChestRightClick } from "@/game/chests/chest-right-click";
 
 extend({ Mesh, MeshStandardMaterial, BoxGeometry, LineSegments, LineBasicMaterial });
@@ -110,9 +110,9 @@ export default function BlockPlacementPreview(): ReactElement {
 
     // Ghost the block a right click would place — unless the right click
     // would open the chest under the crosshair instead
-    const block_map = useBlocksStore.getState().block_map;
+    const { block_chunks } = useBlocksStore.getState();
     const opens_chest: boolean =
-      resolveChestRightClick(target, (x, y, z) => block_map[blockCellKey(x, y, z)]) !== null;
+      resolveChestRightClick(target, (x, y, z) => blockAtCell(block_chunks, x, y, z)) !== null;
     const place_cell = opens_chest ? null : target.place_cell;
     if (place_cell) {
       ghost.visible = true;

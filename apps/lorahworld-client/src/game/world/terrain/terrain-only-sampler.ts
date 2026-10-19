@@ -1,31 +1,25 @@
 "use client";
 
-import {
+import type {
   TerrainHeightIndex,
-  type TGroundHeightSampler,
-  type TWaterLevelSampler,
+  TGroundHeightSampler,
+  TWaterLevelSampler,
 } from "@lorahworld/common/TerrainGeometry";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import useTerrainStore from "@/stores/useTerrainStore";
+import { SyncedTerrainHeightIndex } from "./synced-terrain-index";
 
-// The terrain-only ground sampler is rebuilt lazily whenever the terrain map
-// object changes identity (the store replaces it on every save). Blocks are
+// The terrain-only ground sampler is brought up to date lazily whenever the
+// terrain map object changes identity (the store replaces it on every
+// save), adding and removing just the pieces that came and went. Blocks are
 // deliberately NOT part of this sampler: its callers test block cells
 // discretely, and folding block column tops into the "terrain" would make
 // the space beneath tree canopies read as solid ground.
-let cachedIndex: TerrainHeightIndex | null = null;
-let cachedTerrainMapRef: object | null = null;
+const synced = new SyncedTerrainHeightIndex(DefaultChunkSize);
 
 function terrainIndex(): TerrainHeightIndex {
-  const terrain_map = useTerrainStore.getState().terrain_map;
-  if (!cachedIndex || cachedTerrainMapRef !== terrain_map) {
-    cachedIndex = new TerrainHeightIndex(DefaultChunkSize);
-    for (const terrain of Object.values(terrain_map)) {
-      cachedIndex.add(terrain);
-    }
-    cachedTerrainMapRef = terrain_map;
-  }
-  return cachedIndex;
+  synced.sync(useTerrainStore.getState().terrain_map);
+  return synced.index;
 }
 
 /**

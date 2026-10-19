@@ -11,11 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
-import { blockCellKey, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useChestDialogStore from "@/stores/useChestDialogStore";
 import useBlocksStore from "@/stores/useBlocksStore";
+import { blockAtCell } from "@/stores/block-chunks";
 import useInventoryStore from "@/stores/useInventoryStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import {
@@ -49,7 +50,7 @@ export default function ChestDialog(): ReactElement {
   const cell = useChestDialogStore((state) => state.cell);
   const setOpen = useChestDialogStore((state) => state.setOpen);
   const block = useBlocksStore((state) =>
-    cell ? state.block_map[blockCellKey(...cell)] : undefined,
+    cell ? blockAtCell(state.block_chunks, ...cell) : undefined,
   );
   const contents = useMemo(() => chestDialogContents(block), [block]);
   const slots = useInventoryStore((state) => state.slots);

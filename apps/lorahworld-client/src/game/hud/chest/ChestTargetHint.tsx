@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { blockCellKey } from "@lorahworld/common/Blocks";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { useAimEngaged } from "@/game/controls/aim-engaged";
-import useBlocksStore from "@/stores/useBlocksStore";
+import { getBlockAtCell } from "@/stores/useBlocksStore";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import { describeChestTarget, type IChestTargetHint } from "@/game/chests/chest-right-click";
 
@@ -31,7 +30,7 @@ export default function ChestTargetHint(): ReactNode {
       const target = computeAimedWorldTarget(uid);
       const block =
         target?.kind === "block"
-          ? useBlocksStore.getState().block_map[blockCellKey(...target.cell)]
+          ? getBlockAtCell(...target.cell)
           : undefined;
       const next = describeChestTarget(block);
       if (current?.title !== next?.title || current?.action !== next?.action) {

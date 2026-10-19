@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
 import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
+import { blockRecordOf } from "@/stores/block-chunks";
 import useBlockBreakingStore from "@/stores/useBlockBreakingStore";
 import useMobsStore from "@/stores/useMobsStore";
 import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
@@ -60,7 +61,7 @@ function arriveInNewWorld(): void {
 const terrainIds = (): string[] =>
   Object.keys(useTerrainStore.getState().terrain_map).sort();
 const blockCells = (): string[] =>
-  Object.keys(useBlocksStore.getState().block_map).sort();
+  Object.keys(blockRecordOf(useBlocksStore.getState().block_chunks)).sort();
 
 // The stores are shared with every other test file in the run: start each
 // test from empty stores and leave them empty

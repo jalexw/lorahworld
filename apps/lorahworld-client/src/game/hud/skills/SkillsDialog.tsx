@@ -22,6 +22,7 @@ import {
 } from "@lorahworld/common/SkillTrees";
 import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import useSkillsStore from "@/stores/useSkillsStore";
+import useSkillsWhileOpen from "./useSkillsWhileOpen";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
@@ -46,7 +47,7 @@ import SkillTreePanel from "./SkillTreePanel";
 export default function SkillsDialog(): ReactElement {
   const open = useSkillsOpenStore((state) => state.open);
   const setOpen = useSkillsOpenStore((state) => state.setOpen);
-  const skills = useSkillsStore((state) => state.skills);
+  const skills = useSkillsWhileOpen(open);
   const synced = useSkillsStore((state) => state.synced);
   const connectionRef = useGameServerConnectionRef();
   const uid: string = useActiveUserUid();

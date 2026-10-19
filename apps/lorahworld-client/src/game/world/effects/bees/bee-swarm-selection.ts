@@ -56,12 +56,10 @@ export interface IBeeBlocks {
   flowers: WorldBlockDefinition[];
 }
 
-/** Every bee hive and every flower in a cell-keyed block record, in one pass. */
-export function scanBeeBlocks(
-  block_map: Readonly<Record<string, WorldBlockDefinition>>,
-): IBeeBlocks {
+/** Every bee hive and every flower among some blocks, in one pass. */
+export function scanBeeBlocks(blocks: Iterable<WorldBlockDefinition>): IBeeBlocks {
   const found: IBeeBlocks = { hives: [], flowers: [] };
-  for (const block of Object.values(block_map)) {
+  for (const block of blocks) {
     if (block.block_type === "BEE_HIVE") {
       found.hives.push(block);
     } else if (FLOWER_BLOCK_TYPE_SET.has(block.block_type)) {

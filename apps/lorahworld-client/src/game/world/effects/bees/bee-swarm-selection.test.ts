@@ -24,15 +24,13 @@ const noFlowers = (): BlockCellPosition[] => [];
 
 describe("bee swarm selection", () => {
   it("finds the hives and the flowers, and nothing else", () => {
-    const { hives, flowers } = scanBeeBlocks(
-      blockMapOf([
-        createWorldBlock("BEE_HIVE", [0, 3, 0]),
-        createWorldBlock("WOOD_LOG", [1, 3, 0]),
-        createWorldBlock("ROSE", [2, 0, 0]),
-        createWorldBlock("TALL_GRASS", [3, 0, 0]),
-        createWorldBlock("BEE_HIVE", [9, 4, 9]),
-      ]),
-    );
+    const { hives, flowers } = scanBeeBlocks([
+      createWorldBlock("BEE_HIVE", [0, 3, 0]),
+      createWorldBlock("WOOD_LOG", [1, 3, 0]),
+      createWorldBlock("ROSE", [2, 0, 0]),
+      createWorldBlock("TALL_GRASS", [3, 0, 0]),
+      createWorldBlock("BEE_HIVE", [9, 4, 9]),
+    ]);
     expect(hives.map((hive) => hive.position.join(","))).toEqual(["0,3,0", "9,4,9"]);
     expect(flowers.map((flower) => flower.position.join(","))).toEqual(["2,0,0"]);
   });
@@ -104,7 +102,7 @@ describe("bee swarm selection", () => {
       map[blockCellKey(...block.position)] = block;
     }
     const whole = blockTypeLookupOf(map);
-    const flowerAt = flowerLookupOf(scanBeeBlocks(map).flowers);
+    const flowerAt = flowerLookupOf(scanBeeBlocks(Object.values(map)).flowers);
     for (const hive of [[0, 4, 0], [5, 2, -3], [-9, 7, 9]] as BlockCellPosition[]) {
       const expected = findBeeHiveFlowers(whole, hive);
       expect(expected.length).toBeGreaterThan(0);

@@ -6,6 +6,7 @@
 
 import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
+import { countBlocks } from "@/stores/block-chunks";
 import useMobsStore from "@/stores/useMobsStore";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useProjectilesStore from "@/stores/useProjectilesStore";
@@ -40,7 +41,7 @@ export function worldPerfContext(): IWorldPerfContext {
     ),
     loaded_chunks: sizeOf(terrain.loaded_chunks),
     terrain_pieces: sizeOf(terrain.terrain_map),
-    blocks: sizeOf(blocks.block_map),
+    blocks: countBlocks(blocks.block_chunks),
     pending_block_edits: sizeOf(blocks.pending_edits),
     players: sizeOf(usePlayerMovementsStore.getState().player_positions),
     mobs: sizeOf(useMobsStore.getState().mobs),

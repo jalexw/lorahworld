@@ -3,6 +3,7 @@ import { createWorldBlock } from "@lorahworld/common/Blocks";
 import { createEmptyInventorySlots } from "@lorahworld/common/Inventory";
 import useTerrainStore from "@/stores/useTerrainStore";
 import useBlocksStore from "@/stores/useBlocksStore";
+import { blockRecordOf } from "@/stores/block-chunks";
 import useBlockBreakingStore from "@/stores/useBlockBreakingStore";
 import useMobsStore from "@/stores/useMobsStore";
 import useProjectilesStore from "@/stores/useProjectilesStore";
@@ -66,7 +67,7 @@ function fillWorldScopedStores(world: string): void {
 function expectWorldScopedStoresEmpty(): void {
   expect(useTerrainStore.getState().terrain_map).toEqual({});
   expect(useTerrainStore.getState().loaded_chunks).toEqual({});
-  expect(useBlocksStore.getState().block_map).toEqual({});
+  expect(useBlocksStore.getState().block_chunks.size).toBe(0);
   expect(useBlockBreakingStore.getState().breaking).toEqual({});
   expect(useMobsStore.getState().mobs).toEqual({});
   expect(useProjectilesStore.getState().projectiles).toEqual({});
@@ -107,7 +108,7 @@ describe("beginWorldSession", () => {
 
     expect(beginWorldSession(someoneElse, LOCAL_PLAYER)).toBe(false);
     expect(useJoinedWorldStore.getState().world).toBe("lorahworld");
-    expect(Object.keys(useBlocksStore.getState().block_map)).toEqual(["1,1,1"]);
+    expect(Object.keys(blockRecordOf(useBlocksStore.getState().block_chunks))).toEqual(["1,1,1"]);
     expect(useMobsStore.getState().mobs).not.toEqual({});
   });
 

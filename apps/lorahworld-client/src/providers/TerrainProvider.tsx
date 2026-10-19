@@ -7,7 +7,6 @@ import useGameLoadingState from "@/hooks/useGameLoadingState";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
 import useTerrainStore from "@/stores/useTerrainStore";
-import useBlocksStore from "@/stores/useBlocksStore";
 import useRenderDistanceStore from "@/stores/useRenderDistanceStore";
 import useGameServerConfigStore from "@/hooks/useGameServerConfigStore";
 import { effectiveRenderDistance } from "@/lib/RenderDistance";
@@ -31,13 +30,7 @@ import {
 import type GameServerConnection from "@/lib/GameServerConnection";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 import { createIdleCoalescer } from "@/lib/scheduleIdleTask";
-
-/**
- * How many chunks beyond the streamed radius stay loaded before eviction.
- * The buffer means a player pacing along a chunk border does not evict and
- * re-request the same ring of chunks on every step.
- */
-const EVICTION_BUFFER_CHUNKS = 2 as const satisfies number;
+import { evictLoadedChunksOutside } from "@/game/world-session/evict-loaded-chunks";
 
 /** The render distance the client streams at right now. */
 function currentRenderDistance(): number {
@@ -111,15 +104,11 @@ function evictAroundPosition(position: [number, number, number]): void {
     position,
     DefaultChunkSize,
   );
-  const keepRadius =
-    Math.max(currentRenderDistance(), serverPushRadius()) +
-    EVICTION_BUFFER_CHUNKS;
-  useTerrainStore
-    .getState()
-    .evictTerrainOutsideChunkRadius(chunk.x, chunk.y, keepRadius, DefaultChunkSize);
-  useBlocksStore
-    .getState()
-    .evictBlocksOutsideChunkRadius(chunk.x, chunk.y, keepRadius, DefaultChunkSize);
+  evictLoadedChunksOutside(
+    chunk.x,
+    chunk.y,
+    Math.max(currentRenderDistance(), serverPushRadius()),
+  );
 }
 
 export interface TerrainProviderProps extends PropsWithChildren {

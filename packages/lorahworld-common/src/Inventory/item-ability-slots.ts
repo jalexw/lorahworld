@@ -2,7 +2,8 @@ import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 
 /**
  * A weapon that can be taught abilities: which tree's ability skills it
- * holds (a fire staff: fire magic; a sword: swordsmanship) and how many can
+ * holds (a fire staff: fire magic; a sword: swordsmanship; a battleaxe:
+ * axemanship) and how many can
  * be bound to one at a time. The bound skills ride on the item stack itself
  * (`IInventoryItem.abilities`), so they travel with the weapon — dropped,
  * picked up, handed to a friend (who can only use the ones they have

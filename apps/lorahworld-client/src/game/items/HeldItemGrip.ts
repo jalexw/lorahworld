@@ -30,6 +30,16 @@ export interface HeldItemGrip {
    * top of the movement animation. `0` keeps the arm straight.
    */
   elbow_bend_radians: number;
+  /**
+   * How much of the movement animation's own swing the carrying arm gives
+   * up, 0 to 1: `0` lets the arm swing with the stride as an empty one
+   * does, `1` holds it still in the carry pose. A long item swung through
+   * a jog's full arm swing — the elbow bent near a right angle on top of
+   * the carry — runs back through its bearer's shoulder and head, so the
+   * long ones are held steady and only sway a little (see
+   * `heldItemCarryPose`; `carried-item-clearance.test.ts` checks it).
+   */
+  arm_swing_damping: number;
 }
 
 /**
@@ -41,7 +51,15 @@ export const DEFAULT_HELD_ITEM_GRIP: HeldItemGrip = {
   forward_tilt_radians: 0.5,
   shoulder_raise_radians: 0,
   elbow_bend_radians: 0,
+  arm_swing_damping: 0,
 };
+
+/**
+ * How much of the stride's arm swing a long carried item's arm gives up:
+ * enough that the swing left over never brings the item back through its
+ * bearer, on any build.
+ */
+const LONG_ITEM_ARM_SWING_DAMPING = 0.85;
 
 /**
  * Kept for callers that only need the tilt: the default forward tilt of
@@ -58,6 +76,20 @@ export const DEFAULT_HELD_ITEM_FORWARD_TILT_RADIANS: number =
 const MELEE_TOOL_CARRY_POSE = {
   shoulder_raise_radians: 0.35,
   elbow_bend_radians: 0.45,
+  arm_swing_damping: LONG_ITEM_ARM_SWING_DAMPING,
+} as const;
+
+/**
+ * The carry pose the weapons of war share — the sword and the battleaxe —
+ * so swapping one for the other does not move the arm: held at the ready,
+ * the arm out and the forearm level in front, the weapon angled up and
+ * forward (each its own tilt) well clear of the bearer's shoulder and head
+ * however they run.
+ */
+const WEAPON_CARRY_POSE = {
+  shoulder_raise_radians: 0.5,
+  elbow_bend_radians: 1.0,
+  arm_swing_damping: LONG_ITEM_ARM_SWING_DAMPING,
 } as const;
 
 /**
@@ -68,6 +100,7 @@ const MELEE_TOOL_CARRY_POSE = {
 const STAFF_CARRY_POSE = {
   shoulder_raise_radians: 0.5,
   elbow_bend_radians: 0.6,
+  arm_swing_damping: LONG_ITEM_ARM_SWING_DAMPING,
 } as const;
 
 /**
@@ -79,6 +112,7 @@ const STAFF_CARRY_POSE = {
 const BOW_CARRY_POSE = {
   shoulder_raise_radians: 0.3,
   elbow_bend_radians: 0.75,
+  arm_swing_damping: 0,
 } as const;
 
 /**
@@ -112,11 +146,16 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
     forward_tilt_radians: 0.4,
     ...MELEE_TOOL_CARRY_POSE,
   },
-  // Carried like the other melee weapons, the blade a little more upright
-  // than a club so it reads as a sword held ready.
+  // Held at the ready, the blade angled up and forward over the fist.
   iron_sword: {
-    forward_tilt_radians: 0.3,
-    ...MELEE_TOOL_CARRY_POSE,
+    forward_tilt_radians: 0.7,
+    ...WEAPON_CARRY_POSE,
+  },
+  // Held at the ready like the sword, the haft leaning a little further
+  // forward so the heavy head rides out in front.
+  iron_battleaxe: {
+    forward_tilt_radians: 0.75,
+    ...WEAPON_CARRY_POSE,
   },
   // Held upright so the ember rides above the hand like a torch, the arm out
   // in front.

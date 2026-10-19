@@ -1,6 +1,6 @@
 ---
 name: character-and-camera
-description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs, and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the camera clipping into walls or ceilings, camera collision, the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers, shorts, skirts or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
+description: Lorahworld's character presentation and camera — the character rig and appearance schema, the rig styles (classic, petite; chibi and plush retired) and the body measurements derived from the rig, height and body type, the cute look (big round heads, chubby cheeks, big sparkly eyes, rosy blush, chubby limbs, bean shoes), the sculpted head and its tunable face (chin, cheekbones, eye distance, blush, freckles, nose, mouth and smile, brows, eyes seated in sockets under arched upper lids, lash lines, eyeliner and lashes), the lofted torso, trousers and lathe-turned limbs, dressing the rig from equipment (trousers of a fit and length, shorts, skirts swung by the legs, and tucking hair under hats), hand-authored keyframe animation clips and the movement/one-shot animation controller, the melee strikes' own clips (the sword's and the battleaxe's, posed with the wrist and checked on a rig mirror for clearance), crouching, remote player rendering, the first-person and third-person aiming cameras and camera settings, the first-person held-item view model and handedness, character headshots, and the character editor (online/offline modes, randomize, JSON import/export). Use when the user mentions the camera clipping into walls or ceilings, camera collision, the character model, making avatars cuter, rig, rig styles or proportions, body parts, the head, head size or depth, face, chin, nose, mouth, smile, cheekbones, blush or rosy cheeks, freckles, eyebrows or eye distance, eye sparkle or catchlights, eyelids, eyelashes or eyeliner, the Lorah or Alex presets, shoes, hands, the neck, torso, trousers, shorts, skirts or limbs, hair poking through hats, appearance, height or body type, cast height or eye height, animations or clips, crouching, the camera, first/third person, over-the-shoulder, the crosshair aim ray, the view model, headshots, or the character editor.
 ---
 
 # Character model, animation & camera
@@ -21,7 +21,7 @@ code is in `packages/lorahworld-common/src/player/`.
 | `player/PlayerModelShape.ts`, `create-player-model-shape.ts` | Joint layout from a `RigProportions` (`{ bodyType, rigStyle }` or explicit `proportions`); `createPlayerModelShape(appearance)` resolves both off an appearance. `{ bodyType: "female" }` narrows the shoulder joints. Joint heights never depend on body type, so body type never affects physics or combat. Landmarks beyond the joints: `torsoCenter`, `chest`, `eyes`, `top`, and `rig` (the proportions, which the client's meshes read). |
 | `player/character-metrics.ts` | **Every body-anchored measurement, derived from the rig** (× the height scale): `getSpellCastHeight` (chest), `getCharacterEyeHeight`, `getCharacterCrouchEyeDrop`, `getCharacterStandingHeight` (head top), `getCharacterCrouchingHeight` (head top in the crouch pose), `getPlayerCollisionBody` (the movement collision box: as tall as the standing height, the crouching height while crouched, `PLAYER_COLLISION_RADIUS` wide — see `movement-physics`), `getPlayerBodyHeight` (neck; the portal samples), `getPlayerHitboxCenterHeight` / `getPlayerHitboxRadius` (a sphere from the ankles to the neck), `getThrownItemReleaseHeight`, `getDeathDropReleaseHeight`. `Combat/character-metrics.ts` re-exports the combat slice. There are no hand-typed height constants left: retune a rig style and everything follows. |
 | `player/crouch-pose.ts` | The crouch's shared angles (`CROUCH_THIGH_ROTATION_RADIANS`, `CROUCH_KNEE_BEND_RADIANS`, `CROUCH_TORSO_LEAN_RADIANS`) and `getBentLegAnkleRise` / `getCrouchHipDrop` / `getCrouchEyeDrop`, which the crouch clips and the first-person camera both derive from. |
-| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group and provides the per-appearance shape — `new PlayerModelShape({ bodyType, rigStyle })` — through `BaseCharacterModelJointsContext`; resolves the face with `resolveFaceFeatures`; takes an `equipment` loadout and paints the body parts from it, see "Dressing the rig" below), `Torso.tsx` / `Arm.tsx` / `Leg.tsx` / `Shoe.tsx` (the body, see "Body" below; colours are nullable — null paints skin, a bare foot is the shoe shape in skin, smaller and without the sole), `Head.tsx` (the neck, then the sculpted head — see "The face" below — scaled by the rig's head scale × the appearance's `headScale`, with `Face.tsx` (brows, mouth, blush, freckles), `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, the worn head item's model, plus an `accessory` slot in head space and a `headMaterialRef` on the head mesh — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `CharacterBodyPartEnum.ts` (named rig groups clips target), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
+| `game/character/CharacterModel/` | The rig: `CharacterModel.tsx` (renders inside one uniformly height-scaled group holding the `body` group — torso and legs, at rest but for a strike that spins the character round or lifts them off their feet — and provides the per-appearance shape — `new PlayerModelShape({ bodyType, rigStyle })` — through `BaseCharacterModelJointsContext`; resolves the face with `resolveFaceFeatures`; takes an `equipment` loadout and paints the body parts from it, see "Dressing the rig" below), `Torso.tsx` / `Arm.tsx` / `Leg.tsx` / `Shoe.tsx` (the body, see "Body" below; colours are nullable — null paints skin, a bare foot is the shoe shape in skin, smaller and without the sole), `Head.tsx` (the neck, then the sculpted head — see "The face" below — scaled by the rig's head scale × the appearance's `headScale`, with `Face.tsx` (brows, mouth, blush, freckles), `Eyes.tsx`, `Glasses.tsx`, `Hair.tsx`, the worn head item's model, plus an `accessory` slot in head space and a `headMaterialRef` on the head mesh — surfaced as `CharacterModel`'s `headAccessory` / `headMaterialRef`, used by mobs that wear the rig such as the goblin's horns and damage flash; see `combat-and-mobs`), `CharacterBodyPartEnum.ts` (named rig groups clips target — among them `body` and the wrists `handLeft` / `handRight`, the hands pivoting at the end of the forearms with the held item inside the right one), `character-rig-name.ts` + `measureCharacterModelTop.ts` (measured rig top for the overhead health bar). |
 | `game/character/CharacterModel/face/` | The sculpted head and face (see "The face" below). |
 | `game/character/CharacterModel/body/` | `torso-profile.ts` + `torso-geometry.ts` (the lofted torso), `limb-geometry.ts` (lathe-turned limb segments), `shoe-geometry.ts` (the round bean shoe). |
 | `game/character/CharacterModel/hair-under-hat.ts` | `HeadCovering` (the inside of a hat's crown), `tuckPointUnderHat`, `isInsideCrown`, `getHairGeometry(style, covering)` (each style tucked under each hat, built once and shared). |
@@ -446,7 +446,9 @@ barrel, run the registry test. The editor's hair buttons read `HAIR_STYLES`
 
 Clips are keyframe configs in `clips/` (`idle`, `walking`, `running`,
 `sprinting`, `jumping`, `crouching`, `crouch_walking`, one-shot
-`attacking`, `casting`, and the upper-body `bow_drawing` / `bow_release`),
+`attacking`, `casting`, the upper-body `bow_drawing` / `bow_release`, and
+the melee strikes' own one-shots in `clips/strikes/` — see "Strike clips"
+below),
 registered in `CharacterAnimationClipLoaders.ts` (which types
 `CharacterAnimationClipId`) and built into three.js `AnimationClip`s by
 `CharacterClipFactory/`. Registering a clip is enough for the character
@@ -509,8 +511,13 @@ locomotion clip needs a `groundSpeed` and the same left-foot-first start.
 
 A clip plays on top of the held item's *carry pose* (the weapon arm held out
 to carry a staff or an axe; see `inventory-and-items`) unless its config
-sets `carriesHeldItem: false` — jumping, attacking and casting do, so they
-play from the plain rest pose. `useCharacterAnimations` reports the blend's
+sets `carriesHeldItem: false` — jumping, attacking, casting and the
+strike clips do, so they play from the plain rest pose. For a long item the
+carrying arm also gives up most of the clip's own swing (the grip's
+`arm_swing_damping`, read off the posed arm after the mixer — which runs at
+`CHARACTER_TRANSFORM_FRAME_PRIORITY` for it; see `inventory-and-items`,
+"Holding a long item steady"), so a jog never swings a sword back through
+the shoulder. `useCharacterAnimations` reports the blend's
 carry share as `heldItemCarryWeight` right after the mixer update; pass it
 to `CharacterModel` (`heldItemCarryWeightRef`) wherever a rig is animated,
 as `PlayerRenderer` and the editor preview do.
@@ -573,6 +580,46 @@ every broadcast (see `client-performance`). Crouch
 clips drop the torso *and* both legs (siblings in the rig) by what the bent
 legs give back; `clips/crouch-pose.test.ts` re-derives the ankle height from
 the model's joints.
+
+### Strike clips (`clips/strikes/`)
+
+Every sword and battleaxe strike has a clip of its own (which strike plays
+which, and its sound: `game/combat/strike-animations.ts`, see
+`combat-and-mobs`): `sword_slash` (upper body: a cut from high beside the
+head down across to the low left), `sword_thrust` (a lunge, the body
+dropping into it, the point driven ahead), `sword_crushing_blow` (raised
+beside the head, then a two-handed chop with the body folding),
+`sword_whirlwind` (one full turn of the `body` group, a quarter turn per
+key so the slerp never cuts across, the blade out), `axe_cleave` (upper
+body: a heavier diagonal chop), `axe_reaping_sweep` (feet wide, a flat
+sweep round the front), `axe_sunder` (hauled up, then driven into the
+ground in a deep stance) and `axe_earthshaker` (a crouch, a leap of the
+`body`, a two-handed slam into the ground). Registered through
+`strike-clip-loaders.ts`. They have no carry pose (`carriesHeldItem:
+false`) and end in the weapon's carry pose (`WEAPON_CARRY_POSE`, the hand
+turned back by the same raise), so the carry eases back in seamlessly.
+
+The rig has big heads and short arms — a hand can never get above the
+face in front of it — so the heavy blows raise the weapon one-handed
+*beside* the head and the left hand closes on the haft or hilt at the
+strike, in front of the chest. Without a wrist a held item sits about
+140° from the forearm (the carry pose's hand group makes up the rest), so
+a strike angles the weapon with `handRight` keys. Every keyframe keys
+every part it moves anywhere in the clip (a sparse track holds its first
+value from the start), legs bent to make up any `body` drop so the feet
+stay planted.
+
+**Checking a pose without a browser.** `game/character/pose/` mirrors the
+rig's joint hierarchy in bare three.js (`rig-skeleton.ts`: the named
+groups laid out from a `PlayerModelShape`, the weapon arm's carry groups,
+the held item's tilted frame), which an `AnimationMixer` binds to like the
+real rig (`pose-clip.ts`: sample a clip at any time, lay the carry pose
+over it, read a held item's silhouette back in rig space);
+`rig-clearance.ts` gives the bearer's body as volumes — the cranium's
+ellipsoid, the lofted torso's own rings, shoulder balls, limb capsules —
+and `findBodyIntrusion` says how deep a set of points reaches in.
+`strike-animations.test.ts` and `game/items/carried-item-clearance.test.ts`
+are built on it; use it for any clip that swings something past the body.
 
 ## Remote players (`game/world/MultiPlayerRenderer.tsx`)
 
@@ -700,7 +747,11 @@ server, and not applied to the third-person rig (its clips are authored for
 the right arm). All motion is the pure `game/items/firstPersonHeldItemPose.ts`
 (unit tested): mirrored rest pose, walk bob paced by predicted speed,
 swing/cast arcs shaped by `sin(progress·π)` replaying the same
-`useLocalPlayerCombatStore` one-shot as the third-person rig, and the equip
+`useLocalPlayerCombatStore` one-shot as the third-person rig — each sword
+and battleaxe strike its own keyframed arc (`firstPersonStrikeArcs.ts`:
+a slash, a thrust at the crosshair, a raised chop, the whirlwind's blade
+sweeping away and back round, the axe's cleave, sweep and slam), picked by
+the clip (`getFirstPersonActionKind`) — and the equip
 dip fed from the swap progress. A bow in hand comes up into its own aim
 pose while drawn (`bow: { aim }`, from `getBowAimWeight`), held upright at
 arm's length beside the crosshair with a skin-coloured fist drawing the
@@ -803,7 +854,8 @@ it in `CharacterAnimationClipLoaders.ts`, and (for movement) extend
 `getDesiredMovementAnimation.ts`; a one-shot combat clip also needs a
 `useLocalPlayerCombatStore` action and, for first person, an arc in
 `firstPersonHeldItemPose.ts`. Set `upperBody: true` for a clip that should
-let the legs keep walking (it must key only upper-body parts —
+let the legs keep walking (it must key only upper-body parts — not the
+legs, the torso's position or the whole `body` —
 `upperBodyClipTouchesOnlyUpperBody` checks). Position tracks are in
 classic-rig units. The bow clips (see `archery`) were posed
 numerically against the classic rig's joints so the bow hand, string hand

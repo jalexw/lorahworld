@@ -49,6 +49,7 @@ export {
   SWORDSMANSHIP_SKILL_TREE,
   SWORDSMANSHIP_SKILLS,
 } from "./trees/swordsmanship";
+export { AXEMANSHIP_SKILL_TREE, AXEMANSHIP_SKILLS } from "./trees/axemanship";
 export { FIRE_MAGIC_SKILL_TREE, FIRE_MAGIC_SKILLS } from "./trees/fire-magic";
 export { WATER_MAGIC_SKILL_TREE, WATER_MAGIC_SKILLS } from "./trees/water-magic";
 export { WIND_MAGIC_SKILL_TREE, WIND_MAGIC_SKILLS } from "./trees/wind-magic";

@@ -1,6 +1,10 @@
 import type { SoundEffectDefinition } from "./SoundEffectDefinition";
 import { WATER_SOUND_EFFECTS } from "./water-sound-effects";
 import { FARMING_SOUND_EFFECTS } from "./farming-sound-effects";
+import {
+  STRIKE_SOUND_EFFECTS,
+  type StrikeSoundEffectId,
+} from "./strike-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -18,7 +22,8 @@ export type SoundEffectId =
   | "plant_seed"
   | "harvest"
   | "splash"
-  | "wade";
+  | "wade"
+  | StrikeSoundEffectId;
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -33,6 +38,8 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   ...FARMING_SOUND_EFFECTS,
   // Plunging into water and wading through it live in water-sound-effects.ts
   ...WATER_SOUND_EFFECTS,
+  // The sword's and the battleaxe's strikes live in strike-sound-effects.ts
+  ...STRIKE_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

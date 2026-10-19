@@ -10,6 +10,13 @@ import {
   MeshStandardMaterial,
   SphereGeometry,
 } from "three";
+import {
+  SWORD_BLADE_LENGTH,
+  SWORD_BLADE_WIDTH,
+  SWORD_GUARD_HALF_SPAN,
+  SWORD_GUARD_Y,
+  SWORD_POINT_LENGTH,
+} from "./sword-dimensions";
 
 extend({
   BoxGeometry,
@@ -28,12 +35,10 @@ const FULLER_COLOR = "#60656c";
 const BRASS_COLOR = "#b0893e";
 const GRIP_COLOR = "#5a3a22";
 
-/** How long the blade is, from the crossguard to the point. */
-const BLADE_LENGTH = 0.72;
-const BLADE_WIDTH = 0.075;
+const BLADE_LENGTH = SWORD_BLADE_LENGTH;
+const BLADE_WIDTH = SWORD_BLADE_WIDTH;
 const BLADE_THICKNESS = 0.018;
-/** The crossguard's height above the grip point (the origin). */
-const GUARD_Y = 0.1;
+const GUARD_Y = SWORD_GUARD_Y;
 const GRIP_LENGTH = 0.2;
 
 /**
@@ -63,7 +68,7 @@ export default function SwordModel(): ReactElement {
       </mesh>
       {/* Crossguard, across the edges */}
       <mesh position={[0, GUARD_Y, 0]}>
-        <boxGeometry args={[0.045, 0.035, 0.24]} />
+        <boxGeometry args={[0.045, 0.035, SWORD_GUARD_HALF_SPAN * 2]} />
         <meshStandardMaterial color={BRASS_COLOR} metalness={0.6} roughness={0.4} />
       </mesh>
       {/* Blade: the flat, then a lighter edge down either side */}
@@ -83,8 +88,8 @@ export default function SwordModel(): ReactElement {
         <meshStandardMaterial color={FULLER_COLOR} metalness={0.6} roughness={0.45} />
       </mesh>
       {/* The point: a four-sided cone flattened to the blade's thickness */}
-      <mesh position={[0, bladeTopY + 0.05, 0]} scale={[0.25, 1, 1]}>
-        <coneGeometry args={[BLADE_WIDTH / 2 + 0.012, 0.1, 4]} />
+      <mesh position={[0, bladeTopY + SWORD_POINT_LENGTH / 2, 0]} scale={[0.25, 1, 1]}>
+        <coneGeometry args={[BLADE_WIDTH / 2 + 0.012, SWORD_POINT_LENGTH, 4]} />
         <meshStandardMaterial color={EDGE_COLOR} metalness={0.8} roughness={0.25} />
       </mesh>
     </group>

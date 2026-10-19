@@ -1,5 +1,9 @@
 import type { Handedness } from "@/lib/Handedness";
 import { BOW_FORWARD_TILT_RADIANS } from "./HeldItemGrip";
+import {
+  getFirstPersonStrikeArcOffset,
+  type FirstPersonStrikeArcKind,
+} from "./firstPersonStrikeArcs";
 
 /**
  * Pose math for the first-person held item "view model" — the equipped
@@ -27,8 +31,15 @@ export interface FirstPersonHeldItemPose {
  * - `cast`: the item is pushed forward and leveled at the target.
  * - `loose`: a bow kicks with the shot (the string and arrow are the bow
  *   model's; the hand is already up in the aim).
+ * - the sword's and the battleaxe's strikes, each its own arc (see
+ *   `firstPersonStrikeArcs`): `slash`, `thrust`, `chop`, `spin`, `cleave`,
+ *   `sweep`, `slam`.
  */
-export type FirstPersonActionKind = "swing" | "cast" | "loose";
+export type FirstPersonActionKind =
+  | "swing"
+  | "cast"
+  | "loose"
+  | FirstPersonStrikeArcKind;
 
 export interface FirstPersonPoseAction {
   kind: FirstPersonActionKind;
@@ -92,6 +103,21 @@ export function getFirstPersonActionKind(
       return "cast";
     case "bow_release":
       return "loose";
+    case "sword_slash":
+      return "slash";
+    case "sword_thrust":
+      return "thrust";
+    case "sword_crushing_blow":
+    case "axe_sunder":
+      return "chop";
+    case "sword_whirlwind":
+      return "spin";
+    case "axe_cleave":
+      return "cleave";
+    case "axe_reaping_sweep":
+      return "sweep";
+    case "axe_earthshaker":
+      return "slam";
     default:
       return null;
   }
@@ -225,6 +251,17 @@ export function getFirstPersonHeldItemPose(
       position[2] -= SWING_FORWARD * arc;
       rotation[0] -= SWING_CHOP_RADIANS * arc;
       rotation[1] += SWING_SWEEP_RADIANS * arc * m;
+    } else if (action.kind !== "cast") {
+      // A strike's own arc, keyframed (it starts and ends at rest too)
+      const offset = getFirstPersonStrikeArcOffset(
+        action.kind,
+        action.progress,
+        m === -1 ? -1 : 1,
+      );
+      for (let axis = 0; axis < 3; axis++) {
+        position[axis] = position[axis]! + offset.position[axis]!;
+        rotation[axis] = rotation[axis]! + offset.rotation[axis]!;
+      }
     } else {
       position[0] -= CAST_ACROSS * arc * m;
       position[1] += CAST_RISE * arc;

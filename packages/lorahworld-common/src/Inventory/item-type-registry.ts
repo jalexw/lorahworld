@@ -388,7 +388,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   ...CLOTHING_ITEM_TYPES,
   // The bows and their arrows live in archery-item-types.ts.
   ...ARCHERY_ITEM_TYPES,
-  // The sword lives in weapon-item-types.ts.
+  // The sword and the battleaxe live in weapon-item-types.ts.
   ...WEAPON_ITEM_TYPES,
   // The hoe, seeds, wheat, honey and the bee hive live in farming-item-types.ts.
   ...FARMING_ITEM_TYPES,

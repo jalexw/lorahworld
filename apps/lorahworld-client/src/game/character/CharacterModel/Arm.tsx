@@ -69,13 +69,14 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
  * (relative to the torso bottom); the named group inside rests at the origin
  * so animation rotation tracks pivot the whole arm around the shoulder.
  * The forearm + hand live in a nested `lowerArm` group that pivots at the
- * elbow the same way.
+ * elbow the same way, and the hand — with the held item — in a `hand` group
+ * pivoting at the wrist, which a strike clip turns to angle the weapon.
  *
  * Around each animated group sits one more unanimated "carry" group, which
  * `useHeldItemCarryPose` rotates to hold the equipped item out in front (the
- * item type's grip decides how far); the clips compose on top of it, and a
- * third carry group at the hand rotates the item back so it keeps its
- * configured tilt.
+ * item type's grip decides how far, and how much of the stride's swing the
+ * arm gives up); the clips compose on top of it, and a third carry group at
+ * the hand rotates the item back so it keeps its configured tilt.
  */
 function Arm({
   skinColor,
@@ -177,11 +178,12 @@ function Arm({
   const lowerArmName = isLeft
     ? BodyParts.lowerArmLeft
     : BodyParts.lowerArmRight;
+  const handName = isLeft ? BodyParts.handLeft : BodyParts.handRight;
 
   return (
     <group position={[socketOffset.x, socketOffset.y, socketOffset.z]}>
       <group ref={carryPose.shoulderGroupRef}>
-        <group name={name}>
+        <group ref={carryPose.armGroupRef} name={name}>
           {/** Shoulder joint: shirt-colored ball blending the arm into the torso */}
           <mesh>
             <sphereGeometry
@@ -225,7 +227,7 @@ function Arm({
           {/** Lower arm pivots at the elbow */}
           <group position={[relativeElbow.x, relativeElbow.y, relativeElbow.z]}>
             <group ref={carryPose.elbowGroupRef}>
-              <group name={lowerArmName}>
+              <group ref={carryPose.lowerArmGroupRef} name={lowerArmName}>
                 {/** Elbow */}
                 <mesh>
                   <sphereGeometry
@@ -251,32 +253,33 @@ function Arm({
                   <meshStandardMaterial color={skinColor} />
                 </mesh>
 
-                {/** Hand */}
-                <mesh
-                  position={[relativeHand.x, relativeHand.y, relativeHand.z]}
-                >
-                  <sphereGeometry
-                    args={[
-                      handSphereRadius,
-                      jointSphereSegments,
-                      jointSphereSegments,
-                    ]}
-                  />
-                  <meshStandardMaterial color={skinColor} />
-                </mesh>
-
-                {/** Held item, gripped at the hand so arm swings carry it; the
-                carry group undoes the arm's carry raise so the item keeps
-                its tilt, and swaps play the pocket animation
-                (SwappableHeldItem) */}
+                {/** The hand, pivoting at the wrist: a strike clip angles the
+                held item with it */}
                 <group
                   position={[relativeHand.x, relativeHand.y, relativeHand.z]}
                 >
-                  <group ref={carryPose.itemGroupRef}>
-                    <SwappableHeldItem
-                      item_type_id={heldItemTypeId}
-                      position={[0, 0, 0]}
-                    />
+                  <group name={handName}>
+                    <mesh>
+                      <sphereGeometry
+                        args={[
+                          handSphereRadius,
+                          jointSphereSegments,
+                          jointSphereSegments,
+                        ]}
+                      />
+                      <meshStandardMaterial color={skinColor} />
+                    </mesh>
+
+                    {/** Held item, gripped at the hand so arm swings carry it;
+                    the carry group undoes the arm's carry raise so the item
+                    keeps its tilt, and swaps play the pocket animation
+                    (SwappableHeldItem) */}
+                    <group ref={carryPose.itemGroupRef}>
+                      <SwappableHeldItem
+                        item_type_id={heldItemTypeId}
+                        position={[0, 0, 0]}
+                      />
+                    </group>
                   </group>
                 </group>
               </group>

@@ -19,6 +19,7 @@ import useLocalPlayerCombatStore, {
 } from "@/stores/useLocalPlayerCombatStore";
 import useLocalPlayerCrouchStore from "@/stores/useLocalPlayerCrouchStore";
 import useLocalPlayerSprintStore from "@/stores/useLocalPlayerSprintStore";
+import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 
 /**
  * The slice of a movement snapshot the animation pick depends on. A player's
@@ -243,7 +244,9 @@ export function useCharacterAnimationsController(
       ...pick,
       combatActionStartedAtMs,
     };
-  });
+    // In step with the mixer (see useCharacterAnimations), so the two keep
+    // the order they are called in
+  }, CHARACTER_TRANSFORM_FRAME_PRIORITY);
 }
 
 export default useCharacterAnimationsController;

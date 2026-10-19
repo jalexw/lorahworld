@@ -10,6 +10,7 @@
 export const skillTreeIds = [
   "archery",
   "swordsmanship",
+  "axemanship",
   "fire_magic",
   "water_magic",
   "wind_magic",

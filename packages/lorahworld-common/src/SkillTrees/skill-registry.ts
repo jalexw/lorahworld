@@ -15,6 +15,7 @@ import {
   SWORDSMANSHIP_SKILL_TREE,
   SWORDSMANSHIP_SKILLS,
 } from "./trees/swordsmanship";
+import { AXEMANSHIP_SKILL_TREE, AXEMANSHIP_SKILLS } from "./trees/axemanship";
 import { FIRE_MAGIC_SKILL_TREE, FIRE_MAGIC_SKILLS } from "./trees/fire-magic";
 import { WATER_MAGIC_SKILL_TREE, WATER_MAGIC_SKILLS } from "./trees/water-magic";
 import { WIND_MAGIC_SKILL_TREE, WIND_MAGIC_SKILLS } from "./trees/wind-magic";
@@ -27,6 +28,7 @@ import { BOTANY_SKILL_TREE, BOTANY_SKILLS } from "./trees/botany";
 export const SKILL_TREES: Record<SkillTreeId, SkillTreeDefinition> = {
   archery: ARCHERY_SKILL_TREE,
   swordsmanship: SWORDSMANSHIP_SKILL_TREE,
+  axemanship: AXEMANSHIP_SKILL_TREE,
   fire_magic: FIRE_MAGIC_SKILL_TREE,
   water_magic: WATER_MAGIC_SKILL_TREE,
   wind_magic: WIND_MAGIC_SKILL_TREE,
@@ -40,6 +42,7 @@ export const SKILL_TREES: Record<SkillTreeId, SkillTreeDefinition> = {
 export const SKILLS: Record<SkillId, SkillDefinition> = {
   ...ARCHERY_SKILLS,
   ...SWORDSMANSHIP_SKILLS,
+  ...AXEMANSHIP_SKILLS,
   ...FIRE_MAGIC_SKILLS,
   ...WATER_MAGIC_SKILLS,
   ...WIND_MAGIC_SKILLS,

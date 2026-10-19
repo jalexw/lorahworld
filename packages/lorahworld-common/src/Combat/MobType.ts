@@ -70,6 +70,8 @@ export const GOBLIN_HUNTING_BOW_DROP_CHANCE = 0.08 as const satisfies number;
 export const GOBLIN_LONGBOW_DROP_CHANCE = 0.02 as const satisfies number;
 /** Now and then a goblin carries a sword — the world's source of them. */
 export const GOBLIN_IRON_SWORD_DROP_CHANCE = 0.05 as const satisfies number;
+/** A goblin's rarer prize: a battleaxe taken in some raid. */
+export const GOBLIN_IRON_BATTLEAXE_DROP_CHANCE = 0.03 as const satisfies number;
 /**
  * Goblins raid farms: a slain goblin sometimes drops a stolen hoe (the
  * world's source of them) or a pouch of wheat seeds.
@@ -151,6 +153,7 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
       { item_type_id: "hunting_bow", chance: GOBLIN_HUNTING_BOW_DROP_CHANCE },
       { item_type_id: "longbow", chance: GOBLIN_LONGBOW_DROP_CHANCE },
       { item_type_id: "iron_sword", chance: GOBLIN_IRON_SWORD_DROP_CHANCE },
+      { item_type_id: "iron_battleaxe", chance: GOBLIN_IRON_BATTLEAXE_DROP_CHANCE },
       { item_type_id: "hoe", chance: GOBLIN_HOE_DROP_CHANCE },
       {
         item_type_id: "wheat_seeds",

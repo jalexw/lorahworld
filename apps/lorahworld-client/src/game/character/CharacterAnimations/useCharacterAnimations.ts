@@ -9,6 +9,7 @@ import useCharacterClipsStore from './useCharacterClipsStore';
 import CharacterAnimationMixer from './CharacterAnimationMixer';
 import CharacterAnimationActions from './CharacterAnimationActions';
 import useDebug from '@/hooks/useDebug';
+import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from '@/game/frameLoopPriorities';
 import {
   resolveRigStyleId,
   type RigStyleId,
@@ -75,7 +76,9 @@ export function useCharacterAnimations<TClipNames extends string>(
     }
   }, [clips, characterRef, debug, rigStyle])
 
-  // Update animations
+  // Update animations — with the character transforms, so anything posing
+  // the rig on top of the clips (the held item's carry pose, a skirt
+  // following the legs) reads this frame's pose rather than the last one's
   useFrame((state, delta) => {
     // Update animation mixer
     if (mixerRef.current) {
@@ -85,7 +88,7 @@ export function useCharacterAnimations<TClipNames extends string>(
     // held item carry pose (everything, while no actions exist yet)
     heldItemCarryWeightRef.current =
       actionsRef.current?.getHeldItemCarryWeight() ?? 1;
-  })
+  }, CHARACTER_TRANSFORM_FRAME_PRIORITY)
 
   return {
     mixer: mixerRef,

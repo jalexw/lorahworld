@@ -8,7 +8,9 @@ import { getHeldItemGrip } from "./HeldItemGrip";
  * groups the animation clips never touch — one around the animated shoulder
  * group, one around the animated elbow group — and counter-rotates the item
  * at the hand so the item keeps its configured forward tilt however far the
- * arm is raised.
+ * arm is raised. The same two groups take back most of the stride's arm
+ * swing for a long item (the grip's `arm_swing_damping`), so the arm holds
+ * a sword steady rather than swinging it back through the shoulder.
  *
  * Kept free of three.js and React so the pose maths can be unit tested;
  * `useHeldItemCarryPose` applies it every frame.
@@ -32,6 +34,12 @@ export interface HeldItemCarryPose {
    * two above so the item's tilt stays what its grip configures.
    */
   itemRotationX: number;
+  /**
+   * How much of the animation's own swing at the shoulder and elbow the
+   * two carry groups take back (the grip's `arm_swing_damping`, scaled
+   * like the rest of the pose) — see {@link getCarriedArmRotations}.
+   */
+  swingDamping: number;
 }
 
 /** The pose with the arm hanging as the animation left it. */
@@ -39,6 +47,7 @@ export const NEUTRAL_HELD_ITEM_CARRY_POSE: HeldItemCarryPose = {
   shoulderRotationX: 0,
   elbowRotationX: 0,
   itemRotationX: 0,
+  swingDamping: 0,
 };
 
 function clamp01(value: number): number {
@@ -72,6 +81,35 @@ export function getHeldItemCarryPoseTarget(
     shoulderRotationX: 0 - shoulder,
     elbowRotationX: 0 - elbow,
     itemRotationX: shoulder + elbow,
+    swingDamping: grip.arm_swing_damping * w,
+  };
+}
+
+/** The rotations about X the three carry groups take this frame. */
+export interface ICarriedArmRotations {
+  shoulderX: number;
+  elbowX: number;
+  itemX: number;
+}
+
+/**
+ * The carry groups' rotations for this frame, given the pose and the swing
+ * the animation has just put on the arm (`clipShoulderX`, `clipElbowX`: the
+ * animated shoulder and elbow groups' rotation about X). The carry groups
+ * wrap the animated ones, so a rotation of `-d·clip` on the wrapper takes
+ * back `d` of the clip's swing — the arm ends up at `carry + (1 - d)·clip`
+ * — while the item keeps only the carry undone at the hand, so it sways
+ * with whatever swing is left. Pure, so the composition is unit tested.
+ */
+export function getCarriedArmRotations(
+  pose: HeldItemCarryPose,
+  clipShoulderX: number,
+  clipElbowX: number,
+): ICarriedArmRotations {
+  return {
+    shoulderX: pose.shoulderRotationX - pose.swingDamping * clipShoulderX,
+    elbowX: pose.elbowRotationX - pose.swingDamping * clipElbowX,
+    itemX: pose.itemRotationX,
   };
 }
 
@@ -101,5 +139,6 @@ export function easeHeldItemCarryPose(
     ),
     elbowRotationX: ease(current.elbowRotationX, target.elbowRotationX),
     itemRotationX: ease(current.itemRotationX, target.itemRotationX),
+    swingDamping: ease(current.swingDamping, target.swingDamping),
   };
 }

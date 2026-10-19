@@ -20,6 +20,13 @@ export const skillIds = [
   "crushing_blow",
   "footwork",
   "whirlwind",
+  // Axemanship
+  "heavy_head",
+  "practiced_swing",
+  "reaping_sweep",
+  "sunder",
+  "long_haft",
+  "earthshaker",
   // Fire magic
   "kindling",
   "smoldering_focus",

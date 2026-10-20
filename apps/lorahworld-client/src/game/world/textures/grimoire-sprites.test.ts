@@ -10,7 +10,9 @@ import {
   GRIMOIRE_SPRITES,
   composeGrimoireIcon,
   grimoireEmblems,
+  renderGrimoireEmblem,
 } from "./grimoire-sprites";
+import { getGrimoireEmblemTexture } from "./grimoire-emblem-texture";
 import { expectIcon, pixelKey, publicAssetExists } from "./sprite-test-helpers";
 
 describe("grimoire sprites", () => {
@@ -52,6 +54,20 @@ describe("grimoire sprites", () => {
       const { icon_path } = getItemTypeDefinition(id);
       expect(icon_path).toBe(`/items/${id}.png`);
       expect([id, publicAssetExists(icon_path)]).toEqual([id, true]);
+    }
+  });
+
+  it("renders each book's emblem alone for its held model's covers, one texture per book", () => {
+    for (const id of GRIMOIRE_ITEM_TYPE_IDS) {
+      const emblem = renderGrimoireEmblem(id);
+      expect([emblem.width, emblem.height]).toEqual([7, 7]);
+      // Transparent round the emblem's shape, so the cover shows through
+      const alphas = Array.from(emblem.data.filter((_, i) => i % 4 === 3));
+      expect(alphas).toContain(0);
+      expect(alphas).toContain(255);
+      const texture = getGrimoireEmblemTexture(id);
+      expect(texture.image.width).toBe(7);
+      expect(getGrimoireEmblemTexture(id)).toBe(texture);
     }
   });
 });

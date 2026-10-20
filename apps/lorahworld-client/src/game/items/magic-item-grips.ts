@@ -13,8 +13,8 @@ import type { HeldItemGrip } from "./HeldItemGrip";
  * A wand is held like a short staff in one hand: the arm out in front, the
  * forearm raised, the wand leaning well forward so its tip points up and
  * ahead at whatever it is about to be aimed at. Held steady through the
- * stride like the staves: swung with a sprint's full arm swing, even a
- * wand's tip would come back into a petite bearer's head
+ * stride like the staves: with even half a sprint's arm swing left in it,
+ * a wand's tip comes back into a petite bearer's head
  * (`carried-item-clearance.test.ts`).
  */
 export const WAND_GRIP: HeldItemGrip = {

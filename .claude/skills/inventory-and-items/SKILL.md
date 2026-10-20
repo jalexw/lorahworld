@@ -215,12 +215,12 @@ message, the join waiting for the previous world's save) is in the
 ## Held item models (`game/items/`)
 
 Each item type registers an R3F model (grip at origin, length along +Y):
-`TreeStickModel.tsx`, `StoneAxeModel.tsx`, `SwordModel.tsx` (the iron sword: leather grip, brass guard and pommel, the blade's edges fore and aft; its measurements in `sword-dimensions.ts`), `BattleaxeModel.tsx` (the iron battleaxe: a long leather-wound ash haft, a crescent bit — its outline and honed edge extruded once and shared, `battleaxe-geometry.ts` — leading forward, a back spike and a top spike), `FireStaffModel.tsx`, `WaterStaffModel.tsx`, `WindStaffModel.tsx`, `EarthStaffModel.tsx`, `HealingStaffModel.tsx`,
+`TreeStickModel.tsx`, `StoneAxeModel.tsx`, `SwordModel.tsx` (the iron sword: leather grip, brass guard and pommel, the blade's edges fore and aft; its measurements in `sword-dimensions.ts`), `BattleaxeModel.tsx` (the iron battleaxe: a long leather-wound ash haft, a crescent bit — its outline and honed edge extruded once and shared, `battleaxe-geometry.ts` — leading forward, a back spike and a top spike), `FireStaffModel.tsx`, `WaterStaffModel.tsx`, `WindStaffModel.tsx`, `EarthStaffModel.tsx`, `HealingStaffModel.tsx`, `WandModel.tsx` (every wand: one parametric shaft, grip, collar and tip — crystal, shard, orb, feather, pebble or bud, the shape its icon has — glowing through a `PooledPointLight`; colours from `wand-palettes.ts`, read straight off the icon palettes so the model always matches its icon), `GrimoireModel.tsx` (every grimoire: a closed book with covers, pages, spine, corner fittings, a clasp and its icon's emblem on both covers; `grimoire-palettes.ts`),
 `BlockItemModel.tsx` (every block item, bushes included), `BerriesModel.tsx`, `MeatModel.tsx` (a drumstick held by the bone; its icon is drawn from `game/world/textures/food-sprites.ts`), `bow/BowModel.tsx` (both bows — it animates its own string and nocked arrow from `HeldBowDrawContext`), `arrow/ArrowItemModel.tsx`; `HeldItemModel.tsx` picks by item type and
 `HeldItemGrip.ts` holds the per-type grip (`getHeldItemGrip`): the item's
 `forward_tilt_radians` from vertical at rest, plus the third-person **carry
 pose** — `shoulder_raise_radians` and `elbow_bend_radians` the weapon arm
-holds the item out with (the five staves share `STAFF_CARRY_POSE`, the
+holds the item out with (the five staves share `STAFF_CARRY_POSE`, the wands and grimoires take theirs from `magic-item-grips.ts` — a wand like a short staff tilted forward, a book nearly upright before the chest —, the
 melee tools — stick, stone axe, hoe — `MELEE_TOOL_CARRY_POSE`, and the
 weapons of war — sword, battleaxe — `WEAPON_CARRY_POSE`, held at the
 ready: the forearm level in front, the weapon angled up and forward; so

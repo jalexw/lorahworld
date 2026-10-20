@@ -111,4 +111,30 @@ export const WIND_MAGIC_SKILLS = {
     ability: { kind: "spell", spell_id: "waldgose" },
     grimoire: "grimoire_waldgose",
   },
+  repulse: {
+    skill_id: "repulse",
+    tree_id: "wind_magic",
+    kind: "ability",
+    display_name: "Repulse",
+    description:
+      "A spell for your wind focus: a burst of wind that throws everything around you back.",
+    max_rank: 1,
+    tier: 3,
+    column: 0,
+    requires: [{ skill_id: "zephyr_dart", rank: 1 }],
+    ability: { kind: "spell", spell_id: "repulse" },
+  },
+  chain_lightning: {
+    skill_id: "chain_lightning",
+    tree_id: "wind_magic",
+    kind: "ability",
+    display_name: "Chain Lightning",
+    description:
+      "A spell for your wind focus: a bolt that leaps from foe to foe.",
+    max_rank: 1,
+    tier: 3,
+    column: 2,
+    requires: [{ skill_id: "tailwind", rank: 1 }],
+    ability: { kind: "spell", spell_id: "chain_lightning" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

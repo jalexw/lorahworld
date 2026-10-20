@@ -6,6 +6,7 @@
 // (concealed) — and how a mob is held (bound) or slowed (chilled). Pure
 // functions of an entity's effect list, read by `GameState/simulation/`.
 
+import type { IStatusEffectGrant } from "./StatusEffectGrant";
 import {
   getStatusEffectMagnitude,
   hasStatusEffect,
@@ -71,6 +72,21 @@ export function absorbWithBarrier(list: StatusEffectList, damage: number): IBarr
         : removeStatusEffect(list, "barrier"),
   };
 }
+
+/**
+ * What a flame ward does to a mob that strikes its wearer in melee: the
+ * damage it returns (0 without a ward), and the burn it leaves.
+ */
+export function getFlameWardRetaliation(list: TStatusEffectReadings): number {
+  return getStatusEffectMagnitude(list, "flame_ward");
+}
+
+/** The burn a flame ward leaves on a mob that strikes its wearer. */
+export const FLAME_WARD_BURN = {
+  effect_id: "burning",
+  duration_seconds: 3,
+  magnitude: 4,
+} as const satisfies IStatusEffectGrant;
 
 /** Whether a mob is held fast (bound): no moving, attacking or fleeing. */
 export function isMobBound(list: TStatusEffectReadings): boolean {

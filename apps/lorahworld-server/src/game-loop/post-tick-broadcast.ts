@@ -385,6 +385,7 @@ export default function postTickBroadcast({
             position: entry.position,
             radius: entry.radius,
             targets: entry.targets,
+            ...(entry.path ? { path: entry.path } : {}),
             server_tick,
           });
           continue;

@@ -83,6 +83,7 @@ export function scaleSpellImpact(
           scaleSpellDamage(impact.amount, caster.stats, spell.governing_stat) *
           caster.modifiers.damage_multiplier,
         ...(impact.effects ? { effects: stretchGrants(impact.effects, caster) } : {}),
+        ...(impact.drain ? { drain: impact.drain } : {}),
       };
     case "heal":
       return { kind: "heal", amount: scaleHealing(impact.amount, spell, caster) };

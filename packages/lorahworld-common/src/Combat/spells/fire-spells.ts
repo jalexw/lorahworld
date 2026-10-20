@@ -102,4 +102,20 @@ export const FIRE_SPELLS = {
       effects: [{ effect_id: "burning", duration_seconds: 4, magnitude: 6 }],
     },
   },
+  flame_ward: {
+    spell_id: "flame_ward",
+    display_name: "Flame Ward",
+    description:
+      "Wraps you in a mantle of fire for twenty seconds: anything that strikes you in melee is burned for 8 and set alight.",
+    icon_path: "/spells/flame_ward.png",
+    governing_stat: "fire_magic",
+    skill_tree_id: "fire_magic",
+    mana_cost: 30,
+    cooldown_seconds: 1.0,
+    recast_seconds: 25,
+    effect: {
+      kind: "self_buff",
+      effects: [{ effect_id: "flame_ward", duration_seconds: 20, magnitude: 8 }],
+    },
+  },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

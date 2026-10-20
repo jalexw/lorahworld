@@ -75,6 +75,15 @@ export const PLAYER_BUFF_STATUS_EFFECTS = {
     target: "player",
     magnitude: null,
   },
+  flame_ward: {
+    effect_id: "flame_ward",
+    display_name: "Flame Ward",
+    description:
+      "Wreathed in flame: anything that strikes you in melee is burned for it and set alight.",
+    icon_path: "/effects/flame_ward.png",
+    target: "player",
+    magnitude: { format: "points", label: "Damage returned", default: 8 },
+  },
   lumen: {
     effect_id: "lumen",
     display_name: "Lumen",

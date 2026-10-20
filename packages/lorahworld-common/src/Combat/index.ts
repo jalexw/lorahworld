@@ -196,6 +196,9 @@ export type {
   SpellAuraBuffConfig,
   SpellAuraHealConfig,
   SpellAreaStrikeConfig,
+  SpellChainStrikeConfig,
+  SpellBlinkConfig,
+  SpellGrowCropsConfig,
   SpellEffectKind,
 } from "./Spell";
 export {

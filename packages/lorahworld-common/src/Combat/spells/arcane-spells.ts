@@ -125,4 +125,20 @@ export const ARCANE_SPELLS = {
       effects: [{ effect_id: "bound", duration_seconds: 1 }],
     },
   },
+  blink: {
+    spell_id: "blink",
+    display_name: "Blink",
+    description:
+      "Step through space: you vanish and reappear up to nine blocks along your aim — stopped short by any wall in the way. Blink over a drop and you reappear in the air.",
+    icon_path: "/spells/blink.png",
+    governing_stat: "arcane_magic",
+    skill_tree_id: "arcane_magic",
+    mana_cost: 20,
+    cooldown_seconds: 0.5,
+    recast_seconds: 6,
+    effect: {
+      kind: "blink",
+      distance: 9,
+    },
+  },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

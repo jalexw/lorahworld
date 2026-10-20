@@ -5,7 +5,9 @@
 // by casting the aim out from the caster's chest: the first mob it passes
 // close enough to strike, or the first wall or ground it meets, within the
 // spell's range; aimed at the open sky, it lands on the floor beneath the
-// end of its range. Mobs only — a strike never wounds a player.
+// end of its range. Mobs only — a strike never wounds a player. A strike
+// with a knockback throws every mob it leaves standing back from the point
+// (a gust from the caster's feet).
 
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import type { SpellAreaStrikeConfig, SpellDefinition } from "@/Combat/Spell";
@@ -27,6 +29,7 @@ import {
 } from "./player-projectile-origin";
 import type { ISpellCaster } from "./spell-effects";
 import { grantMobStatusEffects } from "./status-effects";
+import { knockMobBack } from "./mob-knockback";
 
 type TVector3 = [number, number, number];
 
@@ -142,6 +145,10 @@ export function resolveAreaStrike(
         duration_multiplier: caster.modifiers.duration_multiplier,
         skill_tree_id: spell.skill_tree_id,
       });
+    }
+    const survivor = state.mobs[mob_id];
+    if (survivor && strike.knockback) {
+      knockMobBack(worldCollisionForGameState(state, config.chunk_size), survivor, point, strike.knockback);
     }
   }
   opts.log({

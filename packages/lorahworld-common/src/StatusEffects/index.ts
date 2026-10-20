@@ -56,5 +56,7 @@ export {
   absorbWithBarrier,
   isMobBound,
   getMobMovementMultiplier,
+  getFlameWardRetaliation,
+  FLAME_WARD_BURN,
 } from "./combat-effects";
 export type { IBarrierAbsorption } from "./combat-effects";

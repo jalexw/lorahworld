@@ -55,6 +55,14 @@ export const spellIds = [
   "clarity",
   "aegis",
   "wayfarers_blessing",
+  // More of every kind: a blink, a chain of lightning, a gust that throws
+  // mobs back, a drain, a growth spell and a ward of flame
+  "blink",
+  "chain_lightning",
+  "repulse",
+  "life_drain",
+  "verdant_growth",
+  "flame_ward",
 ] as const satisfies readonly string[];
 
 export type SpellId = (typeof spellIds)[number];

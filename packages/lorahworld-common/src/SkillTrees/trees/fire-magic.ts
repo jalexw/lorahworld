@@ -117,4 +117,17 @@ export const FIRE_MAGIC_SKILLS = {
     ability: { kind: "spell", spell_id: "hellfire" },
     grimoire: "grimoire_hellfire",
   },
+  flame_ward: {
+    skill_id: "flame_ward",
+    tree_id: "fire_magic",
+    kind: "ability",
+    display_name: "Flame Ward",
+    description:
+      "A spell for your fire focus: a mantle of fire that burns whatever strikes you in melee.",
+    max_rank: 1,
+    tier: 3,
+    column: 0,
+    requires: [{ skill_id: "inner_fire", rank: 1 }],
+    ability: { kind: "spell", spell_id: "flame_ward" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

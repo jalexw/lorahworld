@@ -23,6 +23,11 @@ export function createAnnounceSpellEffectPlayedEventSchema(z: typeof zod) {
       radius: z.number().nonnegative(),
       /** Every entity it reached. */
       targets: z.array(createCombatEntityRefSchema(z)),
+      /**
+       * The points it passed through, for a spell that travels (a chain
+       * lightning's bolt through each mob, a blink from start to end).
+       */
+      path: z.array(z.tuple([z.number(), z.number(), z.number()])).max(16).optional(),
       server_tick: z.number().nonnegative().int(),
     })
     .required({

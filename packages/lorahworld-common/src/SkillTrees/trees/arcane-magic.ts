@@ -117,4 +117,17 @@ export const ARCANE_MAGIC_SKILLS = {
     ability: { kind: "spell", spell_id: "judradjim" },
     grimoire: "grimoire_judradjim",
   },
+  blink: {
+    skill_id: "blink",
+    tree_id: "arcane_magic",
+    kind: "ability",
+    display_name: "Blink",
+    description:
+      "A spell for your mage's wand: vanish and reappear up to nine blocks along your aim.",
+    max_rank: 1,
+    tier: 2,
+    column: 1,
+    requires: [],
+    ability: { kind: "spell", spell_id: "blink" },
+  },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

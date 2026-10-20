@@ -92,6 +92,13 @@ export const skillIds = [
   "deft_weaving",
   "aegis",
   "wayfarers_blessing",
+  // More spells for the schools
+  "flame_ward",
+  "repulse",
+  "chain_lightning",
+  "life_drain",
+  "verdant_growth",
+  "blink",
   // Stamina
   "endurance",
   "vigor",

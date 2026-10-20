@@ -24,6 +24,7 @@ import {
   isConcealed,
   isMobBound,
 } from "@/StatusEffects/combat-effects";
+import { retaliateWithFlameWard } from "./status-effects/flame-ward";
 
 /**
  * Whether a mob may set on a player it is not already chasing. In a
@@ -133,6 +134,8 @@ function engageTarget(
         kind: "mob",
         mob_id: mob.mob_id,
       });
+      // Striking a warded player burns
+      retaliateWithFlameWard(opts, target.uid, mob.mob_id);
     }
     mob.next_attack_tick =
       server_tick +

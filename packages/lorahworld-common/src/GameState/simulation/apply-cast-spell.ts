@@ -24,13 +24,12 @@ import {
 } from "./spell-effects";
 import { listFlowerFieldCells } from "./flower-field-cells";
 import { growFlowerField } from "./flower-field";
-import {
-  applyAuraBuff,
-  applyAuraHeal,
-  applySelfBuff,
-  isAnyoneInAuraHurt,
-} from "./spell-buff-effects";
+import { applyAuraBuff, applyAuraHeal, applySelfBuff } from "./spell-buff-effects";
 import { resolveAreaStrike } from "./spell-area-strike";
+import { resolveChainStrike } from "./spell-chain-strike";
+import { resolveBlink } from "./spell-blink";
+import { growCropsAround } from "./spell-grow-crops";
+import { isSpellCastPointless } from "./spell-cast-gates";
 
 /**
  * Resolve one spell cast: check the focus can cast it, charge the caster
@@ -39,8 +38,10 @@ import { resolveAreaStrike } from "./spell-area-strike";
  * its projectiles from just in front of them along the aim direction, mend
  * the caster's own wounds, at once or over time, grow a field of flowers
  * on the grass around them (flower-field.ts), lay buffs on them or their
- * party, mend the party over time (spell-buff-effects.ts), or strike every
- * mob round the point they aim at (spell-area-strike.ts).
+ * party, mend the party over time (spell-buff-effects.ts), strike every
+ * mob round the point they aim at (spell-area-strike.ts), chain a bolt
+ * from mob to mob (spell-chain-strike.ts), blink them along their aim
+ * (spell-blink.ts) or ripen the crops round them (spell-grow-crops.ts).
  *
  * The focus in the named inventory slot must be able to cast the spell for
  * this caster: its own spell (left or right click), or a spell of its
@@ -48,8 +49,9 @@ import { resolveAreaStrike } from "./spell-area-strike";
  * `@/ItemAbilities`). Casts from dead players, with anything else in the
  * slot, made before the cooldown (or the spell's recast) elapses, the
  * caster cannot afford, self-heals cast at full health, party heals with
- * nobody hurt in reach and flower fields cast with no open grass in reach
- * are ignored (the mana is kept).
+ * nobody hurt in reach, chains with no mob along the aim, growth spells
+ * with nothing growing in reach and flower fields cast with no open grass
+ * in reach are ignored (the mana is kept).
  *
  * All of the spell's numbers come from the shared spell registry, scaled
  * by the caster's governing magic stat and then tuned by their passive
@@ -113,12 +115,9 @@ export function resolveSpellCast(
   if (playerState.mana < mana_cost) {
     return;
   }
-  // Nothing to mend: keep the mana rather than burn it on nothing, the way
-  // food is kept when eaten at full health
-  if (
-    (spell.effect.kind === "self_heal" || spell.effect.kind === "self_regen") &&
-    playerState.health >= playerState.max_health
-  ) {
+  // A cast that would do nothing (nobody to mend, nothing to strike or
+  // grow) keeps its mana
+  if (isSpellCastPointless(opts, uid, cast, spell)) {
     return;
   }
   // Nowhere to grow: a flower field with no open, level grass in reach
@@ -128,13 +127,6 @@ export function resolveSpellCast(
       ? listFlowerFieldCells(state, config.chunk_size, movementData.position, spell.effect.radius)
       : null;
   if (flowerFieldCells && flowerFieldCells.length === 0) {
-    return;
-  }
-  // A party heal with nobody hurt in reach keeps its mana too
-  if (
-    spell.effect.kind === "aura_heal" &&
-    !isAnyoneInAuraHurt(opts, uid, spell.effect.radius)
-  ) {
     return;
   }
   playerState.mana -= mana_cost;
@@ -185,6 +177,15 @@ export function resolveSpellCast(
       return;
     case "area_strike":
       resolveAreaStrike(opts, caster, cast, spell, spell.effect);
+      return;
+    case "chain_strike":
+      resolveChainStrike(opts, caster, cast, spell, spell.effect);
+      return;
+    case "blink":
+      resolveBlink(opts, caster, cast, spell, spell.effect);
+      return;
+    case "grow_crops":
+      growCropsAround(opts, uid, spell, spell.effect);
       return;
     default: {
       const _exhaustive: never = spell.effect;

@@ -118,6 +118,21 @@ describe("Spell registry", () => {
             expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
           }
           break;
+        case "chain_strike":
+          expect(effect.range).toBeGreaterThan(0);
+          expect(effect.damage).toBeGreaterThan(0);
+          expect(effect.jumps).toBeGreaterThanOrEqual(0);
+          expect(effect.jump_radius).toBeGreaterThan(0);
+          expect(effect.falloff).toBeGreaterThan(0);
+          expect(effect.falloff).toBeLessThanOrEqual(1);
+          break;
+        case "blink":
+          expect(effect.distance).toBeGreaterThan(0);
+          break;
+        case "grow_crops":
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.stages).toBeGreaterThanOrEqual(1);
+          break;
         default: {
           const _exhaustive: never = effect;
           throw new Error(`Unknown spell effect ${String(_exhaustive)}`);

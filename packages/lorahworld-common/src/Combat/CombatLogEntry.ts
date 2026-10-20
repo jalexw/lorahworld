@@ -56,6 +56,12 @@ export type TCombatLogEntry =
       radius: number;
       /** Every entity it reached (the caster of a buff, the mobs a strike hit). */
       targets: TCombatEntityRef[];
+      /**
+       * The points it passed through, in order, for a spell that travels:
+       * a chain's bolt from the caster's hand through each mob it struck,
+       * a blink from where the caster stood to where they reappeared.
+       */
+      path?: [number, number, number][];
     }
   | {
       kind: "mobDespawned";

@@ -19,6 +19,7 @@ export const statusEffectIds = [
   "clarity",
   "concealed",
   "lumen",
+  "flame_ward",
   // On mobs
   "bound",
   "chilled",

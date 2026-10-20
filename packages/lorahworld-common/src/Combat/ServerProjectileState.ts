@@ -16,6 +16,7 @@ export const projectileTypeIds = [
   "boon_orb",
   "sorganeil",
   "light_arrow",
+  "life_drain",
 ] as const satisfies readonly string[];
 
 export type ProjectileTypeId = (typeof projectileTypeIds)[number];
@@ -48,6 +49,11 @@ export const projectileImpactSchema = z.discriminatedUnion("kind", [
       amount: z.number().nonnegative(),
       /** Debuffs laid on a mob struck (players are only wounded). */
       effects: z.array(projectileStatusGrantSchema).max(4).optional(),
+      /**
+       * The share of the damage it deals that flows back to its owner as
+       * healing (a life drain); omitted: none.
+       */
+      drain: z.number().positive().max(1).optional(),
     })
     .strict(),
   z

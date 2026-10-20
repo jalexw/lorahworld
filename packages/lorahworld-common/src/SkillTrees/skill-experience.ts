@@ -11,6 +11,10 @@
 // - **Healing players** (life magic): every point of health a life spell
 //   actually restores to a player, the caster included
 //   (`getHealingExperience`) — healing a mob earns nothing.
+// - **Enchanting players** (enchantment, and every school's buff spells):
+//   every second of status effect a spell lays on a player, the caster
+//   included (`getEnchantmentExperience`) — debuffs on mobs train through
+//   the damage of the spell that lays them.
 // - **Sprinting** (stamina): every second spent sprinting
 //   (`getSprintExperience`), paid out in whole grants every
 //   `SPRINT_EXPERIENCE_GRANT_SECONDS` so a sprint is not a stream of
@@ -54,6 +58,14 @@ export const SKILL_EXPERIENCE_PER_HEALING = 1 as const satisfies number;
 /** The experience one heal is worth (only what was actually restored). */
 export function getHealingExperience(health_restored: number): number {
   return Math.max(0, health_restored) * SKILL_EXPERIENCE_PER_HEALING;
+}
+
+/** Experience per second of status effect a spell lays on a player. */
+export const SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND = 0.5 as const satisfies number;
+
+/** The experience laying buffs is worth (seconds of effect, summed over players). */
+export function getEnchantmentExperience(seconds_laid: number): number {
+  return Math.max(0, seconds_laid) * SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND;
 }
 
 /** Stamina experience per second spent sprinting. */

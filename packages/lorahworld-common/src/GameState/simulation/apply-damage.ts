@@ -13,6 +13,40 @@ import {
 } from "./combat-simulation-opts";
 import { startMobFleeing } from "./mob-fleeing";
 import { isPlayerInGodMode } from "./apply-admin-set-god-mode";
+import {
+  absorbWithBarrier,
+  getOutgoingDamageMultiplier,
+  getStatusDamageTakenMultiplier,
+} from "@/StatusEffects/combat-effects";
+import { removeStatusEffect, hasStatusEffect } from "@/StatusEffects/status-effect-instances";
+import type { ILorahworldServerGameState } from "../game-state-schema";
+
+/**
+ * A blow struck by a player — anyone but themselves — hits harder while
+ * they are empowered, and gives them away: concealment ends the moment
+ * they wound something.
+ */
+function strikeFromPlayer(
+  state: ILorahworldServerGameState,
+  source: TCombatEntityRef,
+  target: TCombatEntityRef,
+  amount: number,
+): number {
+  if (source.kind !== "player" || (target.kind === "player" && target.uid === source.uid)) {
+    return amount;
+  }
+  const attacker = state.player_states[source.uid];
+  if (!attacker) {
+    return amount;
+  }
+  if (hasStatusEffect(attacker.status_effects, "concealed")) {
+    attacker.status_effects = removeStatusEffect(attacker.status_effects, "concealed");
+    if (!attacker.status_effects) {
+      delete attacker.status_effects;
+    }
+  }
+  return amount * getOutgoingDamageMultiplier(attacker.status_effects);
+}
 
 /**
  * Deal damage to a player. Already-dead (or unspawned) players, and players
@@ -20,10 +54,12 @@ import { isPlayerInGodMode } from "./apply-admin-set-god-mode";
  * the death tick, which is what the respawn scheduling in the next tick
  * keys off.
  *
- * `amount` is the raw hit (a swing's or projectile's damage); what the
- * player actually loses is that after their Defense stat and their
- * damage-reduction skills (the stamina tree's Hardy), and the logged entry
- * reports the mitigated amount — the number that really came off.
+ * `amount` is the raw hit (a swing's or projectile's damage) — stronger
+ * from an empowered player; what the player actually loses is that after
+ * their Defense stat, their damage-reduction skills (the stamina tree's
+ * Hardy) and their stoneskin, less whatever their barrier soaks up, and
+ * the logged entry reports the amount that really came off (nothing is
+ * logged for a hit the barrier took whole).
  */
 export function damagePlayer(
   opts: IApplyDamageOpts,
@@ -37,9 +73,23 @@ export function damagePlayer(
   if (!playerState || !movementData || playerState.health <= 0 || isPlayerInGodMode(state, uid)) {
     return;
   }
-  const mitigated: number =
-    mitigateDamageByDefense(amount, getPlayerStatsForCombat(state, uid)) *
-    resolveBodyModifiers(getPlayerSkillsForCombat(state, uid)).damage_taken_multiplier;
+  const struck: number = strikeFromPlayer(state, source, { kind: "player", uid }, amount);
+  const softened: number =
+    mitigateDamageByDefense(struck, getPlayerStatsForCombat(state, uid)) *
+    resolveBodyModifiers(getPlayerSkillsForCombat(state, uid)).damage_taken_multiplier *
+    getStatusDamageTakenMultiplier(playerState.status_effects);
+  const barrier = absorbWithBarrier(playerState.status_effects, softened);
+  if (barrier.absorbed > 0) {
+    if (barrier.effects) {
+      playerState.status_effects = barrier.effects;
+    } else {
+      delete playerState.status_effects;
+    }
+  }
+  const mitigated: number = barrier.remaining;
+  if (!(mitigated > 0)) {
+    return;
+  }
   const newHealth: number = Math.max(0, playerState.health - mitigated);
   playerState.health = newHealth;
   log({
@@ -71,7 +121,8 @@ export interface IMobDamageResult {
 }
 
 /**
- * Deal damage to a mob, removing it (and logging its death) when its health
+ * Deal damage to a mob — more from an empowered player, whose concealment
+ * the blow ends — removing it (and logging its death) when its health
  * runs out — or, for a passive mob that survives, sending it running from
  * the source (see mob-fleeing.ts). Unknown mob ids are ignored, so a mob killed earlier in the same
  * tick cannot be damaged twice. Returns what the hit did (null when it
@@ -90,14 +141,15 @@ export function damageMob(
     return null;
   }
   const definition: MobTypeDefinition = getMobTypeDefinition(mob.mob_type_id);
-  const dealt: number = Math.min(mob.health, Math.max(0, amount));
-  const newHealth: number = Math.max(0, mob.health - amount);
+  const hit: number = strikeFromPlayer(state, source, { kind: "mob", mob_id }, amount);
+  const dealt: number = Math.min(mob.health, Math.max(0, hit));
+  const newHealth: number = Math.max(0, mob.health - hit);
   mob.health = newHealth;
   log({
     kind: "entityDamaged",
     target: { kind: "mob", mob_id },
     source,
-    amount,
+    amount: hit,
     position: [
       mob.position[0],
       mob.position[1] + definition.hitbox_center_height,

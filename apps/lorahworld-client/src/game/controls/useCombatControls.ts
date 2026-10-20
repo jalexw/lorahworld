@@ -13,10 +13,14 @@ import {
   getSpellCooldownSeconds,
   getSpellDefinition,
   getSpellManaCost,
+  getSpellRecastSeconds,
   resolveMeleeStrike,
   type MeleeStrikeId,
   type SpellDefinition,
+  type SpellId,
 } from "@lorahworld/common/Combat";
+import { findSkillTaughtByGrimoire } from "@lorahworld/common/SkillTrees";
+import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import useSkillsStore from "@/stores/useSkillsStore";
 import useItemAbilitySelectionStore from "@/stores/useItemAbilitySelectionStore";
 import { resolveHeldAbilities } from "@/game/abilities/held-ability";
@@ -96,7 +100,8 @@ export function canItemMine(
     useAction.kind === "consume" ||
     useAction.kind === "equip" ||
     useAction.kind === "till" ||
-    useAction.kind === "plant"
+    useAction.kind === "plant" ||
+    useAction.kind === "study"
   ) {
     return true;
   }
@@ -126,7 +131,8 @@ export function canItemMine(
  *
  * Right click "uses" the equipped item: it places a block item's block into
  * the aimed-at grid cell, eats one of a food item, casts a spell focus's
- * secondary spell (the healing staff's self-mend) if it has one, tills the
+ * secondary spell (the healing staff's self-mend) if it has one, opens a
+ * grimoire (the skills dialog, on the spell it teaches), tills the
  * ground with a hoe, sows seeds on tilled soil, or lowers a drawn bow
  * without loosing it — it does nothing for anything else. Before any of
  * that, a chest under the crosshair is opened (see chests/chest-controls.ts)
@@ -154,6 +160,9 @@ export default function useCombatControls(): IGameActions {
     // performance.now() timestamps before which each action is unavailable
     let meleeReadyAtMs: number = 0;
     let castReadyAtMs: number = 0;
+    // Per spell with a recast of its own (a buff, a great strike): when it
+    // may be cast again, mirroring the server's `spell_recast_ticks`
+    const spellRecastReadyAtMs: Map<SpellId, number> = new Map();
     let blockEditReadyAtMs: number = 0;
     let eatReadyAtMs: number = 0;
     let buildingDisabledToastReadyAtMs: number = 0;
@@ -244,12 +253,20 @@ export default function useCombatControls(): IGameActions {
        * server enforces mana, the shared cast cooldown and full health for a
        * self-heal; the gates here just skip casts it would refuse anyway.
        */
+      // A wand casts quicker (and softer) than a staff
+      const spellFocus = equipped
+        ? (getItemTypeDefinition(equipped.item_type_id).spell_focus ?? null)
+        : null;
       const castSpell = (spell: SpellDefinition): void => {
         if (now < castReadyAtMs) {
           return;
         }
+        // A buff or a great strike waits on its own recast too
+        if (now < (spellRecastReadyAtMs.get(spell.spell_id) ?? 0)) {
+          return;
+        }
         // The caster's school skills tune the cost and the cooldown
-        if (playerState && playerState.mana < getSpellManaCost(spell, skills)) {
+        if (playerState && playerState.mana < getSpellManaCost(spell, skills, spellFocus)) {
           return;
         }
         // Nothing to mend: the server keeps the mana, so skip the cast
@@ -260,7 +277,11 @@ export default function useCombatControls(): IGameActions {
         ) {
           return;
         }
-        castReadyAtMs = now + getSpellCooldownSeconds(spell, skills) * 1000;
+        castReadyAtMs = now + getSpellCooldownSeconds(spell, skills, spellFocus) * 1000;
+        const recast: number = getSpellRecastSeconds(spell, skills, spellFocus);
+        if (recast > 0) {
+          spellRecastReadyAtMs.set(spell.spell_id, now + recast * 1000);
+        }
         const mode = useCameraViewModeStore.getState().mode;
         useLocalPlayerCombatStore
           .getState()
@@ -333,6 +354,15 @@ export default function useCombatControls(): IGameActions {
             slot: equippedSlot,
             timestamp: Date.now(),
           });
+          return;
+        }
+        if (useAction?.kind === "study") {
+          // Open the grimoire: the skills dialog, on the spell it teaches
+          const taught = equipped ? findSkillTaughtByGrimoire(equipped.item_type_id) : null;
+          if (taught) {
+            playSoundEffect("equip_swap");
+            useSkillsOpenStore.getState().openOnTree(taught.tree_id);
+          }
           return;
         }
         if (useAction?.kind === "equip") {
@@ -477,7 +507,8 @@ export default function useCombatControls(): IGameActions {
         useAction.kind === "consume" ||
         useAction.kind === "equip" ||
         useAction.kind === "till" ||
-        useAction.kind === "plant"
+        useAction.kind === "plant" ||
+        useAction.kind === "study"
       ) {
         return;
       }

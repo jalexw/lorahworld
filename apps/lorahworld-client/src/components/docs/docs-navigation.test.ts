@@ -25,6 +25,7 @@ describe("DOCS_NAVIGATION", () => {
       DOCS_HOME_HREF,
       "/docs/items",
       "/docs/spells",
+      "/docs/effects",
       "/docs/stats",
       "/docs/skills",
       "/docs/farming",
@@ -50,6 +51,7 @@ describe("DOCS_NAVIGATION", () => {
     expect(listDocsArticleEntries().map((entry) => entry.href)).toEqual([
       "/docs/items",
       "/docs/spells",
+      "/docs/effects",
       "/docs/stats",
       "/docs/skills",
       "/docs/farming",

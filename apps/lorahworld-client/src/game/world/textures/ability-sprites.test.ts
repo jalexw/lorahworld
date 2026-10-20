@@ -1,20 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { WEAPON_ITEM_TYPE_IDS } from "@lorahworld/common/Inventory";
 import { listSpellDefinitions, meleeStrikeIds } from "@lorahworld/common/Combat";
-import type { IPixelImage } from "./pixel-textures";
 import { WEAPON_SPRITES } from "./weapon-sprites";
 import { SPELL_ICON_SPRITES } from "./spell-sprites";
 import { STRIKE_ICON_SPRITES } from "./strike-sprites";
-
-function expectIcon(image: IPixelImage): void {
-  expect(image.width).toBe(16);
-  expect(image.height).toBe(16);
-  let opaque = 0;
-  for (let i = 3; i < image.data.length; i += 4) {
-    if (image.data[i] === 255) opaque++;
-  }
-  expect(opaque).toBeGreaterThan(15);
-}
+import { expectIcon, pixelKey, publicAssetExists } from "./sprite-test-helpers";
 
 describe("weapon, spell and strike sprites", () => {
   it("renders a 16×16 icon for every weapon and every strike", () => {
@@ -37,6 +27,21 @@ describe("weapon, spell and strike sprites", () => {
       expect(sprite).toBeDefined();
       expect(spell.icon_path).toBe(`/spells/${spell.spell_id}.png`);
       expectIcon(sprite!());
+    }
+  });
+
+  it("draws every spell its own icon", () => {
+    const seen = new Map<string, string>();
+    for (const [spell_id, render] of Object.entries(SPELL_ICON_SPRITES)) {
+      const key = pixelKey(render!());
+      expect([spell_id, seen.get(key)]).toEqual([spell_id, undefined]);
+      seen.set(key, spell_id);
+    }
+  });
+
+  it("has a rendered icon under public/ for every spell", () => {
+    for (const spell of listSpellDefinitions()) {
+      expect([spell.spell_id, publicAssetExists(spell.icon_path)]).toEqual([spell.spell_id, true]);
     }
   });
 });

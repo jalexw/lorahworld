@@ -9,6 +9,12 @@ export type CombatEffectKind =
   | "rock_blast_impact"
   | "healing_orb_impact"
   | "arrow_impact"
+  | "zoltraak_impact"
+  | "sorganeil_impact"
+  | "light_arrow_impact"
+  | "ice_shard_impact"
+  | "boon_orb_impact"
+  | "life_drain_impact"
   | "heal_glow"
   | "mob_death";
 

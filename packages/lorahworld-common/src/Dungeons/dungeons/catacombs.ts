@@ -36,6 +36,7 @@ export const CATACOMBS: IDungeonTypeDefinition = {
   wall_block_type: "DUNGEON_WALL",
   floor_terrain_type: "STONE",
   portal_weight: 2,
+  hoard_loot: "dungeon_hoard",
 };
 
 export default CATACOMBS;

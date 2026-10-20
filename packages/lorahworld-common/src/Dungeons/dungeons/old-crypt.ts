@@ -67,6 +67,7 @@ export const OLD_CRYPT: IDungeonTypeDefinition = {
   wall_block_type: "DUNGEON_WALL",
   floor_terrain_type: "STONE",
   portal_weight: 1,
+  hoard_loot: "dungeon_hoard",
 };
 
 export default OLD_CRYPT;

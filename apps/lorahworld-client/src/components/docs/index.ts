@@ -34,15 +34,40 @@ export {
   listBlocksDroppingItem,
 } from "./item-wiki-stats";
 export {
+  buildSpellItemWikiStats,
+  describeSpellFocus,
+  getItemSpellFocus,
+} from "./spell-focus-wiki-stats";
+export {
+  buildGrimoireWikiStats,
+  isGrimoireItem,
+  listGrimoireWikiLinks,
+} from "./grimoire-wiki-stats";
+export {
   buildSpellWikiStats,
   describeSpellEffect,
   describeSpellPower,
+  getSpellPowerKind,
   itemWikiAnchorId,
   listItemTypesCastingSpell,
   findSkillTeachingSpell,
+  findSpellGrimoire,
   spellProjectileRange,
   spellWikiAnchorId,
 } from "./spell-wiki-stats";
+export type { SpellPowerKind } from "./spell-wiki-stats";
+export {
+  buildStatusEffectWikiStats,
+  describeStatusEffectGrant,
+  describeStatusEffectGrants,
+  formatStatusGrantMagnitude,
+  listSpellStatusGrants,
+  listSpellsLayingStatusEffect,
+  STATUS_EFFECT_TARGET_LABELS,
+  STATUS_EFFECTS_WIKI_HREF,
+  statusEffectWikiAnchorId,
+  statusEffectWikiHref,
+} from "./status-effect-wiki-stats";
 export {
   describeItemDrop,
   describeItemMobSources,
@@ -57,6 +82,7 @@ export type { IMobPreviewVariantOption } from "./mob-variant-wiki-stats";
 export { buildBowWikiStats } from "./bow-wiki-stats";
 export {
   buildSkillWikiStats,
+  findSkillGrimoireItem,
   describeHarvestExperience,
   describeSkillTreeLevels,
   skillTreeTrainingWikiLink,
@@ -131,10 +157,21 @@ export {
 } from "./structure-wiki-stats";
 export {
   describeCastleLootChests,
+  describeItemLootSources,
   listCastleLootTables,
+  listDungeonHoardLootTables,
+  listDungeonsHoarding,
+  listLootPickWikiEntries,
+  listLootTablesHoldingItem,
   listLootWikiEntries,
+  lootTableItemChance,
+  lootTableWikiAnchorId,
+  lootTableWikiHref,
+  type ILootPickWikiEntry,
   type ILootWikiEntry,
 } from "./loot-wiki-stats";
+export { default as LootTableList } from "./loot-table-list";
+export type { LootTableListProps } from "./loot-table-list";
 export {
   buildDungeonWikiStats,
   describeDungeonMonster,

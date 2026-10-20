@@ -16,8 +16,10 @@ import useHandlePlayerSpawnEvents from "@/game/hooks/useHandlePlayerSpawnEvents"
 import useHandlePlayerStateUpdatedEvent from "@/game/hooks/useHandlePlayerStateUpdatedEvent";
 import useSyncLocalPlayerSpeedStat from "@/game/hooks/useSyncLocalPlayerSpeedStat";
 import useSyncLocalPlayerFrictionMultiplier from "@/game/hooks/useSyncLocalPlayerFrictionMultiplier";
+import useSyncLocalPlayerMovementEffects from "@/game/hooks/useSyncLocalPlayerMovementEffects";
 import useSyncLocalPlayerCollisionBody from "@/game/hooks/useSyncLocalPlayerCollisionBody";
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
+import useHandleSpellEffectEvents from "@/game/hooks/useHandleSpellEffectEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
 import useHandleBlockBreakingEvents from "@/game/hooks/useHandleBlockBreakingEvents";
 import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
@@ -54,8 +56,10 @@ function GameLogicAfterControllerConnected({
   useHandlePlayerStateUpdatedEvent();
   useSyncLocalPlayerSpeedStat();
   useSyncLocalPlayerFrictionMultiplier();
+  useSyncLocalPlayerMovementEffects();
   useSyncLocalPlayerCollisionBody();
   useHandleCombatEvents();
+  useHandleSpellEffectEvents();
   useHandleBlockUpdateEvents();
   useHandleBlockBreakingEvents();
   useHandleInventoryEvents();

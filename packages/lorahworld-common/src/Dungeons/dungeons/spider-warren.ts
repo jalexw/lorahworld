@@ -34,6 +34,7 @@ export const SPIDER_WARREN: IDungeonTypeDefinition = {
   wall_block_type: "WEBBED_WALL",
   floor_terrain_type: "GRAVEL",
   portal_weight: 2,
+  hoard_loot: "dungeon_hoard",
 };
 
 export default SPIDER_WARREN;

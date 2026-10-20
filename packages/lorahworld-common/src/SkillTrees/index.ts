@@ -81,16 +81,27 @@ export {
   checkSkillPointSpend,
   spendSkillPoint,
   resetSkillTreeRanks,
+  getSkillGrimoire,
 } from "./skill-points";
-export type { TSkillPointRefusal, TSkillPointCheck } from "./skill-points";
+export type {
+  TSkillPointRefusal,
+  TSkillPointCheck,
+  ISkillPointSpendContext,
+} from "./skill-points";
+export {
+  findSkillTaughtByGrimoire,
+  listGrimoireSkills,
+} from "./skill-grimoires";
 export {
   SKILL_EXPERIENCE_PER_DAMAGE,
   SKILL_EXPERIENCE_KILL_BONUS_FRACTION,
   SKILL_EXPERIENCE_PER_HEALING,
+  SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND,
   SPRINT_EXPERIENCE_PER_SECOND,
   SPRINT_EXPERIENCE_GRANT_SECONDS,
   getMobHitExperience,
   getHealingExperience,
+  getEnchantmentExperience,
   getSprintExperience,
   addSkillTreeExperience,
 } from "./skill-experience";

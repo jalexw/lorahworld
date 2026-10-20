@@ -2,6 +2,7 @@ import { z } from "zod";
 import { mobTypeIds } from "./MobType";
 import { createCombatEntityRefSchema } from "./CombatEntityRef";
 import { createMobVariantIdSchema } from "./mob-variants";
+import { statusEffectListSchema } from "@/StatusEffects/StatusEffectInstance";
 
 /**
  * One live mob in the server game state. Max health and other stats are not
@@ -24,6 +25,11 @@ export const serverMobStateSchema = z
     facing_yaw: z.number(),
     /** The player this mob is currently aggro'd on, if any. */
     target_uid: z.string().uuid().optional(),
+    /**
+     * The status effects spells have laid on the mob (bound, chilled,
+     * burning — see `@/StatusEffects`), each with the tick it wears off.
+     */
+    status_effects: statusEffectListSchema.optional(),
     /** Server tick at which this mob may attack again. */
     next_attack_tick: z.number().nonnegative().int().optional(),
     /** Heading used while wandering with no target. */

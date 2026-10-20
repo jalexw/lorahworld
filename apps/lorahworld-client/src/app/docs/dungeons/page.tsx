@@ -21,7 +21,10 @@ import {
   resolveDungeonLayout,
   type IDungeonTypeDefinition,
 } from "@lorahworld/common/Dungeons";
-import { STRUCTURE_GUARD_LEASH_RADIUS } from "@lorahworld/common/Structures";
+import {
+  getLootTableDefinition,
+  STRUCTURE_GUARD_LEASH_RADIUS,
+} from "@lorahworld/common/Structures";
 import {
   buildDungeonWikiStats,
   chatCommandWikiAnchorId,
@@ -31,9 +34,15 @@ import {
   formatDistance,
   formatDuration,
   formatPercent,
+  listDungeonHoardLootTables,
   listDungeonMonsters,
+  listDungeonsHoarding,
+  LootTableList,
+  lootTableWikiHref,
   mobWikiAnchorId,
   renderDungeonMapText,
+  WikiLinkChip,
+  WikiLinkRow,
   WikiStatList,
   type WikiStat,
 } from "@/components/docs";
@@ -87,6 +96,12 @@ function DungeonWikiEntry({ definition }: { definition: IDungeonTypeDefinition }
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <WikiStatList stats={stats} />
+        <WikiLinkRow label="Cleared, it leaves:">
+          <WikiLinkChip
+            href={lootTableWikiHref(definition.hoard_loot)}
+            label={getLootTableDefinition(definition.hoard_loot).display_name}
+          />
+        </WikiLinkRow>
         <DungeonMap definition={definition} />
       </CardContent>
     </Card>
@@ -132,15 +147,34 @@ export default function DocsDungeonsPage(): ReactElement {
           The way out only opens once the dungeon&apos;s objective (below) is
           met — in most, every monster dead; in some, only the boss. Then a
           rift rises where the dungeon keeps it and
-          carries you back to the spot in front of the rift you came in by. A
-          cleared dungeon crumbles away once the last adventurer has left —
-          and so does one whose rift has closed.
+          carries you back to the spot in front of the rift you came in by.
+          Beside it stands the dungeon&apos;s hoard — a chest of the
+          fallen&apos;s arms and stores, and always a grimoire (see Hoards,
+          below). A cleared dungeon crumbles away once the last adventurer
+          has left — and so does one whose rift has closed.
         </p>
       </DocsArticleHeader>
 
       <section className="flex flex-col gap-4">
         {dungeons.map((definition: IDungeonTypeDefinition) => (
           <DungeonWikiEntry key={definition.dungeon_type_id} definition={definition} />
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-2xl font-semibold">Hoards</h2>
+        {listDungeonHoardLootTables().map((loot_table_id) => (
+          <Card key={loot_table_id}>
+            <CardContent className="flex flex-col gap-2 pt-6">
+              <LootTableList loot_table_id={loot_table_id} />
+              <p className="text-xs text-muted-foreground">
+                Left by:{" "}
+                {listDungeonsHoarding(loot_table_id)
+                  .map((definition) => definition.display_name)
+                  .join(", ")}
+              </p>
+            </CardContent>
+          </Card>
         ))}
       </section>
     </article>

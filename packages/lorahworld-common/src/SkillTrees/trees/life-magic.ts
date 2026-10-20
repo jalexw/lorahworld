@@ -18,7 +18,7 @@ export const LIFE_MAGIC_SKILL_TREE: SkillTreeDefinition = {
   training: "player_healing",
   experience_source:
     "Heal with life spells: every point of health your spells restore to a player — yourself included — is a point of experience.",
-  tier_point_requirements: [0, 3, 6],
+  tier_point_requirements: [0, 3, 6, 9],
   column_count: 3,
 };
 
@@ -98,5 +98,45 @@ export const LIFE_MAGIC_SKILLS = {
     column: 1,
     requires: [{ skill_id: "renewal", rank: 1 }],
     ability: { kind: "spell", spell_id: "healing_wave" },
+  },
+  sanctuary: {
+    skill_id: "sanctuary",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Sanctuary",
+    description:
+      "A spell for your life focus, learned only from the Grimoire of Sanctuary: you and everyone near you are mended over eight seconds.",
+    max_rank: 1,
+    tier: 4,
+    column: 1,
+    requires: [{ skill_id: "healing_wave", rank: 1 }],
+    ability: { kind: "spell", spell_id: "sanctuary" },
+    grimoire: "grimoire_sanctuary",
+  },
+  life_drain: {
+    skill_id: "life_drain",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Life Drain",
+    description:
+      "A spell for your life focus: a thread of light that wounds a foe and mends you by half of what it takes.",
+    max_rank: 1,
+    tier: 2,
+    column: 1,
+    requires: [],
+    ability: { kind: "spell", spell_id: "life_drain" },
+  },
+  verdant_growth: {
+    skill_id: "verdant_growth",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Verdant Growth",
+    description:
+      "A spell for your life focus: the crops and hives around you grow a stage at once.",
+    max_rank: 1,
+    tier: 3,
+    column: 0,
+    requires: [{ skill_id: "flower_field", rank: 1 }],
+    ability: { kind: "spell", spell_id: "verdant_growth" },
   },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

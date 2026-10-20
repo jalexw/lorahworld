@@ -19,6 +19,10 @@ import {
 import { stepPlayerMovement } from "./stepPlayerMovement";
 import type { IWorldCollision } from "./collision/WorldCollision";
 import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
+import {
+  NEUTRAL_PLAYER_MOVEMENT_EFFECTS,
+  type IPlayerMovementEffects,
+} from "./PlayerMovementEffects";
 
 export interface PlayerPhysicsState {
   position: TVector3;
@@ -29,6 +33,8 @@ export interface PlayerPhysicsState {
   inputBuffer: Array<{ input: ClientControlsInput; sequence: number }>;
   movementSpeedMultiplier: number;
   frictionMultiplier: number;
+  /** What the player's status effects do to their movement (haste, water walking). */
+  movementEffects: IPlayerMovementEffects;
   /** The box the player collides as: must match what the server simulates. */
   body: IPlayerCollisionBody;
   /** Sprint stamina left, advanced every step like the velocity. */
@@ -66,6 +72,7 @@ export function createPlayerPhysicsState(
     inputBuffer: [],
     movementSpeedMultiplier: 1,
     frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
+    movementEffects: { ...NEUTRAL_PLAYER_MOVEMENT_EFFECTS },
     body: getPlayerCollisionBody(null),
     stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
     maxStamina: SPRINT_STAMINA_BASE_MAX,
@@ -98,6 +105,7 @@ export function advancePlayerPhysicsState(
         air_friction: movementFriction.air_friction,
         multiplier: player.frictionMultiplier,
       },
+      effects: player.movementEffects,
       maxStamina: player.maxStamina,
     },
   );

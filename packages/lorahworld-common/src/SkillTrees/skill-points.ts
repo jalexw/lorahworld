@@ -4,7 +4,8 @@
 // progress, shared by the server (which decides) and the skills dialog
 // (which greys out what the server would refuse).
 
-import type { SkillDefinition } from "./SkillDefinition";
+import { isAbilitySkill, type SkillDefinition } from "./SkillDefinition";
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { SkillId } from "./SkillId";
 import type { SkillTreeId } from "./SkillTreeId";
 import {
@@ -58,21 +59,38 @@ export type TSkillPointRefusal =
   /** Not enough points spent in the tree to reach the skill's row. */
   | "tier_locked"
   /** A prerequisite skill has not reached its rank. */
-  | "requires_skill";
+  | "requires_skill"
+  /** The skill is learned from a grimoire the player is not carrying. */
+  | "needs_grimoire";
 
 export type TSkillPointCheck =
   | { ok: true }
   | { ok: false; reason: TSkillPointRefusal };
 
 /**
+ * What the learner has with them, for the skills learned from a grimoire:
+ * whether they carry an item of the type. Omitted, they carry nothing.
+ */
+export interface ISkillPointSpendContext {
+  readonly hasItem?: (item_type_id: ItemTypeId) => boolean;
+}
+
+/** The grimoire a skill must be learned from, if any. */
+export function getSkillGrimoire(skill: SkillDefinition): ItemTypeId | null {
+  return isAbilitySkill(skill) ? (skill.grimoire ?? null) : null;
+}
+
+/**
  * Whether one more point can go into a skill. Structural reasons (the row,
- * the prerequisites, the cap) are reported before the lack of points, so
- * the dialog can tell "locked" apart from "earn more experience".
+ * the prerequisites, the cap, a grimoire not carried) are reported before
+ * the lack of points, so the dialog can tell "locked" apart from "earn
+ * more experience".
  */
 export function checkSkillPointSpend(
   tree_id: SkillTreeId,
   progress: SkillTreeProgress,
   skill_id: SkillId,
+  context: ISkillPointSpendContext = {},
 ): TSkillPointCheck {
   const skill: SkillDefinition = getSkillDefinition(skill_id);
   if (skill.tree_id !== tree_id) {
@@ -89,6 +107,10 @@ export function checkSkillPointSpend(
       return { ok: false, reason: "requires_skill" };
     }
   }
+  const grimoire: ItemTypeId | null = getSkillGrimoire(skill);
+  if (grimoire && !context.hasItem?.(grimoire)) {
+    return { ok: false, reason: "needs_grimoire" };
+  }
   if (getSkillPointsAvailable(tree_id, progress) <= 0) {
     return { ok: false, reason: "no_points" };
   }
@@ -103,8 +125,9 @@ export function spendSkillPoint(
   tree_id: SkillTreeId,
   progress: SkillTreeProgress,
   skill_id: SkillId,
+  context: ISkillPointSpendContext = {},
 ): SkillTreeProgress | null {
-  if (!checkSkillPointSpend(tree_id, progress, skill_id).ok) {
+  if (!checkSkillPointSpend(tree_id, progress, skill_id, context).ok) {
     return null;
   }
   return {

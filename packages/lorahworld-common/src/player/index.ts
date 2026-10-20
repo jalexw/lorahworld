@@ -96,8 +96,14 @@ export type { TMeasuredAppearance } from "./character-metrics";
 export { createPlayerMovementEventSchema } from "./PlayerMovementEvent";
 export type { PlayerMovementEvent } from "./PlayerMovementEvent";
 
-export { createPlayerStateUpdatedEventSchema } from "./PlayerStateUpdatedEvent";
-export type { PlayerStateUpdatedEvent } from "./PlayerStateUpdatedEvent";
+export {
+  createPlayerStateUpdatedEventSchema,
+  createPlayerStatusEffectWireSchema,
+} from "./PlayerStateUpdatedEvent";
+export type {
+  PlayerStateUpdatedEvent,
+  PlayerStatusEffectWire,
+} from "./PlayerStateUpdatedEvent";
 
 export { createReportPlayerDetailsEventSchema } from './ReportPlayerDetailsEvent';
 export type { ReportPlayerDetailsEvent } from './ReportPlayerDetailsEvent';

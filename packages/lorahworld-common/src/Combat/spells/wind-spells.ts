@@ -1,5 +1,5 @@
-// The wind school's spells: the wind staff's own gust, and the two the
-// wind magic tree teaches.
+// The wind school's spells: the wind staff's own gust, and the ones the
+// wind magic tree teaches — Waldgose only from its grimoire.
 
 import type { SpellDefinition } from "./SpellDefinition";
 import type { SpellId } from "./SpellId";
@@ -63,6 +63,83 @@ export const WIND_SPELLS = {
       count: 3,
       spread_radians: 0.7,
       scale: 0.8,
+    },
+  },
+  feather_step: {
+    spell_id: "feather_step",
+    display_name: "Feather Step",
+    description:
+      "The wind gets under your heels: for twenty seconds you jump higher and drift back down as gently as a feather.",
+    icon_path: "/spells/feather_step.png",
+    governing_stat: "wind_magic",
+    skill_tree_id: "wind_magic",
+    mana_cost: 20,
+    cooldown_seconds: 1.0,
+    recast_seconds: 15,
+    effect: {
+      kind: "self_buff",
+      effects: [{ effect_id: "featherfall", duration_seconds: 20, magnitude: 0.3 }],
+    },
+  },
+  waldgose: {
+    spell_id: "waldgose",
+    display_name: "Waldgose",
+    description:
+      "Tornado magic: a howling cyclone springs up where you aim, battering everything caught in it and holding it helpless in the winds for a moment.",
+    icon_path: "/spells/waldgose.png",
+    governing_stat: "wind_magic",
+    skill_tree_id: "wind_magic",
+    mana_cost: 65,
+    cooldown_seconds: 2.0,
+    recast_seconds: 12,
+    effect: {
+      kind: "area_strike",
+      target: "aim",
+      range: 30,
+      radius: 4,
+      damage: 45,
+      effects: [{ effect_id: "bound", duration_seconds: 1.5 }],
+    },
+  },
+  chain_lightning: {
+    spell_id: "chain_lightning",
+    display_name: "Chain Lightning",
+    description:
+      "A crackling bolt leaps from your hand to the first foe along your aim, then on to the nearest foe it can see — up to four more times, a little weaker with every leap. Needs a foe along your aim to strike.",
+    icon_path: "/spells/chain_lightning.png",
+    governing_stat: "wind_magic",
+    skill_tree_id: "wind_magic",
+    mana_cost: 40,
+    cooldown_seconds: 1.2,
+    recast_seconds: 5,
+    effect: {
+      kind: "chain_strike",
+      range: 24,
+      damage: 26,
+      jumps: 4,
+      jump_radius: 6,
+      falloff: 0.75,
+    },
+  },
+  repulse: {
+    spell_id: "repulse",
+    display_name: "Repulse",
+    description:
+      "A burst of wind blows out from you, throwing everything within five blocks six blocks back and leaving it reeling for a moment — room to breathe when you are surrounded.",
+    icon_path: "/spells/repulse.png",
+    governing_stat: "wind_magic",
+    skill_tree_id: "wind_magic",
+    mana_cost: 30,
+    cooldown_seconds: 1.0,
+    recast_seconds: 8,
+    effect: {
+      kind: "area_strike",
+      target: "caster",
+      range: 0,
+      radius: 5,
+      damage: 10,
+      knockback: 6,
+      effects: [{ effect_id: "bound", duration_seconds: 1 }],
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

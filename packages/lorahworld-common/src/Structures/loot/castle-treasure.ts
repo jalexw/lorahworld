@@ -1,15 +1,18 @@
 import type { ILootTableDefinition } from "./LootTable";
+import { GRIMOIRE_LOOT_PICK_ITEMS, WAND_LOOT_PICK_ITEMS } from "./magic-loot";
 
 /**
  * The lord's hoard, in the chest at the head of an abandoned castle's great
  * hall: arms and armour left behind when the castle fell — a sword, a
- * battleaxe, a bow, a staff now and then — with arrows and provisions.
+ * battleaxe, a bow, a staff or a wand now and then, and sometimes one of
+ * the grimoires advanced spells are learned from — with arrows and
+ * provisions.
  */
 export const CASTLE_TREASURE_LOOT: ILootTableDefinition = {
   loot_table_id: "castle_treasure",
   display_name: "Castle Treasure Chest",
   description:
-    "The chest at the head of an abandoned castle's great hall, where its lord kept what mattered: a sword, a battleaxe or a bow, sometimes a wizard's staff, good leathers, arrows and provisions.",
+    "The chest at the head of an abandoned castle's great hall, where its lord kept what mattered: a sword, a battleaxe or a bow, sometimes a wizard's staff or wand — or a grimoire — good leathers, arrows and provisions.",
   entries: [
     { item_type_id: "arrow", chance: 0.85, quantity: [12, 32] },
     { item_type_id: "iron_sword", chance: 0.45 },
@@ -26,6 +29,10 @@ export const CASTLE_TREASURE_LOOT: ILootTableDefinition = {
     { item_type_id: "wizard_hat", chance: 0.1 },
     { item_type_id: "honey", chance: 0.5, quantity: [1, 4] },
     { item_type_id: "meat", chance: 0.5, quantity: [2, 6] },
+  ],
+  picks: [
+    { label: "a wand", item_type_ids: WAND_LOOT_PICK_ITEMS, chance: 0.3 },
+    { label: "a grimoire", item_type_ids: GRIMOIRE_LOOT_PICK_ITEMS, chance: 0.35 },
   ],
 };
 

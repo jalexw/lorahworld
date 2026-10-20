@@ -40,6 +40,8 @@ export const skillModifierIds = [
   "spell_mana_cost",
   /** Fraction taken off the cooldown of the tree's spells. */
   "spell_cooldown",
+  /** Fraction added to how long the tree's spells' status effects last. */
+  "spell_duration",
   /** Fraction added to the damage of the tree's weapon strikes. */
   "melee_damage",
   /** Fraction taken off the cooldown of the tree's weapon strikes. */
@@ -104,6 +106,7 @@ export const SKILL_MODIFIERS: Record<SkillModifierId, SkillModifierDefinition> =
   spell_healing: modifier("spell_healing", "Spell healing", "percent_bonus"),
   spell_mana_cost: modifier("spell_mana_cost", "Spell mana cost", "percent_reduction"),
   spell_cooldown: modifier("spell_cooldown", "Spell cooldown", "percent_reduction"),
+  spell_duration: modifier("spell_duration", "Spell effect duration", "percent_bonus"),
   melee_damage: modifier("melee_damage", "Strike damage", "percent_bonus"),
   melee_cooldown: modifier("melee_cooldown", "Strike cooldown", "percent_reduction"),
   melee_reach: modifier("melee_reach", "Strike reach", "percent_bonus"),

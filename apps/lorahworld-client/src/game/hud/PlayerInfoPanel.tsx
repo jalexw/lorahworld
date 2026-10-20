@@ -14,6 +14,7 @@ import { getHealthBarFill, type HealthBarFill } from "./health-bar";
 import { getManaBarFill, type ManaBarFill } from "./mana-bar";
 import BreathBar from "./BreathBar";
 import StaminaBar from "./StaminaBar";
+import StatusEffectBar from "./status-effects/StatusEffectBar";
 
 interface HealthBarProps {
   /** Current health, or null before the first playerStateUpdated event. */
@@ -131,9 +132,11 @@ function ManaBar({ mana, maxMana }: ManaBarProps): ReactElement {
 
 /**
  * The controlled player's identity card in the bottom-left corner of the HUD:
- * their character's headshot, name, and current health, mana and stamina.
- * With the touch controls on it moves to the top-left corner, out from
- * under the movement stick.
+ * their character's headshot, name, and current health, mana and stamina,
+ * with the status effects on them (haste, a barrier…) in a row along the
+ * card's open edge — above it in the corner, so the bars never move as
+ * effects come and go. With the touch controls on it moves to the top-left
+ * corner, out from under the movement stick, and the effects go below.
  */
 export function PlayerInfoPanel(): ReactElement {
   const player: ControlledPlayer = useControlledPlayer();
@@ -173,34 +176,38 @@ export function PlayerInfoPanel(): ReactElement {
         touch
           ? "absolute left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.75rem,env(safe-area-inset-top))]"
           : "absolute bottom-20 left-3 lg:bottom-3",
-        "flex flex-row items-center gap-2",
-        "rounded-lg bg-black/30 p-2 backdrop-blur-sm",
+        // The effects row grows away from the anchored corner
+        touch ? "flex-col" : "flex-col-reverse",
+        "flex gap-1.5 rounded-lg bg-black/30 p-2 backdrop-blur-sm",
       )}
     >
-      <CharacterHeadshot
-        appearance={player.appearance}
-        characterName={player.character_name}
-        className="border-gray-400/60 bg-black/40"
-      />
-      <div className="flex flex-col gap-1">
-        <p className="max-w-40 truncate text-sm font-semibold text-white drop-shadow">
-          {player.character_name}
-        </p>
-        {/* The maximums ride on the state broadcast (Stamina scales max
-            health per player); the config's values only fill in until the
-            first broadcast lands */}
-        <HealthBar
-          health={playerState.health ?? null}
-          maxHealth={playerState.max_health ?? config?.max_health ?? null}
-          regenRemaining={playerState.health_regen_remaining ?? null}
+      <div className="flex flex-row items-center gap-2">
+        <CharacterHeadshot
+          appearance={player.appearance}
+          characterName={player.character_name}
+          className="border-gray-400/60 bg-black/40"
         />
-        <ManaBar
-          mana={playerState.mana ?? null}
-          maxMana={playerState.max_mana ?? config?.max_mana ?? null}
-        />
-        <StaminaBar uid={player.uid} />
-        <BreathBar uid={player.uid} />
+        <div className="flex flex-col gap-1">
+          <p className="max-w-40 truncate text-sm font-semibold text-white drop-shadow">
+            {player.character_name}
+          </p>
+          {/* The maximums ride on the state broadcast (Stamina scales max
+              health per player); the config's values only fill in until the
+              first broadcast lands */}
+          <HealthBar
+            health={playerState.health ?? null}
+            maxHealth={playerState.max_health ?? config?.max_health ?? null}
+            regenRemaining={playerState.health_regen_remaining ?? null}
+          />
+          <ManaBar
+            mana={playerState.mana ?? null}
+            maxMana={playerState.max_mana ?? config?.max_mana ?? null}
+          />
+          <StaminaBar uid={player.uid} />
+          <BreathBar uid={player.uid} />
+        </div>
       </div>
+      <StatusEffectBar uid={player.uid} />
     </section>
   );
 }

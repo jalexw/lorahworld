@@ -598,6 +598,9 @@ export class WorldHandle {
       case "entityHealed":
         room.emit("entityHealed", message.payload);
         return;
+      case "spellEffectPlayed":
+        room.emit("spellEffectPlayed", message.payload);
+        return;
       case "blockPlaced":
         room.emit("blockPlaced", message.payload);
         return;

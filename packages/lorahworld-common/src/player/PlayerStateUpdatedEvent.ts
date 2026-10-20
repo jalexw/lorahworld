@@ -1,6 +1,26 @@
 import type { z as zod } from "zod";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 import { createPlayerFrictionMultiplierSchema } from "@/physics/MovementFriction";
+import { statusEffectIds } from "@/StatusEffects/StatusEffectId";
+import { MAX_STATUS_EFFECTS_PER_ENTITY } from "@/StatusEffects/StatusEffectInstance";
+
+/**
+ * A status effect on a player as clients see it: which, the server tick it
+ * wears off at, and how strong it is (absent for the effect's default).
+ */
+export function createPlayerStatusEffectWireSchema(z: typeof zod) {
+  return z
+    .object({
+      effect_id: z.enum(statusEffectIds),
+      expires_tick: z.number().int().nonnegative(),
+      magnitude: z.number().nonnegative().optional(),
+    })
+    .strict();
+}
+
+export type PlayerStatusEffectWire = zod.infer<
+  ReturnType<typeof createPlayerStatusEffectWireSchema>
+>;
 
 export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
   return z
@@ -32,6 +52,15 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
        * show the breath running out.
        */
       breath: z.number().nonnegative().optional(),
+      /**
+       * The status effects on the player (haste, a barrier, water walking —
+       * see `@/StatusEffects`); absent when none. The client predicts with
+       * the movement ones and the HUD shows them all.
+       */
+      status_effects: z
+        .array(createPlayerStatusEffectWireSchema(z))
+        .max(MAX_STATUS_EFFECTS_PER_ENTITY)
+        .optional(),
     })
     .required({
       type: true,

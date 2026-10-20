@@ -19,6 +19,7 @@ import type {
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
   AnnounceEntityHealedEvent,
+  AnnounceSpellEffectPlayedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
   AnnounceBlockUpdatedEvent,
@@ -123,6 +124,11 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public entityHealed(e: AnnounceEntityHealedEvent): void {
     this.post({ type: "broadcast", event: "entityHealed", payload: e });
+    return;
+  }
+
+  public spellEffectPlayed(e: AnnounceSpellEffectPlayedEvent): void {
+    this.post({ type: "broadcast", event: "spellEffectPlayed", payload: e });
     return;
   }
 

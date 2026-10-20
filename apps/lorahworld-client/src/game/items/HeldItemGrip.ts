@@ -1,4 +1,5 @@
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import { MAGIC_ITEM_GRIPS } from "./magic-item-grips";
 
 /**
  * How a character holds an item of one type: the angle the item itself sits
@@ -191,6 +192,9 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
     forward_tilt_radians: BOW_FORWARD_TILT_RADIANS,
     ...BOW_CARRY_POSE,
   },
+  // The wands, held like short staves, and the grimoires, carried before
+  // the chest (`magic-item-grips.ts`)
+  ...MAGIC_ITEM_GRIPS,
 };
 
 /** How an item of this type is held. */

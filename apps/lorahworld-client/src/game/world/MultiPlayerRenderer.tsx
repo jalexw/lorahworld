@@ -26,6 +26,7 @@ import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
+import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
 import {
   getCharacterStandingHeight,
   type PlayerAppearanceDefinition,
@@ -186,6 +187,7 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
       heldItemTypeId={null}
     >
       <RemotePlayerHealthBar uid={uid} heightAboveBase={overheadAnchorHeight} />
+      <PlayerStatusEffectVisuals uid={uid} appearance={resolvedAppearance} />
     </CharacterModel>
   );
 }

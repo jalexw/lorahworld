@@ -1,5 +1,6 @@
 // The life school's spells: the healing staff's own healing orb (left
-// click) and mend (right click), and the three the life magic tree teaches.
+// click) and mend (right click), and the ones the life magic tree teaches
+// — Sanctuary only from its grimoire.
 
 import { FLOWER_BLOCK_TYPES } from "@/Blocks/flower-block-types";
 import type { SpellDefinition } from "./SpellDefinition";
@@ -94,6 +95,60 @@ export const LIFE_SPELLS = {
       max_flowers: 18,
       clumps: 3,
       flowers: FLOWER_BLOCK_TYPES,
+    },
+  },
+  sanctuary: {
+    spell_id: "sanctuary",
+    display_name: "Sanctuary",
+    description:
+      "Hallowed ground: you and everyone within eight blocks of you are mended over eight seconds, stacking with food and Renewal. Cannot be cast when nobody in reach is hurt.",
+    icon_path: "/spells/sanctuary.png",
+    governing_stat: "life_magic",
+    skill_tree_id: "life_magic",
+    mana_cost: 70,
+    cooldown_seconds: 2.0,
+    recast_seconds: 20,
+    effect: {
+      kind: "aura_heal",
+      radius: 8,
+      heal_amount: 60,
+      duration_seconds: 8,
+    },
+  },
+  life_drain: {
+    spell_id: "life_drain",
+    display_name: "Life Drain",
+    description:
+      "A thread of dark green light that wounds the first thing it touches and flows back to mend you by half of what it took. It trains life magic by the health it returns.",
+    icon_path: "/spells/life_drain.png",
+    governing_stat: "life_magic",
+    skill_tree_id: "life_magic",
+    mana_cost: 22,
+    cooldown_seconds: 1.0,
+    effect: {
+      kind: "projectile",
+      projectile_type_id: "life_drain",
+      impact: { kind: "damage", amount: 18, drain: 0.5 },
+      speed: 26,
+      lifetime_seconds: 2.0,
+      hit_radius: 0.4,
+    },
+  },
+  verdant_growth: {
+    spell_id: "verdant_growth",
+    display_name: "Verdant Growth",
+    description:
+      "A little magic for everyday life: every crop within six blocks of you grows a stage at once, and every bee hive fills a little. Needs something growing in reach.",
+    icon_path: "/spells/verdant_growth.png",
+    governing_stat: "life_magic",
+    skill_tree_id: "life_magic",
+    mana_cost: 35,
+    cooldown_seconds: 1.0,
+    recast_seconds: 20,
+    effect: {
+      kind: "grow_crops",
+      radius: 6,
+      stages: 1,
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

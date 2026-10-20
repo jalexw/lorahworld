@@ -258,6 +258,17 @@ export default function postTickBroadcast({
           : {}),
         // Only while holding (or getting back) their breath, for the HUD
         ...(player_state.breath !== undefined ? { breath: player_state.breath } : {}),
+        // Only while under a spell: the HUD shows them, prediction moves
+        // with the movement ones
+        ...(player_state.status_effects && player_state.status_effects.length > 0
+          ? {
+              status_effects: player_state.status_effects.map((effect) => ({
+                effect_id: effect.effect_id,
+                expires_tick: effect.expires_tick,
+                ...(effect.magnitude !== undefined ? { magnitude: effect.magnitude } : {}),
+              })),
+            }
+          : {}),
       };
       broadcaster.playerStateUpdated(event);
     }
@@ -276,6 +287,9 @@ export default function postTickBroadcast({
         health: mob.health,
         max_health: getMobTypeDefinition(mob.mob_type_id).max_health,
         facing_yaw: mob.facing_yaw,
+        ...(mob.status_effects && mob.status_effects.length > 0
+          ? { status_effects: mob.status_effects.map((effect) => effect.effect_id) }
+          : {}),
         server_tick,
         server_timestamp: timestamp,
       };
@@ -359,6 +373,19 @@ export default function postTickBroadcast({
             source: entry.source,
             amount: entry.amount,
             position: entry.position,
+            server_tick,
+          });
+          continue;
+        case "spellEffect":
+          broadcaster.spellEffectPlayed({
+            type: "spellEffectPlayed",
+            world: world_id,
+            spell_id: entry.spell_id,
+            caster: entry.caster,
+            position: entry.position,
+            radius: entry.radius,
+            targets: entry.targets,
+            ...(entry.path ? { path: entry.path } : {}),
             server_tick,
           });
           continue;

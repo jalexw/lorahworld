@@ -10,30 +10,29 @@ import {
   formatSkillModifierValue,
   getExperienceForSkillLevel,
   getSkillDefinition,
+  getSkillGrimoire,
   getSkillModifierDefinition,
   getSkillTierPointRequirement,
   getSkillTreeDefinition,
   getSkillTreeMaxLevel,
-  SKILL_EXPERIENCE_PER_DAMAGE,
-  SKILL_EXPERIENCE_PER_HEALING,
   SKILL_TREE_LEVEL_EXPERIENCE_STEP,
-  SPRINT_EXPERIENCE_PER_SECOND,
-  SPRINT_EXPERIENCE_GRANT_SECONDS,
   type SkillDefinition,
   type SkillId,
-  type SkillTreeDefinition,
   type SkillTreeId,
-  type SkillTreeTraining,
 } from "@lorahworld/common/SkillTrees";
 import type { WikiStat } from "./wiki-stat-list";
-import { formatNumber } from "./stat-formatting";
 import {
   describeAbilityStats,
   listAbilityWeaponNames,
 } from "@/game/abilities/ability-summary";
 import { describeSkillAbility } from "@lorahworld/common/ItemAbilities";
-import { listFarmBlockDefinitions } from "@lorahworld/common/Farming";
-import { FARMING_WIKI_HREF } from "./farming-wiki-stats";
+import { getItemTypeDefinition, type ItemTypeDefinition } from "@lorahworld/common/Inventory";
+import { describeTraining } from "./skill-training-wiki-stats";
+
+export {
+  describeHarvestExperience,
+  skillTreeTrainingWikiLink,
+} from "./skill-training-wiki-stats";
 
 /** Anchor id for a tree's section. */
 export function skillTreeWikiAnchorId(tree_id: SkillTreeId): string {
@@ -43,64 +42,6 @@ export function skillTreeWikiAnchorId(tree_id: SkillTreeId): string {
 /** Anchor id for a skill's entry. */
 export function skillWikiAnchorId(skill_id: SkillId): string {
   return `skill-${skill_id}`;
-}
-
-/** The "Trained by" row: the rate of the tree's experience source. */
-function describeTraining(tree: SkillTreeDefinition): WikiStat {
-  const rates: Record<SkillTreeTraining, WikiStat> = {
-    mob_damage: {
-      label: "Trained by",
-      value: `${formatNumber(SKILL_EXPERIENCE_PER_DAMAGE)} per point of damage`,
-      // The tree's own sentence already tells of the kill bonus
-      hint: tree.experience_source,
-    },
-    player_healing: {
-      label: "Trained by",
-      value: `${formatNumber(SKILL_EXPERIENCE_PER_HEALING)} per point healed`,
-      hint: tree.experience_source,
-    },
-    sprinting: {
-      label: "Trained by",
-      value: `${formatNumber(SPRINT_EXPERIENCE_PER_SECOND)} per second sprinting`,
-      hint: `${tree.experience_source} (Paid out every ${formatNumber(SPRINT_EXPERIENCE_GRANT_SECONDS)} seconds of running.)`,
-    },
-    harvesting: {
-      label: "Trained by",
-      value: describeHarvestExperience(),
-      hint: `${tree.experience_source} (Breaking a ripe crop or a full hive harvests it too.)`,
-    },
-  };
-  return rates[tree.training];
-}
-
-/** "8 per wheat harvest, 20 per bee hive harvest": each farm block's harvest experience. */
-export function describeHarvestExperience(): string {
-  return listFarmBlockDefinitions()
-    .map(
-      (definition) =>
-        `${formatNumber(definition.harvest.experience)} per ${definition.display_name.toLowerCase()} harvest`,
-    )
-    .join(", ");
-}
-
-/**
- * The wiki page that tells how a tree's experience is earned, where one
- * does beyond the tree's own section (the farming page for harvesting).
- */
-const SKILL_TREE_TRAINING_WIKI_LINKS: Readonly<
-  Record<SkillTreeTraining, { href: string; label: string } | null>
-> = {
-  mob_damage: null,
-  player_healing: null,
-  sprinting: null,
-  harvesting: { href: FARMING_WIKI_HREF, label: "Farming" },
-};
-
-/** The page a tree's training is explained on, or null. */
-export function skillTreeTrainingWikiLink(
-  tree_id: SkillTreeId,
-): { href: string; label: string } | null {
-  return SKILL_TREE_TRAINING_WIKI_LINKS[getSkillTreeDefinition(tree_id).training];
 }
 
 /** How a tree levels: its cap, the first levels' costs, how it is trained. */
@@ -129,10 +70,26 @@ export function describeSkillTreeLevels(tree_id: SkillTreeId): WikiStat[] {
   ];
 }
 
+/** The grimoire a skill must be learned from, or null for one any trainee can learn. */
+export function findSkillGrimoireItem(skill: SkillDefinition): ItemTypeDefinition | null {
+  const grimoire = getSkillGrimoire(skill);
+  return grimoire ? getItemTypeDefinition(grimoire) : null;
+}
+
 /** What a skill does: a passive's modifier, or the ability it teaches and where it goes. */
 function describeSkillEffectStats(skill: SkillDefinition): WikiStat[] {
   if (skill.kind === "ability") {
+    const grimoire: ItemTypeDefinition | null = findSkillGrimoireItem(skill);
     return [
+      ...(grimoire
+        ? [
+            {
+              label: "Learned from",
+              value: grimoire.display_name,
+              hint: "Its point can only be spent while the book is in your inventory; the book is not used up",
+            },
+          ]
+        : []),
       {
         label: "Teaches",
         value: describeSkillAbility(skill.ability).display_name,

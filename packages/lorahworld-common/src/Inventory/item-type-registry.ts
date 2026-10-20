@@ -10,6 +10,9 @@ import { WEAPON_ITEM_TYPES } from "./weapon-item-types";
 import { FARMING_ITEM_TYPES } from "./farming-item-types";
 import { MASONRY_ITEM_TYPES } from "./masonry-item-types";
 import { DUNGEON_ITEM_TYPES } from "./dungeon-item-types";
+import { WAND_ITEM_TYPES } from "./wand-item-types";
+import { GRIMOIRE_ITEM_TYPES } from "./grimoire-item-types";
+import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
 export { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE };
@@ -68,6 +71,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "fireball" },
     ability_slots: { tree_id: "fire_magic", count: STAFF_ABILITY_SLOT_COUNT },
+    spell_focus: STAFF_SPELL_FOCUS,
   },
   water_staff: {
     item_type_id: "water_staff",
@@ -78,6 +82,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "waterball" },
     ability_slots: { tree_id: "water_magic", count: STAFF_ABILITY_SLOT_COUNT },
+    spell_focus: STAFF_SPELL_FOCUS,
   },
   wind_staff: {
     item_type_id: "wind_staff",
@@ -88,6 +93,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "wind_gust" },
     ability_slots: { tree_id: "wind_magic", count: STAFF_ABILITY_SLOT_COUNT },
+    spell_focus: STAFF_SPELL_FOCUS,
   },
   earth_staff: {
     item_type_id: "earth_staff",
@@ -98,6 +104,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "spell", spell_id: "rock_blast" },
     ability_slots: { tree_id: "earth_magic", count: STAFF_ABILITY_SLOT_COUNT },
+    spell_focus: STAFF_SPELL_FOCUS,
   },
   healing_staff: {
     item_type_id: "healing_staff",
@@ -112,6 +119,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
       secondary_spell_id: "mend",
     },
     ability_slots: { tree_id: "life_magic", count: STAFF_ABILITY_SLOT_COUNT },
+    spell_focus: STAFF_SPELL_FOCUS,
   },
   dirt_block: {
     item_type_id: "dirt_block",
@@ -396,6 +404,10 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // Each dungeon's walls and the Demon King's Castle's furnishings live in
   // dungeon-item-types.ts.
   ...DUNGEON_ITEM_TYPES,
+  // The wands live in wand-item-types.ts, the grimoires in
+  // grimoire-item-types.ts.
+  ...WAND_ITEM_TYPES,
+  ...GRIMOIRE_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

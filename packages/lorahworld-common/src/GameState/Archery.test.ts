@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { getProjectileImpactAmount } from "@/Combat/ServerProjectileState";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import isValidGameState from "./is-valid-game-state";
 import MockServerConfig from "@/tests/MockServerConfig";
@@ -178,8 +179,8 @@ describe("Loosing an arrow", () => {
     const { builder, uid } = archer();
     drawAndRelease(builder, uid, Math.ceil(FULL_DRAW_TICKS / 2));
     const arrow = Object.values(builder.exportState().projectiles)[0]!;
-    expect(arrow.impact.amount).toBeLessThan(HUNTING_BOW.damage * 0.6);
-    expect(arrow.impact.amount).toBeGreaterThan(HUNTING_BOW.damage * 0.4);
+    expect(getProjectileImpactAmount(arrow.impact)).toBeLessThan(HUNTING_BOW.damage * 0.6);
+    expect(getProjectileImpactAmount(arrow.impact)).toBeGreaterThan(HUNTING_BOW.damage * 0.4);
   });
 
   test("a draw too short just lowers the bow: no arrow flies or is spent", () => {
@@ -242,7 +243,7 @@ describe("Loosing an arrow", () => {
     };
     drawAndRelease(builder, uid, secondsToTicks(HUNTING_BOW.draw_seconds * 0.7, config.tickrate));
     const arrow = Object.values(state.projectiles)[0]!;
-    expect(arrow.impact.amount).toBeCloseTo(HUNTING_BOW.damage);
+    expect(getProjectileImpactAmount(arrow.impact)).toBeCloseTo(HUNTING_BOW.damage);
   });
 
   test("Fletcher's Thrift can keep the arrow, and a kept arrow is never found again", () => {

@@ -29,13 +29,19 @@ top of the governing stat's scaling.
 | `archery` | weapons | arrows wounding mobs | the bow (see `archery`) | — |
 | `swordsmanship` | weapons | sword strikes wounding mobs | sword strike damage, cooldown, reach | Thrust, Crushing Blow, Whirlwind (iron sword) |
 | `axemanship` | weapons | battleaxe strikes wounding mobs | axe strike damage, cooldown, reach | Reaping Sweep, Sunder, Earthshaker (iron battleaxe) |
-| `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs | the school's spell damage, mana cost, cooldown | two spells each (the school's staff) |
-| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Flower Field, Renewal, Healing Wave (healing staff) |
+| `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs (and its buff's seconds) | the school's spell damage, mana cost, cooldown | two spells, a buff (Inner Fire, Water Walking, Feather Step, Stoneskin) and a **grimoire** spell each (the school's staff or wand); fire adds Flame Ward, wind Repulse and Chain Lightning |
+| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Flower Field, Renewal, Healing Wave, Life Drain, Verdant Growth, **Sanctuary** (healing staff, willow wand) |
+| `arcane_magic` | magic | arcane spells wounding mobs | arcane damage, mana cost, cooldown | Mana Concealment, Blink, **Sorganeil**, **Catastravia**, **Judradjim** (mage's wand) |
+| `frost_magic` | magic | frost spells wounding mobs | frost damage, mana cost, cooldown, effect duration | Ice Lance, Glacial Prison, **Blizzard** (frost wand) |
+| `enchantment` | magic | seconds of enchantment laid on **players** (`player_enchanting`) | effect duration, mana cost, cooldown | Haste, Clarity, Aegis, **Wayfarer's Blessing** (enchanter's wand) |
 | `stamina` | body | seconds spent sprinting | sprint pool, maximum health, food healing, damage taken | — (all passive) |
 | `botany` | gathering | harvests (each farm block's `harvest.experience`: a ripe crop, a full bee hive — see `farming`) | crop, honey and seed yields, double-harvest chance | — (all passive) |
 
 Every school tree has the same shape: damage (healing) and mana on row 1, a
-spell and a cooldown passive on row 2, the school's great spell on row 3.
+spell, the school's buff and a cooldown passive on row 2, the school's great
+spell on row 3, and on row 4 (9 points) a spell **learned only from its
+grimoire** — the book must be in the player's inventory when the point is
+spent (bold above; see the `magic` skill for grimoires, buffs and wands).
 Life magic also teaches Flower Field (a meadow of flowers round the caster,
 see `combat-and-mobs`) between its two row-1 passives, needing nothing
 before it; it heals no one, so it earns no experience.
@@ -46,15 +52,15 @@ before it; it heals no one, so it earns no experience.
 | --- | --- |
 | `SkillTreeId.ts`, `SkillId.ts` | The id lists (tree order is the dialog's and wiki's order), `isSkillTreeId` / `isSkillId`, and `skillTreeCategoryIds` + `SKILL_TREE_CATEGORY_NAMES` (Weapons / Magic / Body / Gathering). |
 | `SkillModifier.ts` | `skillModifierIds` + `SKILL_MODIFIERS`: what a passive *does*, as a named number with a display name and a format (`formatSkillModifierValue`: "-30%", "+20%", "40%", "+2"). Named for what it tunes (`spell_damage`, `max_health`). Two kinds by how they are summed: **discipline modifiers** (`spell_*`, `melee_*`) are read from the granting tree only; **character modifiers** (the bow's, the body's) over every tree. |
-| `SkillDefinition.ts` | `SkillDefinition` = `PassiveSkillDefinition` (`kind: "passive"`, `effect: { modifier, per_rank }`) \| `AbilitySkillDefinition` (`kind: "ability"`, `max_rank: 1`, `ability`); common fields: tree, name, description, grid `tier` / `column`, `requires`. `isAbilitySkill` / `isPassiveSkill`. `SkillTreeDefinition`: name, description, `category`, `training` (`mob_damage` / `player_healing` / `sprinting` / `harvesting` — informational, the wiki quotes the rate), `experience_source` (the sentence the dialog and wiki show), `tier_point_requirements`, `column_count`. |
+| `SkillDefinition.ts` | `SkillDefinition` = `PassiveSkillDefinition` (`kind: "passive"`, `effect: { modifier, per_rank }`) \| `AbilitySkillDefinition` (`kind: "ability"`, `max_rank: 1`, `ability`); common fields: tree, name, description, grid `tier` / `column`, `requires`. `isAbilitySkill` / `isPassiveSkill`. `SkillTreeDefinition`: name, description, `category`, `training` (`mob_damage` / `player_healing` / `player_enchanting` / `sprinting` / `harvesting` — informational, the wiki quotes the rate), `experience_source` (the sentence the dialog and wiki show), `tier_point_requirements`, `column_count`. |
 | `SkillAbility.ts` | `SkillAbility`: `{ kind: "spell", spell_id }` \| `{ kind: "melee_strike", strike_id }` — what an ability skill teaches, and what a weapon does on its own. |
 | `trees/<tree>.ts` | One file per tree: its `SkillTreeDefinition` and skills (`archery.ts`, `swordsmanship.ts`, `axemanship.ts` — laid out like swordsmanship: damage and cooldown on row 1, a technique, the signature blow and reach on row 2, the great technique on row 3 —, `fire-magic.ts`, `water-magic.ts`, `wind-magic.ts`, `earth-magic.ts`, `life-magic.ts`, `stamina.ts`). |
 | `skill-registry.ts` | `SKILL_TREES`, `SKILLS`, `getSkillTreeDefinition`, `listSkillTreeDefinitions`, `listSkillTreesInCategory`, `getSkillDefinition`, `listSkillsInTree`, `listAbilitySkillsInTree`, `getSkillTreeTierCount`, `getSkillTreeMaxLevel` (every rank of every skill, so a maxed tree has learned everything). |
 | `SkillTreeProgress.ts` | The per-character record: `PlayerSkills` = tree id → `{ experience, ranks }` (zod: `createSkillTreeProgressSchema`, `createPlayerSkillsSchema`); an untrained tree is absent. `getSkillTreeProgress`, `getSkillRank`, `clonePlayerSkills`, `createEmptySkillTreeProgress`. |
 | `max-skill-trees.ts` | `createMaxedSkillTreeProgress` (a tree at its top level, every skill at its highest rank, experience past the cap kept) and `maxAllSkillTrees` — the admin `/loadout` command. |
 | `skill-levels.ts` | Level L needs `25 · L(L+1)/2` experience in total (`SKILL_TREE_LEVEL_EXPERIENCE_STEP`), capped at the tree's max level; `getExperienceForSkillLevel`, `getSkillTreeLevel`, `getSkillTreeLevelProgress` (the dialog's bar). |
-| `skill-points.ts` | One point per level. `checkSkillPointSpend` says why a spend is refused — `wrong_tree`, `max_rank`, `tier_locked`, `requires_skill`, then `no_points`; `spendSkillPoint`, `resetSkillTreeRanks` (keeps the experience), `getSkillPointsSpent` / `getSkillPointsAvailable`, `getSkillTierPointRequirement`. Abilities are spent on like any skill. |
-| `skill-experience.ts` | `addSkillTreeExperience` and every source's rate: `getMobHitExperience` (`SKILL_EXPERIENCE_PER_DAMAGE` per point dealt to a *mob* plus `SKILL_EXPERIENCE_KILL_BONUS_FRACTION` of its max health on a kill — never players), `getHealingExperience` (`SKILL_EXPERIENCE_PER_HEALING` per point restored), `getSprintExperience` (`SPRINT_EXPERIENCE_PER_SECOND`, paid in `SPRINT_EXPERIENCE_GRANT_SECONDS` stretches). |
+| `skill-points.ts` | One point per level. `checkSkillPointSpend(tree, progress, skill, { hasItem })` says why a spend is refused — `wrong_tree`, `max_rank`, `tier_locked`, `requires_skill`, `needs_grimoire` (an ability skill's `grimoire` not carried; `getSkillGrimoire`, and `skill-grimoires.ts`' `findSkillTaughtByGrimoire` / `listGrimoireSkills`), then `no_points`; `spendSkillPoint`, `resetSkillTreeRanks` (keeps the experience), `getSkillPointsSpent` / `getSkillPointsAvailable`, `getSkillTierPointRequirement`. Abilities are spent on like any skill. |
+| `skill-experience.ts` | `addSkillTreeExperience` and every source's rate: `getMobHitExperience` (`SKILL_EXPERIENCE_PER_DAMAGE` per point dealt to a *mob* plus `SKILL_EXPERIENCE_KILL_BONUS_FRACTION` of its max health on a kill — never players), `getHealingExperience` (`SKILL_EXPERIENCE_PER_HEALING` per point restored), `getEnchantmentExperience` (`SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND` per second of buff laid on a player), `getSprintExperience` (`SPRINT_EXPERIENCE_PER_SECOND`, paid in `SPRINT_EXPERIENCE_GRANT_SECONDS` stretches). |
 | `skill-modifiers.ts` | `sumSkillModifiers(skills, tree_id?)`: each modifier's total over the learned ranks of **passive** skills — over every tree, or over one tree when `tree_id` is given. |
 
 Tests: `SkillTrees/SkillTrees.test.ts` (registry invariants for every tree:
@@ -83,7 +89,8 @@ needs no code at all.
 
 A weapon that can be taught abilities has `ability_slots: { tree_id, count }`
 on its item type (`Inventory/item-ability-slots.ts`; the five staves, the
-iron sword and the iron battleaxe, `count` 2, `MAX_ITEM_ABILITY_SLOTS` 4). What a stack has bound is
+iron sword, the iron battleaxe and the elemental wands, `count` 2; the
+mage's, frost and enchanter's wands 3; `MAX_ITEM_ABILITY_SLOTS` 4). What a stack has bound is
 `IInventoryItem.abilities` (skill ids, packed in slot order) — it rides on
 the stack, so it is persisted with the inventory, travels through throws,
 death spills and pickups (`Inventory/item-attributes.ts`: stacks merge only
@@ -119,7 +126,8 @@ the owner's `inventoryUpdated`. Menus work for the dead too.
   stamina grants.
 - **Simulation:** `GameState/simulation/apply-skill-actions.ts` writes
   progress — `grantSkillExperience(opts, uid, tree_id, amount)`,
-  `resolveSpendSkillPoint`, `resolveResetSkillTree` — logging `skillsUpdated`;
+  `resolveSpendSkillPoint` (reading the player's inventory for a grimoire),
+  `resolveResetSkillTree` — logging `skillsUpdated`;
   a change of ranks refreshes `max_health` on the spot
   (`player-vitals.ts` `refreshPlayerMaxHealth`: a higher maximum keeps the
   health that was missing).
@@ -152,8 +160,8 @@ the owner's `inventoryUpdated`. Menus work for the dead too.
 | File | Role |
 | --- | --- |
 | `game/hooks/useHandleSkillEvents.ts` | `skillsUpdated` → `game/stores/useSkillsStore.ts`; a level crossed after the first snapshot (`findSkillTreeLevelUps`) plays `level_up` and toasts. |
-| `game/skills/skill-tree-view.ts` | Pure view model for one tree: level, points, node states (`maxed` / `learnable` / `needs_points` / `locked`, with the lock reason), current / next effect text, for an ability node what it teaches (`ability`: name, icon, one-line numbers, the weapon it goes on), prerequisite edges. `skill-level-ups.ts`: `findSkillTreeLevelUps`, `countUnspentSkillPoints`, `pickSkillTreeToOpen`. |
-| `game/hud/skills/SkillsDialog.tsx` | K or Esc; one row of tree tabs per category, each showing its unspent points; opens on a tree with points to spend. Learn = `spendSkillPoint`, "Reset" = `resetSkillTree`. While it is open (`useSkillsOpenStore`) movement, other key bindings, mining and combat stand down. `SkillTreePanel.tsx`, `SkillNodeCard.tsx` (ability nodes badged "Ability" with the spell's or strike's icon and numbers; "Learned" instead of "Mastered"), `SkillTreeBranches.tsx`, `SkillPointsNudge.tsx`. |
+| `game/skills/skill-tree-view.ts` | Pure view model for one tree (`buildSkillTreeView(tree, progress, { hasItem })`): level, points, node states (`maxed` / `learnable` / `needs_points` / `locked`, with the lock reason — a grimoire not carried names the book and where books are found), a grimoire skill's `grimoire` (the book and whether it is carried — the card's badge), current / next effect text, for an ability node what it teaches (`ability`: name, icon, one-line numbers, the weapon it goes on), prerequisite edges. `skill-level-ups.ts`: `findSkillTreeLevelUps`, `countUnspentSkillPoints`, `pickSkillTreeToOpen`. |
+| `game/hud/skills/SkillsDialog.tsx` | K or Esc; one row of tree tabs per category, each showing its unspent points; opens on a tree with points to spend, or on the tree it was asked to (`useSkillsOpenStore.openOnTree` — a grimoire's right click). Learn = `spendSkillPoint`, "Reset" = `resetSkillTree`. While it is open (`useSkillsOpenStore`) movement, other key bindings, mining and combat stand down. `SkillTreePanel.tsx`, `SkillNodeCard.tsx` (ability nodes badged "Ability" with the spell's or strike's icon and numbers; "Learned" instead of "Mastered"), `SkillTreeBranches.tsx`, `SkillPointsNudge.tsx`. |
 | `game/abilities/ability-summary.ts` | Pure: `summarizeAbility` / `describeAbilityStats` ("30 mana · 1.2 s · 3 × 12 damage"), `listAbilityWeaponNames`, `formatWeaponList` — shared by the dialog, the abilities panel and the wiki. |
 | `game/abilities/held-ability.ts` | Pure: `resolveHeldAbilities(item, skills, selected)` — the held weapon's options and the one left click uses — and `nextHeldAbilityIndex` for R. |
 | `game/stores/useItemAbilitySelectionStore.ts` | The client's choice per weapon (item id → option index). |

@@ -21,6 +21,7 @@ import {
   type SkillTreeId,
 } from "@lorahworld/common/SkillTrees";
 import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
+import useInventoryStore from "@/stores/useInventoryStore";
 import useSkillsStore from "@/stores/useSkillsStore";
 import useSkillsWhileOpen from "./useSkillsWhileOpen";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
@@ -53,16 +54,27 @@ export default function SkillsDialog(): ReactElement {
   const uid: string = useActiveUserUid();
   const [treeId, setTreeId] = useState<SkillTreeId>(skillTreeIds[0]);
 
-  // Opening the dialog lands on a tree with points to spend
+  const requestedTreeId = useSkillsOpenStore((state) => state.requested_tree_id);
+  // What the player carries: a grimoire's skill is learnable only in hand
+  const inventorySlots = useInventoryStore((state) => state.slots);
+
+  // Opening the dialog lands on the tree it was asked to (a grimoire's), or
+  // on a tree with points to spend
   useEffect(() => {
     if (open) {
-      setTreeId((current) => pickSkillTreeToOpen(useSkillsStore.getState().skills, current));
+      setTreeId((current) =>
+        requestedTreeId ?? pickSkillTreeToOpen(useSkillsStore.getState().skills, current),
+      );
     }
-  }, [open]);
+  }, [open, requestedTreeId]);
 
   const view: ISkillTreeView = useMemo(
-    () => buildSkillTreeView(treeId, getSkillTreeProgress(skills, treeId)),
-    [skills, treeId],
+    () =>
+      buildSkillTreeView(treeId, getSkillTreeProgress(skills, treeId), {
+        hasItem: (item_type_id) =>
+          inventorySlots.some((item) => item?.item_type_id === item_type_id),
+      }),
+    [skills, treeId, inventorySlots],
   );
 
   const onLearn = useCallback(

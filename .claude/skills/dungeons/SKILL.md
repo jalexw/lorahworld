@@ -21,7 +21,7 @@ and `GameState/simulation/dungeon/`.
 
 | File | Role |
 | --- | --- |
-| `Dungeons/DungeonType.ts` | `dungeonTypeIds` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`, `demon_castle`), `IDungeonTypeDefinition` (display name, description, `terrain_generator_id`, `layout`, `objective` — see Objectives below —, `wall_height`, `wall_block_type` — one of `DUNGEON_WALL_BLOCK_TYPES`, the block its walls are built of —, `floor_terrain_type` — the ground of its halls —, `portal_weight` — how often a random rift leads there). A layout is `IFixedDungeonLayoutSpec` (`rows` of map characters + `monsters`: map letter → mob, + `bosses`: the letters that mark bosses), `IProceduralDungeonLayoutSpec` (map size, room count / size ranges, corridor width, monsters per room, a weighted `roster`, a `boss` beside the exit, braziers per room) or `ICastleDungeonLayoutSpec` (`castle/CastleLayoutSpec.ts`, see The castle below). |
+| `Dungeons/DungeonType.ts` | `dungeonTypeIds` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`, `demon_castle`), `IDungeonTypeDefinition` (display name, description, `terrain_generator_id`, `layout`, `objective` — see Objectives below —, `wall_height`, `wall_block_type` — one of `DUNGEON_WALL_BLOCK_TYPES`, the block its walls are built of —, `floor_terrain_type` — the ground of its halls —, `portal_weight` — how often a random rift leads there —, `hoard_loot` — the loot table of the hoard chest it leaves once cleared: `dungeon_hoard`, the Demon King's `demon_king_hoard`). A layout is `IFixedDungeonLayoutSpec` (`rows` of map characters + `monsters`: map letter → mob, + `bosses`: the letters that mark bosses), `IProceduralDungeonLayoutSpec` (map size, room count / size ranges, corridor width, monsters per room, a weighted `roster`, a `boss` beside the exit, braziers per room) or `ICastleDungeonLayoutSpec` (`castle/CastleLayoutSpec.ts`, see The castle below). |
 | `Dungeons/dungeons/old-crypt.ts`, `catacombs.ts`, `barrow.ts`, `spider-warren.ts`, `golem-forge.ts`, `demon-castle.ts`, `registry.ts` | One entry per file, assembled into `DUNGEON_TYPES` (`getDungeonTypeDefinition`, `listDungeonTypeDefinitions`, `findDungeonTypeByTerrainGenerator`). The Old Crypt is a 32×32 hand-drawn map (`crypt_v1`, 23 monsters: slimes, imps, goblins, an evil wizard by the exit). The Catacombs (`catacombs_v1`) are rolled per dungeon world: 48×48, 6-9 rooms joined by 3-wide corridors, slimes / goblins / imps, an evil wizard boss. Both are soot-black `DUNGEON_WALL` on a `STONE` floor. The Barrow (`barrows_v1`): rolled, 44×44, 5-8 burial chambers, skeletons / slimes / wraiths with a wraith boss, mossy `BARROW_WALL` on `DIRT`. The Spider Warren (`spider_warren_v1`): rolled, 50×50, 8-12 small chambers joined by 1-wide tunnels, cave spiders and skeletons, the broodmother as boss, low (3) cobwebbed `WEBBED_WALL` on `GRAVEL`. The Golem Forge (`golem_forge_v1`): a 36×34 hand-drawn map with the tallest walls (6) of glowing `FORGE_WALL` basalt on `STONE` — imps in the bellows gallery, stone golems in the anvil hall, skeletons in the slag pits, and a warden golem (`G`, its boss letter) by the exit; 21 monsters. The Old Crypt's wizard (`w`) is its boss letter. All five are `slay_all`. The Demon King's Castle (`demon_castle_v1`): a rolled castle (below) of `CASTLE_WALL` demonstone 5 high on `STONE` — its curtain wall 4 thick with a walk on top behind a battlemented parapet, the abandoned castles' ramparts —, towers 11 and keep 10, the cavern rim `FORGE_WALL` 12 high; hellhounds / skeletons / imps / goblins in the outer courtyards, evil wizards joining them round the keep, dread knights at every gate and in the court, and the Demon King (`demon_king`) before his throne — its objective `slay_bosses`, so only he has to die. |
 | `Dungeons/DungeonLayout.ts` | `IDungeonLayout` — what every kind resolves to: `width` × `depth` tiles, a `walls` bitmap, `entry` tiles (arrival and respawn), the `exit` tile, `monsters` (`spawn_id` = index, `mob_type_id`, `tile`, `boss`), `braziers`, and optional `features` (below). The map sits at `DUNGEON_ORIGIN_X/Z` (0), its floor at `DUNGEON_FLOOR_Y` (0); tile helpers (`dungeonTileFloorCell`, `dungeonTileCentre`, `worldCellToDungeonTile`, `isDungeonWallTile`, `dungeonWorldBounds`). |
 | `Dungeons/parse-dungeon-map.ts` | Fixed maps → layouts. `FIXED_DUNGEON_MAP_LEGEND`: `#` wall, `.` floor, `S` entry, `E` exit, `c` brazier, plus the map's monster letters. Strict: a ragged map, an open edge, no entry / exit or no room round the exit tile for the arch and its steps (`exitGateRoomTiles` / `hasRoomForExitGate`: the arch's footprint and approaches, spanning `DUNGEON_EXIT_GATE_AXIS` — 4 tiles along the exit's row plus the 2 rift columns on the rows either side) throws, so a broken map fails the registry test. The procedural stocking keeps the same tiles free of monsters and braziers. |
@@ -174,8 +174,15 @@ Run from the server's `simulate.ts` right after the structure garrisons:
   goes on being counted) the dungeon is `cleared`, the objective's
   `describeCompletion` goes to the world as a `worldMessage`, and the exit arch
   (`dungeonExitGatePlan`: on the exit tile, spanning x) rises once its chunk
-  is streamed, its rift leading to `return_world_id`. A cleared dungeon
-  booted again puts the arch straight back.
+  is streamed, its rift leading to `return_world_id`, and the dungeon's
+  **hoard chest** appears beside it (`dungeon-hoard-chest.ts`: on
+  `Dungeons/dungeon-hoard.ts`' `dungeonHoardTile` — the walkable tile
+  nearest the exit, at least `DUNGEON_HOARD_MIN_STEPS` from it, clear of
+  the arch's room, arrivals, braziers, monster posts and feature blocks —
+  facing the rift, filled from the type's `hoard_loot` table seeded by the
+  world id, an ephemeral edit by nobody, placed once; always holding a
+  grimoire — see the `magic` skill). A cleared dungeon booted again puts
+  the arch straight back.
 - **`dungeon-portal-sites.ts`** (worlds with `dungeon_portals: "enabled"`,
   never a dungeon). Every interval, with room under the cap and a lucky
   roll, picks a dungeon type by `portal_weight`, a player, and a spot
@@ -291,8 +298,9 @@ every floor tile of every dungeon),
    `barrows_v1` passes), a `wall_height` (at least 3), a `wall_block_type`
    (a new look is a block in `DUNGEON_WALL_BLOCK_TYPES` with a colour, a
    recipe in `dungeon-face-textures.ts` and an empty drop table), a
-   `floor_terrain_type` and a positive `portal_weight` (relative odds a
-   random rift leads there).
+   `floor_terrain_type`, a positive `portal_weight` (relative odds a
+   random rift leads there) and a `hoard_loot` table (the registry test
+   rolls that every layout has a tile for the hoard).
    Register it in `registry.ts` and the barrel.
 2. Dungeon monsters must be hostile (the registry test checks), so a
    peaceful world's dungeon stands cleared rather than half-stocked. A new

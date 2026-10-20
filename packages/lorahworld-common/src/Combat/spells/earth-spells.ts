@@ -1,5 +1,5 @@
-// The earth school's spells: the earth staff's own rock blast, and the two
-// the earth magic tree teaches.
+// The earth school's spells: the earth staff's own rock blast, and the ones
+// the earth magic tree teaches — the Earthquake only from its grimoire.
 
 import type { SpellDefinition } from "./SpellDefinition";
 import type { SpellId } from "./SpellId";
@@ -64,6 +64,42 @@ export const EARTH_SPELLS = {
       hit_radius: 0.9,
       gravity: 12,
       scale: 2.0,
+    },
+  },
+  stoneskin: {
+    spell_id: "stoneskin",
+    display_name: "Stoneskin",
+    description:
+      "Your skin hardens to granite: for fifteen seconds every hit you take is a third softer.",
+    icon_path: "/spells/stoneskin.png",
+    governing_stat: "earth_magic",
+    skill_tree_id: "earth_magic",
+    mana_cost: 30,
+    cooldown_seconds: 1.0,
+    recast_seconds: 25,
+    effect: {
+      kind: "self_buff",
+      effects: [{ effect_id: "stoneskin", duration_seconds: 15, magnitude: 0.35 }],
+    },
+  },
+  earthquake: {
+    spell_id: "earthquake",
+    display_name: "Earthquake",
+    description:
+      "You stamp, and the ground heaves for six blocks all around you: everything standing on it is battered and left staggering.",
+    icon_path: "/spells/earthquake.png",
+    governing_stat: "earth_magic",
+    skill_tree_id: "earth_magic",
+    mana_cost: 70,
+    cooldown_seconds: 2.0,
+    recast_seconds: 14,
+    effect: {
+      kind: "area_strike",
+      target: "caster",
+      range: 0,
+      radius: 6,
+      damage: 45,
+      effects: [{ effect_id: "chilled", duration_seconds: 3, magnitude: 0.45 }],
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

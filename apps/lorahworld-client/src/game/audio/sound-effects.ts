@@ -5,6 +5,14 @@ import {
   STRIKE_SOUND_EFFECTS,
   type StrikeSoundEffectId,
 } from "./strike-sound-effects";
+import {
+  SPELL_SOUND_EFFECTS,
+  type SpellSoundEffectId,
+} from "./spell-sound-effects";
+import {
+  LEAP_SPELL_SOUND_EFFECTS,
+  type LeapSpellSoundEffectId,
+} from "./spell-leap-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -23,7 +31,9 @@ export type SoundEffectId =
   | "harvest"
   | "splash"
   | "wade"
-  | StrikeSoundEffectId;
+  | StrikeSoundEffectId
+  | SpellSoundEffectId
+  | LeapSpellSoundEffectId;
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -40,6 +50,10 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   ...WATER_SOUND_EFFECTS,
   // The sword's and the battleaxe's strikes live in strike-sound-effects.ts
   ...STRIKE_SOUND_EFFECTS,
+  // The spells that work without a projectile live in spell-sound-effects.ts
+  ...SPELL_SOUND_EFFECTS,
+  // ... and the leaping ones (Chain Lightning, Blink) in spell-leap-sound-effects.ts
+  ...LEAP_SPELL_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

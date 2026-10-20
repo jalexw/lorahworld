@@ -28,6 +28,7 @@ import {
   scaleSpellHealing,
 } from "@/PlayerStats/stat-modifiers";
 import { getHealingExperience } from "@/SkillTrees/skill-experience";
+import type { IStatusEffectGrant } from "@/StatusEffects/StatusEffectGrant";
 import { healPlayer } from "./apply-healing";
 import { grantSkillExperience } from "./apply-skill-actions";
 import { healthRegenForFood, stackHealthRegen } from "./apply-consume-item";
@@ -53,7 +54,22 @@ function scaleHealing(amount: number, spell: SpellDefinition, caster: ISpellCast
   );
 }
 
-/** The impact a projectile carries: the spell's base amount scaled for this caster. */
+/** Status effects as this caster lays them: each duration stretched by their skills. */
+function stretchGrants(
+  grants: readonly IStatusEffectGrant[],
+  caster: ISpellCaster,
+): IStatusEffectGrant[] {
+  return grants.map((grant) => ({
+    ...grant,
+    duration_seconds: grant.duration_seconds * caster.modifiers.duration_multiplier,
+  }));
+}
+
+/**
+ * The impact a projectile carries: the spell's base amount scaled for this
+ * caster, and the durations of any effects it lays stretched by their
+ * skills.
+ */
 export function scaleSpellImpact(
   impact: ProjectileImpact,
   spell: SpellDefinition,
@@ -66,9 +82,13 @@ export function scaleSpellImpact(
         amount:
           scaleSpellDamage(impact.amount, caster.stats, spell.governing_stat) *
           caster.modifiers.damage_multiplier,
+        ...(impact.effects ? { effects: stretchGrants(impact.effects, caster) } : {}),
+        ...(impact.drain ? { drain: impact.drain } : {}),
       };
     case "heal":
       return { kind: "heal", amount: scaleHealing(impact.amount, spell, caster) };
+    case "buff":
+      return { kind: "buff", effects: stretchGrants(impact.effects, caster) };
     default: {
       const _exhaustive: never = impact;
       return _exhaustive;

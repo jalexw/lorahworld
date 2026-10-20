@@ -16,6 +16,7 @@ import { useEquippedItem } from "@/stores/useInventoryStore";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import HeldBowDrawContext from "@/game/items/bow/HeldBowDrawContext";
 import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
+import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
 
 interface PlayerRendererProps {
   player: Player;
@@ -91,7 +92,10 @@ export default function PlayerRenderer({
         }
         equipment={equipment}
         heldItemCarryWeightRef={heldItemCarryWeight}
-      />
+      >
+        {/* The buffs on them: a barrier's bubble, a lumen's light… */}
+        <PlayerStatusEffectVisuals uid={uid} appearance={appearance} />
+      </CharacterModel>
     </HeldBowDrawContext.Provider>
   );
 }

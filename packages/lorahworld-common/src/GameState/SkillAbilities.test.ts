@@ -3,6 +3,7 @@
 // and a battleaxe's techniques), each tree's experience source, and the passives read where
 // their discipline is resolved.
 
+import { getProjectileImpactAmount } from "@/Combat/ServerProjectileState";
 import { describe, expect, test } from "bun:test";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
@@ -221,7 +222,7 @@ describe("Casting a staff's spells", () => {
       expect(ember.scale).toBe(volley.scale!);
       expect(ember.skill_tree_id).toBe("fire_magic");
       // Kindling rank 1: +8%
-      expect(ember.impact.amount).toBeCloseTo(volley.impact.amount * 1.08);
+      expect(getProjectileImpactAmount(ember.impact)).toBeCloseTo(getProjectileImpactAmount(volley.impact) * 1.08);
     }
     // Fanned: three different headings
     expect(new Set(embers.map((ember) => ember.velocity[0].toFixed(3))).size).toBe(3);

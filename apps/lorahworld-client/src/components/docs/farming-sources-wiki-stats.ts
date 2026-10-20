@@ -30,7 +30,7 @@ import {
   type TreeKind,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import type { WikiStat } from "./wiki-stat-list";
-import { describeBlockDropSource, listBlocksDroppingItem } from "./item-wiki-stats";
+import { describeBlockDropSource, listBlocksDroppingItem } from "./block-item-wiki-stats";
 import { describeItemDrop, listMobsDroppingItem } from "./mob-loot-wiki-stats";
 import { listFarmHarvestsDroppingItem } from "./farm-harvest-wiki-stats";
 import {

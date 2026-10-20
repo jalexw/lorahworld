@@ -27,6 +27,9 @@ import {
   FARMING_WIKI_HREF,
   itemWikiAnchorId,
   listFarmingLinksForItem,
+  listGrimoireWikiLinks,
+  listLootTablesHoldingItem,
+  lootTableWikiHref,
   spellWikiAnchorId,
   WikiLinkChip,
   WikiLinkRow,
@@ -57,6 +60,8 @@ function ItemWikiEntry({
         ]
       : [];
   const farming: IWikiLink[] = listFarmingLinksForItem(definition);
+  const teaches: IWikiLink[] = listGrimoireWikiLinks(definition);
+  const chests = listLootTablesHoldingItem(definition.item_type_id);
 
   return (
     <Card id={itemWikiAnchorId(definition.item_type_id)} className="scroll-mt-4">
@@ -89,29 +94,39 @@ function ItemWikiEntry({
           </p>
         )}
         {spells.length > 0 && (
-          <div className="flex flex-row flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>
-              Casting is aimed with the camera. For what each spell does and
-              how its projectile flies, read the spell&rsquo;s entry:
-            </span>
+          <WikiLinkRow label="Casting is aimed with the camera. For what each spell does, read its entry:">
             {spells.map((spell: SpellDefinition) => (
-              <Link
+              <WikiLinkChip
                 key={spell.spell_id}
                 href={`/docs/spells#${spellWikiAnchorId(spell.spell_id)}`}
-                className="flex flex-row items-center gap-1.5 rounded-md border px-2 py-1 transition-colors hover:bg-muted/60"
-              >
-                <img
-                  src={spell.icon_path}
-                  alt=""
-                  aria-hidden
-                  className="h-5 w-5 select-none object-contain [image-rendering:pixelated]"
-                />
-                <span className="font-medium text-foreground">
-                  {spell.display_name}
-                </span>
-              </Link>
+                label={spell.display_name}
+                iconPath={spell.icon_path}
+              />
             ))}
-          </div>
+          </WikiLinkRow>
+        )}
+        {teaches.length > 0 && (
+          <WikiLinkRow label="Teaches:">
+            {teaches.map((link: IWikiLink) => (
+              <WikiLinkChip
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                iconPath={link.icon_path}
+              />
+            ))}
+          </WikiLinkRow>
+        )}
+        {chests.length > 0 && (
+          <WikiLinkRow label="Found in:">
+            {chests.map((chest) => (
+              <WikiLinkChip
+                key={chest.loot_table_id}
+                href={lootTableWikiHref(chest.loot_table_id)}
+                label={chest.display_name}
+              />
+            ))}
+          </WikiLinkRow>
         )}
         {farming.length > 0 && (
           <WikiLinkRow label="On the farming page:">
@@ -150,14 +165,17 @@ export default function DocsItemsPage(): ReactElement {
           hand, an empty hand included — breaking the block the crosshair
           points at) and right click &ldquo;uses&rdquo; it: placing the held
           block onto the block grid (taking one from the stack), eating the
-          held food, casting a staff&rsquo;s second spell if it has one,
-          tilling the ground with a hoe or sowing seeds on tilled soil. Right
+          held food, casting a staff&rsquo;s or wand&rsquo;s second spell if
+          it has one, tilling the ground with a hoe, sowing seeds on tilled
+          soil or opening a grimoire on the skill it teaches. Right
           clicking a ripe crop or a full bee hive harvests it whatever you
           hold — see{" "}
           <Link href={FARMING_WIKI_HREF} className="underline underline-offset-2">
             Farming
           </Link>
-          .
+          . Some things are only found in loot chests — the treasure of an
+          abandoned castle, or the hoard a cleared dungeon leaves by its way
+          out — where the wands and the grimoires turn up.
         </p>
       </DocsArticleHeader>
 

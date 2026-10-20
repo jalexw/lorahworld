@@ -78,4 +78,11 @@ export type ItemUseAction =
    * the named crop at its first growth stage (the crop's farming definition
    * says which soil it takes). Left click mines, like any non-weapon.
    */
-  | { readonly kind: "plant"; readonly block_type: BlockType };
+  | { readonly kind: "plant"; readonly block_type: BlockType }
+  /**
+   * A grimoire: right click opens the skills dialog on the spell it teaches
+   * (the skill that names it as its `grimoire`, see `@/SkillTrees`). It is
+   * never used up — carrying it is what lets that skill be learned. Left
+   * click mines, like any non-weapon.
+   */
+  | { readonly kind: "study" };

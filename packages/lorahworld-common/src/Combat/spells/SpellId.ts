@@ -5,7 +5,7 @@
  * clients send `castSpell` naming the spell id, and the server resolves its
  * cost and behaviour from the registry. A staff casts its own spell and
  * whichever of its school's spells its bearer has learned and bound to it
- * (see `@/ItemAbilities`).
+ * (see `@/ItemAbilities`); a wand does the same, quicker but softer.
  */
 export const spellIds = [
   "fireball",
@@ -25,6 +25,44 @@ export const spellIds = [
   "renewal",
   "healing_wave",
   "flower_field",
+  // The schools' buffs and grimoire spells
+  "inner_fire",
+  "hellfire",
+  "water_walking",
+  "maelstrom",
+  "feather_step",
+  "waldgose",
+  "stoneskin",
+  "earthquake",
+  "sanctuary",
+  // Arcane magic
+  "zoltraak",
+  "defensive_magic",
+  "mana_concealment",
+  "sorganeil",
+  "catastravia",
+  "judradjim",
+  // Frost magic
+  "ice_shard",
+  "frost_nova",
+  "ice_lance",
+  "glacial_prison",
+  "blizzard",
+  // Enchantment
+  "boon",
+  "lumen",
+  "haste",
+  "clarity",
+  "aegis",
+  "wayfarers_blessing",
+  // More of every kind: a blink, a chain of lightning, a gust that throws
+  // mobs back, a drain, a growth spell and a ward of flame
+  "blink",
+  "chain_lightning",
+  "repulse",
+  "life_drain",
+  "verdant_growth",
+  "flame_ward",
 ] as const satisfies readonly string[];
 
 export type SpellId = (typeof spellIds)[number];

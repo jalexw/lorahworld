@@ -18,7 +18,9 @@ import {
   getSkillTreeDefinition,
   getSkillTreeLevelProgress,
   getSkillTreeTierCount,
+  getSkillGrimoire,
   listSkillsInTree,
+  type ISkillPointSpendContext,
   type ISkillTreeLevelProgress,
   type SkillDefinition,
   type SkillId,
@@ -26,6 +28,7 @@ import {
   type SkillTreeId,
   type SkillTreeProgress,
 } from "@lorahworld/common/SkillTrees";
+import { getItemTypeDefinition, type ItemTypeId } from "@lorahworld/common/Inventory";
 import {
   formatWeaponList,
   listAbilityWeaponNames,
@@ -37,7 +40,8 @@ import {
  * - `maxed`: every rank learned.
  * - `learnable`: a point can go in right now.
  * - `needs_points`: unlocked, but the tree has no point to spend.
- * - `locked`: its row or a prerequisite is not reached yet.
+ * - `locked`: its row or a prerequisite is not reached yet, or its grimoire
+ *   is not carried.
  */
 export type SkillNodeState = "maxed" | "learnable" | "needs_points" | "locked";
 
@@ -56,7 +60,23 @@ export interface ISkillNodeView {
    * it goes once learned ("a Fire Staff"); null for a passive.
    */
   ability: (IAbilitySummary & { weapons: string }) | null;
+  /**
+   * For a skill learned from a grimoire: the book, and whether the player
+   * carries it now; null for every other skill.
+   */
+  grimoire: ISkillGrimoireView | null;
 }
+
+export interface ISkillGrimoireView {
+  item_type_id: ItemTypeId;
+  display_name: string;
+  icon_path: string;
+  carried: boolean;
+}
+
+/** Where grimoires are found, for the dialog's lock reason and the wiki. */
+export const GRIMOIRE_SOURCES_TEXT =
+  "found in the hoards cleared dungeons leave and in castle treasure";
 
 export interface ISkillEdgeView {
   from: SkillId;
@@ -101,6 +121,7 @@ function describeLock(
   tree: SkillTreeDefinition,
   skill: SkillDefinition,
   progress: SkillTreeProgress,
+  grimoire: ISkillGrimoireView | null,
 ): string | null {
   const tierPoints: number = getSkillTierPointRequirement(skill);
   if (getSkillPointsSpent(tree.tree_id, progress) < tierPoints) {
@@ -110,7 +131,9 @@ function describeLock(
     (requirement) => getSkillRank(progress, requirement.skill_id) < requirement.rank,
   );
   if (missing.length === 0) {
-    return null;
+    return grimoire && !grimoire.carried
+      ? `Needs the ${grimoire.display_name} in your inventory — ${GRIMOIRE_SOURCES_TEXT}`
+      : null;
   }
   return `Needs ${missing
     .map(
@@ -120,14 +143,37 @@ function describeLock(
     .join(" and ")}`;
 }
 
+function describeGrimoire(
+  skill: SkillDefinition,
+  context: ISkillPointSpendContext,
+): ISkillGrimoireView | null {
+  const item_type_id: ItemTypeId | null = getSkillGrimoire(skill);
+  if (!item_type_id) {
+    return null;
+  }
+  const item = getItemTypeDefinition(item_type_id);
+  return {
+    item_type_id,
+    display_name: item.display_name,
+    icon_path: item.icon_path,
+    carried: context.hasItem?.(item_type_id) ?? false,
+  };
+}
+
+/**
+ * The view of one tree. `context` says what the player carries — a skill
+ * learned from a grimoire is learnable only with the book in hand.
+ */
 export function buildSkillTreeView(
   tree_id: SkillTreeId,
   progress: SkillTreeProgress,
+  context: ISkillPointSpendContext = {},
 ): ISkillTreeView {
   const tree: SkillTreeDefinition = getSkillTreeDefinition(tree_id);
   const nodes: ISkillNodeView[] = listSkillsInTree(tree_id).map((skill) => {
     const rank: number = getSkillRank(progress, skill.skill_id);
-    const check = checkSkillPointSpend(tree_id, progress, skill.skill_id);
+    const check = checkSkillPointSpend(tree_id, progress, skill.skill_id, context);
+    const grimoire: ISkillGrimoireView | null = describeGrimoire(skill, context);
     const state: SkillNodeState = check.ok
       ? "learnable"
       : check.reason === "max_rank"
@@ -146,9 +192,10 @@ export function buildSkillTreeView(
         skill.kind === "passive" && rank < skill.max_rank
           ? describeEffect(skill, rank + 1)
           : null,
-      lock_reason: state === "locked" ? describeLock(tree, skill, progress) : null,
+      lock_reason: state === "locked" ? describeLock(tree, skill, progress, grimoire) : null,
       ability:
         skill.kind === "ability" ? { ...summarizeAbility(skill.ability), weapons } : null,
+      grimoire,
     };
   });
   const edges: ISkillEdgeView[] = nodes.flatMap(({ skill }) =>

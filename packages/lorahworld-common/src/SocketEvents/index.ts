@@ -177,6 +177,8 @@ export { createAnnounceEntityDamagedEventSchema } from './AnnounceEntityDamagedE
 export type { AnnounceEntityDamagedEvent } from './AnnounceEntityDamagedEvent';
 export { createAnnounceEntityHealedEventSchema } from './AnnounceEntityHealedEvent';
 export type { AnnounceEntityHealedEvent } from './AnnounceEntityHealedEvent';
+export { createAnnounceSpellEffectPlayedEventSchema } from './AnnounceSpellEffectPlayedEvent';
+export type { AnnounceSpellEffectPlayedEvent } from './AnnounceSpellEffectPlayedEvent';
 
 export { createPlaceBlockRequestSchema } from './PlaceBlockRequest';
 export type { PlaceBlockRequest } from './PlaceBlockRequest';

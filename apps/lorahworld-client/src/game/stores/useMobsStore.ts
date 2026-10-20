@@ -54,6 +54,16 @@ export const useMobsStore = create<MobsStore>()(
               health: event.health,
               max_health: event.max_health,
               facing_yaw: event.facing_yaw,
+              // Bound, chilled, burning: kept by identity while unchanged
+              ...(event.status_effects && event.status_effects.length > 0
+                ? {
+                    status_effects:
+                      existing?.status_effects &&
+                      existing.status_effects.join() === event.status_effects.join()
+                        ? existing.status_effects
+                        : event.status_effects,
+                  }
+                : {}),
               server_tick: event.server_tick,
               server_timestamp: event.server_timestamp,
               last_damaged_at_ms: existing?.last_damaged_at_ms ?? null,

@@ -1,0 +1,152 @@
+import "server-only";
+import type { ReactElement } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@schemavaults/ui";
+import {
+  listStatusEffectsFor,
+  type StatusEffectDefinition,
+  type StatusEffectTarget,
+} from "@lorahworld/common/StatusEffects";
+import {
+  listSkillTreeDefinitions,
+  SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND,
+} from "@lorahworld/common/SkillTrees";
+import {
+  buildStatusEffectWikiStats,
+  DocsArticleHeader,
+  formatNumber,
+  listSpellsLayingStatusEffect,
+  skillTreeWikiAnchorId,
+  spellWikiAnchorId,
+  STATUS_EFFECT_TARGET_LABELS,
+  statusEffectWikiAnchorId,
+  WikiLinkChip,
+  WikiLinkRow,
+  WikiStatList,
+} from "@/components/docs";
+
+const EFFECTS_DESCRIPTION =
+  "Every timed buff a spell lays on players and every debuff it lays on mobs: what each does while it lasts, how strong it is, and which spells lay it.";
+
+const SECTION_TITLES: Record<StatusEffectTarget, string> = {
+  player: "Buffs — on players",
+  mob: "Debuffs — on mobs",
+};
+
+function StatusEffectWikiEntry({
+  definition,
+}: {
+  definition: StatusEffectDefinition;
+}): ReactElement {
+  const spells = listSpellsLayingStatusEffect(definition.effect_id);
+  return (
+    <Card id={statusEffectWikiAnchorId(definition.effect_id)} className="scroll-mt-4">
+      <CardHeader className="flex flex-row items-start gap-4 space-y-0">
+        <img
+          src={definition.icon_path}
+          alt=""
+          aria-hidden
+          className="h-16 w-16 shrink-0 select-none rounded-md border bg-black/20 object-contain p-1.5 [image-rendering:pixelated]"
+        />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <CardTitle className="text-xl">{definition.display_name}</CardTitle>
+          <CardDescription>{definition.description}</CardDescription>
+          <div className="flex flex-row flex-wrap items-center gap-2">
+            <Badge variant={definition.target === "player" ? "default" : "destructive"}>
+              {STATUS_EFFECT_TARGET_LABELS[definition.target]}
+            </Badge>
+            {definition.magnitude && (
+              <Badge variant="outline">{definition.magnitude.label}</Badge>
+            )}
+            <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+              {definition.effect_id}
+            </code>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <WikiStatList stats={buildStatusEffectWikiStats(definition)} />
+        {spells.length > 0 && (
+          <WikiLinkRow label="Laid by:">
+            {spells.map((spell) => (
+              <WikiLinkChip
+                key={spell.spell_id}
+                href={`/docs/spells#${spellWikiAnchorId(spell.spell_id)}`}
+                label={spell.display_name}
+                iconPath={spell.icon_path}
+              />
+            ))}
+          </WikiLinkRow>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function DocsStatusEffectsPage(): ReactElement {
+  // The trees trained by nothing but laying buffs on players
+  const enchantingTrees = listSkillTreeDefinitions().filter(
+    (tree) => tree.training === "player_enchanting",
+  );
+  return (
+    <article className="flex flex-col gap-6">
+      <DocsArticleHeader title="Status Effects" description={EFFECTS_DESCRIPTION}>
+        <p className="text-sm text-muted-foreground">
+          A status effect is a timed condition a spell lays: a buff on players
+          — the caster alone, everyone round them, or the ally an orb reaches —
+          or a debuff on the mobs a spell strikes. Each lasts as long as its
+          spell says, stretched by the caster&apos;s skills and by the magic
+          stat that governs the spell; laying one again while it lasts
+          refreshes it, the later end and the stronger effect winning. Your own
+          buffs show beside your health and mana with the seconds they have
+          left — a barrier also shows how much more it can soak up — and
+          blink as they run out. Death ends them all.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Laying buffs trains the spell&apos;s school:{" "}
+          {formatNumber(SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND)} experience
+          for every second of effect laid on a player, summed over everyone a
+          cast reaches
+          {enchantingTrees.map((tree, index) => (
+            <span key={tree.tree_id}>
+              {index === 0 ? " — the only thing that trains " : " and "}
+              <Link
+                href={`/docs/skills#${skillTreeWikiAnchorId(tree.tree_id)}`}
+                className="underline underline-offset-2"
+              >
+                {tree.display_name}
+              </Link>
+            </span>
+          ))}
+          . Every spell that lays an effect lists it on the{" "}
+          <Link href="/docs/spells" className="underline underline-offset-2">
+            Spells
+          </Link>{" "}
+          page.
+        </p>
+      </DocsArticleHeader>
+
+      {(["player", "mob"] as const).map((target) => (
+        <section key={target} className="flex flex-col gap-4">
+          <h2 className="text-2xl font-semibold">{SECTION_TITLES[target]}</h2>
+          {listStatusEffectsFor(target).map((definition) => (
+            <StatusEffectWikiEntry key={definition.effect_id} definition={definition} />
+          ))}
+        </section>
+      ))}
+    </article>
+  );
+}
+
+export const metadata: Metadata = {
+  title: "Status Effects",
+  description: EFFECTS_DESCRIPTION,
+};

@@ -18,6 +18,7 @@ import type {
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
   AnnounceEntityHealedEvent,
+  AnnounceSpellEffectPlayedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
   AnnounceBlockUpdatedEvent,
@@ -48,6 +49,7 @@ export interface IGameTickStateBroadcaster {
   projectileRemoved(e: AnnounceProjectileRemovedEvent): void;
   entityDamaged(e: AnnounceEntityDamagedEvent): void;
   entityHealed(e: AnnounceEntityHealedEvent): void;
+  spellEffectPlayed(e: AnnounceSpellEffectPlayedEvent): void;
   blockPlaced(e: AnnounceBlockPlacedEvent): void;
   blockBroken(e: AnnounceBlockBrokenEvent): void;
   /** A block changed in place (a crop grew, a hive filled or was harvested). */

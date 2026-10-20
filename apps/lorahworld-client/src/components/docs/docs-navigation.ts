@@ -5,6 +5,7 @@ import {
   Crosshair,
   DoorOpen,
   Flame,
+  Hourglass,
   Mountain,
   Palette,
   PawPrint,
@@ -49,8 +50,15 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     href: "/docs/spells",
     label: "Spells",
     description:
-      "Every castable spell: mana cost, cooldown, and how its projectile flies.",
+      "Every castable spell: mana cost, cooldown, how its projectile flies, the buffs it lays and the ground it strikes.",
     icon: Sparkles,
+  },
+  {
+    href: "/docs/effects",
+    label: "Status Effects",
+    description:
+      "Every buff a spell lays on players and every debuff it lays on mobs: what each does, how strong, and which spells lay it.",
+    icon: Hourglass,
   },
   {
     href: "/docs/stats",
@@ -84,14 +92,14 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     href: "/docs/structures",
     label: "Structures",
     description:
-      "The goblin camps and wizard totems scattered across the world, who guards them, and where they stand.",
+      "The goblin camps, wizard totems and abandoned castles scattered across the world, who guards them, the loot they hold, and where they stand.",
     icon: Flame,
   },
   {
     href: "/docs/dungeons",
     label: "Dungeons",
     description:
-      "The rifts that tear open in the overworld, the monster-filled dungeons behind them, and how to fight your way back out.",
+      "The rifts that tear open in the overworld, the monster-filled dungeons behind them, how to fight your way back out, and the hoard you leave with.",
     icon: DoorOpen,
   },
   {

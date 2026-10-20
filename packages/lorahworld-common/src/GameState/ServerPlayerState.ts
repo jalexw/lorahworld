@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { createPlayerFrictionMultiplierSchema } from "@/physics/MovementFriction";
 import { bowIds } from "@/Archery/BowDefinition";
+import { spellIds } from "@/Combat/spells/SpellId";
+import { statusEffectListSchema } from "@/StatusEffects/StatusEffectInstance";
 
 /**
  * An active health regeneration effect (from eating food): `remaining` is
@@ -45,6 +47,18 @@ export const serverPlayerStateSchema = z
     melee_ready_tick: z.number().nonnegative().int().optional(),
     /** Server tick at which this player may cast a spell again. */
     cast_ready_tick: z.number().nonnegative().int().optional(),
+    /**
+     * Per spell with a `recast_seconds` (a buff, a great strike): the
+     * server tick at which that spell itself may be cast again. A spell
+     * absent here waits only on `cast_ready_tick`.
+     */
+    spell_recast_ticks: z.record(z.enum(spellIds), z.number().nonnegative().int()).optional(),
+    /**
+     * The status effects on the player (haste, a barrier, water walking —
+     * see `@/StatusEffects`), each with the tick it wears off. Gone with the
+     * state on respawn, so death ends them all.
+     */
+    status_effects: statusEffectListSchema.optional(),
     /**
      * Scales the world's ground / air friction for this player alone: absent
      * or 1 leaves the world's friction untouched, 0 makes them frictionless.

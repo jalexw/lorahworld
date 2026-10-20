@@ -11,16 +11,22 @@ import {
 const ALL_SOUND_EFFECT_IDS = Object.keys(SOUND_EFFECTS) as SoundEffectId[];
 
 describe("SOUND_EFFECTS registry", () => {
-  test("covers the combat sounds, the strikes, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming and the water", () => {
+  test("covers the combat sounds, the strikes, the spell effects, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming and the water", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "axe_cleave",
+    "blink_pop",
       "bow_draw",
       "bow_release",
+      "buff_shimmer",
       "cast_spell",
+    "chain_zap",
       "crushing_blow",
       "earthshaker",
       "eat_food",
       "equip_swap",
+      "flame_roar",
+      "frost_chime",
+      "ground_rumble",
       "harvest",
       "healed",
       "level_up",
@@ -33,7 +39,9 @@ describe("SOUND_EFFECTS registry", () => {
       "sword_slash",
       "sword_thrust",
       "take_damage",
+      "thunder_crack",
       "till_soil",
+      "vortex_swirl",
       "wade",
       "whirlwind",
     ]);

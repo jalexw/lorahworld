@@ -13,7 +13,8 @@
 // 3. Opening the way out — once the dungeon's objective is met (the whole
 //    roster slain, or just its bosses — see `@/Dungeons/objectives`) the
 //    dungeon is cleared, and the exit rift's arch rises on the layout's exit tile,
-//    leading back to the world the adventurers came from. A cleared
+//    leading back to the world the adventurers came from, with the
+//    dungeon's hoard chest beside it (`dungeon-hoard-chest.ts`). A cleared
 //    dungeon booted again puts its arch straight back up (the arch, like
 //    every rift, is never persisted).
 
@@ -50,6 +51,7 @@ import { DUNGEON_EXIT_GATE_AXIS } from "@/Dungeons/parse-dungeon-map";
 import { createSpawnedMob } from "../create-spawned-mob";
 import type { IDungeonSimulationOptsBase } from "./dungeon-log";
 import { isDungeonGateOpen, placeDungeonGate } from "./dungeon-gate-blocks";
+import { placeDungeonHoardIfDue } from "./dungeon-hoard-chest";
 
 export interface IAdvanceDungeonOpts extends IDungeonSimulationOptsBase {
   /** Mutated in place. */
@@ -195,6 +197,7 @@ export function advanceDungeon(opts: IAdvanceDungeonOpts): void {
     ) {
       placeDungeonGate(state, config.chunk_size, plan, dungeon.return_world_id, opts.logBlockEdit);
     }
+    placeDungeonHoardIfDue(state, config.chunk_size, layout, definition.hoard_loot, opts.logBlockEdit);
   }
 }
 

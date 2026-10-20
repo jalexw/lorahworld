@@ -127,6 +127,24 @@ water never reaches the surface (`water.test.ts`). Holding the breath and
 drowning are the server's (`physics/water/breath.ts`, see
 `combat-and-mobs`). The ice over frozen water is ground like any other.
 
+## Status effects on movement (`physics/PlayerMovementEffects.ts`)
+
+A player's status effects (see the `magic` skill) reach the step as an
+`IPlayerMovementEffects` (`stepPlayerMovement`'s `effects`, the 8th
+argument of `updatePlayerPosition`): `speed_multiplier` (haste) on top of
+the Speed stat, `jump_multiplier` and `fall_gravity_multiplier`
+(featherfall: gravity eased only while `vy < 0`), and `water_walking`,
+which `stepPlayerMovement` applies to the world itself —
+`water/water-walking.ts`' `waterWalkingCollision` makes open water's
+surface terrain (so every footing, wall and step rule applies to it, a
+walker steps off a beach onto the sea, and one cast under water is lifted
+to the surface) and hides the water level (no submersion). The server
+resolves them per player from `player_states[uid].status_effects`
+(`resolvePlayerMovementEffects`); the client's prediction gets the same
+through `IPhysicsEngine.setPlayerMovementEffects`
+(`useSyncLocalPlayerMovementEffects`, re-applied after `addPlayer`).
+`PlayerMovementEffects.test.ts` covers them.
+
 ## Tests
 
 - `collision/BodyCollision.test.ts` — the rules in isolation (resting

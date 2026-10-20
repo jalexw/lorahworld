@@ -24,6 +24,8 @@ import {
   describeSkillTreeLevels,
   DocsArticleHeader,
   FARMING_WIKI_HREF,
+  findSkillGrimoireItem,
+  itemWikiAnchorId,
   skillTreeTrainingWikiLink,
   skillTreeWikiAnchorId,
   skillWikiAnchorId,
@@ -60,6 +62,27 @@ function SkillAbilityBadge({ skill }: { skill: SkillDefinition }): ReactElement 
   );
 }
 
+/** A grimoire skill's badge: the book it is learned from, linked to its item entry. */
+function SkillGrimoireBadge({ skill }: { skill: SkillDefinition }): ReactElement | null {
+  const grimoire = findSkillGrimoireItem(skill);
+  if (!grimoire) {
+    return null;
+  }
+  return (
+    <Link href={`/docs/items#${itemWikiAnchorId(grimoire.item_type_id)}`} className="inline-flex">
+      <Badge variant="destructive" className="flex flex-row items-center gap-1">
+        <img
+          src={grimoire.icon_path}
+          alt=""
+          aria-hidden
+          className="h-4 w-4 [image-rendering:pixelated]"
+        />
+        Needs the {grimoire.display_name}
+      </Badge>
+    </Link>
+  );
+}
+
 function SkillWikiEntry({ skill }: { skill: SkillDefinition }): ReactElement {
   return (
     <Card id={skillWikiAnchorId(skill.skill_id)} className="scroll-mt-4">
@@ -68,6 +91,7 @@ function SkillWikiEntry({ skill }: { skill: SkillDefinition }): ReactElement {
         <CardDescription>{skill.description}</CardDescription>
         <div className="flex flex-row flex-wrap items-center gap-2">
           <SkillAbilityBadge skill={skill} />
+          <SkillGrimoireBadge skill={skill} />
           <Badge variant="secondary">Row {skill.tier}</Badge>
           <Badge variant="outline">
             {skill.max_rank} rank{skill.max_rank === 1 ? "" : "s"}
@@ -125,7 +149,8 @@ export default function DocsSkillsPage(): ReactElement {
         <p className="text-sm text-muted-foreground">
           A skill tree is trained by doing its thing — wounding mobs with a
           weapon or a school&apos;s spells, healing players with life magic,
-          sprinting for stamina, bringing in{" "}
+          laying buffs on players with enchantments, sprinting for stamina,
+          bringing in{" "}
           <Link href={FARMING_WIKI_HREF} className="underline underline-offset-2">
             harvests
           </Link>{" "}
@@ -140,9 +165,12 @@ export default function DocsSkillsPage(): ReactElement {
           Most skills are <strong>passive</strong>: always on once learned,
           tuning the tree&apos;s discipline (a school&apos;s passives tune
           only that school&apos;s spells). An <strong>ability</strong> skill
-          teaches a new spell or sword technique instead: learn it, then pick
-          up a staff of the school or a sword in the inventory (I) and bind
-          it to one of the weapon&apos;s ability slots. In the field, R
+          teaches a new spell or weapon technique instead: learn it, then
+          pick up a staff or wand of the school, a sword or a battleaxe in
+          the inventory (I) and bind it to one of the weapon&apos;s ability
+          slots. A school&apos;s greatest spell can only be learned while its
+          grimoire — found in castle treasure and dungeon hoards — is in your
+          inventory; the book is not used up. In the field, R
           switches the held weapon between its own ability and the ones bound
           to it. The bindings stay on the weapon — hand a taught staff to a
           friend and they can use whatever of it they have learned too. The{" "}

@@ -6,6 +6,7 @@ import {
   type IDungeonTypeDefinition,
 } from "@lorahworld/common/Dungeons";
 import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import { getLootTableDefinition } from "@lorahworld/common/Structures";
 import type { WikiStat } from "./wiki-stat-list";
 import { formatPercent } from "./stat-formatting";
 import { listDungeonMonsters } from "./dungeon-monster-entries";
@@ -47,6 +48,11 @@ export function buildDungeonWikiStats(definition: IDungeonTypeDefinition): WikiS
       label: "Walls",
       value: `${getBlockTypeDefinition(definition.wall_block_type).display_name}, ${definition.wall_height} blocks high`,
       hint: "Dungeon walls cannot be broken",
+    },
+    {
+      label: "Hoard",
+      value: getLootTableDefinition(definition.hoard_loot).display_name,
+      hint: "The loot chest that appears beside the way out once the objective is met",
     },
     {
       label: "Rifts leading here",

@@ -16,7 +16,7 @@ export const EARTH_MAGIC_SKILL_TREE: SkillTreeDefinition = {
   training: "mob_damage",
   experience_source:
     "Wound mobs with earth spells: every point of damage is a point of experience, and a kill adds half the mob's health on top.",
-  tier_point_requirements: [0, 3, 6],
+  tier_point_requirements: [0, 3, 6, 9],
   column_count: 3,
 };
 
@@ -83,5 +83,32 @@ export const EARTH_MAGIC_SKILLS = {
     column: 1,
     requires: [{ skill_id: "pebble_spray", rank: 1 }],
     ability: { kind: "spell", spell_id: "boulder_toss" },
+  },
+  stoneskin: {
+    skill_id: "stoneskin",
+    tree_id: "earth_magic",
+    kind: "ability",
+    display_name: "Stoneskin",
+    description:
+      "A spell for your earth focus: fifteen seconds in which every hit you take is a third softer.",
+    max_rank: 1,
+    tier: 2,
+    column: 1,
+    requires: [],
+    ability: { kind: "spell", spell_id: "stoneskin" },
+  },
+  earthquake: {
+    skill_id: "earthquake",
+    tree_id: "earth_magic",
+    kind: "ability",
+    display_name: "Earthquake",
+    description:
+      "A spell for your earth focus, learned only from the Grimoire of the Earthquake: the ground heaves all around you, battering and staggering everything on it.",
+    max_rank: 1,
+    tier: 4,
+    column: 1,
+    requires: [{ skill_id: "boulder_toss", rank: 1 }],
+    ability: { kind: "spell", spell_id: "earthquake" },
+    grimoire: "grimoire_earthquake",
   },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

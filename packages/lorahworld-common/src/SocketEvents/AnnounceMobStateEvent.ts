@@ -2,6 +2,8 @@ import type { z as zod } from "zod";
 import { createWorldIdSchema } from "@/WorldDefinition";
 import { mobTypeIds } from "@/Combat/MobType";
 import { createMobVariantIdSchema } from "@/Combat/mob-variants";
+import { statusEffectIds } from "@/StatusEffects/StatusEffectId";
+import { MAX_STATUS_EFFECTS_PER_ENTITY } from "@/StatusEffects/StatusEffectInstance";
 
 /**
  * Per-tick snapshot of one mob, broadcast to every player in the world (like
@@ -28,6 +30,11 @@ export function createAnnounceMobStateEventSchema(z: typeof zod) {
       max_health: z.number().positive(),
       /** Horizontal facing (forward = (sin(yaw), 0, cos(yaw))). */
       facing_yaw: z.number(),
+      /**
+       * The status effects spells have laid on it (bound, chilled, burning),
+       * for clients to show; absent when none.
+       */
+      status_effects: z.array(z.enum(statusEffectIds)).max(MAX_STATUS_EFFECTS_PER_ENTITY).optional(),
       server_tick: z.number().nonnegative().int(),
       server_timestamp: z.number().nonnegative(),
     })

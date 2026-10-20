@@ -58,7 +58,7 @@ describe("Skill tree view", () => {
     expect(volley.state).toBe("learnable");
     expect(volley.ability?.display_name).toBe("Ember Volley");
     expect(volley.ability?.icon_path).toBe("/spells/ember_volley.png");
-    expect(volley.ability?.weapons).toBe("a Fire Staff");
+    expect(volley.ability?.weapons).toBe("a Fire Staff or an Ember Wand");
     expect(volley.next_effect).toBeNull();
     expect(volley.current_effect).toBeNull();
 
@@ -68,10 +68,33 @@ describe("Skill tree view", () => {
     ).nodes.find((node) => node.skill.skill_id === "ember_volley")!;
     expect(learned.state).toBe("maxed");
     expect(learned.current_effect).toBe(
-      "Learned — bind it to a Fire Staff in your inventory (I)",
+      "Learned — bind it to a Fire Staff or an Ember Wand in your inventory (I)",
     );
     // A passive has no ability to show
     expect(view.nodes.find((node) => node.skill.skill_id === "kindling")!.ability).toBeNull();
+  });
+
+  test("a grimoire spell is locked until its book is carried, and says where books are found", () => {
+    const ranks = { kindling: 3, smoldering_focus: 3, ember_volley: 1, meteor: 1, quickfire: 1 };
+    const without = buildSkillTreeView("fire_magic", progressAt(12, ranks));
+    const hellfire = without.nodes.find((node) => node.skill.skill_id === "hellfire")!;
+    expect(hellfire.state).toBe("locked");
+    expect(hellfire.grimoire).toMatchObject({
+      item_type_id: "grimoire_hellfire",
+      display_name: "Grimoire of Hellfire",
+      carried: false,
+    });
+    expect(hellfire.lock_reason).toContain("Needs the Grimoire of Hellfire in your inventory");
+    expect(hellfire.lock_reason).toContain("dungeons");
+
+    const withBook = buildSkillTreeView("fire_magic", progressAt(12, ranks), {
+      hasItem: (item_type_id) => item_type_id === "grimoire_hellfire",
+    }).nodes.find((node) => node.skill.skill_id === "hellfire")!;
+    expect(withBook.state).toBe("learnable");
+    expect(withBook.grimoire?.carried).toBe(true);
+    expect(withBook.lock_reason).toBeNull();
+    // Every other skill has no book
+    expect(without.nodes.find((node) => node.skill.skill_id === "meteor")!.grimoire).toBeNull();
   });
 
   test("node centres sit in the middle of their grid cell", () => {

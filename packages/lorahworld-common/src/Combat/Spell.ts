@@ -13,6 +13,9 @@ import { WATER_SPELLS } from "./spells/water-spells";
 import { WIND_SPELLS } from "./spells/wind-spells";
 import { EARTH_SPELLS } from "./spells/earth-spells";
 import { LIFE_SPELLS } from "./spells/life-spells";
+import { ARCANE_SPELLS } from "./spells/arcane-spells";
+import { FROST_SPELLS } from "./spells/frost-spells";
+import { ENCHANTMENT_SPELLS } from "./spells/enchantment-spells";
 
 export { spellIds, isSpellId } from "./spells/SpellId";
 export type { SpellId } from "./spells/SpellId";
@@ -23,8 +26,25 @@ export type {
   SpellSelfHealConfig,
   SpellSelfRegenConfig,
   SpellFlowerFieldConfig,
+  SpellSelfBuffConfig,
+  SpellAuraBuffConfig,
+  SpellAuraHealConfig,
+  SpellAreaStrikeConfig,
+  SpellChainStrikeConfig,
+  SpellBlinkConfig,
+  SpellGrowCropsConfig,
+  SpellEffectKind,
 } from "./spells/SpellDefinition";
-export { FIRE_SPELLS, WATER_SPELLS, WIND_SPELLS, EARTH_SPELLS, LIFE_SPELLS };
+export {
+  FIRE_SPELLS,
+  WATER_SPELLS,
+  WIND_SPELLS,
+  EARTH_SPELLS,
+  LIFE_SPELLS,
+  ARCANE_SPELLS,
+  FROST_SPELLS,
+  ENCHANTMENT_SPELLS,
+};
 
 export const SPELLS: Record<SpellId, SpellDefinition> = {
   ...FIRE_SPELLS,
@@ -32,6 +52,9 @@ export const SPELLS: Record<SpellId, SpellDefinition> = {
   ...WIND_SPELLS,
   ...EARTH_SPELLS,
   ...LIFE_SPELLS,
+  ...ARCANE_SPELLS,
+  ...FROST_SPELLS,
+  ...ENCHANTMENT_SPELLS,
 };
 
 export function getSpellDefinition(spell_id: SpellId): SpellDefinition {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import usePlayerStatesStore, {
   reuseIfShallowEqual,
+  reuseStatusEffectsIfEqual,
   type PlayerStatesStoreItem,
 } from "./usePlayerStatesStore";
 
@@ -99,5 +100,33 @@ describe("stat block identity across broadcasts", () => {
     const wider = { a: 1, b: 2, c: 3 };
     expect(reuseIfShallowEqual(previous, wider)).toBe(wider);
     expect(reuseIfShallowEqual(undefined, next)).toBe(next);
+  });
+});
+
+describe("status effects across broadcasts", () => {
+  beforeEach(() => {
+    usePlayerStatesStore.setState({ player_states: {} });
+  });
+
+  test("an unchanged list keeps its identity, a changed one is replaced, and none is undefined", () => {
+    const { setPlayerState } = usePlayerStatesStore.getState();
+    const haste = { effect_id: "haste" as const, expires_tick: 400, magnitude: 0.35 };
+    setPlayerState(UID, { ...playerStateAt(1), status_effects: [haste] });
+    const first = usePlayerStatesStore.getState().player_states[UID]!.status_effects;
+    expect(first).toEqual([haste]);
+    setPlayerState(UID, { ...playerStateAt(2), status_effects: [{ ...haste }] });
+    expect(usePlayerStatesStore.getState().player_states[UID]!.status_effects).toBe(first);
+    setPlayerState(UID, { ...playerStateAt(3), status_effects: [{ ...haste, expires_tick: 800 }] });
+    expect(usePlayerStatesStore.getState().player_states[UID]!.status_effects).not.toBe(first);
+    setPlayerState(UID, playerStateAt(4));
+    expect(usePlayerStatesStore.getState().player_states[UID]!.status_effects).toBeUndefined();
+  });
+
+  test("reuseStatusEffectsIfEqual compares effect, expiry and magnitude in order", () => {
+    const previous = [{ effect_id: "lumen" as const, expires_tick: 10 }];
+    expect(reuseStatusEffectsIfEqual(previous, [{ effect_id: "lumen", expires_tick: 10 }])).toBe(previous);
+    expect(reuseStatusEffectsIfEqual(previous, [{ effect_id: "lumen", expires_tick: 11 }])).not.toBe(previous);
+    expect(reuseStatusEffectsIfEqual(previous, [])).toBeUndefined();
+    expect(reuseStatusEffectsIfEqual(undefined, undefined)).toBeUndefined();
   });
 });

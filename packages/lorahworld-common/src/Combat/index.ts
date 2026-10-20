@@ -176,6 +176,9 @@ export {
   WIND_SPELLS,
   EARTH_SPELLS,
   LIFE_SPELLS,
+  ARCANE_SPELLS,
+  FROST_SPELLS,
+  ENCHANTMENT_SPELLS,
   getSpellDefinition,
   listSpellDefinitions,
   getSpellProjectile,
@@ -188,6 +191,15 @@ export type {
   SpellProjectileConfig,
   SpellSelfHealConfig,
   SpellSelfRegenConfig,
+  SpellFlowerFieldConfig,
+  SpellSelfBuffConfig,
+  SpellAuraBuffConfig,
+  SpellAuraHealConfig,
+  SpellAreaStrikeConfig,
+  SpellChainStrikeConfig,
+  SpellBlinkConfig,
+  SpellGrowCropsConfig,
+  SpellEffectKind,
 } from "./Spell";
 export {
   MIN_SPELL_MANA_COST_MULTIPLIER,
@@ -197,6 +209,8 @@ export {
   resolveSpellModifiers,
   getSpellManaCost,
   getSpellCooldownSeconds,
+  getSpellRecastSeconds,
+  applySpellFocus,
 } from "./spell-modifiers";
 export type { ISpellModifiers } from "./spell-modifiers";
 
@@ -236,6 +250,8 @@ export type { ServerMobState } from "./ServerMobState";
 export {
   serverProjectileStateSchema,
   projectileImpactSchema,
+  projectileStatusGrantSchema,
+  getProjectileImpactAmount,
   projectileTypeIds,
 } from "./ServerProjectileState";
 export type {

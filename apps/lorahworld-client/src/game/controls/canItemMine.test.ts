@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
+import {
+  GRIMOIRE_ITEM_TYPE_IDS,
+  WAND_ITEM_TYPE_IDS,
+  getItemTypeDefinition,
+} from "@lorahworld/common/Inventory";
 import { canItemMine } from "./useCombatControls";
 
 describe("canItemMine", () => {
@@ -21,5 +25,14 @@ describe("canItemMine", () => {
     expect(canItemMine(getItemTypeDefinition("wind_staff"))).toBe(false);
     expect(canItemMine(getItemTypeDefinition("earth_staff"))).toBe(false);
     expect(canItemMine(getItemTypeDefinition("healing_staff"))).toBe(false);
+    for (const wand of WAND_ITEM_TYPE_IDS) {
+      expect(canItemMine(getItemTypeDefinition(wand))).toBe(false);
+    }
+  });
+
+  test("a grimoire is no weapon: left click mines, right click opens it", () => {
+    for (const grimoire of GRIMOIRE_ITEM_TYPE_IDS) {
+      expect(canItemMine(getItemTypeDefinition(grimoire))).toBe(true);
+    }
   });
 });

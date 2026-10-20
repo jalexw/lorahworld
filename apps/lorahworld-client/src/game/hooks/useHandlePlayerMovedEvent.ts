@@ -12,6 +12,7 @@ import usePhysicsEngine from "@/hooks/usePhysicsEngine";
 import useUserId from "@/hooks/useActiveUserUid";
 import { applyLocalPlayerSpeedStat } from "@/game/hooks/useSyncLocalPlayerSpeedStat";
 import { applyLocalPlayerFrictionMultiplier } from "@/game/hooks/useSyncLocalPlayerFrictionMultiplier";
+import { applyLocalPlayerMovementEffects } from "@/game/hooks/useSyncLocalPlayerMovementEffects";
 import { applyLocalPlayerCollisionBody } from "@/game/hooks/useSyncLocalPlayerCollisionBody";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 
@@ -56,6 +57,7 @@ function useHandleOnPlayerMovedEvent(): void {
           // character's collision body back up
           applyLocalPlayerSpeedStat(physicsEngine, uid);
           applyLocalPlayerFrictionMultiplier(physicsEngine, uid);
+          applyLocalPlayerMovementEffects(physicsEngine, uid);
           applyLocalPlayerCollisionBody(physicsEngine, uid);
         }
         // Stamina is predicted like the velocity: adopt the server's pool

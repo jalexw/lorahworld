@@ -51,7 +51,11 @@ describe("The abilities panel", () => {
     expect(view.learned.map((entry) => [entry.skill_id, entry.bound])).toEqual([
       ["ember_volley", false],
     ]);
-    expect(view.unlearned.map((entry) => entry.skill_id)).toEqual(["meteor"]);
+    expect(view.unlearned.map((entry) => entry.skill_id)).toEqual([
+      "inner_fire",
+      "meteor",
+      "hellfire",
+    ]);
   });
 
   test("nothing to show for an item that holds no abilities", () => {

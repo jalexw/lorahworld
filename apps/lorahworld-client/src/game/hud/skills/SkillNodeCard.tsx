@@ -93,9 +93,32 @@ export default function SkillNodeCard({
           />
         ))}
       </div>
-      {node.ability && (
-        <span className="w-fit rounded-sm bg-sky-500/15 px-1 text-[10px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
-          Ability
+      {(node.ability || node.grimoire) && (
+        <span className="flex flex-row flex-wrap items-center gap-1">
+          {node.ability && (
+            <span className="w-fit rounded-sm bg-sky-500/15 px-1 text-[10px] font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+              Ability
+            </span>
+          )}
+          {node.grimoire && (
+            <span
+              title={node.grimoire.display_name}
+              className={cn(
+                "flex w-fit flex-row items-center gap-1 rounded-sm px-1 text-[10px] font-semibold uppercase tracking-wide",
+                node.grimoire.carried
+                  ? "bg-violet-500/20 text-violet-700 dark:text-violet-200"
+                  : "bg-violet-500/10 text-violet-700/80 dark:text-violet-300/80",
+              )}
+            >
+              <img
+                src={node.grimoire.icon_path}
+                alt=""
+                aria-hidden
+                className="h-3 w-3 [image-rendering:pixelated]"
+              />
+              {node.grimoire.carried ? "Grimoire in hand" : "Grimoire"}
+            </span>
+          )}
         </span>
       )}
       <p className="text-xs leading-snug text-muted-foreground">{skill.description}</p>

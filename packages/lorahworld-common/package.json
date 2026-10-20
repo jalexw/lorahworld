@@ -141,6 +141,11 @@
       "import": "./dist/SkillTrees/index.js",
       "require": "./dist/SkillTrees/index.js"
     },
+    "./StatusEffects": {
+      "types": "./dist/StatusEffects/index.d.ts",
+      "import": "./dist/StatusEffects/index.js",
+      "require": "./dist/StatusEffects/index.js"
+    },
     "./ItemAbilities": {
       "types": "./dist/ItemAbilities/index.d.ts",
       "import": "./dist/ItemAbilities/index.js",

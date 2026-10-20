@@ -89,7 +89,7 @@ describe("/xp", () => {
     expect(context.requests).toHaveLength(0);
     expect(context.systemMessages[0]).toBe("Usage: /xp <tree> <amount> [player]");
     expect(context.systemMessages[1]).toBe(
-      "Unknown skill tree 'swordplay'. Trees: archery, swordsmanship, axemanship, fire_magic, water_magic, wind_magic, earth_magic, life_magic, stamina, botany",
+      "Unknown skill tree 'swordplay'. Trees: archery, swordsmanship, axemanship, fire_magic, water_magic, wind_magic, earth_magic, life_magic, arcane_magic, frost_magic, enchantment, stamina, botany",
     );
     expect(context.systemMessages[2]).toStartWith("The amount must be");
     expect(context.systemMessages[3]).toStartWith("The amount must be");

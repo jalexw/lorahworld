@@ -60,8 +60,33 @@ describe("Ability summaries", () => {
     );
   });
 
+  test("buffs, auras, strikes and debuff riders read on one line, a recast in place of the cooldown", () => {
+    expect(describeAbilityStats({ kind: "spell", spell_id: "haste" })).toBe(
+      "25 mana · 20 s recast · Haste 15 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "water_walking" })).toBe(
+      "30 mana · 20 s recast · party in 6: Water Walking 30 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "sanctuary" })).toBe(
+      "70 mana · 20 s recast · party in 8: heals 60 over 8 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "hellfire" })).toBe(
+      "70 mana · 12 s recast · 55 damage where you aim (3.5 radius), Burning 4 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "earthquake" })).toBe(
+      "70 mana · 14 s recast · 45 damage around you (6 radius), Chilled 3 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "sorganeil" })).toBe(
+      "35 mana · 12 s recast · 5 damage, Bound 4 s",
+    );
+    expect(describeAbilityStats({ kind: "spell", spell_id: "catastravia" })).toBe(
+      "60 mana · 10 s recast · 9 × 12 damage",
+    );
+  });
+
   test("the weapons holding a tree's abilities are listed by name", () => {
-    expect(listAbilityWeaponNames("fire_magic")).toEqual(["Fire Staff"]);
+    expect(listAbilityWeaponNames("fire_magic")).toEqual(["Fire Staff", "Ember Wand"]);
+    expect(listAbilityWeaponNames("arcane_magic")).toEqual(["Mage's Wand"]);
     expect(listAbilityWeaponNames("swordsmanship")).toEqual(["Iron Sword"]);
     expect(listAbilityWeaponNames("axemanship")).toEqual(["Iron Battleaxe"]);
     expect(formatWeaponList(["Fire Staff"])).toBe("a Fire Staff");

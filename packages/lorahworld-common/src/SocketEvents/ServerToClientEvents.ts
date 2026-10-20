@@ -28,6 +28,7 @@ import type { AnnounceProjectileSpawnedEvent } from "./AnnounceProjectileSpawned
 import type { AnnounceProjectileRemovedEvent } from "./AnnounceProjectileRemovedEvent";
 import type { AnnounceEntityDamagedEvent } from "./AnnounceEntityDamagedEvent";
 import type { AnnounceEntityHealedEvent } from "./AnnounceEntityHealedEvent";
+import type { AnnounceSpellEffectPlayedEvent } from "./AnnounceSpellEffectPlayedEvent";
 import type { AnnounceBlockPlacedEvent } from "./AnnounceBlockPlacedEvent";
 import type { AnnounceBlockUpdatedEvent } from "./AnnounceBlockUpdatedEvent";
 import type { AnnounceBlockBrokenEvent } from "./AnnounceBlockBrokenEvent";
@@ -69,6 +70,11 @@ export interface ServerToClientEvents {
   entityDamaged: (event: AnnounceEntityDamagedEvent) => void;
   /** Healing landed on a player or mob (a healing orb burst, a self-heal). */
   entityHealed: (event: AnnounceEntityHealedEvent) => void;
+  /**
+   * A spell that works without a projectile took effect (a buff, an aura, a
+   * strike round a point), for clients to show where it happened.
+   */
+  spellEffectPlayed: (event: AnnounceSpellEffectPlayedEvent) => void;
   blockPlaced: (event: AnnounceBlockPlacedEvent) => void;
   blockBroken: (event: AnnounceBlockBrokenEvent) => void;
   /**

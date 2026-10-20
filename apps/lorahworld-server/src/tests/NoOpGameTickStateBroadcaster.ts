@@ -15,6 +15,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     projectileRemoved: () => {},
     entityDamaged: () => {},
     entityHealed: () => {},
+    spellEffectPlayed: () => {},
     blockPlaced: () => {},
     blockBroken: () => {},
     blockUpdated: () => {},

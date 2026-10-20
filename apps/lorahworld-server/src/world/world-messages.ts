@@ -30,6 +30,7 @@ import type {
   AnnounceProjectileRemovedEvent,
   AnnounceEntityDamagedEvent,
   AnnounceEntityHealedEvent,
+  AnnounceSpellEffectPlayedEvent,
   AnnounceBlockPlacedEvent,
   AnnounceBlockBrokenEvent,
   AnnounceBlockUpdatedEvent,
@@ -304,6 +305,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "projectileRemoved"; payload: AnnounceProjectileRemovedEvent }
   | { type: "broadcast"; event: "entityDamaged"; payload: AnnounceEntityDamagedEvent }
   | { type: "broadcast"; event: "entityHealed"; payload: AnnounceEntityHealedEvent }
+  | { type: "broadcast"; event: "spellEffectPlayed"; payload: AnnounceSpellEffectPlayedEvent }
   | { type: "broadcast"; event: "blockPlaced"; payload: AnnounceBlockPlacedEvent }
   | { type: "broadcast"; event: "blockBroken"; payload: AnnounceBlockBrokenEvent }
   | { type: "broadcast"; event: "blockUpdated"; payload: AnnounceBlockUpdatedEvent }

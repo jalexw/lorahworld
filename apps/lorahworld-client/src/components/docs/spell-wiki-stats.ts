@@ -1,65 +1,112 @@
+// spell-wiki-stats.ts
+//
+// What the wiki says about a spell, straight from the spell registry: its
+// cost, cooldown and recast, the one number it is about (damage, healing,
+// or the effects it lays), the stat that governs it and the tree it
+// trains — then the rows its effect kind adds (`spell-effect-wiki-stats.ts`).
+
 import {
   getSpellProjectile,
-  getSpellProjectileCount,
   type SpellDefinition,
+  type SpellEffect,
   type SpellProjectileConfig,
 } from "@lorahworld/common/Combat";
 import {
   getSkillTreeDefinition,
-  isAbilitySkill,
-  SKILLS,
-  type AbilitySkillDefinition,
+  SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND,
 } from "@lorahworld/common/SkillTrees";
-import {
-  listItemTypeDefinitions,
-  type ItemTypeDefinition,
-  type ItemTypeId,
-} from "@lorahworld/common/Inventory";
 import { getPlayerStatDefinition } from "@lorahworld/common/PlayerStats";
 import type { WikiStat } from "./wiki-stat-list";
-import {
-  formatDistance,
-  formatSeconds,
-  formatSpeed,
-} from "./stat-formatting";
+import { formatNumber, formatSeconds } from "./stat-formatting";
+import { describeStatusEffectGrants } from "./status-effect-wiki-stats";
+import { buildSpellEffectWikiStats, projectileRange } from "./spell-effect-wiki-stats";
+
+export {
+  findSkillTeachingSpell,
+  findSpellGrimoire,
+  itemWikiAnchorId,
+  listItemTypesCastingSpell,
+  spellWikiAnchorId,
+} from "./spell-wiki-links";
 
 /**
- * How far a spell's projectile can travel before it fizzles out: it flies in
- * a straight line at a constant speed for its whole lifetime. Zero for a
+ * How far a spell's projectile can travel before it fizzles out. Zero for a
  * spell that launches no projectile.
  */
 export function spellProjectileRange(spell: SpellDefinition): number {
   const projectile: SpellProjectileConfig | null = getSpellProjectile(spell);
-  return projectile ? projectile.speed * projectile.lifetime_seconds : 0;
+  return projectile ? projectileRange(projectile) : 0;
 }
 
 /**
- * The one number a spell is about — its damage or its healing — with a label
- * saying which, so items and spells quote it the same way.
+ * What a spell's power scales, which decides how its stat and skills read:
+ * damage or healing (grown by the governing stat), the effects it lays
+ * (stretched by it), or nothing at all (a flower field).
  */
-export function describeSpellPower(spell: SpellDefinition): {
-  label: string;
-  value: string;
-} {
+export type SpellPowerKind = "damage" | "healing" | "effects" | "none";
+
+export function getSpellPowerKind(effect: SpellEffect): SpellPowerKind {
+  switch (effect.kind) {
+    case "projectile":
+      return effect.impact.kind === "damage"
+        ? "damage"
+        : effect.impact.kind === "heal"
+          ? "healing"
+          : "effects";
+    case "area_strike":
+      return "damage";
+    case "self_heal":
+    case "self_regen":
+    case "aura_heal":
+      return "healing";
+    case "self_buff":
+    case "aura_buff":
+      return "effects";
+    case "flower_field":
+      return "none";
+  }
+}
+
+/**
+ * The one number a spell is about — its damage, its healing or the effects
+ * it lays — with a label saying which, so items and spells quote it the same
+ * way. `power_multiplier` scales damage and healing (a wand's softer casts);
+ * the effects a spell lays and the flowers it grows are not scaled by it.
+ */
+export function describeSpellPower(
+  spell: SpellDefinition,
+  power_multiplier: number = 1,
+): { label: string; value: string } {
+  const amount = (value: number): string => formatNumber(value * power_multiplier);
   const { effect } = spell;
   switch (effect.kind) {
     case "projectile":
-      return effect.impact.kind === "heal"
-        ? { label: "Healing on hit", value: String(effect.impact.amount) }
-        : { label: "Damage on hit", value: String(effect.impact.amount) };
+      return effect.impact.kind === "buff"
+        ? { label: "Effects on hit", value: describeStatusEffectGrants(effect.impact.effects) }
+        : {
+            label: effect.impact.kind === "heal" ? "Healing on hit" : "Damage on hit",
+            value: amount(effect.impact.amount),
+          };
     case "self_heal":
-      return { label: "Healing", value: String(effect.heal_amount) };
+      return { label: "Healing", value: amount(effect.heal_amount) };
     case "self_regen":
       return {
         label: "Healing over time",
-        value: `${effect.heal_amount} over ${formatSeconds(effect.duration_seconds)}`,
+        value: `${amount(effect.heal_amount)} over ${formatSeconds(effect.duration_seconds)}`,
       };
     case "flower_field":
       return { label: "Flowers per cast", value: `Up to ${effect.max_flowers}` };
-    default: {
-      const _exhaustive: never = effect;
-      return _exhaustive;
-    }
+    case "self_buff":
+      return { label: "Effects", value: describeStatusEffectGrants(effect.effects) };
+    case "aura_buff":
+      return { label: "Effects on the party", value: describeStatusEffectGrants(effect.effects) };
+    case "aura_heal":
+      return {
+        label: "Healing over time, each",
+        value: `${amount(effect.heal_amount)} over ${formatSeconds(effect.duration_seconds)}`,
+      };
+    case "area_strike":
+      return { label: "Damage per mob", value: amount(effect.damage) };
   }
 }
 
@@ -70,145 +117,75 @@ export function describeSpellEffect(spell: SpellDefinition): string {
     case "projectile":
       return effect.impact.kind === "heal"
         ? "Healing projectile"
-        : "Damaging projectile";
+        : effect.impact.kind === "buff"
+          ? "Buffing projectile"
+          : "Damaging projectile";
     case "self_heal":
       return "Self-heal";
     case "self_regen":
       return "Healing over time";
     case "flower_field":
       return "Grows flowers";
-    default: {
-      const _exhaustive: never = effect;
-      return _exhaustive;
-    }
+    case "self_buff":
+      return "Self-buff";
+    case "aura_buff":
+      return "Party buff";
+    case "aura_heal":
+      return "Party heal";
+    case "area_strike":
+      return effect.target === "aim" ? "Strikes where aimed" : "Strikes around the caster";
   }
 }
+
+const POWER_HINTS: Record<SpellPowerKind, (stat: string) => string> = {
+  damage: (stat) => `With ${stat} at its base value`,
+  healing: (stat) => `With ${stat} at its base value`,
+  effects: (stat) => `Before the caster's skills and ${stat} stretch how long they last`,
+  none: () => "Fewer where the open grass within reach runs out",
+};
+
+const GOVERNING_HINTS: Record<SpellPowerKind, string> = {
+  damage: "The caster's stat that scales the damage (and stretches any effect it lays)",
+  healing: "The caster's stat that scales the healing",
+  effects: "The caster's stat that stretches how long its effects last",
+  none: "Its school's stat; the field grows the same for every caster",
+};
+
+const TRAINING_HINTS: Record<SpellPowerKind, string> = {
+  damage: "Every point of damage it deals a mob is experience",
+  healing: "Every point it restores to a player is experience",
+  effects: `${formatNumber(SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND)} experience per second of effect it lays on a player`,
+  none: "It wounds and heals no one, so it earns nothing",
+};
 
 /** The stats the wiki shows for a spell. */
 export function buildSpellWikiStats(spell: SpellDefinition): WikiStat[] {
-  const governingStat = getPlayerStatDefinition(spell.governing_stat);
+  const governingStat: string = getPlayerStatDefinition(spell.governing_stat).display_name;
   const power = describeSpellPower(spell);
-  const { effect } = spell;
-  // A flower field plants the same however strong its caster: the stat
-  // only names its school
-  const scales: boolean = effect.kind !== "flower_field";
-  const stats: WikiStat[] = [
+  const kind: SpellPowerKind = getSpellPowerKind(spell.effect);
+  return [
     { label: "Mana cost", value: String(spell.mana_cost) },
-    { label: "Cooldown", value: formatSeconds(spell.cooldown_seconds) },
     {
-      label: power.label,
-      value: power.value,
-      hint: scales
-        ? `With ${governingStat.display_name} at its base value`
-        : "Fewer where the open grass within reach runs out",
+      label: "Cooldown",
+      value: formatSeconds(spell.cooldown_seconds),
+      hint: "Shared by every spell: none can be cast until it runs out",
     },
-    {
-      label: "Governed by",
-      value: governingStat.display_name,
-      hint: scales
-        ? `The caster's stat that scales the ${power.label === "Damage on hit" ? "damage" : "healing"}`
-        : "Its school's stat; the field grows the same for every caster",
-    },
+    ...(spell.recast_seconds
+      ? [
+          {
+            label: "Recast",
+            value: formatSeconds(spell.recast_seconds),
+            hint: "This spell alone waits this long before it can be cast again; other spells only wait out the cooldown",
+          },
+        ]
+      : []),
+    { label: power.label, value: power.value, hint: POWER_HINTS[kind](governingStat) },
+    { label: "Governed by", value: governingStat, hint: GOVERNING_HINTS[kind] },
     {
       label: "Trains",
       value: getSkillTreeDefinition(spell.skill_tree_id).display_name,
-      hint: "Its school's skill tree, whose passive skills also tune it",
+      hint: `${TRAINING_HINTS[kind]}; the school's passive skills also tune it`,
     },
+    ...buildSpellEffectWikiStats(spell),
   ];
-  if (effect.kind === "projectile") {
-    const count: number = getSpellProjectileCount(effect);
-    if (count > 1) {
-      stats.push({
-        label: "Projectiles",
-        value: `${count} in a fan`,
-        hint: `Spread across ${Math.round(((effect.spread_radians ?? 0) * 180) / Math.PI)}° of aim, each carrying the full ${power.label === "Damage on hit" ? "damage" : "healing"}`,
-      });
-    }
-    if ((effect.gravity ?? 0) > 0) {
-      stats.push({
-        label: "Flight",
-        value: "Arcs",
-        hint: "Falls under its own weight like an arrow: aim high to throw it far",
-      });
-    }
-    stats.push(
-      { label: "Projectile speed", value: formatSpeed(effect.speed) },
-      {
-        label: "Range",
-        value: formatDistance(spellProjectileRange(spell)),
-        hint: `Fizzles out after ${formatSeconds(effect.lifetime_seconds)}`,
-      },
-      {
-        label: "Hit radius",
-        value: formatDistance(effect.hit_radius),
-        hint:
-          effect.impact.kind === "heal"
-            ? "How close the orb must pass to mend something — a mob counts, and the caster never does"
-            : "How close the projectile must pass to connect",
-      },
-    );
-  } else if (effect.kind === "flower_field") {
-    stats.push(
-      {
-        label: "Field radius",
-        value: formatDistance(effect.radius),
-        hint: "Open, level grass (lush or dry) this close to the caster may bloom; nothing grows over a block already standing there",
-      },
-      {
-        label: "Kinds per field",
-        value: String(effect.clumps),
-        hint: `Picked at random from ${effect.flowers.length} flowers, each grown in a clump of its own. Cannot be cast with no open grass in reach`,
-      },
-    );
-  } else {
-    stats.push({
-      label: "Target",
-      value: "The caster",
-      hint: "Cannot be cast at full health; healing past the maximum is lost",
-    });
-  }
-  return stats;
-}
-
-/** The ability skill that teaches a spell, or null for a staff's own spell. */
-export function findSkillTeachingSpell(
-  spell_id: SpellDefinition["spell_id"],
-): AbilitySkillDefinition | null {
-  return (
-    Object.values(SKILLS).find(
-      (skill): skill is AbilitySkillDefinition =>
-        isAbilitySkill(skill) &&
-        skill.ability.kind === "spell" &&
-        skill.ability.spell_id === spell_id,
-    ) ?? null
-  );
-}
-
-/**
- * The item types that cast a spell when used, on either click — or, for a
- * spell a school's tree teaches, the weapons that can be taught it. Derived
- * from the item and skill registries rather than listed on the spell, so a
- * new spell focus shows up on the spell's wiki entry for free.
- */
-export function listItemTypesCastingSpell(
-  spell_id: SpellDefinition["spell_id"],
-): ItemTypeDefinition[] {
-  const teacher = findSkillTeachingSpell(spell_id);
-  return listItemTypeDefinitions().filter(
-    (item: ItemTypeDefinition): boolean =>
-      (item.use_action?.kind === "spell" &&
-        (item.use_action.spell_id === spell_id ||
-          item.use_action.secondary_spell_id === spell_id)) ||
-      (teacher !== null && item.ability_slots?.tree_id === teacher.tree_id),
-  );
-}
-
-/** Anchor id for a spell's entry, so items can link straight to it. */
-export function spellWikiAnchorId(spell_id: string): string {
-  return `spell-${spell_id}`;
-}
-
-/** Anchor id for an item's entry. */
-export function itemWikiAnchorId(item_type_id: ItemTypeId): string {
-  return `item-${item_type_id}`;
 }

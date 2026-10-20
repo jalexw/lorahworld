@@ -11,11 +11,9 @@ import {
   CardTitle,
 } from "@schemavaults/ui";
 import {
-  getLootTableDefinition,
   listStructureDefinitions,
   STRUCTURE_GARRISON_CHECK_INTERVAL_SECONDS,
   type IStructureDefinition,
-  type LootTableId,
 } from "@lorahworld/common/Structures";
 import { getMobTypeDefinition } from "@lorahworld/common/Combat";
 import { STRUCTURE_MIN_CHUNK_DISTANCE } from "@lorahworld/common/ChunkTerrainGenerator";
@@ -30,7 +28,7 @@ import {
   DocsArticleHeader,
   itemWikiAnchorId,
   listCastleLootTables,
-  listLootWikiEntries,
+  LootTableList,
   mobWikiAnchorId,
   structureWikiAnchorId,
   WikiStatList,
@@ -39,36 +37,6 @@ import {
 
 const STRUCTURES_DESCRIPTION =
   "The goblin camps, wizard totems and abandoned castles the world generator scatters across the land, the guards that appear when you come near, the loot left behind, and what they are built of.";
-
-/** A loot table's items as linked badges, with how often each turns up. */
-function LootTableList({ loot_table_id }: { loot_table_id: LootTableId }): ReactElement {
-  const table = getLootTableDefinition(loot_table_id);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-sm font-medium">{table.display_name}</p>
-      <p className="text-xs text-muted-foreground">{table.description}</p>
-      <div className="flex flex-row flex-wrap items-center gap-2">
-        {listLootWikiEntries(loot_table_id).map(({ item_type_id, label, chance }) => (
-          <Link
-            key={item_type_id}
-            href={`/docs/items#${itemWikiAnchorId(item_type_id)}`}
-            className="flex flex-row items-center gap-1.5 rounded border px-2 py-1 text-xs hover:bg-muted"
-          >
-            <img
-              src={getItemTypeDefinition(item_type_id).icon_path}
-              alt=""
-              width={16}
-              height={16}
-              className="h-4 w-4 [image-rendering:pixelated]"
-            />
-            {label}
-            <span className="text-muted-foreground">{chance}</span>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function StructureWikiEntry({
   definition,
@@ -182,7 +150,9 @@ export default function DocsStructuresPage(): ReactElement {
           Nobody guards an abandoned castle. Its loot chests were filled when
           it was generated: right click one to open it and take what you
           like, or break it to spill everything inside. The chests, the
-          stairs and the stone are all yours to carry off and build with.
+          stairs and the stone are all yours to carry off and build with. The
+          lord&rsquo;s treasure chest is where an abandoned castle keeps its
+          magic: now and then a wand, sometimes a grimoire.
         </p>
       </DocsArticleHeader>
 

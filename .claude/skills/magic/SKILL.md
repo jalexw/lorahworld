@@ -90,6 +90,16 @@ Every school tree has four rows (`tier_point_requirements: [0, 3, 6, 9]`); the o
 
 **Where they drop:** `Structures/loot` gained `picks` (`ILootPick { label, item_type_ids, chance }`: one random item of the list — `rollLootPicks`) and `magic-loot.ts` (`GRIMOIRE_LOOT_PICK_ITEMS`, `WAND_LOOT_PICK_ITEMS`). The **dungeon hoard** — `IDungeonTypeDefinition.hoard_loot` (`dungeon_hoard`, the Demon King's `demon_king_hoard`): once a dungeon's objective is met a chest appears on `Dungeons/dungeon-hoard.ts`'s `dungeonHoardTile` (the walkable tile nearest the exit, at least `DUNGEON_HOARD_MIN_STEPS` away, clear of the arch's room, arrivals, braziers, monster posts and feature blocks), facing the rift, filled from a seed of the world id (`simulation/dungeon/dungeon-hoard-chest.ts`, an ephemeral edit by nobody, placed once) — always a grimoire. Castle treasure picks a wand (30%) and a grimoire (35%). Evil wizards now and then drop a mage's or ember wand, rarely the Grimoire of Hellfire; wraiths a gale wand.
 
+## Client
+
+| File | Role |
+| --- | --- |
+| `game/hooks/useSyncLocalPlayerMovementEffects.ts` | Pushes the local player's movement effects into the prediction engine whenever their effect list changes (and after `addPlayer`, in `useHandlePlayerMovedEvent`). |
+| `game/controls/useCombatControls.ts` | The local cast gates take the equipped focus (`spell_focus`) and keep a per-spell recast map; right click on a grimoire opens the skills dialog on its tree (`useSkillsOpenStore.openOnTree`); a grimoire mines on left click (`canItemMine`). |
+| `game/skills/skill-tree-view.ts`, `game/hud/skills/` | Grimoire skills locked until the book is carried (the dialog reads the inventory store), a "Grimoire" badge on the card. |
+| `game/hud/status-effects/` | The HUD's status effect row in the player panel (`status-effect-bar.ts`, pure and tested: registry order, seconds left from `expires_tick` and the latest server tick, a blink in the last five seconds, a barrier's absorb left; `StatusEffectBar.tsx` re-renders only when a shown number changes). Above the bars on desktop, below them on touch. |
+| wiki | `/docs/effects` (one entry per effect, the spells laying it), every effect kind on `/docs/spells`, foci and grimoires on `/docs/items`, grimoire skills on `/docs/skills`, loot picks and dungeon hoards — see `wiki-docs`. |
+
 ## Tests
 
 Common: `StatusEffects/StatusEffects.test.ts` (registry, refresh, prune, barrier, resolvers; every effect laid by some spell), `physics/PlayerMovementEffects.test.ts` (haste, featherfall, water walking through `stepPlayerMovement` and the prediction engine), `GameState/MagicSpells.test.ts` (buffs, recast, wands, auras, Sanctuary, Frost Nova, Hellfire and its burn, Boon through a mob, chill and bind riders), `GameState/StatusEffectsInPlay.test.ts` (barrier, stoneskin, empowered, concealment, clarity, expiry, haste in the builder, bound and chilled mobs), `GameState/Grimoires.test.ts` (registry, the learn gate pure and in the world, loot), the hoard in `GameState/Dungeons.test.ts`, fixtures in `tests/magic-test-world.ts`. Server: `game-loop/GameTickMagic.test.ts`. Client: `skill-tree-view.test.ts` (grimoire lock), `held-ability.test.ts` (summaries of every kind), `usePlayerStatesStore.test.ts`, `canItemMine.test.ts`.

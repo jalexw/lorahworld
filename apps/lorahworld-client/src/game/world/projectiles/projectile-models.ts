@@ -7,6 +7,11 @@ import WindGustProjectile from "./WindGustProjectile";
 import RockBlastProjectile from "./RockBlastProjectile";
 import HealingOrbProjectile from "./HealingOrbProjectile";
 import ArrowProjectile from "./ArrowProjectile";
+import ZoltraakProjectile from "./ZoltraakProjectile";
+import IceShardProjectile from "./IceShardProjectile";
+import BoonOrbProjectile from "./BoonOrbProjectile";
+import SorganeilProjectile from "./SorganeilProjectile";
+import LightArrowProjectile from "./LightArrowProjectile";
 
 export interface ProjectileModelProps {
   projectile_id: string;
@@ -40,6 +45,18 @@ export const PROJECTILE_MODELS: Record<
   },
   // Loosed from a bow rather than cast: flies an arc, not a line
   arrow: { Model: ArrowProjectile, impact_effect: "arrow_impact" },
+  // Arcane magic: Zoltraak's lance, Sorganeil's binding ring and
+  // Catastravia's arrows of light
+  zoltraak: { Model: ZoltraakProjectile, impact_effect: "zoltraak_impact" },
+  sorganeil: { Model: SorganeilProjectile, impact_effect: "sorganeil_impact" },
+  light_arrow: {
+    Model: LightArrowProjectile,
+    impact_effect: "light_arrow_impact",
+  },
+  // Frost magic: the shard (drawn bigger for Ice Lance and Glacial Prison)
+  ice_shard: { Model: IceShardProjectile, impact_effect: "ice_shard_impact" },
+  // Enchantment: Boon's golden mote, flying through mobs to an ally
+  boon_orb: { Model: BoonOrbProjectile, impact_effect: "boon_orb_impact" },
 };
 
 export function getProjectileModel(

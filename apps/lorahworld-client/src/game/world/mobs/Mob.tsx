@@ -9,6 +9,7 @@ import { shouldSnapCharacterToTarget } from "@/game/hooks/characterPlacement";
 import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import { getMobModel, type MobModelRegistryEntry } from "./mob-models";
 import MobHealthBar from "./MobHealthBar";
+import MobStatusEffectVisuals from "@/game/world/effects/status/MobStatusEffectVisuals";
 
 /** How long the red damage flash lasts on a mob's body. */
 const DAMAGE_FLASH_MS = 180;
@@ -123,6 +124,12 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
         health={health}
         max_health={max_health}
         heightAboveBase={health_bar_height}
+      />
+      {/* Bound, chilled, burning */}
+      <MobStatusEffectVisuals
+        mob_id={mob_id}
+        mob_type_id={mob_type_id}
+        health_bar_height={health_bar_height}
       />
     </group>
   );

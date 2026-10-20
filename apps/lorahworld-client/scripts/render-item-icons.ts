@@ -5,15 +5,17 @@
 // the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit, the sword, the battleaxe
 // and the farming kit — the hoe, seeds, wheat, honey and the bee hive —, the stone stairs and
 // battlement cut from the stone bricks' face, and the chest, and the dungeons' shaped blocks — the
-// demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne)
+// demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne —
+// and the wands and the grimoires, each drawn from one shared recipe in its own colours)
 // and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone and wizard totem blocks,
 // the dungeons' walls and the drawbridge planks, the
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
 // block is exactly what the block draws with — and the icons of the spells the
-// skill trees teach (`public/spells/*.png`) and of the melee strikes
-// (`public/strikes/*.png`). Re-run after changing those sprites or recipes:
+// skill trees teach and of the wands' own (`public/spells/*.png`), of the melee strikes
+// (`public/strikes/*.png`) and of the status effects (`public/effects/*.png`).
+// Re-run after changing those sprites or recipes:
 //
 //   bun scripts/render-item-icons.ts        (from apps/lorahworld-client)
 //
@@ -53,6 +55,9 @@ import { MASONRY_SPRITES } from "../src/game/world/textures/masonry-sprites";
 import { DUNGEON_SPRITES } from "../src/game/world/textures/dungeon-sprites";
 import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
 import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
+import { WAND_SPRITES } from "../src/game/world/textures/wand-sprites";
+import { GRIMOIRE_SPRITES } from "../src/game/world/textures/grimoire-sprites";
+import { EFFECT_ICON_SPRITES } from "../src/game/world/textures/effect-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -205,6 +210,9 @@ const ICONS: Record<string, () => IPixelImage> = {
   demonstone: blockFaceIcon("CASTLE_WALL"),
   drawbridge_planks: blockFaceIcon("DRAWBRIDGE"),
   ...DUNGEON_SPRITES,
+  // The spell foci and books of the magic schools
+  ...WAND_SPRITES,
+  ...GRIMOIRE_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -229,3 +237,4 @@ function writeIcons(
 writeIcons("items", ICONS);
 writeIcons("spells", SPELL_ICON_SPRITES);
 writeIcons("strikes", STRIKE_ICON_SPRITES);
+writeIcons("effects", EFFECT_ICON_SPRITES);

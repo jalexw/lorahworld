@@ -10,7 +10,11 @@ import {
   type BodyType,
   type IPlayerModelShape,
 } from "@lorahworld/common/player";
-import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import {
+  GRIMOIRE_ITEM_TYPE_IDS,
+  WAND_ITEM_TYPE_IDS,
+  type ItemTypeId,
+} from "@lorahworld/common/Inventory";
 import type { AnimationClipConfig } from "@/game/character/CharacterAnimations/AnimationClipConfig";
 import idle from "@/game/character/CharacterAnimations/clips/idle";
 import walking from "@/game/character/CharacterAnimations/clips/walking";
@@ -131,5 +135,22 @@ describe("a carried weapon keeps clear of its bearer", () => {
     ] as const) {
       expect([item_type_id, worstIntrusion(item_type_id, UPPER_BODY)]).toEqual([item_type_id, null]);
     }
+  });
+
+  test("every wand is held and drawn alike, and so is every grimoire", () => {
+    for (const ids of [WAND_ITEM_TYPE_IDS, GRIMOIRE_ITEM_TYPE_IDS]) {
+      for (const id of ids) {
+        expect(getHeldItemGrip(id)).toBe(getHeldItemGrip(ids[0]));
+        expect(HELD_ITEM_SILHOUETTES[id]).toBe(HELD_ITEM_SILHOUETTES[ids[0]]);
+      }
+    }
+  });
+
+  test("a wand keeps clear of the head, shoulders, arms and body", () => {
+    expect(worstIntrusion("mage_wand", UPPER_BODY)).toBeNull();
+  });
+
+  test("a grimoire carried before the chest never passes through its bearer", () => {
+    expect(worstIntrusion("grimoire_hellfire")).toBeNull();
   });
 });

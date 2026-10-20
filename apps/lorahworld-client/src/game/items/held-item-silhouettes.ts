@@ -8,7 +8,11 @@
 // measurements, so a longer blade or a bigger head is checked as drawn.
 
 import { Vector3 } from "three";
-import type { ItemTypeId } from "@lorahworld/common/Inventory";
+import {
+  GRIMOIRE_ITEM_TYPE_IDS,
+  WAND_ITEM_TYPE_IDS,
+  type ItemTypeId,
+} from "@lorahworld/common/Inventory";
 import {
   SWORD_BLADE_LENGTH,
   SWORD_GUARD_HALF_SPAN,
@@ -23,6 +27,13 @@ import {
   BATTLEAXE_HORN_BOTTOM,
   BATTLEAXE_HORN_TOP,
 } from "./battleaxe-geometry";
+import { WAND_BELOW_GRIP, WAND_TIP_TOP_Y } from "./wand-dimensions";
+import {
+  GRIMOIRE_BELOW_GRIP,
+  GRIMOIRE_HEIGHT,
+  GRIMOIRE_THICKNESS,
+  GRIMOIRE_WIDTH,
+} from "./grimoire-dimensions";
 
 export interface IHeldItemSilhouette {
   /** Points on the item, in its own space. */
@@ -87,10 +98,27 @@ function shaft(length: number, belowGrip: number): IHeldItemSilhouette {
 /** The staves' shafts (`FireStaffModel` and its siblings: 1.1 long, 0.38 below). */
 const STAFF = shaft(1.1, 0.38);
 
+/** A wand (`WandModel`): its shaft up to the top of its tip. */
+const WAND = shaft(WAND_TIP_TOP_Y + WAND_BELOW_GRIP, WAND_BELOW_GRIP);
+
 /**
- * The long carried items whose silhouettes the animation tests check: the
- * weapons exactly, the tools and staves as their shafts (`TreeStickModel`,
- * `StoneAxeModel`, `HoeModel`, the staves).
+ * A grimoire (`GrimoireModel`): a grid over the book's face, each point as
+ * thick as the book, from the lower edge in the fist to the top.
+ */
+const GRIMOIRE: IHeldItemSilhouette = {
+  points: [-0.5, 0, 0.5].flatMap((across) =>
+    alongLength(-GRIMOIRE_BELOW_GRIP, GRIMOIRE_HEIGHT - GRIMOIRE_BELOW_GRIP, 0.05).map(
+      (point) => new Vector3(across * (GRIMOIRE_WIDTH - 0.02), point.y, 0),
+    ),
+  ),
+  radius: GRIMOIRE_THICKNESS / 2 + 0.005,
+};
+
+/**
+ * The carried items whose silhouettes the animation tests check: the
+ * weapons exactly, the tools, staves and wands as their shafts
+ * (`TreeStickModel`, `StoneAxeModel`, `HoeModel`, the staves, `WandModel`),
+ * and the grimoires as the book held before the chest.
  */
 export const HELD_ITEM_SILHOUETTES: Partial<Record<ItemTypeId, IHeldItemSilhouette>> = {
   iron_sword: SWORD,
@@ -103,4 +131,6 @@ export const HELD_ITEM_SILHOUETTES: Partial<Record<ItemTypeId, IHeldItemSilhouet
   wind_staff: STAFF,
   earth_staff: STAFF,
   healing_staff: STAFF,
+  ...Object.fromEntries(WAND_ITEM_TYPE_IDS.map((id) => [id, WAND])),
+  ...Object.fromEntries(GRIMOIRE_ITEM_TYPE_IDS.map((id) => [id, GRIMOIRE])),
 };

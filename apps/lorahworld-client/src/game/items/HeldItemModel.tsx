@@ -21,6 +21,8 @@ import HoeModel from "./farming/HoeModel";
 import SeedsModel from "./farming/SeedsModel";
 import WheatModel from "./farming/WheatModel";
 import HoneyModel from "./farming/HoneyModel";
+import WandModel from "./WandModel";
+import GrimoireModel from "./GrimoireModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -136,6 +138,26 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   royal_carpet: () => <BlockItemModel block_type="ROYAL_CARPET" />,
   demon_banner: () => <BlockItemModel block_type="DEMON_BANNER" />,
   demon_throne: () => <BlockItemModel block_type="DEMON_THRONE" />,
+  // The wands: one parametric wand in each one's colours and tip
+  mage_wand: () => <WandModel wand_id="mage_wand" />,
+  frost_wand: () => <WandModel wand_id="frost_wand" />,
+  enchanter_wand: () => <WandModel wand_id="enchanter_wand" />,
+  ember_wand: () => <WandModel wand_id="ember_wand" />,
+  tide_wand: () => <WandModel wand_id="tide_wand" />,
+  gale_wand: () => <WandModel wand_id="gale_wand" />,
+  stone_wand: () => <WandModel wand_id="stone_wand" />,
+  willow_wand: () => <WandModel wand_id="willow_wand" />,
+  // The grimoires: one closed book in each one's colours and emblem
+  grimoire_hellfire: () => <GrimoireModel grimoire_id="grimoire_hellfire" />,
+  grimoire_maelstrom: () => <GrimoireModel grimoire_id="grimoire_maelstrom" />,
+  grimoire_waldgose: () => <GrimoireModel grimoire_id="grimoire_waldgose" />,
+  grimoire_earthquake: () => <GrimoireModel grimoire_id="grimoire_earthquake" />,
+  grimoire_sanctuary: () => <GrimoireModel grimoire_id="grimoire_sanctuary" />,
+  grimoire_sorganeil: () => <GrimoireModel grimoire_id="grimoire_sorganeil" />,
+  grimoire_catastravia: () => <GrimoireModel grimoire_id="grimoire_catastravia" />,
+  grimoire_judradjim: () => <GrimoireModel grimoire_id="grimoire_judradjim" />,
+  grimoire_blizzard: () => <GrimoireModel grimoire_id="grimoire_blizzard" />,
+  grimoire_wayfarers_blessing: () => <GrimoireModel grimoire_id="grimoire_wayfarers_blessing" />,
 };
 
 export interface HeldItemModelProps {

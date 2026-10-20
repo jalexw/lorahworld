@@ -124,6 +124,26 @@ const JUDRADJIM: readonly string[] = [
   "m...mlm....m....",
 ];
 
+/** Blink: a figure crumbling away, a burst of light where it reappears. */
+const BLINK: readonly string[] = [
+  "...........l....",
+  "........l..m..l.",
+  ".........mlcml..",
+  "........lcccccl.",
+  ".........mlcml..",
+  "........l..m..l.",
+  "...........l....",
+  "........m.......",
+  ".......m........",
+  "......o.........",
+  ".....o..........",
+  "..o.o...........",
+  ".o.o.o..........",
+  "o.o.o.o.........",
+  ".o.o.o..........",
+  "..o.o...........",
+];
+
 /** The arcane light under a dark storm. */
 const STORM: SpritePalette = {
   ...ARCANE,
@@ -137,4 +157,5 @@ export const ARCANE_SPELL_ICONS: SpellIconSprites = {
   sorganeil: () => rasterizeSprite(SORGANEIL, ARCANE),
   catastravia: () => rasterizeSprite(CATASTRAVIA, ARCANE),
   judradjim: () => rasterizeSprite(JUDRADJIM, STORM),
+  blink: () => rasterizeSprite(BLINK, ARCANE),
 };

@@ -10,6 +10,8 @@ import TornadoVisual from "./TornadoVisual";
 import ShockwaveVisual from "./ShockwaveVisual";
 import FrostRingVisual from "./FrostRingVisual";
 import SnowfallVisual from "./SnowfallVisual";
+import ChainBoltVisual from "./ChainBoltVisual";
+import BlinkVisual from "./BlinkVisual";
 
 /** The component that plays each kind of spell visual. */
 export const SPELL_VISUAL_COMPONENTS: Record<SpellVisualKind, ComponentType<SpellVisualProps>> = {
@@ -22,4 +24,6 @@ export const SPELL_VISUAL_COMPONENTS: Record<SpellVisualKind, ComponentType<Spel
   shockwave: ShockwaveVisual,
   frost_ring: FrostRingVisual,
   snowfall: SnowfallVisual,
+  chain_bolt: ChainBoltVisual,
+  blink: BlinkVisual,
 };

@@ -4,10 +4,11 @@
 // round the body: a hexagonal bubble for a barrier, a glowing mote with a
 // real light for lumen, motes of one shape moving one way (streaks at a
 // hastened runner's feet, stones circling a stoneskinned one, embers rising
-// off the empowered, blue motes round the clear-minded, feathers drifting
-// down round the featherfallen, frost falling off a chilled mob), a glow on
-// the body (the empowered's ember warmth, the concealed's faint shimmer, a
-// chilled mob's frost), ripples at a water walker's feet, rings of light
+// off the empowered, embers circling a flame-warded one, blue motes round
+// the clear-minded, feathers drifting down round the featherfallen, frost
+// falling off a chilled mob), a glow on the body (the empowered's ember
+// warmth, a flame ward's heat, the concealed's faint shimmer, a chilled
+// mob's frost), ripples at a water walker's feet, rings of light
 // binding a mob, and flames licking up a burning one. A `Record` over every
 // effect, so a new effect is a type error until it has a look.
 
@@ -104,6 +105,10 @@ export const STATUS_EFFECT_VISUALS: Record<StatusEffectId, readonly StatusVisual
   chilled: [
     { kind: "body_glow", color: "#8fdcff", opacity: 0.16, pulse_hz: 0.8 },
     { kind: "motes", motion: "fall", shape: "flake", count: 5, color: "#eafaff", size: 0.035, speed: 0.6 },
+  ],
+  flame_ward: [
+    { kind: "body_glow", color: "#ff5a1a", opacity: 0.1, pulse_hz: 2.4 },
+    { kind: "motes", motion: "orbit", shape: "glow", count: 7, color: "#ff8c2a", size: 0.045, speed: 0.9 },
   ],
   burning: [{ kind: "flames", color: "#ff6a1a", accent_color: "#ffd23f", count: 4, light_intensity: 3 }],
 };

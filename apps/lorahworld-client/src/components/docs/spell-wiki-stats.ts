@@ -54,6 +54,7 @@ export function getSpellPowerKind(effect: SpellEffect): SpellPowerKind {
           ? "healing"
           : "effects";
     case "area_strike":
+    case "chain_strike":
       return "damage";
     case "self_heal":
     case "self_regen":
@@ -63,6 +64,8 @@ export function getSpellPowerKind(effect: SpellEffect): SpellPowerKind {
     case "aura_buff":
       return "effects";
     case "flower_field":
+    case "blink":
+    case "grow_crops":
       return "none";
   }
 }
@@ -107,6 +110,15 @@ export function describeSpellPower(
       };
     case "area_strike":
       return { label: "Damage per mob", value: amount(effect.damage) };
+    case "chain_strike":
+      return { label: "Damage to the first mob", value: amount(effect.damage) };
+    case "blink":
+      return { label: "Distance", value: `Up to ${formatNumber(effect.distance)} blocks` };
+    case "grow_crops":
+      return {
+        label: "Growth per cast",
+        value: `${effect.stages} stage${effect.stages === 1 ? "" : "s"}`,
+      };
   }
 }
 
@@ -134,6 +146,12 @@ export function describeSpellEffect(spell: SpellDefinition): string {
       return "Party heal";
     case "area_strike":
       return effect.target === "aim" ? "Strikes where aimed" : "Strikes around the caster";
+    case "chain_strike":
+      return "Leaps from mob to mob";
+    case "blink":
+      return "Teleport";
+    case "grow_crops":
+      return "Grows crops";
   }
 }
 

@@ -4,7 +4,8 @@
 // (a `spellEffectPlayed` event): which kind of visual plays — a sparkle on
 // the caster for a buff, a ring sweeping out over an aura's reach, or one of
 // the great strikes' own (lightning from the sky, an eruption of flame, a
-// whirlpool, a tornado, a shockwave, a ring of frost, a fall of snow) — in
+// whirlpool, a tornado, a shockwave, a ring of frost, a fall of snow, a
+// bolt leaping from foe to foe, a blink's flashes at either end) — in
 // which colors, for how long, how brightly it lights the world and what it
 // sounds like. A spell named here gets its own look; any other falls back
 // to its effect kind's visual in its school's colors, so a new spell is
@@ -29,6 +30,8 @@ export const spellVisualKinds = [
   "shockwave",
   "frost_ring",
   "snowfall",
+  "chain_bolt",
+  "blink",
 ] as const satisfies readonly string[];
 
 export type SpellVisualKind = (typeof spellVisualKinds)[number];
@@ -81,6 +84,8 @@ export const SPELL_VISUAL_KIND_DEFAULTS: Record<SpellVisualKind, TKindDefaults> 
   shockwave: { duration_ms: 1100, light_intensity: 0, sound: "ground_rumble" },
   frost_ring: { duration_ms: 1100, light_intensity: 5, sound: "frost_chime" },
   snowfall: { duration_ms: 1700, light_intensity: 2, sound: "frost_chime" },
+  chain_bolt: { duration_ms: 700, light_intensity: 14, sound: "chain_zap" },
+  blink: { duration_ms: 650, light_intensity: 6, sound: "blink_pop" },
 };
 
 /** The visual a spell plays when nothing names one for it, by what it does. */
@@ -93,6 +98,9 @@ export const SPELL_EFFECT_KIND_VISUALS: Record<SpellEffectKind, SpellVisualKind>
   aura_buff: "aura_ring",
   aura_heal: "aura_ring",
   area_strike: "aura_ring",
+  chain_strike: "chain_bolt",
+  blink: "blink",
+  grow_crops: "aura_ring",
 };
 
 /** The effect kinds whose every target sparkles too. */
@@ -118,6 +126,8 @@ export const SPELL_VISUAL_OVERRIDES: Partial<Record<SpellId, TSpellVisualOverrid
   frost_nova: { kind: "frost_ring" },
   // Snow and ice falling out of a sudden cloud
   blizzard: { kind: "snowfall" },
+  // A gust bursting out from the caster, quick and loud
+  repulse: { kind: "aura_ring", duration_ms: 700, sound: "vortex_swirl" },
 };
 
 /** A school's palette, or the fallback. */

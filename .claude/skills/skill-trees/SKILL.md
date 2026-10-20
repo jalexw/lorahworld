@@ -29,9 +29,9 @@ top of the governing stat's scaling.
 | `archery` | weapons | arrows wounding mobs | the bow (see `archery`) | — |
 | `swordsmanship` | weapons | sword strikes wounding mobs | sword strike damage, cooldown, reach | Thrust, Crushing Blow, Whirlwind (iron sword) |
 | `axemanship` | weapons | battleaxe strikes wounding mobs | axe strike damage, cooldown, reach | Reaping Sweep, Sunder, Earthshaker (iron battleaxe) |
-| `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs (and its buff's seconds) | the school's spell damage, mana cost, cooldown | two spells, a buff (Inner Fire, Water Walking, Feather Step, Stoneskin) and a **grimoire** spell each (the school's staff or wand) |
-| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Flower Field, Renewal, Healing Wave, **Sanctuary** (healing staff, willow wand) |
-| `arcane_magic` | magic | arcane spells wounding mobs | arcane damage, mana cost, cooldown | Mana Concealment, **Sorganeil**, **Catastravia**, **Judradjim** (mage's wand) |
+| `fire_magic`, `water_magic`, `wind_magic`, `earth_magic` | magic | the school's spells wounding mobs (and its buff's seconds) | the school's spell damage, mana cost, cooldown | two spells, a buff (Inner Fire, Water Walking, Feather Step, Stoneskin) and a **grimoire** spell each (the school's staff or wand); fire adds Flame Ward, wind Repulse and Chain Lightning |
+| `life_magic` | magic | health its spells restore to **players** (self included; healing a mob earns nothing) | life spell healing, mana cost, cooldown | Flower Field, Renewal, Healing Wave, Life Drain, Verdant Growth, **Sanctuary** (healing staff, willow wand) |
+| `arcane_magic` | magic | arcane spells wounding mobs | arcane damage, mana cost, cooldown | Mana Concealment, Blink, **Sorganeil**, **Catastravia**, **Judradjim** (mage's wand) |
 | `frost_magic` | magic | frost spells wounding mobs | frost damage, mana cost, cooldown, effect duration | Ice Lance, Glacial Prison, **Blizzard** (frost wand) |
 | `enchantment` | magic | seconds of enchantment laid on **players** (`player_enchanting`) | effect duration, mana cost, cooldown | Haste, Clarity, Aegis, **Wayfarer's Blessing** (enchanter's wand) |
 | `stamina` | body | seconds spent sprinting | sprint pool, maximum health, food healing, damage taken | — (all passive) |

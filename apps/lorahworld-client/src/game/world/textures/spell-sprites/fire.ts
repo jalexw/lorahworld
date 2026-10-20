@@ -99,9 +99,30 @@ const HELL: SpritePalette = {
   k: [255, 96, 20, 255],
 };
 
+/** Flame Ward: a round shield wreathed in flame, a flame on its face. */
+const FLAME_WARD: readonly string[] = [
+  "....l......l....",
+  "...lm..ll..ml...",
+  "..lmo.lmml.oml..",
+  "..oooooooooooo..",
+  ".ommmmmllmmmmmo.",
+  ".omllmlcclmllmo.",
+  ".omlmmlcclmmlmo.",
+  ".ommmlcccclmmmo.",
+  ".ommmlcccclmmmo.",
+  ".ommmmllllmmmmo.",
+  "..ommmmmmmmmmo..",
+  "..ommmmmmmmmmo..",
+  "...ommmmmmmmo...",
+  "....ommmmmmo....",
+  ".....oooooo.....",
+  "................",
+];
+
 export const FIRE_SPELL_ICONS: SpellIconSprites = {
   ember_volley: () => rasterizeSprite(EMBER_VOLLEY, FIRE),
   meteor: () => rasterizeSprite(METEOR, FIRE),
   inner_fire: () => rasterizeSprite(INNER_FIRE, EMBER_BODY),
   hellfire: () => rasterizeSprite(HELLFIRE, HELL),
+  flame_ward: () => rasterizeSprite(FLAME_WARD, FIRE),
 };

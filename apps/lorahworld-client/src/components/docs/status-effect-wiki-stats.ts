@@ -56,6 +56,7 @@ export function listSpellStatusGrants(spell: SpellDefinition): readonly IStatusE
     case "aura_buff":
       return effect.effects;
     case "area_strike":
+    case "chain_strike":
       return effect.effects ?? [];
     case "projectile":
       return effect.impact.kind === "heal" ? [] : (effect.impact.effects ?? []);
@@ -63,6 +64,8 @@ export function listSpellStatusGrants(spell: SpellDefinition): readonly IStatusE
     case "self_regen":
     case "flower_field":
     case "aura_heal":
+    case "blink":
+    case "grow_crops":
       return [];
   }
 }

@@ -2,7 +2,8 @@
 //
 // What a `spellEffectPlayed` event puts in the world: the spell's own
 // visual where it took effect (the caster's feet for a buff or an aura, the
-// struck point for a strike), a sparkle on everyone a party aura reached,
+// struck point for a strike — with the way it went, for a chain's leaps or
+// a blink), a sparkle on everyone a party aura reached,
 // and whether this client hears it. Pure: the event, the local player and a
 // lookup of player positions in; plans out.
 
@@ -23,11 +24,13 @@ export interface ISpellVisualPlan {
   readonly position: TVector3;
   /** The reach it is drawn to (0: just the one it plays on). */
   readonly radius: number;
+  /** The way the spell went, for one that travels (a chain's leaps, a blink). */
+  readonly path?: readonly TVector3[];
 }
 
 export type TSpellEffectEventInfo = Pick<
   AnnounceSpellEffectPlayedEvent,
-  "spell_id" | "caster" | "position" | "radius" | "targets"
+  "spell_id" | "caster" | "position" | "radius" | "targets" | "path"
 >;
 
 /** Where a player stands, if this client knows. */
@@ -48,6 +51,7 @@ export function planSpellEffectVisuals(
       kind: style.kind,
       position: [...event.position],
       radius: event.radius,
+      ...(event.path ? { path: event.path.map((point): TVector3 => [...point]) } : {}),
     },
   ];
   if (!style.marks_targets) {

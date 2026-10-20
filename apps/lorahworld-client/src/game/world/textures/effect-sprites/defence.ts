@@ -1,8 +1,8 @@
 // effect-sprites/defence.ts — the icons of the effects that ward a
-// player: a barrier, stoneskin and mana concealment.
+// player: a barrier, stoneskin, mana concealment and a flame ward.
 
 import { rasterizeSprite, type SpritePalette } from "../sprite-raster";
-import { ARCANE } from "../spell-sprites/shared";
+import { ARCANE, FIRE } from "../spell-sprites/shared";
 import type { EffectIconSprite } from "./shared";
 
 /** Barrier: a hollow hexagonal ward, a spark of mana at its heart. */
@@ -73,8 +73,29 @@ const CONCEALED: readonly string[] = [
   ".o...o...o...o..",
 ];
 
+/** Flame Ward: a flame inside a ring of circling embers. */
+const FLAME_WARD: readonly string[] = [
+  ".....l.ll.l.....",
+  "...l........l...",
+  "..l..........l..",
+  ".l.....oo.....l.",
+  "......ommo......",
+  "l....omllmo....l",
+  "l....mlcclm....l",
+  "....omlcclmo....",
+  "l..omlcccclmo..l",
+  "l..omlcccclmo..l",
+  "...omlcccclmo...",
+  ".l..omllllmo..l.",
+  "..l..ommmmo..l..",
+  "...l..oooo..l...",
+  ".....l....l.....",
+  "................",
+];
+
 export const DEFENCE_EFFECT_ICONS = {
   barrier: () => rasterizeSprite(BARRIER, ARCANE),
   stoneskin: () => rasterizeSprite(STONESKIN, STONE),
   concealed: () => rasterizeSprite(CONCEALED, ARCANE),
+  flame_ward: () => rasterizeSprite(FLAME_WARD, FIRE),
 } as const satisfies Record<string, EffectIconSprite>;

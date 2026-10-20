@@ -83,9 +83,51 @@ const WALDGOSE: readonly string[] = [
   "..o.olo.........",
 ];
 
+/** Chain Lightning: a bolt leaping between three struck foes. */
+const CHAIN_LIGHTNING: readonly string[] = [
+  ".ooo............",
+  "ocllo...........",
+  "olclo...........",
+  ".oolm...........",
+  "....lm..........",
+  ".....lmm........",
+  "........mml.ooo.",
+  "...........lolco",
+  "...........ocllo",
+  "............ooo.",
+  "...........ml...",
+  ".........ml.....",
+  "..ooo..ml.......",
+  ".olcllm.........",
+  ".ollco..........",
+  "..ooo...........",
+];
+
+/** Repulse: rings of air bursting out from a point. */
+const REPULSE: readonly string[] = [
+  "................",
+  "..l..........l..",
+  ".l..o......o..l.",
+  "l..o........o..l",
+  "l.o...mmmm...o.l",
+  "..o..m.ll.m..o..",
+  ".o..m.lccl.m..o.",
+  ".o..m.lccl.m..o.",
+  ".o..m.lccl.m..o.",
+  ".o..m.lccl.m..o.",
+  "..o..m.ll.m..o..",
+  "l.o...mmmm...o.l",
+  "l..o........o..l",
+  ".l..o......o..l.",
+  "..l..........l..",
+  "................",
+];
+
 export const WIND_SPELL_ICONS: SpellIconSprites = {
   zephyr_dart: () => rasterizeSprite(ZEPHYR_DART, WIND),
   gale: () => rasterizeSprite(GALE, WIND),
   feather_step: () => rasterizeSprite(FEATHER_STEP, WIND),
   waldgose: () => rasterizeSprite(WALDGOSE, WIND),
+  chain_lightning: () => rasterizeSprite(CHAIN_LIGHTNING, WIND),
+  repulse: () => rasterizeSprite(REPULSE, WIND),
 };

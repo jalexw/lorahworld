@@ -31,6 +31,30 @@ function aura(spell_id: TSpellEffectEventInfo["spell_id"]): TSpellEffectEventInf
 }
 
 describe("planning a spell effect's visuals", () => {
+  test("a travelling spell carries the way it went on its own visual", () => {
+    const path: [number, number, number][] = [
+      [0, 1.4, 0],
+      [5, 1, 0],
+      [7, 1, 3],
+    ];
+    const plans = planSpellEffectVisuals(
+      {
+        spell_id: "chain_lightning",
+        caster: { kind: "player", uid: CASTER },
+        position: [7, 1, 3],
+        radius: 0,
+        targets: [],
+        path,
+      },
+      lookup,
+    );
+    expect(plans).toEqual([
+      { spell_id: "chain_lightning", kind: "chain_bolt", position: [7, 1, 3], radius: 0, path },
+    ]);
+    // A copy, not the event's own arrays
+    expect(plans[0]!.path![0]).not.toBe(path[0]);
+  });
+
   test("an aura rings out from the caster and sparkles on every ally it reached whose place is known", () => {
     const plans = planSpellEffectVisuals(aura("clarity"), lookup);
     expect(plans).toEqual([

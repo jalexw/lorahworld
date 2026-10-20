@@ -93,9 +93,66 @@ const SANCTUARY: readonly string[] = [
   "....llllllll....",
 ];
 
+/** Life Drain: a crimson heart, the life in it spiralling out. */
+const LIFE_DRAIN: readonly string[] = [
+  "................",
+  "..ddd......ddd..",
+  ".drrrd....drrrd.",
+  "drpprrd..drrpprd",
+  "drprrrrddrrrrprd",
+  "drrrrrrmlrrrrrrd",
+  "drrrrrmrrcrrrrrd",
+  ".drrrrlrmlrrrrd.",
+  "..drrrrlcrrrrd..",
+  "...drrrrrrrrd...",
+  "....drrrrrrd....",
+  ".....drrrrd.....",
+  "......drrd......",
+  ".....m.dd.m.....",
+  "...ml......lm...",
+  "..l..........l..",
+];
+
+/** Life's greens round a heart's crimson. */
+const DRAIN: SpritePalette = {
+  ...LIFE,
+  d: [110, 14, 40, 255],
+  r: [200, 38, 79, 255],
+  p: [255, 160, 185, 255],
+};
+
+/** Verdant Growth: a seedling shooting up out of the soil, sparkling. */
+const VERDANT_GROWTH: readonly string[] = [
+  "................",
+  "..c.....oo......",
+  ".clc...omlo.....",
+  "..c...omllo..c..",
+  "......omlo..clc.",
+  ".oo...oml....c..",
+  "omlo...om.......",
+  "omllo..om..oo...",
+  ".omllo.om.omlo..",
+  "..omllomomllo...",
+  "...oommmmoo.....",
+  ".......om.......",
+  ".......om.......",
+  "..kkkkkkkkkkkk..",
+  ".bbbbkbbbbbkbbb.",
+  "bbbbbbbbbbbbbbbb",
+];
+
+/** Life's greens over tilled earth. */
+const SOIL: SpritePalette = {
+  ...LIFE,
+  k: [150, 108, 62, 255],
+  b: [110, 78, 44, 255],
+};
+
 export const LIFE_SPELL_ICONS: SpellIconSprites = {
   renewal: () => rasterizeSprite(RENEWAL, LIFE),
   healing_wave: () => rasterizeSprite(HEALING_WAVE, LIFE),
   flower_field: () => rasterizeSprite(FLOWER_FIELD, MEADOW),
   sanctuary: () => rasterizeSprite(SANCTUARY, LIFE),
+  life_drain: () => rasterizeSprite(LIFE_DRAIN, DRAIN),
+  verdant_growth: () => rasterizeSprite(VERDANT_GROWTH, SOIL),
 };

@@ -26,7 +26,8 @@ function lookupPlayerPosition(uid: string): TVector3 | null {
  * (`spellEffectPlayed`): a buff's sparkle on its caster, an aura's ring
  * over its reach (and a sparkle on everyone it reached), a strike's
  * lightning, flames, whirlpool, tornado, shockwave, frost or snow where it
- * landed — queued on the spell effects store the scene renders from — and
+ * landed, a chain's bolt leaping along the way it went, a blink's flashes
+ * at either end — queued on the spell effects store the scene renders from — and
  * plays the spell's sound when it is the local player's, reached them or
  * landed within earshot. The numbers have already landed through the state
  * broadcasts; this is the spectacle. An event naming a world other than

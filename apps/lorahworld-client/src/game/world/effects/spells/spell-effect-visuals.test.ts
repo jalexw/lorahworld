@@ -64,6 +64,20 @@ describe("spell effect visuals", () => {
     }
   });
 
+  test("the travelling spells play their own visuals, in their school's colors", () => {
+    expect(getSpellVisualStyle("chain_lightning").kind).toBe("chain_bolt");
+    expect(getSpellVisualStyle("chain_lightning").sound).toBe("chain_zap");
+    expect(getSpellVisualStyle("blink").kind).toBe("blink");
+    expect(getSpellVisualStyle("blink").color).toBe(SCHOOL_PALETTES.arcane_magic!.color);
+    // Verdant Growth rings out over the crops it grows; Repulse is a quick gust
+    expect(getSpellVisualStyle("verdant_growth").kind).toBe("aura_ring");
+    expect(getSpellVisualStyle("verdant_growth").marks_targets).toBe(false);
+    expect(getSpellVisualStyle("repulse").sound).toBe("vortex_swirl");
+    expect(getSpellVisualStyle("repulse").duration_ms).toBeLessThan(
+      SPELL_VISUAL_KIND_DEFAULTS.aura_ring.duration_ms,
+    );
+  });
+
   test("every magic school has a palette; anything else falls back", () => {
     const schools = new Set(spellIds.map((spell_id) => getSpellDefinition(spell_id).skill_tree_id));
     for (const school of schools) {

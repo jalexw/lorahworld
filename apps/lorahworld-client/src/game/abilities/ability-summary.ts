@@ -48,8 +48,13 @@ export function describeSpellPayload(spell: SpellDefinition): string {
       }
       const amount = `${formatNumber(effect.impact.amount)} ${effect.impact.kind === "damage" ? "damage" : "healing"}`;
       const riders: string =
-        effect.impact.kind === "damage" && effect.impact.effects
-          ? `, ${describeStatusGrants(effect.impact.effects)}`
+        effect.impact.kind === "damage"
+          ? [
+              effect.impact.drain
+                ? `, drains ${Math.round(effect.impact.drain * 100)}%`
+                : "",
+              effect.impact.effects ? `, ${describeStatusGrants(effect.impact.effects)}` : "",
+            ].join("")
           : "";
       return `${count > 1 ? `${count} × ${amount}` : amount}${riders}`;
     }
@@ -68,8 +73,19 @@ export function describeSpellPayload(spell: SpellDefinition): string {
     case "area_strike": {
       const riders: string = effect.effects ? `, ${describeStatusGrants(effect.effects)}` : "";
       const where: string = effect.target === "caster" ? "around you" : "where you aim";
-      return `${formatNumber(effect.damage)} damage ${where} (${formatNumber(effect.radius)} radius)${riders}`;
+      const knockback: string = effect.knockback
+        ? `, knocked back ${formatNumber(effect.knockback)}`
+        : "";
+      return `${formatNumber(effect.damage)} damage ${where} (${formatNumber(effect.radius)} radius)${knockback}${riders}`;
     }
+    case "chain_strike": {
+      const riders: string = effect.effects ? `, ${describeStatusGrants(effect.effects)}` : "";
+      return `${formatNumber(effect.damage)} damage, leaps to ${formatNumber(effect.jumps)} more${riders}`;
+    }
+    case "blink":
+      return `teleports you up to ${formatNumber(effect.distance)} blocks`;
+    case "grow_crops":
+      return `crops in ${formatNumber(effect.radius)} grow ${formatNumber(effect.stages)} stage${effect.stages === 1 ? "" : "s"}`;
   }
 }
 

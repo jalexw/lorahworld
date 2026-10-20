@@ -9,7 +9,8 @@ export const MAX_SPELL_VISUALS = 24;
 
 /**
  * A spell visual playing at a fixed spot in the world: a buff's sparkle,
- * an aura's ring, a strike's lightning or eruption (see
+ * an aura's ring, a strike's lightning or eruption, a chain's leaping
+ * bolt or a blink's flashes (see
  * `world/effects/spells/`).
  */
 export interface SpellVisualEffect {
@@ -19,6 +20,8 @@ export interface SpellVisualEffect {
   position: [number, number, number];
   /** The reach it is drawn to (0: just the one it plays on). */
   radius: number;
+  /** The way it went, in order, for a spell that travels (a chain's leaps, a blink). */
+  path?: readonly [number, number, number][];
   /** performance.now() when it started playing. */
   started_at_ms: number;
 }

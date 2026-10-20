@@ -3,90 +3,16 @@
 // The rows of a spell's wiki entry that depend on what its cast does (its
 // `effect` kind): how a projectile flies and what rides on it, how far an
 // aura reaches, where a strike lands and how wide, whom a self-cast reaches.
-// The rows every spell shares are `spell-wiki-stats.ts`.
+// The rows every spell shares are `spell-wiki-stats.ts`; a projectile's
+// own are `projectile-wiki-stats.ts`.
 
-import {
-  getSpellProjectileCount,
-  type SpellDefinition,
-  type SpellProjectileConfig,
-} from "@lorahworld/common/Combat";
+import type { SpellDefinition } from "@lorahworld/common/Combat";
 import type { WikiStat } from "./wiki-stat-list";
-import { formatDistance, formatSeconds, formatSpeed } from "./stat-formatting";
+import { formatDistance } from "./stat-formatting";
 import { describeStatusEffectGrants } from "./status-effect-wiki-stats";
+import { buildProjectileWikiStats } from "./projectile-wiki-stats";
 
-/**
- * How far a projectile can travel before it fizzles out: it flies in a
- * straight line at a constant speed for its whole lifetime.
- */
-export function projectileRange(projectile: SpellProjectileConfig): number {
-  return projectile.speed * projectile.lifetime_seconds;
-}
-
-/** What a projectile's impact is called in a hint: its damage, healing or effects. */
-function describeImpactPayload(projectile: SpellProjectileConfig): string {
-  switch (projectile.impact.kind) {
-    case "damage":
-      return "damage";
-    case "heal":
-      return "healing";
-    case "buff":
-      return "effects";
-  }
-}
-
-const HIT_RADIUS_HINTS: Record<SpellProjectileConfig["impact"]["kind"], string> = {
-  damage: "How close the projectile must pass to connect",
-  heal: "How close the orb must pass to mend something — a mob counts, and the caster never does",
-  buff: "How close the orb must pass to a player to reach them",
-};
-
-function buildProjectileWikiStats(projectile: SpellProjectileConfig): WikiStat[] {
-  const stats: WikiStat[] = [];
-  const count: number = getSpellProjectileCount(projectile);
-  if (count > 1) {
-    stats.push({
-      label: "Projectiles",
-      value: `${count} in a fan`,
-      hint: `Spread across ${Math.round(((projectile.spread_radians ?? 0) * 180) / Math.PI)}° of aim, each carrying the full ${describeImpactPayload(projectile)}`,
-    });
-  }
-  if ((projectile.gravity ?? 0) > 0) {
-    stats.push({
-      label: "Flight",
-      value: "Arcs",
-      hint: "Falls under its own weight like an arrow: aim high to throw it far",
-    });
-  }
-  stats.push(
-    { label: "Projectile speed", value: formatSpeed(projectile.speed) },
-    {
-      label: "Range",
-      value: formatDistance(projectileRange(projectile)),
-      hint: `Fizzles out after ${formatSeconds(projectile.lifetime_seconds)}`,
-    },
-    {
-      label: "Hit radius",
-      value: formatDistance(projectile.hit_radius),
-      hint: HIT_RADIUS_HINTS[projectile.impact.kind],
-    },
-  );
-  const { impact } = projectile;
-  if (impact.kind === "damage" && impact.effects && impact.effects.length > 0) {
-    stats.push({
-      label: "On a mob struck",
-      value: describeStatusEffectGrants(impact.effects),
-      hint: "Laid on a mob it wounds but does not kill; a player struck is only wounded",
-    });
-  }
-  if (impact.kind === "buff") {
-    stats.push({
-      label: "Passes through",
-      value: "Mobs",
-      hint: "Flies through mobs to the first player it reaches — never its caster — and lays its effects on them",
-    });
-  }
-  return stats;
-}
+export { projectileRange } from "./projectile-wiki-stats";
 
 /** The rows for what a spell's cast does, by its effect kind. */
 export function buildSpellEffectWikiStats(spell: SpellDefinition): WikiStat[] {
@@ -176,6 +102,63 @@ export function buildSpellEffectWikiStats(spell: SpellDefinition): WikiStat[] {
               },
             ]
           : []),
+        ...(effect.knockback
+          ? [
+              {
+                label: "Knockback",
+                value: formatDistance(effect.knockback),
+                hint: "Every mob left standing is thrown this far back from the point — a wall stops it short",
+              },
+            ]
+          : []),
+      ];
+    case "chain_strike":
+      return [
+        {
+          label: "Range",
+          value: formatDistance(effect.range),
+          hint: "The first mob along the aim this close; cannot be cast with none in reach",
+        },
+        {
+          label: "Leaps",
+          value: `Up to ${effect.jumps} more`,
+          hint: `To the nearest mob not yet struck within ${formatDistance(effect.jump_radius)} of the last, in sight of it`,
+        },
+        {
+          label: "Each leap",
+          value: `${Math.round(effect.falloff * 100)}% of the hit before`,
+          hint: "Mobs only — a player is never struck",
+        },
+        ...(effect.effects && effect.effects.length > 0
+          ? [
+              {
+                label: "On every mob struck",
+                value: describeStatusEffectGrants(effect.effects),
+                hint: "Laid on the mobs that survive the bolt",
+              },
+            ]
+          : []),
+      ];
+    case "blink":
+      return [
+        {
+          label: "Travels",
+          value: "Level along the aim",
+          hint: "Carried there the way you would walk: a wall stops you short, a step is climbed, a drop leaves you to fall",
+        },
+      ];
+    case "grow_crops":
+      return [
+        {
+          label: "Radius",
+          value: formatDistance(effect.radius),
+          hint: "Every crop and bee hive this close to the caster grows; cannot be cast with nothing to grow in reach",
+        },
+        {
+          label: "Growth",
+          value: `${effect.stages} stage${effect.stages === 1 ? "" : "s"}`,
+          hint: "Never past ripe or full",
+        },
       ];
   }
 }

@@ -107,6 +107,14 @@ export const EFFECT_STYLES: Record<CombatEffectKind, ICombatEffectStyle> = {
     durationMs: 560,
     lightIntensity: 6,
   },
+  // Life Drain biting into its quarry: a dark crimson burst, quick and tight
+  life_drain_impact: {
+    color: "#c8264f",
+    coreColor: "#ffc2d1",
+    radius: 1.0,
+    durationMs: 420,
+    lightIntensity: 5,
+  },
   // Healing landing on someone: a gentle glow blooming from their body,
   // smaller and longer than a burst so it reads as mending, not an impact
   heal_glow: {

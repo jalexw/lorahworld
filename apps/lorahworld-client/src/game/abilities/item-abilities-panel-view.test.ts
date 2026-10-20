@@ -53,6 +53,7 @@ describe("The abilities panel", () => {
     ]);
     expect(view.unlearned.map((entry) => entry.skill_id)).toEqual([
       "inner_fire",
+      "flame_ward",
       "meteor",
       "hellfire",
     ]);

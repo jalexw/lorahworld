@@ -96,6 +96,7 @@ describe("listSpellStatusGrants", () => {
       "sorganeil",
       "judradjim",
       "glacial_prison",
+      "repulse",
     ]);
   });
 });

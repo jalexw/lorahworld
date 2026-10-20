@@ -350,26 +350,50 @@ describe("player stat wiki stats", () => {
   test("magic stats list the spells they govern, other stats do not", () => {
     expect(
       listSpellsGovernedByStat("fire_magic").map((spell) => spell.spell_id),
-    ).toEqual(["fireball", "ember_volley", "meteor", "inner_fire", "hellfire"]);
+    ).toEqual([
+      "fireball",
+      "ember_volley",
+      "meteor",
+      "inner_fire",
+      "hellfire",
+      "flame_ward",
+    ]);
     expect(
       listSpellsGovernedByStat("water_magic").map((spell) => spell.spell_id),
     ).toEqual(["waterball", "water_jet", "bubble_barrage", "water_walking", "maelstrom"]);
     expect(
       listSpellsGovernedByStat("wind_magic").map((spell) => spell.spell_id),
-    ).toEqual(["wind_gust", "zephyr_dart", "gale", "feather_step", "waldgose"]);
+    ).toEqual([
+      "wind_gust",
+      "zephyr_dart",
+      "gale",
+      "feather_step",
+      "waldgose",
+      "chain_lightning",
+      "repulse",
+    ]);
     expect(
       listSpellsGovernedByStat("earth_magic").map((spell) => spell.spell_id),
     ).toEqual(["rock_blast", "pebble_spray", "boulder_toss", "stoneskin", "earthquake"]);
     expect(
       listSpellsGovernedByStat("life_magic").map((spell) => spell.spell_id),
-    ).toEqual(["healing_orb", "mend", "renewal", "healing_wave", "flower_field", "sanctuary"]);
+    ).toEqual([
+      "healing_orb",
+      "mend",
+      "renewal",
+      "healing_wave",
+      "flower_field",
+      "sanctuary",
+      "life_drain",
+      "verdant_growth",
+    ]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("life_magic")), "Governs"),
-    ).toBe("Healing Orb, Mend, Renewal, Healing Wave, Flower Field, Sanctuary");
+    ).toBe("Healing Orb, Mend, Renewal, Healing Wave, Flower Field, Sanctuary, Life Drain, Verdant Growth");
     expect(listSpellsGovernedByStat("attack")).toEqual([]);
     expect(
       statValue(buildPlayerStatWikiStats(getPlayerStatDefinition("fire_magic")), "Governs"),
-    ).toBe("Fireball, Ember Volley, Meteor, Inner Fire, Hellfire");
+    ).toBe("Fireball, Ember Volley, Meteor, Inner Fire, Hellfire, Flame Ward");
     expect(
       buildPlayerStatWikiStats(getPlayerStatDefinition("attack")).some(
         (stat) => stat.label === "Governs",

@@ -14,10 +14,12 @@ describe("SOUND_EFFECTS registry", () => {
   test("covers the combat sounds, the strikes, the spell effects, the heal chime, the equip swish, eating, mining, the bow, the level-up chime, farming and the water", () => {
     expect([...ALL_SOUND_EFFECT_IDS].sort()).toEqual([
       "axe_cleave",
+    "blink_pop",
       "bow_draw",
       "bow_release",
       "buff_shimmer",
       "cast_spell",
+    "chain_zap",
       "crushing_blow",
       "earthshaker",
       "eat_food",

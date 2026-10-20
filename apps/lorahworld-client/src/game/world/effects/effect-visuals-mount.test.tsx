@@ -52,7 +52,18 @@ const SPELL_FOR_KIND: Record<SpellVisualKind, SpellId> = {
   shockwave: "earthquake",
   frost_ring: "frost_nova",
   snowfall: "blizzard",
+  chain_bolt: "chain_lightning",
+  blink: "blink",
 };
+
+/** The way a travelling spell went (a chain's leaps, a blink), from where it plays. */
+function pathFrom(x: number): [number, number, number][] {
+  return [
+    [x, 1.4, 0],
+    [x + 4, 1, 2],
+    [x + 6, 1, -1],
+  ];
+}
 
 /** How much of each spell visual is left to play when the test starts it. */
 const PLAY_MS = 700;
@@ -68,6 +79,7 @@ test("every spell visual, status effect layer and projectile model mounts, anima
     kind,
     position: [index * 3, 0, 0],
     radius: 4,
+    path: pathFrom(index * 3),
     started_at_ms: now - Math.max(0, getSpellVisualStyleAs(SPELL_FOR_KIND[kind], kind).duration_ms - PLAY_MS),
   }));
 

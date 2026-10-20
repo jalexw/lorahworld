@@ -12,6 +12,9 @@ import type { MobTypeDefinition } from "./MobTypeDefinition";
 /** How often a slain wraith drops a wind staff. */
 export const WRAITH_WIND_STAFF_DROP_CHANCE = 0.08 as const satisfies number;
 
+/** How often a slain wraith drops a gale wand. */
+export const WRAITH_GALE_WAND_DROP_CHANCE = 0.06 as const satisfies number;
+
 /**
  * Its bulk, from the hem of its robe (hovering above the ground) to its
  * hood, and the height its gusts leave from — the client's `WraithModel`
@@ -46,6 +49,9 @@ export const WRAITH_MOB_TYPES = {
       cast_height: WRAITH_CAST_HEIGHT,
       keep_distance: 5,
     },
-    loot: [{ item_type_id: "wind_staff", chance: WRAITH_WIND_STAFF_DROP_CHANCE }],
+    loot: [
+      { item_type_id: "wind_staff", chance: WRAITH_WIND_STAFF_DROP_CHANCE },
+      { item_type_id: "gale_wand", chance: WRAITH_GALE_WAND_DROP_CHANCE },
+    ],
   },
 } as const satisfies Record<string, MobTypeDefinition>;

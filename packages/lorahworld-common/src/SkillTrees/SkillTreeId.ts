@@ -16,6 +16,9 @@ export const skillTreeIds = [
   "wind_magic",
   "earth_magic",
   "life_magic",
+  "arcane_magic",
+  "frost_magic",
+  "enchantment",
   "stamina",
   "botany",
 ] as const satisfies readonly string[];

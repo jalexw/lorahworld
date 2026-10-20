@@ -1,5 +1,6 @@
-// The water school's spells: the water staff's own waterball, and the two
-// the water magic tree teaches.
+// The water school's spells: the water staff's own waterball, and the ones
+// the water magic tree teaches — Water Walking for a whole party, and the
+// Maelstrom only from its grimoire.
 
 import type { SpellDefinition } from "./SpellDefinition";
 import type { SpellId } from "./SpellId";
@@ -64,6 +65,43 @@ export const WATER_SPELLS = {
       count: 5,
       spread_radians: 0.9,
       scale: 0.5,
+    },
+  },
+  water_walking: {
+    spell_id: "water_walking",
+    display_name: "Water Walking",
+    description:
+      "An old travellers' spell: for thirty seconds open water bears you up like solid ground — you, and everyone standing within six blocks of you, so a whole party can cross a lake together. Mind where you stand when it fades.",
+    icon_path: "/spells/water_walking.png",
+    governing_stat: "water_magic",
+    skill_tree_id: "water_magic",
+    mana_cost: 30,
+    cooldown_seconds: 1.0,
+    recast_seconds: 20,
+    effect: {
+      kind: "aura_buff",
+      radius: 6,
+      effects: [{ effect_id: "water_walking", duration_seconds: 30 }],
+    },
+  },
+  maelstrom: {
+    spell_id: "maelstrom",
+    display_name: "Maelstrom",
+    description:
+      "A whirlpool torn open where you aim, dragging at everything within it: it wounds, and leaves the survivors sodden and slow.",
+    icon_path: "/spells/maelstrom.png",
+    governing_stat: "water_magic",
+    skill_tree_id: "water_magic",
+    mana_cost: 65,
+    cooldown_seconds: 2.0,
+    recast_seconds: 12,
+    effect: {
+      kind: "area_strike",
+      target: "aim",
+      range: 30,
+      radius: 4.5,
+      damage: 40,
+      effects: [{ effect_id: "chilled", duration_seconds: 4, magnitude: 0.5 }],
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

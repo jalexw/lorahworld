@@ -9,6 +9,12 @@ export {
 } from "./updatePlayerPosition";
 
 export * from "./collision";
+export {
+  NEUTRAL_PLAYER_MOVEMENT_EFFECTS,
+  sanitizePlayerMovementEffects,
+  arePlayerMovementEffectsEqual,
+  type IPlayerMovementEffects,
+} from "./PlayerMovementEffects";
 export * from "./water";
 
 export {

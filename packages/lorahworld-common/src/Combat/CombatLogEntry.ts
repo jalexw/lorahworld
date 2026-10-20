@@ -1,6 +1,7 @@
 import type { ServerProjectileState } from "./ServerProjectileState";
 import type { MobTypeId } from "./MobType";
 import type { TCombatEntityRef } from "./CombatEntityRef";
+import type { SpellId } from "./spells/SpellId";
 
 export type { TCombatEntityRef } from "./CombatEntityRef";
 
@@ -39,6 +40,22 @@ export type TCombatLogEntry =
       /** Health actually restored (never past the target's maximum). */
       amount: number;
       position: [number, number, number];
+    }
+  | {
+      /**
+       * A spell that works without a projectile took effect — a buff or an
+       * aura woven, a strike called down — so every client can show it:
+       * where (the caster for a buff or an aura, the struck point for an
+       * area strike), how far it reached, and whom.
+       */
+      kind: "spellEffect";
+      spell_id: SpellId;
+      caster: TCombatEntityRef;
+      position: [number, number, number];
+      /** Its reach: an aura's or a strike's radius; 0 for the caster alone. */
+      radius: number;
+      /** Every entity it reached (the caster of a buff, the mobs a strike hit). */
+      targets: TCombatEntityRef[];
     }
   | {
       kind: "mobDespawned";

@@ -82,6 +82,28 @@ export const PLAYER_STATS: Record<PlayerStatId, PlayerStatDefinition> = {
     category: "magic",
     base_value: PLAYER_STAT_BASE_VALUE,
   },
+  arcane_magic: {
+    stat_id: "arcane_magic",
+    display_name: "Arcane Magic",
+    description:
+      "Scales the damage of arcane spells — the ordinary magic every mage of the continent studies.",
+    category: "magic",
+    base_value: PLAYER_STAT_BASE_VALUE,
+  },
+  frost_magic: {
+    stat_id: "frost_magic",
+    display_name: "Frost Magic",
+    description: "Scales the damage of frost spells.",
+    category: "magic",
+    base_value: PLAYER_STAT_BASE_VALUE,
+  },
+  enchantment: {
+    stat_id: "enchantment",
+    display_name: "Enchantment",
+    description: "Scales how long the enchantments of enchantment spells last.",
+    category: "magic",
+    base_value: PLAYER_STAT_BASE_VALUE,
+  },
 };
 
 export function getPlayerStatDefinition(

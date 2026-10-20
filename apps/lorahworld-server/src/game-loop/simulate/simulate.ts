@@ -84,7 +84,8 @@ function simulateWithCombatLog(
   measurePerfSpan("sim.blockBreaking", () => newState.advanceBlockBreaking());
 
   /**
-   * Combat: regenerate mana, pay out the health regeneration of eaten food,
+   * Combat: let worn-off status effects lapse (and burns bite), regenerate
+   * mana (quicker under clarity), pay out the health regeneration of eaten food,
    * run mob AI (wander/chase/attack), fly projectiles into whatever they
    * hit, cull mobs that have been far from every player for a while, top
    * up the mob population (despawning first, so a freed slot can be
@@ -97,6 +98,7 @@ function simulateWithCombatLog(
    * below.
    */
   measurePerfSpan("sim.vitals", (): void => {
+    newState.advanceStatusEffects();
     newState.regenerateMana();
     newState.regenerateHealth();
     newState.updateBreath();

@@ -18,7 +18,7 @@ export const LIFE_MAGIC_SKILL_TREE: SkillTreeDefinition = {
   training: "player_healing",
   experience_source:
     "Heal with life spells: every point of health your spells restore to a player — yourself included — is a point of experience.",
-  tier_point_requirements: [0, 3, 6],
+  tier_point_requirements: [0, 3, 6, 9],
   column_count: 3,
 };
 
@@ -98,5 +98,19 @@ export const LIFE_MAGIC_SKILLS = {
     column: 1,
     requires: [{ skill_id: "renewal", rank: 1 }],
     ability: { kind: "spell", spell_id: "healing_wave" },
+  },
+  sanctuary: {
+    skill_id: "sanctuary",
+    tree_id: "life_magic",
+    kind: "ability",
+    display_name: "Sanctuary",
+    description:
+      "A spell for your life focus, learned only from the Grimoire of Sanctuary: you and everyone near you are mended over eight seconds.",
+    max_rank: 1,
+    tier: 4,
+    column: 1,
+    requires: [{ skill_id: "healing_wave", rank: 1 }],
+    ability: { kind: "spell", spell_id: "sanctuary" },
+    grimoire: "grimoire_sanctuary",
   },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

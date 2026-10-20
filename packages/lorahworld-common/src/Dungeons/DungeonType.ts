@@ -19,6 +19,7 @@ import type { TerrainType } from "@/Terrain";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { DungeonObjectiveId } from "./objectives/DungeonObjective";
 import type { ICastleDungeonLayoutSpec } from "./castle/CastleLayoutSpec";
+import type { LootTableId } from "@/Structures/loot/LootTable";
 
 export const dungeonTypeIds = [
   "old_crypt",
@@ -116,4 +117,10 @@ export interface IDungeonTypeDefinition {
   readonly floor_terrain_type: TerrainType;
   /** How often a rift leads here, relative to the other dungeons. */
   readonly portal_weight: number;
+  /**
+   * The loot table of the hoard chest that appears beside the way out once
+   * the dungeon is cleared (see `dungeon-hoard.ts`) — where grimoires are
+   * found.
+   */
+  readonly hoard_loot: LootTableId;
 }

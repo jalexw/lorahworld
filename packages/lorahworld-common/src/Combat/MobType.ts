@@ -60,6 +60,15 @@ export type {
 } from "./MobTypeDefinition";
 
 /** How often a slain goblin drops a handful of arrows, and how many. */
+
+/** How often a slain evil wizard drops a mage's wand. */
+export const EVIL_WIZARD_MAGE_WAND_DROP_CHANCE = 0.1 as const satisfies number;
+
+/** How often a slain evil wizard drops an ember wand. */
+export const EVIL_WIZARD_EMBER_WAND_DROP_CHANCE = 0.06 as const satisfies number;
+
+/** How often a slain evil wizard drops the Grimoire of Hellfire. */
+export const EVIL_WIZARD_GRIMOIRE_DROP_CHANCE = 0.02 as const satisfies number;
 export const GOBLIN_ARROW_DROP_CHANCE = 0.75 as const satisfies number;
 export const GOBLIN_ARROW_DROP_RANGE = [2, 5] as const satisfies readonly [
   number,
@@ -194,6 +203,12 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
       ...createStarterLoadout(EVIL_WIZARD_APPEARANCE),
       head: { item_type_id: "wizard_hat", color: EVIL_WIZARD_APPEARANCE.shirtColor },
     },
+    // A wand now and then, and very rarely the grimoire of his fire
+    loot: [
+      { item_type_id: "mage_wand", chance: EVIL_WIZARD_MAGE_WAND_DROP_CHANCE },
+      { item_type_id: "ember_wand", chance: EVIL_WIZARD_EMBER_WAND_DROP_CHANCE },
+      { item_type_id: "grimoire_hellfire", chance: EVIL_WIZARD_GRIMOIRE_DROP_CHANCE },
+    ],
   },
   ...ANIMAL_MOB_TYPES,
   ...SHEEP_MOB_TYPES,

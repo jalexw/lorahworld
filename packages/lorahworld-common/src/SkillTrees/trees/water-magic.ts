@@ -16,7 +16,7 @@ export const WATER_MAGIC_SKILL_TREE: SkillTreeDefinition = {
   training: "mob_damage",
   experience_source:
     "Wound mobs with water spells: every point of damage is a point of experience, and a kill adds half the mob's health on top.",
-  tier_point_requirements: [0, 3, 6],
+  tier_point_requirements: [0, 3, 6, 9],
   column_count: 3,
 };
 
@@ -83,5 +83,32 @@ export const WATER_MAGIC_SKILLS = {
     column: 1,
     requires: [{ skill_id: "water_jet", rank: 1 }],
     ability: { kind: "spell", spell_id: "bubble_barrage" },
+  },
+  water_walking: {
+    skill_id: "water_walking",
+    tree_id: "water_magic",
+    kind: "ability",
+    display_name: "Water Walking",
+    description:
+      "A spell for your water focus: you and everyone beside you walk on open water for thirty seconds.",
+    max_rank: 1,
+    tier: 2,
+    column: 1,
+    requires: [],
+    ability: { kind: "spell", spell_id: "water_walking" },
+  },
+  maelstrom: {
+    skill_id: "maelstrom",
+    tree_id: "water_magic",
+    kind: "ability",
+    display_name: "Maelstrom",
+    description:
+      "A spell for your water focus, learned only from the Grimoire of the Maelstrom: a whirlpool where you aim that wounds and slows everything in it.",
+    max_rank: 1,
+    tier: 4,
+    column: 1,
+    requires: [{ skill_id: "bubble_barrage", rank: 1 }],
+    ability: { kind: "spell", spell_id: "maelstrom" },
+    grimoire: "grimoire_maelstrom",
   },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

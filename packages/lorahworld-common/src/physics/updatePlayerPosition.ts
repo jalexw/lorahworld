@@ -33,6 +33,10 @@ import { bodySupportHeight } from "./collision/body-contacts";
 import { stepBodyPosition } from "./collision/step-body-position";
 import { resolvePlayerCrouch } from "./collision/player-crouch";
 import {
+  NEUTRAL_PLAYER_MOVEMENT_EFFECTS,
+  type IPlayerMovementEffects,
+} from "./PlayerMovementEffects";
+import {
   applyWaterGravity,
   bodySubmersion,
   waterJumpMultiplier,
@@ -87,6 +91,10 @@ function resolveCameraYaw(inputs: ClientControlsInput | null): number {
  * standing body does not fit where they are (see
  * `collision/player-crouch.ts`), and wades, sinks and jumps weakly in open
  * water (see `water/`). See `collision/` for how the body meets the world.
+ *
+ * `effects` are the player's status effects on their movement (haste,
+ * featherfall — see `PlayerMovementEffects.ts`); water walking is applied
+ * by the caller to the world itself (`stepPlayerMovement`).
  */
 function updatePlayerPosition(
   inputs: ClientControlsInput | null,
@@ -96,6 +104,7 @@ function updatePlayerPosition(
   movementSpeedMultiplier: number = 1,
   friction: IPlayerMovementFrictionOpts = {},
   body?: IPlayerCollisionBody | null,
+  effects: IPlayerMovementEffects = NEUTRAL_PLAYER_MOVEMENT_EFFECTS,
 ): [position: [number, number, number], velocity: [number, number, number]] {
   const DELTA_TIME = PHYSICS_FIXED_TIMESTEP;
   // Fraction of horizontal velocity kept per step on the ground / in the air
@@ -145,7 +154,7 @@ function updatePlayerPosition(
   // How deep in open water the body stands slows it and weakens its jump
   const submersion: number = bodySubmersion(collision, x, z, y, box.height);
   const targetSpeed: number =
-    movementTargetSpeed(inputs, movementSpeedMultiplier) *
+    movementTargetSpeed(inputs, movementSpeedMultiplier * effects.speed_multiplier) *
     waterSpeedMultiplier(submersion);
 
   const groundY: number = bodySupportHeight(collision, x, z, y, box.radius);
@@ -155,7 +164,7 @@ function updatePlayerPosition(
   let jumped: boolean = false;
   if (inputs?.jump && onGround) {
     const strength: number = waterJumpMultiplier(submersion);
-    vy = JUMP_FORCE * strength;
+    vy = JUMP_FORCE * strength * effects.jump_multiplier;
     jumped = true;
     if (sprinting && wish.moving) {
       vx += wish.x * SPRINT_JUMP_BOOST * strength;
@@ -163,8 +172,10 @@ function updatePlayerPosition(
     }
   }
 
-  // Apply gravity (mostly cancelled, and dragged on, under water)
-  vy = applyWaterGravity(vy, GRAVITY, submersion, DELTA_TIME);
+  // Apply gravity (mostly cancelled, and dragged on, under water; eased
+  // while falling under featherfall)
+  const gravity: number = vy < 0 ? GRAVITY * effects.fall_gravity_multiplier : GRAVITY;
+  vy = applyWaterGravity(vy, gravity, submersion, DELTA_TIME);
 
   // Push toward the target speed along the held direction, then let the
   // footing bleed velocity away. The push is sized for the footing, so the

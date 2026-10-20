@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createCombatEntityRefSchema } from "./CombatEntityRef";
 import { skillTreeIds } from "@/SkillTrees/SkillTreeId";
 import { itemTypeIds } from "@/Inventory/ItemTypeId";
+import { statusEffectIds } from "@/StatusEffects/StatusEffectId";
 
 export const projectileTypeIds = [
   "fireball",
@@ -10,14 +11,34 @@ export const projectileTypeIds = [
   "rock_blast",
   "healing_orb",
   "arrow",
+  "zoltraak",
+  "ice_shard",
+  "boon_orb",
+  "sorganeil",
+  "light_arrow",
 ] as const satisfies readonly string[];
 
 export type ProjectileTypeId = (typeof projectileTypeIds)[number];
 
 /**
- * What a projectile does to the first entity it strikes: wound it, or mend
- * it. Either way the projectile bursts on contact — a healing orb that
- * touches a mob heals the mob, so aim with care.
+ * A status effect a projectile lays on what it strikes (see
+ * `@/StatusEffects`), its duration already stretched by the caster's
+ * skills.
+ */
+export const projectileStatusGrantSchema = z
+  .object({
+    effect_id: z.enum(statusEffectIds),
+    duration_seconds: z.number().positive(),
+    magnitude: z.number().nonnegative().optional(),
+  })
+  .strict();
+
+/**
+ * What a projectile does to the first entity it strikes: wound it (and
+ * perhaps lay debuffs on a mob — chill it, bind it), mend it, or lay buffs
+ * on a player. A wounding or mending projectile bursts on the first entity
+ * it touches — a healing orb that touches a mob heals the mob, so aim with
+ * care; a buffing one passes through mobs to the first player.
  */
 export const projectileImpactSchema = z.discriminatedUnion("kind", [
   z
@@ -25,6 +46,8 @@ export const projectileImpactSchema = z.discriminatedUnion("kind", [
       kind: z.literal("damage"),
       /** Damage dealt to the entity struck. */
       amount: z.number().nonnegative(),
+      /** Debuffs laid on a mob struck (players are only wounded). */
+      effects: z.array(projectileStatusGrantSchema).max(4).optional(),
     })
     .strict(),
   z
@@ -32,6 +55,13 @@ export const projectileImpactSchema = z.discriminatedUnion("kind", [
       kind: z.literal("heal"),
       /** Health restored to the entity struck, never past its maximum. */
       amount: z.number().nonnegative(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("buff"),
+      /** Buffs laid on the player struck (it flies through mobs). */
+      effects: z.array(projectileStatusGrantSchema).min(1).max(4),
     })
     .strict(),
 ]);
@@ -105,3 +135,8 @@ export const serverProjectileStateSchema = z
   .strict();
 
 export type ServerProjectileState = z.infer<typeof serverProjectileStateSchema>;
+
+/** The damage or healing an impact carries (0 for a buff, which carries none). */
+export function getProjectileImpactAmount(impact: ProjectileImpact): number {
+  return impact.kind === "buff" ? 0 : impact.amount;
+}

@@ -47,6 +47,9 @@ import type {
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
+import { getManaRegenMultiplier } from "@/StatusEffects/combat-effects";
+import { resolvePlayerMovementEffects } from "@/StatusEffects/movement-effects";
+import { advanceStatusEffects } from "./simulation/status-effects";
 import {
   advanceWeather,
   setWeather,
@@ -868,6 +871,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
                 DEFAULT_PLAYER_FRICTION_MULTIPLIER,
             },
             maxStamina: getPlayerMaxStamina(this._state, uid),
+            // Haste, featherfall, water walking — the client predicts
+            // with the same effects off playerStateUpdated
+            effects: resolvePlayerMovementEffects(
+              this._state.player_states[uid]?.status_effects,
+            ),
           },
         );
         this._state.player_positions[uid] = {
@@ -1173,11 +1181,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       if (!playerState || playerState.mana >= playerState.max_mana) {
         continue;
       }
+      // Clarity quickens the flow
       playerState.mana = Math.min(
         playerState.max_mana,
-        playerState.mana + manaPerTick,
+        playerState.mana + manaPerTick * getManaRegenMultiplier(playerState.status_effects),
       );
     }
+  }
+
+  /**
+   * Drop the status effects that have worn off and let burns bite (see
+   * simulation/status-effects/).
+   */
+  public advanceStatusEffects(): void {
+    advanceStatusEffects(this.combatSimulationOpts());
   }
 
   /** Pay out one tick of every living player's food-driven health regen. */

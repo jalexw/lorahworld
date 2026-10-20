@@ -21,6 +21,7 @@ import {
 import { addSkillTreeExperience } from "@/SkillTrees/skill-experience";
 import { resetSkillTreeRanks, spendSkillPoint } from "@/SkillTrees/skill-points";
 import isValidUuid from "@/isValidUuid";
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { refreshPlayerMaxHealth } from "./player-vitals";
 
@@ -71,8 +72,10 @@ function validateRequestUid(uid: unknown, what: string): string {
 
 /**
  * The skills dialog's "learn": one of the tree's unspent points into the
- * skill, when the rules allow it (`checkSkillPointSpend`); ignored
- * otherwise. Dead players may spend too — it is a menu, not an action.
+ * skill, when the rules allow it (`checkSkillPointSpend` — a skill learned
+ * from a grimoire only while the book is in the player's inventory);
+ * ignored otherwise. Dead players may spend too — it is a menu, not an
+ * action.
  */
 export function resolveSpendSkillPoint(
   opts: ISkillSimulationOpts,
@@ -94,7 +97,11 @@ export function resolveSpendSkillPoint(
     opts.state.player_skills[uid],
     request.tree_id,
   );
-  const next = spendSkillPoint(request.tree_id, progress, request.skill_id);
+  const slots = opts.state.player_inventories[uid]?.slots ?? [];
+  const next = spendSkillPoint(request.tree_id, progress, request.skill_id, {
+    hasItem: (item_type_id: ItemTypeId): boolean =>
+      slots.some((item) => item?.item_type_id === item_type_id),
+  });
   if (next) {
     writeTreeProgress(opts, uid, request.tree_id, next);
   }

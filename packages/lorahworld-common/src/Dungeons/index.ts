@@ -51,6 +51,11 @@ export {
   nextStepHome,
 } from "./dungeon-navigation";
 export {
+  DUNGEON_HOARD_MIN_STEPS,
+  dungeonHoardTile,
+  dungeonHoardFacing,
+} from "./dungeon-hoard";
+export {
   FIXED_DUNGEON_MAP_LEGEND,
   parseDungeonMap,
   hasRoomForExitGate,

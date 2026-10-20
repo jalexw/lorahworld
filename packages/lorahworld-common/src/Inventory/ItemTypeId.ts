@@ -39,7 +39,11 @@
  * stone battlement and the chest — and the dungeons' blocks (grouped in
  * `dungeon-item-types.ts`): each dungeon's walls and the Demon King's
  * Castle's furnishings — and the battleaxe (grouped with the sword in
- * `weapon-item-types.ts`).
+ * `weapon-item-types.ts`) — and the wands (grouped in
+ * `wand-item-types.ts`): the mage's, frost and enchanter's wands of the
+ * arcane, frost and enchantment schools, and a quick-casting wand for each
+ * of the elemental schools and life — and the grimoires (grouped in
+ * `grimoire-item-types.ts`), the books advanced spells are learned from.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -141,6 +145,24 @@ export const itemTypeIds = [
   "demon_banner",
   "demon_throne",
   "iron_battleaxe",
+  "mage_wand",
+  "frost_wand",
+  "enchanter_wand",
+  "ember_wand",
+  "tide_wand",
+  "gale_wand",
+  "stone_wand",
+  "willow_wand",
+  "grimoire_hellfire",
+  "grimoire_maelstrom",
+  "grimoire_waldgose",
+  "grimoire_earthquake",
+  "grimoire_sanctuary",
+  "grimoire_sorganeil",
+  "grimoire_catastravia",
+  "grimoire_judradjim",
+  "grimoire_blizzard",
+  "grimoire_wayfarers_blessing",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

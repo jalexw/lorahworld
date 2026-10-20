@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { getProjectileImpactAmount } from "@/Combat/ServerProjectileState";
 import { isFlowerBlockType } from "@/Blocks/flower-block-types";
 import {
   SPELLS,
@@ -19,6 +20,7 @@ import {
   skillIds,
 } from "@/SkillTrees";
 import { listItemTypeDefinitions } from "@/Inventory/item-type-registry";
+import { getStatusEffectDefinition } from "@/StatusEffects/status-effect-registry";
 
 describe("Spell registry", () => {
   test("every registered spell is keyed by its own id", () => {
@@ -39,6 +41,7 @@ describe("Spell registry", () => {
     for (const definition of listSpellDefinitions()) {
       expect(definition.mana_cost).toBeGreaterThanOrEqual(0);
       expect(definition.cooldown_seconds).toBeGreaterThan(0);
+      expect(definition.recast_seconds ?? 1).toBeGreaterThan(0);
       expect(definition.display_name.length).toBeGreaterThan(0);
       expect(definition.icon_path.startsWith("/")).toBe(true);
       expect(isPlayerStatId(definition.governing_stat)).toBeTrue();
@@ -47,7 +50,20 @@ describe("Spell registry", () => {
       switch (effect.kind) {
         case "projectile":
           expect(projectileTypeIds).toContain(effect.projectile_type_id);
-          expect(effect.impact.amount).toBeGreaterThan(0);
+          if (effect.impact.kind === "buff") {
+            // A buffing projectile lays player effects and nothing else
+            for (const grant of effect.impact.effects) {
+              expect(getStatusEffectDefinition(grant.effect_id).target).toBe("player");
+            }
+          } else {
+            expect(getProjectileImpactAmount(effect.impact)).toBeGreaterThan(0);
+          }
+          // Debuffs a wounding projectile lays are mob effects
+          if (effect.impact.kind === "damage") {
+            for (const grant of effect.impact.effects ?? []) {
+              expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
+            }
+          }
           expect(effect.speed).toBeGreaterThan(0);
           expect(effect.lifetime_seconds).toBeGreaterThan(0);
           expect(effect.hit_radius).toBeGreaterThan(0);
@@ -71,6 +87,35 @@ describe("Spell registry", () => {
           expect(effect.flowers.length).toBeGreaterThanOrEqual(effect.clumps);
           for (const flower of effect.flowers) {
             expect(isFlowerBlockType(flower)).toBeTrue();
+          }
+          break;
+        case "self_buff":
+          expect(effect.effects.length).toBeGreaterThan(0);
+          for (const grant of effect.effects) {
+            expect(getStatusEffectDefinition(grant.effect_id).target).toBe("player");
+            expect(grant.duration_seconds).toBeGreaterThan(0);
+          }
+          break;
+        case "aura_buff":
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.effects.length).toBeGreaterThan(0);
+          for (const grant of effect.effects) {
+            expect(getStatusEffectDefinition(grant.effect_id).target).toBe("player");
+            expect(grant.duration_seconds).toBeGreaterThan(0);
+          }
+          break;
+        case "aura_heal":
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.heal_amount).toBeGreaterThan(0);
+          expect(effect.duration_seconds).toBeGreaterThan(0);
+          break;
+        case "area_strike":
+          expect(effect.radius).toBeGreaterThan(0);
+          expect(effect.damage).toBeGreaterThan(0);
+          expect(effect.range).toBeGreaterThanOrEqual(0);
+          expect(effect.range > 0).toBe(effect.target === "aim");
+          for (const grant of effect.effects ?? []) {
+            expect(getStatusEffectDefinition(grant.effect_id).target).toBe("mob");
           }
           break;
         default: {

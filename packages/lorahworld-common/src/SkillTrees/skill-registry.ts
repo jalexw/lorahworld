@@ -21,6 +21,9 @@ import { WATER_MAGIC_SKILL_TREE, WATER_MAGIC_SKILLS } from "./trees/water-magic"
 import { WIND_MAGIC_SKILL_TREE, WIND_MAGIC_SKILLS } from "./trees/wind-magic";
 import { EARTH_MAGIC_SKILL_TREE, EARTH_MAGIC_SKILLS } from "./trees/earth-magic";
 import { LIFE_MAGIC_SKILL_TREE, LIFE_MAGIC_SKILLS } from "./trees/life-magic";
+import { ARCANE_MAGIC_SKILL_TREE, ARCANE_MAGIC_SKILLS } from "./trees/arcane-magic";
+import { FROST_MAGIC_SKILL_TREE, FROST_MAGIC_SKILLS } from "./trees/frost-magic";
+import { ENCHANTMENT_SKILL_TREE, ENCHANTMENT_SKILLS } from "./trees/enchantment";
 import { STAMINA_SKILL_TREE, STAMINA_SKILLS } from "./trees/stamina";
 import { BOTANY_SKILL_TREE, BOTANY_SKILLS } from "./trees/botany";
 
@@ -34,6 +37,9 @@ export const SKILL_TREES: Record<SkillTreeId, SkillTreeDefinition> = {
   wind_magic: WIND_MAGIC_SKILL_TREE,
   earth_magic: EARTH_MAGIC_SKILL_TREE,
   life_magic: LIFE_MAGIC_SKILL_TREE,
+  arcane_magic: ARCANE_MAGIC_SKILL_TREE,
+  frost_magic: FROST_MAGIC_SKILL_TREE,
+  enchantment: ENCHANTMENT_SKILL_TREE,
   stamina: STAMINA_SKILL_TREE,
   botany: BOTANY_SKILL_TREE,
 };
@@ -48,6 +54,9 @@ export const SKILLS: Record<SkillId, SkillDefinition> = {
   ...WIND_MAGIC_SKILLS,
   ...EARTH_MAGIC_SKILLS,
   ...LIFE_MAGIC_SKILLS,
+  ...ARCANE_MAGIC_SKILLS,
+  ...FROST_MAGIC_SKILLS,
+  ...ENCHANTMENT_SKILLS,
   ...STAMINA_SKILLS,
   ...BOTANY_SKILLS,
 };

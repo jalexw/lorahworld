@@ -71,6 +71,7 @@ export const DEMON_CASTLE: IDungeonTypeDefinition = {
   wall_block_type: "CASTLE_WALL",
   floor_terrain_type: "STONE",
   portal_weight: 1,
+  hoard_loot: "demon_king_hoard",
 };
 
 export default DEMON_CASTLE;

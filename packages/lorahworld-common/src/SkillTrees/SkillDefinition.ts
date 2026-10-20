@@ -2,6 +2,7 @@ import type { SkillAbility } from "./SkillAbility";
 import type { SkillId } from "./SkillId";
 import type { SkillModifierId } from "./SkillModifier";
 import type { SkillTreeCategoryId, SkillTreeId } from "./SkillTreeId";
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
 
 /** A skill that must reach a rank before another can be learned. */
 export interface SkillRequirement {
@@ -48,11 +49,19 @@ export interface PassiveSkillDefinition extends SkillDefinitionBase {
  * A skill that teaches an ability: learned with one point, then bound to a
  * weapon of the tree in the inventory (a staff for a school's spells, a
  * sword for a technique), where the player can switch to it and use it.
+ *
+ * An advanced spell may also need its **grimoire**: the point can only be
+ * spent while the player carries that book in their inventory (it is not
+ * used up — read, and it can be handed on to teach a friend). Once learned
+ * the spell is theirs; the book is only needed to learn it again after a
+ * reset.
  */
 export interface AbilitySkillDefinition extends SkillDefinitionBase {
   readonly kind: "ability";
   readonly max_rank: 1;
   readonly ability: SkillAbility;
+  /** The grimoire item the skill must be learned from, if any. */
+  readonly grimoire?: ItemTypeId;
 }
 
 export type SkillDefinition = PassiveSkillDefinition | AbilitySkillDefinition;
@@ -70,12 +79,14 @@ export function isPassiveSkill(skill: SkillDefinition): skill is PassiveSkillDef
 /**
  * How a tree earns experience: wounding mobs (a weapon's or a school's
  * hits, `getMobHitExperience`), healing players (`getHealingExperience`),
- * sprinting (`getSprintExperience`) or harvesting ripe crops and full bee
- * hives (each farm block's `harvest.experience`, see `@/Farming`).
+ * enchanting players (`getEnchantmentExperience`), sprinting
+ * (`getSprintExperience`) or harvesting ripe crops and full bee hives
+ * (each farm block's `harvest.experience`, see `@/Farming`).
  */
 export type SkillTreeTraining =
   | "mob_damage"
   | "player_healing"
+  | "player_enchanting"
   | "sprinting"
   | "harvesting";
 

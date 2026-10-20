@@ -73,6 +73,7 @@ export const GOLEM_FORGE: IDungeonTypeDefinition = {
   wall_block_type: "FORGE_WALL",
   floor_terrain_type: "STONE",
   portal_weight: 1,
+  hoard_loot: "dungeon_hoard",
 };
 
 export default GOLEM_FORGE;

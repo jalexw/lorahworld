@@ -19,6 +19,11 @@ import { launchMobProjectile } from "./mob-ranged-attack";
 import { wander, type IMobIntent } from "./mob-wander";
 import { getMobFleeHeading } from "./mob-fleeing";
 import { hasLineOfSight, SIGHT_TARGET_HEIGHT } from "./mob-sight";
+import {
+  getMobMovementMultiplier,
+  isConcealed,
+  isMobBound,
+} from "@/StatusEffects/combat-effects";
 
 /**
  * Whether a mob may set on a player it is not already chasing. In a
@@ -44,7 +49,11 @@ function maySetOn(
   );
 }
 
-/** The nearest living player inside the mob's aggro radius, if any. */
+/**
+ * The nearest living player inside the mob's aggro radius, if any. A
+ * player whose mana is concealed cannot be sensed at all — not even by a
+ * mob already after them, which loses them.
+ */
 function findAggroTarget(
   opts: ICombatSimulationOpts,
   mob: ServerMobState,
@@ -58,7 +67,7 @@ function findAggroTarget(
   let nearestDistance: number = Infinity;
   for (const uid of livingPlayers) {
     const playerMovement = state.player_positions[uid];
-    if (!playerMovement) {
+    if (!playerMovement || isConcealed(state.player_states[uid]?.status_effects)) {
       continue;
     }
     const distance: number = Math.hypot(
@@ -150,6 +159,10 @@ function decideMobIntent(
   mob: ServerMobState,
   definition: MobTypeDefinition,
 ): IMobIntent {
+  // Held fast by a binding: no moving, attacking or fleeing until it fades
+  if (isMobBound(mob.status_effects)) {
+    return { yaw: null, speed: 0 };
+  }
   if (definition.temperament === "passive") {
     delete mob.target_uid;
     const fleeYaw: number | null = getMobFleeHeading(opts, mob);
@@ -166,8 +179,9 @@ function decideMobIntent(
 }
 
 /**
- * Advance every mob one tick of AI: a hostile mob chases the nearest living
- * player inside its type's aggro radius and attacks them once in range (on
+ * Advance every mob one tick of AI: a bound mob stands fast and a chilled
+ * one moves slower (see `@/StatusEffects`); a hostile mob chases the
+ * nearest living player its senses reach inside its type's aggro radius and attacks them once in range (on
  * the type's attack cooldown) — a melee swing, or for ranged mobs a
  * projectile — or wanders aimlessly when nobody is close, re-rolling the
  * heading every few seconds (a structure's guard never wanders far from its
@@ -191,7 +205,12 @@ export function simulateMobs(opts: ICombatSimulationOpts): void {
       continue;
     }
     const definition: MobTypeDefinition = getMobTypeDefinition(mob.mob_type_id);
-    const intent: IMobIntent = decideMobIntent(opts, mob, definition);
+    const decided: IMobIntent = decideMobIntent(opts, mob, definition);
+    // A chilled mob drags its feet (a bound one has already stopped)
+    const intent: IMobIntent = {
+      yaw: decided.yaw,
+      speed: decided.speed * getMobMovementMultiplier(mob.status_effects),
+    };
 
     const previous: [number, number, number] = mob.position;
     const height: number = mobStandingHeight(definition);

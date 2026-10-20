@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { getProjectileImpactAmount } from "@/Combat/ServerProjectileState";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import isValidGameState from "./is-valid-game-state";
@@ -252,7 +253,7 @@ describe("Player stats", () => {
     builder.applyCastSpell(fireballCastFrom(uid, 0, 0));
     const fireball = Object.values(state.projectiles)[0]!;
     expect(fireball.projectile_type_id).toBe("fireball");
-    expect(fireball.impact.amount).toBe(projectileOf(FIREBALL).impact.amount * 2);
+    expect(getProjectileImpactAmount(fireball.impact)).toBe(getProjectileImpactAmount(projectileOf(FIREBALL).impact) * 2);
 
     // Clear the cooldown so the second cast is not refused
     state.player_states[uid]!.cast_ready_tick = 0;
@@ -262,7 +263,7 @@ describe("Player stats", () => {
       (projectile) => projectile.projectile_type_id === "waterball",
     )!;
     expect(waterball).toBeDefined();
-    expect(waterball.impact.amount).toBe(projectileOf(WATERBALL).impact.amount);
+    expect(getProjectileImpactAmount(waterball.impact)).toBe(getProjectileImpactAmount(projectileOf(WATERBALL).impact));
   });
 
   test("Water Magic scales a waterball", () => {
@@ -275,7 +276,7 @@ describe("Player stats", () => {
 
     const waterball = Object.values(state.projectiles)[0]!;
     expect(waterball.projectile_type_id).toBe("waterball");
-    expect(waterball.impact.amount).toBeCloseTo(projectileOf(WATERBALL).impact.amount * 1.5, 9);
+    expect(getProjectileImpactAmount(waterball.impact)).toBeCloseTo(getProjectileImpactAmount(projectileOf(WATERBALL).impact) * 1.5, 9);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - WATERBALL.mana_cost,
     );
@@ -291,7 +292,7 @@ describe("Player stats", () => {
     builder.applyCastSpell(spellCastFrom(uid, "wind_gust", 0, 0));
     const gust = Object.values(state.projectiles)[0]!;
     expect(gust.projectile_type_id).toBe("wind_gust");
-    expect(gust.impact.amount).toBe(projectileOf(WIND_GUST).impact.amount * 2);
+    expect(getProjectileImpactAmount(gust.impact)).toBe(getProjectileImpactAmount(projectileOf(WIND_GUST).impact) * 2);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - WIND_GUST.mana_cost,
     );
@@ -304,7 +305,7 @@ describe("Player stats", () => {
       (projectile) => projectile.projectile_type_id === "rock_blast",
     )!;
     expect(rock).toBeDefined();
-    expect(rock.impact.amount).toBe(projectileOf(ROCK_BLAST).impact.amount);
+    expect(getProjectileImpactAmount(rock.impact)).toBe(getProjectileImpactAmount(projectileOf(ROCK_BLAST).impact));
     expect(isValidGameState(state)).toBeTrue();
   });
 
@@ -318,7 +319,7 @@ describe("Player stats", () => {
 
     const rock = Object.values(state.projectiles)[0]!;
     expect(rock.projectile_type_id).toBe("rock_blast");
-    expect(rock.impact.amount).toBeCloseTo(projectileOf(ROCK_BLAST).impact.amount * 1.5, 9);
+    expect(getProjectileImpactAmount(rock.impact)).toBeCloseTo(getProjectileImpactAmount(projectileOf(ROCK_BLAST).impact) * 1.5, 9);
     expect(rock.velocity[2]).toBeCloseTo(projectileOf(ROCK_BLAST).speed);
     expect(state.player_states[uid]!.mana).toBe(
       config.max_mana - ROCK_BLAST.mana_cost,
@@ -411,8 +412,8 @@ describe("Life magic and healing", () => {
     const orb = Object.values(state.projectiles)[0]!;
     expect(orb.projectile_type_id).toBe("healing_orb");
     expect(orb.impact.kind).toBe("heal");
-    expect(orb.impact.amount).toBeCloseTo(
-      projectileOf(HEALING_ORB).impact.amount * 1.5,
+    expect(getProjectileImpactAmount(orb.impact)).toBeCloseTo(
+      getProjectileImpactAmount(projectileOf(HEALING_ORB).impact) * 1.5,
       9,
     );
     expect(orb.velocity[2]).toBeCloseTo(projectileOf(HEALING_ORB).speed);
@@ -437,7 +438,7 @@ describe("Life magic and healing", () => {
     }
 
     expect(state.player_states[ally]!.health).toBe(
-      50 + projectileOf(HEALING_ORB).impact.amount,
+      50 + getProjectileImpactAmount(projectileOf(HEALING_ORB).impact),
     );
     expect(Object.keys(state.projectiles)).toHaveLength(0);
     const log = builder.drainCombatLog();
@@ -448,12 +449,12 @@ describe("Life magic and healing", () => {
       "skillsUpdated",
     ]);
     expect(state.player_skills[caster]?.life_magic?.experience).toBe(
-      projectileOf(HEALING_ORB).impact.amount,
+      getProjectileImpactAmount(projectileOf(HEALING_ORB).impact),
     );
     expect(log.find((entry) => entry.kind === "entityHealed")).toMatchObject({
       target: { kind: "player", uid: ally },
       source: { kind: "player", uid: caster },
-      amount: projectileOf(HEALING_ORB).impact.amount,
+      amount: getProjectileImpactAmount(projectileOf(HEALING_ORB).impact),
     });
 
     // A second orb into a nearly whole ally only closes the gap
@@ -736,7 +737,7 @@ describe("Projectile simulation", () => {
     }
 
     expect(Object.keys(state.projectiles)).toHaveLength(0);
-    expect(state.mobs[mob.mob_id]!.health).toBe(100 - projectileOf(FIREBALL).impact.amount);
+    expect(state.mobs[mob.mob_id]!.health).toBe(100 - getProjectileImpactAmount(projectileOf(FIREBALL).impact));
     const log = builder.drainCombatLog();
     // Wounding a mob trains the caster's fire magic
     expect(log.map((entry) => entry.kind).sort()).toEqual([
@@ -745,7 +746,7 @@ describe("Projectile simulation", () => {
       "skillsUpdated",
     ]);
     expect(state.player_skills[uid]?.fire_magic?.experience).toBe(
-      projectileOf(FIREBALL).impact.amount,
+      getProjectileImpactAmount(projectileOf(FIREBALL).impact),
     );
     const removed = log.find((entry) => entry.kind === "projectileRemoved");
     expect(removed).toMatchObject({ reason: "hit" });
@@ -823,7 +824,7 @@ describe("Projectile simulation", () => {
     }
 
     expect(state.player_states[victim]!.health).toBe(
-      config.max_health - projectileOf(FIREBALL).impact.amount,
+      config.max_health - getProjectileImpactAmount(projectileOf(FIREBALL).impact),
     );
     expect(Object.keys(state.projectiles)).toHaveLength(0);
   });

@@ -10,7 +10,7 @@ import {
 } from "./index";
 
 describe("the ability weapon kit", () => {
-  test("is one of every staff, the iron sword and the battleaxe", () => {
+  test("is one of every staff, the iron sword, the battleaxe and every wand", () => {
     expect(listAbilityWeaponItemTypeIds()).toEqual([
       "fire_staff",
       "water_staff",
@@ -19,14 +19,35 @@ describe("the ability weapon kit", () => {
       "healing_staff",
       "iron_sword",
       "iron_battleaxe",
+      "mage_wand",
+      "frost_wand",
+      "enchanter_wand",
+      "ember_wand",
+      "tide_wand",
+      "gale_wand",
+      "stone_wand",
+      "willow_wand",
     ]);
   });
 
-  test("binds each staff's school spells", () => {
-    expect(getMasteredItemAbilities("fire_staff")).toHaveLength(2);
+  test("binds each staff's school spells, the grimoire spell among them", () => {
+    expect(getMasteredItemAbilities("fire_staff")).toEqual(["meteor", "hellfire"]);
     expect(getMasteredItemAbilities("healing_staff")).toEqual([
-      "renewal",
       "healing_wave",
+      "sanctuary",
+    ]);
+  });
+
+  test("fills a new school's wand with its three deepest spells", () => {
+    expect(getMasteredItemAbilities("mage_wand")).toEqual([
+      "sorganeil",
+      "catastravia",
+      "judradjim",
+    ]);
+    expect(getMasteredItemAbilities("enchanter_wand")).toEqual([
+      "clarity",
+      "aegis",
+      "wayfarers_blessing",
     ]);
   });
 

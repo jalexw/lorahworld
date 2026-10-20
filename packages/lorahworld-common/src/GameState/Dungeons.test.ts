@@ -22,6 +22,11 @@ import {
   dungeonTileFloorCell,
   resolveDungeonLayout,
 } from "@/Dungeons";
+import { dungeonHoardFacing, dungeonHoardTile } from "@/Dungeons/dungeon-hoard";
+import { isDungeonTileWalkable } from "@/Dungeons/dungeon-navigation";
+import { exitGateRoomTiles } from "@/Dungeons/parse-dungeon-map";
+import { listDungeonTypeDefinitions } from "@/Dungeons/dungeons/registry";
+import { findSkillTaughtByGrimoire } from "@/SkillTrees";
 import { hashStringToSeed } from "@/Terrain/ChunkTerrainGenerator/noise";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import { dungeonExitGatePlan, dungeonStatusForState } from "./simulation/dungeon";
@@ -151,7 +156,8 @@ describe("clearing a dungeon", () => {
     expect(rift.block_type).toBe("DUNGEON_PORTAL");
     expect(rift.portal_destination).toBe(DUNGEON_TEST_RETURN_WORLD);
     const edits = builder.drainBlockEdits();
-    expect(edits).toHaveLength(dungeonGateLayout(plan).length);
+    // The arch, and the hoard chest beside it
+    expect(edits).toHaveLength(dungeonGateLayout(plan).length + 1);
     // The arch is the world's doing, and never persisted
     expect(edits.every((edit) => edit.kind === "blockPlaced" && edit.by_uid === null)).toBe(true);
     expect(edits.filter(isPersistedBlockEdit)).toHaveLength(0);
@@ -169,6 +175,43 @@ describe("clearing a dungeon", () => {
         arrival_position: DUNGEON_TEST_RETURN_POSITION,
       },
     ]);
+  });
+
+  test("a cleared dungeon leaves its hoard beside the way out: a chest holding a grimoire, put there once", () => {
+    const builder = dungeonBuilder();
+    builder.advanceDungeon();
+    const state = builder.exportState();
+    kill(state, layoutOf(state).monsters.map((spawn) => spawn.spawn_id));
+    builder.advanceDungeon();
+    builder.drainBlockEdits();
+
+    const layout = layoutOf(state);
+    const tile = dungeonHoardTile(layout)!;
+    expect(tile).not.toBeNull();
+    const chest = getWorldBlock(state.blocks, dungeonTileFloorCell(tile))!;
+    expect(chest.block_type).toBe("CHEST");
+    expect(chest.facing).toBe(dungeonHoardFacing(layout, tile));
+    const stacks = (chest.contents ?? []).filter((item) => item !== null);
+    expect(stacks.some((item) => findSkillTaughtByGrimoire(item!.item_type_id) !== null)).toBe(true);
+    // Clear of the arch and its approaches
+    expect(
+      exitGateRoomTiles(layout.exit).some(([col, row]) => col === tile[0] && row === tile[1]),
+    ).toBe(false);
+
+    // Looted or not, it is never put there again
+    builder.advanceDungeon();
+    expect(builder.drainBlockEdits()).toEqual([]);
+  });
+
+  test("every dungeon's every roll has room for its hoard, reached on foot from the way out", () => {
+    for (const dungeon of listDungeonTypeDefinitions()) {
+      for (const seed of [1, 2, 3, 42, 1337]) {
+        const layout = resolveDungeonLayout(dungeon.dungeon_type_id, seed);
+        const tile = dungeonHoardTile(layout);
+        expect(tile).not.toBeNull();
+        expect(isDungeonTileWalkable(layout, tile![0], tile![1])).toBe(true);
+      }
+    }
   });
 
   test("a dungeon booted with progress posts only the living, and a cleared one only its way out", () => {

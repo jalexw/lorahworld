@@ -16,7 +16,7 @@ export const WIND_MAGIC_SKILL_TREE: SkillTreeDefinition = {
   training: "mob_damage",
   experience_source:
     "Wound mobs with wind spells: every point of damage is a point of experience, and a kill adds half the mob's health on top.",
-  tier_point_requirements: [0, 3, 6],
+  tier_point_requirements: [0, 3, 6, 9],
   column_count: 3,
 };
 
@@ -83,5 +83,32 @@ export const WIND_MAGIC_SKILLS = {
     column: 1,
     requires: [{ skill_id: "zephyr_dart", rank: 1 }],
     ability: { kind: "spell", spell_id: "gale" },
+  },
+  feather_step: {
+    skill_id: "feather_step",
+    tree_id: "wind_magic",
+    kind: "ability",
+    display_name: "Feather Step",
+    description:
+      "A spell for your wind focus: twenty seconds of higher jumps and feather-light falls.",
+    max_rank: 1,
+    tier: 2,
+    column: 1,
+    requires: [],
+    ability: { kind: "spell", spell_id: "feather_step" },
+  },
+  waldgose: {
+    skill_id: "waldgose",
+    tree_id: "wind_magic",
+    kind: "ability",
+    display_name: "Waldgose",
+    description:
+      "A spell for your wind focus, learned only from the Grimoire of Waldgose: a tornado where you aim that batters and holds everything in it.",
+    max_rank: 1,
+    tier: 4,
+    column: 1,
+    requires: [{ skill_id: "gale", rank: 1 }],
+    ability: { kind: "spell", spell_id: "waldgose" },
+    grimoire: "grimoire_waldgose",
   },
 } as const satisfies Partial<Record<SkillId, SkillDefinition>>;

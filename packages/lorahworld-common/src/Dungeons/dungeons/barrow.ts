@@ -36,6 +36,7 @@ export const BARROW: IDungeonTypeDefinition = {
   wall_block_type: "BARROW_WALL",
   floor_terrain_type: "DIRT",
   portal_weight: 2,
+  hoard_loot: "dungeon_hoard",
 };
 
 export default BARROW;

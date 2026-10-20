@@ -41,6 +41,15 @@ export {
 } from "./weapon-item-types";
 export type { WeaponItemTypeId } from "./weapon-item-types";
 export {
+  WAND_ITEM_TYPE_IDS,
+  WAND_ITEM_TYPES,
+  SCHOOL_WAND_ABILITY_SLOT_COUNT,
+  ELEMENTAL_WAND_ABILITY_SLOT_COUNT,
+} from "./wand-item-types";
+export type { WandItemTypeId } from "./wand-item-types";
+export { GRIMOIRE_ITEM_TYPE_IDS, GRIMOIRE_ITEM_TYPES } from "./grimoire-item-types";
+export type { GrimoireItemTypeId } from "./grimoire-item-types";
+export {
   TALL_GRASS_SEED_DROP_CHANCE,
   BLOCK_TYPES_DROPPING_NOTHING,
 } from "./block-drops";
@@ -53,6 +62,13 @@ export {
 } from "./farming-item-types";
 export type { FarmingItemTypeId } from "./farming-item-types";
 export { MAX_ITEM_ABILITY_SLOTS } from "./item-ability-slots";
+export {
+  spellFocusForms,
+  STAFF_SPELL_FOCUS,
+  WAND_SPELL_FOCUS,
+  SPELL_FOCUS_FORM_NAMES,
+} from "./item-spell-focus";
+export type { IItemSpellFocus, SpellFocusForm } from "./item-spell-focus";
 export type { IItemAbilitySlots } from "./item-ability-slots";
 export {
   getInventoryItemAttributes,

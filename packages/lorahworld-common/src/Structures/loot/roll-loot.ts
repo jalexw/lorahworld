@@ -10,17 +10,37 @@ import { rollItemDrops, type IRolledItemDrop } from "@/Inventory/item-drops";
 import { getItemMaxStackSize } from "@/Inventory/inventory-slots";
 import { createSeededInventoryItem } from "@/Inventory/seeded-inventory-item";
 import type { TSeededRandom } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
-import type { LootTableId } from "./LootTable";
+import type { ILootPick, LootTableId } from "./LootTable";
 import { getLootTableDefinition } from "./registry";
+
+/** The items a table's picks give: one of each pick's list, on its chance. */
+export function rollLootPicks(
+  picks: readonly ILootPick[],
+  random: TSeededRandom,
+): IRolledItemDrop[] {
+  const rolled: IRolledItemDrop[] = [];
+  for (const pick of picks) {
+    if (pick.item_type_ids.length === 0 || (pick.chance < 1 && random() >= pick.chance)) {
+      continue;
+    }
+    const index: number = Math.min(
+      pick.item_type_ids.length - 1,
+      Math.floor(random() * pick.item_type_ids.length),
+    );
+    rolled.push({ item_type_id: pick.item_type_ids[index]!, quantity: 1 });
+  }
+  return rolled;
+}
 
 /** The stacks a roll of a table gives: never nothing, never past a stack's size. */
 export function rollLootStacks(loot_table_id: LootTableId, random: TSeededRandom): IRolledItemDrop[] {
-  const { entries } = getLootTableDefinition(loot_table_id);
+  const { entries, picks } = getLootTableDefinition(loot_table_id);
   const rolled: IRolledItemDrop[] = rollItemDrops(entries, random);
   if (rolled.length === 0 && entries.length > 0) {
     // An empty treasure chest is no treasure: the first entry always shows up
     rolled.push(...rollItemDrops([{ ...entries[0]!, chance: 1 }], random));
   }
+  rolled.push(...rollLootPicks(picks ?? [], random));
   return rolled.flatMap(({ item_type_id, quantity }): IRolledItemDrop[] => {
     const max: number = getItemMaxStackSize(item_type_id);
     const stacks: IRolledItemDrop[] = [];

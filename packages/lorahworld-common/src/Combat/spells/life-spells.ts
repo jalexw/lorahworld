@@ -1,5 +1,6 @@
 // The life school's spells: the healing staff's own healing orb (left
-// click) and mend (right click), and the three the life magic tree teaches.
+// click) and mend (right click), and the ones the life magic tree teaches
+// — Sanctuary only from its grimoire.
 
 import { FLOWER_BLOCK_TYPES } from "@/Blocks/flower-block-types";
 import type { SpellDefinition } from "./SpellDefinition";
@@ -94,6 +95,24 @@ export const LIFE_SPELLS = {
       max_flowers: 18,
       clumps: 3,
       flowers: FLOWER_BLOCK_TYPES,
+    },
+  },
+  sanctuary: {
+    spell_id: "sanctuary",
+    display_name: "Sanctuary",
+    description:
+      "Hallowed ground: you and everyone within eight blocks of you are mended over eight seconds, stacking with food and Renewal. Cannot be cast when nobody in reach is hurt.",
+    icon_path: "/spells/sanctuary.png",
+    governing_stat: "life_magic",
+    skill_tree_id: "life_magic",
+    mana_cost: 70,
+    cooldown_seconds: 2.0,
+    recast_seconds: 20,
+    effect: {
+      kind: "aura_heal",
+      radius: 8,
+      heal_amount: 60,
+      duration_seconds: 8,
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

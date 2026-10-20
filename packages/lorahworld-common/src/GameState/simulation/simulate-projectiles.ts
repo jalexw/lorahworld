@@ -15,6 +15,7 @@ import {
 } from "@/physics/collision/point-queries";
 import { stepProjectileFlight } from "@/Combat/projectile-flight";
 import {
+  getEnchantmentExperience,
   getHealingExperience,
   getMobHitExperience,
 } from "@/SkillTrees/skill-experience";
@@ -24,6 +25,20 @@ import { healMob, healPlayer } from "./apply-healing";
 import { grantSkillExperience } from "./apply-skill-actions";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { spawnDroppedItem } from "./dropped-items";
+import {
+  grantMobStatusEffects,
+  grantPlayerStatusEffects,
+  type IStatusEffectCaster,
+} from "./status-effects";
+
+/** Who launched a projectile, as the effects it lays are credited (already stretched at the cast). */
+function projectileEffectCaster(projectile: ServerProjectileState): IStatusEffectCaster {
+  return {
+    source: projectile.owner,
+    duration_multiplier: 1,
+    ...(projectile.skill_tree_id ? { skill_tree_id: projectile.skill_tree_id } : {}),
+  };
+}
 
 function pointAlongSegment(
   from: readonly [number, number, number],
@@ -37,7 +52,11 @@ function pointAlongSegment(
   ];
 }
 
-/** Land a projectile's impact — its damage or healing — on the entity it struck. */
+/**
+ * Land a projectile's impact on the entity it struck: its damage (and any
+ * debuffs it lays on a mob that survives), its healing, or its buffs (on a
+ * player — a buffing projectile never strikes a mob).
+ */
 function applyProjectileImpact(
   opts: ICombatSimulationOpts,
   projectile: ServerProjectileState,
@@ -49,6 +68,9 @@ function applyProjectileImpact(
     case "damage":
       if (target.kind === "mob") {
         const result = damageMob(opts, target.mob_id, impact.amount, source);
+        if (result && !result.killed && impact.effects) {
+          grantMobStatusEffects(opts, target.mob_id, impact.effects, projectileEffectCaster(projectile));
+        }
         // A projectile that trains a skill tree (an arrow: archery; a
         // fireball: fire magic) earns its owner the hit's experience — mobs
         // only, so two players cannot farm levels off each other
@@ -86,6 +108,27 @@ function applyProjectileImpact(
         }
       }
       return;
+    case "buff": {
+      if (target.kind !== "player") {
+        return;
+      }
+      const seconds: number = grantPlayerStatusEffects(
+        opts,
+        target.uid,
+        impact.effects,
+        projectileEffectCaster(projectile),
+      );
+      // Enchanting a player trains the school (mobs are never buffed)
+      if (projectile.skill_tree_id && source.kind === "player") {
+        grantSkillExperience(
+          opts,
+          source.uid,
+          projectile.skill_tree_id,
+          getEnchantmentExperience(seconds),
+        );
+      }
+      return;
+    }
     default: {
       const _exhaustive: never = impact;
       void _exhaustive;
@@ -180,7 +223,9 @@ export function simulateProjectiles(opts: ICombatSimulationOpts): void {
       apply: () => void;
     } | null = null;
 
-    for (const mob of Object.values(state.mobs)) {
+    // A buffing projectile flies through mobs to the first player
+    const mobs = projectile.impact.kind === "buff" ? [] : Object.values(state.mobs);
+    for (const mob of mobs) {
       // A mob's own ranged attack never strikes it
       if (isSameCombatEntity(projectile.owner, { kind: "mob", mob_id: mob.mob_id })) {
         continue;

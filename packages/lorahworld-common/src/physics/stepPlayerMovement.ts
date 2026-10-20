@@ -26,6 +26,11 @@ import {
   type IPlayerCollisionBody,
 } from "./collision/PlayerCollisionBody";
 import { resolvePlayerCrouch } from "./collision/player-crouch";
+import {
+  sanitizePlayerMovementEffects,
+  type IPlayerMovementEffects,
+} from "./PlayerMovementEffects";
+import { waterWalkingCollision } from "./water/water-walking";
 
 export interface IPlayerMovementStepState {
   position: TVector3;
@@ -41,6 +46,11 @@ export interface IPlayerMovementStepOpts {
   /** The Speed stat's multiplier on the movement force (1 = base). */
   movementSpeedMultiplier?: number;
   friction?: IPlayerMovementFrictionOpts;
+  /**
+   * What the player's status effects do to their movement (haste,
+   * featherfall, water walking); none when omitted.
+   */
+  effects?: IPlayerMovementEffects | null;
   /** The player's stamina pool (see `scaleMaxStamina`). */
   maxStamina: number;
 }
@@ -94,10 +104,15 @@ export function stepPlayerMovement(
     opts.body,
     DEFAULT_PLAYER_COLLISION_BODY,
   );
+  const effects: IPlayerMovementEffects = sanitizePlayerMovementEffects(opts.effects);
+  // A water walker meets open water as ground (see water/water-walking.ts)
+  const world = effects.water_walking
+    ? waterWalkingCollision(resolveWorldCollision(opts.world))
+    : opts.world;
   // A crouch forced by a low ceiling is a crouch in every respect: it
   // creeps, and it cannot sprint
   const crouching: boolean = resolvePlayerCrouch(
-    resolveWorldCollision(opts.world),
+    resolveWorldCollision(world),
     state.position,
     body,
     !!inputs?.crouch,
@@ -112,10 +127,11 @@ export function stepPlayerMovement(
     sprintGatedInput(crouchedInputs, sprinting),
     state.position,
     state.velocity,
-    opts.world,
+    world,
     opts.movementSpeedMultiplier,
     opts.friction,
     body,
+    effects,
   );
   return { position, velocity, stamina, sprinting, crouching };
 }

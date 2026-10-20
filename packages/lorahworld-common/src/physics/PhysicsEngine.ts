@@ -35,6 +35,11 @@ import {
   sanitizePlayerCollisionBody,
   type IPlayerCollisionBody,
 } from "./collision/PlayerCollisionBody";
+import {
+  NEUTRAL_PLAYER_MOVEMENT_EFFECTS,
+  sanitizePlayerMovementEffects,
+  type IPlayerMovementEffects,
+} from "./PlayerMovementEffects";
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
 
@@ -108,6 +113,17 @@ export class PhysicsEngine implements IPhysicsEngine {
       this.players.get(id)?.frictionMultiplier ??
       DEFAULT_PLAYER_FRICTION_MULTIPLIER
     );
+  }
+
+  setPlayerMovementEffects(id: string, effects: IPlayerMovementEffects): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.movementEffects = sanitizePlayerMovementEffects(effects);
+  }
+
+  getPlayerMovementEffects(id: string): IPlayerMovementEffects {
+    const effects = this.players.get(id)?.movementEffects;
+    return { ...(effects ?? NEUTRAL_PLAYER_MOVEMENT_EFFECTS) };
   }
 
   setPlayerCollisionBody(id: string, body: IPlayerCollisionBody): void {

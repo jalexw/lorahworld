@@ -6,6 +6,7 @@ import type { FlowerBlockType } from "@/Blocks/flower-block-types";
 import type { PlayerStatId } from "@/PlayerStats/PlayerStatId";
 import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 import type { SpellId } from "./SpellId";
+import type { IStatusEffectGrant } from "@/StatusEffects/StatusEffectGrant";
 
 /**
  * A spell that launches projectiles along the caster's aim: how they fly
@@ -93,6 +94,60 @@ export interface SpellFlowerFieldConfig {
 }
 
 /**
+ * A spell that lays status effects on the caster alone (see
+ * `@/StatusEffects`): a barrier, stoneskin, haste. Recasting one already
+ * on refreshes it.
+ */
+export interface SpellSelfBuffConfig {
+  readonly kind: "self_buff";
+  readonly effects: readonly IStatusEffectGrant[];
+}
+
+/**
+ * A spell that lays status effects on the caster and every other living
+ * player within `radius` of them — a whole party walks on water, or is
+ * quickened, at once.
+ */
+export interface SpellAuraBuffConfig {
+  readonly kind: "aura_buff";
+  readonly radius: number;
+  readonly effects: readonly IStatusEffectGrant[];
+}
+
+/**
+ * A spell that starts mending the caster and every other living player
+ * within `radius` of them over time (the health regeneration food starts,
+ * stacking with it). Cannot be cast when nobody in reach is hurt.
+ */
+export interface SpellAuraHealConfig {
+  readonly kind: "aura_heal";
+  readonly radius: number;
+  /** Health restored to each, in all, for a caster whose governing stat is at its base value. */
+  readonly heal_amount: number;
+  readonly duration_seconds: number;
+}
+
+/**
+ * A spell that strikes every mob within `radius` of a point at once: where
+ * the caster's aim first meets a mob, a wall or the ground within `range`
+ * (`target: "aim"` — lightning called down, hellfire summoned), or the
+ * caster's own feet (`target: "caster"` — a quake, a nova of frost). It
+ * wounds mobs only, never players, and may lay debuffs on everything it
+ * strikes.
+ */
+export interface SpellAreaStrikeConfig {
+  readonly kind: "area_strike";
+  readonly target: "aim" | "caster";
+  /** How far along the aim the strike can land (0 for one at the caster). */
+  readonly range: number;
+  readonly radius: number;
+  /** Damage to each mob struck, for a caster whose governing stat is at its base value. */
+  readonly damage: number;
+  /** Debuffs laid on every mob struck. */
+  readonly effects?: readonly IStatusEffectGrant[];
+}
+
+/**
  * What casting a spell does. Every effect kind is resolved by
  * `GameState/simulation/apply-cast-spell.ts`; the mana cost and cooldown
  * gate is shared by all of them.
@@ -101,7 +156,13 @@ export type SpellEffect =
   | SpellProjectileConfig
   | SpellSelfHealConfig
   | SpellSelfRegenConfig
-  | SpellFlowerFieldConfig;
+  | SpellFlowerFieldConfig
+  | SpellSelfBuffConfig
+  | SpellAuraBuffConfig
+  | SpellAuraHealConfig
+  | SpellAreaStrikeConfig;
+
+export type SpellEffectKind = SpellEffect["kind"];
 
 export interface SpellDefinition {
   readonly spell_id: SpellId;
@@ -130,8 +191,23 @@ export interface SpellDefinition {
   readonly skill_tree_id: SkillTreeId;
   /** Mana spent per cast; a caster below this cannot cast the spell. */
   readonly mana_cost: number;
-  /** Minimum time between casts of this spell. */
+  /**
+   * Minimum time before the caster can cast again — this spell or any
+   * other (every spell shares the cast cooldown).
+   */
   readonly cooldown_seconds: number;
-  /** What the cast does: launch projectiles, heal the caster, or grow flowers. */
+  /**
+   * For a spell too strong to keep up (a buff, a great strike): how long
+   * before *this* spell can be cast again, on top of the shared cooldown.
+   * Other spells are castable as soon as the shared cooldown runs out.
+   * Omitted: only the shared cooldown applies.
+   */
+  readonly recast_seconds?: number;
+
+  /**
+   * What the cast does: launch projectiles, heal the caster (at once or
+   * over time), grow flowers, lay buffs on the caster or a party, mend a
+   * party, or strike every mob round a point.
+   */
   readonly effect: SpellEffect;
 }

@@ -4,7 +4,9 @@ import {
   isSpellId,
   type SpellDefinition,
 } from "@/Combat/Spell";
-import { resolveSpellModifiers } from "@/Combat/spell-modifiers";
+import { getSpellRecastSeconds, resolveSpellModifiers } from "@/Combat/spell-modifiers";
+import { getItemTypeDefinition } from "@/Inventory/item-type-registry";
+import { getPlayerStatRatio } from "@/PlayerStats/stat-modifiers";
 import { secondsToTicks } from "@/Combat/combat-constants";
 import { canItemCastSpell } from "@/ItemAbilities/item-ability-options";
 import isValidUuid from "@/isValidUuid";
@@ -22,27 +24,38 @@ import {
 } from "./spell-effects";
 import { listFlowerFieldCells } from "./flower-field-cells";
 import { growFlowerField } from "./flower-field";
+import {
+  applyAuraBuff,
+  applyAuraHeal,
+  applySelfBuff,
+  isAnyoneInAuraHurt,
+} from "./spell-buff-effects";
+import { resolveAreaStrike } from "./spell-area-strike";
 
 /**
  * Resolve one spell cast: check the focus can cast it, charge the caster
- * its mana, start their cast cooldown, and apply the spell's effect (see
- * spell-effects.ts) — launch its projectiles from just in front of them
- * along the aim direction, mend the caster's own wounds, at once or over
- * time, or grow a field of flowers on the grass around them
- * (flower-field.ts).
+ * its mana, start their cast cooldown (and the spell's own recast, if it
+ * has one), and apply the spell's effect (see spell-effects.ts) — launch
+ * its projectiles from just in front of them along the aim direction, mend
+ * the caster's own wounds, at once or over time, grow a field of flowers
+ * on the grass around them (flower-field.ts), lay buffs on them or their
+ * party, mend the party over time (spell-buff-effects.ts), or strike every
+ * mob round the point they aim at (spell-area-strike.ts).
  *
  * The focus in the named inventory slot must be able to cast the spell for
  * this caster: its own spell (left or right click), or a spell of its
  * school the caster has learned and bound to it (`canItemCastSpell`, see
  * `@/ItemAbilities`). Casts from dead players, with anything else in the
- * slot, made before the cooldown elapses, the caster cannot afford,
- * self-heals cast at full health and flower fields cast with no open grass
- * in reach are ignored (the mana is kept).
+ * slot, made before the cooldown (or the spell's recast) elapses, the
+ * caster cannot afford, self-heals cast at full health, party heals with
+ * nobody hurt in reach and flower fields cast with no open grass in reach
+ * are ignored (the mana is kept).
  *
  * All of the spell's numbers come from the shared spell registry, scaled
  * by the caster's governing magic stat and then tuned by their passive
- * skills in the spell's school (`resolveSpellModifiers`: damage, healing,
- * mana cost, cooldown). A spawned projectile carries its impact, hit
+ * skills in the spell's school and the focus's form — a wand quicker but
+ * softer than a staff (`resolveSpellModifiers`: damage, healing, mana
+ * cost, cooldown, effect duration). A spawned projectile carries its impact, hit
  * radius and school, so the flight simulation never needs to know who cast
  * it.
  *
@@ -90,7 +103,12 @@ export function resolveSpellCast(
   ) {
     return;
   }
-  const modifiers = resolveSpellModifiers(skills, spell);
+  const recast_tick: number | undefined = playerState.spell_recast_ticks?.[spell.spell_id];
+  if (typeof recast_tick === "number" && server_tick < recast_tick) {
+    return;
+  }
+  const spell_focus = getItemTypeDefinition(focus.item_type_id).spell_focus ?? null;
+  const modifiers = resolveSpellModifiers(skills, spell, spell_focus);
   const mana_cost: number = spell.mana_cost * modifiers.mana_cost_multiplier;
   if (playerState.mana < mana_cost) {
     return;
@@ -112,15 +130,36 @@ export function resolveSpellCast(
   if (flowerFieldCells && flowerFieldCells.length === 0) {
     return;
   }
+  // A party heal with nobody hurt in reach keeps its mana too
+  if (
+    spell.effect.kind === "aura_heal" &&
+    !isAnyoneInAuraHurt(opts, uid, spell.effect.radius)
+  ) {
+    return;
+  }
   playerState.mana -= mana_cost;
   playerState.cast_ready_tick =
     server_tick +
     secondsToTicks(spell.cooldown_seconds * modifiers.cooldown_multiplier, config.tickrate);
+  const recast_seconds: number = getSpellRecastSeconds(spell, skills, spell_focus);
+  if (recast_seconds > 0) {
+    playerState.spell_recast_ticks = {
+      ...playerState.spell_recast_ticks,
+      [spell.spell_id]: server_tick + secondsToTicks(recast_seconds, config.tickrate),
+    };
+  }
 
+  const stats = getPlayerStatsForCombat(state, uid);
   const caster: ISpellCaster = {
     uid,
-    stats: getPlayerStatsForCombat(state, uid),
-    modifiers,
+    stats,
+    // The governing stat stretches the effects a spell lays, as it scales
+    // its damage and healing
+    modifiers: {
+      ...modifiers,
+      duration_multiplier:
+        modifiers.duration_multiplier * getPlayerStatRatio(stats, spell.governing_stat),
+    },
   };
   switch (spell.effect.kind) {
     case "projectile":
@@ -134,6 +173,18 @@ export function resolveSpellCast(
       return;
     case "flower_field":
       growFlowerField(opts, uid, spell.effect, flowerFieldCells ?? []);
+      return;
+    case "self_buff":
+      applySelfBuff(opts, caster, spell, spell.effect);
+      return;
+    case "aura_buff":
+      applyAuraBuff(opts, caster, spell, spell.effect);
+      return;
+    case "aura_heal":
+      applyAuraHeal(opts, caster, spell, spell.effect);
+      return;
+    case "area_strike":
+      resolveAreaStrike(opts, caster, cast, spell, spell.effect);
       return;
     default: {
       const _exhaustive: never = spell.effect;

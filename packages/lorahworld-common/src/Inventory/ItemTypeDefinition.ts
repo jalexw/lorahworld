@@ -3,6 +3,7 @@ import type { ItemUseAction } from "./ItemUseAction";
 import type { MiningSpeedTable } from "./block-breaking";
 import type { WearableDefinition } from "@/Equipment/WearableDefinition";
 import type { IItemAbilitySlots } from "./item-ability-slots";
+import type { IItemSpellFocus } from "./item-spell-focus";
 
 /**
  * Static metadata shared by every item of a given type.
@@ -51,4 +52,10 @@ export interface ItemTypeDefinition {
    * or strike) and the bound ones (see `@/ItemAbilities`).
    */
   ability_slots?: IItemAbilitySlots;
+  /**
+   * For spell foci: whether it is a staff or a wand, and so how it shapes
+   * the spells cast through it (see `item-spell-focus.ts`). A spell item
+   * without one casts like a staff.
+   */
+  spell_focus?: IItemSpellFocus;
 }

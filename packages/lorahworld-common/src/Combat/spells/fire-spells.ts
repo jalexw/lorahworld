@@ -1,5 +1,6 @@
-// The fire school's spells: the fire staff's own fireball, and the two the
-// fire magic tree teaches (bound to a fire staff, see `@/ItemAbilities`).
+// The fire school's spells: the fire staff's own fireball, and the ones the
+// fire magic tree teaches (bound to a fire staff or an ember wand, see
+// `@/ItemAbilities`) — Hellfire only from its grimoire.
 
 import type { SpellDefinition } from "./SpellDefinition";
 import type { SpellId } from "./SpellId";
@@ -63,6 +64,42 @@ export const FIRE_SPELLS = {
       lifetime_seconds: 3.5,
       hit_radius: 0.8,
       scale: 2.2,
+    },
+  },
+  inner_fire: {
+    spell_id: "inner_fire",
+    display_name: "Inner Fire",
+    description:
+      "Stokes the fire within you: for twelve seconds every blow you strike, spell you hurl and arrow you loose hits a quarter harder.",
+    icon_path: "/spells/inner_fire.png",
+    governing_stat: "fire_magic",
+    skill_tree_id: "fire_magic",
+    mana_cost: 30,
+    cooldown_seconds: 1.0,
+    recast_seconds: 30,
+    effect: {
+      kind: "self_buff",
+      effects: [{ effect_id: "empowered", duration_seconds: 12, magnitude: 0.25 }],
+    },
+  },
+  hellfire: {
+    spell_id: "hellfire",
+    display_name: "Hellfire",
+    description:
+      "Summoning magic out of a forbidden grimoire: hellfire erupts from the ground where you aim, scorching everything around it and leaving whatever survives ablaze.",
+    icon_path: "/spells/hellfire.png",
+    governing_stat: "fire_magic",
+    skill_tree_id: "fire_magic",
+    mana_cost: 70,
+    cooldown_seconds: 2.0,
+    recast_seconds: 12,
+    effect: {
+      kind: "area_strike",
+      target: "aim",
+      range: 32,
+      radius: 3.5,
+      damage: 55,
+      effects: [{ effect_id: "burning", duration_seconds: 4, magnitude: 6 }],
     },
   },
 } as const satisfies Partial<Record<SpellId, SpellDefinition>>;

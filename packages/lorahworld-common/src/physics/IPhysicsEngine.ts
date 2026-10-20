@@ -3,6 +3,7 @@ import type { TWorldCollisionSource } from "./collision/WorldCollision";
 import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
 import type { IMovementFriction } from "./MovementFriction";
 import type { ISprintStamina } from "./SprintStamina";
+import type { IPlayerMovementEffects } from "./PlayerMovementEffects";
 
 export interface IPhysicsEngine {
   // Player lifecycle
@@ -23,6 +24,12 @@ export interface IPhysicsEngine {
   // `friction_multiplier` for prediction to hold.
   setPlayerFrictionMultiplier(uid: string, multiplier: number): void;
   getPlayerFrictionMultiplier(uid: string): number;
+
+  // What the player's status effects do to their movement (haste,
+  // featherfall, water walking; see PlayerMovementEffects.ts). Must match
+  // the effects the server simulates for prediction to hold.
+  setPlayerMovementEffects(uid: string, effects: IPlayerMovementEffects): void;
+  getPlayerMovementEffects(uid: string): IPlayerMovementEffects;
 
   // The box the player collides with the world as (its height is the
   // character's, see getPlayerCollisionBody). Must match the body the server

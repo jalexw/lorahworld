@@ -5,12 +5,12 @@ import {
   Button,
   DialogClose,
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
+import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
 import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
@@ -82,7 +82,7 @@ export default function ChestDialog(): ReactElement {
 
   return (
     <Dialog open={open && contents !== null} onOpenChange={setOpen}>
-      <DialogContent
+      <GameDialogContent
         className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
         // Focus nothing on open: a focused slot would take (or store) its
         // stack on a stray Enter or Space
@@ -145,7 +145,7 @@ export default function ChestDialog(): ReactElement {
             <Button className="pointer-events-auto hover:cursor-pointer">Close</Button>
           </DialogClose>
         </DialogFooter>
-      </DialogContent>
+      </GameDialogContent>
     </Dialog>
   );
 }

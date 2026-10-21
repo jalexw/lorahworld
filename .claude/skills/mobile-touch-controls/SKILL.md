@@ -113,6 +113,15 @@ the game's (the dialogs are portaled outside it and keep scrolling). The
 inventory's slot buttons are `touch-none` so a finger dragging a stack
 moves it (`useInventoryDrag`) instead of scrolling the dialog.
 
+The dialogs over the game (inventory, skills, map, chest, game menu) use
+`hud/dialog/GameDialogContent.tsx` instead of the UI library's
+`DialogContent`: it hides the library's 16px corner "X" and draws a 40px
+close button (the menu row's size) that clears the safe area wherever the
+dialog reaches the screen's edge — on the full-screen map in fullscreen the
+library's X sat in the screen's corner, and a touch screen has no Escape key
+and no backdrop to tap there. The map also pads itself by the safe-area
+insets. A new in-game dialog uses `GameDialogContent` too.
+
 ## Fullscreen (`lib/fullscreen.ts`, `hooks/useFullscreen.ts`)
 
 `resolveFullscreenApi(doc)` (pure, tested) resolves the standard or the

@@ -2,12 +2,13 @@
 
 import { useRef, type ReactElement } from "react";
 import {
+  cn,
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
+import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
 import useMapOpenStore from "@/stores/useMapOpenStore";
 import useElementSize from "@/hooks/useElementSize";
 import OverheadTerrainCanvas from "./OverheadTerrainCanvas";
@@ -25,12 +26,17 @@ export default function MapDialog(): ReactElement {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
-        className={
-          "flex h-dvh w-screen max-w-none flex-col gap-2 rounded-none border-0 p-4 sm:max-w-none sm:rounded-none"
-        }
+      <GameDialogContent
+        className={cn(
+          "flex h-dvh w-screen max-w-none flex-col gap-2 rounded-none border-0 sm:max-w-none sm:rounded-none",
+          // It fills the screen, so in fullscreen it reaches under the notch
+          // or camera cutout: keep the header and the map out of them
+          "pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]",
+          "pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))]",
+        )}
       >
-        <DialogHeader>
+        {/* Clear of the close button in the top-right corner */}
+        <DialogHeader className="pr-10">
           <DialogTitle className="font-display tracking-wide">Map</DialogTitle>
           <DialogDescription>
             The terrain around you from above, north up; crimson markers are
@@ -38,7 +44,7 @@ export default function MapDialog(): ReactElement {
           </DialogDescription>
         </DialogHeader>
         <FullScreenMapCanvas />
-      </DialogContent>
+      </GameDialogContent>
     </Dialog>
   );
 }

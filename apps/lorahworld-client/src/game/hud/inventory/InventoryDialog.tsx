@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from "re
 import {
   cn,
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
+import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useInventoryStore from "@/stores/useInventoryStore";
@@ -137,7 +137,7 @@ export default function InventoryDialog(): ReactElement {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
+      <GameDialogContent
         className={cn(
           "max-h-[90vh] overflow-y-auto sm:max-w-3xl",
           drag && "select-none [&_*]:!cursor-grabbing",
@@ -200,7 +200,7 @@ export default function InventoryDialog(): ReactElement {
           </div>
         </div>
         <InventoryDialogFooter canDrop={pickedItem !== null} onDrop={dropPicked} />
-      </DialogContent>
+      </GameDialogContent>
       <InventoryDragGhost item={dragItem} ghostRef={ghostRef} />
     </Dialog>
   );

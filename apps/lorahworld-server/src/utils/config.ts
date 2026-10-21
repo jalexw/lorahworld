@@ -49,6 +49,7 @@ import {
   type AtmosphereTypeId,
 } from "@lorahworld/common/Atmosphere";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
+import { getSchemaVaultsResourceUrl } from "@schemavaults/auth-server-sdk/oauth-protected-resource";
 import { z } from "zod";
 import { parsePerfReportingConfig, type IPerfReportingConfig } from "./perf-config";
 
@@ -89,6 +90,18 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
   admin_uids: readonly string[];
   /** Performance reporting (`PERF_*` env vars, see ./perf-config.ts). Server-only. */
   perf: IPerfReportingConfig;
+  /**
+   * This server's RFC 8707 resource URL (`SCHEMAVAULTS_RESOURCE_URL`, e.g.
+   * `https://game.example.com`), or `null` when unset. Published as the
+   * `resource` of the `/.well-known/oauth-protected-resource` metadata, and
+   * accepted as an access token audience next to the API server id (OAuth
+   * clients that discover the server from that metadata request their
+   * tokens for this URL). Unset, the metadata route answers 404.
+   *
+   * Not a secret, but server-only: clients learn it from the metadata
+   * route, not the `serverConfig` event.
+   */
+  resource_url: string | null;
 };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
@@ -575,6 +588,9 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     ),
     admin_uids: parseAdminUids(process.env.ADMIN_UIDS),
     perf: parsePerfReportingConfig(process.env),
+    // Throws (refusing to boot) on a set but unusable URL, e.g. plain http
+    // in production.
+    resource_url: getSchemaVaultsResourceUrl(environment),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -615,6 +631,7 @@ export function toPublicServerConfig(
     game_server_password: _secret,
     admin_uids: _admins,
     perf: _perf,
+    resource_url: _resource_url,
     ...publicConfig
   } = config;
   return serverConfigSchema.parse(

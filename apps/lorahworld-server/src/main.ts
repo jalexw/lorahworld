@@ -9,6 +9,7 @@ import LorahworldServer from "@/lorahworld-server";
 import LOGGER from "@/utils/logger";
 import type { ApiServerId, SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { RouteGuardFactory } from "@schemavaults/auth-server-sdk/route_guards";
+import { resourceUrlAudiences } from "@schemavaults/auth-server-sdk/oauth-protected-resource";
 import DBH from "@/db";
 import setupAuthMiddleware from "@/setup-auth-middleware";
 import setupInsecureDevAuthMiddleware from "@/setup-insecure-dev-auth-middleware";
@@ -55,6 +56,10 @@ import {
   GAME_SERVER_HEALTHCHECK_ROUTE,
 } from "@lorahworld/common/GameServerHttpRoutes";
 import DefaultGameClientUrl from "./utils/DefaultGameClientUrl";
+import {
+  createOAuthProtectedResourceRequestHandler,
+  isOAuthProtectedResourceMetadataPath,
+} from "@/oauth-protected-resource-route";
 
 function parseIdleShutdownMs(): number {
   const raw = process.env.WORLD_IDLE_SHUTDOWN_MS;
@@ -146,8 +151,14 @@ export default async function main(): Promise<void> {
     LOGGER.verbose("Attempting to connect Lorahworld server to Socket.IO Bun Engine...");
   }
 
+  // Tokens are normally scoped to the API server id; an OAuth client that
+  // found this server through its protected resource metadata (below)
+  // requests them for the resource URL instead, so accept that audience too.
   const route_guard_factory = new RouteGuardFactory({
     environment,
+    accepted_audiences: config.resource_url
+      ? resourceUrlAudiences(config.resource_url)
+      : undefined,
   })
 
   // Authentication happens in the Socket.IO `server.use` middleware below: the
@@ -363,6 +374,13 @@ export default async function main(): Promise<void> {
 
   const handler = engine.handler();
 
+  // RFC 9728 protected resource metadata (public, CORS-enabled and cached by
+  // the SDK route itself); a 404 unless SCHEMAVAULTS_RESOURCE_URL is set.
+  const handleOAuthProtectedResourceRequest = createOAuthProtectedResourceRequestHandler({
+    resource_url: config.resource_url,
+    environment,
+  });
+
   // CORS headers for the unauthenticated public endpoints (discovery and
   // healthcheck): the client (a different origin) fetches them before
   // connecting.
@@ -396,6 +414,9 @@ export default async function main(): Promise<void> {
           return new Response(null, { status: 204, headers: publicEndpointCorsHeaders });
         }
         return Response.json({ status: "ok" }, { headers: publicEndpointCorsHeaders });
+      }
+      if (isOAuthProtectedResourceMetadataPath(url.pathname)) {
+        return handleOAuthProtectedResourceRequest(req);
       }
       return handler.fetch(req, httpServer);
     },

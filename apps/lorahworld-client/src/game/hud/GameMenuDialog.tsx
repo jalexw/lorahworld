@@ -5,7 +5,6 @@ import {
   Checkbox,
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -18,6 +17,7 @@ import {
   SelectValue,
   Slider,
 } from "@schemavaults/ui";
+import GameDialogContent from "./dialog/GameDialogContent";
 import type { ReactElement } from "react";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import Link from "next/link";
@@ -88,7 +88,7 @@ function GameMenuDialog(): ReactElement {
   const player = useControlledPlayer();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
+      <GameDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">Game menu</DialogTitle>
           <DialogDescription>Edit your game settings here!</DialogDescription>
@@ -341,7 +341,7 @@ function GameMenuDialog(): ReactElement {
             </Button>
           </Link>
         </DialogFooter>
-      </DialogContent>
+      </GameDialogContent>
     </Dialog>
   );
 }

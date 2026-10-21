@@ -5,12 +5,12 @@ import {
   Button,
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@schemavaults/ui";
+import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
 import {
   SKILL_TREE_CATEGORY_NAMES,
   getSkillPointsAvailable,
@@ -102,7 +102,7 @@ export default function SkillsDialog(): ReactElement {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <GameDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-display tracking-wide">Skills</DialogTitle>
           <DialogDescription>
@@ -168,7 +168,7 @@ export default function SkillsDialog(): ReactElement {
             <Button className="hover:cursor-pointer pointer-events-auto">Close</Button>
           </DialogClose>
         </DialogFooter>
-      </DialogContent>
+      </GameDialogContent>
     </Dialog>
   );
 }

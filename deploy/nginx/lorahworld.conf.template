@@ -127,8 +127,8 @@ server {
     }
 
     # The game server speaks Socket.IO on /lorahworld.socket/ and serves the
-    # unauthenticated discovery endpoint /lorahworld.api-server-id; a catch-all
-    # proxy covers both.
+    # unauthenticated discovery endpoints /lorahworld.api-server-id and
+    # /.well-known/oauth-protected-resource; a catch-all proxy covers them all.
     location / {
         proxy_pass http://127.0.0.1:4269;
         proxy_http_version 1.1;

@@ -63,7 +63,7 @@ Stores abstract the DB for the rest of the server: `characters/ICharacterStore.t
 
 ## Auth and the game server password
 
-- `setup-auth-middleware.ts` validates a SchemaVaults access token (`utils/validateAccessToken.ts`) and binds the uid to the socket (`SocketUserMap.ts`).
+- `setup-auth-middleware.ts` validates a SchemaVaults access token (`utils/validateAccessToken.ts`) and binds the uid to the socket (`SocketUserMap.ts`). Tokens are scoped to the API server id; with `SCHEMAVAULTS_RESOURCE_URL` set (`config.resource_url`), `main.ts` also passes that URL to the `RouteGuardFactory`'s `accepted_audiences` (`resourceUrlAudiences`), since OAuth clients that discover the server through its protected resource metadata request their tokens for the URL.
 - `setup-insecure-dev-auth-middleware.ts` (`DANGEROUSLY_ALLOW_INSECURE_UID_AUTH`) trusts the raw uid from the handshake; only honored in the `development`/`test` environments (`utils/config.ts` refuses to boot otherwise). See CLAUDE.md for the local-dev setup.
 - `setup-game-server-password-middleware.ts` runs **before** auth: with `GAME_SERVER_PASSWORD` set, a socket must present it (`auth.password`, or the `x-lorahworld-game-server-password` header for non-browser clients). Comparison via `utils/timingSafeCompare.ts`. The password and `admin_uids` are stripped from the public config in `toPublicServerConfig`. Client side: `lib/GameServerHandshakeAuth.ts`, the `/connect` form, and the remembered-passwords store (`hooks/useRememberedGameServerPasswordsStore.ts` + pure `lib/RememberedGameServerPasswords.ts`).
 
@@ -72,6 +72,8 @@ Stores abstract the DB for the rest of the server: `characters/ICharacterStore.t
 ## HTTP routes
 
 Paths in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`: the game server serves `/lorahworld.api-server-id` (auth audience discovery) and `/lorahworld.healthz`; the deploy webhook serves `/lorahworld.updater-healthz`; nginx answers `/lorahworld.nginx-healthz`. The client's `/connect` form probes all three (`lib/GameServerStatus.ts` + `useGameServerStatus`) to show online / updating / down / unreachable.
+
+The game server also answers `/.well-known/oauth-protected-resource` (and its RFC 9728 §3.1 path-suffixed forms): OAuth protected resource metadata naming the auth server and `config.resource_url`, served by `@schemavaults/auth-server-sdk/oauth-protected-resource`'s route behind `oauth-protected-resource-route.ts` (the path matcher and the GET / OPTIONS dispatch). It answers 404 while `SCHEMAVAULTS_RESOURCE_URL` is unset. The client doesn't fetch it, so its path is the SDK's constant rather than one in `GameServerHttpRoutes.ts`.
 
 ## Verifying
 

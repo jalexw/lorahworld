@@ -104,6 +104,8 @@ services:
       SCHEMAVAULTS_APP_ENVIRONMENT: ${SCHEMAVAULTS_APP_ENVIRONMENT:-production}
       SCHEMAVAULTS_API_SERVER_ID: ${SCHEMAVAULTS_API_SERVER_ID:-lorahworld-server}
       SCHEMAVAULTS_AUTH_JWKS_ACCESS_PRIVATE_KEY: ${SCHEMAVAULTS_AUTH_JWKS_ACCESS_PRIVATE_KEY:-}
+      # Optional public URL published at /.well-known/oauth-protected-resource.
+      SCHEMAVAULTS_RESOURCE_URL: ${SCHEMAVAULTS_RESOURCE_URL:-}
 
       # Reach Postgres over the compose network by service name, not localhost.
       POSTGRES_HOST: ${POSTGRES_HOST:-postgres}

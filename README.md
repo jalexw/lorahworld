@@ -139,7 +139,10 @@ for:
   private key used to fetch the keyset that validates player access tokens
 
 Optionally, set `GAME_SERVER_PASSWORD` to gate the server behind a shared
-password (see [Game server password](#game-server-password) below).
+password (see [Game server password](#game-server-password) below), and
+`SCHEMAVAULTS_RESOURCE_URL` to publish OAuth protected resource metadata (see
+[OAuth protected resource metadata](#oauth-protected-resource-metadata)
+below).
 
 Everything else has sensible production defaults (see the comments in
 [.env.example](./.env.example)).
@@ -329,6 +332,35 @@ response without CORS headers looks like a network failure). The `/connect`
 form probes all three and reports: online, updating (deploy running — back
 shortly), game server down (VM reachable), or server unreachable (VM down or
 wrong URL).
+
+### OAuth protected resource metadata
+
+The game server answers `/.well-known/oauth-protected-resource` (RFC 9728,
+served by `@schemavaults/auth-server-sdk/oauth-protected-resource`) so OAuth
+clients that know only the server's URL can discover which SchemaVaults auth
+server issues its access tokens and which `resource` URL to request them for.
+It publishes nothing (404) until `SCHEMAVAULTS_RESOURCE_URL` is set to the
+server's public URL:
+
+```bash
+# .env
+SCHEMAVAULTS_RESOURCE_URL="https://game.example.com"
+```
+
+```bash
+curl -fsS https://game.example.com/.well-known/oauth-protected-resource
+# → {"resource":"https://game.example.com","authorization_servers":["https://..."],
+#    "bearer_methods_supported":["header"],"resource_name":"Lorahworld game server"}
+```
+
+The URL must be `https` in production and staging, without a query or
+fragment; an unusable value stops the server from booting. Tokens a client
+requests for it carry the URL as their audience instead of the API server id,
+and the server accepts both. On the auth server, register the URL's origin as
+one of the game server's API server domains, or token requests for it fail
+with `invalid_target`. The document is public (`Access-Control-Allow-Origin:
+*`) and cached for an hour; nginx's catch-all proxy forwards it to the game
+server.
 
 ### Automatic deploys (webhook sidecar)
 

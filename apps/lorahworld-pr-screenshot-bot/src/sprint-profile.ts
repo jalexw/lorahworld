@@ -94,6 +94,8 @@ async function join(page: Page): Promise<void> {
   await page.getByRole("button", { name: CHARACTER_NAME, exact: true, pressed: true }).waitFor();
   await page.goto(`${CLIENT_URL}/game/play`, { waitUntil: "domcontentloaded" });
   await page.locator("canvas").first().waitFor({ state: "visible" });
+  // The loading screen stays over the canvas until the world is drawn
+  await page.getByRole("progressbar", { name: "Loading progress" }).waitFor({ state: "detached" });
 }
 
 /** Wait for the view to stream in and the shader warm-up to stop compiling. */

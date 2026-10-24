@@ -58,4 +58,17 @@ describe("RegionRebuildQueue", () => {
     queue.process(0, 0);
     expect(rebuilt).toEqual(["a"]);
   });
+
+  it("counts every region it has rebuilt", () => {
+    const { queue, request } = fakeQueue(3);
+    expect(queue.rebuilt).toBe(0);
+    request("a", 0, 0);
+    request("b", 1, 0);
+    request("c", 2, 0);
+    queue.process(0, 0, 4);
+    expect(queue.rebuilt).toBe(2);
+    queue.process(0, 0, 4);
+    queue.process(0, 0, 4);
+    expect(queue.rebuilt).toBe(3);
+  });
 });

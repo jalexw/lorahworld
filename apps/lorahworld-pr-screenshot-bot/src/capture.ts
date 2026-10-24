@@ -729,18 +729,29 @@ async function captureWeather(page: Page): Promise<void> {
   await page.waitForTimeout(UI_SETTLE_MS);
 }
 
+/**
+ * Wait for the game view: the canvas mounts under the loading screen once
+ * every loading gate (connection, join, spawn, terrain, ...) reports ready,
+ * and the loading screen fades out once the view has drawn the world —
+ * until then it would take the clicks meant for the canvas.
+ */
+async function waitForGameView(page: Page): Promise<void> {
+  await page
+    .locator("canvas")
+    .first()
+    .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await page
+    .getByRole("progressbar", { name: "Loading progress" })
+    .waitFor({ state: "detached", timeout: PAGE_TIMEOUT_MS });
+}
+
 async function captureSpawnArea(page: Page): Promise<void> {
   log("navigating to the game (spawn area)...");
   await page.goto(`${CLIENT_URL}/game/play`, {
     waitUntil: "domcontentloaded",
     timeout: PAGE_TIMEOUT_MS,
   });
-  // The game canvas only mounts once every loading gate (connection, join,
-  // spawn, terrain, ...) reports ready, so waiting for it waits for the world.
-  await page
-    .locator("canvas")
-    .first()
-    .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await waitForGameView(page);
 
   // Nothing that moves on its own may be in frame: the world is switched to
   // no-mobs (spawns off, roaming mobs and animals cleared) before anything
@@ -803,10 +814,7 @@ async function captureMultiplayer(
       waitUntil: "domcontentloaded",
       timeout: PAGE_TIMEOUT_MS,
     });
-    await secondPlayerPage
-      .locator("canvas")
-      .first()
-      .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    await waitForGameView(secondPlayerPage);
     // The world already spawns no mobs (captureSpawnArea made it so), so
     // player two joining spawns nothing that could wander into the shot.
 
@@ -902,10 +910,7 @@ async function captureTouchControls(browser: Browser): Promise<void> {
       waitUntil: "domcontentloaded",
       timeout: PAGE_TIMEOUT_MS,
     });
-    await page
-      .locator("canvas")
-      .first()
-      .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+    await waitForGameView(page);
     await waitForTerrainToStream(page, "capture:phone");
     // The touch layer mounts with the HUD once the device reads as touch-first
     await page

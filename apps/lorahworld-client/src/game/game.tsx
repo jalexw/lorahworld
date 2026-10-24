@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import type { ReactElement } from "react";
+import { useCallback, useRef, type ReactElement } from "react";
 import Scene from "./scene";
 import Camera from "./camera";
 import HeadsUpDisplay, { GameMenuDialog } from "./hud";
@@ -9,8 +9,15 @@ import FrameProfilerProbe from "./perf/FrameProfilerProbe";
 import PointLightPool from "./world/lights/PointLightPool";
 import ShaderProgramRetainer from "./shaders/ShaderProgramRetainer";
 import ShaderWarmup from "./shaders/ShaderWarmup";
+import WorldViewProbe from "./world-view/WorldViewProbe";
 
 function Game(): ReactElement {
+  // The loading screen stays over the view until the warm-up is done too
+  const shadersWarmedRef = useRef<boolean>(false);
+  const onShadersWarmed = useCallback((): void => {
+    shadersWarmedRef.current = true;
+  }, []);
+
   return (
     // touch-none / select-none / overscroll-none: on a touch screen every
     // touch is the game's — no panning, pinch zoom, pull-to-refresh, text
@@ -23,8 +30,10 @@ function Game(): ReactElement {
           <Scene />
           <Camera />
           {/* Shaders compile while loading, at every pool size (see shaders/) */}
-          <ShaderWarmup />
+          <ShaderWarmup onDone={onShadersWarmed} />
         </PointLightPool>
+        {/* Lifts the loading screen once the world is drawn (see world-view/) */}
+        <WorldViewProbe shadersWarmedRef={shadersWarmedRef} />
         {/* Compiled shaders outlive the materials that come and go */}
         <ShaderProgramRetainer />
         {/* Frame timing for the performance overlay (F3) and debug reports */}

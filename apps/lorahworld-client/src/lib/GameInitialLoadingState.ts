@@ -9,6 +9,7 @@ const loadingStateKeys = [
   "timeSync",
   "join",
   "terrain",
+  "worldView",
 ] as const satisfies readonly string[];
 
 export type GameInitialLoadingStateKey = (typeof loadingStateKeys)[number];
@@ -28,7 +29,8 @@ export const gameInitialLoadingItemLabels = {
   characterController: "Character Controller",
   timeSync: "Server Time Synchronization",
   join: "Join Game Server",
-  terrain: "Terrain Renderer",
+  terrain: "Spawn Terrain",
+  worldView: "Rendering World",
 } as const satisfies Record<GameInitialLoadingStateKey, string>;
 
 function isValidLoadingStateKey(
@@ -61,8 +63,19 @@ export function iterateLoadingStates<MapType extends any = void>(
   }) satisfies readonly MapType[];
 }
 
+/** Whether everything has loaded and the world is on screen. */
 export function isGameReady(loadingState: GameInitialLoadingState): boolean {
   return Object.values(loadingState).every((v) => !!v);
+}
+
+/**
+ * Whether the world has loaded far enough for the game view to mount: every
+ * item but `worldView`, which the mounted view sets itself once it has drawn
+ * the world (`game/world-view/`) — until then the loading screen stays over
+ * it.
+ */
+export function isWorldLoaded(loadingState: GameInitialLoadingState): boolean {
+  return isGameReady({ ...loadingState, worldView: true });
 }
 
 export interface GameLoadingProgress {
@@ -93,6 +106,7 @@ export const DefaultInitialGameLoadingState: GameInitialLoadingState = {
   characterController: false,
   timeSync: false,
   terrain: false,
+  worldView: false,
 };
 
 /**
@@ -122,13 +136,13 @@ export function canRenderGameLogic(
  * through (and skip the spawn chunk query) before the new world has sent
  * either. `join` is left alone — clearing it would send a second join.
  * Returns `state` itself when nothing needs resetting, so dispatching it is
- * free.
+ * free. The world view goes with them: it showed the world being left.
  */
 export function resetWorldSessionLoadingFlags(
   state: GameInitialLoadingState,
 ): GameInitialLoadingState {
-  if (!state.spawn && !state.terrain) {
+  if (!state.spawn && !state.terrain && !state.worldView) {
     return state;
   }
-  return { ...state, spawn: false, terrain: false };
+  return { ...state, spawn: false, terrain: false, worldView: false };
 }

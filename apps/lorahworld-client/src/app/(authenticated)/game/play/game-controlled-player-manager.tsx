@@ -114,6 +114,7 @@ export default function GameControlledPlayerManager({
         timeSync: false,
         join: false,
         terrain: false,
+        worldView: false,
       }));
     };
   }, []);

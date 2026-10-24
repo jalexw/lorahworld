@@ -528,8 +528,9 @@ blocks, cracks, mobs, projectiles, players' movements / states / spawns,
 dropped items, inventory, skills, the bow), record the world in
 `stores/useJoinedWorldStore.ts` (which `useControlledPlayerWorldId` prefers
 over the spawn's world) — and resets the `spawn` / `terrain` loading flags a
-stale event may have set (`resetWorldSessionLoadingFlags`; never `join`,
-which would re-send the join). Chunk payloads are stored by
+stale event may have set, with the `worldView` flag that held the loading
+screen over the old world's view (`resetWorldSessionLoadingFlags`; never
+`join`, which would re-send the join). Chunk payloads are stored by
 `world-session/apply-terrain-chunk-payload.ts`. Anything world-scoped added
 to the client belongs in `clearWorldScopedStores`. Tests: server
 `world/WorldManager.test.ts` ("world session boundary": the event precedes

@@ -19,7 +19,8 @@
 //      few frames at each pool size, so the GPU side of a first draw
 //      happens now too;
 //   4. unmount — the retained programs (`retain-shader-programs.ts`)
-//      outlive the warm-up's own materials.
+//      outlive the warm-up's own materials — and tell the game view, which
+//      keeps the loading screen up until then (`world-view/`).
 
 import {
   useContext,
@@ -72,11 +73,16 @@ const MUTED_LIGHTS = createPointLightRegistry();
 
 type WarmupPhase = "settling" | "linking" | "using" | "drawing" | "done";
 
+interface IShaderWarmupProps {
+  /** Called once, when the warm-up is done. */
+  onDone?: () => void;
+}
+
 /**
  * Mounted once inside the game canvas's `<PointLightPool>`; renders nothing
  * once the warm-up is done.
  */
-export default function ShaderWarmup(): ReactElement | null {
+export default function ShaderWarmup({ onDone }: IShaderWarmupProps): ReactElement | null {
   const gl = useThree((state) => state.gl);
   const pool = useContext(PointLightPoolContext);
   const groupRef = useRef<Group | null>(null);
@@ -149,6 +155,7 @@ export default function ShaderWarmup(): ReactElement | null {
           group.visible = false;
           phaseRef.current = "done";
           setDone(true);
+          onDone?.();
           return;
         }
         if (pool) {

@@ -23,8 +23,15 @@ export interface IRegionRebuildRequest {
 /** Milliseconds of region merging a frame may spend once the first is done. */
 export const REGION_REBUILD_BUDGET_MS = 4 as const satisfies number;
 
+/**
+ * The budget while the loading screen still covers the game view: nobody
+ * sees those frames, and the loading screen waits on the merging.
+ */
+export const REGION_REBUILD_LOADING_BUDGET_MS = 16 as const satisfies number;
+
 export class RegionRebuildQueue {
   private readonly waiting = new Map<string, IRegionRebuildRequest>();
+  private rebuilt_count = 0;
 
   public constructor(private readonly now: () => number = () => performance.now()) {}
 
@@ -40,6 +47,11 @@ export class RegionRebuildQueue {
 
   public get size(): number {
     return this.waiting.size;
+  }
+
+  /** Regions rebuilt since the queue was made. */
+  public get rebuilt(): number {
+    return this.rebuilt_count;
   }
 
   /** Rebuild the nearest waiting regions within the budget; returns how many were rebuilt. */
@@ -66,6 +78,7 @@ export class RegionRebuildQueue {
       request.rebuild();
       rebuilt++;
     }
+    this.rebuilt_count += rebuilt;
     return rebuilt;
   }
 }

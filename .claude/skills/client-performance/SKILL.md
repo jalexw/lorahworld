@@ -144,6 +144,20 @@ the loop.
     projectile or block needs nothing more than its registry entry, but
     anything else drawn mid-game with a new material setting belongs in
     the warm-up content.
+  - **The loading screen covers the first frames.** The game view mounts
+    under the loading screen (`app/(authenticated)/game/play/game-ready-gate.tsx`)
+    once every loading flag but `worldView` is set (`isWorldLoaded`), and
+    `game/world-view/WorldViewProbe.tsx` sets `worldView` once every terrain
+    region it mounted with is merged (the region rebuild queue's `rebuilt`
+    count and `size`), the warm-up has called `onDone`, and both have held
+    for `WORLD_VIEW_SETTLE_FRAMES` (`world-view-readiness.ts`, pure, tested;
+    `WORLD_VIEW_TIMEOUT_MS` of rendering time shows the view regardless).
+    The loading screen then fades out over the world
+    (`LOADING_SCREEN_FADE_MS`). Before, it lifted the moment terrain *data*
+    arrived: the voxel blocks (written in the mounting commit) showed over
+    no ground while the regions merged, and the warm-up's compiles hitched
+    the first seconds of play. Region merging runs at
+    `REGION_REBUILD_LOADING_BUDGET_MS` while the loading screen is up.
   Look for `programs_compiled` > 0 / `render.programsCompiled`; after the
   warm-up a totem approach headless compiles nothing, and a count that
   rises names a material the warm-up misses.

@@ -1,11 +1,9 @@
 "use client";
 
-import { type PropsWithChildren, Suspense, useMemo, type ReactElement } from "react";
+import { Suspense, useMemo, type ReactElement } from "react";
 import dynamic from "next/dynamic";
 import GameLoadingPage from "./game-loading-page";
-import {
-  isGameReady,
-} from "@/lib/GameInitialLoadingState";
+import GameReadyGate from "./game-ready-gate";
 import GameControlledPlayerManager from "./game-controlled-player-manager";
 import {
   type CharacterAnimationClipId,
@@ -18,33 +16,15 @@ import GameControlledCharacterAppearanceProvider from "@/providers/GameControlle
 import PlayableCharacterBaseModelProvider from "@/providers/PlayableCharacterBaseModelProvider";
 import type { IPhysicsEngine } from "@lorahworld/common/physics";
 import { PhysicsEngineProvider } from "@/game/physics";
-import useGameLoadingState from "@/hooks/useGameLoadingState";
 import useCloseGameMenuOnLoadGame from "@/game/hooks/useCloseGameMenuOnLoadGame";
 import useWorldRejoinStore from "@/stores/useWorldRejoinStore";
 import { CancelLoadingGameHrefContext } from "./CancelLoadingGameHrefContext";
 
+// Mounted under GameReadyGate's loading screen, which covers it while it loads
 const Game = dynamic(() => import("@/game").then((mod) => mod.default), {
   ssr: false,
-  loading: () => <GameLoadingPage />,
+  loading: () => null,
 });
-
-function GameReadyGate(
-  { children }: PropsWithChildren
-): ReactElement {
-  const loadingState = useGameLoadingState();
-
-  const ready: boolean = useMemo(() => {
-    return isGameReady(loadingState);
-  }, [loadingState]);
-
-  if (!ready) {
-    return (
-      <GameLoadingPage />
-    )
-  }
-
-  return <>{children}</>;
-}
 
 export default function GamePage(): ReactElement {
   // The game menu store outlives this page, so a menu left open when the

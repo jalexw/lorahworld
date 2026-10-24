@@ -4,6 +4,7 @@ import {
   DefaultInitialGameLoadingState,
   gameLoadingProgress,
   isGameReady,
+  isWorldLoaded,
   resetWorldSessionLoadingFlags,
   type GameInitialLoadingState,
 } from "./GameInitialLoadingState";
@@ -17,6 +18,15 @@ describe("game loading state", () => {
     expect(isGameReady(DefaultInitialGameLoadingState)).toBeFalse();
     expect(isGameReady(ALL_READY)).toBeTrue();
     expect(isGameReady({ ...ALL_READY, terrain: false })).toBeFalse();
+    expect(isGameReady({ ...ALL_READY, worldView: false })).toBeFalse();
+  });
+
+  test("the game view mounts once everything but its own first view has loaded", () => {
+    // The loading screen stays over the mounted view until it has drawn the world
+    expect(isWorldLoaded(DefaultInitialGameLoadingState)).toBeFalse();
+    expect(isWorldLoaded({ ...ALL_READY, worldView: false })).toBeTrue();
+    expect(isWorldLoaded(ALL_READY)).toBeTrue();
+    expect(isWorldLoaded({ ...ALL_READY, terrain: false })).toBeFalse();
   });
 
   test("progress counts the loaded items toward the full list", () => {
@@ -56,10 +66,10 @@ describe("game loading state", () => {
     expect(canRenderGameLogic(ALL_READY, true)).toBeTrue();
   });
 
-  test("a new world session clears the spawn and terrain flags, never the join", () => {
+  test("a new world session clears the spawn, terrain and world view flags, never the join", () => {
     // A stale spawn or chunk from the world being left set them mid-remount
     const reset = resetWorldSessionLoadingFlags(ALL_READY);
-    expect(reset).toEqual({ ...ALL_READY, spawn: false, terrain: false });
+    expect(reset).toEqual({ ...ALL_READY, spawn: false, terrain: false, worldView: false });
     expect(isGameReady(reset)).toBeFalse();
     expect(reset.join).toBeTrue();
   });
@@ -69,6 +79,7 @@ describe("game loading state", () => {
       ...ALL_READY,
       spawn: false,
       terrain: false,
+      worldView: false,
     };
     expect(resetWorldSessionLoadingFlags(fresh)).toBe(fresh);
   });

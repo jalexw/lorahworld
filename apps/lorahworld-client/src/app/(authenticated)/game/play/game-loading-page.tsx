@@ -12,7 +12,7 @@ import TitleScreen from "@/components/title-screen/TitleScreen";
 import { Button, cn, VisuallyHidden } from "@schemavaults/ui";
 import { CheckCircle, Loader2, LogOut } from "lucide-react";
 import Link from "next/link";
-import type { ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
 import { useCancelLoadingGameHref } from "./CancelLoadingGameHrefContext";
 import { FullscreenPrompt } from "@/game/hud/touch";
 
@@ -51,20 +51,48 @@ function LoadingProgressBar({ completed, total, fraction }: GameLoadingProgress)
   );
 }
 
+/** How long the loading screen takes to fade out over the world. */
+export const LOADING_SCREEN_FADE_MS = 800 as const satisfies number;
+
+export interface GameLoadingPageProps {
+  /** The world is on screen beneath: fade out over it, then call `onFadedOut`. */
+  fadingOut?: boolean;
+  onFadedOut?: () => void;
+}
+
 /**
  * The loading screen between the lobby and the world: the title screen's
  * night sky and wordmark, a gold progress bar, and each thing the game is
  * waiting on ticking off as it arrives — and, on a phone-sized screen, the
  * offer to play fullscreen, so the whole screen is the game's by the time
- * it opens.
+ * it opens. It lies over the game view while the view draws the world for
+ * the first time, then fades out over it (`game-ready-gate.tsx`).
  */
-function GameLoadingPage(): ReactElement {
+function GameLoadingPage({ fadingOut = false, onFadedOut }: GameLoadingPageProps): ReactElement {
   const loadingStates: GameInitialLoadingState = useGameLoadingState();
   const cancelLoadingHref = useCancelLoadingGameHref();
   const progress: GameLoadingProgress = gameLoadingProgress(loadingStates);
 
+  // A timer rather than `transitionend`, which never comes with reduced motion
+  useEffect(() => {
+    if (!fadingOut || !onFadedOut) {
+      return;
+    }
+    const timer = setTimeout(onFadedOut, LOADING_SCREEN_FADE_MS);
+    return (): void => clearTimeout(timer);
+  }, [fadingOut, onFadedOut]);
+
   return (
-    <div className="fixed inset-0 overflow-y-auto">
+    <div
+      aria-hidden={fadingOut || undefined}
+      className={cn(
+        "fixed inset-0 z-40 overflow-y-auto",
+        "transition-opacity ease-out motion-reduce:transition-none",
+        // Clicks and touches reach the game the moment it shows
+        fadingOut && "pointer-events-none opacity-0",
+      )}
+      style={{ transitionDuration: `${LOADING_SCREEN_FADE_MS}ms` }}
+    >
       <TitleScreen
         tagline="Entering the world"
         panelClassName="max-w-md p-4 md:p-6"

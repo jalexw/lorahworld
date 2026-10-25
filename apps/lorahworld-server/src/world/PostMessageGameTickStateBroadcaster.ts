@@ -66,8 +66,8 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     });
   }
 
-  public playerMoved(e: PlayerMovementEvent): void {
-    this.post({ type: "broadcast", event: "playerMoved", payload: e });
+  public playerMoved(e: PlayerMovementEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "playerMoved", payload: e, to_uid });
   }
 
   public playerLeft(uid: string, server_tick: number): void {
@@ -83,13 +83,13 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
     return;
   }
 
-  public playerSpawned(e: AnnouncePlayerSpawnedEvent): void {
-    this.post({ type: "broadcast", event: "playerSpawned", payload: e });
+  public playerSpawned(e: AnnouncePlayerSpawnedEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "playerSpawned", payload: e, to_uid });
     return;
   }
 
-  public playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void {
-    this.post({ type: "broadcast", event: "playerSpawnScheduled", payload: e });
+  public playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent, to_uid?: string): void {
+    this.post({ type: "broadcast", event: "playerSpawnScheduled", payload: e, to_uid });
     return;
   }
 

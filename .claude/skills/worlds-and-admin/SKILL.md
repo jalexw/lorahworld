@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun, moon and stars, view-distance fog and dawn mist vs. the dark cavern), live weather (clear / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun, moon and stars, view-distance fog and dawn mist vs. the dark cavern), live weather (clear / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /gamemode, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill), and player game modes (the `GameModes` registry: survival, and spectator — no-clip flight, unseen by other players, ignored by mobs, no hitbox, touching nothing). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, game modes, spectator mode, spectating, flying or no-clip for admins, invisibility, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -500,6 +500,7 @@ the chat prints the server's real outcome, including refusals:
 | `/xp <tree> <amount> [player]` | `grantSkillExperience` | `admin/AdminPlayerCommandController.ts` (see `skill-trees`) |
 | `/loadout [player]` | `grantLoadout` | `admin/AdminPlayerCommandController.ts` → `apply-admin-grant-loadout.ts`: every skill tree maxed with every skill learned, then one of each ability weapon (every staff + the iron sword) with its abilities bound, hotbar slots first, then the backpack; what does not fit is reported, never dropped. Works on the dead and not-yet-spawned; each run hands out another set. |
 | `/god [on\|off] [player]` (toggles without on/off) | `setGodMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-set-god-mode.ts`: invulnerability — the world's `player_god_mode` marks the player and `damagePlayer` takes nothing off them (monsters, arrows, spells, other players; `/suicide` still works). The main thread's `WorldManager` remembers it (`setPlayerGodMode`) and stamps `god_mode` on the player's every later `WorldJoinRequest`, so it follows them through swaps, portals and rifts until switched off or the server restarts; leaving a world clears the world's own mark. |
+| `/gamemode <survival\|spectator> [player]` (alias `/gm`; the usage walks `gameModeIds`) | `setGameMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-set-game-mode.ts`: puts the player in a game mode (see "Game modes" below). Like `/god`, the main thread's `WorldManager` remembers it (`setPlayerGameMode`) and stamps `game_mode` on the player's every later `WorldJoinRequest`, so it follows them through swaps, portals and rifts until switched back or the server restarts; leaving a world clears the world's own record. Works on the dead and not-yet-spawned; the ack names the mode now and before. |
 | `/rift [<dungeon type id>] [player]` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`, `demon_castle` — the usage walks `dungeonTypeIds`) | `openDungeonPortal` | `admin/AdminPlayerCommandController.ts` → `apply-admin-open-dungeon-portal.ts`: a rift to a fresh dungeon right in front of the player (a random dungeon when unnamed), whatever the world's setting; refused inside a dungeon or with no level ground near |
 | `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
 | `/worlds` | `queryWorlds` | `socket-handlers/admin/queryWorlds.ts` (the worlds page's listing: one chat line per stored world, by id — name, generator, atmosphere, loaded / player count; `commands/worlds.ts`'s `describeWorldListing`) |
@@ -510,6 +511,36 @@ the chat prints the server's real outcome, including refusals:
 
 Each socket command's handler is `socket-handlers/admin/<command>.ts` in the
 server (e.g. `setTime.ts`), which calls the controller in the last column.
+
+### Game modes
+
+`packages/lorahworld-common/src/GameModes/` is the registry of how a player
+takes part in the world: `survival` (everyone, by default) and `spectator`.
+A mode is flags (`GameModeDefinition`), and the code reads the flags, never
+the id — adding a mode is an id in `GameModeId.ts` and a definition in
+`game-modes/`:
+
+| Flag | Survival | Spectator | Read by |
+| --- | --- | --- | --- |
+| `movement` | `walking` | `noclip_flight` | `stepPlayerMovement`'s `movementMode` — the server's `updatePlayerPositions` and the client's prediction (`IPhysicsEngine.setPlayerMovementMode`, synced by `game/hooks/useSyncLocalPlayerMovementMode.ts`); see `movement-physics` |
+| `visible` | yes | no | `post-tick-broadcast.ts` sends an unseen player's `playerMoved`, `playerSpawned` and `playerSpawnScheduled` to their own room only (`whereaboutsAudience`), so nobody else learns where they are; every client forgets an unseen remote player's movement when their `playerStateUpdated` says so (`useHandlePlayerStateUpdatedEvent`), which unmounts their character and takes them out of the birds' and water's reckoning |
+| `tangible` | yes | no | the builder's `tangiblePlayers` — the living-player list handed to the combat, block-edit, dropped-item and dungeon steps — so monsters never set on them or spawn round them, garrisons and rifts ignore them, blows, arrows and spells pass through, auras skip them, they pick up nothing, a block can be placed where they fly and they do not breathe (no drowning) |
+| `interacts` | yes | no | `process-inputs.ts` drops their `WORLD_INTERACTION_INPUT_TYPES` (attacks, casts, the bow, block edits, farming, chests, drops, eating) before the builder sees them; `detectPortalContacts` skips them; the client's `useCombatControls` press, the placement preview and the farm / chest hints stay quiet (`game/hooks/usePlayerGameMode.ts`) |
+| `invulnerable` | no | yes | `isPlayerInvulnerable` (god mode *or* the mode) in `damagePlayer` and drowning; `/suicide` still works |
+
+The mode lives in the world state's `player_game_modes` (absent = survival)
+and rides on every `playerStateUpdated` as `game_mode` (only outside
+survival). Switching (`resolveSetGameMode`) settles what the old mode left:
+a break in progress is let go (`blockBreakingStopped`), a drawn bow lowered,
+a held breath forgotten, and a flier landing back in `walking` is set down
+at rest clear of every block (`bodyClearHeight`, like a spawn). The HUD's
+`hud/GameModeBadge.tsx` names the mode and how a flier moves (jump rises,
+crouch sinks, sprint flies faster); footsteps stay silent in flight. Tests:
+common `GameModes/GameModes.test.ts`, `GameState/Spectators.test.ts`,
+`physics/flight/NoclipFlight.test.ts`, server
+`game-loop/GameTickSpectators.test.ts`, the `setGameMode` blocks of
+`AdminPlayerCommandController.test.ts` and `setup-connection-handlers.test.ts`,
+client `commands/gamemode.test.ts`.
 
 Player commands (no admin gating) live in the same registry: `/suicide` →
 the fire-and-forget `suicide` event (`WorldManager.suicide` stamps the uid,

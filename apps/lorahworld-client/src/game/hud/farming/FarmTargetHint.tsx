@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import usePlayerGameMode from "@/game/hooks/usePlayerGameMode";
 import { useAimEngaged } from "@/game/controls/aim-engaged";
 import { getBlockAtCell } from "@/stores/useBlocksStore";
 import useInventoryStore from "@/stores/useInventoryStore";
@@ -25,6 +26,8 @@ const FARM_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
 export default function FarmTargetHint(): ReactNode {
   const uid: string = useActiveUserUid();
   const locked: boolean = useAimEngaged();
+  // A spectator opens and harvests nothing, so is offered nothing
+  const interacts: boolean = usePlayerGameMode(uid).interacts;
   const [hint, setHint] = useState<IFarmTargetHint | null>(null);
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function FarmTargetHint(): ReactNode {
     };
   }, [locked, uid]);
 
-  if (!locked || !hint) {
+  if (!locked || !hint || !interacts) {
     return null;
   }
   return (

@@ -40,6 +40,11 @@ import {
   sanitizePlayerMovementEffects,
   type IPlayerMovementEffects,
 } from "./PlayerMovementEffects";
+import {
+  DEFAULT_PLAYER_MOVEMENT_MODE,
+  sanitizePlayerMovementMode,
+  type TPlayerMovementMode,
+} from "./PlayerMovementMode";
 
 const FIXED_TIMESTEP = PHYSICS_FIXED_TIMESTEP;
 
@@ -135,6 +140,16 @@ export class PhysicsEngine implements IPhysicsEngine {
   getPlayerCollisionBody(id: string): IPlayerCollisionBody | undefined {
     const body = this.players.get(id)?.body;
     return body ? { ...body } : undefined;
+  }
+
+  setPlayerMovementMode(id: string, mode: TPlayerMovementMode): void {
+    const player = this.players.get(id);
+    if (!player) return;
+    player.movementMode = sanitizePlayerMovementMode(mode);
+  }
+
+  getPlayerMovementMode(id: string): TPlayerMovementMode {
+    return this.players.get(id)?.movementMode ?? DEFAULT_PLAYER_MOVEMENT_MODE;
   }
 
   setPlayerMaxStamina(id: string, maxStamina: number): void {

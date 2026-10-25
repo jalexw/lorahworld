@@ -8,8 +8,9 @@
 // is looked up — the solid block there, else the terrain's material, and
 // the open water (`footstep-ground.ts`) — and a freshly varied recipe for
 // that surface plays through the effects bus. Other players' steps are not
-// heard; the frame loop never re-renders React for any of it, and a step
-// the browser's audio refuses is dropped, never thrown.
+// heard, a flier (a spectator) makes none; the frame loop never re-renders
+// React for any of it, and a step the browser's audio refuses is dropped,
+// never thrown.
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -80,7 +81,11 @@ export default function useFootstepSounds(): void {
   const stateRef = useRef<IFootstepState>(createFootstepState());
 
   useFrame((_, delta) => {
-    if (!isGameAudioRunning() || !physicsEngine.hasPlayer(uid)) {
+    if (
+      !isGameAudioRunning() ||
+      !physicsEngine.hasPlayer(uid) ||
+      physicsEngine.getPlayerMovementMode(uid) !== "walking"
+    ) {
       return;
     }
     const kind = advanceFootsteps(

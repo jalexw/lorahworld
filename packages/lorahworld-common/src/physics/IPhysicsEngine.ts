@@ -4,6 +4,7 @@ import type { IPlayerCollisionBody } from "./collision/PlayerCollisionBody";
 import type { IMovementFriction } from "./MovementFriction";
 import type { ISprintStamina } from "./SprintStamina";
 import type { IPlayerMovementEffects } from "./PlayerMovementEffects";
+import type { TPlayerMovementMode } from "./PlayerMovementMode";
 
 export interface IPhysicsEngine {
   // Player lifecycle
@@ -37,6 +38,12 @@ export interface IPhysicsEngine {
   // player as the default character.
   setPlayerCollisionBody(uid: string, body: IPlayerCollisionBody): void;
   getPlayerCollisionBody(uid: string): IPlayerCollisionBody | undefined;
+
+  // How the player moves: walking, or no-clip flight (a spectator; see
+  // PlayerMovementMode.ts). Must match the mode the server steps the player
+  // with for prediction to hold; addPlayer starts every player walking.
+  setPlayerMovementMode(uid: string, mode: TPlayerMovementMode): void;
+  getPlayerMovementMode(uid: string): TPlayerMovementMode;
 
   // The player's sprint stamina pool (see SprintStamina.ts); the server
   // announces it on playerMoved. Stamina itself is predicted every step

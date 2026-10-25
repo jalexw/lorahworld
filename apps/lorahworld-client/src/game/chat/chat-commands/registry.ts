@@ -11,6 +11,7 @@ import announce from "./commands/announce";
 import clear from "./commands/clear";
 import exit from "./commands/exit";
 import god from "./commands/god";
+import gamemode from "./commands/gamemode";
 import loadout from "./commands/loadout";
 import heal from "./commands/heal";
 import item from "./commands/item";
@@ -52,6 +53,7 @@ export const CHAT_COMMANDS: Readonly<Record<string, IChatCommandDefinition>> = {
   xp,
   loadout,
   god,
+  gamemode,
   announce,
   perf,
 };

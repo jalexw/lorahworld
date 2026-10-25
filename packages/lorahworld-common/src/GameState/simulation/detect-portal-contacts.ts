@@ -20,6 +20,7 @@ import { getPlayerBodyHeight } from "@/player/character-metrics";
 import type { WorldId } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import isPlayerAlive from "../isPlayerAlive";
+import { getPlayerGameModeDefinition } from "./apply-admin-set-game-mode";
 
 /**
  * What a rift to a dungeon tells the server about the dungeon it leads to,
@@ -83,14 +84,16 @@ const PORTAL_CONTACT_SAMPLE_HEIGHT_FRACTIONS = [0.25, 0.75] as const;
  * dungeon rift — see `PORTAL_BLOCK_TYPES`) that names a
  * destination other than the world they are already in. Portals without a
  * destination are inert, and a portal that (somehow) points at its own world
- * is ignored rather than bouncing the player in place.
+ * is ignored rather than bouncing the player in place. A player whose game
+ * mode does not interact with the world (a spectator) is never taken.
  */
 export function detectPortalContacts(
   state: ILorahworldServerGameState,
 ): IPortalContact[] {
   const contacts: IPortalContact[] = [];
   for (const uid of state.users) {
-    if (!isPlayerAlive(state, uid)) {
+    // A spectator flies through portals like through everything else
+    if (!isPlayerAlive(state, uid) || !getPlayerGameModeDefinition(state, uid).interacts) {
       continue;
     }
     const movement = state.player_positions[uid];

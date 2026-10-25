@@ -20,6 +20,7 @@ import {
 } from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 import useInventoryStore from "@/stores/useInventoryStore";
 import { isAimEngaged } from "@/game/controls/aim-engaged";
 import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
@@ -77,7 +78,8 @@ export default function BlockPlacementPreview(): ReactElement {
 
     const locked: boolean = isAimEngaged();
     const menuOpen: boolean = useGameMenuOpenStore.getState().open;
-    if (!locked || menuOpen) {
+    // A spectator places and mines nothing
+    if (!locked || menuOpen || !readPlayerGameMode(uid).interacts) {
       group.visible = false;
       return;
     }

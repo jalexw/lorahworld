@@ -36,6 +36,11 @@ export {
   snapshotPlayerStamina,
   type IPlayerStaminaSnapshot,
 } from "./simulation/player-stamina";
+export {
+  getPlayerGameMode,
+  getPlayerGameModeDefinition,
+  isPlayerInvulnerable,
+} from "./simulation/apply-admin-set-game-mode";
 
 export {
   detectPortalContacts,
@@ -100,6 +105,7 @@ export type {
   IGrantSkillExperienceCommand,
   IGrantLoadoutCommand,
   ISetGodModeCommand,
+  ISetGameModeCommand,
   IOpenDungeonPortalCommand,
   IGrantedAbilityWeapon,
   TAdminPlayerCommand,

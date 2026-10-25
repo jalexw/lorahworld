@@ -12,7 +12,7 @@ import {
   type IApplyDamageOpts,
 } from "./combat-simulation-opts";
 import { startMobFleeing } from "./mob-fleeing";
-import { isPlayerInGodMode } from "./apply-admin-set-god-mode";
+import { isPlayerInvulnerable } from "./apply-admin-set-game-mode";
 import {
   absorbWithBarrier,
   getOutgoingDamageMultiplier,
@@ -70,7 +70,7 @@ export function damagePlayer(
   const { state, log } = opts;
   const playerState = state.player_states[uid];
   const movementData = state.player_positions[uid];
-  if (!playerState || !movementData || playerState.health <= 0 || isPlayerInGodMode(state, uid)) {
+  if (!playerState || !movementData || playerState.health <= 0 || isPlayerInvulnerable(state, uid)) {
     return;
   }
   const struck: number = strikeFromPlayer(state, source, { kind: "player", uid }, amount);

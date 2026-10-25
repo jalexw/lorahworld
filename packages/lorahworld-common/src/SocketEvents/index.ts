@@ -147,6 +147,11 @@ export {
 } from './SetGodModeRequest';
 export type { SetGodModeRequest, SetGodModeResponse } from './SetGodModeRequest';
 export {
+  createSetGameModeRequestSchema,
+  createSetGameModeResponseSchema,
+} from './SetGameModeRequest';
+export type { SetGameModeRequest, SetGameModeResponse } from './SetGameModeRequest';
+export {
   createOpenDungeonPortalRequestSchema,
   createOpenDungeonPortalResponseSchema,
 } from './OpenDungeonPortalRequest';

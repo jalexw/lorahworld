@@ -146,6 +146,11 @@
       "import": "./dist/StatusEffects/index.js",
       "require": "./dist/StatusEffects/index.js"
     },
+    "./GameModes": {
+      "types": "./dist/GameModes/index.d.ts",
+      "import": "./dist/GameModes/index.js",
+      "require": "./dist/GameModes/index.js"
+    },
     "./ItemAbilities": {
       "types": "./dist/ItemAbilities/index.d.ts",
       "import": "./dist/ItemAbilities/index.js",

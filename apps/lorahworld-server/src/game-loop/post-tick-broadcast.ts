@@ -4,6 +4,8 @@ import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@lorahworld/common/physics";
 import {
   dungeonStatusForState,
+  getPlayerGameMode,
+  getPlayerGameModeDefinition,
   snapshotPlayerStamina,
   type ILorahworldServerGameState,
   type TDungeonLogEntry,
@@ -42,6 +44,7 @@ import type { TOnChunkTerrainGenerated } from "@lorahworld/common/TerrainMap";
 import type { WorldId } from "@lorahworld/common/WorldDefinition";
 import { getWorldDayLengthMs } from "@lorahworld/common/WorldTime";
 import { measurePerfSpan } from "@lorahworld/common/Perf";
+import { DEFAULT_GAME_MODE_ID } from "@lorahworld/common/GameModes";
 
 export interface IPostTickBroadcastOptions {
   broadcaster: IGameTickStateBroadcaster;
@@ -121,6 +124,14 @@ export default function postTickBroadcast({
   const server_timestamp: number = Date.now();
   const logger: ILogger = opts.logger;
 
+  /**
+   * Who may hear where a player is: the whole world (undefined), or only
+   * the player themselves when nobody else may see them (a spectator).
+   */
+  function whereaboutsAudience(uid: string): string | undefined {
+    return getPlayerGameModeDefinition(state, uid).visible ? undefined : uid;
+  }
+
   function broadcastNewPlayerJoinedWorldEvent(uid: string): void {
     logger.verbose(`Emitting event for new player joining the server: '${uid}'`);
 
@@ -162,14 +173,17 @@ export default function postTickBroadcast({
       );
     }
 
-    broadcaster.playerSpawned({
-      uid,
-      type: "playerSpawned",
-      spawn_location,
-      world: world_id,
-      spawn_time: state.server_tick,
-      spawn_timestamp: timestamp,
-    } satisfies AnnouncePlayerSpawnedEvent);
+    broadcaster.playerSpawned(
+      {
+        uid,
+        type: "playerSpawned",
+        spawn_location,
+        world: world_id,
+        spawn_time: state.server_tick,
+        spawn_timestamp: timestamp,
+      } satisfies AnnouncePlayerSpawnedEvent,
+      whereaboutsAudience(uid),
+    );
   }
 
   function broadcastPlayerSpawnScheduledEvent(uid: string): void {
@@ -195,13 +209,16 @@ export default function postTickBroadcast({
       );
     }
 
-    broadcaster.playerSpawnScheduled({
-      uid,
-      type: "playerSpawnScheduled",
-      world: world_id,
-      spawn_location,
-      spawn_time,
-    } satisfies AnnouncePlayerSpawnScheduledEvent);
+    broadcaster.playerSpawnScheduled(
+      {
+        uid,
+        type: "playerSpawnScheduled",
+        world: world_id,
+        spawn_location,
+        spawn_time,
+      } satisfies AnnouncePlayerSpawnScheduledEvent,
+      whereaboutsAudience(uid),
+    );
   }
 
   function broadcastPlayerPosition(uid: string): void {
@@ -231,12 +248,14 @@ export default function postTickBroadcast({
         `Broadcasting player '${uid}' position at tick '${server_tick}': ${printVector(position)}`,
       );
     }
-    broadcaster.playerMoved(event);
+    // Nobody learns where an unseen player (a spectator) is but themselves
+    broadcaster.playerMoved(event, whereaboutsAudience(uid));
   }
 
   function broadcastPlayerHealthState(uid: string): void {
     const player_state = state.player_states[uid];
     if (player_state) {
+      const game_mode = getPlayerGameMode(state, uid);
       const event: PlayerStateUpdatedEvent = {
         type: "playerStateUpdated",
         uid,
@@ -269,6 +288,9 @@ export default function postTickBroadcast({
               })),
             }
           : {}),
+        // Only outside survival: every client hides an unseen player, and
+        // their own predicts with the mode's movement
+        ...(game_mode !== DEFAULT_GAME_MODE_ID ? { game_mode } : {}),
       };
       broadcaster.playerStateUpdated(event);
     }

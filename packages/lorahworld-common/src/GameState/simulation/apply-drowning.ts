@@ -19,7 +19,7 @@ import {
   stepBreath,
 } from "@/physics/water/breath";
 import { worldCollisionForGameState } from "../ground-sampler";
-import { isPlayerInGodMode } from "./apply-admin-set-god-mode";
+import { isPlayerInvulnerable } from "./apply-admin-set-game-mode";
 import type { IApplyDamageOpts } from "./combat-simulation-opts";
 
 export function applyDrowning(
@@ -56,7 +56,7 @@ export function applyDrowning(
     } else {
       player.drowning_seconds = step.drowning_seconds;
     }
-    if (step.hits === 0 || isPlayerInGodMode(state, uid)) {
+    if (step.hits === 0 || isPlayerInvulnerable(state, uid)) {
       continue;
     }
     const amount: number = Math.min(

@@ -1,6 +1,6 @@
 /**
  * Shape a healPlayer / giveItem / grantSkillExperience / grantLoadout /
- * setGodMode request for its strict schema: a missing
+ * setGodMode / setGameMode request for its strict schema: a missing
  * request (the client sent only the acknowledgement) reads as an empty one,
  * and a null / undefined target (an explicit undefined survives as null
  * through some serializers) is dropped rather than rejected.

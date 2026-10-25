@@ -50,6 +50,8 @@ import type {
   GrantLoadoutResponse,
   SetGodModeRequest,
   SetGodModeResponse,
+  SetGameModeRequest,
+  SetGameModeResponse,
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
   SendServerAnnouncementRequest,
@@ -866,6 +868,35 @@ class GameServerConnection {
           "setGodMode",
           request,
           (err: Error | null, response: SetGodModeResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * Admin command: put a player in a game mode — survival, or spectator
+   * (the chat's `/gamemode`). Resolves with the server's acknowledgement —
+   * the mode they are in now and before, or a refusal with a reason — and
+   * rejects if none arrives within `timeoutMs`.
+   */
+  public setGameMode(
+    request: SetGameModeRequest,
+    timeoutMs: number,
+  ): Promise<SetGameModeResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "setGameMode",
+          request,
+          (err: Error | null, response: SetGameModeResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

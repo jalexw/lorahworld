@@ -1,0 +1,59 @@
+import { describe, expect, it } from "bun:test";
+import {
+  DEFAULT_GAME_MODE_ID,
+  GAME_MODES,
+  gameModeIds,
+  getGameModeDefinition,
+  isGameModeId,
+  isWorldInteractionInputType,
+  listGameModeDefinitions,
+} from "@/GameModes";
+import { isPlayerMovementMode } from "@/physics/PlayerMovementMode";
+
+describe("the game mode registry", () => {
+  it("defines every id once, under its own id, with a movement the physics knows", () => {
+    expect(Object.keys(GAME_MODES).sort()).toEqual([...gameModeIds].sort());
+    for (const definition of listGameModeDefinitions()) {
+      expect(GAME_MODES[definition.id]).toBe(definition);
+      expect(isPlayerMovementMode(definition.movement)).toBeTrue();
+      expect(definition.display_name.length).toBeGreaterThan(0);
+      expect(definition.description.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("plays survival by default, and for anything unknown", () => {
+    expect(DEFAULT_GAME_MODE_ID).toBe("survival");
+    expect(getGameModeDefinition(undefined).id).toBe("survival");
+    expect(getGameModeDefinition("creative" as never).id).toBe("survival");
+    expect(isGameModeId("creative")).toBeFalse();
+  });
+
+  it("leaves survival as the ordinary way to play", () => {
+    expect(getGameModeDefinition("survival")).toMatchObject({
+      movement: "walking",
+      visible: true,
+      tangible: true,
+      interacts: true,
+      invulnerable: false,
+    });
+  });
+
+  it("makes a spectator a no-clip flier nobody sees, nothing touches and who touches nothing", () => {
+    expect(getGameModeDefinition("spectator")).toMatchObject({
+      movement: "noclip_flight",
+      visible: false,
+      tangible: false,
+      interacts: false,
+      invulnerable: true,
+    });
+  });
+
+  it("names the world interactions, and not moving or sorting your own things", () => {
+    for (const type of ["meleeAttack", "castSpell", "placeBlock", "startBreakingBlock", "chestTransfer", "dropInventoryItem"]) {
+      expect(isWorldInteractionInputType(type)).toBeTrue();
+    }
+    for (const type of ["input", "moveInventoryItem", "equipItem", "selectHeldItem", "stopBreakingBlock", "suicide", "spendSkillPoint"]) {
+      expect(isWorldInteractionInputType(type)).toBeFalse();
+    }
+  });
+});

@@ -4,7 +4,7 @@
 // game state: topping a player's health back up (the chat's `/heal`),
 // handing them items (`/item`), training their skill trees (`/xp`),
 // maxing out the lot at once (`/loadout`), making them invulnerable
-// (`/god`) and opening a rift to a dungeon
+// (`/god`), switching their game mode (`/gamemode`) and opening a rift to a dungeon
 // beside them (`/rift`). Unlike the player inputs, which fire
 // and forget, an admin wants to know what happened — was the player dead, did
 // the items fit? — so each command carries a `request_id` and the builder
@@ -21,6 +21,7 @@ import type { SkillId } from "@/SkillTrees/SkillId";
 import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import type { WorldId } from "@/WorldDefinition";
+import type { GameModeId } from "@/GameModes/GameModeId";
 
 interface IAdminPlayerCommandBase {
   /** Correlates the command with the single result it produces. */
@@ -67,6 +68,15 @@ export interface ISetGodModeCommand extends IAdminPlayerCommandBase {
 }
 
 /**
+ * Put the player in a game mode (the chat's `/gamemode`): survival, or
+ * spectator — flying through everything, unseen and untouched.
+ */
+export interface ISetGameModeCommand extends IAdminPlayerCommandBase {
+  type: "setGameMode";
+  game_mode: GameModeId;
+}
+
+/**
  * Tear a rift to a dungeon open right beside the player (the chat's
  * `/rift`), to the named dungeon or one rolled like any rift's — so a
  * dungeon can be tried without waiting for a rift to open by itself.
@@ -82,6 +92,7 @@ export type TAdminPlayerCommand =
   | IGrantSkillExperienceCommand
   | IGrantLoadoutCommand
   | ISetGodModeCommand
+  | ISetGameModeCommand
   | IOpenDungeonPortalCommand;
 
 /** A weapon `/loadout` handed out: where it landed and what is bound to it. */
@@ -163,6 +174,16 @@ export type TAdminPlayerCommandResult =
   | {
       request_id: string;
       ok: true;
+      type: "setGameMode";
+      uid: string;
+      /** The game mode the player is now in. */
+      game_mode: GameModeId;
+      /** The one they were in before (the same when nothing changed). */
+      previous: GameModeId;
+    }
+  | {
+      request_id: string;
+      ok: true;
       type: "openDungeonPortal";
       uid: string;
       /** The dungeon world the rift leads to (created on the first entry). */
@@ -189,6 +210,7 @@ export function isAdminPlayerCommand(
     input.type === "grantSkillExperience" ||
     input.type === "grantLoadout" ||
     input.type === "setGodMode" ||
+    input.type === "setGameMode" ||
     input.type === "openDungeonPortal"
   );
 }

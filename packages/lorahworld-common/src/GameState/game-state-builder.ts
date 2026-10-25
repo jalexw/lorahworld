@@ -49,6 +49,7 @@ import type {
   IGiveItemCommand,
   IGrantLoadoutCommand,
   ISetGodModeCommand,
+  ISetGameModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -106,6 +107,9 @@ import {
   resolveGrantLoadout,
   resolveSetGodMode,
   setPlayerGodMode,
+  getPlayerGameModeDefinition,
+  resolveSetGameMode,
+  setPlayerGameMode,
   simulateDroppedItems,
   collectDroppedItems,
   type IDroppedItemSimulationOpts,
@@ -168,6 +172,7 @@ import type { WorldId } from "@/WorldDefinition";
 import { normalizeDaylightCyclePhase } from "@/WorldTime";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@/physics/MovementFriction";
 import { DefaultCharacterAppearance } from "@/player";
+import { DEFAULT_GAME_MODE_ID } from "@/GameModes/GameModeId";
 import isValidUuid from "@/isValidUuid";
 import {
   createDefaultPlayerStats,
@@ -409,6 +414,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       player_resume_states,
     };
     setPlayerGodMode(this.state, uid, joinReq.god_mode === true);
+    setPlayerGameMode(this.state, uid, joinReq.game_mode ?? DEFAULT_GAME_MODE_ID);
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -484,6 +490,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_stats[uid];
     delete this._state.player_skills[uid];
     setPlayerGodMode(this._state, uid, false);
+    setPlayerGameMode(this._state, uid, DEFAULT_GAME_MODE_ID);
     // A break in progress goes with the player; tell the room to clear
     // the cracks it was drawing for them
     const breaking = this._state.block_breaking[uid];
@@ -757,6 +764,30 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     );
   }
 
+  /**
+   * The living players the world reckons with as bodies (see
+   * `GameModeDefinition.tangible`): everyone but spectators. These — not
+   * every living player — are what monsters set on and spawn round, what
+   * blows, arrows and auras reach, who pick up drops, breathe under water
+   * and keep blocks out of the space they stand in.
+   */
+  protected get tangiblePlayers(): Set<string> {
+    return new Set<string>(
+      [...this.livingPlayers].filter(
+        (uid: string): boolean => getPlayerGameModeDefinition(this._state, uid).tangible,
+      ),
+    );
+  }
+
+  /**
+   * Whether a player's game mode lets them act on the world (attack, build,
+   * farm, open chests, drop or eat items): the game loop drops the world
+   * interaction inputs of anyone it does not (a spectator).
+   */
+  public canPlayerInteract(uid: string): boolean {
+    return getPlayerGameModeDefinition(this._state, uid).interacts;
+  }
+
   public scheduleDeadPlayerSpawns(): void {
     const server_tick: number = this.server_tick;
     const player_scheduled_spawns = this._state.player_scheduled_spawns;
@@ -907,6 +938,9 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
             effects: resolvePlayerMovementEffects(
               this._state.player_states[uid]?.status_effects,
             ),
+            // ...and with the game mode's movement: a spectator flies
+            // through everything
+            movementMode: getPlayerGameModeDefinition(this._state, uid).movement,
           },
         );
         this._state.player_positions[uid] = {
@@ -945,14 +979,15 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * The state, config, and combat log handed to each combat action and
    * simulation step (see `./simulation`). The living-player list is
    * snapshotted here, so a player killed part-way through a step still
-   * counts as a target for the rest of it.
+   * counts as a target for the rest of it — and holds only the tangible
+   * players, so spectators are never a target (see `tangiblePlayers`).
    */
   protected combatSimulationOpts(): IArcherySimulationOpts {
     return {
       state: this._state,
       config: this.config,
       logger: this.logger,
-      livingPlayers: [...this.livingPlayers],
+      livingPlayers: [...this.tangiblePlayers],
       log: (entry: TCombatLogEntry): void => {
         this.combatLog.push(entry);
       },
@@ -1026,7 +1061,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       state: this._state,
       config: this.config,
       logger: this.logger,
-      livingPlayers: [...this.livingPlayers],
+      livingPlayers: [...this.tangiblePlayers],
       log: (entry: TBlockEditLogEntry): void => {
         this.blockEditLog.push(entry);
       },
@@ -1046,7 +1081,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       state: this._state,
       config: this.config,
       logger: this.logger,
-      livingPlayers: [...this.livingPlayers],
+      livingPlayers: [...this.tangiblePlayers],
       log: (entry: TInventoryLogEntry): void => {
         this.inventoryLog.push(entry);
       },
@@ -1140,6 +1175,22 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   /** Admin `/god`: the player made invulnerable, or mortal again. */
   public applySetGodMode(command: ISetGodModeCommand): void {
     this.adminPlayerCommandResults.push(resolveSetGodMode(this._state, command));
+  }
+
+  /** Admin `/gamemode`: the player switched to survival or spectator. */
+  public applySetGameMode(command: ISetGameModeCommand): void {
+    this.adminPlayerCommandResults.push(
+      resolveSetGameMode(
+        {
+          state: this._state,
+          chunk_size: this.config.chunk_size,
+          logBlockEdit: (entry: TBlockEditLogEntry): void => {
+            this.blockEditLog.push(entry);
+          },
+        },
+        command,
+      ),
+    );
   }
 
   /** Admin `/loadout`: every tree maxed and the ability weapons handed out. */
@@ -1240,7 +1291,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public updateBreath(): void {
     applyDrowning(
       this.combatSimulationOpts(),
-      this.livingPlayers,
+      this.tangiblePlayers,
       this.config.chunk_size,
       1 / this.config.tickrate,
     );
@@ -1349,7 +1400,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       state: this._state,
       config: this.config,
       logger: this.logger,
-      livingPlayers: [...this.livingPlayers],
+      livingPlayers: [...this.tangiblePlayers],
       log: (entry: TDungeonLogEntry): void => {
         this.dungeonLog.push(entry);
       },

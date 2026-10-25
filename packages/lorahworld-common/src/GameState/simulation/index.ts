@@ -130,6 +130,14 @@ export {
   resolveSetGodMode,
   setPlayerGodMode,
 } from "./apply-admin-set-god-mode";
+export {
+  getPlayerGameMode,
+  getPlayerGameModeDefinition,
+  setPlayerGameMode,
+  isPlayerInvulnerable,
+  resolveSetGameMode,
+  type ISetGameModeOpts,
+} from "./apply-admin-set-game-mode";
 export { simulateMobs } from "./simulate-mobs";
 export { simulateProjectiles } from "./simulate-projectiles";
 export { spawnMobsIfDue } from "./spawn-mobs";

@@ -1,5 +1,6 @@
 import { createCharacterSchema } from "@/player";
 import { createPersistedCharacterStateSchema } from "@/player/persisted-character-state";
+import { createGameModeIdSchema } from "@/GameModes/GameModeId";
 import type { z as zod } from "zod";
 
 /**
@@ -52,6 +53,9 @@ export function createWorldJoinRequestSchema(z: typeof zod) {
       // The player is in god mode (the admin `/god`, which the main thread
       // remembers across worlds): nothing damages them here either.
       god_mode: z.literal(true).optional(),
+      // The player's game mode when it is not survival (the admin
+      // `/gamemode`, which the main thread remembers across worlds too)
+      game_mode: createGameModeIdSchema(z).optional(),
     })
     .required({
       type: true,

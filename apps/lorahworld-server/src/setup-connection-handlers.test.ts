@@ -62,6 +62,7 @@ import type {
   IGiveItemOpts,
   IGrantLoadoutOpts,
   ISetGodModeOpts,
+  ISetGameModeOpts,
   IOpenDungeonPortalOpts,
   IGrantSkillExperienceOpts,
   IHealPlayerOpts,
@@ -75,6 +76,7 @@ import type {
   GiveItemResponse,
   GrantLoadoutResponse,
   SetGodModeResponse,
+  SetGameModeResponse,
   OpenDungeonPortalResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
@@ -308,6 +310,8 @@ function setup(
   /** grantLoadout commands that made it past the admin check. */
   grantLoadoutCalls: IGrantLoadoutOpts[];
   setGodModeCalls: ISetGodModeOpts[];
+  /** setGameMode commands that made it past the admin check. */
+  setGameModeCalls: ISetGameModeOpts[];
   openDungeonPortalCalls: IOpenDungeonPortalOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
@@ -678,6 +682,7 @@ function setup(
   const grantSkillExperienceCalls: IGrantSkillExperienceOpts[] = [];
   const grantLoadoutCalls: IGrantLoadoutOpts[] = [];
   const setGodModeCalls: ISetGodModeOpts[] = [];
+  const setGameModeCalls: ISetGameModeOpts[] = [];
   const openDungeonPortalCalls: IOpenDungeonPortalOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
@@ -747,6 +752,19 @@ function setup(
           world: "lorahworld",
         },
         enabled: opts.enabled ?? true,
+      });
+    },
+    setGameMode: (opts: ISetGameModeOpts): Promise<SetGameModeResponse> => {
+      setGameModeCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        target: {
+          uid: opts.admin_uid,
+          character_name: opts.target ?? "player_one",
+          world: "lorahworld",
+        },
+        game_mode: opts.game_mode,
+        previous: "survival",
       });
     },
     grantLoadout: (opts: IGrantLoadoutOpts): Promise<GrantLoadoutResponse> => {
@@ -836,6 +854,7 @@ function setup(
     grantSkillExperienceCalls,
     grantLoadoutCalls,
     setGodModeCalls,
+    setGameModeCalls,
     openDungeonPortalCalls,
     portalPlacementChecks,
     portalPlacement,
@@ -3012,6 +3031,48 @@ describe("setupConnectionHandlers setGodMode", () => {
     await flush();
     expect(setGodModeCalls).toHaveLength(0);
     expect(responses).toEqual([{ ok: false, reason: "Only admins can use god mode." }]);
+  });
+});
+
+describe("setupConnectionHandlers setGameMode", () => {
+  function ackCollector(): {
+    ack: (response: SetGameModeResponse) => void;
+    responses: SetGameModeResponse[];
+  } {
+    const responses: SetGameModeResponse[] = [];
+    return { ack: (response) => void responses.push(response), responses };
+  }
+
+  test("passes an admin's game mode and target through to the controller", async () => {
+    const { trigger, setGameModeCalls, socket } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setGameMode", { game_mode: "spectator" }, ack);
+    trigger("setGameMode", { game_mode: "survival", target: "Bob" }, ack);
+    await flush();
+    expect(setGameModeCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID, game_mode: "spectator" },
+      { socket_id: socket.id, admin_uid: AUTHED_UID, game_mode: "survival", target: "Bob" },
+    ]);
+    expect(responses.map((response) => response.ok)).toEqual([true, true]);
+  });
+
+  test("refuses a missing or unknown game mode", async () => {
+    const { trigger, setGameModeCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector();
+    trigger("setGameMode", {}, ack);
+    trigger("setGameMode", { game_mode: "creative" }, ack);
+    await flush();
+    expect(setGameModeCalls).toHaveLength(0);
+    expect(responses.map((response) => response.ok)).toEqual([false, false]);
+  });
+
+  test("refuses a player who is not an admin", async () => {
+    const { trigger, setGameModeCalls } = setup(AUTHED_UID);
+    const { ack, responses } = ackCollector();
+    trigger("setGameMode", { game_mode: "spectator" }, ack);
+    await flush();
+    expect(setGameModeCalls).toHaveLength(0);
+    expect(responses).toEqual([{ ok: false, reason: "Only admins can change game modes." }]);
   });
 });
 

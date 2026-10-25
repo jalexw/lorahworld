@@ -29,6 +29,7 @@ import type {
   IGiveItemCommand,
   IGrantLoadoutCommand,
   ISetGodModeCommand,
+  ISetGameModeCommand,
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
@@ -115,6 +116,10 @@ export interface IGameStateBuilder {
   applyGrantLoadout(command: IGrantLoadoutCommand): void;
   /** Admin `/god`: make a player invulnerable or mortal again (answered like the others). */
   applySetGodMode(command: ISetGodModeCommand): void;
+  /** Admin `/gamemode`: switch a player's game mode (answered like the others). */
+  applySetGameMode(command: ISetGameModeCommand): void;
+  /** Whether a player's game mode lets them act on the world (a spectator's does not). */
+  canPlayerInteract(uid: string): boolean;
   regenerateMana(): void;
   regenerateHealth(): void;
   /** Drop worn-off status effects and let burns bite (see @/StatusEffects). */

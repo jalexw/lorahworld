@@ -27,6 +27,7 @@ import { createAtmosphereTypeIdSchema } from "@/Atmosphere/AtmosphereType";
 import { createWeatherConditionSchema } from "@/Atmosphere/WeatherCondition";
 import { createStructureSiteStateSchema } from "@/Structures/StructureSiteState";
 import { createHeldItemStateSchema } from "./held-item-state";
+import { createGameModeIdSchema } from "@/GameModes/GameModeId";
 import { createTerrainGeneratorIdSchema } from "@/Terrain/TerrainGeneratorId";
 import {
   createDungeonPortalSiteSchema,
@@ -157,6 +158,11 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // damages them. Set by the join (the main thread remembers it across
       // worlds) and the setGodMode command; dropped on leave.
       player_god_mode: z.record(uuidSchema, z.literal(true)).optional(),
+      // uid => the player's game mode, for players not in survival (a
+      // spectator, through the admin `/gamemode` — see @/GameModes). Set by
+      // the join (the main thread remembers it across worlds) and the
+      // setGameMode command; dropped on leave.
+      player_game_modes: z.record(uuidSchema, createGameModeIdSchema(z)).optional(),
       // uid => the hotbar slot the player holds and the item last announced
       // in their hand (see held-item-state.ts); set on join, dropped on leave
       player_held_items: z.record(uuidSchema, createHeldItemStateSchema(z)).optional(),

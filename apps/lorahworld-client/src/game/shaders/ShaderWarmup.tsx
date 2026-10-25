@@ -21,6 +21,14 @@
 //   4. unmount — the retained programs (`retain-shader-programs.ts`)
 //      outlive the warm-up's own materials — and tell the game view, which
 //      keeps the loading screen up until then (`world-view/`).
+//
+// Shadows are part of every lit program's key too, so the warm-up compiles
+// for a given shadow choice (`shadows`, switched on for the compile only —
+// `withSceneShadows`) and reports when those programs are linked
+// (`onCompiled`): `ShaderWarmupController` re-runs it whenever the graphics
+// setting flips and only switches the scene once it has. Its content casts
+// shadows, and the sky light redraws its map through the draws, so the
+// shadow pass's own depth shaders are compiled here as well.
 
 import {
   useContext,
@@ -31,7 +39,7 @@ import {
   type ReactElement,
 } from "react";
 import { extend, useFrame, useThree } from "@react-three/fiber";
-import { Group, Vector3, type WebGLProgram } from "three";
+import { Group, Vector3, type Mesh, type Object3D, type WebGLProgram } from "three";
 import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
 import {
   createPointLightRegistry,
@@ -45,6 +53,11 @@ import {
   finishProgramLinks,
   isProgramReady,
 } from "./compile-scene-programs";
+import {
+  areSceneShadowsOn,
+  requestSkyShadowRedraw,
+  withSceneShadows,
+} from "@/game/world/atmosphere/lights/scene-shadows";
 
 extend({ Group });
 
@@ -74,15 +87,33 @@ const MUTED_LIGHTS = createPointLightRegistry();
 type WarmupPhase = "settling" | "linking" | "using" | "drawing" | "done";
 
 interface IShaderWarmupProps {
+  /**
+   * The shadow choice to compile for (the scene is switched to it for the
+   * compile only); omitted, whatever the scene draws now.
+   */
+  shadows?: boolean;
+  /** Called once, when the programs are compiled and linked (before the draws). */
+  onCompiled?: () => void;
   /** Called once, when the warm-up is done. */
   onDone?: () => void;
+}
+
+/** Let everything in the warm-up content cast shadows, so the draws use the depth shaders. */
+function castShadowsFrom(object: Object3D): void {
+  if ((object as Mesh).isMesh) {
+    object.castShadow = true;
+  }
 }
 
 /**
  * Mounted once inside the game canvas's `<PointLightPool>`; renders nothing
  * once the warm-up is done.
  */
-export default function ShaderWarmup({ onDone }: IShaderWarmupProps): ReactElement | null {
+export default function ShaderWarmup({
+  shadows,
+  onCompiled,
+  onDone,
+}: IShaderWarmupProps): ReactElement | null {
   const gl = useThree((state) => state.gl);
   const pool = useContext(PointLightPoolContext);
   const groupRef = useRef<Group | null>(null);
@@ -114,8 +145,12 @@ export default function ShaderWarmup({ onDone }: IShaderWarmupProps): ReactEleme
         if (framesRef.current < SETTLE_FRAMES || !scene.fog) {
           return;
         }
+        group.traverse(castShadowsFrom);
+        const compileShadows: boolean = shadows ?? areSceneShadowsOn(gl);
         pendingRef.current = measurePerf("shaders.warmup", () =>
-          compileSceneForPointLightPool(gl, scene, camera),
+          withSceneShadows(gl, scene, compileShadows, () =>
+            compileSceneForPointLightPool(gl, scene, camera),
+          ),
         );
         // Kept from here on, even if a material using one is disposed first
         retainRendererShaderPrograms(gl);
@@ -141,6 +176,7 @@ export default function ShaderWarmup({ onDone }: IShaderWarmupProps): ReactEleme
         if (pendingRef.current.size === 0) {
           framesRef.current = 0;
           phaseRef.current = "drawing";
+          onCompiled?.();
         }
         return;
       }
@@ -161,6 +197,7 @@ export default function ShaderWarmup({ onDone }: IShaderWarmupProps): ReactEleme
         if (pool) {
           pool.forced_size = size;
         }
+        requestSkyShadowRedraw(scene);
         camera.getWorldDirection(forward);
         camera.getWorldPosition(group.position);
         group.position.addScaledVector(forward, DRAW_DISTANCE);

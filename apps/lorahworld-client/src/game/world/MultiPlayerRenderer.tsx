@@ -27,6 +27,7 @@ import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
+import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
 import {
   getCharacterStandingHeight,
   type PlayerAppearanceDefinition,
@@ -178,6 +179,7 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
   // spot they fell) and materializes again where they respawn.
   const dead: boolean = usePlayerIsDead(uid);
   useCharacterOpacityFade(modelRef, !dead);
+  useShadowCasterRoot(modelRef);
 
   return (
     <CharacterModel

@@ -21,6 +21,8 @@ export const CROW: IBirdKindDefinition = {
     body_length: 0.48,
     wingspan: 0.95,
     wing_chord: 0.22,
+    wing_taper: 0.25,
+    wing_sweep: 0.15,
     tail_length: 0.2,
     tail_fork: 0,
   },

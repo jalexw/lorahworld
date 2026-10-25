@@ -41,6 +41,10 @@ export interface IBirdLook {
   readonly wingspan: number;
   /** How deep (front to back) a wing is at the shoulder. */
   readonly wing_chord: number;
+  /** How much a wing narrows to its tip, in [0, 1) (0: as deep at the tip as at the shoulder). */
+  readonly wing_taper: number;
+  /** How far back its tip sweeps, as a share of the chord. */
+  readonly wing_sweep: number;
   readonly tail_length: number;
   /** How deeply the tail is forked (a swallow's streamers), 0 for a square tail. */
   readonly tail_fork: number;

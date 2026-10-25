@@ -20,8 +20,10 @@ export const SWALLOW: IBirdKindDefinition = {
     body_length: 0.24,
     wingspan: 0.62,
     wing_chord: 0.1,
-    tail_length: 0.18,
-    tail_fork: 0.12,
+    wing_taper: 0.8,
+    wing_sweep: 1.1,
+    tail_length: 0.12,
+    tail_fork: 0.08,
   },
   flight: {
     cruise_speed: 8.5,

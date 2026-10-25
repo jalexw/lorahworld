@@ -2,8 +2,8 @@
 //
 // What the wiki says about a block item (`use_action: place_block`) and
 // about blocks as a source of items: the block's shape, solidity, hardness
-// and material, the tools that break it faster, and which broken blocks
-// drop an item.
+// and material, the tools that break it faster, the trees it is found in
+// wild (a hive, a bird's nest), and which broken blocks drop an item.
 
 import {
   BLOCK_INTERACTION_REACH,
@@ -27,6 +27,8 @@ import {
 } from "@lorahworld/common/Inventory";
 import type { WikiStat } from "./wiki-stat-list";
 import { buildGrowingBlockWikiStats } from "./farming-item-wiki-stats";
+import { buildWildInTreesWikiStats } from "./tree-dweller-wiki-stats";
+import { buildNestRoostWikiStats } from "./nest-wiki-stats";
 import { formatDistance, formatNumber, formatSeconds } from "./stat-formatting";
 
 const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
@@ -162,6 +164,8 @@ export function buildPlaceBlockWikiStats(block_type: BlockType): WikiStat[] {
       hint: BLOCK_SHAPE_HINTS[block.shape],
     },
     ...buildGrowingBlockWikiStats(block_type),
+    ...buildWildInTreesWikiStats(block_type),
+    ...buildNestRoostWikiStats(block_type),
     ...(scale !== 1
       ? [
           {

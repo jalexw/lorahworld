@@ -20,8 +20,10 @@ export const SONGBIRD: IBirdKindDefinition = {
     body_length: 0.26,
     wingspan: 0.5,
     wing_chord: 0.12,
+    wing_taper: 0.45,
+    wing_sweep: 0.3,
     tail_length: 0.12,
-    tail_fork: 0.02,
+    tail_fork: 0,
   },
   flight: {
     cruise_speed: 6,

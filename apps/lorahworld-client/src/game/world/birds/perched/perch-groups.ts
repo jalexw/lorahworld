@@ -13,6 +13,7 @@ import { getBlockTypeDefinition, isBirdNestBlockType, isLeafBlockType, type Bloc
 import { atmosphereHash01 } from "../../atmosphere/atmosphere-hash";
 import { birdFloorAt, birdGroundAt, isWaterNear, type IBirdTerrainSamplers } from "../bird-ground";
 import { pickBirdKind, type IBirdKindDefinition } from "../bird-kinds";
+import { birdRestHeight } from "../model/bird-proportions";
 import { createPerchedStance, perchedBirdStance, type IPerchedStance } from "./perched-stance";
 import type { IPerchSpawn } from "./perch-spawns";
 import { LANDING_SECONDS, type ITakeOffFlight } from "./take-off-flight";
@@ -33,6 +34,8 @@ export interface IPerchGroup {
   /** Bobbing on open water rather than hopping about. */
   readonly on_water: boolean;
   readonly hop_radius: number;
+  /** How high a bird's middle sits over its footing (a swimming gull's lower, in the water). */
+  readonly rest_height: number;
   /** Each bird's landing flight onto its first spot. */
   readonly landings: readonly ITakeOffFlight[];
   /** When it took off (−Infinity: it never landed, someone was standing there), and each bird's flight away. */
@@ -66,7 +69,7 @@ export function findBlockPerch(
 }
 
 /** What a group stands on: all a bird's footing needs. */
-export type TPerchFooting = Pick<IPerchGroup, "spawn" | "perch_top" | "on_water" | "hop_radius">;
+export type TPerchFooting = Pick<IPerchGroup, "spawn" | "perch_top" | "on_water" | "hop_radius" | "rest_height">;
 
 const SCRATCH_STANCE = createPerchedStance();
 
@@ -91,7 +94,7 @@ export function perchedFooting(
   if (floor === null) {
     return false;
   }
-  out.y = floor + (group.on_water ? 0 : stance.lift);
+  out.y = floor + group.rest_height + (group.on_water ? 0 : stance.lift);
   return true;
 }
 
@@ -145,6 +148,7 @@ export function createPerchGroup(
     perch_top,
     on_water,
     hop_radius: perch_top ? BLOCK_PERCH_HOP_RADIUS : PERCH_HOP_RADIUS,
+    rest_height: birdRestHeight(kind.look) * (on_water ? 0.4 : 1),
   };
   const angle: number = atmosphereHash01(spawn.seed, 0, 11) * Math.PI * 2;
   return {

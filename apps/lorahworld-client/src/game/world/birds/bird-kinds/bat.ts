@@ -21,6 +21,8 @@ export const BAT: IBirdKindDefinition = {
     body_length: 0.14,
     wingspan: 0.46,
     wing_chord: 0.16,
+    wing_taper: 0.3,
+    wing_sweep: 0.1,
     tail_length: 0,
     tail_fork: 0,
   },

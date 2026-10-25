@@ -33,7 +33,7 @@ export const OVERWORLD_BAT_GRID: IBatGrid = {
   salt: 0x0ba7_51e5,
   cell_size: 40,
   slot_seconds: 75,
-  chance: 0.35,
+  chance: 0.5,
   colony_size: [2, 5],
   height: [3, 8],
   radius: [4, 8],

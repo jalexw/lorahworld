@@ -13,6 +13,7 @@
 import { BoxGeometry, BufferGeometry, ConeGeometry, SphereGeometry } from "three";
 import type { IBirdLook } from "../bird-kinds";
 import { mergedParts, mirroredX, paintFaces, prepared } from "./bird-geometry-parts";
+import { birdBodyHalfExtents } from "./bird-proportions";
 
 export interface IBirdModel {
   readonly body: BufferGeometry;
@@ -23,11 +24,7 @@ export interface IBirdModel {
   readonly hinge: readonly [number, number, number];
 }
 
-/** Half-extents of the body's egg, as shares of the body's length. */
-function bodyHalfExtents(look: IBirdLook): readonly [number, number, number] {
-  const l: number = look.body_length;
-  return look.silhouette === "bat" ? [l * 0.3, l * 0.3, l * 0.5] : [l * 0.2, l * 0.22, l * 0.5];
-}
+const bodyHalfExtents = birdBodyHalfExtents;
 
 function createTail(look: IBirdLook, half_length: number): BufferGeometry[] {
   const l: number = look.body_length;
@@ -91,16 +88,19 @@ function createBody(look: IBirdLook): BufferGeometry {
 function createWing(look: IBirdLook, span: number): BufferGeometry {
   const chord: number = look.wing_chord;
   const bat: boolean = look.silhouette === "bat";
-  const taper: number = bat ? 0.35 : 0.6;
-  const sweep: number = bat ? 0.1 : 0.45;
-  const wing = prepared(new BoxGeometry(span, look.body_length * 0.025, chord, 3, 1, 1));
+  const wing = prepared(new BoxGeometry(span, look.body_length * 0.025, chord, bat ? 6 : 4, 1, 1));
   wing.translate(span / 2, 0, 0);
   const position = wing.getAttribute("position");
   for (let i = 0; i < position.count; i++) {
     const f: number = Math.max(0, Math.min(1, position.getX(i) / span));
-    // The leading edge a little ahead of the shoulder, narrowing and sweeping back outward
-    const z: number = position.getZ(i) - chord * 0.2;
-    position.setZ(i, z * (1 - taper * f) - sweep * f * chord);
+    // Across the chord: +1 the leading edge, -1 the trailing edge
+    const across: number = position.getZ(i) / (chord / 2);
+    const half_chord: number = (chord / 2) * (1 - look.wing_taper * f);
+    // The middle of the chord a little behind the shoulder, curving back toward the tip
+    const middle: number = -chord * 0.2 - look.wing_sweep * chord * Math.pow(f, 1.3);
+    // A bat's membrane is scalloped between the fingers along its trailing edge
+    const scallop: number = bat && across < 0 ? 0.7 * half_chord * Math.abs(Math.sin(3 * Math.PI * f)) : 0;
+    position.setZ(i, middle + across * half_chord + scallop);
   }
   return paintFaces(wing, (x) => (x / span > 0.62 ? look.wing_tip : look.wing));
 }

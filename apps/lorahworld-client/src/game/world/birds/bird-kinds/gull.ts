@@ -20,6 +20,8 @@ export const GULL: IBirdKindDefinition = {
     body_length: 0.55,
     wingspan: 1.4,
     wing_chord: 0.2,
+    wing_taper: 0.65,
+    wing_sweep: 0.7,
     tail_length: 0.16,
     tail_fork: 0,
   },

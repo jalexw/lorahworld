@@ -23,6 +23,16 @@ export type TInventoryLogEntry =
       to_uid?: string;
     }
   | {
+      /**
+       * What a player holds in their hand changed (or a player who needs to
+       * know joined); the whole world is sent it — or only `to_uid`'s room
+       * when set (catching a joining player up).
+       */
+      kind: "heldItemUpdated";
+      uid: string;
+      to_uid?: string;
+    }
+  | {
       /** A dropped item appeared or moved; everyone is sent its state. */
       kind: "droppedItemUpdated";
       dropped_item_id: string;

@@ -18,6 +18,7 @@ import type {
   ConsumeInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  SelectHeldItemRequest,
   SuicideRequest,
   StartDrawingBowRequest,
   ReleaseBowRequest,
@@ -281,6 +282,12 @@ class GameServerConnection {
   /** Wear the wearable in one of our inventory slots. */
   public equipItem(request: EquipItemRequest): void {
     this.io.emit("equipItem", request);
+    return;
+  }
+
+  /** Say which hotbar slot we hold (so everyone sees what is in our hand). */
+  public selectHeldItem(request: SelectHeldItemRequest): void {
+    this.io.emit("selectHeldItem", request);
     return;
   }
 

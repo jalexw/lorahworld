@@ -371,6 +371,9 @@ function handleInput(msg: TWorldInputMessage): void {
     case "unequipItem":
       listeners.unequipItem(msg.request);
       return;
+    case "selectHeldItem":
+      listeners.selectHeldItem(msg.request);
+      return;
     case "consumeInventoryItem":
       listeners.consumeInventoryItem(msg.request);
       return;

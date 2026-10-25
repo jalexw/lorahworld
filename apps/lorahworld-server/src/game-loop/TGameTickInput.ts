@@ -11,6 +11,7 @@ import type {
   ConsumeInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  SelectHeldItemRequest,
   SuicideRequest,
   MoveInventoryItemRequest,
   MeleeAttackRequest,
@@ -49,6 +50,8 @@ export type TGameTickInput =
   // Wearing an item out of the inventory / taking one off into it
   | EquipItemRequest
   | UnequipItemRequest
+  // Holding another hotbar slot (what the world sees in the hand)
+  | SelectHeldItemRequest
   // A player killing their own character (the chat's /suicide)
   | SuicideRequest
   // Drawing and loosing a bow

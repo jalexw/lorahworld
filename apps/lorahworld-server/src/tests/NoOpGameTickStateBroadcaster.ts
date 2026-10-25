@@ -23,6 +23,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     blockBreakingStopped: () => {},
     inventoryUpdated: () => {},
     playerEquipmentUpdated: () => {},
+    playerHeldItemUpdated: () => {},
     skillsUpdated: () => {},
     droppedItemUpdated: () => {},
     droppedItemRemoved: () => {},

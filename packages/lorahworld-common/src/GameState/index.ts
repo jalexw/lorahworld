@@ -10,6 +10,8 @@ export type { ILorahworldServerGameState } from "./game-state-schema";
 export type { ServerPlayerState } from "./ServerPlayerState";
 export type { IGameStateBuilder } from "./game-state-builder";
 export { serverPlayerStateSchema } from "./ServerPlayerState";
+export { createHeldItemStateSchema } from "./held-item-state";
+export type { HeldItemState } from "./held-item-state";
 export { createPlayerResumeStateSchema } from "./PlayerResumeState";
 export type { PlayerResumeState } from "./PlayerResumeState";
 export {

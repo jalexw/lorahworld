@@ -9,6 +9,7 @@ import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import useEquipmentStore from "@/stores/useEquipmentStore";
+import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 import usePlayerCharacterNamesStore from "@/stores/usePlayerCharacterNamesStore";
 
 function useHandlePlayerLeftEvent() {
@@ -52,6 +53,7 @@ function useHandlePlayerLeftEvent() {
       usePlayerStatesStore.getState().clearPlayerState(uid);
       usePlayerAppearancesStore.getState().removePlayerAppearance(uid);
       useEquipmentStore.getState().removePlayerEquipment(uid);
+      usePlayerHeldItemsStore.getState().removePlayerHeldItem(uid);
       usePlayerCharacterNamesStore.getState().removePlayerCharacterName(uid);
     }
 

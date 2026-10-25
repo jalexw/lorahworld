@@ -31,8 +31,9 @@ export default function PlayerRenderer({
   const physicsEngine = usePhysicsEngine();
   const isLocalPlayer: boolean = uid === localPlayerUid;
 
-  // The equipped hotbar item only tracks the local player's inventory; other
-  // players' held items are not synced to this client (yet).
+  // The equipped hotbar item tracks the local player's own inventory at
+  // once; other players' hands are drawn from the server's
+  // playerHeldItemUpdated (MultiPlayerRenderer).
   const equippedItem = useEquippedItem();
   // What this player wears, as the server last announced it (undefined
   // until then, when the rig falls back to the starter outfit)

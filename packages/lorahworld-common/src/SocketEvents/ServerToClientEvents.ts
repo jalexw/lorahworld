@@ -39,6 +39,7 @@ import type { AnnounceWorldSwappedEvent } from "./AnnounceWorldSwappedEvent";
 import type { AnnounceWorldJoinedEvent } from "./AnnounceWorldJoinedEvent";
 import type { AnnounceInventoryUpdatedEvent } from "./AnnounceInventoryUpdatedEvent";
 import type { AnnouncePlayerEquipmentUpdatedEvent } from "./AnnouncePlayerEquipmentUpdatedEvent";
+import type { AnnouncePlayerHeldItemUpdatedEvent } from "./AnnouncePlayerHeldItemUpdatedEvent";
 import type { AnnounceSkillsUpdatedEvent } from "./AnnounceSkillsUpdatedEvent";
 import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
@@ -93,6 +94,12 @@ export interface ServerToClientEvents {
    * player who just joined, one per player already there).
    */
   playerEquipmentUpdated: (event: AnnouncePlayerEquipmentUpdatedEvent) => void;
+  /**
+   * What a player holds in their hand, to the whole world whenever it
+   * changes (and, to a player who just joined, one per player already there
+   * holding something).
+   */
+  playerHeldItemUpdated: (event: AnnouncePlayerHeldItemUpdatedEvent) => void;
   /**
    * The recipient's own skill tree progress (experience and learned skills
    * per tree), sent to them alone on joining and whenever it changes.

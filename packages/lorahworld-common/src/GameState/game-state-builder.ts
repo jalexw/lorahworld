@@ -18,6 +18,14 @@ import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemR
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
+import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
+import {
+  forgetHeldItem,
+  refreshHeldItems,
+  resolveSelectHeldItem,
+  startHeldItem,
+  type IHeldItemsOpts,
+} from "./simulation/apply-held-items";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { StartDrawingBowRequest } from "@/SocketEvents/StartDrawingBowRequest";
@@ -408,6 +416,28 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     for (const other of state.users) {
       this.inventoryLog.push({ kind: "equipmentUpdated", uid: other, to_uid: uid });
     }
+    // Likewise what everyone holds: the newcomer holds their first hotbar
+    // slot until their client says which
+    startHeldItem(this.heldItemsOpts(), uid, state.users);
+  }
+
+  /** See simulation/apply-held-items.ts. */
+  protected heldItemsOpts(): IHeldItemsOpts {
+    return {
+      state: this._state,
+      log: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
+      },
+    };
+  }
+
+  public applySelectHeldItem(request: SelectHeldItemRequest): void {
+    resolveSelectHeldItem(this.heldItemsOpts(), request);
+  }
+
+  /** Re-read every player's hand from their inventory (end of the tick). */
+  public refreshHeldItems(): void {
+    refreshHeldItems(this.heldItemsOpts());
   }
 
   /**
@@ -450,6 +480,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     delete this._state.player_appearances[uid];
     delete this._state.player_inventories[uid];
     delete this._state.player_equipment[uid];
+    forgetHeldItem(this._state, uid);
     delete this._state.player_stats[uid];
     delete this._state.player_skills[uid];
     setPlayerGodMode(this._state, uid, false);

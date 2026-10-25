@@ -229,6 +229,11 @@ export default function processInputs({
         state.applyUnequipItem(input);
         continue;
 
+      // Holding another hotbar slot: the world sees what it holds
+      case "selectHeldItem":
+        state.applySelectHeldItem(input);
+        continue;
+
       // A player killing their own character: discrete like combat, and
       // resolved at once so the respawn is booked on the very next tick.
       case "suicide":

@@ -15,6 +15,7 @@ import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemR
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
+import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
 import type { SuicideRequest } from "@/SocketEvents/SuicideRequest";
 import type { StartDrawingBowRequest } from "@/SocketEvents/StartDrawingBowRequest";
 import type { ReleaseBowRequest } from "@/SocketEvents/ReleaseBowRequest";
@@ -101,6 +102,10 @@ export interface IGameStateBuilder {
   applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void;
   applyEquipItem(request: EquipItemRequest): void;
   applyUnequipItem(request: UnequipItemRequest): void;
+  /** The player holds another hotbar slot (see simulation/apply-held-items.ts). */
+  applySelectHeldItem(request: SelectHeldItemRequest): void;
+  /** Re-read every player's hand from their inventory (once a tick, last). */
+  refreshHeldItems(): void;
   updateDroppedItems(): void;
   applyHealPlayer(command: IHealPlayerCommand): void;
   /** Admin `/rift`: open a rift to a dungeon beside a player (answered like the others). */

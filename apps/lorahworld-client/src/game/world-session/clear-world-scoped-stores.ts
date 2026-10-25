@@ -2,7 +2,7 @@
 //
 // Forget everything cached about the world this client was playing in:
 // its terrain and blocks (with the chunks marked loaded), mobs,
-// projectiles, dropped items, other players, cracks, what the local player
+// projectiles, dropped items, other players (and what they held), cracks, what the local player
 // carried there, and (in a dungeon) how far it was cleared. Run when a world is left for good (a swap, a
 // deletion) and again whenever the server announces the next world session
 // (`worldJoined`, see begin-world-session.ts) — the second run is the one
@@ -23,6 +23,7 @@ import useSkillsStore from "@/stores/useSkillsStore";
 import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
 import useDungeonStatusStore from "@/stores/useDungeonStatusStore";
+import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 
 export function clearWorldScopedStores(): void {
   // Chunk payloads are deduplicated against the chunks marked loaded, so a
@@ -49,6 +50,8 @@ export function clearWorldScopedStores(): void {
   useLocalPlayerBowStore.getState().reset();
   // A dungeon's progress panel belongs to that dungeon
   useDungeonStatusStore.getState().clearDungeonStatus();
+  // What the other players held: the next world says who holds what
+  usePlayerHeldItemsStore.getState().clearHeldItems();
 }
 
 export default clearWorldScopedStores;

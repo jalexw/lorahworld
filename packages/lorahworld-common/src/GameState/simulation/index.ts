@@ -98,6 +98,16 @@ export {
 } from "./apply-inventory-actions";
 export { resolveEquipItem, resolveUnequipItem } from "./apply-equipment-actions";
 export {
+  DEFAULT_HELD_HOTBAR_SLOT,
+  forgetHeldItem,
+  itemTypeInSlot,
+  refreshHeldItems,
+  refreshPlayerHeldItem,
+  resolveSelectHeldItem,
+  startHeldItem,
+  type IHeldItemsOpts,
+} from "./apply-held-items";
+export {
   resolveConsumeInventoryItem,
   regeneratePlayerHealth,
   healthRegenForFood,

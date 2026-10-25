@@ -31,6 +31,7 @@ import type {
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  SelectHeldItemRequest,
   StartDrawingBowRequest,
   ReleaseBowRequest,
   SpendSkillPointRequest,
@@ -591,6 +592,19 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "unequipItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward the held hotbar slot into the socket's world (uid stamped, as above). */
+  public selectHeldItem(socketId: string, request: SelectHeldItemRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "selectHeldItem",
       request: { ...request, uid: association.uid },
     });
   }

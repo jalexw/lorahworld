@@ -39,6 +39,8 @@ import type {
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  SelectHeldItemRequest,
+  AnnouncePlayerHeldItemUpdatedEvent,
   AnnouncePlayerEquipmentUpdatedEvent,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
@@ -170,6 +172,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
   | { type: "input"; kind: "equipItem"; request: EquipItemRequest }
   | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
+  | { type: "input"; kind: "selectHeldItem"; request: SelectHeldItemRequest }
   | { type: "input"; kind: "suicide"; request: SuicideRequest }
   | { type: "input"; kind: "startDrawingBow"; request: StartDrawingBowRequest }
   | { type: "input"; kind: "releaseBow"; request: ReleaseBowRequest }
@@ -313,6 +316,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "blockBreakingStopped"; payload: AnnounceBlockBreakingStoppedEvent }
   | { type: "broadcast"; event: "inventoryUpdated"; payload: AnnounceInventoryUpdatedEvent }
   | { type: "broadcast"; event: "playerEquipmentUpdated"; payload: AnnouncePlayerEquipmentUpdatedEvent }
+  | { type: "broadcast"; event: "playerHeldItemUpdated"; payload: AnnouncePlayerHeldItemUpdatedEvent }
   | { type: "broadcast"; event: "skillsUpdated"; payload: AnnounceSkillsUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemUpdated"; payload: AnnounceDroppedItemUpdatedEvent }
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }

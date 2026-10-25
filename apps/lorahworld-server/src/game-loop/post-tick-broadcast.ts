@@ -558,6 +558,7 @@ export default function postTickBroadcast({
   function broadcastInventoryLog(entries: readonly TInventoryLogEntry[]): void {
     const inventoriesSent = new Set<string>();
     const equipmentSent = new Set<string>();
+    const heldItemsSent = new Set<string>();
     const droppedItemsSent = new Set<string>();
     for (const entry of entries) {
       switch (entry.kind) {
@@ -579,6 +580,16 @@ export default function postTickBroadcast({
           }
           equipmentSent.add(key);
           broadcastEquipmentSnapshot(entry.uid, entry.to_uid);
+          continue;
+        }
+        case "heldItemUpdated": {
+          // Likewise one per (holder, audience) a tick, read from the final state
+          const key: string = `${entry.uid}\n${entry.to_uid ?? ""}`;
+          if (heldItemsSent.has(key)) {
+            continue;
+          }
+          heldItemsSent.add(key);
+          broadcastHeldItemSnapshot(entry.uid, entry.to_uid);
           continue;
         }
         case "droppedItemUpdated": {
@@ -641,6 +652,23 @@ export default function postTickBroadcast({
         world: world_id,
         uid,
         equipment,
+        server_tick,
+      },
+      to_uid,
+    );
+  }
+
+  function broadcastHeldItemSnapshot(uid: string, to_uid?: string): void {
+    const held = state.player_held_items?.[uid];
+    if (!held) {
+      return; // left this tick
+    }
+    broadcaster.playerHeldItemUpdated(
+      {
+        type: "playerHeldItemUpdated",
+        world: world_id,
+        uid,
+        item_type_id: held.item_type_id,
         server_tick,
       },
       to_uid,

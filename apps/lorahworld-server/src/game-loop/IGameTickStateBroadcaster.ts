@@ -26,6 +26,7 @@ import type {
   AnnounceBlockBreakingStoppedEvent,
   AnnounceInventoryUpdatedEvent,
   AnnouncePlayerEquipmentUpdatedEvent,
+  AnnouncePlayerHeldItemUpdatedEvent,
   AnnounceSkillsUpdatedEvent,
   AnnounceDroppedItemUpdatedEvent,
   AnnounceDroppedItemRemovedEvent,
@@ -67,6 +68,14 @@ export interface IGameTickStateBroadcaster {
    */
   playerEquipmentUpdated(
     e: AnnouncePlayerEquipmentUpdatedEvent,
+    to_uid?: string,
+  ): void;
+  /**
+   * What a player holds goes to the whole world (everyone draws it in
+   * their hand), except the catch-up snapshots sent to a joiner (`to_uid`).
+   */
+  playerHeldItemUpdated(
+    e: AnnouncePlayerHeldItemUpdatedEvent,
     to_uid?: string,
   ): void;
   /**

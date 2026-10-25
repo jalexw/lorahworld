@@ -187,6 +187,15 @@ declare global {
 
 const READY_TIMEOUT_MS = 240_000;
 const PAGE_TIMEOUT_MS = 120_000;
+/**
+ * How long the loading screen may take to lift. On the GPU-less runner the
+ * game renders in software at a few frames a second, and the second
+ * player's page loads while the first player's keeps rendering the world —
+ * its shader warm-up and the loading screen's own settle frames then run at
+ * a frame or less a second; with the sky, weather and ambient life it
+ * takes well over two minutes there.
+ */
+const GAME_VIEW_TIMEOUT_MS = 360_000;
 const VIEWPORT = { width: 1440, height: 810 } as const;
 /**
  * A phone held sideways, for the touch controls shot: the viewport of a
@@ -750,7 +759,7 @@ async function waitForGameView(page: Page): Promise<void> {
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page
     .getByRole("progressbar", { name: "Loading progress" })
-    .waitFor({ state: "detached", timeout: PAGE_TIMEOUT_MS });
+    .waitFor({ state: "detached", timeout: GAME_VIEW_TIMEOUT_MS });
 }
 
 async function captureSpawnArea(page: Page): Promise<void> {

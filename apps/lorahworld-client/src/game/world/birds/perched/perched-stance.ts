@@ -32,10 +32,12 @@ export interface IPerchedStance {
   pitch: number;
   /** How far its wings are flicked open (mid-hop), in [0, 1]. */
   wing: number;
+  /** The number of the hop it is on (it stands on that hop's spot once it lands). */
+  hop: number;
 }
 
 export function createPerchedStance(): IPerchedStance {
-  return { dx: 0, dz: 0, lift: 0, yaw: 0, pitch: 0, wing: 0 };
+  return { dx: 0, dz: 0, lift: 0, yaw: 0, pitch: 0, wing: 0, hop: 0 };
 }
 
 function spotX(seed: number, bird: number, hop: number, radius: number): number {
@@ -75,6 +77,7 @@ export function perchedBirdStance(
   const hop_dz: number = to_z - from_z;
   const hop_yaw: number =
     Math.hypot(hop_dx, hop_dz) > 1e-4 ? Math.atan2(hop_dx, hop_dz) : atmosphereHash01(seed, bird, hop, 5) * Math.PI * 2;
+  out.hop = hop;
   if (local < HOP_SECONDS) {
     const s: number = local / HOP_SECONDS;
     out.dx = from_x + hop_dx * s;

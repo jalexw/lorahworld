@@ -4,8 +4,9 @@
 // its neighbours (separation), turns with them (alignment), closes on them
 // (cohesion) and is drawn to its own place round the flock's target (the
 // path, or the nest at dusk), its speed held between a stall and a sprint,
-// levelling out as it goes and pulled up clear of the ground beneath it.
-// Mutates the birds in place and allocates nothing. Pure otherwise.
+// levelling out as it goes and pulled up clear of the ground beneath it
+// (as last sampled, `refreshBoidFloors`). Mutates the birds in place and
+// allocates nothing. Pure otherwise.
 
 export interface IBoid {
   x: number;
@@ -22,6 +23,28 @@ export interface IBoid {
   turn_rate: number;
   /** Settled into its nest at dusk: no longer flies. */
   settled: boolean;
+  /**
+   * The floor under it when last looked at (null off the loaded ground) —
+   * refreshed a few times a second by its flock (`refreshBoidFloors`), not
+   * every step: a terrain sample is not free, and the ground under a bird
+   * changes slowly.
+   */
+  floor: number | null;
+}
+
+/** Refresh the floor under one in `every` of the birds, a different share each step. */
+export function refreshBoidFloors(
+  boids: readonly IBoid[],
+  step: number,
+  every: number,
+  floorAt: (x: number, z: number) => number | null,
+): void {
+  for (let i = 0; i < boids.length; i++) {
+    if ((step + i) % every === 0) {
+      const b = boids[i]!;
+      b.floor = floorAt(b.x, b.z);
+    }
+  }
 }
 
 export interface IBoidsParams {
@@ -66,13 +89,8 @@ export const BOID_WEIGHTS = {
 /** The strongest steering, in world units per second squared, at agility 1. */
 export const BOID_MAX_ACCELERATION = 6 as const satisfies number;
 
-export function stepBoids(
-  boids: readonly IBoid[],
-  target: IBoidTarget,
-  params: IBoidsParams,
-  dt: number,
-  floorAt: (x: number, z: number) => number | null,
-): void {
+/** One step of the flock; each bird keeps clear of its last-seen `floor`. */
+export function stepBoids(boids: readonly IBoid[], target: IBoidTarget, params: IBoidsParams, dt: number): void {
   const n: number = boids.length;
   const max_accel: number = BOID_MAX_ACCELERATION * params.agility;
   const sep2: number = params.separation * params.separation;
@@ -136,7 +154,7 @@ export function stepBoids(
     fy += BOID_WEIGHTS.seek * (dvy - b.vy);
     fz += BOID_WEIGHTS.seek * (dvz - b.vz);
     fy -= BOID_WEIGHTS.level * b.vy;
-    const floor: number | null = floorAt(b.x, b.z);
+    const floor: number | null = b.floor;
     if (floor !== null && b.y < floor + params.clearance) {
       fy += BOID_WEIGHTS.floor * (floor + params.clearance - b.y);
     }

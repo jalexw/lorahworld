@@ -13,7 +13,7 @@
 import type { IBirdKindDefinition } from "../bird-kinds";
 import { seededStream } from "../../atmosphere/atmosphere-hash";
 import { rollInRange } from "../world-cell-rolls";
-import { stepBoids, type IBoid, type IBoidTarget, type IBoidsParams } from "./boids";
+import { refreshBoidFloors, stepBoids, type IBoid, type IBoidTarget, type IBoidsParams } from "./boids";
 import { createFlockPath, flockPathPoint, type IFlockPath, type IPathPoint } from "./flock-path";
 import { placeFormation, turnFormation, type IFormationBird } from "./flock-formation";
 import { settleRoostingBirds, stepFlockBirds } from "./flock-bird-steps";
@@ -25,6 +25,8 @@ export const FLOCK_STEP_SECONDS = 0.05 as const satisfies number;
 export const FLOCK_WARMUP_SECONDS = 5 as const satisfies number;
 /** The most a frame steps a flock through; further behind (a hidden tab), it skips ahead. */
 export const FLOCK_MAX_CATCH_UP_SECONDS = 1 as const satisfies number;
+/** Each bird looks at the floor under it once in this many steps (five times a second). */
+export const BOID_FLOOR_REFRESH_STEPS = 4 as const satisfies number;
 /** How high a leaving flock climbs away as it goes. */
 export const FLOCK_DEPARTURE_CLIMB = 12 as const satisfies number;
 
@@ -47,8 +49,9 @@ export interface IFlockState {
   readonly path: IFlockPath;
   readonly params: IBoidsParams;
   readonly birds: IFlockBird[];
-  /** World seconds simulated up to. */
+  /** World seconds simulated up to, and the steps taken. */
   sim_time: number;
+  steps: number;
   /** The floor under the path point, eased (so a chunk streaming in never jolts the flock). */
   floor: number;
   /** How much of the flock shows, in [0, 1] (arriving, leaving, at the edge of view). */
@@ -121,6 +124,7 @@ export function createFlock(
     params: flockBoidsParams(kind),
     birds: [],
     sim_time: start,
+    steps: 0,
     floor: floorAt(spawn.anchor_x, spawn.anchor_z) ?? 0,
     presence: 0,
     leaving: false,
@@ -158,6 +162,7 @@ export function createFlock(
       oz: hz,
       turn_rate: 0,
       settled: false,
+      floor: flock.floor,
       seed: random(),
       flap_phase: random() * Math.PI * 2,
       flap_mix: 1,
@@ -188,7 +193,8 @@ export function advanceFlock(
     aimFlock(flock, flock.sim_time, floorAt, FLOCK_STEP_SECONDS);
     flock.heading = turnFormation(flock.heading, flock.target.vx, flock.target.vz, FLOCK_STEP_SECONDS);
     placeFormation(flock.birds, flock.heading, flock.sim_time - flock.spawn.start_s);
-    stepBoids(flock.birds, flock.target, flock.params, FLOCK_STEP_SECONDS, floorAt);
+    refreshBoidFloors(flock.birds, flock.steps++, BOID_FLOOR_REFRESH_STEPS, floorAt);
+    stepBoids(flock.birds, flock.target, flock.params, FLOCK_STEP_SECONDS);
     settleRoostingBirds(flock);
     stepFlockBirds(flock, flock.sim_time, FLOCK_STEP_SECONDS);
   }

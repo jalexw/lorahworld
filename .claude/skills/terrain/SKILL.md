@@ -19,7 +19,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`, optional `planChunkStructures` (the structures the chunk's blocks were built from, so the server can garrison them — see `world-structures`). |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v2` (the default: smooth ground with seas and lakes, in `biomes/smooth/` — see below) and `biome_v1` (the terraced biome world, kept for the worlds made with it — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `chunk-ground.ts` (the ground the planners stand things on — see below), `chunk-blocks.ts` (the block pass both biome generators share), `generator.ts`). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v2` (the default: smooth ground with seas and lakes, in `biomes/smooth/` — see below) and `biome_v1` (the terraced biome world, kept for the worlds made with it — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `bird-nests.ts`, `chunk-ground.ts` (the ground the planners stand things on — see below), `chunk-blocks.ts` (the block pass both biome generators share), `generator.ts`). |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts`, `seeded-random.ts` | Shared border sealing (cliff faces between height levels), seeded noise / `hashLatticePoint`, and the deterministic random stream (`createSeededRandom`, mulberry32) plus `hashLatticeSeed`, `integerInRange` and `pickWeighted` that the procedural trees and boulders roll from. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `packed-terrain-payload/` | `terrainLoaded` as it travels: `packTerrainPayload` moves the bulk — block types (a palette + Uint16 indices) and cells (Int32), heightfield heights (whole hundredths, Int16 or Int32), the chunk list — into typed arrays (Socket.IO binary attachments, ~14 bytes a block instead of ~65); `unpackTerrainPayload` gives back the exact event, reading the binaries however they arrive (`binary-views.ts`: browser ArrayBuffers, unaligned Node Buffers, typed arrays). A tile whose heights are not all whole hundredths travels as it is; a block's other fields ride in `block_extras`. |
@@ -174,6 +174,23 @@ beside the trunk under the canopy (open air beneath it, in a free cell or
 in place of one of the tree's own underside leaves, the lowest first) at a
 rolled growth stage. The generator places hives after everything else, so
 they moved nothing (see `farming`).
+
+Wild birds' nests (`bird-nests.ts`, `planTreeBirdNest`): a tree kind's
+`bird_nest_chance` (oak, birch, cherry, maple 0.12; aspen, acacia, pine
+0.1; jungle 0.08; the dead forest's bare trunks 0.15, where the crows
+build; never the cactus) rolls, from the tree's own seed salted with
+`BIRD_NEST_SEED_OFFSET`, a `BIRD_NEST` (see `voxel-blocks`) in a cell of
+open air resting on one of the tree's own blocks as the chunk holds them —
+a leaf of its crown, or the top of its trunk — with open air above it too,
+at least `BIRD_NEST_MIN_HEIGHT` up. Cells beside another of the tree's
+blocks (nestled against the crown or a stem) win over exposed ones, then
+the lowest, then the rolled pick. `generateBiomeChunkBlocks` places nests
+after the hives (so a nest never takes a hive's cell, sits on one, or
+blocks the open air beneath one) and only where the chunk holds nothing —
+a nest never displaces a block — and drops one wholly sunk in a hillside;
+so adding nests moved no other block, and every pre-existing generation
+test held unchanged (`biomes/bird-nests.test.ts` holds the rules). The
+client's songbirds and crows come home to the nests at dusk.
 
 Boulders (`boulder-kinds.ts`, `boulder-shape.ts`, `boulders.ts`) are
 lumpy domes of solid blocks: `BOULDER_KIND_DEFINITIONS` gives each kind a

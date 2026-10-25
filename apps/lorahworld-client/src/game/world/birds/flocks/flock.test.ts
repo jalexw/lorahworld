@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { getBirdKindDefinition } from "../bird-kinds";
 import { createBirdPose } from "../bird-pose";
-import { stepBoids, type IBoid } from "./boids";
+import { refreshBoidFloors, stepBoids, type IBoid } from "./boids";
 import { advanceFlock, createFlock, flockBoidsParams, type IFlockState } from "./flock";
 import { isBirdGliding } from "./flock-bird-steps";
 import { flockBirdPose } from "./flock-pose";
@@ -11,7 +11,7 @@ const FLAT = (): number => 2;
 const songbird = getBirdKindDefinition("songbird");
 
 function boid(x: number, z: number): IBoid {
-  return { x, y: 10, z, vx: 0, vy: 0, vz: 5, ox: 0, oy: 0, oz: 0, turn_rate: 0, settled: false };
+  return { x, y: 10, z, vx: 0, vy: 0, vz: 5, ox: 0, oy: 0, oz: 0, turn_rate: 0, settled: false, floor: null };
 }
 
 function liveFlock(cell = 3): IFlockState {
@@ -26,7 +26,8 @@ describe("boids", () => {
     const boids = [boid(0, 0), boid(0.05, 0), boid(-0.05, 0.02)];
     const params = { ...flockBoidsParams(songbird), clearance: 4 };
     for (let i = 0; i < 100; i++) {
-      stepBoids(boids, { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, spread: 1 }, params, 0.05, () => 2);
+      refreshBoidFloors(boids, i, 4, () => 2);
+      stepBoids(boids, { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, spread: 1 }, params, 0.05);
     }
     for (let i = 0; i < boids.length; i++) {
       expect(boids[i]!.y).toBeGreaterThan(2 + params.clearance * 0.5);

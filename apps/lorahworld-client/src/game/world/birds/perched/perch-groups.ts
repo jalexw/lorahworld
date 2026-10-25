@@ -36,6 +36,12 @@ export interface IPerchGroup {
   readonly hop_radius: number;
   /** How high a bird's middle sits over its footing (a swimming gull's lower, in the water). */
   readonly rest_height: number;
+  /**
+   * The floor under each bird's spot, kept per hop (`hop` is the hop it was
+   * sampled for): a standing bird's footing is looked up once a hop, not
+   * every frame.
+   */
+  readonly footing_cache?: { readonly hop: Float64Array; readonly floor: Float64Array };
   /** Each bird's landing flight onto its first spot. */
   readonly landings: readonly ITakeOffFlight[];
   /** When it took off (−Infinity: it never landed, someone was standing there), and each bird's flight away. */
@@ -69,7 +75,34 @@ export function findBlockPerch(
 }
 
 /** What a group stands on: all a bird's footing needs. */
-export type TPerchFooting = Pick<IPerchGroup, "spawn" | "perch_top" | "on_water" | "hop_radius" | "rest_height">;
+export type TPerchFooting = Pick<
+  IPerchGroup,
+  "spawn" | "perch_top" | "on_water" | "hop_radius" | "rest_height" | "footing_cache"
+>;
+
+/** The floor under a bird of a group where it now is: live mid-hop, from the cache while it stands. */
+function footingFloor(
+  group: TPerchFooting,
+  bird: number,
+  stance: IPerchedStance,
+  x: number,
+  z: number,
+  samplers: IBirdTerrainSamplers,
+): number | null {
+  const cache = group.footing_cache;
+  if (stance.lift > 0 || !cache) {
+    return birdFloorAt(samplers, x, z);
+  }
+  if (cache.hop[bird] === stance.hop) {
+    return cache.floor[bird]!;
+  }
+  const floor: number | null = birdFloorAt(samplers, x, z);
+  if (floor !== null) {
+    cache.hop[bird] = stance.hop;
+    cache.floor[bird] = floor;
+  }
+  return floor;
+}
 
 const SCRATCH_STANCE = createPerchedStance();
 
@@ -90,7 +123,7 @@ export function perchedFooting(
   const top = group.perch_top;
   out.x = (top ? top.x : group.spawn.anchor_x) + stance.dx;
   out.z = (top ? top.z : group.spawn.anchor_z) + stance.dz;
-  const floor: number | null = top ? top.y : birdFloorAt(samplers, out.x, out.z);
+  const floor: number | null = top ? top.y : footingFloor(group, bird, stance, out.x, out.z, samplers);
   if (floor === null) {
     return false;
   }
@@ -149,6 +182,10 @@ export function createPerchGroup(
     on_water,
     hop_radius: perch_top ? BLOCK_PERCH_HOP_RADIUS : PERCH_HOP_RADIUS,
     rest_height: birdRestHeight(kind.look) * (on_water ? 0.4 : 1),
+    footing_cache: {
+      hop: new Float64Array(spawn.count).fill(Number.NaN),
+      floor: new Float64Array(spawn.count),
+    },
   };
   const angle: number = atmosphereHash01(spawn.seed, 0, 11) * Math.PI * 2;
   return {

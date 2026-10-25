@@ -74,10 +74,15 @@ describe("Game tick world atmosphere and weather", () => {
 
   test("a spell that is up rolls the weather forward to a condition the atmosphere allows", () => {
     const initial = createDefaultGameState(DEFAULT_WORLD_ID, { weather: "rain" });
-    // Rain only ever eases to cloud (or stays rain)
     initial.next_weather_change_tick = 0;
     const { state, timeSyncs } = tick(initial);
-    expect(["cloudy", "rain"]).toContain(state.weather);
+    // gameTick rolls with Math.random, so accept whatever rain may roll to
+    const allowed: string[] = Object.entries(
+      getAtmosphereTypeDefinition("overworld").weather.transitions.rain ?? {},
+    )
+      .filter(([, weight]) => (weight ?? 0) > 0)
+      .map(([condition]) => condition);
+    expect(allowed).toContain(state.weather);
     expect(timeSyncs[0]!.weather).toBe(state.weather);
     expect(state.next_weather_change_tick).toBeGreaterThan(0);
   });

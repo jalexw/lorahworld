@@ -28,8 +28,8 @@ export const RAIN_SPLASH_MAX_PERIOD = 0.8 as const satisfies number;
 export const RAIN_SPLASH_LIFE = 0.22 as const satisfies number;
 /** A splash's width as it bursts and as it settles, and its height at the burst, world units. */
 export const RAIN_SPLASH_START_WIDTH = 0.04 as const satisfies number;
-export const RAIN_SPLASH_END_WIDTH = 0.16 as const satisfies number;
-export const RAIN_SPLASH_HEIGHT = 0.07 as const satisfies number;
+export const RAIN_SPLASH_END_WIDTH = 0.11 as const satisfies number;
+export const RAIN_SPLASH_HEIGHT = 0.06 as const satisfies number;
 /** How high the spray hops off the surface at its peak, world units. */
 export const RAIN_SPLASH_HOP = 0.05 as const satisfies number;
 

@@ -7,8 +7,9 @@
 // every body (the player, other players, mobs) makes plunging in or wading
 // through (`splashes.ts`) — the spray they throw up (`splash-particles.ts`),
 // the ripples they spread (`water-ripples.ts`) and, for the player's own,
-// the sound — and whether the camera has gone under (the HUD tints the
-// view then).
+// the sound — the rain ringing the water (`rain-rings.ts`) and splashing
+// on the ground (`RainSplashes`), and whether the camera has gone under
+// (the HUD tints the view then).
 
 import { useMemo, useRef, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -29,6 +30,7 @@ import useUnderwaterStore from "@/game/stores/useUnderwaterStore";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
 import { terrainWaterSampler } from "../terrain/terrain-only-sampler";
 import { sceneLighting } from "../atmosphere/scene-lighting";
+import { atmosphereFrame } from "../atmosphere/atmosphere-frame-instance";
 import { getWaterMaterial } from "./water-material";
 import { WATER_FOAM_COLOR } from "./water-shader";
 import { createSplashTracker, trackSplashes, type ISplashBody } from "./splashes";
@@ -43,6 +45,8 @@ import {
   pushWaterRipple,
   writeWaterRippleUniform,
 } from "./water-ripples";
+import { rainRingDensity } from "./rain-rings";
+import RainSplashes from "./RainSplashes";
 
 /** The longest frame the effects step through in one go (a hitch does not fling the spray). */
 const MAX_EFFECTS_STEP_SECONDS = 0.1 as const satisfies number;
@@ -76,6 +80,7 @@ export default function WaterEffects(): ReactElement {
     uniforms.uDirectional.value = sceneLighting.directional;
     uniforms.uSkyColor.value.copy(sceneLighting.sky);
     uniforms.uLightDirection.value.copy(sceneLighting.light_direction);
+    uniforms.uRain.value = rainRingDensity(atmosphereFrame.precipitation, atmosphereFrame.snow);
 
     const sampleWater = terrainWaterSampler();
     const bodies: ISplashBody[] = [];
@@ -130,15 +135,19 @@ export default function WaterEffects(): ReactElement {
   });
 
   return (
-    <instancedMesh
-      ref={dropletMeshRef}
-      args={[dropletGeometry, dropletMaterial, MAX_SPLASH_DROPLETS]}
-      // The droplets fly wherever splashes are; their bounds are never stale
-      frustumCulled={false}
-      onUpdate={(mesh: InstancedMesh): void => {
-        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-        mesh.count = 0;
-      }}
-    />
+    <>
+      <instancedMesh
+        ref={dropletMeshRef}
+        args={[dropletGeometry, dropletMaterial, MAX_SPLASH_DROPLETS]}
+        // The droplets fly wherever splashes are; their bounds are never stale
+        frustumCulled={false}
+        onUpdate={(mesh: InstancedMesh): void => {
+          mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+          mesh.count = 0;
+        }}
+      />
+      {/** The rain splashing on the ground around the camera */}
+      <RainSplashes />
+    </>
   );
 }

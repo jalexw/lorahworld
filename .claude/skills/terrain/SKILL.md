@@ -418,6 +418,27 @@ levelled clearings, and that nothing grown floats or stands in the water.
   (`splash-particles.ts`, an instanced pool of foam cubes), pushes ripples,
   plays `splash` / `wade` for the player's own (see `client-audio`) and sets
   `useUnderwaterStore` for the HUD's `UnderwaterOverlay`.
+- Rain on the water and the ground (`water/`): while it rains the water
+  shader rings with raindrops (`rain-rings.ts`): the surface is cut into
+  `RAIN_RING_CELL` squares on two grids offset by half a cell, each rolling
+  once every `RAIN_RING_PERIOD` on its own beat whether a drop lands and
+  where — a thin pixel ring of foam spreads from there and fades, always
+  inside its cell — at the chance `rainRingDensity(precipitation, snow)`
+  that `WaterEffects` writes into the `uRain` uniform (0 when dry or
+  snowing, more in a storm; the GLSL early-outs at 0), fading out toward
+  `RAIN_RING_FADE_DISTANCE` from the camera. Procedural and deterministic,
+  so it costs nothing per drop; `rainRingFoam` is the same pattern in
+  TypeScript for the tests. Ground splashes (`rain-splashes.ts`, pure, and
+  `RainSplashes.tsx`, mounted by `WaterEffects`, span
+  `weather.rainSplashes`): a pool of `RAIN_SPLASH_SLOTS` slots, each on its
+  own beat, rolls (from the world seed, slot and cycle — no allocation) a
+  drop within `RAIN_SPLASH_RADIUS` of the camera and lands it on the top of
+  the column's highest solid block or the terrain (`rainLandingHeight`,
+  through `atmosphere/shelter/`'s column lookup and `terrainOnlySampler()`;
+  none where it falls into open water, which rings instead), then shows a
+  little crown of spray for `RAIN_SPLASH_LIFE`. One instanced mesh with the
+  droplets' material settings (so their program), hidden while dry,
+  snowing, `sheltered` or under water (`rainSplashChance`).
 - `blocks/block-ground-lift.ts`: ground cover (plants, crops, tilled soil,
   carpets) is drawn lifted to the terrain's height at its cell's centre
   when the ground runs through its cell — drawing only, the cell is

@@ -187,8 +187,28 @@ pole raised `CELESTIAL_LATITUDE_RADIANS` over the northern horizon, the sun
 on its equator (rising due east at phase 0, highest in the south at noon,
 setting due west — crossing the horizon exactly when `getSunHeight` does),
 the stars fixed on it and wheeling through the night; the sun fades below
-the horizon and tints orange near it. `SceneLights.tsx` owns the lights and
-publishes `sceneLighting` for the water. `night-sky/` and `weather/` hold
+the horizon and tints orange near it. The scene's lights are `SceneLights.tsx`
+(with `lights/` beside it). A directional light follows the sky
+(`lights/sky-light.ts`): the sun by day — golden-orange low in the sky (its
+sprite's tint), white overhead, washed out by cloud — and a modest
+silver-blue moonlight (`MOONLIGHT_INTENSITY` × the frame's `moon_light`) by
+night, red on a blood moon; each fades out as it nears the horizon, the
+light crossfades between them, and it never comes from below an elevation
+of `MIN_LIGHT_ELEVATION_Y`. The sun's strength is the registry's
+`directional_intensity`; what a low or set sun cannot deliver (twilight)
+goes to the sky's diffuse light. A world without an open sky (a cavern)
+keeps the old fixed light, unshadowed. The flat ambient is a hemisphere
+light (`lights/hemisphere-light.ts`): the sky's color, partly (more at
+night), over a warm bounce off the ground under the camera, at the
+registry's ambient intensity plus the lightning flash; `lighting-balance.test.ts`
+holds the day as bright as the old fixed light was. With the game menu's
+Graphics → Shadows on (`useGraphicsSettingsStore`, off by default; Low /
+Medium / High quality), the light casts PCF soft shadows from a camera
+following the player in whole texels (see `client-performance`, "Shadows").
+`sceneLighting` (ambient, directional, `light_direction`, `light_color`,
+sky) is what the water reads. A held torch (`items/held-light/`, see
+`inventory-and-items`) lights its bearer's surroundings through the point
+light pool. `night-sky/` and `weather/` hold
 the moon, shooting stars, aurora, clouds, rain, snow and lightning (below);
 `world/birds/`, `world/life/` and `audio/ambience/` (mounted in `scene.tsx`)
 follow the same frame. `TimeSyncProvider` also mirrors the atmosphere +

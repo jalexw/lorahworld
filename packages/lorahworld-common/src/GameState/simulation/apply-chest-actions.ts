@@ -1,13 +1,15 @@
 // apply-chest-actions.ts
 //
 // Server-side resolution of `chestTransfer`: moving stacks between a chest
-// (any container block) and the player's own inventory. Like the block
-// edits, a malformed request throws (the socket layer already validated the
-// wire schema) while an ineffective one — out of reach, no chest there, an
-// empty slot, no room — is simply ignored. A transfer that moves anything
+// (any container block) and the player's own inventory, or between two of
+// the chest's slots — wherever they fit, or onto the slot a drag named
+// (`to_slot`). Like the block edits, a malformed request throws (the socket
+// layer already validated the wire schema) while an ineffective one — out of
+// reach, no chest there, an empty slot, a slot past the chest's last, no
+// room — is simply ignored. A transfer that moves anything
 // rewrites the chest's contents in place and logs it as a `blockUpdated`
 // (broadcast to the world, persisted with the block's row) beside the
-// owner's `inventoryUpdated`.
+// owner's `inventoryUpdated` (none for a move inside the chest).
 
 import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { IInventoryItem } from "@/Inventory/IInventoryItem";
@@ -22,6 +24,11 @@ import {
   takeFromContainer,
   type IContainerTransferResult,
 } from "@/Inventory/container-transfers";
+import {
+  moveContainerItem,
+  storeInContainerAt,
+  takeFromContainerInto,
+} from "@/Inventory/container-slot-moves";
 import {
   validateBlockEditActor,
   type IBlockEditSimulationOpts,
@@ -65,9 +72,11 @@ export function resolveChestTransfer(
   if (!filled) {
     return;
   }
-  inventory.slots = result.inventory;
   opts.log({ kind: "blockUpdated", block: filled, by_uid: request.uid });
-  opts.logInventory({ kind: "inventoryUpdated", uid: request.uid });
+  if (request.action !== "move") {
+    inventory.slots = result.inventory;
+    opts.logInventory({ kind: "inventoryUpdated", uid: request.uid });
+  }
 }
 
 function transfer(
@@ -76,16 +85,27 @@ function transfer(
   inventory: readonly (IInventoryItem | null)[],
   now: number,
 ): IContainerTransferResult | null {
+  const { slot, to_slot } = request;
   switch (request.action) {
     case "take":
-      return request.slot === undefined
-        ? null
-        : takeFromContainer(contents, inventory, request.slot, now);
+      if (slot === undefined) {
+        return null;
+      }
+      return to_slot === undefined
+        ? takeFromContainer(contents, inventory, slot, now)
+        : takeFromContainerInto(contents, inventory, slot, to_slot);
     case "store":
-      return request.slot === undefined
-        ? null
-        : storeInContainer(contents, inventory, request.slot, now);
+      if (slot === undefined) {
+        return null;
+      }
+      return to_slot === undefined
+        ? storeInContainer(contents, inventory, slot, now)
+        : storeInContainerAt(contents, inventory, slot, to_slot);
     case "take_all":
       return takeAllFromContainer(contents, inventory, now);
+    case "move":
+      return slot === undefined || to_slot === undefined
+        ? null
+        : { ...moveContainerItem(contents, slot, to_slot), inventory: [...inventory] };
   }
 }

@@ -9,7 +9,10 @@ import createLorahworldGameStateSchema from "./game-state-schema";
 import type { IGameStateBuilder } from "./IGameStateBuilder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
-import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
+import {
+  createChestTransferRequestSchema,
+  type ChestTransferRequest,
+} from "@/SocketEvents/ChestTransferRequest";
 import { DefaultCharacterAppearance } from "@/player";
 import {
   createWorldBlock,
@@ -73,6 +76,13 @@ const transfer = (
   timestamp: Date.now(),
 });
 
+/** A stack dragged onto a chosen slot (the chest dialog's drag and drop). */
+const drag = (
+  action: "take" | "store" | "move",
+  slot: number,
+  to_slot: number,
+): ChestTransferRequest => ({ ...transfer(action, slot), to_slot });
+
 const contentsOf = (state: ILorahworldServerGameState) =>
   getWorldBlockContents(getWorldBlock(state.blocks, CHEST)!)!;
 
@@ -114,6 +124,42 @@ describe("chests", () => {
     builder.applyChestTransfer(transfer("take_all"));
     expect(contentsOf(state).every((slot) => slot === null)).toBe(true);
     expect(state.player_inventories[UID]!.slots.filter(Boolean)).toHaveLength(2);
+  });
+
+  test("a dragged stack lands on the slot it was dropped on, swapping with what lay there", () => {
+    const { builder, state } = besideChest();
+    giveInventoryItem(state, UID, "meat", 2, 4);
+    builder.applyChestTransfer(drag("take", 0, 15));
+    const slots = () => state.player_inventories[UID]!.slots;
+    expect(slots()[15]).toMatchObject({ item_type_id: "arrow", quantity: 12 });
+    builder.applyChestTransfer(drag("store", 15, 7));
+    expect(contentsOf(state)[7]).toMatchObject({ item_type_id: "arrow", quantity: 12 });
+    expect(slots()[15]).toBeNull();
+    builder.applyChestTransfer(drag("take", 2, 4));
+    expect(contentsOf(state)[2]).toMatchObject({ item_type_id: "meat", quantity: 2 });
+    expect(slots()[4]).toMatchObject({ item_type_id: "cloth_shirt", color: "#aa3344" });
+  });
+
+  test("moving a stack inside the chest leaves the inventory alone", () => {
+    const { builder, state } = besideChest();
+    builder.drainInventoryLog();
+    builder.applyChestTransfer(drag("move", 0, 9));
+    builder.applyChestTransfer(drag("move", 2, CHEST_CAPACITY + 3));
+    const contents = contentsOf(state);
+    expect(contents).toHaveLength(CHEST_CAPACITY);
+    expect(contents[0]).toBeNull();
+    expect(contents[9]).toMatchObject({ item_type_id: "arrow", quantity: 12 });
+    expect(contents[2]?.item_type_id).toBe("cloth_shirt");
+    expect(builder.drainBlockEdits()).toHaveLength(1);
+    expect(builder.drainInventoryLog()).toEqual([]);
+  });
+
+  test("a take all names no slots and a move names where it goes", () => {
+    const schema = createChestTransferRequestSchema(z);
+    expect(schema.safeParse(drag("take", 0, 39)).success).toBe(true);
+    expect(schema.safeParse(transfer("move", 0)).success).toBe(false);
+    expect(schema.safeParse({ ...transfer("take_all"), to_slot: 0 }).success).toBe(false);
+    expect(schema.safeParse(drag("store", 0, 40)).success).toBe(false);
   });
 
   test("nothing moves out of reach, from an empty slot, or where there is no chest", () => {

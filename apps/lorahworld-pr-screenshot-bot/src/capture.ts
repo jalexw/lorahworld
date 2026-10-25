@@ -190,13 +190,23 @@ const PAGE_TIMEOUT_MS = 120_000;
 /**
  * How long the loading screen may take to lift. On the GPU-less runner the
  * game renders in software at a few frames a second, and the second
- * player's page loads while the first player's keeps rendering the world —
- * its shader warm-up and the loading screen's own settle frames then run at
- * a frame or less a second; with the sky, weather and ambient life it
- * takes well over two minutes there.
+ * player's page loads while the first player's keeps rendering the world
+ * (drawn small meanwhile, BACKGROUND_VIEWPORT) — its shader warm-up and the
+ * loading screen's own settle frames then run at a frame or less a second;
+ * with the sky, weather and ambient life it takes minutes there (the job
+ * reaches player two about 8 of its 25 minutes in).
  */
-const GAME_VIEW_TIMEOUT_MS = 360_000;
+const GAME_VIEW_TIMEOUT_MS = 480_000;
 const VIEWPORT = { width: 1440, height: 810 } as const;
+/**
+ * Player one's viewport while player two's page loads. Both pages share
+ * the browser's one software GPU process, and player one drawing the world
+ * at full size there slows player two's shader compiles about fivefold:
+ * its load took twice as long locally, and longer than any wait on the
+ * runner. Software rendering costs by the pixel, so a small view frees
+ * most of it; the shot itself is taken back at full size.
+ */
+const BACKGROUND_VIEWPORT = { width: 320, height: 180 } as const;
 /**
  * A phone held sideways, for the touch controls shot: the viewport of a
  * common phone in landscape, drawn at 2× like a phone screen, emulating a
@@ -827,11 +837,16 @@ async function captureMultiplayer(
 
     await selectOrCreateCharacter(secondPlayerPage, SECOND_CHARACTER_NAME);
     log(`second player joining the game as '${SECOND_CHARACTER_NAME}'...`);
-    await secondPlayerPage.goto(`${CLIENT_URL}/game/play`, {
-      waitUntil: "domcontentloaded",
-      timeout: PAGE_TIMEOUT_MS,
-    });
-    await waitForGameView(secondPlayerPage);
+    await playerOnePage.setViewportSize(BACKGROUND_VIEWPORT);
+    try {
+      await secondPlayerPage.goto(`${CLIENT_URL}/game/play`, {
+        waitUntil: "domcontentloaded",
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await waitForGameView(secondPlayerPage);
+    } finally {
+      await playerOnePage.setViewportSize(VIEWPORT);
+    }
     // The world already spawns no mobs (captureSpawnArea made it so), so
     // player two joining spawns nothing that could wander into the shot.
 

@@ -74,7 +74,7 @@ describe("atmosphere type registry", () => {
   test("the overworld can be clear, cloudy or rainy; a cavern only ever clear", () => {
     const overworld = getAtmosphereTypeDefinition("overworld");
     const cavern = getAtmosphereTypeDefinition("cavern");
-    expect(listPossibleWeatherConditions(overworld)).toEqual(["clear", "cloudy", "rain"]);
+    expect(listPossibleWeatherConditions(overworld)).toEqual(["clear", "cloudy", "fog", "rain", "storm"]);
     expect(listPossibleWeatherConditions(cavern)).toEqual(["clear"]);
     expect(atmosphereSupportsWeather(overworld, "rain")).toBeTrue();
     expect(atmosphereSupportsWeather(cavern, "rain")).toBeFalse();
@@ -104,7 +104,8 @@ describe("weather simulation", () => {
     // clear: { clear: 3, cloudy: 2 } — a roll below 0.6 stays clear
     expect(pickNextWeather(overworld, "clear", () => 0.1)).toBe("clear");
     expect(pickNextWeather(overworld, "clear", () => 0.7)).toBe("cloudy");
-    expect(pickNextWeather(overworld, "clear", () => 0.999)).toBe("cloudy");
+    expect(pickNextWeather(overworld, "clear", () => 0.8)).toBe("cloudy");
+    expect(pickNextWeather(overworld, "clear", () => 0.999)).toBe("fog");
     expect(pickNextWeather(getAtmosphereTypeDefinition("cavern"), "clear")).toBeNull();
   });
 
@@ -130,8 +131,8 @@ describe("weather simulation", () => {
 
   test("when the spell ends the next condition is drawn and a new spell scheduled", () => {
     const state = overworldState({ server_tick: 100, next_weather_change_tick: 100 });
-    // First roll picks the next condition (0.9 → cloudy), second the spell length
-    const result = advanceWeather({ state, tickrate: TICKRATE, roll: rollsOf(0.9, 0) });
+    // First roll picks the next condition (0.75 → cloudy), second the spell length
+    const result = advanceWeather({ state, tickrate: TICKRATE, roll: rollsOf(0.75, 0) });
     expect(result.changed).toEqual({ from: "clear", to: "cloudy" });
     expect(state.weather).toBe("cloudy");
     expect(state.next_weather_change_tick).toBeGreaterThan(100);
@@ -217,6 +218,8 @@ describe("resolveAtmosphereLook", () => {
     expect(look.fog).toBeNull();
     expect(look.precipitation).toBe("none");
     expect(look.daylight).toBe(1);
+    expect(look.zenith).toEqual(hexToRgb(overworld.look.zenith_day));
+    expect(look.dusk_glow_strength).toBe(0);
   });
 
   test("a clear overworld night is the night sky at night light", () => {

@@ -8,8 +8,9 @@ import HeadsUpDisplay, { GameMenuDialog } from "./hud";
 import FrameProfilerProbe from "./perf/FrameProfilerProbe";
 import PointLightPool from "./world/lights/PointLightPool";
 import ShaderProgramRetainer from "./shaders/ShaderProgramRetainer";
-import ShaderWarmup from "./shaders/ShaderWarmup";
+import ShaderWarmupController from "./shaders/ShaderWarmupController";
 import WorldViewProbe from "./world-view/WorldViewProbe";
+import useAppliedShadowsStore from "@/stores/useAppliedShadowsStore";
 
 function Game(): ReactElement {
   // The loading screen stays over the view until the warm-up is done too
@@ -17,6 +18,10 @@ function Game(): ReactElement {
   const onShadersWarmed = useCallback((): void => {
     shadersWarmedRef.current = true;
   }, []);
+  // Whether the scene draws shadows (PCF soft) — switched inside the canvas
+  // once the shaders for the choice are compiled (shaders/ShaderWarmupController);
+  // the prop only keeps react-three-fiber from switching them back
+  const shadows: boolean = useAppliedShadowsStore((store) => store.applied);
 
   return (
     // touch-none / select-none / overscroll-none: on a touch screen every
@@ -24,13 +29,14 @@ function Game(): ReactElement {
     // selection or long-press callout over the canvas and the HUD (the
     // dialogs are portaled outside and keep scrolling).
     <main className="w-screen h-screen fixed left-0 right-0 touch-none select-none overscroll-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]">
-      <Canvas className="w-screen h-screen inset-0">
+      <Canvas className="w-screen h-screen inset-0" shadows={shadows}>
         {/* A fixed set of point lights lent to glowing things (see world/lights) */}
         <PointLightPool>
           <Scene />
           <Camera />
-          {/* Shaders compile while loading, at every pool size (see shaders/) */}
-          <ShaderWarmup onDone={onShadersWarmed} />
+          {/* Shaders compile while loading, at every pool size, and again
+              for a new shadow setting before it switches (see shaders/) */}
+          <ShaderWarmupController onDone={onShadersWarmed} />
         </PointLightPool>
         {/* Lifts the loading screen once the world is drawn (see world-view/) */}
         <WorldViewProbe shadersWarmedRef={shadersWarmedRef} />

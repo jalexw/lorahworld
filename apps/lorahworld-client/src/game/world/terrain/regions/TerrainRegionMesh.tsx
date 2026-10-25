@@ -53,8 +53,15 @@ function TerrainRegionMesh({ regionKey, pieces }: ITerrainRegionMeshProps): Reac
   }
   return (
     <>
+      {/* The ground throws shadows too (when they are on): hills and cliffs
+          darken the valleys below them when the sun is low */}
       {meshes.ground && (
-        <mesh geometry={meshes.ground.buffer} material={meshes.ground.materials} receiveShadow />
+        <mesh
+          geometry={meshes.ground.buffer}
+          material={meshes.ground.materials}
+          castShadow
+          receiveShadow
+        />
       )}
       {meshes.water && (
         <mesh geometry={meshes.water} material={getWaterMaterial()} renderOrder={WATER_RENDER_ORDER} />

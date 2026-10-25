@@ -27,9 +27,10 @@ import {
   WikiStatList,
   type WikiStat,
 } from "@/components/docs";
+import NightSkyWikiSection from "./night-sky-wiki-section";
 
 const ATMOSPHERES_DESCRIPTION =
-  "Every atmosphere a world can have — its sky, fog and light — and the weather that can roll through it.";
+  "Every atmosphere a world can have — its sky, fog and light, its sun, moon and stars — and the weather that can roll through it.";
 
 function AtmosphereWikiEntry({
   atmosphere,
@@ -58,6 +59,18 @@ function AtmosphereWikiEntry({
             className="inline-block h-4 w-4 rounded-sm border border-border"
             style={{ backgroundColor: atmosphere.look.sky_night }}
             title={`Night sky ${atmosphere.look.sky_night}`}
+          />
+          <span
+            aria-hidden
+            className="inline-block h-4 w-4 rounded-sm border border-border"
+            style={{ backgroundColor: atmosphere.look.zenith_day }}
+            title={`Sky overhead by day ${atmosphere.look.zenith_day}`}
+          />
+          <span
+            aria-hidden
+            className="inline-block h-4 w-4 rounded-sm border border-border"
+            style={{ backgroundColor: atmosphere.look.dusk_glow }}
+            title={`Dusk glow ${atmosphere.look.dusk_glow}`}
           />
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
             {atmosphere.id}
@@ -144,6 +157,8 @@ export default function DocsAtmospheresPage(): ReactElement {
           <WeatherConditionWikiEntry key={condition.id} condition={condition} />
         ))}
       </section>
+
+      <NightSkyWikiSection />
     </article>
   );
 }

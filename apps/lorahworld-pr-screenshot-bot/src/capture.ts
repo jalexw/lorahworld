@@ -134,7 +134,7 @@ interface TerrainStreamingSnapshot {
 }
 
 /** The weather conditions the overworld atmosphere can be in (see @lorahworld/common/Atmosphere). */
-type WeatherCondition = "clear" | "cloudy" | "rain";
+type WeatherCondition = "clear" | "cloudy" | "fog" | "rain" | "storm";
 
 /** The server's acknowledgement of a setWeather command, as far as the bot reads it. */
 type SetWeatherAck =
@@ -154,6 +154,11 @@ type SetTimeAck =
  *
  * - Midnight, looking north over the horizon: the stars, which wheel round
  *   a pole in the northern sky.
+ * - Midnight again, looking up into the south: the moon. A setTime
+ *   rebases the world's clock onto its first day, and a world's first
+ *   midnight has a full moon (common `Atmosphere/moon.ts`) — not a blood
+ *   moon — standing due south ~0.96 rad up (the noon sun's place), just
+ *   above the middle of a view pitched 0.8 up.
  * - Early morning, looking at the sun: it rises due east and climbs through
  *   the southern sky (the client's celestial-sphere.ts), which at phase 0.08
  *   puts it at yaw ~1.26 and ~0.41 rad up — just above the middle of a view
@@ -161,6 +166,7 @@ type SetTimeAck =
  */
 const SKY_SHOTS = [
   { id: "sky-night-stars", phase: 0.75, yaw: Math.PI, pitch: 0.3 },
+  { id: "sky-full-moon", phase: 0.75, yaw: 0, pitch: 0.8 },
   { id: "sky-morning-sun", phase: 0.08, yaw: 1.26, pitch: 0.3 },
 ] as const satisfies readonly { id: string; phase: number; yaw: number; pitch: number }[];
 
@@ -168,7 +174,9 @@ const SKY_SHOTS = [
 const WEATHER_SHOTS = [
   { weather: "clear", id: "weather-clear" },
   { weather: "cloudy", id: "weather-cloudy" },
+  { weather: "fog", id: "weather-fog" },
   { weather: "rain", id: "weather-rain" },
+  { weather: "storm", id: "weather-storm" },
 ] as const satisfies readonly { weather: WeatherCondition; id: string }[];
 
 declare global {
@@ -179,7 +187,28 @@ declare global {
 
 const READY_TIMEOUT_MS = 240_000;
 const PAGE_TIMEOUT_MS = 120_000;
+/**
+ * How long the loading screen may take to lift. On the GPU-less runner the
+ * game renders in software at a few frames a second, and the second
+ * player's page loads while the first player's keeps rendering the world
+ * (drawn small meanwhile, BACKGROUND_VIEWPORT) — its shader warm-up and the
+ * loading screen's own settle frames then run at a frame or less a second;
+ * with the sky, weather and ambient life it takes minutes there (the job
+ * reaches player two about 8 of its 25 minutes in).
+ */
+const GAME_VIEW_TIMEOUT_MS = 480_000;
 const VIEWPORT = { width: 1440, height: 810 } as const;
+/**
+ * The viewport of a page whose view is not shot: player two's throughout,
+ * and player one's while player two's page loads. Both pages share the
+ * browser's one software GPU process, and drawing the world at full size
+ * there slows the loading page's shader compiles about fivefold (player
+ * two's load took 196 s locally beside a full-size player one, 69 s with
+ * both small, and minutes more on the runner). Software rendering costs by
+ * the pixel, so a small view frees most of it; player one's shot is taken
+ * back at full size.
+ */
+const BACKGROUND_VIEWPORT = { width: 320, height: 180 } as const;
 /**
  * A phone held sideways, for the touch controls shot: the viewport of a
  * common phone in landscape, drawn at 2× like a phone screen, emulating a
@@ -315,7 +344,7 @@ function connectionSettingsSeed(playerUid: string): string {
 async function newPlayerContext(
   browser: Browser,
   playerUid: string,
-  device: typeof PHONE_CONTEXT | { viewport: typeof VIEWPORT } = { viewport: VIEWPORT },
+  device: typeof PHONE_CONTEXT | { viewport: { width: number; height: number } } = { viewport: VIEWPORT },
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     ...device,
@@ -742,7 +771,7 @@ async function waitForGameView(page: Page): Promise<void> {
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   await page
     .getByRole("progressbar", { name: "Loading progress" })
-    .waitFor({ state: "detached", timeout: PAGE_TIMEOUT_MS });
+    .waitFor({ state: "detached", timeout: GAME_VIEW_TIMEOUT_MS });
 }
 
 async function captureSpawnArea(page: Page): Promise<void> {
@@ -803,18 +832,26 @@ async function captureMultiplayer(
   playerOnePage: Page,
 ): Promise<void> {
   log("starting the second player's session for the multiplayer shot...");
-  const secondPlayerContext = await newPlayerContext(browser, SECOND_PLAYER_UID);
+  // Only player one's view of player two is shot, so player two's page is drawn small
+  const secondPlayerContext = await newPlayerContext(browser, SECOND_PLAYER_UID, {
+    viewport: BACKGROUND_VIEWPORT,
+  });
   try {
     const secondPlayerPage = await secondPlayerContext.newPage();
     wirePageLogging(secondPlayerPage, "capture:player-two");
 
     await selectOrCreateCharacter(secondPlayerPage, SECOND_CHARACTER_NAME);
     log(`second player joining the game as '${SECOND_CHARACTER_NAME}'...`);
-    await secondPlayerPage.goto(`${CLIENT_URL}/game/play`, {
-      waitUntil: "domcontentloaded",
-      timeout: PAGE_TIMEOUT_MS,
-    });
-    await waitForGameView(secondPlayerPage);
+    await playerOnePage.setViewportSize(BACKGROUND_VIEWPORT);
+    try {
+      await secondPlayerPage.goto(`${CLIENT_URL}/game/play`, {
+        waitUntil: "domcontentloaded",
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await waitForGameView(secondPlayerPage);
+    } finally {
+      await playerOnePage.setViewportSize(VIEWPORT);
+    }
     // The world already spawns no mobs (captureSpawnArea made it so), so
     // player two joining spawns nothing that could wander into the shot.
 

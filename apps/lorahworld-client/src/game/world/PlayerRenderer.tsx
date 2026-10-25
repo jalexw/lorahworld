@@ -17,6 +17,7 @@ import { usePlayerEquipment } from "@/stores/useEquipmentStore";
 import HeldBowDrawContext from "@/game/items/bow/HeldBowDrawContext";
 import createLocalHeldBowDrawSource from "@/game/archery/local-held-bow-draw-source";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
+import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
 
 interface PlayerRendererProps {
   player: Player;
@@ -30,8 +31,9 @@ export default function PlayerRenderer({
   const physicsEngine = usePhysicsEngine();
   const isLocalPlayer: boolean = uid === localPlayerUid;
 
-  // The equipped hotbar item only tracks the local player's inventory; other
-  // players' held items are not synced to this client (yet).
+  // The equipped hotbar item tracks the local player's own inventory at
+  // once; other players' hands are drawn from the server's
+  // playerHeldItemUpdated (MultiPlayerRenderer).
   const equippedItem = useEquippedItem();
   // What this player wears, as the server last announced it (undefined
   // until then, when the rig falls back to the starter outfit)
@@ -74,6 +76,8 @@ export default function PlayerRenderer({
   // dead and materialize it again where they respawn.
   const dead: boolean = usePlayerIsDead(uid);
   useCharacterOpacityFade(modelRef, !dead);
+  // Throws a shadow when shadows are on (see world/atmosphere/lights)
+  useShadowCasterRoot(modelRef);
 
   // A bow in the local player's hand follows their draw: the string comes
   // back, an arrow sits on it, and the bow rights itself in the aim

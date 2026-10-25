@@ -2,7 +2,8 @@
 //
 // Everything a biome chunk grows and has built on it, as voxel blocks: its
 // structures first (they own their clearing), then its trees, boulders,
-// ground decorations and the wild bee hives hanging in its trees. Both
+// ground decorations, the wild bee hives hanging in its trees and the
+// birds' nests sitting in their crowns. Both
 // biome generators lay their chunks' blocks through here; they differ only
 // in the ground (`chunk-ground.ts`) the planners stand things on.
 
@@ -25,6 +26,7 @@ import { boulderBlocks } from "./boulder-shape";
 import { planChunkDecorations } from "./decorations";
 import { planStructuresOverlappingChunk } from "./structures";
 import { planTreeBeeHive } from "./bee-hives";
+import { planTreeBirdNest } from "./bird-nests";
 import {
   terracedBiomeChunkGround,
   terracedBiomeStructureGround,
@@ -147,11 +149,10 @@ export function generateBiomeChunkBlocks(
   const indexByCell = new Map<BlockCellKey, number>(
     blocks.map((block, index) => [blockCellKey(...block.position), index]),
   );
+  const blockTypeAt = (x: number, y: number, z: number) =>
+    blocks[indexByCell.get(blockCellKey(x, y, z)) ?? -1]?.block_type;
   for (const plan of planted_trees) {
-    const hive = planTreeBeeHive(
-      plan,
-      (x, y, z) => blocks[indexByCell.get(blockCellKey(x, y, z)) ?? -1]?.block_type,
-    );
+    const hive = planTreeBeeHive(plan, blockTypeAt);
     if (!hive) {
       continue;
     }
@@ -162,6 +163,20 @@ export function generateBiomeChunkBlocks(
     } else {
       indexByCell.set(key, blocks.length);
       blocks.push(hive);
+    }
+  }
+  // And the birds' nests, sitting on a bough of some trees' crowns (or on
+  // top of a bare trunk) in open air — after the hives, so a nest took
+  // nothing's place either.
+  for (const plan of planted_trees) {
+    const nest = planTreeBirdNest(plan, blockTypeAt);
+    if (!nest || isBuried(nest)) {
+      continue;
+    }
+    const key = blockCellKey(...nest.position);
+    if (!indexByCell.has(key)) {
+      indexByCell.set(key, blocks.length);
+      blocks.push(nest);
     }
   }
   return blocks;

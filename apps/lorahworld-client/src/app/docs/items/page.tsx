@@ -76,8 +76,8 @@ function ItemWikiEntry({
           <CardTitle className="text-xl">{definition.display_name}</CardTitle>
           <CardDescription>{definition.description}</CardDescription>
           <div className="flex flex-row flex-wrap items-center gap-2">
-            <Badge variant={use_action ? "default" : "secondary"}>
-              {describeItemUseAction(use_action)}
+            <Badge variant={use_action || definition.held_light ? "default" : "secondary"}>
+              {describeItemUseAction(use_action, definition.held_light)}
             </Badge>
             <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {definition.item_type_id}

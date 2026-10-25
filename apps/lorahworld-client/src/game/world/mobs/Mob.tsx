@@ -10,6 +10,7 @@ import { CHARACTER_TRANSFORM_FRAME_PRIORITY } from "@/game/frameLoopPriorities";
 import { getMobModel, type MobModelRegistryEntry } from "./mob-models";
 import MobHealthBar from "./MobHealthBar";
 import MobStatusEffectVisuals from "@/game/world/effects/status/MobStatusEffectVisuals";
+import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
 
 /** How long the red damage flash lasts on a mob's body. */
 const DAMAGE_FLASH_MS = 180;
@@ -106,6 +107,9 @@ export default function Mob({ mob_id }: MobProps): ReactElement | null {
         .lerp(FLASH_COLOR, flash * 0.8);
     }
   }, CHARACTER_TRANSFORM_FRAME_PRIORITY);
+
+  // Throws a shadow when shadows are on (see world/atmosphere/lights)
+  useShadowCasterRoot(groupRef, mob_type_id);
 
   if (!mob_type_id) {
     return null;

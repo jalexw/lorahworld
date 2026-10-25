@@ -12,6 +12,8 @@ import { MASONRY_ITEM_TYPES } from "./masonry-item-types";
 import { DUNGEON_ITEM_TYPES } from "./dungeon-item-types";
 import { WAND_ITEM_TYPES } from "./wand-item-types";
 import { GRIMOIRE_ITEM_TYPES } from "./grimoire-item-types";
+import { BIRD_ITEM_TYPES } from "./bird-item-types";
+import { LIGHT_ITEM_TYPES } from "./light-item-types";
 import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
@@ -408,6 +410,10 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // grimoire-item-types.ts.
   ...WAND_ITEM_TYPES,
   ...GRIMOIRE_ITEM_TYPES,
+  // The bird's nest lives in bird-item-types.ts.
+  ...BIRD_ITEM_TYPES,
+  // The torch lives in light-item-types.ts.
+  ...LIGHT_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

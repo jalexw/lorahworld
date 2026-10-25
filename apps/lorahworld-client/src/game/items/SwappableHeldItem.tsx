@@ -5,6 +5,7 @@ import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import HeldItemModel from "./HeldItemModel";
 import { getHeldItemForwardTiltRadians } from "./HeldItemGrip";
 import useHeldItemSwapAnimation from "./useHeldItemSwapAnimation";
+import HeldItemLight from "./held-light/HeldItemLight";
 
 export interface SwappableHeldItemProps {
   /** The item the hand should end up holding; null for an empty hand. */
@@ -40,6 +41,8 @@ export default function SwappableHeldItem({
             rotation={[getHeldItemForwardTiltRadians(shownItemTypeId), 0, 0]}
           >
             <HeldItemModel item_type_id={shownItemTypeId} />
+            {/* A torch lights the area round whoever holds it */}
+            <HeldItemLight item_type_id={shownItemTypeId} />
           </group>
         )}
       </group>

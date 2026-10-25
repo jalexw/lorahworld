@@ -39,6 +39,9 @@ export type TGroundHeightSampler = (x: number, z: number) => number;
  */
 export type TWaterLevelSampler = (x: number, z: number) => number | null;
 
+/** The material the ground at (x, z) shows, or null where no terrain covers it. */
+export type TSurfaceTypeSampler = (x: number, z: number) => TerrainType | null;
+
 /**
  * Height of a walkable terrain surface at world position (x, z), or null if
  * the position lies outside the footprint or the terrain is a cliff face
@@ -255,6 +258,30 @@ export class TerrainHeightIndex {
       }
     }
     return highest ?? DEFAULT_GROUND_HEIGHT;
+  };
+
+  /**
+   * The material the ground at (x, z) shows (see {@link terrainSurfaceTypeAt}):
+   * where surfaces overlap, the highest one's, as for `sample` — or null
+   * where no terrain covers the point.
+   */
+  public readonly sampleSurfaceType: TSurfaceTypeSampler = (x: number, z: number): TerrainType | null => {
+    const candidates = this.buckets.get(
+      spatialBucketKey(Math.floor(x / this.bucket_size), Math.floor(z / this.bucket_size)),
+    );
+    if (!candidates) {
+      return null;
+    }
+    let highest: number | null = null;
+    let type: TerrainType | null = null;
+    for (const candidate of candidates) {
+      const height = terrainSurfaceHeightAt(candidate, x, z);
+      if (height !== null && (highest === null || height > highest)) {
+        highest = height;
+        type = terrainSurfaceTypeAt(candidate, x, z);
+      }
+    }
+    return type;
   };
 
   /**

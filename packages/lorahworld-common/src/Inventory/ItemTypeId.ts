@@ -43,7 +43,9 @@
  * `wand-item-types.ts`): the mage's, frost and enchanter's wands of the
  * arcane, frost and enchantment schools, and a quick-casting wand for each
  * of the elemental schools and life — and the grimoires (grouped in
- * `grimoire-item-types.ts`), the books advanced spells are learned from.
+ * `grimoire-item-types.ts`), the books advanced spells are learned from —
+ * and the bird's nest taken down from a tree (grouped in
+ * `bird-item-types.ts`).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -163,6 +165,8 @@ export const itemTypeIds = [
   "grimoire_judradjim",
   "grimoire_blizzard",
   "grimoire_wayfarers_blessing",
+  "bird_nest",
+  "torch",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

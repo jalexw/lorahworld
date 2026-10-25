@@ -12,7 +12,8 @@
 //   the sun glints off the crests and the sky is mirrored at grazing angles;
 // - surf: a band of foam along the waterline, breaking and drawing back
 //   with the waves; ripples: rings of foam spreading from wherever a body
-//   broke the surface (`water-ripples.ts`);
+//   broke the surface (`water-ripples.ts`), and while it rains the little
+//   rings of the raindrops (`rain-rings.ts`);
 // - pixel art: the patterns are laid out on the game's 16-texel-per-block
 //   grid, so the water reads as the same pixel art as the terrain.
 //
@@ -22,6 +23,7 @@
 import { Color, ShaderMaterial, UniformsLib, UniformsUtils, Vector3 } from "three";
 import { MAX_WATER_RIPPLES, WATER_RIPPLE_LIFETIME_SECONDS, WATER_RIPPLE_SPEED } from "./water-ripples";
 import { WAVE_FULL_DEPTH, waterWavesGlsl } from "./water-waves";
+import { rainRingsGlsl } from "./rain-rings";
 import { PIXELS_PER_WORLD_UNIT } from "../textures/pixel-textures";
 
 /** Water colour over the shallows and over the depths (sRGB). */
@@ -74,10 +76,12 @@ uniform vec3 uLightDirection;
 uniform float uAmbient;
 uniform float uDirectional;
 uniform vec4 uRipples[MAX_RIPPLES];
+uniform float uRain;
 varying float vDepth;
 varying vec3 vWorld;
 
 ${waterWavesGlsl()}
+${rainRingsGlsl()}
 
 float cellNoise(vec2 cell) {
   return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
@@ -134,6 +138,7 @@ void main() {
   float foam = clamp(shore * (0.35 + 0.65 * breaking), 0.0, 1.0);
   foam *= step(0.3, foam);
   foam = max(foam, step(0.35, rippleFoam(texel)) * 0.55);
+  foam = max(foam, rainRingFoam(texel, uTime, uRain, cameraPosition) * 0.45);
   vec3 foamLit = uFoamColor * (uAmbient + uDirectional * 0.8) * RECIPROCAL_PI * 2.2;
   color = mix(color, foamLit, foam);
 
@@ -160,6 +165,8 @@ export interface IWaterUniforms {
   uAmbient: { value: number };
   uDirectional: { value: number };
   uRipples: { value: Float32Array };
+  /** The chance a rain ring cell rings per cycle (`rainRingDensity`), 0 when dry. */
+  uRain: { value: number };
 }
 
 /**
@@ -178,6 +185,7 @@ export function createWaterMaterial(): ShaderMaterial & { uniforms: IWaterUnifor
       uLightDirection: { value: new Vector3(0, 1, 0) },
       uAmbient: { value: 0.8 },
       uDirectional: { value: 1 },
+      uRain: { value: 0 },
     },
   ]) as IWaterUniforms;
   // UniformsUtils.merge clones values; the ripple array is set afterwards so

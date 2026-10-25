@@ -1,0 +1,128 @@
+// block-weather-profile.ts
+//
+// How each block type takes the weather: how far it leans and flutters in
+// the wind (grass and flowers the most, crops a little less, bushes
+// gently, banners flapping, leaf cubes a subtle rustle, everything else
+// not at all) and how much the rain darkens and glosses it (stone, wood
+// and brick fully, foliage less; ice, portals and a burning campfire not
+// at all). A material's profile becomes its own uniforms in the block
+// weather shader patch (`block-weather-shader.ts`), so every block
+// material compiles the same patched program. Pure.
+
+import {
+  getBlockTypeDefinition,
+  isLeafBlockType,
+  isPortalBlockType,
+  type BlockType,
+} from "@lorahworld/common/Blocks";
+import { CROP_SOIL_GROUP } from "../farm-block-appearance";
+
+export interface IBlockWeatherProfile {
+  /** How far its top leans downwind in a full wind (world units). */
+  readonly lean: number;
+  /** How far it flutters either way (world units) — a hint of it in still air. */
+  readonly flutter: number;
+  /** How fast it flutters (radians per second). */
+  readonly flutter_speed: number;
+  /**
+   * How much each vertex keeps its own beat, in [0, 1]: 0 sways a plant
+   * as one by where it stands, 1 moves every vertex by where it is — what
+   * leaf cubes need, so the corners neighbours share move together and
+   * never crack apart.
+   */
+  readonly phase_by_vertex: number;
+  /** How much the rain darkens and glosses it, in [0, 1]. */
+  readonly wet: number;
+}
+
+/** Still, and wet through in the rain — stone, wood, brick. */
+export const SOLID_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0,
+  flutter: 0,
+  flutter_speed: 0,
+  phase_by_vertex: 0,
+  wet: 1,
+};
+
+/** Untouched by the weather: ice (already glossy), portals, a campfire. */
+export const WEATHERPROOF_BLOCK: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0 };
+
+/** Tall grass, flowers, ferns: the most give. */
+export const PLANT_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0.13,
+  flutter: 0.045,
+  flutter_speed: 2.4,
+  phase_by_vertex: 0.15,
+  wet: 0.45,
+};
+
+/** A crop's stalks: a field rippling, a little stiffer than grass. */
+export const CROP_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0.09,
+  flutter: 0.035,
+  flutter_speed: 2,
+  phase_by_vertex: 0.15,
+  wet: 0.45,
+};
+
+/** Bushes and berry bushes: a gentle stir. */
+export const BUSH_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0.045,
+  flutter: 0.02,
+  flutter_speed: 1.7,
+  phase_by_vertex: 0.1,
+  wet: 0.6,
+};
+
+/** A banner's cloth: flapping quickly, rippling along its length. */
+export const BANNER_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0.06,
+  flutter: 0.05,
+  flutter_speed: 4.2,
+  phase_by_vertex: 0.6,
+  wet: 0.6,
+};
+
+/** Leaf cubes: a subtle rustle, every vertex by where it is (see `phase_by_vertex`). */
+export const LEAF_BLOCK_WEATHER: IBlockWeatherProfile = {
+  lean: 0.02,
+  flutter: 0.022,
+  flutter_speed: 1.5,
+  phase_by_vertex: 1,
+  wet: 0.7,
+};
+
+/** Cloth and rind, and snow, which only greys a little in the rain. */
+const CLOTH_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.6 };
+const RIND_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.8 };
+const SNOW_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.25 };
+
+/**
+ * The weather profile of one material of a block type: `group` is the
+ * material's index in a material array (the crop's soil and stalks differ).
+ */
+export function blockWeatherProfile(block_type: BlockType, group: number = 0): IBlockWeatherProfile {
+  if (block_type === "ICE" || block_type === "CAMPFIRE" || isPortalBlockType(block_type)) {
+    return WEATHERPROOF_BLOCK;
+  }
+  if (isLeafBlockType(block_type)) {
+    return LEAF_BLOCK_WEATHER;
+  }
+  switch (getBlockTypeDefinition(block_type).shape) {
+    case "cross":
+      return PLANT_BLOCK_WEATHER;
+    case "crop":
+      return group === CROP_SOIL_GROUP ? SOLID_BLOCK_WEATHER : CROP_BLOCK_WEATHER;
+    case "bush":
+    case "berry_bush":
+      return BUSH_BLOCK_WEATHER;
+    case "banner":
+      return BANNER_BLOCK_WEATHER;
+    case "carpet":
+      return CLOTH_BLOCK_WEATHER;
+    case "pumpkin":
+      return RIND_BLOCK_WEATHER;
+    default:
+      return block_type === "SNOW" ? SNOW_BLOCK_WEATHER : SOLID_BLOCK_WEATHER;
+  }
+}

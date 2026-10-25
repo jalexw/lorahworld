@@ -57,6 +57,12 @@ export interface ScheduleSoundEffectOpts {
   /** A buffer of white noise for "noise" layers to loop through their filter. */
   noise_buffer: unknown;
   definition: SoundEffectDefinition;
+  /**
+   * When the effect starts on the context's clock (default: now) — thunder
+   * is scheduled ahead to arrive just as far behind its flash as the strike
+   * is away.
+   */
+  start_at?: number;
 }
 
 /**
@@ -67,10 +73,11 @@ const ENVELOPE_SILENT_GAIN = 0.0001;
 
 /**
  * Builds and schedules the node graph for one play of a sound effect,
- * starting at the context's current time. Every layer plays through its own
- * envelope gain (silent → linear attack to `peak_gain` → exponential decay
- * back to silence), and every source node is stopped at the end of its
- * layer, so a finished effect leaves nothing running.
+ * starting at the context's current time (or `start_at`, if later). Every
+ * layer plays through its own envelope gain (silent → linear attack to
+ * `peak_gain` → exponential decay back to silence), and every source node
+ * is stopped at the end of its layer, so a finished effect leaves nothing
+ * running.
  *
  * Returns the effect's total duration in seconds.
  */
@@ -79,8 +86,9 @@ export function scheduleSoundEffect({
   destination,
   noise_buffer,
   definition,
+  start_at,
 }: ScheduleSoundEffectOpts): number {
-  const now: number = context.currentTime;
+  const now: number = Math.max(context.currentTime, start_at ?? 0);
 
   for (const layer of definition.layers) {
     const startAt: number = now + (layer.delay_seconds ?? 0);

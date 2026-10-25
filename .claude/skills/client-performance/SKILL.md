@@ -59,6 +59,8 @@ mobs) numbers read when the report is taken.
 | `performance-report.ts`, `perf-context.ts` | Snapshot / JSON report builders; the context provider registry. |
 | `../hud/perf/*`, `../stores/usePerfOverlayStore.ts`, `../controls/usePerfOverlayKeyBinding.ts` | The overlay, its persisted open state, F3. |
 | `../shaders/ShaderWarmup.tsx`, `ShaderWarmupContent.tsx`, `compile-scene-programs.ts`, `ShaderProgramRetainer.tsx`, `retain-shader-programs.ts` | Load-time shader warm-up and program retention (see "Shader compiles" below): spans `shaders.warmup` / `shaders.warmupFirstUse`, counts `shaders.warmupPrograms` / `shaders.retained`. |
+| `../shaders/ShaderWarmupController.tsx`, `../world/atmosphere/lights/scene-shadows.ts` | Runs the warm-up, and runs it again for a new shadow setting before switching (see "Shadows" below). |
+| `../world/atmosphere/SceneLights.tsx`, `../world/atmosphere/lights/` | The sky light and its shadow camera (`shadow-frustum.ts`, `sky-shadow-config.ts`), the characters' and mobs' shadow flags (`shadow-casters.ts`); no span — a few vector ops a frame, nothing allocated. |
 | `../world/lights/PointLightPool.tsx`, `PooledPointLight.tsx`, `point-light-pool.ts`, `point-light-pool-activity.ts`, `point-light-registry.ts` | The point light pool (see "Shader compiles" below): per-frame work `lights.pool`, resizes `lights.poolSize<n>`. |
 
 ## Adding a measurement
@@ -76,7 +78,15 @@ counted in `physics.chunksIndexed` —, `map.rasterize`, `terrain.evict`,
 `terrain.mergeRegion` — re-merging a terrain region's mesh as chunks
 stream in or out, one per region the rebuild queue gets to —,
 `input.movement`, `bees.frame` — the bee swarms' per-frame matrices — and
-`bees.select`, their throttled re-pick of hives and flowers). Do not measure inside tight per-instance loops; measure
+`bees.select`, their throttled re-pick of hives and flowers; the
+atmosphere's: `atmosphere.shelter` — the roof probe —, `sky.shootingStars`,
+`weather.clouds`, `weather.lightning`, `weather.rain`, `weather.snow`,
+`weather.rainSplashes`, `blocks.weather` — the block sway / wetness
+uniforms —, `audio.ambience` — the soundscape's step —, and the ambient
+life's `life.fireflies`, `life.butterflies`, `life.leaves`, `life.smoke`,
+`life.dust` with their throttled re-picks `life.fireflies.cells`,
+`life.butterflies.select`, `life.leaves.select`, `life.smoke.select`, and
+`birds.frame`, the birds' flocks, perched groups and bats). Do not measure inside tight per-instance loops; measure
 the loop.
 
 ## Known causes and rules of thumb
@@ -161,6 +171,48 @@ the loop.
   Look for `programs_compiled` > 0 / `render.programsCompiled`; after the
   warm-up a totem approach headless compiles nothing, and a count that
   rises names a material the warm-up misses.
+- **Shadows** (the game menu's Graphics rows, `stores/useGraphicsSettingsStore.ts`,
+  off by default; Low / Medium / High = a 1024 / 2048 / 4096 map over a
+  40 / 50 / 60 unit square, `lib/GraphicsSettings.ts`). Every lit program's
+  key carries `shadowMapEnabled` (the renderer's shadow map on *and* a
+  casting light) and `numDirLightShadows`, so shadows on and off are two
+  whole sets of programs — and so is the hemisphere light (`numHemiLights`),
+  which the warm-up simply compiles with. The rules:
+  - **The two flags switch together, never a frame apart**
+    (`scene-shadows.ts`: `applySceneShadows` sets `gl.shadowMap.enabled`
+    and the tagged sky light's `castShadow` at once); a frame with one and
+    not the other compiles a third set. `<Canvas shadows>` follows
+    `useAppliedShadowsStore` only so react-three-fiber's `configure` (run on
+    every Canvas render) never switches them back; the shadow map type is
+    always PCF soft (a `false` prop sets it too), so it never changes a key.
+  - **Compile before switching.** `ShaderWarmupController` mounts the
+    warm-up with the game's starting choice already applied (the loading
+    screen covers it). When the setting flips mid-game it remounts
+    `ShaderWarmup` (keyed) with `shadows` = the new choice: the compile runs
+    with the scene switched to it for the compile only (`withSceneShadows`),
+    waits for the links, uses each program, and only then `onCompiled`
+    applies it — the frames after the switch draw with ready programs. The
+    draw phase that follows still forces the pool through its sizes (a
+    campfire or torch light can blink for a few frames at the toggle).
+    Flipping back mid-warm-up starts another run. The old set stays retained
+    (one more set of programs, bounded).
+  - **The shadow pass's own depth programs** (MeshDepthMaterial, instanced
+    or not, per side and alpha test) compile on the first shadow render:
+    the warm-up content is flagged `castShadow` and the sky light is asked to
+    redraw its map through the draw frames (`requestSkyShadowRedraw`, even
+    when too dim to update), so they compile while loading too.
+  - **Cost.** Every lit pixel samples the map; the map redraws the casters
+    in the shadow camera's square every frame: blocks (`doesBlockShapeCastShadow`),
+    the terrain regions in reach, and from Medium the characters and mobs —
+    their meshes are flagged by `shadow-casters.ts` from registered roots
+    (`useShadowCasterRoot` in `PlayerRenderer`, `MultiPlayerRenderer`,
+    `Mob`), swept every 0.5 s, skipping unlit (basic), see-through and
+    tiny (< 0.05 radius) meshes, so a face's features never reach the map.
+    While the light is too dim for shadows (night without a moon, a
+    cavern) `shadow.autoUpdate` is off and the map is not redrawn at all.
+    The shadow camera moves in whole texels and the light turns in 0.15°
+    steps (`shadow-frustum.ts`), so a still map is never re-rendered
+    differently for nothing — and edges do not shimmer.
 - **Terrain draw calls.** Every terrain piece used to be its own mesh (and
   each tile's water another), so draw calls grew with the render distance
   squared: 404 for one view at render distance 14. Terrain is drawn merged
@@ -209,7 +261,7 @@ the loop.
     run's work stays proportional (chunks indexed, instances written,
     regions rebuilt per crossing) — a reader that walks every loaded
     block on a change fails it. A new consumer of streaming belongs in
-    `StreamingConsumers`.
+    `StreamingConsumers` (the ambient life's picks run there as `life`).
 - **Block edits** rewrite only the edited type's instance buffer (see
   `voxel-blocks`); anything that rebuilds all blocks per edit shows up as
   `blocks.instancesWritten` far above the edit count.

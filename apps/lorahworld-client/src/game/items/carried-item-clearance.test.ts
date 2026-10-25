@@ -150,6 +150,10 @@ describe("a carried weapon keeps clear of its bearer", () => {
     expect(worstIntrusion("mage_wand", UPPER_BODY)).toBeNull();
   });
 
+  test("a torch, flame and all, keeps clear of the head, shoulders, arms and body", () => {
+    expect(worstIntrusion("torch", UPPER_BODY)).toBeNull();
+  });
+
   test("a grimoire carried before the chest never passes through its bearer", () => {
     expect(worstIntrusion("grimoire_hellfire")).toBeNull();
   });

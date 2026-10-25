@@ -138,6 +138,13 @@ function simulateWithCombatLog(
    */
   measurePerfSpan("sim.droppedItems", () => newState.updateDroppedItems());
 
+  /**
+   * Hands: what each player holds is re-read from their inventory after
+   * everything that moves items, so a held stack used up, thrown away or
+   * picked up into the held slot changes what the world sees this tick.
+   */
+  measurePerfSpan("sim.heldItems", () => newState.refreshHeldItems());
+
   return {
     state: {
       ...newState.exportState(),

@@ -8,6 +8,8 @@ export const PINE_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Pine",
   trunk_block: "PINE_LOG",
   canopy_block: "PINE_LEAVES",
+  // Birds nest in about one pine in ten (see bird-nests.ts).
+  bird_nest_chance: 0.1,
   variants: [
     // The pine as it has always grown: a trunk wearing tiers of foliage
     // that narrow towards a single leaf at the tip.

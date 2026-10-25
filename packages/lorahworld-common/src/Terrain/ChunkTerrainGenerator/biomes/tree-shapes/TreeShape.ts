@@ -129,4 +129,10 @@ export interface ITreeKindDefinition<Kind extends string = string> {
    * kinds bees never nest in.
    */
   readonly bee_hive_chance?: number;
+  /**
+   * How often (0..1) a tree of this kind carries a wild bird's nest sitting
+   * on a bough of its crown — or, for a bare trunk, on top of it (see
+   * `bird-nests.ts`); omitted for the kinds birds never nest in.
+   */
+  readonly bird_nest_chance?: number;
 }

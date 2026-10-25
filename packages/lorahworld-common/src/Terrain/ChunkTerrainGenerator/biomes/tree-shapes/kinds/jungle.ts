@@ -10,6 +10,8 @@ export const JUNGLE_TREE: ITreeKindDefinition<TreeKind> = {
   canopy_block: "JUNGLE_LEAVES",
   // Now and then a jungle tree carries a hive.
   bee_hive_chance: 0.1,
+  // Birds nest in about one in twelve (see bird-nests.ts).
+  bird_nest_chance: 0.08,
   variants: [
     // The jungle tree as it has always grown: a tall trunk under a deep,
     // broad canopy.

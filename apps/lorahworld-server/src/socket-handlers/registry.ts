@@ -32,6 +32,7 @@ import dropInventoryItem from "./world-inputs/dropInventoryItem";
 import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
 import equipItem from "./world-inputs/equipItem";
 import unequipItem from "./world-inputs/unequipItem";
+import selectHeldItem from "./world-inputs/selectHeldItem";
 import suicide from "./world-inputs/suicide";
 import startDrawingBow from "./world-inputs/startDrawingBow";
 import releaseBow from "./world-inputs/releaseBow";
@@ -86,6 +87,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   consumeInventoryItem,
   equipItem,
   unequipItem,
+  selectHeldItem,
   suicide,
   startDrawingBow,
   releaseBow,

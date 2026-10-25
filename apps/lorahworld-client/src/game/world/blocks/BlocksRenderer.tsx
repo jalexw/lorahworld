@@ -31,6 +31,7 @@ import { terrainOnlySampler } from "../terrain/terrain-only-sampler";
 import { instanceGroupKey, type IBlockInstanceGroup } from "./block-instance-groups";
 import { groupLoadedBlocksForInstancing } from "./loaded-block-groups";
 import { countPerfEvent, measurePerf } from "@/game/perf/frame-profiler-instance";
+import BlockWeatherDriver from "./weather/BlockWeatherDriver";
 
 extend({ InstancedMesh, MeshStandardMaterial });
 
@@ -176,6 +177,8 @@ export default function BlocksRenderer(): ReactElement {
 
   return (
     <group>
+      {/** The wind and the wetness every block material shares, once a frame */}
+      <BlockWeatherDriver />
       {groups.map(
         (group): ReactElement => (
           <BlockTypeInstances key={instanceGroupKey(group)} group={group} />

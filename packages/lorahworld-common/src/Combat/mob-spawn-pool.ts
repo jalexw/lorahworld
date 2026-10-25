@@ -164,15 +164,17 @@ export function countMobsOfType(
 
 /**
  * Whether a world holding these mobs has room for one more of this type:
- * below its temperament's population cap and, for a type with a
- * `max_per_world`, below that too.
+ * below its temperament's population cap (the standard caps unless given
+ * others — a blood moon night raises the hostile one) and, for a type with
+ * a `max_per_world`, below that too.
  */
 export function hasMobPopulationRoom(
   definition: MobTypeDefinition,
   mobs: readonly { mob_type_id: MobTypeId }[],
+  caps: Readonly<Record<MobTemperament, number>> = MOB_POPULATION_CAPS,
 ): boolean {
   const temperamentCount: number = countMobsByTemperament(mobs)[definition.temperament];
-  if (temperamentCount >= MOB_POPULATION_CAPS[definition.temperament]) {
+  if (temperamentCount >= caps[definition.temperament]) {
     return false;
   }
   return (

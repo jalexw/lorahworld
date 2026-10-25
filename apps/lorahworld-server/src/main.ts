@@ -168,6 +168,9 @@ export default async function main(): Promise<void> {
   // any `connection` handler runs.
   const engine = new BunSocketIoEngine({
     path: "/lorahworld.socket/",
+    // A socket that leaves the heartbeat unanswered this long is dropped
+    // (see utils/socket-heartbeat-config.ts)
+    pingTimeout: config.socket_ping_timeout_ms,
     cors: {
       origin: "*",
     },

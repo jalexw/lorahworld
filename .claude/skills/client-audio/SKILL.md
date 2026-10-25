@@ -1,22 +1,93 @@
 ---
 name: client-audio
-description: Lorahworld's synthesized sound effects — the Web Audio synth recipe format, the sound effect registry, the shared AudioContext player and gesture unlock, how recipes are tested without a DOM, and where each sound is triggered. Use when the user mentions sound, audio, a sound effect, Web Audio, playing a sound on an event, or adding a new sound.
+description: Lorahworld's synthesized sound — the Web Audio synth recipe format, the sound effect registry, the shared AudioContext graph (effects and ambience buses, the under-water low-pass, the master) and its gesture unlock, the player's volume settings (master / ambience / effects / mute in the game menu), the ambience soundscape (a looping bed of wind, a peak's whistle, rain, surf, campfire roar, cave drone and under-water rumble crossfaded by a pure mixer; occasional birdsong, crickets, campfire crackles and cave drips; thunder following the lightning), the local player's footsteps by surface and the landing thud, how all of it is tested without a DOM, and where each sound is triggered. Use when the user mentions sound, audio, a sound effect, Web Audio, volume, mute, ambience, ambient sound, the soundscape, wind / rain / surf / birds / crickets / campfire / cave sounds, thunder, footsteps, playing a sound on an event, or adding a new sound.
 ---
 
 # Audio (`apps/lorahworld-client/src/game/audio/`)
 
-There are no audio asset files: every effect is a hand-authored synth recipe
-(like the animation clips and texture recipes).
+There are no audio asset files: every sound is a synth recipe or a looping,
+filtered noise/oscillator layer (like the animation clips and texture
+recipes). Everything is written against a narrow *structural* slice of the
+Web Audio API, so bun tests (no DOM) drive it with recording fakes and assert
+on the scheduled graph.
+
+## The graph and the one-shot effects
 
 | File | Role |
 | --- | --- |
 | `SoundEffectDefinition.ts` | Recipe type: tone and noise layers with frequency sweeps and gain envelopes. |
-| `sound-effects.ts` | The registry (`SoundEffectId`: `melee_attack`, `cast_spell`, `take_damage`, `healed`, `equip_swap`, `eat_food`, `mine_block`, `bow_draw`, `bow_release`, `level_up`, and the farming sounds `till_soil`, `plant_seed`, `harvest` from `farming-sound-effects.ts`, and one sound per sword and battleaxe strike — `sword_slash`, `sword_thrust`, `crushing_blow`, `whirlwind`, `axe_cleave`, `reaping_sweep`, `sunder`, `earthshaker` — from `strike-sound-effects.ts`, each timed with `delay_seconds` so its blow lands on its clip's impact keyframe; a barrel over `sword-strike-sound-effects.ts` and `axe-strike-sound-effects.ts`). `sound-effects.test.ts` pins invariants the API enforces at play time (e.g. exponential ramps need positive frequencies). |
-| `scheduleSoundEffect.ts` | Interprets a recipe into a node graph against a narrow structural slice of the Web Audio API, so tests drive it with a recording fake context (bun tests have no DOM) and assert on the scheduled graph. |
-| `GameAudioPlayer.ts` | Lazily created shared `AudioContext`, master gain, and the looping white-noise buffer. `playSoundEffect(id)` is the whole public surface — a safe no-op without audio output (SSR). |
+| `sound-effects.ts` | The registry (`SoundEffectId`: `melee_attack`, `cast_spell`, `take_damage`, `healed`, `equip_swap`, `eat_food`, `mine_block`, `bow_draw`, `bow_release`, `level_up`, and the farming sounds `till_soil`, `plant_seed`, `harvest` from `farming-sound-effects.ts`, and one sound per sword and battleaxe strike — `sword_slash`, `sword_thrust`, `crushing_blow`, `whirlwind`, `axe_cleave`, `reaping_sweep`, `sunder`, `earthshaker` — from `strike-sound-effects.ts`, each timed with `delay_seconds` so its blow lands on its clip's impact keyframe; a barrel over `sword-strike-sound-effects.ts` and `axe-strike-sound-effects.ts`). `sound-effects.test.ts` pins invariants the API enforces at play time (e.g. exponential ramps need positive frequencies) and that every registered effect is a one-shot of at most a second. |
+| `scheduleSoundEffect.ts` | Interprets a recipe into a node graph against `ISoundEffectAudioContext` (the one-shot slice); `start_at` schedules it ahead on the context's clock (thunder). |
+| `live-audio-api.ts` | The slice the continuous sounds add: `ILiveAudioParam` (`value`, `setTargetAtTime`), `disconnect`, looping sources started at an offset, delays, stereo panners; `ILiveAudioOutput` (the context, the `ambience` / `effects` buses, the `muffle` low-pass, the three noise buffers). A real `AudioContext` satisfies it structurally. |
+| `live-audio-test-helpers.ts` | Test-only recording fake of that slice (`createFakeLiveOutput`, `FakeLiveParam.targets()`, `sequenceRandom`). |
+| `noise-buffers.ts` | `fillNoiseLoop(color, samples, fade, random)`: seamless white (1 s), pink and brown (5 s) loops — the tail crossfaded into the head so a loop never clicks at the seam; pink/brown normalized, white left at full scale (the one-shot effects are tuned against it). |
+| `game-audio-graph.ts` | The lazily created shared `AudioContext`: `effects` and `ambience` gains → `muffle` (a low-pass, open at `MUFFLE_OPEN_HZ` unless under water) → `master` → destination, plus the noise buffers (white at once; pink and brown filled in idle callbacks just after, so the creating gesture is not held up ~10–30 ms — the soundscape waits for them). It subscribes to `useAudioSettingsStore` and glides the buses to every change (`audio-bus-volumes.ts`: master = `MASTER_HEADROOM` 0.5 × the master setting). |
+| `GameAudioPlayer.ts` | The public surface: `playSoundEffect(id)` (effects bus; creates/resumes the context — combat follows clicks), `playSoundRecipe(definition)` (effects bus, **only once running** — never creates the context), `getRunningGameAudio()` (the live output for the soundscape, or null before the gesture unlock; one cached object, asked every frame), `resumeGameAudio`, `isGameAudioRunning`. All safe no-ops without Web Audio (SSR, tests). |
 | `../hooks/useGameAudioUnlock.ts` | Resumes the suspended context on the first click / key press (mounted by `GameLogicProvider`). |
 
-## Where sounds fire
+## Volume settings
+
+`lib/AudioSettings.ts` (pure: defaults master 1, ambience 0.8, effects 1,
+unmuted; `sanitizeAudioSettings`; `volumeToGain` — squared; `resolveAudioBusGains`)
+and `game/stores/useAudioSettingsStore.ts` (zustand `persist`, key
+`audio-settings`, merged field by field so a corrupt entry falls back). The
+game menu's rows are `hud/GameMenuAudioSettings.tsx` (mute checkbox and
+three 0–100% sliders, mounted by `GameMenuDialog`). The ambience bus carries
+the bed, the calls and the thunder; the effects bus carries every
+`playSoundEffect` and the footsteps.
+
+## The soundscape (`ambience/`, mounted by `AmbienceAudio.tsx` in `game/scene.tsx`)
+
+`useAmbienceSoundscape.ts` runs on the render loop (default priority, after
+`ATMOSPHERE_FRAME_PRIORITY`): nothing until `getRunningGameAudio()` returns
+the graph, then `createAmbienceSoundscape` builds the bed once and
+`stepAmbienceSoundscape` (`ambience-soundscape.ts`, measured as the
+`audio.ambience` span) runs every frame from `atmosphereFrame` (read-only),
+the camera as the listener (its right-hand vector for panning) and a world
+probe (`terrainWaterSampler`, the nearest campfire via
+`selectLoadedCampfireLights`). It allocates nothing per frame beyond the calls
+it plays. On unmount the bed fades (`releaseAmbienceBed`), its sources stop
+once silent, the muffle reopens and the nodes are disconnected 12 s later
+(after any thunder). A Web Audio exception turns the soundscape off, never
+the render loop. Until the world's clock is known the bed is held silent
+(`ambience-silence.ts`).
+
+| File | Role |
+| --- | --- |
+| `ambience-mix.ts` (+ `ambience-mix-state.ts`, `ambience-factors.ts`) | **The pure mixer.** `resolveAmbienceMix(inputs, out)` → every layer's gain (and cutoff), the muffle, and each call kind's density in [0, 1]. Inputs: atmosphere, weather, daylight, phase, precipitation, snow, wind speed / gust, sheltered, underwater, near water / water expanse, campfire proximity, ground and its height, a clock for the surf. Factors are tables: `BIRD_HABITAT` / `CRICKET_HABITAT` by `TerrainType`, `BIRD_WEATHER` / `CRICKET_WEATHER`, `peakExposure` (ground height 7→16), `birdsongByTimeOfDay` (dawn chorus, noon lull, silent at night), `cricketsByTimeOfDay`, `surfSwell` (two incommensurate wave trains). |
+| `ambience-bed-layers.ts` | The continuous layers as data (sources, filters, which mix keys steer gain and cutoff, glide time): `wind` (pink, band-pass rising 240→~1000 Hz with speed, louder on peaks and in storms), `whistle` (white, Q 12 band-pass — a thin whistle on peaks even in still air), `rain` (pink, high-pass 350 + low-pass ~4–7 kHz, closed to ~650–900 Hz and quieter when `sheltered` — the patter on a roof; × (1 − snow)), `surf` (brown, low-pass brightening as each wave crashes, louder by open sea), `fire` (brown roar), `drone` (cavern: beating 55 / 55.4 Hz sines, a triangle, brown breath), `rumble` (under water). |
+| `ambience-bed.ts` | Builds the layers silent into the ambience bus (each noise source starting at its own loop offset) and `applyAmbienceMix(bed, mix, now)` — `setTargetAtTime` glides, sent only when the value moved meaningfully (`steer-param.ts`: ~2% of a gain, 1% of a frequency, silence always; never a non-finite value). |
+| `ambience-sends.ts` | Built once with the bed: five fixed stereo panners (`AMBIENCE_PAN_POSITIONS`) for the calls and thunder, and the cave echo (dry path + two ping-pong delays through a damping low-pass). |
+| `ambient-call-timers.ts` | Per-kind countdowns: exponential gaps around a mean that shortens with the mix's density (`AMBIENT_CALL_MEAN_SECONDS`), floored, one call per frame at most, a hidden tab's long frame clamped. |
+| `calls/` | `ambient-calls.ts` (the registry: recipe + placement — `scattered`, `campfire` side, `echo`), `bird-calls.ts` (chirps, trill, two-note whistle — sine sweeps, random every call), `night-and-fire-calls.ts` (cricket chirp: 3–4 pulses at 4.3–5 kHz; campfire crackle: high-passed pops and the odd snap; cave drip: a rising plip into the echo), `call-random.ts`. |
+| `thunder/thunder-schedule.ts` | `collectThunderStrikes(tracker, world, now_ms, rate, seed)`: the same deterministic strikes the flash uses (`world/atmosphere/lightning.ts`, rate `look.lightning_per_minute`, seed `world_seed`), handed out once per lightning slot up to the end of the current slot (a shared empty list on other frames), a world swap or clock jump starting afresh. `thunderArrivesIn` (the strike's moment + `getThunderDelayMs`), `thunderNearness`, `thunderPan`. |
+| `thunder/thunder-recipes.ts` | Near strikes: a crack (white) then a boom rolling in staggered waves (brown); far ones only a low, slow-swelling, longer rumble. `thunderLoudness(nearness, fade)` — `fade` is the storm easing in/out (`lightning_per_minute / look.lightning_per_minute`, as the flash). |
+| `ambience-call-playback.ts` | `playAmbientCall` and `playThunder` (scheduled with `start_at` so it lands exactly its delay after the flash; overdue thunder dropped). |
+| `nearby-water.ts` | Throttled (every 0.5 s) water probe: the water under the listener and on rings at 5 / 12 / 24 units → `near` (counting height above it) and `expanse` (mostly the outer rings: a pond barely, a sea shore much). |
+| `campfire-proximity.ts` | Nearest campfire distance → loudness (inverse square, 0 past 18 units). |
+
+## Footsteps (`footsteps/`, also from `AmbienceAudio`)
+
+`useFootstepSounds.ts` reads the prediction (`getVelocity`, `isPlayerCrouching`,
+`isPlayerSprinting`) each frame once the audio is running and feeds
+`footstep-cadence.ts`: the same clip the animation controller picks
+(`getDesiredMovementAnimation`) at the same rate (`locomotionPlaybackRate` with
+each locomotion clip's own `duration` / `groundSpeed`), a step at phases 0 and
+0.5 of the cycle (every locomotion clip plants the left foot at 0), only while
+grounded (vertical velocity exactly 0), louder sprinting than jogging than
+walking than crouching. Coming down after ≥ 0.12 s in the air faster than
+5 units/s is a `land` (impact up to 16 units/s). On an event
+`footstep-ground.ts` picks the surface — the solid block under the feet (by
+`BlockMaterial`), else the terrain's `TerrainType`
+(`footstep-surfaces.ts` maps both: grass, leaves, dirt, sand, snow, gravel,
+stone, wood, ice) — and **feet under the water make no step** (the water
+effects already play `wade`; `WaterEffects.tsx`), while feet right on the
+surface (water walking) get a light `water` slap. `footstep-recipes.ts` builds
+a fresh, slightly varied recipe per step (scuff noise, crunch grains, heel
+tone) and the landing thud; every step is quieter than `wade`, played through
+the effects bus with `playSoundRecipe`.
+
+## Where one-shot effects fire
 
 Sounds are wired at the event sites, matching how the visual effects are poked:
 
@@ -31,6 +102,8 @@ Sounds are wired at the event sites, matching how the visual effects are poked:
 
 ## Adding a sound
 
-1. Add the id and recipe to `sound-effects.ts`; keep gains modest relative to the combat sounds (`equip_swap` is deliberately quiet because it plays on every hotbar flick).
-2. Call `playSoundEffect(id)` at the event site — a client-local trigger for the player's own actions, or the event handler for server-confirmed ones.
-3. Run `bun test apps/lorahworld-client/src/game/audio`.
+- **A one-shot effect:** add the id and recipe to `sound-effects.ts` (keep gains modest relative to the combat sounds — `equip_swap` is deliberately quiet because it plays on every hotbar flick), call `playSoundEffect(id)` at the event site, run `bun test apps/lorahworld-client/src/game/audio`.
+- **An ambience layer:** an entry in `AMBIENCE_BED_LAYERS`, its gain (and cutoff) keys on `IAmbienceMix`, the rule in `resolveAmbienceMix`, a test in `ambience-mix.test.ts`.
+- **A kind of occasional call:** a recipe in `calls/`, an entry in `AMBIENT_CALLS` and `AMBIENT_CALL_KINDS` (+ its mean / floor gap), its density in the mix.
+- **A footstep surface:** an entry in `FOOTSTEP_SURFACE_SOUNDS` and the terrain / material maps (the tests keep every step under `wade`).
+- Never reach for `window` in pure code: extend `live-audio-api.ts` and the fake instead.

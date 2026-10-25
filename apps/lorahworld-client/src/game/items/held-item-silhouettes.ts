@@ -34,6 +34,12 @@ import {
   GRIMOIRE_THICKNESS,
   GRIMOIRE_WIDTH,
 } from "./grimoire-dimensions";
+import {
+  TORCH_BELOW_GRIP,
+  TORCH_FLAME_RADIUS,
+  TORCH_TOP_Y,
+  TORCH_WRAP_RADIUS,
+} from "./torch-dimensions";
 
 export interface IHeldItemSilhouette {
   /** Points on the item, in its own space. */
@@ -115,10 +121,20 @@ const GRIMOIRE: IHeldItemSilhouette = {
 };
 
 /**
+ * The torch (`TorchModel`): its handle up through the wrapping and the
+ * flame to the flame's tip, every point as thick as the flame is wide.
+ */
+const TORCH: IHeldItemSilhouette = {
+  points: [...belowTheHand(TORCH_BELOW_GRIP), ...alongLength(GRIP_CLEARANCE, TORCH_TOP_Y)],
+  radius: Math.max(TORCH_WRAP_RADIUS, TORCH_FLAME_RADIUS),
+};
+
+/**
  * The carried items whose silhouettes the animation tests check: the
  * weapons exactly, the tools, staves and wands as their shafts
  * (`TreeStickModel`, `StoneAxeModel`, `HoeModel`, the staves, `WandModel`),
- * and the grimoires as the book held before the chest.
+ * the torch with its flame, and the grimoires as the book held before the
+ * chest.
  */
 export const HELD_ITEM_SILHOUETTES: Partial<Record<ItemTypeId, IHeldItemSilhouette>> = {
   iron_sword: SWORD,
@@ -131,6 +147,7 @@ export const HELD_ITEM_SILHOUETTES: Partial<Record<ItemTypeId, IHeldItemSilhouet
   wind_staff: STAFF,
   earth_staff: STAFF,
   healing_staff: STAFF,
+  torch: TORCH,
   ...Object.fromEntries(WAND_ITEM_TYPE_IDS.map((id) => [id, WAND])),
   ...Object.fromEntries(GRIMOIRE_ITEM_TYPE_IDS.map((id) => [id, GRIMOIRE])),
 };

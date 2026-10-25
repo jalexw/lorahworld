@@ -6,6 +6,7 @@ import { FARM_BLOCK_TYPE_DEFINITIONS } from "./farm-block-types";
 import { DUNGEON_BLOCK_TYPE_DEFINITIONS } from "./dungeon-block-types";
 import { MASONRY_BLOCK_TYPE_DEFINITIONS } from "./masonry-block-types";
 import { CHEST_BLOCK_TYPE_DEFINITIONS } from "./chest-block-types";
+import { BIRD_NEST_BLOCK_TYPE_DEFINITIONS } from "./bird-nest-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -21,7 +22,8 @@ import { CHEST_BLOCK_TYPE_DEFINITIONS } from "./chest-block-types";
  * — the Demon King's Castle's furnishings among them, in
  * `castle-block-types.ts` —, the dressed stone of the overworld's abandoned
  * castles (stone bricks, cobblestone, stairs, battlements) in
- * `masonry-block-types.ts` and the chest in `chest-block-types.ts`.
+ * `masonry-block-types.ts`, the chest in `chest-block-types.ts` and the
+ * bird's nest in `bird-nest-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -131,6 +133,8 @@ export const BLOCK_TYPES = [
   "CASTLE_STAIRS",
   // ...and the railing along its drawbridge.
   "DRAWBRIDGE_RAILING",
+  // The bird's nest in the trees' crowns (see bird-nest-block-types.ts).
+  "BIRD_NEST",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -178,6 +182,8 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `railing`: a post in the middle of the cell with two rails through it,
  *   running across the side the block faces, so a row of them is a railing
  *   along the edge of a bridge.
+ * - `nest`: a shallow bowl of woven twigs sitting on the cell floor — a
+ *   bird's nest, perched on the bough beneath it.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -205,6 +211,7 @@ export const BLOCK_SHAPES = [
   "battlement",
   "chest",
   "railing",
+  "nest",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
@@ -353,6 +360,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // chest-block-types.ts.
   ...MASONRY_BLOCK_TYPE_DEFINITIONS,
   ...CHEST_BLOCK_TYPE_DEFINITIONS,
+  // The BIRD_NEST in bird-nest-block-types.ts.
+  ...BIRD_NEST_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

@@ -13,6 +13,7 @@ import type {
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  SelectHeldItemRequest,
   StartDrawingBowRequest,
   ReleaseBowRequest,
   SpendSkillPointRequest,
@@ -48,6 +49,8 @@ export interface ISetupGameLoopEventListeners {
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
   equipItem: (request: EquipItemRequest) => void;
   unequipItem: (request: UnequipItemRequest) => void;
+  /** Queue a player holding another hotbar slot (what the world sees in their hand). */
+  selectHeldItem: (request: SelectHeldItemRequest) => void;
   /** Queue a player's request to kill their own character (the chat's /suicide). */
   suicide: (request: SuicideRequest) => void;
   /** Queue a player starting to draw their bow. */

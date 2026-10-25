@@ -30,6 +30,15 @@ export const INPUT_FRAME_PRIORITY = -2 as const satisfies number;
 export const CHARACTER_TRANSFORM_FRAME_PRIORITY = -1 as const satisfies number;
 
 /**
+ * The atmosphere frame (`world/atmosphere/atmosphere-frame.ts`) is resolved
+ * after the characters move and before anything that reads it — the sky,
+ * the lights, the weather, the ambience — draws this frame. It reads the
+ * camera's position from the frame before (the camera runs next), which a
+ * ground or roof probe never notices.
+ */
+export const ATMOSPHERE_FRAME_PRIORITY = -0.5 as const satisfies number;
+
+/**
  * The camera follows the controlled character's rendered model, so it must
  * run after the character transforms have been written for this frame.
  */

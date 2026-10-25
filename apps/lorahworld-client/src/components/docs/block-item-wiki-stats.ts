@@ -2,8 +2,8 @@
 //
 // What the wiki says about a block item (`use_action: place_block`) and
 // about blocks as a source of items: the block's shape, solidity, hardness
-// and material, the tools that break it faster, and which broken blocks
-// drop an item.
+// and material, the tools that break it faster, the trees it is found in
+// wild (a hive, a bird's nest), and which broken blocks drop an item.
 
 import {
   BLOCK_INTERACTION_REACH,
@@ -27,6 +27,8 @@ import {
 } from "@lorahworld/common/Inventory";
 import type { WikiStat } from "./wiki-stat-list";
 import { buildGrowingBlockWikiStats } from "./farming-item-wiki-stats";
+import { buildWildInTreesWikiStats } from "./tree-dweller-wiki-stats";
+import { buildNestRoostWikiStats } from "./nest-wiki-stats";
 import { formatDistance, formatNumber, formatSeconds } from "./stat-formatting";
 
 const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
@@ -46,6 +48,7 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   battlement: "Battlement",
   chest: "Chest",
   railing: "Railing",
+  nest: "Nest",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -65,6 +68,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   battlement: "A half-height course of masonry with a merlon at each corner, so a row of them crenellates a wall top; solid as its whole cell",
   chest: "An iron-banded chest a little smaller than its cell, its latch towards whoever placed it; solid as its whole cell",
   railing: "A post with two rails through it, running across the way it faces, so a row of them rails a bridge's edge; solid as its whole cell",
+  nest: "A shallow bowl of woven twigs sitting on the cell floor — on a bough, wherever it is found wild",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {
@@ -160,6 +164,8 @@ export function buildPlaceBlockWikiStats(block_type: BlockType): WikiStat[] {
       hint: BLOCK_SHAPE_HINTS[block.shape],
     },
     ...buildGrowingBlockWikiStats(block_type),
+    ...buildWildInTreesWikiStats(block_type),
+    ...buildNestRoostWikiStats(block_type),
     ...(scale !== 1
       ? [
           {

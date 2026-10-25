@@ -10,6 +10,8 @@ export const BIRCH_TREE: ITreeKindDefinition<TreeKind> = {
   canopy_block: "BIRCH_LEAVES",
   // Bees nest in one birch in five.
   bee_hive_chance: 0.2,
+  // Birds nest in about one in eight (see bird-nests.ts).
+  bird_nest_chance: 0.12,
   variants: [
     // A birch: a slim white trunk up into a narrow egg of leaves.
     {

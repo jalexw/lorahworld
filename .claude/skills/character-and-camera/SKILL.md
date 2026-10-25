@@ -654,6 +654,9 @@ character transforms and the camera. Each remote player has a
 and fades in on mount / dissolves while dead / materializes on respawn via
 `game/hooks/useCharacterOpacityFade.ts` (see `combat-and-mobs`, "Player
 death").
+What they hold comes from `playerHeldItemUpdated`
+(`stores/usePlayerHeldItemsStore.ts`, see `inventory-and-items`, "Other
+players' hands") and rides in their rig's hand like the local player's.
 Appearances arrive on `playerJoinedWorld` and on `worldPlayerList`
 (`useHandleWorldPlayerListEvent.ts` seeds the name/appearance stores and
 prunes departed players; `playerLeft` drops the movement entry, which

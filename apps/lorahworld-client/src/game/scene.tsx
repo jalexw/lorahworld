@@ -12,6 +12,9 @@ import DroppedItemsRenderer from "./world/items/DroppedItemsRenderer";
 import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
 import WorldAtmosphere from "./world/atmosphere/WorldAtmosphere";
 import WaterEffects from "./world/water/WaterEffects";
+import Birds from "./world/birds/Birds";
+import AmbientLife from "./world/life/AmbientLife";
+import AmbienceAudio from "./audio/ambience/AmbienceAudio";
 import { useGameLoop } from "./hooks/useGameLoop";
 
 extend({ AmbientLight, DirectionalLight });
@@ -21,7 +24,7 @@ function Scene(): ReactElement {
 
   return (
     <>
-      {/** Sky, fog, lighting and rain, from the world's atmosphere, weather and clock */}
+      {/** Sky, fog, lighting and weather, from the world's atmosphere, weather and clock */}
       <WorldAtmosphere />
       {/** Renders static objects in the world */}
       <WorldRenderer />
@@ -39,6 +42,12 @@ function Scene(): ReactElement {
       <CombatEffectsRenderer />
       {/** Animates the water and the splashes bodies make in it */}
       <WaterEffects />
+      {/** Flocks and perched birds by day, bats by night (cosmetic, seeded) */}
+      <Birds />
+      {/** Fireflies, butterflies, falling leaves, campfire smoke, cave dust (cosmetic, seeded) */}
+      <AmbientLife />
+      {/** The soundscape: ambience, footsteps, thunder */}
+      <AmbienceAudio />
     </>
   );
 }

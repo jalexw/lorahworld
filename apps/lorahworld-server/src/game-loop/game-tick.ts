@@ -63,13 +63,13 @@ function gameTick({
     logger,
   });
   // How far through its day the world's clock reads (the same world time the
-  // tick's timeSync announces), so the simulation knows how dark it is
+  // tick's timeSync announces), so the simulation knows how dark it is — and
+  // the clock itself, so it knows tonight's moon (a blood moon's monsters)
+  const world_time_ms: number = Math.max(0, startTickRealWorldTime - world_time_epoch_ms);
   stateBuilder.setDaylightCycle(
-    getWorldTimeOfDayPhase(
-      Math.max(0, startTickRealWorldTime - world_time_epoch_ms),
-      getWorldDayLengthMs(server_config),
-    ),
+    getWorldTimeOfDayPhase(world_time_ms, getWorldDayLengthMs(server_config)),
   );
+  stateBuilder.setWorldTime(world_time_ms);
 
   /**
    * Process inputs/events from players to modify how they will act this tick

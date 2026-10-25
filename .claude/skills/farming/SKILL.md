@@ -117,7 +117,12 @@ maple 0.2, cherry 0.3, aspen 0.15, acacia 0.12, jungle 0.1) and `biomes/bee-hive
 `BEE_HIVE_MIN_HEIGHT` up with open air beneath — in a free cell under the
 canopy or in place of one of the tree's own underside leaves, the lowest
 first so it can be reached — at a rolled stage. The generator places hives
-last, so nothing else in a chunk moved. `biomes/bee-hives.test.ts`.
+last, so nothing else in a chunk moved — but for the birds' nests
+(`biomes/bird-nests.ts`, see `terrain`), placed after them, which never
+take a hive's cell or the open air beneath one. `biomes/bee-hives.test.ts`.
+The wiki's item entries quote each tree kind's chance ("Found wild",
+`components/docs/tree-dweller-wiki-stats.ts`, for the hive and the nest
+alike) beside the farming page's "Wild bee hives" card.
 
 ## Client (`apps/lorahworld-client/src/`)
 

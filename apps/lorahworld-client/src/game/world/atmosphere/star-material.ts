@@ -14,6 +14,7 @@ import {
   ShaderMaterial,
 } from "three";
 import type { IStarField } from "./star-field";
+import { SKY_DEPTH_TEST } from "./sky-layer";
 
 const STAR_VERTEX_SHADER = /* glsl */ `
 attribute float starSize;
@@ -76,11 +77,11 @@ export function createStarMaterial(): StarMaterial {
     uniforms,
     vertexShader: STAR_VERTEX_SHADER,
     fragmentShader: STAR_FRAGMENT_SHADER,
-    // Drawn first in the opaque pass, behind the world (see sky-layer.ts);
+    // In the sky layer, behind the world (see sky-layer.ts);
     // additive blending lights the sky behind each star rather than covering it
     transparent: false,
     blending: AdditiveBlending,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

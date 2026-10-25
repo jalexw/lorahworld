@@ -24,6 +24,8 @@ import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents"
 import useHandleBlockBreakingEvents from "@/game/hooks/useHandleBlockBreakingEvents";
 import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
 import useHandleEquipmentEvents from "@/game/hooks/useHandleEquipmentEvents";
+import useHandleHeldItemEvents from "@/game/hooks/useHandleHeldItemEvents";
+import useSyncHeldItemSelection from "@/game/hooks/useSyncHeldItemSelection";
 import useHandleSkillEvents from "@/game/hooks/useHandleSkillEvents";
 import useHandleDungeonStatusEvent from "@/game/hooks/useHandleDungeonStatusEvent";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
@@ -64,6 +66,9 @@ function GameLogicAfterControllerConnected({
   useHandleBlockBreakingEvents();
   useHandleInventoryEvents();
   useHandleEquipmentEvents();
+  // What everyone holds in their hand, and telling the world what we hold
+  useHandleHeldItemEvents();
+  useSyncHeldItemSelection();
   useHandleSkillEvents();
   useHandleDungeonStatusEvent();
   useGameAudioUnlock();

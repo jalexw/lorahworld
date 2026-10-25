@@ -20,6 +20,7 @@ import type { DropInventoryItemRequest } from "./DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "./ConsumeInventoryItemRequest";
 import type { EquipItemRequest } from "./EquipItemRequest";
 import type { UnequipItemRequest } from "./UnequipItemRequest";
+import type { SelectHeldItemRequest } from "./SelectHeldItemRequest";
 import type { SuicideRequest } from "./SuicideRequest";
 import type { StartDrawingBowRequest } from "./StartDrawingBowRequest";
 import type { ReleaseBowRequest } from "./ReleaseBowRequest";
@@ -132,6 +133,13 @@ export interface ClientToServerEvents {
   equipItem: (request: EquipItemRequest) => void;
   /** Take a worn item off into the inventory (ignored when there is no room). */
   unequipItem: (request: UnequipItemRequest) => void;
+  /**
+   * Which hotbar slot the player holds in their hand, sent when it changes
+   * and on joining a world. The server holds whatever its own copy of the
+   * inventory has in that slot, and everyone in the world hears it as a
+   * `playerHeldItemUpdated` (ignored for players not in the world).
+   */
+  selectHeldItem: (request: SelectHeldItemRequest) => void;
   /**
    * Start drawing the bow in an inventory slot (left mousedown with a bow
    * equipped). The server times the draw from the tick this lands on;

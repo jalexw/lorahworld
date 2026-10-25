@@ -622,6 +622,9 @@ export class WorldHandle {
       case "playerEquipmentUpdated":
         room.emit("playerEquipmentUpdated", message.payload);
         return;
+      case "playerHeldItemUpdated":
+        room.emit("playerHeldItemUpdated", message.payload);
+        return;
       case "skillsUpdated":
         room.emit("skillsUpdated", message.payload);
         return;

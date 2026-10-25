@@ -1,13 +1,16 @@
 // celestial-sphere.ts
 //
-// Where the sun and the stars sit in the sky at a time of day. The sky is
+// Where the sun, the moon and the stars sit in the sky at a time of day. The sky is
 // modelled as one sphere turning about a fixed pole once per in-game day: the
 // sun rides its equator, so it rises due east at sunrise (phase 0), climbs to
 // its highest in the southern sky at noon, sets due west at sunset and passes
 // under the northern horizon at midnight — crossing the horizon exactly when
 // `getSunHeight` in `WorldTime.ts` does, so the daylight and the sun agree.
 // The stars are fixed on the same sphere and wheel round the pole through the
-// night. Pure math, so it is unit-testable without a renderer.
+// night. The moon rides the sun's path a share of a day behind it — its
+// cycle phase (see `moon.ts` in the common package): beside the sun when new,
+// half a day behind (rising at sunset, highest at midnight) when full. Pure
+// math, so it is unit-testable without a renderer.
 //
 // World axes: +x is east, -z is north (as on the map), +y is up.
 
@@ -50,6 +53,19 @@ export function getSunDirection(
   const angle: number = 2 * Math.PI * phase;
   const height: number = Math.sin(angle);
   return [Math.cos(angle), height * Math.cos(latitude), height * Math.sin(latitude)];
+}
+
+/**
+ * Unit direction from the viewer toward the moon at a phase of the day,
+ * given the moon's cycle phase (0 new — with the sun —, 0.5 full —
+ * opposite it): the sun's place that many days earlier in the day.
+ */
+export function getMoonDirection(
+  phase: number,
+  moon_cycle_phase: number,
+  latitude: number = CELESTIAL_LATITUDE_RADIANS,
+): Vec3 {
+  return getSunDirection(phase - moon_cycle_phase, latitude);
 }
 
 /** Rotate a vector about a unit axis by an angle (Rodrigues' formula, right-handed). */

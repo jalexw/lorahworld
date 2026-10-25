@@ -10,6 +10,8 @@ export const ACACIA_TREE: ITreeKindDefinition<TreeKind> = {
   canopy_block: "ACACIA_LEAVES",
   // The odd acacia on the savanna carries a hive.
   bee_hive_chance: 0.12,
+  // Birds nest in about one in ten (see bird-nests.ts).
+  bird_nest_chance: 0.1,
   variants: [
     // The acacia as it has always grown: a bare trunk under a flat, wide crown.
     {

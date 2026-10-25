@@ -49,16 +49,34 @@ export const SCREENS = [
       "`/game/play` — the same view after switching the world to cloudy weather: the sky greys over and the light softens.",
   },
   {
+    id: "weather-fog",
+    title: "Weather — Fog",
+    description:
+      "`/game/play` — the same view in fog: a still grey mist closes the world in to a few dozen paces and washes the sky out toward it.",
+  },
+  {
     id: "weather-rain",
     title: "Weather — Rain",
     description:
       "`/game/play` — the same view in rain: dark overcast sky, dimmer light, and falling rain streaks around the camera.",
   },
   {
+    id: "weather-storm",
+    title: "Weather — Thunderstorm",
+    description:
+      "`/game/play` — the same view in a thunderstorm: a black sky, a downpour driven slantwise by the wind, and lightning flashing through it.",
+  },
+  {
     id: "sky-night-stars",
     title: "Sky — Stars at Night",
     description:
       "`/game/play` — clear weather at midnight (the bot runs the admin `setTime` command), looking north over the horizon: the stars that come out on clear nights under an open sky.",
+  },
+  {
+    id: "sky-full-moon",
+    title: "Sky — Full Moon",
+    description:
+      "`/game/play` — clear weather at midnight on the world's first night, looking up into the southern sky: the pixel-art full moon with its soft glow (the client's night sky draws only the part of the disc the sun lights, so other nights show its phases).",
   },
   {
     id: "sky-morning-sun",

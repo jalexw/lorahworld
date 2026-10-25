@@ -236,6 +236,12 @@ export type { UnequipItemRequest } from './UnequipItemRequest';
 export { createAnnouncePlayerEquipmentUpdatedEventSchema } from './AnnouncePlayerEquipmentUpdatedEvent';
 export type { AnnouncePlayerEquipmentUpdatedEvent } from './AnnouncePlayerEquipmentUpdatedEvent';
 
+export { createSelectHeldItemRequestSchema } from './SelectHeldItemRequest';
+export type { SelectHeldItemRequest } from './SelectHeldItemRequest';
+
+export { createAnnouncePlayerHeldItemUpdatedEventSchema } from './AnnouncePlayerHeldItemUpdatedEvent';
+export type { AnnouncePlayerHeldItemUpdatedEvent } from './AnnouncePlayerHeldItemUpdatedEvent';
+
 export { createStartDrawingBowRequestSchema } from './StartDrawingBowRequest';
 export type { StartDrawingBowRequest } from './StartDrawingBowRequest';
 

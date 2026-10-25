@@ -19,7 +19,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
 | `ChunkTerrainGenerator/registry.ts` | `DEFAULT_TERRAIN_GENERATOR_ID`, `listTerrainGenerators()` (the player-facing set), `resolveTerrainGenerator()` (also resolves test-world generators). |
 | `ChunkTerrainGenerator/IChunkTerrainGenerator.ts` | Generator interface: `display_name` / `description` metadata (read by the wiki), `generateChunkTerrain`, optional `generateChunkBlocks`, optional `planChunkStructures` (the structures the chunk's blocks were built from, so the server can garrison them — see `world-structures`). |
-| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v2` (the default: smooth ground with seas and lakes, in `biomes/smooth/` — see below) and `biome_v1` (the terraced biome world, kept for the worlds made with it — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `chunk-ground.ts` (the ground the planners stand things on — see below), `chunk-blocks.ts` (the block pass both biome generators share), `generator.ts`). |
+| `ChunkTerrainGenerator/flat-terrain-generator.ts`, `hills-terrain-generator.ts`, `biomes-terrain-generator.ts` | `flat_v1` (legacy flat world), `hills_v1` (seeded value-noise hills), `biome_v2` (the default: smooth ground with seas and lakes, in `biomes/smooth/` — see below) and `biome_v1` (the terraced biome world, kept for the worlds made with it — a barrel over the `biomes/` folder: `constants.ts` tuning, `climate.ts` noise fields and the climate table, `biome-registry.ts`, `surface.ts`, `tree-shapes.ts` (barrel over `tree-shapes/`), `trees.ts`, `boulder-kinds.ts` / `boulder-shape.ts` / `boulders.ts`, `decoration-counts.ts` / `decorations.ts`, `structures.ts` (+ `structure-chances.ts` / `structure-spacing.ts`), `bee-hives.ts`, `bird-nests.ts`, `chunk-ground.ts` (the ground the planners stand things on — see below), `chunk-blocks.ts` (the block pass both biome generators share), `generator.ts`). |
 | `ChunkTerrainGenerator/chunk-border-helpers.ts`, `noise.ts`, `seeded-random.ts` | Shared border sealing (cliff faces between height levels), seeded noise / `hashLatticePoint`, and the deterministic random stream (`createSeededRandom`, mulberry32) plus `hashLatticeSeed`, `integerInRange` and `pickWeighted` that the procedural trees and boulders roll from. |
 | `QueryTerrainRequest.ts`, `OnLoadTerrainEvent.ts` | The `queryTerrain` request and `terrainLoaded` payload (chunk terrain + those chunks' blocks + the covered chunk coordinates). |
 | `packed-terrain-payload/` | `terrainLoaded` as it travels: `packTerrainPayload` moves the bulk — block types (a palette + Uint16 indices) and cells (Int32), heightfield heights (whole hundredths, Int16 or Int32), the chunk list — into typed arrays (Socket.IO binary attachments, ~14 bytes a block instead of ~65); `unpackTerrainPayload` gives back the exact event, reading the binaries however they arrive (`binary-views.ts`: browser ArrayBuffers, unaligned Node Buffers, typed arrays). A tile whose heights are not all whole hundredths travels as it is; a block's other fields ride in `block_extras`. |
@@ -174,6 +174,23 @@ beside the trunk under the canopy (open air beneath it, in a free cell or
 in place of one of the tree's own underside leaves, the lowest first) at a
 rolled growth stage. The generator places hives after everything else, so
 they moved nothing (see `farming`).
+
+Wild birds' nests (`bird-nests.ts`, `planTreeBirdNest`): a tree kind's
+`bird_nest_chance` (oak, birch, cherry, maple 0.12; aspen, acacia, pine
+0.1; jungle 0.08; the dead forest's bare trunks 0.15, where the crows
+build; never the cactus) rolls, from the tree's own seed salted with
+`BIRD_NEST_SEED_OFFSET`, a `BIRD_NEST` (see `voxel-blocks`) in a cell of
+open air resting on one of the tree's own blocks as the chunk holds them —
+a leaf of its crown, or the top of its trunk — with open air above it too,
+at least `BIRD_NEST_MIN_HEIGHT` up. Cells beside another of the tree's
+blocks (nestled against the crown or a stem) win over exposed ones, then
+the lowest, then the rolled pick. `generateBiomeChunkBlocks` places nests
+after the hives (so a nest never takes a hive's cell, sits on one, or
+blocks the open air beneath one) and only where the chunk holds nothing —
+a nest never displaces a block — and drops one wholly sunk in a hillside;
+so adding nests moved no other block, and every pre-existing generation
+test held unchanged (`biomes/bird-nests.test.ts` holds the rules). The
+client's songbirds and crows come home to the nests at dusk.
 
 Boulders (`boulder-kinds.ts`, `boulder-shape.ts`, `boulders.ts`) are
 lumpy domes of solid blocks: `BOULDER_KIND_DEFINITIONS` gives each kind a
@@ -418,6 +435,27 @@ levelled clearings, and that nothing grown floats or stands in the water.
   (`splash-particles.ts`, an instanced pool of foam cubes), pushes ripples,
   plays `splash` / `wade` for the player's own (see `client-audio`) and sets
   `useUnderwaterStore` for the HUD's `UnderwaterOverlay`.
+- Rain on the water and the ground (`water/`): while it rains the water
+  shader rings with raindrops (`rain-rings.ts`): the surface is cut into
+  `RAIN_RING_CELL` squares on two grids offset by half a cell, each rolling
+  once every `RAIN_RING_PERIOD` on its own beat whether a drop lands and
+  where — a thin pixel ring of foam spreads from there and fades, always
+  inside its cell — at the chance `rainRingDensity(precipitation, snow)`
+  that `WaterEffects` writes into the `uRain` uniform (0 when dry or
+  snowing, more in a storm; the GLSL early-outs at 0), fading out toward
+  `RAIN_RING_FADE_DISTANCE` from the camera. Procedural and deterministic,
+  so it costs nothing per drop; `rainRingFoam` is the same pattern in
+  TypeScript for the tests. Ground splashes (`rain-splashes.ts`, pure, and
+  `RainSplashes.tsx`, mounted by `WaterEffects`, span
+  `weather.rainSplashes`): a pool of `RAIN_SPLASH_SLOTS` slots, each on its
+  own beat, rolls (from the world seed, slot and cycle — no allocation) a
+  drop within `RAIN_SPLASH_RADIUS` of the camera and lands it on the top of
+  the column's highest solid block or the terrain (`rainLandingHeight`,
+  through `atmosphere/shelter/`'s column lookup and `terrainOnlySampler()`;
+  none where it falls into open water, which rings instead), then shows a
+  little crown of spray for `RAIN_SPLASH_LIFE`. One instanced mesh with the
+  droplets' material settings (so their program), hidden while dry,
+  snowing, `sheltered` or under water (`rainSplashChance`).
 - `blocks/block-ground-lift.ts`: ground cover (plants, crops, tilled soil,
   carpets) is drawn lifted to the terrain's height at its cell's centre
   when the ground runs through its cell — drawing only, the cell is
@@ -439,7 +477,7 @@ Payloads are packed in the world worker (`PostMessageGameTickStateBroadcaster.te
 
 Client state: `game/stores/useTerrainStore.ts` marks covered chunks loaded (re-streamed payloads are dropped — and mark nothing, so the server's push past a larger render distance, all chunks already held, leaves the store as it was; loaded chunks stay current through live block events) and evicts chunks beyond render distance + a buffer (un-marking them so re-approach accepts a fresh payload). `game/world-session/evict-loaded-chunks.ts` is that eviction (`EVICTION_BUFFER_CHUNKS`): blocks go a chunk record at a time (see `voxel-blocks`), terrain pieces a renderer *region* at a time — a piece stays while its region (by origin) touches the keep square, so the trailing edge of a walk or sprint drops whole regions rather than shaving a column off each and re-merging it four times. `providers/TerrainProvider.tsx` runs it at the next idle moment (`lib/scheduleIdleTask.ts`'s coalescer, around wherever the player is by then) rather than in the border crossing's own beat. The render distance is a game-menu slider persisted in `game/stores/useRenderDistanceStore.ts`, bounded by the public config's `client_max_render_distance`. `game/physics/PhysicsEngineProvider.tsx` keeps the prediction's world collision up to date incrementally (`game/physics/client-world-collision.ts`, see `movement-physics`), at most once per animation frame; the terrain-only sampler (`world/terrain/terrain-only-sampler.ts`) syncs its height index the same way (`synced-terrain-index.ts`: pieces that came are added, pieces that went removed). What a crossing costs the client is the sprint streaming suite's (see `client-performance`).
 
-Rendering (`game/world/terrain/`): terrain is drawn by region — `TERRAIN_REGION_CHUNKS` (4) chunks a side, a piece belonging to the region its origin lies in (`regions/terrain-regions.ts`) — not by piece, so a render distance's draw calls grow with its regions rather than its chunks (404 → 130 draw calls for the same view at render distance 14). `regions/piece-geometry.ts` (pure) gives every kind of piece one geometry shape — a heightfield tile's columns, or one planar quad for a flat tile, ramp or cliff face, with world-space UVs — built once per definition (a `WeakMap`; definitions are immutable in the store); `regions/merge-geometry.ts` concatenates a region's pieces with one index group per material, and its tiles' water into one open-water geometry and one ice sheet; `regions/TerrainRegionMesh.tsx` mounts them (`regions/region-meshes.ts` builds them), re-merging (span `terrain.mergeRegion`) only when its piece list changes — and not in the commit that changed it: the region asks `regions/region-rebuild-queue.ts` and keeps drawing its last meshes until `TerrainRenderer`'s frame loop gets to it, nearest the camera first, `REGION_REBUILD_BUDGET_MS` (4) of merging a frame (at least one region; `REGION_REBUILD_LOADING_BUDGET_MS` (16) while the loading screen still covers the view, which waits for the queue to drain — see `client-performance`), so a crossing's column of regions — and the several payloads it arrives in — is merged once each, spread over a frame or two. `TerrainRenderer.tsx` groups the store's pieces by region (plus the debug grid over flat tiles). Materials are shared, one per terrain type and kind (`terrain-materials.ts`: sunlit surfaces, the darker double-sided cliff faces, the ice); colours in `terrain-colors.ts`.
+Rendering (`game/world/terrain/`): terrain is drawn by region — `TERRAIN_REGION_CHUNKS` (4) chunks a side, a piece belonging to the region its origin lies in (`regions/terrain-regions.ts`) — not by piece, so a render distance's draw calls grow with its regions rather than its chunks (404 → 130 draw calls for the same view at render distance 14). `regions/piece-geometry.ts` (pure) gives every kind of piece one geometry shape — a heightfield tile's columns, or one planar quad for a flat tile, ramp or cliff face, with world-space UVs — built once per definition (a `WeakMap`; definitions are immutable in the store); `regions/merge-geometry.ts` concatenates a region's pieces with one index group per material, and its tiles' water into one open-water geometry and one ice sheet; `regions/TerrainRegionMesh.tsx` mounts them (`regions/region-meshes.ts` builds them), re-merging (span `terrain.mergeRegion`) only when its piece list changes — and not in the commit that changed it: the region asks `regions/region-rebuild-queue.ts` and keeps drawing its last meshes until `TerrainRenderer`'s frame loop gets to it, nearest the camera first, `REGION_REBUILD_BUDGET_MS` (4) of merging a frame (at least one region; `REGION_REBUILD_LOADING_BUDGET_MS` (16) while the loading screen still covers the view, which waits for the queue to drain — see `client-performance`), so a crossing's column of regions — and the several payloads it arrives in — is merged once each, spread over a frame or two. `TerrainRenderer.tsx` groups the store's pieces by region (plus the debug grid over flat tiles). Materials are shared, one per terrain type and kind (`terrain-materials.ts`: sunlit surfaces, the darker double-sided cliff faces, the ice); colours in `terrain-colors.ts`. Every terrain material is patched for the weather when it is created (`terrain-weather-shading.ts`, GLSL in `terrain-weather-glsl.ts`): `onBeforeCompile` with identical code and one `customProgramCacheKey` (`terrain-weather-v1`), so the materials keep sharing programs and the warm-up's terrain quads compile them. The patch reads one uniform object shared by every terrain material (`terrainWeatherUniforms`, written each frame by `atmosphere/weather/TerrainWeatherDriver.tsx`); only `uWeatherWetResponse` is per material (`TERRAIN_WET_RESPONSE`: 0 for snow and ice). Cloud shadows sample the cloud field (linear, `textures/cloud-field-texture.ts`) straight under the clouds overhead and dim only the directional light, inside three's light loop (`shadedLightsFragmentBegin`: three's own `lights_fragment_begin` with one line added after `getDirectionalLightInfo`, so shadow maps still compose with it); wetness darkens the albedo, lowers the roughness and, on level ground, pools into puddles on the 16-texel grid that mix toward the sky at glancing angles. `terrain-weather-shading.test.ts` checks every anchor still exists in three's standard shader.
 
 ## Overhead map (`apps/lorahworld-client/src/game/hud/map/`)
 

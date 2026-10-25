@@ -10,6 +10,8 @@ export const CHERRY_TREE: ITreeKindDefinition<TreeKind> = {
   canopy_block: "CHERRY_LEAVES",
   // The blossom groves hum with bees: three cherries in ten carry a hive.
   bee_hive_chance: 0.3,
+  // Birds nest in about one in eight (see bird-nests.ts).
+  bird_nest_chance: 0.12,
   variants: [
     // The cherry as it has always grown: a short trunk under a broad,
     // rounded cloud of blossom.

@@ -25,6 +25,7 @@ import type {
   MoveInventoryItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
+  SelectHeldItemRequest,
   PlaceBlockRequest,
   PlayerLeftEvent,
   StartDrawingBowRequest,
@@ -102,6 +103,7 @@ export class GameLoop implements IGameLoop {
     | ConsumeInventoryItemRequest
     | EquipItemRequest
     | UnequipItemRequest
+    | SelectHeldItemRequest
     | SuicideRequest
     | StartDrawingBowRequest
     | ReleaseBowRequest
@@ -223,6 +225,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       unequipItem: (request: UnequipItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      selectHeldItem: (request: SelectHeldItemRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

@@ -1,0 +1,83 @@
+// useGraphicsSettingsStore.ts
+//
+// The player's graphics settings from the game menu's "Graphics" rows:
+// shadows on or off, and their quality. Persisted like the render distance;
+// the stored values are re-parsed on rehydration so a corrupted entry falls
+// back to the defaults. Turning shadows on or off changes every lit
+// shader, so the game canvas compiles the new set before switching (see
+// `world/atmosphere/lights/ShadowSettingsController.tsx`); the quality only
+// resizes the shadow map.
+
+import { create } from "zustand";
+import {
+  createJSONStorage,
+  persist,
+  type StateStorage,
+} from "zustand/middleware";
+import {
+  DEFAULT_SHADOW_QUALITY,
+  DEFAULT_SHADOWS_ENABLED,
+  shadowQualitySchema,
+  type ShadowQuality,
+} from "@/lib/GraphicsSettings";
+
+export interface IGraphicsSettingsStore {
+  /** Whether the sun and the moon cast shadows. */
+  shadows: boolean;
+  /** How sharp and how far the shadows are (see `SHADOW_QUALITY_SETTINGS`). */
+  shadowQuality: ShadowQuality;
+  setShadows: (shadows: boolean) => void;
+  setShadowQuality: (quality: ShadowQuality) => void;
+}
+
+/**
+ * localStorage in the browser; a throwaway in-memory map where no DOM exists
+ * (bun test), so the persist middleware does not warn on every write there.
+ */
+function graphicsSettingsStorage(): StateStorage {
+  if (typeof localStorage !== "undefined") {
+    return localStorage;
+  }
+  const memory = new Map<string, string>();
+  return {
+    getItem: (name: string): string | null => memory.get(name) ?? null,
+    setItem: (name: string, value: string): void => {
+      memory.set(name, value);
+    },
+    removeItem: (name: string): void => {
+      memory.delete(name);
+    },
+  };
+}
+
+const useGraphicsSettingsStore = create<IGraphicsSettingsStore>()(
+  persist(
+    (set) => ({
+      shadows: DEFAULT_SHADOWS_ENABLED,
+      shadowQuality: DEFAULT_SHADOW_QUALITY,
+      setShadows: (shadows: boolean) => set({ shadows: shadows === true }),
+      setShadowQuality: (quality: ShadowQuality) => {
+        const parsed = shadowQualitySchema.safeParse(quality);
+        if (parsed.success) {
+          set({ shadowQuality: parsed.data });
+        }
+      },
+    }),
+    {
+      name: "graphics-settings",
+      version: 1,
+      storage: createJSONStorage(graphicsSettingsStorage),
+      merge: (persisted, current) => {
+        const stored = persisted as Partial<IGraphicsSettingsStore> | null;
+        const quality = shadowQualitySchema.safeParse(stored?.shadowQuality);
+        return {
+          ...current,
+          shadows: typeof stored?.shadows === "boolean" ? stored.shadows : current.shadows,
+          shadowQuality: quality.success ? quality.data : current.shadowQuality,
+        };
+      },
+    },
+  ),
+);
+
+export default useGraphicsSettingsStore;

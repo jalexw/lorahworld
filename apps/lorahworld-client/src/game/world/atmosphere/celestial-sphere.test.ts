@@ -10,6 +10,7 @@ import {
   CELESTIAL_LATITUDE_RADIANS,
   getCelestialPole,
   getSkyRotationAngle,
+  getMoonDirection,
   getSunDirection,
   getSunHorizonFade,
   getSunTint,
@@ -103,5 +104,26 @@ describe("the sun near the horizon", () => {
     const morning = getSunTint(0.2);
     expect(morning[2]).toBeGreaterThan(SUN_TINT_LOW[2]);
     expect(morning[2]).toBeLessThan(SUN_TINT_HIGH[2]);
+  });
+});
+
+describe("moon direction", () => {
+  test("a new moon sits with the sun and a full moon opposite it", () => {
+    for (const phase of [0, 0.2, 0.5, 0.9]) {
+      const sun = getSunDirection(phase);
+      const fresh = getMoonDirection(phase, 0);
+      const full = getMoonDirection(phase, 0.5);
+      for (let i = 0; i < 3; i++) {
+        expect(fresh[i]!).toBeCloseTo(sun[i]!);
+      }
+      expect(full[0]).toBeCloseTo(-sun[0]);
+      expect(full[1]).toBeCloseTo(-sun[1]);
+    }
+  });
+
+  test("a full moon rises at sunset and stands highest at midnight", () => {
+    expect(getMoonDirection(0.5, 0.5)[1]).toBeCloseTo(0);
+    const midnight = getMoonDirection(0.75, 0.5);
+    expect(midnight[1]).toBeGreaterThan(0.7);
   });
 });

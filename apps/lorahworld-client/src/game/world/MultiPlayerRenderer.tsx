@@ -23,10 +23,12 @@ import useControlledPlayerWorldId from "@/game/hooks/useControlledPlayerWorldId"
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import usePlayerAppearancesStore from "@/stores/usePlayerAppearancesStore";
 import { usePlayerEquipment } from "@/stores/useEquipmentStore";
+import { usePlayerHeldItem } from "@/stores/usePlayerHeldItemsStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
 import BillboardHealthBar from "./BillboardHealthBar";
 import PlayerStatusEffectVisuals from "@/game/world/effects/status/PlayerStatusEffectVisuals";
+import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterRoot";
 import {
   getCharacterStandingHeight,
   type PlayerAppearanceDefinition,
@@ -178,13 +180,17 @@ function RemotePlayer({ uid }: RemotePlayerProps): ReactElement {
   // spot they fell) and materializes again where they respawn.
   const dead: boolean = usePlayerIsDead(uid);
   useCharacterOpacityFade(modelRef, !dead);
+  useShadowCasterRoot(modelRef);
+  // What they hold, as the server announced it: their sword, their staff,
+  // their torch (and its light round them)
+  const heldItemTypeId = usePlayerHeldItem(uid);
 
   return (
     <CharacterModel
       ref={modelRef}
       appearance={resolvedAppearance}
       equipment={equipment}
-      heldItemTypeId={null}
+      heldItemTypeId={heldItemTypeId}
     >
       <RemotePlayerHealthBar uid={uid} heightAboveBase={overheadAnchorHeight} />
       <PlayerStatusEffectVisuals uid={uid} appearance={resolvedAppearance} />

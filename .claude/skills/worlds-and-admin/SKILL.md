@@ -1,6 +1,6 @@
 ---
 name: worlds-and-admin
-description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (overworld sky with its sun and stars vs. dark cavern) and live weather (clear / cloudy / rain), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, fog, the sun, stars, the night sky, weather, rain, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
+description: Lorahworld's multi-world and admin features — per-world clocks and the daylight cycle, per-world atmosphere types (the overworld's sky dome with its sun, moon and stars, view-distance fog and dawn mist vs. the dark cavern), live weather (clear / cloudy / fog / rain / thunderstorm, with cloud cover, wind and lightning), the client's shared per-frame atmosphere state (`atmosphereFrame`), the admins table and admin store, admin chat commands (/time, /weather, /mobs, /ondeath, /dungeonportals, /building, /rift, /heal, /item, /xp, /loadout, /god, /world, /worlds, /announce, /perf) and their acknowledged socket commands, server announcements ([SERVER] chat messages), the player chat commands (/suicide, /exit alias /disconnect, /clear), chat command aliases and the /help table, the admin worlds overview page, creating worlds from its dialog (any terrain generator, test world copies included), world deletion and default-world regeneration, world swapping via pending destinations, PORTAL block teleports, and the per-world dungeon rift setting (/dungeonportals, /rift — dungeons themselves are the `dungeons` skill). Use when the user mentions worlds, world ids, creating a world, the world clock or time of day, day/night, the atmosphere, sky, sky dome, horizon, sunset glow, fog, mist, the sun, the moon or its phases, stars, the night sky, weather, rain, storms, lightning, wind, clouds, snow, the ground's haze, a cavern or dungeon world, admins or admin commands, the worlds page, deleting a world, swapping worlds, portals, or the chat command handlers.
 ---
 
 # Worlds, time & admin
@@ -62,24 +62,42 @@ A world's **atmosphere type** is fixed per world (`worlds.atmosphere`,
 test world's own `atmosphere` field) and is an entry in the registry
 `packages/lorahworld-common/src/Atmosphere/AtmosphereType.ts`:
 
-| Id | Daylight cycle | Look | Sun & stars | Weather |
+| Id | Daylight cycle | Look | Sun, moon & stars | Weather |
 | --- | --- | --- | --- | --- |
-| `overworld` (default) | follows the clock | blue day sky → near-black night, no fog | sun by day, stars by night (clear weather only) | clear / cloudy / rain spells rolling on the transition table |
+| `overworld` (default) | follows the clock | deep blue zenith paling to a light horizon by day, a warm dusk glow round the rising / setting sun, near-black at night; fog closing in at 50–95 % of the view distance, a dawn mist | sun by day, moon (pale by day) and stars by night (clear enough weather only) | clear / cloudy / fog / rain / storm spells rolling on the transition table |
 | `cavern` | none (night look around the clock) | near-black sky, dense dark fog, dim light | none — no open sky | fixed clear (no transitions) — for dungeon worlds |
 
-Each entry carries its `look` (day/night sky colors, ambient and directional
-intensities, fog distances or null, and the `sun` / `stars` flags), and a
+Each entry (one file per type in `Atmosphere/atmosphere-types/`) carries its
+`look` — the horizon colors `sky_day` / `sky_night` (the fog's and the
+background's color), the overhead `zenith_day` / `zenith_night`, the
+`dusk_glow` color, ambient and directional intensities, `fog` (world units,
+or null), `view_fog` (fractions of the client's view distance — the
+streamed world's radius, render distance × chunk size — so the land fades
+out just before it ends, or null), `dawn_mist` (how far a morning mist pulls
+the fog in at sunrise) and the `sun` / `stars` / `moon` flags — and a
 `weather` pattern (`initial`, spell length range in seconds, and
 per-condition weighted `transitions`; an empty table means fixed weather).
-`WeatherCondition.ts` is the second registry: `clear` / `cloudy` / `rain`,
-each with the modifiers it applies to whatever atmosphere it happens in
-(`overcast` grey blend, light and fog multipliers, `celestial_visibility` —
-how much of the sun and stars shows through: 1 clear, 0 cloudy and rain —
-and `precipitation`). Adding a weather condition or an atmosphere type is
-adding an entry: the simulation, the wire, the client renderer, the worlds
-page and the `/docs/atmospheres` wiki page all walk the tables.
+`WeatherCondition.ts` is the second registry (one file per condition in
+`Atmosphere/weather-conditions/`): `clear` / `cloudy` / `fog` / `rain` /
+`storm`, each with the modifiers it applies to whatever atmosphere it
+happens in (`overcast` grey blend, light and fog multipliers,
+`celestial_visibility` — how much of the sun, moon and stars shows through:
+1 clear, 0.25 fog, 0 cloudy, rain and storm —, `precipitation` and its
+`precipitation_intensity` (rain 1, storm 1.6), `cloud_cover`,
+`wind_strength` and `lightning_per_minute` (storms only)). Adding a weather
+condition or an atmosphere type is adding an entry: the simulation, the
+wire, the client renderer, the worlds page, the `/weather` command, the PR
+screenshot bot's weather shots and the `/docs/atmospheres` wiki page all
+walk the tables.
 
-**Sun and stars are the atmosphere's call, so a world's `atmosphere` setting
+**The moon** is the clock's, like the sun: `Atmosphere/moon.ts` gives the
+cycle phase (0 new → 0.5 full over `MOON_CYCLE_DAYS`, offset so a new world's
+first midnight is a full moon), its illumination and phase names, and
+`isBloodMoon` (one full moon in `BLOOD_MOON_EVERY_FULL_MOONS`, the same
+cycles on every world's clock). The client's sky dome stains the night red
+under a blood moon.
+
+**Sun, moon and stars are the atmosphere's call, so a world's `atmosphere` setting
 is what keeps them out of an underground world.** A dungeon world is created
 with the `cavern` atmosphere (or a new type with `sun: false, stars: false`),
 and no weather or clock can put a sun or stars in its sky. The pure
@@ -89,7 +107,17 @@ decides how strongly each shows: the sun needs `look.sun` *and* a daylight
 cycle, times the weather's `celestial_visibility`; the stars need
 `look.stars`, times the weather's visibility, times `getStarlightFactor` —
 they come out as the daylight falls below 0.5 (sunset) and are all out at
-full night. Tests: common `Atmosphere/celestial-visibility.test.ts`, client
+full night; the moon needs `look.moon`, times the weather's visibility,
+times `getMoonNightFactor` (pale — `MOON_DAYTIME_VISIBILITY` — by day,
+brightening below daylight 0.75). `resolveAtmosphereLook` also returns the
+zenith, the dusk glow and its strength (peaked with the sun on the horizon,
+dulled by overcast, a share of it warming the horizon and so the fog), the
+fog (`atmosphere-fog.ts`: the nearer of the fixed and the view fog, times the
+weather's multiplier and the dawn mist — `getDawnMistFactor(phase)`, thickest
+from sunrise to just after, gone by mid-morning), `moon_light` (raising the
+night's ambient by `MOONLIGHT_AMBIENT` at a clear full moon), cloud cover,
+wind strength and lightning rate (all 0 where there is no open sky), given
+the optional `phase`, `moon_cycle_phase` and `view_distance` inputs. Tests: common `Atmosphere/celestial-visibility.test.ts`, client
 `game/world/atmosphere/celestial-sphere.test.ts` and `star-field.test.ts`,
 `game/world/textures/sun-sprite.test.ts`, and the wiki's `wiki-stats.test.ts`.
 
@@ -103,43 +131,227 @@ fresh spell so it is not rolled away a tick later) called from the builder's
 `advanceWeather()` in `game-loop/simulate/simulate.ts`. Every `timeSync`
 carries `atmosphere` and `weather` next to `world_time`.
 
-**Client.** `game/world/atmosphere/WorldAtmosphere.tsx` (mounted by
-`scene.tsx`, replacing the old `DayNightCycle`) reads the latest `timeSync`,
-derives the daylight factor from the clock and calls the pure
-`resolveAtmosphereLook` (`Atmosphere/atmosphere-look.ts`: sky color, light
-intensities, fog distances, precipitation, sun and star visibility) and eases `scene.background`,
-`scene.fog` and the two lights toward it each frame, so weather changes and
-world swaps fade instead of popping. The one exception is the first look
-resolved from the world's clock after the scene mounts (i.e. on join): it
-replaces the clear-day connecting placeholder outright, so joining at night
-opens on the night sky instead of dimming down to it
-(`atmosphere-easing.ts`, `atmosphereBlendFactor`, tested beside it). `RainRenderer.tsx` draws rain as a box
-of streaks following the camera, faded by the eased rain intensity and
-hidden when dry. The sun and stars are drawn by `SunRenderer.tsx` (a
-pixel-art disc plus an additive glow, `textures/sun-sprite.ts`) and
-`StarsRenderer.tsx` (a seeded point cloud, `star-field.ts`, with its shader
-in `star-material.ts`: whole-pixel squares that twinkle and fade toward the
-horizon), both fed the eased visibilities and the clock's phase by
-`WorldAtmosphere`. `celestial-sphere.ts` is the pure geometry: one sky sphere
-turning about a pole raised `CELESTIAL_LATITUDE_RADIANS` over the northern
-horizon, the sun on its equator (rising due east at phase 0, highest in the
-south at noon, setting due west — crossing the horizon exactly when
-`getSunHeight` does), the stars fixed on it and wheeling through the night;
-the sun fades below the horizon and tints orange near it. Both are drawn the
-way `sky-layer.ts` describes: on a sphere following the camera, first in the
-opaque pass (`transparent: false`, a non-`NormalBlending` blend so alpha
-still blends), without depth, so the world paints over them. The directional
-light does not follow the sun (it stays fixed). `TimeSyncProvider` also
-mirrors the atmosphere + weather into `game/stores/useWorldAtmosphereStore.ts`
-(written only on change) for
-anything that reacts to the weather rather than sampling it per frame —
-the debug handle's `getWorldWeather()` / `setWeather()`
-(`hooks/useExposeGameDebugHandle.ts`) are what the PR screenshot bot uses
-to switch and then confirm the weather before shooting; its `setTime()`
-runs the admin `setTime` command for the bot's midnight-stars and
-morning-sun shots.
+**Client: the atmosphere frame.** `game/world/atmosphere/WorldAtmosphere.tsx`
+(mounted by `scene.tsx`) resolves, once per frame at
+`ATMOSPHERE_FRAME_PRIORITY` (before every renderer that reads it), the
+shared **atmosphere frame** — `atmosphere-frame.ts` (the `IAtmosphereFrame`
+shape) / `atmosphere-frame-instance.ts` (`atmosphereFrame`, a plain
+module-level object like `sceneLighting`: reading it costs nothing and never
+re-renders React). `advance-atmosphere-frame.ts` (pure but for mutating the
+frame; tested) reads the latest `timeSync`, smooths the world clock between
+syncs (`world-clock-smoothing.ts`: carried forward by the frame time, never
+stepping back by a hair, reset by a jump), resolves the look for the clock's
+phase, the moon's cycle and the client's view distance (`currentViewDistance`:
+effective render distance × chunk size) and eases the frame toward it: sun and
+moon directions (`celestial-sphere.ts`, the moon `getMoonDirection` — the sun's
+place the cycle's share of a day earlier), visibilities, the horizon / zenith /
+dusk glow colors, fog, light intensities, cloud cover, precipitation,
+lightning rate, the wind (`wind.ts`: heading wandering over minutes and gusts
+over seconds, both off the world clock, strength from the weather) and how
+wet the world is (`wetness`: soaks over seconds of rain, dries over a minute
+or two). Then what the camera is over: the ground material under it
+(`terrainSurfaceTypeSampler`, the terrain index's `sampleSurfaceType`) gives
+the air its **mood** (`ground-mood.ts`, a registry: a warm haze over sand, a
+white glare over snow and ice, a grey murk over the dead forest's dirt —
+tinting the horizon and thickening the fog, eased over seconds) and decides
+whether precipitation falls as snow (`snow-fraction.ts`: over snow and ice,
+and over the snow line whatever the ground); open water under the camera
+(`useUnderwaterStore`) closes the fog right in to a blue-green and hides the
+sky (`sky_occlusion`, which every sky renderer multiplies in). `haze` (how
+far the sky washes toward the fog color — a little in rain, mostly in fog,
+wholly under water) and `lightning_flash` (the brightness of the sky this
+instant, from `lightning.ts`'s deterministic strike schedule: one-second
+slots rolled from the world seed — `atmosphere-hash.ts`, `worldSeed` of the
+world id — so every player sees the same flash) round it off. The first look
+resolved from the world's clock after the scene mounts (on join) replaces the
+clear-day connecting placeholder outright (`atmosphereBlendFactor`), so
+joining at night opens on the night sky; everything else eases, so weather
+changes and world swaps fade instead of popping. `scene.background` and
+`scene.fog` take the frame's fog color and distances.
 
-**Admin `/weather <clear|cloudy|rain> [world]`** → `setWeather` (ack) →
+**Client: the sky.** Everything in the sky sits on a sphere following the
+camera, drawn in the opaque pass *after* the world, depth-tested against it
+but writing no depth, so only the sky the world leaves showing is shaded
+(`SKY_DEPTH_TEST`; the sphere sits inside the far plane and beyond anything
+the fog lets show; `sky-layer.ts` gives
+the render orders: the dome, then the stars, aurora and shooting stars,
+then the sun and the moon, then the clouds and the lightning bolts).
+`SkyDomeRenderer.tsx` (`sky-dome-material.ts`) paints the sky from the
+horizon color up to the zenith with the dusk glow pooling round the sun's
+bearing, the horizon color below the horizon (so the land fading into the
+fog melts into the sky), washed toward the fog by `haze`, flashed white by
+lightning and stained red by a blood moon. The sun and stars are drawn by
+`SunRenderer.tsx` (a pixel-art disc plus an additive glow,
+`textures/sun-sprite.ts`) and `StarsRenderer.tsx` (a seeded point cloud,
+`star-field.ts`, with its shader in `star-material.ts`: whole-pixel squares
+that twinkle and fade toward the horizon), both reading the frame.
+`celestial-sphere.ts` is the pure geometry: one sky sphere turning about a
+pole raised `CELESTIAL_LATITUDE_RADIANS` over the northern horizon, the sun
+on its equator (rising due east at phase 0, highest in the south at noon,
+setting due west — crossing the horizon exactly when `getSunHeight` does),
+the stars fixed on it and wheeling through the night; the sun fades below
+the horizon and tints orange near it. The scene's lights are `SceneLights.tsx`
+(with `lights/` beside it). A directional light follows the sky
+(`lights/sky-light.ts`): the sun by day — golden-orange low in the sky (its
+sprite's tint), white overhead, washed out by cloud — and a modest
+silver-blue moonlight (`MOONLIGHT_INTENSITY` × the frame's `moon_light`) by
+night, red on a blood moon; each fades out as it nears the horizon, the
+light crossfades between them, and it never comes from below an elevation
+of `MIN_LIGHT_ELEVATION_Y`. The sun's strength is the registry's
+`directional_intensity`; what a low or set sun cannot deliver (twilight)
+goes to the sky's diffuse light. A world without an open sky (a cavern)
+keeps the old fixed light, unshadowed. The flat ambient is a hemisphere
+light (`lights/hemisphere-light.ts`): the sky's color, partly (more at
+night), over a warm bounce off the ground under the camera, at the
+registry's ambient intensity plus the lightning flash; `lighting-balance.test.ts`
+holds the day as bright as the old fixed light was. With the game menu's
+Graphics → Shadows on (`useGraphicsSettingsStore`, off by default; Low /
+Medium / High quality), the light casts PCF soft shadows from a camera
+following the player in whole texels (see `client-performance`, "Shadows").
+`sceneLighting` (ambient, directional, `light_direction`, `light_color`,
+sky) is what the water reads. A held torch (`items/held-light/`, see
+`inventory-and-items`) lights its bearer's surroundings through the point
+light pool. `night-sky/` and `weather/` hold
+the moon, shooting stars, aurora, clouds, rain, snow and lightning (below);
+`world/birds/`, `world/life/` and `audio/ambience/` (mounted in `scene.tsx`)
+follow the same frame. `TimeSyncProvider` also mirrors the atmosphere +
+weather into `game/stores/useWorldAtmosphereStore.ts` (written only on
+change) for anything that reacts to the weather rather than sampling it
+per frame — the debug handle's `getWorldWeather()` / `setWeather()`
+(`hooks/useExposeGameDebugHandle.ts`) are what the PR screenshot bot uses
+to switch and then confirm the weather before shooting (it shoots every
+condition); its `setTime()` runs the admin `setTime` command for the bot's
+midnight-stars and morning-sun shots.
+
+**Client: the night sky** (`night-sky/`, mounted by `WorldAtmosphere` as
+`NightSky`) draws the moon, shooting stars and the aurora from the frame;
+each renderer is always mounted (so the shader warm-up compiles it) and
+hidden while invisible. **The moon** (`MoonRenderer`) is a 16×16 pixel-art
+disc (`textures/moon-sprite.ts`) on the sky sphere at `moon_direction`,
+turned to face the camera (`moon-shading.ts`), with a stepped additive glow
+at `MOON_GLOW_RENDER_ORDER`. Its shader (`moon-material.ts`) lights each
+texel by whether the ball's surface there faces the sun
+(`writeSunInMoonDiscFrame`, mirrored by `getMoonSurfaceLight` in tests), so
+the terminator sweeps through the cycle — waxing moons lit on their sunward
+western side, waning on the eastern — and the lit share matches
+`getMoonIllumination`. The unlit part is filled with the sky dome's color
+behind it (`sky-color-toward.ts`, **the dome shader's sum on the CPU — keep
+the two in step when changing `sky-dome-material.ts`**) plus
+`MOON_EARTHSHINE`, solid only while stars show (`getMoonDarkSideCover`).
+Opacity is `moon_visibility × (1 − sky_occlusion) × getSunHorizonFade`; the
+tint goes amber near the horizon and red on a blood moon (`writeMoonTint`,
+eased). **Shooting stars** (`shooting-stars.ts`, `ShootingStarsRenderer`) are
+rolled per 2 s slot and lane from `atmosphereHash(world_seed, slot, lane, …)`
+against the smoothed `world_time_ms`, so every player sees the same meteor;
+streak quads are rewritten in place each frame (`shooting-star-streaks.ts`,
+span `sky.shootingStars`), shown only when
+`star_visibility × (1 − sky_occlusion)` is high. One night in
+`METEOR_SHOWER_NIGHTS_ONE_IN` (`meteor-showers.ts`, `isMeteorShowerNight`,
+per `night-index.ts`'s sunset-to-sunset night) runs
+`METEOR_SHOWER_RATE_MULTIPLIER`× the rate from one radiant. **The aurora**
+(`AuroraRenderer`, `aurora-band.ts`, `aurora-material.ts`) shimmers on a band
+low over the north while the camera is over snow or ice (eased coldness,
+`aurora-visibility.ts`): visibility ≈ `star_visibility × coldness ×
+(1 − sky_occlusion) × getAuroraActivity`. **The moon matters to the server:**
+`game-tick.ts` stamps `state.world_time_ms` beside `daylight_cycle`, and the
+mob spawner runs `resolveMoonMonsterSpawnMultiplier`
+(`GameState/simulation/moon-monster-spawns.ts`) → `getMoonMonsterSpawnMultiplier`
+(`Atmosphere/moon.ts`: ×2 through a blood moon night, ×0.75 on other
+full-moon nights, the latter thinned by the weather's
+`celestial_visibility`; only where the atmosphere has a moon and a daylight
+cycle) to scale the hostile cap and spawn interval
+(`Combat/moonlit-mob-spawning.ts`; see `combat-and-mobs`). The wiki's
+atmospheres page has a "Night sky" section
+(`app/docs/atmospheres/night-sky-wiki-*.ts(x)`). Tests: `night-sky/*.test.ts`,
+`textures/moon-sprite.test.ts`, common `Atmosphere/moon.test.ts` and
+`GameState/MoonMonsters.test.ts`.
+
+**Client: the weather** (`weather/`, mounted by `WorldAtmosphere` as
+`WeatherEffects`), all mounted from the start and hidden while it has
+nothing to show. **Clouds** (`clouds/`): one layer of blocky cells high over
+the world (`cloud-layer.ts`: undersides at `CLOUD_BASE_HEIGHT` 60,
+`CLOUD_THICKNESS` 4, cells `CLOUD_CELL_SIZE` 12 wide) read from the cloud
+field (`textures/cloud-cells.ts`: a tiling 128² grid whose red channel ranks
+each cell, spread evenly, so cover `c` clouds exactly a share `c` of the
+cells; green is a per-cell shade). `CloudRenderer` draws them in the sky
+layer at `CLOUD_RENDER_ORDER` with a shader (`cloud-glsl.ts`) that walks the
+field's cells along each line of sight through the slab — boxes with
+undersides, tops and sides overhead and at the horizon, no geometry or
+depth. Coverage follows the eased `cloud_cover`; the drift
+(`cloud-drift.ts`) is read off the world clock and seed (the prevailing wind
+heading plus the closed-form integral of `wind.ts`'s wander, at one steady
+`CLOUD_DRIFT_SPEED` — the wind's strength history is not shared between
+clients, so the drift speed does not follow it), so every client sees the
+same clouds; positions are wrapped into one tile of the field in double
+precision before they reach the shader. `cloud-shading.ts` colors them from
+the frame — white with pale undersides by day, grey to slate as the weather
+overcasts, dim blue-grey at night (silvered by the moon) — and the shader
+adds the dusk glow toward the sun, the lightning flash (brighter toward the
+strike flashing now, `getFlashingLightningStrike`), the fade into the
+horizon and the rain and storm murk, and hides them in fog; hidden at
+`cloud_cover` 0 (caverns) and under water. **Lightning bolts**
+(`lightning/`): `LightningBoltRenderer` takes the frame's new strikes from
+`lightning-strike-tracker.ts` (the schedule between the last and this
+frame's `world_time_ms`, no replay after a clock jump) into three slots,
+each a jagged, forking bolt shaped by `shape_seed`
+(`lightning-bolt-shape.ts`, midpoint displacement) from the cloud base to
+below the ground at the strike's bearing and distance, turned to face the
+viewer, flickering with `getLightningFlashProfile` over a faint afterglow
+(`lightning-bolt-look.ts`) — world-space, additive, depth-tested (nearer
+hills hide its foot), unfogged. **Rain and snow** (`precipitation/`):
+particles fixed in a tile of falling space that drifts with the fall and the
+wind; the vertex shader shows each at the repeat landing in the box round
+the camera (`precipitation-box.ts` / `precipitation-glsl.ts`), so per frame
+it is only uniforms and a draw range. `precipitation-look.ts` turns
+`precipitation` (1 rain, 1.6 storm), `snow` and an exposure eased to 0 under
+`sheltered` or `underwater` into counts, opacity, streak length and fall
+speed; rain streaks slant along the wind, snow is whole-pixel flakes
+(crosses up close) fluttering on it. **On the terrain:**
+`TerrainWeatherDriver` writes the terrain materials' shared weather uniforms
+once a frame (see the `terrain` skill): the cloud field's drifted origin,
+the cover, the cloud shadow strength (`cloud-shadow.ts`: by day, under
+broken cloud only), `wetness` and the sky color the puddles mirror. Spans
+`weather.clouds`, `weather.lightning`, `weather.rain`, `weather.snow`.
+
+**Client: weather on the blocks and the water.** Blocks sway and wet
+(`world/blocks/weather/`, see `voxel-blocks`): every block material is
+patched when it is made and reads one shared uniform set
+(`blockWeatherUniforms`) that `BlockWeatherDriver` (mounted by
+`BlocksRenderer`) writes once a frame from `atmosphereFrame.wind` (force =
+`wind.speed / MAX_WIND_SPEED`, so gusts show) and `atmosphereFrame.wetness`.
+**Shelter:** `atmosphere/shelter/ShelterProbe` (mounted by `WorldRenderer`,
+at `ATMOSPHERE_FRAME_PRIORITY`) writes `atmosphereFrame.sheltered` — true
+when a solid block stands over the camera's column within
+`SHELTER_REACH_CELLS` (24); leaves, plants and portals are not shelter, so
+it still rains under trees. It looks again only when the camera changes
+cell or the blocks store changes; `solid-columns.ts` indexes a chunk
+record's solid columns the first time one is asked for (one `WeakMap` entry
+per record), and the ground splashes share it (`loadedSolidColumnAt`). Rain,
+its splashes and its sound stop under shelter. **Rain on surfaces**
+(`world/water/`, see `terrain`): rings on open water (`rain-rings.ts`, the
+water shader's `uRain` = `rainRingDensity(precipitation, snow)`) and little
+crowns of spray on the ground and block tops round the camera
+(`RainSplashes`, never into water), hidden while dry, snowing, sheltered or
+under water. The rings and splashes run on each client's own clock.
+
+**The soundscape follows the frame too.** `game/audio/ambience/` (mounted as
+`AmbienceAudio` in `game/scene.tsx`) reads `atmosphereFrame` every frame once
+the player's first gesture has unlocked audio: a pure mixer
+(`resolveAmbienceMix`) crossfades a looping bed — wind by `wind.speed` /
+`gust` (louder on peaks, a whistle there), rain by
+`precipitation × (1 − snow)` (muffled when `sheltered`), surf near open
+water, the cave drone in the `cavern` atmosphere, a muffled rumble and a
+low-pass over everything `underwater` — and schedules birdsong by day and
+crickets by night from `daylight`, `phase`, `weather` and `camera_ground`.
+Thunder rolls after each strike from `lightning.ts`
+(`getLightningStrikesBetween` with `world_seed` and
+`look.lightning_per_minute`), delayed by `getThunderDelayMs`, so it stays in
+step with the flash on every client. A new weather or atmosphere is heard as
+soon as the mixer's tables (`ambience-factors.ts`) have an entry for it. See
+the `client-audio` skill. The ambient life (`world/life/`) and the birds
+(`world/birds/`) follow the frame as well — see the `ambient-life` skill.
+
+**Admin `/weather <clear|cloudy|fog|rain|storm> [world]`** → `setWeather` (ack) →
 `admin/WorldWeatherController.ts`, which targets the named world or every
 loaded world through `WorldManager.setWorldWeather` — the handle remembers
 the atmosphere it loaded with, so a world whose atmosphere cannot have the
@@ -278,7 +490,7 @@ the chat prints the server's real outcome, including refusals:
 | Chat command (`game/chat/chat-commands/commands/`) | Socket command | Server |
 | --- | --- | --- |
 | `/time <sunrise\|noon\|sunset\|midnight\|0..1> [world]` | `setTime` | `admin/WorldTimeController.ts` |
-| `/weather <clear\|cloudy\|rain> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
+| `/weather <clear\|cloudy\|fog\|rain\|storm> [world]` | `setWeather` | `admin/WorldWeatherController.ts` (loaded worlds only) |
 | `/mobs <standard\|peaceful\|no-mobs> [world]` | `setMobSpawning` | `admin/WorldMobSpawningController.ts` (persisted + live; peaceful clears the monsters, no-mobs every mob) |
 | `/ondeath <keep_all\|drop_all\|keep_equipment> [world]` | `setInventoryOnDeath` | `admin/WorldInventoryOnDeathController.ts` (persisted + live; decides the next death) |
 | `/building <enabled\|disabled> [world]` | `setBuilding` | `admin/WorldBuildingController.ts` (persisted for every world but dungeons unless one is named + live; decides the next block edit) |

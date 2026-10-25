@@ -52,3 +52,6 @@ export * from "./chest-block-types";
 export type * from "./chest-block-types";
 export * from "./block-facing";
 export type * from "./block-facing";
+
+export * from "./bird-nest-block-types";
+export type * from "./bird-nest-block-types";

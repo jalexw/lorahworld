@@ -4,7 +4,8 @@
 // registry: what using it does (its `use_action`, in
 // `item-use-action-wiki-stats.ts` — a melee weapon's strike, a spell focus's
 // spells through its form, a block item's block, a grimoire's spell), the
-// slots it holds abilities in, how it stacks and where it is found.
+// light it gives off while held (`held-light-wiki-stats.ts`), the slots it
+// holds abilities in, how it stacks and where it is found.
 
 import { getSpellDefinition } from "@lorahworld/common/Combat";
 import {
@@ -25,6 +26,7 @@ import {
 } from "./block-item-wiki-stats";
 import { describeItemLootSources } from "./loot-wiki-stats";
 import { buildItemUseActionWikiStats } from "./item-use-action-wiki-stats";
+import { buildHeldLightWikiStats } from "./held-light-wiki-stats";
 
 export { buildItemUseActionWikiStats } from "./item-use-action-wiki-stats";
 export {
@@ -36,12 +38,17 @@ export {
   listToolsForBlock,
 } from "./block-item-wiki-stats";
 
-/** Short label for what using the item does. */
+/**
+ * Short label for what using the item does — or, for an item that does
+ * nothing on use but lights the dark while held (pass its `held_light`),
+ * that it is a light source.
+ */
 export function describeItemUseAction(
   use_action: ItemUseAction | undefined,
+  held_light?: ItemTypeDefinition["held_light"],
 ): string {
   if (!use_action) {
-    return "No use action";
+    return held_light ? "Light source" : "No use action";
   }
   switch (use_action.kind) {
     case "melee":
@@ -147,6 +154,7 @@ export function buildItemWikiStats(
 ): WikiStat[] {
   return [
     ...buildItemUseActionWikiStats(definition),
+    ...buildHeldLightWikiStats(definition),
     ...buildItemAbilitySlotsWikiStats(definition),
     ...buildInventoryWikiStats(definition),
   ];

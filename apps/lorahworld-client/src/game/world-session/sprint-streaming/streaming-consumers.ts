@@ -4,7 +4,8 @@
 // block stores, run outside React the way the game's components and
 // providers run it: the prediction's world collision, the block instance
 // groups and each group's buffer layout, the campfire lights, the map's
-// rifts, the bee swarms, the terrain regions and the region meshes that
+// rifts, the bee swarms, the ambient life's picks (butterflies' flowers,
+// shedding canopies, smoking campfires), the terrain regions and the region meshes that
 // changed — and, once a crossing's changes are over, the overhead map the
 // minimap re-rasterizes at idle time. Each `run` times every consumer and counts what it touched, so a
 // sprint through a generated world shows what one chunk border crossing
@@ -30,6 +31,7 @@ import {
 import { selectLoadedCampfireLights } from "@/game/world/blocks/campfire-lights";
 import { mapDungeonRiftsFor } from "@/game/hud/map/draw-map-dungeon-rifts";
 import { createBeeSwarmTracker } from "@/game/world/effects/bees/bee-swarm-tracker";
+import { createLifeStreamingConsumers } from "@/game/world/life/life-streaming-consumers";
 import {
   groupTerrainByRegion,
   sameTerrainPieces,
@@ -42,7 +44,14 @@ import { buildRegionMeshes, disposeRegionMeshes } from "@/game/world/terrain/reg
 
 /** Milliseconds a run spent per consumer. */
 export type TConsumerTimes = Record<
-  "collision" | "blockGroups" | "instanceLayouts" | "campfires" | "rifts" | "bees" | "terrainRegions",
+  | "collision"
+  | "blockGroups"
+  | "instanceLayouts"
+  | "campfires"
+  | "rifts"
+  | "bees"
+  | "life"
+  | "terrainRegions",
   number
 >;
 
@@ -73,6 +82,7 @@ export class StreamingConsumers {
   private groups: IBlockInstanceGroup[] = [];
   private readonly layouts = new Map<InstanceGroupKey, IBlockInstanceLayout>();
   private readonly bees = createBeeSwarmTracker();
+  private readonly life = createLifeStreamingConsumers();
   private regions = new Map<TerrainRegionKey, TerrainDefinition[]>();
   private readonly rebuilds = new RegionRebuildQueue();
 
@@ -105,6 +115,7 @@ export class StreamingConsumers {
     time("campfires", () => selectLoadedCampfireLights(block_chunks, viewer));
     time("rifts", () => mapDungeonRiftsFor(block_chunks));
     time("bees", () => this.bees.update(block_chunks, ...viewer));
+    time("life", () => this.life.update(block_chunks, ...viewer));
     const before = this.regions;
     this.regions = time("terrainRegions", () =>
       groupTerrainByRegion(Object.values(terrain_map), DefaultChunkSize),

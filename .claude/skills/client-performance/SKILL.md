@@ -83,7 +83,8 @@ atmosphere's: `atmosphere.shelter` — the roof probe —, `sky.shootingStars`,
 uniforms —, `audio.ambience` — the soundscape's step —, and the ambient
 life's `life.fireflies`, `life.butterflies`, `life.leaves`, `life.smoke`,
 `life.dust` with their throttled re-picks `life.fireflies.cells`,
-`life.butterflies.select`, `life.leaves.select`, `life.smoke.select`). Do not measure inside tight per-instance loops; measure
+`life.butterflies.select`, `life.leaves.select`, `life.smoke.select`, and
+`birds.frame`, the birds' flocks, perched groups and bats). Do not measure inside tight per-instance loops; measure
 the loop.
 
 ## Known causes and rules of thumb

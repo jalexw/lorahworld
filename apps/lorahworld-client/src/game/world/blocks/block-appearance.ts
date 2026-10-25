@@ -67,6 +67,8 @@ import {
 import { createCastleBlockMaterial, createCastleShapeGeometry } from "./castle-block-appearance";
 import { createMasonryBlockMaterial, createMasonryShapeGeometry } from "./masonry-block-appearance";
 import { createChestGeometry, createChestMaterial } from "./chest-block-appearance";
+import { withBlockWeather } from "./weather/block-material-weather";
+import { setBlockSwayWeights } from "./weather/block-sway-weights";
 
 /**
  * What a block draws with: one material, or — for cubes whose faces differ
@@ -340,7 +342,8 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
         geometry = createChestGeometry();
         break;
     }
-    geometries[shape] = geometry;
+    // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
+    geometries[shape] = setBlockSwayWeights(geometry, shape);
   }
   return geometry;
 }
@@ -376,6 +379,12 @@ export function createBlockMaterial(
   block_type: BlockType,
   variant: number = 0,
 ): BlockMaterial {
+  // Every block material sways and wets in the weather (weather/), patched
+  // here once so the warm-up's materials match the world's
+  return withBlockWeather(createUnweatheredBlockMaterial(block_type, variant), block_type);
+}
+
+function createUnweatheredBlockMaterial(block_type: BlockType, variant: number): BlockMaterial {
   const farm = createFarmBlockMaterial(block_type, variant);
   if (farm) {
     return farm;

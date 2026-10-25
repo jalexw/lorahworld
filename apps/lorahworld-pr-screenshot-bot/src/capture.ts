@@ -199,12 +199,14 @@ const PAGE_TIMEOUT_MS = 120_000;
 const GAME_VIEW_TIMEOUT_MS = 480_000;
 const VIEWPORT = { width: 1440, height: 810 } as const;
 /**
- * Player one's viewport while player two's page loads. Both pages share
- * the browser's one software GPU process, and player one drawing the world
- * at full size there slows player two's shader compiles about fivefold:
- * its load took twice as long locally, and longer than any wait on the
- * runner. Software rendering costs by the pixel, so a small view frees
- * most of it; the shot itself is taken back at full size.
+ * The viewport of a page whose view is not shot: player two's throughout,
+ * and player one's while player two's page loads. Both pages share the
+ * browser's one software GPU process, and drawing the world at full size
+ * there slows the loading page's shader compiles about fivefold (player
+ * two's load took 196 s locally beside a full-size player one, 69 s with
+ * both small, and minutes more on the runner). Software rendering costs by
+ * the pixel, so a small view frees most of it; player one's shot is taken
+ * back at full size.
  */
 const BACKGROUND_VIEWPORT = { width: 320, height: 180 } as const;
 /**
@@ -342,7 +344,7 @@ function connectionSettingsSeed(playerUid: string): string {
 async function newPlayerContext(
   browser: Browser,
   playerUid: string,
-  device: typeof PHONE_CONTEXT | { viewport: typeof VIEWPORT } = { viewport: VIEWPORT },
+  device: typeof PHONE_CONTEXT | { viewport: { width: number; height: number } } = { viewport: VIEWPORT },
 ): Promise<BrowserContext> {
   const context = await browser.newContext({
     ...device,
@@ -830,7 +832,10 @@ async function captureMultiplayer(
   playerOnePage: Page,
 ): Promise<void> {
   log("starting the second player's session for the multiplayer shot...");
-  const secondPlayerContext = await newPlayerContext(browser, SECOND_PLAYER_UID);
+  // Only player one's view of player two is shot, so player two's page is drawn small
+  const secondPlayerContext = await newPlayerContext(browser, SECOND_PLAYER_UID, {
+    viewport: BACKGROUND_VIEWPORT,
+  });
   try {
     const secondPlayerPage = await secondPlayerContext.newPage();
     wirePageLogging(secondPlayerPage, "capture:player-two");

@@ -98,14 +98,15 @@ jobs:
           mkdir -p logs
 
           # SOCKET_PING_TIMEOUT_MS: the pages render in software here, and
-          # one can go a minute without answering the socket's heartbeat (a
-          # page loading while another draws the world, or a screenshot of
-          # a heavy scene). At the default 20 s the server drops that
-          # player, and the client reconnects without rejoining its world.
+          # one can go minutes without answering the socket's heartbeat (a
+          # screenshot of a heavy scene, or player two's shader warm-up,
+          # whose multi-second frames leave the page little time for its
+          # socket). At the default 20 s the server drops that player, and
+          # the client reconnects without rejoining its world.
           (
             cd apps/lorahworld-server &&
             env \
-              SOCKET_PING_TIMEOUT_MS=180000 \
+              SOCKET_PING_TIMEOUT_MS=600000 \
               SCHEMAVAULTS_APP_ENVIRONMENT=development \
               SCHEMAVAULTS_API_SERVER_ID=lorahworld-server \
               DANGEROUSLY_ALLOW_INSECURE_UID_AUTH=true \

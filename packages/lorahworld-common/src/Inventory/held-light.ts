@@ -13,16 +13,26 @@ export interface IHeldItemLight {
   readonly color: `#${string}`;
   /** How far it reaches, in world units. */
   readonly radius: number;
-  /** How bright it burns (the renderer's point light intensity). */
+  /** How bright it burns at night (the renderer's point light intensity). */
   readonly intensity: number;
+  /**
+   * How quickly it fades with distance (the renderer's decay exponent: 2
+   * falls off like real light, lower carries further out to its radius).
+   */
+  readonly decay: number;
   /** How much it flickers, as a share of its brightness (0 for a steady light). */
   readonly flicker: number;
 }
 
-/** A burning torch: warm, a dozen blocks round its bearer, never quite still. */
+/**
+ * A burning torch: warm, lighting the ground a dozen blocks round its
+ * bearer (carried further than a campfire's, gentler up close), never
+ * quite still.
+ */
 export const TORCH_LIGHT: IHeldItemLight = {
   color: "#ffb35c",
   radius: 12,
-  intensity: 7,
+  intensity: 5,
+  decay: 1,
   flicker: 0.15,
 };

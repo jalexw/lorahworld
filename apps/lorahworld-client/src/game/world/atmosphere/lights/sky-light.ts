@@ -16,7 +16,7 @@
 // light, without shadows. Pure: mutates only the `out` it is given.
 
 import { Color, SRGBColorSpace, Vector3 } from "three";
-import { getSunTint } from "../celestial-sphere";
+import { SUN_TINT_HIGH, SUN_TINT_HIGH_ABOVE_HEIGHT, SUN_TINT_LOW } from "../celestial-sphere";
 import { DIRECTIONAL_LIGHT_POSITION } from "../scene-lighting";
 
 /** Heights (a direction's y) over which the sun or moon fades in as it rises. */
@@ -141,14 +141,18 @@ const moonDirection = new Vector3();
 const sunColor = new Color();
 const moonColor = new Color();
 
-/** The sun's light colour at a height, washed toward white by cloud (`clearness` 0). */
+/**
+ * The sun's light colour at a height — its sprite's tint (`getSunTint`),
+ * computed in place so nothing is allocated per frame — washed toward white
+ * by cloud (`clearness` 0).
+ */
 export function getSunLightColor(height: number, clearness: number, out: Color): Color {
-  const tint = getSunTint(height);
+  const high: number = smoothstep(0, SUN_TINT_HIGH_ABOVE_HEIGHT, height);
   const amount: number = clamp01(clearness);
   return out.setRGB(
-    1 + (tint[0] - 1) * amount,
-    1 + (tint[1] - 1) * amount,
-    1 + (tint[2] - 1) * amount,
+    1 + (SUN_TINT_LOW[0] + (SUN_TINT_HIGH[0] - SUN_TINT_LOW[0]) * high - 1) * amount,
+    1 + (SUN_TINT_LOW[1] + (SUN_TINT_HIGH[1] - SUN_TINT_LOW[1]) * high - 1) * amount,
+    1 + (SUN_TINT_LOW[2] + (SUN_TINT_HIGH[2] - SUN_TINT_LOW[2]) * high - 1) * amount,
     SRGBColorSpace,
   );
 }

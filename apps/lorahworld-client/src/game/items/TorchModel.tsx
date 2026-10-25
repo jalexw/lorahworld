@@ -3,8 +3,9 @@
 // TorchModel.tsx
 //
 // The `torch` item in the hand: a stout wooden handle wrapped at its head
-// in dark, pitch-soaked cloth, and a flame standing on it — a pale core in
-// an orange shell, both self-lit, licking up and swaying a little. Its
+// in dark, pitch-soaked cloth, and a flame standing on it — a pale teardrop
+// heart in a glowing orange shell (`torch-flame-geometry.ts`), self-lit and
+// added onto what is behind it, licking up and swaying a little. Its
 // light is not part of the model: the hand that holds it hangs one in the
 // flame (`held-light/HeldItemLight.tsx`), so a torch lying on the ground or
 // drawn by the shader warm-up lights nothing.
@@ -15,7 +16,7 @@
 import { useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import {
-  ConeGeometry,
+  AdditiveBlending,
   CylinderGeometry,
   Group,
   Mesh,
@@ -35,8 +36,13 @@ import {
 } from "./torch-dimensions";
 import { TORCH_SPRITE_PALETTE } from "@/game/world/textures/light-sprites";
 import { paletteHex } from "./palette-color";
+import { getFlameGeometry } from "./torch-flame-geometry";
 
-extend({ ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry });
+extend({ CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry });
+
+/** The flame's glowing shell and its pale heart, shared by every torch. */
+const FLAME_SHELL = getFlameGeometry(TORCH_FLAME_RADIUS, TORCH_FLAME_HEIGHT);
+const FLAME_CORE = getFlameGeometry(TORCH_FLAME_RADIUS * 0.55, TORCH_FLAME_HEIGHT * 0.62);
 
 // Painted from the hotbar icon's own palette (game/world/textures/light-sprites.ts)
 const TORCH_PALETTE = {
@@ -45,7 +51,8 @@ const TORCH_PALETTE = {
   wrap: paletteHex(TORCH_SPRITE_PALETTE, "w"),
   wrap_band: paletteHex(TORCH_SPRITE_PALETTE, "b"),
   flame: paletteHex(TORCH_SPRITE_PALETTE, "f"),
-  flame_core: paletteHex(TORCH_SPRITE_PALETTE, "y"),
+  // The heart, under the additive shell, comes out a hot yellow
+  flame_core: paletteHex(TORCH_SPRITE_PALETTE, "c"),
 } as const;
 
 /** How much the flame licks: its stretch, its swell and its sway. */
@@ -96,23 +103,20 @@ export default function TorchModel(): ReactElement {
         <meshStandardMaterial color={TORCH_PALETTE.wrap_band} roughness={0.7} />
       </mesh>
 
-      {/* The flame: a pale core in an orange shell, licking from its base */}
+      {/* The flame: a pale teardrop heart in a glowing orange shell, licking
+          up from its base */}
       <group ref={flameRef} position={[0, TORCH_FLAME_BASE_Y, 0]}>
-        <mesh position={[0, TORCH_FLAME_RADIUS * 0.3, 0]}>
-          <sphereGeometry args={[TORCH_FLAME_RADIUS, 10, 8]} />
-          <meshBasicMaterial color={TORCH_PALETTE.flame} transparent opacity={0.85} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, TORCH_FLAME_HEIGHT * 0.55, 0]}>
-          <coneGeometry args={[TORCH_FLAME_RADIUS * 0.92, TORCH_FLAME_HEIGHT * 0.75, 10]} />
-          <meshBasicMaterial color={TORCH_PALETTE.flame} transparent opacity={0.85} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, TORCH_FLAME_RADIUS * 0.25, 0]}>
-          <sphereGeometry args={[TORCH_FLAME_RADIUS * 0.58, 10, 8]} />
+        <mesh geometry={FLAME_CORE} position={[0, TORCH_FLAME_HEIGHT * 0.04, 0]}>
           <meshBasicMaterial color={TORCH_PALETTE.flame_core} />
         </mesh>
-        <mesh position={[0, TORCH_FLAME_HEIGHT * 0.4, 0]}>
-          <coneGeometry args={[TORCH_FLAME_RADIUS * 0.52, TORCH_FLAME_HEIGHT * 0.5, 10]} />
-          <meshBasicMaterial color={TORCH_PALETTE.flame_core} />
+        <mesh geometry={FLAME_SHELL}>
+          <meshBasicMaterial
+            color={TORCH_PALETTE.flame}
+            transparent
+            opacity={0.9}
+            depthWrite={false}
+            blending={AdditiveBlending}
+          />
         </mesh>
       </group>
     </group>

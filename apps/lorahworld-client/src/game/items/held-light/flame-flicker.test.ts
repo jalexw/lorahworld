@@ -1,5 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { flameFlickerIntensity } from "./flame-flicker";
+import {
+  flameFlickerIntensity,
+  HELD_LIGHT_DAYLIGHT_SHARE,
+  heldLightDaylightScale,
+} from "./flame-flicker";
+
+describe("heldLightDaylightScale", () => {
+  test("a torch burns full at night and dim by day", () => {
+    expect(heldLightDaylightScale(0)).toBe(1);
+    expect(heldLightDaylightScale(1)).toBeCloseTo(HELD_LIGHT_DAYLIGHT_SHARE, 9);
+    expect(heldLightDaylightScale(0.5)).toBeGreaterThan(HELD_LIGHT_DAYLIGHT_SHARE);
+    expect(heldLightDaylightScale(0.5)).toBeLessThan(1);
+    expect(heldLightDaylightScale(7)).toBeCloseTo(HELD_LIGHT_DAYLIGHT_SHARE, 9);
+  });
+});
 
 describe("flameFlickerIntensity", () => {
   test("wavers round its base by no more than its flicker, never going out", () => {

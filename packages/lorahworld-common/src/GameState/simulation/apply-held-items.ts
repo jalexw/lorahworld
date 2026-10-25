@@ -59,7 +59,7 @@ export function refreshHeldItems(opts: IHeldItemsOpts): void {
   if (!held) {
     return;
   }
-  for (const uid of Object.keys(held)) {
+  for (const uid in held) {
     refreshPlayerHeldItem(opts, uid);
   }
 }

@@ -29,13 +29,14 @@ import useAppliedShadowsStore from "@/stores/useAppliedShadowsStore";
 import { SHADOW_QUALITY_SETTINGS } from "@/lib/GraphicsSettings";
 import { atmosphereFrame } from "./atmosphere-frame-instance";
 import { sceneLighting } from "./scene-lighting";
-import { createSkyLight, resolveSkyLight } from "./lights/sky-light";
+import { createSkyLight, resolveSkyLight, type ISkyLightInputs } from "./lights/sky-light";
 import {
   createHemisphereLight,
   getGroundBounce,
   groundBounceColor,
   luminanceOf,
   resolveHemisphereLight,
+  type IHemisphereLightInputs,
 } from "./lights/hemisphere-light";
 import {
   createShadowCameraPlacement,
@@ -65,10 +66,35 @@ function SceneLights(): ReactElement {
   const quality = useGraphicsSettingsStore((store) => store.shadowQuality);
   const state = useMemo(() => {
     const sky = createSkyLight();
+    const ground = groundBounceColor(getGroundBounce(null), new Color());
+    // The resolvers' inputs, refilled in place every frame (the frame's
+    // vectors and colours are themselves updated in place)
+    const skyInputs: ISkyLightInputs = {
+      sun_direction: atmosphereFrame.sun_direction,
+      moon_direction: atmosphereFrame.moon_direction,
+      directional_intensity: 0,
+      sun_visibility: 0,
+      moon_light: 0,
+      blood_moon: false,
+      has_sun: true,
+      has_moon: true,
+    };
+    const hemisphereInputs: IHemisphereLightInputs = {
+      sky_zenith: atmosphereFrame.sky_zenith,
+      sky_horizon: atmosphereFrame.sky_horizon,
+      daylight: 1,
+      ambient_intensity: 0,
+      sky_scatter: 0,
+      lightning_flash: 0,
+      blood_moon_glow: 0,
+      ground_color: ground,
+    };
     return {
       sky,
+      skyInputs,
       hemisphere: createHemisphereLight(),
-      ground: groundBounceColor(getGroundBounce(null), new Color()),
+      hemisphereInputs,
+      ground,
       groundTarget: new Color(),
       /** The light's direction as drawn: the sky's, followed in small steps. */
       direction: sky.direction.clone(),
@@ -101,38 +127,27 @@ function SceneLights(): ReactElement {
     }
     const frame = atmosphereFrame;
     const atmosphere = getAtmosphereTypeDefinition(frame.atmosphere);
-    const sky = resolveSkyLight(
-      {
-        sun_direction: frame.sun_direction,
-        moon_direction: frame.moon_direction,
-        directional_intensity: frame.directional_intensity,
-        sun_visibility: frame.sun_visibility,
-        moon_light: frame.moon_light,
-        blood_moon: frame.blood_moon,
-        has_sun: atmosphere.look.sun && atmosphere.daylight_cycle,
-        has_moon: atmosphere.look.moon,
-      },
-      state.sky,
-    );
+    const skyInputs = state.skyInputs;
+    skyInputs.directional_intensity = frame.directional_intensity;
+    skyInputs.sun_visibility = frame.sun_visibility;
+    skyInputs.moon_light = frame.moon_light;
+    skyInputs.blood_moon = frame.blood_moon;
+    skyInputs.has_sun = atmosphere.look.sun && atmosphere.daylight_cycle;
+    skyInputs.has_moon = atmosphere.look.moon;
+    const sky = resolveSkyLight(skyInputs, state.sky);
 
     groundBounceColor(getGroundBounce(frame.camera_ground), state.groundTarget);
     state.ground.lerp(
       state.groundTarget,
       1 - Math.exp(-GROUND_BOUNCE_EASE_PER_SECOND * Math.max(0, delta)),
     );
-    const hemisphere = resolveHemisphereLight(
-      {
-        sky_zenith: frame.sky_zenith,
-        sky_horizon: frame.sky_horizon,
-        daylight: frame.daylight,
-        ambient_intensity: frame.ambient_intensity,
-        sky_scatter: sky.sky_scatter,
-        lightning_flash: frame.lightning_flash,
-        blood_moon_glow: frame.blood_moon ? frame.moon_light : 0,
-        ground_color: state.ground,
-      },
-      state.hemisphere,
-    );
+    const hemisphereInputs = state.hemisphereInputs;
+    hemisphereInputs.daylight = frame.daylight;
+    hemisphereInputs.ambient_intensity = frame.ambient_intensity;
+    hemisphereInputs.sky_scatter = sky.sky_scatter;
+    hemisphereInputs.lightning_flash = frame.lightning_flash;
+    hemisphereInputs.blood_moon_glow = frame.blood_moon ? frame.moon_light : 0;
+    const hemisphere = resolveHemisphereLight(hemisphereInputs, state.hemisphere);
     hemisphereLight.color.copy(hemisphere.sky_color);
     hemisphereLight.groundColor.copy(hemisphere.ground_color);
     hemisphereLight.intensity = hemisphere.intensity;

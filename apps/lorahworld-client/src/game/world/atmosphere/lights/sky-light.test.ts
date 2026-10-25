@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { Vector3 } from "three";
+import { Color, SRGBColorSpace, Vector3 } from "three";
 import { MIDNIGHT_PHASE, NOON_PHASE, SUNSET_PHASE } from "@lorahworld/common/WorldTime";
-import { getMoonDirection, getSunDirection } from "../celestial-sphere";
+import { getMoonDirection, getSunDirection, getSunTint } from "../celestial-sphere";
 import {
   createSkyLight,
   getSkyLightHorizonFade,
+  getSunLightColor,
   liftToMinElevation,
   MIN_LIGHT_ELEVATION_Y,
   MOONLIGHT_INTENSITY,
@@ -129,6 +130,17 @@ describe("resolveSkyLight", () => {
 });
 
 describe("sky light helpers", () => {
+  test("the sun's light takes its sprite's tint at every height", () => {
+    for (const height of [-0.1, 0, 0.1, 0.25, 0.5, 0.8]) {
+      const tint = getSunTint(height);
+      const expected = new Color().setRGB(tint[0], tint[1], tint[2], SRGBColorSpace);
+      const color = getSunLightColor(height, 1, new Color());
+      expect(color.r).toBeCloseTo(expected.r, 9);
+      expect(color.g).toBeCloseTo(expected.g, 9);
+      expect(color.b).toBeCloseTo(expected.b, 9);
+    }
+  });
+
   test("the horizon fade is 0 below the horizon and 1 a little above it", () => {
     expect(getSkyLightHorizonFade(-0.2)).toBe(0);
     expect(getSkyLightHorizonFade(0.5)).toBe(1);

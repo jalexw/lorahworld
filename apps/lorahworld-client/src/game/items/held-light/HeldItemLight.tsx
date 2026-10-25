@@ -3,7 +3,9 @@
 // HeldItemLight.tsx
 //
 // The light a held item gives off (its type's `held_light`: the torch),
-// hung in its flame and flickering with it. Mounted by the hand
+// hung in its flame and flickering with it — burning full at night, only a
+// little of it drawn in broad daylight (the atmosphere frame's daylight).
+// Mounted by the hand
 // that holds the item (`SwappableHeldItem`, inside every character rig: the
 // local player's, other players', a mob's) — not by the model, so a torch
 // on the ground or in the shader warm-up lights nothing, and not by the
@@ -22,7 +24,8 @@ import {
   type ItemTypeId,
 } from "@lorahworld/common/Inventory";
 import PooledPointLight, { type IPointLightHandle } from "@/game/world/lights/PooledPointLight";
-import { flameFlickerIntensity } from "./flame-flicker";
+import { atmosphereFrame } from "@/game/world/atmosphere/atmosphere-frame-instance";
+import { flameFlickerIntensity, heldLightDaylightScale } from "./flame-flicker";
 import { getHeldItemLightAnchorY } from "./held-item-light-anchors";
 
 interface IHeldItemLightProps {
@@ -50,12 +53,9 @@ function FlickeringHeldLight({
   const phase: number = useMemo(() => Math.random() * Math.PI * 2, []);
   useFrame(({ clock }): void => {
     if (lightRef.current) {
-      lightRef.current.intensity = flameFlickerIntensity(
-        clock.elapsedTime,
-        phase,
-        light.intensity,
-        light.flicker,
-      );
+      lightRef.current.intensity =
+        flameFlickerIntensity(clock.elapsedTime, phase, light.intensity, light.flicker) *
+        heldLightDaylightScale(atmosphereFrame.daylight);
     }
   });
   return (
@@ -65,7 +65,7 @@ function FlickeringHeldLight({
       color={light.color}
       intensity={light.intensity}
       distance={light.radius}
-      decay={2}
+      decay={light.decay}
     />
   );
 }

@@ -121,8 +121,9 @@ export interface IAtmosphereFrame {
   sky_occlusion: number;
   /**
    * Whether solid blocks overhead shelter the camera from the sky (a roof, a
-   * cave): written by the weather effects' shelter probe; rain and its sound
-   * stop under it. Not eased.
+   * cave — leaves let the rain through): written by the shelter probe
+   * (`shelter/ShelterProbe.tsx`, mounted by `WorldRenderer`); rain, its
+   * splashes and its sound stop under it. Not eased.
    */
   sheltered: boolean;
   /** Seconds since the render loop started (three's clock), for animation. */

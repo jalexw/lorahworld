@@ -36,6 +36,9 @@ import { createWorldClockTracker, smoothWorldClock, type IWorldClockTracker } fr
 export const GROUND_MOOD_EASE_PER_SECOND = 0.6 as const satisfies number;
 export const SNOW_EASE_PER_SECOND = 0.5 as const satisfies number;
 export const UNDERWATER_EASE_PER_SECOND = 8 as const satisfies number;
+/** How fast the world soaks up rain, and dries out after it (per second). */
+export const WETTING_PER_SECOND = 0.08 as const satisfies number;
+export const DRYING_PER_SECOND = 0.015 as const satisfies number;
 
 /** The fog under open water, and its color by day (it darkens toward night). */
 export const UNDERWATER_FOG_NEAR = 0.5 as const satisfies number;
@@ -171,6 +174,13 @@ export function advanceAtmosphereFrame(
     frame.snow,
     resolveSnowFraction(inputs.camera_ground, inputs.camera_ground_height),
     easeFor(delta, SNOW_EASE_PER_SECOND),
+  );
+
+  const soak: number = Math.min(1, frame.precipitation) * (1 - frame.snow);
+  frame.wetness = moveToward(
+    frame.wetness,
+    soak,
+    easeFor(delta, soak > frame.wetness ? WETTING_PER_SECOND : DRYING_PER_SECOND),
   );
 
   target.setRGB(...look.sky, SRGBColorSpace).lerp(state.mood_color, state.mood_strength);

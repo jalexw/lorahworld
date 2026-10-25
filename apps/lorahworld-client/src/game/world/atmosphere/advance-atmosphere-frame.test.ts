@@ -82,6 +82,17 @@ describe("advancing the atmosphere frame", () => {
     expect(frame.cloud_cover).toBeGreaterThan(0.9);
   });
 
+  test("rain soaks the world over some seconds and it dries out slower", () => {
+    const { frame, run } = setup();
+    run({ time_sync: timeSync(0.25, "rain") }, 60 * 60);
+    expect(frame.wetness).toBeGreaterThan(0.9);
+    run({ time_sync: timeSync(0.25, "clear") }, 60 * 20);
+    const afterTwenty = frame.wetness;
+    expect(afterTwenty).toBeGreaterThan(0.4);
+    run({ time_sync: timeSync(0.25, "clear") }, 60 * 240);
+    expect(frame.wetness).toBeLessThan(0.05);
+  });
+
   test("open water closes the fog right in and hides the sky", () => {
     const { frame, run } = setup();
     run({}, 1);

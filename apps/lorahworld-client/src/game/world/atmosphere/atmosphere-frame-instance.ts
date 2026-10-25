@@ -75,6 +75,7 @@ export function createAtmosphereFrame(): IAtmosphereFrame {
     cloud_cover: look.cloud_cover,
     precipitation: 0,
     snow: 0,
+    wetness: 0,
     wind: createWind(),
     lightning_per_minute: 0,
     lightning_flash: 0,

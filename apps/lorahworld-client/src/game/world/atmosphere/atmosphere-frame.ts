@@ -93,6 +93,12 @@ export interface IAtmosphereFrame {
   precipitation: number;
   /** The share of it falling as snow at the camera, in [0, 1]. */
   snow: number;
+  /**
+   * How wet the world looks, in [0, 1]: soaks up over some seconds of rain
+   * and dries out slowly after it (snow does not wet it). For darkening and
+   * glossing the ground and blocks.
+   */
+  wetness: number;
   /** The wind now (its strength eased; heading and gusts from the clock). */
   readonly wind: IWind;
   /** Lightning strikes per minute (eased toward the weather's). */

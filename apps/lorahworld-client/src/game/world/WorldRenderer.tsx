@@ -12,6 +12,7 @@ import {
   CampfireLights,
 } from "./blocks";
 import { BeeSwarms } from "./effects/bees";
+import { ShelterProbe } from "./atmosphere/shelter";
 
 function WorldRenderer(): ReactElement {
   const { grid } = useShouldRenderGridLinesStore();
@@ -24,6 +25,8 @@ function WorldRenderer(): ReactElement {
       <BlockBreakingOverlay />
       <CampfireLights />
       <BeeSwarms />
+      {/** Whether the camera is under a roof (the atmosphere frame's `sheltered`) */}
+      <ShelterProbe />
       {grid && <WorldOriginPositionHelper />}
     </>
   );

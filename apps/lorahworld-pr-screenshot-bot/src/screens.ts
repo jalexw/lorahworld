@@ -73,6 +73,12 @@ export const SCREENS = [
       "`/game/play` — clear weather at midnight (the bot runs the admin `setTime` command), looking north over the horizon: the stars that come out on clear nights under an open sky.",
   },
   {
+    id: "sky-full-moon",
+    title: "Sky — Full Moon",
+    description:
+      "`/game/play` — clear weather at midnight on the world's first night, looking up into the southern sky: the pixel-art full moon with its soft glow (the client's night sky draws only the part of the disc the sun lights, so other nights show its phases).",
+  },
+  {
     id: "sky-morning-sun",
     title: "Sky — Morning Sun",
     description:

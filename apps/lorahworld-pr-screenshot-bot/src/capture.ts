@@ -154,6 +154,11 @@ type SetTimeAck =
  *
  * - Midnight, looking north over the horizon: the stars, which wheel round
  *   a pole in the northern sky.
+ * - Midnight again, looking up into the south: the moon. A setTime
+ *   rebases the world's clock onto its first day, and a world's first
+ *   midnight has a full moon (common `Atmosphere/moon.ts`) — not a blood
+ *   moon — standing due south ~0.96 rad up (the noon sun's place), just
+ *   above the middle of a view pitched 0.8 up.
  * - Early morning, looking at the sun: it rises due east and climbs through
  *   the southern sky (the client's celestial-sphere.ts), which at phase 0.08
  *   puts it at yaw ~1.26 and ~0.41 rad up — just above the middle of a view
@@ -161,6 +166,7 @@ type SetTimeAck =
  */
 const SKY_SHOTS = [
   { id: "sky-night-stars", phase: 0.75, yaw: Math.PI, pitch: 0.3 },
+  { id: "sky-full-moon", phase: 0.75, yaw: 0, pitch: 0.8 },
   { id: "sky-morning-sun", phase: 0.08, yaw: 1.26, pitch: 0.3 },
 ] as const satisfies readonly { id: string; phase: number; yaw: number; pitch: number }[];
 

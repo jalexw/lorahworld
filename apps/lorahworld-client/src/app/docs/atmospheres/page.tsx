@@ -27,6 +27,7 @@ import {
   WikiStatList,
   type WikiStat,
 } from "@/components/docs";
+import NightSkyWikiSection from "./night-sky-wiki-section";
 
 const ATMOSPHERES_DESCRIPTION =
   "Every atmosphere a world can have — its sky, fog and light, its sun, moon and stars — and the weather that can roll through it.";
@@ -156,6 +157,8 @@ export default function DocsAtmospheresPage(): ReactElement {
           <WeatherConditionWikiEntry key={condition.id} condition={condition} />
         ))}
       </section>
+
+      <NightSkyWikiSection />
     </article>
   );
 }

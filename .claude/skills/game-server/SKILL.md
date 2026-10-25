@@ -69,6 +69,10 @@ Stores abstract the DB for the rest of the server: `characters/ICharacterStore.t
 
 `utils/config.ts` is the single place env vars are read and validated; the public subset reaches clients through the `serverConfig` event.
 
+## The socket heartbeat
+
+Socket.IO pings each socket every 25 s and drops one that leaves a ping unanswered for `SOCKET_PING_TIMEOUT_MS` (`utils/socket-heartbeat-config.ts`, default Socket.IO's 20 s; `main.ts` hands it to the Bun engine, and the client reads it from the handshake). A drop is handled like a `playerLeave` (`socket-handlers/session/disconnect.ts`, which logs the reason: `ping timeout` is the heartbeat), and the client's socket reconnects on its own but does not rejoin its world. So a page whose main thread is held up past the timeout loses its player, and an emptied world is torn down. Real GPUs never stall that long, but the PR screenshot bot's software-rendered pages do on the GPU-less runner, so its workflow sets the timeout to 180 s.
+
 ## HTTP routes
 
 Paths in `packages/lorahworld-common/src/GameServerHttpRoutes.ts`: the game server serves `/lorahworld.api-server-id` (auth audience discovery) and `/lorahworld.healthz`; the deploy webhook serves `/lorahworld.updater-healthz`; nginx answers `/lorahworld.nginx-healthz`. The client's `/connect` form probes all three (`lib/GameServerStatus.ts` + `useGameServerStatus`) to show online / updating / down / unreachable.

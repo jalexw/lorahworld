@@ -52,6 +52,7 @@ import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type Schema
 import { getSchemaVaultsResourceUrl } from "@schemavaults/auth-server-sdk/oauth-protected-resource";
 import { z } from "zod";
 import { parsePerfReportingConfig, type IPerfReportingConfig } from "./perf-config";
+import { parseSocketPingTimeoutMs } from "./socket-heartbeat-config";
 
 const SERVER_NAME = "lorahworld-server" as const satisfies string;
 
@@ -102,6 +103,13 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * route, not the `serverConfig` event.
    */
   resource_url: string | null;
+  /**
+   * How long a game socket may leave the heartbeat unanswered before it is
+   * dropped (`SOCKET_PING_TIMEOUT_MS`, default Socket.IO's 20 s; see
+   * ./socket-heartbeat-config.ts). Server-only: clients learn it from the
+   * Socket.IO handshake.
+   */
+  socket_ping_timeout_ms: number;
 };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
@@ -591,6 +599,7 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     // Throws (refusing to boot) on a set but unusable URL, e.g. plain http
     // in production.
     resource_url: getSchemaVaultsResourceUrl(environment),
+    socket_ping_timeout_ms: parseSocketPingTimeoutMs(process.env.SOCKET_PING_TIMEOUT_MS),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -632,6 +641,7 @@ export function toPublicServerConfig(
     admin_uids: _admins,
     perf: _perf,
     resource_url: _resource_url,
+    socket_ping_timeout_ms: _ping_timeout,
     ...publicConfig
   } = config;
   return serverConfigSchema.parse(

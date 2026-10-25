@@ -3,9 +3,10 @@
 // Every kind's model, built once from the registry and shared, and the
 // birds' material. The material is deliberately an opaque, flat-shaded,
 // vertex-coloured `MeshStandardMaterial` with no maps — the same shader
-// program as the bushes' and the bees' instanced meshes, which the
-// load-time shader warm-up already compiles — so the first flock on screen
-// never stalls a frame compiling one (see the `client-performance` skill).
+// program as the bushes' and the bees' instanced meshes — and the
+// load-time shader warm-up draws one bird with it besides
+// (`BirdShaderWarmup.tsx`), so the first flock on screen never stalls a
+// frame compiling one (see the `client-performance` skill).
 
 import { MeshStandardMaterial } from "three";
 import { getBirdKindDefinition, type BirdKindId } from "../bird-kinds";

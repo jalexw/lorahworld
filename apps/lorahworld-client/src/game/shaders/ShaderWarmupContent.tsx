@@ -17,6 +17,7 @@ import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
 import { ProjectilePreviewContext } from "@/game/world/projectiles/useProjectile";
 import { ExplosionEffect } from "@/game/world/effects/CombatEffectsRenderer";
 import HeldItemModel from "@/game/items/HeldItemModel";
+import BirdShaderWarmup from "@/game/world/birds/BirdShaderWarmup";
 import {
   getTerrainMaterial,
   terrainCliffMaterialKey,
@@ -97,6 +98,7 @@ export default function ShaderWarmupContent(): ReactElement {
         );
       })}
       <ExplosionEffect effect={SPENT_EFFECT} onFinished={ignoreFinished} />
+      <BirdShaderWarmup />
       {BLOCK_TYPES.map((block_type) => (
         <BlockTypeWarmup key={block_type} block_type={block_type} />
       ))}

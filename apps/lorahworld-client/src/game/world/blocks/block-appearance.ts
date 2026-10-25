@@ -55,6 +55,7 @@ import {
 } from "../textures/texture-factory";
 import { paintGeometry } from "./paint-geometry";
 import { createPumpkinGeometry } from "./pumpkin-geometry";
+import { createNestGeometry, createNestMaterial } from "./nest-block-appearance";
 import {
   hasPerFaceTextures,
   type BlockFace,
@@ -341,6 +342,9 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "chest":
         geometry = createChestGeometry();
         break;
+      case "nest":
+        geometry = createNestGeometry();
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -400,6 +404,9 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   }
   if (shape === "chest") {
     return createChestMaterial();
+  }
+  if (shape === "nest") {
+    return createNestMaterial();
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

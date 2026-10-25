@@ -224,11 +224,14 @@ describe("buildItemWikiStats", () => {
   test("every item shows its stack size and, where a block drops it, the source", () => {
     const stick = buildItemWikiStats(getItemTypeDefinition("tree_stick"));
     expect(statValue(stick, "Stack size")).toBe("1");
-    // Every tree's canopy sheds a stick
+    // Every tree's canopy sheds a stick, and a bird's nest often leaves one of its twigs
     expect(statValue(stick, "Dropped by")).toBe(
-      LEAF_BLOCK_TYPES.map(
-        (block_type) => `${getBlockTypeDefinition(block_type).display_name} (25% chance)`,
-      ).join(", "),
+      [
+        ...LEAF_BLOCK_TYPES.map(
+          (block_type) => `${getBlockTypeDefinition(block_type).display_name} (25% chance)`,
+        ),
+        `${getBlockTypeDefinition("BIRD_NEST").display_name} (50% chance)`,
+      ].join(", "),
     );
     const dirt = buildItemWikiStats(getItemTypeDefinition("dirt_block"));
     expect(statValue(dirt, "Stack size")).toBe("64");

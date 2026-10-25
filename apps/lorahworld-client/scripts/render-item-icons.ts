@@ -6,7 +6,7 @@
 // and the farming kit — the hoe, seeds, wheat, honey and the bee hive —, the stone stairs and
 // battlement cut from the stone bricks' face, and the chest, and the dungeons' shaped blocks — the
 // demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne —
-// and the wands and the grimoires, each drawn from one shared recipe in its own colours)
+// and the wands and the grimoires, each drawn from one shared recipe in its own colours — and the bird's nest)
 // and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone and wizard totem blocks,
 // the dungeons' walls and the drawbridge planks, the
@@ -57,6 +57,7 @@ import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
 import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
 import { WAND_SPRITES } from "../src/game/world/textures/wand-sprites";
 import { GRIMOIRE_SPRITES } from "../src/game/world/textures/grimoire-sprites";
+import { NEST_SPRITES } from "../src/game/world/textures/nest-sprites";
 import { EFFECT_ICON_SPRITES } from "../src/game/world/textures/effect-sprites";
 
 const CRC_TABLE: number[] = (() => {
@@ -213,6 +214,8 @@ const ICONS: Record<string, () => IPixelImage> = {
   // The spell foci and books of the magic schools
   ...WAND_SPRITES,
   ...GRIMOIRE_SPRITES,
+  // The bird's nest
+  ...NEST_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

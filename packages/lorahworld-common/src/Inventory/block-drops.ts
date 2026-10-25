@@ -54,6 +54,9 @@ const LEAF_DROP_TABLES: Record<LeafBlockType, readonly IBlockDropEntry[]> = {
 /** How often breaking a tuft of tall grass also shakes loose wheat seeds. */
 export const TALL_GRASS_SEED_DROP_CHANCE = 0.125 as const satisfies number;
 
+/** How often pulling a bird's nest apart also leaves one of its twigs, a tree stick. */
+export const BIRD_NEST_STICK_DROP_CHANCE = 0.5 as const satisfies number;
+
 /**
  * Block types that leave nothing behind when broken: tilled soil is only
  * ground a hoe turned over, and breaking it just lets the ground grass
@@ -162,6 +165,11 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   STONE_BATTLEMENT: [{ item_type_id: "stone_battlement", chance: 1 }],
   // What the chest held spills out besides (see apply-block-edit.ts)
   CHEST: [{ item_type_id: "chest", chance: 1 }],
+  // The nest itself, and often one of the twigs it was woven from
+  BIRD_NEST: [
+    { item_type_id: "bird_nest", chance: 1 },
+    { item_type_id: "tree_stick", chance: BIRD_NEST_STICK_DROP_CHANCE },
+  ],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

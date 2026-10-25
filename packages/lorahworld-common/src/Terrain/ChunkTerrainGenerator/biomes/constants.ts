@@ -135,6 +135,8 @@ export const BOULDER_SEED_OFFSET = 0xb01d_e75e;
 export const FLOWER_PATCH_SEED_OFFSET = 0xf10e_7a7c;
 /** Salts each tree's own seed into the stream its wild bee hive is rolled from. */
 export const BEE_HIVE_SEED_OFFSET = 0xbee5_4a1e;
+/** Salts each tree's own seed into the stream its wild bird's nest is rolled from. */
+export const BIRD_NEST_SEED_OFFSET = 0xb12d_4e57;
 
 /**
  * How many chunks apart (Chebyshev, so a square) any two structures stand:

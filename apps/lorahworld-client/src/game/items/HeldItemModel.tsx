@@ -158,6 +158,8 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   grimoire_judradjim: () => <GrimoireModel grimoire_id="grimoire_judradjim" />,
   grimoire_blizzard: () => <GrimoireModel grimoire_id="grimoire_blizzard" />,
   grimoire_wayfarers_blessing: () => <GrimoireModel grimoire_id="grimoire_wayfarers_blessing" />,
+  // The birds' nest
+  bird_nest: () => <BlockItemModel block_type="BIRD_NEST" />,
 };
 
 export interface HeldItemModelProps {

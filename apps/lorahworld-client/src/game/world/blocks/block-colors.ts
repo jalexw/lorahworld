@@ -89,6 +89,8 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   STONE_BATTLEMENT: "#848482",
   // The oak a chest is built of (its body, see chest-block-appearance.ts)
   CHEST: "#8A5A2E",
+  // The woven twigs of a bird's nest (see nest-block-appearance.ts)
+  BIRD_NEST: "#7A5634",
 };
 
 /**

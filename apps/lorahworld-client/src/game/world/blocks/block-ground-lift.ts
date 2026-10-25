@@ -17,7 +17,11 @@ import {
 } from "@lorahworld/common/Blocks";
 import type { TGroundHeightSampler } from "@lorahworld/common/TerrainGeometry";
 
-/** The shapes drawn hugging the ground: the plants, the farming shapes, the carpet. */
+/**
+ * The shapes drawn hugging the ground: the plants, the farming shapes, the
+ * carpet — and a bird's nest set down on the ground (one in a tree sits
+ * high over the terrain, which never runs through its cell).
+ */
 export const GROUND_HUGGING_BLOCK_SHAPES: ReadonlySet<BlockShape> = new Set<BlockShape>([
   "cross",
   "rock_pile",
@@ -27,6 +31,7 @@ export const GROUND_HUGGING_BLOCK_SHAPES: ReadonlySet<BlockShape> = new Set<Bloc
   "tilled_soil",
   "crop",
   "carpet",
+  "nest",
 ]);
 
 export function isGroundHuggingBlockShape(shape: BlockShape): boolean {

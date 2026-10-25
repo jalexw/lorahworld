@@ -10,6 +10,8 @@ export const MAPLE_TREE: ITreeKindDefinition<TreeKind> = {
   canopy_block: "MAPLE_LEAVES",
   // Bees nest in one maple in five.
   bee_hive_chance: 0.2,
+  // Birds nest in about one in eight (see bird-nests.ts).
+  bird_nest_chance: 0.12,
   variants: [
     // A maple: a stout trunk under a broad, round blaze of red leaves.
     {

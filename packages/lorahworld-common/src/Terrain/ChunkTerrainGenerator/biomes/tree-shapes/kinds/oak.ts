@@ -10,6 +10,8 @@ export const OAK_TREE: ITreeKindDefinition<TreeKind> = {
   canopy_block: "LEAVES",
   // Bees nest in one oak in five.
   bee_hive_chance: 0.2,
+  // Birds nest in about one in eight (see bird-nests.ts).
+  bird_nest_chance: 0.12,
   variants: [
     // The oak as it has always grown: a short trunk under two 3x3 canopy
     // layers and a cap.

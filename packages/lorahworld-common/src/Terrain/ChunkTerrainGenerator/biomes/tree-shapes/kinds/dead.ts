@@ -8,6 +8,8 @@ export const DEAD_TREE: ITreeKindDefinition<TreeKind> = {
   display_name: "Dead tree",
   trunk_block: "DEAD_LOG",
   canopy_block: null,
+  // Crows build on top of about one dead trunk in seven (see bird-nests.ts).
+  bird_nest_chance: 0.15,
   variants: [
     // A bare, leafless grey trunk.
     {

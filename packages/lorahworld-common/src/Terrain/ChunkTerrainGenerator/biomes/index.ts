@@ -27,6 +27,7 @@ export {
   STRUCTURE_MIN_CHUNK_DISTANCE,
   STRUCTURE_PRIORITY_SEED_OFFSET,
   BEE_HIVE_SEED_OFFSET,
+  BIRD_NEST_SEED_OFFSET,
 } from "./constants";
 export {
   biomeChunkHeightLevel,
@@ -93,6 +94,7 @@ export type {
 } from "./tree-shapes";
 export { planChunkTrees, treeCountForChunk, treeCountForRoll } from "./trees";
 export { planTreeBeeHive, BEE_HIVE_MIN_HEIGHT } from "./bee-hives";
+export { planTreeBirdNest, BIRD_NEST_MIN_HEIGHT } from "./bird-nests";
 export {
   planChunkDecorations,
   BIOME_DECORATION_COUNTS,

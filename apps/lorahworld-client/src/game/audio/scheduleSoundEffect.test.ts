@@ -251,6 +251,28 @@ describe("scheduleSoundEffect", () => {
     expect(delayed!.stoppedAt).toBeCloseTo(10.5);
   });
 
+  // Thunder is scheduled ahead, to land its delay after the flash
+  test("start_at schedules the effect later on the context's clock, never earlier than now", () => {
+    const context = new FakeAudioContext();
+    const definition: SoundEffectDefinition = {
+      layers: [
+        {
+          kind: "tone",
+          waveform: "sine",
+          frequency: { start_hz: 100, end_hz: 50 },
+          duration_seconds: 1,
+          attack_seconds: 0.1,
+          peak_gain: 0.2,
+        },
+      ],
+    };
+    scheduleSoundEffect({ context, destination: new FakeAudioNode(), noise_buffer: NOISE_BUFFER, definition, start_at: 12.5 });
+    scheduleSoundEffect({ context, destination: new FakeAudioNode(), noise_buffer: NOISE_BUFFER, definition, start_at: 3 });
+    expect(context.oscillators[0]!.startedAt).toBeCloseTo(12.5);
+    expect(context.oscillators[0]!.stoppedAt).toBeCloseTo(13.5);
+    expect(context.oscillators[1]!.startedAt).toBeCloseTo(10);
+  });
+
   test("every registered sound effect schedules cleanly", () => {
     for (const definition of Object.values(SOUND_EFFECTS)) {
       const { context, destination } = schedule(definition);

@@ -36,19 +36,39 @@ export function describePossibleWeather(
     .join(", ");
 }
 
-/** What an atmosphere's sky holds: a sun, stars, both, or no open sky at all. */
+/** What an atmosphere's sky holds: a sun, a moon, stars, or no open sky at all. */
 export function describeSkyBodies(atmosphere: IAtmosphereTypeDefinition): string {
   const hasSun: boolean = atmosphere.look.sun && atmosphere.daylight_cycle;
-  if (hasSun && atmosphere.look.stars) {
-    return "Sun by day, stars by night";
+  const night: string[] = [
+    ...(atmosphere.look.moon ? ["moon"] : []),
+    ...(atmosphere.look.stars ? ["stars"] : []),
+  ];
+  const nightBodies: string = night.join(" and ");
+  if (hasSun && nightBodies) {
+    return `Sun by day, ${nightBodies} by night`;
   }
   if (hasSun) {
     return "Sun by day";
   }
-  if (atmosphere.look.stars) {
-    return "Stars";
+  if (nightBodies) {
+    return nightBodies.charAt(0).toUpperCase() + nightBodies.slice(1);
   }
   return "None";
+}
+
+/** An atmosphere's fog, in words: fixed distances, a share of the view, or none. */
+export function describeAtmosphereFog(atmosphere: IAtmosphereTypeDefinition): string {
+  const { fog, view_fog } = atmosphere.look;
+  const parts: string[] = [];
+  if (fog) {
+    parts.push(`${formatDistance(fog.near)} to ${formatDistance(fog.far)}`);
+  }
+  if (view_fog) {
+    parts.push(
+      `${Math.round(view_fog.near_fraction * 100)}% to ${Math.round(view_fog.far_fraction * 100)}% of the view distance`,
+    );
+  }
+  return parts.length > 0 ? parts.join(", or ") : "None";
 }
 
 /**
@@ -72,12 +92,12 @@ export function buildAtmosphereWikiStats(
         : "Always its night look, whatever time the world's clock reads",
     },
     {
-      label: "Sun and stars",
+      label: "Sun, moon and stars",
       value: skyBodies,
       hint:
         skyBodies === "None"
-          ? "No open sky overhead: no sun or stars ever show, whatever the clock or weather"
-          : "Only while the weather is clear — cloud and rain hide them",
+          ? "No open sky overhead: no sun, moon or stars ever show, whatever the clock or weather"
+          : "Only while the weather is clear enough — cloud and rain hide them, fog dims them. The moon waxes and wanes over the days, and now and then a full moon rises red",
     },
     {
       label: "Weather",
@@ -94,54 +114,23 @@ export function buildAtmosphereWikiStats(
       hint: "How long one stretch of weather lasts before the next condition is drawn",
     });
   }
+  const fog: string = describeAtmosphereFog(atmosphere);
   stats.push({
     label: "Fog",
-    value: atmosphere.look.fog
-      ? `${formatDistance(atmosphere.look.fog.near)} to ${formatDistance(atmosphere.look.fog.far)}`
-      : "None",
-    hint: atmosphere.look.fog
-      ? "The scene fades into the sky color between these distances from the camera (rain and cloud pull them in closer)"
-      : "Unlimited visibility in clear weather",
+    value: fog,
+    hint:
+      fog === "None"
+        ? "Unlimited visibility in clear weather"
+        : "The scene fades into the horizon's color between these distances from the camera — the view distance is how far your render distance streams the world, so the land never ends in a hard edge (fog, rain and cloud pull it in closer, and so does the air over some ground)",
   });
+  if (atmosphere.look.dawn_mist > 0) {
+    stats.push({
+      label: "Dawn mist",
+      value: `${Math.round(atmosphere.look.dawn_mist * 100)}% closer at sunrise`,
+      hint: "A morning mist gathers before dawn, thickest at sunrise, and burns off through the morning",
+    });
+  }
   return stats;
 }
 
-/**
- * The stats the wiki shows for a weather condition: how it changes the look
- * of whatever atmosphere it happens in, and what falls.
- */
-export function buildWeatherConditionWikiStats(
-  condition: IWeatherConditionDefinition,
-): WikiStat[] {
-  return [
-    {
-      label: "Precipitation",
-      value: condition.precipitation === "rain" ? "Rain" : "None",
-    },
-    {
-      label: "Overcast",
-      value: `${Math.round(condition.overcast * 100)}%`,
-      hint: "How far the sky is pulled toward flat overcast grey",
-    },
-    {
-      label: "Light",
-      value: `${Math.round(condition.light_multiplier * 100)}%`,
-      hint: "Multiplier on the atmosphere's ambient and sun light",
-    },
-    {
-      label: "Fog distance",
-      value: `${Math.round(condition.fog_distance_multiplier * 100)}%`,
-      hint: "Multiplier on the atmosphere's fog distances, where it has fog",
-    },
-    {
-      label: "Sun and stars",
-      value:
-        condition.celestial_visibility >= 1
-          ? "Visible"
-          : condition.celestial_visibility <= 0
-            ? "Hidden"
-            : `${Math.round(condition.celestial_visibility * 100)}% visible`,
-      hint: "How much of the sun and stars shows through, in atmospheres with an open sky",
-    },
-  ];
-}
+export { buildWeatherConditionWikiStats } from "./weather-condition-wiki-stats";

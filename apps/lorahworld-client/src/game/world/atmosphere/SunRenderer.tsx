@@ -7,12 +7,12 @@
 // the world's time of day — rising in the east, highest in the south at
 // noon, setting in the west (celestial-sphere.ts). The glow is added onto
 // the sky, brightening it toward the sun; the disc is drawn over it. The
-// atmosphere hands in how strongly the sun shows (0 under cloud and in worlds
-// without an open sky); on top of that it sinks out of sight below the
+// atmosphere frame says how strongly the sun shows (0 under cloud, under
+// water and in worlds without an open sky); on top of that it sinks out of sight below the
 // horizon and warms to orange as it nears it. Hidden outright when it cannot
 // be seen, so a night-time or underground world costs nothing to draw.
 
-import { useEffect, useMemo, useRef, type ReactElement, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import {
   AdditiveBlending,
@@ -25,7 +25,8 @@ import {
 import { createPixelTexture } from "@/game/world/textures/texture-factory";
 import type { IPixelImage } from "@/game/world/textures/pixel-textures";
 import { renderSunDiscSprite, renderSunGlowSprite } from "@/game/world/textures/sun-sprite";
-import { getSunDirection, getSunHorizonFade, getSunTint } from "./celestial-sphere";
+import { getSunHorizonFade, getSunTint } from "./celestial-sphere";
+import { atmosphereFrame } from "./atmosphere-frame-instance";
 import { SKY_DISTANCE, SUN_DISC_RENDER_ORDER, SUN_GLOW_RENDER_ORDER } from "./sky-layer";
 
 extend({ Sprite });
@@ -34,13 +35,6 @@ extend({ Sprite });
 export const SUN_DISC_ANGULAR_SIZE = 0.095 as const satisfies number;
 /** How wide its glow reaches, as an angle across the sky in radians. */
 export const SUN_GLOW_ANGULAR_SIZE = 0.24 as const satisfies number;
-
-export interface SunRendererProps {
-  /** The world's time-of-day phase (0 sunrise, 0.25 noon, 0.5 sunset, 0.75 midnight). */
-  phaseRef: RefObject<number>;
-  /** 0..1, eased by the atmosphere: how strongly the sun shows. */
-  visibilityRef: RefObject<number>;
-}
 
 /**
  * A material for one of the sun's sprites, drawn first in the opaque pass,
@@ -65,7 +59,7 @@ function disposeSunSpriteMaterial(material: SpriteMaterial): void {
   material.dispose();
 }
 
-function SunRenderer({ phaseRef, visibilityRef }: SunRendererProps): ReactElement {
+function SunRenderer(): ReactElement {
   const glowRef = useRef<Sprite>(null);
   const discRef = useRef<Sprite>(null);
   const glowMaterial = useMemo(
@@ -90,8 +84,11 @@ function SunRenderer({ phaseRef, visibilityRef }: SunRendererProps): ReactElemen
     if (!glow || !disc) {
       return;
     }
-    const [x, y, z] = getSunDirection(phaseRef.current ?? 0);
-    const visibility: number = Math.min(1, Math.max(0, visibilityRef.current ?? 0));
+    const { x, y, z } = atmosphereFrame.sun_direction;
+    const visibility: number = Math.min(
+      1,
+      Math.max(0, atmosphereFrame.sun_visibility * (1 - atmosphereFrame.sky_occlusion)),
+    );
     const opacity: number = visibility * getSunHorizonFade(y);
     const visible: boolean = opacity > 0.005;
     glow.visible = disc.visible = visible;

@@ -6,11 +6,11 @@
 // live in a box that follows the camera every frame (rain has no fixed
 // position in the world, so it never needs to know where the player is)
 // and wrap from the bottom of the box back to the top as they fall. The
-// atmosphere hands in a 0..1 intensity that eases up when the weather turns
-// to rain and back down when it clears; the streaks fade with it and the
+// atmosphere frame's precipitation eases up when the weather turns to rain
+// and back down when it clears; the streaks fade with it and the
 // whole object is hidden at zero so a dry world costs nothing to draw.
 
-import { useMemo, useRef, type ReactElement, type RefObject } from "react";
+import { useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import {
   BufferAttribute,
@@ -18,6 +18,7 @@ import {
   LineBasicMaterial,
   LineSegments,
 } from "three";
+import { atmosphereFrame } from "./atmosphere-frame-instance";
 
 extend({ LineSegments, LineBasicMaterial });
 
@@ -36,11 +37,6 @@ export const RAIN_STREAK_LENGTH = 0.6 as const satisfies number;
 /** Streak opacity at full intensity. */
 export const RAIN_MAX_OPACITY = 0.45 as const satisfies number;
 const RAIN_COLOR = "#b9cfe6" as const satisfies string;
-
-export interface RainRendererProps {
-  /** 0 = dry, 1 = full rain; eased by the atmosphere so rain fades in and out. */
-  intensityRef: RefObject<number>;
-}
 
 /**
  * Seeded, deterministic offsets so the streak cloud looks the same on every
@@ -66,7 +62,7 @@ export function seededRainOffsets(count: number): Float32Array {
   return offsets;
 }
 
-function RainRenderer({ intensityRef }: RainRendererProps): ReactElement {
+function RainRenderer(): ReactElement {
   const linesRef = useRef<LineSegments>(null);
   const materialRef = useRef<LineBasicMaterial>(null);
   // Streak offsets relative to the camera; y is advanced every frame.
@@ -87,7 +83,7 @@ function RainRenderer({ intensityRef }: RainRendererProps): ReactElement {
     if (!lines || !material) {
       return;
     }
-    const intensity: number = Math.min(1, Math.max(0, intensityRef.current ?? 0));
+    const intensity: number = Math.min(1, Math.max(0, atmosphereFrame.precipitation));
     if (intensity <= 0.005) {
       lines.visible = false;
       return;

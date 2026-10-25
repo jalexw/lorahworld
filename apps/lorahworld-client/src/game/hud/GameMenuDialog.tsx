@@ -49,6 +49,8 @@ import {
   touchControlsPreferenceSchema,
 } from "@/lib/InputDevice";
 import useFullscreen from "@/hooks/useFullscreen";
+import GameMenuAudioSettings from "./GameMenuAudioSettings";
+import GameMenuGraphicsSettings from "./GameMenuGraphicsSettings";
 
 function GameMenuDialog(): ReactElement {
   const { open, setOpen } = useGameMenuOpenStore();
@@ -322,6 +324,9 @@ function GameMenuDialog(): ReactElement {
               </>
             )}
           </div>
+          {/* Shadows and the like; then volume */}
+          <GameMenuGraphicsSettings />
+          <GameMenuAudioSettings />
         </div>
         <DialogFooter>
           <DialogClose asChild>

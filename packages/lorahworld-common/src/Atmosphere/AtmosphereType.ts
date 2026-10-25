@@ -9,13 +9,15 @@
 // weather simulation schedules it, the admin worlds page and the wiki list
 // it, and the server validates it, all from this table.
 //
-//   - "overworld": open sky following the daylight cycle, with clear, cloudy
-//     and rainy spells rolling through.
+//   - "overworld": open sky following the daylight cycle, with clear, cloudy,
+//     foggy, rainy and stormy spells rolling through (`atmosphere-types/`).
 //   - "cavern": a dark cave everywhere — no daylight whatever the clock says,
-//     dense dark fog, dim light, no weather at all, and no open sky: no sun
-//     and no stars. For dungeon worlds.
+//     dense dark fog, dim light, no weather at all, and no open sky: no sun,
+//     moon or stars. For dungeon worlds.
 
 import type { z as zod } from "zod";
+import { OVERWORLD_ATMOSPHERE } from "./atmosphere-types/overworld";
+import { CAVERN_ATMOSPHERE } from "./atmosphere-types/cavern";
 import {
   isValidWeatherCondition,
   WEATHER_CONDITIONS,
@@ -55,22 +57,58 @@ export interface IAtmosphereFog {
 }
 
 /**
+ * Fog measured against how far the client can see — the radius of the world
+ * it streams (render distance × chunk size) — rather than in world units, so
+ * the land fades into the horizon just before it runs out instead of ending
+ * in a hard edge, at whatever render distance the player picked.
+ */
+export interface IAtmosphereViewFog {
+  /** Where the fog begins, as a fraction of the view distance. */
+  near_fraction: number;
+  /** Where it is total, as a fraction of the view distance (at most 1). */
+  far_fraction: number;
+}
+
+/**
  * How an atmosphere looks in full daylight and at full night; the client
  * blends between the two by the world's daylight factor (see `WorldTime.ts`)
  * — or sits at the night look forever when the type has no daylight cycle.
  */
 export interface IAtmosphereLook {
-  /** Sky (scene background and fog) color. */
+  /**
+   * The sky's color at the horizon — what the fog fades the land into and
+   * the scene background behind everything.
+   */
   sky_day: HexColor;
   sky_night: HexColor;
+  /** The sky's color overhead; the sky dome blends up to it from the horizon. */
+  zenith_day: HexColor;
+  zenith_night: HexColor;
+  /**
+   * The warm glow low in the sky around the sun as it rises and sets (and a
+   * little of it over the whole horizon), at its strongest with the sun on
+   * the horizon. Cloud dulls it.
+   */
+  dusk_glow: HexColor;
   /** Ambient light intensity. */
   ambient_day: number;
   ambient_night: number;
   /** Directional (sun) light intensity. */
   directional_day: number;
   directional_night: number;
-  /** Distance fog, or null for none. */
+  /** Distance fog in world units, or null for none. */
   fog: IAtmosphereFog | null;
+  /**
+   * Distance fog measured against the view distance, or null for none. Where
+   * an atmosphere has both, the nearer of the two wins.
+   */
+  view_fog: IAtmosphereViewFog | null;
+  /**
+   * How far a morning mist pulls the fog in at its thickest, around sunrise,
+   * in [0, 1] (0 for none): the fog distances shrink by this share at dawn
+   * and the mist burns off through the morning. Only matters with fog.
+   */
+  dawn_mist: number;
   /**
    * Whether a sun crosses the sky with the world's clock (only where the
    * atmosphere has a daylight cycle) and whether stars come out at night.
@@ -80,6 +118,12 @@ export interface IAtmosphereLook {
    */
   sun: boolean;
   stars: boolean;
+  /**
+   * Whether a moon crosses the night sky, waxing and waning over the days
+   * (see `moon.ts`). Like the stars, it shows only through clear enough
+   * weather.
+   */
+  moon: boolean;
 }
 
 /**
@@ -121,66 +165,8 @@ export interface IAtmosphereTypeDefinition {
 export const ATMOSPHERE_TYPE_DEFINITIONS: Readonly<
   Record<AtmosphereTypeId, IAtmosphereTypeDefinition>
 > = Object.freeze({
-  overworld: {
-    id: "overworld",
-    display_name: "Overworld",
-    description:
-      "Open sky that follows the world's day/night cycle, with clear, cloudy and rainy weather rolling through.",
-    daylight_cycle: true,
-    look: {
-      sky_day: "#87ceeb",
-      sky_night: "#04060f",
-      ambient_day: 0.8,
-      ambient_night: 0.15,
-      directional_day: 1,
-      directional_night: 0.08,
-      fog: null,
-      sun: true,
-      stars: true,
-    },
-    weather: {
-      initial: "clear",
-      min_spell_seconds: 120,
-      max_spell_seconds: 360,
-      transitions: {
-        // Clear skies mostly stay clear; when they turn it is to cloud first
-        clear: { clear: 3, cloudy: 2 },
-        // Cloud either breaks up or opens into rain
-        cloudy: { clear: 2, cloudy: 1, rain: 2 },
-        // Rain eases back to cloud (never straight to clear)
-        rain: { cloudy: 3, rain: 1 },
-      },
-    },
-  },
-  cavern: {
-    id: "cavern",
-    display_name: "Cavern",
-    description:
-      "A dark cave everywhere: no daylight whatever the world's clock reads, dense dark fog, dim light, and no weather. For dungeon worlds.",
-    daylight_cycle: false,
-    look: {
-      // Never used while daylight_cycle is false, but kept sensible so a
-      // future cave with skylights has a day look to blend toward
-      sky_day: "#1a1612",
-      sky_night: "#050403",
-      ambient_day: 0.35,
-      ambient_night: 0.22,
-      directional_day: 0.3,
-      directional_night: 0.12,
-      fog: { near: 4, far: 28 },
-      // Underground: rock overhead, so no sun and no stars — even though a
-      // cavern sits at its night look around the clock
-      sun: false,
-      stars: false,
-    },
-    weather: {
-      initial: "clear",
-      min_spell_seconds: 120,
-      max_spell_seconds: 360,
-      // No transitions: a cavern's weather is fixed
-      transitions: {},
-    },
-  },
+  overworld: OVERWORLD_ATMOSPHERE,
+  cavern: CAVERN_ATMOSPHERE,
 });
 
 export function getAtmosphereTypeDefinition(

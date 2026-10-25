@@ -695,10 +695,11 @@ describe("buildAtmosphereWikiStats", () => {
     expect(isDefaultAtmosphere(overworld)).toBe(true);
     const stats = buildAtmosphereWikiStats(overworld);
     expect(statValue(stats, "Daylight cycle")).toBe("Follows the world clock");
-    expect(statValue(stats, "Weather")).toBe("Clear, Cloudy, Rain");
+    expect(statValue(stats, "Weather")).toBe("Clear, Cloudy, Fog, Rain, Thunderstorm");
     expect(statValue(stats, "Weather spell length")).toBeDefined();
-    expect(statValue(stats, "Fog")).toBe("None");
-    expect(statValue(stats, "Sun and stars")).toBe("Sun by day, stars by night");
+    expect(statValue(stats, "Fog")).toBe("50% to 95% of the view distance");
+    expect(statValue(stats, "Dawn mist")).toBeDefined();
+    expect(statValue(stats, "Sun, moon and stars")).toBe("Sun by day, moon and stars by night");
   });
 
   test("a cavern has no daylight, fixed weather and fog", () => {
@@ -709,8 +710,9 @@ describe("buildAtmosphereWikiStats", () => {
     expect(statValue(stats, "Weather")).toBe("Clear");
     expect(stats.some((stat) => stat.label === "Weather spell length")).toBe(false);
     expect(statValue(stats, "Fog")).not.toBe("None");
-    // Underground: no open sky, so no sun or stars
-    expect(statValue(stats, "Sun and stars")).toBe("None");
+    // Underground: no open sky, so no sun, moon or stars
+    expect(statValue(stats, "Sun, moon and stars")).toBe("None");
+    expect(stats.some((stat) => stat.label === "Dawn mist")).toBe(false);
   });
 
   test("weather conditions quote their registry modifiers", () => {
@@ -722,9 +724,16 @@ describe("buildAtmosphereWikiStats", () => {
     const clear = buildWeatherConditionWikiStats(getWeatherConditionDefinition("clear"));
     expect(statValue(clear, "Precipitation")).toBe("None");
     expect(statValue(clear, "Overcast")).toBe("0%");
-    expect(statValue(clear, "Sun and stars")).toBe("Visible");
-    expect(statValue(rain, "Sun and stars")).toBe("Hidden");
+    expect(statValue(clear, "Sun, moon and stars")).toBe("Visible");
+    expect(statValue(rain, "Sun, moon and stars")).toBe("Hidden");
+    expect(statValue(clear, "Lightning")).toBe("None");
     expect(weatherConditionWikiAnchorId("rain")).toBe("weather-rain");
+    const storm = buildWeatherConditionWikiStats(getWeatherConditionDefinition("storm"));
+    expect(statValue(storm, "Precipitation")).toBe("Heavy rain");
+    expect(statValue(storm, "Lightning")).toMatch(/strikes a minute/);
+    expect(statValue(storm, "Wind")).toBe("100%");
+    const fog = buildWeatherConditionWikiStats(getWeatherConditionDefinition("fog"));
+    expect(statValue(fog, "Sun, moon and stars")).toBe("25% visible");
   });
 });
 

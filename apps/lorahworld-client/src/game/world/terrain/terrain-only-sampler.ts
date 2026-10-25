@@ -3,6 +3,7 @@
 import type {
   TerrainHeightIndex,
   TGroundHeightSampler,
+  TSurfaceTypeSampler,
   TWaterLevelSampler,
 } from "@lorahworld/common/TerrainGeometry";
 import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
@@ -34,6 +35,15 @@ export function terrainOnlySampler(): TGroundHeightSampler {
 /** The surface of the loaded open water over a point, if any (see TerrainHeightIndex). */
 export function terrainWaterSampler(): TWaterLevelSampler {
   return terrainIndex().sampleWater;
+}
+
+/**
+ * The material of the loaded ground at a point (sand on the shore, snow,
+ * stone on a steep slope...), or null off the loaded terrain — for what the
+ * air, the weather and footsteps do over it.
+ */
+export function terrainSurfaceTypeSampler(): TSurfaceTypeSampler {
+  return terrainIndex().sampleSurfaceType;
 }
 
 export default terrainOnlySampler;

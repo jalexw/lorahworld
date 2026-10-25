@@ -134,7 +134,7 @@ interface TerrainStreamingSnapshot {
 }
 
 /** The weather conditions the overworld atmosphere can be in (see @lorahworld/common/Atmosphere). */
-type WeatherCondition = "clear" | "cloudy" | "rain";
+type WeatherCondition = "clear" | "cloudy" | "fog" | "rain" | "storm";
 
 /** The server's acknowledgement of a setWeather command, as far as the bot reads it. */
 type SetWeatherAck =
@@ -168,7 +168,9 @@ const SKY_SHOTS = [
 const WEATHER_SHOTS = [
   { weather: "clear", id: "weather-clear" },
   { weather: "cloudy", id: "weather-cloudy" },
+  { weather: "fog", id: "weather-fog" },
   { weather: "rain", id: "weather-rain" },
+  { weather: "storm", id: "weather-storm" },
 ] as const satisfies readonly { weather: WeatherCondition; id: string }[];
 
 declare global {

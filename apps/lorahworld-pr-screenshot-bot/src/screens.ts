@@ -49,10 +49,22 @@ export const SCREENS = [
       "`/game/play` — the same view after switching the world to cloudy weather: the sky greys over and the light softens.",
   },
   {
+    id: "weather-fog",
+    title: "Weather — Fog",
+    description:
+      "`/game/play` — the same view in fog: a still grey mist closes the world in to a few dozen paces and washes the sky out toward it.",
+  },
+  {
     id: "weather-rain",
     title: "Weather — Rain",
     description:
       "`/game/play` — the same view in rain: dark overcast sky, dimmer light, and falling rain streaks around the camera.",
+  },
+  {
+    id: "weather-storm",
+    title: "Weather — Thunderstorm",
+    description:
+      "`/game/play` — the same view in a thunderstorm: a black sky, a downpour driven slantwise by the wind, and lightning flashing through it.",
   },
   {
     id: "sky-night-stars",

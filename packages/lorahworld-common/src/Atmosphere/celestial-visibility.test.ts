@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  MOON_DAYTIME_VISIBILITY,
   STARS_APPEAR_BELOW_DAYLIGHT,
+  getMoonNightFactor,
   getStarlightFactor,
   resolveCelestialVisibility,
 } from "./celestial-visibility";
@@ -57,36 +59,55 @@ describe("celestial visibility", () => {
   test("a clear overworld has its sun and, at night, its stars", () => {
     const clear = getWeatherConditionDefinition("clear");
     const day = resolveCelestialVisibility({ atmosphere: overworld, condition: clear, daylight: 1 });
-    expect(day).toEqual({ sun: 1, stars: 0 });
+    expect(day).toEqual({ sun: 1, stars: 0, moon: MOON_DAYTIME_VISIBILITY });
     const night = resolveCelestialVisibility({ atmosphere: overworld, condition: clear, daylight: 0 });
-    expect(night).toEqual({ sun: 1, stars: 1 });
+    expect(night).toEqual({ sun: 1, stars: 1, moon: 1 });
   });
 
-  test("cloud and rain hide the sun and the stars", () => {
-    for (const weather of ["cloudy", "rain"] as const) {
+  test("cloud, rain and storms hide the sun, the moon and the stars", () => {
+    for (const weather of ["cloudy", "rain", "storm"] as const) {
       const condition = getWeatherConditionDefinition(weather);
       for (const daylight of [0, 0.25, 1]) {
         expect(
           resolveCelestialVisibility({ atmosphere: overworld, condition, daylight }),
-        ).toEqual({ sun: 0, stars: 0 });
+        ).toEqual({ sun: 0, stars: 0, moon: 0 });
       }
     }
+  });
+
+  test("fog lets a pale sun, a pale moon and the brightest stars through", () => {
+    const fog = getWeatherConditionDefinition("fog");
+    const night = resolveCelestialVisibility({ atmosphere: overworld, condition: fog, daylight: 0 });
+    expect(night.stars).toBeGreaterThan(0);
+    expect(night.stars).toBeLessThan(0.5);
+    expect(night.moon).toBe(fog.celestial_visibility);
+  });
+
+  test("the moon brightens before the stars come out and stays pale by day", () => {
+    expect(getMoonNightFactor(1)).toBe(MOON_DAYTIME_VISIBILITY);
+    expect(getMoonNightFactor(0)).toBe(1);
+    // At sunset the moon is already brighter than its daytime self; the stars are not out
+    const sunset: number = getDaylightFactor(SUNSET_PHASE);
+    expect(getMoonNightFactor(sunset)).toBeGreaterThan(MOON_DAYTIME_VISIBILITY);
+    expect(getStarlightFactor(sunset)).toBe(0);
   });
 
   test("a cavern (a dungeon world) never shows a sun or stars, whatever the weather or clock", () => {
     expect(cavern.look.sun).toBeFalse();
     expect(cavern.look.stars).toBeFalse();
+    expect(cavern.look.moon).toBeFalse();
     for (const condition of listWeatherConditionDefinitions()) {
       for (const daylight of [0, 0.5, 1]) {
         expect(
           resolveCelestialVisibility({ atmosphere: cavern, condition, daylight }),
-        ).toEqual({ sun: 0, stars: 0 });
+        ).toEqual({ sun: 0, stars: 0, moon: 0 });
       }
     }
     // Through the full resolver too, which pins a cavern at its night look
     const look = resolveAtmosphereLook({ atmosphere: "cavern", weather: "clear", daylight: 0 });
     expect(look.sun_visibility).toBe(0);
     expect(look.star_visibility).toBe(0);
+    expect(look.moon_visibility).toBe(0);
   });
 
   test("an atmosphere without a daylight cycle has no sun even if its look names one", () => {
@@ -99,7 +120,7 @@ describe("celestial visibility", () => {
       condition: getWeatherConditionDefinition("clear"),
       daylight: 0,
     });
-    expect(visibility).toEqual({ sun: 0, stars: 1 });
+    expect(visibility).toEqual({ sun: 0, stars: 1, moon: 1 });
   });
 
   test("the resolved look carries the sun and star visibility", () => {

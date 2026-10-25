@@ -156,3 +156,16 @@ describe("TerrainHeightIndex.remove", () => {
     expect(index.sample(15, 5)).toBe(4);
   });
 });
+
+describe("TerrainHeightIndex.sampleSurfaceType", () => {
+  it("names the highest covering surface's material, or null off the terrain", () => {
+    const index = new TerrainHeightIndex(10);
+    const grass = makeFlat([0, 2, 0]);
+    const snow: FlatTerrainDefinition = { ...makeFlat([0, 6, 0], 5), terrain_type: "SNOW" };
+    index.add(grass);
+    index.add(snow);
+    expect(index.sampleSurfaceType(2, 2)).toBe("SNOW");
+    expect(index.sampleSurfaceType(8, 8)).toBe("GRASS");
+    expect(index.sampleSurfaceType(40, 40)).toBeNull();
+  });
+});

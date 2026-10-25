@@ -6,12 +6,13 @@
 // brighter in some stretches than others, fading upward from green
 // through teal into violet fringes. The curtains fold and drift slowly
 // sideways, the hems rise and fall and the rays shimmer. Faded toward the
-// band's ends and the skyline, added onto the night sky, and drawn first
-// in the opaque pass behind the world (see sky-layer.ts). The noise is a
+// band's ends and the skyline, added onto the night sky, and drawn in the
+// sky layer behind the world (see sky-layer.ts). The noise is a
 // cheap hashed value noise, a few lookups a pixel, since the band can
 // cover much of the screen.
 
 import { AdditiveBlending, DoubleSide, ShaderMaterial } from "three";
+import { SKY_DEPTH_TEST } from "../sky-layer";
 
 const AURORA_VERTEX_SHADER = /* glsl */ `
 varying vec2 vUv;
@@ -94,12 +95,12 @@ export function createAuroraMaterial(): AuroraMaterial {
     uniforms,
     vertexShader: AURORA_VERTEX_SHADER,
     fragmentShader: AURORA_FRAGMENT_SHADER,
-    // Seen from inside the band; drawn first in the opaque pass, behind the
-    // world (see sky-layer.ts), its light added onto the sky
+    // Seen from inside the band; in the sky layer, behind the world (see
+    // sky-layer.ts), its light added onto the sky
     side: DoubleSide,
     transparent: false,
     blending: AdditiveBlending,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

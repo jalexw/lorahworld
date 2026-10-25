@@ -38,7 +38,7 @@ import {
 import { atmosphereFrame } from "../atmosphere-frame-instance";
 import { moveToward } from "../atmosphere-easing";
 import { getSunHorizonFade } from "../celestial-sphere";
-import { MOON_DISC_RENDER_ORDER, MOON_GLOW_RENDER_ORDER, SKY_DISTANCE } from "../sky-layer";
+import { MOON_DISC_RENDER_ORDER, MOON_GLOW_RENDER_ORDER, SKY_DEPTH_TEST, SKY_DISTANCE } from "../sky-layer";
 import { createMoonMaterial } from "./moon-material";
 import {
   MOON_DISC_ANGULAR_SIZE,
@@ -85,7 +85,7 @@ function MoonRenderer(): ReactElement {
         map: createPixelTexture(renderMoonGlowSprite(), { wrap: "clamp", mipmaps: false }),
         transparent: false,
         blending: AdditiveBlending,
-        depthTest: false,
+        depthTest: SKY_DEPTH_TEST,
         depthWrite: false,
         fog: false,
         toneMapped: false,

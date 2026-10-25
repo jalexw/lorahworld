@@ -33,6 +33,7 @@ import {
   type Texture,
 } from "three";
 import { CLOUD_FRAGMENT_SHADER, CLOUD_VERTEX_SHADER } from "./cloud-glsl";
+import { SKY_DEPTH_TEST } from "../../sky-layer";
 
 export interface ICloudUniforms {
   [uniform: string]: { value: unknown };
@@ -97,7 +98,7 @@ export function createCloudMaterial(cells: Texture | null = null, smooth: Textur
     blendDst: OneMinusSrcAlphaFactor,
     blendSrcAlpha: ZeroFactor,
     blendDstAlpha: OneFactor,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

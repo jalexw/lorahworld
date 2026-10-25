@@ -6,8 +6,8 @@
 // `moon-shading.ts`, on the texel's centre so the terminator steps across
 // the disc a whole pixel at a time) and draws the lit part in the moon's
 // tint and the unlit part as the sky behind it with a faint earthshine —
-// solid enough to hide the stars, too close to the sky to see. Drawn first
-// in the opaque pass behind the world (see sky-layer.ts) with ordinary
+// solid enough to hide the stars, too close to the sky to see. Drawn in
+// the sky layer behind the world (see sky-layer.ts) with ordinary
 // alpha blending through CustomBlending.
 
 import {
@@ -19,6 +19,7 @@ import {
 } from "three";
 import { MOON_DISC_SPRITE_SIZE } from "@/game/world/textures/moon-sprite";
 import { MOON_TERMINATOR_SOFTNESS } from "./moon-shading";
+import { SKY_DEPTH_TEST } from "../sky-layer";
 
 const MOON_VERTEX_SHADER = /* glsl */ `
 varying vec2 vUv;
@@ -95,11 +96,11 @@ export function createMoonMaterial(map: Texture): MoonMaterial {
     uniforms,
     vertexShader: MOON_VERTEX_SHADER,
     fragmentShader: MOON_FRAGMENT_SHADER,
-    // Drawn first in the opaque pass, behind the world (see sky-layer.ts);
+    // In the sky layer, behind the world (see sky-layer.ts);
     // CustomBlending with three's default factors is ordinary alpha blending
     transparent: false,
     blending: CustomBlending,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

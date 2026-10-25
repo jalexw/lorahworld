@@ -11,6 +11,7 @@
 // space; the output is converted like any other material's.
 
 import { BackSide, Color, ShaderMaterial, Vector3 } from "three";
+import { SKY_DEPTH_TEST } from "./sky-layer";
 
 const SKY_DOME_VERTEX_SHADER = /* glsl */ `
 varying vec3 vDirection;
@@ -96,10 +97,10 @@ export function createSkyDomeMaterial(): SkyDomeMaterial {
     uniforms,
     vertexShader: SKY_DOME_VERTEX_SHADER,
     fragmentShader: SKY_DOME_FRAGMENT_SHADER,
-    // Seen from inside, drawn first and behind everything (see sky-layer.ts)
+    // Seen from inside, the first of the sky layer, behind the world (see sky-layer.ts)
     side: BackSide,
     transparent: false,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

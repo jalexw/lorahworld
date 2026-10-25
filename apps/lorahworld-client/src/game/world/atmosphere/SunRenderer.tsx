@@ -27,7 +27,7 @@ import type { IPixelImage } from "@/game/world/textures/pixel-textures";
 import { renderSunDiscSprite, renderSunGlowSprite } from "@/game/world/textures/sun-sprite";
 import { getSunHorizonFade, getSunTint } from "./celestial-sphere";
 import { atmosphereFrame } from "./atmosphere-frame-instance";
-import { SKY_DISTANCE, SUN_DISC_RENDER_ORDER, SUN_GLOW_RENDER_ORDER } from "./sky-layer";
+import { SKY_DEPTH_TEST, SKY_DISTANCE, SUN_DISC_RENDER_ORDER, SUN_GLOW_RENDER_ORDER } from "./sky-layer";
 
 extend({ Sprite });
 
@@ -37,8 +37,8 @@ export const SUN_DISC_ANGULAR_SIZE = 0.095 as const satisfies number;
 export const SUN_GLOW_ANGULAR_SIZE = 0.24 as const satisfies number;
 
 /**
- * A material for one of the sun's sprites, drawn first in the opaque pass,
- * behind the world (see sky-layer.ts). The glow blends additively; the disc
+ * A material for one of the sun's sprites, drawn in the sky layer behind
+ * the world (see sky-layer.ts). The glow blends additively; the disc
  * uses CustomBlending with three's default factors — ordinary alpha blending,
  * but without the opaque pass forcing its alpha to 1.
  */
@@ -47,7 +47,7 @@ function createSunSpriteMaterial(image: IPixelImage, blending: Blending): Sprite
     map: createPixelTexture(image, { wrap: "clamp", mipmaps: false }),
     transparent: false,
     blending,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

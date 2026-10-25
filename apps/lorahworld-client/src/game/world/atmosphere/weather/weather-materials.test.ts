@@ -26,10 +26,10 @@ function expectAlphaKept(material: ShaderMaterial): void {
 }
 
 describe("weather materials", () => {
-  test("the clouds draw in the sky layer: opaque pass, no depth, no fog, alpha kept", () => {
+  test("the clouds draw in the sky layer: opaque pass, depth-tested but not written, no fog, alpha kept", () => {
     const material = createCloudMaterial();
     expect(material.transparent).toBe(false);
-    expect(material.depthTest).toBe(false);
+    expect(material.depthTest).toBe(true);
     expect(material.depthWrite).toBe(false);
     expect(material.fog).toBe(false);
     expectAlphaKept(material);

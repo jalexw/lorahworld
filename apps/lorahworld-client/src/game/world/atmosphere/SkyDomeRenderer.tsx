@@ -4,9 +4,9 @@
 //
 // The sky itself: a sphere round the camera painted horizon-to-zenith with
 // the dusk glow under the sun (sky-dome-material.ts), fed from the shared
-// atmosphere frame every frame. Drawn first of everything in the sky layer
-// (sky-layer.ts), so the stars, sun, moon and clouds add onto it and the
-// world paints over it.
+// atmosphere frame every frame. The first of the sky layer (sky-layer.ts),
+// so the stars, sun, moon and clouds add onto it, and only where the world
+// leaves the sky showing.
 
 import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";

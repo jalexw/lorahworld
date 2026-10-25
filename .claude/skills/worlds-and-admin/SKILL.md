@@ -170,7 +170,10 @@ changes and world swaps fade instead of popping. `scene.background` and
 `scene.fog` take the frame's fog color and distances.
 
 **Client: the sky.** Everything in the sky sits on a sphere following the
-camera, drawn first in the opaque pass without depth (`sky-layer.ts` gives
+camera, drawn in the opaque pass *after* the world, depth-tested against it
+but writing no depth, so only the sky the world leaves showing is shaded
+(`SKY_DEPTH_TEST`; the sphere sits inside the far plane and beyond anything
+the fog lets show; `sky-layer.ts` gives
 the render orders: the dome, then the stars, aurora and shooting stars,
 then the sun and the moon, then the clouds and the lightning bolts).
 `SkyDomeRenderer.tsx` (`sky-dome-material.ts`) paints the sky from the

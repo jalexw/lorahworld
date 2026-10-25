@@ -3,10 +3,11 @@
 // The shooting stars' shader: each streak (shooting-star-streaks.ts) glows
 // brightest at its white-hot head and fades along its cooler blue trail
 // and softly at its edges, added onto the night sky. Like the stars it
-// fades out toward the horizon, and it is drawn first in the opaque pass
-// behind the world (see sky-layer.ts) with additive blending.
+// fades out toward the horizon, and it is drawn in the sky layer behind
+// the world (see sky-layer.ts) with additive blending.
 
 import { AdditiveBlending, ShaderMaterial } from "three";
+import { SKY_DEPTH_TEST } from "../sky-layer";
 
 const SHOOTING_STAR_VERTEX_SHADER = /* glsl */ `
 attribute float streakAlong;
@@ -62,10 +63,10 @@ export function createShootingStarMaterial(): ShootingStarMaterial {
     uniforms,
     vertexShader: SHOOTING_STAR_VERTEX_SHADER,
     fragmentShader: SHOOTING_STAR_FRAGMENT_SHADER,
-    // Drawn first in the opaque pass, behind the world (see sky-layer.ts)
+    // In the sky layer, behind the world (see sky-layer.ts)
     transparent: false,
     blending: AdditiveBlending,
-    depthTest: false,
+    depthTest: SKY_DEPTH_TEST,
     depthWrite: false,
     fog: false,
     toneMapped: false,

@@ -91,6 +91,15 @@ export const GOBLIN_WHEAT_SEEDS_DROP_RANGE = [1, 3] as const satisfies readonly 
   number,
   number,
 ];
+/**
+ * Goblins raid by torchlight: a slain goblin often drops a torch or two —
+ * the world's everyday source of them.
+ */
+export const GOBLIN_TORCH_DROP_CHANCE = 0.35 as const satisfies number;
+export const GOBLIN_TORCH_DROP_RANGE = [1, 3] as const satisfies readonly [
+  number,
+  number,
+];
 
 export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
   slime: {
@@ -152,7 +161,7 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
       torso: { item_type_id: "leather_tunic" },
       feet: null,
     },
-    // Goblins are where arrows (and, now and then, a bow) come from
+    // Goblins are where arrows (and, now and then, a bow) come from — and torches
     loot: [
       {
         item_type_id: "arrow",
@@ -168,6 +177,11 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
         item_type_id: "wheat_seeds",
         chance: GOBLIN_WHEAT_SEEDS_DROP_CHANCE,
         quantity: GOBLIN_WHEAT_SEEDS_DROP_RANGE,
+      },
+      {
+        item_type_id: "torch",
+        chance: GOBLIN_TORCH_DROP_CHANCE,
+        quantity: GOBLIN_TORCH_DROP_RANGE,
       },
     ],
   },

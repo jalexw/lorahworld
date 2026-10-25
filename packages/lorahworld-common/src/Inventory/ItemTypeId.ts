@@ -166,6 +166,7 @@ export const itemTypeIds = [
   "grimoire_blizzard",
   "grimoire_wayfarers_blessing",
   "bird_nest",
+  "torch",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

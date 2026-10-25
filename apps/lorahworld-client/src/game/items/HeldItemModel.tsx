@@ -23,6 +23,7 @@ import WheatModel from "./farming/WheatModel";
 import HoneyModel from "./farming/HoneyModel";
 import WandModel from "./WandModel";
 import GrimoireModel from "./GrimoireModel";
+import TorchModel from "./TorchModel";
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -160,6 +161,8 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   grimoire_wayfarers_blessing: () => <GrimoireModel grimoire_id="grimoire_wayfarers_blessing" />,
   // The birds' nest
   bird_nest: () => <BlockItemModel block_type="BIRD_NEST" />,
+  // The torch (its light hangs from the hand holding it, see held-light/)
+  torch: TorchModel,
 };
 
 export interface HeldItemModelProps {

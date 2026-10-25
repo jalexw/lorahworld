@@ -195,6 +195,12 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
   // The wands, held like short staves, and the grimoires, carried before
   // the chest (`magic-item-grips.ts`)
   ...MAGIC_ITEM_GRIPS,
+  // Held up and out in front like a staff, leaning ahead a little more, so
+  // the flame lights the way and stays clear of the face
+  torch: {
+    forward_tilt_radians: 0.35,
+    ...STAFF_CARRY_POSE,
+  },
 };
 
 /** How an item of this type is held. */

@@ -4,6 +4,7 @@ import type { MiningSpeedTable } from "./block-breaking";
 import type { WearableDefinition } from "@/Equipment/WearableDefinition";
 import type { IItemAbilitySlots } from "./item-ability-slots";
 import type { IItemSpellFocus } from "./item-spell-focus";
+import type { IHeldItemLight } from "./held-light";
 
 /**
  * Static metadata shared by every item of a given type.
@@ -58,4 +59,9 @@ export interface ItemTypeDefinition {
    * without one casts like a staff.
    */
   spell_focus?: IItemSpellFocus;
+  /**
+   * For light sources (the torch): the light it gives off while held,
+   * lighting the area round its bearer (see `held-light.ts`).
+   */
+  held_light?: IHeldItemLight;
 }

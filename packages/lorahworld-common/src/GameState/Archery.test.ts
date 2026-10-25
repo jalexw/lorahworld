@@ -423,11 +423,13 @@ describe("Mob loot", () => {
       "iron_battleaxe",
       "iron_sword",
       "longbow",
+      "torch",
       "wheat_seeds",
     ]);
     expect(drops.find((item) => item.item_type_id === "arrow")!.quantity).toBe(2);
     expect(drops.find((item) => item.item_type_id === "wheat_seeds")!.quantity).toBe(1);
-    expect(log).toHaveLength(7);
+    expect(drops.find((item) => item.item_type_id === "torch")!.quantity).toBe(1);
+    expect(log).toHaveLength(8);
   });
 
   test("a mob without loot drops nothing", () => {

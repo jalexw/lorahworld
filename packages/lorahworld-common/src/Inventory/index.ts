@@ -51,6 +51,10 @@ export { GRIMOIRE_ITEM_TYPE_IDS, GRIMOIRE_ITEM_TYPES } from "./grimoire-item-typ
 export type { GrimoireItemTypeId } from "./grimoire-item-types";
 export { BIRD_ITEM_TYPE_IDS, BIRD_ITEM_TYPES } from "./bird-item-types";
 export type { BirdItemTypeId } from "./bird-item-types";
+export { LIGHT_ITEM_TYPE_IDS, LIGHT_ITEM_TYPES } from "./light-item-types";
+export type { LightItemTypeId } from "./light-item-types";
+export { TORCH_LIGHT } from "./held-light";
+export type { IHeldItemLight } from "./held-light";
 export {
   TALL_GRASS_SEED_DROP_CHANCE,
   BLOCK_TYPES_DROPPING_NOTHING,

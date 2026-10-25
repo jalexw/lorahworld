@@ -66,13 +66,23 @@ float weatherCloudShadow() {
 }
 `;
 
-/** After the albedo is read: darken it as the ground soaks, more in puddles. */
+/**
+ * After the albedo is read: darken it as the ground soaks, more in puddles.
+ * The puddles' noise is only worked out where there can be one — level
+ * ground, more than half soaked — so dry weather (most of the time) costs a
+ * multiply, not eight hashes a pixel: every pixel of the terrain runs this,
+ * and on a software renderer (the PR screenshot bot's) it was the heaviest
+ * part of the frame.
+ */
 export const TERRAIN_WEATHER_WET_ALBEDO = /* glsl */ `
-vec2 weatherTexel = floor( vWeatherWorld.xz * ${glslFloat(PIXELS_PER_WORLD_UNIT)} ) / ${glslFloat(PIXELS_PER_WORLD_UNIT)};
 float weatherWet = clamp( uWeatherWetness * uWeatherWetResponse, 0.0, 1.0 );
-float weatherPuddle = smoothstep( 0.9, 0.98, vWeatherUp )
-  * smoothstep( 0.72, 0.78, weatherNoise( weatherTexel * 0.7 ) * 0.75 + weatherNoise( weatherTexel * 2.1 ) * 0.25 )
-  * smoothstep( 0.5, 1.0, weatherWet );
+float weatherPuddle = 0.0;
+if ( weatherWet > 0.5 && vWeatherUp > 0.9 ) {
+  vec2 weatherTexel = floor( vWeatherWorld.xz * ${glslFloat(PIXELS_PER_WORLD_UNIT)} ) / ${glslFloat(PIXELS_PER_WORLD_UNIT)};
+  weatherPuddle = smoothstep( 0.9, 0.98, vWeatherUp )
+    * smoothstep( 0.72, 0.78, weatherNoise( weatherTexel * 0.7 ) * 0.75 + weatherNoise( weatherTexel * 2.1 ) * 0.25 )
+    * smoothstep( 0.5, 1.0, weatherWet );
+}
 diffuseColor.rgb *= 1.0 - 0.22 * weatherWet - 0.24 * weatherPuddle;
 `;
 
@@ -82,14 +92,21 @@ roughnessFactor = mix( roughnessFactor, 0.45, weatherWet * 0.85 );
 roughnessFactor = mix( roughnessFactor, 0.12, weatherPuddle );
 `;
 
-/** Before the lights are summed: how much sunlight the clouds let through. */
+/**
+ * Before the lights are summed: how much sunlight the clouds let through
+ * (the cloud field is only read while there are cloud shadows to cast —
+ * none at night, in caverns or under a solid deck).
+ */
 export const TERRAIN_WEATHER_SUNLIGHT = /* glsl */ `
-float weatherSunlight = 1.0 - uWeatherCloudShadowStrength * weatherCloudShadow();
+float weatherSunlight = 1.0;
+if ( uWeatherCloudShadowStrength > 0.0 ) {
+  weatherSunlight -= uWeatherCloudShadowStrength * weatherCloudShadow();
+}
 `;
 
 /** Before the colour is written: puddles mirror the sky, most at a glancing angle. */
 export const TERRAIN_WEATHER_PUDDLE_SHEEN = /* glsl */ `
-{
+if ( weatherPuddle > 0.0 ) {
   vec3 weatherView = normalize( cameraPosition - vWeatherWorld );
   float weatherFresnel = pow( 1.0 - clamp( weatherView.y, 0.0, 1.0 ), 4.0 );
   outgoingLight = mix( outgoingLight, uWeatherWetSky * 0.8, weatherPuddle * ( 0.08 + 0.42 * weatherFresnel ) );

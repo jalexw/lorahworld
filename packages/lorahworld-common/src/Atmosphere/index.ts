@@ -95,12 +95,16 @@ export {
   MOON_CYCLE_OFFSET_DAYS,
   MOON_PHASE_NAMES,
   BLOOD_MOON_EVERY_FULL_MOONS,
+  BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER,
+  FULL_MOON_MONSTER_SPAWN_MULTIPLIER,
   getMoonCyclePhase,
   getMoonCycleIndex,
   getMoonIllumination,
   getMoonPhaseName,
   getMoonPhaseDisplayName,
   isBloodMoon,
+  isMoonlitNight,
+  getMoonMonsterSpawnMultiplier,
   type MoonPhaseName,
 } from "./moon";
 

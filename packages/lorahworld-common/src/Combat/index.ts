@@ -159,6 +159,10 @@ export {
   countMobsOfType,
   hasMobPopulationRoom,
 } from "./mob-spawn-pool";
+export {
+  getMoonlitMobPopulationCaps,
+  getMoonlitMobSpawnIntervalSeconds,
+} from "./moonlit-mob-spawning";
 
 export { GOBLIN_APPEARANCE } from "./goblin-appearance";
 export { EVIL_WIZARD_APPEARANCE } from "./evil-wizard-appearance";

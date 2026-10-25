@@ -1,8 +1,5 @@
-import type { MobTypeDefinition } from "@/Combat/MobType";
-import {
-  MOB_SPAWN_INTERVAL_SECONDS,
-  secondsToTicks,
-} from "@/Combat/combat-constants";
+import type { MobTemperament, MobTypeDefinition } from "@/Combat/MobType";
+import { secondsToTicks } from "@/Combat/combat-constants";
 import {
   allowsAnyMobs,
   filterMobsSpawningOnTerrain,
@@ -23,6 +20,11 @@ import { surfaceTerrainTypeAt } from "../surface-terrain";
 import type { ICombatSimulationOpts } from "./combat-simulation-opts";
 import { findMobSpawnSpot } from "./mob-spawn-placement";
 import { createSpawnedMob } from "./create-spawned-mob";
+import {
+  getMoonlitMobPopulationCaps,
+  getMoonlitMobSpawnIntervalSeconds,
+} from "@/Combat/moonlit-mob-spawning";
+import { resolveMoonMonsterSpawnMultiplier } from "./moon-monster-spawns";
 
 /**
  * Every type a spawn attempt could put out right now, on any ground: the
@@ -44,19 +46,21 @@ function listSpawnCandidates(
  * any: a weighted roll among the candidates that may spawn there (every
  * type that spawns on any ground, plus those bound to this ground — the
  * turkeys of the autumn forests). A roll landing on a type with no
- * population room left — its temperament's cap, or its own
- * `max_per_world` — spawns nothing this time, so a rare type stays as rare
- * as its weight however full the rest of the world is.
+ * population room left — its temperament's cap (the hostile one moved by
+ * tonight's moon), or its own `max_per_world` — spawns nothing this time,
+ * so a rare type stays as rare as its weight however full the rest of the
+ * world is.
  */
 function rollMobTypeToSpawn(
   opts: ICombatSimulationOpts,
   candidates: readonly MobTypeDefinition[],
   terrain_type: TerrainType | null,
+  caps: Readonly<Record<MobTemperament, number>>,
 ): MobTypeDefinition | null {
   const definition: MobTypeDefinition | null = pickWeightedMobType(
     filterMobsSpawningOnTerrain(candidates, terrain_type),
   );
-  return definition && hasMobPopulationRoom(definition, Object.values(opts.state.mobs))
+  return definition && hasMobPopulationRoom(definition, Object.values(opts.state.mobs), caps)
     ? definition
     : null;
 }
@@ -71,7 +75,9 @@ function rollMobTypeToSpawn(
  * only ever gets its animals), that may spawn on the ground at that spot
  * (a turkey only on the autumn forests' fallen leaves) and that has
  * population room left (see {@link rollMobTypeToSpawn}), and place it
- * there in a variant rolled from its type's.
+ * there in a variant rolled from its type's. Tonight's moon moves the
+ * monsters' cap and the interval (see `moon-monster-spawns.ts`): a blood
+ * moon night fills the world with more of them, quicker.
  *
  * Worlds with nobody alive in them neither spawn mobs nor accumulate spawn
  * debt, so an empty world does not fill with mobs and then dump them all on
@@ -92,8 +98,9 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
     return;
   }
   const server_tick: number = state.server_tick;
+  const moon: number = resolveMoonMonsterSpawnMultiplier(state, config);
   const spawnInterval: number = secondsToTicks(
-    MOB_SPAWN_INTERVAL_SECONDS,
+    getMoonlitMobSpawnIntervalSeconds(moon),
     config.tickrate,
   );
   const next_mob_spawn_tick: number | undefined = state.next_mob_spawn_tick;
@@ -126,6 +133,7 @@ export function spawnMobsIfDue(opts: ICombatSimulationOpts): void {
     opts,
     candidates,
     surfaceTerrainTypeAt(state, config.chunk_size, x, z),
+    getMoonlitMobPopulationCaps(moon),
   );
   if (!definition) {
     return;

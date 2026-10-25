@@ -132,6 +132,11 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // it decides how dark the world is (see Atmosphere/world-light.ts),
       // which decides what the mob spawner puts out. Absent counts as night.
       daylight_cycle: z.number().min(0).lt(1).optional(),
+      // the world's clock this tick (ms since its epoch), stamped beside the
+      // daylight cycle; the moon's cycle is read off it, so the mob spawner
+      // knows a blood moon night (see Atmosphere/moon.ts). Absent — a bare
+      // state no clock has been read into — the moon changes nothing.
+      world_time_ms: z.number().min(0).optional(),
       // uid => the player's inventory (hotbar + backpack slots); empty on join
       player_inventories: z.record(uuidSchema, createInventoryStateSchema(z)),
       // uid => what the player wears (see @/Equipment); persisted with the

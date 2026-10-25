@@ -123,6 +123,8 @@ export interface IGameStateBuilder {
   advanceWeather(): void;
   /** Stamp the world's time-of-day phase, read off its clock, onto the state. */
   setDaylightCycle(daylight_cycle: number): void;
+  /** Stamp the world's clock (ms since its epoch) onto the state, for the moon's cycle. */
+  setWorldTime(world_time_ms: number): void;
   /** Admin `/weather`: switch the world's weather, if its atmosphere allows it. */
   applySetWeather(command: ISetWeatherCommand): TSetWeatherResult;
   /**

@@ -1258,6 +1258,18 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     this._state.daylight_cycle = normalizeDaylightCyclePhase(daylight_cycle);
   }
 
+  /**
+   * Stamp the world's clock onto the state beside its time of day, so the
+   * simulation knows tonight's moon — a blood moon brings out more
+   * monsters (see simulation/moon-monster-spawns.ts).
+   */
+  public setWorldTime(world_time_ms: number): void {
+    if (!Number.isFinite(world_time_ms)) {
+      throw new RangeError("'world_time_ms' must be a finite number!");
+    }
+    this._state.world_time_ms = Math.max(0, world_time_ms);
+  }
+
   /** Admin `/weather`: switch the weather and start a fresh spell of it. */
   public applySetWeather(command: ISetWeatherCommand): TSetWeatherResult {
     const result = setWeather({

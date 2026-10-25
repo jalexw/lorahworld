@@ -5,8 +5,12 @@
 // player in it) agrees on tonight's moon. Where it sits in the sky is the
 // client's business (`celestial-sphere.ts` places it the cycle's share of a
 // day behind the sun — beside the sun when new, opposite it when full); this
-// says how much of it is lit, what the phase is called, and whether
-// tonight's full moon rises red. Pure, so it is unit-testable.
+// says how much of it is lit, what the phase is called, whether tonight's
+// full moon rises red, and what the moon does to the night's monsters (more
+// under a blood moon, a few less in the light of an ordinary full moon).
+// Pure, so it is unit-testable.
+
+import { SUNSET_PHASE, getWorldTimeOfDayPhase } from "@/WorldTime";
 
 /** In-game days from one new moon to the next. */
 export const MOON_CYCLE_DAYS = 8 as const satisfies number;
@@ -112,4 +116,46 @@ export function isBloodMoon(world_time_ms: number, day_length_ms: number): boole
   }
   const cycle: number = getMoonCycleIndex(world_time_ms, day_length_ms);
   return hashCycle(cycle) % BLOOD_MOON_EVERY_FULL_MOONS === BLOOD_MOON_EVERY_FULL_MOONS - 1;
+}
+
+/**
+ * How many times the usual number of monsters come out on a blood moon
+ * night: the cap on hostile mobs is raised by it and they arrive this much
+ * faster.
+ */
+export const BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER = 2 as const satisfies number;
+
+/**
+ * The same on an ordinary full-moon night: the moonlight keeps a few of the
+ * monsters in, so the cap is lowered and they arrive a little slower.
+ */
+export const FULL_MOON_MONSTER_SPAWN_MULTIPLIER = 0.75 as const satisfies number;
+
+/**
+ * Whether the clock reads night — between sunset and sunrise, when the full
+ * moon is up — which is when the moon has its say over the monsters.
+ */
+export function isMoonlitNight(world_time_ms: number, day_length_ms: number): boolean {
+  return getWorldTimeOfDayPhase(world_time_ms, day_length_ms) >= SUNSET_PHASE;
+}
+
+/**
+ * How the moon changes the number of monsters out at night, as a multiplier
+ * on the ambient spawner's hostile cap and pace: {@link
+ * BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER} through a blood moon night, {@link
+ * FULL_MOON_MONSTER_SPAWN_MULTIPLIER} through any other full-moon night,
+ * and 1 otherwise — by day, and on every night the moon is not full. Read
+ * off the world's clock alone, so it is the same for every player in the
+ * world; whether the world has a moon in its sky at all is the caller's
+ * check (a cavern has none).
+ */
+export function getMoonMonsterSpawnMultiplier(world_time_ms: number, day_length_ms: number): number {
+  if (!isMoonlitNight(world_time_ms, day_length_ms)) {
+    return 1;
+  }
+  if (isBloodMoon(world_time_ms, day_length_ms)) {
+    return BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER;
+  }
+  const phase: number = getMoonCyclePhase(world_time_ms, day_length_ms);
+  return getMoonPhaseName(phase) === "full" ? FULL_MOON_MONSTER_SPAWN_MULTIPLIER : 1;
 }

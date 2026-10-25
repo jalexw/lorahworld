@@ -1,14 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import {
   BLOOD_MOON_EVERY_FULL_MOONS,
+  BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER,
+  FULL_MOON_MONSTER_SPAWN_MULTIPLIER,
   MOON_CYCLE_DAYS,
   MOON_PHASE_NAMES,
   getMoonCycleIndex,
   getMoonCyclePhase,
   getMoonIllumination,
+  getMoonMonsterSpawnMultiplier,
   getMoonPhaseDisplayName,
   getMoonPhaseName,
   isBloodMoon,
+  isMoonlitNight,
 } from "./moon";
 
 const DAY = 600_000;
@@ -76,5 +80,53 @@ describe("blood moons", () => {
     }
     expect(blood / cycles).toBeGreaterThan(1 / BLOOD_MOON_EVERY_FULL_MOONS - 0.08);
     expect(blood / cycles).toBeLessThan(1 / BLOOD_MOON_EVERY_FULL_MOONS + 0.08);
+  });
+});
+
+describe("the moon and the night's monsters", () => {
+  /** Midnight of the full moon in cycle `cycle` (the first is a new world's first night). */
+  function fullMoonMidnight(cycle: number): number {
+    return (0.75 + cycle * MOON_CYCLE_DAYS) * DAY;
+  }
+  const bloodCycle: number = Array.from({ length: 40 }, (_, i) => i).find((cycle) =>
+    isBloodMoon(fullMoonMidnight(cycle), DAY),
+  )!;
+  const ordinaryCycle: number = Array.from({ length: 40 }, (_, i) => i).find(
+    (cycle) => !isBloodMoon(fullMoonMidnight(cycle), DAY),
+  )!;
+
+  test("night runs from sunset to sunrise", () => {
+    expect(isMoonlitNight(0.5 * DAY, DAY)).toBe(true);
+    expect(isMoonlitNight(0.75 * DAY, DAY)).toBe(true);
+    expect(isMoonlitNight(0.99 * DAY, DAY)).toBe(true);
+    expect(isMoonlitNight(1 * DAY, DAY)).toBe(false);
+    expect(isMoonlitNight(0.25 * DAY, DAY)).toBe(false);
+  });
+
+  test("a blood moon night brings out more monsters, all night long", () => {
+    expect(bloodCycle).toBeDefined();
+    for (const offset of [-0.24, -0.1, 0, 0.1, 0.24]) {
+      expect(getMoonMonsterSpawnMultiplier(fullMoonMidnight(bloodCycle) + offset * DAY, DAY)).toBe(
+        BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER,
+      );
+    }
+    expect(BLOOD_MOON_MONSTER_SPAWN_MULTIPLIER).toBeGreaterThan(1);
+  });
+
+  test("an ordinary full moon's light keeps a few of them in", () => {
+    expect(getMoonMonsterSpawnMultiplier(fullMoonMidnight(ordinaryCycle), DAY)).toBe(
+      FULL_MOON_MONSTER_SPAWN_MULTIPLIER,
+    );
+    expect(FULL_MOON_MONSTER_SPAWN_MULTIPLIER).toBeLessThan(1);
+    expect(FULL_MOON_MONSTER_SPAWN_MULTIPLIER).toBeGreaterThan(0);
+  });
+
+  test("by day, and on nights the moon is not full, the moon changes nothing", () => {
+    // The noon either side of a blood moon night (the day its phase reads full)
+    expect(getMoonMonsterSpawnMultiplier(fullMoonMidnight(bloodCycle) - 0.4 * DAY, DAY)).toBe(1);
+    expect(getMoonMonsterSpawnMultiplier(fullMoonMidnight(bloodCycle) + 0.4 * DAY, DAY)).toBe(1);
+    for (let night = 1; night < MOON_CYCLE_DAYS; night++) {
+      expect(getMoonMonsterSpawnMultiplier(fullMoonMidnight(ordinaryCycle) + night * DAY, DAY)).toBe(1);
+    }
   });
 });

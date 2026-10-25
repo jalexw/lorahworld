@@ -11,8 +11,9 @@ import { subscribeWithSelector } from "zustand/middleware";
 /**
  * What the server broadcasts about a player each tick: health and mana with
  * their (stat-scaled, so per-player) maximums, the player's stat block,
- * their friction multiplier (1 unless a spell/ability has changed it) and
- * the status effects on them (haste, a barrier, water walking…).
+ * their friction multiplier (1 unless a spell/ability has changed it), the
+ * status effects on them (haste, a barrier, water walking…) and their game
+ * mode (absent in survival).
  */
 export interface PlayerStatesStoreItem
   extends Omit<PlayerStateUpdatedEvent, "type" | "uid"> {}
@@ -116,6 +117,7 @@ export const usePlayerStatesStore = create<PlayerStatesStore>()(
               state.player_states[uid]?.status_effects,
               playerState.status_effects,
             ),
+            game_mode: playerState.game_mode,
           },
         },
       }))

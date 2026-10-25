@@ -16,6 +16,14 @@ export {
   type IPlayerMovementEffects,
 } from "./PlayerMovementEffects";
 export * from "./water";
+export * from "./flight";
+export {
+  playerMovementModes,
+  DEFAULT_PLAYER_MOVEMENT_MODE,
+  isPlayerMovementMode,
+  sanitizePlayerMovementMode,
+  type TPlayerMovementMode,
+} from "./PlayerMovementMode";
 
 export {
   WALK_SPEED,

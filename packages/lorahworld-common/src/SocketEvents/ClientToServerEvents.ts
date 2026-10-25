@@ -63,6 +63,10 @@ import type {
   SetGodModeResponse,
 } from "./SetGodModeRequest";
 import type {
+  SetGameModeRequest,
+  SetGameModeResponse,
+} from "./SetGameModeRequest";
+import type {
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
 } from "./OpenDungeonPortalRequest";
@@ -411,6 +415,18 @@ export interface ClientToServerEvents {
   setGodMode: (
     request: SetGodModeRequest,
     ack: (response: SetGodModeResponse) => void,
+  ) => void;
+  /**
+   * Admin command (the chat's `/gamemode`): put a player in a game mode —
+   * survival, or spectator (no-clip flight, unseen by other players,
+   * ignored by monsters, touching nothing; see @/GameModes). Remembered for
+   * the player across worlds until switched back or the server restarts.
+   * Target resolved exactly like healPlayer's; the acknowledgement names
+   * the mode they are in now and the one before. Admins only.
+   */
+  setGameMode: (
+    request: SetGameModeRequest,
+    ack: (response: SetGameModeResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/rift`): tear a rift to a dungeon open right

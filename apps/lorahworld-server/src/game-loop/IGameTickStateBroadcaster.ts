@@ -38,11 +38,17 @@ import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 export interface IGameTickStateBroadcaster {
   timeSync(e: WorldTimeSyncEvent): void;
   playerJoinedWorld(e: AnnouncePlayerJoinedWorldEvent): void;
-  playerMoved(e: PlayerMovementEvent): void;
+  /**
+   * Where a player is goes to the whole world, except for a player nobody
+   * else may see (a spectator, see @/GameModes): to their room (`to_uid`)
+   * alone.
+   */
+  playerMoved(e: PlayerMovementEvent, to_uid?: string): void;
   playerLeft(uid: string, server_tick: number): void;
   worldPlayerList(e: AnnounceWorldPlayerListEvent): void;
-  playerSpawned(e: AnnouncePlayerSpawnedEvent): void;
-  playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent): void;
+  /** Like playerMoved: an unseen player's spawn goes to their room (`to_uid`) alone. */
+  playerSpawned(e: AnnouncePlayerSpawnedEvent, to_uid?: string): void;
+  playerSpawnScheduled(e: AnnouncePlayerSpawnScheduledEvent, to_uid?: string): void;
   playerStateUpdated(e: PlayerStateUpdatedEvent): void;
   mobStateUpdated(e: AnnounceMobStateEvent): void;
   mobDespawned(e: AnnounceMobDespawnedEvent): void;

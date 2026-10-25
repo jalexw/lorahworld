@@ -33,6 +33,7 @@ import SkillsDialog from "./skills/SkillsDialog";
 import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
 import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
+import GameModeBadge from "./GameModeBadge";
 import { FullscreenPrompt, TouchControls } from "./touch";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
@@ -136,6 +137,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* In a dungeon: its name and how much of it is cleared */}
       <DungeonStatusPanel />
+
+      {/* Outside survival (a spectator): the mode, and how to fly */}
+      <GameModeBadge />
 
       {/* Top-right column: the minimap (wide viewports only) and debug info —
           under the touch controls' menu row when that is there */}

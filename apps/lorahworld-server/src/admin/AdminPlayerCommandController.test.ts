@@ -9,6 +9,7 @@ import type {
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
+import type { GameModeId } from "@lorahworld/common/GameModes";
 
 const ADMIN_UID = "11111111-1111-4111-8111-111111111111";
 const BOB_UID = "22222222-2222-4222-8222-222222222222";
@@ -49,11 +50,15 @@ function setup(opts?: {
 }) {
   const ran: IRanCommand[] = [];
   const godMode = new Set<string>();
+  const gameModes = new Map<string, GameModeId>();
   const worlds: IAdminPlayerCommandWorlds = {
     isPlayerInGodMode: (uid: string): boolean => godMode.has(uid),
     setPlayerGodMode: (uid: string, enabled: boolean): void => {
       if (enabled) godMode.add(uid);
       else godMode.delete(uid);
+    },
+    setPlayerGameMode: (uid: string, game_mode: GameModeId): void => {
+      gameModes.set(uid, game_mode);
     },
     getSocketPlayer: (socketId: string): IConnectedPlayer | null =>
       socketId === ADMIN_SOCKET && (opts?.adminPlaying ?? true)
@@ -127,6 +132,16 @@ function setup(opts?: {
           enabled: spec.enabled,
         });
       }
+      if (spec.type === "setGameMode") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "setGameMode",
+          uid: spec.uid,
+          game_mode: spec.game_mode,
+          previous: gameModes.get(spec.uid) ?? "survival",
+        });
+      }
       if (spec.type === "openDungeonPortal") {
         return Promise.resolve({
           request_id,
@@ -154,7 +169,7 @@ function setup(opts?: {
     worlds,
     logger: noopLogger,
   });
-  return { controller, ran, godMode };
+  return { controller, ran, godMode, gameModes };
 }
 
 describe("AdminPlayerCommandController.healPlayer", () => {
@@ -519,6 +534,69 @@ describe("AdminPlayerCommandController.setGodMode", () => {
     const response = await controller.setGodMode({ socket_id: ADMIN_SOCKET, admin_uid: ADMIN_UID, enabled: true });
     expect(response.ok).toBe(false);
     expect(godMode.size).toBe(0);
+  });
+});
+
+describe("AdminPlayerCommandController.setGameMode", () => {
+  test("puts the requester in a game mode in their world, and remembers it for the next", async () => {
+    const { controller, ran, gameModes } = setup();
+    const response = await controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      game_mode: "spectator",
+    });
+    expect(response).toEqual({
+      ok: true,
+      target: { uid: ADMIN_UID, character_name: "Admiral Admin", world: "lorahworld" },
+      game_mode: "spectator",
+      previous: "survival",
+    });
+    expect(gameModes.get(ADMIN_UID)).toBe("spectator");
+    expect(ran).toEqual([
+      { world_id: "lorahworld", spec: { type: "setGameMode", uid: ADMIN_UID, game_mode: "spectator" } },
+    ]);
+    const back = await controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      game_mode: "survival",
+    });
+    expect(back).toMatchObject({ ok: true, game_mode: "survival", previous: "spectator" });
+    expect(gameModes.get(ADMIN_UID)).toBe("survival");
+  });
+
+  test("switches a named player in their own world", async () => {
+    const { controller, ran } = setup();
+    await controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      target: "bob the builder",
+      game_mode: "spectator",
+    });
+    expect(ran).toEqual([
+      { world_id: "other_world", spec: { type: "setGameMode", uid: BOB_UID, game_mode: "spectator" } },
+    ]);
+  });
+
+  test("remembers nothing when the world refuses", async () => {
+    const { controller, gameModes } = setup({ failure: "not_in_world" });
+    const response = await controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      game_mode: "spectator",
+    });
+    expect(response.ok).toBe(false);
+    expect(gameModes.size).toBe(0);
+  });
+
+  test("refuses an admin who is not playing and names nobody", async () => {
+    const { controller, ran } = setup({ adminPlaying: false });
+    const response = await controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      game_mode: "spectator",
+    });
+    expect(response.ok).toBe(false);
+    expect(ran).toEqual([]);
   });
 });
 

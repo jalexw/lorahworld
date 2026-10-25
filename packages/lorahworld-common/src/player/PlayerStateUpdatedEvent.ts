@@ -3,6 +3,7 @@ import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 import { createPlayerFrictionMultiplierSchema } from "@/physics/MovementFriction";
 import { statusEffectIds } from "@/StatusEffects/StatusEffectId";
 import { MAX_STATUS_EFFECTS_PER_ENTITY } from "@/StatusEffects/StatusEffectInstance";
+import { createGameModeIdSchema } from "@/GameModes/GameModeId";
 
 /**
  * A status effect on a player as clients see it: which, the server tick it
@@ -61,6 +62,12 @@ export function createPlayerStateUpdatedEventSchema(z: typeof zod) {
         .array(createPlayerStatusEffectWireSchema(z))
         .max(MAX_STATUS_EFFECTS_PER_ENTITY)
         .optional(),
+      /**
+       * The player's game mode (see `@/GameModes`); absent in survival.
+       * Every client hides a player whose mode is unseen (a spectator), and
+       * the player's own client predicts with the mode's movement.
+       */
+      game_mode: createGameModeIdSchema(z).optional(),
     })
     .required({
       type: true,

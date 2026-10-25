@@ -60,6 +60,7 @@ import {
 } from "./farming-controls";
 import { openAimedChest } from "@/game/chests/chest-controls";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
+import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -226,6 +227,11 @@ export default function useCombatControls(): IGameActions {
       // Dead players swing at nothing (undefined = no state broadcast yet)
       const playerState = usePlayerStatesStore.getState().player_states[uid];
       if (playerState && playerState.health <= 0) {
+        return;
+      }
+      // ...and neither do spectators, who act on nothing (the server would
+      // drop it all anyway)
+      if (!readPlayerGameMode(uid).interacts) {
         return;
       }
 

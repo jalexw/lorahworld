@@ -6,7 +6,8 @@
 // `updatePlayerPosition` with the input adjusted to match, and advance the
 // stamina. The server's simulation and client prediction both step through
 // here, so a sprint runs out — and a ceiling holds a crouch — on the same
-// step on both sides.
+// step on both sides. A player in no-clip flight (a spectator) flies instead
+// (`flight/noclip-flight.ts`), touching nothing, while their stamina refills.
 
 import type { ClientControlsInput } from "@/ClientControlsInput";
 import { isSprintingInput } from "./PlayerMovementTuning";
@@ -31,6 +32,8 @@ import {
   type IPlayerMovementEffects,
 } from "./PlayerMovementEffects";
 import { waterWalkingCollision } from "./water/water-walking";
+import type { TPlayerMovementMode } from "./PlayerMovementMode";
+import { stepNoclipFlight } from "./flight/noclip-flight";
 
 export interface IPlayerMovementStepState {
   position: TVector3;
@@ -53,6 +56,11 @@ export interface IPlayerMovementStepOpts {
   effects?: IPlayerMovementEffects | null;
   /** The player's stamina pool (see `scaleMaxStamina`). */
   maxStamina: number;
+  /**
+   * How the body moves (see `PlayerMovementMode.ts`): walking when omitted,
+   * or no-clip flight, which ignores the world, the body and the effects.
+   */
+  movementMode?: TPlayerMovementMode;
 }
 
 export interface IPlayerMovementStepResult extends IPlayerMovementStepState {
@@ -100,6 +108,13 @@ export function stepPlayerMovement(
   state: IPlayerMovementStepState,
   opts: IPlayerMovementStepOpts,
 ): IPlayerMovementStepResult {
+  if (opts.movementMode === "noclip_flight") {
+    const [position, velocity] = stepNoclipFlight(inputs, state.position, state.velocity);
+    // Nobody runs in the air: never a sprint (so no stamina training) and
+    // the pool refills as if standing still
+    const { next: stamina } = stepSprintStamina(state.stamina, opts.maxStamina, false);
+    return { position, velocity, stamina, sprinting: false, crouching: false };
+  }
   const body = sanitizePlayerCollisionBody(
     opts.body,
     DEFAULT_PLAYER_COLLISION_BODY,

@@ -23,6 +23,10 @@ import {
   NEUTRAL_PLAYER_MOVEMENT_EFFECTS,
   type IPlayerMovementEffects,
 } from "./PlayerMovementEffects";
+import {
+  DEFAULT_PLAYER_MOVEMENT_MODE,
+  type TPlayerMovementMode,
+} from "./PlayerMovementMode";
 
 export interface PlayerPhysicsState {
   position: TVector3;
@@ -37,6 +41,8 @@ export interface PlayerPhysicsState {
   movementEffects: IPlayerMovementEffects;
   /** The box the player collides as: must match what the server simulates. */
   body: IPlayerCollisionBody;
+  /** Walking, or flying through everything (a spectator): the server's mode for them. */
+  movementMode: TPlayerMovementMode;
   /** Sprint stamina left, advanced every step like the velocity. */
   stamina: ISprintStamina;
   /** The pool size the server announces (scaled by the Stamina stat). */
@@ -74,6 +80,7 @@ export function createPlayerPhysicsState(
     frictionMultiplier: DEFAULT_PLAYER_FRICTION_MULTIPLIER,
     movementEffects: { ...NEUTRAL_PLAYER_MOVEMENT_EFFECTS },
     body: getPlayerCollisionBody(null),
+    movementMode: DEFAULT_PLAYER_MOVEMENT_MODE,
     stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
     maxStamina: SPRINT_STAMINA_BASE_MAX,
     sprinting: false,
@@ -107,6 +114,7 @@ export function advancePlayerPhysicsState(
       },
       effects: player.movementEffects,
       maxStamina: player.maxStamina,
+      movementMode: player.movementMode,
     },
   );
   player.position = step.position;

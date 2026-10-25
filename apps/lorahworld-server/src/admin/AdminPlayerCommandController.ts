@@ -2,7 +2,8 @@
 //
 // Applies the admin per-player chat commands — `/heal [player]`,
 // `/item <item> [quantity] [player]`, `/xp <tree> <amount> [player]`,
-// `/loadout [player]`, `/god [on|off] [player]` and `/rift [dungeon] [player]` —
+// `/loadout [player]`, `/god [on|off] [player]`,
+// `/gamemode <survival|spectator> [player]` and `/rift [dungeon] [player]` —
 // for the socket layer, which has already verified the requester is an
 // admin. What lives here is everything
 // between the wire request and the game loop: resolving *who* the command
@@ -25,6 +26,7 @@ import type {
   GiveItemResponse,
   GrantLoadoutResponse,
   SetGodModeResponse,
+  SetGameModeResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   OpenDungeonPortalResponse,
@@ -33,6 +35,10 @@ import {
   getDungeonTypeDefinition,
   type DungeonTypeId,
 } from "@lorahworld/common/Dungeons";
+import {
+  getGameModeDefinition,
+  type GameModeId,
+} from "@lorahworld/common/GameModes";
 import type { IConnectedPlayer } from "@/world/WorldManager";
 import { explainAdminPlayerCommandFailure } from "./explain-admin-player-command-failure";
 import type { TAdminPlayerCommandSpec } from "@/world/WorldHandle";
@@ -48,6 +54,8 @@ export interface IAdminPlayerCommandWorlds {
   /** Whether a player is in god mode, and remembering it across worlds. */
   isPlayerInGodMode(uid: string): boolean;
   setPlayerGodMode(uid: string, enabled: boolean): void;
+  /** Remembering a player's game mode across worlds. */
+  setPlayerGameMode(uid: string, game_mode: GameModeId): void;
 }
 
 export interface IAdminPlayerCommandOpts {
@@ -77,6 +85,10 @@ export interface ISetGodModeOpts extends IAdminPlayerCommandOpts {
   enabled?: boolean;
 }
 
+export interface ISetGameModeOpts extends IAdminPlayerCommandOpts {
+  game_mode: GameModeId;
+}
+
 export interface IOpenDungeonPortalOpts extends IAdminPlayerCommandOpts {
   /** The dungeon the rift leads to; omitted rolls one like any rift's. */
   dungeon_type_id?: DungeonTypeId;
@@ -90,6 +102,7 @@ export interface IAdminPlayerCommandController {
   ): Promise<GrantSkillExperienceResponse>;
   grantLoadout(opts: IGrantLoadoutOpts): Promise<GrantLoadoutResponse>;
   setGodMode(opts: ISetGodModeOpts): Promise<SetGodModeResponse>;
+  setGameMode(opts: ISetGameModeOpts): Promise<SetGameModeResponse>;
   openDungeonPortal(opts: IOpenDungeonPortalOpts): Promise<OpenDungeonPortalResponse>;
 }
 
@@ -237,6 +250,32 @@ export class AdminPlayerCommandController
       `Admin '${opts.admin_uid}' turned god mode ${result.enabled ? "on" : "off"} for player '${player.uid}' ('${player.character_name}') in world '${player.world_id}'.`,
     );
     return { ok: true, target: describeTarget(player), enabled: result.enabled };
+  }
+
+  /**
+   * Put a player in a game mode in the world they are in, then remember it
+   * for every world they join after.
+   */
+  public async setGameMode(opts: ISetGameModeOpts): Promise<SetGameModeResponse> {
+    const outcome = await this.runOnTarget(opts, "setGameMode", (uid) => ({
+      type: "setGameMode",
+      uid,
+      game_mode: opts.game_mode,
+    }));
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    this.opts.worlds.setPlayerGameMode(player.uid, result.game_mode);
+    this.opts.logger.log(
+      `Admin '${opts.admin_uid}' put player '${player.uid}' ('${player.character_name}') in ${getGameModeDefinition(result.game_mode).display_name} mode in world '${player.world_id}' (was ${getGameModeDefinition(result.previous).display_name}).`,
+    );
+    return {
+      ok: true,
+      target: describeTarget(player),
+      game_mode: result.game_mode,
+      previous: result.previous,
+    };
   }
 
   public async openDungeonPortal(

@@ -8,6 +8,7 @@ import { error, verbose, warn } from "@/utils/logger";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { WorldJoinRequest } from "@lorahworld/common/JoinGameRequest";
 import type { PlayerLeftEvent } from "@lorahworld/common/SocketEvents";
+import { isWorldInteractionInputType } from "@lorahworld/common/GameModes";
 
 export interface IProcessInputsOpts {
   state: IGameStateBuilder;
@@ -119,6 +120,16 @@ export default function processInputs({
       throw new TypeError(
         "Invalid shape for game input! Expected an object with a 'type' field!",
       );
+    }
+
+    // A spectator acts on nothing: their attacks, casts, block edits,
+    // chest moves, drops and meals never reach the builder
+    if (
+      isWorldInteractionInputType(input.type) &&
+      "uid" in input &&
+      !state.canPlayerInteract(input.uid)
+    ) {
+      continue;
     }
 
     switch (input.type) {
@@ -300,6 +311,10 @@ export default function processInputs({
 
       case "setGodMode":
         state.applySetGodMode(input);
+        continue;
+
+      case "setGameMode":
+        state.applySetGameMode(input);
         continue;
 
       default:

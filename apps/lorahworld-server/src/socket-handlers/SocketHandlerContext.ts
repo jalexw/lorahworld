@@ -55,7 +55,7 @@ export interface ISocketHandlerDependencies {
   worldDeletion: IWorldDeletionController;
   /** Applies the admin swapWorld command and gates portal placement. */
   worldSwap: IWorldSwapController;
-  /** Applies the admin healPlayer / giveItem / grantSkillExperience / grantLoadout / setGodMode commands. */
+  /** Applies the admin healPlayer / giveItem / grantSkillExperience / grantLoadout / setGodMode / setGameMode commands. */
   adminPlayerCommands: IAdminPlayerCommandController;
   /** Lists every stored world, for the admin queryWorlds command. */
   listWorlds: () => Promise<readonly WorldDefinition[]>;

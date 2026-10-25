@@ -2,6 +2,9 @@
 
 import type { PlayerStateUpdatedEvent } from "@lorahworld/common/player";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
+import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
+import { getGameModeDefinition } from "@lorahworld/common/GameModes";
 import { useEffect } from "react";
 import useDebug from "@/hooks/useDebug";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
@@ -11,6 +14,7 @@ export default function useHandlePlayerStateUpdatedEvent() {
   const connectionRef = useGameServerConnectionRef();
   // The action only: the store itself changes every tick.
   const setPlayerState = usePlayerStatesStore((store) => store.setPlayerState);
+  const localUid: string = useActiveUserUid();
   useEffect(() => {
     if (!connectionRef.current) {
       return;
@@ -31,6 +35,17 @@ export default function useHandlePlayerStateUpdatedEvent() {
 
       const { type: _type, uid, ...playerState } = playerStateUpdatedEvent;
       setPlayerState(uid, playerState);
+      // Another player nobody may see (a spectator) is nowhere as far as
+      // this client knows: the server stops saying where they are, so
+      // forget the last spot rather than leave them standing frozen on it
+      // (their character, the birds they scare, the ripples they make)
+      if (
+        uid !== localUid &&
+        !getGameModeDefinition(playerState.game_mode).visible &&
+        usePlayerMovementsStore.getState().player_positions[uid]
+      ) {
+        usePlayerMovementsStore.getState().clearPlayerMovement(uid);
+      }
     }
 
     connection.io.on("playerStateUpdated", onPlayerStateUpdated);
@@ -40,5 +55,5 @@ export default function useHandlePlayerStateUpdatedEvent() {
       connection.io.off("playerStateUpdated", onPlayerStateUpdated);
     };
     return unsubscribe;
-  }, [debug, setPlayerState]);
+  }, [debug, setPlayerState, localUid]);
 }

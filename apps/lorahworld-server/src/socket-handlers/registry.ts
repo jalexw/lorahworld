@@ -61,6 +61,7 @@ import giveItem from "./admin/giveItem";
 import grantSkillExperience from "./admin/grantSkillExperience";
 import grantLoadout from "./admin/grantLoadout";
 import setGodMode from "./admin/setGodMode";
+import setGameMode from "./admin/setGameMode";
 import sendServerAnnouncement from "./admin/sendServerAnnouncement";
 
 export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
@@ -114,6 +115,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   grantSkillExperience,
   grantLoadout,
   setGodMode,
+  setGameMode,
   sendServerAnnouncement,
 };
 

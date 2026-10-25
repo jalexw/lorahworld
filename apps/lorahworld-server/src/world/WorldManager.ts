@@ -73,6 +73,10 @@ import {
   getAtmosphereTypeDefinition,
   type WeatherCondition,
 } from "@lorahworld/common/Atmosphere";
+import {
+  DEFAULT_GAME_MODE_ID,
+  type GameModeId,
+} from "@lorahworld/common/GameModes";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
 
@@ -203,6 +207,12 @@ export class WorldManager {
    * the server restarts.
    */
   private readonly godModePlayers: Set<string> = new Set();
+  /**
+   * Players in a game mode other than survival (the admin `/gamemode`):
+   * like god mode, every world they join is told, until it is switched
+   * back or the server restarts.
+   */
+  private readonly playerGameModes: Map<string, GameModeId> = new Map();
   // uid => the save of the state that player carried out of the world they
   // just left; their next join waits on it so a quick rejoin (a world swap)
   // never loads the row from before the save.
@@ -369,6 +379,9 @@ export class WorldManager {
         ? { arrival_position: pendingSwap.arrival_position }
         : {}),
       ...(this.godModePlayers.has(req.uid) ? { god_mode: true as const } : {}),
+      ...(this.playerGameModes.has(req.uid)
+        ? { game_mode: this.getPlayerGameMode(req.uid) }
+        : {}),
     };
     handle.sendInput({ type: "input", kind: "join", req: resolved });
     // Mark the start of this world session in the socket's event stream
@@ -866,6 +879,23 @@ export class WorldManager {
       this.godModePlayers.add(uid);
     } else {
       this.godModePlayers.delete(uid);
+    }
+  }
+
+  /** The game mode a player is in (whatever world they are in). */
+  public getPlayerGameMode(uid: string): GameModeId {
+    return this.playerGameModes.get(uid) ?? DEFAULT_GAME_MODE_ID;
+  }
+
+  /**
+   * Remember a player's game mode for every world they join from now on
+   * (the world they are in is told by the `setGameMode` command itself).
+   */
+  public setPlayerGameMode(uid: string, game_mode: GameModeId): void {
+    if (game_mode === DEFAULT_GAME_MODE_ID) {
+      this.playerGameModes.delete(uid);
+    } else {
+      this.playerGameModes.set(uid, game_mode);
     }
   }
 

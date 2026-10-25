@@ -200,6 +200,134 @@ to switch and then confirm the weather before shooting (it shoots every
 condition); its `setTime()` runs the admin `setTime` command for the bot's
 midnight-stars and morning-sun shots.
 
+**Client: the night sky** (`night-sky/`, mounted by `WorldAtmosphere` as
+`NightSky`) draws the moon, shooting stars and the aurora from the frame;
+each renderer is always mounted (so the shader warm-up compiles it) and
+hidden while invisible. **The moon** (`MoonRenderer`) is a 16×16 pixel-art
+disc (`textures/moon-sprite.ts`) on the sky sphere at `moon_direction`,
+turned to face the camera (`moon-shading.ts`), with a stepped additive glow
+at `MOON_GLOW_RENDER_ORDER`. Its shader (`moon-material.ts`) lights each
+texel by whether the ball's surface there faces the sun
+(`writeSunInMoonDiscFrame`, mirrored by `getMoonSurfaceLight` in tests), so
+the terminator sweeps through the cycle — waxing moons lit on their sunward
+western side, waning on the eastern — and the lit share matches
+`getMoonIllumination`. The unlit part is filled with the sky dome's color
+behind it (`sky-color-toward.ts`, **the dome shader's sum on the CPU — keep
+the two in step when changing `sky-dome-material.ts`**) plus
+`MOON_EARTHSHINE`, solid only while stars show (`getMoonDarkSideCover`).
+Opacity is `moon_visibility × (1 − sky_occlusion) × getSunHorizonFade`; the
+tint goes amber near the horizon and red on a blood moon (`writeMoonTint`,
+eased). **Shooting stars** (`shooting-stars.ts`, `ShootingStarsRenderer`) are
+rolled per 2 s slot and lane from `atmosphereHash(world_seed, slot, lane, …)`
+against the smoothed `world_time_ms`, so every player sees the same meteor;
+streak quads are rewritten in place each frame (`shooting-star-streaks.ts`,
+span `sky.shootingStars`), shown only when
+`star_visibility × (1 − sky_occlusion)` is high. One night in
+`METEOR_SHOWER_NIGHTS_ONE_IN` (`meteor-showers.ts`, `isMeteorShowerNight`,
+per `night-index.ts`'s sunset-to-sunset night) runs
+`METEOR_SHOWER_RATE_MULTIPLIER`× the rate from one radiant. **The aurora**
+(`AuroraRenderer`, `aurora-band.ts`, `aurora-material.ts`) shimmers on a band
+low over the north while the camera is over snow or ice (eased coldness,
+`aurora-visibility.ts`): visibility ≈ `star_visibility × coldness ×
+(1 − sky_occlusion) × getAuroraActivity`. **The moon matters to the server:**
+`game-tick.ts` stamps `state.world_time_ms` beside `daylight_cycle`, and the
+mob spawner runs `resolveMoonMonsterSpawnMultiplier`
+(`GameState/simulation/moon-monster-spawns.ts`) → `getMoonMonsterSpawnMultiplier`
+(`Atmosphere/moon.ts`: ×2 through a blood moon night, ×0.75 on other
+full-moon nights, the latter thinned by the weather's
+`celestial_visibility`; only where the atmosphere has a moon and a daylight
+cycle) to scale the hostile cap and spawn interval
+(`Combat/moonlit-mob-spawning.ts`; see `combat-and-mobs`). The wiki's
+atmospheres page has a "Night sky" section
+(`app/docs/atmospheres/night-sky-wiki-*.ts(x)`). Tests: `night-sky/*.test.ts`,
+`textures/moon-sprite.test.ts`, common `Atmosphere/moon.test.ts` and
+`GameState/MoonMonsters.test.ts`.
+
+**Client: the weather** (`weather/`, mounted by `WorldAtmosphere` as
+`WeatherEffects`), all mounted from the start and hidden while it has
+nothing to show. **Clouds** (`clouds/`): one layer of blocky cells high over
+the world (`cloud-layer.ts`: undersides at `CLOUD_BASE_HEIGHT` 60,
+`CLOUD_THICKNESS` 4, cells `CLOUD_CELL_SIZE` 12 wide) read from the cloud
+field (`textures/cloud-cells.ts`: a tiling 128² grid whose red channel ranks
+each cell, spread evenly, so cover `c` clouds exactly a share `c` of the
+cells; green is a per-cell shade). `CloudRenderer` draws them in the sky
+layer at `CLOUD_RENDER_ORDER` with a shader (`cloud-glsl.ts`) that walks the
+field's cells along each line of sight through the slab — boxes with
+undersides, tops and sides overhead and at the horizon, no geometry or
+depth. Coverage follows the eased `cloud_cover`; the drift
+(`cloud-drift.ts`) is read off the world clock and seed (the prevailing wind
+heading plus the closed-form integral of `wind.ts`'s wander, at one steady
+`CLOUD_DRIFT_SPEED` — the wind's strength history is not shared between
+clients, so the drift speed does not follow it), so every client sees the
+same clouds; positions are wrapped into one tile of the field in double
+precision before they reach the shader. `cloud-shading.ts` colors them from
+the frame — white with pale undersides by day, grey to slate as the weather
+overcasts, dim blue-grey at night (silvered by the moon) — and the shader
+adds the dusk glow toward the sun, the lightning flash (brighter toward the
+strike flashing now, `getFlashingLightningStrike`), the fade into the
+horizon and the rain and storm murk, and hides them in fog; hidden at
+`cloud_cover` 0 (caverns) and under water. **Lightning bolts**
+(`lightning/`): `LightningBoltRenderer` takes the frame's new strikes from
+`lightning-strike-tracker.ts` (the schedule between the last and this
+frame's `world_time_ms`, no replay after a clock jump) into three slots,
+each a jagged, forking bolt shaped by `shape_seed`
+(`lightning-bolt-shape.ts`, midpoint displacement) from the cloud base to
+below the ground at the strike's bearing and distance, turned to face the
+viewer, flickering with `getLightningFlashProfile` over a faint afterglow
+(`lightning-bolt-look.ts`) — world-space, additive, depth-tested (nearer
+hills hide its foot), unfogged. **Rain and snow** (`precipitation/`):
+particles fixed in a tile of falling space that drifts with the fall and the
+wind; the vertex shader shows each at the repeat landing in the box round
+the camera (`precipitation-box.ts` / `precipitation-glsl.ts`), so per frame
+it is only uniforms and a draw range. `precipitation-look.ts` turns
+`precipitation` (1 rain, 1.6 storm), `snow` and an exposure eased to 0 under
+`sheltered` or `underwater` into counts, opacity, streak length and fall
+speed; rain streaks slant along the wind, snow is whole-pixel flakes
+(crosses up close) fluttering on it. **On the terrain:**
+`TerrainWeatherDriver` writes the terrain materials' shared weather uniforms
+once a frame (see the `terrain` skill): the cloud field's drifted origin,
+the cover, the cloud shadow strength (`cloud-shadow.ts`: by day, under
+broken cloud only), `wetness` and the sky color the puddles mirror. Spans
+`weather.clouds`, `weather.lightning`, `weather.rain`, `weather.snow`.
+
+**Client: weather on the blocks and the water.** Blocks sway and wet
+(`world/blocks/weather/`, see `voxel-blocks`): every block material is
+patched when it is made and reads one shared uniform set
+(`blockWeatherUniforms`) that `BlockWeatherDriver` (mounted by
+`BlocksRenderer`) writes once a frame from `atmosphereFrame.wind` (force =
+`wind.speed / MAX_WIND_SPEED`, so gusts show) and `atmosphereFrame.wetness`.
+**Shelter:** `atmosphere/shelter/ShelterProbe` (mounted by `WorldRenderer`,
+at `ATMOSPHERE_FRAME_PRIORITY`) writes `atmosphereFrame.sheltered` — true
+when a solid block stands over the camera's column within
+`SHELTER_REACH_CELLS` (24); leaves, plants and portals are not shelter, so
+it still rains under trees. It looks again only when the camera changes
+cell or the blocks store changes; `solid-columns.ts` indexes a chunk
+record's solid columns the first time one is asked for (one `WeakMap` entry
+per record), and the ground splashes share it (`loadedSolidColumnAt`). Rain,
+its splashes and its sound stop under shelter. **Rain on surfaces**
+(`world/water/`, see `terrain`): rings on open water (`rain-rings.ts`, the
+water shader's `uRain` = `rainRingDensity(precipitation, snow)`) and little
+crowns of spray on the ground and block tops round the camera
+(`RainSplashes`, never into water), hidden while dry, snowing, sheltered or
+under water. The rings and splashes run on each client's own clock.
+
+**The soundscape follows the frame too.** `game/audio/ambience/` (mounted as
+`AmbienceAudio` in `game/scene.tsx`) reads `atmosphereFrame` every frame once
+the player's first gesture has unlocked audio: a pure mixer
+(`resolveAmbienceMix`) crossfades a looping bed — wind by `wind.speed` /
+`gust` (louder on peaks, a whistle there), rain by
+`precipitation × (1 − snow)` (muffled when `sheltered`), surf near open
+water, the cave drone in the `cavern` atmosphere, a muffled rumble and a
+low-pass over everything `underwater` — and schedules birdsong by day and
+crickets by night from `daylight`, `phase`, `weather` and `camera_ground`.
+Thunder rolls after each strike from `lightning.ts`
+(`getLightningStrikesBetween` with `world_seed` and
+`look.lightning_per_minute`), delayed by `getThunderDelayMs`, so it stays in
+step with the flash on every client. A new weather or atmosphere is heard as
+soon as the mixer's tables (`ambience-factors.ts`) have an entry for it. See
+the `client-audio` skill. The ambient life (`world/life/`) and the birds
+(`world/birds/`) follow the frame as well — see the `ambient-life` skill.
+
 **Admin `/weather <clear|cloudy|fog|rain|storm> [world]`** → `setWeather` (ack) →
 `admin/WorldWeatherController.ts`, which targets the named world or every
 loaded world through `WorldManager.setWorldWeather` — the handle remembers

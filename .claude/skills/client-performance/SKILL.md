@@ -76,7 +76,14 @@ counted in `physics.chunksIndexed` —, `map.rasterize`, `terrain.evict`,
 `terrain.mergeRegion` — re-merging a terrain region's mesh as chunks
 stream in or out, one per region the rebuild queue gets to —,
 `input.movement`, `bees.frame` — the bee swarms' per-frame matrices — and
-`bees.select`, their throttled re-pick of hives and flowers). Do not measure inside tight per-instance loops; measure
+`bees.select`, their throttled re-pick of hives and flowers; the
+atmosphere's: `atmosphere.shelter` — the roof probe —, `sky.shootingStars`,
+`weather.clouds`, `weather.lightning`, `weather.rain`, `weather.snow`,
+`weather.rainSplashes`, `blocks.weather` — the block sway / wetness
+uniforms —, `audio.ambience` — the soundscape's step —, and the ambient
+life's `life.fireflies`, `life.butterflies`, `life.leaves`, `life.smoke`,
+`life.dust` with their throttled re-picks `life.fireflies.cells`,
+`life.butterflies.select`, `life.leaves.select`, `life.smoke.select`). Do not measure inside tight per-instance loops; measure
 the loop.
 
 ## Known causes and rules of thumb
@@ -209,7 +216,7 @@ the loop.
     run's work stays proportional (chunks indexed, instances written,
     regions rebuilt per crossing) — a reader that walks every loaded
     block on a change fails it. A new consumer of streaming belongs in
-    `StreamingConsumers`.
+    `StreamingConsumers` (the ambient life's picks run there as `life`).
 - **Block edits** rewrite only the edited type's instance buffer (see
   `voxel-blocks`); anything that rebuilds all blocks per edit shows up as
   `blocks.instancesWritten` far above the edit count.

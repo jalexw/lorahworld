@@ -88,6 +88,8 @@ export function createFlockTracker(): IFlockTracker {
   const wanted = new Set<string>();
   /** Spawns over ground no kind gathers on, not to be sampled again. */
   const barren = new Set<string>();
+  /** Flocks that settled into their nest for the night (key → when their stay was up). */
+  const roosted = new Map<string, number>();
   let list: IFlockState[] = [];
   let refreshed_at = -Infinity;
   let refreshed_x = 0;
@@ -102,12 +104,25 @@ export function createFlockTracker(): IFlockTracker {
     refreshed_x = camera_x;
     refreshed_z = camera_z;
     wanted.clear();
+    for (const [key, end_s] of roosted) {
+      if (end_s <= now_s) {
+        roosted.delete(key);
+      }
+    }
+    // The roosting kinds look for a nest to come home to, twice a second until they find one
+    if (conditions.roost > 0) {
+      for (const flock of flocks.values()) {
+        if (flock.kind.roosts && flock.nest === null) {
+          flock.nest = input.findNest(flock.spawn.anchor_x, flock.spawn.anchor_z, ROOST_SEARCH_RADIUS);
+        }
+      }
+    }
     if (conditions.cavern || conditions.day <= 0) {
       return;
     }
     const distance: number = flockDistance(input.view_distance);
     const candidates = flockSpawnsAlive(input.world_seed, camera_x, camera_z, distance, now_s)
-      .filter((spawn) => !barren.has(spawn.key) && isFlockOut(spawn, conditions.day))
+      .filter((spawn) => !barren.has(spawn.key) && !roosted.has(spawn.key) && isFlockOut(spawn, conditions.day))
       .map((spawn) => ({ spawn, d: Math.hypot(spawn.anchor_x - camera_x, spawn.anchor_z - camera_z) }))
       .sort((a, b) => a.d - b.d);
     let created = 0;
@@ -159,12 +174,13 @@ export function createFlockTracker(): IFlockTracker {
         const edge: number = 1 - smoothstep(distance * 0.75, distance, d);
         const target: number = out ? Math.min(life, edge) : 0;
         flock.presence = approach(flock.presence, target, input.dt / FLOCK_FADE_SECONDS);
-        if (flock.kind.roosts && conditions.roost > 0 && flock.nest === null) {
-          flock.nest = input.findNest(flock.spawn.anchor_x, flock.spawn.anchor_z, ROOST_SEARCH_RADIUS);
-        }
         flock.roost = flock.kind.roosts ? conditions.roost : 0;
         advanceFlock(flock, now_s, floorAt);
-        if ((flock.leaving && flock.presence <= 0) || isFlockSettled(flock)) {
+        const settled: boolean = isFlockSettled(flock);
+        if (settled) {
+          roosted.set(key, flock.spawn.end_s); // home for the night: not to be rolled out again
+        }
+        if ((flock.leaving && flock.presence <= 0) || settled) {
           flocks.delete(key);
           changed = true;
         }
@@ -178,6 +194,7 @@ export function createFlockTracker(): IFlockTracker {
       flocks.clear();
       wanted.clear();
       barren.clear();
+      roosted.clear();
       list = [];
       refreshed_at = -Infinity;
     },

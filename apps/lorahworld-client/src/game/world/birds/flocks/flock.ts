@@ -94,7 +94,9 @@ function aimFlock(flock: IFlockState, time_s: number, floorAt: TFloorSampler, dt
   const { target } = flock;
   const x: number = point.x + (nest[0] - point.x) * r;
   const z: number = point.z + (nest[2] - point.z) * r;
-  const y: number = flock.floor + point.height + climb + (nest[1] + 0.4 - (flock.floor + point.height)) * r;
+  // (A flock coming home settles rather than climbing away)
+  const y: number =
+    flock.floor + point.height + climb * (1 - r) + (nest[1] + 0.4 - (flock.floor + point.height)) * r;
   // Its velocity from where it was a step ago (none for a flock's very first aim)
   const first: boolean = dt <= 0;
   target.vx = first ? 0 : (x - target.x) / dt;

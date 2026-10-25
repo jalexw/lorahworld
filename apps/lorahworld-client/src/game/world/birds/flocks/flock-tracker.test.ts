@@ -78,6 +78,27 @@ describe("the flock tracker", () => {
     }
   });
 
+  it("keeps a flock home once it has settled into its nest", () => {
+    const tracker = createFlockTracker();
+    const dusk = { conditions: { ...DAY, roost: 1 }, findNest: () => [3, 4, 3] as const };
+    const settled = new Set<string>();
+    let last = new Map<string, boolean>();
+    for (let t = 0; t <= 90; t += 0.1) {
+      const flocks = tracker.update(input(START + t, dusk));
+      const now = new Map(flocks.map((flock) => [flock.spawn.key, flock.birds.every((bird) => bird.settled)]));
+      for (const [key, was_settling] of last) {
+        if (!now.has(key) && was_settling) {
+          settled.add(key);
+        }
+      }
+      for (const key of now.keys()) {
+        expect(settled.has(key)).toBe(false);
+      }
+      last = now;
+    }
+    expect(settled.size).toBeGreaterThan(0);
+  });
+
   it("forgets everything on reset", () => {
     const { tracker } = run();
     tracker.reset();

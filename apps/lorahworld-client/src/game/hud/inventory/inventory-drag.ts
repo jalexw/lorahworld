@@ -10,14 +10,17 @@ import {
 } from "@lorahworld/common/Inventory";
 
 /**
- * Drag and drop in the inventory menu, beside click-to-move: press on a
- * stack (or a worn item), drag it past `INVENTORY_DRAG_THRESHOLD_PX` and let
- * go over another slot. A press that never moves that far stays a click.
- * Pure, so it can be unit tested without React or a DOM.
+ * Drag and drop in the inventory menu (and the chest dialog), beside
+ * click-to-move: press on a stack (or a worn item), drag it past
+ * `INVENTORY_DRAG_THRESHOLD_PX` and let go over another slot. A press that
+ * never moves that far stays a click. Pure, so it can be unit tested
+ * without React or a DOM. The chest dialog's own drops are resolved in
+ * `chests/chest-dialog-drop.ts`.
  */
 export type TInventoryDragEndpoint =
   | { kind: "inventory"; slot: number }
-  | { kind: "equipment"; slot: EquipmentSlotId };
+  | { kind: "equipment"; slot: EquipmentSlotId }
+  | { kind: "chest"; slot: number };
 
 /** What letting go of a drag asks the server for, if anything. */
 export type TInventoryDropAction =
@@ -41,22 +44,31 @@ export function hasPassedDragThreshold(start: IPoint, current: IPoint): boolean 
   );
 }
 
+function parseSlotIndex(value: string): number {
+  return /^\d+$/.test(value) ? Number(value) : Number.NaN;
+}
+
 /**
- * The slot an element's data attributes name — `data-inventory-slot="12"`
- * or `data-equipment-slot="torso"` (read through `dataset`) — or null.
+ * The slot an element's data attributes name — `data-inventory-slot="12"`,
+ * `data-equipment-slot="torso"` or `data-chest-slot="3"` (read through
+ * `dataset`) — or null. A chest slot past the chest's last is left for the
+ * chest dialog to refuse, since chests differ in size.
  */
 export function parseInventoryDragEndpoint(dataset: {
   inventorySlot?: string;
   equipmentSlot?: string;
+  chestSlot?: string;
 }): TInventoryDragEndpoint | null {
   if (dataset.inventorySlot !== undefined) {
-    const slot = /^\d+$/.test(dataset.inventorySlot)
-      ? Number(dataset.inventorySlot)
-      : Number.NaN;
+    const slot = parseSlotIndex(dataset.inventorySlot);
     return isValidInventorySlotIndex(slot) ? { kind: "inventory", slot } : null;
   }
   if (isEquipmentSlotId(dataset.equipmentSlot)) {
     return { kind: "equipment", slot: dataset.equipmentSlot };
+  }
+  if (dataset.chestSlot !== undefined) {
+    const slot = parseSlotIndex(dataset.chestSlot);
+    return Number.isSafeInteger(slot) ? { kind: "chest", slot } : null;
   }
   return null;
 }
@@ -68,15 +80,21 @@ export function isSameInventoryDragEndpoint(
   return a === b || (a !== null && b !== null && a.kind === b.kind && a.slot === b.slot);
 }
 
-/** The item a drag endpoint holds: an inventory stack or a worn item. */
+/** The item a drag endpoint holds: an inventory stack, a worn item or a chest's stack. */
 export function getInventoryDragEndpointItem(
   endpoint: TInventoryDragEndpoint,
   slots: readonly (IInventoryItem | null)[],
   equipment: EquipmentState | undefined,
+  chest: readonly (IInventoryItem | null)[] = [],
 ): IInventoryItem | null {
-  return endpoint.kind === "inventory"
-    ? (slots[endpoint.slot] ?? null)
-    : (equipment?.[endpoint.slot] ?? null);
+  switch (endpoint.kind) {
+    case "inventory":
+      return slots[endpoint.slot] ?? null;
+    case "equipment":
+      return equipment?.[endpoint.slot] ?? null;
+    case "chest":
+      return chest[endpoint.slot] ?? null;
+  }
 }
 
 function wearableSlotOf(item: IInventoryItem | null): EquipmentSlotId | null {
@@ -101,6 +119,9 @@ export function resolveInventoryDrop(
   const item = getInventoryDragEndpointItem(source, slots, equipment);
   if (!item || !target || isSameInventoryDragEndpoint(source, target)) {
     return null;
+  }
+  if (source.kind === "chest" || target.kind === "chest") {
+    return null; // the inventory menu shows no chest
   }
   if (source.kind === "inventory") {
     if (target.kind === "inventory") {

@@ -93,6 +93,11 @@ export {
 } from "./container-transfers";
 export type { ContainerSlots, IContainerTransferResult } from "./container-transfers";
 export {
+  takeFromContainerInto,
+  storeInContainerAt,
+  moveContainerItem,
+} from "./container-slot-moves";
+export {
   createInventoryItemSchema,
   createInventorySlotsSchema,
   createInventoryStateSchema,

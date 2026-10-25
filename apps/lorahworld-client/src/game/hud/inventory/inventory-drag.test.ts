@@ -34,6 +34,10 @@ describe("parseInventoryDragEndpoint", () => {
       kind: "equipment",
       slot: "torso",
     });
+    expect(parseInventoryDragEndpoint({ chestSlot: "3" })).toEqual({
+      kind: "chest",
+      slot: 3,
+    });
   });
 
   test("anything else is no slot", () => {
@@ -43,6 +47,8 @@ describe("parseInventoryDragEndpoint", () => {
     expect(parseInventoryDragEndpoint({ inventorySlot: "1.5" })).toBeNull();
     expect(parseInventoryDragEndpoint({ inventorySlot: "" })).toBeNull();
     expect(parseInventoryDragEndpoint({ equipmentSlot: "tail" })).toBeNull();
+    expect(parseInventoryDragEndpoint({ chestSlot: "-2" })).toBeNull();
+    expect(parseInventoryDragEndpoint({ chestSlot: "x" })).toBeNull();
   });
 });
 

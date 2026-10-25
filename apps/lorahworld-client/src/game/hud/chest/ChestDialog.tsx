@@ -3,6 +3,7 @@
 import { useCallback, useMemo, type ReactElement } from "react";
 import {
   Button,
+  cn,
   DialogClose,
   Dialog,
   DialogDescription,
@@ -12,6 +13,7 @@ import {
 } from "@schemavaults/ui";
 import GameDialogContent from "@/game/hud/dialog/GameDialogContent";
 import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
+import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
 import useGameServerConnectionRef from "@/game/hooks/useGameServerConnectionRef";
 import useChestDialogStore from "@/stores/useChestDialogStore";
@@ -26,16 +28,18 @@ import {
 } from "@/game/chests/chest-dialog-rules";
 import InventoryMenuPanel from "../inventory/InventoryMenuPanel";
 import InventorySlotGrid from "../inventory/InventorySlotGrid";
+import InventoryDragGhost from "../inventory/InventoryDragGhost";
 import ChestSlotGrid from "./ChestSlotGrid";
 import useChestDialogAutoClose from "./useChestDialogAutoClose";
-
-const noop = (): void => {};
+import useChestDialogDrag from "./useChestDialogDrag";
 
 /**
  * An open chest (right click on one): its slots above the player's own
  * inventory. Clicking a stack in the chest takes it, clicking one of yours
  * stores it, "Take all" empties the chest into your pockets — each a
- * `chestTransfer` request; nothing moves locally. The chest's contents
+ * `chestTransfer` request; nothing moves locally. A stack can also be
+ * dragged onto the slot it should go in, on either side (see
+ * `useChestDialogDrag`), as in the inventory menu. The chest's contents
  * come back on its block (every `blockUpdated`), the inventory as
  * `inventoryUpdated`, and the grids re-render from those. Like the
  * inventory menu it frees the mouse and pauses the game's controls while
@@ -56,6 +60,14 @@ export default function ChestDialog(): ReactElement {
   const slots = useInventoryStore((state) => state.slots);
   const synced = useInventoryStore((state) => state.synced);
   const equippedSlot = useInventoryStore((state) => state.selectedSlotIndex);
+  const showing: boolean = open && contents !== null;
+  const { drag, dragItem, dropTarget, onSlotPointerDown, ghostRef } = useChestDialogDrag({
+    open: showing,
+    uid,
+    cell,
+    contents,
+    slots,
+  });
 
   const send = useCallback(
     (click: TChestDialogClick): void => {
@@ -79,11 +91,17 @@ export default function ChestDialog(): ReactElement {
 
   const title: string = block ? getBlockTypeDefinition(block.block_type).display_name : "Chest";
   const empty: boolean = !contents || !contents.some(Boolean);
+  const dragName: string | null = dragItem
+    ? getItemTypeDefinition(dragItem.item_type_id).display_name
+    : null;
 
   return (
-    <Dialog open={open && contents !== null} onOpenChange={setOpen}>
+    <Dialog open={showing} onOpenChange={setOpen}>
       <GameDialogContent
-        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+        className={cn(
+          "max-h-[90vh] overflow-y-auto sm:max-w-2xl",
+          drag && "select-none [&_*]:!cursor-grabbing",
+        )}
         // Focus nothing on open: a focused slot would take (or store) its
         // stack on a stray Enter or Space
         onOpenAutoFocus={(event): void => {
@@ -94,18 +112,29 @@ export default function ChestDialog(): ReactElement {
           <DialogTitle className="font-display tracking-wide">{title}</DialogTitle>
           <DialogDescription>
             Click a stack in the chest to take it, or one of yours to put it
-            in. Press Esc to close.
+            in — or drag it onto the slot it should go in. Press Esc to close.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <InventoryMenuPanel
             title={title}
-            description={empty ? "Empty" : "Click a stack to take it"}
+            description={
+              dragName
+                ? `Moving ${dragName} — let go over a slot to put it there`
+                : empty
+                  ? "Empty"
+                  : "Click a stack to take it, or drag it where it should go"
+            }
           >
             <ChestSlotGrid
               slots={contents ?? []}
+              dragSourceSlot={drag?.source.kind === "chest" ? drag.source.slot : null}
+              dropTargetSlot={dropTarget?.kind === "chest" ? dropTarget.slot : null}
               onSlotClick={(slot): void => {
                 send({ kind: "chest_slot", slot });
+              }}
+              onSlotPointerDown={(slot, event): void => {
+                onSlotPointerDown({ kind: "chest", slot }, event);
               }}
             />
           </InventoryMenuPanel>
@@ -121,12 +150,14 @@ export default function ChestDialog(): ReactElement {
               slots={slots}
               pickedSlot={null}
               equippedSlot={equippedSlot}
-              dragSourceSlot={null}
-              dropTargetSlot={null}
+              dragSourceSlot={drag?.source.kind === "inventory" ? drag.source.slot : null}
+              dropTargetSlot={dropTarget?.kind === "inventory" ? dropTarget.slot : null}
               onSlotClick={(slot): void => {
                 send({ kind: "inventory_slot", slot });
               }}
-              onSlotPointerDown={noop}
+              onSlotPointerDown={(slot, event): void => {
+                onSlotPointerDown({ kind: "inventory", slot }, event);
+              }}
             />
           </InventoryMenuPanel>
         </div>
@@ -146,6 +177,7 @@ export default function ChestDialog(): ReactElement {
           </DialogClose>
         </DialogFooter>
       </GameDialogContent>
+      <InventoryDragGhost item={dragItem} ghostRef={ghostRef} />
     </Dialog>
   );
 }

@@ -39,11 +39,14 @@ export interface IUseInventoryDragResult {
   ghostRef: (element: HTMLElement | null) => void;
 }
 
-/** The slot (marked with `data-inventory-slot` / `data-equipment-slot`) under a point. */
+/**
+ * The slot (marked with `data-inventory-slot`, `data-equipment-slot` or
+ * `data-chest-slot`) under a point.
+ */
 function findDragEndpointAt(point: IPoint): TInventoryDragEndpoint | null {
   const element = document
     .elementFromPoint(point.x, point.y)
-    ?.closest<HTMLElement>("[data-inventory-slot], [data-equipment-slot]");
+    ?.closest<HTMLElement>("[data-inventory-slot], [data-equipment-slot], [data-chest-slot]");
   return element ? parseInventoryDragEndpoint(element.dataset) : null;
 }
 
@@ -70,11 +73,11 @@ function swallowNextClick(): void {
 }
 
 /**
- * Pointer-driven drag and drop for the inventory menu. A press on a slot
- * only becomes a drag once it has moved past the threshold, so clicks keep
- * working as click-to-move. While dragging, the pointer position never
- * touches React state — the ghost is moved directly — and the menu only
- * re-renders when the slot under the pointer changes.
+ * Pointer-driven drag and drop for the inventory menu and the chest dialog.
+ * A press on a slot only becomes a drag once it has moved past the
+ * threshold, so clicks keep working as click-to-move. While dragging, the
+ * pointer position never touches React state — the ghost is moved directly
+ * — and the menu only re-renders when the slot under the pointer changes.
  */
 export default function useInventoryDrag({
   enabled,

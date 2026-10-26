@@ -4,8 +4,11 @@ import {
   getStatusEffectDefinition,
   listStatusEffectDefinitions,
 } from "@lorahworld/common/StatusEffects";
+import { POTIONS, listPotionsLayingEffect } from "@lorahworld/common/Potions";
+import { formatSeconds } from "./stat-formatting";
 import {
   buildStatusEffectWikiStats,
+  describePotionGrantOf,
   describeStatusEffectGrant,
   describeStatusEffectGrants,
   listSpellStatusGrants,
@@ -102,19 +105,34 @@ describe("listSpellStatusGrants", () => {
 });
 
 describe("buildStatusEffectWikiStats", () => {
-  test("every effect documents its target, strength and the spells that lay it", () => {
+  test("every effect documents its target, strength and the spells and potions that lay it", () => {
     for (const definition of listStatusEffectDefinitions()) {
       const stats = buildStatusEffectWikiStats(definition);
       const labels = stats.map((stat) => stat.label);
+      const brewed: boolean = listPotionsLayingEffect(definition.effect_id).length > 0;
       expect(labels).toEqual([
         "Laid on",
         definition.magnitude ? definition.magnitude.label : "Strength",
         "Laid by",
+        ...(brewed ? ["Brewed into"] : []),
       ]);
       expect(statValue(stats, "Laid on")).toBe(definition.target === "player" ? "Players" : "Mobs");
-      // Every effect is laid by some spell
+      // Every effect is laid by some spell or potion
       expect(statValue(stats, "Laid by")).not.toBe("No spell yet");
     }
+  });
+
+  test("a potion-only effect says so, and every potion's effect names the potion", () => {
+    const breathing = buildStatusEffectWikiStats(getStatusEffectDefinition("water_breathing"));
+    expect(statValue(breathing, "Laid by")).toBe("No spell — only a potion");
+    const potion = POTIONS.water_breathing;
+    expect(statValue(breathing, "Brewed into")).toBe(
+      `${potion.display_name} (${formatSeconds(potion.effects[0]!.duration_seconds)})`,
+    );
+    const might = POTIONS.might;
+    expect(describePotionGrantOf(might, "empowered")).toBe(
+      `${might.display_name} (+${Math.round(might.effects[0]!.magnitude! * 100)}%, ${formatSeconds(might.effects[0]!.duration_seconds)})`,
+    );
   });
 
   test("a barrier quotes the damage it absorbs and the spell that raises it", () => {

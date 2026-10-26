@@ -16,6 +16,7 @@ import type {
   DeleteWorldResponse,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  CraftItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
   SelectHeldItemRequest,
@@ -278,6 +279,12 @@ class GameServerConnection {
 
   public consumeInventoryItem(request: ConsumeInventoryItemRequest): void {
     this.io.emit("consumeInventoryItem", request);
+    return;
+  }
+
+  /** Craft a recipe up to a number of times (the crafting dialog). */
+  public craftItem(request: CraftItemRequest): void {
+    this.io.emit("craftItem", request);
     return;
   }
 

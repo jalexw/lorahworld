@@ -1,9 +1,10 @@
 // status-effect-wiki-stats.ts
 //
 // What the wiki says about status effects (`@lorahworld/common/StatusEffects`):
-// who each is laid on, what its magnitude means, and the spells that lay
-// it — found by walking the spell registry for grants, so a new spell's
-// buff or debuff shows up on its effect's entry by existing.
+// who each is laid on, what its magnitude means, and the spells and
+// potions that lay it — found by walking the spell and potion registries
+// for grants, so a new spell's buff or debuff (or a new potion) shows up
+// on its effect's entry by existing.
 
 import { listSpellDefinitions, type SpellDefinition } from "@lorahworld/common/Combat";
 import {
@@ -15,6 +16,7 @@ import {
   type StatusEffectMagnitudeFormat,
   type StatusEffectTarget,
 } from "@lorahworld/common/StatusEffects";
+import { listPotionsLayingEffect, type IPotionDefinition } from "@lorahworld/common/Potions";
 import type { WikiStat } from "./wiki-stat-list";
 import { formatSeconds } from "./stat-formatting";
 
@@ -106,10 +108,24 @@ function describeSpellGrantOf(spell: SpellDefinition, effect_id: StatusEffectId)
   return `${spell.display_name} (${magnitude ? `${magnitude}, ` : ""}${formatSeconds(grant.duration_seconds)})`;
 }
 
-/** Who an effect is laid on, what its magnitude means, and the spells that lay it. */
+/** "Potion of Might (+20%, 90s)": how strongly, and how long, a potion lays an effect. */
+export function describePotionGrantOf(potion: IPotionDefinition, effect_id: StatusEffectId): string {
+  const grant = potion.effects.find((entry) => entry.effect_id === effect_id);
+  if (!grant) {
+    return potion.display_name;
+  }
+  const magnitude: string | null = formatStatusGrantMagnitude(grant);
+  return `${potion.display_name} (${magnitude ? `${magnitude}, ` : ""}${formatSeconds(grant.duration_seconds)})`;
+}
+
+/**
+ * Who an effect is laid on, what its magnitude means, and the spells — and
+ * any potions — that lay it.
+ */
 export function buildStatusEffectWikiStats(definition: StatusEffectDefinition): WikiStat[] {
   const { effect_id, magnitude, target } = definition;
   const spells: SpellDefinition[] = listSpellsLayingStatusEffect(effect_id);
+  const potions: readonly IPotionDefinition[] = listPotionsLayingEffect(effect_id);
   return [
     {
       label: "Laid on",
@@ -132,8 +148,19 @@ export function buildStatusEffectWikiStats(definition: StatusEffectDefinition): 
       value:
         spells.length > 0
           ? spells.map((spell) => describeSpellGrantOf(spell, effect_id)).join(", ")
-          : "No spell yet",
+          : potions.length > 0
+            ? "No spell — only a potion"
+            : "No spell yet",
       hint: "How strongly and for how long each spell lays it, before the caster's skills and governing stat stretch the time",
     },
+    ...(potions.length > 0
+      ? [
+          {
+            label: "Brewed into",
+            value: potions.map((potion) => describePotionGrantOf(potion, effect_id)).join(", "),
+            hint: "How strongly and for how long each potion lays it on whoever drinks it, before the drinker's alchemy skills stretch the time",
+          },
+        ]
+      : []),
   ];
 }

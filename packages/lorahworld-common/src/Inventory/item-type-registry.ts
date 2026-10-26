@@ -345,7 +345,7 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     item_type_id: "campfire",
     display_name: "Campfire",
     description:
-      "Crossed logs and a ring of stones, ready to light. Places as a burning campfire you can walk through — it warms and lights the night but does no harm.",
+      "Crossed logs and a ring of stones, ready to light. Places as a burning campfire you can walk through — it warms and lights the night but does no harm, and sand is blown into glass flasks over it.",
     icon_path: "/items/campfire.png",
     max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "place_block", block_type: "CAMPFIRE" },

@@ -14,6 +14,9 @@ import {
   getSpellDefinition,
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
+import { listRecipesMaking, listRecipesUsing } from "@lorahworld/common/Crafting";
+import { getPotionDefinition } from "@lorahworld/common/Potions";
+import { getStatusEffectDefinition } from "@lorahworld/common/StatusEffects";
 import {
   HOTBAR_SLOT_COUNT,
   INVENTORY_CAPACITY,
@@ -22,6 +25,8 @@ import {
 } from "@lorahworld/common/Inventory";
 import {
   buildItemWikiStats,
+  CRAFTING_WIKI_HREF,
+  craftingRecipeWikiLink,
   describeItemUseAction,
   DocsArticleHeader,
   FARMING_WIKI_HREF,
@@ -30,7 +35,9 @@ import {
   listGrimoireWikiLinks,
   listLootTablesHoldingItem,
   lootTableWikiHref,
+  potionWikiHref,
   spellWikiAnchorId,
+  statusEffectWikiHref,
   WikiLinkChip,
   WikiLinkRow,
   WikiStatList,
@@ -62,6 +69,24 @@ function ItemWikiEntry({
   const farming: IWikiLink[] = listFarmingLinksForItem(definition);
   const teaches: IWikiLink[] = listGrimoireWikiLinks(definition);
   const chests = listLootTablesHoldingItem(definition.item_type_id);
+  const craftedFrom: IWikiLink[] = listRecipesMaking(definition.item_type_id).map(
+    craftingRecipeWikiLink,
+  );
+  const usedIn: IWikiLink[] = listRecipesUsing(definition.item_type_id).map(craftingRecipeWikiLink);
+  const potion = use_action?.kind === "drink" ? getPotionDefinition(use_action.potion_id) : null;
+  const potionLinks: IWikiLink[] = potion
+    ? [
+        { href: potionWikiHref(potion.potion_id), label: potion.display_name, icon_path: definition.icon_path },
+        ...potion.effects.map((grant) => {
+          const effect = getStatusEffectDefinition(grant.effect_id);
+          return {
+            href: statusEffectWikiHref(grant.effect_id),
+            label: effect.display_name,
+            icon_path: effect.icon_path,
+          };
+        }),
+      ]
+    : [];
 
   return (
     <Card id={itemWikiAnchorId(definition.item_type_id)} className="scroll-mt-4">
@@ -108,6 +133,42 @@ function ItemWikiEntry({
         {teaches.length > 0 && (
           <WikiLinkRow label="Teaches:">
             {teaches.map((link: IWikiLink) => (
+              <WikiLinkChip
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                iconPath={link.icon_path}
+              />
+            ))}
+          </WikiLinkRow>
+        )}
+        {potionLinks.length > 0 && (
+          <WikiLinkRow label="Drinking it:">
+            {potionLinks.map((link: IWikiLink) => (
+              <WikiLinkChip
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                iconPath={link.icon_path}
+              />
+            ))}
+          </WikiLinkRow>
+        )}
+        {craftedFrom.length > 0 && (
+          <WikiLinkRow label="Crafted from:">
+            {craftedFrom.map((link: IWikiLink) => (
+              <WikiLinkChip
+                key={link.href}
+                href={link.href}
+                label={link.label}
+                iconPath={link.icon_path}
+              />
+            ))}
+          </WikiLinkRow>
+        )}
+        {usedIn.length > 0 && (
+          <WikiLinkRow label="Used in:">
+            {usedIn.map((link: IWikiLink) => (
               <WikiLinkChip
                 key={link.href}
                 href={link.href}
@@ -165,13 +226,18 @@ export default function DocsItemsPage(): ReactElement {
           hand, an empty hand included — breaking the block the crosshair
           points at) and right click &ldquo;uses&rdquo; it: placing the held
           block onto the block grid (taking one from the stack), eating the
-          held food, casting a staff&rsquo;s or wand&rsquo;s second spell if
+          held food, drinking the held potion, casting a staff&rsquo;s or wand&rsquo;s second spell if
           it has one, tilling the ground with a hoe, sowing seeds on tilled
           soil or opening a grimoire on the skill it teaches. Right
           clicking a ripe crop or a full bee hive harvests it whatever you
           hold — see{" "}
           <Link href={FARMING_WIKI_HREF} className="underline underline-offset-2">
             Farming
+          </Link>
+          . Much of what you carry can be crafted into something new — tools,
+          building stone, crafting stations and potions; see{" "}
+          <Link href={CRAFTING_WIKI_HREF} className="underline underline-offset-2">
+            Crafting
           </Link>
           . Some things are only found in loot chests — the treasure of an
           abandoned castle, or the hoard a cleared dungeon leaves by its way

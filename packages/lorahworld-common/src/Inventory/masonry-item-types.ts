@@ -4,7 +4,8 @@
 // bricks, cobblestone, stone stairs, the stone battlement and the chest —
 // each a building block that places its block on the grid and drops back
 // when broken (see block-drops.ts; a broken chest also spills what it held).
-// Quarried from the overworld's abandoned castles (see `@/Structures`).
+// Quarried from the overworld's abandoned castles (see `@/Structures`), or
+// dressed from stone at a workbench (see `@/Crafting`).
 // Their icons are rendered from the blocks' own recipes by the client's
 // `scripts/render-item-icons.ts`.
 

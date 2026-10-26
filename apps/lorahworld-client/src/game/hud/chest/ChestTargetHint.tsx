@@ -7,14 +7,17 @@ import { useAimEngaged } from "@/game/controls/aim-engaged";
 import { getBlockAtCell } from "@/stores/useBlocksStore";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import { describeChestTarget, type IChestTargetHint } from "@/game/chests/chest-right-click";
+import { describeCraftingStationTarget } from "@/game/crafting/station-right-click";
 
 /** How often the aim is re-read for the hint: plenty for a label. */
 const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
 
 /**
  * Under the crosshair, while it rests on a chest within reach: its name and
- * "Right click to open" (see chest-right-click.ts). Polled like the farming
- * hint, re-rendering only when the aimed chest comes or goes.
+ * "Right click to open" (see chest-right-click.ts) — or on a crafting
+ * station, "Right click to craft" (see `game/crafting/station-right-click.ts`).
+ * Polled like the farming hint, re-rendering only when the aimed chest or
+ * station comes or goes.
  */
 export default function ChestTargetHint(): ReactNode {
   const uid: string = useActiveUserUid();
@@ -35,7 +38,7 @@ export default function ChestTargetHint(): ReactNode {
         target?.kind === "block"
           ? getBlockAtCell(...target.cell)
           : undefined;
-      const next = describeChestTarget(block);
+      const next = describeChestTarget(block) ?? describeCraftingStationTarget(block);
       if (current?.title !== next?.title || current?.action !== next?.action) {
         current = next;
         setHint(next);

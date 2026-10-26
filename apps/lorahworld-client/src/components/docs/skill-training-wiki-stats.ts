@@ -2,8 +2,9 @@
 //
 // How each skill tree is trained, for the wiki: the rate of its `training`
 // source (damage to mobs, health restored, seconds sprinting, harvests,
-// seconds of buff laid on players) quoted from the shared constants, and
-// the wiki page that tells more about it where there is one.
+// seconds of buff laid on players, potions brewed) quoted from the shared
+// constants and registries, and the wiki page that tells more about it
+// where there is one.
 
 import {
   getSkillTreeDefinition,
@@ -21,6 +22,8 @@ import type { WikiStat } from "./wiki-stat-list";
 import { formatNumber } from "./stat-formatting";
 import { FARMING_WIKI_HREF } from "./farming-wiki-stats";
 import { STATUS_EFFECTS_WIKI_HREF } from "./status-effect-wiki-stats";
+import { CRAFTING_POTIONS_WIKI_ANCHOR, CRAFTING_WIKI_HREF } from "./crafting-wiki-stats";
+import { describeBrewingExperience } from "./potion-wiki-stats";
 
 /** The "Trained by" row: the rate of the tree's experience source. */
 export function describeTraining(tree: SkillTreeDefinition): WikiStat {
@@ -51,6 +54,11 @@ export function describeTraining(tree: SkillTreeDefinition): WikiStat {
       value: `${formatNumber(SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND)} per second of buff laid on a player`,
       hint: `${tree.experience_source} (Summed over every player a cast reaches, the caster included.)`,
     },
+    brewing: {
+      label: "Trained by",
+      value: describeBrewingExperience(),
+      hint: `${tree.experience_source} (An extra flask from a lucky brew earns nothing more.)`,
+    },
   };
   return rates[tree.training];
 }
@@ -77,6 +85,7 @@ const SKILL_TREE_TRAINING_WIKI_LINKS: Readonly<
   sprinting: null,
   harvesting: { href: FARMING_WIKI_HREF, label: "Farming" },
   player_enchanting: { href: STATUS_EFFECTS_WIKI_HREF, label: "Status effects" },
+  brewing: { href: `${CRAFTING_WIKI_HREF}#${CRAFTING_POTIONS_WIKI_ANCHOR}`, label: "Potions" },
 };
 
 /** The page a tree's training is explained on, or null. */

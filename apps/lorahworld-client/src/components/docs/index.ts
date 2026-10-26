@@ -58,6 +58,7 @@ export {
 export type { SpellPowerKind } from "./spell-wiki-stats";
 export {
   buildStatusEffectWikiStats,
+  describePotionGrantOf,
   describeStatusEffectGrant,
   describeStatusEffectGrants,
   formatStatusGrantMagnitude,
@@ -220,3 +221,29 @@ export type {
   IChatCommandArgumentCounts,
   IChatCommandWikiSections,
 } from "./chat-command-wiki-stats";
+export {
+  buildCraftingRecipeWikiStats,
+  buildCraftingStationWikiStats,
+  craftingIngredientWikiLink,
+  craftingRecipeWikiAnchorId,
+  craftingRecipeWikiHref,
+  craftingRecipeWikiLink,
+  craftingStationWikiAnchorId,
+  craftingStationWikiHref,
+  CRAFTING_MATERIAL_GROUPS_WIKI_ANCHOR,
+  CRAFTING_POTIONS_WIKI_ANCHOR,
+  CRAFTING_STATIONS_WIKI_ANCHOR,
+  CRAFTING_WIKI_HREF,
+  describeCraftingIngredient,
+  describeCraftingRecipe,
+  describeCraftingRecipeStation,
+  listCraftingStationItems,
+  materialGroupWikiAnchorId,
+} from "./crafting-wiki-stats";
+export {
+  buildPotionWikiStats,
+  describeBrewingExperience,
+  findPotionRecipe,
+  potionWikiAnchorId,
+  potionWikiHref,
+} from "./potion-wiki-stats";

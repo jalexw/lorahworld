@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { cn } from "@schemavaults/ui";
 import {
   Backpack,
+  Hammer,
   Map as MapIcon,
   Maximize,
   Menu,
@@ -16,6 +17,7 @@ import useGameMenuOpenStore from "@/stores/useGameMenuOpenStore";
 import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useMapOpenStore from "@/stores/useMapOpenStore";
 import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
+import useCraftingDialogStore from "@/stores/useCraftingDialogStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import useFullscreen from "@/hooks/useFullscreen";
 
@@ -45,11 +47,11 @@ function MenuBarButton({ label, icon, onClick }: MenuBarButtonProps): ReactEleme
 
 /**
  * The top-right row of the touch controls: what the keyboard's letter keys
- * open — the chat (T), the inventory (I), the skills (K), the map (M) — a
- * fullscreen toggle where the browser offers one, and the game menu (Esc).
- * Each does what its key binding does: one menu dialog at a time, and
- * nothing while another owns the screen. On a screen too narrow for the
- * row beside the player panel (a phone held upright) it folds into two
+ * open — the chat (T), the inventory (I), the skills (K), crafting (B), the
+ * map (M) — a fullscreen toggle where the browser offers one, and the game
+ * menu (Esc). Each does what its key binding does: one menu dialog at a
+ * time, and nothing while another owns the screen. On a screen too narrow
+ * for the row beside the player panel (a phone held upright) it folds into
  * rows of three.
  */
 export default function TouchMenuBar(): ReactElement {
@@ -74,6 +76,13 @@ export default function TouchMenuBar(): ReactElement {
       return;
     }
     useSkillsOpenStore.getState().toggleSkills();
+  }
+
+  function toggleCrafting(): void {
+    if (useGameMenuOpenStore.getState().open || isMenuDialogOpen("crafting")) {
+      return;
+    }
+    useCraftingDialogStore.getState().toggleCrafting();
   }
 
   function toggleMap(): void {
@@ -103,6 +112,7 @@ export default function TouchMenuBar(): ReactElement {
       <MenuBarButton label="Chat" icon={<MessageSquare />} onClick={openChat} />
       <MenuBarButton label="Inventory" icon={<Backpack />} onClick={toggleInventory} />
       <MenuBarButton label="Skills" icon={<Sparkles />} onClick={toggleSkills} />
+      <MenuBarButton label="Crafting" icon={<Hammer />} onClick={toggleCrafting} />
       <MenuBarButton label="Map" icon={<MapIcon />} onClick={toggleMap} />
       {fullscreen.supported && (
         <MenuBarButton

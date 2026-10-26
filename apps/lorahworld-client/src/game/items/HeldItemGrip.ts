@@ -126,7 +126,7 @@ const BOW_CARRY_POSE = {
 export const BOW_FORWARD_TILT_RADIANS = 0.25 as const satisfies number;
 
 /**
- * A flask (the glass flask, every potion) is held upright by its body, the
+ * A flask (the glass flask, every potion) is held upright by its base, the
  * arm hanging like a block's, so the liquid sits level in it.
  */
 const FLASK_GRIP: HeldItemGrip = {

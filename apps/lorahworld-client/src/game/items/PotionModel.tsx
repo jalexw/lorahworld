@@ -9,8 +9,11 @@ extend({ CylinderGeometry, Mesh, MeshStandardMaterial, SphereGeometry });
 
 /** The flask's round body. */
 const BODY_RADIUS = 0.065;
-/** How far above the fist the body's bottom sits. */
-const BODY_BASE = 0.015;
+/**
+ * How far above the fist the body's bottom sits: held by its base, like a
+ * bunch of berries, so the fingers do not hide the liquid.
+ */
+const BODY_BASE = 0.05;
 const BODY_CENTER_Y = BODY_BASE + BODY_RADIUS;
 /** The neck rising out of the body, and the lip round its mouth. */
 const NECK_RADIUS = 0.021;

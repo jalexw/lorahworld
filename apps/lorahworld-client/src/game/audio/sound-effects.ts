@@ -2,6 +2,10 @@ import type { SoundEffectDefinition } from "./SoundEffectDefinition";
 import { WATER_SOUND_EFFECTS } from "./water-sound-effects";
 import { FARMING_SOUND_EFFECTS } from "./farming-sound-effects";
 import {
+  CRAFTING_SOUND_EFFECTS,
+  type CraftingSoundEffectId,
+} from "./crafting-sound-effects";
+import {
   STRIKE_SOUND_EFFECTS,
   type StrikeSoundEffectId,
 } from "./strike-sound-effects";
@@ -31,6 +35,7 @@ export type SoundEffectId =
   | "harvest"
   | "splash"
   | "wade"
+  | CraftingSoundEffectId
   | StrikeSoundEffectId
   | SpellSoundEffectId
   | LeapSpellSoundEffectId;
@@ -46,6 +51,8 @@ const EAT_FOOD_SECOND_BITE_DELAY_SECONDS = 0.16;
 export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   // Tilling, sowing and harvesting live in farming-sound-effects.ts
   ...FARMING_SOUND_EFFECTS,
+  // Crafting, brewing and drinking a potion live in crafting-sound-effects.ts
+  ...CRAFTING_SOUND_EFFECTS,
   // Plunging into water and wading through it live in water-sound-effects.ts
   ...WATER_SOUND_EFFECTS,
   // The sword's and the battleaxe's strikes live in strike-sound-effects.ts

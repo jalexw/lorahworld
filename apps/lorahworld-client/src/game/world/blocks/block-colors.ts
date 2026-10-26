@@ -91,6 +91,9 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   CHEST: "#8A5A2E",
   // The woven twigs of a bird's nest (see nest-block-appearance.ts)
   BIRD_NEST: "#7A5634",
+  // The crafting stations: oak boards, and dark-stained ones
+  WORKBENCH: "#A87C4C",
+  ALCHEMY_TABLE: "#5C3C2C",
 };
 
 /**

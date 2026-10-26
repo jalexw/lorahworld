@@ -24,6 +24,16 @@ import HoneyModel from "./farming/HoneyModel";
 import WandModel from "./WandModel";
 import GrimoireModel from "./GrimoireModel";
 import TorchModel from "./TorchModel";
+import PotionModel from "./PotionModel";
+import { FLASK_ITEM_TYPE_IDS, type FlaskItemTypeId } from "./potion-palettes";
+
+/** The glass flask and every potion: one flask, filled with its potion. */
+const FLASK_HELD_ITEM_MODELS = Object.fromEntries(
+  FLASK_ITEM_TYPE_IDS.map((item_type_id): [FlaskItemTypeId, ComponentType] => [
+    item_type_id,
+    (): ReactElement => <PotionModel item_type_id={item_type_id} />,
+  ]),
+) as Record<FlaskItemTypeId, ComponentType>;
 
 /**
  * Each item type registers its own React Three Fiber component here, so the
@@ -163,6 +173,11 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   bird_nest: () => <BlockItemModel block_type="BIRD_NEST" />,
   // The torch (its light hangs from the hand holding it, see held-light/)
   torch: TorchModel,
+  // The crafting stations, as miniatures of their blocks
+  workbench: () => <BlockItemModel block_type="WORKBENCH" />,
+  alchemy_table: () => <BlockItemModel block_type="ALCHEMY_TABLE" />,
+  // The glass flask and the potions (PotionModel)
+  ...FLASK_HELD_ITEM_MODELS,
 };
 
 export interface HeldItemModelProps {

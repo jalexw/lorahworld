@@ -29,6 +29,7 @@ import {
   hasPerFaceTextures,
   renderBlockFaceTexture,
 } from "./block-face-textures";
+import { isPaintedBlockType } from "./crafting-station-face-textures";
 
 function pixelAt(image: IPixelImage, x: number, y: number): number[] {
   const offset = (y * image.width + x) * 4;
@@ -146,7 +147,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs, cacti, the wizard totem, sandstone, tilled soil and turf different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti, the wizard totem, sandstone, tilled soil, turf and the crafting stations different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -163,6 +164,8 @@ describe("block textures", () => {
       "ASPEN_LOG",
       "TILLED_SOIL",
       "GRASS_BLOCK",
+      "WORKBENCH",
+      "ALCHEMY_TABLE",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");
@@ -172,6 +175,10 @@ describe("block textures", () => {
       if (block_type === "GRASS_BLOCK") {
         // Turf is earth underneath, like its sides
         expect(bottom.data).toEqual(image.data);
+      } else if (isPaintedBlockType(block_type)) {
+        // A station is plain boards underneath, with nothing drawn on them
+        expect(bottom.data).not.toEqual(top.data);
+        expect(bottom.data).not.toEqual(image.data);
       } else {
         // A missing bottom recipe reuses the top: the cut ends of a log match
         expect(bottom.data).toEqual(top.data);

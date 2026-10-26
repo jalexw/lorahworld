@@ -11,6 +11,9 @@
 // any way up reads correctly. Every tree kind's log and canopy get their
 // own recipes (in log-face-textures.ts and leaf-face-textures.ts), so a
 // taiga reads dark and needled and a cherry grove pink from a distance.
+// The crafting stations go further: furniture drawn over their wood
+// (crafting-station-face-textures.ts), a workbench's tools, an alchemy
+// table's jars.
 
 import type { BlockType } from "@lorahworld/common/Blocks";
 import {
@@ -24,6 +27,11 @@ import { LOG_FACE_TEXTURE_RECIPES } from "./log-face-textures";
 import { LEAF_FACE_TEXTURE_RECIPES } from "./leaf-face-textures";
 import { DUNGEON_FACE_TEXTURE_RECIPES } from "./dungeon-face-textures";
 import { MASONRY_FACE_TEXTURE_RECIPES } from "./masonry-face-textures";
+import {
+  CRAFTING_STATION_FACES,
+  isPaintedBlockType,
+  renderPaintedBlockFace,
+} from "./crafting-station-face-textures";
 
 /** The faces of a cube block that can carry their own texture. */
 export const BLOCK_FACES = ["side", "top", "bottom"] as const;
@@ -69,6 +77,18 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   ...DUNGEON_FACE_TEXTURE_RECIPES,
   // Stone bricks and cobblestone (masonry-face-textures.ts).
   ...MASONRY_FACE_TEXTURE_RECIPES,
+  // The crafting stations' wood, face by face; their furniture is drawn
+  // over it by renderBlockFaceTexture (crafting-station-face-textures.ts).
+  WORKBENCH: {
+    side: CRAFTING_STATION_FACES.WORKBENCH.side.recipe,
+    top: CRAFTING_STATION_FACES.WORKBENCH.top.recipe,
+    bottom: CRAFTING_STATION_FACES.WORKBENCH.bottom.recipe,
+  },
+  ALCHEMY_TABLE: {
+    side: CRAFTING_STATION_FACES.ALCHEMY_TABLE.side.recipe,
+    top: CRAFTING_STATION_FACES.ALCHEMY_TABLE.top.recipe,
+    bottom: CRAFTING_STATION_FACES.ALCHEMY_TABLE.bottom.recipe,
+  },
   // Mossy stone: the stone's grey, green moss speckled over it and
   // creeping along its seams.
   MOSSY_STONE: {
@@ -196,6 +216,9 @@ export function renderBlockFaceTexture(
   block_type: BlockType,
   face: BlockFace = "side",
 ): IPixelImage | null {
+  if (isPaintedBlockType(block_type)) {
+    return renderPaintedBlockFace(CRAFTING_STATION_FACES[block_type][face], BLOCK_FACE_TEXTURE_SIZE);
+  }
   const recipe = blockFaceTextureRecipe(block_type, face);
   if (!recipe) {
     return null;

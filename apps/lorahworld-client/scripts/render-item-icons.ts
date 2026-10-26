@@ -6,9 +6,11 @@
 // and the farming kit — the hoe, seeds, wheat, honey and the bee hive —, the stone stairs and
 // battlement cut from the stone bricks' face, and the chest, and the dungeons' shaped blocks — the
 // demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne —
-// and the wands and the grimoires, each drawn from one shared recipe in its own colours — the bird's nest, and the torch)
+// and the wands and the grimoires, each drawn from one shared recipe in its own colours — the bird's nest, the torch,
+// and the glass flask and the potions — one flask, empty or filled with each potion's colours)
 // and from block face textures
 // (the snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone and wizard totem blocks,
+// the crafting stations — the workbench and the alchemy table, their furniture drawn on their faces —
 // the dungeons' walls and the drawbridge planks, the
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
 // the block's own material) into `public/items/*.png`, so the hotbar icon of a
@@ -60,6 +62,7 @@ import { GRIMOIRE_SPRITES } from "../src/game/world/textures/grimoire-sprites";
 import { NEST_SPRITES } from "../src/game/world/textures/nest-sprites";
 import { LIGHT_SPRITES } from "../src/game/world/textures/light-sprites";
 import { EFFECT_ICON_SPRITES } from "../src/game/world/textures/effect-sprites";
+import { POTION_SPRITES } from "../src/game/world/textures/potion-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -219,6 +222,11 @@ const ICONS: Record<string, () => IPixelImage> = {
   ...NEST_SPRITES,
   // What lights the dark: the torch
   ...LIGHT_SPRITES,
+  // The crafting stations as their sides, the furniture drawn on them
+  workbench: blockFaceIcon("WORKBENCH"),
+  alchemy_table: blockFaceIcon("ALCHEMY_TABLE"),
+  // The glass flask and the potions brewed in it
+  ...POTION_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

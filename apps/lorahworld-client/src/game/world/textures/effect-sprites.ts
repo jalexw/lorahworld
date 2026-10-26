@@ -11,6 +11,7 @@ import { MOVEMENT_EFFECT_ICONS } from "./effect-sprites/movement";
 import { DEFENCE_EFFECT_ICONS } from "./effect-sprites/defence";
 import { POWER_EFFECT_ICONS } from "./effect-sprites/power";
 import { MOB_DEBUFF_EFFECT_ICONS } from "./effect-sprites/mob-debuffs";
+import { SURVIVAL_EFFECT_ICONS } from "./effect-sprites/survival";
 import type { EffectIconSprite } from "./effect-sprites/shared";
 
 export type { EffectIconSprite } from "./effect-sprites/shared";
@@ -20,5 +21,6 @@ export const EFFECT_ICON_SPRITES: Record<StatusEffectId, EffectIconSprite> = {
   ...MOVEMENT_EFFECT_ICONS,
   ...DEFENCE_EFFECT_ICONS,
   ...POWER_EFFECT_ICONS,
+  ...SURVIVAL_EFFECT_ICONS,
   ...MOB_DEBUFF_EFFECT_ICONS,
 };

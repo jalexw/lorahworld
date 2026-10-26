@@ -53,6 +53,7 @@ export {
   getStatusDamageTakenMultiplier,
   getManaRegenMultiplier,
   isConcealed,
+  breathesWater,
   absorbWithBarrier,
   isMobBound,
   getMobMovementMultiplier,

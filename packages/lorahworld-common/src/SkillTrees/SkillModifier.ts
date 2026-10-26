@@ -12,10 +12,10 @@
  *   magic school has a "spell damage" skill, and the fire tree's makes fire
  *   spells hit harder, never water ones (`Combat/spell-modifiers.ts`,
  *   `Combat/melee-modifiers.ts`).
- * - **Character modifiers** (the bow's, the body's, the harvest's) are
- *   summed over every tree, so whichever tree grants one, it stacks
- *   (`Archery/archery-modifiers.ts`, `PlayerStats/body-modifiers.ts`,
- *   `Farming/harvest-modifiers.ts`).
+ * - **Character modifiers** (the bow's, the body's, the harvest's, the
+ *   potions') are summed over every tree, so whichever tree grants one, it
+ *   stacks (`Archery/archery-modifiers.ts`, `PlayerStats/body-modifiers.ts`,
+ *   `Farming/harvest-modifiers.ts`, `Potions/alchemy-modifiers.ts`).
  */
 export const skillModifierIds = [
   /** Fraction taken off a bow's draw time. */
@@ -64,6 +64,12 @@ export const skillModifierIds = [
   "seed_yield",
   /** Chance a harvest yields its produce twice over. */
   "double_harvest_chance",
+  /** Fraction added to the health and mana a drunk potion restores. */
+  "potion_potency",
+  /** Fraction added to how long a drunk potion's status effects last. */
+  "potion_duration",
+  /** Chance a brew yields an extra potion. */
+  "extra_potion_chance",
 ] as const satisfies readonly string[];
 
 export type SkillModifierId = (typeof skillModifierIds)[number];
@@ -120,6 +126,13 @@ export const SKILL_MODIFIERS: Record<SkillModifierId, SkillModifierDefinition> =
   double_harvest_chance: modifier(
     "double_harvest_chance",
     "Chance of a double harvest",
+    "percent_chance",
+  ),
+  potion_potency: modifier("potion_potency", "Potion healing and mana", "percent_bonus"),
+  potion_duration: modifier("potion_duration", "Potion effect duration", "percent_bonus"),
+  extra_potion_chance: modifier(
+    "extra_potion_chance",
+    "Chance to brew an extra potion",
     "percent_chance",
   ),
 };

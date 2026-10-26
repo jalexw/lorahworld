@@ -1,15 +1,17 @@
 import type { ILootTableDefinition } from "./LootTable";
+import { POTION_LOOT_PICK_ITEMS } from "./magic-loot";
 
 /**
  * A garrison's stores, in the chests tucked into an abandoned castle's
  * courtyard corners and hall: arrows, food and seed grain, torches, a few
- * tools and clothes, and the odd stack of the castle's own stone.
+ * tools and clothes, the odd stack of the castle's own stone and now and
+ * then a potion.
  */
 export const CASTLE_STOREROOM_LOOT: ILootTableDefinition = {
   loot_table_id: "castle_storeroom",
   display_name: "Castle Storeroom Chest",
   description:
-    "A chest of the garrison's stores, left in a courtyard corner or along the hall: arrows, food and seed grain, torches, tools, plain clothes and building stone.",
+    "A chest of the garrison's stores, left in a courtyard corner or along the hall: arrows, food and seed grain, torches, tools, plain clothes, building stone and now and then a potion.",
   entries: [
     { item_type_id: "arrow", chance: 0.6, quantity: [4, 16] },
     { item_type_id: "hunting_bow", chance: 0.15 },
@@ -26,6 +28,9 @@ export const CASTLE_STOREROOM_LOOT: ILootTableDefinition = {
     { item_type_id: "campfire", chance: 0.2 },
     { item_type_id: "torch", chance: 0.5, quantity: [2, 6] },
     { item_type_id: "stone_bricks", chance: 0.3, quantity: [4, 16] },
+  ],
+  picks: [
+    { label: "a potion", item_type_ids: POTION_LOOT_PICK_ITEMS, chance: 0.3 },
   ],
 };
 

@@ -26,6 +26,7 @@ import { FROST_MAGIC_SKILL_TREE, FROST_MAGIC_SKILLS } from "./trees/frost-magic"
 import { ENCHANTMENT_SKILL_TREE, ENCHANTMENT_SKILLS } from "./trees/enchantment";
 import { STAMINA_SKILL_TREE, STAMINA_SKILLS } from "./trees/stamina";
 import { BOTANY_SKILL_TREE, BOTANY_SKILLS } from "./trees/botany";
+import { ALCHEMY_SKILL_TREE, ALCHEMY_SKILLS } from "./trees/alchemy";
 
 /** Every skill tree, keyed by its {@link SkillTreeId}. */
 export const SKILL_TREES: Record<SkillTreeId, SkillTreeDefinition> = {
@@ -42,6 +43,7 @@ export const SKILL_TREES: Record<SkillTreeId, SkillTreeDefinition> = {
   enchantment: ENCHANTMENT_SKILL_TREE,
   stamina: STAMINA_SKILL_TREE,
   botany: BOTANY_SKILL_TREE,
+  alchemy: ALCHEMY_SKILL_TREE,
 };
 
 /** Every skill of every tree, keyed by its {@link SkillId}. */
@@ -59,6 +61,7 @@ export const SKILLS: Record<SkillId, SkillDefinition> = {
   ...ENCHANTMENT_SKILLS,
   ...STAMINA_SKILLS,
   ...BOTANY_SKILLS,
+  ...ALCHEMY_SKILLS,
 };
 
 export function getSkillTreeDefinition(tree_id: SkillTreeId): SkillTreeDefinition {

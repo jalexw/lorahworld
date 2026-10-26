@@ -117,6 +117,21 @@ describe("drowning", () => {
     expect(deep_state.player_states[UID]!.breath).toBeUndefined();
   });
 
+  test("a potion of water breathing keeps a player breathing on the bottom", () => {
+    const builder = builderOverWater(-6);
+    const state = builder.exportState();
+    state.player_positions[UID]!.position = [3, -6, 3];
+    holdUnderwater(builder, 4);
+    expect(state.player_states[UID]!.breath).toBeCloseTo(BREATH_MAX_SECONDS - 4, 5);
+    state.player_states[UID]!.status_effects = [
+      { effect_id: "water_breathing", expires_tick: state.server_tick + 100_000 },
+    ];
+    holdUnderwater(builder, BREATH_MAX_SECONDS * 3);
+    // Breath came back as if surfaced, and never ran out
+    expect(state.player_states[UID]!.breath).toBeUndefined();
+    expect(state.player_states[UID]!.health).toBe(state.player_states[UID]!.max_health);
+  });
+
   test("god mode keeps a player from drowning", () => {
     const builder = builderOverWater(-6);
     const state = builder.exportState();

@@ -26,6 +26,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  CraftItemRequest,
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
@@ -715,6 +716,19 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "consumeInventoryItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a craft request into the socket's world (uid stamped, as above). */
+  public craftItem(socketId: string, request: CraftItemRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "craftItem",
       request: { ...request, uid: association.uid },
     });
   }

@@ -19,6 +19,7 @@ export const WORLD_INTERACTION_INPUT_TYPES = [
   "chestTransfer",
   "dropInventoryItem",
   "consumeInventoryItem",
+  "craftItem",
 ] as const satisfies readonly string[];
 
 export type TWorldInteractionInputType = (typeof WORLD_INTERACTION_INPUT_TYPES)[number];

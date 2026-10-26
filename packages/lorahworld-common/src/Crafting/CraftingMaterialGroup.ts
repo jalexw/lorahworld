@@ -1,0 +1,70 @@
+// CraftingMaterialGroup.ts
+//
+// Ingredients any of several items will do for: any log makes sticks, any
+// red flower a healing draught. A recipe asking for a group takes whichever
+// of its items the crafter carries, in any mix.
+
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+
+export const craftingMaterialGroupIds = [
+  "logs",
+  "kindling",
+  "stone",
+  "red_flowers",
+  "blue_flowers",
+] as const satisfies readonly string[];
+
+export type CraftingMaterialGroupId = (typeof craftingMaterialGroupIds)[number];
+
+export interface ICraftingMaterialGroup {
+  readonly group_id: CraftingMaterialGroupId;
+  /** How the dialog and the wiki name it: "Any log". */
+  readonly display_name: string;
+  readonly item_type_ids: readonly ItemTypeId[];
+}
+
+export const CRAFTING_MATERIAL_GROUPS: Record<CraftingMaterialGroupId, ICraftingMaterialGroup> = {
+  logs: {
+    group_id: "logs",
+    display_name: "Any log",
+    item_type_ids: [
+      "wood_block",
+      "birch_log",
+      "pine_log",
+      "acacia_log",
+      "jungle_log",
+      "cherry_log",
+      "dead_log",
+      "maple_log",
+      "aspen_log",
+    ],
+  },
+  kindling: {
+    group_id: "kindling",
+    display_name: "Kindling (tall grass, a dead bush or a fern)",
+    item_type_ids: ["tall_grass", "dead_bush", "fern"],
+  },
+  stone: {
+    group_id: "stone",
+    display_name: "Any stone block",
+    item_type_ids: ["stone_block", "cobblestone", "mossy_stone_block", "sandstone_block"],
+  },
+  red_flowers: {
+    group_id: "red_flowers",
+    display_name: "A red flower (a rose, poppy or tulip)",
+    item_type_ids: ["rose", "poppy", "tulip"],
+  },
+  blue_flowers: {
+    group_id: "blue_flowers",
+    display_name: "A blue flower (a bluebell or cornflower)",
+    item_type_ids: ["bluebell", "cornflower"],
+  },
+};
+
+export function getCraftingMaterialGroup(group_id: CraftingMaterialGroupId): ICraftingMaterialGroup {
+  const group = CRAFTING_MATERIAL_GROUPS[group_id];
+  if (!group) {
+    throw new Error(`Unknown crafting material group: '${String(group_id)}'`);
+  }
+  return group;
+}

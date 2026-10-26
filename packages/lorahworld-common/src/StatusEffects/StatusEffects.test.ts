@@ -23,6 +23,7 @@ import {
   type StatusEffectInstance,
 } from "./index";
 import { listSpellDefinitions } from "@/Combat/Spell";
+import { listPotionDefinitions } from "@/Potions/potion-registry";
 
 describe("the status effect registry", () => {
   test("every effect is keyed by its own id, with an icon and a sane magnitude", () => {
@@ -41,7 +42,7 @@ describe("the status effect registry", () => {
     expect(listStatusEffectDefinitions()).toHaveLength(statusEffectIds.length);
   });
 
-  test("buffs are for players, debuffs for mobs, and every effect is laid by some spell", () => {
+  test("buffs are for players, debuffs for mobs, and every effect is laid by some spell or potion", () => {
     expect(listStatusEffectsFor("mob").map((effect) => effect.effect_id).sort()).toEqual(
       ["bound", "burning", "chilled"],
     );
@@ -57,6 +58,11 @@ describe("the status effect registry", () => {
               ? (effect.impact.effects ?? [])
               : [];
       for (const grant of grants) {
+        laid.add(grant.effect_id);
+      }
+    }
+    for (const potion of listPotionDefinitions()) {
+      for (const grant of potion.effects) {
         laid.add(grant.effect_id);
       }
     }

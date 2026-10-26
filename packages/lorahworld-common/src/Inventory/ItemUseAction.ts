@@ -2,6 +2,7 @@ import type { SpellId } from "@/Combat/Spell";
 import type { BlockType } from "@/Blocks/BlockType";
 import type { BowId } from "@/Archery/BowDefinition";
 import type { MeleeStrikeId } from "@/Combat/MeleeStrike";
+import type { PotionId } from "@/Potions/PotionId";
 
 /**
  * What using the equipped hotbar item does. Declaring it per item type keeps
@@ -12,8 +13,9 @@ import type { MeleeStrikeId } from "@/Combat/MeleeStrike";
  * Click mapping follows the Minecraft convention — left click is the
  * "attack" hand (melee swings, spell casts, drawing a bow, and mining the aimed-at block
  * while a block item or food is held), right click is the "use" hand
- * (placing the held block item, eating the held food, casting a spell
- * focus's secondary spell, tilling with a hoe, sowing seeds). Right click
+ * (placing the held block item, eating the held food, drinking the held
+ * potion, casting a spell focus's secondary spell, tilling with a hoe,
+ * sowing seeds). Right click
  * on a ripe crop or a full bee hive harvests it whatever is held (see
  * `@/Farming`).
  *
@@ -85,4 +87,12 @@ export type ItemUseAction =
    * never used up — carrying it is what lets that skill be learned. Left
    * click mines, like any non-weapon.
    */
-  | { readonly kind: "study" };
+  | { readonly kind: "study" }
+  /**
+   * A potion (see the shared potion registry, `@/Potions`): right click
+   * drinks one from the stack, laying the potion's status effects on the
+   * drinker and restoring its health and mana. A draught that would do
+   * nothing (healing at full health) is kept. Left click mines, like any
+   * non-weapon.
+   */
+  | { readonly kind: "drink"; readonly potion_id: PotionId };

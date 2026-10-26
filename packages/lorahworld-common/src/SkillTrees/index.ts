@@ -57,6 +57,7 @@ export { EARTH_MAGIC_SKILL_TREE, EARTH_MAGIC_SKILLS } from "./trees/earth-magic"
 export { LIFE_MAGIC_SKILL_TREE, LIFE_MAGIC_SKILLS } from "./trees/life-magic";
 export { STAMINA_SKILL_TREE, STAMINA_SKILLS } from "./trees/stamina";
 export { BOTANY_SKILL_TREE, BOTANY_SKILLS } from "./trees/botany";
+export { ALCHEMY_SKILL_TREE, ALCHEMY_SKILLS } from "./trees/alchemy";
 export {
   createSkillTreeProgressSchema,
   createPlayerSkillsSchema,

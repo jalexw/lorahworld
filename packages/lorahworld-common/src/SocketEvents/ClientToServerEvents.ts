@@ -13,6 +13,7 @@ import type { StartBreakingBlockRequest } from "./StartBreakingBlockRequest";
 import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
+import type { CraftItemRequest } from "./CraftItemRequest";
 import type { ChestTransferRequest } from "./ChestTransferRequest";
 import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
@@ -124,11 +125,23 @@ export interface ClientToServerEvents {
   /** Throw items out of an inventory slot onto the ground. */
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   /**
-   * Eat one food item out of an inventory slot, starting (or topping up)
-   * the player's health regeneration effect. Refused silently for dead
-   * players, non-food slots, and players already at full health.
+   * Eat one food item, or drink one potion, out of an inventory slot: food
+   * starts (or tops up) the player's health regeneration effect, a potion
+   * lays its status effects and restores its health and mana (see
+   * `@/Potions`). Refused silently for dead players, slots holding neither,
+   * and a draught that would do nothing (food or a healing potion at full
+   * health, a mana potion at full mana).
    */
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
+  /**
+   * Craft a recipe up to `count` times (the crafting dialog): ingredients
+   * out of the inventory, the output in — by hand, or within reach of the
+   * recipe's station (a workbench, a campfire, an alchemy table; see
+   * `@/Crafting`). The owner hears an inventoryUpdated (and a brew's
+   * alchemy experience as skillsUpdated). Ignored when not one craft can be
+   * made.
+   */
+  craftItem: (request: CraftItemRequest) => void;
   /**
    * Wear the wearable in an inventory slot (swapping out whatever was worn
    * in its equipment slot). Everyone in the world hears the result as a

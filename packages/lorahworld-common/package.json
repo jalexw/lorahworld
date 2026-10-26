@@ -141,6 +141,26 @@
       "import": "./dist/SkillTrees/index.js",
       "require": "./dist/SkillTrees/index.js"
     },
+    "./Crafting": {
+      "types": "./dist/Crafting/index.d.ts",
+      "import": "./dist/Crafting/index.js",
+      "require": "./dist/Crafting/index.js"
+    },
+    "./Crafting/*": {
+      "types": "./dist/Crafting/*.d.ts",
+      "import": "./dist/Crafting/*.js",
+      "require": "./dist/Crafting/*.js"
+    },
+    "./Potions": {
+      "types": "./dist/Potions/index.d.ts",
+      "import": "./dist/Potions/index.js",
+      "require": "./dist/Potions/index.js"
+    },
+    "./Potions/*": {
+      "types": "./dist/Potions/*.d.ts",
+      "import": "./dist/Potions/*.js",
+      "require": "./dist/Potions/*.js"
+    },
     "./StatusEffects": {
       "types": "./dist/StatusEffects/index.d.ts",
       "import": "./dist/StatusEffects/index.js",

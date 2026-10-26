@@ -9,6 +9,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  CraftItemRequest,
   SuicideRequest,
   MoveInventoryItemRequest,
   EquipItemRequest,
@@ -47,6 +48,8 @@ export interface ISetupGameLoopEventListeners {
   moveInventoryItem: (request: MoveInventoryItemRequest) => void;
   dropInventoryItem: (request: DropInventoryItemRequest) => void;
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
+  /** Queue a player crafting a recipe (the crafting dialog). */
+  craftItem: (request: CraftItemRequest) => void;
   equipItem: (request: EquipItemRequest) => void;
   unequipItem: (request: UnequipItemRequest) => void;
   /** Queue a player holding another hotbar slot (what the world sees in their hand). */

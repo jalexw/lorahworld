@@ -2,7 +2,8 @@
 //
 // Once a tick, every living player whose eyes are under open water holds
 // their breath, and drowns when it runs out (see
-// `physics/water/breath.ts`); everyone else gets their breath back. A
+// `physics/water/breath.ts`); everyone else — and anyone breathing water
+// (the water breathing status effect) — gets their breath back. A
 // drowning hit is the water's doing, not an enemy's: never mitigated by
 // Defense, ignored in god mode, and logged like the /suicide — the player
 // as both source and target — so the client plays its usual hurt and death
@@ -18,6 +19,7 @@ import {
   isHeadUnderWater,
   stepBreath,
 } from "@/physics/water/breath";
+import { breathesWater } from "@/StatusEffects/combat-effects";
 import { worldCollisionForGameState } from "../ground-sampler";
 import { isPlayerInvulnerable } from "./apply-admin-set-game-mode";
 import type { IApplyDamageOpts } from "./combat-simulation-opts";
@@ -41,9 +43,12 @@ export function applyDrowning(
     const eye_height: number =
       getCharacterEyeHeight(appearance) -
       (movement.crouching ? getCharacterCrouchEyeDrop(appearance) : 0);
+    // A player breathing water (a potion of water breathing) gets their
+    // breath back under water as if they had surfaced
     const step = stepBreath(
       player,
-      isHeadUnderWater(world, movement.position, eye_height),
+      !breathesWater(player.status_effects) &&
+        isHeadUnderWater(world, movement.position, eye_height),
       delta_seconds,
     );
     if (step.breath === undefined) {

@@ -218,7 +218,8 @@ export default function processInputs({
         continue;
 
       // Inventory actions are discrete too: reordering slots from the
-      // inventory menu, throwing an item onto the ground, and eating food.
+      // inventory menu, throwing an item onto the ground, eating food and
+      // drinking potions.
       case "moveInventoryItem":
         state.applyMoveInventoryItem(input);
         continue;
@@ -229,6 +230,11 @@ export default function processInputs({
 
       case "consumeInventoryItem":
         state.applyConsumeInventoryItem(input);
+        continue;
+
+      // Crafting a recipe from the crafting dialog
+      case "craftItem":
+        state.applyCraftItem(input);
         continue;
 
       // Wearing an item out of the inventory, and taking one off into it

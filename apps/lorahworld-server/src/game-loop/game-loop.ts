@@ -20,6 +20,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  CraftItemRequest,
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
@@ -101,6 +102,7 @@ export class GameLoop implements IGameLoop {
     | MoveInventoryItemRequest
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
+    | CraftItemRequest
     | EquipItemRequest
     | UnequipItemRequest
     | SelectHeldItemRequest
@@ -217,6 +219,10 @@ export class GameLoop implements IGameLoop {
         return;
       },
       consumeInventoryItem: (request: ConsumeInventoryItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      craftItem: (request: CraftItemRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

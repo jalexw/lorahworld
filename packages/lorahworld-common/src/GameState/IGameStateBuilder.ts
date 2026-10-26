@@ -13,6 +13,7 @@ import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
+import type { CraftItemRequest } from "@/SocketEvents/CraftItemRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
@@ -101,6 +102,8 @@ export interface IGameStateBuilder {
   applyMoveInventoryItem(request: MoveInventoryItemRequest): void;
   applyDropInventoryItem(request: DropInventoryItemRequest): void;
   applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void;
+  /** Craft a recipe (see simulation/apply-craft-item.ts). */
+  applyCraftItem(request: CraftItemRequest): void;
   applyEquipItem(request: EquipItemRequest): void;
   applyUnequipItem(request: UnequipItemRequest): void;
   /** The player holds another hotbar slot (see simulation/apply-held-items.ts). */

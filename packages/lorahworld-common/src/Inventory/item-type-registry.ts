@@ -14,6 +14,8 @@ import { WAND_ITEM_TYPES } from "./wand-item-types";
 import { GRIMOIRE_ITEM_TYPES } from "./grimoire-item-types";
 import { BIRD_ITEM_TYPES } from "./bird-item-types";
 import { LIGHT_ITEM_TYPES } from "./light-item-types";
+import { CRAFTING_ITEM_TYPES } from "./crafting-item-types";
+import { POTION_ITEM_TYPES } from "./potion-item-types";
 import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
@@ -50,9 +52,11 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   tree_stick: {
     item_type_id: "tree_stick",
     display_name: "Tree Stick",
-    description: "A sturdy stick fallen from a tree.",
+    description:
+      "A sturdy stick fallen from a tree, or split from a log by hand. Swings like a club, and goes into torches, tools and arrows.",
     icon_path: "/items/tree_stick.png",
-    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    // A crafting material as much as a club, so sticks stack like one
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "melee" },
   },
   stone_axe: {
@@ -414,6 +418,10 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   ...BIRD_ITEM_TYPES,
   // The torch lives in light-item-types.ts.
   ...LIGHT_ITEM_TYPES,
+  // The workbench, the alchemy table and the glass flask live in
+  // crafting-item-types.ts, the potions in potion-item-types.ts.
+  ...CRAFTING_ITEM_TYPES,
+  ...POTION_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

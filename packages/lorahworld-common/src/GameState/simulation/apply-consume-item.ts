@@ -2,56 +2,26 @@
 //
 // Eating: the discrete `consumeInventoryItem` input takes one food item out
 // of a slot and starts a health regeneration effect on the player, and the
-// per-tick `regeneratePlayerHealth` step pays that effect out slowly. Like
-// the other inventory actions, malformed requests throw (the socket layer
-// already validated the wire schema) and ineffective ones — a dead eater,
-// a slot holding no food, a player already at full health — are ignored,
-// so a berry is never wasted on nothing.
+// per-tick `regeneratePlayerHealth` step pays that effect out slowly. The
+// same input drinks a potion (`apply-drink-potion.ts`) when the slot holds
+// one. Like the other inventory actions, malformed requests throw (the
+// socket layer already validated the wire schema) and ineffective ones — a
+// dead eater, a slot holding no food, a player already at full health —
+// are ignored, so a berry is never wasted on nothing.
 
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { ILorahworldServerGameState } from "../game-state-schema";
-import type { PlayerHealthRegen } from "../ServerPlayerState";
 import { getItemTypeDefinition } from "@/Inventory/item-type-registry";
 import { removeFromInventorySlot } from "@/Inventory/inventory-slots";
-import { secondsToTicks } from "@/Combat/combat-constants";
 import isValidUuid from "@/isValidUuid";
 import isPlayerAlive from "../isPlayerAlive";
 import { resolveBodyModifiers } from "@/PlayerStats/body-modifiers";
 import type { IDroppedItemSimulationOpts } from "./dropped-items";
+import { getPotionDefinition } from "@/Potions/potion-registry";
+import { drinkPotionFromSlot } from "./apply-drink-potion";
+import { healthRegenForFood, stackHealthRegen } from "./health-regen";
 
-/**
- * The regeneration effect one serving of food starts: its whole
- * `heal_amount` spread evenly over `heal_duration_seconds` of ticks.
- */
-export function healthRegenForFood(
-  food: { heal_amount: number; heal_duration_seconds: number },
-  tickrate: number,
-): PlayerHealthRegen {
-  if (!Number.isFinite(food.heal_amount) || food.heal_amount <= 0) {
-    throw new TypeError("Expected food to heal a positive amount!");
-  }
-  const ticks: number = secondsToTicks(food.heal_duration_seconds, tickrate);
-  return { remaining: food.heal_amount, per_tick: food.heal_amount / ticks };
-}
-
-/**
- * Eating on top of an effect still running keeps every point of healing
- * owed: the new serving's amount is added to what remains, and the effect
- * continues at the faster of the two rates. So a second berry never wastes
- * the first, and never heals in a single gulp either.
- */
-export function stackHealthRegen(
-  current: PlayerHealthRegen | undefined,
-  added: PlayerHealthRegen,
-): PlayerHealthRegen {
-  if (!current || current.remaining <= 0) {
-    return { ...added };
-  }
-  return {
-    remaining: current.remaining + added.remaining,
-    per_tick: Math.max(current.per_tick, added.per_tick),
-  };
-}
+export { healthRegenForFood, stackHealthRegen };
 
 export function resolveConsumeInventoryItem(
   opts: IDroppedItemSimulationOpts,
@@ -80,6 +50,10 @@ export function resolveConsumeInventoryItem(
     return;
   }
   const use_action = getItemTypeDefinition(item.item_type_id).use_action;
+  if (use_action?.kind === "drink") {
+    drinkPotionFromSlot(opts, uid, request.slot, getPotionDefinition(use_action.potion_id));
+    return;
+  }
   if (!use_action || use_action.kind !== "consume") {
     return;
   }

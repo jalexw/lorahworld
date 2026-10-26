@@ -76,8 +76,8 @@ describe("addItemToInventory", () => {
 
   test("tools never stack", () => {
     const slots = createEmptyInventorySlots();
-    slots[0] = createInventoryItem("tree_stick");
-    const result = addItemToInventory(slots, "tree_stick", 2);
+    slots[0] = createInventoryItem("stone_axe");
+    const result = addItemToInventory(slots, "stone_axe", 2);
     expect(result.slots[0]?.quantity).toBe(1);
     expect(result.slots[1]?.quantity).toBe(1);
     expect(result.slots[2]?.quantity).toBe(1);

@@ -17,6 +17,7 @@ import type { ChestTransferRequest } from "@/SocketEvents/ChestTransferRequest";
 import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemRequest";
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
+import type { CraftItemRequest } from "@/SocketEvents/CraftItemRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
 import {
@@ -96,6 +97,8 @@ import {
   resolveMoveInventoryItem,
   resolveDropInventoryItem,
   resolveConsumeInventoryItem,
+  resolveCraftItem,
+  type ICraftingSimulationOpts,
   resolveEquipItem,
   resolveUnequipItem,
   resolveSuicide,
@@ -1107,6 +1110,20 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void {
     resolveConsumeInventoryItem(this.droppedItemSimulationOpts(), request);
+  }
+
+  /** Like droppedItemSimulationOpts, plus the combat log a brew's experience goes to. */
+  protected craftingSimulationOpts(): ICraftingSimulationOpts {
+    return {
+      ...this.droppedItemSimulationOpts(),
+      logCombat: (entry: TCombatLogEntry): void => {
+        this.combatLog.push(entry);
+      },
+    };
+  }
+
+  public applyCraftItem(request: CraftItemRequest): void {
+    resolveCraftItem(this.craftingSimulationOpts(), request);
   }
 
   /** Fly / land dropped items, then hand collectable ones to nearby players. */

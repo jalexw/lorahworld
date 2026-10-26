@@ -170,6 +170,9 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
     { item_type_id: "bird_nest", chance: 1 },
     { item_type_id: "tree_stick", chance: BIRD_NEST_STICK_DROP_CHANCE },
   ],
+  // The crafting stations come back whole
+  WORKBENCH: [{ item_type_id: "workbench", chance: 1 }],
+  ALCHEMY_TABLE: [{ item_type_id: "alchemy_table", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

@@ -30,6 +30,7 @@ import chestTransfer from "./world-inputs/chestTransfer";
 import moveInventoryItem from "./world-inputs/moveInventoryItem";
 import dropInventoryItem from "./world-inputs/dropInventoryItem";
 import consumeInventoryItem from "./world-inputs/consumeInventoryItem";
+import craftItem from "./world-inputs/craftItem";
 import equipItem from "./world-inputs/equipItem";
 import unequipItem from "./world-inputs/unequipItem";
 import selectHeldItem from "./world-inputs/selectHeldItem";
@@ -86,6 +87,7 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   moveInventoryItem,
   dropInventoryItem,
   consumeInventoryItem,
+  craftItem,
   equipItem,
   unequipItem,
   selectHeldItem,

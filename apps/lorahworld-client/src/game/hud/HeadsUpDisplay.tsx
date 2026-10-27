@@ -9,6 +9,7 @@ import useCombatControls from "@/game/controls/useCombatControls";
 import useInventoryKeyBindings from "@/game/controls/useInventoryKeyBindings";
 import useMapKeyBindings from "@/game/controls/useMapKeyBindings";
 import useSkillsKeyBindings from "@/game/controls/useSkillsKeyBindings";
+import useCraftingKeyBindings from "@/game/controls/useCraftingKeyBindings";
 import usePerfOverlayKeyBinding from "@/game/controls/usePerfOverlayKeyBinding";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
@@ -30,6 +31,7 @@ import MapDialog from "./map/MapDialog";
 import PerfOverlay from "./perf/PerfOverlay";
 import BowDrawIndicator from "./archery/BowDrawIndicator";
 import SkillsDialog from "./skills/SkillsDialog";
+import CraftingDialog from "./crafting/CraftingDialog";
 import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
 import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
@@ -78,7 +80,7 @@ function MouseLookHint(): ReactNode {
 
   return (
     <div className="absolute bottom-32 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -106,6 +108,9 @@ export function HeadsUpDisplay(): ReactElement {
   // K opens the skills dialog
   useSkillsKeyBindings();
 
+  // B opens the crafting dialog
+  useCraftingKeyBindings();
+
   // F3 shows frame timing and what caused recent dropped frames
   usePerfOverlayKeyBinding();
 
@@ -126,7 +131,8 @@ export function HeadsUpDisplay(): ReactElement {
       {/* A crop's or bee hive's stage, and its harvest when ready */}
       <FarmTargetHint />
 
-      {/* "Right click to open" under the crosshair on a chest */}
+      {/* "Right click to open" under the crosshair on a chest (or to
+          craft, on a crafting station) */}
       <ChestTargetHint />
 
       {/* A bow's draw charge ring and the arrows left, around the crosshair */}
@@ -173,6 +179,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* The skill trees (K key): levels, points, skills to learn */}
       <SkillsDialog />
+
+      {/* Crafting and brewing (B key, or a right click on a station) */}
+      <CraftingDialog />
 
       {/* Minecraft-style chat (T or Enter to type, / for commands) */}
       <ChatOverlay />

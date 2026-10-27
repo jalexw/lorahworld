@@ -2,12 +2,15 @@ import type { z as zod } from "zod";
 import { INVENTORY_CAPACITY } from "@/Inventory/InventoryCapacity";
 
 /**
- * Client → server request to eat one item out of an inventory slot (right
- * click with food equipped). The slot must hold an item whose use action is
- * `consume`; one leaves the stack and its healing effect starts on the
- * player. Ignored for dead players, for slots holding anything else, and
- * when the player is already at full health (so a berry is never wasted).
- * Stamped with the authenticated uid by the server.
+ * Client → server request to eat or drink one item out of an inventory
+ * slot (right click with food or a potion equipped). The slot must hold an
+ * item whose use action is `consume` (food: one leaves the stack and its
+ * healing effect starts on the player) or `drink` (a potion: its status
+ * effects are laid and its health and mana restored — see `@/Potions`).
+ * Ignored for dead players, for slots holding anything else, and when it
+ * would do nothing — food or a healing potion at full health, a mana
+ * potion at full mana — so nothing is wasted. Stamped with the
+ * authenticated uid by the server.
  */
 export function createConsumeInventoryItemRequestSchema(z: typeof zod) {
   return z

@@ -6,7 +6,8 @@
 // hastened runner's feet, stones circling a stoneskinned one, embers rising
 // off the empowered, embers circling a flame-warded one, blue motes round
 // the clear-minded, feathers drifting down round the featherfallen, frost
-// falling off a chilled mob), a glow on the body (the empowered's ember
+// falling off a chilled mob, bubbles rising round a water breather), a
+// glow on the body (the empowered's ember
 // warmth, a flame ward's heat, the concealed's faint shimmer, a chilled
 // mob's frost), ripples at a water walker's feet, rings of light
 // binding a mob, and flames licking up a burning one. A `Record` over every
@@ -99,6 +100,10 @@ export const STATUS_EFFECT_VISUALS: Record<StatusEffectId, readonly StatusVisual
   ],
   lumen: [
     { kind: "light_mote", color: "#ffe9a8", accent_color: "#fffdf2", light_intensity: 8, light_distance: 14 },
+  ],
+  // A potion of water breathing: small pale bubbles rising round the body
+  water_breathing: [
+    { kind: "motes", motion: "rise", shape: "glow", count: 5, color: "#c4f4ff", size: 0.028, speed: 0.55 },
   ],
   // Mobs
   bound: [{ kind: "binding_rings", color: "#a46bff", accent_color: "#f3e6ff", count: 3 }],

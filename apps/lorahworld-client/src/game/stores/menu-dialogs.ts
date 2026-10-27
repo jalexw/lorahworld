@@ -1,17 +1,19 @@
 // menu-dialogs.ts
 //
-// The HUD's menu dialogs — the inventory (I), the skills (K), the map (M)
-// and an open chest — as one notion. Each frees the mouse while it is open
-// and owns the input: the game's controls (movement, combat, mining, the
-// bow, the hotbar, the ability keys, opening the chat) pause while any is
-// open, only one opens at a time, and the Escape that closes one must not
-// open the game menu in the same breath. Every one of those checks asks
-// here, so a new dialog is one entry in `MENU_DIALOG_STORES`.
+// The HUD's menu dialogs — the inventory (I), the skills (K), the map (M),
+// the crafting dialog (B) and an open chest — as one notion. Each frees
+// the mouse while it is open and owns the input: the game's controls
+// (movement, combat, mining, the bow, the hotbar, the ability keys,
+// opening the chat) pause while any is open, only one opens at a time,
+// and the Escape that closes one must not open the game menu in the same
+// breath. Every one of those checks asks here, so a new dialog is one
+// entry in `MENU_DIALOG_STORES`.
 
 import useInventoryOpenStore from "./useInventoryOpenStore";
 import useSkillsOpenStore from "./useSkillsOpenStore";
 import useMapOpenStore from "./useMapOpenStore";
 import useChestDialogStore from "./useChestDialogStore";
+import useCraftingDialogStore from "./useCraftingDialogStore";
 
 /** What every menu dialog's store holds. */
 export interface IMenuDialogState {
@@ -29,6 +31,7 @@ export const MENU_DIALOG_STORES = {
   skills: useSkillsOpenStore,
   map: useMapOpenStore,
   chest: useChestDialogStore,
+  crafting: useCraftingDialogStore,
 } as const satisfies Record<string, IMenuDialogStore>;
 
 export type MenuDialogId = keyof typeof MENU_DIALOG_STORES;

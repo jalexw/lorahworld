@@ -9,6 +9,7 @@ import type {
   CastSpellRequest,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  CraftItemRequest,
   EquipItemRequest,
   UnequipItemRequest,
   SelectHeldItemRequest,
@@ -47,6 +48,8 @@ export type TGameTickInput =
   | MoveInventoryItemRequest
   | DropInventoryItemRequest
   | ConsumeInventoryItemRequest
+  // Crafting a recipe (the crafting dialog)
+  | CraftItemRequest
   // Wearing an item out of the inventory / taking one off into it
   | EquipItemRequest
   | UnequipItemRequest

@@ -20,6 +20,7 @@ import {
   type SpellId,
 } from "@lorahworld/common/Combat";
 import { findSkillTaughtByGrimoire } from "@lorahworld/common/SkillTrees";
+import { getPotionDefinition, isPotionDrinkPointless } from "@lorahworld/common/Potions";
 import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import useSkillsStore from "@/stores/useSkillsStore";
 import useItemAbilitySelectionStore from "@/stores/useItemAbilitySelectionStore";
@@ -59,6 +60,7 @@ import {
   resolveAimedFarmingAction,
 } from "./farming-controls";
 import { openAimedChest } from "@/game/chests/chest-controls";
+import { openAimedCraftingStation } from "@/game/crafting/station-controls";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 
@@ -71,7 +73,10 @@ import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
  */
 const MELEE_ACTION_ANIMATION_SECONDS = STRIKE_ANIMATIONS.swing.duration_seconds;
 const CAST_ACTION_ANIMATION_SECONDS = 0.45;
-/** Eating raises the hand like a cast; also the local pacing between bites. */
+/**
+ * Eating (or drinking a potion) raises the hand like a cast; also the local
+ * pacing between bites and sips.
+ */
 const EAT_ACTION_ANIMATION_SECONDS = 0.45;
 
 /**
@@ -99,6 +104,7 @@ export function canItemMine(
     !useAction ||
     useAction.kind === "place_block" ||
     useAction.kind === "consume" ||
+    useAction.kind === "drink" ||
     useAction.kind === "equip" ||
     useAction.kind === "till" ||
     useAction.kind === "plant" ||
@@ -131,15 +137,17 @@ export function canItemMine(
  * mines when the crosshair is on a block and swings otherwise.
  *
  * Right click "uses" the equipped item: it places a block item's block into
- * the aimed-at grid cell, eats one of a food item, casts a spell focus's
- * secondary spell (the healing staff's self-mend) if it has one, opens a
- * grimoire (the skills dialog, on the spell it teaches), tills the
- * ground with a hoe, sows seeds on tilled soil, or lowers a drawn bow
- * without loosing it — it does nothing for anything else. Before any of
- * that, a chest under the crosshair is opened (see chests/chest-controls.ts)
- * and a ripe crop or a full bee hive is harvested, whatever is held (see
- * farming-controls.ts). Block and food requests name the equipped
- * slot, since the server takes the block or the food out of the inventory.
+ * the aimed-at grid cell, eats one of a food item, drinks one of a potion,
+ * casts a spell focus's secondary spell (the healing staff's self-mend) if
+ * it has one, opens a grimoire (the skills dialog, on the spell it
+ * teaches), tills the ground with a hoe, sows seeds on tilled soil, or
+ * lowers a drawn bow without loosing it — it does nothing for anything
+ * else. Before any of that, a chest under the crosshair is opened (see
+ * chests/chest-controls.ts), a crafting station opens the crafting dialog
+ * at it (see crafting/station-controls.ts), and a ripe crop or a full bee
+ * hive is harvested, whatever is held (see farming-controls.ts). Block,
+ * food and potion requests name the equipped slot, since the server takes
+ * the block, the food or the potion out of the inventory.
  * Clicks only count while the pointer is locked (the first click on the
  * canvas acquires the lock instead) and no menu is open. Cooldowns, mana,
  * reach, and cell rules are enforced server-side; the local gates here just
@@ -306,16 +314,17 @@ export default function useCombatControls(): IGameActions {
 
       // Right click: "use" the equipped item, Minecraft-style — for a block
       // item that means placing its block into the aimed-at cell, for food
-      // it means eating one, for a focus with a second spell it means
-      // casting that one (a self-mend).
+      // it means eating one, for a potion drinking one, for a focus with a
+      // second spell it means casting that one (a self-mend).
       if (button === 2) {
         // A drawn bow is lowered without a shot
         if (bow.drawing) {
           bow.cancel();
           return;
         }
-        // A chest under the crosshair opens, whatever is held
-        if (openAimedChest(uid)) {
+        // A chest under the crosshair opens, whatever is held — and so
+        // does a crafting station, at its own recipes
+        if (openAimedChest(uid) || openAimedCraftingStation(uid)) {
           return;
         }
         // Farming: a ripe crop or full hive under the crosshair is
@@ -341,19 +350,25 @@ export default function useCombatControls(): IGameActions {
           }
           return;
         }
-        if (useAction?.kind === "consume") {
+        if (useAction?.kind === "consume" || useAction?.kind === "drink") {
           if (now < eatReadyAtMs) {
             return;
           }
-          // Skip bites the server would refuse anyway: nothing to mend
-          if (playerState && playerState.health >= playerState.max_health) {
+          // Skip bites and sips the server would refuse anyway: food with
+          // nothing to mend, a potion with nothing to restore
+          const pointless: boolean =
+            playerState !== undefined &&
+            (useAction.kind === "drink"
+              ? isPotionDrinkPointless(getPotionDefinition(useAction.potion_id), playerState)
+              : playerState.health >= playerState.max_health);
+          if (pointless) {
             return;
           }
           eatReadyAtMs = now + EAT_ACTION_ANIMATION_SECONDS * 1000;
           useLocalPlayerCombatStore
             .getState()
             .triggerAction("casting", EAT_ACTION_ANIMATION_SECONDS * 1000);
-          playSoundEffect("eat_food");
+          playSoundEffect(useAction.kind === "drink" ? "drink_potion" : "eat_food");
           connection.consumeInventoryItem({
             type: "consumeInventoryItem",
             uid,
@@ -511,6 +526,7 @@ export default function useCombatControls(): IGameActions {
         !useAction ||
         useAction.kind === "place_block" ||
         useAction.kind === "consume" ||
+        useAction.kind === "drink" ||
         useAction.kind === "equip" ||
         useAction.kind === "till" ||
         useAction.kind === "plant" ||

@@ -208,6 +208,9 @@ export {
 } from './ChestTransferRequest';
 export type { ChestTransferRequest, ChestTransferAction } from './ChestTransferRequest';
 
+export { createCraftItemRequestSchema } from './CraftItemRequest';
+export type { CraftItemRequest } from './CraftItemRequest';
+
 export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
 export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';
 

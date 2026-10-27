@@ -39,7 +39,7 @@ export const FARMING_ITEM_TYPES: Record<FarmingItemTypeId, ItemTypeDefinition> =
     item_type_id: "hoe",
     display_name: "Hoe",
     description:
-      "A wooden hoe with a flat iron blade. Right click a flat patch of grass or dirt (or the top of a dirt block) to till it into soil you can sow seeds on. Goblins raid farms for them.",
+      "A wooden hoe with a flat iron blade. Right click a flat patch of grass or dirt (or the top of a dirt block) to till it into soil you can sow seeds on. Goblins raid farms for them, or knock one together at a workbench.",
     icon_path: "/items/hoe.png",
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "till" },

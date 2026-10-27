@@ -5,6 +5,7 @@ import {
   Crosshair,
   DoorOpen,
   Flame,
+  Hammer,
   Hourglass,
   Mountain,
   Palette,
@@ -57,7 +58,7 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     href: "/docs/effects",
     label: "Status Effects",
     description:
-      "Every buff a spell lays on players and every debuff it lays on mobs: what each does, how strong, and which spells lay it.",
+      "Every buff a spell or potion lays on players and every debuff a spell lays on mobs: what each does, how strong, and which spells and potions lay it.",
     icon: Hourglass,
   },
   {
@@ -80,6 +81,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Tilling, sowing and harvesting: every crop and bee hive, how fast it grows, and what speeds it up.",
     icon: Wheat,
+  },
+  {
+    href: "/docs/crafting",
+    label: "Crafting",
+    description:
+      "Every recipe — by hand, at a workbench, over a campfire or brewed at an alchemy table — the stations, and every potion and what it does.",
+    icon: Hammer,
   },
   {
     href: "/docs/mobs",

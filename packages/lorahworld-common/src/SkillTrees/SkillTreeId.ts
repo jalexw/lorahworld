@@ -21,6 +21,7 @@ export const skillTreeIds = [
   "enchantment",
   "stamina",
   "botany",
+  "alchemy",
 ] as const satisfies readonly string[];
 
 export type SkillTreeId = (typeof skillTreeIds)[number];
@@ -33,14 +34,15 @@ export function isSkillTreeId(value: unknown): value is SkillTreeId {
 
 /**
  * How the skills dialog and the wiki group trees: weapons, the magic
- * schools, the body's own disciplines, and gathering from the land
- * (botany — farming).
+ * schools, the body's own disciplines, gathering from the land (botany —
+ * farming) and making things (alchemy — brewing potions).
  */
 export const skillTreeCategoryIds = [
   "combat",
   "magic",
   "body",
   "gathering",
+  "crafting",
 ] as const satisfies readonly string[];
 
 export type SkillTreeCategoryId = (typeof skillTreeCategoryIds)[number];
@@ -50,4 +52,5 @@ export const SKILL_TREE_CATEGORY_NAMES: Record<SkillTreeCategoryId, string> = {
   magic: "Magic",
   body: "Body",
   gathering: "Gathering",
+  crafting: "Crafting",
 };

@@ -53,6 +53,16 @@ export { BIRD_ITEM_TYPE_IDS, BIRD_ITEM_TYPES } from "./bird-item-types";
 export type { BirdItemTypeId } from "./bird-item-types";
 export { LIGHT_ITEM_TYPE_IDS, LIGHT_ITEM_TYPES } from "./light-item-types";
 export type { LightItemTypeId } from "./light-item-types";
+export { POTION_MAX_STACK_SIZE } from "./stack-sizes";
+export { CRAFTING_ITEM_TYPE_IDS, CRAFTING_ITEM_TYPES } from "./crafting-item-types";
+export type { CraftingItemTypeId } from "./crafting-item-types";
+export {
+  POTION_ITEM_TYPE_IDS,
+  POTION_ITEM_TYPES,
+  createPotionItemType,
+  isPotionItemType,
+} from "./potion-item-types";
+export type { PotionItemTypeId } from "./potion-item-types";
 export { TORCH_LIGHT } from "./held-light";
 export type { IHeldItemLight } from "./held-light";
 export {

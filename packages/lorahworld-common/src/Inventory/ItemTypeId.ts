@@ -45,7 +45,11 @@
  * of the elemental schools and life — and the grimoires (grouped in
  * `grimoire-item-types.ts`), the books advanced spells are learned from —
  * and the bird's nest taken down from a tree (grouped in
- * `bird-item-types.ts`).
+ * `bird-item-types.ts`) — and the crafting stations, the workbench and the
+ * alchemy table, with the glass flask potions are brewed in (grouped in
+ * `crafting-item-types.ts`), and the potions themselves (grouped in
+ * `potion-item-types.ts`, one per entry of the potion registry,
+ * `@/Potions`).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -167,6 +171,22 @@ export const itemTypeIds = [
   "grimoire_wayfarers_blessing",
   "bird_nest",
   "torch",
+  "workbench",
+  "alchemy_table",
+  "glass_flask",
+  "healing_potion",
+  "greater_healing_potion",
+  "mana_potion",
+  "swiftness_potion",
+  "featherfall_potion",
+  "water_walking_potion",
+  "water_breathing_potion",
+  "stoneskin_potion",
+  "might_potion",
+  "clarity_potion",
+  "shadows_potion",
+  "glowing_potion",
+  "warding_potion",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

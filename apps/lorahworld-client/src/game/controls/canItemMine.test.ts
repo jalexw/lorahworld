@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   GRIMOIRE_ITEM_TYPE_IDS,
+  POTION_ITEM_TYPE_IDS,
   WAND_ITEM_TYPE_IDS,
   getItemTypeDefinition,
 } from "@lorahworld/common/Inventory";
@@ -34,5 +35,13 @@ describe("canItemMine", () => {
     for (const grimoire of GRIMOIRE_ITEM_TYPE_IDS) {
       expect(canItemMine(getItemTypeDefinition(grimoire))).toBe(true);
     }
+  });
+
+  test("a potion is drunk on right click, so left click mines", () => {
+    for (const potion of POTION_ITEM_TYPE_IDS) {
+      expect(canItemMine(getItemTypeDefinition(potion))).toBe(true);
+    }
+    expect(canItemMine(getItemTypeDefinition("glass_flask"))).toBe(true);
+    expect(canItemMine(getItemTypeDefinition("workbench"))).toBe(true);
   });
 });

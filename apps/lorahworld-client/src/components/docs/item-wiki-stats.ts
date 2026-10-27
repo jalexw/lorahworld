@@ -74,6 +74,8 @@ export function describeItemUseAction(
       return `Sows ${getFarmBlockDefinition(use_action.block_type)?.display_name ?? getBlockTypeDefinition(use_action.block_type).display_name}`;
     case "study":
       return "Grimoire";
+    case "drink":
+      return "Potion";
   }
 }
 

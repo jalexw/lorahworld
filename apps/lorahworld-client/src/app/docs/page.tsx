@@ -18,6 +18,7 @@ import { listTestWorldTerrainGenerators } from "@lorahworld/common/TestWorlds";
 import { listPlayerStatDefinitions } from "@lorahworld/common/PlayerStats";
 import { listFarmBlockDefinitions } from "@lorahworld/common/Farming";
 import { listStatusEffectDefinitions } from "@lorahworld/common/StatusEffects";
+import { listCraftingRecipes } from "@lorahworld/common/Crafting";
 import {
   DocsArticleHeader,
   DOCS_TOOL_LINKS,
@@ -41,12 +42,14 @@ function articleEntryCounts(): Record<string, string> {
   const commands: number = listChatCommandWikiEntries().length;
   const farmBlocks: number = listFarmBlockDefinitions().length;
   const effects: number = listStatusEffectDefinitions().length;
+  const recipes: number = listCraftingRecipes().length;
   return {
     "/docs/items": `${items} ${items === 1 ? "item" : "items"}`,
     "/docs/spells": `${spells} ${spells === 1 ? "spell" : "spells"}`,
     "/docs/effects": `${effects} ${effects === 1 ? "effect" : "effects"}`,
     "/docs/stats": `${stats} ${stats === 1 ? "stat" : "stats"}`,
     "/docs/farming": `${farmBlocks} ${farmBlocks === 1 ? "growing block" : "growing blocks"}`,
+    "/docs/crafting": `${recipes} ${recipes === 1 ? "recipe" : "recipes"}`,
     "/docs/mobs": `${mobs} ${mobs === 1 ? "mob" : "mobs"}`,
     "/docs/terrain-generators": `${generators} ${generators === 1 ? "generator" : "generators"}`,
     "/docs/chat-commands": `${commands} ${commands === 1 ? "command" : "commands"}`,

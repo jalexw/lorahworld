@@ -113,6 +113,12 @@ export {
   healthRegenForFood,
   stackHealthRegen,
 } from "./apply-consume-item";
+export { drinkPotionFromSlot } from "./apply-drink-potion";
+export {
+  resolveCraftItem,
+  findPlayerCraftingStations,
+  type ICraftingSimulationOpts,
+} from "./apply-craft-item";
 export { resolveSuicide } from "./apply-suicide";
 export { applyDrowning } from "./apply-drowning";
 export {

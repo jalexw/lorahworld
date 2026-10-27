@@ -3,7 +3,7 @@
 // What status effects do where the server resolves combat: the hits a
 // player takes (a barrier soaks them up, stoneskin softens them), the hits
 // they deal (empowered), their mana (clarity), whether monsters sense them
-// (concealed) — and how a mob is held (bound) or slowed (chilled). Pure
+// (concealed), whether they can drown (water breathing) — and how a mob is held (bound) or slowed (chilled). Pure
 // functions of an entity's effect list, read by `GameState/simulation/`.
 
 import type { IStatusEffectGrant } from "./StatusEffectGrant";
@@ -38,6 +38,14 @@ export function getStatusDamageTakenMultiplier(list: TStatusEffectReadings): num
 /** Scales a player's mana regeneration (clarity). */
 export function getManaRegenMultiplier(list: TStatusEffectReadings): number {
   return 1 + getStatusEffectMagnitude(list, "clarity");
+}
+
+/**
+ * Whether a player breathes water (water breathing): their breath never
+ * runs short under water, so they cannot drown (`apply-drowning.ts`).
+ */
+export function breathesWater(list: TStatusEffectReadings): boolean {
+  return hasStatusEffect(list, "water_breathing");
 }
 
 /** Whether monsters cannot sense a player (concealed). */

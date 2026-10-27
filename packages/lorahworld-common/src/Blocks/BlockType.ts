@@ -7,6 +7,7 @@ import { DUNGEON_BLOCK_TYPE_DEFINITIONS } from "./dungeon-block-types";
 import { MASONRY_BLOCK_TYPE_DEFINITIONS } from "./masonry-block-types";
 import { CHEST_BLOCK_TYPE_DEFINITIONS } from "./chest-block-types";
 import { BIRD_NEST_BLOCK_TYPE_DEFINITIONS } from "./bird-nest-block-types";
+import { CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS } from "./crafting-station-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -22,8 +23,9 @@ import { BIRD_NEST_BLOCK_TYPE_DEFINITIONS } from "./bird-nest-block-types";
  * — the Demon King's Castle's furnishings among them, in
  * `castle-block-types.ts` —, the dressed stone of the overworld's abandoned
  * castles (stone bricks, cobblestone, stairs, battlements) in
- * `masonry-block-types.ts`, the chest in `chest-block-types.ts` and the
- * bird's nest in `bird-nest-block-types.ts`.
+ * `masonry-block-types.ts`, the chest in `chest-block-types.ts`, the
+ * bird's nest in `bird-nest-block-types.ts` and the crafting stations (the
+ * workbench, the alchemy table) in `crafting-station-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -135,6 +137,10 @@ export const BLOCK_TYPES = [
   "DRAWBRIDGE_RAILING",
   // The bird's nest in the trees' crowns (see bird-nest-block-types.ts).
   "BIRD_NEST",
+  // The crafting stations (see crafting-station-block-types.ts and
+  // @/Crafting): the workbench and the alchemy table.
+  "WORKBENCH",
+  "ALCHEMY_TABLE",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -362,6 +368,8 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...CHEST_BLOCK_TYPE_DEFINITIONS,
   // The BIRD_NEST in bird-nest-block-types.ts.
   ...BIRD_NEST_BLOCK_TYPE_DEFINITIONS,
+  // The WORKBENCH and the ALCHEMY_TABLE in crafting-station-block-types.ts.
+  ...CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

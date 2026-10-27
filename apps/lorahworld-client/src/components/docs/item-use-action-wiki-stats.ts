@@ -2,8 +2,8 @@
 //
 // The rows of an item's wiki entry that come from its use action: a melee
 // weapon's strike, food's healing, a wearable's slot, and — through their
-// own modules — a block item's block, a bow, a hoe, seeds, a spell focus
-// and a grimoire.
+// own modules — a block item's block, a bow, a hoe, seeds, a spell focus,
+// a grimoire and a potion.
 
 import {
   DEFAULT_MELEE_STRIKE_ID,
@@ -21,6 +21,7 @@ import { buildPlantWikiStats, buildTillWikiStats } from "./farming-item-wiki-sta
 import { buildPlaceBlockWikiStats } from "./block-item-wiki-stats";
 import { buildSpellItemWikiStats } from "./spell-focus-wiki-stats";
 import { buildGrimoireWikiStats } from "./grimoire-wiki-stats";
+import { buildPotionWikiStats } from "./potion-wiki-stats";
 import { formatDistance, formatRadiansAsDegrees, formatSeconds } from "./stat-formatting";
 
 function buildMeleeWikiStats(strike_id: MeleeStrikeId): WikiStat[] {
@@ -119,5 +120,7 @@ export function buildItemUseActionWikiStats(
       return buildSpellItemWikiStats(definition);
     case "study":
       return buildGrimoireWikiStats(definition);
+    case "drink":
+      return buildPotionWikiStats(use_action.potion_id);
   }
 }

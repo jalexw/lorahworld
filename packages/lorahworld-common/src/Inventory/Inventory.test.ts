@@ -15,6 +15,7 @@ import {
   haveSameInventoryItemAttributes,
 } from "./index";
 import { z } from "zod";
+import { listRecipesUsing } from "@/Crafting/recipe-registry";
 
 describe("item type registry", () => {
   test("every item type id has a registered definition", () => {
@@ -60,6 +61,11 @@ describe("createInventoryItem", () => {
     for (const item_type_id of itemTypeIds) {
       const definition = getItemTypeDefinition(item_type_id);
       expect(definition.max_stack_size).toBeGreaterThanOrEqual(1);
+      // A crafting material stacks, even one you can swing (the tree stick)
+      if (listRecipesUsing(item_type_id).length > 0) {
+        expect(definition.max_stack_size).toBeGreaterThan(1);
+        continue;
+      }
       if (
         definition.use_action?.kind === "melee" ||
         definition.use_action?.kind === "spell" ||

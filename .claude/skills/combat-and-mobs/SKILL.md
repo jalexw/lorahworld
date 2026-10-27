@@ -55,9 +55,12 @@ gone with the state on respawn). A drowning hit is unmitigated, skipped in
 god mode, and logged like `/suicide` — the player as both source and
 target — so the usual hurt and death feedback plays; `playerStateUpdated`
 carries `breath` while it is not full for the HUD's bubbles
-(`hud/BreathBar.tsx`, `breath-bubbles.ts`). Since nothing keeps a body
-afloat (`movement-physics`), deep water is walked out of along the bottom —
-or drowned in.
+(`hud/BreathBar.tsx`, `breath-bubbles.ts`). A player with the
+`water_breathing` status effect (a potion of water breathing, see
+`crafting-and-potions`) is stepped as if above water — `breathesWater`
+(`StatusEffects/combat-effects.ts`) — so their breath refills and never runs
+out. Since nothing keeps a body afloat (`movement-physics`), deep water is
+walked out of along the bottom — or drowned in.
 
 Mobs keep to the shallows: `mobFootingAt` refuses a step into water deeper
 than `MOB_MAX_WADING_DEPTH` (0.5) unless it is no deeper than where the mob

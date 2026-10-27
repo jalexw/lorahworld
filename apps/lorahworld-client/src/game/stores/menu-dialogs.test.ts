@@ -7,6 +7,7 @@ import {
 } from "./menu-dialogs";
 import useChestDialogStore from "./useChestDialogStore";
 import useInventoryOpenStore from "./useInventoryOpenStore";
+import useCraftingDialogStore from "./useCraftingDialogStore";
 
 const closed = { open: false, lastStateModification: 0 };
 const allClosed: MenuDialogStates = {
@@ -14,11 +15,13 @@ const allClosed: MenuDialogStates = {
   skills: closed,
   map: closed,
   chest: closed,
+  crafting: closed,
 };
 
 afterEach(() => {
   useChestDialogStore.getState().closeChest();
   useInventoryOpenStore.getState().closeInventory();
+  useCraftingDialogStore.getState().setOpen(false);
 });
 
 describe("menu dialogs", () => {
@@ -34,6 +37,16 @@ describe("menu dialogs", () => {
     const states = { ...allClosed, skills: { open: false, lastStateModification: 1_000 } };
     expect(anyMenuDialogToggledWithin(states, 275, 1_200)).toBeTrue();
     expect(anyMenuDialogToggledWithin(states, 275, 1_300)).toBeFalse();
+  });
+
+  test("the crafting dialog is a menu dialog too", () => {
+    expect(isMenuDialogOpen()).toBeFalse();
+    useCraftingDialogStore.getState().openAtStation("alchemy_table");
+    expect(isMenuDialogOpen()).toBeTrue();
+    expect(isMenuDialogOpen("crafting")).toBeFalse();
+    expect(useCraftingDialogStore.getState().requested_station).toBe("alchemy_table");
+    useCraftingDialogStore.getState().setOpen(false);
+    expect(useCraftingDialogStore.getState().requested_station).toBeNull();
   });
 
   test("the live stores feed it: an open chest pauses the game's controls", () => {

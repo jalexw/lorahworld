@@ -1,6 +1,6 @@
 ---
 name: skill-trees
-description: Lorahworld's skill tree system — the registry of trees (archery, swordsmanship, axemanship, fire/water/wind/earth/life magic, stamina, botany), passive skills and ability skills, skill modifiers and how they are scoped per tree, per-tree experience and the level curve, one skill point per level, row unlocks and prerequisites, spending and resetting points, how each tree earns experience (mob hits, healing players, sprinting, harvesting), per-character persistence in character_states.skills, the skillsUpdated event, the skills dialog (K), the level-up toast and points nudge, the wiki's /docs/skills page and the admin /xp and /loadout commands — and weapon abilities: binding learned ability skills to a staff, a sword or a battleaxe in the inventory (setItemAbility, the abilities panel), switching between them with R (the ability bar), and the server's check that a cast or strike is the held weapon's. Use when the user mentions skill trees, skills, skill points, perks, talents, passives, abilities, binding a spell or technique to a weapon, ability slots, the ability bar, levelling up, experience/XP, the skills dialog, respec/reset, a skill modifier, or adding a skill, an ability or a new tree. For the bow and arrow mechanics themselves see the `archery` skill; for spells and strikes as combat see `combat-and-mobs`.
+description: Lorahworld's skill tree system — the registry of trees (archery, swordsmanship, axemanship, fire/water/wind/earth/life magic, stamina, botany, alchemy), passive skills and ability skills, skill modifiers and how they are scoped per tree, per-tree experience and the level curve, one skill point per level, row unlocks and prerequisites, spending and resetting points, how each tree earns experience (mob hits, healing players, sprinting, harvesting, brewing), per-character persistence in character_states.skills, the skillsUpdated event, the skills dialog (K), the level-up toast and points nudge, the wiki's /docs/skills page and the admin /xp and /loadout commands — and weapon abilities: binding learned ability skills to a staff, a sword or a battleaxe in the inventory (setItemAbility, the abilities panel), switching between them with R (the ability bar), and the server's check that a cast or strike is the held weapon's. Use when the user mentions skill trees, skills, skill points, perks, talents, passives, abilities, binding a spell or technique to a weapon, ability slots, the ability bar, levelling up, experience/XP, the skills dialog, respec/reset, a skill modifier, or adding a skill, an ability or a new tree. For the bow and arrow mechanics themselves see the `archery` skill; for spells and strikes as combat see `combat-and-mobs`.
 ---
 
 # Skill trees and weapon abilities
@@ -36,6 +36,7 @@ top of the governing stat's scaling.
 | `enchantment` | magic | seconds of enchantment laid on **players** (`player_enchanting`) | effect duration, mana cost, cooldown | Haste, Clarity, Aegis, **Wayfarer's Blessing** (enchanter's wand) |
 | `stamina` | body | seconds spent sprinting | sprint pool, maximum health, food healing, damage taken | — (all passive) |
 | `botany` | gathering | harvests (each farm block's `harvest.experience`: a ripe crop, a full bee hive — see `farming`) | crop, honey and seed yields, double-harvest chance | — (all passive) |
+| `alchemy` | crafting | potions brewed (each potion recipe's `training.experience`, granted per craft by `simulation/apply-craft-item.ts` — see `crafting-and-potions`) | potion potency (health and mana restored) and duration when drunk, the chance a brew fills an extra flask (`Potions/alchemy-modifiers.ts`) | — (all passive) |
 
 Every school tree has the same shape: damage (healing) and mana on row 1, a
 spell, the school's buff and a cooldown passive on row 2, the school's great
@@ -50,11 +51,11 @@ before it; it heals no one, so it earns no experience.
 
 | File | Role |
 | --- | --- |
-| `SkillTreeId.ts`, `SkillId.ts` | The id lists (tree order is the dialog's and wiki's order), `isSkillTreeId` / `isSkillId`, and `skillTreeCategoryIds` + `SKILL_TREE_CATEGORY_NAMES` (Weapons / Magic / Body / Gathering). |
+| `SkillTreeId.ts`, `SkillId.ts` | The id lists (tree order is the dialog's and wiki's order), `isSkillTreeId` / `isSkillId`, and `skillTreeCategoryIds` + `SKILL_TREE_CATEGORY_NAMES` (Weapons / Magic / Body / Gathering / Crafting). |
 | `SkillModifier.ts` | `skillModifierIds` + `SKILL_MODIFIERS`: what a passive *does*, as a named number with a display name and a format (`formatSkillModifierValue`: "-30%", "+20%", "40%", "+2"). Named for what it tunes (`spell_damage`, `max_health`). Two kinds by how they are summed: **discipline modifiers** (`spell_*`, `melee_*`) are read from the granting tree only; **character modifiers** (the bow's, the body's) over every tree. |
 | `SkillDefinition.ts` | `SkillDefinition` = `PassiveSkillDefinition` (`kind: "passive"`, `effect: { modifier, per_rank }`) \| `AbilitySkillDefinition` (`kind: "ability"`, `max_rank: 1`, `ability`); common fields: tree, name, description, grid `tier` / `column`, `requires`. `isAbilitySkill` / `isPassiveSkill`. `SkillTreeDefinition`: name, description, `category`, `training` (`mob_damage` / `player_healing` / `player_enchanting` / `sprinting` / `harvesting` — informational, the wiki quotes the rate), `experience_source` (the sentence the dialog and wiki show), `tier_point_requirements`, `column_count`. |
 | `SkillAbility.ts` | `SkillAbility`: `{ kind: "spell", spell_id }` \| `{ kind: "melee_strike", strike_id }` — what an ability skill teaches, and what a weapon does on its own. |
-| `trees/<tree>.ts` | One file per tree: its `SkillTreeDefinition` and skills (`archery.ts`, `swordsmanship.ts`, `axemanship.ts` — laid out like swordsmanship: damage and cooldown on row 1, a technique, the signature blow and reach on row 2, the great technique on row 3 —, `fire-magic.ts`, `water-magic.ts`, `wind-magic.ts`, `earth-magic.ts`, `life-magic.ts`, `stamina.ts`). |
+| `trees/<tree>.ts` | One file per tree: its `SkillTreeDefinition` and skills (`archery.ts`, `swordsmanship.ts`, `axemanship.ts` — laid out like swordsmanship: damage and cooldown on row 1, a technique, the signature blow and reach on row 2, the great technique on row 3 —, `fire-magic.ts`, `water-magic.ts`, `wind-magic.ts`, `earth-magic.ts`, `life-magic.ts`, `stamina.ts`, `botany.ts`, `alchemy.ts`). |
 | `skill-registry.ts` | `SKILL_TREES`, `SKILLS`, `getSkillTreeDefinition`, `listSkillTreeDefinitions`, `listSkillTreesInCategory`, `getSkillDefinition`, `listSkillsInTree`, `listAbilitySkillsInTree`, `getSkillTreeTierCount`, `getSkillTreeMaxLevel` (every rank of every skill, so a maxed tree has learned everything). |
 | `SkillTreeProgress.ts` | The per-character record: `PlayerSkills` = tree id → `{ experience, ranks }` (zod: `createSkillTreeProgressSchema`, `createPlayerSkillsSchema`); an untrained tree is absent. `getSkillTreeProgress`, `getSkillRank`, `clonePlayerSkills`, `createEmptySkillTreeProgress`. |
 | `max-skill-trees.ts` | `createMaxedSkillTreeProgress` (a tree at its top level, every skill at its highest rank, experience past the cap kept) and `maxAllSkillTrees` — the admin `/loadout` command. |
@@ -78,6 +79,7 @@ by the client wherever it mirrors the server:
 | `Combat/spell-modifiers.ts` `resolveSpellModifiers(skills, spell)` (+ `getSpellManaCost`, `getSpellCooldownSeconds`) | the spell's `skill_tree_id` | `apply-cast-spell.ts` / `spell-effects.ts`; the client's mana and cooldown gate |
 | `Combat/melee-modifiers.ts` `resolveMeleeStrike(strike_id, skills)` | the strike's `skill_tree_id` (a plain swing has none, never tuned) | `apply-melee-attack.ts`; the client's swing cooldown |
 | `PlayerStats/body-modifiers.ts` `resolveBodyModifiers` | every tree | max health (`simulation/player-vitals.ts`), the sprint pool (`player-stamina.ts`, reaches prediction as `max_stamina`), `damagePlayer`, eating |
+| `Potions/alchemy-modifiers.ts` `resolveAlchemyModifiers` | every tree | a drunk potion's potency and duration (`simulation/apply-drink-potion.ts`), a brew's extra potion (`simulation/apply-craft-item.ts`) |
 | `Farming/harvest-modifiers.ts` `resolveHarvestModifiers` | every tree | a harvest's yields and double-harvest chance (`simulation/harvest-farm-block.ts`, right-click harvests and breaking a ripe crop or full hive alike) |
 
 Multipliers are clamped (`MIN_SPELL_MANA_COST_MULTIPLIER`,
@@ -140,7 +142,9 @@ the owner's `inventoryUpdated`. Menus work for the dead too.
   renewal (what it will restore, up to the missing health) at cast.
   `apply-stamina-training.ts` (`trainSprintStamina`) banks the sprinting
   seconds the builder's movement step reports. `harvest-farm-block.ts`
-  (`payOutFarmHarvest`) grants `botany` each harvest's experience.
+  (`payOutFarmHarvest`) grants `botany` each harvest's experience, and
+  `apply-craft-item.ts` grants a recipe's `training` tree (alchemy, for a
+  brew) its experience per craft.
 - **Wire:** `spendSkillPoint { tree_id, skill_id }`, `resetSkillTree { tree_id }`
   and `setItemAbility` are world inputs. `post-tick-broadcast.ts` turns the
   log into one deduplicated `skillsUpdated { skills }` **to that player

@@ -1,5 +1,6 @@
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import { MAGIC_ITEM_GRIPS } from "./magic-item-grips";
+import { FLASK_ITEM_TYPE_IDS } from "./potion-palettes";
 
 /**
  * How a character holds an item of one type: the angle the item itself sits
@@ -125,6 +126,15 @@ const BOW_CARRY_POSE = {
 export const BOW_FORWARD_TILT_RADIANS = 0.25 as const satisfies number;
 
 /**
+ * A flask (the glass flask, every potion) is held upright by its base, the
+ * arm hanging like a block's, so the liquid sits level in it.
+ */
+const FLASK_GRIP: HeldItemGrip = {
+  ...DEFAULT_HELD_ITEM_GRIP,
+  forward_tilt_radians: 0.12,
+};
+
+/**
  * Per-item-type grips, for item types that read better in-hand at their own
  * angle or carried out in front. Item types absent from this record are held
  * with {@link DEFAULT_HELD_ITEM_GRIP}. Tune an item's carry here.
@@ -201,6 +211,8 @@ const HELD_ITEM_GRIPS: Partial<Record<ItemTypeId, HeldItemGrip>> = {
     forward_tilt_radians: 0.35,
     ...STAFF_CARRY_POSE,
   },
+  // The flasks, held upright
+  ...Object.fromEntries(FLASK_ITEM_TYPE_IDS.map((item_type_id) => [item_type_id, FLASK_GRIP])),
 };
 
 /** How an item of this type is held. */

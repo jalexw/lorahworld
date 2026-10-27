@@ -1,15 +1,20 @@
 import type { ILootTableDefinition } from "./LootTable";
-import { GRIMOIRE_LOOT_PICK_ITEMS, WAND_LOOT_PICK_ITEMS } from "./magic-loot";
+import {
+  GRIMOIRE_LOOT_PICK_ITEMS,
+  POTION_LOOT_PICK_ITEMS,
+  WAND_LOOT_PICK_ITEMS,
+} from "./magic-loot";
 
 /**
  * The hoard a cleared dungeon leaves beside its way out: always a grimoire
- * (now and then two), often a wand, and the dead's gear and stores.
+ * (now and then two), often a wand and a potion, and the dead's gear and
+ * stores.
  */
 export const DUNGEON_HOARD_LOOT: ILootTableDefinition = {
   loot_table_id: "dungeon_hoard",
   display_name: "Dungeon Hoard",
   description:
-    "The chest that appears beside a dungeon's way out once it is cleared: always a grimoire — sometimes two — often a wand, and the arms and stores of the fallen.",
+    "The chest that appears beside a dungeon's way out once it is cleared: always a grimoire — sometimes two — often a wand and a potion, and the arms and stores of the fallen.",
   entries: [
     { item_type_id: "arrow", chance: 0.6, quantity: [8, 24] },
     { item_type_id: "meat", chance: 0.5, quantity: [2, 5] },
@@ -29,6 +34,8 @@ export const DUNGEON_HOARD_LOOT: ILootTableDefinition = {
     { label: "a grimoire", item_type_ids: GRIMOIRE_LOOT_PICK_ITEMS, chance: 1 },
     { label: "a second grimoire", item_type_ids: GRIMOIRE_LOOT_PICK_ITEMS, chance: 0.2 },
     { label: "a wand", item_type_ids: WAND_LOOT_PICK_ITEMS, chance: 0.5 },
+    { label: "a potion", item_type_ids: POTION_LOOT_PICK_ITEMS, chance: 0.6 },
+    { label: "a second potion", item_type_ids: POTION_LOOT_PICK_ITEMS, chance: 0.3 },
   ],
 };
 
@@ -40,7 +47,7 @@ export const DEMON_KING_HOARD_LOOT: ILootTableDefinition = {
   loot_table_id: "demon_king_hoard",
   display_name: "The Demon King's Hoard",
   description:
-    "The chest that appears beside the way out of the Demon King's Castle once he falls: two grimoires at least, often a third, a wand, and the finest arms of his court.",
+    "The chest that appears beside the way out of the Demon King's Castle once he falls: two grimoires at least, often a third, a wand, a potion or two, and the finest arms of his court.",
   entries: [
     { item_type_id: "arrow", chance: 0.8, quantity: [16, 32] },
     { item_type_id: "iron_sword", chance: 0.5 },
@@ -56,5 +63,7 @@ export const DEMON_KING_HOARD_LOOT: ILootTableDefinition = {
     { label: "a second grimoire", item_type_ids: GRIMOIRE_LOOT_PICK_ITEMS, chance: 1 },
     { label: "a third grimoire", item_type_ids: GRIMOIRE_LOOT_PICK_ITEMS, chance: 0.5 },
     { label: "a wand", item_type_ids: WAND_LOOT_PICK_ITEMS, chance: 1 },
+    { label: "a potion", item_type_ids: POTION_LOOT_PICK_ITEMS, chance: 1 },
+    { label: "a second potion", item_type_ids: POTION_LOOT_PICK_ITEMS, chance: 0.6 },
   ],
 };

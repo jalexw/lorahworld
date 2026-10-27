@@ -19,11 +19,16 @@ import {
   listSkillTreeDefinitions,
   SKILL_EXPERIENCE_PER_ENCHANTMENT_SECOND,
 } from "@lorahworld/common/SkillTrees";
+import { listPotionsLayingEffect } from "@lorahworld/common/Potions";
+import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import {
   buildStatusEffectWikiStats,
+  CRAFTING_POTIONS_WIKI_ANCHOR,
+  CRAFTING_WIKI_HREF,
   DocsArticleHeader,
   formatNumber,
   listSpellsLayingStatusEffect,
+  potionWikiHref,
   skillTreeWikiAnchorId,
   spellWikiAnchorId,
   STATUS_EFFECT_TARGET_LABELS,
@@ -34,7 +39,7 @@ import {
 } from "@/components/docs";
 
 const EFFECTS_DESCRIPTION =
-  "Every timed buff a spell lays on players and every debuff it lays on mobs: what each does while it lasts, how strong it is, and which spells lay it.";
+  "Every timed buff a spell or potion lays on players and every debuff a spell lays on mobs: what each does while it lasts, how strong it is, and which spells and potions lay it.";
 
 const SECTION_TITLES: Record<StatusEffectTarget, string> = {
   player: "Buffs — on players",
@@ -47,6 +52,7 @@ function StatusEffectWikiEntry({
   definition: StatusEffectDefinition;
 }): ReactElement {
   const spells = listSpellsLayingStatusEffect(definition.effect_id);
+  const potions = listPotionsLayingEffect(definition.effect_id);
   return (
     <Card id={statusEffectWikiAnchorId(definition.effect_id)} className="scroll-mt-4">
       <CardHeader className="flex flex-row items-start gap-4 space-y-0">
@@ -82,6 +88,18 @@ function StatusEffectWikiEntry({
                 href={`/docs/spells#${spellWikiAnchorId(spell.spell_id)}`}
                 label={spell.display_name}
                 iconPath={spell.icon_path}
+              />
+            ))}
+          </WikiLinkRow>
+        )}
+        {potions.length > 0 && (
+          <WikiLinkRow label="Brewed into:">
+            {potions.map((potion) => (
+              <WikiLinkChip
+                key={potion.potion_id}
+                href={potionWikiHref(potion.potion_id)}
+                label={potion.display_name}
+                iconPath={getItemTypeDefinition(potion.item_type_id).icon_path}
               />
             ))}
           </WikiLinkRow>
@@ -131,6 +149,20 @@ export default function DocsStatusEffectsPage(): ReactElement {
             Spells
           </Link>{" "}
           page.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Many buffs also come in a flask: a potion lays its effect on
+          whoever drinks it, for as long as the potion says — stretched by
+          the drinker&apos;s alchemy skills rather than a caster&apos;s —
+          and drinking another while it lasts refreshes it. Each potion is
+          brewed at an alchemy table; see{" "}
+          <Link
+            href={`${CRAFTING_WIKI_HREF}#${CRAFTING_POTIONS_WIKI_ANCHOR}`}
+            className="underline underline-offset-2"
+          >
+            Potions
+          </Link>
+          .
         </p>
       </DocsArticleHeader>
 

@@ -55,3 +55,6 @@ export type * from "./block-facing";
 
 export * from "./bird-nest-block-types";
 export type * from "./bird-nest-block-types";
+
+export * from "./crafting-station-block-types";
+export type * from "./crafting-station-block-types";

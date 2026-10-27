@@ -113,6 +113,13 @@ export const skillIds = [
   "bountiful_harvest",
   "apiarist",
   "harvest_moon",
+  // Alchemy
+  "potent_brews",
+  "lasting_tinctures",
+  "concentrated_draughts",
+  "bountiful_brewing",
+  "enduring_elixirs",
+  "philosophers_touch",
 ] as const satisfies readonly string[];
 
 export type SkillId = (typeof skillIds)[number];

@@ -222,8 +222,14 @@ describe("buildItemWikiStats", () => {
   });
 
   test("every item shows its stack size and, where a block drops it, the source", () => {
+    const axe = buildItemWikiStats(getItemTypeDefinition("stone_axe"));
+    expect(statValue(axe, "Stack size")).toBe("1");
+    // Sticks are a crafting material as much as a club, so they stack
     const stick = buildItemWikiStats(getItemTypeDefinition("tree_stick"));
-    expect(statValue(stick, "Stack size")).toBe("1");
+    expect(statValue(stick, "Stack size")).toBe(
+      String(getItemTypeDefinition("tree_stick").max_stack_size),
+    );
+    expect(getItemTypeDefinition("tree_stick").max_stack_size).toBeGreaterThan(1);
     // Every tree's canopy sheds a stick, and a bird's nest often leaves one of its twigs
     expect(statValue(stick, "Dropped by")).toBe(
       [

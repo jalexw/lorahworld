@@ -44,6 +44,7 @@ import type {
   AnnouncePlayerEquipmentUpdatedEvent,
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
+  CraftItemRequest,
   SuicideRequest,
   StartDrawingBowRequest,
   ReleaseBowRequest,
@@ -170,6 +171,7 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "moveInventoryItem"; request: MoveInventoryItemRequest }
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
+  | { type: "input"; kind: "craftItem"; request: CraftItemRequest }
   | { type: "input"; kind: "equipItem"; request: EquipItemRequest }
   | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
   | { type: "input"; kind: "selectHeldItem"; request: SelectHeldItemRequest }

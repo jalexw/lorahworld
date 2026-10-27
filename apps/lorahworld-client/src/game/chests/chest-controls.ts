@@ -11,6 +11,7 @@ import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import useBlocksStore from "@/stores/useBlocksStore";
 import { blockAtCell } from "@/stores/block-chunks";
 import useChestDialogStore from "@/stores/useChestDialogStore";
+import { releasePointerForDialog } from "@/game/controls/release-pointer-for-dialog";
 import { resolveChestRightClick } from "./chest-right-click";
 
 /** Open the aimed chest's dialog; false (and nothing done) when no chest is aimed at. */
@@ -22,34 +23,9 @@ export function openAimedChest(uid: string): boolean {
   if (!chest) {
     return false;
   }
-  if (typeof document !== "undefined" && document.pointerLockElement) {
-    document.exitPointerLock();
-    suppressTrailingContextMenu();
-  }
+  releasePointerForDialog();
   useChestDialogStore.getState().openChest(chest.cell);
   return true;
-}
-
-/** How long after opening a chest its right click's context menu is held back. */
-const TRAILING_CONTEXT_MENU_WINDOW_MS = 1000 as const satisfies number;
-
-/**
- * The right click that opened the chest also frees the mouse, and some
- * platforms fire its `contextmenu` on release — after the pointer lock is
- * gone, when the combat controls no longer swallow it — which would pop the
- * browser's menu over the dialog. Swallow that one.
- */
-function suppressTrailingContextMenu(): void {
-  const onContextMenu = (event: MouseEvent): void => {
-    event.preventDefault();
-    stop();
-  };
-  const stop = (): void => {
-    clearTimeout(timeout);
-    window.removeEventListener("contextmenu", onContextMenu, true);
-  };
-  const timeout = setTimeout(stop, TRAILING_CONTEXT_MENU_WINDOW_MS);
-  window.addEventListener("contextmenu", onContextMenu, true);
 }
 
 export default openAimedChest;

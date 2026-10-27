@@ -1,5 +1,5 @@
-// The status effects spells lay on players: what each changes while it
-// lasts. Movement effects reach client prediction (`movement-effects.ts`);
+// The status effects spells (and potions) lay on players: what each
+// changes while it lasts. Movement effects reach client prediction (`movement-effects.ts`);
 // the rest are read by the server where damage, mana and mob sight are
 // resolved (`combat-effects.ts`).
 
@@ -89,6 +89,15 @@ export const PLAYER_BUFF_STATUS_EFFECTS = {
     display_name: "Lumen",
     description: "A mote of light floats at your shoulder, lighting the dark around you.",
     icon_path: "/effects/lumen.png",
+    target: "player",
+    magnitude: null,
+  },
+  water_breathing: {
+    effect_id: "water_breathing",
+    display_name: "Water Breathing",
+    description:
+      "You breathe water as easily as air: your breath never runs short under water, so you cannot drown.",
+    icon_path: "/effects/water_breathing.png",
     target: "player",
     magnitude: null,
   },

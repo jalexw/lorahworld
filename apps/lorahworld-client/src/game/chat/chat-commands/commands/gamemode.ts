@@ -1,8 +1,10 @@
 // /gamemode — put a player in a game mode (admin): survival, the ordinary
-// way to play, or spectator — flying through everything (jump to rise,
-// crouch to sink), unseen by other players, ignored by monsters, touching
-// nothing. The server remembers it as they go from world to world, until it
-// is switched back or the server restarts.
+// way to play; spectator — flying through everything (jump to rise, crouch
+// to sink), unseen by other players, ignored by monsters, touching nothing;
+// or map-editor — an admin's building mode, flying untouched with the map
+// editor's palette, prefabs and terrain brush (P). The server remembers it
+// as they go from world to world, until it is switched back or the server
+// restarts.
 
 import type { SetGameModeResponse } from "@lorahworld/common/SocketEvents";
 import {
@@ -49,7 +51,7 @@ export function describeGameModeSwitch(
 const gamemode: IChatCommandDefinition = {
   usage: GAMEMODE_USAGE,
   description:
-    "Put a player (yourself unless one is named) in a game mode: 'spectator' flies through everything unseen and untouched (jump to rise, crouch to sink); 'survival' plays as normal.",
+    "Put a player (yourself unless one is named) in a game mode: 'spectator' flies through everything unseen and untouched (jump to rise, crouch to sink); 'map-editor' (admins only) builds anywhere with the palette, prefabs and terrain brush (P opens it); 'survival' plays as normal.",
   aliases: ["gm"],
   adminOnly: true,
   run: (args, { connection, addSystemMessage }): void => {

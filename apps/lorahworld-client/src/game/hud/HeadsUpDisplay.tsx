@@ -11,6 +11,10 @@ import useMapKeyBindings from "@/game/controls/useMapKeyBindings";
 import useSkillsKeyBindings from "@/game/controls/useSkillsKeyBindings";
 import useCraftingKeyBindings from "@/game/controls/useCraftingKeyBindings";
 import usePerfOverlayKeyBinding from "@/game/controls/usePerfOverlayKeyBinding";
+import useMapEditorKeyBindings from "@/game/controls/useMapEditorKeyBindings";
+import useActiveUserUid from "@/hooks/useActiveUserUid";
+import usePlayerGameMode from "@/game/hooks/usePlayerGameMode";
+import useCloseMapEditorWhenLeft from "@/game/map-editor/useCloseMapEditorWhenLeft";
 import usePointerLockStore from "@/stores/usePointerLockStore";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import useSyncTouchControlsEnabled from "@/game/controls/useSyncTouchControlsEnabled";
@@ -36,6 +40,8 @@ import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
 import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
 import GameModeBadge from "./GameModeBadge";
+import MapEditorDialog from "./map-editor/MapEditorDialog";
+import MapEditorToolbar from "./map-editor/MapEditorToolbar";
 import { FullscreenPrompt, TouchControls } from "./touch";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
@@ -114,6 +120,14 @@ export function HeadsUpDisplay(): ReactElement {
   // F3 shows frame timing and what caused recent dropped frames
   usePerfOverlayKeyBinding();
 
+  // A map editor's keys: P opens the palette, 1-3 pick the tool, R turns
+  // the prefab, [ and ] size the brush — and the panel shut once the mode
+  // is left
+  const uid: string = useActiveUserUid();
+  const editsMap: boolean = usePlayerGameMode(uid).edits_map;
+  useMapEditorKeyBindings(uid);
+  useCloseMapEditorWhenLeft(editsMap);
+
   return (
     <>
       {/* The blue-green murk while the camera is under water */}
@@ -162,11 +176,14 @@ export function HeadsUpDisplay(): ReactElement {
       {/* Character name, headshot, and health */}
       <PlayerInfoPanel />
 
-      {/* Inventory hotbar */}
-      <Hotbar />
+      {/* Inventory hotbar — or, editing the map, the map editor's tools */}
+      {editsMap ? <MapEditorToolbar /> : <Hotbar />}
 
       {/* The held weapon's abilities (R switches between them) */}
-      <AbilityBar />
+      {!editsMap && <AbilityBar />}
+
+      {/* The map editor's palette, prefabs and terrain brushes (P key) */}
+      {editsMap && <MapEditorDialog />}
 
       {/* The full inventory (I key): organize slots, character panel */}
       <InventoryDialog />

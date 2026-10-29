@@ -1,0 +1,150 @@
+---
+name: map-editor
+description: Lorahworld's map editor — the admin-only `map-editor` game mode (no-clip flight, untouched and unharmed, the `edits_map` and `admin_only` flags), its block hands (any palette block placed without carrying it, any block broken at once, at the 32-block map editor reach, whatever the world's building setting), the prefab registry (the cottage voxel model, the generator's goblin camp and wizard totem, the seeded abandoned castle; layered ASCII voxel models, quarter-turn rotation, foundations and plinths down to the ground), the terrain brush (raise / lower / flatten / smooth on smooth heightfield ground, seamless across chunk borders, ground cover moved along), the acknowledged `placePrefab` / `editTerrain` commands, the batched `mapEdited` edit (one packed broadcast, one transactional write), and the client's panel (P), toolbar, key bindings, ghost / brush previews and the wiki's prefab entries. Use when the user mentions the map editor, editing the map, building mode, creative mode, admins building, prefabs, pre-made structures or houses, the cottage, placing a castle or camp by hand, voxel models, rotating a prefab, the terrain brush, sculpting, raising or lowering or flattening or smoothing the ground, oak planks, or the `mapEdited` event.
+---
+
+# Map editor
+
+The map editor is a game mode (see `worlds-and-admin`, "Game modes") an
+admin switches into with `/gamemode map-editor`. They fly like a spectator
+(no-clip, untouched, unharmed, visible to others) and their two hands
+become the map editor's tools: blocks, prefabs and the terrain brush. Every
+rule is the server's; the client only aims and previews.
+
+## The mode
+
+`GameModes/game-modes/map-editor.ts`: `movement: "noclip_flight"`,
+`visible`, not `tangible`, not `interacts`, `invulnerable`, plus the two
+flags the mode added:
+
+| Flag | Read by |
+| --- | --- |
+| `edits_map` | `GameModes/world-interaction-inputs.ts`' `isInputAllowedInGameMode`: of the world-interaction inputs a non-interacting mode drops, a mode that edits the map keeps `MAP_EDITOR_BLOCK_EDIT_INPUT_TYPES` (`placeBlock`, `startBreakingBlock`) — `process-inputs.ts` asks `canPlayerMakeInput(uid, type)`. `apply-block-edit.ts` hands those to `simulation/map-editor/map-editor-block-edits.ts`. `MapEditor/map-editor-reach.ts`' `blockEditReachForGameMode`. On the client: `useCombatControls` hands both presses to `game/map-editor/map-editor-controls.ts`, the HUD swaps the hotbar for `MapEditorToolbar` and hides the ability bar, `BlockPlacementPreview` aims with `aimMapEditor`, the ghost and brush previews show. |
+| `admin_only` | `AdminPlayerCommandController`'s `setGameMode` refuses to put a non-admin in the mode (`opts.admins`, the server's `AdminStore`): "Bob is not an admin: only admins can be put in Map Editor mode." The `placePrefab` / `editTerrain` handlers refuse non-admins too. |
+
+The mode is remembered across worlds like any game mode. A map editor
+leaving it (or the world) closes the panel (`useCloseMapEditorWhenLeft`).
+
+## Blocks
+
+`simulation/map-editor/map-editor-block-edits.ts`: a map editor's
+`placeBlock` places any `MAP_EDITOR_PALETTE_BLOCK_TYPES` block (every block
+type but the world's unbreakable ones — `MapEditor/map-editor-palette.ts`)
+with nothing taken from the inventory; `startBreakingBlock` breaks at once,
+drops nothing and logs a plain `blockBroken` (no cracks, no hold). Both at
+`MAP_EDITOR_REACH` (32, against `BLOCK_INTERACTION_REACH`) and regardless of
+the world's `building` setting — the map editor builds the worlds nobody
+else may. A player's other rules hold: empty cells only, never under the
+terrain or through a body, unbreakable blocks stay. The shared checks are
+`simulation/block-edit-checks.ts`. The client (`map-editor-block-edits.ts`)
+applies both optimistically, like the hotbar's placements; a PORTAL from
+the palette needs a `/portal` destination (`world/blocks/portal-placement.ts`,
+shared with the hotbar).
+
+`OAK_PLANKS` (the cottage's walls) is an ordinary block too: an item, a
+drop, a texture and a by-hand recipe (one log → four planks).
+
+## Prefabs
+
+`packages/lorahworld-common/src/Prefabs/` (`@lorahworld/common/Prefabs`) is
+the registry of pre-made structures — an id in `PrefabType.ts`'
+`prefabIds` and a definition in `prefabs/` (assembled by
+`prefabs/registry.ts`). A definition has `bounds(context)` (cheap, for the
+preview) and `place(context)` → blocks + bounds, with a context of
+`anchor` (the cell its ground layer rests in, under its middle),
+`rotation` (0–3 quarter turns clockwise from above; 0 faces its front
+south; `prefab-rotation.ts` turns an offset `(dx, dz)` → `(-dz, dx)` like
+`rotateBlockFacing`), `seed` (only `seeded` prefabs read it) and
+`groundCellY(x, z)` (where the ground lies under a column).
+
+| Prefab | Built from |
+| --- | --- |
+| `cottage` | `prefabs/cottage-model.ts`: a voxel model — one ASCII picture per layer, bottom up, rows north → south, a legend char per block (`voxel-model.ts`' `parseVoxelModel`; `.` / space empty). Planks walls on a log frame, cobblestone floor border and chimney, stone-stair roof with a brick ridge, hearth, chest, workbench, rug, flowers by the step. A cobblestone foundation under each solid ground-layer block, down to the ground (`voxel-prefab.ts`, at most `MAX_PREFAB_FOUNDATION_DEPTH` = 8). |
+| `goblin_camp`, `wizard_totem` | `prefabs/structure-prefabs.ts`: the `Structures/` fixed layouts with their clearing radius (the totem on a stone foundation). Blocks only — no garrison is ever posted at a placed copy. |
+| `abandoned_castle` | `prefabs/abandoned-castle.ts`: rolled from the seed with the generator's own `rollAbandonedCastleLayout` + `abandonedCastleBlocks` (layout, ruin and loot), footprint centred on the anchor, its plinth following `groundCellY` per column (an `IStructureSite` with a `chunk_size: 1` ground grid). Its height per seed/rotation is cached for `bounds`. |
+
+To add a hand-built prefab: draw a voxel model beside `cottage-model.ts`,
+wrap it with `createVoxelPrefab`, add the id and the registry entry. The
+wire schema, the panel's list, the ghost and the wiki walk the registry.
+
+The server's `simulation/map-editor/apply-place-prefab.ts`
+(`resolvePlacePrefab`): the actor must be there, spawned, alive and
+`edits_map` (`map-editor-actor.ts`), the anchor within reach, every chunk
+the bounds cover generated (`map-editor-opts.ts` — a chunk generated later
+would lay its own trees over the edit), everything inside the world's
+height. Then whatever stood inside the bounds is cleared and the blocks
+laid, the foundation read from the live terrain (`prefab-ground.ts`); the
+world's unbreakable blocks are never cleared or built over. Breaks in
+progress on touched cells are let go (`blockBreakingStopped`).
+
+## Terrain brush
+
+`MapEditor/terrain-brush/`: `TERRAIN_BRUSH_TOOLS` (`raise`, `lower`,
+`flatten` — to the `level` first pressed on —, `smooth`), radius 1–8
+(default 3), `TERRAIN_BRUSH_STEP` 0.5 at the middle fading to the rim.
+`brush-stroke-heights.ts` computes the new height of each lattice vertex
+under the brush; `apply-terrain-stroke.ts` writes it into every
+`heightfield` tile that holds the vertex (aprons included), so chunk
+borders stay seamless. Only smooth ground (`biome_v2`'s tiles) has vertices:
+a terraced or flat world answers `not_sculptable`.
+
+`simulation/map-editor/apply-edit-terrain.ts` (`resolveEditTerrain`) takes
+the tiles of every chunk the brush (plus a block) covers, refuses
+`not_generated` / `out_of_reach` like a prefab, swaps each reshaped tile in
+under its own id (`MapEditRecorder.replaceTerrain` →
+`noteChunkTerrainReplaced`, so the server's collision cache drops the old
+tile and indexes the new — see `terrain`) and moves the ground cover lying
+on it (`ground-cover-reseating.ts`, `Blocks/ground-cover.ts`' 
+`isGroundCoverBlockType`: grass, flowers, bushes, crops, carpets) to the new
+resting cell — or removes it where nothing can rest. Standing blocks (trees,
+walls) stay where they are.
+
+## One edit on the wire and in the database
+
+A prefab or a stroke is one `mapEdited` entry (`Blocks/BlockEditLogEntry.ts`:
+`broken` cells, `placed` blocks, replaced `terrain` tiles with their chunk,
+`by_uid`), gathered by `map-edit-recorder.ts` so each cell is reported once
+as it ends up. It is broadcast to the whole world as one packed
+`mapEdited` event (`SocketEvents/AnnounceMapEditedEvent.ts`: blocks and
+tiles ride a terrainLoaded-style binary payload, the emptied cells an
+Int32 array — `packedMapEditedEventForSocket` in `world/socket-binary.ts`)
+and persisted through the world's queue by `db/queries/world-blocks/applyMapEdit.ts`
+(deletes and upserts in batches of `MAP_EDIT_BATCH_SIZE` = 500, the tiles by
+`world-terrain/saveEditedTerrain.ts`) inside one transaction
+(`world-runtime.ts`) — whole or not at all, idempotent on retry.
+
+`placePrefab` and `editTerrain` are acknowledged admin per-player commands
+(the target is the requester): `SocketEvents/PlacePrefabRequest.ts` /
+`EditTerrainRequest.ts` → `socket-handlers/admin/` →
+`AdminPlayerCommandController` → the world's game loop → a
+`TAdminPlayerCommandResult` (`placed` / `cleared` / `bounds`, or `vertices` /
+`tiles` / `ground_cover`). Refusal codes `not_map_editor`, `out_of_reach`,
+`not_generated`, `not_sculptable` are phrased by
+`admin/explain-admin-player-command-failure.ts`.
+
+## Client
+
+| Where | What |
+| --- | --- |
+| `stores/useMapEditorStore.ts` | The tool in hand (`blocks` / `prefabs` / `terrain`), the palette block, the prefab with its rotation and seed (`randomPrefabSeed`), the brush and radius; the panel's `open` (the `mapEditor` menu dialog in `menu-dialogs.ts`). |
+| `game/map-editor/map-editor-controls.ts` | The two hands per tool; the attack hand repeats every `MAP_EDITOR_REPEAT_MS` (180) while held. |
+| `game/map-editor/map-editor-aim.ts` | The crosshair's target at `MAP_EDITOR_REACH` (`aimed-block-target.ts` takes the reach). |
+| `game/map-editor/map-editor-requests.ts` | `placePrefab` / `editTerrain` through `GameServerConnection`; refusals and placed prefabs toast; one stroke in flight at a time. |
+| `controls/useMapEditorKeyBindings.ts`, `game/map-editor/map-editor-keys.ts` | P the panel, 1 / 2 / 3 the tools, R / Shift+R turn the prefab, [ / ] the brush radius, a middle click picks the aimed block into the palette. |
+| `hud/map-editor/` | `MapEditorDialog` (palette by material — `palette-view.ts` —, prefab list with rotate / reroll, terrain tools), `MapEditorToolbar` in the hotbar's place. Touch players open it from the touch menu's "Map editor" button. |
+| `world/map-editor/PrefabPlacementPreview.tsx`, `TerrainBrushPreview.tsx` | The prefab's instanced ghost and bounds (`prefab-ghost.ts`, cached per prefab / rotation / seed; the foundation is not shown) and the brush ring. |
+| `hooks/useHandleMapEditedEvent.ts`, `map-editor/map-edit-application.ts` | Applies a `mapEdited` to the chunks this client holds (`useBlocksStore.applyMapEdit`, `useTerrainStore.replaceTerrainDefinitions`) and redraws the chunks whose ground moved; a chunk streamed later already carries the edit. |
+| `app/docs/structures/` (`prefab-wiki-entry.tsx`, `block-count-chips.tsx`, `components/docs/prefab-wiki-stats.ts`) | The wiki's prefab section: each prefab's size and block counts. |
+
+## Tests
+
+Common `GameModes/GameModes.test.ts`, `Prefabs/Prefabs.test.ts`,
+`MapEditor/terrain-brush/TerrainBrush.test.ts`, `GameState/MapEditor.test.ts`,
+`SocketEvents/MapEditorEvents.test.ts`; server
+`game-loop/GameTickMapEditor.test.ts`, the map editor blocks of
+`AdminPlayerCommandController.test.ts` and `setup-connection-handlers.test.ts`;
+client `game/map-editor/*.test.ts`, `components/docs/prefab-wiki-stats.test.ts`.
+
+Caveats: a prefab or stroke reaching an ungenerated chunk is refused (fly
+closer first); the brush moves ground cover only, not trees; placed camps,
+totems and castles have no garrison (a castle's loot chests are filled).

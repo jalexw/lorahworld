@@ -55,6 +55,10 @@ import type {
   SetGameModeResponse,
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
+  PlacePrefabRequest,
+  PlacePrefabResponse,
+  EditTerrainRequest,
+  EditTerrainResponse,
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
 } from "@lorahworld/common/SocketEvents";
@@ -904,6 +908,64 @@ class GameServerConnection {
           "setGameMode",
           request,
           (err: Error | null, response: SetGameModeResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * The map editor's prefab tool: set a prefab down whole where the local
+   * player aims. Resolves with the server's acknowledgement — how much it
+   * built, or a refusal with a reason (not a map editor, out of reach,
+   * ground not generated) — and rejects if none arrives within `timeoutMs`.
+   */
+  public placePrefab(
+    request: PlacePrefabRequest,
+    timeoutMs: number,
+  ): Promise<PlacePrefabResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "placePrefab",
+          request,
+          (err: Error | null, response: PlacePrefabResponse): void => {
+            if (err) {
+              reject(
+                new Error(`No response from the server within ${timeoutMs}ms.`),
+              );
+              return;
+            }
+            resolve(response);
+          },
+        );
+    });
+  }
+
+  /**
+   * The map editor's terrain brush: one stroke round where the local player
+   * aims. Resolves with the server's acknowledgement — how much ground
+   * moved, or a refusal with a reason — and rejects if none arrives within
+   * `timeoutMs`.
+   */
+  public editTerrain(
+    request: EditTerrainRequest,
+    timeoutMs: number,
+  ): Promise<EditTerrainResponse> {
+    return new Promise((resolve, reject): void => {
+      this.io
+        .timeout(timeoutMs)
+        .emit(
+          "editTerrain",
+          request,
+          (err: Error | null, response: EditTerrainResponse): void => {
             if (err) {
               reject(
                 new Error(`No response from the server within ${timeoutMs}ms.`),

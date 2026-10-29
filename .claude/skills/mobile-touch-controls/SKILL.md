@@ -94,7 +94,7 @@ canvas's `touch-action: none` while on.
 | `VirtualJoystick.tsx` | Bottom-left (`JOYSTICK_RADIUS_PX` 56, a 160px hit area): captures its pointer, moves the knob on the DOM (no re-render per move), writes `useTouchInputStore.setStick`, lights the ring at the sprint rim (`data-sprinting`). |
 | `TouchActionButton.tsx` | A round thumb button: presses on `pointerdown` (hold actions need the press at once), releases on up / cancel / lost capture, one finger per button so two can be held, `preventDefault` so no compatibility mouse events follow. |
 | `TouchActionCluster.tsx` | Bottom-right 2×2: Crouch (toggle, `sm`), Use (`md`), Jump (held, `md`), Attack (held, `lg`, under the resting thumb). |
-| `TouchMenuBar.tsx` | Top-right row: Chat (T), Inventory (I), Skills (K), Crafting (B), Map (M), Enter / Exit fullscreen (where supported), Game menu (Esc) — each obeying the key bindings' one-dialog-at-a-time rules; on a phone held upright it folds into rows of three. |
+| `TouchMenuBar.tsx` | Top-right row: Chat (T), Inventory (I), Skills (K), Crafting (B), Map (M), Map editor (P, only in a mode that `edits_map` — see `map-editor`), Enter / Exit fullscreen (where supported), Game menu (Esc) — each obeying the key bindings' one-dialog-at-a-time rules; on a phone held upright it folds into rows of three. |
 | `TouchControlsHint.tsx` | One line on the controls until the first stick push or look drag (`useTouchInputStore.interacted`); the mouse-look hint hides under touch. |
 | `FullscreenPrompt.tsx` | See "Fullscreen" below; draws `FullscreenOffer.tsx` or `HomeScreenHint.tsx` on the shared `PromptSurface.tsx` look. |
 

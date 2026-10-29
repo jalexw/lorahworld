@@ -8,6 +8,7 @@ import {
 import useChestDialogStore from "./useChestDialogStore";
 import useInventoryOpenStore from "./useInventoryOpenStore";
 import useCraftingDialogStore from "./useCraftingDialogStore";
+import useMapEditorStore from "./useMapEditorStore";
 
 const closed = { open: false, lastStateModification: 0 };
 const allClosed: MenuDialogStates = {
@@ -16,12 +17,14 @@ const allClosed: MenuDialogStates = {
   map: closed,
   chest: closed,
   crafting: closed,
+  mapEditor: closed,
 };
 
 afterEach(() => {
   useChestDialogStore.getState().closeChest();
   useInventoryOpenStore.getState().closeInventory();
   useCraftingDialogStore.getState().setOpen(false);
+  useMapEditorStore.getState().setOpen(false);
 });
 
 describe("menu dialogs", () => {
@@ -47,6 +50,15 @@ describe("menu dialogs", () => {
     expect(useCraftingDialogStore.getState().requested_station).toBe("alchemy_table");
     useCraftingDialogStore.getState().setOpen(false);
     expect(useCraftingDialogStore.getState().requested_station).toBeNull();
+  });
+
+  test("the map editor's panel is a menu dialog too", () => {
+    expect(isMenuDialogOpen()).toBeFalse();
+    useMapEditorStore.getState().togglePanel();
+    expect(isMenuDialogOpen()).toBeTrue();
+    expect(isMenuDialogOpen("mapEditor")).toBeFalse();
+    useMapEditorStore.getState().togglePanel();
+    expect(isMenuDialogOpen()).toBeFalse();
   });
 
   test("the live stores feed it: an open chest pauses the game's controls", () => {

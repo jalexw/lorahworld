@@ -114,3 +114,21 @@ export function withChunksOutsideRadiusEvicted(
   }
   return next ?? chunks;
 }
+
+/**
+ * Give the named chunks new records holding the same blocks, so whatever
+ * is derived per chunk record (the instance groups, the ground lift drawn
+ * into them) is worked out afresh — for chunks whose terrain changed under
+ * their blocks. Chunks not held are skipped.
+ */
+export function withChunksRefreshed(chunks: TBlockChunks, chunk_ids: Iterable<string>): TBlockChunks {
+  let next: Map<string, TBlockChunk> | null = null;
+  for (const chunk_id of chunk_ids) {
+    const chunk = chunks.get(chunk_id);
+    if (chunk) {
+      next ??= new Map(chunks);
+      next.set(chunk_id, new Map(chunk));
+    }
+  }
+  return next ?? chunks;
+}

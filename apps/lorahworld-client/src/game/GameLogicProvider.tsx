@@ -22,6 +22,7 @@ import useSyncLocalPlayerCollisionBody from "@/game/hooks/useSyncLocalPlayerColl
 import useHandleCombatEvents from "@/game/hooks/useHandleCombatEvents";
 import useHandleSpellEffectEvents from "@/game/hooks/useHandleSpellEffectEvents";
 import useHandleBlockUpdateEvents from "@/game/hooks/useHandleBlockUpdateEvents";
+import useHandleMapEditedEvent from "@/game/hooks/useHandleMapEditedEvent";
 import useHandleBlockBreakingEvents from "@/game/hooks/useHandleBlockBreakingEvents";
 import useHandleInventoryEvents from "@/game/hooks/useHandleInventoryEvents";
 import useHandleEquipmentEvents from "@/game/hooks/useHandleEquipmentEvents";
@@ -65,6 +66,7 @@ function GameLogicAfterControllerConnected({
   useHandleCombatEvents();
   useHandleSpellEffectEvents();
   useHandleBlockUpdateEvents();
+  useHandleMapEditedEvent();
   useHandleBlockBreakingEvents();
   useHandleInventoryEvents();
   useHandleEquipmentEvents();

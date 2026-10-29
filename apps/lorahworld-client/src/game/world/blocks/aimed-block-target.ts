@@ -40,10 +40,12 @@ import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
  * projected onto the sight line) rather than at the camera itself, so cells
  * behind the player's back — between the camera and the character — are
  * never targeted even when the camera is buried in them. Hits are clamped by
- * the server's own reach rule, so a marked cell is one the server accepts.
+ * the server's own reach rule, so a marked cell is one the server accepts —
+ * an arm's reach, or the longer one a map editor is given.
  */
 export function computeAimedWorldTarget(
   uid: string,
+  reach: number = BLOCK_INTERACTION_REACH,
 ): TWorldTargetRaycastHit | null {
   const movement = usePlayerMovementsStore.getState().player_positions[uid];
   if (!movement) {
@@ -115,7 +117,7 @@ export function computeAimedWorldTarget(
   const hit = raycastWorldTarget({
     origin,
     direction: [sx, sy, sz],
-    max_distance: BLOCK_INTERACTION_REACH + originDistanceFromPlayer,
+    max_distance: reach + originDistanceFromPlayer,
     isBlockAt: isBlockAtCell,
     sampleTerrainHeight: terrainOnlySampler(),
   });
@@ -126,18 +128,18 @@ export function computeAimedWorldTarget(
   // Mirror the server's reach rule (measured from the player, not along the
   // ray) so the preview never marks a cell the server would refuse.
   if (hit.kind === "block") {
-    if (!isBlockCellWithinInteractionReach(movement.position, hit.cell)) {
+    if (!isBlockCellWithinInteractionReach(movement.position, hit.cell, reach)) {
       return null;
     }
     if (
       hit.place_cell &&
-      !isBlockCellWithinInteractionReach(movement.position, hit.place_cell)
+      !isBlockCellWithinInteractionReach(movement.position, hit.place_cell, reach)
     ) {
       return { ...hit, place_cell: null };
     }
     return hit;
   }
-  return isBlockCellWithinInteractionReach(movement.position, hit.place_cell)
+  return isBlockCellWithinInteractionReach(movement.position, hit.place_cell, reach)
     ? hit
     : null;
 }

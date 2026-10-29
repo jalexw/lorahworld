@@ -157,6 +157,11 @@ export {
   structureWikiAnchorId,
 } from "./structure-wiki-stats";
 export {
+  buildPrefabWikiStats,
+  countPrefabBlocks,
+  prefabWikiAnchorId,
+} from "./prefab-wiki-stats";
+export {
   describeCastleLootChests,
   describeItemLootSources,
   listCastleLootTables,

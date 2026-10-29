@@ -17,6 +17,8 @@ import {
   getBlockTypeDefinition,
   isOrientableBlockType,
   type BlockCellPosition,
+  type BlockType,
+  type TWorldTargetRaycastHit,
 } from "@lorahworld/common/Blocks";
 import { getItemTypeDefinition } from "@lorahworld/common/Inventory";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
@@ -33,6 +35,8 @@ import placementFacingForCameraYaw from "./placement-facing";
 import useBlocksStore from "@/stores/useBlocksStore";
 import { blockAtCell } from "@/stores/block-chunks";
 import { resolveChestRightClick } from "@/game/chests/chest-right-click";
+import useMapEditorStore from "@/stores/useMapEditorStore";
+import { aimMapEditor } from "@/game/map-editor/map-editor-aim";
 
 extend({ Mesh, MeshStandardMaterial, BoxGeometry, LineSegments, LineBasicMaterial });
 
@@ -50,11 +54,56 @@ function centerOfCell(cell: BlockCellPosition): [number, number, number] {
   ];
 }
 
+/** What the crosshair would do this frame: the target, and the block a right click would place (if any). */
+interface IBlockPreviewAim {
+  target: TWorldTargetRaycastHit;
+  place: BlockType | null;
+}
+
+/**
+ * The block interactions under the crosshair: a held block item's (and
+ * whether a right click would open a chest instead), or — for a map
+ * editor — the palette's block with the blocks tool, just the break target
+ * with the prefabs tool (the prefab shows its own ghost), nothing with the
+ * terrain brush (it shows its ring). Null when nothing would happen.
+ */
+function resolveBlockPreviewAim(uid: string): IBlockPreviewAim | null {
+  const mode = readPlayerGameMode(uid);
+  if (mode.edits_map) {
+    const { tool, block_type } = useMapEditorStore.getState();
+    const target = tool === "terrain" ? null : aimMapEditor(uid);
+    return target ? { target, place: tool === "blocks" ? block_type : null } : null;
+  }
+  // A spectator places and mines nothing
+  if (!mode.interacts) {
+    return null;
+  }
+  const inventory = useInventoryStore.getState();
+  const equipped = inventory.slots[inventory.selectedSlotIndex] ?? null;
+  const useAction = equipped
+    ? getItemTypeDefinition(equipped.item_type_id).use_action
+    : undefined;
+  // Block interactions only exist while a block item is held
+  if (useAction?.kind !== "place_block") {
+    return null;
+  }
+  const target = computeAimedWorldTarget(uid);
+  if (!target) {
+    return null;
+  }
+  // ...unless the right click would open the chest under the crosshair
+  const { block_chunks } = useBlocksStore.getState();
+  const opens_chest: boolean =
+    resolveChestRightClick(target, (x, y, z) => blockAtCell(block_chunks, x, y, z)) !== null;
+  return { target, place: opens_chest ? null : useAction.block_type };
+}
+
 /**
  * Shows what the crosshair's block interactions would do this instant,
- * while a block item is equipped: a dark outline around the aimed-at block
- * (the left-click mining target) and a translucent ghost of the held block
- * in the cell a right click would fill. Re-aimed every frame from the same
+ * while a block item is equipped (or a map editor has the palette or the
+ * prefabs in hand): a dark outline around the aimed-at block (the
+ * left-click mining target) and a translucent ghost of the block in the
+ * cell a right click would fill. Re-aimed every frame from the same
  * raycast the click handlers use, so the preview never lies. An orientable
  * block (a stair, a chest) is ghosted as its own shape, turned to the
  * facing a right click would give it (placement-facing.ts) — so you see
@@ -78,28 +127,12 @@ export default function BlockPlacementPreview(): ReactElement {
 
     const locked: boolean = isAimEngaged();
     const menuOpen: boolean = useGameMenuOpenStore.getState().open;
-    // A spectator places and mines nothing
-    if (!locked || menuOpen || !readPlayerGameMode(uid).interacts) {
+    const aim = locked && !menuOpen ? resolveBlockPreviewAim(uid) : null;
+    if (!aim) {
       group.visible = false;
       return;
     }
-
-    const inventory = useInventoryStore.getState();
-    const equipped = inventory.slots[inventory.selectedSlotIndex] ?? null;
-    const useAction = equipped
-      ? getItemTypeDefinition(equipped.item_type_id).use_action
-      : undefined;
-    // Block interactions only exist while a block item is held
-    if (useAction?.kind !== "place_block") {
-      group.visible = false;
-      return;
-    }
-
-    const target = computeAimedWorldTarget(uid);
-    if (!target) {
-      group.visible = false;
-      return;
-    }
+    const { target } = aim;
     group.visible = true;
 
     // Outline the aimed-at block (the left-click mining target)
@@ -110,15 +143,11 @@ export default function BlockPlacementPreview(): ReactElement {
       outline.visible = false;
     }
 
-    // Ghost the block a right click would place — unless the right click
-    // would open the chest under the crosshair instead
-    const { block_chunks } = useBlocksStore.getState();
-    const opens_chest: boolean =
-      resolveChestRightClick(target, (x, y, z) => blockAtCell(block_chunks, x, y, z)) !== null;
-    const place_cell = opens_chest ? null : target.place_cell;
-    if (place_cell) {
+    // Ghost the block a right click would place
+    const block_type: BlockType | null = aim.place;
+    const place_cell = block_type ? target.place_cell : null;
+    if (place_cell && block_type) {
       ghost.visible = true;
-      const block_type = useAction.block_type;
       if (isOrientableBlockType(block_type)) {
         const { yaw } = useCameraOrientationStore.getState();
         const placement = computeBlockInstancePlacement(
@@ -137,7 +166,7 @@ export default function BlockPlacementPreview(): ReactElement {
       }
       const material = ghostMaterialRef.current;
       if (material) {
-        material.color.set(BLOCK_TYPE_COLORS[useAction.block_type]);
+        material.color.set(BLOCK_TYPE_COLORS[block_type]);
       }
     } else {
       ghost.visible = false;

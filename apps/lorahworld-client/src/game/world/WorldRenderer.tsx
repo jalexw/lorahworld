@@ -12,6 +12,7 @@ import {
   CampfireLights,
 } from "./blocks";
 import { BeeSwarms } from "./effects/bees";
+import { PrefabPlacementPreview, TerrainBrushPreview } from "./map-editor";
 import { ShelterProbe } from "./atmosphere/shelter";
 
 function WorldRenderer(): ReactElement {
@@ -22,6 +23,9 @@ function WorldRenderer(): ReactElement {
       <TerrainRenderer />
       <BlocksRenderer />
       <BlockPlacementPreview />
+      {/** The map editor's prefab ghost and terrain brush ring */}
+      <PrefabPlacementPreview />
+      <TerrainBrushPreview />
       <BlockBreakingOverlay />
       <CampfireLights />
       <BeeSwarms />

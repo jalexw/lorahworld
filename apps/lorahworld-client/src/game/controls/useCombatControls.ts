@@ -52,8 +52,7 @@ import createBowDrawController, {
 } from "@/game/archery/bow-draw-controller";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import useSelectedCharacterStore from "@/hooks/useSelectedCharacterStore";
-import usePortalDestinationStore from "@/stores/usePortalDestinationStore";
-import usePlayerSpawnDetailsStore from "@/stores/usePlayerSpawnDetailsStore";
+import { resolvePortalPlacementDestination } from "@/game/world/blocks/portal-placement";
 import { createWorldBlock } from "@lorahworld/common/Blocks";
 import {
   performFarmingAction,
@@ -63,6 +62,9 @@ import { openAimedChest } from "@/game/chests/chest-controls";
 import { openAimedCraftingStation } from "@/game/crafting/station-controls";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
+import createMapEditorControls, {
+  type IMapEditorControls,
+} from "@/game/map-editor/map-editor-controls";
 
 /**
  * How long each combat action clip overrides the movement animation for.
@@ -153,6 +155,10 @@ export function canItemMine(
  * reach, and cell rules are enforced server-side; the local gates here just
  * avoid spamming doomed requests and keep the action animations honest.
  *
+ * A player whose game mode edits the map has the map editor's tools in
+ * both hands instead — the palette's blocks, the prefabs, the terrain brush
+ * (see game/map-editor/map-editor-controls.ts) — whatever the hotbar holds.
+ *
  * The same two hands are returned as {@link IGameActions} for the touch
  * controls' Attack and Use buttons (hud/touch/), which have no mouse and
  * no pointer lock: a press there runs exactly the code a click does.
@@ -203,6 +209,18 @@ export default function useCombatControls(): IGameActions {
         canItemMine(item_type_id ? getItemTypeDefinition(item_type_id) : null),
     });
 
+    // A map editor's hands: the palette, prefabs and the terrain brush
+    const mapEditor: IMapEditorControls = createMapEditorControls({
+      uid,
+      getConnection: (): GameServerConnection | null => connectionRef.current,
+      notify: toast,
+      onEdit: (): void => {
+        useLocalPlayerCombatStore
+          .getState()
+          .triggerAction("attacking", MELEE_ACTION_ANIMATION_SECONDS * 1000);
+      },
+    });
+
     // Hold-to-draw: begun on left mousedown, loosed on mouseup
     const bow: IBowDrawController = createBowDrawController({
       uid,
@@ -237,9 +255,15 @@ export default function useCombatControls(): IGameActions {
       if (playerState && playerState.health <= 0) {
         return;
       }
-      // ...and neither do spectators, who act on nothing (the server would
-      // drop it all anyway)
-      if (!readPlayerGameMode(uid).interacts) {
+      // A map editor's hands are the map editor's tools...
+      const gameMode = readPlayerGameMode(uid);
+      if (gameMode.edits_map) {
+        mapEditor.press(button);
+        return;
+      }
+      // ...and spectators act on nothing (the server would drop it all
+      // anyway)
+      if (!gameMode.interacts) {
         return;
       }
 
@@ -435,26 +459,8 @@ export default function useCombatControls(): IGameActions {
         // server verifies that world exists before resolving the placement).
         let portal_destination: string | undefined;
         if (useAction.block_type === "PORTAL") {
-          const destination =
-            usePortalDestinationStore.getState().destination;
+          const destination = resolvePortalPlacementDestination(uid, toast);
           if (!destination) {
-            toast({
-              title: "No portal destination set",
-              description:
-                "Use /portal <world_id> in chat to choose the world your portals lead to.",
-            });
-            return;
-          }
-          // Mirror the server's rule so the doomed placement is skipped
-          // instead of flashing and rolling back
-          const currentWorldId =
-            usePlayerSpawnDetailsStore.getState().player_spawn_details[uid]
-              ?.world ?? null;
-          if (currentWorldId !== null && destination === currentWorldId) {
-            toast({
-              title: "Portal cannot lead here",
-              description: `You are already in world '${destination}' — pick a different destination with /portal <world_id>.`,
-            });
             return;
           }
           portal_destination = destination;
@@ -585,6 +591,7 @@ export default function useCombatControls(): IGameActions {
     function release(): void {
       mining.end();
       bow.release();
+      mapEditor.release();
     }
 
     function onMouseDown(event: MouseEvent): void {
@@ -629,6 +636,7 @@ export default function useCombatControls(): IGameActions {
       window.removeEventListener("contextmenu", onContextMenu);
       mining.dispose();
       bow.dispose();
+      mapEditor.dispose();
     };
   }, [connectionRef, uid, toast]);
 

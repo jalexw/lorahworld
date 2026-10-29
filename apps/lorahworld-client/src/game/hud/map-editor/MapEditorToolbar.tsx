@@ -6,7 +6,6 @@ import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
 import { getPrefabDefinition } from "@lorahworld/common/Prefabs";
 import { TERRAIN_BRUSH_TOOLS } from "@lorahworld/common/MapEditor";
 import useMapEditorStore, { MAP_EDITOR_TOOLS, type MapEditorTool } from "@/stores/useMapEditorStore";
-import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import { MAP_EDITOR_TOOL_LABELS } from "./map-editor-tool-labels";
 
 /** What the tool in hand is set to, in a few words. */
@@ -27,13 +26,12 @@ function useToolSetting(tool: MapEditorTool): string {
 
 /**
  * In place of the hotbar while the local player edits the map: the three
- * tools (1-3, or a tap), what the one in hand is set to, a button to the
+ * tools (1-3, or a click), what the one in hand is set to, a button to the
  * panel (P) and what each hand does with it.
  */
 export default function MapEditorToolbar(): ReactElement {
   const tool = useMapEditorStore((state) => state.tool);
   const { selectTool, togglePanel } = useMapEditorStore.getState();
-  const compact: boolean = useTouchControlsStore((state) => state.enabled);
   const setting: string = useToolSetting(tool);
 
   return (
@@ -70,11 +68,9 @@ export default function MapEditorToolbar(): ReactElement {
           Palette <span className="text-[10px] text-white/70">P</span>
         </button>
       </div>
-      {!compact && (
-        <p className="pointer-events-none select-none rounded bg-black/40 px-2 py-0.5 text-[11px] text-white/80">
-          {MAP_EDITOR_TOOL_LABELS[tool].hint}
-        </p>
-      )}
+      <p className="pointer-events-none select-none rounded bg-black/40 px-2 py-0.5 text-[11px] text-white/80">
+        {MAP_EDITOR_TOOL_LABELS[tool].hint}
+      </p>
     </div>
   );
 }

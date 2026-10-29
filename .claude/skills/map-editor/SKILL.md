@@ -11,6 +11,12 @@ admin switches into with `/gamemode map-editor`. They fly like a spectator
 become the map editor's tools: blocks, prefabs and the terrain brush. Every
 rule is the server's; the client only aims and previews.
 
+The map editor is a desktop tool for admins at a keyboard and mouse: it
+has no touch controls of its own (no touch menu button, no compact
+layout), and does not need them. Its hands still go through the shared
+`useCombatControls` path and gate on `isAimEngaged()` like everything that
+reads the aim.
+
 ## The mode
 
 `GameModes/game-modes/map-editor.ts`: `movement: "noclip_flight"`,
@@ -131,7 +137,7 @@ and persisted through the world's queue by `db/queries/world-blocks/applyMapEdit
 | `game/map-editor/map-editor-aim.ts` | The crosshair's target at `MAP_EDITOR_REACH` (`aimed-block-target.ts` takes the reach). |
 | `game/map-editor/map-editor-requests.ts` | `placePrefab` / `editTerrain` through `GameServerConnection`; refusals and placed prefabs toast; one stroke in flight at a time. |
 | `controls/useMapEditorKeyBindings.ts`, `game/map-editor/map-editor-keys.ts` | P the panel, 1 / 2 / 3 the tools, R / Shift+R turn the prefab, [ / ] the brush radius, a middle click picks the aimed block into the palette. |
-| `hud/map-editor/` | `MapEditorDialog` (palette by material — `palette-view.ts` —, prefab list with rotate / reroll, terrain tools), `MapEditorToolbar` in the hotbar's place. Touch players open it from the touch menu's "Map editor" button. |
+| `hud/map-editor/` | `MapEditorDialog` (palette by material — `palette-view.ts` —, prefab list with rotate / reroll, terrain tools), `MapEditorToolbar` in the hotbar's place (its Palette button opens the panel too). |
 | `world/map-editor/PrefabPlacementPreview.tsx`, `TerrainBrushPreview.tsx` | The prefab's instanced ghost and bounds (`prefab-ghost.ts`, cached per prefab / rotation / seed; the foundation is not shown) and the brush ring. |
 | `hooks/useHandleMapEditedEvent.ts`, `map-editor/map-edit-application.ts` | Applies a `mapEdited` to the chunks this client holds (`useBlocksStore.applyMapEdit`, `useTerrainStore.replaceTerrainDefinitions`) and redraws the chunks whose ground moved; a chunk streamed later already carries the edit. |
 | `app/docs/structures/` (`prefab-wiki-entry.tsx`, `block-count-chips.tsx`, `components/docs/prefab-wiki-stats.ts`) | The wiki's prefab section: each prefab's size and block counts. |

@@ -24,7 +24,7 @@ const TOOL_PANES: Record<MapEditorTool, () => ReactElement> = {
 };
 
 /**
- * The map editor's panel (P, or the touch menu's Map editor button): a tab
+ * The map editor's panel (P, or the toolbar's Palette button): a tab
  * per tool — the block palette, the prefabs, the terrain brushes — where
  * what each hand does is chosen. Only for a player whose game mode edits
  * the map; one of the menu dialogs, so the game's controls pause while it

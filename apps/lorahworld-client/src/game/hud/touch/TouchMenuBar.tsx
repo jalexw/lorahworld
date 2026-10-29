@@ -4,7 +4,6 @@ import type { ReactElement, ReactNode } from "react";
 import { cn } from "@schemavaults/ui";
 import {
   Backpack,
-  Blocks,
   Hammer,
   Map as MapIcon,
   Maximize,
@@ -19,11 +18,8 @@ import useInventoryOpenStore from "@/stores/useInventoryOpenStore";
 import useMapOpenStore from "@/stores/useMapOpenStore";
 import useSkillsOpenStore from "@/stores/useSkillsOpenStore";
 import useCraftingDialogStore from "@/stores/useCraftingDialogStore";
-import useMapEditorStore from "@/stores/useMapEditorStore";
 import { isMenuDialogOpen } from "@/stores/menu-dialogs";
 import useFullscreen from "@/hooks/useFullscreen";
-import useActiveUserUid from "@/hooks/useActiveUserUid";
-import usePlayerGameMode from "@/game/hooks/usePlayerGameMode";
 
 interface MenuBarButtonProps {
   label: string;
@@ -52,15 +48,14 @@ function MenuBarButton({ label, icon, onClick }: MenuBarButtonProps): ReactEleme
 /**
  * The top-right row of the touch controls: what the keyboard's letter keys
  * open — the chat (T), the inventory (I), the skills (K), crafting (B), the
- * map (M), and for a map editor its palette (P) — a fullscreen toggle where
- * the browser offers one, and the game menu (Esc). Each does what its key binding does: one menu dialog at a
+ * map (M) — a fullscreen toggle where the browser offers one, and the game
+ * menu (Esc). Each does what its key binding does: one menu dialog at a
  * time, and nothing while another owns the screen. On a screen too narrow
  * for the row beside the player panel (a phone held upright) it folds into
  * rows of three.
  */
 export default function TouchMenuBar(): ReactElement {
   const fullscreen = useFullscreen();
-  const editsMap: boolean = usePlayerGameMode(useActiveUserUid()).edits_map;
 
   function openChat(): void {
     if (useGameMenuOpenStore.getState().open || isMenuDialogOpen()) {
@@ -97,13 +92,6 @@ export default function TouchMenuBar(): ReactElement {
     useMapOpenStore.getState().toggleMap();
   }
 
-  function toggleMapEditor(): void {
-    if (useGameMenuOpenStore.getState().open || isMenuDialogOpen("mapEditor")) {
-      return;
-    }
-    useMapEditorStore.getState().togglePanel();
-  }
-
   function openGameMenu(): void {
     if (isMenuDialogOpen() || useChatStore.getState().open) {
       return;
@@ -126,7 +114,6 @@ export default function TouchMenuBar(): ReactElement {
       <MenuBarButton label="Skills" icon={<Sparkles />} onClick={toggleSkills} />
       <MenuBarButton label="Crafting" icon={<Hammer />} onClick={toggleCrafting} />
       <MenuBarButton label="Map" icon={<MapIcon />} onClick={toggleMap} />
-      {editsMap && <MenuBarButton label="Map editor" icon={<Blocks />} onClick={toggleMapEditor} />}
       {fullscreen.supported && (
         <MenuBarButton
           label={fullscreen.active ? "Exit fullscreen" : "Enter fullscreen"}

@@ -49,7 +49,8 @@
  * alchemy table, with the glass flask potions are brewed in (grouped in
  * `crafting-item-types.ts`), and the potions themselves (grouped in
  * `potion-item-types.ts`, one per entry of the potion registry,
- * `@/Potions`).
+ * `@/Potions`) — and the oak planks sawn from any log (grouped with the
+ * dressed stone in `masonry-item-types.ts`).
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -187,6 +188,7 @@ export const itemTypeIds = [
   "shadows_potion",
   "glowing_potion",
   "warding_potion",
+  "oak_planks",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

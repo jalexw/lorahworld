@@ -9,4 +9,6 @@ export const SURVIVAL_GAME_MODE: GameModeDefinition = {
   tangible: true,
   interacts: true,
   invulnerable: false,
+  edits_map: false,
+  admin_only: false,
 };

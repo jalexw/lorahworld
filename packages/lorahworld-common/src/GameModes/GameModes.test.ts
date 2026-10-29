@@ -5,6 +5,7 @@ import {
   gameModeIds,
   getGameModeDefinition,
   isGameModeId,
+  isInputAllowedInGameMode,
   isWorldInteractionInputType,
   listGameModeDefinitions,
 } from "@/GameModes";
@@ -35,6 +36,8 @@ describe("the game mode registry", () => {
       tangible: true,
       interacts: true,
       invulnerable: false,
+      edits_map: false,
+      admin_only: false,
     });
   });
 
@@ -45,7 +48,40 @@ describe("the game mode registry", () => {
       tangible: false,
       interacts: false,
       invulnerable: true,
+      edits_map: false,
+      admin_only: false,
     });
+  });
+
+  it("makes a map editor an admin's seen, untouchable flier who edits the map and does nothing else", () => {
+    expect(getGameModeDefinition("map-editor")).toMatchObject({
+      movement: "noclip_flight",
+      visible: true,
+      tangible: false,
+      interacts: false,
+      invulnerable: true,
+      edits_map: true,
+      admin_only: true,
+    });
+  });
+
+  it("lets every mode move, and only the ones that interact (or edit the map) act on the world", () => {
+    const survival = getGameModeDefinition("survival");
+    const spectator = getGameModeDefinition("spectator");
+    const editor = getGameModeDefinition("map-editor");
+    for (const mode of [survival, spectator, editor]) {
+      expect(isInputAllowedInGameMode("input", mode)).toBeTrue();
+      expect(isInputAllowedInGameMode("moveInventoryItem", mode)).toBeTrue();
+    }
+    for (const type of ["meleeAttack", "placeBlock", "startBreakingBlock", "chestTransfer"]) {
+      expect(isInputAllowedInGameMode(type, survival)).toBeTrue();
+      expect(isInputAllowedInGameMode(type, spectator)).toBeFalse();
+    }
+    expect(isInputAllowedInGameMode("placeBlock", editor)).toBeTrue();
+    expect(isInputAllowedInGameMode("startBreakingBlock", editor)).toBeTrue();
+    for (const type of ["meleeAttack", "castSpell", "releaseBow", "tillSoil", "chestTransfer", "dropInventoryItem", "craftItem"]) {
+      expect(isInputAllowedInGameMode(type, editor)).toBeFalse();
+    }
   });
 
   it("names the world interactions, and not moving or sorting your own things", () => {

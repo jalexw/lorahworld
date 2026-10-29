@@ -71,6 +71,8 @@ import type {
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
 } from "./OpenDungeonPortalRequest";
+import type { PlacePrefabRequest, PlacePrefabResponse } from "./PlacePrefabRequest";
+import type { EditTerrainRequest, EditTerrainResponse } from "./EditTerrainRequest";
 import type {
   SendServerAnnouncementRequest,
   SendServerAnnouncementResponse,
@@ -431,11 +433,13 @@ export interface ClientToServerEvents {
   ) => void;
   /**
    * Admin command (the chat's `/gamemode`): put a player in a game mode —
-   * survival, or spectator (no-clip flight, unseen by other players,
-   * ignored by monsters, touching nothing; see @/GameModes). Remembered for
-   * the player across worlds until switched back or the server restarts.
-   * Target resolved exactly like healPlayer's; the acknowledgement names
-   * the mode they are in now and the one before. Admins only.
+   * survival, spectator (no-clip flight, unseen by other players, ignored
+   * by monsters, touching nothing) or map editor (an admin's: flying,
+   * untouched, editing the map; refused for a target who is not an admin)
+   * — see @/GameModes. Remembered for the player across worlds until
+   * switched back or the server restarts. Target resolved exactly like
+   * healPlayer's; the acknowledgement names the mode they are in now and
+   * the one before. Admins only.
    */
   setGameMode: (
     request: SetGameModeRequest,
@@ -451,6 +455,30 @@ export interface ClientToServerEvents {
   openDungeonPortal: (
     request: OpenDungeonPortalRequest,
     ack: (response: OpenDungeonPortalResponse) => void,
+  ) => void;
+  /**
+   * The map editor's prefab tool (see @/Prefabs): set a pre-made structure
+   * down whole where the requester aims — its ground layer in the anchor
+   * cell, turned by quarter turns, a castle rolled from the seed — clearing
+   * the cells it claims. Only for the requester, and only in a game mode
+   * that edits the map; broadcast as one `mapEdited`. The acknowledgement
+   * says how much was built, or why nothing was. Admins only.
+   */
+  placePrefab: (
+    request: PlacePrefabRequest,
+    ack: (response: PlacePrefabResponse) => void,
+  ) => void;
+  /**
+   * The map editor's terrain brush (see @/MapEditor): one stroke raising,
+   * lowering, flattening or smoothing the smooth ground round a point, the
+   * ground cover on it moved along. Only for the requester, and only in a
+   * game mode that edits the map; broadcast as one `mapEdited`. The
+   * acknowledgement says how much ground moved, or why none did. Admins
+   * only.
+   */
+  editTerrain: (
+    request: EditTerrainRequest,
+    ack: (response: EditTerrainResponse) => void,
   ) => void;
   /**
    * Admin command (the chat's `/announce`): send `request.message` to every

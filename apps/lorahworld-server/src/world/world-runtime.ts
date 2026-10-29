@@ -227,12 +227,18 @@ export function createWorldRuntime({
             });
           });
         },
+        // A map edit (a prefab, a stroke of the terrain brush) is many
+        // writes, and lands whole or not at all
         persistBlockEdit: (edit) =>
-          applyBlockEdit(db, {
-            world_id: worldId,
-            chunk_size: config.chunk_size,
-            edit,
-          }),
+          edit.kind === "mapEdited"
+            ? db.transaction().execute((trx) =>
+                applyBlockEdit(trx, { world_id: worldId, chunk_size: config.chunk_size, edit }),
+              )
+            : applyBlockEdit(db, {
+                world_id: worldId,
+                chunk_size: config.chunk_size,
+                edit,
+              }),
         // What a departing player carries out, keyed by their character
         persistPlayerState: (snapshot) =>
           saveCharacterState(db, {

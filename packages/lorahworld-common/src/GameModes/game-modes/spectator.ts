@@ -10,4 +10,6 @@ export const SPECTATOR_GAME_MODE: GameModeDefinition = {
   tangible: false,
   interacts: false,
   invulnerable: true,
+  edits_map: false,
+  admin_only: false,
 };

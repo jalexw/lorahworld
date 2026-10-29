@@ -1,6 +1,9 @@
 import type { ILorahworldServerGameState } from "./game-state-schema";
 import { TerrainHeightIndex, type TGroundHeightSampler } from "@/Terrain/TerrainGeometry";
-import { getTerrainGenerationJournal } from "@/Terrain/terrain-generation-journal";
+import {
+  getTerrainGenerationJournal,
+  type ITerrainJournalEntry,
+} from "@/Terrain/terrain-generation-journal";
 import type { IWorldBlockData } from "@/Blocks/WorldBlockData";
 import { SolidBlockColumnIndex } from "@/Blocks/solid-block-column-index";
 import { blockChunksChangedSince } from "@/Blocks/block-chunk-revisions";
@@ -13,7 +16,8 @@ import { countPerfEvent, measurePerfSpan } from "@/Perf";
 // A game state's world collision (and the heightfield view of it) is cached
 // per terrain record and kept up to date incrementally rather than rebuilt:
 // chunks TerrainMap generated since the last look (its generation journal)
-// have their terrain pieces added, and chunks whose blocks changed since
+// have their terrain pieces added — and tiles the map editor replaced, the
+// old ones dropped for the new —, and chunks whose blocks changed since
 // the last look (their block chunk revisions) have their columns re-read.
 // Rebuilding from every terrain piece and block in the world on each change
 // cost 25-35 ms per chunk generated in a long-lived world — and merely
@@ -66,15 +70,15 @@ function updateWorldCollision(
   entry: ICachedWorldCollision,
   state: ILorahworldServerGameState,
 ): void {
-  const journal: readonly string[] = getTerrainGenerationJournal(state.terrain.terrains);
+  const journal: readonly ITerrainJournalEntry[] = getTerrainGenerationJournal(state.terrain.terrains);
   if (journal.length > entry.terrain_generations) {
     measurePerfSpan("collision.addTerrain", (): void => {
-      for (const chunk_id of journal.slice(entry.terrain_generations)) {
-        for (const terrain_id of state.terrain.chunks[chunk_id] ?? []) {
-          const definition = state.terrain.terrains[terrain_id];
-          if (definition) {
-            entry.terrain.add(definition);
-          }
+      for (const { removed, added } of journal.slice(entry.terrain_generations)) {
+        for (const definition of removed) {
+          entry.terrain.remove(definition);
+        }
+        for (const definition of added) {
+          entry.terrain.add(definition);
         }
       }
     });

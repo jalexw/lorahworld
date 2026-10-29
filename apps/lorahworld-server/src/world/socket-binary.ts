@@ -10,6 +10,7 @@
 // the same memory right before they are emitted.
 
 import type { IPackedTerrainPayload, TBinaryData } from "@lorahworld/common/Terrain";
+import type { IPackedMapEditedEvent } from "@lorahworld/common/SocketEvents";
 
 /** A Buffer over the same bytes (no copy), as the Socket.IO engine needs binary to be. */
 export function asSocketBinary(data: TBinaryData): Buffer {
@@ -30,5 +31,14 @@ export function packedTerrainPayloadForSocket(payload: IPackedTerrainPayload): I
     heights: asSocketBinary(payload.heights),
     block_type_indices: asSocketBinary(payload.block_type_indices),
     block_positions: asSocketBinary(payload.block_positions),
+  };
+}
+
+/** A packed map edit with every binary section a Buffer, ready to emit. */
+export function packedMapEditedEventForSocket(event: IPackedMapEditedEvent): IPackedMapEditedEvent {
+  return {
+    ...event,
+    edits: packedTerrainPayloadForSocket(event.edits),
+    broken: asSocketBinary(event.broken),
   };
 }

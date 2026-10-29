@@ -76,6 +76,20 @@ export {
 } from "./apply-farming-actions";
 export { resolveChestTransfer } from "./apply-chest-actions";
 export {
+  resolveMapEditorPlaceBlock,
+  resolveMapEditorBreakBlock,
+  resolvePlacePrefab,
+  resolveEditTerrain,
+  resolveMapEditorActor,
+  MapEditRecorder,
+  chunksCoveringCells,
+  areChunksGenerated,
+  reseatGroundCover,
+  prefabGroundCellY,
+  type TMapEditorActor,
+  type IMapEditorSimulationOpts,
+} from "./map-editor";
+export {
   advanceFarming,
   isFarmingUpdateTick,
   type IAdvanceFarmingOpts,

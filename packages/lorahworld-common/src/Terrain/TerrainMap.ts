@@ -143,7 +143,7 @@ class TerrainMap {
         this.worldTerrain.chunks[chunk_id] = newTerrains.map(
           (terrain) => terrain.id,
         );
-        noteChunkTerrainGenerated(this.worldTerrain.terrains, chunk_id);
+        noteChunkTerrainGenerated(this.worldTerrain.terrains, chunk_id, newTerrains);
         const newBlocks = measurePerfSpan("terrain.generateBlocks", () =>
           this.generateChunkBlocks(chunkCoords),
         );

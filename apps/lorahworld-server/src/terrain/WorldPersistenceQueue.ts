@@ -71,6 +71,20 @@ export interface IWorldPersistenceQueueOpts {
   retryDelaysMs?: readonly number[];
 }
 
+/** What a block edit's write is called in the queue's logs. */
+function describeBlockEdit(edit: TPersistedBlockEdit): string {
+  switch (edit.kind) {
+    case "blockPlaced":
+      return `block placement at (${edit.block.position.join(",")})`;
+    case "blockBroken":
+      return `block break at (${edit.position.join(",")})`;
+    case "blockUpdated":
+      return `block update at (${edit.block.position.join(",")})`;
+    case "mapEdited":
+      return `map edit by '${edit.by_uid}' (${edit.placed.length} placed, ${edit.broken.length} broken, ${edit.terrain.length} terrain tiles)`;
+  }
+}
+
 function sleep(ms: number): Promise<void> {
   if (ms <= 0) {
     return Promise.resolve();
@@ -109,20 +123,12 @@ export class WorldPersistenceQueue {
 
   /**
    * Persist block edits (player placements and breaks, growing blocks
-   * changing stage), in the order the game loop applied them.
+   * changing stage, a map editor's prefabs and strokes of the terrain
+   * brush), in the order the game loop applied them.
    */
   public enqueueBlockEdits(edits: readonly TPersistedBlockEdit[]): void {
     for (const edit of edits) {
-      const where = edit.kind === "blockBroken" ? edit.position : edit.block.position;
-      const what =
-        edit.kind === "blockPlaced"
-          ? "placement"
-          : edit.kind === "blockBroken"
-            ? "break"
-            : "update";
-      this.push(`block ${what} at (${where.join(",")})`, () =>
-        this.opts.persistBlockEdit(edit),
-      );
+      this.push(describeBlockEdit(edit), () => this.opts.persistBlockEdit(edit));
     }
   }
 

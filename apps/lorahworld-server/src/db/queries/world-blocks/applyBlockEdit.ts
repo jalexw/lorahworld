@@ -5,6 +5,7 @@ import {
   worldBlockRowColumns,
   type IWorldBlockRowColumns,
 } from "./world-block-row-mapping";
+import applyMapEdit from "./applyMapEdit";
 
 export interface IApplyBlockEditOpts {
   world_id: string;
@@ -16,9 +17,11 @@ export interface IApplyBlockEditOpts {
  * Persist one block edit: a placement upserts the cell's row (the game loop
  * already validated the cell; upsert keeps the write idempotent under
  * retries, and lets a placement replace what stood there — a crop sown on
- * tilled soil), a break deletes it, and an update (a growing block moving
+ * tilled soil), a break deletes it, an update (a growing block moving
  * to another stage, a chest's contents changing) rewrites the row's type
- * and per-block columns, keeping whoever placed it.
+ * and per-block columns, keeping whoever placed it, and a map edit (a
+ * prefab, a stroke of the terrain brush) does its batch (see
+ * applyMapEdit.ts — give it a transaction).
  */
 export default async function applyBlockEdit(
   db:
@@ -92,6 +95,13 @@ export default async function applyBlockEdit(
         .where("z", "=", z)
         .execute();
       return;
+    }
+    case "mapEdited":
+      await applyMapEdit(db, { world_id, chunk_size, edit });
+      return;
+    default: {
+      const _exhaustive: never = edit;
+      void _exhaustive;
     }
   }
 }

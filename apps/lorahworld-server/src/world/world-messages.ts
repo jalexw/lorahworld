@@ -57,6 +57,7 @@ import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
+  IPackedMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type {
@@ -324,6 +325,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "droppedItemRemoved"; payload: AnnounceDroppedItemRemovedEvent }
   // Packed in the worker; its binary sections are transferred, not copied
   | { type: "broadcast"; event: "terrainLoaded"; payload: IPackedTerrainPayload }
+  | { type: "broadcast"; event: "mapEdited"; payload: IPackedMapEditedEvent }
   | { type: "broadcast"; event: "serverMessage"; payload: AnnounceServerMessageEvent }
   | { type: "broadcast"; event: "dungeonStatus"; payload: AnnounceDungeonStatusEvent }
 );

@@ -30,6 +30,14 @@ export function explainAdminPlayerCommandFailure(
       return `${subject} ${is} inside a dungeon — rifts only open outside them.`;
     case "no_room":
       return `There is no level, clear ground beside ${self ? "you" : player.character_name} for a rift.`;
+    case "not_map_editor":
+      return `${subject} ${is} not in Map Editor mode — /gamemode map-editor first.`;
+    case "out_of_reach":
+      return "That is out of the map editor's reach — fly closer.";
+    case "not_generated":
+      return "Part of that ground has not been generated yet — fly closer so it loads first.";
+    case "not_sculptable":
+      return "There is no smooth ground there for the terrain brush to shape.";
     case "world_unavailable":
       return `World '${player.world_id}' is not running.`;
     case "timed_out":

@@ -32,6 +32,7 @@ import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
+  AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
 
@@ -63,6 +64,8 @@ export interface IGameTickStateBroadcaster {
   blockUpdated(e: AnnounceBlockUpdatedEvent): void;
   blockBreakingStarted(e: AnnounceBlockBreakingStartedEvent): void;
   blockBreakingStopped(e: AnnounceBlockBreakingStoppedEvent): void;
+  /** A map editor's prefab or stroke of the terrain brush, as one event (packed on the way). */
+  mapEdited(e: AnnounceMapEditedEvent): void;
   /**
    * A player's inventory is theirs alone, so the snapshot always goes to
    * that player's room.

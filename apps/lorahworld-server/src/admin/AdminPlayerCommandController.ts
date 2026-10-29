@@ -3,8 +3,10 @@
 // Applies the admin per-player chat commands — `/heal [player]`,
 // `/item <item> [quantity] [player]`, `/xp <tree> <amount> [player]`,
 // `/loadout [player]`, `/god [on|off] [player]`,
-// `/gamemode <survival|spectator> [player]` and `/rift [dungeon] [player]` —
-// for the socket layer, which has already verified the requester is an
+// `/gamemode <survival|spectator|map-editor> [player]` and `/rift [dungeon]
+// [player]` — and the map editor's tools that answer whoever used them (a
+// prefab set down, a stroke of the terrain brush, always on the requester)
+// — for the socket layer, which has already verified the requester is an
 // admin. What lives here is everything
 // between the wire request and the game loop: resolving *who* the command
 // is about (the requester's own character, or another player's character
@@ -30,7 +32,16 @@ import type {
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   OpenDungeonPortalResponse,
+  PlacePrefabResponse,
+  EditTerrainResponse,
 } from "@lorahworld/common/SocketEvents";
+import type { BlockCellPosition } from "@lorahworld/common/Blocks";
+import {
+  getPrefabDefinition,
+  type PrefabId,
+  type PrefabRotation,
+} from "@lorahworld/common/Prefabs";
+import type { TerrainBrushToolId } from "@lorahworld/common/MapEditor";
 import {
   getDungeonTypeDefinition,
   type DungeonTypeId,
@@ -42,6 +53,7 @@ import {
 import type { IConnectedPlayer } from "@/world/WorldManager";
 import { explainAdminPlayerCommandFailure } from "./explain-admin-player-command-failure";
 import type { TAdminPlayerCommandSpec } from "@/world/WorldHandle";
+import type { IAdminStore } from "./IAdminStore";
 
 /** The slice of WorldManager these commands need (faked in tests). */
 export interface IAdminPlayerCommandWorlds {
@@ -94,6 +106,23 @@ export interface IOpenDungeonPortalOpts extends IAdminPlayerCommandOpts {
   dungeon_type_id?: DungeonTypeId;
 }
 
+/** The map editor's tools act on the requester alone: no target. */
+type TMapEditorToolOpts = Omit<IAdminPlayerCommandOpts, "target">;
+
+export interface IPlacePrefabOpts extends TMapEditorToolOpts {
+  prefab_id: PrefabId;
+  anchor: BlockCellPosition;
+  rotation: PrefabRotation;
+  seed: number;
+}
+
+export interface IEditTerrainOpts extends TMapEditorToolOpts {
+  tool: TerrainBrushToolId;
+  center: [x: number, z: number];
+  radius: number;
+  level?: number;
+}
+
 export interface IAdminPlayerCommandController {
   healPlayer(opts: IHealPlayerOpts): Promise<HealPlayerResponse>;
   giveItem(opts: IGiveItemOpts): Promise<GiveItemResponse>;
@@ -104,10 +133,14 @@ export interface IAdminPlayerCommandController {
   setGodMode(opts: ISetGodModeOpts): Promise<SetGodModeResponse>;
   setGameMode(opts: ISetGameModeOpts): Promise<SetGameModeResponse>;
   openDungeonPortal(opts: IOpenDungeonPortalOpts): Promise<OpenDungeonPortalResponse>;
+  placePrefab(opts: IPlacePrefabOpts): Promise<PlacePrefabResponse>;
+  editTerrain(opts: IEditTerrainOpts): Promise<EditTerrainResponse>;
 }
 
 export interface IAdminPlayerCommandControllerOpts {
   worlds: IAdminPlayerCommandWorlds;
+  /** Who is an admin: only admins are put in an admin-only game mode (the map editor). */
+  admins: Pick<IAdminStore, "isAdmin">;
   logger: ILogger;
 }
 
@@ -257,6 +290,20 @@ export class AdminPlayerCommandController
    * for every world they join after.
    */
   public async setGameMode(opts: ISetGameModeOpts): Promise<SetGameModeResponse> {
+    const mode = getGameModeDefinition(opts.game_mode);
+    if (mode.admin_only) {
+      const target: TResolvedTarget = this.resolveTarget(opts);
+      if (!target.ok) {
+        return target;
+      }
+      const { player } = target;
+      if (player.uid !== opts.admin_uid && !(await this.opts.admins.isAdmin(player.uid))) {
+        return {
+          ok: false,
+          reason: `${player.character_name} is not an admin: only admins can be put in ${mode.display_name} mode.`,
+        };
+      }
+    }
     const outcome = await this.runOnTarget(opts, "setGameMode", (uid) => ({
       type: "setGameMode",
       uid,
@@ -299,6 +346,59 @@ export class AdminPlayerCommandController
       dungeon_type_id: result.dungeon_type_id,
       dungeon_world_id: result.dungeon_world_id,
       position: result.position,
+    };
+  }
+
+  /** The map editor's prefab tool: a prefab set down whole where the requester aims. */
+  public async placePrefab(opts: IPlacePrefabOpts): Promise<PlacePrefabResponse> {
+    const outcome = await this.runOnTarget(opts, "placePrefab", (uid) => ({
+      type: "placePrefab",
+      uid,
+      prefab_id: opts.prefab_id,
+      anchor: opts.anchor,
+      rotation: opts.rotation,
+      seed: opts.seed,
+    }));
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    this.opts.logger.log(
+      `Map editor '${player.uid}' ('${player.character_name}') set ${getPrefabDefinition(result.prefab_id).display_name} down at (${opts.anchor.join(", ")}) in world '${player.world_id}': ${result.placed} block(s) laid, ${result.cleared} cell(s) cleared.`,
+    );
+    return {
+      ok: true,
+      prefab_id: result.prefab_id,
+      placed: result.placed,
+      cleared: result.cleared,
+      bounds: result.bounds,
+    };
+  }
+
+  /** The map editor's terrain brush: one stroke round where the requester aims. */
+  public async editTerrain(opts: IEditTerrainOpts): Promise<EditTerrainResponse> {
+    const outcome = await this.runOnTarget(opts, "editTerrain", (uid) => ({
+      type: "editTerrain",
+      uid,
+      tool: opts.tool,
+      center: opts.center,
+      radius: opts.radius,
+      ...(opts.level === undefined ? {} : { level: opts.level }),
+    }));
+    if (!outcome.ok) {
+      return outcome;
+    }
+    const { player, result } = outcome;
+    // A held brush strokes several times a second: not one line each
+    this.opts.logger.verbose(
+      `Map editor '${player.uid}' ('${player.character_name}') used the ${result.tool} brush at (${opts.center.join(", ")}) in world '${player.world_id}': ${result.vertices} vertices in ${result.tiles} tile(s).`,
+    );
+    return {
+      ok: true,
+      tool: result.tool,
+      vertices: result.vertices,
+      tiles: result.tiles,
+      ground_cover: result.ground_cover,
     };
   }
 

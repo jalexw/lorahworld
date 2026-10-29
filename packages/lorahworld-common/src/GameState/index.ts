@@ -107,8 +107,11 @@ export type {
   ISetGodModeCommand,
   ISetGameModeCommand,
   IOpenDungeonPortalCommand,
+  IPlacePrefabCommand,
+  IEditTerrainCommand,
   IGrantedAbilityWeapon,
   TAdminPlayerCommand,
   TAdminPlayerCommandFailureCode,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
+export { groundSamplerForGameState, worldCollisionForGameState } from "./ground-sampler";

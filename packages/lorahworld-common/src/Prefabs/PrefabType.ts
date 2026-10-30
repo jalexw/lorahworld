@@ -1,9 +1,11 @@
 // PrefabType.ts
 //
 // Pre-made structures the map editor sets down whole (see `@/MapEditor`):
-// a cottage built for the editor, and the structures the world generator
-// builds — a goblin camp, a wizard's totem, an abandoned castle rolled from
-// a seed — as blocks alone (no garrison comes with them). Like every other
+// the village built for the editor — houses (a cottage, a log cabin, a
+// two-storey stone house), a barn, a well, a watchtower, a fenced animal
+// pen and a wheat field — and the structures the world generator builds —
+// a goblin camp, a wizard's totem, an abandoned castle rolled from a seed —
+// as blocks alone (no garrison comes with them). Like every other
 // registry, adding one is an id here and a definition in `prefabs/`; the
 // wire, the server's placement and the editor's palette walk the registry.
 //
@@ -19,6 +21,13 @@ import type { BlockCellPosition, WorldBlockDefinition } from "@/Blocks/Block";
 
 export const prefabIds = [
   "cottage",
+  "log_cabin",
+  "stone_house",
+  "barn",
+  "water_well",
+  "watchtower",
+  "animal_pen",
+  "wheat_field",
   "goblin_camp",
   "wizard_totem",
   "abandoned_castle",

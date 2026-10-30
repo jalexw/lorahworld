@@ -134,6 +134,7 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   stone_bricks: () => <BlockItemModel block_type="STONE_BRICKS" />,
   cobblestone: () => <BlockItemModel block_type="COBBLESTONE" />,
   oak_planks: () => <BlockItemModel block_type="OAK_PLANKS" />,
+  oak_fence: () => <BlockItemModel block_type="OAK_FENCE" />,
   stone_stairs: () => <BlockItemModel block_type="STONE_STAIRS" />,
   stone_battlement: () => <BlockItemModel block_type="STONE_BATTLEMENT" />,
   chest: () => <BlockItemModel block_type="CHEST" />,

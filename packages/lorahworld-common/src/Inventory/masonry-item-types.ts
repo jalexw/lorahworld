@@ -1,12 +1,13 @@
 // masonry-item-types.ts
 //
-// The items of the dressed stone, the chest and the oak planks: one per
-// block — stone bricks, cobblestone, stone stairs, the stone battlement,
-// the chest and the planks — each a building block that places its block
-// on the grid and drops back when broken (see block-drops.ts; a broken
-// chest also spills what it held). Quarried from the overworld's abandoned
-// castles (see `@/Structures`), dressed from stone at a workbench, or —
-// the planks — sawn from any log by hand (see `@/Crafting`).
+// The items of the dressed stone, the chest, the oak planks and the oak
+// fence: one per block — stone bricks, cobblestone, stone stairs, the
+// stone battlement, the chest, the planks and the fence — each a building
+// block that places its block on the grid and drops back when broken (see
+// block-drops.ts; a broken chest also spills what it held). Quarried from
+// the overworld's abandoned castles (see `@/Structures`), dressed from
+// stone at a workbench, or — the planks — sawn from any log by hand, and
+// the fence joined from planks and sticks at a workbench (see `@/Crafting`).
 // Their icons are rendered from the blocks' own recipes by the client's
 // `scripts/render-item-icons.ts`.
 
@@ -22,6 +23,7 @@ export const MASONRY_ITEM_TYPE_IDS = [
   "stone_battlement",
   "chest",
   "oak_planks",
+  "oak_fence",
 ] as const satisfies readonly ItemTypeId[];
 
 export type MasonryItemTypeId = (typeof MASONRY_ITEM_TYPE_IDS)[number];
@@ -78,5 +80,11 @@ export const MASONRY_ITEM_TYPES: Record<MasonryItemTypeId, ItemTypeDefinition> =
     "OAK_PLANKS",
     "Oak Planks",
     "Boards sawn from a log. Build a floor, raise walls on it, and it is a house.",
+  ),
+  oak_fence: masonryItem(
+    "oak_fence",
+    "OAK_FENCE",
+    "Oak Fence",
+    "A fence post whose rails reach out to the fence beside it. Set a line of them down and they join into one fence — round a field, a paddock, a garden.",
   ),
 };

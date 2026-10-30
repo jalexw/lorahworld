@@ -3,11 +3,25 @@
 import type { IPrefabDefinition, PrefabId } from "../PrefabType";
 import { prefabIds } from "../PrefabType";
 import { COTTAGE_PREFAB } from "./cottage";
+import { LOG_CABIN_PREFAB } from "./log-cabin";
+import { STONE_HOUSE_PREFAB } from "./stone-house";
+import { BARN_PREFAB } from "./barn";
+import { WATER_WELL_PREFAB } from "./water-well";
+import { WATCHTOWER_PREFAB } from "./watchtower";
+import { ANIMAL_PEN_PREFAB } from "./animal-pen";
+import { WHEAT_FIELD_PREFAB } from "./wheat-field";
 import { GOBLIN_CAMP_PREFAB, WIZARD_TOTEM_PREFAB } from "./structure-prefabs";
 import { ABANDONED_CASTLE_PREFAB } from "./abandoned-castle";
 
 export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   cottage: COTTAGE_PREFAB,
+  log_cabin: LOG_CABIN_PREFAB,
+  stone_house: STONE_HOUSE_PREFAB,
+  barn: BARN_PREFAB,
+  water_well: WATER_WELL_PREFAB,
+  watchtower: WATCHTOWER_PREFAB,
+  animal_pen: ANIMAL_PEN_PREFAB,
+  wheat_field: WHEAT_FIELD_PREFAB,
   goblin_camp: GOBLIN_CAMP_PREFAB,
   wizard_totem: WIZARD_TOTEM_PREFAB,
   abandoned_castle: ABANDONED_CASTLE_PREFAB,

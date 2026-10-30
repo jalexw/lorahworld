@@ -8,6 +8,8 @@ import { MASONRY_BLOCK_TYPE_DEFINITIONS } from "./masonry-block-types";
 import { CHEST_BLOCK_TYPE_DEFINITIONS } from "./chest-block-types";
 import { BIRD_NEST_BLOCK_TYPE_DEFINITIONS } from "./bird-nest-block-types";
 import { CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS } from "./crafting-station-block-types";
+import { FENCE_BLOCK_TYPE_DEFINITIONS } from "./fence-block-types";
+import { STILL_WATER_BLOCK_TYPE_DEFINITIONS } from "./still-water-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -24,8 +26,10 @@ import { CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS } from "./crafting-station-bloc
  * `castle-block-types.ts` —, the dressed stone of the overworld's abandoned
  * castles (stone bricks, cobblestone, stairs, battlements) in
  * `masonry-block-types.ts`, the chest in `chest-block-types.ts`, the
- * bird's nest in `bird-nest-block-types.ts` and the crafting stations (the
- * workbench, the alchemy table) in `crafting-station-block-types.ts`.
+ * bird's nest in `bird-nest-block-types.ts`, the crafting stations (the
+ * workbench, the alchemy table) in `crafting-station-block-types.ts`, the
+ * fence in `fence-block-types.ts` and still water in
+ * `still-water-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -144,6 +148,11 @@ export const BLOCK_TYPES = [
   // Sawn oak boards: what a house's walls and floors are built of (the
   // map editor's cottage among them — see @/Prefabs).
   "OAK_PLANKS",
+  // The fence whose rails join the fences beside it (see
+  // fence-block-types.ts), and the still water of wells and troughs (see
+  // still-water-block-types.ts) — the map editor's farms and villages.
+  "OAK_FENCE",
+  "STILL_WATER",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -193,6 +202,9 @@ export function isValidBlockType(value: unknown): value is BlockType {
  *   along the edge of a bridge.
  * - `nest`: a shallow bowl of woven twigs sitting on the cell floor — a
  *   bird's nest, perched on the bough beneath it.
+ * - `fence`: a post in the middle of the cell; its rails run on to the
+ *   fence (or the wall) beside it on each side (`fence-joins.ts`), so a
+ *   line of them is one fence, corners and all.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -221,16 +233,18 @@ export const BLOCK_SHAPES = [
   "chest",
   "railing",
   "nest",
+  "fence",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
 /**
- * The shapes a solid block may have: the cube, the masonry, the chest and
- * the railing. The battlement, the chest and the railing collide as their
- * whole cell (a railing stops a body at its cell's edge, a block high — no
- * monster steps over it); the stair collides as its tread and step. Every
- * other shape is a decoration and never solid.
+ * The shapes a solid block may have: the cube, the masonry, the chest, the
+ * railing and the fence. The battlement, the chest, the railing and the
+ * fence collide as their whole cell (a railing or a fence stops a body at
+ * its cell's edge, a block high — no monster steps over it); the stair
+ * collides as its tread and step. Every other shape is a decoration and
+ * never solid.
  */
 export const SOLID_BLOCK_SHAPES = [
   "cube",
@@ -238,6 +252,7 @@ export const SOLID_BLOCK_SHAPES = [
   "battlement",
   "chest",
   "railing",
+  "fence",
 ] as const satisfies readonly BlockShape[];
 
 export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];
@@ -373,6 +388,10 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...BIRD_NEST_BLOCK_TYPE_DEFINITIONS,
   // The WORKBENCH and the ALCHEMY_TABLE in crafting-station-block-types.ts.
   ...CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS,
+  // The OAK_FENCE in fence-block-types.ts, STILL_WATER in
+  // still-water-block-types.ts.
+  ...FENCE_BLOCK_TYPE_DEFINITIONS,
+  ...STILL_WATER_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

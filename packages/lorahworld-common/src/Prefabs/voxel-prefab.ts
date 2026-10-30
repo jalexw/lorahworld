@@ -9,6 +9,7 @@
 import { createWorldBlock, type WorldBlockDefinition } from "@/Blocks/Block";
 import {
   getBlockTypeDefinition,
+  isGrowingBlockType,
   isOrientableBlockType,
   type BlockType,
 } from "@/Blocks/BlockType";
@@ -79,16 +80,15 @@ function foundationBlocks(
 
 function placeVoxelPrefab(spec: IVoxelPrefabSpec, context: IPrefabPlacementContext): IPrefabPlacement {
   const [ax, ay, az] = context.anchor;
-  const blocks: WorldBlockDefinition[] = spec.voxels.map(({ offset, block_type, facing }) => {
+  const blocks: WorldBlockDefinition[] = spec.voxels.map(({ offset, block_type, facing, growth_stage }) => {
     const [dx, dz] = rotatePrefabOffset(offset[0], offset[2], context.rotation);
     const cell: BlockCellPosition = [ax + dx, ay + offset[1], az + dz];
-    return createWorldBlock(
-      block_type,
-      cell,
-      isOrientableBlockType(block_type)
+    return createWorldBlock(block_type, cell, {
+      ...(isOrientableBlockType(block_type)
         ? { facing: rotateBlockFacing(facing ?? DEFAULT_BLOCK_FACING, context.rotation) }
-        : {},
-    );
+        : {}),
+      ...(isGrowingBlockType(block_type) && growth_stage !== undefined ? { growth_stage } : {}),
+    });
   });
   const ground_layer = blocks.filter((block) => block.position[1] === ay);
   return {

@@ -90,6 +90,15 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
     ],
     bricks: { mortar: [92, 62, 36], course: 4, length: 16, shade: 0.08 },
   },
+  // Still water: the sea's ripples and glints, deeper and greener — water
+  // standing in a well's shade rather than open to the sky.
+  STILL_WATER: {
+    seed: 0x5e11,
+    base: [46, 106, 138],
+    contrast: 0.1,
+    flecks: [{ chance: 0.025, color: [150, 206, 222] }], // glints
+    cracks: { color: [84, 150, 176], width: 0.05 }, // ripples
+  },
   // The crafting stations' wood, face by face; their furniture is drawn
   // over it by renderBlockFaceTexture (crafting-station-face-textures.ts).
   WORKBENCH: {

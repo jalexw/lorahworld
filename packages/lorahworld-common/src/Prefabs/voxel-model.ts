@@ -17,11 +17,14 @@ export interface IPrefabVoxel {
   readonly block_type: BlockType;
   /** The side an orientable block's front is on, before the prefab is turned. */
   readonly facing?: BlockFacing;
+  /** The stage a growing block (a crop) is set down at; 0 when omitted. */
+  readonly growth_stage?: number;
 }
 
 export interface IVoxelModelLegendEntry {
   readonly block_type: BlockType;
   readonly facing?: BlockFacing;
+  readonly growth_stage?: number;
 }
 
 export interface IVoxelModelSpec {
@@ -60,6 +63,7 @@ export function parseVoxelModel(spec: IVoxelModelSpec): IPrefabVoxel[] {
           offset: [col - origin_col, dy, row - origin_row],
           block_type: entry.block_type,
           ...(entry.facing ? { facing: entry.facing } : {}),
+          ...(entry.growth_stage !== undefined ? { growth_stage: entry.growth_stage } : {}),
         });
       });
     });

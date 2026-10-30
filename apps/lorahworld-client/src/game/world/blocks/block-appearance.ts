@@ -38,6 +38,7 @@ import {
   CAMPFIRE_STONE_COLOR,
   ICE_OPACITY,
   LEAVES_OPACITY,
+  STILL_WATER_OPACITY,
   PORTAL_EMISSIVE_COLOR,
   PORTAL_EMISSIVE_INTENSITY,
   PORTAL_OPACITY,
@@ -68,6 +69,12 @@ import {
 import { createCastleBlockMaterial, createCastleShapeGeometry } from "./castle-block-appearance";
 import { createMasonryBlockMaterial, createMasonryShapeGeometry } from "./masonry-block-appearance";
 import { createChestGeometry, createChestMaterial } from "./chest-block-appearance";
+import {
+  createFenceMaterial,
+  createFencePostGeometry,
+  createFenceRailGeometry,
+  createFenceSectionGeometry,
+} from "./fence-block-appearance";
 import { withBlockWeather } from "./weather/block-material-weather";
 import { setBlockSwayWeights } from "./weather/block-sway-weights";
 
@@ -345,11 +352,37 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "nest":
         geometry = createNestGeometry();
         break;
+      // The fence's post; its rails are drawn by FenceRails
+      case "fence":
+        geometry = createFencePostGeometry();
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
   }
   return geometry;
+}
+
+let fenceRailGeometry: BufferGeometry | null = null;
+let fenceSectionGeometry: BufferGeometry | null = null;
+
+/** The fence's rail pair, a block long along +x (see `fence-rails.ts`). */
+export function getFenceRailGeometry(): BufferGeometry {
+  fenceRailGeometry ??= setBlockSwayWeights(createFenceRailGeometry(), "fence");
+  return fenceRailGeometry;
+}
+
+/**
+ * The geometry a block is drawn with held in the hand or dropped on the
+ * ground: its shape's, but for a fence — a post alone there would read as
+ * a stick — a little section of fence, two posts and their rails.
+ */
+export function getBlockItemGeometry(shape: BlockShape): BufferGeometry {
+  if (shape !== "fence") {
+    return getBlockShapeGeometry(shape);
+  }
+  fenceSectionGeometry ??= setBlockSwayWeights(createFenceSectionGeometry(), "fence");
+  return fenceSectionGeometry;
 }
 
 /**
@@ -371,8 +404,9 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * smooth-shaded ones (orange rind, green stem); a campfire its
  * vertex-coloured logs and stones plus a self-lit material for its flames
  * (one per geometry group, see {@link CAMPFIRE_FLAME_GROUP}). Ice is a
- * little translucent and glossy, and a wizard totem's runes glow. The
- * farming blocks (tilled soil, crops, the bee hive, whose variant is its
+ * little translucent and glossy, still water more of both, and a wizard
+ * totem's runes glow. The fence's oak comes from fence-block-appearance.ts.
+ * The farming blocks (tilled soil, crops, the bee hive, whose variant is its
  * growth stage) come from farm-block-appearance.ts, the castle's carpet,
  * banners and throne from castle-block-appearance.ts, the stairs and
  * battlements (stone bricks, cut in cell space) from
@@ -407,6 +441,9 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   }
   if (shape === "nest") {
     return createNestMaterial();
+  }
+  if (shape === "fence") {
+    return createFenceMaterial();
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({
@@ -464,20 +501,23 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   const isLeaves: boolean = isLeafBlockType(block_type);
   const isPortal: boolean = isPortalBlockType(block_type);
   const isIce: boolean = block_type === "ICE";
+  const isWater: boolean = block_type === "STILL_WATER";
   const opacity: number = isLeaves
     ? LEAVES_OPACITY
     : isPortal
       ? PORTAL_OPACITY
       : isIce
         ? ICE_OPACITY
-        : 1;
+        : isWater
+          ? STILL_WATER_OPACITY
+          : 1;
   const faceMaterial = (face: BlockFace): MeshStandardMaterial => {
     const map = getBlockFaceTexture(block_type, face);
     const material = new MeshStandardMaterial({
       color: map ? new Color("#FFFFFF") : new Color(BLOCK_TYPE_COLORS[block_type]),
       map,
-      // Ice is glossy; the portal glassy; everything else matte
-      roughness: isPortal ? 0.4 : isIce ? 0.3 : 0.95,
+      // Ice is glossy, still water glossier; the portal glassy; everything else matte
+      roughness: isPortal ? 0.4 : isIce ? 0.3 : isWater ? 0.12 : 0.95,
       transparent: opacity < 1,
       opacity,
     });

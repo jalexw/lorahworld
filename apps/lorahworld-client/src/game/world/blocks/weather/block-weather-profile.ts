@@ -4,8 +4,8 @@
 // the wind (grass and flowers the most, crops a little less, bushes
 // gently, banners flapping, leaf cubes a subtle rustle, everything else
 // not at all) and how much the rain darkens and glosses it (stone, wood
-// and brick fully, foliage less; ice, portals and a burning campfire not
-// at all). A material's profile becomes its own uniforms in the block
+// and brick fully, foliage less; ice, still water, portals and a burning
+// campfire not at all). A material's profile becomes its own uniforms in the block
 // weather shader patch (`block-weather-shader.ts`), so every block
 // material compiles the same patched program. Pure.
 
@@ -44,7 +44,7 @@ export const SOLID_BLOCK_WEATHER: IBlockWeatherProfile = {
   wet: 1,
 };
 
-/** Untouched by the weather: ice (already glossy), portals, a campfire. */
+/** Untouched by the weather: ice and still water (already glossy), portals, a campfire. */
 export const WEATHERPROOF_BLOCK: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0 };
 
 /** Tall grass, flowers, ferns: the most give. */
@@ -102,7 +102,12 @@ const SNOW_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 
  * material's index in a material array (the crop's soil and stalks differ).
  */
 export function blockWeatherProfile(block_type: BlockType, group: number = 0): IBlockWeatherProfile {
-  if (block_type === "ICE" || block_type === "CAMPFIRE" || isPortalBlockType(block_type)) {
+  if (
+    block_type === "ICE" ||
+    block_type === "STILL_WATER" ||
+    block_type === "CAMPFIRE" ||
+    isPortalBlockType(block_type)
+  ) {
     return WEATHERPROOF_BLOCK;
   }
   if (isLeafBlockType(block_type)) {

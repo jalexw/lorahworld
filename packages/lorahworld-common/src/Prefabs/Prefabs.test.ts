@@ -95,10 +95,11 @@ describe("the cottage", () => {
   const [ax, ay, az] = ANCHOR;
   const blockAt = (dx: number, dy: number, dz: number) => blocks.get(blockCellKey(ax + dx, ay + dy, az + dz));
 
-  it("has a doorway two blocks tall in its south wall, up its step", () => {
+  it("has a doorway three blocks tall in its south wall — as tall as a player — up its step", () => {
     expect(blockAt(0, 1, 4)).toBeUndefined();
     expect(blockAt(0, 2, 4)).toBeUndefined();
-    expect(blockAt(0, 3, 4)?.block_type).toBe("WOOD_LOG");
+    expect(blockAt(0, 3, 4)).toBeUndefined();
+    expect(blockAt(0, 4, 4)?.block_type).toBe("OAK_PLANKS");
     expect(blockAt(0, 0, 4)?.block_type).toBe("COBBLESTONE");
   });
 

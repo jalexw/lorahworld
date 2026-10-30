@@ -177,8 +177,10 @@ export default function DocsStructuresPage(): ReactElement {
           <>
             An admin in the map editor game mode (<code>/gamemode map-editor</code>,
             then P for its palette) can set these down whole wherever they aim:
-            a cottage built for the purpose, and the generator&rsquo;s own
-            structures, turned any way, a castle rolled afresh from any seed.
+            a village built for the purpose — a cottage, a log cabin, a
+            two-storey stone house, a barn, a well, a watchtower, an animal
+            pen and a wheat field — and the generator&rsquo;s own structures,
+            turned any way, a castle rolled afresh from any seed.
             A prefab clears the cells it claims before it is laid and props
             itself up on a foundation where the ground falls away, but
             comes with no garrison — a goblin camp set down this way stays

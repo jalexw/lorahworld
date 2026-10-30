@@ -189,6 +189,7 @@ export const itemTypeIds = [
   "glowing_potion",
   "warding_potion",
   "oak_planks",
+  "oak_fence",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

@@ -34,7 +34,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUN_VERSION: 1.4.0
+  BUN_VERSION: 1.4.4
   # The bot's first player: declared once so the same uid is both granted
   # admin rights on the game server (to set the weather, the time of day and
   # mob spawning)

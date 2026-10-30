@@ -19,18 +19,33 @@ const GILDED_AUTH_BUTTON: string =
   "[&_.bg-green-500]:bg-primary [&_.bg-green-500]:text-primary-foreground " +
   "[&_.bg-green-500:hover]:bg-primary/85";
 
+/**
+ * While the session loads, `<AuthActionButtons />` shows a 24px spinner, then
+ * swaps in a row of 40px buttons ("Connect to a game server", or "Sign In" /
+ * "Register"). Hold its container at the buttons' height and the panel's full
+ * width from the first paint, so the swap neither grows the panel (shifting
+ * the vertically centred title screen) nor moves the container's own edges;
+ * the spinner sits centred in the reserved space. A minimum rather than a
+ * fixed height, so the buttons can still wrap on a very narrow screen.
+ */
+const AUTH_BUTTONS_SLOT: string = "min-h-10 w-full";
+
 export default function IndexPageView(): ReactElement {
   usePreloadConnectPageEffect();
 
   return (
-    <TitleScreen tagline="A game built for Lorah, with love" panelClassName="max-w-sm p-6">
+    <TitleScreen
+      tagline="A game built for Lorah, with love"
+      panelClassName="max-w-sm p-6"
+      overlay={<LogoutLink />}
+    >
       <nav
         aria-label="Main menu"
         className="flex flex-col items-center justify-start gap-5 text-center"
       >
         <AuthActionButtons
           authenticatedLinkLabel="Connect to a game server"
-          className={GILDED_AUTH_BUTTON}
+          className={`${AUTH_BUTTONS_SLOT} ${GILDED_AUTH_BUTTON}`}
         />
 
         <InsecureDevConnectLink />
@@ -38,8 +53,6 @@ export default function IndexPageView(): ReactElement {
         <OfflineCharacterAppearanceEditorLink />
 
         <DocsLink />
-
-        <LogoutLink />
       </nav>
     </TitleScreen>
   )

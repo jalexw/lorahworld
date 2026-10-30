@@ -20,7 +20,6 @@ import { getStatusEffectDefinition } from "@lorahworld/common/StatusEffects";
 import {
   HOTBAR_SLOT_COUNT,
   INVENTORY_CAPACITY,
-  listItemTypeDefinitions,
   type ItemTypeDefinition,
 } from "@lorahworld/common/Inventory";
 import {
@@ -30,18 +29,24 @@ import {
   describeItemUseAction,
   DocsArticleHeader,
   FARMING_WIKI_HREF,
+  itemContentsLink,
   itemWikiAnchorId,
   listFarmingLinksForItem,
+  listItemWikiSections,
   listGrimoireWikiLinks,
   listLootTablesHoldingItem,
   lootTableWikiHref,
   potionWikiHref,
   spellWikiAnchorId,
   statusEffectWikiHref,
+  WikiContentsCard,
+  wikiContentsGroup,
   WikiLinkChip,
   WikiLinkRow,
+  WikiSection,
   WikiStatList,
   type IWikiLink,
+  type IWikiSection,
   type WikiStat,
 } from "@/components/docs";
 
@@ -202,7 +207,7 @@ function ItemWikiEntry({
 }
 
 export default function DocsItemsPage(): ReactElement {
-  const items: ItemTypeDefinition[] = listItemTypeDefinitions();
+  const sections: IWikiSection<ItemTypeDefinition>[] = listItemWikiSections();
 
   return (
     <article className="flex flex-col gap-6">
@@ -245,11 +250,17 @@ export default function DocsItemsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
-        {items.map((definition: ItemTypeDefinition) => (
-          <ItemWikiEntry key={definition.item_type_id} definition={definition} />
-        ))}
-      </section>
+      <WikiContentsCard
+        groups={sections.map((section) => wikiContentsGroup(section, itemContentsLink))}
+      />
+
+      {sections.map((section) => (
+        <WikiSection key={section.anchor_id} anchor_id={section.anchor_id} title={section.title}>
+          {section.entries.map((definition: ItemTypeDefinition) => (
+            <ItemWikiEntry key={definition.item_type_id} definition={definition} />
+          ))}
+        </WikiSection>
+      ))}
     </article>
   );
 }

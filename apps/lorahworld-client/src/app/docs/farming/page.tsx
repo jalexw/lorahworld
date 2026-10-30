@@ -27,6 +27,7 @@ import {
   farmBlockWikiAnchorId,
   FARMING_TILLING_WIKI_ANCHOR,
   FARMING_WILD_HIVES_WIKI_ANCHOR,
+  inPageWikiHref,
   itemWikiLink,
   listFarmBlockSourceLinks,
   listFarmGrowthBoostLinks,
@@ -37,9 +38,12 @@ import {
   listTillingToolItems,
   skillTreeWikiAnchorId,
   terrainGeneratorWikiAnchorId,
+  WikiContentsCard,
   WikiLinkChip,
   WikiLinkRow,
+  WikiSection,
   WikiStatList,
+  type IWikiContentsGroup,
   type IWikiLink,
 } from "@/components/docs";
 
@@ -104,11 +108,40 @@ function FarmBlockWikiEntry({ definition }: { definition: IFarmBlockDefinition }
   );
 }
 
+const GETTING_STARTED_ANCHOR = "getting-started" as const satisfies string;
+const KIT_ANCHOR = "farming-kit" as const satisfies string;
+const CROPS_AND_HIVES_ANCHOR = "crops-and-hives" as const satisfies string;
+
+/** The page's index: how a farm is started, then every growing block. */
+function listFarmingWikiContents(
+  definitions: readonly IFarmBlockDefinition[],
+): IWikiContentsGroup[] {
+  return [
+    {
+      title: "Getting started",
+      href: inPageWikiHref(GETTING_STARTED_ANCHOR),
+      links: [
+        { href: inPageWikiHref(FARMING_TILLING_WIKI_ANCHOR), label: "Tilling" },
+        { href: inPageWikiHref(KIT_ANCHOR), label: "Where to find the kit" },
+        { href: inPageWikiHref(FARMING_WILD_HIVES_WIKI_ANCHOR), label: "Wild bee hives" },
+      ],
+    },
+    {
+      title: "Crops and hives",
+      href: inPageWikiHref(CROPS_AND_HIVES_ANCHOR),
+      links: definitions.map((definition) => ({
+        href: inPageWikiHref(farmBlockWikiAnchorId(definition.block_type)),
+        label: definition.display_name,
+      })),
+    },
+  ];
+}
+
 /** Tilling, where the kit is found, and the wild hives: how a farm is started. */
 function FarmingGettingStarted(): ReactElement {
   const generatorHref = `/docs/terrain-generators#${terrainGeneratorWikiAnchorId(BIOMES_TERRAIN_GENERATOR_ID)}`;
   return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card id={FARMING_TILLING_WIKI_ANCHOR} className="scroll-mt-4">
         <CardHeader className="flex flex-col gap-1.5 space-y-0">
           <CardTitle className="text-xl">Tilling</CardTitle>
@@ -124,7 +157,7 @@ function FarmingGettingStarted(): ReactElement {
         </CardContent>
       </Card>
       <div className="flex flex-col gap-4">
-        <Card>
+        <Card id={KIT_ANCHOR} className="scroll-mt-4">
           <CardHeader className="flex flex-col gap-1.5 space-y-0">
             <CardTitle className="text-xl">Where to find the kit</CardTitle>
             <CardDescription>
@@ -153,7 +186,7 @@ function FarmingGettingStarted(): ReactElement {
           </CardContent>
         </Card>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -191,14 +224,17 @@ export default function DocsFarmingPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <FarmingGettingStarted />
+      <WikiContentsCard groups={listFarmingWikiContents(definitions)} />
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-2xl font-semibold">Crops and hives</h2>
+      <WikiSection anchor_id={GETTING_STARTED_ANCHOR} title="Getting started">
+        <FarmingGettingStarted />
+      </WikiSection>
+
+      <WikiSection anchor_id={CROPS_AND_HIVES_ANCHOR} title="Crops and hives">
         {definitions.map((definition) => (
           <FarmBlockWikiEntry key={definition.block_type} definition={definition} />
         ))}
-      </section>
+      </WikiSection>
     </article>
   );
 }

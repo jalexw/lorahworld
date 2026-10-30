@@ -13,11 +13,16 @@ import type { IChatCommandHelpEntry } from "@/game/chat/chat-commands";
 import ArgumentChoices from "@/components/game-server-chat/ArgumentChoices";
 import {
   buildChatCommandWikiStats,
+  chatCommandContentsLink,
   chatCommandWikiAnchorId,
   DocsArticleHeader,
-  groupChatCommandsByAudience,
   listChatCommandWikiEntries,
+  listChatCommandWikiSections,
+  WikiContentsCard,
+  wikiContentsGroup,
+  WikiSection,
   WikiStatList,
+  type ChatCommandAudience,
   type WikiStat,
 } from "@/components/docs";
 
@@ -55,32 +60,14 @@ function ChatCommandWikiEntry({
   );
 }
 
-function ChatCommandSection({
-  title,
-  description,
-  commands,
-}: {
-  title: string;
-  description: string;
-  commands: readonly IChatCommandHelpEntry[];
-}): ReactElement {
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      {commands.map((command: IChatCommandHelpEntry) => (
-        <ChatCommandWikiEntry key={command.name} command={command} />
-      ))}
-    </section>
-  );
-}
+const AUDIENCE_DESCRIPTIONS: Record<ChatCommandAudience, string> = {
+  everyone: "Any player can run these.",
+  admins:
+    "The server only runs these for the admins listed on it; anyone else gets its refusal in the chat. /help marks them with the same Admin badge.",
+};
 
 export default function DocsChatCommandsPage(): ReactElement {
-  const { everyone, admins } = groupChatCommandsByAudience(
-    listChatCommandWikiEntries(),
-  );
+  const sections = listChatCommandWikiSections(listChatCommandWikiEntries());
 
   return (
     <article className="flex flex-col gap-6">
@@ -99,16 +86,22 @@ export default function DocsChatCommandsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <ChatCommandSection
-        title="For everyone"
-        description="Any player can run these."
-        commands={everyone}
+      <WikiContentsCard
+        groups={sections.map((section) => wikiContentsGroup(section, chatCommandContentsLink))}
       />
-      <ChatCommandSection
-        title="For admins"
-        description="The server only runs these for the admins listed on it; anyone else gets its refusal in the chat. /help marks them with the same Admin badge."
-        commands={admins}
-      />
+
+      {sections.map((section) => (
+        <WikiSection
+          key={section.anchor_id}
+          anchor_id={section.anchor_id}
+          title={section.title}
+          description={AUDIENCE_DESCRIPTIONS[section.audience]}
+        >
+          {section.entries.map((command: IChatCommandHelpEntry) => (
+            <ChatCommandWikiEntry key={command.name} command={command} />
+          ))}
+        </WikiSection>
+      ))}
     </article>
   );
 }

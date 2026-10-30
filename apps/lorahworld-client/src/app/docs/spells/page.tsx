@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  listSpellDefinitions,
   MANA_REGEN_PER_SECOND,
   type SpellDefinition,
 } from "@lorahworld/common/Combat";
@@ -11,7 +10,14 @@ import { WAND_SPELL_FOCUS } from "@lorahworld/common/Inventory";
 import {
   DocsArticleHeader,
   formatPercent,
+  listSpellWikiSections,
+  skillTreeWikiAnchorId,
+  spellContentsLink,
   STATUS_EFFECTS_WIKI_HREF,
+  WikiContentsCard,
+  wikiContentsGroup,
+  WikiSection,
+  type ISpellSchoolWikiSection,
 } from "@/components/docs";
 import SpellWikiEntry from "./spell-wiki-entry";
 
@@ -19,7 +25,7 @@ const SPELLS_DESCRIPTION =
   "Every spell a character can cast: what it costs, how often it can be cast, and what it does — how its projectile flies, whom it mends or quickens, and where it strikes.";
 
 export default function DocsSpellsPage(): ReactElement {
-  const spells: readonly SpellDefinition[] = listSpellDefinitions();
+  const sections: ISpellSchoolWikiSection[] = listSpellWikiSections();
 
   return (
     <article className="flex flex-col gap-6">
@@ -69,11 +75,33 @@ export default function DocsSpellsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
-        {spells.map((spell: SpellDefinition) => (
-          <SpellWikiEntry key={spell.spell_id} spell={spell} />
-        ))}
-      </section>
+      <WikiContentsCard
+        groups={sections.map((section) => wikiContentsGroup(section, spellContentsLink))}
+      />
+
+      {sections.map((section) => (
+        <WikiSection
+          key={section.anchor_id}
+          anchor_id={section.anchor_id}
+          title={section.title}
+          description={
+            <>
+              Every cast trains the{" "}
+              <Link
+                href={`/docs/skills#${skillTreeWikiAnchorId(section.tree_id)}`}
+                className="underline underline-offset-2"
+              >
+                {section.title}
+              </Link>{" "}
+              skill tree.
+            </>
+          }
+        >
+          {section.entries.map((spell: SpellDefinition) => (
+            <SpellWikiEntry key={spell.spell_id} spell={spell} />
+          ))}
+        </WikiSection>
+      ))}
     </article>
   );
 }

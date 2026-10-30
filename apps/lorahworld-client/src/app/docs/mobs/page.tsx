@@ -10,7 +10,6 @@ import {
 } from "@schemavaults/ui";
 import {
   listAmbientSpawnPool,
-  listMobTypeDefinitions,
   MAX_HOSTILE_MOBS_PER_WORLD,
   MAX_PASSIVE_MOBS_PER_WORLD,
   MOB_DAYLIGHT_DESPAWN_DISTANCE,
@@ -29,11 +28,17 @@ import {
   listGarrisonOnlyMobTypes,
   listDungeonOnlyMobTypes,
   listMobPreviewVariantOptions,
+  listMobWikiSections,
   listStructuresGarrisonedBy,
+  mobContentsLink,
   MobPreview,
   mobWikiAnchorId,
   structureWikiAnchorId,
+  WikiContentsCard,
+  wikiContentsGroup,
+  WikiSection,
   WikiStatList,
+  type IWikiSection,
   type WikiStat,
 } from "@/components/docs";
 
@@ -89,7 +94,7 @@ function MobWikiEntry({
 }
 
 export default function DocsMobsPage(): ReactElement {
-  const mobs: readonly MobTypeDefinition[] = listMobTypeDefinitions();
+  const sections: IWikiSection<MobTypeDefinition>[] = listMobWikiSections();
   const garrisonOnly: readonly MobTypeDefinition[] = listGarrisonOnlyMobTypes();
   const dungeonOnly: readonly MobTypeDefinition[] = listDungeonOnlyMobTypes();
   // The hostile creatures that come out by day (the bear), in words
@@ -174,11 +179,17 @@ export default function DocsMobsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
-        {mobs.map((definition: MobTypeDefinition) => (
-          <MobWikiEntry key={definition.mob_type_id} definition={definition} />
-        ))}
-      </section>
+      <WikiContentsCard
+        groups={sections.map((section) => wikiContentsGroup(section, mobContentsLink))}
+      />
+
+      {sections.map((section) => (
+        <WikiSection key={section.anchor_id} anchor_id={section.anchor_id} title={section.title}>
+          {section.entries.map((definition: MobTypeDefinition) => (
+            <MobWikiEntry key={definition.mob_type_id} definition={definition} />
+          ))}
+        </WikiSection>
+      ))}
     </article>
   );
 }

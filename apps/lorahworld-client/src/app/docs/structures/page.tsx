@@ -22,11 +22,16 @@ import {
   buildStructureWikiStats,
   countStructureBlocks,
   DocsArticleHeader,
+  inPageWikiHref,
   listCastleLootTables,
   LootTableList,
   mobWikiAnchorId,
+  prefabWikiAnchorId,
   structureWikiAnchorId,
+  WikiContentsCard,
+  WikiSection,
   WikiStatList,
+  type IWikiContentsGroup,
   type WikiStat,
 } from "@/components/docs";
 import BlockCountChips from "./block-count-chips";
@@ -79,6 +84,33 @@ function StructureWikiEntry({
   );
 }
 
+const STRUCTURES_SECTION_ANCHOR = "structures" as const satisfies string;
+const PREFABS_SECTION_ANCHOR = "prefabs" as const satisfies string;
+
+/** The page's index: the generated structures, then the map editor's prefabs. */
+function listStructureWikiContents(
+  structures: readonly IStructureDefinition[],
+): IWikiContentsGroup[] {
+  return [
+    {
+      title: "Structures",
+      href: inPageWikiHref(STRUCTURES_SECTION_ANCHOR),
+      links: structures.map((definition) => ({
+        href: inPageWikiHref(structureWikiAnchorId(definition.structure_id)),
+        label: definition.display_name,
+      })),
+    },
+    {
+      title: "Prefabs",
+      href: inPageWikiHref(PREFABS_SECTION_ANCHOR),
+      links: listPrefabDefinitions().map((prefab) => ({
+        href: inPageWikiHref(prefabWikiAnchorId(prefab.prefab_id)),
+        label: prefab.display_name,
+      })),
+    },
+  ];
+}
+
 export default function DocsStructuresPage(): ReactElement {
   const structures: readonly IStructureDefinition[] = listStructureDefinitions();
 
@@ -127,31 +159,37 @@ export default function DocsStructuresPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
+      <WikiContentsCard groups={listStructureWikiContents(structures)} />
+
+      <WikiSection anchor_id={STRUCTURES_SECTION_ANCHOR} title="Structures">
         {structures.map((definition: IStructureDefinition) => (
           <StructureWikiEntry
             key={definition.structure_id}
             definition={definition}
           />
         ))}
-      </section>
+      </WikiSection>
 
-      <section id="prefabs" className="flex scroll-mt-4 flex-col gap-4">
-        <h2 className="font-display text-2xl tracking-wide">Prefabs</h2>
-        <p className="text-sm text-muted-foreground">
-          An admin in the map editor game mode (<code>/gamemode map-editor</code>,
-          then P for its palette) can set these down whole wherever they aim:
-          a cottage built for the purpose, and the generator&rsquo;s own
-          structures, turned any way, a castle rolled afresh from any seed.
-          A prefab clears the cells it claims before it is laid and props
-          itself up on a foundation where the ground falls away, but
-          comes with no garrison — a goblin camp set down this way stays
-          empty.
-        </p>
+      <WikiSection
+        anchor_id={PREFABS_SECTION_ANCHOR}
+        title="Prefabs"
+        description={
+          <>
+            An admin in the map editor game mode (<code>/gamemode map-editor</code>,
+            then P for its palette) can set these down whole wherever they aim:
+            a cottage built for the purpose, and the generator&rsquo;s own
+            structures, turned any way, a castle rolled afresh from any seed.
+            A prefab clears the cells it claims before it is laid and props
+            itself up on a foundation where the ground falls away, but
+            comes with no garrison — a goblin camp set down this way stays
+            empty.
+          </>
+        }
+      >
         {listPrefabDefinitions().map((prefab) => (
           <PrefabWikiEntry key={prefab.prefab_id} prefab={prefab} />
         ))}
-      </section>
+      </WikiSection>
     </article>
   );
 }

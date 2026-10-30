@@ -1,6 +1,6 @@
 ---
 name: wiki-docs
-description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, skill trees, farming, crafting and potions, mobs, structures, dungeons, terrain generators, atmospheres and chat commands, per-entry anchors and cross-links, the navigation registry, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, or documenting a new item/spell/stat/mob/generator/chat command.
+description: The in-client wiki at /docs in the Lorahworld client — registry-driven pages for items, spells, stats, skill trees, farming, crafting and potions, mobs, structures, dungeons, terrain generators, atmospheres and chat commands, per-entry anchors and cross-links, each article's sections and "On this page" index, the navigation registry, the generated sitemap.xml and robots.txt, the server-component constraint, and the live 3D mob previews. Use when the user mentions the wiki, /docs, documentation pages, a wiki page or entry, wiki stats, anchors, a table of contents or index, the sitemap or robots.txt, SEO, or documenting a new item/spell/stat/mob/generator/chat command.
 ---
 
 # Wiki (`apps/lorahworld-client/src/app/docs/` + `components/docs/`)
@@ -30,6 +30,45 @@ landing page).
 
 Shared pieces: `docs-article-header.tsx`, `docs-sidebar-nav.tsx`, `wiki-link-chips.tsx` (a labelled row of cross-link chips),
 `wiki-stat-list.tsx`, `stat-formatting.ts`, `description.ts`.
+
+## Sections and the "On this page" index
+
+Every article opens, under its header, with a `WikiContentsCard`
+(`wiki-contents-card.tsx`, anchor `#contents`): a row per section — its title
+linked to the section, then a chip per entry — and splits its entries into
+`WikiSection`s (`wiki-section.tsx`: an `<h2>` with an anchor, an optional
+description, and a "Back to contents ↑" link; `WikiContentsBackLink` alone
+where a heading is a card, like a skill tree). Both are fed from the same
+pure model in `wiki-contents.ts` — `IWikiSection<T>` (anchor, title,
+entries), `groupWikiEntries` (split by key in the keys' order, empty keys
+dropped), `wikiContentsGroup(section, toLink)` and `inPageWikiHref` /
+`inPageWikiLink` (index chips link `#anchor`, not `/docs/page#anchor`) — so
+the index and its headings never disagree.
+
+| Page | Sections | Builder |
+| --- | --- | --- |
+| Items | By `ITEM_WIKI_CATEGORIES` (first match wins: weapons and bow ammo, staves and wands, grimoires, clothing, food, potions, tools and seeds, then blocks by their `material` — earth, stone, wood, foliage — and materials) | `item-wiki-categories.ts` (`#items-<category>`) |
+| Spells | By school — the skill tree each spell trains, in tree registry order | `spell-wiki-sections.ts` (`#spell-school-<tree>`) |
+| Skills | Categories as sections; the index has a row per tree, ability skills with their icons | `skill-wiki-contents.ts` (`#skills-<category>`) |
+| Mobs | Monsters, animals, dungeon monsters (`listDungeonOnlyMobTypes`) | `mob-wiki-categories.ts` (`#mobs-<category>`) |
+| Chat commands | For everyone, for admins | `listChatCommandWikiSections` (`#chat-commands-<audience>`) |
+| Crafting | Stations, each recipe category, material groups, potions | `crafting-wiki-contents.ts` (`#recipes-<category>`) |
+| Effects, stats, farming, structures, dungeons, terrain generators, atmospheres | Built in the page from its lists (buffs / debuffs, stats by category, getting started / crops and hives, structures / prefabs, dungeons / hoards, generators / test world generators, atmospheres / weather / the night sky) | — |
+
+A section anchor must never equal an entry anchor on the same page
+(`wiki-contents.test.ts` checks the builders): give sections their own
+prefix (`items-`, not `item-`). A new article gets a contents card and
+sections too; a new registry entry lands in its section and the index by
+itself.
+
+## Sitemap and robots.txt
+
+`app/sitemap.ts` and `app/robots.ts` wrap `lib/site-indexing.ts`: the sitemap
+lists the title screen plus every `DOCS_NAVIGATION` and `DOCS_TOOL_LINKS`
+entry — a new wiki page is listed by itself — and robots.txt keeps crawlers
+out of `PRIVATE_ROUTE_PREFIXES` (`/connect`, `/game/`, `/auth/`). Absolute
+URLs come from `lib/config/SiteUrl.ts` (`SITE_URL`, default the production
+origin, `http://localhost:4268` under `next dev`), read per request.
 
 ## Tool links
 

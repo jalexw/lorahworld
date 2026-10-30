@@ -203,7 +203,9 @@ curl -fsS https://game.example.com/lorahworld.api-server-id
 Finally, point the game client deployment's `DEFAULT_GAME_SERVER_URL` at
 `https://game.example.com` (the client fetches `/lorahworld.api-server-id` for
 auth discovery and speaks Socket.IO over `/lorahworld.socket/`; nginx proxies
-both, including the WebSocket upgrade).
+both, including the WebSocket upgrade). A client deployed anywhere but
+`https://lorahworld.jalexw.ca` should also set `SITE_URL` to its own origin, so
+its generated `/robots.txt` and `/sitemap.xml` give the right absolute URLs.
 
 ### Game server password
 

@@ -1,15 +1,16 @@
 import type { WorldBlockDefinition, BlockCellPosition } from "./Block";
+import type { TerrainDefinition } from "@/Terrain/Terrain";
 
 /**
  * Block-grid happenings recorded by the game state builder while it applies
  * block edit inputs and ticks breaking progress (and farming growth). Like
  * the combat log, entries are drained by the tick pipeline: the post-tick
  * broadcast turns them into blockPlaced / blockBroken / blockUpdated /
- * blockBreakingStarted / blockBreakingStopped socket events (stamping world
- * id and timestamp), and the placements, breaks and updates — the entries
- * that change the world — are forwarded by the world worker to the main
- * thread for database persistence (except the ephemeral ones a world puts up
- * and takes down itself).
+ * blockBreakingStarted / blockBreakingStopped / mapEdited socket events
+ * (stamping world id and timestamp), and the placements, breaks, updates
+ * and map edits — the entries that change the world — are forwarded by the
+ * world worker to the main thread for database persistence (except the
+ * ephemeral ones a world puts up and takes down itself).
  */
 export type TBlockPlacedLogEntry = {
   kind: "blockPlaced";
@@ -68,21 +69,48 @@ export type TBlockBreakingStoppedLogEntry = {
   by_uid: string;
 };
 
+/** A terrain tile a map edit replaced, and the chunk it belongs to. */
+export interface IMapEditedTerrain {
+  chunk: [chunk_x: number, chunk_y: number];
+  terrain: TerrainDefinition;
+}
+
+/**
+ * Many cells changed at once by the map editor (see `@/MapEditor`): a
+ * pre-made structure set down — the cells it claimed cleared, its blocks
+ * laid — or the ground sculpted, with the ground cover resting on it moved
+ * along. One entry, so a castle's thousands of blocks travel as one packed
+ * event and one batch of writes rather than one of each per block. Every
+ * cell is in at most one of `broken` (emptied) and `placed` (holding the
+ * block given, whatever stood there before).
+ */
+export type TMapEditedLogEntry = {
+  kind: "mapEdited";
+  broken: BlockCellPosition[];
+  placed: WorldBlockDefinition[];
+  /** Terrain tiles replaced (the heights the brush moved), each as it now stands. */
+  terrain: IMapEditedTerrain[];
+  /** The map editor who made the edit. */
+  by_uid: string;
+};
+
 export type TBlockEditLogEntry =
   | TBlockPlacedLogEntry
   | TBlockBrokenLogEntry
   | TBlockUpdatedLogEntry
   | TBlockBreakingStartedLogEntry
-  | TBlockBreakingStoppedLogEntry;
+  | TBlockBreakingStoppedLogEntry
+  | TMapEditedLogEntry;
 
 /**
- * The entries that change the block grid — persisted, unless marked
+ * The entries that change the world — persisted, unless marked
  * `ephemeral`.
  */
 export type TPersistedBlockEdit =
   | TBlockPlacedLogEntry
   | TBlockBrokenLogEntry
-  | TBlockUpdatedLogEntry;
+  | TBlockUpdatedLogEntry
+  | TMapEditedLogEntry;
 
 export function isPersistedBlockEdit(
   entry: TBlockEditLogEntry,
@@ -90,5 +118,5 @@ export function isPersistedBlockEdit(
   if (entry.kind === "blockPlaced" || entry.kind === "blockBroken") {
     return entry.ephemeral !== true;
   }
-  return entry.kind === "blockUpdated";
+  return entry.kind === "blockUpdated" || entry.kind === "mapEdited";
 }

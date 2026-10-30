@@ -58,3 +58,9 @@ export type * from "./bird-nest-block-types";
 
 export * from "./crafting-station-block-types";
 export type * from "./crafting-station-block-types";
+
+export {
+  GROUND_HUGGING_BLOCK_SHAPES,
+  isGroundHuggingBlockShape,
+  isGroundCoverBlockType,
+} from "./ground-cover";

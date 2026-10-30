@@ -169,6 +169,14 @@ of its rolled footprint and a typical one's block counts
 a garrison-only mob's entry says "Spawns at" the structure instead of a
 spawn share.
 
+The map editor's prefabs (`Prefabs/`, see `map-editor`) reuse these
+layouts: `structure-prefabs.ts` wraps the camp's and the totem's fixed
+blocks, `abandoned-castle.ts` rolls a castle from a seed through
+`rollAbandonedCastleLayout` and `abandonedCastleBlocks(…, { uncached: true })`
+with a per-column ground. A placed copy is blocks only — the garrisons
+here come from the generator's structure sites, so none is ever posted at
+one.
+
 ## How thick structures stand
 
 Three rules decide it, and only the first is per biome:

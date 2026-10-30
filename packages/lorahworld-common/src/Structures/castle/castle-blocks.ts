@@ -184,15 +184,17 @@ function copyBlock(block: WorldBlockDefinition): WorldBlockDefinition {
 /**
  * Every block of a planned castle — or, with `keep_hidden`, every block it
  * is made of, the ones hidden inside the rest included (built afresh, for
- * the tests that check what holds what up).
+ * the tests that check what holds what up). With `uncached` it is built
+ * afresh too and never cached: the map editor's castles, whose ground the
+ * cache's key does not know (see `@/Prefabs`).
  */
 export function abandonedCastleBlocks(
   definition: ICastleStructureDefinition,
   plan: IStructurePlan,
-  opts: { keep_hidden?: boolean } = {},
+  opts: { keep_hidden?: boolean; uncached?: boolean } = {},
 ): WorldBlockDefinition[] {
-  if (opts.keep_hidden) {
-    return buildCastle(definition, siteOf(plan), true);
+  if (opts.keep_hidden || opts.uncached) {
+    return buildCastle(definition, siteOf(plan), opts.keep_hidden === true);
   }
   return builtCastle(definition, plan).blocks.map(copyBlock);
 }

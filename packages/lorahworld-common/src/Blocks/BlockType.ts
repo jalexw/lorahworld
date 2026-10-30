@@ -141,6 +141,9 @@ export const BLOCK_TYPES = [
   // @/Crafting): the workbench and the alchemy table.
   "WORKBENCH",
   "ALCHEMY_TABLE",
+  // Sawn oak boards: what a house's walls and floors are built of (the
+  // map editor's cottage among them — see @/Prefabs).
+  "OAK_PLANKS",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -416,6 +419,16 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
     solid: true,
     material: "wood",
     hardness: 3,
+  },
+  OAK_PLANKS: {
+    block_type: "OAK_PLANKS",
+    display_name: "Oak Planks",
+    description:
+      "Oak sawn into boards and pegged together — walls, floors and a roof over your head. Comes apart quicker than the log it was sawn from.",
+    shape: "cube",
+    solid: true,
+    material: "wood",
+    hardness: 2,
   },
   // Deliberately non-solid: a portal teleports whoever *overlaps* its cell
   // (see GameState/simulation/detect-portal-contacts.ts), so bodies must be

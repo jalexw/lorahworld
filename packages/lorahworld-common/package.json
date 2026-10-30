@@ -201,6 +201,16 @@
       "import": "./dist/Inventory/*.js",
       "require": "./dist/Inventory/*.js"
     },
+    "./Prefabs": {
+      "types": "./dist/Prefabs/index.d.ts",
+      "import": "./dist/Prefabs/index.js",
+      "require": "./dist/Prefabs/index.js"
+    },
+    "./MapEditor": {
+      "types": "./dist/MapEditor/index.d.ts",
+      "import": "./dist/MapEditor/index.js",
+      "require": "./dist/MapEditor/index.js"
+    },
     "./Structures": {
       "types": "./dist/Structures/index.d.ts",
       "import": "./dist/Structures/index.js",

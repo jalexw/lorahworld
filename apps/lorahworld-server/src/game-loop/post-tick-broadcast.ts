@@ -564,6 +564,19 @@ export default function postTickBroadcast({
             server_timestamp: timestamp,
           });
           continue;
+        case "mapEdited":
+          broadcaster.mapEdited({
+            type: "mapEdited",
+            world: world_id,
+            by_uid: entry.by_uid,
+            broken: entry.broken,
+            placed: entry.placed,
+            terrain: entry.terrain.map(({ terrain }) => terrain),
+            terrain_chunks: entry.terrain.map(({ chunk }) => chunk),
+            server_tick,
+            server_timestamp: timestamp,
+          });
+          continue;
         default: {
           const _exhaustive: never = entry;
           void _exhaustive;

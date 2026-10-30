@@ -44,6 +44,7 @@ import type { AnnounceSkillsUpdatedEvent } from "./AnnounceSkillsUpdatedEvent";
 import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
 import type { AnnounceDungeonStatusEvent } from "./AnnounceDungeonStatusEvent";
+import type { IPackedMapEditedEvent } from "./AnnounceMapEditedEvent";
 
 export interface ServerToClientEvents {
   /**
@@ -87,6 +88,15 @@ export interface ServerToClientEvents {
   blockBreakingStarted: (event: AnnounceBlockBreakingStartedEvent) => void;
   /** A player gave up on a block before it broke (clear their cracks). */
   blockBreakingStopped: (event: AnnounceBlockBreakingStoppedEvent) => void;
+  /**
+   * The map editor changed many cells and tiles at once (a prefab set
+   * down, a stroke of the terrain brush): cells emptied, blocks laid,
+   * terrain tiles replaced — to the whole world, packed (blocks, heights
+   * and cells as binary attachments; unpackMapEditedEvent gives back the
+   * AnnounceMapEditedEvent). A client applies what falls in the chunks it
+   * holds; the others bring the edit with them when they stream in.
+   */
+  mapEdited: (event: IPackedMapEditedEvent) => void;
   /** The recipient's own inventory, sent to them alone whenever it changes. */
   inventoryUpdated: (event: AnnounceInventoryUpdatedEvent) => void;
   /**

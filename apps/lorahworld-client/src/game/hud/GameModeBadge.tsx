@@ -8,9 +8,9 @@ import useDungeonStatusStore from "@/stores/useDungeonStatusStore";
 
 /**
  * Top-centre banner while the local player is in a game mode other than
- * survival (a spectator): which mode, whether anyone can see them, and how
- * a flier moves. Sits under the dungeon banner when there is one; nothing
- * in survival.
+ * survival (a spectator, a map editor): which mode, whether anyone can see
+ * them, how a flier moves and — editing the map — where its palette is.
+ * Sits under the dungeon banner when there is one; nothing in survival.
  */
 export function GameModeBadge(): ReactNode {
   const uid: string = useActiveUserUid();
@@ -32,6 +32,7 @@ export function GameModeBadge(): ReactNode {
         {mode.movement === "noclip_flight"
           ? "Jump to rise · crouch to sink · sprint to fly faster"
           : ""}
+        {mode.edits_map ? " · P opens the palette" : ""}
       </p>
     </div>
   );

@@ -52,6 +52,8 @@ import setInventoryOnDeath from "./admin/setInventoryOnDeath";
 import setBuilding from "./admin/setBuilding";
 import setDungeonPortals from "./admin/setDungeonPortals";
 import openDungeonPortal from "./admin/openDungeonPortal";
+import placePrefab from "./admin/placePrefab";
+import editTerrain from "./admin/editTerrain";
 import queryWorlds from "./admin/queryWorlds";
 import queryServerPerformance from "./admin/queryServerPerformance";
 import createWorld from "./admin/createWorld";
@@ -107,6 +109,8 @@ export const SOCKET_EVENT_HANDLERS: TSocketEventHandlerRegistry = {
   setBuilding,
   setDungeonPortals,
   openDungeonPortal,
+  placePrefab,
+  editTerrain,
   queryWorlds,
   queryServerPerformance,
   createWorld,

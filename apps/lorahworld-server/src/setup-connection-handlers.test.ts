@@ -64,6 +64,8 @@ import type {
   ISetGodModeOpts,
   ISetGameModeOpts,
   IOpenDungeonPortalOpts,
+  IPlacePrefabOpts,
+  IEditTerrainOpts,
   IGrantSkillExperienceOpts,
   IHealPlayerOpts,
 } from "@/admin/AdminPlayerCommandController";
@@ -78,6 +80,8 @@ import type {
   SetGodModeResponse,
   SetGameModeResponse,
   OpenDungeonPortalResponse,
+  PlacePrefabResponse,
+  EditTerrainResponse,
   GrantSkillExperienceResponse,
   HealPlayerResponse,
   PlaceBlockRequest,
@@ -313,6 +317,9 @@ function setup(
   /** setGameMode commands that made it past the admin check. */
   setGameModeCalls: ISetGameModeOpts[];
   openDungeonPortalCalls: IOpenDungeonPortalOpts[];
+  /** The map editor's prefab and terrain brush commands that made it past the admin check. */
+  placePrefabCalls: IPlacePrefabOpts[];
+  editTerrainCalls: IEditTerrainOpts[];
   /** Portal placement checks the placeBlock handler ran. */
   portalPlacementChecks: { socket_id: string; destination: string }[];
   /** How the fake portal placement gate answers (mutate to seed). */
@@ -684,7 +691,23 @@ function setup(
   const setGodModeCalls: ISetGodModeOpts[] = [];
   const setGameModeCalls: ISetGameModeOpts[] = [];
   const openDungeonPortalCalls: IOpenDungeonPortalOpts[] = [];
+  const placePrefabCalls: IPlacePrefabOpts[] = [];
+  const editTerrainCalls: IEditTerrainOpts[] = [];
   const adminPlayerCommands: IAdminPlayerCommandController = {
+    placePrefab: (opts: IPlacePrefabOpts): Promise<PlacePrefabResponse> => {
+      placePrefabCalls.push(opts);
+      return Promise.resolve({
+        ok: true,
+        prefab_id: opts.prefab_id,
+        placed: 1,
+        cleared: 0,
+        bounds: { min: opts.anchor, max: opts.anchor },
+      });
+    },
+    editTerrain: (opts: IEditTerrainOpts): Promise<EditTerrainResponse> => {
+      editTerrainCalls.push(opts);
+      return Promise.resolve({ ok: true, tool: opts.tool, vertices: 1, tiles: 1, ground_cover: 0 });
+    },
     healPlayer: (opts: IHealPlayerOpts): Promise<HealPlayerResponse> => {
       healPlayerCalls.push(opts);
       return Promise.resolve({
@@ -856,6 +879,8 @@ function setup(
     setGodModeCalls,
     setGameModeCalls,
     openDungeonPortalCalls,
+    placePrefabCalls,
+    editTerrainCalls,
     portalPlacementChecks,
     portalPlacement,
     placeBlockCalls,
@@ -2757,6 +2782,70 @@ describe("setupConnectionHandlers openDungeonPortal", () => {
     expect(responses).toEqual([
       { ok: false, reason: "Only admins can open rifts to dungeons." },
     ]);
+  });
+});
+
+describe("setupConnectionHandlers map editor tools", () => {
+  function ackCollector<T>(): { ack: (response: T) => void; responses: T[] } {
+    const responses: T[] = [];
+    return {
+      ack: (response: T): void => {
+        responses.push(response);
+      },
+      responses,
+    };
+  }
+
+  test("forwards a prefab placement for the requesting admin", async () => {
+    const { trigger, placePrefabCalls, socket } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector<PlacePrefabResponse>();
+    trigger("placePrefab", { prefab_id: "cottage", anchor: [3, 0, 4], rotation: 2, seed: 77 }, ack);
+    await flush();
+
+    expect(placePrefabCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID, prefab_id: "cottage", anchor: [3, 0, 4], rotation: 2, seed: 77 },
+    ]);
+    expect(responses[0]).toMatchObject({ ok: true, prefab_id: "cottage" });
+  });
+
+  test("forwards a stroke of the terrain brush for the requesting admin", async () => {
+    const { trigger, editTerrainCalls, socket } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const { ack, responses } = ackCollector<EditTerrainResponse>();
+    trigger("editTerrain", { tool: "flatten", center: [1.5, -2], radius: 4, level: 3 }, ack);
+    await flush();
+
+    expect(editTerrainCalls).toEqual([
+      { socket_id: socket.id, admin_uid: AUTHED_UID, tool: "flatten", center: [1.5, -2], radius: 4, level: 3 },
+    ]);
+    expect(responses[0]).toMatchObject({ ok: true, tool: "flatten" });
+  });
+
+  test("rejects a malformed request without consulting the controller", async () => {
+    const { trigger, placePrefabCalls, editTerrainCalls } = setup(AUTHED_UID, undefined, [AUTHED_UID]);
+    const prefabs = ackCollector<PlacePrefabResponse>();
+    const strokes = ackCollector<EditTerrainResponse>();
+    trigger("placePrefab", { prefab_id: "palace", anchor: [3, 0, 4], rotation: 0, seed: 0 }, prefabs.ack);
+    trigger("editTerrain", { tool: "raise", center: [0, 0], radius: 99 }, strokes.ack);
+    await flush();
+
+    expect(placePrefabCalls).toHaveLength(0);
+    expect(editTerrainCalls).toHaveLength(0);
+    expect(prefabs.responses[0]).toMatchObject({ ok: false });
+    expect(strokes.responses[0]).toMatchObject({ ok: false });
+  });
+
+  test("refuses non-admins with a reason", async () => {
+    const { trigger, placePrefabCalls, editTerrainCalls } = setup(AUTHED_UID, undefined, []);
+    const prefabs = ackCollector<PlacePrefabResponse>();
+    const strokes = ackCollector<EditTerrainResponse>();
+    trigger("placePrefab", { prefab_id: "cottage", anchor: [3, 0, 4], rotation: 0, seed: 0 }, prefabs.ack);
+    trigger("editTerrain", { tool: "raise", center: [0, 0], radius: 2 }, strokes.ack);
+    await flush();
+
+    expect(placePrefabCalls).toHaveLength(0);
+    expect(editTerrainCalls).toHaveLength(0);
+    expect(prefabs.responses).toEqual([{ ok: false, reason: "Only admins can use the map editor." }]);
+    expect(strokes.responses).toEqual([{ ok: false, reason: "Only admins can use the map editor." }]);
   });
 });
 

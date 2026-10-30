@@ -173,6 +173,7 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   // The crafting stations come back whole
   WORKBENCH: [{ item_type_id: "workbench", chance: 1 }],
   ALCHEMY_TABLE: [{ item_type_id: "alchemy_table", chance: 1 }],
+  OAK_PLANKS: [{ item_type_id: "oak_planks", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

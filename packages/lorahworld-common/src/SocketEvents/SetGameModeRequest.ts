@@ -1,13 +1,15 @@
 // SetGameModeRequest.ts
 //
 // The admin `setGameMode` command (the chat's `/gamemode`): put a player in
-// a game mode (see @/GameModes) — survival, or spectator, flying through
+// a game mode (see @/GameModes) — survival; spectator, flying through
 // everything unseen by other players, ignored by monsters and touching
-// nothing. The server remembers it for the player across worlds (a swap or
-// a rift keeps it) until it is switched back or the server restarts. Sent
-// as `setGameMode(request, ack)` and validated as this object; refused for
-// players that are not admins. `target` names the player exactly like
-// healPlayer's (character name or uid; omitted means the requester).
+// nothing; or map editor, an admin's mode for editing the map (refused for
+// a target who is not an admin). The server remembers it for the player
+// across worlds (a swap or a rift keeps it) until it is switched back or
+// the server restarts. Sent as `setGameMode(request, ack)` and validated as
+// this object; refused for players that are not admins. `target` names the
+// player exactly like healPlayer's (character name or uid; omitted means
+// the requester).
 
 import type { z as zod } from "zod";
 import { createGameModeIdSchema } from "@/GameModes/GameModeId";

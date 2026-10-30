@@ -15,6 +15,7 @@ import {
   withBlocksSaved,
   withCellEdits,
   withChunksOutsideRadiusEvicted,
+  withChunksRefreshed,
   type TBlockChunks,
 } from "./block-chunks";
 
@@ -74,6 +75,21 @@ export interface BlocksStoreActions {
    * with an edit in flight, whose confirming event settles it.
    */
   applyBlockUpdated: (block: WorldBlockDefinition) => void;
+  /**
+   * Apply a map edit's cells (a mapEdited event: a prefab set down, the
+   * ground cover a terrain stroke moved): the emptied cells cleared and the
+   * placed blocks put in, as one change — settling any edit in flight there.
+   */
+  applyMapEdit: (
+    broken: readonly BlockCellPosition[],
+    placed: readonly WorldBlockDefinition[],
+  ) => void;
+  /**
+   * Re-derive what is drawn of some chunks' blocks (see
+   * `withChunksRefreshed`): the terrain under them changed, so the ground
+   * cover's lift onto it is worked out again.
+   */
+  refreshChunks: (chunk_ids: Iterable<string>) => void;
   /**
    * Show a locally placed block immediately, before the server confirms it.
    * No-op if the cell is already occupied. Rolled back by
@@ -176,6 +192,29 @@ export const useBlocksStore = create<BlocksStore>()(
           return state;
         }
         return { block_chunks: withCellEdits(state.block_chunks, [[block.position, block]]) };
+      }),
+    applyMapEdit: (
+      broken: readonly BlockCellPosition[],
+      placed: readonly WorldBlockDefinition[],
+    ) =>
+      set((state): Partial<BlocksStoreState> => {
+        if (broken.length === 0 && placed.length === 0) {
+          return state;
+        }
+        const edits: [BlockCellPosition, WorldBlockDefinition | null][] = [
+          ...broken.map((cell): [BlockCellPosition, null] => [cell, null]),
+          ...placed.map((block): [BlockCellPosition, WorldBlockDefinition] => [block.position, block]),
+        ];
+        let pending_edits = state.pending_edits;
+        for (const [[x, y, z]] of edits) {
+          pending_edits = withoutKey(pending_edits, blockCellKey(x, y, z));
+        }
+        return { block_chunks: withCellEdits(state.block_chunks, edits), pending_edits };
+      }),
+    refreshChunks: (chunk_ids: Iterable<string>) =>
+      set((state): Partial<BlocksStoreState> => {
+        const block_chunks = withChunksRefreshed(state.block_chunks, chunk_ids);
+        return block_chunks === state.block_chunks ? state : { block_chunks };
       }),
     optimisticReplaceBlock: (block: WorldBlockDefinition, now: number = Date.now()) =>
       set((state): Partial<BlocksStoreState> => {

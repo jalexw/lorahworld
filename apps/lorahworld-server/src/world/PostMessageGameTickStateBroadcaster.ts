@@ -33,6 +33,11 @@ import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
+  AnnounceMapEditedEvent,
+} from "@lorahworld/common/SocketEvents";
+import {
+  packMapEditedEvent,
+  packedMapEditedEventTransferables,
 } from "@lorahworld/common/SocketEvents";
 import type {
   PlayerMovementEvent,
@@ -151,6 +156,16 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
   public blockBreakingStarted(e: AnnounceBlockBreakingStartedEvent): void {
     this.post({ type: "broadcast", event: "blockBreakingStarted", payload: e });
     return;
+  }
+
+  public mapEdited(e: AnnounceMapEditedEvent): void {
+    // Packed here like a terrain payload: a castle's blocks cross over as
+    // transferred buffers and go out as binary attachments
+    const payload = packMapEditedEvent(e);
+    this.post(
+      { type: "broadcast", event: "mapEdited", payload },
+      packedMapEditedEventTransferables(payload),
+    );
   }
 
   public blockBreakingStopped(e: AnnounceBlockBreakingStoppedEvent): void {

@@ -41,6 +41,12 @@ export interface TerrainStoreState {
 export interface TerrainStoreActions {
   saveTerrainDefinition: (terrain: TerrainDefinition) => void;
   saveTerrainDefinitions: (terrain: readonly TerrainDefinition[]) => void;
+  /**
+   * Swap held pieces for their edited selves (a mapEdited event's terrain:
+   * the same ids, new heights); a piece not held is skipped — its chunk
+   * brings the edit with it when it streams in. Returns the ids replaced.
+   */
+  replaceTerrainDefinitions: (terrain: readonly TerrainDefinition[]) => string[];
   /** Record chunk coordinate pairs whose payload has been applied. */
   markChunksLoaded: (chunk_ids: readonly string[]) => void;
   /**
@@ -71,7 +77,7 @@ export interface TerrainStoreActions {
 export interface TerrainStore extends TerrainStoreState, TerrainStoreActions {}
 
 export const useTerrainStore = create<TerrainStore>()(
-  subscribeWithSelector((set) => ({
+  subscribeWithSelector((set, get) => ({
     terrain_map: {},
     loaded_chunks: {},
     saveTerrainDefinition: (terrain: TerrainDefinition) =>
@@ -96,6 +102,19 @@ export const useTerrainStore = create<TerrainStore>()(
         }
         return { terrain_map: newTerrainMap };
       }),
+    replaceTerrainDefinitions: (terrains: readonly TerrainDefinition[]): string[] => {
+      const held = terrains.filter((terrain) => terrain.id in get().terrain_map);
+      if (held.length > 0) {
+        set((state) => {
+          const newTerrainMap = { ...state.terrain_map };
+          for (const terrain of held) {
+            newTerrainMap[terrain.id] = terrain;
+          }
+          return { terrain_map: newTerrainMap };
+        });
+      }
+      return held.map((terrain) => terrain.id);
+    },
     markChunksLoaded: (chunk_ids: readonly string[]) =>
       set((state): Partial<TerrainStoreState> => {
         // A re-streamed payload (the server's push past a larger render

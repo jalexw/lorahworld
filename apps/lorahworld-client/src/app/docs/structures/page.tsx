@@ -2,6 +2,7 @@ import "server-only";
 import type { ReactElement } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { listPrefabDefinitions } from "@lorahworld/common/Prefabs";
 import {
   Badge,
   Card,
@@ -17,16 +18,10 @@ import {
 } from "@lorahworld/common/Structures";
 import { getMobTypeDefinition } from "@lorahworld/common/Combat";
 import { STRUCTURE_MIN_CHUNK_DISTANCE } from "@lorahworld/common/ChunkTerrainGenerator";
-import { getBlockTypeDefinition } from "@lorahworld/common/Blocks";
-import {
-  BLOCK_DROP_TABLES,
-  getItemTypeDefinition,
-} from "@lorahworld/common/Inventory";
 import {
   buildStructureWikiStats,
   countStructureBlocks,
   DocsArticleHeader,
-  itemWikiAnchorId,
   listCastleLootTables,
   LootTableList,
   mobWikiAnchorId,
@@ -34,9 +29,11 @@ import {
   WikiStatList,
   type WikiStat,
 } from "@/components/docs";
+import BlockCountChips from "./block-count-chips";
+import PrefabWikiEntry from "./prefab-wiki-entry";
 
 const STRUCTURES_DESCRIPTION =
-  "The goblin camps, wizard totems and abandoned castles the world generator scatters across the land, the guards that appear when you come near, the loot left behind, and what they are built of.";
+  "The goblin camps, wizard totems and abandoned castles the world generator scatters across the land, the guards that appear when you come near, the loot left behind, and what they are built of — and the prefabs the map editor sets down whole.";
 
 function StructureWikiEntry({
   definition,
@@ -71,33 +68,7 @@ function StructureWikiEntry({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <WikiStatList stats={stats} />
-        <div className="flex flex-row flex-wrap items-center gap-2">
-          {countStructureBlocks(definition).map(({ block_type, count }) => {
-            // Every block drops an item: link the block to its item entry
-            const item_type_id = BLOCK_DROP_TABLES[block_type][0]?.item_type_id;
-            const label = `${count}× ${getBlockTypeDefinition(block_type).display_name}`;
-            return item_type_id ? (
-              <Link
-                key={block_type}
-                href={`/docs/items#${itemWikiAnchorId(item_type_id)}`}
-                className="flex flex-row items-center gap-1.5 rounded border px-2 py-1 text-xs hover:bg-muted"
-              >
-                <img
-                  src={getItemTypeDefinition(item_type_id).icon_path}
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="h-4 w-4 [image-rendering:pixelated]"
-                />
-                {label}
-              </Link>
-            ) : (
-              <span key={block_type} className="rounded border px-2 py-1 text-xs">
-                {label}
-              </span>
-            );
-          })}
-        </div>
+        <BlockCountChips counts={countStructureBlocks(definition)} />
         {definition.layout === "castle"
           ? listCastleLootTables(definition).map((loot_table_id) => (
               <LootTableList key={loot_table_id} loot_table_id={loot_table_id} />
@@ -162,6 +133,23 @@ export default function DocsStructuresPage(): ReactElement {
             key={definition.structure_id}
             definition={definition}
           />
+        ))}
+      </section>
+
+      <section id="prefabs" className="flex scroll-mt-4 flex-col gap-4">
+        <h2 className="font-display text-2xl tracking-wide">Prefabs</h2>
+        <p className="text-sm text-muted-foreground">
+          An admin in the map editor game mode (<code>/gamemode map-editor</code>,
+          then P for its palette) can set these down whole wherever they aim:
+          a cottage built for the purpose, and the generator&rsquo;s own
+          structures, turned any way, a castle rolled afresh from any seed.
+          A prefab clears the cells it claims before it is laid and props
+          itself up on a foundation where the ground falls away, but
+          comes with no garrison — a goblin camp set down this way stays
+          empty.
+        </p>
+        {listPrefabDefinitions().map((prefab) => (
+          <PrefabWikiEntry key={prefab.prefab_id} prefab={prefab} />
         ))}
       </section>
     </article>

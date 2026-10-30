@@ -123,11 +123,12 @@ export default function processInputs({
     }
 
     // A spectator acts on nothing: their attacks, casts, block edits,
-    // chest moves, drops and meals never reach the builder
+    // chest moves, drops and meals never reach the builder (a map editor's
+    // block edits do — they are the map editor's tools)
     if (
       isWorldInteractionInputType(input.type) &&
       "uid" in input &&
-      !state.canPlayerInteract(input.uid)
+      !state.canPlayerMakeInput(input.uid, input.type)
     ) {
       continue;
     }
@@ -321,6 +322,15 @@ export default function processInputs({
 
       case "setGameMode":
         state.applySetGameMode(input);
+        continue;
+
+      // The map editor's tools that answer whoever used them
+      case "placePrefab":
+        state.applyPlacePrefab(input);
+        continue;
+
+      case "editTerrain":
+        state.applyEditTerrain(input);
         continue;
 
       default:

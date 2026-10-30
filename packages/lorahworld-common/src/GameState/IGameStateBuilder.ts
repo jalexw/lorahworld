@@ -34,6 +34,8 @@ import type {
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
+  IPlacePrefabCommand,
+  IEditTerrainCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import type {
@@ -121,8 +123,17 @@ export interface IGameStateBuilder {
   applySetGodMode(command: ISetGodModeCommand): void;
   /** Admin `/gamemode`: switch a player's game mode (answered like the others). */
   applySetGameMode(command: ISetGameModeCommand): void;
+  /** The map editor's prefab tool: set a prefab down whole (answered like the others). */
+  applyPlacePrefab(command: IPlacePrefabCommand): void;
+  /** The map editor's terrain brush: one stroke (answered like the others). */
+  applyEditTerrain(command: IEditTerrainCommand): void;
   /** Whether a player's game mode lets them act on the world (a spectator's does not). */
   canPlayerInteract(uid: string): boolean;
+  /**
+   * Whether a player's game mode lets them make an input of this type: a
+   * spectator makes no world interaction, a map editor only the block edits.
+   */
+  canPlayerMakeInput(uid: string, type: string): boolean;
   regenerateMana(): void;
   regenerateHealth(): void;
   /** Drop worn-off status effects and let burns bite (see @/StatusEffects). */

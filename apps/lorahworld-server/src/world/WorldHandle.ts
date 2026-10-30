@@ -33,7 +33,7 @@ import type {
   AtmosphereTypeId,
   WeatherCondition,
 } from "@lorahworld/common/Atmosphere";
-import { packedTerrainPayloadForSocket } from "./socket-binary";
+import { packedMapEditedEventForSocket, packedTerrainPayloadForSocket } from "./socket-binary";
 import type {
   IGiveItemCommand,
   IGrantLoadoutCommand,
@@ -42,6 +42,8 @@ import type {
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
+  IPlacePrefabCommand,
+  IEditTerrainCommand,
   IPortalContact,
   TAdminPlayerCommandResult,
 } from "@lorahworld/common/GameState";
@@ -72,7 +74,9 @@ export type TAdminPlayerCommandSpec =
   | Omit<IGrantLoadoutCommand, "request_id">
   | Omit<ISetGodModeCommand, "request_id">
   | Omit<ISetGameModeCommand, "request_id">
-  | Omit<IOpenDungeonPortalCommand, "request_id">;
+  | Omit<IOpenDungeonPortalCommand, "request_id">
+  | Omit<IPlacePrefabCommand, "request_id">
+  | Omit<IEditTerrainCommand, "request_id">;
 
 interface IPendingAdminPlayerCommand {
   resolve: (result: TAdminPlayerCommandResult) => void;
@@ -638,6 +642,9 @@ export class WorldHandle {
         return;
       case "terrainLoaded":
         room.emit("terrainLoaded", packedTerrainPayloadForSocket(message.payload));
+        return;
+      case "mapEdited":
+        room.emit("mapEdited", packedMapEditedEventForSocket(message.payload));
         return;
       case "serverMessage":
         room.emit("serverMessage", message.payload);

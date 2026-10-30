@@ -47,6 +47,8 @@ function setup(opts?: {
   adminPlaying?: boolean;
   failure?: TAdminPlayerCommandFailureCode;
   remaining?: number;
+  /** Who the admins table lists (the requester always is: the socket layer checked). */
+  admins?: readonly string[];
 }) {
   const ran: IRanCommand[] = [];
   const godMode = new Set<string>();
@@ -142,6 +144,30 @@ function setup(opts?: {
           previous: gameModes.get(spec.uid) ?? "survival",
         });
       }
+      if (spec.type === "placePrefab") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "placePrefab",
+          uid: spec.uid,
+          prefab_id: spec.prefab_id,
+          placed: 330,
+          cleared: 12,
+          bounds: { min: [-4, 0, -5], max: [4, 9, 5] },
+        });
+      }
+      if (spec.type === "editTerrain") {
+        return Promise.resolve({
+          request_id,
+          ok: true,
+          type: "editTerrain",
+          uid: spec.uid,
+          tool: spec.tool,
+          vertices: 29,
+          tiles: 2,
+          ground_cover: 3,
+        });
+      }
       if (spec.type === "openDungeonPortal") {
         return Promise.resolve({
           request_id,
@@ -165,8 +191,10 @@ function setup(opts?: {
       });
     },
   };
+  const admins = new Set<string>([ADMIN_UID, ...(opts?.admins ?? [])]);
   const controller = new AdminPlayerCommandController({
     worlds,
+    admins: { isAdmin: (uid: string): Promise<boolean> => Promise.resolve(admins.has(uid)) },
     logger: noopLogger,
   });
   return { controller, ran, godMode, gameModes };
@@ -597,6 +625,104 @@ describe("AdminPlayerCommandController.setGameMode", () => {
     });
     expect(response.ok).toBe(false);
     expect(ran).toEqual([]);
+  });
+});
+
+describe("AdminPlayerCommandController.setGameMode into the map editor", () => {
+  test("puts the requesting admin in it", async () => {
+    const { controller, gameModes } = setup();
+    const response = await controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      game_mode: "map-editor",
+    });
+    expect(response).toMatchObject({ ok: true, game_mode: "map-editor" });
+    expect(gameModes.get(ADMIN_UID)).toBe("map-editor");
+  });
+
+  test("puts another admin in it, but never a player who is not one", async () => {
+    const refused = setup();
+    const response = await refused.controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      target: "bob the builder",
+      game_mode: "map-editor",
+    });
+    expect(response).toEqual({
+      ok: false,
+      reason: "Bob the Builder is not an admin: only admins can be put in Map Editor mode.",
+    });
+    expect(refused.ran).toEqual([]);
+    expect(refused.gameModes.size).toBe(0);
+    const allowed = setup({ admins: [BOB_UID] });
+    await allowed.controller.setGameMode({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      target: "bob the builder",
+      game_mode: "map-editor",
+    });
+    expect(allowed.gameModes.get(BOB_UID)).toBe("map-editor");
+  });
+});
+
+describe("AdminPlayerCommandController's map editor tools", () => {
+  test("set a prefab down in the requester's own world", async () => {
+    const { controller, ran } = setup();
+    const response = await controller.placePrefab({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      prefab_id: "cottage",
+      anchor: [3, 0, 4],
+      rotation: 1,
+      seed: 9,
+    });
+    expect(ran).toEqual([
+      {
+        world_id: "lorahworld",
+        spec: { type: "placePrefab", uid: ADMIN_UID, prefab_id: "cottage", anchor: [3, 0, 4], rotation: 1, seed: 9 },
+      },
+    ]);
+    expect(response).toEqual({
+      ok: true,
+      prefab_id: "cottage",
+      placed: 330,
+      cleared: 12,
+      bounds: { min: [-4, 0, -5], max: [4, 9, 5] },
+    });
+  });
+
+  test("stroke the terrain brush in the requester's own world", async () => {
+    const { controller, ran } = setup();
+    const response = await controller.editTerrain({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      tool: "flatten",
+      center: [1.5, 2.5],
+      radius: 4,
+      level: 3,
+    });
+    expect(ran).toEqual([
+      {
+        world_id: "lorahworld",
+        spec: { type: "editTerrain", uid: ADMIN_UID, tool: "flatten", center: [1.5, 2.5], radius: 4, level: 3 },
+      },
+    ]);
+    expect(response).toEqual({ ok: true, tool: "flatten", vertices: 29, tiles: 2, ground_cover: 3 });
+  });
+
+  test("say why the world refused", async () => {
+    const { controller } = setup({ failure: "not_map_editor" });
+    const response = await controller.editTerrain({
+      socket_id: ADMIN_SOCKET,
+      admin_uid: ADMIN_UID,
+      tool: "raise",
+      center: [0, 0],
+      radius: 2,
+    });
+    expect(response).toEqual({
+      ok: false,
+      reason: "You are not in Map Editor mode — /gamemode map-editor first.",
+    });
   });
 });
 

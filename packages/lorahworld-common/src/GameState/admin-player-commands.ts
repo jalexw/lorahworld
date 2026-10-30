@@ -4,8 +4,11 @@
 // game state: topping a player's health back up (the chat's `/heal`),
 // handing them items (`/item`), training their skill trees (`/xp`),
 // maxing out the lot at once (`/loadout`), making them invulnerable
-// (`/god`), switching their game mode (`/gamemode`) and opening a rift to a dungeon
-// beside them (`/rift`). Unlike the player inputs, which fire
+// (`/god`), switching their game mode (`/gamemode`), opening a rift to a dungeon
+// beside them (`/rift`) — and the map editor's tools that answer whoever
+// used them: setting a prefab down whole and a stroke of the terrain brush
+// (see `@/MapEditor`), whose target is the map editor themselves. Unlike
+// the player inputs, which fire
 // and forget, an admin wants to know what happened — was the player dead, did
 // the items fit? — so each command carries a `request_id` and the builder
 // answers it with exactly one {@link TAdminPlayerCommandResult}, drained per
@@ -22,6 +25,9 @@ import type { SkillTreeId } from "@/SkillTrees/SkillTreeId";
 import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import type { WorldId } from "@/WorldDefinition";
 import type { GameModeId } from "@/GameModes/GameModeId";
+import type { BlockCellPosition } from "@/Blocks/Block";
+import type { PrefabId, PrefabRotation, IPrefabBounds } from "@/Prefabs/PrefabType";
+import type { TerrainBrushToolId } from "@/MapEditor/terrain-brush/TerrainBrush";
 
 interface IAdminPlayerCommandBase {
   /** Correlates the command with the single result it produces. */
@@ -86,6 +92,32 @@ export interface IOpenDungeonPortalCommand extends IAdminPlayerCommandBase {
   dungeon_type_id?: DungeonTypeId;
 }
 
+/**
+ * Set a pre-made structure down whole where the map editor aims (the map
+ * editor's prefab tool, see `@/Prefabs`): the cells it claims cleared, its
+ * blocks laid.
+ */
+export interface IPlacePrefabCommand extends IAdminPlayerCommandBase {
+  type: "placePrefab";
+  prefab_id: PrefabId;
+  /** The cell its ground layer rests in, under its middle. */
+  anchor: BlockCellPosition;
+  rotation: PrefabRotation;
+  /** What a rolled prefab (a castle) is rolled from. */
+  seed: number;
+}
+
+/** One stroke of the map editor's terrain brush (see `@/MapEditor`). */
+export interface IEditTerrainCommand extends IAdminPlayerCommandBase {
+  type: "editTerrain";
+  tool: TerrainBrushToolId;
+  /** The brush's middle on the ground, world (x, z). */
+  center: [x: number, z: number];
+  radius: number;
+  /** The height `flatten` levels to (the ground at the middle when omitted). */
+  level?: number;
+}
+
 export type TAdminPlayerCommand =
   | IHealPlayerCommand
   | IGiveItemCommand
@@ -93,7 +125,9 @@ export type TAdminPlayerCommand =
   | IGrantLoadoutCommand
   | ISetGodModeCommand
   | ISetGameModeCommand
-  | IOpenDungeonPortalCommand;
+  | IOpenDungeonPortalCommand
+  | IPlacePrefabCommand
+  | IEditTerrainCommand;
 
 /** A weapon `/loadout` handed out: where it landed and what is bound to it. */
 export interface IGrantedAbilityWeapon {
@@ -116,6 +150,10 @@ export type TAdminPlayerCommandFailureCode =
   | "inventory_full"
   | "in_dungeon"
   | "no_room"
+  | "not_map_editor"
+  | "out_of_reach"
+  | "not_generated"
+  | "not_sculptable"
   | "world_unavailable"
   | "timed_out";
 
@@ -194,6 +232,30 @@ export type TAdminPlayerCommandResult =
     }
   | {
       request_id: string;
+      ok: true;
+      type: "placePrefab";
+      uid: string;
+      prefab_id: PrefabId;
+      /** How many blocks it laid, and how many cells it cleared that it left empty. */
+      placed: number;
+      cleared: number;
+      /** The cells it claimed. */
+      bounds: IPrefabBounds;
+    }
+  | {
+      request_id: string;
+      ok: true;
+      type: "editTerrain";
+      uid: string;
+      tool: TerrainBrushToolId;
+      /** How many lattice vertices the stroke moved, in how many tiles. */
+      vertices: number;
+      tiles: number;
+      /** How many blocks of ground cover moved with the ground (or went, where nothing can rest). */
+      ground_cover: number;
+    }
+  | {
+      request_id: string;
       ok: false;
       code: TAdminPlayerCommandFailureCode;
     };
@@ -211,6 +273,8 @@ export function isAdminPlayerCommand(
     input.type === "grantLoadout" ||
     input.type === "setGodMode" ||
     input.type === "setGameMode" ||
-    input.type === "openDungeonPortal"
+    input.type === "openDungeonPortal" ||
+    input.type === "placePrefab" ||
+    input.type === "editTerrain"
   );
 }

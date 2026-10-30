@@ -14,6 +14,7 @@ export {
   withBlocksSaved,
   withCellEdits,
   withChunksOutsideRadiusEvicted,
+  withChunksRefreshed,
 } from "./edit-block-chunks";
 export {
   createPerChunkBlockFilter,

@@ -38,7 +38,9 @@ surface (a heightfield) plus every solid block as a 3D cell
 (`worldCollisionForGameState` in `GameState/ground-sampler.ts`) and keeps it
 up to date incrementally — chunks `TerrainMap` generated since the last read
 (`Terrain/terrain-generation-journal.ts`) have their pieces added to its
-`TerrainHeightIndex`, chunks whose blocks changed
+`TerrainHeightIndex` (a tile the map editor's terrain brush reshaped is
+journalled as its old piece removed and its new one added —
+`noteChunkTerrainReplaced`), chunks whose blocks changed
 (`Blocks/block-chunk-revisions.ts`) are re-read into its
 `SolidBlockColumnIndex` — instead of rebuilding from the whole world (25-35
 ms per generated chunk in an explored world; see `server-performance`). The

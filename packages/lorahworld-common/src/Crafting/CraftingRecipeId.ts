@@ -13,6 +13,7 @@ export const craftingRecipeIds = [
   "torches",
   // Building
   "campfire",
+  "oak_planks",
   "chest",
   "stone_bricks",
   "cobblestone",

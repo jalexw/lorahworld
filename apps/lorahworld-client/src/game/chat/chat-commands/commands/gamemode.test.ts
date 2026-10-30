@@ -48,6 +48,7 @@ function gameModeContext(response: SetGameModeResponse | Error): IChatCommandCon
 describe("parseGameModeArguments", () => {
   test("reads the mode, in any case, and the player after it", () => {
     expect(parseGameModeArguments(["Spectator"])).toEqual({ game_mode: "spectator" });
+    expect(parseGameModeArguments(["Map-Editor"])).toEqual({ game_mode: "map-editor" });
     expect(parseGameModeArguments(["survival", "bob", "the", "builder"])).toEqual({
       game_mode: "survival",
       target: "bob the builder",
@@ -90,8 +91,8 @@ describe("/gamemode", () => {
     runChatCommand("/gamemode creative", context);
     expect(context.requests).toEqual([]);
     expect(context.systemMessages).toEqual([
-      "Usage: /gamemode <survival|spectator> [player]",
-      "'creative' is not a game mode: expected one of survival, spectator.",
+      "Usage: /gamemode <survival|spectator|map-editor> [player]",
+      "'creative' is not a game mode: expected one of survival, spectator, map-editor.",
     ]);
   });
 

@@ -77,6 +77,19 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   ...DUNGEON_FACE_TEXTURE_RECIPES,
   // Stone bricks and cobblestone (masonry-face-textures.ts).
   ...MASONRY_FACE_TEXTURE_RECIPES,
+  // Oak planks: honey-brown boards four pixels wide laid in staggered
+  // rows, a dark seam between each, the grain flecked along them — the
+  // brick layer's courses doing a carpenter's work.
+  OAK_PLANKS: {
+    seed: 0x0a4b,
+    base: [176, 130, 80],
+    contrast: 0.08,
+    flecks: [
+      { chance: 0.06, color: [196, 152, 98] }, // pale grain
+      { chance: 0.05, color: [142, 102, 60] }, // dark grain
+    ],
+    bricks: { mortar: [92, 62, 36], course: 4, length: 16, shade: 0.08 },
+  },
   // The crafting stations' wood, face by face; their furniture is drawn
   // over it by renderBlockFaceTexture (crafting-station-face-textures.ts).
   WORKBENCH: {

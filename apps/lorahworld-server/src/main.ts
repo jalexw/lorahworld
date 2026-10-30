@@ -344,6 +344,7 @@ export default async function main(): Promise<void> {
   // here, applied by that player's world worker.
   const adminPlayerCommandController = new AdminPlayerCommandController({
     worlds: worldManager,
+    admins: adminStore,
     logger: LOGGER,
   });
 

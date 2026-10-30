@@ -54,6 +54,8 @@ import type {
   IGrantSkillExperienceCommand,
   IHealPlayerCommand,
   IOpenDungeonPortalCommand,
+  IPlacePrefabCommand,
+  IEditTerrainCommand,
   TAdminPlayerCommandResult,
 } from "./admin-player-commands";
 import { MANA_REGEN_PER_SECOND } from "@/Combat/combat-constants";
@@ -134,6 +136,9 @@ import {
   closeDungeonPortalSite,
   generateSpawnLocationForWorld,
   resolveOpenDungeonPortal,
+  resolvePlacePrefab,
+  resolveEditTerrain,
+  type IMapEditorSimulationOpts,
   type IApplyDungeonPortalsSettingResult,
   type IDungeonPortalSiteOpts,
   type TDungeonLogEntry,
@@ -176,6 +181,7 @@ import { normalizeDaylightCyclePhase } from "@/WorldTime";
 import { DEFAULT_PLAYER_FRICTION_MULTIPLIER } from "@/physics/MovementFriction";
 import { DefaultCharacterAppearance } from "@/player";
 import { DEFAULT_GAME_MODE_ID } from "@/GameModes/GameModeId";
+import { isInputAllowedInGameMode } from "@/GameModes/world-interaction-inputs";
 import isValidUuid from "@/isValidUuid";
 import {
   createDefaultPlayerStats,
@@ -791,6 +797,14 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     return getPlayerGameModeDefinition(this._state, uid).interacts;
   }
 
+  /**
+   * Whether a player's game mode lets them make an input of this type (see
+   * `isInputAllowedInGameMode`): the game loop drops the rest.
+   */
+  public canPlayerMakeInput(uid: string, type: string): boolean {
+    return isInputAllowedInGameMode(type, getPlayerGameModeDefinition(this._state, uid));
+  }
+
   public scheduleDeadPlayerSpawns(): void {
     const server_tick: number = this.server_tick;
     const player_scheduled_spawns = this._state.player_scheduled_spawns;
@@ -1208,6 +1222,26 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         command,
       ),
     );
+  }
+
+  /** The map editor's prefab tool: a prefab set down whole, as one map edit. */
+  public applyPlacePrefab(command: IPlacePrefabCommand): void {
+    this.adminPlayerCommandResults.push(resolvePlacePrefab(this.mapEditorSimulationOpts(), command));
+  }
+
+  /** The map editor's terrain brush: one stroke, as one map edit. */
+  public applyEditTerrain(command: IEditTerrainCommand): void {
+    this.adminPlayerCommandResults.push(resolveEditTerrain(this.mapEditorSimulationOpts(), command));
+  }
+
+  protected mapEditorSimulationOpts(): IMapEditorSimulationOpts {
+    return {
+      state: this._state,
+      config: this.config,
+      logBlockEdit: (entry: TBlockEditLogEntry): void => {
+        this.blockEditLog.push(entry);
+      },
+    };
   }
 
   /** Admin `/loadout`: every tree maxed and the ability weapons handed out. */

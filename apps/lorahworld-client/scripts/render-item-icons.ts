@@ -9,7 +9,7 @@
 // and the wands and the grimoires, each drawn from one shared recipe in its own colours — the bird's nest, the torch,
 // and the glass flask and the potions — one flask, empty or filled with each potion's colours)
 // and from block face textures
-// (the snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone and wizard totem blocks,
+// (the snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone, oak plank and wizard totem blocks,
 // the crafting stations — the workbench and the alchemy table, their furniture drawn on their faces —
 // the dungeons' walls and the drawbridge planks, the
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
@@ -206,6 +206,8 @@ const ICONS: Record<string, () => IPixelImage> = {
   stone_bricks: blockFaceIcon("STONE_BRICKS"),
   cobblestone: blockFaceIcon("COBBLESTONE"),
   ...MASONRY_SPRITES,
+  // Sawn oak boards, as their face
+  oak_planks: blockFaceIcon("OAK_PLANKS"),
   // The dungeons' blocks: the walls and the drawbridge planks as their
   // faces, the shaped furnishings as sprites
   dungeon_wall: blockFaceIcon("DUNGEON_WALL"),

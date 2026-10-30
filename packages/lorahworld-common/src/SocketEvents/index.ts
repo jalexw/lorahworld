@@ -159,6 +159,26 @@ export type {
   OpenDungeonPortalRequest,
   OpenDungeonPortalResponse,
 } from './OpenDungeonPortalRequest';
+export {
+  createPlacePrefabRequestSchema,
+  createPlacePrefabResponseSchema,
+} from './PlacePrefabRequest';
+export type { PlacePrefabRequest, PlacePrefabResponse } from './PlacePrefabRequest';
+export {
+  createEditTerrainRequestSchema,
+  createEditTerrainResponseSchema,
+} from './EditTerrainRequest';
+export type { EditTerrainRequest, EditTerrainResponse } from './EditTerrainRequest';
+export {
+  packMapEditedEvent,
+  unpackMapEditedEvent,
+  packedMapEditedEventTransferables,
+} from './AnnounceMapEditedEvent';
+export type {
+  AnnounceMapEditedEvent,
+  IPackedMapEditedEvent,
+  TPackedMapEditedEventArrays,
+} from './AnnounceMapEditedEvent';
 
 export { createAnnounceWorldSwappedEventSchema } from './AnnounceWorldSwappedEvent';
 export type { AnnounceWorldSwappedEvent } from './AnnounceWorldSwappedEvent';

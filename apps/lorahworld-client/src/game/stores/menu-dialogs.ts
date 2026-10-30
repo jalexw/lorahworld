@@ -1,7 +1,8 @@
 // menu-dialogs.ts
 //
 // The HUD's menu dialogs — the inventory (I), the skills (K), the map (M),
-// the crafting dialog (B) and an open chest — as one notion. Each frees
+// the crafting dialog (B), an open chest and the map editor's panel (P) —
+// as one notion. Each frees
 // the mouse while it is open and owns the input: the game's controls
 // (movement, combat, mining, the bow, the hotbar, the ability keys,
 // opening the chat) pause while any is open, only one opens at a time,
@@ -14,6 +15,7 @@ import useSkillsOpenStore from "./useSkillsOpenStore";
 import useMapOpenStore from "./useMapOpenStore";
 import useChestDialogStore from "./useChestDialogStore";
 import useCraftingDialogStore from "./useCraftingDialogStore";
+import useMapEditorStore from "./useMapEditorStore";
 
 /** What every menu dialog's store holds. */
 export interface IMenuDialogState {
@@ -32,6 +34,7 @@ export const MENU_DIALOG_STORES = {
   map: useMapOpenStore,
   chest: useChestDialogStore,
   crafting: useCraftingDialogStore,
+  mapEditor: useMapEditorStore,
 } as const satisfies Record<string, IMenuDialogStore>;
 
 export type MenuDialogId = keyof typeof MENU_DIALOG_STORES;

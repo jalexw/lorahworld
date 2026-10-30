@@ -112,7 +112,8 @@ export function parseBlockCellKey(key: BlockCellKey): BlockCellPosition {
 /**
  * Whether a block cell is close enough to a player standing at `position`
  * for them to place or break it — the distance from the player's position to
- * the cell's center, against {@link BLOCK_INTERACTION_REACH}. This is the
+ * the cell's center, against {@link BLOCK_INTERACTION_REACH} (or a longer
+ * reach given — the map editor's, see `@/MapEditor`). This is the
  * server's rule for resolving placeBlock / startBreakingBlock (re-checked every
  * tick of the break), shared so the client's
  * crosshair targeting can refuse exactly the cells the server would.
@@ -120,13 +121,14 @@ export function parseBlockCellKey(key: BlockCellKey): BlockCellPosition {
 export function isBlockCellWithinInteractionReach(
   position: readonly [number, number, number],
   cell: BlockCellPosition,
+  reach: number = BLOCK_INTERACTION_REACH,
 ): boolean {
   return (
     Math.hypot(
       position[0] - blockCellCenter(cell[0]),
       position[1] - blockCellCenter(cell[1]),
       position[2] - blockCellCenter(cell[2]),
-    ) <= BLOCK_INTERACTION_REACH
+    ) <= reach
   );
 }
 

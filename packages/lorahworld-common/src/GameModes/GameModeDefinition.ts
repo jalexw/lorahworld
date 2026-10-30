@@ -38,4 +38,16 @@ export interface GameModeDefinition {
   interacts: boolean;
   /** Whether nothing that hurts players takes any of their health (`/suicide` still works). */
   invulnerable: boolean;
+  /**
+   * Whether they shape the world with the map editor's tools (see
+   * `@/MapEditor`): any block placed from the palette without carrying it,
+   * any block broken at once with nothing dropped, pre-made structures set
+   * down whole and the ground sculpted — at the map editor's longer reach,
+   * and wherever they are, a world whose building is disabled included.
+   * Their block edits get through even when they do not otherwise
+   * interact (`isInputAllowedInGameMode`).
+   */
+  edits_map: boolean;
+  /** Whether only an admin may be put in the mode (`/gamemode` refuses anyone else). */
+  admin_only: boolean;
 }

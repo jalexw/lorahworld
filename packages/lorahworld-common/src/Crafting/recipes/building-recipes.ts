@@ -1,7 +1,8 @@
 // building-recipes.ts
 //
-// Things to build with: a campfire laid by hand, and at a workbench the
-// chest and the dressed stone the abandoned castles are built of.
+// Things to build with: a campfire laid and oak planks sawn by hand, and
+// at a workbench the chest and the dressed stone the abandoned castles are
+// built of.
 
 import type { ICraftingRecipeDefinition } from "../CraftingRecipeDefinition";
 import type { CraftingRecipeId } from "../CraftingRecipeId";
@@ -16,6 +17,13 @@ export const BUILDING_RECIPES = {
       { item_type_id: "stones", quantity: 3 },
     ],
     output: { item_type_id: "campfire", quantity: 1 },
+  },
+  oak_planks: {
+    recipe_id: "oak_planks",
+    category: "building",
+    station: null,
+    ingredients: [{ group_id: "logs", quantity: 1 }],
+    output: { item_type_id: "oak_planks", quantity: 4 },
   },
   chest: {
     recipe_id: "chest",

@@ -22,12 +22,9 @@ import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import {
-  blockCellCenter,
   blockCellMinCorner,
   createWorldBlock,
   getWorldBlockContents,
-  isBlockCellWithinInteractionReach,
-  isBlockYInWorldBounds,
   type BlockCellPosition,
   type WorldBlockDefinition,
 } from "@/Blocks/Block";
@@ -40,11 +37,7 @@ import {
   getBlockTypeDefinition,
   isBlockTypeUnbreakable,
 } from "@/Blocks/BlockType";
-import { doesBlockCellOverlapPlayerBody } from "@/Blocks/block-body-overlap";
-import { terrainSurfaceHeightAt } from "@/Terrain/TerrainGeometry";
-import { isSurfaceTerrainDefinition } from "@/Terrain";
 import isValidUuid from "@/isValidUuid";
-import isPlayerAlive from "../isPlayerAlive";
 import { getItemTypeDefinition } from "@/Inventory/item-type-registry";
 import { removeFromInventorySlot } from "@/Inventory/inventory-slots";
 import { rollBlockDrops } from "@/Inventory/block-drops";
@@ -56,8 +49,19 @@ import { scatterDropsFromCell, type TScatteredDrop } from "./scatter-block-drops
 import { getInventoryItemAttributes } from "@/Inventory/item-attributes";
 import { applyFarmBlockBreak } from "./farm-block-breaks";
 import { isBuildingEnabled } from "./apply-set-building";
+import {
+  isAnyPlayerInsideCell,
+  terrainHeightAtCellCenter,
+  validateBlockEditActor,
+} from "./block-edit-checks";
+import { getPlayerGameModeDefinition } from "./apply-admin-set-game-mode";
+import {
+  resolveMapEditorBreakBlock,
+  resolveMapEditorPlaceBlock,
+} from "./map-editor/map-editor-block-edits";
 
 export { scatterDropsFromCell } from "./scatter-block-drops";
+export { validateBlockEditActor } from "./block-edit-checks";
 
 /** What the block edit resolvers operate on; mirrors ICombatSimulationOpts. */
 export interface IBlockEditSimulationOpts {
@@ -85,82 +89,6 @@ export interface IBlockEditSimulationOpts {
   logCombat?: (entry: TCombatLogEntry) => void;
 }
 
-/**
- * The terrain surface height at the center of a cell's footprint, considering
- * only the loaded terrain (highest surface wins, like the ground sampler).
- * Used to refuse placing blocks that would be entirely buried underground.
- */
-function terrainHeightAtCellCenter(
-  state: ILorahworldServerGameState,
-  cell: BlockCellPosition,
-): number {
-  const x = blockCellCenter(cell[0]);
-  const z = blockCellCenter(cell[2]);
-  let highest: number | null = null;
-  for (const terrain of Object.values(state.terrain.terrains)) {
-    if (!isSurfaceTerrainDefinition(terrain)) {
-      continue;
-    }
-    const height = terrainSurfaceHeightAt(terrain, x, z);
-    if (height !== null && (highest === null || height > highest)) {
-      highest = height;
-    }
-  }
-  return highest ?? 0;
-}
-
-/**
- * Whether any living player's body overlaps a cell — placing a solid block
- * there would wedge them inside it, so such placements are refused.
- */
-function isAnyPlayerInsideCell(
-  opts: IBlockEditSimulationOpts,
-  cell: BlockCellPosition,
-): boolean {
-  const { state } = opts;
-  for (const uid of opts.livingPlayers) {
-    const movement = state.player_positions[uid];
-    if (
-      movement &&
-      doesBlockCellOverlapPlayerBody(
-        movement.position,
-        state.player_appearances[uid],
-        cell,
-      )
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
- * Whether a player may edit a cell right now: alive, spawned, the cell in
- * the world's vertical bounds and within their reach. Throws for a
- * malformed uid (the socket layer stamps a valid one).
- */
-export function validateBlockEditActor(
-  opts: Pick<IBlockEditSimulationOpts, "state">,
-  uid: string,
-  cell: BlockCellPosition,
-): boolean {
-  const { state } = opts;
-  if (!isValidUuid(uid)) {
-    throw new TypeError("Invalid user ID for block edit!");
-  }
-  if (!isPlayerAlive(state, uid)) {
-    return false;
-  }
-  const movement = state.player_positions[uid];
-  if (!movement) {
-    return false;
-  }
-  if (!isBlockYInWorldBounds(cell[1])) {
-    return false;
-  }
-  return isBlockCellWithinInteractionReach(movement.position, cell);
-}
-
 export function resolvePlaceBlock(
   opts: IBlockEditSimulationOpts,
   request: PlaceBlockRequest,
@@ -170,6 +98,11 @@ export function resolvePlaceBlock(
     throw new TypeError(
       "Invalid request instance for block placement! type !== 'placeBlock'",
     );
+  }
+  // A map editor places from the palette (see map-editor/)
+  if (getPlayerGameModeDefinition(state, request.uid).edits_map) {
+    resolveMapEditorPlaceBlock(opts, request);
+    return;
   }
   const cell: BlockCellPosition = [
     request.position[0],
@@ -329,6 +262,11 @@ export function resolveStartBreakingBlock(
   ];
   // Whatever was being broken before, this request supersedes it
   abandonBlockBreaking(opts, request.uid);
+  // A map editor breaks at a touch (see map-editor/)
+  if (getPlayerGameModeDefinition(state, request.uid).edits_map) {
+    resolveMapEditorBreakBlock(opts, request);
+    return;
+  }
   if (!isBuildingEnabled(state) || !validateBlockEditActor(opts, request.uid, cell)) {
     return;
   }

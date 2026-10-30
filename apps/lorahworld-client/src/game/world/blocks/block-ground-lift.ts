@@ -13,30 +13,19 @@ import {
   blockCellCenter,
   blockCellMinCorner,
   type BlockCellPosition,
-  type BlockShape,
 } from "@lorahworld/common/Blocks";
 import type { TGroundHeightSampler } from "@lorahworld/common/TerrainGeometry";
 
 /**
- * The shapes drawn hugging the ground: the plants, the farming shapes, the
- * carpet — and a bird's nest set down on the ground (one in a tree sits
- * high over the terrain, which never runs through its cell).
+ * The shapes drawn hugging the ground — the plants, the farming shapes, the
+ * carpet, and a bird's nest set down on the ground (one in a tree sits high
+ * over the terrain, which never runs through its cell) — shared with the
+ * server, which moves them with the ground the map editor sculpts.
  */
-export const GROUND_HUGGING_BLOCK_SHAPES: ReadonlySet<BlockShape> = new Set<BlockShape>([
-  "cross",
-  "rock_pile",
-  "bush",
-  "berry_bush",
-  "pumpkin",
-  "tilled_soil",
-  "crop",
-  "carpet",
-  "nest",
-]);
-
-export function isGroundHuggingBlockShape(shape: BlockShape): boolean {
-  return GROUND_HUGGING_BLOCK_SHAPES.has(shape);
-}
+export {
+  GROUND_HUGGING_BLOCK_SHAPES,
+  isGroundHuggingBlockShape,
+} from "@lorahworld/common/Blocks";
 
 /**
  * How far above its cell's floor a ground-hugging block is drawn: the

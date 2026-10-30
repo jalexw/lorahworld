@@ -94,6 +94,7 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   // The crafting stations: oak boards, and dark-stained ones
   WORKBENCH: "#A87C4C",
   ALCHEMY_TABLE: "#5C3C2C",
+  OAK_PLANKS: "#B0824F",
 };
 
 /**

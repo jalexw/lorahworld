@@ -1,5 +1,6 @@
-// Game modes — how a player takes part in the world (survival, spectator):
-// the registry the simulation, the wire and the chat command read.
+// Game modes — how a player takes part in the world (survival, spectator,
+// map editor): the registry the simulation, the wire and the chat command
+// read.
 
 export {
   gameModeIds,
@@ -16,8 +17,11 @@ export {
 } from "./game-mode-registry";
 export { SURVIVAL_GAME_MODE } from "./game-modes/survival";
 export { SPECTATOR_GAME_MODE } from "./game-modes/spectator";
+export { MAP_EDITOR_GAME_MODE } from "./game-modes/map-editor";
 export {
   WORLD_INTERACTION_INPUT_TYPES,
   isWorldInteractionInputType,
+  MAP_EDITOR_BLOCK_EDIT_INPUT_TYPES,
+  isInputAllowedInGameMode,
   type TWorldInteractionInputType,
 } from "./world-interaction-inputs";

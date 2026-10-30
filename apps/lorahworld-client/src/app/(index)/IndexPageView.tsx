@@ -34,7 +34,11 @@ export default function IndexPageView(): ReactElement {
   usePreloadConnectPageEffect();
 
   return (
-    <TitleScreen tagline="A game built for Lorah, with love" panelClassName="max-w-sm p-6">
+    <TitleScreen
+      tagline="A game built for Lorah, with love"
+      panelClassName="max-w-sm p-6"
+      overlay={<LogoutLink />}
+    >
       <nav
         aria-label="Main menu"
         className="flex flex-col items-center justify-start gap-5 text-center"
@@ -49,8 +53,6 @@ export default function IndexPageView(): ReactElement {
         <OfflineCharacterAppearanceEditorLink />
 
         <DocsLink />
-
-        <LogoutLink />
       </nav>
     </TitleScreen>
   )

@@ -115,6 +115,7 @@ Detailed subsystem guides live as Claude Code skills in `.claude/skills/<name>/S
 | `client-audio` | Synthesized sound effects: recipe format, registry, playback, and where sounds are triggered. |
 | `server-performance` | The game server profiler: per-tick spans and counters in every world worker (self vs. total time, tick rate, input wait, dropped movement inputs, the heaviest ticks), slow-tick warnings, the main thread's profile, `PERF_*` settings, the admin `/perf` command, the `perf:walk` benchmark, and the known causes of server lag. |
 | `client-performance` | The client frame profiler: dropped-frame attribution, the F3 performance overlay, the debug handle's performance report, adding a span, and the known causes of hitches. |
+| `game-screenshots` | Screenshots of the game in an agent session that show the subject: clear weather and noon pinned through the debug handle, no mobs, render distance 10–12 so the view fog sits far off, framing the subject short of the fog, avoiding snow / sand haze, settling, pointer lock and first person, and looking at every shot before showing it. |
 | `wiki-docs` | The in-client `/docs` wiki: registry-driven pages, anchors, navigation, and mob previews. |
 | `database-migrations` | Authoring and running `@schemavaults/dbh` Kysely migrations (installed by the SessionStart hook). |
 | `small-modules` | Keeping files under ~200 lines: splitting a module into a folder of sub-modules behind a barrel, one registry entry per file, and writing logic as standalone, testable pure functions. |

@@ -26,10 +26,15 @@ import {
   FARMING_WIKI_HREF,
   findSkillGrimoireItem,
   itemWikiAnchorId,
+  listSkillWikiContents,
+  skillTreeCategoryWikiAnchorId,
   skillTreeTrainingWikiLink,
   skillTreeWikiAnchorId,
   skillWikiAnchorId,
   spellWikiAnchorId,
+  WikiContentsBackLink,
+  WikiContentsCard,
+  WikiSection,
   WikiStatList,
 } from "@/components/docs";
 
@@ -118,7 +123,10 @@ function SkillTreeWikiSection({ tree }: { tree: SkillTreeDefinition }): ReactEle
     >
       <Card>
         <CardHeader className="flex flex-col gap-1.5 space-y-0">
-          <CardTitle className="text-xl">{tree.display_name}</CardTitle>
+          <div className="flex flex-row flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <CardTitle className="text-xl">{tree.display_name}</CardTitle>
+            <WikiContentsBackLink />
+          </div>
           <CardDescription>{tree.description}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -180,13 +188,19 @@ export default function DocsSkillsPage(): ReactElement {
           page lists the weapons each tree is trained with.
         </p>
       </DocsArticleHeader>
+      <WikiContentsCard groups={listSkillWikiContents()} />
       {skillTreeCategoryIds.map((category) => (
-        <section key={category} className="flex flex-col gap-6">
-          <h2 className="text-2xl font-semibold">{SKILL_TREE_CATEGORY_NAMES[category]}</h2>
-          {listSkillTreesInCategory(category).map((tree) => (
-            <SkillTreeWikiSection key={tree.tree_id} tree={tree} />
-          ))}
-        </section>
+        <WikiSection
+          key={category}
+          anchor_id={skillTreeCategoryWikiAnchorId(category)}
+          title={SKILL_TREE_CATEGORY_NAMES[category]}
+        >
+          <div className="flex flex-col gap-6">
+            {listSkillTreesInCategory(category).map((tree) => (
+              <SkillTreeWikiSection key={tree.tree_id} tree={tree} />
+            ))}
+          </div>
+        </WikiSection>
       ))}
     </article>
   );

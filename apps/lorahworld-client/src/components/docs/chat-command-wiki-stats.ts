@@ -4,6 +4,8 @@ import {
   type IChatCommandHelpEntry,
 } from "@/game/chat/chat-commands";
 import type { WikiStat } from "./wiki-stat-list";
+import type { IWikiLink } from "./farming-wiki-links";
+import { inPageWikiHref, wikiSectionAnchorId, type IWikiSection } from "./wiki-contents";
 
 /** Anchor id for a chat command's entry, so other pages can link to it. */
 export function chatCommandWikiAnchorId(name: string): string {
@@ -34,6 +36,36 @@ export function groupChatCommandsByAudience(
     everyone: entries.filter((entry) => !entry.adminOnly),
     admins: entries.filter((entry) => entry.adminOnly),
   };
+}
+
+export type ChatCommandAudience = keyof IChatCommandWikiSections;
+
+const CHAT_COMMAND_AUDIENCE_TITLES: Record<ChatCommandAudience, string> = {
+  everyone: "For everyone",
+  admins: "For admins",
+};
+
+/** Anchor id of an audience's section on the chat commands page: `chat-commands-admins`. */
+export function chatCommandAudienceWikiAnchorId(audience: ChatCommandAudience): string {
+  return wikiSectionAnchorId("chat-commands", audience);
+}
+
+/** The chat commands page's two sections, everyone's commands first. */
+export function listChatCommandWikiSections(
+  entries: readonly IChatCommandHelpEntry[],
+): (IWikiSection<IChatCommandHelpEntry> & { audience: ChatCommandAudience })[] {
+  const grouped: IChatCommandWikiSections = groupChatCommandsByAudience(entries);
+  return (["everyone", "admins"] as const).map((audience) => ({
+    audience,
+    anchor_id: chatCommandAudienceWikiAnchorId(audience),
+    title: CHAT_COMMAND_AUDIENCE_TITLES[audience],
+    entries: grouped[audience],
+  }));
+}
+
+/** A command's chip in the chat commands page's own index: "/weather". */
+export function chatCommandContentsLink(entry: IChatCommandHelpEntry): IWikiLink {
+  return { href: inPageWikiHref(chatCommandWikiAnchorId(entry.name)), label: `/${entry.name}` };
 }
 
 /** The full invocation, as typed: "/item <item> [quantity] [player]". */

@@ -22,12 +22,17 @@ import {
   buildAtmosphereWikiStats,
   buildWeatherConditionWikiStats,
   DocsArticleHeader,
+  inPageWikiHref,
   isDefaultAtmosphere,
   weatherConditionWikiAnchorId,
+  WikiContentsCard,
+  WikiSection,
   WikiStatList,
+  type IWikiContentsGroup,
   type WikiStat,
 } from "@/components/docs";
 import NightSkyWikiSection from "./night-sky-wiki-section";
+import { NIGHT_SKY_WIKI_ANCHOR_ID } from "./night-sky-wiki-stats";
 
 const ATMOSPHERES_DESCRIPTION =
   "Every atmosphere a world can have — its sky, fog and light, its sun, moon and stars — and the weather that can roll through it.";
@@ -111,6 +116,35 @@ function WeatherConditionWikiEntry({
   );
 }
 
+const ATMOSPHERES_SECTION_ANCHOR = "atmospheres" as const satisfies string;
+const WEATHER_SECTION_ANCHOR = "weather" as const satisfies string;
+
+/** The page's index: the atmospheres, the weather conditions and the night sky. */
+function listAtmosphereWikiContents(
+  atmospheres: readonly IAtmosphereTypeDefinition[],
+  conditions: readonly IWeatherConditionDefinition[],
+): IWikiContentsGroup[] {
+  return [
+    {
+      title: "Atmospheres",
+      href: inPageWikiHref(ATMOSPHERES_SECTION_ANCHOR),
+      links: atmospheres.map((atmosphere) => ({
+        href: inPageWikiHref(atmosphereWikiAnchorId(atmosphere.id)),
+        label: atmosphere.display_name,
+      })),
+    },
+    {
+      title: "Weather conditions",
+      href: inPageWikiHref(WEATHER_SECTION_ANCHOR),
+      links: conditions.map((condition) => ({
+        href: inPageWikiHref(weatherConditionWikiAnchorId(condition.id)),
+        label: condition.display_name,
+      })),
+    },
+    { title: "The night sky", href: inPageWikiHref(NIGHT_SKY_WIKI_ANCHOR_ID), links: [] },
+  ];
+}
+
 export default function DocsAtmospheresPage(): ReactElement {
   const atmospheres: readonly IAtmosphereTypeDefinition[] =
     listAtmosphereTypeDefinitions();
@@ -137,26 +171,30 @@ export default function DocsAtmospheresPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
+      <WikiContentsCard groups={listAtmosphereWikiContents(atmospheres, conditions)} />
+
+      <WikiSection anchor_id={ATMOSPHERES_SECTION_ANCHOR} title="Atmospheres">
         {atmospheres.map((atmosphere: IAtmosphereTypeDefinition) => (
           <AtmosphereWikiEntry key={atmosphere.id} atmosphere={atmosphere} />
         ))}
-      </section>
+      </WikiSection>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Weather conditions</h2>
-          <p className="text-sm text-muted-foreground">
+      <WikiSection
+        anchor_id={WEATHER_SECTION_ANCHOR}
+        title="Weather conditions"
+        description={
+          <>
             Every condition a world can be in. Each one tints and dims
             whatever atmosphere it happens in by the amounts below, and
             decides whether the sun and stars show through; which of them a
             world can actually reach is up to its atmosphere.
-          </p>
-        </div>
+          </>
+        }
+      >
         {conditions.map((condition: IWeatherConditionDefinition) => (
           <WeatherConditionWikiEntry key={condition.id} condition={condition} />
         ))}
-      </section>
+      </WikiSection>
 
       <NightSkyWikiSection />
     </article>

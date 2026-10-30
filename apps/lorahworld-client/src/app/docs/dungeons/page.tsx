@@ -34,16 +34,21 @@ import {
   formatDistance,
   formatDuration,
   formatPercent,
+  inPageWikiHref,
   listDungeonHoardLootTables,
   listDungeonMonsters,
   listDungeonsHoarding,
   LootTableList,
   lootTableWikiHref,
   mobWikiAnchorId,
+  lootTableWikiAnchorId,
   renderDungeonMapText,
+  WikiContentsCard,
   WikiLinkChip,
   WikiLinkRow,
+  WikiSection,
   WikiStatList,
+  type IWikiContentsGroup,
   type WikiStat,
 } from "@/components/docs";
 
@@ -108,6 +113,33 @@ function DungeonWikiEntry({ definition }: { definition: IDungeonTypeDefinition }
   );
 }
 
+const DUNGEONS_SECTION_ANCHOR = "dungeons" as const satisfies string;
+const HOARDS_SECTION_ANCHOR = "hoards" as const satisfies string;
+
+/** The page's index: every dungeon, then every hoard. */
+function listDungeonWikiContents(
+  dungeons: readonly IDungeonTypeDefinition[],
+): IWikiContentsGroup[] {
+  return [
+    {
+      title: "Dungeons",
+      href: inPageWikiHref(DUNGEONS_SECTION_ANCHOR),
+      links: dungeons.map((definition) => ({
+        href: inPageWikiHref(dungeonWikiAnchorId(definition.dungeon_type_id)),
+        label: definition.display_name,
+      })),
+    },
+    {
+      title: "Hoards",
+      href: inPageWikiHref(HOARDS_SECTION_ANCHOR),
+      links: listDungeonHoardLootTables().map((loot_table_id) => ({
+        href: inPageWikiHref(lootTableWikiAnchorId(loot_table_id)),
+        label: getLootTableDefinition(loot_table_id).display_name,
+      })),
+    },
+  ];
+}
+
 export default function DocsDungeonsPage(): ReactElement {
   const dungeons: readonly IDungeonTypeDefinition[] = listDungeonTypeDefinitions();
 
@@ -149,20 +181,24 @@ export default function DocsDungeonsPage(): ReactElement {
           rift rises where the dungeon keeps it and
           carries you back to the spot in front of the rift you came in by.
           Beside it stands the dungeon&apos;s hoard — a chest of the
-          fallen&apos;s arms and stores, and always a grimoire (see Hoards,
-          below). A cleared dungeon crumbles away once the last adventurer
+          fallen&apos;s arms and stores, and always a grimoire (see{" "}
+          <Link href={inPageWikiHref(HOARDS_SECTION_ANCHOR)} className="underline">
+            Hoards
+          </Link>
+          , below). A cleared dungeon crumbles away once the last adventurer
           has left — and so does one whose rift has closed.
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
+      <WikiContentsCard groups={listDungeonWikiContents(dungeons)} />
+
+      <WikiSection anchor_id={DUNGEONS_SECTION_ANCHOR} title="Dungeons">
         {dungeons.map((definition: IDungeonTypeDefinition) => (
           <DungeonWikiEntry key={definition.dungeon_type_id} definition={definition} />
         ))}
-      </section>
+      </WikiSection>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-2xl font-semibold">Hoards</h2>
+      <WikiSection anchor_id={HOARDS_SECTION_ANCHOR} title="Hoards">
         {listDungeonHoardLootTables().map((loot_table_id) => (
           <Card key={loot_table_id}>
             <CardContent className="flex flex-col gap-2 pt-6">
@@ -176,7 +212,7 @@ export default function DocsDungeonsPage(): ReactElement {
             </CardContent>
           </Card>
         ))}
-      </section>
+      </WikiSection>
     </article>
   );
 }

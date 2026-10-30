@@ -27,15 +27,22 @@ import {
   CRAFTING_WIKI_HREF,
   DocsArticleHeader,
   formatNumber,
+  inPageWikiHref,
   listSpellsLayingStatusEffect,
   potionWikiHref,
   skillTreeWikiAnchorId,
   spellWikiAnchorId,
   STATUS_EFFECT_TARGET_LABELS,
   statusEffectWikiAnchorId,
+  WikiContentsCard,
+  wikiContentsGroup,
   WikiLinkChip,
   WikiLinkRow,
+  WikiSection,
+  wikiSectionAnchorId,
   WikiStatList,
+  type IWikiLink,
+  type IWikiSection,
 } from "@/components/docs";
 
 const EFFECTS_DESCRIPTION =
@@ -109,7 +116,25 @@ function StatusEffectWikiEntry({
   );
 }
 
+/** The page's two sections: the buffs on players, then the debuffs on mobs. */
+function listStatusEffectWikiSections(): IWikiSection<StatusEffectDefinition>[] {
+  return (["player", "mob"] as const).map((target: StatusEffectTarget) => ({
+    anchor_id: wikiSectionAnchorId("effects-on", target),
+    title: SECTION_TITLES[target],
+    entries: listStatusEffectsFor(target),
+  }));
+}
+
+function statusEffectContentsLink(definition: StatusEffectDefinition): IWikiLink {
+  return {
+    href: inPageWikiHref(statusEffectWikiAnchorId(definition.effect_id)),
+    label: definition.display_name,
+    icon_path: definition.icon_path,
+  };
+}
+
 export default function DocsStatusEffectsPage(): ReactElement {
+  const sections = listStatusEffectWikiSections();
   // The trees trained by nothing but laying buffs on players
   const enchantingTrees = listSkillTreeDefinitions().filter(
     (tree) => tree.training === "player_enchanting",
@@ -166,13 +191,16 @@ export default function DocsStatusEffectsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      {(["player", "mob"] as const).map((target) => (
-        <section key={target} className="flex flex-col gap-4">
-          <h2 className="text-2xl font-semibold">{SECTION_TITLES[target]}</h2>
-          {listStatusEffectsFor(target).map((definition) => (
+      <WikiContentsCard
+        groups={sections.map((section) => wikiContentsGroup(section, statusEffectContentsLink))}
+      />
+
+      {sections.map((section) => (
+        <WikiSection key={section.anchor_id} anchor_id={section.anchor_id} title={section.title}>
+          {section.entries.map((definition) => (
             <StatusEffectWikiEntry key={definition.effect_id} definition={definition} />
           ))}
-        </section>
+        </WikiSection>
       ))}
     </article>
   );

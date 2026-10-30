@@ -9,6 +9,47 @@ export type { WikiStat, WikiStatListProps } from "./wiki-stat-list";
 export { WikiLinkChip, WikiLinkRow } from "./wiki-link-chips";
 export type { WikiLinkChipProps, WikiLinkRowProps } from "./wiki-link-chips";
 export {
+  groupWikiEntries,
+  inPageWikiHref,
+  inPageWikiLink,
+  WIKI_CONTENTS_ANCHOR,
+  wikiContentsGroup,
+  wikiSectionAnchorId,
+} from "./wiki-contents";
+export type { IWikiContentsGroup, IWikiSection } from "./wiki-contents";
+export { default as WikiContentsCard } from "./wiki-contents-card";
+export type { WikiContentsCardProps } from "./wiki-contents-card";
+export { default as WikiSection, WikiContentsBackLink } from "./wiki-section";
+export type { WikiSectionProps } from "./wiki-section";
+export {
+  getItemWikiCategoryId,
+  ITEM_WIKI_CATEGORIES,
+  itemContentsLink,
+  itemWikiCategoryAnchorId,
+  itemWikiCategoryIds,
+  listItemWikiSections,
+} from "./item-wiki-categories";
+export type { IItemWikiCategory, ItemWikiCategoryId } from "./item-wiki-categories";
+export {
+  listSpellWikiSections,
+  spellContentsLink,
+  spellSchoolWikiAnchorId,
+} from "./spell-wiki-sections";
+export type { ISpellSchoolWikiSection } from "./spell-wiki-sections";
+export {
+  listMobWikiSections,
+  MOB_WIKI_CATEGORY_NAMES,
+  mobContentsLink,
+  mobWikiCategoryAnchorId,
+  mobWikiCategoryIds,
+} from "./mob-wiki-categories";
+export type { MobWikiCategoryId } from "./mob-wiki-categories";
+export {
+  listSkillWikiContents,
+  skillContentsLink,
+  skillTreeCategoryWikiAnchorId,
+} from "./skill-wiki-contents";
+export {
   DOCS_HOME_HREF,
   DOCS_NAVIGATION,
   DOCS_TOOL_LINKS,
@@ -215,14 +256,18 @@ export { default as MobPreview } from "./mob-preview";
 export type { MobPreviewProps } from "./mob-preview";
 export {
   buildChatCommandWikiStats,
+  chatCommandAudienceWikiAnchorId,
+  chatCommandContentsLink,
   chatCommandWikiAnchorId,
   countChatCommandArguments,
   describeChatCommandArguments,
   formatChatCommandUsage,
   groupChatCommandsByAudience,
   listChatCommandWikiEntries,
+  listChatCommandWikiSections,
 } from "./chat-command-wiki-stats";
 export type {
+  ChatCommandAudience,
   IChatCommandArgumentCounts,
   IChatCommandWikiSections,
 } from "./chat-command-wiki-stats";
@@ -245,6 +290,10 @@ export {
   listCraftingStationItems,
   materialGroupWikiAnchorId,
 } from "./crafting-wiki-stats";
+export {
+  craftingRecipeCategoryWikiAnchorId,
+  listCraftingWikiContents,
+} from "./crafting-wiki-contents";
 export {
   buildPotionWikiStats,
   describeBrewingExperience,

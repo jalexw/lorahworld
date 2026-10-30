@@ -18,10 +18,16 @@ import { listTestWorldTerrainGenerators } from "@lorahworld/common/TestWorlds";
 import {
   buildTerrainGeneratorWikiStats,
   DocsArticleHeader,
+  inPageWikiHref,
   isDefaultTerrainGenerator,
   isTestWorldFixtureGenerator,
   terrainGeneratorWikiAnchorId,
+  WikiContentsCard,
+  wikiContentsGroup,
+  WikiSection,
   WikiStatList,
+  type IWikiLink,
+  type IWikiSection,
   type WikiStat,
 } from "@/components/docs";
 
@@ -62,10 +68,24 @@ function TerrainGeneratorWikiEntry({
   );
 }
 
+function terrainGeneratorContentsLink(generator: IChunkTerrainGenerator): IWikiLink {
+  return {
+    href: inPageWikiHref(terrainGeneratorWikiAnchorId(generator.id)),
+    label: generator.display_name,
+  };
+}
+
 export default function DocsTerrainGeneratorsPage(): ReactElement {
-  const generators: readonly IChunkTerrainGenerator[] = listTerrainGenerators();
-  const testGenerators: readonly IChunkTerrainGenerator[] =
-    listTestWorldTerrainGenerators();
+  const generators: IWikiSection<IChunkTerrainGenerator> = {
+    anchor_id: "generators",
+    title: "Generators",
+    entries: listTerrainGenerators(),
+  };
+  const testGenerators: IWikiSection<IChunkTerrainGenerator> = {
+    anchor_id: "test-world-generators",
+    title: "Test world generators",
+    entries: listTestWorldTerrainGenerators(),
+  };
   const defaultGenerator: IChunkTerrainGenerator = resolveTerrainGenerator();
 
   return (
@@ -91,16 +111,23 @@ export default function DocsTerrainGeneratorsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
-        {generators.map((generator: IChunkTerrainGenerator) => (
+      <WikiContentsCard
+        groups={[generators, testGenerators].map((section) =>
+          wikiContentsGroup(section, terrainGeneratorContentsLink),
+        )}
+      />
+
+      <WikiSection anchor_id={generators.anchor_id} title={generators.title}>
+        {generators.entries.map((generator: IChunkTerrainGenerator) => (
           <TerrainGeneratorWikiEntry key={generator.id} generator={generator} />
         ))}
-      </section>
+      </WikiSection>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Test world generators</h2>
-          <p className="text-sm text-muted-foreground">
+      <WikiSection
+        anchor_id={testGenerators.anchor_id}
+        title={testGenerators.title}
+        description={
+          <>
             Hand-authored fixtures behind the hardcoded test worlds the e2e
             gameplay tests run in. Unlike the generators above they ignore the
             world&rsquo;s seed entirely, laying out the exact same scene every
@@ -108,12 +135,13 @@ export default function DocsTerrainGeneratorsPage(): ReactElement {
             worlds are never created with them — a server only serves one when
             it is deliberately booted into a test world, or when an admin
             creates a copy of one from the worlds page.
-          </p>
-        </div>
-        {testGenerators.map((generator: IChunkTerrainGenerator) => (
+          </>
+        }
+      >
+        {testGenerators.entries.map((generator: IChunkTerrainGenerator) => (
           <TerrainGeneratorWikiEntry key={generator.id} generator={generator} />
         ))}
-      </section>
+      </WikiSection>
     </article>
   );
 }

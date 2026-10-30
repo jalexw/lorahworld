@@ -14,16 +14,25 @@ import type { SpellDefinition } from "@lorahworld/common/Combat";
 import {
   listPlayerStatDefinitions,
   PLAYER_STAT_BASE_VALUE,
+  type PlayerStatCategory,
   type PlayerStatDefinition,
 } from "@lorahworld/common/PlayerStats";
 import {
   buildPlayerStatWikiStats,
   DocsArticleHeader,
+  groupWikiEntries,
+  inPageWikiHref,
   listSpellsGovernedByStat,
   PLAYER_STAT_CATEGORY_LABELS,
   playerStatWikiAnchorId,
   spellWikiAnchorId,
+  WikiContentsCard,
+  wikiContentsGroup,
+  WikiSection,
+  wikiSectionAnchorId,
   WikiStatList,
+  type IWikiLink,
+  type IWikiSection,
   type WikiStat,
 } from "@/components/docs";
 
@@ -86,9 +95,29 @@ function PlayerStatWikiEntry({
   );
 }
 
+/** The page's sections: the stats by category, in the order of the categories' labels. */
+function listPlayerStatWikiSections(): IWikiSection<PlayerStatDefinition>[] {
+  const categories = Object.keys(PLAYER_STAT_CATEGORY_LABELS) as PlayerStatCategory[];
+  return groupWikiEntries(
+    listPlayerStatDefinitions(),
+    categories,
+    (definition) => definition.category,
+  ).map(({ key, entries }) => ({
+    anchor_id: wikiSectionAnchorId("stats", key),
+    title: PLAYER_STAT_CATEGORY_LABELS[key],
+    entries,
+  }));
+}
+
+function playerStatContentsLink(definition: PlayerStatDefinition): IWikiLink {
+  return {
+    href: inPageWikiHref(playerStatWikiAnchorId(definition.stat_id)),
+    label: definition.display_name,
+  };
+}
+
 export default function DocsStatsPage(): ReactElement {
-  const definitions: readonly PlayerStatDefinition[] =
-    listPlayerStatDefinitions();
+  const sections = listPlayerStatWikiSections();
 
   return (
     <article className="flex flex-col gap-6">
@@ -113,14 +142,20 @@ export default function DocsStatsPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section className="flex flex-col gap-4">
-        {definitions.map((definition: PlayerStatDefinition) => (
-          <PlayerStatWikiEntry
-            key={definition.stat_id}
-            definition={definition}
-          />
-        ))}
-      </section>
+      <WikiContentsCard
+        groups={sections.map((section) => wikiContentsGroup(section, playerStatContentsLink))}
+      />
+
+      {sections.map((section) => (
+        <WikiSection key={section.anchor_id} anchor_id={section.anchor_id} title={section.title}>
+          {section.entries.map((definition: PlayerStatDefinition) => (
+            <PlayerStatWikiEntry
+              key={definition.stat_id}
+              definition={definition}
+            />
+          ))}
+        </WikiSection>
+      ))}
     </article>
   );
 }

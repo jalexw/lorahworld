@@ -37,6 +37,7 @@ import {
   buildCraftingStationWikiStats,
   buildPotionWikiStats,
   craftingIngredientWikiLink,
+  craftingRecipeCategoryWikiAnchorId,
   craftingRecipeWikiAnchorId,
   craftingRecipeWikiLink,
   craftingStationWikiAnchorId,
@@ -47,6 +48,7 @@ import {
   describeCraftingRecipe,
   describeCraftingRecipeStation,
   DocsArticleHeader,
+  listCraftingWikiContents,
   findPotionRecipe,
   formatDistance,
   formatPercent,
@@ -56,8 +58,10 @@ import {
   potionWikiAnchorId,
   skillTreeWikiAnchorId,
   statusEffectWikiHref,
+  WikiContentsCard,
   WikiLinkChip,
   WikiLinkRow,
+  WikiSection,
   WikiStatList,
   type IWikiLink,
 } from "@/components/docs";
@@ -259,45 +263,57 @@ export default function DocsCraftingPage(): ReactElement {
         </p>
       </DocsArticleHeader>
 
-      <section id={CRAFTING_STATIONS_WIKI_ANCHOR} className="flex scroll-mt-4 flex-col gap-4">
-        <h2 className="text-2xl font-semibold">Stations</h2>
+      <WikiContentsCard groups={listCraftingWikiContents()} />
+
+      <WikiSection anchor_id={CRAFTING_STATIONS_WIKI_ANCHOR} title="Stations">
         {listCraftingStationDefinitions().map((station) => (
           <StationWikiEntry key={station.station_id} station={station} />
         ))}
-      </section>
+      </WikiSection>
 
       {craftingCategoryIds.map((category) => (
-        <section key={category} id={`recipes-${category}`} className="flex scroll-mt-4 flex-col gap-4">
-          <h2 className="text-2xl font-semibold">{CRAFTING_CATEGORY_NAMES[category]}</h2>
+        <WikiSection
+          key={category}
+          anchor_id={craftingRecipeCategoryWikiAnchorId(category)}
+          title={CRAFTING_CATEGORY_NAMES[category]}
+        >
           {listCraftingRecipesInCategory(category).map((recipe) => (
             <RecipeWikiEntry key={recipe.recipe_id} recipe={recipe} />
           ))}
-        </section>
+        </WikiSection>
       ))}
 
-      <section id={CRAFTING_MATERIAL_GROUPS_WIKI_ANCHOR} className="flex scroll-mt-4 flex-col gap-4">
-        <h2 className="text-2xl font-semibold">Material groups</h2>
-        <p className="text-sm text-muted-foreground">
-          Where a recipe asks for &ldquo;any log&rdquo; or &ldquo;a red
-          flower&rdquo;, any of the group&rsquo;s items will do.
-        </p>
+      <WikiSection
+        anchor_id={CRAFTING_MATERIAL_GROUPS_WIKI_ANCHOR}
+        title="Material groups"
+        description={
+          <>
+            Where a recipe asks for &ldquo;any log&rdquo; or &ldquo;a red
+            flower&rdquo;, any of the group&rsquo;s items will do.
+          </>
+        }
+      >
         {craftingMaterialGroupIds.map((group_id) => (
           <MaterialGroupWikiEntry key={group_id} group={CRAFTING_MATERIAL_GROUPS[group_id]} />
         ))}
-      </section>
+      </WikiSection>
 
-      <section id={CRAFTING_POTIONS_WIKI_ANCHOR} className="flex scroll-mt-4 flex-col gap-4">
-        <h2 className="text-2xl font-semibold">Potions</h2>
-        <p className="text-sm text-muted-foreground">
-          What each potion does when drunk, before the drinker&rsquo;s
-          alchemy makes it stronger or longer. A draught that only restores
-          is kept rather than wasted when there is nothing to restore; one
-          that lays an effect refreshes it if it is already on you.
-        </p>
+      <WikiSection
+        anchor_id={CRAFTING_POTIONS_WIKI_ANCHOR}
+        title="Potions"
+        description={
+          <>
+            What each potion does when drunk, before the drinker&rsquo;s
+            alchemy makes it stronger or longer. A draught that only restores
+            is kept rather than wasted when there is nothing to restore; one
+            that lays an effect refreshes it if it is already on you.
+          </>
+        }
+      >
         {listPotionDefinitions().map((potion) => (
           <PotionWikiEntry key={potion.potion_id} potion={potion} />
         ))}
-      </section>
+      </WikiSection>
     </article>
   );
 }

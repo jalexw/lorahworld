@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # ---- builder ----
-FROM oven/bun:1.4.0-alpine AS builder
+FROM oven/bun:1.4.4-alpine AS builder
 WORKDIR /repo
 
 # Copy only manifests + lockfile first so the install layer caches well.
@@ -28,7 +28,7 @@ RUN bun run --filter @lorahworld/server build:migrations
 # edits while shadowing node_modules and @lorahworld/common's dist/ with volumes
 # so the baked-in install survives. @lorahworld/common is consumed from dist/, so
 # build it here so a bare `docker run` (no mounts) still boots.
-FROM oven/bun:1.3.14-alpine AS development
+FROM oven/bun:1.4.4-alpine AS development
 WORKDIR /repo
 ENV NODE_ENV=development \
     PORT=4269
@@ -51,7 +51,7 @@ EXPOSE 4269
 CMD ["bun", "run", "--filter", "@lorahworld/server", "dev"]
 
 # ---- runtime ----
-FROM oven/bun:1.3.14-alpine AS runtime
+FROM oven/bun:1.4.4-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=4269

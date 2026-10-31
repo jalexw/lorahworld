@@ -122,7 +122,8 @@ dungeon steps:
   whatever the world's mob spawning setting.
 - `tutorial-rift.ts` — the dungeons' rift arch (`placeDungeonGate`,
   ephemeral) on the exit tile, leading to `exit_world_id`.
-- `tutorial-steps.ts` — `advancePlayerTutorial`: a `reach` step finishes
+- `tutorial-steps.ts` — `advancePlayerTutorial` (players taking part only:
+  a spectator flying over the course walks none of it): a `reach` step finishes
   when the player stands in its area — or in a later `reach` step's area
   with nothing but `reach` steps between (a resumed player) —, a `defeat`
   step when its count is met; a finished step tops up its grants (only what

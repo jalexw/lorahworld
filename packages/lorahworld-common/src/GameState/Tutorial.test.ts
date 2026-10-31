@@ -160,6 +160,18 @@ describe("the tutorial's steps", () => {
     expect(stepOf(state)!.step_id).toBe("fight");
   });
 
+  test("wait for a spectator to come down: flying over the course walks none of it", () => {
+    const builder = tutorialBuilder();
+    const state = builder.exportState();
+    state.player_game_modes = { [UID]: "spectator" };
+    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.armoury));
+    builder.advanceTutorial();
+    expect(stepOf(state)!.step_id).toBe("walk");
+    delete state.player_game_modes[UID];
+    builder.advanceTutorial();
+    expect(stepOf(state)!.step_id).toBe("fight");
+  });
+
   test("hand the kit out once: a player who already carries it is not given another", () => {
     const builder = tutorialBuilder();
     const state = builder.exportState();

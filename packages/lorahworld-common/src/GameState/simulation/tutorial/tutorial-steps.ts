@@ -27,6 +27,7 @@ import {
 } from "@/Tutorial/steps/registry";
 import type { TutorialProgress } from "@/Tutorial/TutorialProgress";
 import isPlayerAlive from "../../isPlayerAlive";
+import { getPlayerGameModeDefinition } from "../apply-admin-set-game-mode";
 import type { TTutorialLogEntry } from "./tutorial-log";
 
 export interface ITutorialStepsOpts {
@@ -131,7 +132,13 @@ export function advancePlayerTutorial(opts: ITutorialStepsOpts, uid: string): bo
   const { state, layout } = opts;
   const progress = state.tutorial?.progress[uid];
   const movement = state.player_positions[uid];
-  if (!progress || !movement || !isPlayerAlive(state, uid)) {
+  // A spectator flying over the course has not walked it
+  if (
+    !progress ||
+    !movement ||
+    !isPlayerAlive(state, uid) ||
+    !getPlayerGameModeDefinition(state, uid).interacts
+  ) {
     return false;
   }
   const [col, row] = worldCellToDungeonTile(

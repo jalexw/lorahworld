@@ -179,6 +179,28 @@ export function createTerrainWaterSchema(z: typeof zod) {
       level: z.number(),
       /** Whether the surface is frozen over into walkable ice. */
       frozen: z.boolean(),
+      /**
+       * The footprint's block columns (j × width + i) where the water is
+       * the other way from `frozen`: floes of ice on open water, open
+       * leads through an ice sheet — so where a frozen sea meets an open
+       * one the ice breaks up raggedly instead of along the tile's edge.
+       */
+      frozen_exceptions: z.array(z.number().int().nonnegative()).optional(),
+    })
+    .strict();
+}
+
+/**
+ * A patch of another surface on a heightfield tile: the block columns
+ * (j × width + i) whose ground shows `terrain_type` rather than the tile's
+ * own — a neighbouring biome's ground straggling over the border, so
+ * biomes mix along their edges rather than meeting in a straight line.
+ */
+export function createHeightfieldSurfacePatchSchema(z: typeof zod) {
+  return z
+    .object({
+      terrain_type: createTerrainTypeIdSchema(z),
+      cells: z.array(z.number().int().nonnegative()),
     })
     .strict();
 }
@@ -204,6 +226,11 @@ export function createHeightfieldTerrainDefinitionSchema(z: typeof zod) {
       heights: z.array(z.number()),
       /** The water over the tile, or null where there is none. */
       water: createTerrainWaterSchema(z).nullable(),
+      /**
+       * Columns showing another surface than `terrain_type` (each column
+       * in at most one patch; absent where the whole tile is its own).
+       */
+      surface_patches: z.array(createHeightfieldSurfacePatchSchema(z)).optional(),
     })
     .strict();
 }
@@ -247,6 +274,10 @@ export type HeightfieldTerrainDefinition = zod.infer<
 >;
 
 export type TerrainWater = zod.infer<ReturnType<typeof createTerrainWaterSchema>>;
+
+export type HeightfieldSurfacePatch = zod.infer<
+  ReturnType<typeof createHeightfieldSurfacePatchSchema>
+>;
 
 /** Terrain definitions players can stand on (everything except cliff faces) */
 export type SurfaceTerrainDefinition =

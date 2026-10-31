@@ -45,6 +45,10 @@ import {
   MOUNTAIN_RIDGE_PERIOD,
   SPAWN_PLAZA_BLEND,
   FIXED_STRUCTURE_MAX_RISE,
+  BIOME_BLEND_JITTER,
+  BIOME_BLEND_WARP_OCTAVES,
+  ICE_FLOE_JITTER,
+  ICE_FLOE_WARP_OCTAVES,
   type INoiseOctave,
 } from "@lorahworld/common/ChunkTerrainGenerator";
 import { FLOWER_BLOCK_TYPES, getBlockTypeDefinition } from "@lorahworld/common/Blocks";
@@ -53,6 +57,11 @@ import {
   DROWNING_HIT_FRACTION,
 } from "@lorahworld/common/physics/water/breath";
 import type { WikiStat } from "./wiki-stat-list";
+
+/** The furthest (whole blocks) a biome border's blend reaches: its warp's octaves and jitter at their widest. */
+function blendReach(octaves: readonly INoiseOctave[], jitter: number): number {
+  return Math.round(octaves.reduce((sum, octave) => sum + octave.amplitude, 0) + jitter);
+}
 
 /** "36 / 12 chunks": the periods of a noise field's octaves, largest first. */
 function noisePeriods(octaves: readonly INoiseOctave[]): string {
@@ -172,6 +181,13 @@ export function smoothBiomeGroundWikiStats(): WikiStat[] {
         "The sea bed shelves gently along the shore — shallows to wade through — then falls away into deep water: " +
         `whoever stays under longer than ${BREATH_MAX_SECONDS} seconds starts drowning, ` +
         `losing ${Math.round(DROWNING_HIT_FRACTION * 100)}% of their health every second`,
+    },
+    {
+      label: "Biome borders",
+      value: `Mixed over up to ${blendReach(BIOME_BLEND_WARP_OCTAVES, BIOME_BLEND_JITTER)} blocks`,
+      hint:
+        "Neighbouring biomes interleave along their borders — tongues, islands and speckles of each other's ground — " +
+        `rather than meeting in a straight line; where a frozen sea meets open water its ice breaks up into floes and leads over up to ${blendReach(ICE_FLOE_WARP_OCTAVES, ICE_FLOE_JITTER)} blocks`,
     },
     {
       label: "Plaza blend",

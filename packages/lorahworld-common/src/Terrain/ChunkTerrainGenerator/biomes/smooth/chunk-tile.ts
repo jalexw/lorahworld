@@ -4,59 +4,26 @@
 // unbuilt ground with its camps' and totems' clearings levelled, and the
 // hills laid flat under any castle) under the
 // sea's level of water — frozen over in the cold — surfaced with its
-// biome's material.
+// biome's material, mixed along its borders with its neighbours' (their
+// surfaces straggling over, the ice breaking up into floes and leads —
+// see `biome-blend.ts`).
 
 import {
   createHeightfieldTerrain,
+  heightfieldCellGround,
   heightfieldGridStride,
   heightfieldMinHeight,
   HEIGHTFIELD_APRON,
 } from "@/Terrain/heightfield";
-import type { HeightfieldTerrainDefinition, TerrainType } from "@/Terrain";
+import type { HeightfieldTerrainDefinition } from "@/Terrain";
 import BLANK_EXAMPLE_UUID from "@/blank-example-uuid";
-import { climateBandForTemperature, isAutumnalTemperature } from "../climate";
-import { smoothChunkBiome } from "./biome";
-import { chunkTemperature } from "../noise-fields";
-import { BIOME_DEFINITIONS, type BiomeId } from "../biome-registry";
+import { isSmoothBiomeWaterFrozen, smoothBiomeSurfaceType, smoothChunkBiome } from "./biome";
+import { smoothBiomeColumnMix } from "./biome-blend";
 import { createBoundedMemo } from "./bounded-memo";
 import { unbuiltGroundHeight } from "./unbuilt-ground";
 import { fixedStructuresAround, levelClearings } from "./levelled-clearings";
 import { castleHillScale, castlesAround } from "./castle-hills";
 import { SEA_LEVEL } from "./constants";
-
-/**
- * The ground material of a biome's tiles. The water biomes' tiles are
- * mostly sea bed (sand, which every submerged and shore column shows
- * anyway); land rising out of a frozen sea is snow.
- */
-export function smoothBiomeSurfaceType(biome: BiomeId): TerrainType {
-  if (biome === "ocean") {
-    return "SAND";
-  }
-  if (biome === "frozen_ocean") {
-    return "SNOW";
-  }
-  return BIOME_DEFINITIONS[biome].surface;
-}
-
-/**
- * Whether the water in a chunk is frozen: in the cold climate — the frozen
- * sea and its stony shores always, land everywhere but on the climate's
- * mild, autumnal fringe.
- */
-export function isSmoothBiomeWaterFrozen(
-  seed: number,
-  chunk_x: number,
-  chunk_y: number,
-  chunk_size: number,
-): boolean {
-  const temperature = chunkTemperature(seed, chunk_x, chunk_y);
-  if (climateBandForTemperature(temperature) !== "cold") {
-    return false;
-  }
-  const biome = smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size);
-  return biome === "frozen_ocean" || biome === "stony_shore" || !isAutumnalTemperature(temperature);
-}
 
 const tiles = createBoundedMemo<HeightfieldTerrainDefinition>(256);
 
@@ -103,6 +70,19 @@ export function describeSmoothBiomeChunkTile(
       fixedStructuresAround(seed, chunk_x, chunk_y, chunk_size),
     );
     tile.origin[1] = heightfieldMinHeight(tile);
+    const mix = smoothBiomeColumnMix(
+      seed,
+      chunk_x,
+      chunk_y,
+      chunk_size,
+      (i, j) => heightfieldCellGround(tile, i, j).min < SEA_LEVEL,
+    );
+    if (mix.surface_patches) {
+      tile.surface_patches = mix.surface_patches;
+    }
+    if (mix.frozen_exceptions && tile.water) {
+      tile.water.frozen_exceptions = mix.frozen_exceptions;
+    }
     return tile;
   });
 }

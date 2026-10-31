@@ -71,22 +71,25 @@ initiates the swap with `completes_tutorial` and
 
 - `Tutorial/tutorial-map.ts`: `TUTORIAL_MAP` (40 × 30, exactly 4 × 3 chunks)
   and `TUTORIAL_MAP_LEGEND` — `#` wall, `.` grass, `S` arrival, `E` the rift,
-  `c` brazier, `d` dummy post, `=` gravel path, `1` / `2` ledges raised one /
-  two levels, `f` oak fence, `*` flower, `t` oak tree, `w` workbench, `a`
+  `c` brazier, `d` dummy post, `=` gravel path, `1` / `2` ledges one / two
+  blocks high, `f` oak fence, `*` flower, `t` oak tree, `w` workbench, `a`
   alchemy table — and `TUTORIAL_AREAS` (`glade_exit`, `ledge_top`,
   `armoury`: the rectangles `reach` steps send players to).
 - `Tutorial/tutorial-layout.ts`: `parseTutorialMap` → `ITutorialLayout`, an
   `IDungeonLayout` (walls, entry, exit, the dummies as its `monsters`,
-  braziers, features: ledges and paths as 1×1 ground patches, fences,
-  flowers, trees and stations as feature blocks laid on their tile's
-  level) plus the areas. Strict like the dungeon parser.
+  braziers, features: the gravel paths as 1×1 ground patches; the ledges as
+  stacks of earth blocks, a `GRASS_BLOCK` on top (`DIRT` under it) — blocks
+  rather than raised terrain because a terrain riser facing away from the
+  sun renders near black, where a block's face is lit like the walls'; and
+  fences, flowers, trees (`tutorial-tree.ts`) and stations as feature blocks
+  laid on their tile's height) plus the areas. Strict like the dungeon parser.
   `getTutorialLayout()` caches it; `tutorialAreaAt` finds a tile's area.
 - `Tutorial/tutorial-terrain-generator.ts`: the shared layout world builder
   `Dungeons/layout-terrain-generator.ts` (`createLayoutTerrainGenerator`,
   also what every dungeon generator is) with a grass floor, `MOSSY_STONE`
   walls `TUTORIAL_WALL_HEIGHT` (5) tall and a grass plateau beyond.
   Registered lazily, unlisted, in `Terrain/ChunkTerrainGenerator/registry.ts`.
-- The course is one way: the ledges climb a level at a time (a jump each)
+- The course is one way: the ledges climb a block at a time (a jump each)
   and drop back down on the far side; the walls are too tall to climb from
   the top ledge. `Tutorial/Tutorial.test.ts` walks the map's tiles to hold
   it to that (every area is the only way on, nothing leads back).

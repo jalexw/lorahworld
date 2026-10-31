@@ -5,7 +5,9 @@
 // builder lays it out (`tutorial-terrain-generator.ts`) and the simulation
 // finds its arrival tiles, its rift's tile and its training dummies' posts
 // where the dungeons keep theirs. On top of the walls and floor: the
-// ledges and the gravel paths as ground patches, and the fences, flowers,
+// gravel paths as ground patches, the ledges as stacks of grass-topped
+// earth blocks (a block's faces are lit like the walls' in the shade, where
+// a terrain riser would stand near black), and the fences, flowers,
 // trees and crafting stations as feature blocks, each laid on its tile's
 // ground. Pure, and strict like the dungeon parser — a ragged map, an open
 // edge, a missing entry or exit, no room for the rift's arch or an area
@@ -45,7 +47,19 @@ export interface ITutorialLayout extends IDungeonLayout {
   readonly areas: Readonly<Record<TutorialAreaId, IDungeonTileArea>>;
 }
 
-/** The ground level a map character stands for (0 but on a ledge). */
+/**
+ * A ledge `level` blocks high: earth stacked on the floor, the top one
+ * grassed over. None at level 0.
+ */
+function ledgeBlocks(tile: DungeonTile, level: number): IDungeonFeatureBlock[] {
+  return Array.from({ length: level }, (_, up): IDungeonFeatureBlock => ({
+    block_type: up === level - 1 ? "GRASS_BLOCK" : "DIRT",
+    tile,
+    up,
+  }));
+}
+
+/** How many blocks high a map character's ledge stands (0 but on a ledge). */
 function levelOf(character: string): number {
   if (character === TUTORIAL_MAP_LEGEND.ledge_1) {
     return 1;
@@ -97,9 +111,7 @@ export function parseTutorialMap(
         throw new Error(`The tutorial map is open at (${col}, ${row}): its edge must be wall`);
       }
       const level: number = levelOf(character);
-      if (level !== 0) {
-        ground.push({ col, row, width: 1, depth: 1, level, terrain_type: TUTORIAL_FLOOR_TERRAIN_TYPE });
-      }
+      blocks.push(...ledgeBlocks(tile, level));
       switch (character) {
         case legend.entry:
           entry.push(tile);

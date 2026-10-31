@@ -34,16 +34,34 @@ import {
 
 const layout: ITutorialLayout = getTutorialLayout();
 
+/** The earth blocks a ledge is stacked of (anything else solid is in the way). */
+const LEDGE_BLOCKS: ReadonlySet<string> = new Set(["GRASS_BLOCK", "DIRT"]);
+
+/** How high a player stands on a tile: the ground, plus a ledge's stacked blocks. */
 function levelAt(col: number, row: number): number {
-  return dungeonTileGround(layout, TUTORIAL_FLOOR_TERRAIN_TYPE, col, row).level;
+  const ground: number = dungeonTileGround(layout, TUTORIAL_FLOOR_TERRAIN_TYPE, col, row).level;
+  const stacked = new Set(
+    (layout.features?.blocks ?? [])
+      .filter((block) => block.tile[0] === col && block.tile[1] === row && LEDGE_BLOCKS.has(block.block_type))
+      .map((block) => block.up),
+  );
+  let level: number = ground;
+  while (stacked.has(level)) {
+    level += 1;
+  }
+  return level;
 }
 
-/** Tiles a player cannot stand on: walls, and tiles a solid block rests on. */
+/** Tiles a player cannot stand on: walls, and tiles a solid block (not a ledge's) stands on. */
 function blockedTiles(): Set<string> {
   const blocked = new Set<string>();
   for (const block of layout.features?.blocks ?? []) {
     const [col, row] = block.tile;
-    if (getBlockTypeDefinition(block.block_type).solid && block.up === levelAt(col, row)) {
+    if (
+      getBlockTypeDefinition(block.block_type).solid &&
+      !LEDGE_BLOCKS.has(block.block_type) &&
+      block.up === levelAt(col, row)
+    ) {
       blocked.add(`${col},${row}`);
     }
   }
@@ -160,7 +178,7 @@ describe("the tutorial vale's layout", () => {
     }
   });
 
-  test("asks for a jump: the ledges rise a level at a time, two levels in all", () => {
+  test("asks for a jump: the ledges rise a block at a time, two blocks in all", () => {
     expect(levelAt(23, 5)).toBe(0);
     expect(levelAt(24, 5)).toBe(1);
     expect(levelAt(28, 5)).toBe(2);
@@ -276,6 +294,11 @@ describe("the tutorial's terrain generator", () => {
     expect(at.get("2,0,13")).toBe("OAK_FENCE");
     expect(at.get("31,0,17")).toBe("WORKBENCH");
     expect(at.get("33,0,17")).toBe("ALCHEMY_TABLE");
+    // The ledges: a grass block, then earth under a grass block
+    expect(at.get("24,0,5")).toBe("GRASS_BLOCK");
+    expect(at.get("24,1,5")).toBeUndefined();
+    expect(at.get("28,0,5")).toBe("DIRT");
+    expect(at.get("28,1,5")).toBe("GRASS_BLOCK");
     // A tree in the glade: a trunk under leaves
     expect(at.get("10,0,2")).toBe("WOOD_LOG");
     expect(at.get("10,3,2")).toBe("LEAVES");

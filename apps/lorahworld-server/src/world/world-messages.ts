@@ -57,6 +57,7 @@ import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
+  AnnounceTutorialStatusEvent,
   IPackedMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -328,6 +329,7 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "mapEdited"; payload: IPackedMapEditedEvent }
   | { type: "broadcast"; event: "serverMessage"; payload: AnnounceServerMessageEvent }
   | { type: "broadcast"; event: "dungeonStatus"; payload: AnnounceDungeonStatusEvent }
+  | { type: "broadcast"; event: "tutorialStatus"; payload: AnnounceTutorialStatusEvent }
 );
 
 /**

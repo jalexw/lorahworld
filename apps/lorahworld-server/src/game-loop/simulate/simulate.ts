@@ -4,7 +4,7 @@ import LorahworldServerGameStateBuilder, {
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TInventoryLogEntry } from "@lorahworld/common/Inventory";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
-import type { TDungeonLogEntry } from "@lorahworld/common/GameState";
+import type { TDungeonLogEntry, TTutorialLogEntry } from "@lorahworld/common/GameState";
 import type { ILogger } from "@lorahworld/common/ILogger";
 import type { LorahworldServerConfig } from "@lorahworld/common/LorahworldServerConfig";
 import { measurePerfSpan } from "@lorahworld/common/Perf";
@@ -32,6 +32,11 @@ export interface ISimulateResult {
    * rifts opening and closing in an overworld, lines for the chat.
    */
   dungeonLog: readonly TDungeonLogEntry[];
+  /**
+   * Tutorial happenings from this tick's simulation: players finishing a
+   * step, lines for their chat.
+   */
+  tutorialLog: readonly TTutorialLogEntry[];
 }
 
 function simulate(
@@ -120,6 +125,14 @@ function simulateWithCombatLog(
   measurePerfSpan("sim.dungeonPortals", () => newState.maybeSpawnDungeonPortals());
 
   /**
+   * The tutorial: in the tutorial world, stand its training dummies up,
+   * raise its rift out and move every player on through the steps they
+   * have done (see @lorahworld/common/Tutorial). After the mobs above, so
+   * a dummy knocked down this tick is stood back up on schedule.
+   */
+  measurePerfSpan("sim.tutorial", () => newState.advanceTutorial());
+
+  /**
    * Weather: roll the current spell forward on the schedule the world's
    * atmosphere allows (a cavern never changes).
    */
@@ -154,6 +167,7 @@ function simulateWithCombatLog(
     inventoryLog: newState.drainInventoryLog(),
     blockEdits: newState.drainBlockEdits(),
     dungeonLog: newState.drainDungeonLog(),
+    tutorialLog: newState.drainTutorialLog(),
   };
 }
 

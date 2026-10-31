@@ -78,6 +78,13 @@ export const serverMobStateSchema = z
      * and `@/Dungeons`): once it is gone, that entry counts as slain.
      */
     dungeon_spawn_id: z.number().int().nonnegative().optional(),
+    /**
+     * The tutorial's training dummy post this mob stands on (see
+     * `tutorial` in the game state and `@/Tutorial`): once it is knocked
+     * down, the post is stood a fresh dummy after a moment, and the blow
+     * counts towards the training of the player who landed it.
+     */
+    tutorial_spawn_id: z.number().int().nonnegative().optional(),
   })
   .required({
     mob_id: true,

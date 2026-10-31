@@ -33,6 +33,7 @@ import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
+  AnnounceTutorialStatusEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -229,6 +230,11 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public dungeonStatus(e: AnnounceDungeonStatusEvent, to_uid?: string): void {
     this.post({ type: "broadcast", event: "dungeonStatus", payload: e, to_uid });
+    return;
+  }
+
+  public tutorialStatus(e: AnnounceTutorialStatusEvent, to_uid: string): void {
+    this.post({ type: "broadcast", event: "tutorialStatus", payload: e, to_uid });
     return;
   }
 }

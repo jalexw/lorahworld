@@ -78,6 +78,12 @@ import {
   DEFAULT_GAME_MODE_ID,
   type GameModeId,
 } from "@lorahworld/common/GameModes";
+import type { CharacterTutorialStatus } from "@lorahworld/common/Tutorial";
+import {
+  resolveTutorialJoinRoute,
+  type ITutorialJoinPolicy,
+  type TTutorialJoinRoute,
+} from "./tutorial-join-route";
 
 export const DEFAULT_WORLD_IDLE_SHUTDOWN_MS = 15_000 as const satisfies number;
 
@@ -93,6 +99,8 @@ interface IPendingWorldSwap {
   world_id: string;
   /** Where in it they arrive, when the portal said (a dungeon's way out). */
   arrival_position?: [number, number, number];
+  /** Set when the swap is the tutorial's rift out: arriving finishes it. */
+  completes_tutorial?: true;
   expires_at_ms: number;
 }
 
@@ -110,6 +118,11 @@ export interface IInitiateWorldSwapOpts {
    * destination's own spawn rules.
    */
   arrival_position?: [number, number, number];
+  /**
+   * Set when the player is stepping through the tutorial's rift out: their
+   * arrival finishes the tutorial (and starts them afresh).
+   */
+  completes_tutorial?: boolean;
 }
 
 /** A portal contact, resolved to the world it happened in. */
@@ -150,6 +163,12 @@ export interface IWorldManagerOpts {
   config: LorahworldServerConfig;
   // The single world every socket joins (there is currently no way to choose).
   defaultWorldId: string;
+  /**
+   * The tutorial world, and whether new characters are sent into it (see
+   * tutorial-join-route.ts). Unset: there is no tutorial at all — every
+   * join lands as if it did not exist.
+   */
+  tutorial?: ITutorialJoinPolicy;
   runtime: IWorldRuntime;
   // Resolves the character a join request names (and enforces ownership).
   characters: ICharacterStore;
@@ -309,7 +328,8 @@ export class WorldManager {
    * belongs to the joining user, and place the socket into the default world —
    * or into the destination a pending world swap recorded for this player
    * (an admin `swapWorld` command or a portal contact; see
-   * {@link initiateWorldSwap}).
+   * {@link initiateWorldSwap}) — or, for a character new to the server, into
+   * the tutorial world (see tutorial-join-route.ts).
    */
   public async join(socket: Socket, req: JoinGameRequest): Promise<void> {
     let character: Character | null;
@@ -335,15 +355,62 @@ export class WorldManager {
       return;
     }
 
-    const persisted_state: PersistedCharacterState | null =
+    let persisted_state: PersistedCharacterState | null =
       await this.loadPersistedCharacterState(req.uid, character.character_id);
 
     const pendingSwap: IPendingWorldSwap | null =
       this.takePendingSwapDestination(req.uid);
-    let worldId: string = pendingSwap?.world_id ?? this.opts.defaultWorldId;
+    // The tutorial: a new character goes in, and one stepping out through
+    // its rift (or sent elsewhere) leaves it behind for good — set out
+    // afresh, with what they carried in it wiped
+    const tutorialStatus: CharacterTutorialStatus | null | undefined =
+      await this.loadTutorialStatus(socket, req.uid, character.character_id);
+    if (tutorialStatus === undefined) {
+      return; // refused already
+    }
+    const route: TTutorialJoinRoute = resolveTutorialJoinRoute({
+      status: tutorialStatus,
+      policy: this.opts.tutorial ?? null,
+      pending_swap: pendingSwap,
+    });
+    if (route.kind === "world" && route.finish) {
+      try {
+        await this.opts.characters.finishTutorial(character.character_id, route.finish);
+      } catch (e: unknown) {
+        const message: string = e instanceof Error ? e.message : String(e);
+        this.opts.logger.error(
+          `Failed to finish the tutorial of character '${character.character_id}' for player '${req.uid}': ${message}`,
+        );
+        socket.emit("joinRejected", {
+          reason: "Failed to leave the tutorial. Try again shortly.",
+        });
+        return;
+      }
+      this.opts.logger.log(
+        `Character '${character.name}' of player '${req.uid}' ${route.finish} the tutorial; they set out afresh.`,
+      );
+      persisted_state = null;
+    } else if (
+      tutorialStatus !== "pending" &&
+      this.opts.tutorial &&
+      persisted_state?.location?.world_id === this.opts.tutorial.world_id
+    ) {
+      // A save from the tutorial that landed after the character left it
+      // behind (a slow write): it is the tutorial's, not theirs to keep
+      persisted_state = null;
+    }
+
+    let worldId: string =
+      route.kind === "tutorial" && this.opts.tutorial
+        ? this.opts.tutorial.world_id
+        : (pendingSwap?.world_id ?? this.opts.defaultWorldId);
     // A swap destination that is mid-deletion falls back to the default
     // world rather than bouncing the player with a rejection.
-    if (worldId !== this.opts.defaultWorldId && this.closingWorlds.has(worldId)) {
+    if (
+      route.kind === "world" &&
+      worldId !== this.opts.defaultWorldId &&
+      this.closingWorlds.has(worldId)
+    ) {
       this.opts.logger.log(
         `Pending swap destination '${worldId}' for player '${req.uid}' is being deleted; joining the default world instead.`,
       );
@@ -403,6 +470,35 @@ export class WorldManager {
     this.opts.logger.log(
       `Player '${req.uid}' joined world '${worldId}' as character '${character.name}' (socket '${socket.id}').`,
     );
+  }
+
+  /**
+   * Where a joining character stands with the tutorial: null when the
+   * server runs no tutorial; undefined when it could not be read, in which
+   * case the join has been refused (sending a new character past the
+   * tutorial — or a seasoned one into it — on a database hiccup would be
+   * for good).
+   */
+  private async loadTutorialStatus(
+    socket: Socket,
+    uid: string,
+    character_id: string,
+  ): Promise<CharacterTutorialStatus | null | undefined> {
+    if (!this.opts.tutorial) {
+      return null;
+    }
+    try {
+      return (await this.opts.characters.getTutorialStatus(character_id)) ?? null;
+    } catch (e: unknown) {
+      const message: string = e instanceof Error ? e.message : String(e);
+      this.opts.logger.error(
+        `Failed to load the tutorial status of character '${character_id}' for player '${uid}': ${message}`,
+      );
+      socket.emit("joinRejected", {
+        reason: "Failed to load the requested character.",
+      });
+      return undefined;
+    }
   }
 
   /**
@@ -879,6 +975,11 @@ export class WorldManager {
     return null;
   }
 
+  /** The tutorial world's id, when the server runs a tutorial. */
+  public get tutorialWorldId(): string | null {
+    return this.opts.tutorial?.world_id ?? null;
+  }
+
   /** Whether a player is in god mode (whatever world they are in). */
   public isPlayerInGodMode(uid: string): boolean {
     return this.godModePlayers.has(uid);
@@ -944,8 +1045,9 @@ export class WorldManager {
    *
    * Returns false without side effects when the swap cannot start: the
    * player is not (or no longer — a stale portal report) in the source
-   * world, the destination equals the source, the destination is being
-   * deleted, or a swap for this player is already pending. That last check
+   * world, the destination equals the source, the destination is the
+   * tutorial world (nobody is ever sent back into it), the destination is
+   * being deleted, or a swap for this player is already pending. That last check
    * is what absorbs the portal re-reports that keep arriving while the
    * player stands in the portal waiting for their client to remount.
    *
@@ -956,6 +1058,11 @@ export class WorldManager {
   public initiateWorldSwap(opts: IInitiateWorldSwapOpts): boolean {
     const { uid, from_world_id, to_world_id, reason } = opts;
     if (to_world_id === from_world_id) {
+      return false;
+    }
+    // There is no way back into the tutorial: only a new character's join
+    // ever lands there
+    if (this.opts.tutorial && to_world_id === this.opts.tutorial.world_id) {
       return false;
     }
     if (this.closingWorlds.has(to_world_id)) {
@@ -982,6 +1089,7 @@ export class WorldManager {
     this.pendingSwaps.set(uid, {
       world_id: to_world_id,
       ...(opts.arrival_position ? { arrival_position: opts.arrival_position } : {}),
+      ...(opts.completes_tutorial ? { completes_tutorial: true as const } : {}),
       expires_at_ms: now + PENDING_WORLD_SWAP_TTL_MS,
     });
     const event: AnnounceWorldSwappedEvent = {

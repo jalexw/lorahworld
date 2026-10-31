@@ -20,6 +20,13 @@
 // must point at an existing world other than the one it is placed in, so a
 // freshly placed portal always works at placement time.
 //
+// The tutorial world is the one destination nobody is sent to: an admin
+// cannot swap into it, a portal cannot be placed to it, and a portal naming
+// it goes dead — only a new character's join lands there (see the
+// WorldManager). Its own rift out is the one portal whose contact finishes
+// something: the player arrives in the default world with the tutorial
+// behind them for good.
+//
 // Rifts to dungeons are the one kind of portal whose world may not exist
 // yet: the first step through one has the dungeon world created (by the
 // DungeonController, from the dungeon type the rift's contact carries) and
@@ -127,6 +134,9 @@ export class WorldSwapController implements IWorldSwapController {
     if (from_world_id === opts.world) {
       return { ok: false, reason: `You are already in world '${opts.world}'.` };
     }
+    if (worlds.tutorialWorldId === opts.world) {
+      return { ok: false, reason: TUTORIAL_WORLD_CLOSED_REASON };
+    }
     const existing: WorldDefinition | null = await getWorld(opts.world);
     if (!existing && !opts.create) {
       return {
@@ -166,6 +176,9 @@ export class WorldSwapController implements IWorldSwapController {
         reason: "A portal cannot lead to the world it is placed in.",
       };
     }
+    if (this.opts.worlds.tutorialWorldId === opts.destination) {
+      return { ok: false, reason: TUTORIAL_WORLD_CLOSED_REASON };
+    }
     const existing: WorldDefinition | null = await this.opts.getWorld(
       opts.destination,
     );
@@ -201,6 +214,14 @@ export class WorldSwapController implements IWorldSwapController {
   private async resolvePortalContact(
     contact: IPortalWorldSwapRequest,
   ): Promise<void> {
+    const tutorialWorldId: string | null = this.opts.worlds.tutorialWorldId ?? null;
+    if (tutorialWorldId !== null && contact.destination_world_id === tutorialWorldId) {
+      // Nobody goes back into the tutorial, whatever a portal says
+      this.opts.logger.log(
+        `Ignoring portal contact by player '${contact.uid}': portals never lead into the tutorial world '${tutorialWorldId}'.`,
+      );
+      return;
+    }
     let destination: WorldDefinition | null = await this.opts.getWorld(
       contact.destination_world_id,
     );
@@ -220,15 +241,29 @@ export class WorldSwapController implements IWorldSwapController {
       );
       return;
     }
+    // Stepping out of the tutorial through its rift finishes it
+    const leavesTutorial: boolean =
+      tutorialWorldId !== null && contact.from_world_id === tutorialWorldId;
     this.opts.worlds.initiateWorldSwap({
       uid: contact.uid,
       from_world_id: contact.from_world_id,
       to_world_id: destination.id,
-      reason: describePortalSwap(contact, destination),
+      reason: leavesTutorial
+        ? TUTORIAL_FINISHED_SWAP_REASON
+        : describePortalSwap(contact, destination),
       ...(contact.arrival_position ? { arrival_position: contact.arrival_position } : {}),
+      ...(leavesTutorial ? { completes_tutorial: true } : {}),
     });
   }
 }
+
+/** Why nobody may be sent into the tutorial world. */
+export const TUTORIAL_WORLD_CLOSED_REASON =
+  "The tutorial world is only for characters new to the server — there is no way back into it." as const satisfies string;
+
+/** What a player stepping out of the tutorial through its rift is told. */
+export const TUTORIAL_FINISHED_SWAP_REASON =
+  "You stepped through the rift and out into the world. Your adventure begins — with a fresh start!" as const satisfies string;
 
 /** What a player is told as a portal carries them off. */
 function describePortalSwap(

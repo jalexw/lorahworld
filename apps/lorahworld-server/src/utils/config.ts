@@ -48,6 +48,13 @@ import {
   isValidAtmosphereTypeId,
   type AtmosphereTypeId,
 } from "@lorahworld/common/Atmosphere";
+import {
+  DEFAULT_TUTORIAL_SETTING,
+  TUTORIAL_SETTINGS,
+  TUTORIAL_WORLD_ID,
+  isValidTutorialSetting,
+  type TutorialSetting,
+} from "@lorahworld/common/Tutorial";
 import { ApiServerId, getAppEnvironment, getSchemavaultsApiServerId, type SchemaVaultsAppEnvironment } from "@schemavaults/auth-server-sdk";
 import { getSchemaVaultsResourceUrl } from "@schemavaults/auth-server-sdk/oauth-protected-resource";
 import { z } from "zod";
@@ -110,6 +117,12 @@ export type LorahworldServerRuntimeConfig = LorahworldServerConfig & {
    * Socket.IO handshake.
    */
   socket_ping_timeout_ms: number;
+  /**
+   * Whether characters entering the server for the first time start in the
+   * tutorial world (`TUTORIAL_WORLD`, see {@link resolveTutorialSetting}).
+   * Server-only: where a join lands is the server's business.
+   */
+  tutorial_world: TutorialSetting;
 };
 
 const DEFAULT_SERVER_TICKRATE = 40 as const satisfies number;
@@ -122,7 +135,37 @@ function parseDefaultWorldId(): string {
       `Environment variable 'WORLD_ID' must not exceed ${MAX_WORLD_ID_LENGTH} characters!`,
     );
   }
+  if (world_id === TUTORIAL_WORLD_ID) {
+    throw new TypeError(
+      `Environment variable 'DEFAULT_WORLD_ID' must not be '${TUTORIAL_WORLD_ID}': that world id is reserved for the tutorial world!`,
+    );
+  }
   return world_id;
+}
+
+/**
+ * Resolve the TUTORIAL_WORLD setting from the environment. Pure so it can be
+ * unit tested.
+ *
+ * Mirrors {@link resolveDefaultMobSpawning}: unset, a default world id
+ * naming one of the hardcoded test worlds turns the tutorial off (an e2e
+ * harness booting a fixture wants its players in the fixture, not in the
+ * tutorial) — otherwise new characters start in the tutorial ('enabled').
+ */
+export function resolveTutorialSetting(opts: {
+  raw_value: string | undefined;
+  default_world_id: string;
+}): TutorialSetting {
+  const configured = opts.raw_value?.trim();
+  if (!configured) {
+    return resolveTestWorld(opts.default_world_id) ? "disabled" : DEFAULT_TUTORIAL_SETTING;
+  }
+  if (!isValidTutorialSetting(configured)) {
+    throw new TypeError(
+      `Environment variable 'TUTORIAL_WORLD' must be one of: ${TUTORIAL_SETTINGS.join(", ")} (received '${configured}')!`,
+    );
+  }
+  return configured;
 }
 
 /**
@@ -600,6 +643,10 @@ function parseServerConfig(): LorahworldServerRuntimeConfig {
     // in production.
     resource_url: getSchemaVaultsResourceUrl(environment),
     socket_ping_timeout_ms: parseSocketPingTimeoutMs(process.env.SOCKET_PING_TIMEOUT_MS),
+    tutorial_world: resolveTutorialSetting({
+      raw_value: process.env.TUTORIAL_WORLD,
+      default_world_id,
+    }),
     tickrate,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug,
@@ -642,6 +689,7 @@ export function toPublicServerConfig(
     perf: _perf,
     resource_url: _resource_url,
     socket_ping_timeout_ms: _ping_timeout,
+    tutorial_world: _tutorial,
     ...publicConfig
   } = config;
   return serverConfigSchema.parse(

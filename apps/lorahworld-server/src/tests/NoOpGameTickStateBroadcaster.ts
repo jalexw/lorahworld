@@ -32,6 +32,7 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     terrainLoaded: () => {},
     serverMessage: () => {},
     dungeonStatus: () => {},
+    tutorialStatus: () => {},
   };
 
   return {

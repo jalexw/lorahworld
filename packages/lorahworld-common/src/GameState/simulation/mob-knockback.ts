@@ -21,7 +21,9 @@ export function knockMobBack(
   from: readonly [number, number, number],
   distance: number,
 ): number {
-  if (!(distance > 0)) {
+  const definition = getMobTypeDefinition(mob.mob_type_id);
+  // A training dummy is staked to the ground
+  if (!(distance > 0) || definition.stationary) {
     return 0;
   }
   let dx: number = mob.position[0] - from[0];
@@ -34,7 +36,7 @@ export function knockMobBack(
     dx /= length;
     dz /= length;
   }
-  const height: number = mobStandingHeight(getMobTypeDefinition(mob.mob_type_id));
+  const height: number = mobStandingHeight(definition);
   const steps: number = Math.max(1, Math.ceil(distance / KNOCKBACK_STEP_LENGTH));
   const step: number = distance / steps;
   let travelled = 0;

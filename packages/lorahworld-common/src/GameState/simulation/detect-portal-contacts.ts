@@ -21,6 +21,7 @@ import type { WorldId } from "@/WorldDefinition";
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import isPlayerAlive from "../isPlayerAlive";
 import { getPlayerGameModeDefinition } from "./apply-admin-set-game-mode";
+import { mayLeaveThroughTutorialRift } from "./tutorial/tutorial-rift-access";
 
 /**
  * What a rift to a dungeon tells the server about the dungeon it leads to,
@@ -80,12 +81,47 @@ function describePortalContact(
 const PORTAL_CONTACT_SAMPLE_HEIGHT_FRACTIONS = [0.25, 0.75] as const;
 
 /**
+ * The world the portal a player is standing in leads to, or null when they
+ * overlap none — or only one without a destination, or one that (somehow)
+ * points at the world it stands in. Asks nothing of the player's state:
+ * the callers decide whether a portal takes them.
+ */
+export function portalDestinationTouchedBy(
+  state: ILorahworldServerGameState,
+  uid: string,
+): WorldId | null {
+  const movement = state.player_positions[uid];
+  if (!movement) {
+    return null;
+  }
+  const [px, py, pz] = movement.position;
+  // Sample heights scale with how tall this player's character is drawn,
+  // like every other body-anchored measurement.
+  const bodyHeight: number = getPlayerBodyHeight(state.player_appearances[uid]);
+  for (const fraction of PORTAL_CONTACT_SAMPLE_HEIGHT_FRACTIONS) {
+    const cell = blockCellContaining(px, py + bodyHeight * fraction, pz);
+    const block = getWorldBlock(state.blocks, cell);
+    if (
+      block &&
+      isPortalBlockType(block.block_type) &&
+      block.portal_destination &&
+      block.portal_destination !== state.world
+    ) {
+      return block.portal_destination;
+    }
+  }
+  return null;
+}
+
+/**
  * Every living player currently overlapping a portal block (a PORTAL, or a
  * dungeon rift — see `PORTAL_BLOCK_TYPES`) that names a
  * destination other than the world they are already in. Portals without a
  * destination are inert, and a portal that (somehow) points at its own world
  * is ignored rather than bouncing the player in place. A player whose game
- * mode does not interact with the world (a spectator) is never taken.
+ * mode does not interact with the world (a spectator) is never taken, and
+ * in the tutorial the rift out only takes a player whose training is done
+ * (see `tutorial/tutorial-rift-access.ts`).
  */
 export function detectPortalContacts(
   state: ILorahworldServerGameState,
@@ -96,26 +132,12 @@ export function detectPortalContacts(
     if (!isPlayerAlive(state, uid) || !getPlayerGameModeDefinition(state, uid).interacts) {
       continue;
     }
-    const movement = state.player_positions[uid];
-    if (!movement) {
+    if (!mayLeaveThroughTutorialRift(state, uid)) {
       continue;
     }
-    const [px, py, pz] = movement.position;
-    // Sample heights scale with how tall this player's character is drawn,
-    // like every other body-anchored measurement.
-    const bodyHeight: number = getPlayerBodyHeight(state.player_appearances[uid]);
-    for (const fraction of PORTAL_CONTACT_SAMPLE_HEIGHT_FRACTIONS) {
-      const cell = blockCellContaining(px, py + bodyHeight * fraction, pz);
-      const block = getWorldBlock(state.blocks, cell);
-      if (
-        block &&
-        isPortalBlockType(block.block_type) &&
-        block.portal_destination &&
-        block.portal_destination !== state.world
-      ) {
-        contacts.push(describePortalContact(state, uid, block.portal_destination));
-        break;
-      }
+    const destination: WorldId | null = portalDestinationTouchedBy(state, uid);
+    if (destination) {
+      contacts.push(describePortalContact(state, uid, destination));
     }
   }
   return contacts;

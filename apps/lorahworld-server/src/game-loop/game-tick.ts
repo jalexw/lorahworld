@@ -10,6 +10,7 @@ import StateBuilder, {
   type IPortalContact,
   type TAdminPlayerCommandResult,
   type TDungeonLogEntry,
+  type TTutorialLogEntry,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import {
@@ -92,6 +93,9 @@ function gameTick({
   // Rifts an admin's command closed while processing inputs
   const inputDungeonLog: readonly TDungeonLogEntry[] =
     stateBuilder.drainDungeonLog();
+  // Training dummies knocked down by the inputs' blows (in the tutorial)
+  const inputTutorialLog: readonly TTutorialLogEntry[] =
+    stateBuilder.drainTutorialLog();
   // Answers to the admin per-player commands applied while processing
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
@@ -122,6 +126,7 @@ function gameTick({
     inventoryLog: simulateInventoryLog,
     blockEdits: simulateBlockEdits,
     dungeonLog: simulateDungeonLog,
+    tutorialLog: simulateTutorialLog,
   } = measurePerfSpan("tick.simulate", () =>
     simulateWithCombatLog(finalStateToSimulate, server_config, logger),
   );
@@ -209,6 +214,7 @@ function gameTick({
     blockEdits,
     inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
     dungeonLog,
+    tutorialLog: [...inputTutorialLog, ...simulateTutorialLog],
     terrain_generator: opts.terrain_generator,
   }));
 

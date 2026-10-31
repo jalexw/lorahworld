@@ -1,0 +1,72 @@
+// TutorialStep.ts
+//
+// The tutorial's steps, as data: what each asks of a new character, how
+// the HUD words it for a keyboard and for a touch screen, what finishes it
+// and what (if anything) they are handed once it is done. The steps run in
+// the order of `TUTORIAL_STEPS` (`registry.ts`), each following the
+// stretch of the vale before it; the simulation (`GameState/simulation/
+// tutorial/`) keeps each player's place, and the HUD's tutorial panel
+// reads the step to show. Adding a step is a file here, an id below and a
+// place in the registry's order — and, for a `reach` step, an area on the
+// map.
+
+import type { MobTypeId } from "@/Combat/MobType";
+import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+import type { TutorialAreaId } from "../tutorial-map";
+
+export const tutorialStepIds = [
+  "walk",
+  "jump",
+  "arm",
+  "fight",
+  "rift",
+] as const satisfies readonly string[];
+
+export type TutorialStepId = (typeof tutorialStepIds)[number];
+
+export function isTutorialStepId(value: unknown): value is TutorialStepId {
+  return typeof value === "string" && (tutorialStepIds as readonly string[]).includes(value);
+}
+
+/** What finishes a step. */
+export type TTutorialStepGoal =
+  /** Standing anywhere in one of the vale's areas. */
+  | { readonly kind: "reach"; readonly area: TutorialAreaId }
+  /** Landing the blow that knocks down this many of a mob. */
+  | { readonly kind: "defeat"; readonly mob_type_id: MobTypeId; readonly count: number }
+  /**
+   * Stepping through the rift out of the tutorial — done by the server,
+   * which takes the character into the world and leaves the tutorial
+   * behind for good.
+   */
+  | { readonly kind: "rift" };
+
+/** One line of a step's directions, worded for each way of playing. */
+export interface ITutorialInstruction {
+  /** With a keyboard and mouse. */
+  readonly keyboard: string;
+  /** With the on-screen touch controls. */
+  readonly touch: string;
+}
+
+/** Items a step hands out once it is done. */
+export interface ITutorialGrantedItem {
+  readonly item_type_id: ItemTypeId;
+  readonly quantity: number;
+}
+
+export interface ITutorialStepDefinition {
+  readonly step_id: TutorialStepId;
+  /** The panel's heading. */
+  readonly title: string;
+  /** The directions under it, a line each. */
+  readonly instructions: readonly ITutorialInstruction[];
+  readonly goal: TTutorialStepGoal;
+  /**
+   * Items given once the step is done (topped up: whatever of them the
+   * player already carries is not handed out twice).
+   */
+  readonly grants?: readonly ITutorialGrantedItem[];
+  /** What the chat tells the player as they finish the step, if anything. */
+  readonly completion_message?: string;
+}

@@ -11,10 +11,13 @@
 //
 //   1. the terrain generator is registered (a world generator or a test
 //      world fixture) — the id schema alone accepts any short id;
-//   2. the id is not mid-deletion — a deletion reopens its id for joins only
+//   2. the id is not the tutorial world's — reserved whether or not the
+//      tutorial is enabled (it is the server's own, and players are never
+//      sent into it);
+//   3. the id is not mid-deletion — a deletion reopens its id for joins only
 //      once it has finished, and re-creating the default world at its end
 //      would otherwise pick up (or trample) a row made in between;
-//   3. the id and the name are not taken (both are unique) — the insert
+//   4. the id and the name are not taken (both are unique) — the insert
 //      itself decides, so two admins racing to create the same world cannot
 //      both succeed.
 
@@ -25,6 +28,7 @@ import type {
 } from "@lorahworld/common/SocketEvents";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import { isKnownTerrainGeneratorId } from "@lorahworld/common/ChunkTerrainGenerator";
+import { TUTORIAL_WORLD_ID, isTutorialWorldId } from "@lorahworld/common/Tutorial";
 import type { TCreateWorldResult } from "@/db/queries/worlds/createWorld";
 import type { WorldManager } from "@/world/WorldManager";
 
@@ -72,6 +76,12 @@ export class WorldCreationController implements IWorldCreationController {
       return {
         ok: false,
         reason: `Unknown terrain generator '${request.terrain_generator}'.`,
+      };
+    }
+    if (isTutorialWorldId(request.id)) {
+      return {
+        ok: false,
+        reason: `The world id '${TUTORIAL_WORLD_ID}' is reserved for the tutorial world.`,
       };
     }
     if (worlds.isClosingWorld(request.id)) {

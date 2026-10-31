@@ -81,6 +81,26 @@ export {
   type TDungeonPortalClosedLogEntry,
 } from "./simulation/dungeon";
 export {
+  advanceTutorial,
+  tutorialLayoutForState,
+  describeTutorialRiftReminder,
+  tendTutorialDummies,
+  raiseTutorialRiftIfDue,
+  mayLeaveThroughTutorialRift,
+  advancePlayerTutorial,
+  creditTutorialDefeat,
+  grantTutorialItems,
+  startPlayerTutorial,
+  forgetPlayerTutorial,
+  tutorialProgressOf,
+  TUTORIAL_DUMMY_RESPAWN_SECONDS,
+  TUTORIAL_RIFT_REMINDER_SECONDS,
+  type IAdvanceTutorialOpts,
+  type TTutorialLogEntry,
+  type TTutorialProgressLogEntry,
+  type TTutorialMessageLogEntry,
+} from "./simulation/tutorial";
+export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,
 } from "./simulation/apply-set-inventory-on-death";

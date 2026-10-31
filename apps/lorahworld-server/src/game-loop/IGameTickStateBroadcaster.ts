@@ -32,6 +32,7 @@ import type {
   AnnounceDroppedItemRemovedEvent,
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
+  AnnounceTutorialStatusEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
@@ -114,4 +115,9 @@ export interface IGameTickStateBroadcaster {
    * player who just arrived (`to_uid`).
    */
   dungeonStatus(e: AnnounceDungeonStatusEvent, to_uid?: string): void;
+  /**
+   * A player's place in the tutorial: only ever to that player (`to_uid`),
+   * only in the tutorial world.
+   */
+  tutorialStatus(e: AnnounceTutorialStatusEvent, to_uid: string): void;
 }

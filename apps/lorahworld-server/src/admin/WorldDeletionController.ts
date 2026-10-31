@@ -15,7 +15,9 @@
 //      scratch: fresh clock, and the currently *configured* default terrain
 //      generator rather than whatever the old world was created with. This is
 //      how a long-lived server swaps its default world onto a newer terrain
-//      generator;
+//      generator. The tutorial world, while the tutorial is enabled, is
+//      re-created the same way (with its own fixed settings), so new
+//      characters always have one to start in;
 //   4. notify — only now are the kicked players told (`worldDeleted`), with a
 //      destination: straight into the regenerated world when there is one,
 //      back to the lobby otherwise. Notifying last means a client that
@@ -100,6 +102,12 @@ export interface IWorldDeletionControllerConfig {
 
 export interface IWorldDeletionControllerOpts {
   worlds: WorldManager;
+  /**
+   * The tutorial world's row, when the tutorial is enabled: deleting the
+   * tutorial world re-creates it from this. Unset (no tutorial), it is
+   * deleted like any other world.
+   */
+  tutorial_world?: IEnsureWorldExistsOpts;
   deleteWorldRow: TDeleteWorldRow;
   recreateWorld: TRecreateWorld;
   config: IWorldDeletionControllerConfig;
@@ -149,6 +157,9 @@ export class WorldDeletionController implements IWorldDeletionController {
           logger.log(
             `Regenerated default world '${regenerated.id}' from scratch with terrain generator '${regenerated.terrain_generator}'.`,
           );
+        } else if (this.opts.tutorial_world && world_id === this.opts.tutorial_world.id) {
+          regenerated = await recreateWorld(this.opts.tutorial_world);
+          logger.log(`Regenerated the tutorial world '${regenerated.id}' from scratch.`);
         }
       }
     } catch (e: unknown) {

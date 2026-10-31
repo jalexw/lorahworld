@@ -20,6 +20,7 @@ import {
 import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { WorldDungeon } from "@/Dungeons/DungeonState";
+import { createTutorialState } from "@/Tutorial/TutorialState";
 
 /**
  * The per-world settings a fresh game state starts from (the world's `worlds`
@@ -50,6 +51,11 @@ export interface IDefaultGameStateWorldSettings {
    * every ordinary world.
    */
   dungeon?: WorldDungeon;
+  /**
+   * What makes the world the tutorial (see @/Tutorial): where its rift out
+   * leads — the server's default world. Unset for every other world.
+   */
+  tutorial?: { exit_world_id: WorldId };
   ground_friction?: number;
   air_friction?: number;
   atmosphere?: AtmosphereTypeId;
@@ -123,6 +129,9 @@ export function createDefaultGameState(
             posted_spawn_ids: [],
           },
         }
+      : {}),
+    ...(settings.tutorial
+      ? { tutorial: createTutorialState(settings.tutorial.exit_world_id) }
       : {}),
     ground_friction:
       settings.ground_friction ??

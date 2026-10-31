@@ -18,6 +18,8 @@ import migrateToLatest from "@/db/migrate-to-latest";
 import ensureWorldExists from "@/db/queries/worlds/ensureWorldExists";
 import type { WorldDefinition } from "@lorahworld/common/WorldDefinition";
 import { resolveTestWorld } from "@lorahworld/common/TestWorlds";
+import { TUTORIAL_WORLD_ID } from "@lorahworld/common/Tutorial";
+import tutorialWorldRowOpts from "@/tutorial/tutorial-world-row";
 import { createWorldRuntime } from "@/world/world-runtime";
 import WorldManager, {
   DEFAULT_WORLD_IDLE_SHUTDOWN_MS,
@@ -133,6 +135,20 @@ export default async function main(): Promise<void> {
     );
   }
 
+  // The tutorial world every new character starts in (TUTORIAL_WORLD): its
+  // row is ensured with its own fixed settings while the tutorial is
+  // enabled. Disabled, new characters skip it (an existing row is left be,
+  // but nobody is ever sent into it).
+  const tutorialEnabled: boolean = config.tutorial_world === "enabled";
+  if (tutorialEnabled) {
+    const tutorialWorld: WorldDefinition = await ensureWorldExists(dbh.db, tutorialWorldRowOpts());
+    LOGGER.log(
+      `Tutorial enabled: new characters start in world '${tutorialWorld.id}' (${tutorialWorld.name}).`,
+    );
+  } else {
+    LOGGER.log("Tutorial disabled: new characters start in the default world.");
+  }
+
   // Grant admin rights to the uids configured in the environment. The admins
   // table stays authoritative afterwards, so this only ever bootstraps.
   for (const admin_uid of config.admin_uids) {
@@ -232,6 +248,9 @@ export default async function main(): Promise<void> {
     server,
     config,
     defaultWorldId: defaultWorld.id,
+    // New characters go through the tutorial first (while it is enabled);
+    // nobody is ever sent back into it
+    tutorial: { world_id: TUTORIAL_WORLD_ID, enabled: tutorialEnabled },
     runtime,
     characters: characterStore,
     characterStates: characterStateStore,
@@ -329,6 +348,7 @@ export default async function main(): Promise<void> {
     worlds: worldManager,
     deleteWorldRow: (world_id) => deleteWorld(dbh.db, world_id),
     recreateWorld: (recreateOpts) => ensureWorldExists(dbh.db, recreateOpts),
+    ...(tutorialEnabled ? { tutorial_world: tutorialWorldRowOpts() } : {}),
     config,
     logger: LOGGER,
   });

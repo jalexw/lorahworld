@@ -233,6 +233,10 @@ function fakeCharacterStore(seed: readonly Character[] = []): ICharacterStore & 
       const [deleted] = characters.splice(index, 1);
       return Promise.resolve(deleted ?? null);
     },
+    // Every character here has been through the tutorial already
+    getTutorialStatus: (character_id: string) =>
+      Promise.resolve(characters.some((c) => c.character_id === character_id) ? "completed" : null),
+    finishTutorial: (): Promise<boolean> => Promise.resolve(false),
   };
 }
 

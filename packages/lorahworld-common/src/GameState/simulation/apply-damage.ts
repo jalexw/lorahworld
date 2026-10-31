@@ -172,7 +172,7 @@ export function damageMob(
       position: mob.position,
       reason: "died",
     });
-    opts.onMobKilled?.(mob);
+    opts.onMobKilled?.(mob, source);
   } else {
     // An animal bolts from whatever hurt it
     startMobFleeing(state, mob, source);

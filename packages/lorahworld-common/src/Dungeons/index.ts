@@ -126,6 +126,8 @@ export {
   createDungeonTerrainGenerator,
   doesChunkOverlapDungeon,
 } from "./dungeon-terrain-generator";
+export { createLayoutTerrainGenerator } from "./layout-terrain-generator";
+export type { ILayoutTerrainGeneratorSpec } from "./layout-terrain-generator";
 export { listDungeonTerrainGenerators } from "./dungeon-terrain-generators";
 export {
   DUNGEON_GATE_AXES,

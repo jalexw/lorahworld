@@ -1,3 +1,4 @@
+import tutorialWorldRowOpts from "@/tutorial/tutorial-world-row";
 import { describe, expect, test } from "bun:test";
 import WorldDeletionController, {
   WORLD_DELETED_KICK_REASON,
@@ -49,6 +50,8 @@ interface ISetupOpts {
   kickedSockets?: readonly string[];
   /** Makes the fake delete query reject, to test cleanup on failure. */
   deleteFailure?: Error;
+  /** The tutorial world's row, when the tutorial is enabled. */
+  tutorialWorld?: IEnsureWorldExistsOpts;
 }
 
 function setup(opts: ISetupOpts = {}) {
@@ -117,6 +120,7 @@ function setup(opts: ISetupOpts = {}) {
       default_building: "enabled",
       default_inventory_on_death: "keep_all",
     },
+    ...(opts.tutorialWorld ? { tutorial_world: opts.tutorialWorld } : {}),
     logger: noopLogger,
   });
 
@@ -269,5 +273,27 @@ describe("WorldDeletionController", () => {
         },
       },
     ]);
+  });
+
+  test("regenerates the tutorial world (while it is enabled), sending its trainees back in", async () => {
+    const tutorialWorld = tutorialWorldRowOpts();
+    const { controller, recreated, notifications } = setup({
+      stored: [storedWorld(DEFAULT_WORLD_ID), storedWorld("tutorial", "tutorial_v1")],
+      kickedSockets: ["s1"],
+      tutorialWorld,
+    });
+    const result = await controller.deleteWorld({ world: "tutorial", admin_uid: ADMIN_UID });
+    expect(result!.regenerated?.id).toBe("tutorial");
+    expect(recreated).toEqual([tutorialWorld]);
+    expect(notifications[0]!.event.destination).toEqual({ kind: "world", world: "tutorial" });
+  });
+
+  test("deletes the tutorial world for good while the tutorial is disabled", async () => {
+    const { controller, recreated } = setup({
+      stored: [storedWorld(DEFAULT_WORLD_ID), storedWorld("tutorial", "tutorial_v1")],
+    });
+    const result = await controller.deleteWorld({ world: "tutorial", admin_uid: ADMIN_UID });
+    expect(result!.regenerated).toBeNull();
+    expect(recreated).toEqual([]);
   });
 });

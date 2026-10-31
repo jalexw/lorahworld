@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import WorldSwapController, {
   PORTAL_SWAP_RETRY_COOLDOWN_MS,
+  TUTORIAL_FINISHED_SWAP_REASON,
+  TUTORIAL_WORLD_CLOSED_REASON,
 } from "./WorldSwapController";
 import type {
   IInitiateWorldSwapOpts,
@@ -53,6 +55,8 @@ function setup(opts?: {
   initiateResult?: boolean;
   /** A fake dungeon controller (records the dungeons it was asked for). */
   dungeons?: IDungeonController;
+  /** The tutorial world's id the fake WorldManager reports (none by default). */
+  tutorialWorldId?: string;
 }) {
   const initiations: IInitiateWorldSwapOpts[] = [];
   const worldLookups: string[] = [];
@@ -64,6 +68,7 @@ function setup(opts?: {
       initiations.push(swap);
       return opts?.initiateResult ?? true;
     },
+    tutorialWorldId: opts?.tutorialWorldId ?? null,
   } as unknown as WorldManager;
   const controller = new WorldSwapController({
     worlds,
@@ -340,5 +345,61 @@ describe("WorldSwapController rifts to dungeons", () => {
     });
     await flush();
     expect(initiations).toHaveLength(0);
+  });
+});
+
+describe("WorldSwapController and the tutorial world", () => {
+  const TUTORIAL = "tutorial";
+
+  test("an admin cannot swap into it", async () => {
+    const { controller, initiations } = setup({
+      tutorialWorldId: TUTORIAL,
+      existingWorlds: ["lorahworld", TUTORIAL],
+    });
+    const response = await controller.swapConnectedPlayer({
+      socket_id: "s1",
+      uid: UID,
+      world: TUTORIAL,
+      create: true,
+    });
+    expect(response).toEqual({ ok: false, reason: TUTORIAL_WORLD_CLOSED_REASON });
+    expect(initiations).toHaveLength(0);
+  });
+
+  test("no portal may be placed to it, and a portal naming it goes dead", async () => {
+    const { controller, initiations } = setup({
+      tutorialWorldId: TUTORIAL,
+      existingWorlds: ["lorahworld", TUTORIAL],
+    });
+    expect(await controller.canPlacePortal({ socket_id: "s1", destination: TUTORIAL })).toEqual({
+      ok: false,
+      reason: TUTORIAL_WORLD_CLOSED_REASON,
+    });
+    controller.onPortalContact({ uid: UID, from_world_id: "lorahworld", destination_world_id: TUTORIAL });
+    await flush();
+    expect(initiations).toHaveLength(0);
+  });
+
+  test("its rift out finishes it: the swap to the default world completes the tutorial", async () => {
+    const { controller, initiations } = setup({ tutorialWorldId: TUTORIAL, socketWorld: TUTORIAL });
+    controller.onPortalContact({ uid: UID, from_world_id: TUTORIAL, destination_world_id: "lorahworld" });
+    await flush();
+    expect(initiations).toEqual([
+      {
+        uid: UID,
+        from_world_id: TUTORIAL,
+        to_world_id: "lorahworld",
+        reason: TUTORIAL_FINISHED_SWAP_REASON,
+        completes_tutorial: true,
+      },
+    ]);
+  });
+
+  test("any other world's portals finish nothing", async () => {
+    const { controller, initiations } = setup({ tutorialWorldId: TUTORIAL });
+    controller.onPortalContact({ uid: UID, from_world_id: "lorahworld", destination_world_id: "far_realm" });
+    await flush();
+    expect(initiations).toHaveLength(1);
+    expect(initiations[0]).not.toHaveProperty("completes_tutorial");
   });
 });

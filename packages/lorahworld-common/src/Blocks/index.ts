@@ -59,6 +59,13 @@ export type * from "./bird-nest-block-types";
 export * from "./crafting-station-block-types";
 export type * from "./crafting-station-block-types";
 
+export * from "./fence-block-types";
+export type * from "./fence-block-types";
+export { doesFenceJoin, fenceJoinedSides } from "./fence-joins";
+
+export * from "./still-water-block-types";
+export type * from "./still-water-block-types";
+
 export {
   GROUND_HUGGING_BLOCK_SHAPES,
   isGroundHuggingBlockShape,

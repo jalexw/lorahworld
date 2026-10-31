@@ -95,6 +95,11 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   WORKBENCH: "#A87C4C",
   ALCHEMY_TABLE: "#5C3C2C",
   OAK_PLANKS: "#B0824F",
+  // The fence's post, a shade darker than the planks it is joined from
+  // (its cap and rails, see fence-block-appearance.ts)
+  OAK_FENCE: "#8A5E36",
+  // Still water: a well's deep blue-green
+  STILL_WATER: "#2E6A8A",
 };
 
 /**
@@ -110,6 +115,9 @@ export const LEAVES_OPACITY = 0.85 as const satisfies number;
 
 /** Ice lets a little light through, so a wall of it reads as ice, not paint. */
 export const ICE_OPACITY = 0.9 as const satisfies number;
+
+/** Still water lets more through: the well's stones show through the shallows. */
+export const STILL_WATER_OPACITY = 0.78 as const satisfies number;
 
 /**
  * Portals render translucent and self-lit: a gateway should read as energy

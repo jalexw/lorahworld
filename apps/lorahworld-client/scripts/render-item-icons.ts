@@ -4,7 +4,7 @@
 // (the grass tuft, the flowers, the fern and the mushroom, the dead bush, the stones,
 // the bushes, the berries, the meat, the campfire, the pumpkin, the stone axe, the clothes, the archery kit, the sword, the battleaxe
 // and the farming kit — the hoe, seeds, wheat, honey and the bee hive —, the stone stairs and
-// battlement cut from the stone bricks' face, and the chest, and the dungeons' shaped blocks — the
+// battlement cut from the stone bricks' face, the chest and the oak fence, and the dungeons' shaped blocks — the
 // demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne —
 // and the wands and the grimoires, each drawn from one shared recipe in its own colours — the bird's nest, the torch,
 // and the glass flask and the potions — one flask, empty or filled with each potion's colours)
@@ -54,6 +54,7 @@ import { FOOD_SPRITES } from "../src/game/world/textures/food-sprites";
 import { AUTUMN_SPRITES } from "../src/game/world/textures/autumn-sprites";
 import { FARMING_SPRITES } from "../src/game/world/textures/farming-sprites";
 import { MASONRY_SPRITES } from "../src/game/world/textures/masonry-sprites";
+import { FENCE_SPRITES } from "../src/game/world/textures/fence-sprites";
 import { DUNGEON_SPRITES } from "../src/game/world/textures/dungeon-sprites";
 import { SPELL_ICON_SPRITES } from "../src/game/world/textures/spell-sprites";
 import { STRIKE_ICON_SPRITES } from "../src/game/world/textures/strike-sprites";
@@ -206,8 +207,9 @@ const ICONS: Record<string, () => IPixelImage> = {
   stone_bricks: blockFaceIcon("STONE_BRICKS"),
   cobblestone: blockFaceIcon("COBBLESTONE"),
   ...MASONRY_SPRITES,
-  // Sawn oak boards, as their face
+  // Sawn oak boards, as their face, and the fence joined from them
   oak_planks: blockFaceIcon("OAK_PLANKS"),
+  ...FENCE_SPRITES,
   // The dungeons' blocks: the walls and the drawbridge planks as their
   // faces, the shaped furnishings as sprites
   dungeon_wall: blockFaceIcon("DUNGEON_WALL"),

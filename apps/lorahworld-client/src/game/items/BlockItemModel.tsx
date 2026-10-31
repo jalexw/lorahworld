@@ -7,7 +7,7 @@ import { getBlockTypeDefinition, type BlockType } from "@lorahworld/common/Block
 import {
   createBlockMaterial,
   disposeBlockMaterial,
-  getBlockShapeGeometry,
+  getBlockItemGeometry,
   type BlockMaterial,
 } from "@/game/world/blocks/block-appearance";
 
@@ -34,7 +34,7 @@ export default function BlockItemModel({
   block_type,
 }: BlockItemModelProps): ReactElement {
   const shape = getBlockTypeDefinition(block_type).shape;
-  const geometry = getBlockShapeGeometry(shape);
+  const geometry = getBlockItemGeometry(shape);
   const material = useMemo(
     (): BlockMaterial => createBlockMaterial(block_type),
     [block_type],

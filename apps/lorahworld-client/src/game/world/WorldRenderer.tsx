@@ -10,6 +10,7 @@ import {
   BlockPlacementPreview,
   BlockBreakingOverlay,
   CampfireLights,
+  FenceRails,
 } from "./blocks";
 import { BeeSwarms } from "./effects/bees";
 import { PrefabPlacementPreview, TerrainBrushPreview } from "./map-editor";
@@ -22,6 +23,8 @@ function WorldRenderer(): ReactElement {
     <>
       <TerrainRenderer />
       <BlocksRenderer />
+      {/** The rails joining each fence post to the fences and walls beside it */}
+      <FenceRails />
       <BlockPlacementPreview />
       {/** The map editor's prefab ghost and terrain brush ring */}
       <PrefabPlacementPreview />

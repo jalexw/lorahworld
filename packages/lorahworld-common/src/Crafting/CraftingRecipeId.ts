@@ -19,6 +19,7 @@ export const craftingRecipeIds = [
   "cobblestone",
   "stone_stairs",
   "stone_battlement",
+  "oak_fence",
   // Stations
   "workbench",
   "alchemy_table",

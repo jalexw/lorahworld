@@ -81,7 +81,8 @@ export const COTTAGE_MODEL: IVoxelModelSpec = {
       ".L.P.P.L.",
       EMPTY_ROW,
     ],
-    // ...and the beam round under the eaves, over the windows and the door
+    // ...and the beam round under the eaves, over the windows and beside
+    // the door — three blocks high, as a player stands
     [
       "....C....",
       ".LLLCLLL.",
@@ -92,7 +93,7 @@ export const COTTAGE_MODEL: IVoxelModelSpec = {
       ".L.....L.",
       ".L.....L.",
       ".L.....L.",
-      ".LLLLLLL.",
+      ".LLL.LLL.",
       EMPTY_ROW,
     ],
     // The roof, a course of stairs in from the eaves each layer, the

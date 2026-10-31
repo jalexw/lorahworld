@@ -1,6 +1,6 @@
 ---
 name: map-editor
-description: Lorahworld's map editor — the admin-only `map-editor` game mode (no-clip flight, untouched and unharmed, the `edits_map` and `admin_only` flags), its block hands (any palette block placed without carrying it, any block broken at once, at the 32-block map editor reach, whatever the world's building setting), the prefab registry (the cottage voxel model, the generator's goblin camp and wizard totem, the seeded abandoned castle; layered ASCII voxel models, quarter-turn rotation, foundations and plinths down to the ground), the terrain brush (raise / lower / flatten / smooth on smooth heightfield ground, seamless across chunk borders, ground cover moved along), the acknowledged `placePrefab` / `editTerrain` commands, the batched `mapEdited` edit (one packed broadcast, one transactional write), and the client's panel (P), toolbar, key bindings, ghost / brush previews and the wiki's prefab entries. Use when the user mentions the map editor, editing the map, building mode, creative mode, admins building, prefabs, pre-made structures or houses, the cottage, placing a castle or camp by hand, voxel models, rotating a prefab, the terrain brush, sculpting, raising or lowering or flattening or smoothing the ground, oak planks, or the `mapEdited` event.
+description: Lorahworld's map editor — the admin-only `map-editor` game mode (no-clip flight, untouched and unharmed, the `edits_map` and `admin_only` flags), its block hands (any palette block placed without carrying it, any block broken at once, at the 32-block map editor reach, whatever the world's building setting), the prefab registry (the village's voxel models — the cottage, log cabin, two-storey stone house, barn, water well, watchtower, animal pen and wheat field —, the generator's goblin camp and wizard totem, the seeded abandoned castle; layered ASCII voxel models, quarter-turn rotation, foundations and plinths down to the ground, doors and stairs a player walks through and up), the terrain brush (raise / lower / flatten / smooth on smooth heightfield ground, seamless across chunk borders, ground cover moved along), the acknowledged `placePrefab` / `editTerrain` commands, the batched `mapEdited` edit (one packed broadcast, one transactional write), and the client's panel (P), toolbar, key bindings, ghost / brush previews and the wiki's prefab entries. Use when the user mentions the map editor, editing the map, building mode, creative mode, admins building, prefabs, pre-made structures or houses, the cottage, the log cabin, the stone house, the barn, wells, the watchtower, animal pens, wheat fields, villages, placing a castle or camp by hand, voxel models, rotating a prefab, the terrain brush, sculpting, raising or lowering or flattening or smoothing the ground, oak planks, or the `mapEdited` event.
 ---
 
 # Map editor
@@ -65,13 +65,27 @@ south; `prefab-rotation.ts` turns an offset `(dx, dz)` → `(-dz, dx)` like
 
 | Prefab | Built from |
 | --- | --- |
-| `cottage` | `prefabs/cottage-model.ts`: a voxel model — one ASCII picture per layer, bottom up, rows north → south, a legend char per block (`voxel-model.ts`' `parseVoxelModel`; `.` / space empty). Planks walls on a log frame, cobblestone floor border and chimney, stone-stair roof with a brick ridge, hearth, chest, workbench, rug, flowers by the step. A cobblestone foundation under each solid ground-layer block, down to the ground (`voxel-prefab.ts`, at most `MAX_PREFAB_FOUNDATION_DEPTH` = 8). |
+| `cottage` | `prefabs/cottage-model.ts`: a voxel model — one ASCII picture per layer, bottom up, rows north → south, a legend char per block (`voxel-model.ts`' `parseVoxelModel`; `.` / space empty; a legend entry carries a `facing` for an orientable block and a `growth_stage` for a growing one). Planks walls on a log frame, cobblestone floor border and chimney, stone-stair roof with a brick ridge, hearth, chest, workbench, rug, flowers by the step. A cobblestone foundation under each solid ground-layer block, down to the ground (`voxel-prefab.ts`, at most `MAX_PREFAB_FOUNDATION_DEPTH` = 8). |
+| `log_cabin`, `stone_house`, `barn` | The village's other buildings, each a voxel model beside the cottage's (`*-model.ts` + a `createVoxelPrefab` wrapper): a one-room cabin of whole logs with a woodpile under the eaves; a two-storey house — cobblestone below, timber-framed above, a hearth with its chimney outside the west gable, a two-wide flight of stairs along the north wall up through an opening railed with fences; a tall barn with great doors three wide up a ramp, a loft door and four fenced stalls. Cobblestone foundations. |
+| `water_well`, `watchtower` | A round cobblestone well with `STILL_WATER` in its shaft a block below the rim (no foundation under the water — it is not solid), log posts, a windlass and a little stair roof; a cobblestone tower whose stair winds round a pillar (eight stairs, each facing the side it is climbed from, corners included) to a jettied lookout railed with fences under a pyramid roof. |
+| `animal_pen`, `wheat_field` | Paddocks closed by `OAK_FENCE` (no mob steps over one; a player hops it): the pen with a plank trough of still water and a lean-to; the field sown with `WHEAT` at its ripe stage (`WHEAT_FIELD_GROWTH_STAGE` — real crops, harvested and replanted like any) round a pumpkin-headed scarecrow. Dirt foundations under their fences. |
 | `goblin_camp`, `wizard_totem` | `prefabs/structure-prefabs.ts`: the `Structures/` fixed layouts with their clearing radius (the totem on a stone foundation). Blocks only — no garrison is ever posted at a placed copy. |
 | `abandoned_castle` | `prefabs/abandoned-castle.ts`: rolled from the seed with the generator's own `rollAbandonedCastleLayout` + `abandonedCastleBlocks` (layout, ruin and loot), footprint centred on the anchor, its plinth following `groundCellY` per column (an `IStructureSite` with a `chunk_size: 1` ground grid). Its height per seed/rotation is cached for `bounds`. |
 
 To add a hand-built prefab: draw a voxel model beside `cottage-model.ts`,
 wrap it with `createVoxelPrefab`, add the id and the registry entry. The
 wire schema, the panel's list, the ghost and the wiki walk the registry.
+
+**Build for a player's size.** A character stands about 2.8 blocks tall
+(`getPlayerCollisionBody`, radius 0.4), so a doorway or a room needs three
+clear blocks over its floor — the cottage's door was two and nobody could
+get in. A stair at layer `k` needs layers `k+1..k+4` clear over it (the head
+of a body stepping off it onto the next stair's tread reaches `k+4.3`), so an
+upper floor is left open over a flight's last steps, and a spiral repeats
+no sooner than eight layers up. `Prefabs/PrefabWalkways.test.ts` walks a
+default body through each building's door and up its stairs with
+`stepPlayerMovement`, failing on any overlap or a body that never arrives —
+add a walk for a new building.
 
 The server's `simulation/map-editor/apply-place-prefab.ts`
 (`resolvePlacePrefab`): the actor must be there, spawned, alive and
@@ -145,6 +159,7 @@ and persisted through the world's queue by `db/queries/world-blocks/applyMapEdit
 ## Tests
 
 Common `GameModes/GameModes.test.ts`, `Prefabs/Prefabs.test.ts`,
+`Prefabs/VillagePrefabs.test.ts`, `Prefabs/PrefabWalkways.test.ts`,
 `MapEditor/terrain-brush/TerrainBrush.test.ts`, `GameState/MapEditor.test.ts`,
 `SocketEvents/MapEditorEvents.test.ts`; server
 `game-loop/GameTickMapEditor.test.ts`, the map editor blocks of

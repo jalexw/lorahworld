@@ -2,8 +2,8 @@
 //
 // The space a solid block fills inside its cell, by shape. Nearly every
 // solid shape fills all of it — the cube, the battlement (its merlons are
-// too slight to stand between), the chest and the railing (a bridge's edge
-// is its cell's, a block high). A stair fills its lower half
+// too slight to stand between), the chest, the railing and the fence (a
+// bridge's edge, a paddock's, is its cell's, a block high). A stair fills its lower half
 // and, above that, only the half away from its front: a half-height tread
 // before a full-height step, the same profile it is drawn with. That is
 // what makes a flight of stairs walkable: each tread and each step is half
@@ -77,6 +77,7 @@ export function blockShapeCollisionBoxes(
     case "battlement":
     case "chest":
     case "railing":
+    case "fence":
       return null;
   }
 }

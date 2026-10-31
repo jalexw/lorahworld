@@ -49,6 +49,7 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   chest: "Chest",
   railing: "Railing",
   nest: "Nest",
+  fence: "Fence",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -69,6 +70,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   chest: "An iron-banded chest a little smaller than its cell, its latch towards whoever placed it; solid as its whole cell",
   railing: "A post with two rails through it, running across the way it faces, so a row of them rails a bridge's edge; solid as its whole cell",
   nest: "A shallow bowl of woven twigs sitting on the cell floor — on a bough, wherever it is found wild",
+  fence: "A post in the middle of its cell whose rails run on to every fence or wall beside it, so a line of them joins up, corners and all; solid as its whole cell",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {

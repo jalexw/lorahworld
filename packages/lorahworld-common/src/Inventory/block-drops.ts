@@ -60,10 +60,13 @@ export const BIRD_NEST_STICK_DROP_CHANCE = 0.5 as const satisfies number;
 /**
  * Block types that leave nothing behind when broken: tilled soil is only
  * ground a hoe turned over, and breaking it just lets the ground grass
- * over again (dropping dirt would mint a block out of the terrain).
+ * over again (dropping dirt would mint a block out of the terrain); still
+ * water has nothing to carry away.
  */
 export const BLOCK_TYPES_DROPPING_NOTHING = [
   "TILLED_SOIL",
+  // Still water runs through the fingers (see still-water-block-types.ts)
+  "STILL_WATER",
   // Unbreakable, so nothing could ever drop (see dungeon-block-types.ts)
   "DUNGEON_GATE",
   "DUNGEON_PORTAL",
@@ -174,6 +177,8 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   WORKBENCH: [{ item_type_id: "workbench", chance: 1 }],
   ALCHEMY_TABLE: [{ item_type_id: "alchemy_table", chance: 1 }],
   OAK_PLANKS: [{ item_type_id: "oak_planks", chance: 1 }],
+  OAK_FENCE: [{ item_type_id: "oak_fence", chance: 1 }],
+  STILL_WATER: [],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

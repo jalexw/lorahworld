@@ -1,8 +1,8 @@
 // building-recipes.ts
 //
 // Things to build with: a campfire laid and oak planks sawn by hand, and
-// at a workbench the chest and the dressed stone the abandoned castles are
-// built of.
+// at a workbench the chest, the dressed stone the abandoned castles are
+// built of and the oak fence.
 
 import type { ICraftingRecipeDefinition } from "../CraftingRecipeDefinition";
 import type { CraftingRecipeId } from "../CraftingRecipeId";
@@ -59,5 +59,15 @@ export const BUILDING_RECIPES = {
     station: "workbench",
     ingredients: [{ item_type_id: "stone_bricks", quantity: 3 }],
     output: { item_type_id: "stone_battlement", quantity: 2 },
+  },
+  oak_fence: {
+    recipe_id: "oak_fence",
+    category: "building",
+    station: "workbench",
+    ingredients: [
+      { item_type_id: "oak_planks", quantity: 2 },
+      { item_type_id: "tree_stick", quantity: 2 },
+    ],
+    output: { item_type_id: "oak_fence", quantity: 3 },
   },
 } as const satisfies Partial<Record<CraftingRecipeId, ICraftingRecipeDefinition>>;

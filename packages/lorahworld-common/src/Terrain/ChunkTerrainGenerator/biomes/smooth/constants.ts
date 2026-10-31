@@ -137,8 +137,39 @@ export const STRUCTURE_LEVEL_BLEND = 3.5 as const satisfies number;
 export const CASTLE_HILL_MARGIN = 2 as const satisfies number;
 export const CASTLE_HILL_FADE = 7 as const satisfies number;
 
+/**
+ * Soft biome borders (`biome-blend.ts`): each block column takes its
+ * surface from the chunk a warped copy of its position lands in. The warp
+ * is smooth value noise on turned axes — each octave's period in world
+ * units, its amplitude the most it moves a column either way, in blocks
+ * (value noise rarely nears it: an octave moves a column about 0.4 of it
+ * on average) — plus up to BIOME_BLEND_JITTER blocks either way of
+ * per-column scatter, so biomes interleave in tongues, islands and
+ * speckles over a few blocks rather than meeting along a chunk's edge.
+ * Kept under a chunk, so a column only ever borrows from its own chunk's
+ * neighbours.
+ */
+export const BIOME_BLEND_WARP_OCTAVES: readonly { period: number; amplitude: number }[] = [
+  { period: 13, amplitude: 5 },
+  { period: 5, amplitude: 2 },
+];
+export const BIOME_BLEND_JITTER = 1.2 as const satisfies number;
+
+/**
+ * The ice's own, wilder warp where a frozen sea meets open water: a
+ * finer, stronger second octave breaks the ice's edge into floes drifting
+ * off it and open leads cutting into it.
+ */
+export const ICE_FLOE_WARP_OCTAVES: readonly { period: number; amplitude: number }[] = [
+  { period: 10, amplitude: 3.5 },
+  { period: 3.5, amplitude: 3.5 },
+];
+export const ICE_FLOE_JITTER = 1 as const satisfies number;
+
 // Decorrelate the detail and ridge noise from the elevation field
 export const GROUND_DETAIL_SEED_OFFSET = 0xde7a_11ed;
 export const HILL_SEED_OFFSET = 0x4111_5eed;
 export const HILLINESS_SEED_OFFSET = 0x4111_1e55;
 export const MOUNTAIN_RIDGE_SEED_OFFSET = 0x41d6_e5ed;
+export const BIOME_BLEND_SEED_OFFSET = 0xb1e2_d5ed;
+export const ICE_FLOE_SEED_OFFSET = 0x1cef_10e5;

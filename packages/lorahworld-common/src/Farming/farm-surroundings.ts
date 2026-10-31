@@ -25,7 +25,7 @@ import {
   terrainSurfaceTypeAt,
 } from "@/Terrain/TerrainGeometry";
 import { terrainRestingCellY } from "@/Terrain/resting-cell";
-import { heightfieldWaterLevelAt } from "@/Terrain/heightfield";
+import { heightfieldHasOpenWater, heightfieldWaterLevelAt } from "@/Terrain/heightfield";
 
 /** The block type in a cell, or undefined for an empty cell. */
 export type TBlockTypeLookup = (x: number, y: number, z: number) => BlockType | undefined;
@@ -130,7 +130,7 @@ function isHeightfieldWaterNear(
   if (
     definition.geometry_type !== "heightfield" ||
     !definition.water ||
-    definition.water.frozen ||
+    !heightfieldHasOpenWater(definition) ||
     definition.water.level > high ||
     definition.water.level < low
   ) {

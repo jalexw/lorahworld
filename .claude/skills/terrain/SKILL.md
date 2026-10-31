@@ -13,7 +13,7 @@ as `@lorahworld/common/Terrain`, `/TerrainMap`, `/TerrainGeometry`,
 | --- | --- |
 | `Terrain.ts` | Terrain definition schemas: geometry `flat`, `shallow_ramp`, `steep_ramp`, `cliff` (vertical trapezoid faces), `heightfield` (smooth ground with its `water` — see "Smooth ground and water" below); terrain types `GRASS`, `OCEAN`, `STONE`, `SAND`, `DIRT`, and the climate surfaces `SNOW`, `ICE` (frozen ocean), `GRAVEL` (stony shore), `DRY_GRASS` (savanna), `AUTUMN_GRASS` (the autumn forest's tawny grass strewn with fallen leaves). Every type needs a texture recipe in the client's `pixel-textures.ts` and a swatch in `terrain-colors.ts`. |
 | `TerrainGeometry.ts` | Surface-height / corner math, `terrainSurfaceTypeAt` (per column on a heightfield), `terrainWaterLevelAt`, and the ground height sampler — `TerrainHeightIndex.sample`, and `sampleWater` for the open water over a point (ramps are walkable, cliffs act as walls). |
-| `heightfield/` | The smooth tile: its vertex grid and bilinear ground (`heightfield-grid.ts`), its water and ice (`heightfield-water.ts`), what each block column shows and whether things rest on it (`heightfield-cells.ts`), and `createHeightfieldTerrain` (`heightfield-build.ts`). Re-exported by the `Terrain` barrel. |
+| `heightfield/` | The smooth tile: its vertex grid and bilinear ground (`heightfield-grid.ts`), its water and ice (`heightfield-water.ts`), what each block column shows and whether things rest on it (`heightfield-cells.ts`), the per-column surface patches and ice exceptions where biomes meet (`heightfield-column-mix.ts`), and `createHeightfieldTerrain` (`heightfield-build.ts`). Re-exported by the `Terrain` barrel. |
 | `resting-cell.ts` | `terrainRestingCellY`: the lattice cell something set down on a block column rests in (flat ground at a whole block, or a dry, level heightfield column) — tilling, the Flower Field spell and rift placement read it. |
 | `TerrainMap.ts` | In-memory chunk → terrain map. Lazily generates missing chunks (terrain and, when the world's block record is attached, the chunk's generated blocks) and reports them via `onChunkGenerated` for persistence. Each generated chunk is journalled (`terrain-generation-journal.ts`: the chunk's pieces `added`) for the server's collision cache; the map editor's terrain brush journals a reshaped tile as its old piece `removed` and its new one `added` (`noteChunkTerrainReplaced`). |
 | `TerrainGeneratorId.ts` | Generator ids must satisfy the base64url id schema, which rejects lengths of 4n+1 — hence `biome_v1`, not `biomes_v1`. |
@@ -321,15 +321,26 @@ wherever the ground dips under `level` there is open water
 where it barely dips, deep where it falls away; frozen water is instead
 ice at `level` that bodies stand on (`heightfieldSurfaceHeightAt` returns
 the higher of ground and ice). Where tiles meet, the highest ground wins,
-so the edge of an ice sheet holds a body up.
+so the edge of an ice sheet holds a body up. `water.frozen_exceptions`
+(optional) lists the footprint columns (`j × width + i`) whose water is
+the other way from `frozen` — floes of ice on open water, open leads
+through an ice sheet (`heightfieldCellWaterFrozen`; at a point,
+`heightfieldWaterFrozenAt`, which counts a point on the edge between
+columns as ice if either side is, so a floe's edge holds a body up like a
+frozen tile's and the footprint's lattice-line sampling stays exact).
 
 Each block column has a material (`heightfieldCellTerrainType`): within
 `HEIGHTFIELD_SHORE_BAND` (0.3) of the water — and on the bed — the shore's
 (`SAND`, or `GRAVEL` in the cold), bare `STONE` where it rises more than
-`HEIGHTFIELD_ROCK_CELL_MIN_RISE` across, else the tile's own
-`terrain_type`. `terrainSurfaceTypeAt` reports it per point (and `ICE`
-over frozen water), so mobs' `spawn_terrain`, tilling and the map see what
-the player sees. `heightfieldRestingCellY` is where something set down on a
+`HEIGHTFIELD_ROCK_CELL_MIN_RISE` across, else the column's surface
+(`heightfieldCellSurface`): the tile's own `terrain_type`, or a
+`surface_patches` entry's (`{ terrain_type, cells }`, optional — a
+neighbouring biome's ground straggling over the border), whose shore is
+its own (gravel under a snow patch on a sandy tile). `terrainSurfaceTypeAt`
+reports it per point (and `ICE` over frozen water), so mobs'
+`spawn_terrain`, tilling and the map see what the player sees. Both lists
+are read through masks cached per list (`WeakMap`), and a tile without
+them costs nothing extra; old rows without them parse unchanged. `heightfieldRestingCellY` is where something set down on a
 column rests: the cell holding its lowest ground, if the column rises no
 more than `HEIGHTFIELD_LEVEL_CELL_MAX_RISE` (0.5) and is not under water.
 
@@ -390,8 +401,25 @@ point (`natural-height.ts`, `unbuilt-ground.ts`):
   tile asks `castlesAround` for its 3 × 3 neighbourhood's castles), so hill
   country doesn't leave a castle unbuildable or its walls buried.
 - **Tile** (`chunk-tile.ts`, `describeSmoothBiomeChunkTile`, memoized): the
-  heights, the water and the biome's surface (`smoothBiomeSurfaceType`:
-  the sea bed is sand, land rising from a frozen sea snow).
+  heights, the water and the biome's surface (`smoothBiomeSurfaceType` in
+  `biome.ts`: the sea bed is sand, land rising from a frozen sea snow),
+  with its border mix.
+- **Soft biome borders** (`biome-blend.ts`, `smoothBiomeColumnMix`): a
+  biome is still chosen per chunk, but each block column takes its surface
+  from the chunk of its 3 × 3 neighbourhood that a warped copy of its
+  centre lands in — value noise on axes turned off the lattice
+  (`BIOME_BLEND_WARP_OCTAVES`, each amplitude the most it moves a column)
+  plus per-column jitter (`BIOME_BLEND_JITTER`) — so neighbouring biomes
+  interleave in tongues, islands and speckles: about 40 % of the columns
+  beside a border take the other side's surface, fading to under 10 %
+  four blocks in (the reach stays under a chunk, 10 blocks). The water's ice follows its own wilder warp
+  (`ICE_FLOE_WARP_OCTAVES`, `ICE_FLOE_JITTER`), so a frozen sea breaks up
+  into floes and leads where it meets open water; exceptions are listed
+  only for wet columns. A chunk whose whole neighbourhood agrees carries
+  neither list, and the spawn plaza's chunks keep their grass (it may
+  straggle out of them). Blocks are untouched — trees, decorations and
+  structures still follow the chunk's biome. `biome-blend.test.ts` holds
+  the reach, the fade, the floes and leads; the wiki quotes the reach.
 
 **The ground abstraction** (`biomes/chunk-ground.ts`). The planners roll
 the same hashes whatever the ground; an `IBiomeChunkGround` only gives the
@@ -411,6 +439,9 @@ regenerate a world (Manage Worlds) rather than extend it, as for
 `biome_v1`. `SmoothBiomesTerrainGenerator.test.ts` holds the seamless
 borders, the dry plaza and starting lands, shallow, deep and frozen water,
 levelled clearings, and that nothing grown floats or stands in the water.
+The border blend's tuning is the exception: it moves no height, so a
+retune only changes the materials and ice of chunks not yet generated —
+their borders with already-generated chunks stay cosmetic, never a seam.
 
 ### Rendering (`apps/lorahworld-client/src/game/world/`)
 
@@ -419,9 +450,10 @@ levelled clearings, and that nothing grown floats or stands in the water.
   normals by central differences over the whole grid (apron included), so
   the light runs on across borders. Tiles are drawn merged by region (see
   "Rendering" under "Streaming and render distance").
-- `water/`: `buildWaterGeometry` (pure) lays a flat grid at the water level
+- `water/`: `buildWaterGeometries` (pure) lays a flat grid at the water level
   over every wet column, each vertex carrying its depth (negative up the
-  beach). `water-shader.ts` is the WebGL material, one shared by every
+  beach), as up to two sheets sharing the grid — the open water and the
+  ice, split column by column (floes and leads). `water-shader.ts` is the WebGL material, one shared by every
   water mesh: turquoise shallows to dark blue depths (more opaque the
   deeper), the swell of `water-waves.ts` (whose GLSL is written from the
   same constants the splashes read) dying down in the shallows, a sun sheen

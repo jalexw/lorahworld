@@ -1,8 +1,9 @@
 // heightfield-cells.ts
 //
 // What each block column of a heightfield tile is like: the material its
-// ground shows (the tile's own surface, bare rock on steep slopes, sand or
-// gravel along the shore and on the bed of the water), and whether it is
+// ground shows (its surface — the tile's own, or a neighbouring biome's
+// patch, see `heightfield-column-mix.ts` — bare rock on steep slopes, sand
+// or gravel along the shore and on the bed of the water), and whether it is
 // level enough to plant, till or build something on — and if so, which
 // lattice cell that something rests in. The renderer and the server read
 // the same rules, so what a player sees is what spawns and grows there.
@@ -13,6 +14,7 @@ import {
   heightfieldGroundHeightAt,
   hasHeightfieldGrid,
 } from "./heightfield-grid";
+import { heightfieldCellSurface, heightfieldWaterFrozenAt } from "./heightfield-column-mix";
 
 /**
  * A column whose ground rises at most this much from its lowest corner to
@@ -68,13 +70,14 @@ export function heightfieldCellTerrainType(
   j: number,
 ): TerrainType {
   const { min, max } = heightfieldCellGround(terrain, i, j);
+  const surface = heightfieldCellSurface(terrain, i, j);
   if (terrain.water && min < terrain.water.level + HEIGHTFIELD_SHORE_BAND) {
-    return heightfieldShoreTerrainType(terrain.terrain_type);
+    return heightfieldShoreTerrainType(surface);
   }
   if (max - min > HEIGHTFIELD_ROCK_CELL_MIN_RISE) {
     return "STONE";
   }
-  return terrain.terrain_type;
+  return surface;
 }
 
 /** The footprint column (i, j) holding world block column (cell_x, cell_z), or null outside it. */
@@ -131,10 +134,12 @@ export function heightfieldSurfaceTerrainTypeAt(
   if (ground === null) {
     return null;
   }
-  if (terrain.water && ground < terrain.water.level) {
-    return terrain.water.frozen ? "ICE" : heightfieldShoreTerrainType(terrain.terrain_type);
-  }
   const i = Math.min(Math.floor(x - terrain.origin[0]), terrain.width - 1);
   const j = Math.min(Math.floor(z - terrain.origin[2]), terrain.length - 1);
+  if (terrain.water && ground < terrain.water.level) {
+    return heightfieldWaterFrozenAt(terrain, x, z)
+      ? "ICE"
+      : heightfieldShoreTerrainType(heightfieldCellSurface(terrain, i, j));
+  }
   return heightfieldCellTerrainType(terrain, i, j);
 }

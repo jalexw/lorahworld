@@ -128,7 +128,10 @@ Nothing keeps a body afloat: in water deeper than it is tall it sinks to
 the bottom and walks out along it, and a jump from the bottom of deep
 water never reaches the surface (`water.test.ts`). Holding the breath and
 drowning are the server's (`physics/water/breath.ts`, see
-`combat-and-mobs`). The ice over frozen water is ground like any other.
+`combat-and-mobs`). The ice over frozen water is ground like any other —
+floes too: where a frozen sea breaks up, single columns of a tile are ice
+(`water.frozen_exceptions`, see `terrain`), and a point on a floe's edge
+counts as ice, so a body overlapping a floe at all stands on it.
 
 ## Status effects on movement (`physics/PlayerMovementEffects.ts`)
 

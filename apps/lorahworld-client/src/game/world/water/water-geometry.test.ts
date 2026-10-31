@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { createHeightfieldTerrain } from "@lorahworld/common/Terrain";
-import { buildWaterGeometry } from "./water-geometry";
+import { buildWaterGeometries } from "./water-geometry";
 import { WATER_WAVES, waterWaveHeight, waterWavesGlsl, waveSwell } from "./water-waves";
 
-function tile(heightAt: (x: number, z: number) => number, frozen = false) {
+function tile(heightAt: (x: number, z: number) => number, frozen = false, frozen_exceptions?: number[]) {
   return createHeightfieldTerrain({
     id: crypto.randomUUID(),
     terrain_type: "SAND",
@@ -12,14 +12,16 @@ function tile(heightAt: (x: number, z: number) => number, frozen = false) {
     width: 10,
     length: 10,
     heightAt,
-    water: { level: 0, frozen },
+    water: { level: 0, frozen, ...(frozen_exceptions ? { frozen_exceptions } : {}) },
   });
 }
 
-describe("buildWaterGeometry", () => {
+describe("buildWaterGeometries", () => {
   it("covers only the block columns whose ground dips under the water", () => {
     // Dry for x >= 25 (columns 5..9 are dry; column 4 dips under at x = 24)
-    const geometry = buildWaterGeometry(tile((x) => (x - 24.5) * 0.4))!;
+    const sheets = buildWaterGeometries(tile((x) => (x - 24.5) * 0.4));
+    expect(sheets.length).toBe(1);
+    const geometry = sheets[0]!;
     expect(geometry.indices.length).toBe(5 * 10 * 6);
     expect(geometry.level).toBe(0);
     expect(geometry.frozen).toBe(false);
@@ -32,10 +34,26 @@ describe("buildWaterGeometry", () => {
   });
 
   it("draws nothing over dry ground, and a sheet of ice over frozen water", () => {
-    expect(buildWaterGeometry(tile(() => 1))).toBeNull();
-    const ice = buildWaterGeometry(tile(() => -2, true))!;
-    expect(ice.frozen).toBe(true);
-    expect(ice.indices.length).toBe(600);
+    expect(buildWaterGeometries(tile(() => 1))).toEqual([]);
+    const sheets = buildWaterGeometries(tile(() => -2, true));
+    expect(sheets.length).toBe(1);
+    expect(sheets[0]!.frozen).toBe(true);
+    expect(sheets[0]!.indices.length).toBe(600);
+  });
+
+  it("splits the water into open water and floes of ice by column", () => {
+    // Floes at columns (2, 0) and (3, 5); a lead through frozen water at (7, 7)
+    const [open, ice] = buildWaterGeometries(tile(() => -2, false, [2, 5 * 10 + 3]));
+    expect(open!.frozen).toBe(false);
+    expect(open!.indices.length).toBe(98 * 6);
+    expect(ice!.frozen).toBe(true);
+    expect(ice!.indices.length).toBe(2 * 6);
+    // The floe's triangles are its own column's, (2, 0): vertices 2, 3, 13, 14
+    expect([...new Set(ice!.indices.slice(0, 6))].sort((a, b) => a - b)).toEqual([2, 3, 13, 14]);
+    const [lead, sheet] = buildWaterGeometries(tile(() => -2, true, [7 * 10 + 7]));
+    expect(lead!.frozen).toBe(false);
+    expect(lead!.indices.length).toBe(6);
+    expect(sheet!.indices.length).toBe(99 * 6);
   });
 });
 

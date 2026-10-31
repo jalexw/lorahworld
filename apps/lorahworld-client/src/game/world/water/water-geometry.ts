@@ -5,10 +5,13 @@
 // each vertex carrying how deep the water stands there (negative where the
 // ground rises above the surface along the shore — the terrain hides the
 // water there, and the shader fades the waterline in). Frozen water is the
-// same sheet, drawn as ice. Pure (no three.js), so it is unit-tested.
+// same sheet, drawn as ice — a tile's water is one sheet of open water and
+// one of ice where a frozen sea breaks up into floes along its edge (see
+// `heightfieldCellWaterFrozen`). Pure (no three.js), so it is unit-tested.
 
 import {
   heightfieldCellGround,
+  heightfieldCellWaterFrozen,
   heightfieldVertexHeight,
   hasHeightfieldGrid,
   type HeightfieldTerrainDefinition,
@@ -29,11 +32,15 @@ export interface IWaterGeometry {
   indices: Uint32Array;
 }
 
-/** The water over a tile, or null where there is none to draw. */
-export function buildWaterGeometry(terrain: HeightfieldTerrainDefinition): IWaterGeometry | null {
+/**
+ * The water over a tile, as sheets sharing the tile's vertex grid: its
+ * open water, then its ice — each only where it covers some column (so
+ * none over dry ground).
+ */
+export function buildWaterGeometries(terrain: HeightfieldTerrainDefinition): IWaterGeometry[] {
   const water = terrain.water;
   if (!water || !hasHeightfieldGrid(terrain) || terrain.origin[1] >= water.level) {
-    return null;
+    return [];
   }
   const { width, length } = terrain;
   const [ox, , oz] = terrain.origin;
@@ -50,7 +57,8 @@ export function buildWaterGeometry(terrain: HeightfieldTerrainDefinition): IWate
       uvs.set([(ox + i) / TERRAIN_TEXTURE_WORLD_SPAN, (oz + j) / TERRAIN_TEXTURE_WORLD_SPAN], v * 2);
     }
   }
-  const indices: number[] = [];
+  const open: number[] = [];
+  const ice: number[] = [];
   for (let j = 0; j < length; j++) {
     for (let i = 0; i < width; i++) {
       if (heightfieldCellGround(terrain, i, j).min >= water.level) {
@@ -60,15 +68,14 @@ export function buildWaterGeometry(terrain: HeightfieldTerrainDefinition): IWate
       const ne = nw + 1;
       const sw = nw + stride;
       const se = sw + 1;
-      indices.push(nw, sw, se, nw, se, ne);
+      (heightfieldCellWaterFrozen(terrain, i, j) ? ice : open).push(nw, sw, se, nw, se, ne);
     }
   }
-  return {
-    level: water.level,
-    frozen: water.frozen,
-    positions,
-    depths,
-    uvs,
-    indices: Uint32Array.from(indices),
-  };
+  const sheets: IWaterGeometry[] = [];
+  for (const [frozen, indices] of [[false, open], [true, ice]] as const) {
+    if (indices.length > 0) {
+      sheets.push({ level: water.level, frozen, positions, depths, uvs, indices: Uint32Array.from(indices) });
+    }
+  }
+  return sheets;
 }

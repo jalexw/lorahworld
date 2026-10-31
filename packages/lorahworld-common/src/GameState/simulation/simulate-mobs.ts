@@ -166,6 +166,13 @@ function decideMobIntent(
   if (isMobBound(mob.status_effects)) {
     return { yaw: null, speed: 0 };
   }
+  // Staked to the ground (a training dummy): it never turns, flees or
+  // wanders — it faces the way it was posted
+  if (definition.stationary) {
+    delete mob.target_uid;
+    delete mob.fleeing;
+    return { yaw: null, speed: 0 };
+  }
   if (definition.temperament === "passive") {
     delete mob.target_uid;
     const fleeYaw: number | null = getMobFleeHeading(opts, mob);

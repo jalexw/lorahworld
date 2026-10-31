@@ -20,6 +20,7 @@ import { getTutorialLayout, type ITutorialLayout } from "@/Tutorial/tutorial-lay
 import { getTutorialStepDefinition } from "@/Tutorial/steps/registry";
 import isPlayerAlive from "../../isPlayerAlive";
 import { portalDestinationTouchedBy } from "../detect-portal-contacts";
+import { getPlayerGameModeDefinition } from "../apply-admin-set-game-mode";
 import type { TTutorialLogEntry } from "./tutorial-log";
 import { tendTutorialDummies } from "./tutorial-dummies";
 import { raiseTutorialRiftIfDue } from "./tutorial-rift";
@@ -62,6 +63,8 @@ function remindEarlyRiftWalkers(opts: IAdvanceTutorialOpts): void {
     if (
       !progress ||
       !isPlayerAlive(state, uid) ||
+      // A spectator flies through the rift like through everything else
+      !getPlayerGameModeDefinition(state, uid).interacts ||
       mayLeaveThroughTutorialRift(state, uid) ||
       !portalDestinationTouchedBy(state, uid)
     ) {

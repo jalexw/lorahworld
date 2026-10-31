@@ -40,14 +40,15 @@ export {
   parseTutorialMap,
   tutorialAreaAt,
   TUTORIAL_FLOOR_TERRAIN_TYPE,
-  TUTORIAL_TREE_TRUNK_HEIGHT,
 } from "./tutorial-layout";
+export { TUTORIAL_TREE_TRUNK_HEIGHT } from "./tutorial-tree";
 export type { ITutorialLayout } from "./tutorial-layout";
 export {
   getTutorialTerrainGenerator,
   listTutorialTerrainGenerators,
 } from "./tutorial-terrain-generator";
 export { TUTORIAL_KIT } from "./tutorial-kit";
+export { TUTORIAL_DUMMY_RESPAWN_SECONDS } from "./tutorial-training-yard";
 export { tutorialStepIds, isTutorialStepId } from "./steps/TutorialStep";
 export type {
   TutorialStepId,

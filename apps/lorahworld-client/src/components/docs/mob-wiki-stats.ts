@@ -1,4 +1,9 @@
 import {
+  TUTORIAL_DUMMY_RESPAWN_SECONDS,
+  TUTORIAL_WORLD_NAME,
+  getTutorialLayout,
+} from "@lorahworld/common/Tutorial";
+import {
   getMobSpawnShare,
   getSpellDefinition,
   listMobTypeDefinitions,
@@ -54,6 +59,13 @@ export function mobDamagePerSecond(definition: MobTypeDefinition): number {
  * that hold it.
  */
 export function describeMobSpawn(definition: MobTypeDefinition): WikiStat {
+  if (definition.spawn_weight <= 0 && isTutorialMobType(definition.mob_type_id)) {
+    return {
+      label: "Stands in",
+      value: `The ${TUTORIAL_WORLD_NAME}'s training yard`,
+      hint: `Never a random spawn: posted for new characters to train on, and stood back up ${formatSeconds(TUTORIAL_DUMMY_RESPAWN_SECONDS)} after it is knocked down`,
+    };
+  }
   const structures = listStructuresGarrisonedBy(definition.mob_type_id);
   if (definition.spawn_weight <= 0 && structures.length > 0) {
     return {
@@ -98,6 +110,11 @@ export function describeMobDungeons(definition: MobTypeDefinition): WikiStat | n
     value: dungeons.map((dungeon) => dungeon.display_name).join(", "),
     hint: "Also lurks in these dungeons",
   };
+}
+
+/** Whether the tutorial posts this mob type (its training dummies). */
+export function isTutorialMobType(mob_type_id: MobTypeId): boolean {
+  return getTutorialLayout().monsters.some((spawn) => spawn.mob_type_id === mob_type_id);
 }
 
 /** The mob types only ever met in a dungeon (for the mob page). */
@@ -153,8 +170,17 @@ function describeHostileMob(definition: MobTypeDefinition): WikiStat[] {
   ];
 }
 
-/** How a passive mob behaves: it never fights, only runs. */
+/** How a passive mob behaves: it never fights, only runs (or, staked down, takes it). */
 function describePassiveMob(definition: MobTypeDefinition): WikiStat[] {
+  if (definition.stationary) {
+    return [
+      {
+        label: "Temperament",
+        value: "Training target",
+        hint: "Never moves and never fights back — no blow or spell knocks it from its post",
+      },
+    ];
+  }
   return [
     {
       label: "Temperament",
@@ -180,14 +206,14 @@ export function buildMobWikiStats(definition: MobTypeDefinition): WikiStat[] {
     ...(definition.temperament === "passive"
       ? describePassiveMob(definition)
       : describeHostileMob(definition)),
-    {
+    ...(definition.stationary ? [] : [{
       label: "Wander speed",
       value: formatSpeed(definition.wander_speed),
       hint:
         definition.wander_idle_chance > 0
           ? `While nobody has its attention; it ${definition.temperament === "passive" ? "stops to graze" : "stands still"} ${formatNumber(definition.wander_idle_chance * 100, 0)}% of the time`
           : "While nobody has its attention",
-    },
+    }]),
     {
       label: "Hit radius",
       value: formatDistance(definition.hit_radius),

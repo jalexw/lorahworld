@@ -217,13 +217,19 @@ describe("the training dummies", () => {
       const dummy = dummies(state).find((mob) => mob.tutorial_spawn_id === spawn.spawn_id)!;
       expect(dummy.position).toEqual(dungeonTileCentre(spawn.tile));
     }
-    for (let i = 0; i < 40; i++) {
+    // However long they stand there (past every wander re-roll), and
+    // however they are struck, they neither move nor turn
+    const struck = TutorialTestBuilder.wrap(state);
+    damageMob(struck.combatOpts(), dummies(state)[0]!.mob_id, 1, { kind: "player", uid: UID });
+    for (let i = 0; i < 60 * MockServerConfig.tickrate; i += 20) {
+      state.server_tick += 20;
       builder.updateMobs();
     }
     for (const spawn of layout.monsters) {
       const dummy = dummies(state).find((mob) => mob.tutorial_spawn_id === spawn.spawn_id)!;
       expect(dummy.position[0]).toBe(dungeonTileCentre(spawn.tile)[0]);
       expect(dummy.position[2]).toBe(dungeonTileCentre(spawn.tile)[2]);
+      expect(dummy.facing_yaw).toBe(0);
     }
     // Posting again posts nobody twice
     builder.advanceTutorial();

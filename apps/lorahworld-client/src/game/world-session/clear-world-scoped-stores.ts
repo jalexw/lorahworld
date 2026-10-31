@@ -23,6 +23,7 @@ import useSkillsStore from "@/stores/useSkillsStore";
 import useLocalPlayerBowStore from "@/stores/useLocalPlayerBowStore";
 import useJoinedWorldStore from "@/stores/useJoinedWorldStore";
 import useDungeonStatusStore from "@/stores/useDungeonStatusStore";
+import useTutorialStatusStore from "@/stores/useTutorialStatusStore";
 import usePlayerHeldItemsStore from "@/stores/usePlayerHeldItemsStore";
 
 export function clearWorldScopedStores(): void {
@@ -50,6 +51,8 @@ export function clearWorldScopedStores(): void {
   useLocalPlayerBowStore.getState().reset();
   // A dungeon's progress panel belongs to that dungeon
   useDungeonStatusStore.getState().clearDungeonStatus();
+  // So is the tutorial's panel: the rift out takes it down
+  useTutorialStatusStore.getState().clearTutorialStatus();
   // What the other players held: the next world says who holds what
   usePlayerHeldItemsStore.getState().clearHeldItems();
 }

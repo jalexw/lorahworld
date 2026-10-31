@@ -25,6 +25,7 @@ import type {
   IDungeonGroundPatch,
 } from "@/Dungeons/dungeon-layout-features";
 import { hasRoomForExitGate } from "@/Dungeons/parse-dungeon-map";
+import { treeBlocks } from "./tutorial-tree";
 import {
   TUTORIAL_AREAS,
   TUTORIAL_MAP,
@@ -39,31 +40,9 @@ export const TUTORIAL_FLOOR_TERRAIN_TYPE = "GRASS" as const satisfies TerrainTyp
 /** The flowers dotted about, picked in turn by tile. */
 const TUTORIAL_FLOWERS: readonly BlockType[] = ["DAISY", "POPPY", "TULIP", "BLUEBELL"];
 
-/** How tall a tree's trunk stands under its crown. */
-export const TUTORIAL_TREE_TRUNK_HEIGHT = 3 as const satisfies number;
-
 /** The tutorial vale's layout, plus the areas its steps send players to. */
 export interface ITutorialLayout extends IDungeonLayout {
   readonly areas: Readonly<Record<TutorialAreaId, IDungeonTileArea>>;
-}
-
-/** An oak: its trunk on the tile, a crown of leaves over and round its top. */
-function treeBlocks(tile: DungeonTile, level: number): IDungeonFeatureBlock[] {
-  const [col, row] = tile;
-  const blocks: IDungeonFeatureBlock[] = [];
-  for (let up = 0; up < TUTORIAL_TREE_TRUNK_HEIGHT; up++) {
-    blocks.push({ block_type: "WOOD_LOG", tile, up: level + up });
-  }
-  const crown: number = level + TUTORIAL_TREE_TRUNK_HEIGHT;
-  for (let dz = -1; dz <= 1; dz++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      blocks.push({ block_type: "LEAVES", tile: [col + dx, row + dz], up: crown });
-      if (Math.abs(dx) + Math.abs(dz) <= 1) {
-        blocks.push({ block_type: "LEAVES", tile: [col + dx, row + dz], up: crown + 1 });
-      }
-    }
-  }
-  return blocks;
 }
 
 /** The ground level a map character stands for (0 but on a ledge). */

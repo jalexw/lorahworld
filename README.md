@@ -233,6 +233,35 @@ service, so applying a change is just:
 sudo systemctl restart lorahworld-server
 ```
 
+### The tutorial world
+
+New characters start in a short tutorial: the **Tutorial Vale**, one shared
+world (id `tutorial`, reserved) the server creates at boot. It walks a
+newcomer through walking, jumping, picking up gear and fighting training
+dummies, and ends in a rift out to the default world. Stepping through the
+rift finishes the tutorial **for good**: there is no way back into it (no
+admin `/world`, portal or later join sends anyone there), and the character
+arrives with a **fresh start** — everything they carried or learned in the
+tutorial (its gear, any skill experience) stays behind.
+
+`TUTORIAL_WORLD` switches it:
+
+```bash
+# .env, next to docker-compose.yml
+TUTORIAL_WORLD="enabled"   # the default: new characters start in the tutorial
+TUTORIAL_WORLD="disabled"  # new characters go straight to the default world
+```
+
+Only characters new to the server are sent into it. Characters that already
+existed when the tutorial was added, and characters created while it is
+disabled, count as having skipped it, so switching it on later never pulls
+anyone already out in the world back in. A character who left the tutorial
+partway returns to where they were; one who was partway through when the
+tutorial was disabled is moved to the default world with a fresh start.
+Deleting the tutorial world from the Worlds page regenerates it (while the
+tutorial is enabled), like the default world. Apply a change with
+`sudo systemctl restart lorahworld-server`.
+
 ### Admins (granting a user admin rights by uid)
 
 Admins are the players allowed to run privileged commands — the in-game

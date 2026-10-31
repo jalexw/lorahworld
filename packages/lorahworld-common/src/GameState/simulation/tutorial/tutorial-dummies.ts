@@ -15,10 +15,10 @@ import { blockCellChunkId } from "@/Blocks/Block";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import { secondsToTicks } from "@/Combat/combat-constants";
+import { TUTORIAL_DUMMY_RESPAWN_SECONDS } from "@/Tutorial/tutorial-training-yard";
 import { createSpawnedMob } from "../create-spawned-mob";
 
-/** How long a knocked-down dummy's post stands empty. */
-export const TUTORIAL_DUMMY_RESPAWN_SECONDS = 4 as const satisfies number;
+export { TUTORIAL_DUMMY_RESPAWN_SECONDS };
 
 /** Whether the floor cell of a tile is in a streamed chunk. */
 export function isTutorialTileStreamed(
@@ -36,8 +36,9 @@ function postDummy(state: ILorahworldServerGameState, spawn: IDungeonMonsterSpaw
     ...createSpawnedMob({
       definition: getMobTypeDefinition(spawn.mob_type_id),
       position,
-      // Every dummy faces north, towards the fence and the armoury's door
-      facing_yaw: Math.PI,
+      // Every dummy faces south, into the yard players come into it by
+      // (forward is (sin(yaw), 0, cos(yaw)): +z)
+      facing_yaw: 0,
       server_tick: state.server_tick,
     }),
     home_position: position,

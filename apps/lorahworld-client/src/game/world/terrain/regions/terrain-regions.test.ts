@@ -7,7 +7,7 @@ import {
   type TerrainDefinition,
 } from "@lorahworld/common/Terrain";
 import { buildHeightfieldGeometry } from "../heightfield/heightfield-geometry";
-import { buildWaterGeometry } from "../../water/water-geometry";
+import { buildWaterGeometries } from "../../water/water-geometry";
 import { buildTerrainPieceGeometry, terrainPieceGeometry, type ITerrainGeometry } from "./piece-geometry";
 import { mergeTerrainGeometries, mergeWaterGeometries } from "./merge-geometry";
 import {
@@ -142,7 +142,7 @@ describe("merging a region", () => {
 
   it("merges the region's water into open water and ice", () => {
     const sheets = [tile(0, 0, { shore: true }), tile(10, 0, { shore: true }), tile(20, 0, { shore: true, frozen: true })]
-      .map((piece) => buildWaterGeometry(piece)!);
+      .map((piece) => buildWaterGeometries(piece)[0]!);
     const { open, ice } = mergeWaterGeometries(sheets);
     expect(open!.indices.length).toBe(sheets[0]!.indices.length + sheets[1]!.indices.length);
     expect(open!.depths.length).toBe(sheets[0]!.depths.length + sheets[1]!.depths.length);

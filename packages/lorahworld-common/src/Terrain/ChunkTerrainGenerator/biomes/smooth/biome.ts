@@ -4,10 +4,19 @@
 // starting lands, where the sea and the shores the elevation field would
 // put there have been raised into dry land (`unbuilt-ground.ts`) — those
 // chunks take the biome their climate makes of inland lowland instead, so
-// the spawn plaza sits in a meadow or a wood rather than on a sand bar.
+// the spawn plaza sits in a meadow or a wood rather than on a sand bar —
+// and what the biome makes of the chunk's tile: its surface, and whether
+// its water is frozen.
 
-import { chunkBiome, chunkLandBiome } from "../climate";
-import type { BiomeId } from "../biome-registry";
+import type { TerrainType } from "@/Terrain";
+import {
+  chunkBiome,
+  chunkLandBiome,
+  climateBandForTemperature,
+  isAutumnalTemperature,
+} from "../climate";
+import { chunkTemperature } from "../noise-fields";
+import { BIOME_DEFINITIONS, type BiomeId } from "../biome-registry";
 import { createBoundedMemo } from "./bounded-memo";
 import { distanceFromSpawnPlaza } from "./unbuilt-ground";
 import { STARTING_LAND_RADIUS } from "./constants";
@@ -42,4 +51,38 @@ export function smoothChunkBiome(
     // sea included: a shore left inland there would be a stripe of sand
     return distance <= STARTING_LAND_RADIUS ? chunkLandBiome(seed, chunk_x, chunk_y) : biome;
   });
+}
+
+/**
+ * The ground material of a biome's tiles. The water biomes' tiles are
+ * mostly sea bed (sand, which every submerged and shore column shows
+ * anyway); land rising out of a frozen sea is snow.
+ */
+export function smoothBiomeSurfaceType(biome: BiomeId): TerrainType {
+  if (biome === "ocean") {
+    return "SAND";
+  }
+  if (biome === "frozen_ocean") {
+    return "SNOW";
+  }
+  return BIOME_DEFINITIONS[biome].surface;
+}
+
+/**
+ * Whether the water in a chunk is frozen: in the cold climate — the frozen
+ * sea and its stony shores always, land everywhere but on the climate's
+ * mild, autumnal fringe.
+ */
+export function isSmoothBiomeWaterFrozen(
+  seed: number,
+  chunk_x: number,
+  chunk_y: number,
+  chunk_size: number,
+): boolean {
+  const temperature = chunkTemperature(seed, chunk_x, chunk_y);
+  if (climateBandForTemperature(temperature) !== "cold") {
+    return false;
+  }
+  const biome = smoothChunkBiome(seed, chunk_x, chunk_y, chunk_size);
+  return biome === "frozen_ocean" || biome === "stony_shore" || !isAutumnalTemperature(temperature);
 }

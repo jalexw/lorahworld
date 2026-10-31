@@ -67,7 +67,8 @@ than `MOB_MAX_WADING_DEPTH` (0.5) unless it is no deeper than where the mob
 stands (so one in the deep can always wade out), and `findMobSpawnSpot`
 takes a predicate `spawnMobsIfDue` uses to keep spawns out of open water
 (the ice over frozen water is fine — penguins spawn on `ICE`, which
-`surfaceTerrainTypeAt` reports there).
+`surfaceTerrainTypeAt` reports there, floes off a frozen sea's edge
+included).
 
 ## Wire flow
 

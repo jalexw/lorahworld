@@ -11,7 +11,7 @@ import {
   type HeightfieldTerrainDefinition,
   type TerrainDefinition,
 } from "@lorahworld/common/Terrain";
-import { buildWaterGeometry, type IWaterGeometry } from "../../water/water-geometry";
+import { buildWaterGeometries, type IWaterGeometry } from "../../water/water-geometry";
 import { getTerrainMaterial } from "../terrain-materials";
 import { terrainPieceGeometry, type ITerrainGeometry } from "./piece-geometry";
 import {
@@ -20,14 +20,16 @@ import {
   type IMergedWaterGeometry,
 } from "./merge-geometry";
 
-const waterGeometries = new WeakMap<HeightfieldTerrainDefinition, IWaterGeometry | null>();
+const waterGeometries = new WeakMap<HeightfieldTerrainDefinition, IWaterGeometry[]>();
 
-/** A tile's water, built once per definition. */
-function tileWaterGeometry(terrain: HeightfieldTerrainDefinition): IWaterGeometry | null {
-  if (!waterGeometries.has(terrain)) {
-    waterGeometries.set(terrain, buildWaterGeometry(terrain));
+/** A tile's water (its open water and its ice), built once per definition. */
+function tileWaterGeometries(terrain: HeightfieldTerrainDefinition): IWaterGeometry[] {
+  let sheets = waterGeometries.get(terrain);
+  if (!sheets) {
+    sheets = buildWaterGeometries(terrain);
+    waterGeometries.set(terrain, sheets);
   }
-  return waterGeometries.get(terrain) ?? null;
+  return sheets;
 }
 
 export interface IRegionMeshes {
@@ -75,10 +77,7 @@ export function buildRegionMeshes(pieces: readonly TerrainDefinition[]): IRegion
       parts.push(geometry);
     }
     if (isHeightfieldTerrainDefinition(piece) && piece.water) {
-      const water = tileWaterGeometry(piece);
-      if (water) {
-        waters.push(water);
-      }
+      waters.push(...tileWaterGeometries(piece));
     }
   }
   const ground = mergeTerrainGeometries(parts);

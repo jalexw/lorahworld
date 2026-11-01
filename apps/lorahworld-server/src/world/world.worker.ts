@@ -7,6 +7,7 @@
 // outbound game events and freshly generated terrain chunks are posted back to
 // the main thread, which relays events to the world's room and persists chunks.
 
+import { TUTORIAL_TERRAIN_GENERATOR_ID } from "@lorahworld/common/Tutorial";
 import { GameLoop } from "@/game-loop";
 import type { IGameTickHooks } from "@/game-loop";
 import type { ISetupGameLoopEventListeners } from "@/game-loop";
@@ -300,6 +301,11 @@ function handleInit(msg: IWorldInitMessage): void {
         dungeon_portals: msg.dungeon_portals,
         ...(msg.building ? { building: msg.building } : {}),
         ...(msg.dungeon ? { dungeon: msg.dungeon } : {}),
+        // The tutorial vale runs its course (steps, dummies, the rift out
+        // to the default world) wherever it is the world's terrain
+        ...(msg.terrain_generator === TUTORIAL_TERRAIN_GENERATOR_ID
+          ? { tutorial: { exit_world_id: config.default_world_id } }
+          : {}),
         ...(msg.terrain_generator && isKnownTerrainGeneratorId(msg.terrain_generator)
           ? { terrain_generator: msg.terrain_generator }
           : {}),

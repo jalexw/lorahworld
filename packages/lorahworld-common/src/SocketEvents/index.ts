@@ -64,6 +64,8 @@ export { createAnnounceServerMessageEventSchema } from './AnnounceServerMessageE
 export type { AnnounceServerMessageEvent } from './AnnounceServerMessageEvent';
 export { createAnnounceDungeonStatusEventSchema } from './AnnounceDungeonStatusEvent';
 export type { AnnounceDungeonStatusEvent } from './AnnounceDungeonStatusEvent';
+export { createAnnounceTutorialStatusEventSchema } from './AnnounceTutorialStatusEvent';
+export type { AnnounceTutorialStatusEvent } from './AnnounceTutorialStatusEvent';
 export {
   createSendServerAnnouncementRequestSchema,
   createSendServerAnnouncementResponseSchema,

@@ -48,6 +48,7 @@ import type {
 } from "./admin-world-commands";
 import type { IApplyDungeonPortalsSettingResult } from "./simulation/dungeon/apply-set-dungeon-portals";
 import type { TDungeonLogEntry } from "./simulation/dungeon/dungeon-log";
+import type { TTutorialLogEntry } from "./simulation/tutorial/tutorial-log";
 import type { TSetWeatherResult } from "@/Atmosphere/weather-simulation";
 import type { IApplyMobSpawningSettingResult } from "./simulation/apply-set-mob-spawning";
 import type { IApplyInventoryOnDeathSettingResult } from "./simulation/apply-set-inventory-on-death";
@@ -175,6 +176,9 @@ export interface IGameStateBuilder {
   /** An overworld's rifts: close the expired ones, maybe open one near a player. */
   maybeSpawnDungeonPortals(): void;
   drainDungeonLog(): readonly TDungeonLogEntry[];
+  /** The tutorial world's step (see simulation/tutorial/); a no-op elsewhere. */
+  advanceTutorial(): void;
+  drainTutorialLog(): readonly TTutorialLogEntry[];
   drainCombatLog(): readonly TCombatLogEntry[];
   drainBlockEdits(): readonly TBlockEditLogEntry[];
   drainInventoryLog(): readonly TInventoryLogEntry[];

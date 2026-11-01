@@ -44,6 +44,7 @@ import type { AnnounceSkillsUpdatedEvent } from "./AnnounceSkillsUpdatedEvent";
 import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdatedEvent";
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
 import type { AnnounceDungeonStatusEvent } from "./AnnounceDungeonStatusEvent";
+import type { AnnounceTutorialStatusEvent } from "./AnnounceTutorialStatusEvent";
 import type { IPackedMapEditedEvent } from "./AnnounceMapEditedEvent";
 
 export interface ServerToClientEvents {
@@ -134,6 +135,13 @@ export interface ServerToClientEvents {
    * changes, and to each player as they arrive.
    */
   dungeonStatus: (event: AnnounceDungeonStatusEvent) => void;
+  /**
+   * A player's place in the tutorial (the step they are on and, for a step
+   * of knocking training dummies down, how many they have): to that player
+   * only, in the tutorial world only — as they arrive and whenever it
+   * changes.
+   */
+  tutorialStatus: (event: AnnounceTutorialStatusEvent) => void;
   /**
    * Sent to every socket in a world's room when an admin deletes that world.
    * The world no longer exists, so the client returns the player to the lobby.

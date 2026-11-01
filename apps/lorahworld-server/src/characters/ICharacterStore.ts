@@ -5,6 +5,10 @@
 // An interface so tests can inject an in-memory fake instead of Postgres.
 
 import type { Character, PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import type {
+  CharacterTutorialOutcome,
+  CharacterTutorialStatus,
+} from "@lorahworld/common/Tutorial";
 
 export interface ICreateCharacterInput {
   owner_uid: string;
@@ -43,4 +47,16 @@ export interface ICharacterStore {
    * `owner_uid`.
    */
   delete(input: IDeleteCharacterInput): Promise<Character | null>;
+  /**
+   * Where the character stands with the tutorial ('pending' for a new
+   * character), or null when the character does not exist.
+   */
+  getTutorialStatus(character_id: string): Promise<CharacterTutorialStatus | null>;
+  /**
+   * Mark a pending character done with the tutorial (completed through its
+   * rift, or skipped) and wipe what they carry, so their next join starts
+   * afresh. Resolves whether this call finished them (false when they were
+   * not pending, or do not exist).
+   */
+  finishTutorial(character_id: string, outcome: CharacterTutorialOutcome): Promise<boolean>;
 }

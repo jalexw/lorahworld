@@ -503,7 +503,7 @@ the chat prints the server's real outcome, including refusals:
 | `/gamemode <survival\|spectator\|map-editor> [player]` (alias `/gm`; the usage walks `gameModeIds`) | `setGameMode` | `admin/AdminPlayerCommandController.ts` → `apply-admin-set-game-mode.ts`: puts the player in a game mode (see "Game modes" below); an `admin_only` mode (the map editor) is refused for a player who is not an admin (`opts.admins`). Like `/god`, the main thread's `WorldManager` remembers it (`setPlayerGameMode`) and stamps `game_mode` on the player's every later `WorldJoinRequest`, so it follows them through swaps, portals and rifts until switched back or the server restarts; leaving a world clears the world's own record. Works on the dead and not-yet-spawned; the ack names the mode now and before. |
 | (the map editor's prefab tool and terrain brush) | `placePrefab`, `editTerrain` | `admin/AdminPlayerCommandController.ts` → `simulation/map-editor/`: the requester is the target and must be in a mode that `edits_map` — see the `map-editor` skill |
 | `/rift [<dungeon type id>] [player]` (`old_crypt`, `catacombs`, `barrow`, `spider_warren`, `golem_forge`, `demon_castle` — the usage walks `dungeonTypeIds`) | `openDungeonPortal` | `admin/AdminPlayerCommandController.ts` → `apply-admin-open-dungeon-portal.ts`: a rift to a fresh dungeon right in front of the player (a random dungeon when unnamed), whatever the world's setting; refused inside a dungeon or with no level ground near |
-| `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` |
+| `/world <id> [create]` | `swapWorld` | `world/WorldSwapController.ts` (never into the tutorial world — see the `tutorial` skill) |
 | `/worlds` | `queryWorlds` | `socket-handlers/admin/queryWorlds.ts` (the worlds page's listing: one chat line per stored world, by id — name, generator, atmosphere, loaded / player count; `commands/worlds.ts`'s `describeWorldListing`) |
 | `/announce <message>` | `sendServerAnnouncement` | no controller: the handler emits `serverMessage` to every socket and acks the recipient count |
 | `/perf` | `queryServerPerformance` | `socket-handlers/admin/queryServerPerformance.ts` → `perf/ServerPerfMonitor.ts`: the latest performance report of every running world and the main thread (see `server-performance`) |
@@ -697,7 +697,9 @@ bundle); the form logic is pure (`create-world-form.ts` templates,
 `create-world-form-validation.ts` checks against the shared request schema
 and flags ids already in the listing). New world ids are limited to letters,
 digits, `-` and `_` (`CREATED_WORLD_ID_PATTERN`) so `/world <id>` and
-portals can name them; the id also seeds the terrain.
+portals can name them; the id also seeds the terrain. `tutorial` is
+reserved for the tutorial world (see the `tutorial` skill), which nothing
+swaps or portals anyone into.
 
 Server: `socket-handlers/admin/createWorld.ts` → `admin/WorldCreationController.ts`,
 which refuses an unregistered generator (`isKnownTerrainGeneratorId` — test

@@ -32,6 +32,7 @@ export const mobTypeIds = [
   "mountain_goat",
   "penguin",
   "camel",
+  "training_dummy",
 ] as const satisfies readonly string[];
 
 export type MobTypeId = (typeof mobTypeIds)[number];
@@ -167,6 +168,12 @@ export interface MobTypeDefinition {
    * Omitted for a type that only ever looks one way.
    */
   readonly variants?: readonly IMobVariantDefinition[];
+  /**
+   * Set for a mob that never moves from where it was put: it does not
+   * wander, flee or chase, and no blow or spell knocks it back (the
+   * tutorial's training dummy). Omitted for everything that walks.
+   */
+  readonly stationary?: true;
   /**
    * Set for mobs that fight at range (see {@link IMobRangedAttack}); a mob
    * without it swings in melee at `attack_range`.

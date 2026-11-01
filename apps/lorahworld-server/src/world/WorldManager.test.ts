@@ -18,6 +18,11 @@ import type { JoinGameRequest } from "@lorahworld/common/JoinGameRequest";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
 import type { Character, PlayerMovementEvent } from "@lorahworld/common/player";
 import type { ICharacterStore } from "@/characters/ICharacterStore";
+import type { ITutorialJoinPolicy } from "./tutorial-join-route";
+import type {
+  CharacterTutorialOutcome,
+  CharacterTutorialStatus,
+} from "@lorahworld/common/Tutorial";
 import type { ICharacterStateStore } from "@/characters/ICharacterStateStore";
 import type { IPlayerStateSnapshot } from "@lorahworld/common/GameState";
 import type { PersistedCharacterState } from "@lorahworld/common/player";
@@ -118,7 +123,11 @@ interface IBroadcast {
   payload: unknown;
 }
 
-function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean }) {
+function setup(opts?: {
+  idleShutdownMs?: number;
+  holdPlayerStateSaves?: boolean;
+  tutorial?: ITutorialJoinPolicy;
+}) {
   const workers: FakeWorker[] = [];
   const saved: ISavedChunk[] = [];
   const savedPlayerStates: IPlayerStateSnapshot[] = [];
@@ -209,6 +218,7 @@ function setup(opts?: { idleShutdownMs?: number; holdPlayerStateSaves?: boolean 
     characterStates: characterStateStore,
     logger: noopLogger,
     idleShutdownMs: opts?.idleShutdownMs ?? 15_000,
+    ...(opts?.tutorial ? { tutorial: opts.tutorial } : {}),
     onPortalContact: (contact: IPortalWorldSwapRequest): void => {
       portalContacts.push(contact);
     },
@@ -290,7 +300,26 @@ const characterStore: ICharacterStore = {
     Promise.reject(new Error("not implemented")),
   delete: (): Promise<Character | null> =>
     Promise.reject(new Error("not implemented")),
+  // Characters are new to the server ('pending') unless a test says
+  // otherwise; finishing wipes what they carried, like the real query
+  getTutorialStatus: (character_id: string): Promise<CharacterTutorialStatus | null> =>
+    Promise.resolve(
+      REGISTERED_CHARACTERS.has(character_id)
+        ? (TUTORIAL_STATUSES.get(character_id) ?? "pending")
+        : null,
+    ),
+  finishTutorial: (character_id: string, outcome: CharacterTutorialOutcome): Promise<boolean> => {
+    if ((TUTORIAL_STATUSES.get(character_id) ?? "pending") !== "pending") {
+      return Promise.resolve(false);
+    }
+    TUTORIAL_STATUSES.set(character_id, outcome);
+    PERSISTED_CHARACTER_STATES.delete(character_id);
+    return Promise.resolve(true);
+  },
 };
+
+// Characters' tutorial statuses, by character id (unset = 'pending').
+const TUTORIAL_STATUSES = new Map<string, CharacterTutorialStatus>();
 
 // Persisted character states the manager's state store answers with,
 // keyed by character id (tests seed it; nothing seeded = never played).
@@ -1219,5 +1248,174 @@ describe("WorldManager admin player commands", () => {
     workers[0]!.emit({ type: "stopped" });
 
     expect(await pending).toMatchObject({ ok: false, code: "world_unavailable" });
+  });
+});
+
+describe("WorldManager and the tutorial", () => {
+  const TUTORIAL = "tutorial";
+  const policy = (enabled: boolean = true): ITutorialJoinPolicy => ({ world_id: TUTORIAL, enabled });
+
+  function joinMessagesOf(worker: FakeWorker) {
+    return worker.posted.filter(
+      (m): m is Extract<TMainToWorkerMessage, { type: "input"; kind: "join" }> =>
+        m.type === "input" && m.kind === "join",
+    );
+  }
+
+  /** Swap out through the tutorial's rift, leave and rejoin (as the client does). */
+  async function stepThroughRift(
+    manager: WorldManager,
+    connectSocket: (socket: IFakeSocket) => IFakeSocket,
+    socket: IFakeSocket,
+    join: JoinGameRequest,
+  ): Promise<IFakeSocket> {
+    expect(
+      manager.initiateWorldSwap({
+        uid: join.uid,
+        from_world_id: TUTORIAL,
+        to_world_id: DEFAULT_WORLD_ID,
+        reason: "rift",
+        completes_tutorial: true,
+      }),
+    ).toBe(true);
+    manager.leave(socket);
+    const rejoin = connectSocket(fakeSocket(`rejoin-${join.uid}`));
+    await manager.join(rejoin, join);
+    await flush();
+    return rejoin;
+  }
+
+  test("sends a new character into the tutorial world", async () => {
+    const { manager, connectSocket } = setup({ tutorial: policy() });
+    const join = joinReq("newcomer");
+    await manager.join(connectSocket(fakeSocket("s1")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s1")).toBe(TUTORIAL);
+    expect(TUTORIAL_STATUSES.get(join.character_id)).toBeUndefined();
+  });
+
+  test("brings a character who left partway back to where they were", async () => {
+    const { manager, workers, connectSocket } = setup({ tutorial: policy() });
+    const join = joinReq("returning");
+    const persisted = freshPersistedState();
+    persisted.location = { world_id: TUTORIAL, position: [30, 2, 5] };
+    persisted.vitals = { health: 90, mana: 50 };
+    persisted.tutorial = { step_id: "arm", defeated: 0 };
+    PERSISTED_CHARACTER_STATES.set(join.character_id, persisted);
+    await manager.join(connectSocket(fakeSocket("s1")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s1")).toBe(TUTORIAL);
+    expect(joinMessagesOf(workers[0]!)[0]?.req.persisted_state).toEqual(persisted);
+  });
+
+  test("the rift out finishes it: into the default world, afresh, for good", async () => {
+    const { manager, workers, connectSocket } = setup({ tutorial: policy() });
+    const join = joinReq("graduate");
+    const socket = connectSocket(fakeSocket("s1"));
+    await manager.join(socket, join);
+    await flush();
+    // What they carried in the tutorial is saved as they leave it...
+    const carried = freshPersistedState();
+    carried.inventory.slots[0] = createInventoryItem("iron_sword", 1, 1);
+    carried.location = { world_id: TUTORIAL, position: [10.5, 0, 26.5] };
+    carried.tutorial = { step_id: "rift", defeated: 0 };
+    PERSISTED_CHARACTER_STATES.set(join.character_id, carried);
+    const rejoin = await stepThroughRift(manager, connectSocket, socket, join);
+
+    expect(manager.getSocketWorldId(rejoin.id)).toBe(DEFAULT_WORLD_ID);
+    expect(TUTORIAL_STATUSES.get(join.character_id)).toBe("completed");
+    // ...and wiped on the way out: they arrive like a brand new character
+    expect(PERSISTED_CHARACTER_STATES.has(join.character_id)).toBe(false);
+    const arrivals = workers.flatMap((worker) =>
+      joinMessagesOf(worker).filter((message) => message.req.uid === join.uid),
+    );
+    expect(arrivals).toHaveLength(2);
+    expect(arrivals[1]!.req.persisted_state).toBeNull();
+
+    // Every later join lands in the default world
+    manager.leave(rejoin);
+    await manager.join(connectSocket(fakeSocket("s3")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s3")).toBe(DEFAULT_WORLD_ID);
+  });
+
+  test("there is no way back: nobody is swapped into the tutorial", async () => {
+    const { manager, connectSocket } = setup({ tutorial: policy() });
+    const join = joinReq("veteran");
+    TUTORIAL_STATUSES.set(join.character_id, "completed");
+    await manager.join(connectSocket(fakeSocket("s1")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s1")).toBe(DEFAULT_WORLD_ID);
+    expect(
+      manager.initiateWorldSwap({
+        uid: join.uid,
+        from_world_id: DEFAULT_WORLD_ID,
+        to_world_id: TUTORIAL,
+        reason: "back",
+      }),
+    ).toBe(false);
+    expect(manager.tutorialWorldId).toBe(TUTORIAL);
+  });
+
+  test("a stray save from the tutorial never follows a character out of it", async () => {
+    const { manager, workers, connectSocket } = setup({ tutorial: policy() });
+    const join = joinReq("late-save");
+    TUTORIAL_STATUSES.set(join.character_id, "completed");
+    const stray = freshPersistedState();
+    stray.inventory.slots[0] = createInventoryItem("iron_sword", 1, 1);
+    stray.location = { world_id: TUTORIAL, position: [10, 0, 26] };
+    PERSISTED_CHARACTER_STATES.set(join.character_id, stray);
+    await manager.join(connectSocket(fakeSocket("s1")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s1")).toBe(DEFAULT_WORLD_ID);
+    expect(joinMessagesOf(workers[0]!)[0]?.req.persisted_state).toBeNull();
+  });
+
+  test("an admin's swap out of the tutorial skips it, and also starts them afresh", async () => {
+    const { manager, connectSocket } = setup({ tutorial: policy() });
+    const join = joinReq("skipper");
+    const socket = connectSocket(fakeSocket("s1"));
+    await manager.join(socket, join);
+    await flush();
+    PERSISTED_CHARACTER_STATES.set(join.character_id, freshPersistedState());
+    expect(
+      manager.initiateWorldSwap({
+        uid: join.uid,
+        from_world_id: TUTORIAL,
+        to_world_id: "far_realm",
+        reason: "admin",
+      }),
+    ).toBe(true);
+    manager.leave(socket);
+    await manager.join(connectSocket(fakeSocket("s2")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s2")).toBe("far_realm");
+    expect(TUTORIAL_STATUSES.get(join.character_id)).toBe("skipped");
+    expect(PERSISTED_CHARACTER_STATES.has(join.character_id)).toBe(false);
+  });
+
+  test("with the tutorial disabled, a new character skips it for the default world", async () => {
+    const { manager, connectSocket } = setup({ tutorial: policy(false) });
+    const join = joinReq("hurried");
+    await manager.join(connectSocket(fakeSocket("s1")), join);
+    await flush();
+    expect(manager.getSocketWorldId("s1")).toBe(DEFAULT_WORLD_ID);
+    expect(TUTORIAL_STATUSES.get(join.character_id)).toBe("skipped");
+  });
+
+  test("refuses the join when the tutorial cannot be left behind cleanly", async () => {
+    const { manager, connectSocket } = setup({ tutorial: policy(false) });
+    const join = joinReq("unlucky");
+    const original = characterStore.finishTutorial;
+    characterStore.finishTutorial = (): Promise<boolean> => Promise.reject(new Error("database unavailable"));
+    const socket = connectSocket(fakeSocket("s1"));
+    try {
+      await manager.join(socket, join);
+      await flush();
+    } finally {
+      characterStore.finishTutorial = original;
+    }
+    expect(manager.getSocketWorldId("s1")).toBeNull();
+    expect(socket.emitted.some((e) => e.event === "joinRejected")).toBe(true);
   });
 });

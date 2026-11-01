@@ -78,6 +78,9 @@ services:
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
       DEFAULT_WORLD_ID: ${DEFAULT_WORLD_ID:-lorahworld}
       DEFAULT_TERRAIN_GENERATOR: ${DEFAULT_TERRAIN_GENERATOR:-biome_v2}
+      # Whether characters new to the server start in the tutorial world
+      # ("enabled", the default) or go straight to the default world.
+      TUTORIAL_WORLD: ${TUTORIAL_WORLD:-enabled}
       TICKRATE: ${TICKRATE:-40}
       DEBUG: ${DEBUG:-false}
 
@@ -146,6 +149,7 @@ services:
       # World + terrain (defaults match apps/lorahworld-server/.env.example).
       DEFAULT_WORLD_ID: lorahworld
       DEFAULT_TERRAIN_GENERATOR: biome_v2
+      TUTORIAL_WORLD: ${TUTORIAL_WORLD:-enabled}
       TICKRATE: "40"
       DEBUG: "true"
       # Log every performance window's summary (see the server-performance skill).

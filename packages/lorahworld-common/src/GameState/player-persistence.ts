@@ -25,6 +25,8 @@ import {
   clonePlayerSkills,
   type PlayerSkills,
 } from "@/SkillTrees/SkillTreeProgress";
+import type { TutorialProgress } from "@/Tutorial/TutorialProgress";
+import { tutorialProgressOf } from "./simulation/tutorial/tutorial-players";
 
 /** A player's persistable state, addressed to the character they play. */
 export interface IPlayerStateSnapshot {
@@ -35,9 +37,10 @@ export interface IPlayerStateSnapshot {
 
 /**
  * Snapshot a joined player's persistable state: their inventory, stats,
- * worn gear and skill progress always, their vitals and where they stand
- * only while alive (a dead or respawning player comes back as a fresh
- * spawn). Null for a uid that is not in the game.
+ * worn gear and skill progress always, their place in the tutorial while
+ * they are in it, their vitals and where they stand only while alive (a
+ * dead or respawning player comes back as a fresh spawn). Null for a uid
+ * that is not in the game.
  */
 export function snapshotPlayerState(
   state: ILorahworldServerGameState,
@@ -57,6 +60,7 @@ export function snapshotPlayerState(
   const alive: boolean = isPlayerAlive(state, uid);
   const playerState = state.player_states[uid];
   const movement = state.player_positions[uid];
+  const tutorial: TutorialProgress | null = tutorialProgressOf(state, uid);
   return {
     uid,
     character_id,
@@ -73,6 +77,7 @@ export function snapshotPlayerState(
         alive && movement
           ? { world_id: state.world, position: [...movement.position] }
           : null,
+      ...(tutorial ? { tutorial } : {}),
     },
   };
 }
@@ -101,6 +106,8 @@ export interface IRestoredJoinRecords {
   skills: PlayerSkills;
   /** What the first spawn resumes from; null for a fresh spawn. */
   resume: PlayerResumeState | null;
+  /** Their place in the tutorial as saved; null for none (a first visit). */
+  tutorial: TutorialProgress | null;
 }
 
 /**
@@ -128,6 +135,7 @@ export function restoreJoinRecords(
       equipment: createStarterEquipment(appearance, now),
       skills: {},
       resume: null,
+      tutorial: null,
     };
   }
   const position: [number, number, number] | undefined =
@@ -148,5 +156,6 @@ export function restoreJoinRecords(
           ...(position ? { position } : {}),
         }
       : null,
+    tutorial: persisted.tutorial ? { ...persisted.tutorial } : null,
   };
 }

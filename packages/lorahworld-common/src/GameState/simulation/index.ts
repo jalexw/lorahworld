@@ -180,6 +180,7 @@ export {
 } from "./detect-portal-contacts";
 
 export * from "./dungeon";
+export * from "./tutorial";
 export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingOpts,

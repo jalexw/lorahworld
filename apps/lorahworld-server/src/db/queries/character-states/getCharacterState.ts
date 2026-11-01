@@ -25,6 +25,7 @@ export default async function getCharacterState(
       "mana",
       "world_id",
       "position",
+      "tutorial",
     ])
     .where("character_id", "=", character_id)
     .executeTakeFirst();

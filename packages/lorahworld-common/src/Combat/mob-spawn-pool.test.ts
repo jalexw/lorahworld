@@ -72,8 +72,14 @@ describe("mob spawn pool", () => {
       expect(definition.attack_damage).toBe(0);
       expect(definition.aggro_radius).toBe(0);
       expect(definition.ranged_attack).toBeUndefined();
-      // It flees faster than it wanders
-      expect(definition.move_speed).toBeGreaterThan(definition.wander_speed);
+      // It flees faster than it wanders — unless it is staked to the
+      // ground (the tutorial's training dummy), never moving at all
+      if (definition.stationary) {
+        expect(definition.move_speed).toBe(0);
+        expect(definition.wander_speed).toBe(0);
+      } else {
+        expect(definition.move_speed).toBeGreaterThan(definition.wander_speed);
+      }
     }
   });
 

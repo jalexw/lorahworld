@@ -38,6 +38,7 @@ import { CAMEL_MOB_TYPES } from "./camel-mob-type";
 import { SKELETON_MOB_TYPES } from "./skeleton-mob-type";
 import { SPIDER_MOB_TYPES } from "./spider-mob-types";
 import { WRAITH_MOB_TYPES } from "./wraith-mob-type";
+import { TRAINING_DUMMY_MOB_TYPES } from "./training-dummy-mob-type";
 import { STONE_GOLEM_MOB_TYPES } from "./stone-golem-mob-type";
 import { HELLHOUND_MOB_TYPES } from "./hellhound-mob-type";
 import { DREAD_KNIGHT_MOB_TYPES } from "./dread-knight-mob-type";
@@ -237,6 +238,7 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
   ...HELLHOUND_MOB_TYPES,
   ...DREAD_KNIGHT_MOB_TYPES,
   ...DEMON_KING_MOB_TYPES,
+  ...TRAINING_DUMMY_MOB_TYPES,
 };
 
 export function getMobTypeDefinition(mob_type_id: MobTypeId): MobTypeDefinition {

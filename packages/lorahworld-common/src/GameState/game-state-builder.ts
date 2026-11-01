@@ -35,6 +35,7 @@ import type { SpendSkillPointRequest } from "@/SocketEvents/SpendSkillPointReque
 import type { ResetSkillTreeRequest } from "@/SocketEvents/ResetSkillTreeRequest";
 import type { SetItemAbilityRequest } from "@/SocketEvents/SetItemAbilityRequest";
 import type { ServerMobState } from "@/Combat/ServerMobState";
+import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import {
   restoreJoinRecords,
@@ -142,6 +143,11 @@ import {
   type IApplyDungeonPortalsSettingResult,
   type IDungeonPortalSiteOpts,
   type TDungeonLogEntry,
+  advanceTutorial,
+  creditTutorialDefeat,
+  startPlayerTutorial,
+  forgetPlayerTutorial,
+  type TTutorialLogEntry,
   type ICombatSimulationOpts,
   type IArcherySimulationOpts,
   type IBlockEditSimulationOpts,
@@ -244,6 +250,12 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * broadcast and the server's bookkeeping of which dungeons are reachable.
    */
   private dungeonLog: TDungeonLogEntry[] = [];
+  /**
+   * Tutorial happenings (a player finishing a step or knocking a training
+   * dummy down towards one, lines for one player's chat); drained per tick
+   * for the broadcast.
+   */
+  private tutorialLog: TTutorialLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -424,6 +436,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     };
     setPlayerGodMode(this.state, uid, joinReq.god_mode === true);
     setPlayerGameMode(this.state, uid, joinReq.game_mode ?? DEFAULT_GAME_MODE_ID);
+    // In the tutorial, they pick up the step they left on (or start it)
+    startPlayerTutorial(this.state, uid, restored.tutorial);
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -478,6 +492,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     if (snapshot) {
       this.playerStateSnapshots.push(snapshot);
     }
+    forgetPlayerTutorial(this._state, uid);
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }
@@ -1014,8 +1029,13 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
         this.spillInventoryOnDeath(uid);
       },
       // ...and a slain mob drops its loot where it fell
-      onMobKilled: (mob: ServerMobState): void => {
+      onMobKilled: (mob: ServerMobState, source: TCombatEntityRef): void => {
         dropMobLoot(this.droppedItemSimulationOpts(), mob);
+        // ...and a training dummy knocked down counts towards its killer's
+        // tutorial
+        if (source.kind === "player" && creditTutorialDefeat(this._state, mob, source)) {
+          this.tutorialLog.push({ kind: "tutorialProgress", uid: source.uid });
+        }
       },
       // A shot spends an arrow; a missed arrow is left lying on the ground
       logInventory: (entry: TInventoryLogEntry): void => {
@@ -1507,6 +1527,33 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
   public drainDungeonLog(): readonly TDungeonLogEntry[] {
     const entries: TDungeonLogEntry[] = this.dungeonLog;
     this.dungeonLog = [];
+    return entries;
+  }
+
+  /**
+   * The tutorial world's step: stand its training dummies up, raise its
+   * rift out, and move every player on through the steps they have done
+   * (see simulation/tutorial/advance-tutorial.ts). A no-op anywhere else.
+   */
+  public advanceTutorial(): void {
+    advanceTutorial({
+      state: this._state,
+      config: this.config,
+      log: (entry: TTutorialLogEntry): void => {
+        this.tutorialLog.push(entry);
+      },
+      logInventory: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
+      },
+      logBlockEdit: (entry: TBlockEditLogEntry): void => {
+        this.blockEditLog.push(entry);
+      },
+    });
+  }
+
+  public drainTutorialLog(): readonly TTutorialLogEntry[] {
+    const entries: TTutorialLogEntry[] = this.tutorialLog;
+    this.tutorialLog = [];
     return entries;
   }
 

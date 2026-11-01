@@ -221,6 +221,16 @@
       "import": "./dist/Structures/*.js",
       "require": "./dist/Structures/*.js"
     },
+    "./Tutorial": {
+      "types": "./dist/Tutorial/index.d.ts",
+      "import": "./dist/Tutorial/index.js",
+      "require": "./dist/Tutorial/index.js"
+    },
+    "./Tutorial/*": {
+      "types": "./dist/Tutorial/*.d.ts",
+      "import": "./dist/Tutorial/*.js",
+      "require": "./dist/Tutorial/*.js"
+    },
     "./Dungeons": {
       "types": "./dist/Dungeons/index.d.ts",
       "import": "./dist/Dungeons/index.js",

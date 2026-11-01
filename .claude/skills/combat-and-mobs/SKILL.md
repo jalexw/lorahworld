@@ -207,3 +207,9 @@ restore it when the effect ends; it already reaches the client's prediction
 engine through `playerStateUpdated`.
 
 Rebuild the common package before testing the apps.
+
+The tutorial's **training dummy** (`Combat/training-dummy-mob-type.ts`) is
+the one `stationary` mob type: passive and harmless, it never wanders,
+flees or is knocked back (`knockMobBack` checks the flag), drops nothing
+and never spawns on its own — the tutorial posts it (see the `tutorial`
+skill). A mob's killing blow now reaches `onMobKilled` with its `source`.

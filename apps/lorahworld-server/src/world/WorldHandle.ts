@@ -652,6 +652,9 @@ export class WorldHandle {
       case "dungeonStatus":
         room.emit("dungeonStatus", message.payload);
         return;
+      case "tutorialStatus":
+        room.emit("tutorialStatus", message.payload);
+        return;
       default: {
         const _exhaustive: never = message;
         void _exhaustive;

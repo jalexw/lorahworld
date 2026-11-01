@@ -1,4 +1,4 @@
-import { resolveDefaultBuilding, resolveDefaultDungeonPortals, resolveDefaultInventoryOnDeath } from "./config";
+import { resolveDefaultBuilding, resolveDefaultDungeonPortals, resolveDefaultInventoryOnDeath, resolveTutorialSetting } from "./config";
 import { describe, expect, test } from "bun:test";
 import {
   parseAdminUids,
@@ -442,6 +442,7 @@ describe("toPublicServerConfig", () => {
     perf: { report_interval_ms: 10_000, log_reports: false, slow_tick_warning_interval_ms: 10_000 },
     resource_url: "https://game.example.com",
     socket_ping_timeout_ms: 20_000,
+    tutorial_world: "enabled",
     tickrate: 40,
     ticks_per_game_day: IN_GAME_DAY_TICKS,
     debug: false,
@@ -474,6 +475,7 @@ describe("toPublicServerConfig", () => {
     expect("perf" in publicConfig).toBe(false);
     expect("resource_url" in publicConfig).toBe(false);
     expect("socket_ping_timeout_ms" in publicConfig).toBe(false);
+    expect("tutorial_world" in publicConfig).toBe(false);
     const {
       dangerously_allow_insecure_uid_auth: _flag,
       game_server_password: _password,
@@ -481,6 +483,7 @@ describe("toPublicServerConfig", () => {
       perf: _perf,
       resource_url: _resource_url,
       socket_ping_timeout_ms: _ping_timeout,
+      tutorial_world: _tutorial,
       ...expected
     } = runtimeConfig;
     expect(publicConfig).toEqual(expected);
@@ -597,6 +600,31 @@ describe("resolveDefaultBuilding", () => {
     );
     expect(() => resolveDefaultBuilding({ raw_value: "creative", default_world_id: "lorahworld" })).toThrow(
       "DEFAULT_BUILDING",
+    );
+  });
+});
+
+describe("resolveTutorialSetting", () => {
+  test("walks new characters through the tutorial unless a test world is the default", () => {
+    for (const raw_value of [undefined, "", "   "]) {
+      expect(resolveTutorialSetting({ raw_value, default_world_id: "lorahworld" })).toBe("enabled");
+      // An e2e harness booting a fixture wants its players in the fixture
+      expect(resolveTutorialSetting({ raw_value, default_world_id: FLAT_TEST_WORLD_ID })).toBe("disabled");
+    }
+  });
+
+  test("takes an explicit setting either way, whatever the default world", () => {
+    expect(resolveTutorialSetting({ raw_value: " disabled ", default_world_id: "lorahworld" })).toBe(
+      "disabled",
+    );
+    expect(resolveTutorialSetting({ raw_value: "enabled", default_world_id: FLAT_TEST_WORLD_ID })).toBe(
+      "enabled",
+    );
+  });
+
+  test("refuses anything else", () => {
+    expect(() => resolveTutorialSetting({ raw_value: "on", default_world_id: "lorahworld" })).toThrow(
+      /TUTORIAL_WORLD/,
     );
   });
 });

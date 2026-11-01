@@ -139,4 +139,17 @@ describe("WorldCreationController", () => {
     expect(inserted).toHaveLength(0);
     expect(response.ok).toBe(false);
   });
+
+  test("refuses the tutorial world's reserved id", async () => {
+    const { controller, inserted } = setup();
+    const response = await controller.createWorld({
+      request: { ...REQUEST, id: "tutorial" },
+      admin_uid: ADMIN_UID,
+    });
+    expect(inserted).toHaveLength(0);
+    expect(response).toEqual({
+      ok: false,
+      reason: "The world id 'tutorial' is reserved for the tutorial world.",
+    });
+  });
 });

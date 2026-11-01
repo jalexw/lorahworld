@@ -11,6 +11,12 @@ import getCharacterById from "@/db/queries/characters/getCharacterById";
 import createCharacter from "@/db/queries/characters/createCharacter";
 import updateCharacterAppearance from "@/db/queries/characters/updateCharacterAppearance";
 import deleteCharacter from "@/db/queries/characters/deleteCharacter";
+import getCharacterTutorialStatus from "@/db/queries/characters/getCharacterTutorialStatus";
+import finishCharacterTutorial from "@/db/queries/characters/finishCharacterTutorial";
+import type {
+  CharacterTutorialOutcome,
+  CharacterTutorialStatus,
+} from "@lorahworld/common/Tutorial";
 import type {
   ICharacterStore,
   ICreateCharacterInput,
@@ -45,6 +51,17 @@ export class DbCharacterStore implements ICharacterStore {
 
   public delete(input: IDeleteCharacterInput): Promise<Character | null> {
     return deleteCharacter(this.db, input);
+  }
+
+  public getTutorialStatus(character_id: string): Promise<CharacterTutorialStatus | null> {
+    return getCharacterTutorialStatus(this.db, character_id);
+  }
+
+  public finishTutorial(
+    character_id: string,
+    outcome: CharacterTutorialOutcome,
+  ): Promise<boolean> {
+    return finishCharacterTutorial(this.db, { character_id, outcome });
   }
 }
 

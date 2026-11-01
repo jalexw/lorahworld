@@ -39,6 +39,7 @@ import CraftingDialog from "./crafting/CraftingDialog";
 import SkillPointsNudge from "./skills/SkillPointsNudge";
 import AbilityBar from "./abilities/AbilityBar";
 import DungeonStatusPanel from "./dungeon/DungeonStatusPanel";
+import TutorialPanel from "./tutorial/TutorialPanel";
 import GameModeBadge from "./GameModeBadge";
 import MapEditorDialog from "./map-editor/MapEditorDialog";
 import MapEditorToolbar from "./map-editor/MapEditorToolbar";
@@ -157,6 +158,9 @@ export function HeadsUpDisplay(): ReactElement {
 
       {/* In a dungeon: its name and how much of it is cleared */}
       <DungeonStatusPanel />
+
+      {/* In the tutorial: the step the player is on and what to do */}
+      <TutorialPanel />
 
       {/* Outside survival (a spectator): the mode, and how to fly */}
       <GameModeBadge />

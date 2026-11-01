@@ -6,6 +6,7 @@ import type {
   Updateable,
 } from "@schemavaults/dbh";
 import type { PlayerAppearanceDefinition } from "@lorahworld/common/player";
+import type { CharacterTutorialStatus } from "@lorahworld/common/Tutorial";
 
 /**
  * One row per playable character. A user (uid) may own many characters; both
@@ -21,6 +22,11 @@ export interface CharactersTable {
   name: string;
   /** The character's appearance configuration document */
   appearance: JSONColumnType<PlayerAppearanceDefinition>;
+  /**
+   * Where the character stands with the tutorial (migration 00025):
+   * 'pending' until they are through it, then 'completed' or 'skipped'.
+   */
+  tutorial: ColumnType<CharacterTutorialStatus, CharacterTutorialStatus | undefined, CharacterTutorialStatus>;
   created_at: ColumnType<Date, string | undefined, never>;
 }
 

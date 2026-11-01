@@ -28,6 +28,7 @@ import StoneGolemModel, { STONE_GOLEM_HEALTH_BAR_HEIGHT } from "./StoneGolemMode
 import HellhoundModel, { HELLHOUND_HEALTH_BAR_HEIGHT } from "./HellhoundModel";
 import DreadKnightModel, { DREAD_KNIGHT_HEALTH_BAR_HEIGHT } from "./DreadKnightModel";
 import DemonKingModel, { DEMON_KING_HEALTH_BAR_HEIGHT } from "./DemonKingModel";
+import TrainingDummyModel, { TRAINING_DUMMY_HEALTH_BAR_HEIGHT } from "./TrainingDummyModel";
 
 /** How a mob type is drawn, and how tall the thing drawn is. */
 export interface MobModelRegistryEntry {
@@ -78,6 +79,8 @@ export const MOB_MODELS: Record<MobTypeId, MobModelRegistryEntry> = {
   hellhound: { Model: HellhoundModel, health_bar_height: HELLHOUND_HEALTH_BAR_HEIGHT },
   dread_knight: { Model: DreadKnightModel, health_bar_height: DREAD_KNIGHT_HEALTH_BAR_HEIGHT },
   demon_king: { Model: DemonKingModel, health_bar_height: DEMON_KING_HEALTH_BAR_HEIGHT },
+  // The tutorial's training dummy: clear of its sack head's straw tuft
+  training_dummy: { Model: TrainingDummyModel, health_bar_height: TRAINING_DUMMY_HEALTH_BAR_HEIGHT },
 };
 
 export function getMobModel(mob_type_id: MobTypeId): MobModelRegistryEntry {

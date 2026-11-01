@@ -1,6 +1,7 @@
 import type { ILorahworldServerGameState } from "../game-state-schema";
 import type { TCombatLogEntry } from "@/Combat/CombatLogEntry";
 import type { ServerMobState } from "@/Combat/ServerMobState";
+import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
@@ -29,11 +30,12 @@ export interface IApplyDamageOpts {
   onPlayerKilled?: (uid: string) => void;
   /**
    * Told the moment a mob is killed (its record already removed), with the
-   * mob as it fell — the builder drops its loot here (see
-   * apply-mob-loot.ts). Optional so tests that only deal damage need not
-   * care.
+   * mob as it fell and who landed the killing blow — the builder drops its
+   * loot here (see apply-mob-loot.ts) and counts a training dummy towards
+   * its killer's tutorial (see tutorial/tutorial-steps.ts). Optional so
+   * tests that only deal damage need not care.
    */
-  onMobKilled?: (mob: ServerMobState) => void;
+  onMobKilled?: (mob: ServerMobState, source: TCombatEntityRef) => void;
 }
 
 /**

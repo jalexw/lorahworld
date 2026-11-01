@@ -115,6 +115,10 @@ export {
   WRAITH_CAST_HEIGHT,
 } from "./wraith-mob-type";
 export {
+  TRAINING_DUMMY_HIT_RADIUS,
+  TRAINING_DUMMY_HITBOX_CENTER_HEIGHT,
+} from "./training-dummy-mob-type";
+export {
   STONE_GOLEM_STONE_DROP_RANGE,
   STONE_GOLEM_HIT_RADIUS,
   STONE_GOLEM_HITBOX_CENTER_HEIGHT,

@@ -33,6 +33,7 @@ import {
   createDungeonPortalSiteSchema,
   createDungeonStateSchema,
 } from "@/Dungeons/DungeonState";
+import { createTutorialStateSchema } from "@/Tutorial/TutorialState";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -115,6 +116,10 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // set only in a dungeon world: which dungeon it is, where its exit rift
       // leads and how far it has been cleared (see @/Dungeons)
       dungeon: createDungeonStateSchema(z).optional(),
+      // set only in the tutorial world: where its rift leads, every
+      // player's place in the tutorial and its training dummies (see
+      // @/Tutorial)
+      tutorial: createTutorialStateSchema(z).optional(),
       // the world's movement friction (per second, see MovementFriction.ts):
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),

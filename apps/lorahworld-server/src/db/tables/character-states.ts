@@ -9,6 +9,7 @@ import type { InventoryState } from "@lorahworld/common/Inventory";
 import type { PlayerStats } from "@lorahworld/common/PlayerStats";
 import type { EquipmentState } from "@lorahworld/common/Equipment";
 import type { PlayerSkills } from "@lorahworld/common/SkillTrees";
+import type { TutorialProgress } from "@lorahworld/common/Tutorial";
 
 /**
  * One row per character that has left a game world: what they carry back in
@@ -33,6 +34,8 @@ export interface CharacterStatesTable {
   /** The world the position refers to; no foreign key (deletions clear it). */
   world_id: string | null;
   position: JSONColumnType<[number, number, number]> | null;
+  /** Their place in the tutorial when they left it partway; null elsewhere. */
+  tutorial: JSONColumnType<TutorialProgress> | null;
   saved_at: ColumnType<Date, string | undefined, string | undefined>;
 }
 

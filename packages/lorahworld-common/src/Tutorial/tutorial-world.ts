@@ -56,7 +56,7 @@ export const TUTORIAL_WORLD_ROW_SETTINGS: ITutorialWorldRowSettings = {
   mob_despawning: "never",
   inventory_on_death: "keep_all",
   dungeon_portals: "disabled",
-  // The vale's walls and ledges are what keep the course in order
+  // The terrace's wall, the crags on the rim and the village stay standing
   building: "disabled",
   atmosphere: "overworld",
   movement_friction: DEFAULT_WORLD_MOVEMENT_FRICTION,

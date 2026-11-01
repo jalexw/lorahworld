@@ -1,6 +1,6 @@
 ---
 name: tutorial
-description: Lorahworld's tutorial world — the shared Tutorial Vale every character new to a game server starts in while the server's TUTORIAL_WORLD setting is enabled; its reserved world id and fixed row settings; characters' tutorial status (pending / completed / skipped, `characters.tutorial`) and the WorldManager's join routing; finishing it through the rift out to the default world (for good, with the character's state wiped for a fresh start) and every guard that keeps anyone from going back (admin swaps, portals, world creation, deletion regenerating it); the hand-drawn vale map and its layout (ledges, gravel paths, fences, trees, crafting stations) built by the shared layout terrain generator; the tutorial step registry (walk, jump, arm, fight, rift — reach / defeat / rift goals, grants, completion lines, keyboard and touch wording); the per-player progress in the game state and the persisted character state; the training yard's stationary training dummies and kill credit; the rift that only takes a player whose training is done; the `tutorialStatus` event; and the client's tutorial panel. Use when the user mentions the tutorial, the tutorial world or vale, onboarding new players or new characters, first-time players, TUTORIAL_WORLD, training dummies, the training yard, the armoury kit, tutorial steps or hints, skipping the tutorial, or a player's stats or inventory being reset on leaving it.
+description: Lorahworld's tutorial world — the shared Tutorial Vale every character new to a game server starts in while the server's TUTORIAL_WORLD setting is enabled; its reserved world id and fixed row settings; characters' tutorial status (pending / completed / skipped, `characters.tutorial`) and the WorldManager's join routing; finishing it through the rift out to the default world (for good, with the character's state wiped for a fresh start) and every guard that keeps anyone from going back (admin swaps, portals, world creation, deletion regenerating it); the vale itself — a village in a deep valley on the smooth terrain (the valley's ground, road, pond and peaks, the village's prefabs, the walled terrace and its steps, the training yard, the ring of crags on the rim that keeps everyone in) and its generator; the tutorial step registry (walk, jump, arm, fight, rift — reach / defeat / rift goals, grants, completion lines, keyboard and touch wording); the per-player progress in the game state and the persisted character state; the training yard's stationary training dummies and kill credit; the rift that only takes a player whose training is done; the `tutorialStatus` event; and the client's tutorial panel. Use when the user mentions the tutorial, the tutorial world or vale, onboarding new players or new characters, first-time players, TUTORIAL_WORLD, training dummies, the training yard, the armoury kit, tutorial steps or hints, skipping the tutorial, or a player's stats or inventory being reset on leaving it.
 ---
 
 # The tutorial world
@@ -67,32 +67,65 @@ portal placement to it, and drops a portal contact naming it
 initiates the swap with `completes_tutorial` and
 `TUTORIAL_FINISHED_SWAP_REASON`.
 
-## The vale (map, layout, generator)
+## The vale (`Tutorial/valley/`, the generator, the layout)
 
-- `Tutorial/tutorial-map.ts`: `TUTORIAL_MAP` (40 × 30, exactly 4 × 3 chunks)
-  and `TUTORIAL_MAP_LEGEND` — `#` wall, `.` grass, `S` arrival, `E` the rift,
-  `c` brazier, `d` dummy post, `=` gravel path, `1` / `2` ledges one / two
-  blocks high, `f` oak fence, `*` flower, `t` oak tree, `w` workbench, `a`
-  alchemy table — and `TUTORIAL_AREAS` (`glade_exit`, `ledge_top`,
-  `armoury`: the rectangles `reach` steps send players to).
-- `Tutorial/tutorial-layout.ts`: `parseTutorialMap` → `ITutorialLayout`, an
-  `IDungeonLayout` (walls, entry, exit, the dummies as its `monsters`,
-  braziers, features: the gravel paths as 1×1 ground patches; the ledges as
-  stacks of earth blocks, a `GRASS_BLOCK` on top (`DIRT` under it) — blocks
-  rather than raised terrain because a terrain riser facing away from the
-  sun renders near black, where a block's face is lit like the walls'; and
-  fences, flowers, trees (`tutorial-tree.ts`) and stations as feature blocks
-  laid on their tile's height) plus the areas. Strict like the dungeon parser.
-  `getTutorialLayout()` caches it; `tutorialAreaAt` finds a tile's area.
-- `Tutorial/tutorial-terrain-generator.ts`: the shared layout world builder
-  `Dungeons/layout-terrain-generator.ts` (`createLayoutTerrainGenerator`,
-  also what every dungeon generator is) with a grass floor, `MOSSY_STONE`
-  walls `TUTORIAL_WALL_HEIGHT` (5) tall and a grass plateau beyond.
-  Registered lazily, unlisted, in `Terrain/ChunkTerrainGenerator/registry.ts`.
-- The course is one way: the ledges climb a block at a time (a jump each)
-  and drop back down on the far side; the walls are too tall to climb from
-  the top ledge. `Tutorial/Tutorial.test.ts` walks the map's tiles to hold
-  it to that (every area is the only way on, nothing leads back).
+A village in a deep valley on the smooth terrain, laid out by hand — the
+same whatever the world's seed. Everything is in world block cells (x
+east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
+
+- **The plan** (`valley-plan.ts`): `VALLEY_SPINE` (the valley's line, west
+  to east, with the floor's half width at each point); the arrival meadow's
+  plaza and `VALLEY_ENTRY_CELLS`; the pond (`VALLEY_POND`, water at
+  `VALLEY_WATER_LEVEL`, below the floor so the floor never reads as shore);
+  the village square; the dirt road (`VALLEY_ROADS`); the village's prefabs
+  (`VALLEY_BUILDINGS`: the well in the square, two cottages, a log cabin, a
+  barn, a wheat field, a pen, a watchtower — the map editor's registry, see
+  `map-editor`); the smithy's terrace (`VALLEY_TERRACE`: two blocks up,
+  walled round, `VALLEY_TERRACE_STEPS` before its west end), the armoury
+  (`VALLEY_ARMOURY`, the stone house on it), the training yard's fence and
+  `VALLEY_DUMMY_POSTS`; the rift's plaza and `VALLEY_RIFT_ANCHOR`; the
+  campfires and crafting stations; and `VALLEY_AREAS` (`village_square`,
+  `terrace`, `armoury` — the ids are in `tutorial-areas.ts`).
+- **The ground** (`valley-spine.ts`, `valley-ground.ts`):
+  `valleyEdgeDistance` (how far beyond the floor's edge a point lies) and
+  `valleyGroundHeight` — a gently rolling floor (0.05–0.45, so things set
+  down on it rest in cell 0), walls rising `VALLEY_RIM_HEIGHT` (24) over
+  `VALLEY_WALL_RUN` (14) with rough crags part way up (steep columns render
+  as bare `STONE` on their own), a level rim, and peaks beyond; levelled
+  pads under every building (`valleyBuildingPads`, their bounds a block
+  round), the plazas and round the terrace, blended back over
+  `VALLEY_PAD_BLEND`; the terrace's top exact at its height
+  (`isTerraceTopVertex` — its rim slopes down out of sight under the wall's
+  blocks); and the pond's bowl. `valley-cells.ts`: a column's ground,
+  resting cell and a stable cell hash. `valley-surface.ts`: the road
+  (`DIRT`), the square's and rift plaza's `GRAVEL` and `SNOW` on the peaks.
+- **The blocks** (`valley-blocks.ts`, worked out once, bucketed per chunk,
+  each claiming only cells nothing before it took): `valley-village.ts` (the
+  prefabs on their pads with foundations, the terrace's `STONE_BRICKS`
+  retaining wall and `COBBLESTONE` step, the armoury, stations, the yard's
+  `OAK_FENCE` with its gate, campfires), `valley-crags.ts` (the ring of
+  `STONE` / `MOSSY_STONE` crags on the rim, `VALLEY_CRAG_BAND`, 4–6 high),
+  `valley-greenery.ts` (oaks and birches about the floor's edges, pines up
+  the lower walls to `VALLEY_TREE_LINE` — the biomes' tree builder, see
+  `terrain` —, flowers and tall grass on the level floor, all kept clear of
+  the road, plazas, pond, pads and terrace, and far from the crags).
+- **Keeping everyone in.** Smooth ground can be walked up however steep
+  (the movement physics only stops a single step's rise), so the valley's
+  walls hold nobody; the **crags** do — a band two columns thick all round
+  the rim, on its level ground, too tall to jump. Nothing tall (a tree, a
+  building) stands near enough to them to step over.
+- **The jump.** The terrace's wall is two blocks tall all round; its only
+  way up is the one-block step before its west end — a jump, then
+  another. (Terrain can't make a jump: a smooth rise is walked up.)
+- `tutorial-terrain-generator.ts`: one heightfield tile a chunk sampled from
+  `valleyGroundHeight` (tiles meet without a seam), with the surface patches
+  and, on the pond's chunks, its water; and `valleyChunkBlocks`. Registered
+  lazily, unlisted, in `Terrain/ChunkTerrainGenerator/registry.ts`.
+- `tutorial-layout.ts`: `getTutorialLayout()` — what the simulation reads:
+  `entry` cells, the `rift` (an `IDungeonGatePlan` spanning z, so the road
+  walks straight through it), the `dummies` (`ITutorialDummyPost`: spawn id,
+  mob, cell) and the `areas`; `tutorialAreaAt` finds a column's area,
+  `tutorialCellFloorCentre` where a body stands in a cell.
 
 ## Steps (`Tutorial/steps/`)
 
@@ -103,7 +136,7 @@ A registry like every other: `TutorialStep.ts` (`tutorialStepIds`,
 order, `getTutorialStepDefinition`, `tutorialStepIndex`,
 `nextTutorialStepId`). Goals: `reach` an area, `defeat` a count of a mob
 type, `rift` (the last step; finished by the server). Today: walk
-(`glade_exit`), jump (`ledge_top`), arm (`armoury`, grants
+(`village_square`), jump (`terrace`), arm (`armoury`, grants
 `TUTORIAL_KIT` — sword, hunting bow, 16 arrows, fire staff, berries),
 fight (`TUTORIAL_DUMMIES_TO_DEFEAT` training dummies), rift. Adding a step
 is a file, an id and its place in the order (and, for `reach`, an area).
@@ -120,11 +153,12 @@ the rift reminder ticks. `simulate.ts` runs `advanceTutorial` after the
 dungeon steps:
 
 - `tutorial-dummies.ts` — a `training_dummy` on every post once a player is
-  in and its chunk is streamed (tagged `tutorial_spawn_id`, facing south),
+  in and its chunk is streamed (tagged `tutorial_spawn_id`, facing the
+  yard's gate),
   stood back up `TUTORIAL_DUMMY_RESPAWN_SECONDS` after it is knocked down,
   whatever the world's mob spawning setting.
 - `tutorial-rift.ts` — the dungeons' rift arch (`placeDungeonGate`,
-  ephemeral) on the exit tile, leading to `exit_world_id`.
+  ephemeral) at the layout's `rift`, leading to `exit_world_id`.
 - `tutorial-steps.ts` — `advancePlayerTutorial` (players taking part only:
   a spectator flying over the course walks none of it): a `reach` step finishes
   when the player stands in its area — or in a later `reach` step's area
@@ -140,7 +174,7 @@ dungeon steps:
   `TUTORIAL_RIFT_REMINDER_SECONDS`.
 - `tutorial-players.ts` — the builder's join starts (or resumes, from
   `PersistedCharacterState.tutorial`) a player's progress; leave snapshots
-  and forgets it. Joins and respawns land on the glade's arrival tiles
+  and forgets it. Joins and respawns land on the meadow's arrival cells
   (`generateSpawnLocationForWorld`).
 
 The training dummy (`Combat/training-dummy-mob-type.ts`) is passive,
@@ -164,10 +198,13 @@ the wiki's mobs page files it under "Training".
 
 ## Tests
 
-Common `Tutorial/Tutorial.test.ts` (map, one-way course, steps, generator),
-`Tutorial/tutorial-course-physics.test.ts` (the ledges and walls walked with
-the shared movement physics: jumped up, never walked up, never climbed back)
-and `GameState/Tutorial.test.ts` (steps, kit, dummies, credit, rift,
+Common `Tutorial/Tutorial.test.ts` (the plan: arrival, terrace, village on
+its pads, the rift's clear plaza, areas, the crags' height, a flood fill
+from the meadow that never gets past the crags; steps; generator),
+`Tutorial/tutorial-course-physics.test.ts` (with the shared movement
+physics: the terrace jumped up by its steps, never walked up or jumped onto
+over its wall; the valley's walls scrambled up in every direction, never
+past the crags) and `GameState/Tutorial.test.ts` (steps, kit, dummies, credit, rift,
 persistence; builder in `tests/tutorial-test-world.ts`); server
 `world/WorldManager.test.ts` ("WorldManager and the tutorial"),
 `world/WorldSwapController.test.ts`, `game-loop/GameTickTutorial.test.ts`,

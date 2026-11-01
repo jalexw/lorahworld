@@ -16,7 +16,7 @@ import type { AnnounceTutorialStatusEvent } from "@lorahworld/common/SocketEvent
 export interface ITutorialStatusView {
   /** "Tutorial · Step 2 of 5". */
   step_label: string;
-  /** The step's title ("Up the ledges"). */
+  /** The step's title ("Up to the terrace"). */
   title: string;
   /** Its directions, a line each, for the way the player plays. */
   instructions: string[];

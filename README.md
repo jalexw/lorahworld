@@ -236,9 +236,11 @@ sudo systemctl restart lorahworld-server
 ### The tutorial world
 
 New characters start in a short tutorial: the **Tutorial Vale**, one shared
-world (id `tutorial`, reserved) the server creates at boot. It walks a
-newcomer through walking, jumping, picking up gear and fighting training
-dummies, and ends in a rift out to the default world. Stepping through the
+world (id `tutorial`, reserved) the server creates at boot: a village in a
+deep valley. It walks a newcomer through walking into the village, jumping
+up onto the smithy's terrace, picking up gear at its armoury and fighting
+training dummies in its yard, and ends in a rift out to the default world
+at the valley's end. Stepping through the
 rift finishes the tutorial **for good**: there is no way back into it (no
 admin `/world`, portal or later join sends anyone there), and the character
 arrives with a **fresh start** — everything they carried or learned in the

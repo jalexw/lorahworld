@@ -1,6 +1,7 @@
 /**
  * The face a character can tune in the editor beyond the eyes: the shape
- * of the mouth and how much it smiles, the nose and its size, the chin, how
+ * of the mouth and how much it smiles, the nose and its size, the chin, the
+ * ears, how
  * prominent the cheekbones are, how far apart the eyes sit, how rosy the
  * cheeks are and how freckled. Each style
  * id is drawn by the client's face registries (`game/character/
@@ -41,6 +42,19 @@ export const validChinStyles = [
 ] as const satisfies readonly string[];
 
 export type ChinStyle = (typeof validChinStyles)[number];
+
+/**
+ * The ears: `round` (the default), `pointed` (a little point at the top)
+ * and `elf` (long, swept back to a fine point). Hair that hangs over the
+ * ears hides them.
+ */
+export const validEarStyles = [
+  "round",
+  "pointed",
+  "elf",
+] as const satisfies readonly string[];
+
+export type EarStyle = (typeof validEarStyles)[number];
 
 /** The bounds and default of one of the face's numeric settings. */
 export interface IFaceFeatureRange {
@@ -97,6 +111,7 @@ export const NOSE_SIZE_RANGE = {
 export const DEFAULT_MOUTH_STYLE = "lips" as const satisfies MouthStyle;
 export const DEFAULT_NOSE_STYLE = "button" as const satisfies NoseStyle;
 export const DEFAULT_CHIN_STYLE = "round" as const satisfies ChinStyle;
+export const DEFAULT_EAR_STYLE = "round" as const satisfies EarStyle;
 
 export function isMouthStyle(value: unknown): value is MouthStyle {
   return (
@@ -119,6 +134,13 @@ export function isChinStyle(value: unknown): value is ChinStyle {
   );
 }
 
+export function isEarStyle(value: unknown): value is EarStyle {
+  return (
+    typeof value === "string" &&
+    (validEarStyles as readonly string[]).includes(value)
+  );
+}
+
 /** Every face setting an appearance can carry, all optional. */
 export interface TFaceFeaturesAppearance {
   readonly cheekbones?: number | undefined;
@@ -128,6 +150,7 @@ export interface TFaceFeaturesAppearance {
   readonly noseStyle?: string | undefined;
   readonly noseSize?: number | undefined;
   readonly chinStyle?: string | undefined;
+  readonly earStyle?: string | undefined;
   readonly blush?: number | undefined;
   readonly freckles?: number | undefined;
 }
@@ -141,6 +164,7 @@ export interface IFaceFeatures {
   readonly noseStyle: NoseStyle;
   readonly noseSize: number;
   readonly chinStyle: ChinStyle;
+  readonly earStyle: EarStyle;
   readonly blush: number;
   readonly freckles: number;
 }
@@ -163,6 +187,7 @@ export function resolveFaceFeatures(
   const mouthStyle: string | undefined = appearance?.mouthStyle;
   const noseStyle: string | undefined = appearance?.noseStyle;
   const chinStyle: string | undefined = appearance?.chinStyle;
+  const earStyle: string | undefined = appearance?.earStyle;
   return {
     cheekbones: clampToRange(appearance?.cheekbones, CHEEKBONES_RANGE),
     eyeSpacing: clampToRange(appearance?.eyeSpacing, EYE_SPACING_RANGE),
@@ -171,6 +196,7 @@ export function resolveFaceFeatures(
     noseStyle: isNoseStyle(noseStyle) ? noseStyle : DEFAULT_NOSE_STYLE,
     noseSize: clampToRange(appearance?.noseSize, NOSE_SIZE_RANGE),
     chinStyle: isChinStyle(chinStyle) ? chinStyle : DEFAULT_CHIN_STYLE,
+    earStyle: isEarStyle(earStyle) ? earStyle : DEFAULT_EAR_STYLE,
     blush: clampToRange(appearance?.blush, BLUSH_RANGE),
     freckles: clampToRange(appearance?.freckles, FRECKLES_RANGE),
   };

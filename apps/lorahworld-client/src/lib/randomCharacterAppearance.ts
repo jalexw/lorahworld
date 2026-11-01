@@ -11,6 +11,7 @@ import {
   CHARACTER_HEIGHT_RANGE,
   CHEEKBONES_SLIDER,
   CHIN_STYLE_OPTIONS,
+  EAR_STYLE_OPTIONS,
   EYE_SPACING_SLIDER,
   MOUTH_STYLE_OPTIONS,
   NOSE_SIZE_SLIDER,
@@ -97,6 +98,7 @@ export function randomCharacterAppearance(
     noseStyle: pick(NOSE_STYLE_OPTIONS, random),
     noseSize: pickOnSlider(NOSE_SIZE_SLIDER, random),
     chinStyle: pick(CHIN_STYLE_OPTIONS, random),
+    earStyle: pick(EAR_STYLE_OPTIONS, random),
     blush: pickOnSlider(BLUSH_SLIDER, random),
     // Freckles on about a third of random characters
     freckles: random() < FRECKLES_CHANCE ? pickOnSlider(FRECKLES_SLIDER, random) : 0,

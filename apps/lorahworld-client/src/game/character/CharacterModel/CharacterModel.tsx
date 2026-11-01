@@ -151,6 +151,7 @@ function CharacterModel({
       appearance.noseStyle,
       appearance.noseSize,
       appearance.chinStyle,
+      appearance.earStyle,
       appearance.blush,
       appearance.freckles,
     ],

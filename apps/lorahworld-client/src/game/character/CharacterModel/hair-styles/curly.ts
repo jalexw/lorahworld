@@ -29,6 +29,7 @@ export const curlyHair: HairStyleDefinition = {
   id: "curly",
   label: "Curly",
   description: "A full head of tight, bouncy curls.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() =>
     mergeHairParts([
       createHairShellGeometry({ radius: CAP_RADIUS, hairline: NATURAL_HAIRLINE }),

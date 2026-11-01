@@ -31,6 +31,7 @@ export const GOBLIN_APPEARANCE = {
   noseStyle: "pointed",
   noseSize: 1.4,
   chinStyle: "pointed",
+  earStyle: "elf",
   cheekbones: 0.8,
   mouthStyle: "grin",
   smile: -0.3,

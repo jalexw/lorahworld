@@ -28,6 +28,7 @@ export const bobHair: HairStyleDefinition = {
   id: "bob",
   label: "Bob",
   description: "Chin-length hair with straight bangs.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() =>
     createHairLockCapGeometry({
       radius: domedRadius(BOB_RADIUS, 0.04),

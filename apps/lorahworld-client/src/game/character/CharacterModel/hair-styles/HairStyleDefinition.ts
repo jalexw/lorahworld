@@ -19,6 +19,11 @@ export interface HairStyleDefinition {
   /** One line for tooltips and docs. */
   readonly description: string;
   /**
+   * The hair hangs over the ears (long hair, a bob, an afro): the head
+   * leaves them out rather than have them poke through it.
+   */
+  readonly coversEars?: boolean;
+  /**
    * The style's geometry, coloured with the appearance's hair colour, or
    * null for no hair at all.
    */

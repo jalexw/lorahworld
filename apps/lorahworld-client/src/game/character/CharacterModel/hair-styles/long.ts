@@ -30,6 +30,7 @@ export const longHair: HairStyleDefinition = {
   id: "long",
   label: "Long",
   description: "Long, straight hair falling past the shoulders.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() =>
     createHairLockCapGeometry({
       radius: CAP_RADIUS,

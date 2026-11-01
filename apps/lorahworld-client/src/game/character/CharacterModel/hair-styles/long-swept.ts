@@ -40,6 +40,7 @@ export const longSweptHair: HairStyleDefinition = {
   id: "long_swept",
   label: "Long side swept",
   description: "Long, straight hair with a fringe swept across to one side.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() =>
     createHairLockCapGeometry({
       radius: SWEPT_RADIUS,

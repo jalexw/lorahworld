@@ -57,6 +57,7 @@ export const dreadlocks: HairStyleDefinition = {
   id: "dreads",
   label: "Dreadlocks",
   description: "Thick locks falling from the crown around the sides and back.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() => {
     const parts: BufferGeometry[] = [
       createHairShellGeometry({ radius: CAP_RADIUS, hairline: NATURAL_HAIRLINE }),

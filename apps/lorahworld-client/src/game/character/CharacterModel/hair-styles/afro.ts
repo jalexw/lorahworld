@@ -42,6 +42,7 @@ export const afroHair: HairStyleDefinition = {
   id: "afro",
   label: "Afro",
   description: "A big, rounded halo of tight curls.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() =>
     mergeHairParts([
       createHairShellGeometry({

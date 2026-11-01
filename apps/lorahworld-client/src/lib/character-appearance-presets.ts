@@ -46,6 +46,7 @@ const alex: CharacterAppearancePreset = {
     noseStyle: "button",
     noseSize: 1,
     chinStyle: "square",
+    earStyle: "round",
     blush: 0.4,
     freckles: 0,
   },

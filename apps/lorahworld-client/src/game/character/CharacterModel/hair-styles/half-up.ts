@@ -85,6 +85,7 @@ export const halfUpHair: HairStyleDefinition = {
   id: "half_up",
   label: "Half-up",
   description: "Long hair half up in a little tail, with curtain bangs parted in the middle.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() => {
     const tie: BufferGeometry = new TorusGeometry(0.12, 0.045, 6, 12)
       .rotateX(Math.PI / 2)

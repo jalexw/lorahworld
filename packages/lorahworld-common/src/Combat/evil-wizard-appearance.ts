@@ -31,6 +31,7 @@ export const EVIL_WIZARD_APPEARANCE = {
   noseStyle: "roman",
   noseSize: 1.2,
   chinStyle: "strong",
+  earStyle: "pointed",
   cheekbones: 1,
   mouthStyle: "smirk",
   smile: 0.2,

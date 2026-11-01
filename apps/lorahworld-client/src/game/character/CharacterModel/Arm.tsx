@@ -24,6 +24,7 @@ import {
   forearmRadius,
   upperArmRadius,
 } from "./body/limb-geometry";
+import { getHandGeometry } from "./body/hand-geometry";
 
 extend({
   SphereGeometry,
@@ -175,6 +176,8 @@ function Arm({
   const cuffPosition = relativeElbow.clone().multiplyScalar(0.9);
   const cuffRadius: number = upperArmRadii.top + (upperArmRadii.bottom - upperArmRadii.top) * 0.9;
 
+  const handGeometry = getHandGeometry(handSphereRadius, isLeft ? -1 : 1);
+
   const lowerArmName = isLeft
     ? BodyParts.lowerArmLeft
     : BodyParts.lowerArmRight;
@@ -259,14 +262,8 @@ function Arm({
                   position={[relativeHand.x, relativeHand.y, relativeHand.z]}
                 >
                   <group name={handName}>
-                    <mesh>
-                      <sphereGeometry
-                        args={[
-                          handSphereRadius,
-                          jointSphereSegments,
-                          jointSphereSegments,
-                        ]}
-                      />
+                    {/** A mitten with a thumb, shared by every hand this size */}
+                    <mesh geometry={handGeometry} dispose={null}>
                       <meshStandardMaterial color={skinColor} />
                     </mesh>
 

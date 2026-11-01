@@ -7,8 +7,8 @@ export const RIFT_TUTORIAL_STEP: ITutorialStepDefinition = {
   title: "Into the world",
   instructions: [
     {
-      keyboard: "Follow the gravel south of the training yard and step through the rift to begin your adventure.",
-      touch: "Follow the gravel south of the training yard and step through the rift to begin your adventure.",
+      keyboard: "Drop down off the terrace's east end, follow the road to the end of the valley and step through the rift to begin your adventure.",
+      touch: "Drop down off the terrace's east end, follow the road to the end of the valley and step through the rift to begin your adventure.",
     },
     {
       keyboard: "There is no way back — and what you carry here stays behind: you set out afresh.",

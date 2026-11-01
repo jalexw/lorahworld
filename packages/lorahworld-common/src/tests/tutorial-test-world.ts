@@ -8,21 +8,24 @@ import LorahworldServerGameStateBuilder from "@/GameState/game-state-builder";
 import type { ILorahworldServerGameState } from "@/GameState/game-state-schema";
 import type { WorldJoinRequest } from "@/SocketEvents/JoinGameRequest";
 import { TUTORIAL_TERRAIN_GENERATOR_ID, TUTORIAL_WORLD_ID, TUTORIAL_WORLD_ROW_SETTINGS } from "@/Tutorial/tutorial-world";
-import { dungeonTileCentre, type IDungeonTileArea } from "@/Dungeons/DungeonLayout";
 import { getTutorialLayout } from "@/Tutorial/tutorial-layout";
+import type { IValleyRect } from "@/Tutorial/valley/valley-plan";
+import { valleyGroundHeight } from "@/Tutorial/valley/valley-ground";
 import { joinRequestFor, streamChunksAround } from "./dungeon-test-world";
 import MockServerConfig from "./MockServerConfig";
 import logger from "./TestsLogger";
 
 export const TUTORIAL_TEST_PLAYER = "22222222-2222-4222-8222-222222222222";
 export const TUTORIAL_TEST_EXIT_WORLD = "lorahworld";
+/** The chunk at the vale's middle (the village), streamed round by default. */
+export const TUTORIAL_TEST_VALE_MIDDLE_CHUNK: [number, number] = [7, 3];
 
 export interface ITutorialBuilderOpts {
   /** Whether the player joins (an empty tutorial posts no dummies). */
   join?: boolean;
   /** Extra fields for the join (persisted state, …). */
   join_request?: Partial<WorldJoinRequest>;
-  /** How many chunks round the map's corner to stream in (default: all of it). */
+  /** How many chunks round the vale's middle to stream in (default: all of it). */
   stream_radius?: number;
 }
 
@@ -39,7 +42,7 @@ export function tutorialBuilder(opts: ITutorialBuilderOpts = {}): LorahworldServ
     atmosphere: settings.atmosphere,
     tutorial: { exit_world_id: TUTORIAL_TEST_EXIT_WORLD },
   });
-  streamChunksAround(state, TUTORIAL_TERRAIN_GENERATOR_ID, [0, 0], opts.stream_radius ?? 5);
+  streamChunksAround(state, TUTORIAL_TERRAIN_GENERATOR_ID, TUTORIAL_TEST_VALE_MIDDLE_CHUNK, opts.stream_radius ?? 9);
   const builder = LorahworldServerGameStateBuilder.fromGameState({
     state,
     config: MockServerConfig,
@@ -52,10 +55,11 @@ export function tutorialBuilder(opts: ITutorialBuilderOpts = {}): LorahworldServ
   return builder;
 }
 
-/** The centre of an area's first tile, on its ground (for teleporting a player there). */
-export function tutorialAreaPosition(area: IDungeonTileArea): [number, number, number] {
-  const [x, , z] = dungeonTileCentre([area.col, area.row]);
-  return [x, 0, z];
+/** The middle of an area's first column, on its ground (for teleporting a player there). */
+export function tutorialAreaPosition(area: IValleyRect): [number, number, number] {
+  const x: number = area.min_x + 0.5;
+  const z: number = area.min_z + 0.5;
+  return [x, valleyGroundHeight(x, z), z];
 }
 
 /** Put a player at a world position (their footing is whatever is there). */

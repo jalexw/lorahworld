@@ -15,7 +15,7 @@ export {
 } from "./advance-tutorial";
 export {
   tendTutorialDummies,
-  isTutorialTileStreamed,
+  isTutorialCellStreamed,
   TUTORIAL_DUMMY_RESPAWN_SECONDS,
 } from "./tutorial-dummies";
 export { raiseTutorialRiftIfDue } from "./tutorial-rift";

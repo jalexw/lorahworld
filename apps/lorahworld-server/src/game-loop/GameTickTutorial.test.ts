@@ -14,13 +14,17 @@ import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { countItemsOfType, createEmptyInventorySlots } from "@lorahworld/common/Inventory";
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import {
-  TUTORIAL_AREAS,
+  VALLEY_AREAS,
   TUTORIAL_TERRAIN_GENERATOR_ID,
   TUTORIAL_WORLD_ID,
   TUTORIAL_WORLD_ROW_SETTINGS,
   getTutorialLayout,
+  tutorialCellFloorCentre,
+  valleyGroundHeight,
 } from "@lorahworld/common/Tutorial";
-import { dungeonTileCentre } from "@lorahworld/common/Dungeons";
+import { TerrainMap } from "@lorahworld/common/Terrain";
+import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
+import { resolveTerrainGenerator } from "@lorahworld/common/ChunkTerrainGenerator";
 import gameTick from "./game-tick";
 import { TUTORIAL_GREETING } from "./broadcast-tutorial";
 import ServerConfigLoader from "@/utils/config";
@@ -82,6 +86,26 @@ function runTicks(
   return state;
 }
 
+/**
+ * Stream in the chunks round a point — what walking there does (a player
+ * teleported between ticks crosses no chunk border the loop would notice).
+ */
+function streamAround(state: ILorahworldServerGameState, x: number, z: number): void {
+  const size: number = server_config.chunk_size;
+  const map = new TerrainMap(state.world, state.terrain, server_config, {
+    blocks: state.blocks,
+    generator: resolveTerrainGenerator(TUTORIAL_TERRAIN_GENERATOR_ID),
+  });
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      map.loadChunkTerrains(
+        new ChunkCoordinates({ chunk_x: Math.floor(x / size) + dx, chunk_y: Math.floor(z / size) + dz, chunk_size: size }),
+      );
+    }
+  }
+  state.terrain = map.data;
+}
+
 function freshRecord(): IRecorded {
   return { messages: [], statuses: [], contacts: [] };
 }
@@ -107,18 +131,23 @@ describe("Game ticks in the tutorial world", () => {
       to_uid: UID,
       event: { type: "tutorialStatus", world: TUTORIAL_WORLD_ID, step_id: "walk", defeated: 0 },
     });
-    // The dummies stand on their posts
-    const dummies = Object.values(state.mobs).filter((mob) => mob.tutorial_spawn_id !== undefined);
-    expect(dummies.length).toBe(getTutorialLayout().monsters.length);
+    // The training yard is far off down the valley: nobody stands in it yet
+    const dummiesIn = (current: ILorahworldServerGameState) =>
+      Object.values(current.mobs).filter((mob) => mob.tutorial_spawn_id !== undefined);
+    expect(dummiesIn(state)).toHaveLength(0);
 
-    // Arriving in the armoury finishes the steps up to it and hands the kit out
-    const [x, , z] = dungeonTileCentre([TUTORIAL_AREAS.armoury.col, TUTORIAL_AREAS.armoury.row]);
-    state.player_positions[UID]!.position = [x, 0, z];
+    // Arriving at the armoury finishes the steps up to it and hands the kit out
+    const x: number = VALLEY_AREAS.armoury.min_x + 0.5;
+    const z: number = VALLEY_AREAS.armoury.min_z + 0.5;
+    state.player_positions[UID]!.position = [x, valleyGroundHeight(x, z), z];
+    streamAround(state, x, z);
     const armoury = freshRecord();
-    state = runTicks(state, 1, armoury);
+    state = runTicks(state, 10, armoury);
     expect(armoury.statuses).toEqual([
       expect.objectContaining({ to_uid: UID, event: expect.objectContaining({ step_id: "fight" }) }),
     ]);
+    // ...and with the terrace streamed in round them, the dummies stand on their posts
+    expect(dummiesIn(state)).toHaveLength(getTutorialLayout().dummies.length);
     expect(armoury.messages.some((line) => line.message.includes("armoury"))).toBe(true);
     expect(countItemsOfType(state.player_inventories[UID]!.slots, "iron_sword")).toBe(1);
   });
@@ -126,10 +155,11 @@ describe("Game ticks in the tutorial world", () => {
   test("the rift out only reports a player whose training is done", () => {
     const recorded = freshRecord();
     let state = runTicks(tutorialState(), server_config.respawn_time + 3, recorded, [joinRequest()]);
-    const [ex, , ez] = dungeonTileCentre(getTutorialLayout().exit);
-    state.player_positions[UID]!.position = [ex, 0, ez];
+    const [rx, , rz] = getTutorialLayout().rift.anchor;
+    state.player_positions[UID]!.position = tutorialCellFloorCentre(getTutorialLayout().rift.anchor);
+    streamAround(state, rx, rz);
     const early = freshRecord();
-    state = runTicks(state, 2, early);
+    state = runTicks(state, 10, early);
     expect(early.contacts).toEqual([]);
     expect(early.messages.some((line) => line.message.includes("finish your training"))).toBe(true);
 

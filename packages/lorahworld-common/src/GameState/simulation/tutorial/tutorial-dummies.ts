@@ -9,9 +9,9 @@
 
 import type { ILorahworldServerGameState } from "../../game-state-schema";
 import type { TutorialState } from "@/Tutorial/TutorialState";
-import type { IDungeonLayout, IDungeonMonsterSpawn } from "@/Dungeons/DungeonLayout";
-import { dungeonTileCentre, dungeonTileFloorCell } from "@/Dungeons/DungeonLayout";
-import { blockCellChunkId } from "@/Blocks/Block";
+import type { ITutorialDummyPost, ITutorialLayout } from "@/Tutorial/tutorial-layout";
+import { tutorialCellFloorCentre } from "@/Tutorial/tutorial-layout";
+import { blockCellChunkId, type BlockCellPosition } from "@/Blocks/Block";
 import { getMobTypeDefinition } from "@/Combat/MobType";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import { secondsToTicks } from "@/Combat/combat-constants";
@@ -20,25 +20,24 @@ import { createSpawnedMob } from "../create-spawned-mob";
 
 export { TUTORIAL_DUMMY_RESPAWN_SECONDS };
 
-/** Whether the floor cell of a tile is in a streamed chunk. */
-export function isTutorialTileStreamed(
+/** Whether a cell is in a streamed chunk. */
+export function isTutorialCellStreamed(
   state: Pick<ILorahworldServerGameState, "terrain">,
-  tile: readonly [number, number],
+  cell: BlockCellPosition,
   chunk_size: number,
 ): boolean {
-  const [x, , z] = dungeonTileFloorCell(tile);
-  return !!state.terrain.chunks[blockCellChunkId(x, z, chunk_size)];
+  return !!state.terrain.chunks[blockCellChunkId(cell[0], cell[2], chunk_size)];
 }
 
-function postDummy(state: ILorahworldServerGameState, spawn: IDungeonMonsterSpawn): void {
-  const position = dungeonTileCentre(spawn.tile);
+function postDummy(state: ILorahworldServerGameState, spawn: ITutorialDummyPost): void {
+  const position = tutorialCellFloorCentre(spawn.cell);
   const mob: ServerMobState = {
     ...createSpawnedMob({
       definition: getMobTypeDefinition(spawn.mob_type_id),
       position,
-      // Every dummy faces south, into the yard players come into it by
-      // (forward is (sin(yaw), 0, cos(yaw)): +z)
-      facing_yaw: 0,
+      // Every dummy faces west, to the yard's gate players come in by
+      // (forward is (sin(yaw), 0, cos(yaw)): -x)
+      facing_yaw: -Math.PI / 2,
       server_tick: state.server_tick,
     }),
     home_position: position,
@@ -55,7 +54,7 @@ function postDummy(state: ILorahworldServerGameState, spawn: IDungeonMonsterSpaw
 export function tendTutorialDummies(opts: {
   state: ILorahworldServerGameState;
   tutorial: TutorialState;
-  layout: IDungeonLayout;
+  layout: ITutorialLayout;
   chunk_size: number;
   tickrate: number;
 }): number {
@@ -77,7 +76,7 @@ export function tendTutorialDummies(opts: {
     return 0;
   }
   let posted = 0;
-  for (const spawn of layout.monsters) {
+  for (const spawn of layout.dummies) {
     if (standing.has(spawn.spawn_id)) {
       continue;
     }
@@ -85,7 +84,7 @@ export function tendTutorialDummies(opts: {
     if (due !== undefined && state.server_tick < due) {
       continue;
     }
-    if (!isTutorialTileStreamed(state, spawn.tile, opts.chunk_size)) {
+    if (!isTutorialCellStreamed(state, spawn.cell, opts.chunk_size)) {
       continue;
     }
     postDummy(state, spawn);

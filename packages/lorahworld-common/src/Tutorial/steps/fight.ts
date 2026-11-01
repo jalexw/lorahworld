@@ -16,11 +16,11 @@ export const FIGHT_TUTORIAL_STEP: ITutorialStepDefinition = {
     },
     {
       keyboard:
-        "West of the armoury, knock down the training dummies: click to swing the sword or cast with the staff, hold the click and let go to loose an arrow.",
+        "In the fenced yard at the east end of the terrace, knock down the training dummies: click to swing the sword or cast with the staff, hold the click and let go to loose an arrow.",
       touch:
-        "West of the armoury, knock down the training dummies: tap Attack to swing the sword or cast with the staff, hold it and let go to loose an arrow.",
+        "In the fenced yard at the east end of the terrace, knock down the training dummies: tap Attack to swing the sword or cast with the staff, hold it and let go to loose an arrow.",
     },
   ],
   goal: { kind: "defeat", mob_type_id: "training_dummy", count: TUTORIAL_DUMMIES_TO_DEFEAT },
-  completion_message: "Well fought! The rift south of the training yard will take you out into the world.",
+  completion_message: "Well fought! Drop down off the terrace's east end and follow the road to the rift at the end of the valley.",
 };

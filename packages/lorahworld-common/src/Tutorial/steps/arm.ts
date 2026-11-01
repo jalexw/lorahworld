@@ -1,5 +1,5 @@
-// arm.ts — the third step: drop down off the ledges and go south to the
-// armoury, where the tutorial's kit is handed out.
+// arm.ts — the third step: go to the armoury's door on the terrace, where
+// the tutorial's kit is handed out.
 
 import { TUTORIAL_KIT } from "../tutorial-kit";
 import type { ITutorialStepDefinition } from "./TutorialStep";
@@ -9,8 +9,8 @@ export const ARM_TUTORIAL_STEP: ITutorialStepDefinition = {
   title: "The armoury",
   instructions: [
     {
-      keyboard: "Drop down off the far side of the ledges and head south to the armoury.",
-      touch: "Drop down off the far side of the ledges and head south to the armoury.",
+      keyboard: "The stone house on the terrace is the armoury. Go round to its door, on its south side.",
+      touch: "The stone house on the terrace is the armoury. Go round to its door, on its south side.",
     },
     {
       keyboard: "There is gear waiting for you there.",

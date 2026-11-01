@@ -114,7 +114,7 @@ export function describeMobDungeons(definition: MobTypeDefinition): WikiStat | n
 
 /** Whether the tutorial posts this mob type (its training dummies). */
 export function isTutorialMobType(mob_type_id: MobTypeId): boolean {
-  return getTutorialLayout().monsters.some((spawn) => spawn.mob_type_id === mob_type_id);
+  return getTutorialLayout().dummies.some((spawn) => spawn.mob_type_id === mob_type_id);
 }
 
 /** The mob types only ever met in a dungeon (for the mob page). */

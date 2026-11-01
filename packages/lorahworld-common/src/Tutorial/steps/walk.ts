@@ -1,4 +1,4 @@
-// walk.ts — the first step: find your feet and follow the path out of the glade.
+// walk.ts — the first step: find your feet and follow the road into the village.
 
 import type { ITutorialStepDefinition } from "./TutorialStep";
 
@@ -11,9 +11,9 @@ export const WALK_TUTORIAL_STEP: ITutorialStepDefinition = {
       touch: "Push the stick to walk, and drag anywhere on the screen to look around.",
     },
     {
-      keyboard: "Follow the gravel path east out of the glade.",
-      touch: "Follow the gravel path east out of the glade.",
+      keyboard: "Follow the dirt road east into the village, to the well in its square.",
+      touch: "Follow the dirt road east into the village, to the well in its square.",
     },
   ],
-  goal: { kind: "reach", area: "glade_exit" },
+  goal: { kind: "reach", area: "village_square" },
 };

@@ -1,215 +1,71 @@
 // tutorial-layout.ts
 //
-// The tutorial map (see `tutorial-map.ts`) resolved to a tile layout — the
-// same `IDungeonLayout` a dungeon resolves to, so the shared layout world
-// builder lays it out (`tutorial-terrain-generator.ts`) and the simulation
-// finds its arrival tiles, its rift's tile and its training dummies' posts
-// where the dungeons keep theirs. On top of the walls and floor: the
-// gravel paths as ground patches, the ledges as stacks of grass-topped
-// earth blocks (a block's faces are lit like the walls' in the shade, where
-// a terrain riser would stand near black), and the fences, flowers,
-// trees and crafting stations as feature blocks, each laid on its tile's
-// ground. Pure, and strict like the dungeon parser — a ragged map, an open
-// edge, a missing entry or exit, no room for the rift's arch or an area
-// off the floor throws — and worked out once.
+// What the simulation needs to know of the vale (see `valley/valley-plan.ts`):
+// the cells new characters arrive on, the rift's arch (its anchor and the
+// way it spans), the training dummies' posts and the areas `reach` steps
+// send players to.
 
-import type { BlockType } from "@/Blocks/BlockType";
-import type { TerrainType } from "@/Terrain";
-import type {
-  DungeonTile,
-  IDungeonLayout,
-  IDungeonMonsterSpawn,
-  IDungeonTileArea,
-} from "@/Dungeons/DungeonLayout";
-import { isTileInDungeonArea } from "@/Dungeons/DungeonLayout";
-import type {
-  IDungeonFeatureBlock,
-  IDungeonGroundPatch,
-} from "@/Dungeons/dungeon-layout-features";
-import { hasRoomForExitGate } from "@/Dungeons/parse-dungeon-map";
-import { treeBlocks } from "./tutorial-tree";
+import type { BlockCellPosition } from "@/Blocks/Block";
+import type { MobTypeId } from "@/Combat/MobType";
+import type { IDungeonGatePlan } from "@/Dungeons/dungeon-gate";
+import { tutorialAreaIds, type TutorialAreaId } from "./tutorial-areas";
 import {
-  TUTORIAL_AREAS,
-  TUTORIAL_MAP,
-  TUTORIAL_MAP_LEGEND,
-  tutorialAreaIds,
-  type TutorialAreaId,
-} from "./tutorial-map";
+  VALLEY_AREAS,
+  VALLEY_DUMMY_POSTS,
+  VALLEY_ENTRY_CELLS,
+  VALLEY_RIFT_ANCHOR,
+  type IValleyRect,
+} from "./valley/valley-plan";
 
-/** The vale's grass floor. */
-export const TUTORIAL_FLOOR_TERRAIN_TYPE = "GRASS" as const satisfies TerrainType;
-
-/** The flowers dotted about, picked in turn by tile. */
-const TUTORIAL_FLOWERS: readonly BlockType[] = ["DAISY", "POPPY", "TULIP", "BLUEBELL"];
-
-/** The tutorial vale's layout, plus the areas its steps send players to. */
-export interface ITutorialLayout extends IDungeonLayout {
-  readonly areas: Readonly<Record<TutorialAreaId, IDungeonTileArea>>;
+/** A training dummy's post: its id (the index), its mob and the cell it stands in. */
+export interface ITutorialDummyPost {
+  readonly spawn_id: number;
+  readonly mob_type_id: MobTypeId;
+  readonly cell: BlockCellPosition;
 }
 
-/**
- * A ledge `level` blocks high: earth stacked on the floor, the top one
- * grassed over. None at level 0.
- */
-function ledgeBlocks(tile: DungeonTile, level: number): IDungeonFeatureBlock[] {
-  return Array.from({ length: level }, (_, up): IDungeonFeatureBlock => ({
-    block_type: up === level - 1 ? "GRASS_BLOCK" : "DIRT",
-    tile,
-    up,
-  }));
-}
-
-/** How many blocks high a map character's ledge stands (0 but on a ledge). */
-function levelOf(character: string): number {
-  if (character === TUTORIAL_MAP_LEGEND.ledge_1) {
-    return 1;
-  }
-  if (character === TUTORIAL_MAP_LEGEND.ledge_2) {
-    return 2;
-  }
-  return 0;
-}
-
-const KNOWN_CHARACTERS: ReadonlySet<string> = new Set(Object.values(TUTORIAL_MAP_LEGEND));
-
-/**
- * Resolve a tutorial map to its layout. Exported for tests (a broken map
- * must throw); the game reads {@link getTutorialLayout}.
- */
-export function parseTutorialMap(
-  rows: readonly string[],
-  areas: Readonly<Record<TutorialAreaId, IDungeonTileArea>>,
-): ITutorialLayout {
-  const legend = TUTORIAL_MAP_LEGEND;
-  const depth: number = rows.length;
-  const width: number = rows[0]?.length ?? 0;
-  if (depth < 3 || width < 3) {
-    throw new Error("The tutorial map needs at least 3×3 tiles");
-  }
-  const walls = new Uint8Array(width * depth);
-  const entry: DungeonTile[] = [];
-  const exits: DungeonTile[] = [];
-  const monsters: IDungeonMonsterSpawn[] = [];
-  const braziers: DungeonTile[] = [];
-  const ground: IDungeonGroundPatch[] = [];
-  const blocks: IDungeonFeatureBlock[] = [];
-  rows.forEach((line: string, row: number): void => {
-    if (line.length !== width) {
-      throw new Error(`Tutorial map row ${row} is ${line.length} wide, not ${width}`);
-    }
-    [...line].forEach((character: string, col: number): void => {
-      if (!KNOWN_CHARACTERS.has(character)) {
-        throw new Error(`Unknown character '${character}' at (${col}, ${row}) of the tutorial map`);
-      }
-      const tile: DungeonTile = [col, row];
-      const edge: boolean = row === 0 || col === 0 || row === depth - 1 || col === width - 1;
-      if (character === legend.wall) {
-        walls[row * width + col] = 1;
-        return;
-      }
-      if (edge) {
-        throw new Error(`The tutorial map is open at (${col}, ${row}): its edge must be wall`);
-      }
-      const level: number = levelOf(character);
-      blocks.push(...ledgeBlocks(tile, level));
-      switch (character) {
-        case legend.entry:
-          entry.push(tile);
-          break;
-        case legend.exit:
-          exits.push(tile);
-          break;
-        case legend.brazier:
-          braziers.push(tile);
-          break;
-        case legend.dummy:
-          monsters.push({ spawn_id: monsters.length, mob_type_id: "training_dummy", tile, boss: false });
-          break;
-        case legend.path:
-          ground.push({ col, row, width: 1, depth: 1, level: 0, terrain_type: "GRAVEL" });
-          break;
-        case legend.fence:
-          blocks.push({ block_type: "OAK_FENCE", tile, up: level });
-          break;
-        case legend.flower:
-          blocks.push({
-            block_type: TUTORIAL_FLOWERS[(col + row) % TUTORIAL_FLOWERS.length]!,
-            tile,
-            up: level,
-          });
-          break;
-        case legend.tree:
-          blocks.push(...treeBlocks(tile, level));
-          break;
-        case legend.workbench:
-          blocks.push({ block_type: "WORKBENCH", tile, up: level });
-          break;
-        case legend.alchemy_table:
-          blocks.push({ block_type: "ALCHEMY_TABLE", tile, up: level });
-          break;
-        default:
-          break;
-      }
-    });
-  });
-  const isWall = (col: number, row: number): boolean =>
-    col < 0 || row < 0 || col >= width || row >= depth || walls[row * width + col] === 1;
-  if (entry.length === 0) {
-    throw new Error("The tutorial map has no entry tile");
-  }
-  if (exits.length !== 1) {
-    throw new Error(`The tutorial map needs exactly one exit tile (it has ${exits.length})`);
-  }
-  const exit: DungeonTile = exits[0]!;
-  if (!hasRoomForExitGate(isWall, exit)) {
-    throw new Error("The tutorial map's exit has no room round it for the rift's arch");
-  }
-  for (const area_id of tutorialAreaIds) {
-    const area: IDungeonTileArea = areas[area_id];
-    for (let row = area.row; row < area.row + area.depth; row++) {
-      for (let col = area.col; col < area.col + area.width; col++) {
-        if (isWall(col, row)) {
-          throw new Error(`Tutorial area '${area_id}' covers a wall at (${col}, ${row})`);
-        }
-      }
-    }
-  }
-  for (const block of blocks) {
-    const [col, row] = block.tile;
-    if (isWall(col, row)) {
-      throw new Error(`A ${block.block_type} of the tutorial map stands in a wall at (${col}, ${row})`);
-    }
-  }
-  return {
-    width,
-    depth,
-    walls,
-    entry,
-    exit,
-    monsters,
-    braziers,
-    features: { wall_columns: new Map(), ground, blocks },
-    areas,
-  };
+export interface ITutorialLayout {
+  /** The cells new characters arrive (and respawn) in. */
+  readonly entry: readonly BlockCellPosition[];
+  /** The rift's arch, as the dungeons' rift arches are planned. */
+  readonly rift: IDungeonGatePlan;
+  readonly dummies: readonly ITutorialDummyPost[];
+  /** Where each area lies (block columns, inclusive). */
+  readonly areas: Readonly<Record<TutorialAreaId, IValleyRect>>;
 }
 
 let layout: ITutorialLayout | null = null;
 
-/** The tutorial vale's layout (the same for every seed). */
+/** The tutorial vale's layout. */
 export function getTutorialLayout(): ITutorialLayout {
-  return (layout ??= parseTutorialMap(TUTORIAL_MAP, TUTORIAL_AREAS));
+  return (layout ??= {
+    entry: VALLEY_ENTRY_CELLS,
+    rift: { anchor: VALLEY_RIFT_ANCHOR, axis: "z" },
+    dummies: VALLEY_DUMMY_POSTS.map((cell, spawn_id): ITutorialDummyPost => ({
+      spawn_id,
+      mob_type_id: "training_dummy",
+      cell,
+    })),
+    areas: VALLEY_AREAS,
+  });
 }
 
-/** The area of the vale a tile lies in, if any (the first that holds it). */
+/** The area a block column lies in, if any (the first that holds it). */
 export function tutorialAreaAt(
   tutorial: Pick<ITutorialLayout, "areas">,
-  col: number,
-  row: number,
+  cell_x: number,
+  cell_z: number,
 ): TutorialAreaId | null {
   for (const area_id of tutorialAreaIds) {
-    if (isTileInDungeonArea(tutorial.areas[area_id], col, row)) {
+    const area = tutorial.areas[area_id];
+    if (cell_x >= area.min_x && cell_x <= area.max_x && cell_z >= area.min_z && cell_z <= area.max_z) {
       return area_id;
     }
   }
   return null;
+}
+
+/** The world position of a cell's middle, on its floor (where a body stands in it). */
+export function tutorialCellFloorCentre(cell: BlockCellPosition): [number, number, number] {
+  return [cell[0] + 0.5, cell[1], cell[2] + 0.5];
 }

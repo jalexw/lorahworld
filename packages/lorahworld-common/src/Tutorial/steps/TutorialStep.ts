@@ -12,7 +12,7 @@
 
 import type { MobTypeId } from "@/Combat/MobType";
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
-import type { TutorialAreaId } from "../tutorial-map";
+import type { TutorialAreaId } from "../tutorial-areas";
 
 export const tutorialStepIds = [
   "walk",

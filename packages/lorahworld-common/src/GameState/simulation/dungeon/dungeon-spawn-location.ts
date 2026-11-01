@@ -11,12 +11,18 @@ import generateRandomSpawnLocation from "../../generateRandomSpawnLocation";
 import { dungeonTileCentre, type DungeonTile } from "@/Dungeons/DungeonLayout";
 import { dungeonLayoutForState } from "./advance-dungeon";
 import { tutorialLayoutForState } from "../tutorial/advance-tutorial";
+import { tutorialCellFloorCentre } from "@/Tutorial/tutorial-layout";
 
 export function generateSpawnLocationForWorld(
   state: Pick<ILorahworldServerGameState, "world" | "dungeon" | "tutorial">,
   roll: () => number = Math.random,
 ): [number, number, number] {
-  const layout = dungeonLayoutForState(state) ?? tutorialLayoutForState(state);
+  const tutorial = tutorialLayoutForState(state);
+  if (tutorial && tutorial.entry.length > 0) {
+    const cell = tutorial.entry[Math.floor(roll() * tutorial.entry.length)] ?? tutorial.entry[0]!;
+    return tutorialCellFloorCentre(cell);
+  }
+  const layout = dungeonLayoutForState(state);
   if (!layout || layout.entry.length === 0) {
     return generateRandomSpawnLocation();
   }

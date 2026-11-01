@@ -27,22 +27,43 @@ export type {
   CharacterTutorialStatus,
   CharacterTutorialOutcome,
 } from "./character-tutorial-status";
-export {
-  TUTORIAL_MAP,
-  TUTORIAL_MAP_LEGEND,
-  TUTORIAL_AREAS,
-  TUTORIAL_WALL_HEIGHT,
-  tutorialAreaIds,
-} from "./tutorial-map";
-export type { TutorialAreaId } from "./tutorial-map";
+export { tutorialAreaIds } from "./tutorial-areas";
+export type { TutorialAreaId } from "./tutorial-areas";
 export {
   getTutorialLayout,
-  parseTutorialMap,
   tutorialAreaAt,
-  TUTORIAL_FLOOR_TERRAIN_TYPE,
+  tutorialCellFloorCentre,
 } from "./tutorial-layout";
-export { TUTORIAL_TREE_TRUNK_HEIGHT } from "./tutorial-tree";
-export type { ITutorialLayout } from "./tutorial-layout";
+export type { ITutorialLayout, ITutorialDummyPost } from "./tutorial-layout";
+export {
+  VALLEY_SPINE,
+  VALLEY_RIM_HEIGHT,
+  VALLEY_WALL_RUN,
+  VALLEY_CRAG_BAND,
+  VALLEY_CRAG_HEIGHT,
+  VALLEY_SPAWN_PLAZA,
+  VALLEY_ENTRY_CELLS,
+  VALLEY_POND,
+  VALLEY_WATER_LEVEL,
+  VALLEY_SQUARE,
+  VALLEY_ROADS,
+  VALLEY_BUILDINGS,
+  VALLEY_TERRACE,
+  VALLEY_TERRACE_STEPS,
+  VALLEY_ARMOURY,
+  VALLEY_TRAINING_YARD,
+  VALLEY_DUMMY_POSTS,
+  VALLEY_RIFT_PLAZA,
+  VALLEY_RIFT_ANCHOR,
+  VALLEY_AREAS,
+} from "./valley/valley-plan";
+export type { IValleyBuilding, IValleyPad, IValleyRect, IValleySpinePoint } from "./valley/valley-plan";
+export { valleyEdgeDistance } from "./valley/valley-spine";
+export { valleyGroundHeight, valleyNaturalHeight, isTerraceTopVertex } from "./valley/valley-ground";
+export { valleyColumnGround, valleyRestingCellY } from "./valley/valley-cells";
+export { isValleyCragCell } from "./valley/valley-crags";
+export { valleyBlocks, valleyChunkBlocks } from "./valley/valley-blocks";
+export { valleySurfaceAt, isValleyRoadCell } from "./valley/valley-surface";
 export {
   getTutorialTerrainGenerator,
   listTutorialTerrainGenerators,

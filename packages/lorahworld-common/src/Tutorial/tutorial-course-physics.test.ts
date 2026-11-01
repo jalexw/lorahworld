@@ -1,8 +1,9 @@
 // tutorial-course-physics.test.ts
 //
-// The tutorial vale's ledges walked with the shared movement physics: a
-// player cannot just walk up them, can jump up each one, drops off their
-// far side — and cannot climb back up, nor over the vale's walls.
+// The tutorial vale walked with the shared movement physics: the terrace is
+// only reached by jumping up its steps (never walked up, never jumped onto
+// over its wall), and however a player scrambles up the valley's walls —
+// smooth ground is climbed however steep —, the crags on the rim stop them.
 
 import { describe, expect, test } from "bun:test";
 import MockServerConfig from "@/tests/MockServerConfig";
@@ -17,67 +18,82 @@ import {
 import type { IWorldCollision } from "@/physics/collision";
 import { getPlayerCollisionBody } from "@/player/character-metrics";
 import { worldCollisionForGameState } from "@/GameState/ground-sampler";
+import { VALLEY_CRAG_BAND, VALLEY_TERRACE } from "./valley/valley-plan";
+import { valleyEdgeDistance } from "./valley/valley-spine";
+import { valleyGroundHeight } from "./valley/valley-ground";
 
 const BODY = getPlayerCollisionBody(null);
 const state = tutorialBuilder({ join: false }).exportState();
 const world: IWorldCollision = worldCollisionForGameState(state, MockServerConfig.chunk_size);
 
-/** Walk a player body along (dx, dz) for `seconds`, jumping whenever it can if told to. */
+interface IWalk {
+  end: [number, number, number];
+  highest: number;
+  furthest_x: number;
+  furthest_out: number;
+}
+
+/** Walk a player body along (dx, dz) for `seconds`, holding jump and sprint if told to. */
 function walk(
   start: readonly [number, number, number],
   [dx, dz]: readonly [number, number],
-  opts: { jump: boolean; seconds?: number },
-): { end: [number, number, number]; highest: number; furthest_x: number; least_x: number; least_z: number } {
-  const input = parkourInput({ cameraYaw: headingTowards(dx, dz), jump: opts.jump });
+  opts: { jump: boolean; sprint?: boolean; seconds?: number },
+): IWalk {
+  const input = parkourInput({ cameraYaw: headingTowards(dx, dz), jump: opts.jump, sprint: opts.sprint ?? false });
   let step: IPlayerMovementStepState = {
     position: [...start],
     velocity: [0, 0, 0],
     stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
   };
-  let highest = start[1];
-  let furthest_x = start[0];
-  let least_x = start[0];
-  let least_z = start[2];
+  const result: IWalk = { end: [...start], highest: start[1], furthest_x: start[0], furthest_out: -Infinity };
   for (let i = 0; i < 60 * (opts.seconds ?? 6); i++) {
     const next = stepPlayerMovement(input, step, { world, body: BODY, maxStamina: SPRINT_STAMINA_BASE_MAX });
     step = { position: next.position, velocity: next.velocity, stamina: next.stamina };
-    highest = Math.max(highest, next.position[1]);
-    furthest_x = Math.max(furthest_x, next.position[0]);
-    least_x = Math.min(least_x, next.position[0]);
-    least_z = Math.min(least_z, next.position[2]);
+    result.highest = Math.max(result.highest, next.position[1]);
+    result.furthest_x = Math.max(result.furthest_x, next.position[0]);
+    result.furthest_out = Math.max(result.furthest_out, valleyEdgeDistance(next.position[0], next.position[2]));
   }
-  return { end: [...step.position], highest, furthest_x, least_x, least_z };
+  result.end = [...step.position];
+  return result;
 }
 
-describe("the tutorial's ledges, walked", () => {
-  const onThePath: [number, number, number] = [20.5, 0, 5.5];
+describe("the tutorial's terrace, walked", () => {
+  const beforeTheSteps: [number, number, number] = [79.5, 0, 36.5];
 
-  test("cannot be walked up without jumping", () => {
-    const { furthest_x, highest } = walk(onThePath, [1, 0], { jump: false });
+  test("cannot be walked up its step without jumping", () => {
+    const { furthest_x, highest } = walk(beforeTheSteps, [1, 0], { jump: false });
     expect(highest).toBeLessThan(0.5);
-    // Stopped against the first ledge's face (x 24)
-    expect(furthest_x).toBeLessThan(24);
+    expect(furthest_x).toBeLessThan(VALLEY_TERRACE.min_x - 1);
   });
 
-  test("are jumped up one at a time, and dropped off on their far side", () => {
-    const { highest, end } = walk(onThePath, [1, 0], { jump: true, seconds: 8 });
-    // Up on the top ledge (two levels) at some point...
-    expect(highest).toBeGreaterThanOrEqual(2);
-    // ...and down off its far side, against the vale's east wall
-    expect(end[0]).toBeGreaterThan(34);
-    expect(end[1]).toBeLessThan(1.3);
+  test("is jumped up onto, a block at a time, by its steps", () => {
+    const { highest, end } = walk(beforeTheSteps, [1, 0], { jump: true, seconds: 4 });
+    expect(highest).toBeGreaterThanOrEqual(VALLEY_TERRACE.height);
+    expect(end[0]).toBeGreaterThan(VALLEY_TERRACE.min_x + 1);
+    expect(end[1]).toBeGreaterThanOrEqual(VALLEY_TERRACE.height - 0.01);
   });
 
-  test("cannot be climbed back up from the far side", () => {
-    const { least_x, highest } = walk([36.5, 0, 5.5], [-1, 0], { jump: true });
-    expect(least_x).toBeGreaterThan(33);
+  test("cannot be jumped onto over its wall away from the steps", () => {
+    const { furthest_x, highest } = walk([79.5, 0, 27.5], [1, 0], { jump: true });
     expect(highest).toBeLessThan(1.5);
+    expect(furthest_x).toBeLessThan(VALLEY_TERRACE.min_x);
   });
+});
 
-  test("keep a player on top inside the vale: its walls are too tall to jump", () => {
-    const { least_z, highest } = walk([30.5, 2, 4.5], [0, -1], { jump: true });
-    // The wall row is z 0..1: they never get on top of it
-    expect(least_z).toBeGreaterThan(1);
-    expect(highest).toBeLessThan(2 + 1.5);
-  });
+describe("the valley's walls, scrambled up", () => {
+  for (const [label, start, heading] of [
+    ["north from the village", [62.5, 0, 30.5], [0, -1]],
+    ["south from the village", [62.5, 0, 38.5], [0, 1]],
+    ["west from the meadow", [14.5, 0, 30.5], [-1, 0]],
+    ["east past the rift", [130.5, 0, 28.5], [1, 0]],
+  ] as const) {
+    test(`stop at the crags on the rim, heading ${label}`, () => {
+      const begin: [number, number, number] = [start[0], valleyGroundHeight(start[0], start[2]), start[2]];
+      const { furthest_out, highest } = walk(begin, heading, { jump: true, sprint: true, seconds: 20 });
+      // Up the walls they go...
+      expect(highest).toBeGreaterThan(10);
+      // ...but never into (let alone past) the crags
+      expect(furthest_out).toBeLessThan(VALLEY_CRAG_BAND[0]);
+    });
+  }
 });

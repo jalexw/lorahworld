@@ -15,7 +15,6 @@ import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import { addItemToInventory, countItemsOfType } from "@/Inventory/inventory-slots";
-import { worldCellToDungeonTile } from "@/Dungeons/DungeonLayout";
 import type { ITutorialLayout } from "@/Tutorial/tutorial-layout";
 import { tutorialAreaAt } from "@/Tutorial/tutorial-layout";
 import type { ITutorialGrantedItem, ITutorialStepDefinition } from "@/Tutorial/steps/TutorialStep";
@@ -141,13 +140,9 @@ export function advancePlayerTutorial(opts: ITutorialStepsOpts, uid: string): bo
   ) {
     return false;
   }
-  const [col, row] = worldCellToDungeonTile(
-    Math.floor(movement.position[0]),
-    Math.floor(movement.position[2]),
-  );
   const reached: number = furthestReachedStepIndex(
     tutorialStepIndex(progress.step_id),
-    tutorialAreaAt(layout, col, row),
+    tutorialAreaAt(layout, Math.floor(movement.position[0]), Math.floor(movement.position[2])),
   );
   let changed = false;
   for (let guard = 0; guard < TUTORIAL_STEPS.length; guard++) {

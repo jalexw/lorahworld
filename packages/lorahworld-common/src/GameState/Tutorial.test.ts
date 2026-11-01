@@ -12,10 +12,10 @@ import { joinRequestFor } from "@/tests/dungeon-test-world";
 import { secondsToTicks } from "@/Combat/combat-constants";
 import { countItemsOfType, createEmptyInventorySlots } from "@/Inventory/inventory-slots";
 import { getWorldBlock } from "@/Blocks/WorldBlockData";
-import { dungeonTileCentre, dungeonTileFloorCell } from "@/Dungeons/DungeonLayout";
-import { exitGateRoomTiles } from "@/Dungeons/parse-dungeon-map";
+import { dungeonGateFootprint } from "@/Dungeons/dungeon-gate";
 import {
-  TUTORIAL_AREAS,
+  VALLEY_AREAS as TUTORIAL_AREAS,
+  tutorialCellFloorCentre,
   TUTORIAL_DUMMIES_TO_DEFEAT,
   TUTORIAL_KIT,
   getTutorialLayout,
@@ -75,8 +75,8 @@ describe("joining the tutorial", () => {
     const state = tutorialBuilder().exportState();
     expect(stepOf(state)).toEqual({ step_id: "walk", defeated: 0 });
     const position = state.player_positions[UID]!.position;
-    const entry = layout.entry.map((tile) => dungeonTileCentre(tile));
-    expect(entry.some(([x, , z]) => x === position[0] && z === position[2])).toBe(true);
+    const entry = layout.entry.map((cell) => tutorialCellFloorCentre(cell));
+    expect(entry.some(([x, y, z]) => x === position[0] && y === position[1] && z === position[2])).toBe(true);
   });
 
   test("picks up the step a character left on", () => {
@@ -125,12 +125,12 @@ describe("the tutorial's steps", () => {
     expect(stepOf(state)!.step_id).toBe("walk");
     expect(builder.drainTutorialLog()).toEqual([]);
 
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.glade_exit));
+    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.village_square));
     builder.advanceTutorial();
     expect(stepOf(state)!.step_id).toBe("jump");
     expect(builder.drainTutorialLog()).toEqual([{ kind: "tutorialProgress", uid: UID }]);
 
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.ledge_top));
+    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.terrace));
     builder.advanceTutorial();
     expect(stepOf(state)!.step_id).toBe("arm");
     builder.drainTutorialLog();
@@ -224,10 +224,10 @@ describe("the training dummies", () => {
     const builder = tutorialBuilder();
     builder.advanceTutorial();
     const state = builder.exportState();
-    expect(dummies(state)).toHaveLength(layout.monsters.length);
-    for (const spawn of layout.monsters) {
+    expect(dummies(state)).toHaveLength(layout.dummies.length);
+    for (const spawn of layout.dummies) {
       const dummy = dummies(state).find((mob) => mob.tutorial_spawn_id === spawn.spawn_id)!;
-      expect(dummy.position).toEqual(dungeonTileCentre(spawn.tile));
+      expect(dummy.position).toEqual(tutorialCellFloorCentre(spawn.cell));
     }
     // However long they stand there (past every wander re-roll), and
     // however they are struck, they neither move nor turn
@@ -237,15 +237,14 @@ describe("the training dummies", () => {
       state.server_tick += 20;
       builder.updateMobs();
     }
-    for (const spawn of layout.monsters) {
+    for (const spawn of layout.dummies) {
       const dummy = dummies(state).find((mob) => mob.tutorial_spawn_id === spawn.spawn_id)!;
-      expect(dummy.position[0]).toBe(dungeonTileCentre(spawn.tile)[0]);
-      expect(dummy.position[2]).toBe(dungeonTileCentre(spawn.tile)[2]);
-      expect(dummy.facing_yaw).toBe(0);
+      expect(dummy.position).toEqual(tutorialCellFloorCentre(spawn.cell));
+      expect(dummy.facing_yaw).toBe(-Math.PI / 2);
     }
     // Posting again posts nobody twice
     builder.advanceTutorial();
-    expect(dummies(state)).toHaveLength(layout.monsters.length);
+    expect(dummies(state)).toHaveLength(layout.dummies.length);
   });
 
   test("come back on their post a moment after they are knocked down", () => {
@@ -254,34 +253,34 @@ describe("the training dummies", () => {
     builder.advanceTutorial();
     knockDown(builder);
     builder.advanceTutorial();
-    expect(dummies(state)).toHaveLength(layout.monsters.length - 1);
+    expect(dummies(state)).toHaveLength(layout.dummies.length - 1);
     state.server_tick += secondsToTicks(TUTORIAL_DUMMY_RESPAWN_SECONDS, MockServerConfig.tickrate) - 1;
     builder.advanceTutorial();
-    expect(dummies(state)).toHaveLength(layout.monsters.length - 1);
+    expect(dummies(state)).toHaveLength(layout.dummies.length - 1);
     state.server_tick += 1;
     builder.advanceTutorial();
-    expect(dummies(state)).toHaveLength(layout.monsters.length);
+    expect(dummies(state)).toHaveLength(layout.dummies.length);
   });
 });
 
 describe("the rift out of the tutorial", () => {
   function riftPosition(): [number, number, number] {
-    const [x, y, z] = dungeonTileFloorCell(layout.exit);
-    return [x + 0.5, y, z + 0.5];
+    return tutorialCellFloorCentre(layout.rift.anchor);
   }
 
-  test("stands on the exit tile, leading to the default world", () => {
+  test("stands on the plaza at the valley's end, leading to the default world", () => {
     const builder = tutorialBuilder();
     builder.advanceTutorial();
-    const rift = getWorldBlock(builder.exportState().blocks, dungeonTileFloorCell(layout.exit));
+    const rift = getWorldBlock(builder.exportState().blocks, layout.rift.anchor);
     expect(rift?.block_type).toBe("DUNGEON_PORTAL");
     expect(rift?.portal_destination).toBe(TUTORIAL_TEST_EXIT_WORLD);
     const edits = builder.drainBlockEdits();
     expect(edits.length).toBeGreaterThan(0);
     // The world's own doing: never persisted
     expect(edits.every((edit) => edit.kind === "blockPlaced" && edit.ephemeral === true)).toBe(true);
-    // ...and its arch fits the room the map keeps for it
-    expect(exitGateRoomTiles(layout.exit).length).toBeGreaterThan(0);
+    // ...spanning the road, so walking on east goes straight through it
+    expect(layout.rift.axis).toBe("z");
+    expect(dungeonGateFootprint(layout.rift).length).toBeGreaterThan(0);
   });
 
   test("only takes a player whose training is done, reminding the rest now and then", () => {

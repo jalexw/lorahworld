@@ -1,6 +1,8 @@
 import {
   createAsymmetricHairline,
-  createHairShellGeometry,
+  createHairLockCapGeometry,
+  degrees,
+  type HairParting,
   type Hairline,
   interpolateKeyframes,
   type ShellRadius,
@@ -51,12 +53,28 @@ export const SWEPT_RADIUS: ShellRadius = (theta: number, phi: number): number =>
   return CAP_RADIUS(theta, phi) + 0.05 * across * down;
 };
 
+/**
+ * Parted high on the right and running back to the crown, the fringe
+ * swept from it across the forehead to the left.
+ */
+export const SIDE_SWEPT_PARTING: HairParting = {
+  front: [degrees(34), degrees(34)],
+  back: [degrees(18), Math.PI],
+  sweepLeft: 1.3,
+};
+
 export const sweptHair: HairStyleDefinition = {
   id: "swept",
   label: "Side swept",
   description: "Short hair with a fringe swept across to one side.",
   getGeometry: memoizeGeometry(() =>
-    createHairShellGeometry({ radius: SWEPT_RADIUS, hairline: SWEPT_HAIRLINE }),
+    createHairLockCapGeometry({
+      radius: SWEPT_RADIUS,
+      hairline: SWEPT_HAIRLINE,
+      parting: SIDE_SWEPT_PARTING,
+      locks: 30,
+      seed: 8,
+    }),
   ),
 };
 

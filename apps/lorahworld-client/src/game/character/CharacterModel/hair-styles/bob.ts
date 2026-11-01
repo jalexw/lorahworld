@@ -1,12 +1,10 @@
 import {
   angleFromFace,
-  createHairShellGeometry,
-  createHairSkirtGeometry,
+  createHairLockCapGeometry,
   createSymmetricHairline,
   degrees,
   domedRadius,
   type Hairline,
-  mergeHairParts,
 } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
 
@@ -31,22 +29,23 @@ export const bobHair: HairStyleDefinition = {
   label: "Bob",
   description: "Chin-length hair with straight bangs.",
   getGeometry: memoizeGeometry(() =>
-    mergeHairParts([
-      createHairShellGeometry({
-        radius: domedRadius(BOB_RADIUS, 0.04),
-        hairline: BOB_HAIRLINE,
-      }),
-      createHairSkirtGeometry({
+    createHairLockCapGeometry({
+      radius: domedRadius(BOB_RADIUS, 0.04),
+      hairline: BOB_HAIRLINE,
+      curtain: {
         fromFace: BOB_SKIRT_FROM_FACE,
-        topTheta: BOB_HAIRLINE,
-        topRadius: BOB_RADIUS,
         bottomY: (phi: number): number =>
           // A touch longer at the front so the ends frame the chin.
           -0.62 - 0.1 * (1 - angleFromFace(phi) / Math.PI),
         bottomRadius: (): number => 0.68,
         bulge: 0.02,
-      }),
-    ]),
+        curl: 0.05,
+      },
+      locks: 32,
+      thickness: 0.05,
+      overlap: 1.7,
+      seed: 10,
+    }),
   ),
 };
 

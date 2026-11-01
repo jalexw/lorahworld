@@ -1,12 +1,11 @@
 import {
   angleFromFace,
-  createHairShellGeometry,
-  createHairSkirtGeometry,
+  CENTRE_PARTING,
+  createHairLockCapGeometry,
   degrees,
-  HAIR_CAP_RADIUS,
-  mergeHairParts,
   NATURAL_HAIRLINE,
 } from "../hair-geometry";
+import type { HairLockCurtain } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
 import { CAP_RADIUS } from "./shared";
 
@@ -18,23 +17,30 @@ export function longHairBottomY(phi: number): number {
   return -1.15 - 0.2 * back;
 }
 
+/** The long cut's lengths as locks: past the shoulders, ends turned in a touch. */
+export const LONG_CURTAIN: HairLockCurtain = {
+  fromFace: LONG_SKIRT_FROM_FACE,
+  bottomY: longHairBottomY,
+  bottomRadius: (): number => 0.62,
+  bulge: 0.06,
+  curl: 0.03,
+};
+
 export const longHair: HairStyleDefinition = {
   id: "long",
   label: "Long",
   description: "Long, straight hair falling past the shoulders.",
   getGeometry: memoizeGeometry(() =>
-    mergeHairParts([
-      createHairShellGeometry({ radius: CAP_RADIUS, hairline: NATURAL_HAIRLINE }),
-      createHairSkirtGeometry({
-        fromFace: LONG_SKIRT_FROM_FACE,
-        topTheta: NATURAL_HAIRLINE,
-        topRadius: HAIR_CAP_RADIUS,
-        bottomY: longHairBottomY,
-        bottomRadius: (): number => 0.62,
-        bulge: 0.06,
-        rows: 10,
-      }),
-    ]),
+    createHairLockCapGeometry({
+      radius: CAP_RADIUS,
+      hairline: NATURAL_HAIRLINE,
+      parting: CENTRE_PARTING,
+      curtain: LONG_CURTAIN,
+      locks: 30,
+      thickness: 0.05,
+      overlap: 1.7,
+      seed: 9,
+    }),
   ),
 };
 

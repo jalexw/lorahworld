@@ -1,5 +1,6 @@
 import type { HairStyle } from "@lorahworld/common/player";
 import type { BufferGeometry } from "three";
+import { ensureHairShade } from "../hair-geometry/shade";
 
 /**
  * How one hair style is drawn. Geometry is authored in head space (see
@@ -26,7 +27,8 @@ export interface HairStyleDefinition {
 
 /**
  * Build a style's geometry on first use and hand the same instance back
- * afterwards.
+ * afterwards — always shaded (see `hair-geometry/shade.ts`), so every
+ * style is drawn by the one vertex-coloured hair material.
  */
 export function memoizeGeometry(
   build: () => BufferGeometry,
@@ -34,7 +36,7 @@ export function memoizeGeometry(
   let cached: BufferGeometry | null = null;
 
   return function getGeometry(): BufferGeometry {
-    cached ??= build();
+    cached ??= ensureHairShade(build());
     return cached;
   };
 }

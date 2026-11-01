@@ -1,14 +1,11 @@
 import {
   createAsymmetricHairline,
-  createHairShellGeometry,
-  createHairSkirtGeometry,
-  HAIR_CAP_RADIUS,
+  createHairLockCapGeometry,
   type Hairline,
-  mergeHairParts,
 } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
-import { LONG_SKIRT_FROM_FACE, longHairBottomY } from "./long";
-import { SWEPT_RADIUS } from "./swept";
+import { LONG_CURTAIN } from "./long";
+import { SIDE_SWEPT_PARTING, SWEPT_RADIUS } from "./swept";
 
 /**
  * The side-swept cut's hairline (see `swept.ts`) with the fringe a little
@@ -37,25 +34,23 @@ const LONG_SWEPT_HAIRLINE: Hairline = createAsymmetricHairline([
 /**
  * Long, straight hair parted to one side: a fringe swept across the
  * forehead from a low corner over one brow to a high temple on the other
- * side, over the long cut's hair falling past the shoulders.
+ * side, over the long cut's locks falling past the shoulders.
  */
 export const longSweptHair: HairStyleDefinition = {
   id: "long_swept",
   label: "Long side swept",
   description: "Long, straight hair with a fringe swept across to one side.",
   getGeometry: memoizeGeometry(() =>
-    mergeHairParts([
-      createHairShellGeometry({ radius: SWEPT_RADIUS, hairline: LONG_SWEPT_HAIRLINE }),
-      createHairSkirtGeometry({
-        fromFace: LONG_SKIRT_FROM_FACE,
-        topTheta: LONG_SWEPT_HAIRLINE,
-        topRadius: HAIR_CAP_RADIUS,
-        bottomY: longHairBottomY,
-        bottomRadius: (): number => 0.62,
-        bulge: 0.06,
-        rows: 10,
-      }),
-    ]),
+    createHairLockCapGeometry({
+      radius: SWEPT_RADIUS,
+      hairline: LONG_SWEPT_HAIRLINE,
+      parting: SIDE_SWEPT_PARTING,
+      curtain: LONG_CURTAIN,
+      locks: 30,
+      thickness: 0.05,
+      overlap: 1.7,
+      seed: 7,
+    }),
   ),
 };
 

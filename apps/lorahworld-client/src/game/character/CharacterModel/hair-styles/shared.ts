@@ -1,6 +1,9 @@
 import type { BufferGeometry } from "three";
 import {
   constantRadius,
+  degrees,
+  type HairParting,
+  hairWhorl,
   createHairClumpGeometry,
   createSymmetricHairline,
   domedRadius,
@@ -43,6 +46,25 @@ export const SIDEBURN_HAIRLINE: Hairline = createSymmetricHairline([
 ]);
 
 /**
+ * The sideburn hairline for hair combed back off the face: the temples a
+ * little further back, so the locks running back past them stay clear of
+ * the brows.
+ */
+export const COMBED_BACK_SIDEBURN_HAIRLINE: Hairline = createSymmetricHairline([
+  [0, 52],
+  [25, 54],
+  [45, 64],
+  [60, 88],
+  [68, 104],
+  [76, 114],
+  [86, 114],
+  [94, 102],
+  [110, 100],
+  [130, 108],
+  [180, 116],
+]);
+
+/**
  * Where a faded cut starts thinning: just below the crown's curve at the
  * sides and back, so the top keeps its length.
  */
@@ -67,6 +89,14 @@ export const GATHERED_HAIRLINE: Hairline = createSymmetricHairline([
   [130, 108],
   [180, 114],
 ]);
+
+/**
+ * Hair combed straight back (`drawnBack`): the locks run from the hairline
+ * over the head to the nape, lying nearly side by side front to back. The
+ * whorl stays on the head, above the point opposite the forehead, so every
+ * lock's way to it runs over the top rather than round under the chin.
+ */
+export const COMBED_BACK: HairParting = hairWhorl(degrees(112), Math.PI);
 
 /** A ring of round curls, each `curlRadius` big. */
 export interface CurlRing extends HairRing {

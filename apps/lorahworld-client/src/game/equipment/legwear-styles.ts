@@ -21,6 +21,11 @@ export interface TrousersStyle {
   readonly fit: TrouserFit;
   /** Where the trouser legs end; below it the leg is bare. */
   readonly hem: LegHem;
+  /**
+   * Plate over the legs (greaves): the legs drawn as polished metal, with
+   * a domed cop over each knee.
+   */
+  readonly plated?: boolean;
 }
 
 /** Ripples pressed round a skirt, deepening from nothing at the waist to `depth` at the hem. */
@@ -72,7 +77,8 @@ export const LEGWEAR_STYLES: Partial<Record<ItemTypeId, LegwearStyle>> &
     | "flared_trousers"
     | "pleated_skirt"
     | "cloth_skirt"
-    | "long_skirt",
+    | "long_skirt"
+    | "iron_greaves",
     LegwearStyle
   > = {
   cloth_pants: DEFAULT_LEGWEAR_STYLE,
@@ -91,6 +97,7 @@ export const LEGWEAR_STYLES: Partial<Record<ItemTypeId, LegwearStyle>> &
     flare: 0.3,
     ripples: { shape: "folds", count: 7, depth: 0.012 },
   },
+  iron_greaves: { kind: "trousers", fit: "fitted", hem: 2, plated: true },
   long_skirt: {
     kind: "skirt",
     hem: 1.72,
@@ -121,6 +128,7 @@ export interface IWornTrousers {
   readonly color: string;
   readonly fit: TrouserFit;
   readonly hem: LegHem;
+  readonly plated: boolean;
 }
 
 /** A skirt as the torso hangs it: its colour and cut. */
@@ -143,5 +151,5 @@ export function resolveWornLegwear(worn: IWornItem | null | undefined): IWornLeg
   const style: LegwearStyle = getLegwearStyle(worn.item_type_id);
   return style.kind === "skirt"
     ? { trousers: null, skirt: { color, style } }
-    : { trousers: { color, fit: style.fit, hem: style.hem }, skirt: null };
+    : { trousers: { color, fit: style.fit, hem: style.hem, plated: style.plated ?? false }, skirt: null };
 }

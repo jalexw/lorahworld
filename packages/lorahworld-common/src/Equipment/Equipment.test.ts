@@ -143,7 +143,7 @@ describe("mob equipment", () => {
     expect(getMobEquipmentLoadout(MOB_TYPES.slime)).toBeNull();
     const wizard = getMobEquipmentLoadout(MOB_TYPES.evil_wizard);
     expect(wizard?.head?.item_type_id).toBe("wizard_hat");
-    expect(wizard?.torso?.item_type_id).toBe("cloth_shirt");
+    expect(wizard?.torso?.item_type_id).toBe("wizard_robe");
     const goblin = getMobEquipmentLoadout(MOB_TYPES.goblin);
     expect(goblin?.torso?.item_type_id).toBe("leather_tunic");
     expect(goblin?.feet).toBeNull();

@@ -5,13 +5,15 @@
 // pieces are drawn in light greys so the inventory can multiply the item's
 // dye over them (see `ItemSlotContents`); the leather tunic and the straw
 // hat carry their own colours. The legwear beyond the cloth pants is drawn
-// in legwear-sprites.ts.
+// in legwear-sprites.ts, the knit cap, tunic, robe, boots and iron armour
+// in outfit-sprites.ts.
 
 import type { ClothingItemTypeId } from "@lorahworld/common/Inventory";
 import type { IPixelImage } from "./pixel-textures";
 import { rasterizeSprite } from "./sprite-raster";
 import { CLOTH_PALETTE } from "./cloth-palette";
 import { LEGWEAR_SPRITES } from "./legwear-sprites";
+import { OUTFIT_SPRITES } from "./outfit-sprites";
 
 const CLOTH_SHIRT_SPRITE: readonly string[] = [
   "................",
@@ -170,4 +172,5 @@ export const CLOTHING_SPRITES: Record<ClothingItemTypeId, () => IPixelImage> = {
   straw_hat: renderStrawHatSprite,
   wizard_hat: renderWizardHatSprite,
   ...LEGWEAR_SPRITES,
+  ...OUTFIT_SPRITES,
 };

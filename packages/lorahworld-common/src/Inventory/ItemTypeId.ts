@@ -50,7 +50,10 @@
  * `crafting-item-types.ts`), and the potions themselves (grouped in
  * `potion-item-types.ts`, one per entry of the potion registry,
  * `@/Potions`) — and the oak planks sawn from any log (grouped with the
- * dressed stone in `masonry-item-types.ts`).
+ * dressed stone in `masonry-item-types.ts`) — and more to wear (grouped
+ * with the clothes in `outfit-item-types.ts`): the knit cap, the cloth
+ * tunic, the wizard's robe, leather boots, and the iron armour — helmet,
+ * cuirass, greaves and boots.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -190,6 +193,14 @@ export const itemTypeIds = [
   "warding_potion",
   "oak_planks",
   "oak_fence",
+  "knit_cap",
+  "cloth_tunic",
+  "wizard_robe",
+  "leather_boots",
+  "iron_helmet",
+  "iron_cuirass",
+  "iron_greaves",
+  "iron_boots",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

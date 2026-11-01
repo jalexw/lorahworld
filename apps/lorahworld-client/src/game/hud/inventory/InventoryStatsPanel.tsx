@@ -6,12 +6,19 @@ import {
   listPlayerStatDefinitions,
   type PlayerStatDefinition,
 } from "@lorahworld/common/PlayerStats";
+import { getEquipmentStatBonuses } from "@lorahworld/common/Equipment";
 import useControlledPlayer from "@/game/hooks/useControlledPlayer";
+import { usePlayerEquipment } from "@/game/stores/useEquipmentStore";
 import usePlayerStatesStore from "@/stores/usePlayerStatesStore";
 import CharacterHeadshot from "@/components/character-headshot";
 import InventoryMenuPanel from "./InventoryMenuPanel";
 
 /** How a stat value is printed on the sheet (stats are plain numbers). */
+/** A worn piece's bonus beside the earned value, e.g. "+5". */
+export function formatEquipmentStatBonus(bonus: number | undefined): string | null {
+  return bonus && bonus > 0 ? `+${formatPlayerStatValue(bonus)}` : null;
+}
+
 export function formatPlayerStatValue(value: number | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return "—";
@@ -43,6 +50,8 @@ export default function InventoryStatsPanel(): ReactElement {
     }),
   );
   const stats: readonly PlayerStatDefinition[] = listPlayerStatDefinitions();
+  // What the worn armour adds on top of the earned value (combat counts both)
+  const bonuses = getEquipmentStatBonuses(usePlayerEquipment(player.uid));
 
   return (
     <InventoryMenuPanel title="Character" description="Stats">
@@ -67,6 +76,7 @@ export default function InventoryStatsPanel(): ReactElement {
       <dl className="flex flex-col gap-1.5 text-xs text-muted-foreground">
         {stats.map((stat: PlayerStatDefinition) => {
           const value: number | undefined = playerState.stats?.[stat.stat_id];
+          const bonus: string | null = formatEquipmentStatBonus(bonuses[stat.stat_id]);
           return (
             <div
               key={stat.stat_id}
@@ -78,11 +88,19 @@ export default function InventoryStatsPanel(): ReactElement {
                 className="font-medium tabular-nums text-foreground"
                 aria-label={
                   typeof value === "number"
-                    ? `${stat.display_name}: ${formatPlayerStatValue(value)}`
+                    ? `${stat.display_name}: ${formatPlayerStatValue(value)}${bonus ? `, ${bonus} from equipment` : ""}`
                     : `${stat.display_name}: not yet available`
                 }
               >
                 {formatPlayerStatValue(value)}
+                {bonus && (
+                  <span
+                    className="ml-1 text-primary"
+                    title={`${bonus} from what you are wearing`}
+                  >
+                    {bonus}
+                  </span>
+                )}
               </dd>
             </div>
           );

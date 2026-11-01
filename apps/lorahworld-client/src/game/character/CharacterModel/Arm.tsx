@@ -25,6 +25,7 @@ import {
   upperArmRadius,
 } from "./body/limb-geometry";
 import { getHandGeometry } from "./body/hand-geometry";
+import Pauldron from "./Pauldron";
 
 extend({
   SphereGeometry,
@@ -37,6 +38,10 @@ export interface ArmProps {
   skinColor: string;
   /** What the torso piece paints the sleeve and shoulder, or null for bare. */
   shirtColor: string | null;
+  /** The sleeve runs to the wrist (a tunic, a robe) rather than ending above the elbow. */
+  longSleeves?: boolean;
+  /** A worn cuirass's colour: a metal pauldron caps the shoulder. */
+  pauldronColor?: string | null;
   name: typeof BodyParts.armLeft | typeof BodyParts.armRight;
   bodyType: BodyType;
   /** Item held in this arm's hand, if any. */
@@ -82,6 +87,8 @@ function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
 function Arm({
   skinColor,
   shirtColor: wornShirtColor,
+  longSleeves = false,
+  pauldronColor = null,
   name,
   bodyType,
   heldItemTypeId = null,
@@ -172,9 +179,15 @@ function Arm({
     },
     [upperArmGeometry, forearmGeometry],
   );
-  // The sleeve ends in a turned-up cuff just above the elbow
+  // A short sleeve ends in a turned-up cuff just above the elbow, a long
+  // one at the wrist (over the forearm, painted the sleeve's colour)
+  const sleeved: boolean = wornShirtColor !== null;
+  const long: boolean = sleeved && longSleeves;
   const cuffPosition = relativeElbow.clone().multiplyScalar(0.9);
   const cuffRadius: number = upperArmRadii.top + (upperArmRadii.bottom - upperArmRadii.top) * 0.9;
+  const wristCuffPosition = relativeHand.clone().multiplyScalar(0.84);
+  const wristCuffRadius: number = arms.forearm.top + (arms.forearm.bottom - arms.forearm.top) * 0.84;
+  const forearmColor: string = long ? shirtColor : skinColor;
 
   const handGeometry = getHandGeometry(handSphereRadius, isLeft ? -1 : 1);
 
@@ -211,7 +224,15 @@ function Arm({
           >
             <meshStandardMaterial color={shirtColor} />
           </mesh>
-          {wornShirtColor !== null && (
+          {pauldronColor !== null && (
+            <Pauldron
+              color={pauldronColor}
+              radius={shoulderSphereRadius}
+              side={isLeft ? -1 : 1}
+            />
+          )}
+
+          {sleeved && !long && (
             <group
               position={[cuffPosition.x, cuffPosition.y, cuffPosition.z]}
               rotation={[
@@ -240,7 +261,7 @@ function Arm({
                       jointSphereSegments,
                     ]}
                   />
-                  <meshStandardMaterial color={skinColor} />
+                  <meshStandardMaterial color={forearmColor} />
                 </mesh>
 
                 {/** Forearm */}
@@ -253,8 +274,19 @@ function Arm({
                   ]}
                   dispose={null}
                 >
-                  <meshStandardMaterial color={skinColor} />
+                  <meshStandardMaterial color={forearmColor} />
                 </mesh>
+                {long && (
+                  <group
+                    position={[wristCuffPosition.x, wristCuffPosition.y, wristCuffPosition.z]}
+                    rotation={[forearmRotation.x, forearmRotation.y, forearmRotation.z]}
+                  >
+                    <mesh rotation={[Math.PI / 2, 0, 0]}>
+                      <torusGeometry args={[wristCuffRadius + 0.004, 0.02, 6, 16]} />
+                      <meshStandardMaterial color={shirtColor} />
+                    </mesh>
+                  </group>
+                )}
 
                 {/** The hand, pivoting at the wrist: a strike clip angles the
                 held item with it */}

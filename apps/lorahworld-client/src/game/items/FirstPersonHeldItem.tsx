@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveWornTorso } from "@/game/equipment/torso-wear-styles";
 import { useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
 import {
@@ -109,9 +110,11 @@ export default function FirstPersonHeldItem(): ReactElement | null {
   // The sleeve is whatever is worn on the torso (bare skin when nothing is),
   // exactly as the third-person rig paints it
   const equipment = usePlayerEquipment(player.uid);
-  const shirtColor: string =
-    resolveOutfitColors(equipment ?? createStarterLoadout(player.appearance))
-      .shirt ?? skinColor;
+  const loadout = equipment ?? createStarterLoadout(player.appearance);
+  const shirtColor: string = resolveOutfitColors(loadout).shirt ?? skinColor;
+  // A tunic's or robe's long sleeve covers the forearm to the wrist
+  const forearmColor: string =
+    resolveWornTorso(loadout.torso)?.style.sleeves === "long" ? shirtColor : skinColor;
 
   useFrame((_state, delta: number) => {
     const handGroup = handGroupRef.current;
@@ -213,7 +216,7 @@ export default function FirstPersonHeldItem(): ReactElement | null {
                   JOINT_SEGMENTS,
                 ]}
               />
-              <meshStandardMaterial color={skinColor} />
+              <meshStandardMaterial color={forearmColor} />
             </mesh>
             {/** Shirt sleeve at the elbow end, so the bare arm reads as the
                 character's rather than a floating prop */}

@@ -53,7 +53,7 @@ describe("legwear styles", () => {
   test("trousers dress the legs and a skirt hangs from the torso, in the worn dye", () => {
     expect(resolveWornLegwear(null)).toEqual({ trousers: null, skirt: null });
     expect(resolveWornLegwear({ item_type_id: "cloth_shorts", color: "#123456" })).toEqual({
-      trousers: { color: "#123456", fit: "straight", hem: 0.62 },
+      trousers: { color: "#123456", fit: "straight", hem: 0.62, plated: false },
       skirt: null,
     });
     const skirt = resolveWornLegwear({ item_type_id: "long_skirt", color: "#abcdef" });

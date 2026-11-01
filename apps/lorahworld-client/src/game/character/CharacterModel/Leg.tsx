@@ -13,6 +13,9 @@ import {
 } from "three";
 import Shoe from "./Shoe";
 import LegSegment from "./LegSegment";
+import BootShaft from "./BootShaft";
+import type { IWornFootwear } from "@/game/equipment/footwear-styles";
+import { PLATE_METALNESS, PLATE_ROUGHNESS } from "@/game/equipment/torso-wear-styles";
 import { trouserLegCover } from "./body/trouser-leg";
 import type { IWornTrousers, TrouserFit } from "@/game/equipment/legwear-styles";
 
@@ -22,6 +25,9 @@ extend({
   MeshStandardMaterial,
 });
 
+/** How much bigger than the knee a greave's knee cop is. */
+const KNEE_COP_GROWTH: number = 1.18;
+
 export interface LegProps {
   skinColor: string;
   /**
@@ -29,8 +35,8 @@ export interface LegProps {
    * bare leg (nothing worn, or a skirt, which the torso hangs).
    */
   trousers: IWornTrousers | null;
-  /** What the feet piece paints the shoe, or null for a bare foot. */
-  shoeColor: string | null;
+  /** What is worn on the feet — shoes or boots, and their colour — or null for bare feet. */
+  footwear: IWornFootwear | null;
   name: typeof BodyParts.legLeft | typeof BodyParts.legRight;
 }
 
@@ -46,7 +52,7 @@ export interface LegProps {
 function Leg({
   skinColor,
   trousers,
-  shoeColor,
+  footwear,
   name,
 }: LegProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
@@ -55,6 +61,10 @@ function Leg({
   const pantsColor: string = trousers?.color ?? skinColor;
   const hem: number = trousers?.hem ?? 0;
   const fit: TrouserFit = trousers?.fit ?? "straight";
+  // Greaves: the legs are polished metal, a cop domed over each knee
+  const plated: boolean = trousers?.plated ?? false;
+  const metalness: number = plated ? PLATE_METALNESS : 0;
+  const roughness: number = plated ? PLATE_ROUGHNESS : 1;
 
   if (name !== BodyParts.legLeft && name !== BodyParts.legRight) {
     throw new TypeError(
@@ -92,7 +102,11 @@ function Leg({
           <sphereGeometry
             args={[hipSphereRadius, jointSphereSegments, jointSphereSegments]}
           />
-          <meshStandardMaterial color={hem > 0 ? pantsColor : skinColor} />
+          <meshStandardMaterial
+            color={hem > 0 ? pantsColor : skinColor}
+            metalness={hem > 0 ? metalness : 0}
+            roughness={hem > 0 ? roughness : 1}
+          />
         </mesh>
 
         {/** Thigh / Upper Leg: turned on a lathe down from the hip */}
@@ -104,6 +118,7 @@ function Leg({
           fit={fit}
           skinColor={skinColor}
           pantsColor={pantsColor}
+          plated={plated}
         />
 
         {/** Lower leg pivots at the knee */}
@@ -113,12 +128,16 @@ function Leg({
             <mesh>
               <sphereGeometry
                 args={[
-                  kneeSphereRadius,
+                  kneeSphereRadius * (plated && hem > 1 ? KNEE_COP_GROWTH : 1),
                   jointSphereSegments,
                   jointSphereSegments,
                 ]}
               />
-              <meshStandardMaterial color={hem > 1 ? pantsColor : skinColor} />
+              <meshStandardMaterial
+                color={hem > 1 ? pantsColor : skinColor}
+                metalness={hem > 1 ? metalness : 0}
+                roughness={hem > 1 ? roughness : 1}
+              />
             </mesh>
 
             {/** Shin / Calf, down from the knee */}
@@ -130,12 +149,26 @@ function Leg({
               fit={fit}
               skinColor={skinColor}
               pantsColor={pantsColor}
+              plated={plated}
             />
+
+            {/** A boot's shaft up the shin, over the trouser leg */}
+            {footwear && footwear.style.shaft > 0 && (
+              <BootShaft
+                color={footwear.color}
+                shaft={footwear.style.shaft}
+                metal={footwear.style.metal ?? false}
+                shinLength={shinLength}
+                shinRadii={legs.shin}
+                trousers={trousers}
+              />
+            )}
 
             {/** Foot / Shoe */}
             <Shoe
               skinColor={skinColor}
-              shoeColor={shoeColor}
+              shoeColor={footwear?.color ?? null}
+              metal={footwear?.style.metal ?? false}
               name={isLeft ? BodyParts.footLeft : BodyParts.footRight}
             />
           </group>

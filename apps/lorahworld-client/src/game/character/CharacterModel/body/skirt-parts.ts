@@ -39,6 +39,7 @@ export function createSkirtParts(
   bodyType: BodyType,
   bodyScale: number,
   style: SkirtStyle,
+  outset: number = 0,
 ): ISkirtParts {
   const input = createTorsoShapeInput(shape, bodyType);
   const thighLength: number = shape.hipRight.y - shape.kneeRight.y;
@@ -52,6 +53,7 @@ export function createSkirtParts(
     ripples: style.ripples,
     hipJointX: input.hipJointX,
     thighRadius: input.thighRadius,
+    outset,
   });
   const carriedFrom: number = thighLength * CARRIED_FROM_THIGH_SHARE;
   const rows: number = Math.max(6, Math.ceil((profile.top - profile.hem) / SKIRT_ROW_HEIGHT));

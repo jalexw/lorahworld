@@ -6,6 +6,7 @@ import { Mesh, MeshStandardMaterial, type BufferGeometry } from "three";
 import type { ILimbSegmentRadii } from "@lorahworld/common/player";
 import type { TrouserFit } from "@/game/equipment/legwear-styles";
 import { createLimbGeometry } from "./body/limb-geometry";
+import { PLATE_METALNESS, PLATE_ROUGHNESS } from "@/game/equipment/torso-wear-styles";
 import {
   bareLegRadius,
   createTrouserCuffGeometry,
@@ -25,6 +26,8 @@ export interface LegSegmentProps {
   skinColor: string;
   /** The trousers' colour (unused when the segment is bare). */
   pantsColor: string;
+  /** The trouser leg is plate (greaves): polished metal. */
+  plated?: boolean;
 }
 
 interface LegSegmentGeometries {
@@ -48,7 +51,10 @@ export default function LegSegment({
   fit,
   skinColor,
   pantsColor,
+  plated = false,
 }: LegSegmentProps): ReactElement {
+  const metalness: number = plated ? PLATE_METALNESS : 0;
+  const roughness: number = plated ? PLATE_ROUGHNESS : 1;
   const covered: boolean = cover >= 1;
   const geometries: LegSegmentGeometries = useMemo(() => {
     if (covered) {
@@ -77,11 +83,15 @@ export default function LegSegment({
   return (
     <>
       <mesh geometry={geometries.limb} rotation={[Math.PI, 0, 0]} dispose={null}>
-        <meshStandardMaterial color={covered ? pantsColor : skinColor} />
+        <meshStandardMaterial
+          color={covered ? pantsColor : skinColor}
+          metalness={covered ? metalness : 0}
+          roughness={covered ? roughness : 1}
+        />
       </mesh>
       {geometries.cuff && (
         <mesh geometry={geometries.cuff} rotation={[Math.PI, 0, 0]} dispose={null}>
-          <meshStandardMaterial color={pantsColor} />
+          <meshStandardMaterial color={pantsColor} metalness={metalness} roughness={roughness} />
         </mesh>
       )}
     </>

@@ -22,6 +22,9 @@ export {
   getWornItemColor,
 } from "./wearables";
 
+export { getEquipmentStatBonuses, applyEquipmentStatBonuses } from "./equipment-stat-bonuses";
+export type { TWornEquipment } from "./equipment-stat-bonuses";
+
 export { resolveOutfitColors } from "./outfit-colors";
 export type { IOutfitColors } from "./outfit-colors";
 

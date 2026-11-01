@@ -25,6 +25,8 @@ import {
 } from "@lorahworld/common/Equipment";
 import { getHeadWearableModel } from "@/game/equipment/wearable-models";
 import { resolveWornLegwear, type IWornLegwear } from "@/game/equipment/legwear-styles";
+import { resolveWornTorso, type IWornTorso } from "@/game/equipment/torso-wear-styles";
+import { resolveWornFootwear, type IWornFootwear } from "@/game/equipment/footwear-styles";
 import BodyParts from "./CharacterBodyPartEnum";
 import { CHARACTER_RIG_NAME } from "./character-rig-name";
 import DefaultCharacterAppearance from "@/lib/DefaultCharacterAppearance";
@@ -35,6 +37,10 @@ import Head from "./Head";
 import Leg from "./Leg";
 import Arm from "./Arm";
 import Skirt from "./Skirt";
+import Cuirass from "./Cuirass";
+
+/** How far a tunic's or robe's hem hangs outside a skirt worn under it. */
+const HEM_OVER_SKIRT_OUTSET: number = 0.022;
 
 export interface CharacterModelProps {
   ref: RefObject<Group | null>;
@@ -178,6 +184,17 @@ function CharacterModel({
     () => resolveWornLegwear(loadout.legs),
     [loadout],
   );
+  // The torso piece's cut: long sleeves, a hem below the belt, plate
+  const torso: IWornTorso | null = useMemo(
+    () => resolveWornTorso(loadout.torso),
+    [loadout],
+  );
+  const pauldronColor: string | null = torso?.style.plate?.pauldrons ? torso.color : null;
+  // Shoes or boots, and of what
+  const footwear: IWornFootwear | null = useMemo(
+    () => resolveWornFootwear(loadout.feet),
+    [loadout],
+  );
   const headWearable = loadout.head
     ? getHeadWearableModel(loadout.head.item_type_id)
     : null;
@@ -219,6 +236,18 @@ function CharacterModel({
                     bodyScale={bodyScale}
                   />
                 )}
+                {torso?.style.hem && (
+                  <Skirt
+                    style={torso.style.hem}
+                    color={torso.color}
+                    bodyType={bodyType}
+                    bodyScale={bodyScale}
+                    outset={legwear.skirt ? HEM_OVER_SKIRT_OUTSET : 0}
+                  />
+                )}
+                {torso?.style.plate && (
+                  <Cuirass color={torso.color} bodyType={bodyType} bodyScale={bodyScale} />
+                )}
 
                 <Head
                   skinColor={skinColor}
@@ -246,12 +275,16 @@ function CharacterModel({
                 <Arm
                   skinColor={skinColor}
                   shirtColor={outfit.shirt}
+                  longSleeves={torso?.style.sleeves === "long"}
+                  pauldronColor={pauldronColor}
                   name={BodyParts.armLeft}
                   bodyType={bodyType}
                 />
                 <Arm
                   skinColor={skinColor}
                   shirtColor={outfit.shirt}
+                  longSleeves={torso?.style.sleeves === "long"}
+                  pauldronColor={pauldronColor}
                   name={BodyParts.armRight}
                   bodyType={bodyType}
                   heldItemTypeId={heldItemTypeId}
@@ -264,13 +297,13 @@ function CharacterModel({
             <Leg
               skinColor={skinColor}
               trousers={legwear.trousers}
-              shoeColor={outfit.shoes}
+              footwear={footwear}
               name={BodyParts.legLeft}
             />
             <Leg
               skinColor={skinColor}
               trousers={legwear.trousers}
-              shoeColor={outfit.shoes}
+              footwear={footwear}
               name={BodyParts.legRight}
             />
           </group>

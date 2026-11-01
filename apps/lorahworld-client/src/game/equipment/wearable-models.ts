@@ -5,6 +5,10 @@ import WizardHatModel from "./wearables/WizardHatModel";
 import { WIZARD_HAT_COVERING, WIZARD_HAT_TIP_Y } from "./wearables/wizard-hat-geometry";
 import StrawHatModel from "./wearables/StrawHatModel";
 import { STRAW_HAT_COVERING, STRAW_HAT_TOP_Y } from "./wearables/straw-hat-geometry";
+import KnitCapModel from "./wearables/KnitCapModel";
+import { KNIT_CAP_COVERING, KNIT_CAP_TOP_Y } from "./wearables/knit-cap-geometry";
+import IronHelmetModel from "./wearables/IronHelmetModel";
+import { IRON_HELMET_COVERING, IRON_HELMET_TOP_Y } from "./wearables/iron-helmet-geometry";
 import type { HeadCovering } from "@/game/character/CharacterModel/hair-under-hat";
 
 /** How a head-worn item is drawn, how tall it is, and what it covers. */
@@ -31,9 +35,11 @@ export interface HeadWearableModelRegistryEntry {
  */
 export const HEAD_WEARABLE_MODELS: Partial<
   Record<ItemTypeId, HeadWearableModelRegistryEntry>
-> & Record<"wizard_hat" | "straw_hat", HeadWearableModelRegistryEntry> = {
+> & Record<"wizard_hat" | "straw_hat" | "knit_cap" | "iron_helmet", HeadWearableModelRegistryEntry> = {
   wizard_hat: { Model: WizardHatModel, top_y: WIZARD_HAT_TIP_Y, covering: WIZARD_HAT_COVERING },
   straw_hat: { Model: StrawHatModel, top_y: STRAW_HAT_TOP_Y, covering: STRAW_HAT_COVERING },
+  knit_cap: { Model: KnitCapModel, top_y: KNIT_CAP_TOP_Y, covering: KNIT_CAP_COVERING },
+  iron_helmet: { Model: IronHelmetModel, top_y: IRON_HELMET_TOP_Y, covering: IRON_HELMET_COVERING },
 };
 
 export function getHeadWearableModel(

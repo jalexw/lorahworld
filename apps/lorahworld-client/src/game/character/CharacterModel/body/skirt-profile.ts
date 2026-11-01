@@ -17,6 +17,11 @@ export interface SkirtShapeInput {
   /** The hip joints' distance from the centre line and the thighs' radius there, which the skirt always clears. */
   readonly hipJointX: number;
   readonly thighRadius: number;
+  /**
+   * How much further out than a skirt it hangs: a tunic's or robe's hem
+   * worn over a skirt hangs just outside it rather than through it.
+   */
+  readonly outset?: number;
 }
 
 /** A skirt's shape: a cross section at every height, and the ripples pressed round it. */
@@ -60,6 +65,7 @@ function triangleWave(u: number): number {
  */
 export function createSkirtProfile(input: SkirtShapeInput): SkirtProfile {
   const { top, bodyScale } = input;
+  const inflate: number = SKIRT_INFLATE + (input.outset ?? 0);
   const hem: number = -Math.max(0, input.hemDepth);
   const count: number = Math.max(2, Math.ceil((top - hem) / SAMPLE_STEP) + 1);
   const step: number = (top - hem) / (count - 1);
@@ -97,9 +103,9 @@ export function createSkirtProfile(input: SkirtShapeInput): SkirtProfile {
     const clear: number = Math.max(0, Math.min(1, (THIGH_CLEARANCE_RAMP - y) / THIGH_CLEARANCE_RAMP));
     return {
       y,
-      halfWidth: Math.max(width, thighReach * clear) + SKIRT_INFLATE + flare,
-      front: Math.max(fronts[i]!, thighDepth * clear) + SKIRT_INFLATE + flare,
-      back: Math.max(backs[i]!, thighDepth * clear) + SKIRT_INFLATE + flare,
+      halfWidth: Math.max(width, thighReach * clear) + inflate + flare,
+      front: Math.max(fronts[i]!, thighDepth * clear) + inflate + flare,
+      back: Math.max(backs[i]!, thighDepth * clear) + inflate + flare,
       z: y >= widestY ? torsoRingAt(input.rings, y).z * bodyScale : centerZ,
     };
   });

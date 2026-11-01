@@ -8,10 +8,10 @@ import type { EquipmentSlotId } from "./EquipmentSlotId";
  * inventory menu, the character editor's dress-up and the wiki all read it.
  *
  * Armour is the same thing with stat bonuses: `stat_bonuses` names the stats
- * a worn piece raises (the character sheet and combat formulas will read
- * the equipped pieces' bonuses once armour exists — nothing does yet, so
- * leave it unset until then rather than promising a bonus that is not
- * applied).
+ * a worn piece raises — the iron armour raises Defense. The combat
+ * formulas run on the stat block with the worn pieces' bonuses added
+ * (`applyEquipmentStatBonuses`, read by `getPlayerStatsForCombat`), and the
+ * character sheet shows them beside the earned value.
  */
 export interface WearableDefinition {
   readonly slot: EquipmentSlotId;
@@ -24,6 +24,6 @@ export interface WearableDefinition {
   readonly tintable: boolean;
   /** The colour the item is drawn in when its instance carries no `color`. */
   readonly default_color: string;
-  /** Stat bonuses granted while worn (armour); see the note above. */
+  /** Stat bonuses granted while worn (armour), added to the stat block in combat. */
   readonly stat_bonuses?: Partial<Record<PlayerStatId, number>>;
 }

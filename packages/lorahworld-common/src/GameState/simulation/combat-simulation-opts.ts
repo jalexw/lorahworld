@@ -8,6 +8,7 @@ import type { LorahworldServerConfig } from "@/LorahworldServerConfig";
 import type { ILogger } from "@/ILogger";
 import type { PlayerStats } from "@/PlayerStats/PlayerStatsSchema";
 import { createDefaultPlayerStats } from "@/PlayerStats/PlayerStatsSchema";
+import { applyEquipmentStatBonuses } from "@/Equipment/equipment-stat-bonuses";
 import type { PlayerSkills } from "@/SkillTrees/SkillTreeProgress";
 
 /** What the damage helpers need: the state to mutate and somewhere to log. */
@@ -41,13 +42,17 @@ export interface IApplyDamageOpts {
 /**
  * The stat block the modifier formulas run on for a player: their record in
  * the state, or the default block when they have none (a uid mid-leave), so
- * damage is never scaled by a missing stat.
+ * damage is never scaled by a missing stat — with what they wear added on
+ * (armour raises Defense, see `applyEquipmentStatBonuses`).
  */
 export function getPlayerStatsForCombat(
   state: ILorahworldServerGameState,
   uid: string,
 ): PlayerStats {
-  return state.player_stats[uid] ?? createDefaultPlayerStats();
+  return applyEquipmentStatBonuses(
+    state.player_stats[uid] ?? createDefaultPlayerStats(),
+    state.player_equipment[uid],
+  );
 }
 
 /**

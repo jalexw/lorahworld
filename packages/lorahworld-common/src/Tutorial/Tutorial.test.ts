@@ -13,6 +13,7 @@ import {
   listTerrainGeneratorIds,
   resolveTerrainGenerator,
 } from "@/Terrain/ChunkTerrainGenerator";
+import { terracedRise } from "./valley/valley-ground";
 import {
   TUTORIAL_STEPS,
   TUTORIAL_TERRAIN_GENERATOR_ID,
@@ -306,5 +307,22 @@ describe("the tutorial's terrain generator", () => {
     expect(strip(generator.generateChunkTerrain(coords, { ...context, seed: 1 }))).toEqual(
       strip(generator.generateChunkTerrain(coords, { ...context, seed: 99 })),
     );
+  });
+});
+
+describe("the valley's cliffs", () => {
+  test("climb in ledges and still reach the rim", () => {
+    expect(terracedRise(0, 5)).toBe(0);
+    expect(terracedRise(1, 5)).toBe(1);
+    // Level for the first part of each step...
+    expect(terracedRise(0.25, 5)).toBe(0.2);
+    expect(terracedRise(0.27, 5)).toBe(0.2);
+    // ...never falling back
+    let previous = 0;
+    for (let i = 0; i <= 1000; i++) {
+      const value = terracedRise(i / 1000, 5);
+      expect(value).toBeGreaterThanOrEqual(previous - 1e-12);
+      previous = value;
+    }
   });
 });

@@ -40,6 +40,8 @@ export const VALLEY_SPINE: readonly IValleySpinePoint[] = [
 export const VALLEY_RIM_HEIGHT = 24 as const satisfies number;
 /** How far beyond the floor's edge the walls reach the rim. */
 export const VALLEY_WALL_RUN = 16 as const satisfies number;
+/** How many grassy ledges break the cliffs between the foothills and the rim. */
+export const VALLEY_CLIFF_TERRACES = 5 as const satisfies number;
 /** The grassy foothills at the walls' foot: how high they rise, and over how far. */
 export const VALLEY_FOOTHILL_HEIGHT = 3 as const satisfies number;
 export const VALLEY_FOOTHILL_RUN = 6 as const satisfies number;

@@ -5,14 +5,16 @@
 // block 0, with level pads where things stand (the plazas, under every
 // building, the terrace two blocks up) and a pond's bowl in the meadow;
 // walls rising from the floor's edge — grassy foothills, then cliffs to the
-// rim, rough with crags part way up (the renderer draws the steep columns as
-// bare rock) —, the rim level for the ridge of crags standing on it, and
+// rim in steps, steep rock risers between grassy ledges (the renderer draws
+// the steep columns as bare rock, the level ones as grass), rough with crags
+// part way up —, the rim level for the ridge of crags standing on it, and
 // peaks beyond.
 
 import { valueNoise2d } from "@/Terrain/ChunkTerrainGenerator/noise";
 import { getPrefabDefinition } from "@/Prefabs/prefabs/registry";
 import {
   VALLEY_BUILDINGS,
+  VALLEY_CLIFF_TERRACES,
   VALLEY_FOOTHILL_HEIGHT,
   VALLEY_FOOTHILL_RUN,
   VALLEY_POND,
@@ -36,6 +38,17 @@ export const VALLEY_PAD_BLEND = 3 as const satisfies number;
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t: number = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
+}
+
+/**
+ * A rise from 0 to 1 cut into `steps` ledges: each step holds level for the
+ * first part of its stretch and climbs in the rest, smoothly, so the whole
+ * stays continuous and still reaches 1 at the top.
+ */
+export function terracedRise(rise: number, steps: number): number {
+  const k: number = Math.max(0, Math.min(1, rise)) * steps;
+  const step: number = Math.floor(k);
+  return (step + smoothstep(0.4, 1, k - step)) / steps;
 }
 
 /** The floor's own gentle roll: between 0.05 and 0.45 blocks. */
@@ -71,7 +84,7 @@ export function valleyNaturalHeight(x: number, z: number): number {
   const foothills: number = VALLEY_FOOTHILL_HEIGHT * smoothstep(0, VALLEY_FOOTHILL_RUN, d);
   const cliffs: number =
     (VALLEY_RIM_HEIGHT - VALLEY_FOOTHILL_HEIGHT - floor) *
-    smoothstep(VALLEY_FOOTHILL_RUN - 2, VALLEY_WALL_RUN, d);
+    terracedRise(smoothstep(VALLEY_FOOTHILL_RUN - 2, VALLEY_WALL_RUN, d), VALLEY_CLIFF_TERRACES);
   return floor + foothills + cliffs + wallRoughness(x, z, d) + highland(x, z, d);
 }
 

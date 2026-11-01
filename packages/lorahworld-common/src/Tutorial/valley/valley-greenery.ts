@@ -1,7 +1,8 @@
 // valley-greenery.ts
 //
 // The vale's trees and flowers. Oaks and birches stand about the floor's
-// edges and pines climb the lower walls, a few to every stretch (a jittered
+// edges and pines climb the foothills and the cliffs' grassy ledges (never
+// the bare rock), a few to every stretch (a jittered
 // grid, hashed from the cell — the same vale whatever the world's seed);
 // flowers and tall grass dot the level floor. All of it keeps clear of the
 // road, the plazas, the pond, the village's pads and the terrace, and well
@@ -27,8 +28,14 @@ import { isValleyRoadCell } from "./valley-surface";
 import { valleyCellHash, valleyColumnGround, valleyRestingCellY } from "./valley-cells";
 import { valleyCragBounds } from "./valley-crags";
 
-/** How far up the walls trees grow (beyond the floor's edge). */
-export const VALLEY_TREE_LINE = 9 as const satisfies number;
+/**
+ * How far up the walls trees grow (beyond the floor's edge) — on the grassy
+ * ledges, never the rock — and so how far they stay from the crags (no
+ * treetop is a step onto them).
+ */
+export const VALLEY_TREE_LINE = 11 as const satisfies number;
+/** A column steeper than this is rock: no tree takes root on it. */
+const TREE_MAX_GROUND_RISE = 1;
 /** The spacing of the grid trees are jittered on. */
 const TREE_SPACING = 5;
 
@@ -83,6 +90,10 @@ export function valleyTreeBlocks(): WorldBlockDefinition[] {
       // Thick on the floor's edges and the lower walls, sparse out on the floor
       const chance: number = d < -4 ? 0.12 : d <= VALLEY_TREE_LINE ? 0.75 : 0;
       if (valleyCellHash(gx, gz, 7) >= chance || isValleyColumnKeptClear(x, z, 3)) {
+        continue;
+      }
+      const ground = valleyColumnGround(x, z);
+      if (ground.max - ground.min > TREE_MAX_GROUND_RISE) {
         continue;
       }
       const kind: TreeKind = treeKindAt(x, z, d);

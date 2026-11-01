@@ -91,9 +91,11 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   `valleyGroundHeight` — a gently rolling floor (0.05–0.45, so things set
   down on it rest in cell 0), walls rising from grassy foothills
   (`VALLEY_FOOTHILL_HEIGHT` over `VALLEY_FOOTHILL_RUN`) into cliffs that
-  reach `VALLEY_RIM_HEIGHT` (24) by `VALLEY_WALL_RUN` (16), rough with crags
-  part way up (steep columns render as bare `STONE` on their own), a rim
-  level to `VALLEY_RIM_FLAT_TO`, and peaks beyond; levelled
+  reach `VALLEY_RIM_HEIGHT` (24) by `VALLEY_WALL_RUN` (16) in
+  `VALLEY_CLIFF_TERRACES` steps (`terracedRise`: rock risers between grassy
+  ledges — steep columns render as bare `STONE`, level ones as grass), rough
+  with crags part way up, a rim level to `VALLEY_RIM_FLAT_TO`, and peaks
+  beyond; levelled
   pads under every building (`valleyBuildingPads`, their bounds a block
   round), the plazas and round the terrace, blended back over
   `VALLEY_PAD_BLEND`; the terrace's top exact at its height
@@ -109,8 +111,9 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   `STONE` / `MOSSY_STONE` crags on the rim, `VALLEY_CRAG_BAND`, 4–7 high
   rolling along it — set back from the rim's edge so its lip hides them
   from the valley floor, where a ring right at the edge read as a wall),
-  `valley-greenery.ts` (oaks and birches about the floor's edges, pines up
-  the lower walls to `VALLEY_TREE_LINE` — the biomes' tree builder, see
+  `valley-greenery.ts` (oaks and birches about the floor's edges, pines on
+  the foothills and the cliffs' grassy ledges up to `VALLEY_TREE_LINE`,
+  never on bare rock — the biomes' tree builder, see
   `terrain` —, flowers and tall grass on the level floor, all kept clear of
   the road, plazas, pond, pads and terrace, and far from the crags).
 - **Keeping everyone in.** Smooth ground can be walked up however steep

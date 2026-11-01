@@ -1,6 +1,6 @@
 ---
 name: inventory-and-items
-description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes, ability slots), the iron sword and the iron battleaxe, food and the health regeneration it starts, the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, the pocket-swap equip animation and sound, and the equipment system (wearable clothing and armour items, equipment slots, the starter outfit, equipping and unequipping, the inventory menu's equipment panel). Use when the user mentions items, clothing, a shirt, hat or armour, equipment slots, wearing or equipping gear, an item type, food, eating, berries, meat, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
+description: Lorahworld's items and inventory — the item type registry (ids, icons, use actions, stack sizes, ability slots), the iron sword and the iron battleaxe, food and the health regeneration it starts, the server-authoritative inventory and its slot operations, the inventory log and inventoryUpdated snapshots, dropped items (block drops, throwing, pickup, expiry), the hotbar and the inventory menu, held item 3D models and grip, the pocket-swap equip animation and sound, and the equipment system (wearable clothing and armour items — the knit cap, tunics, the wizard's robe, boots, the iron helmet, cuirass, greaves and boots — armour's Defense bonuses in combat and on the character sheet, equipment slots, the starter outfit, equipping and unequipping, the inventory menu's equipment panel). Use when the user mentions items, clothing, a shirt, hat or armour, equipment slots, wearing or equipping gear, an item type, food, eating, berries, meat, health regeneration, the inventory, the hotbar, slots or stacks, equipping, dropping or picking up items, drop tables, held item models, or the equip swap animation.
 ---
 
 # Inventory & items
@@ -10,7 +10,7 @@ Shared code: `packages/lorahworld-common/src/Inventory/` (`@lorahworld/common/In
 | File | Role |
 | --- | --- |
 | `ItemTypeId.ts` | Ids: the clothes `cloth_shirt`, `cloth_pants`, `cloth_shoes`, `leather_tunic`, `straw_hat`, `wizard_hat` and (appended at the end of the id list) the rest of the legwear — `cloth_shorts`, `leather_trousers`, `flared_trousers`, `pleated_skirt`, `cloth_skirt`, `long_skirt` — (grouped in `clothing-item-types.ts`; see "Equipment" below), `tree_stick` (melee, but stacking to 64 — sticks are mostly a crafting material, split four from a log by hand), `stone_axe` (melee *and* a tool: chops wood 4×, foliage 2× — crafted at a workbench, see `crafting-and-potions`), `fire_staff` / `water_staff` / `wind_staff` / `earth_staff` (spell foci, one per elemental school), `healing_staff` (the life-magic focus: left click casts the healing orb, right click the self-mend) — every staff holds two of its school's taught spells (`ability_slots`) —, `iron_sword` and (appended at the end of the id list) `iron_battleaxe` (grouped in `weapon-item-types.ts`: the sword slashes with the `sword_slash` strike, trains swordsmanship and holds two of its techniques, goblins drop it 5% of the time; the battleaxe cleaves with the `cleave` strike, trains axemanship and holds two of its techniques — a weapon, not a tool: no mining speeds, so it never chops —, goblins drop it 3% of the time and a castle's treasure chest 30%), the block items `dirt_block` … `portal_block`, `tall_grass`, the flowers `flower`, `rose`, `tulip`, `sunflower`, `daisy`, `bluebell` and (appended at the end of the id list) `poppy`, `lavender`, `dandelion`, `cornflower`, `orchid`, `lily`, `edelweiss`, `nightshade` (grouped in `flower-item-types.ts`), `stones`, `bush`, `berry_bush`, the climate blocks `snow_block`, `ice_block`, `gravel_block`, `cactus`, `dead_bush`, the logs `pine_log`, `acacia_log`, `jungle_log`, `cherry_log`, `dead_log`, the leaves `pine_leaves`, `acacia_leaves`, `jungle_leaves`, `cherry_leaves`, the birch's `birch_log` / `birch_leaves`, the boulder rock `mossy_stone_block` / `sandstone_block`, the undergrowth `fern` and `mushroom` (grouped in `undergrowth-item-types.ts`), the autumn forests' `maple_log`, `maple_leaves`, `aspen_log`, `aspen_leaves` and `pumpkin` (grouped in `autumn-item-types.ts`; the pumpkin's icon is a sprite in `game/world/textures/autumn-sprites.ts`), the food `berries` and `meat` (the animals' loot — deer and turkeys always, rabbits sometimes; see `combat-and-mobs`), and the archery gear `hunting_bow`, `longbow` and `arrow` (grouped in `archery-item-types.ts`; see the `archery` skill), and the farming kit `hoe`, `wheat_seeds`, `wheat`, `honey` (food) and `bee_hive` (grouped in `farming-item-types.ts`; see the `farming` skill), and the dressed stone and the chest `stone_bricks`, `cobblestone`, `stone_stairs`, `stone_battlement`, `chest` (grouped in `masonry-item-types.ts`; quarried and looted from the abandoned castles — see `world-structures`), and the dungeons' blocks `dungeon_wall`, `barrow_stone`, `webbed_rock`, `forge_basalt`, `demonstone`, `demonstone_battlement`, `demonstone_stairs`, `drawbridge_planks`, `drawbridge_railing`, `royal_carpet`, `demon_banner`, `demon_throne` (grouped in `dungeon-item-types.ts`; each places its dungeon block and drops back when broken — never inside a dungeon, whose world disallows building, so for now they come from `/item` or a dungeon an admin opened with `/building`; their shaped icons are `game/world/textures/dungeon-sprites.ts`), and (appended last) the `torch` (grouped in `light-item-types.ts`: no use action — left click still mines bare-handed —, stacks to 64, lights the area round its holder through its `held_light`, see "Held lights" below; goblins drop 1–3 a third of the time and a castle storeroom chest holds 2–6 half the time, since players spawn with empty pockets, and two are twisted from a stick and kindling by hand; a resource, not gear, so a `keep_equipment` death spills it), and after it the crafting kit `workbench`, `alchemy_table` (block items placing the two crafting stations) and `glass_flask` (grouped in `crafting-item-types.ts`) and the potions `healing_potion` … `warding_potion` (grouped in `potion-item-types.ts`, one per entry of the potion registry; `use_action: { kind: "drink" }`, stacking to `POTION_MAX_STACK_SIZE` 16 — see `crafting-and-potions`). |
-| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools and clothes 1, blocks and food 64), for tools an optional `mining_speed` (multiplier per block material — `STONE_AXE_MINING_SPEED`), for clothing a `wearable` definition (the equipment slot, whether it takes a dye, its default colour, future `stat_bonuses`), and for light sources a `held_light` (`held-light.ts`). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`, and the heartier, slower `MEAT_HEAL_AMOUNT`, `MEAT_HEAL_DURATION_SECONDS`) lives here too. |
+| `item-type-registry.ts`, `ItemTypeDefinition.ts` | `ITEM_TYPES`: display name, description, pixel-art `icon_path` under the client's `public/`, `use_action`, `max_stack_size` (tools and clothes 1, blocks and food 64), for tools an optional `mining_speed` (multiplier per block material — `STONE_AXE_MINING_SPEED`), for clothing a `wearable` definition (the equipment slot, whether it takes a dye, its default colour, and for armour `stat_bonuses`), and for light sources a `held_light` (`held-light.ts`). Food tuning (`BERRIES_HEAL_AMOUNT`, `BERRIES_HEAL_DURATION_SECONDS`, and the heartier, slower `MEAT_HEAL_AMOUNT`, `MEAT_HEAL_DURATION_SECONDS`) lives here too. |
 | `block-breaking.ts` | `getBlockBreakSeconds` / `getBlockBreakTicks` / `getMiningSpeedMultiplier`: a block's hardness divided by the held item's mining speed for its material (see the `voxel-blocks` skill, "Hardness and breaking"). |
 | `ItemUseAction.ts` | `{ kind: "melee", strike_id? }` (the strike it makes, `swing` when omitted — see `combat-and-mobs`) \| `{ kind: "spell", spell_id, secondary_spell_id? }` (the optional second spell is cast on right click — the "use" hand — which is where a self-cast belongs) \| `{ kind: "place_block", block_type }` \| `{ kind: "consume", heal_amount, heal_duration_seconds }` \| `{ kind: "equip" }` (right click wears the item) \| `{ kind: "bow", bow_id }` (hold to draw, let go to loose — ammo comes from the inventory) \| `{ kind: "till" }` (a hoe: right click tills the ground) \| `{ kind: "plant", block_type }` (seeds: right click sows the crop on tilled soil) \| `{ kind: "study" }` (a grimoire, see `magic`) \| `{ kind: "drink", potion_id }` (a potion: right click drinks one through the same `consumeInventoryItem` as food — see `crafting-and-potions`) — what using the item does; the combat controls dispatch on this, never on the item id. Right click on a ripe crop or a full bee hive harvests it whatever is held (see `farming`). |
 | `item-ability-slots.ts` | `IItemAbilitySlots` (`{ tree_id, count }`), the `ability_slots` of a weapon that can be taught its tree's ability skills, and `MAX_ITEM_ABILITY_SLOTS`. The bindings and every rule about them are the `skill-trees` skill's ("Weapon abilities"). |
@@ -40,7 +40,7 @@ Tests: `Inventory/*.test.ts`, `GameState/DroppedItems.test.ts`,
 
 ## Equipment
 
-Clothing and (future) armour are **worn items**, kept apart from the
+Clothing and armour are **worn items**, kept apart from the
 inventory's slots Minecraft-style: worn gear takes no pocket space and a
 `keep_equipment` death never spills it. Everything about it is data in
 `packages/lorahworld-common/src/Equipment/`:
@@ -48,7 +48,8 @@ inventory's slots Minecraft-style: worn gear takes no pocket space and a
 | File | Role |
 | --- | --- |
 | `EquipmentSlotId.ts` | `equipmentSlotIds` (`head`, `torso`, `legs`, `feet`) and `EQUIPMENT_SLOTS` (display name + description per slot). The state schema, the inventory menu's equipment panel and the editor's try-on walk this list; a new slot (a back for a cape) is an entry here plus items that name it. |
-| `WearableDefinition.ts` | What sits on an item type's `wearable`: its `slot`, `tintable` (a dyed instance carries a `color`, the client draws it in that; otherwise `default_color`), and an optional `stat_bonuses` (`Partial<Record<PlayerStatId, number>>`) for armour — the field exists so armour is a registry entry away, but nothing applies bonuses yet, so leave it unset until the combat formulas read it. |
+| `WearableDefinition.ts` | What sits on an item type's `wearable`: its `slot`, `tintable` (a dyed instance carries a `color`, the client draws it in that; otherwise `default_color`), and an optional `stat_bonuses` (`Partial<Record<PlayerStatId, number>>`) for armour — the iron helmet, cuirass, greaves and boots raise Defense (+2, +3, +2, +1). |
+| `equipment-stat-bonuses.ts` | `getEquipmentStatBonuses(equipment)` (the worn pieces' `stat_bonuses`, summed) and `applyEquipmentStatBonuses(stats, equipment)` (a copy of the stat block with them added, clamped): `getPlayerStatsForCombat` runs every combat formula on it, so a full iron set (+8 Defense on the base 10) takes a hit down to about 55% (`GameState/ArmourInCombat.test.ts`). The stored, persisted block is what the character earned; the character sheet (`InventoryStatsPanel`) shows the bonus beside it (`+8`). |
 | `EquipmentLoadout.ts` | `EquipmentLoadout`: per slot `{ item_type_id, color? }` or null — the least the client needs to draw an outfit. A player's `EquipmentState` items are a superset (real stacks with ids); a mob type's fixed `equipment` is written directly as a loadout. |
 | `EquipmentState.ts` | `createEquipmentStateSchema(z)` (one nullable item stack per slot, strict), `EquipmentState`, `createEmptyEquipment`. In the game state as `player_equipment[uid]`. |
 | `wearables.ts` | `getWearableDefinition`, `isWearableItemType`, `listWearableItemTypes(slot?)`, `getWornItemColor(worn)` (the dye, or the default colour). |
@@ -82,14 +83,31 @@ tints a dyed item's grey icon its colour (a CSS mask under a multiplied
 image); `WearableItemModel.tsx` is the held model of clothing (a hat shrunk
 to hand size, a folded bundle for the rest). Icons are the greyscale
 sprites in `game/world/textures/clothing-sprites.ts` (the legwear beyond
-the cloth pants in `legwear-sprites.ts`; the dyeable greys are
-`cloth-palette.ts`), rendered by `scripts/render-item-icons.ts`. How a
-legs piece is cut — trousers of a fit and length, or a skirt — is the
-client's `game/equipment/legwear-styles.ts` (see `character-and-camera`,
-"Dressing the rig"). The wiki's item page shows the slot and
+the cloth pants in `legwear-sprites.ts`, the outfit pieces and the iron
+armour in `outfit-sprites.ts` — the armour and boots in their own iron and
+leather palettes; the dyeable greys are `cloth-palette.ts`), rendered by
+`scripts/render-item-icons.ts` (it rewrites every icon; keep only the new
+files if the old ones come out byte-different but pixel-identical). How a
+piece is cut is the client's: legwear — trousers of a fit and length,
+plated greaves, or a skirt — in `game/equipment/legwear-styles.ts`, torso
+pieces — sleeves, a hem below the belt, a plate cuirass — in
+`torso-wear-styles.ts`, footwear — shoes or a boot shaft, cloth or iron —
+in `footwear-styles.ts` (see `character-and-camera`, "Dressing the
+rig").
+
+**The wearables.** The first clothes (`clothing-item-types.ts`): the cloth
+shirt, pants and shoes, the leather tunic, the straw and wizard's hats,
+the shorts, leather and flared trousers and the three skirts. More
+(`outfit-item-types.ts`, listed in `CLOTHING_ITEM_TYPE_IDS` too): the knit
+cap, the cloth tunic, the wizard's robe (the evil wizards wear one), leather
+boots, and the iron armour. The armour and boots come from loot — castle
+treasure, dungeon hoards, the full set in the Demon King's hoard — and the
+cap, tunic and boots from castle storerooms; nothing crafts them yet (there
+is no iron or leather to craft from). The wiki's item page shows the slot and
 dye of every wearable.
 
-**Adding a wearable:** add the item id and a `CLOTHING_ITEM_TYPES` entry
+**Adding a wearable:** add the item id (to `itemTypeIds`, at the end, and to
+`OUTFIT_ITEM_TYPE_IDS`) and an `OUTFIT_ITEM_TYPES` entry
 (`use_action: { kind: "equip" }`, `wearable: { slot, tintable,
 default_color }`), a sprite in `clothing-sprites.ts` (re-run the icon
 script), a held model line in `HeldItemModel.tsx`, and — for a head item —
@@ -99,8 +117,12 @@ it so nothing pokes through — see `character-and-camera`) — and, for a legs
 item, its cut in `LEGWEAR_STYLES` (`game/equipment/legwear-styles.ts`:
 trousers with a `fit` and a `hem`, or a skirt with a `hem`, `flare`,
 optional pleats or folds and a hem trim; the registry test fails without
-one). Torso and feet items are paint and need no model. It is admin-`/item`-only until a
-drop table or a first-join grant offers it.
+one) — for a torso item, its cut in `TORSO_WEAR_STYLES`
+(`game/equipment/torso-wear-styles.ts`: sleeves, an optional `hem` hung
+like a skirt, optional `plate`), for a feet item in `FOOTWEAR_STYLES`
+(`footwear-styles.ts`: the boot `shaft`, `metal`) — both registry tests
+fail without one. For armour, give the wearable `stat_bonuses`. It is
+admin-`/item`-only until a drop table or a first-join grant offers it.
 
 ## Food and health regeneration
 

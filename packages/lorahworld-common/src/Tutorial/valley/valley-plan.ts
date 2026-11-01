@@ -39,17 +39,21 @@ export const VALLEY_SPINE: readonly IValleySpinePoint[] = [
 /** How high the valley's walls rise above its floor, to the rim. */
 export const VALLEY_RIM_HEIGHT = 24 as const satisfies number;
 /** How far beyond the floor's edge the walls reach the rim. */
-export const VALLEY_WALL_RUN = 14 as const satisfies number;
+export const VALLEY_WALL_RUN = 16 as const satisfies number;
+/** The grassy foothills at the walls' foot: how high they rise, and over how far. */
+export const VALLEY_FOOTHILL_HEIGHT = 3 as const satisfies number;
+export const VALLEY_FOOTHILL_RUN = 6 as const satisfies number;
 /**
- * The crags crowning the rim: a ring of rock this far beyond the floor's
- * edge (from, to), on the level ground at the top of the walls — what keeps
- * everyone in the vale (smooth ground can be climbed, a crag cannot).
+ * The crags crowning the rim: a ridge of rock this far beyond the floor's
+ * edge (from, to), on the level ground at the top of the walls and set back
+ * from their edge, so the rim's lip hides them from the valley floor — what
+ * keeps everyone in the vale (smooth ground can be climbed, a crag cannot).
  */
-export const VALLEY_CRAG_BAND: readonly [from: number, to: number] = [15, 17];
+export const VALLEY_CRAG_BAND: readonly [from: number, to: number] = [20, 22];
 /** How high the crags stand above the rim (inclusive range). */
-export const VALLEY_CRAG_HEIGHT: readonly [min: number, max: number] = [4, 6];
+export const VALLEY_CRAG_HEIGHT: readonly [min: number, max: number] = [4, 7];
 /** The rim's ground stays level this far out, so the crags stand on flat ground. */
-export const VALLEY_RIM_FLAT_TO = 20 as const satisfies number;
+export const VALLEY_RIM_FLAT_TO = 24 as const satisfies number;
 
 /** A level circle of ground at a whole block's height (a plaza, a pond's bed is not one). */
 export interface IValleyPad {

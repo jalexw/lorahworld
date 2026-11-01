@@ -21,6 +21,8 @@ import { worldCollisionForGameState } from "@/GameState/ground-sampler";
 import { VALLEY_CRAG_BAND, VALLEY_TERRACE } from "./valley/valley-plan";
 import { valleyEdgeDistance } from "./valley/valley-spine";
 import { valleyGroundHeight } from "./valley/valley-ground";
+import { valleyCragBounds } from "./valley/valley-crags";
+import { blockCellChunkId } from "@/Blocks/Block";
 
 const BODY = getPlayerCollisionBody(null);
 const state = tutorialBuilder({ join: false }).exportState();
@@ -81,6 +83,13 @@ describe("the tutorial's terrace, walked", () => {
 });
 
 describe("the valley's walls, scrambled up", () => {
+  test("(the whole ring of crags is streamed in for these walks)", () => {
+    const { min_x, min_z, max_x, max_z } = valleyCragBounds();
+    for (const [x, z] of [[min_x, min_z], [min_x, max_z], [max_x, min_z], [max_x, max_z]] as const) {
+      expect(state.terrain.chunks[blockCellChunkId(x, z, MockServerConfig.chunk_size)]).toBeDefined();
+    }
+  });
+
   for (const [label, start, heading] of [
     ["north from the village", [62.5, 0, 30.5], [0, -1]],
     ["south from the village", [62.5, 0, 38.5], [0, 1]],

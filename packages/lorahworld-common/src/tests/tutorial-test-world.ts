@@ -18,7 +18,7 @@ import logger from "./TestsLogger";
 export const TUTORIAL_TEST_PLAYER = "22222222-2222-4222-8222-222222222222";
 export const TUTORIAL_TEST_EXIT_WORLD = "lorahworld";
 /** The chunk at the vale's middle (the village), streamed round by default. */
-export const TUTORIAL_TEST_VALE_MIDDLE_CHUNK: [number, number] = [7, 3];
+export const TUTORIAL_TEST_VALE_MIDDLE_CHUNK: [number, number] = [6, 3];
 
 export interface ITutorialBuilderOpts {
   /** Whether the player joins (an empty tutorial posts no dummies). */
@@ -42,7 +42,7 @@ export function tutorialBuilder(opts: ITutorialBuilderOpts = {}): LorahworldServ
     atmosphere: settings.atmosphere,
     tutorial: { exit_world_id: TUTORIAL_TEST_EXIT_WORLD },
   });
-  streamChunksAround(state, TUTORIAL_TERRAIN_GENERATOR_ID, TUTORIAL_TEST_VALE_MIDDLE_CHUNK, opts.stream_radius ?? 9);
+  streamChunksAround(state, TUTORIAL_TERRAIN_GENERATOR_ID, TUTORIAL_TEST_VALE_MIDDLE_CHUNK, opts.stream_radius ?? 10);
   const builder = LorahworldServerGameStateBuilder.fromGameState({
     state,
     config: MockServerConfig,

@@ -20,6 +20,7 @@ import {
   VALLEY_AREAS,
   VALLEY_ARMOURY,
   VALLEY_BUILDINGS,
+  VALLEY_CRAG_BAND,
   VALLEY_CRAG_HEIGHT,
   VALLEY_ENTRY_CELLS,
   VALLEY_RIM_HEIGHT,
@@ -148,7 +149,7 @@ describe("the tutorial vale's plan", () => {
   });
 
   test("is a deep valley: its walls rise to the rim, crowned by crags too tall to climb", () => {
-    expect(valleyGroundHeight(62, 34 - 17 - 16)).toBeGreaterThanOrEqual(VALLEY_RIM_HEIGHT);
+    expect(valleyGroundHeight(62, 34 - 17 - 17)).toBeGreaterThanOrEqual(VALLEY_RIM_HEIGHT);
     for (const block of blocks) {
       const [x, , z] = block.position;
       if (!isValleyCragCell(x, z)) {
@@ -185,7 +186,7 @@ describe("the tutorial vale's plan", () => {
         expect(seen.size).toBeLessThan(40_000);
       }
     }
-    expect(furthest).toBeLessThan(15);
+    expect(furthest).toBeLessThan(VALLEY_CRAG_BAND[0]);
   });
 });
 

@@ -4,14 +4,17 @@
 // world's seed): a gently rolling floor, never below the ground of whole
 // block 0, with level pads where things stand (the plazas, under every
 // building, the terrace two blocks up) and a pond's bowl in the meadow;
-// walls rising steeply from the floor's edge to the rim — rough with crags
-// part way up, which the renderer draws as bare rock where they are steep —,
-// the rim level for the ring of crags standing on it, and peaks beyond.
+// walls rising from the floor's edge — grassy foothills, then cliffs to the
+// rim, rough with crags part way up (the renderer draws the steep columns as
+// bare rock) —, the rim level for the ridge of crags standing on it, and
+// peaks beyond.
 
 import { valueNoise2d } from "@/Terrain/ChunkTerrainGenerator/noise";
 import { getPrefabDefinition } from "@/Prefabs/prefabs/registry";
 import {
   VALLEY_BUILDINGS,
+  VALLEY_FOOTHILL_HEIGHT,
+  VALLEY_FOOTHILL_RUN,
   VALLEY_POND,
   VALLEY_RIFT_PLAZA,
   VALLEY_RIM_FLAT_TO,
@@ -40,12 +43,14 @@ function floorRoll(x: number, z: number): number {
   return 0.05 + 0.4 * (0.65 * valueNoise2d(SEED, x, z, 11) + 0.35 * valueNoise2d(SEED + 1, x, z, 5));
 }
 
-/** Rough crags part way up the walls (nothing at the foot or the rim). */
+/** Rough crags part way up the cliffs (nothing on the foothills or at the rim). */
 function wallRoughness(x: number, z: number, d: number): number {
-  if (d <= 0 || d >= VALLEY_WALL_RUN - 1) {
+  const from: number = VALLEY_FOOTHILL_RUN - 1;
+  const to: number = VALLEY_WALL_RUN - 1;
+  if (d <= from || d >= to) {
     return 0;
   }
-  const bump: number = Math.sin((Math.PI * d) / (VALLEY_WALL_RUN - 1)) ** 2;
+  const bump: number = Math.sin((Math.PI * (d - from)) / (to - from)) ** 2;
   return bump * (4 * valueNoise2d(SEED + 2, x, z, 7) + 2 * valueNoise2d(SEED + 3, x, z, 3) - 2.5);
 }
 
@@ -63,8 +68,11 @@ export function valleyNaturalHeight(x: number, z: number): number {
   if (d <= 0) {
     return floor;
   }
-  const wall: number = floor + (VALLEY_RIM_HEIGHT - floor) * smoothstep(0, VALLEY_WALL_RUN, d);
-  return wall + wallRoughness(x, z, d) + highland(x, z, d);
+  const foothills: number = VALLEY_FOOTHILL_HEIGHT * smoothstep(0, VALLEY_FOOTHILL_RUN, d);
+  const cliffs: number =
+    (VALLEY_RIM_HEIGHT - VALLEY_FOOTHILL_HEIGHT - floor) *
+    smoothstep(VALLEY_FOOTHILL_RUN - 2, VALLEY_WALL_RUN, d);
+  return floor + foothills + cliffs + wallRoughness(x, z, d) + highland(x, z, d);
 }
 
 /** Every rectangle levelled to the floor's ground (0): under the village's buildings, a block round. */

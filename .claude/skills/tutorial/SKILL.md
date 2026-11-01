@@ -89,9 +89,11 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
 - **The ground** (`valley-spine.ts`, `valley-ground.ts`):
   `valleyEdgeDistance` (how far beyond the floor's edge a point lies) and
   `valleyGroundHeight` — a gently rolling floor (0.05–0.45, so things set
-  down on it rest in cell 0), walls rising `VALLEY_RIM_HEIGHT` (24) over
-  `VALLEY_WALL_RUN` (14) with rough crags part way up (steep columns render
-  as bare `STONE` on their own), a level rim, and peaks beyond; levelled
+  down on it rest in cell 0), walls rising from grassy foothills
+  (`VALLEY_FOOTHILL_HEIGHT` over `VALLEY_FOOTHILL_RUN`) into cliffs that
+  reach `VALLEY_RIM_HEIGHT` (24) by `VALLEY_WALL_RUN` (16), rough with crags
+  part way up (steep columns render as bare `STONE` on their own), a rim
+  level to `VALLEY_RIM_FLAT_TO`, and peaks beyond; levelled
   pads under every building (`valleyBuildingPads`, their bounds a block
   round), the plazas and round the terrace, blended back over
   `VALLEY_PAD_BLEND`; the terrace's top exact at its height
@@ -103,8 +105,10 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   each claiming only cells nothing before it took): `valley-village.ts` (the
   prefabs on their pads with foundations, the terrace's `STONE_BRICKS`
   retaining wall and `COBBLESTONE` step, the armoury, stations, the yard's
-  `OAK_FENCE` with its gate, campfires), `valley-crags.ts` (the ring of
-  `STONE` / `MOSSY_STONE` crags on the rim, `VALLEY_CRAG_BAND`, 4–6 high),
+  `OAK_FENCE` with its gate, campfires), `valley-crags.ts` (the ridge of
+  `STONE` / `MOSSY_STONE` crags on the rim, `VALLEY_CRAG_BAND`, 4–7 high
+  rolling along it — set back from the rim's edge so its lip hides them
+  from the valley floor, where a ring right at the edge read as a wall),
   `valley-greenery.ts` (oaks and birches about the floor's edges, pines up
   the lower walls to `VALLEY_TREE_LINE` — the biomes' tree builder, see
   `terrain` —, flowers and tall grass on the level floor, all kept clear of

@@ -28,7 +28,12 @@ export const DUNGEON_HOARD_LOOT: ILootTableDefinition = {
     { item_type_id: "earth_staff", chance: 0.06 },
     { item_type_id: "healing_staff", chance: 0.06 },
     { item_type_id: "wizard_hat", chance: 0.15 },
+    { item_type_id: "wizard_robe", chance: 0.1 },
     { item_type_id: "leather_tunic", chance: 0.2 },
+    { item_type_id: "iron_helmet", chance: 0.12 },
+    { item_type_id: "iron_cuirass", chance: 0.08 },
+    { item_type_id: "iron_greaves", chance: 0.08 },
+    { item_type_id: "iron_boots", chance: 0.12 },
   ],
   picks: [
     { label: "a grimoire", item_type_ids: GRIMOIRE_LOOT_PICK_ITEMS, chance: 1 },
@@ -47,7 +52,7 @@ export const DEMON_KING_HOARD_LOOT: ILootTableDefinition = {
   loot_table_id: "demon_king_hoard",
   display_name: "The Demon King's Hoard",
   description:
-    "The chest that appears beside the way out of the Demon King's Castle once he falls: two grimoires at least, often a third, a wand, a potion or two, and the finest arms of his court.",
+    "The chest that appears beside the way out of the Demon King's Castle once he falls: two grimoires at least, often a third, a wand, a potion or two, and the finest arms and armour of his court.",
   entries: [
     { item_type_id: "arrow", chance: 0.8, quantity: [16, 32] },
     { item_type_id: "iron_sword", chance: 0.5 },
@@ -55,6 +60,11 @@ export const DEMON_KING_HOARD_LOOT: ILootTableDefinition = {
     { item_type_id: "longbow", chance: 0.3 },
     { item_type_id: "fire_staff", chance: 0.25 },
     { item_type_id: "wizard_hat", chance: 0.3 },
+    { item_type_id: "wizard_robe", chance: 0.3 },
+    { item_type_id: "iron_helmet", chance: 0.4 },
+    { item_type_id: "iron_cuirass", chance: 0.35 },
+    { item_type_id: "iron_greaves", chance: 0.35 },
+    { item_type_id: "iron_boots", chance: 0.4 },
     { item_type_id: "meat", chance: 0.6, quantity: [3, 8] },
     { item_type_id: "honey", chance: 0.5, quantity: [2, 5] },
   ],

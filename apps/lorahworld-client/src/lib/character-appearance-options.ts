@@ -5,6 +5,7 @@ import type {
   HairStyle,
   MouthStyle,
   NoseStyle,
+  EarStyle,
   RigStyleId,
 } from "@lorahworld/common/player";
 import {
@@ -22,6 +23,7 @@ import {
   validHairTypes,
   validMouthStyles,
   validNoseStyles,
+  validEarStyles,
 } from "@lorahworld/common/player";
 
 /**
@@ -170,3 +172,4 @@ export const RIG_STYLE_OPTIONS: readonly RigStyleId[] = rigStyleIds;
 export const MOUTH_STYLE_OPTIONS: readonly MouthStyle[] = validMouthStyles;
 export const NOSE_STYLE_OPTIONS: readonly NoseStyle[] = validNoseStyles;
 export const CHIN_STYLE_OPTIONS: readonly ChinStyle[] = validChinStyles;
+export const EAR_STYLE_OPTIONS: readonly EarStyle[] = validEarStyles;

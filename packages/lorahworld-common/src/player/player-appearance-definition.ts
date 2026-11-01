@@ -13,9 +13,11 @@ import {
   NOSE_SIZE_RANGE,
   SMILE_RANGE,
   isChinStyle,
+  isEarStyle,
   isMouthStyle,
   isNoseStyle,
   type ChinStyle,
+  type EarStyle,
   type MouthStyle,
   type NoseStyle,
 } from "./face-features";
@@ -50,6 +52,7 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
   const validMouthStyle = z.string().refine((str: string): str is MouthStyle => isMouthStyle(str))
   const validNoseStyle = z.string().refine((str: string): str is NoseStyle => isNoseStyle(str))
   const validChinStyle = z.string().refine((str: string): str is ChinStyle => isChinStyle(str))
+  const validEarStyle = z.string().refine((str: string): str is EarStyle => isEarStyle(str))
 
   return z.object({
     version: z.number().finite().int().positive().default(CurrentCharacterAppearanceConfigVersion),
@@ -86,6 +89,7 @@ export function createPlayerAppearanceDefinitionSchema(z: typeof zod) {
     noseStyle: validNoseStyle.optional(),
     noseSize: z.number().min(NOSE_SIZE_RANGE.min).max(NOSE_SIZE_RANGE.max).optional(),
     chinStyle: validChinStyle.optional(),
+    earStyle: validEarStyle.optional(),
     blush: z.number().min(BLUSH_RANGE.min).max(BLUSH_RANGE.max).optional(),
     freckles: z.number().min(FRECKLES_RANGE.min).max(FRECKLES_RANGE.max).optional(),
   }).required({

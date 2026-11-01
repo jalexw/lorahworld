@@ -7,6 +7,7 @@ import {
   BLUSH_SLIDER,
   CHEEKBONES_SLIDER,
   CHIN_STYLE_OPTIONS,
+  EAR_STYLE_OPTIONS,
   FRECKLES_SLIDER,
   EYE_SPACING_SLIDER,
   MOUTH_STYLE_OPTIONS,
@@ -75,6 +76,7 @@ describe("character appearance presets", () => {
       expect(appearance.noseStyle).toBeDefined();
       expect(appearance.noseSize).toBeDefined();
       expect(appearance.chinStyle).toBeDefined();
+      expect(appearance.earStyle).toBeDefined();
       expect(appearance.blush).toBeDefined();
       expect(appearance.freckles).toBeDefined();
     },
@@ -104,6 +106,7 @@ describe("character appearance presets", () => {
       expect(MOUTH_STYLE_OPTIONS).toContain(appearance.mouthStyle!);
       expect(NOSE_STYLE_OPTIONS).toContain(appearance.noseStyle!);
       expect(CHIN_STYLE_OPTIONS).toContain(appearance.chinStyle!);
+      expect(EAR_STYLE_OPTIONS).toContain(appearance.earStyle!);
       for (const [value, slider] of [
         [appearance.cheekbones!, CHEEKBONES_SLIDER],
         [appearance.eyeSpacing!, EYE_SPACING_SLIDER],

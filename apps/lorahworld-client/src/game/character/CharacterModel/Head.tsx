@@ -16,6 +16,8 @@ import Hair from "./Hair";
 import Eyes from "./Eyes";
 import Glasses from "./Glasses";
 import Face from "./Face";
+import Ears from "./ears/Ears";
+import { getHairStyle } from "./hair-style-registry";
 import useFaceModel from "./face/use-face-model";
 import { getFaceColors, type FaceColors } from "./face/face-colors";
 import { getBodyTypeFaceStyle } from "./face/body-type-face-style";
@@ -64,8 +66,8 @@ const NECK_TOP_IN_HEAD: number = -0.2;
 const NECK_DEPTH_INTO_TORSO: number = 0.12;
 
 /**
- * Head, face, eyes, glasses, and hair, parented inside the animated `torso`
- * group, on a neck.
+ * Head, face, ears, eyes, glasses, and hair, parented inside the animated
+ * `torso` group, on a neck.
  *
  * The outer group is an unanimated "socket" placed at the head joint (relative
  * to the torso bottom), which also holds the neck rising out of the torso; the
@@ -157,6 +159,10 @@ function Head({
 
           {hasGlasses && (
             <Glasses eyeType={eyeType} eyeSize={eyeSize} face={faceModel.layout} />
+          )}
+
+          {!getHairStyle(hairStyle).coversEars && (
+            <Ears earStyle={face.earStyle} skinColor={skinColor} bowlColor={faceColors.earBowl} />
           )}
 
           <Hair

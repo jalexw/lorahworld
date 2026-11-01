@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   BLUSH_RANGE,
   CHEEKBONES_RANGE,
+  DEFAULT_EAR_STYLE,
   FRECKLES_RANGE,
   resolveFaceFeatures,
 } from "./face-features";
@@ -48,6 +49,20 @@ describe("face features", () => {
     expect(schema.parse({ version: 1, blush: 0.8 }).blush).toBe(0.8);
     expect(schema.safeParse({ version: 1, blush: 1.5 }).success).toBe(false);
     expect(schema.parse({ version: 1 }).blush).toBeUndefined();
+  });
+
+  test("ears are round unless another style is asked for", () => {
+    expect(DEFAULT_EAR_STYLE).toBe("round");
+    expect(resolveFaceFeatures(null).earStyle).toBe("round");
+    expect(resolveFaceFeatures({ earStyle: "elf" }).earStyle).toBe("elf");
+    expect(resolveFaceFeatures({ earStyle: "antenna" }).earStyle).toBe("round");
+    const schema = createPlayerAppearanceDefinitionSchema(z);
+    expect(schema.parse({ version: 1, earStyle: "pointed" }).earStyle).toBe("pointed");
+    expect(schema.safeParse({ version: 1, earStyle: "antenna" }).success).toBe(false);
+  });
+
+  test("goblins have long pointed ears", () => {
+    expect(resolveFaceFeatures(GOBLIN_APPEARANCE).earStyle).toBe("elf");
   });
 
   test("monsters do not blush", () => {

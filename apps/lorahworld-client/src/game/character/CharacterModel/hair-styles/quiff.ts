@@ -1,13 +1,7 @@
-import {
-  angleFromFace,
-  createHairShellGeometry,
-  degrees,
-  fadedRadius,
-  interpolateKeyframes,
-  type ShellRadius,
-} from "../hair-geometry";
+import { angleFromFace, degrees, interpolateKeyframes, type ShellRadius } from "../hair-geometry";
+import { createFadedCutGeometry } from "./faded-cut";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
-import { CAP_RADIUS, FADE_START, SIDEBURN_HAIRLINE, STUBBLE_RADIUS } from "./shared";
+import { CAP_RADIUS, COMBED_BACK, COMBED_BACK_SIDEBURN_HAIRLINE } from "./shared";
 
 /**
  * The front swept up and back into a raised wave over the forehead, tailing
@@ -36,16 +30,14 @@ export const quiffHair: HairStyleDefinition = {
   label: "Quiff",
   description: "Swept up and back into a wave at the front, with faded sides.",
   getGeometry: memoizeGeometry(() =>
-    createHairShellGeometry({
-      radius: fadedRadius(
-        QUIFF_TOP,
-        STUBBLE_RADIUS,
-        FADE_START,
-        SIDEBURN_HAIRLINE,
-        degrees(45),
-      ),
-      hairline: SIDEBURN_HAIRLINE,
-      rows: 16,
+    // Swept up off the forehead and back over the crown
+    createFadedCutGeometry({
+      top: QUIFF_TOP,
+      hairline: COMBED_BACK_SIDEBURN_HAIRLINE,
+      fadeFromFace: degrees(45),
+      parting: COMBED_BACK,
+      drawnBack: true,
+      seed: 5,
     }),
   ),
 };

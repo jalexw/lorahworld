@@ -213,9 +213,10 @@ export const MOB_TYPES: Record<MobTypeId, MobTypeDefinition> = {
     },
     appearance: EVIL_WIZARD_APPEARANCE,
     held_item_type_id: "fire_staff",
-    // Its purple robes, and the pointed hat dyed to match
+    // Its purple robe, and the pointed hat dyed to match
     equipment: {
       ...createStarterLoadout(EVIL_WIZARD_APPEARANCE),
+      torso: { item_type_id: "wizard_robe", color: EVIL_WIZARD_APPEARANCE.shirtColor },
       head: { item_type_id: "wizard_hat", color: EVIL_WIZARD_APPEARANCE.shirtColor },
     },
     // A wand now and then, and very rarely the grimoire of his fire

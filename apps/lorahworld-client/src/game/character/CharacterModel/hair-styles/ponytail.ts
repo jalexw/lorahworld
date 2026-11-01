@@ -1,10 +1,13 @@
 import { type BufferGeometry, TorusGeometry, Vector3 } from "three";
 import {
-  createHairShellGeometry,
-  createHairTailGeometry,
+  createHairLockCapGeometry,
+  createHairTailBundleGeometry,
   degrees,
+  hairWhorl,
   headDirection,
   mergeHairParts,
+  shadeHairPart,
+  TIE_SHADE,
 } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
 import { FLAT_RADIUS, GATHERED_HAIRLINE } from "./shared";
@@ -22,9 +25,17 @@ export const ponytail: HairStyleDefinition = {
       .translate(base.x, base.y, base.z);
 
     return mergeHairParts([
-      createHairShellGeometry({ radius: FLAT_RADIUS, hairline: GATHERED_HAIRLINE }),
-      tie,
-      createHairTailGeometry(
+      // Drawn back from the hairline into the tie
+      createHairLockCapGeometry({
+        radius: FLAT_RADIUS,
+        hairline: GATHERED_HAIRLINE,
+        parting: hairWhorl(degrees(50), Math.PI),
+        drawnBack: true,
+        locks: 30,
+        seed: 11,
+      }),
+      shadeHairPart(tie, TIE_SHADE),
+      createHairTailBundleGeometry(
         [
           base,
           new Vector3(0, 0.36, -0.86),
@@ -32,9 +43,8 @@ export const ponytail: HairStyleDefinition = {
           new Vector3(0, -0.5, -0.82),
           new Vector3(0, -0.92, -0.7),
         ],
-        0.2,
-        0.09,
-        11,
+        (t: number): number => 0.2 - 0.11 * t,
+        { strands: 7, seed: 11 },
       ),
     ]);
   }),

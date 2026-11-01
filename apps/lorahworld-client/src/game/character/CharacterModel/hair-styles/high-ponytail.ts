@@ -1,11 +1,15 @@
 import { type BufferGeometry, TorusGeometry, Vector3 } from "three";
 import {
+  createHairLockCapGeometry,
   createHairLockGeometry,
-  createHairShellGeometry,
+  createHairTailBundleGeometry,
   degrees,
+  hairWhorl,
   headDirection,
   mergeHairParts,
   mirrorX,
+  shadeHairPart,
+  TIE_SHADE,
 } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
 import { FLAT_RADIUS, GATHERED_HAIRLINE } from "./shared";
@@ -65,9 +69,17 @@ export const highPonytail: HairStyleDefinition = {
       .rotateX(-TIE_THETA)
       .translate(BASE.x, BASE.y, BASE.z);
     return mergeHairParts([
-      createHairShellGeometry({ radius: FLAT_RADIUS, hairline: GATHERED_HAIRLINE }),
-      tie,
-      createHairLockGeometry(TAIL, tailRadius, 40, 16),
+      // Drawn up from the hairline into the tie on the crown
+      createHairLockCapGeometry({
+        radius: FLAT_RADIUS,
+        hairline: GATHERED_HAIRLINE,
+        parting: hairWhorl(TIE_THETA, Math.PI),
+        drawnBack: true,
+        locks: 30,
+        seed: 12,
+      }),
+      shadeHairPart(tie, TIE_SHADE),
+      createHairTailBundleGeometry(TAIL, tailRadius, { strands: 8, seed: 12, segments: 36 }),
       createHairLockGeometry(RIGHT_FRAMING_LOCK, lockRadius, 24, 10),
       createHairLockGeometry(RIGHT_FRAMING_LOCK.map(mirrorX), lockRadius, 24, 10),
     ]);

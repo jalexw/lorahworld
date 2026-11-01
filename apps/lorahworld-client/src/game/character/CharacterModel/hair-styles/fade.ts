@@ -1,6 +1,6 @@
-import { createHairShellGeometry, fadedRadius } from "../hair-geometry";
+import { createFadedCutGeometry } from "./faded-cut";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
-import { CAP_RADIUS, FADE_START, SIDEBURN_HAIRLINE, STUBBLE_RADIUS } from "./shared";
+import { CAP_RADIUS, SIDEBURN_HAIRLINE } from "./shared";
 
 /** Short on top, tapering to stubble around the sides and back, with sideburns. */
 export const fadeHair: HairStyleDefinition = {
@@ -8,10 +8,7 @@ export const fadeHair: HairStyleDefinition = {
   label: "Fade",
   description: "Short on top, faded down to stubble at the sides and back.",
   getGeometry: memoizeGeometry(() =>
-    createHairShellGeometry({
-      radius: fadedRadius(CAP_RADIUS, STUBBLE_RADIUS, FADE_START, SIDEBURN_HAIRLINE),
-      hairline: SIDEBURN_HAIRLINE,
-    }),
+    createFadedCutGeometry({ top: CAP_RADIUS, hairline: SIDEBURN_HAIRLINE, seed: 2 }),
   ),
 };
 

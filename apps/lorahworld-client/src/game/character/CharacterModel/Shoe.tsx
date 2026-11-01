@@ -7,6 +7,7 @@ import useCharacterModelJoints from "@/game/character/hooks/useCharacterModelJoi
 import { extend } from "@react-three/fiber";
 import { Color, Mesh, MeshStandardMaterial } from "three";
 import { createShoeGeometry } from "./body/shoe-geometry";
+import { PLATE_METALNESS, PLATE_ROUGHNESS } from "@/game/equipment/torso-wear-styles";
 
 extend({
   MeshStandardMaterial,
@@ -17,6 +18,8 @@ export interface ShoeProps {
   skinColor: string;
   /** What the feet piece is painted, or null for a bare foot (skin, and smaller). */
   shoeColor: string | null;
+  /** Iron-shod: polished metal. */
+  metal?: boolean;
   name: typeof BodyParts.footLeft | typeof BodyParts.footRight;
 }
 
@@ -41,7 +44,7 @@ function soleColor(shoeColor: string): string {
  * darker sole; a bare foot is the same bean in skin, smaller and without
  * the sole.
  */
-function Shoe({ skinColor, shoeColor: wornShoeColor, name }: ShoeProps): ReactElement {
+function Shoe({ skinColor, shoeColor: wornShoeColor, metal = false, name }: ShoeProps): ReactElement {
   const jointPositions: IPlayerModelShape = useCharacterModelJoints();
   const { shoeLength: wornShoeLength, shoeWidth: wornShoeWidth } =
     jointPositions.rig.legs;
@@ -98,7 +101,11 @@ function Shoe({ skinColor, shoeColor: wornShoeColor, name }: ShoeProps): ReactEl
   return (
     <group name={name} position={[0, pivotY, SHOE_FORWARD]}>
       <mesh geometry={geometries.shoe} position={[0, soleY, 0]} dispose={null}>
-        <meshStandardMaterial color={shoeColor} roughness={0.7} />
+        <meshStandardMaterial
+          color={shoeColor}
+          metalness={metal ? PLATE_METALNESS : 0}
+          roughness={metal ? PLATE_ROUGHNESS : 0.7}
+        />
       </mesh>
       {!bare && (
         <mesh geometry={geometries.sole} position={[0, soleY - 0.005, 0]} dispose={null}>

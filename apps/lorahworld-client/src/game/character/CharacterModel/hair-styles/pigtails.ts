@@ -1,18 +1,26 @@
 import { type BufferGeometry, TorusGeometry, Vector3 } from "three";
 import {
-  createHairShellGeometry,
-  createHairTailGeometry,
+  CENTRE_PARTING,
+  createHairLockCapGeometry,
+  createHairTailBundleGeometry,
   degrees,
   headDirection,
   mergeHairParts,
   mirrorX,
   NATURAL_HAIRLINE,
+  shadeHairPart,
+  TIE_SHADE,
 } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
 import { CAP_RADIUS } from "./shared";
 
 /** Where each pigtail is gathered: low on the side, a little behind the ear. */
 const PIGTAIL_BASE: Vector3 = headDirection(degrees(72), degrees(112)).multiplyScalar(0.74);
+
+/** Gathered at the tie, tapering to the ends. */
+function tailRadius(t: number): number {
+  return 0.18 - 0.1 * t;
+}
 
 export const pigtails: HairStyleDefinition = {
   id: "pigtails",
@@ -33,11 +41,17 @@ export const pigtails: HairStyleDefinition = {
         .translate(center.x, center.y, center.z);
 
     return mergeHairParts([
-      createHairShellGeometry({ radius: CAP_RADIUS, hairline: NATURAL_HAIRLINE }),
-      tie(PIGTAIL_BASE),
-      tie(mirrorX(PIGTAIL_BASE)),
-      createHairTailGeometry(rightTailPoints, 0.18, 0.08, 10),
-      createHairTailGeometry(rightTailPoints.map(mirrorX), 0.18, 0.08, 10),
+      createHairLockCapGeometry({
+        radius: CAP_RADIUS,
+        hairline: NATURAL_HAIRLINE,
+        parting: CENTRE_PARTING,
+        locks: 30,
+        seed: 13,
+      }),
+      shadeHairPart(tie(PIGTAIL_BASE), TIE_SHADE),
+      shadeHairPart(tie(mirrorX(PIGTAIL_BASE)), TIE_SHADE),
+      createHairTailBundleGeometry(rightTailPoints, tailRadius, { strands: 6, seed: 13 }),
+      createHairTailBundleGeometry(rightTailPoints.map(mirrorX), tailRadius, { strands: 6, seed: 14 }),
     ]);
   }),
 };

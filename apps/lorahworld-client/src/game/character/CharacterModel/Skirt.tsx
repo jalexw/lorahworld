@@ -31,6 +31,11 @@ export interface SkirtProps {
   bodyType: BodyType;
   /** The torso's widening, which the skirt hangs over (see `Torso`). */
   bodyScale: number;
+  /**
+   * How much further out it hangs than a skirt would: a tunic's or robe's
+   * hem over a worn skirt (see `TORSO_WEAR_STYLES`).
+   */
+  outset?: number;
 }
 
 /** A hem trim a shade darker than the skirt. */
@@ -60,11 +65,11 @@ function posePart(part: ISkirtPart, pose: ISkirtLegPose, thighLength: number): v
  * crouch carries the cloth rather than poking through it. A standing
  * character's skirt is left alone.
  */
-function Skirt({ style, color, bodyType, bodyScale }: SkirtProps): ReactElement {
+function Skirt({ style, color, bodyType, bodyScale, outset = 0 }: SkirtProps): ReactElement {
   const shape: IPlayerModelShape = useCharacterModelJoints();
   const parts: ISkirtParts = useMemo(
-    () => createSkirtParts(shape, bodyType, bodyScale, style),
-    [shape, bodyType, bodyScale, style],
+    () => createSkirtParts(shape, bodyType, bodyScale, style, outset),
+    [shape, bodyType, bodyScale, style, outset],
   );
   useEffect(
     () => () => {

@@ -28,6 +28,7 @@ import {
 } from "@/lib/character-appearance-options";
 import { CHIN_STYLES } from "@/game/character/CharacterModel/face/chin-styles";
 import { NOSE_STYLES } from "@/game/character/CharacterModel/face/nose-styles";
+import { EAR_STYLES } from "@/game/character/CharacterModel/ears/ear-styles";
 import { MOUTH_STYLES } from "@/game/character/CharacterModel/face/mouth-styles";
 
 type Dispatch = ReturnType<typeof useUpdateCharacterEditorConfig>;
@@ -119,8 +120,9 @@ function setFeature<Key extends keyof IFaceFeatures>(
 }
 
 /**
- * The editor's face shape controls: the chin, cheekbones, eye spacing, the
- * cheeks' blush and freckles, the nose and its size, the mouth and its smile. Style buttons walk the
+ * The editor's face shape controls: the chin, the ears, cheekbones, eye
+ * spacing, the cheeks' blush and freckles, the nose and its size, the mouth
+ * and its smile. Style buttons walk the
  * client's face registries, so a new style shows up here by itself.
  */
 export default function FeaturesTab(): ReactElement {
@@ -142,6 +144,12 @@ export default function FeaturesTab(): ReactElement {
             styles={CHIN_STYLES}
             value={face.chinStyle}
             onChange={(id) => setFeature(dispatch, "chinStyle", id)}
+          />
+          <StyleButtons
+            label="Ears"
+            styles={EAR_STYLES}
+            value={face.earStyle}
+            onChange={(id) => setFeature(dispatch, "earStyle", id)}
           />
           <FeatureSlider
             label="Cheekbones"

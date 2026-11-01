@@ -15,6 +15,8 @@ export interface FaceColors {
   readonly blush: string;
   /** Freckles: the skin, a warm brown deeper. */
   readonly freckle: string;
+  /** The ears' inner bowls: the skin, a little deeper and rosier. */
+  readonly earBowl: string;
 }
 
 const LIP_TINT = new Color("#c4546a");
@@ -22,6 +24,7 @@ const MOUTH_LINE_TINT = new Color("#5b2230");
 const BROW_SHADE = new Color("#1c140f");
 const BLUSH_TINT = new Color("#ff5a5f");
 const FRECKLE_TINT = new Color("#5a2a12");
+const EAR_BOWL_TINT = new Color("#a8485c");
 
 function mix(base: string, tint: Color, amount: number): string {
   return `#${new Color(base).lerp(tint, amount).getHexString()}`;
@@ -41,5 +44,6 @@ export function getFaceColors(skinColor: string, hairColor: string): FaceColors 
     brow: mix(hairColor, BROW_SHADE, 0.6),
     blush: mix(skinColor, BLUSH_TINT, 0.7),
     freckle: mix(skinColor, FRECKLE_TINT, 0.7),
+    earBowl: mix(skinColor, EAR_BOWL_TINT, 0.22),
   };
 }

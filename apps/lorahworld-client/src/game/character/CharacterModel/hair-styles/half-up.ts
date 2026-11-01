@@ -1,9 +1,9 @@
 import { type BufferGeometry, TorusGeometry, Vector3 } from "three";
 import {
   angleFromFace,
-  createHairLockGeometry,
-  createHairShellGeometry,
-  createHairSkirtGeometry,
+  CENTRE_PARTING,
+  createHairLockCapGeometry,
+  createHairTailBundleGeometry,
   createSymmetricHairline,
   degrees,
   HAIR_CAP_RADIUS,
@@ -12,9 +12,11 @@ import {
   interpolateKeyframes,
   mergeHairParts,
   type ShellRadius,
+  shadeHairPart,
+  TIE_SHADE,
 } from "../hair-geometry";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
-import { LONG_SKIRT_FROM_FACE, longHairBottomY } from "./long";
+import { LONG_CURTAIN } from "./long";
 import { CAP_RADIUS } from "./shared";
 
 /**
@@ -26,8 +28,8 @@ const CURTAIN_BANGS_HAIRLINE: Hairline = createSymmetricHairline([
   [0, 53],
   [10, 56],
   [22, 64],
-  [34, 70],
-  [44, 84],
+  [34, 67],
+  [44, 81],
   [54, 100],
   [100, 100],
   [130, 108],
@@ -83,28 +85,25 @@ export const halfUpHair: HairStyleDefinition = {
   id: "half_up",
   label: "Half-up",
   description: "Long hair half up in a little tail, with curtain bangs parted in the middle.",
+  coversEars: true,
   getGeometry: memoizeGeometry(() => {
     const tie: BufferGeometry = new TorusGeometry(0.12, 0.045, 6, 12)
       .rotateX(Math.PI / 2)
       .rotateX(-TIE_THETA)
       .translate(BASE.x, BASE.y, BASE.z);
     return mergeHairParts([
-      createHairShellGeometry({
+      createHairLockCapGeometry({
         radius: CURTAIN_BANGS_RADIUS,
         hairline: CURTAIN_BANGS_HAIRLINE,
-        columns: 72,
+        parting: CENTRE_PARTING,
+        curtain: LONG_CURTAIN,
+        locks: 30,
+        thickness: 0.05,
+        overlap: 1.7,
+        seed: 15,
       }),
-      createHairSkirtGeometry({
-        fromFace: LONG_SKIRT_FROM_FACE,
-        topTheta: CURTAIN_BANGS_HAIRLINE,
-        topRadius: HAIR_CAP_RADIUS,
-        bottomY: longHairBottomY,
-        bottomRadius: (): number => 0.62,
-        bulge: 0.06,
-        rows: 10,
-      }),
-      tie,
-      createHairLockGeometry(HALF_UP_TAIL, halfUpTailRadius, 24, 12),
+      shadeHairPart(tie, TIE_SHADE),
+      createHairTailBundleGeometry(HALF_UP_TAIL, halfUpTailRadius, { strands: 6, seed: 15, segments: 20 }),
     ]);
   }),
 };

@@ -12,7 +12,7 @@ export const CASTLE_TREASURE_LOOT: ILootTableDefinition = {
   loot_table_id: "castle_treasure",
   display_name: "Castle Treasure Chest",
   description:
-    "The chest at the head of an abandoned castle's great hall, where its lord kept what mattered: a sword, a battleaxe or a bow, sometimes a wizard's staff or wand — or a grimoire — good leathers, arrows and provisions.",
+    "The chest at the head of an abandoned castle's great hall, where its lord kept what mattered: a sword, a battleaxe or a bow, sometimes a wizard's staff or wand — or a grimoire — a piece of iron armour, good leathers, arrows and provisions.",
   entries: [
     { item_type_id: "arrow", chance: 0.85, quantity: [12, 32] },
     { item_type_id: "iron_sword", chance: 0.45 },
@@ -27,6 +27,12 @@ export const CASTLE_TREASURE_LOOT: ILootTableDefinition = {
     { item_type_id: "leather_tunic", chance: 0.3 },
     { item_type_id: "leather_trousers", chance: 0.25 },
     { item_type_id: "wizard_hat", chance: 0.1 },
+    { item_type_id: "wizard_robe", chance: 0.08 },
+    { item_type_id: "iron_helmet", chance: 0.2 },
+    { item_type_id: "iron_cuirass", chance: 0.15 },
+    { item_type_id: "iron_greaves", chance: 0.15 },
+    { item_type_id: "iron_boots", chance: 0.2 },
+    { item_type_id: "leather_boots", chance: 0.25 },
     { item_type_id: "honey", chance: 0.5, quantity: [1, 4] },
     { item_type_id: "meat", chance: 0.5, quantity: [2, 6] },
   ],

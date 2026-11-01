@@ -14,6 +14,7 @@ export const characterBodyParts = [
   'eyePupilLeft',
   'eyePupilRight',
   'hair',
+  'ears',
   'glasses',
   'armLeft',
   'armRight',

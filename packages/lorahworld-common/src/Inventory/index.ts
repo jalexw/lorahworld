@@ -30,6 +30,8 @@ export { DUNGEON_ITEM_TYPE_IDS, DUNGEON_ITEM_TYPES } from "./dungeon-item-types"
 export type { DungeonItemTypeId } from "./dungeon-item-types";
 export type { AutumnItemTypeId } from "./autumn-item-types";
 export { CLOTHING_ITEM_TYPE_IDS, CLOTHING_ITEM_TYPES } from "./clothing-item-types";
+export { OUTFIT_ITEM_TYPE_IDS, OUTFIT_ITEM_TYPES } from "./outfit-item-types";
+export type { OutfitItemTypeId } from "./outfit-item-types";
 export type { ClothingItemTypeId } from "./clothing-item-types";
 export { ARCHERY_ITEM_TYPE_IDS, ARCHERY_ITEM_TYPES } from "./archery-item-types";
 export type { ArcheryItemTypeId } from "./archery-item-types";

@@ -1,20 +1,19 @@
 import {
   angleFromFace,
-  createHairShellGeometry,
   createSymmetricHairline,
-  fadedRadius,
   type Hairline,
   type ShellRadius,
 } from "../hair-geometry";
+import { createFadedCutGeometry } from "./faded-cut";
 import { type HairStyleDefinition, memoizeGeometry } from "./HairStyleDefinition";
-import { FADE_START, STUBBLE_RADIUS } from "./shared";
+import { COMBED_BACK } from "./shared";
 
 /** Combed straight back: a slightly higher forehead, sideburns kept. */
 const SLICKED_HAIRLINE: Hairline = createSymmetricHairline([
   [0, 57],
-  [25, 58],
-  [45, 72],
-  [60, 92],
+  [25, 57],
+  [45, 66],
+  [60, 88],
   [68, 104],
   [76, 112],
   [86, 112],
@@ -39,9 +38,13 @@ export const slickedHair: HairStyleDefinition = {
   label: "Slicked back",
   description: "Combed straight back and close to the head, with sideburns.",
   getGeometry: memoizeGeometry(() =>
-    createHairShellGeometry({
-      radius: fadedRadius(SLICKED_TOP, STUBBLE_RADIUS, FADE_START, SLICKED_HAIRLINE),
+    // Combed straight back: the locks run from the hairline back over the crown
+    createFadedCutGeometry({
+      top: SLICKED_TOP,
       hairline: SLICKED_HAIRLINE,
+      parting: COMBED_BACK,
+      drawnBack: true,
+      seed: 4,
     }),
   ),
 };

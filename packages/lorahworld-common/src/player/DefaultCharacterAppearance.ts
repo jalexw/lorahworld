@@ -36,6 +36,7 @@ export const DefaultCharacterAppearance = {
   noseStyle: "pointed",
   noseSize: 0.7,
   chinStyle: "round",
+  earStyle: "round",
   blush: 1,
   freckles: 0.9,
 } as const satisfies PlayerAppearanceDefinition;

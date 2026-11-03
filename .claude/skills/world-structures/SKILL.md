@@ -144,10 +144,11 @@ world for whole ones.
 
 ## Client
 
-`CampfireLights.tsx` (`game/world/blocks/`, mounted by `WorldRenderer`)
-asks for a flickering point light over the `MAX_CAMPFIRE_LIGHTS` (6)
-campfire blocks nearest the camera whenever the block map changes
-(`campfire-lights.ts` is the pure selection and flicker); the scene's
+`BlockLights.tsx` (`game/world/blocks/`, mounted by `WorldRenderer`)
+asks for a flickering point light over the `MAX_BLOCK_LIGHTS` (8)
+glowing blocks — campfires and lanterns — nearest the camera whenever the
+block map changes (`block-lights.ts` is the pure selection, each glowing
+block's light profile and the flicker; see `voxel-blocks`); the scene's
 point light pool (`game/world/lights/`) lends its few lights to the
 nearest of those and of the other glowing things — the evil wizards'
 staffs, their fireballs and the blasts. Approaching a garrison used to

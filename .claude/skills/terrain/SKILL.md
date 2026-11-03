@@ -551,22 +551,53 @@ beyond its `terrain-colors.ts` swatch.
 
 ## Textures (`apps/lorahworld-client/src/game/world/textures/`)
 
-No texture assets: every surface is a pixel-art *recipe* in
-`pixel-textures.ts` (base colour, noise contrast, flecks, cracks, bark
-stripes, horizontal strata, growth rings — the cube blocks' own recipes, per face where a
-block's top differs from its sides, are in `block-face-textures.ts`, which
-spreads in every tree's log from `log-face-textures.ts` and canopy from
-`leaf-face-textures.ts`) rendered deterministically into an RGBA buffer by tileable value
-noise — pure, DOM-free, unit tested. `texture-factory.ts` wraps buffers in
-cached three.js `DataTexture`s (nearest-neighbour magnification). Everything
-is authored at `PIXELS_PER_WORLD_UNIT` (16); terrain tiles span
-`TERRAIN_TEXTURE_WORLD_SPAN` (4 units) and are mapped in world space by
-`TerrainRenderer` (surfaces from above, cliff faces from the side by world
-height) so patterns run seamlessly across tiles; cube block faces are 1-unit
-cuts of the same recipes. Cliff faces show the exposed geological layer's
-texture darkened by `CLIFF_FACE_TINT`. Plant sprites and the stones icon are
-palette-row sprites in the same module; `scripts/render-item-icons.ts`
-writes them to `public/items` so hotbar icons match in-world sprites.
+No texture assets: every surface is a pixel-art *recipe*
+(`ISurfaceTextureRecipe`: base colour, noise contrast, flecks, cracks, bark
+stripes, horizontal strata, growth rings, masonry, scattered motifs and a
+softness — the cube blocks' own recipes, per face where a block's top
+differs from its sides, are in `block-face-textures.ts`, which spreads in
+every tree's log from `log-face-textures.ts` and canopy from
+`leaf-face-textures.ts`) rendered deterministically into an RGBA buffer by
+tileable value noise — pure, DOM-free, unit tested. `pixel-textures.ts` is
+a barrel over `pixel-textures/`: the image and its colour helpers
+(`pixel-image.ts`), the noise (`surface-noise.ts`), the recipe
+(`surface-recipe.ts`), its renderer (`render-surface-texture.ts`), the
+ground's recipes (`terrain-texture-recipes.ts`) and the plant and
+decoration sprites (`ground-decoration-sprites.ts`, `stone-axe-sprite.ts`).
+
+**The look is soft and warm** (a spring meadow's yellow-green, honeyed
+earth, cream sand, lavender-grey rock — Stardew rather than speckle).
+Three things keep it that way, and a new recipe should lean on them rather
+than on high contrast: flecks are blended only `FLECK_BLEND` (0.55) of the
+way to their colour; little hand-drawn **motifs** (`surface-motifs.ts`:
+`GRASS_TUFT`, `GRASS_BLADES`, `MEADOW_FLOWER`, `PEBBLE`, `FALLEN_LEAF`,
+`DRIFT` — rows of keys, `c` the motif's colour, `a` its accent) are
+scattered on a jittered grid, one candidate per `cell` kept with the
+layer's `chance`, so tufts, pebbles and fallen leaves spread evenly without
+clumping and tile at the edge; and every texture ends with a
+**softening pass** (`surface-softening.ts`): each pixel drawn
+`softness` (default `DEFAULT_SURFACE_SOFTNESS`, 0.5) of the way towards a
+wrapping 3×3 Gaussian blur of its neighbours. The texels stay crisp squares
+on screen; the colours between them soften. `pixel-textures.test.ts`
+measures the ground's harshness (the mean colour step between neighbouring
+pixels) and holds every terrain type under a bound and below its own
+recipe drawn crisp — the old speckled ground stepped 6–15 levels, the
+softened one under 6.5.
+
+`texture-factory.ts` wraps buffers in cached three.js `DataTexture`s
+(nearest-neighbour magnification). Everything is authored at
+`PIXELS_PER_WORLD_UNIT` (16); terrain tiles span `TERRAIN_TEXTURE_WORLD_SPAN`
+(8 units — at 4 the motifs, a meadow flower above all, lined up in rows
+down a slope) and are mapped in world space by `TerrainRenderer` (surfaces
+from above, cliff faces from the side by world height) so patterns run
+seamlessly across tiles; cube block faces are 1-unit cuts of the same
+recipes. Cliff faces show the exposed geological layer's texture darkened
+by `CLIFF_FACE_TINT`. A recipe's base colour is its terrain type's swatch
+in `terrain-colors.ts` (the overhead map paints with it) and a block's in
+`block-colors.ts` — change both together. Plant sprites and the stones icon
+are palette-row sprites; `scripts/render-item-icons.ts` writes them to
+`public/items` so hotbar icons match in-world sprites (it re-encodes every
+icon: keep only the files whose pixels changed).
 
 ## Test worlds (`packages/lorahworld-common/src/TestWorlds/`)
 

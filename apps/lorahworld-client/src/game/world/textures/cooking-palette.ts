@@ -29,3 +29,17 @@ export const STEW_BOWL_DARK_COLOR = "#7E5634" as const satisfies string;
 export const STEW_COLOR = "#B8743E" as const satisfies string;
 export const STEW_MUSHROOM_COLOR = "#D9483A" as const satisfies string;
 export const STEW_MUSHROOM_SPOT_COLOR = "#FFF2E6" as const satisfies string;
+
+/** Roast meat: the browned, crackling joint, its darker char, a glaze of fat, and the bone. */
+export const ROAST_MEAT_COLOR = "#B0643A" as const satisfies string;
+export const ROAST_MEAT_DARK_COLOR = "#7E4224" as const satisfies string;
+export const ROAST_MEAT_GLAZE_COLOR = "#DE9658" as const satisfies string;
+export const ROAST_BONE_COLOR = "#F4EAD6" as const satisfies string;
+export const ROAST_BONE_DARK_COLOR = "#CFC2A8" as const satisfies string;
+
+/** A honey cake: its golden crumb, browner at the base, the honey glaze and a berry on top. */
+export const HONEY_CAKE_COLOR = "#E6B266" as const satisfies string;
+export const HONEY_CAKE_DARK_COLOR = "#BC8440" as const satisfies string;
+export const HONEY_GLAZE_COLOR = "#F8C640" as const satisfies string;
+export const HONEY_GLAZE_LIGHT_COLOR = "#FFE08A" as const satisfies string;
+export const HONEY_CAKE_BERRY_COLOR = "#C8364E" as const satisfies string;

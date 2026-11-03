@@ -13,11 +13,12 @@
 //     joint, with a crenel between them in the middle of each block.
 //
 // Both are built of the stone of the wall they crown or climb — stone
-// bricks, or for the Demon King's ramparts demonstone, its mortar aglow:
-// their faces are cut from that stone's texture in cell space
-// (cell-box-faces.ts), so their courses line up with a wall of its cubes
-// rather than being squashed into each face. The stone bricks and
-// cobblestone themselves are plain textured cubes.
+// bricks, or for the Demon King's ramparts demonstone, its mortar aglow —
+// and a village's stairs of their own stuff, oak planks or thatch
+// (`SHAPED_BLOCK_MATERIALS`): their faces are cut from that cube's texture
+// in cell space (cell-box-faces.ts), so their courses line up with a wall
+// of its cubes rather than being squashed into each face. The stone bricks
+// and cobblestone themselves are plain textured cubes.
 
 import { BufferGeometry, Color, MeshStandardMaterial } from "three";
 import type { BlockShape, BlockType } from "@lorahworld/common/Blocks";
@@ -74,9 +75,21 @@ export function createMasonryShapeGeometry(shape: BlockShape): BufferGeometry | 
   }
 }
 
-/** The cube whose stone a shaped block is cut from. */
+/**
+ * The shaped blocks not cut from stone bricks, and the cube each is cut
+ * from (the village's stairs; demonstone is `isDemonstone`'s).
+ */
+export const SHAPED_BLOCK_MATERIALS: Partial<Record<BlockType, BlockType>> = {
+  OAK_STAIRS: "OAK_PLANKS",
+  THATCH_STAIRS: "THATCH",
+};
+
+/** The cube whose stone (or boards, or straw) a shaped block is cut from. */
 export function shapedMasonryStone(block_type: BlockType): BlockType {
-  return isDemonstone(block_type) ? "CASTLE_WALL" : "STONE_BRICKS";
+  if (isDemonstone(block_type)) {
+    return "CASTLE_WALL";
+  }
+  return SHAPED_BLOCK_MATERIALS[block_type] ?? "STONE_BRICKS";
 }
 
 /**

@@ -110,6 +110,21 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   WOVEN_RUG: "#E89AA0",
   FLOWER_POT: "#D9825C",
   LANTERN: "#FFC978",
+  // The village blocks: dark pine boards, the oak stair cut from the oak
+  // planks, golden thatch, kiln-red bricks, creamy plaster and the timber
+  // frame's plaster, the window's oak, the barrel's staves, the furniture's
+  // oak
+  PINE_PLANKS: "#9E6E4A",
+  OAK_STAIRS: "#C49662",
+  THATCH: "#DEB862",
+  THATCH_STAIRS: "#DEB862",
+  CLAY_BRICKS: "#C46A52",
+  PLASTER: "#F4ECDA",
+  TIMBER_FRAME: "#EAE0CA",
+  GLASS_WINDOW: "#A87A4E",
+  BARREL: "#AE7846",
+  OAK_TABLE: "#B88A58",
+  OAK_CHAIR: "#A27448",
 };
 
 /**

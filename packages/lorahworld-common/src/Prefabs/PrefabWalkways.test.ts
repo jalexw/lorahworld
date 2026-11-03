@@ -3,7 +3,8 @@
 // The village prefabs are walked through the way a player walks: a body as
 // tall as the default character, stepped by the same `stepPlayerMovement`
 // the server simulates with, steered from cell to cell — in at each door,
-// up the stone house's flight and round the watchtower's spiral — and
+// up the stone house's and the brick house's flights, behind the tavern's
+// bar and round the watchtower's spiral — and
 // checked never to pass into a block on the way, nor to need a jump.
 
 import { describe, expect, test } from "bun:test";
@@ -96,6 +97,9 @@ describe("walking into the village's buildings", () => {
     ["stone_house", [[0, 7], [0, 4], [0, 3], [0, 1]]],
     ["barn", [[0, 9], [0, 6], [0, 5], [0, 0]]],
     ["watchtower", [[0, 6], [0, 3], [0, 2], [0, 1]]],
+    ["thatched_cottage", [[0, 7], [0, 4], [0, 3], [0, 1]]],
+    ["brick_house", [[0, 7], [0, 5], [0, 4], [0, 1]]],
+    ["tavern", [[0, 8], [0, 5], [0, 4], [0, 1]]],
   ] as const)("%s: in at the door, without a jump or a crouch", (prefab_id, path) => {
     const { arrived, feet_y, violations } = walk(prefab_id, path);
     expect(arrived).toBeTrue();
@@ -126,6 +130,42 @@ describe("walking into the village's buildings", () => {
     ]);
     expect(arrived).toBeTrue();
     expect(feet_y).toBe(5);
+    expect(violations).toEqual([]);
+  });
+
+  test("the brick house: past the table, up the flight along the west wall to the study", () => {
+    const { arrived, feet_y, violations } = walk("brick_house", [
+      [0, 7],
+      [0, 5],
+      [0, 4],
+      [0, 2],
+      [-2, 2],
+      // The flight, climbed northwards, and off it onto the landing
+      [-2, 1],
+      [-2, 0],
+      [-2, -1],
+      [-2, -2],
+      [-2, -3],
+      // ...round the railing into the study
+      [0, -3],
+      [1, -1],
+    ]);
+    expect(arrived).toBeTrue();
+    expect(feet_y).toBe(5);
+    expect(violations).toEqual([]);
+  });
+
+  test("the tavern: in at the door and over to the bar", () => {
+    const { arrived, feet_y, violations } = walk("tavern", [
+      [0, 8],
+      [0, 4],
+      [0, -3],
+      [3, -3],
+      [4, -2],
+      [4, 2],
+    ]);
+    expect(arrived).toBeTrue();
+    expect(feet_y).toBe(1);
     expect(violations).toEqual([]);
   });
 

@@ -3,9 +3,11 @@
 // Pre-made structures the map editor sets down whole (see `@/MapEditor`):
 // the village built for the editor — houses (a cottage, a log cabin, a
 // two-storey stone house), a barn, a well, a watchtower, a fenced animal
-// pen and a wheat field — and the structures the world generator builds —
-// a goblin camp, a wizard's totem, an abandoned castle rolled from a seed —
-// as blocks alone (no garrison comes with them). Like every other
+// pen and a wheat field, and the houses of thatch, plaster and brick (a
+// thatched cottage, a two-storey brick house, a tavern) — and the
+// structures the world generator builds — a goblin camp, a wizard's totem,
+// an abandoned castle rolled from a seed — as blocks alone (no garrison
+// comes with them). Like every other
 // registry, adding one is an id here and a definition in `prefabs/`; the
 // wire, the server's placement and the editor's palette walk the registry.
 //
@@ -28,6 +30,9 @@ export const prefabIds = [
   "watchtower",
   "animal_pen",
   "wheat_field",
+  "thatched_cottage",
+  "brick_house",
+  "tavern",
   "goblin_camp",
   "wizard_totem",
   "abandoned_castle",

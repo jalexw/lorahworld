@@ -12,6 +12,7 @@ export {
   MEAT_HEAL_DURATION_SECONDS,
   BERRIES_HEAL_DURATION_SECONDS,
   STONE_AXE_MINING_SPEED,
+  STONE_PICKAXE_MINING_SPEED,
   STAFF_ABILITY_SLOT_COUNT,
   getItemTypeDefinition,
   listItemTypeDefinitions,
@@ -60,12 +61,18 @@ export { CRAFTING_ITEM_TYPE_IDS, CRAFTING_ITEM_TYPES } from "./crafting-item-typ
 export type { CraftingItemTypeId } from "./crafting-item-types";
 export { COTTAGE_ITEM_TYPE_IDS, COTTAGE_ITEM_TYPES } from "./cottage-item-types";
 export type { CottageItemTypeId } from "./cottage-item-types";
+export { VILLAGE_ITEM_TYPE_IDS, VILLAGE_ITEM_TYPES } from "./village-item-types";
+export type { VillageItemTypeId } from "./village-item-types";
 export {
   BERRY_TART_HEAL_AMOUNT,
   BERRY_TART_HEAL_DURATION_SECONDS,
   BREAD_HEAL_AMOUNT,
   BREAD_HEAL_DURATION_SECONDS,
   COOKING_ITEM_TYPE_IDS,
+  HONEY_CAKE_HEAL_AMOUNT,
+  HONEY_CAKE_HEAL_DURATION_SECONDS,
+  ROAST_MEAT_HEAL_AMOUNT,
+  ROAST_MEAT_HEAL_DURATION_SECONDS,
   COOKING_ITEM_TYPES,
   MUSHROOM_STEW_HEAL_AMOUNT,
   MUSHROOM_STEW_HEAL_DURATION_SECONDS,

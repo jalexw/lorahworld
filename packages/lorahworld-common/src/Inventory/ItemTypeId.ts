@@ -57,7 +57,12 @@
  * `cottage-item-types.ts`): cherry and birch planks, the hay bale, the
  * bookshelf, the woven rug, the flower pot and the lantern — and home
  * cooking from the campfire (grouped in `cooking-item-types.ts`): bread,
- * the berry tart, pumpkin pie and mushroom stew.
+ * the berry tart, pumpkin pie and mushroom stew — and the village blocks
+ * (grouped in `village-item-types.ts`): pine planks, oak and thatch stairs,
+ * thatch, clay bricks, plaster, the timber frame, the glass window, the
+ * barrel, and the oak table and chair — and the stone pickaxe, the tool for
+ * quarrying stone — and two more dishes from the campfire: roast meat and
+ * honey cake.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -216,6 +221,20 @@ export const itemTypeIds = [
   "berry_tart",
   "pumpkin_pie",
   "mushroom_stew",
+  "pine_planks",
+  "oak_stairs",
+  "thatch",
+  "thatch_stairs",
+  "clay_bricks",
+  "plaster",
+  "timber_frame",
+  "glass_window",
+  "barrel",
+  "oak_table",
+  "oak_chair",
+  "stone_pickaxe",
+  "roast_meat",
+  "honey_cake",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

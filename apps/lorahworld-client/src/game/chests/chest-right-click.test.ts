@@ -29,6 +29,15 @@ describe("resolveChestRightClick", () => {
     });
   });
 
+  test("a barrel, the smaller container, opens the same way", () => {
+    const barrel = createWorldBlock("BARREL", [3, 1, 2]);
+    expect(resolveChestRightClick(atBlock([3, 1, 2]), world(barrel))).toEqual({
+      cell: [3, 1, 2],
+      block: barrel,
+    });
+    expect(describeChestTarget(barrel)).toEqual({ title: "Barrel", action: "Right click to open" });
+  });
+
   test("anything else does not", () => {
     const dirt = createWorldBlock("DIRT", [1, 0, 2]);
     expect(resolveChestRightClick(atBlock([1, 0, 2]), world(dirt))).toBeNull();

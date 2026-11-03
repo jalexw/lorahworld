@@ -14,11 +14,15 @@ import type { BlockType, IBlockTypeDefinition } from "./BlockType";
 /** How many slots a chest holds: two rows the width of the hotbar. */
 export const CHEST_CAPACITY = 20 as const satisfies number;
 
-export const CONTAINER_BLOCK_TYPES = ["CHEST"] as const satisfies readonly BlockType[];
+/**
+ * The container block types (the barrel, a smaller one, is a village
+ * block — see `village-block-types.ts`).
+ */
+export const CONTAINER_BLOCK_TYPES = ["CHEST", "BARREL"] as const satisfies readonly BlockType[];
 
 export type ContainerBlockType = (typeof CONTAINER_BLOCK_TYPES)[number];
 
-export const CHEST_BLOCK_TYPE_DEFINITIONS: Record<ContainerBlockType, IBlockTypeDefinition> = {
+export const CHEST_BLOCK_TYPE_DEFINITIONS: Record<"CHEST", IBlockTypeDefinition> = {
   CHEST: {
     block_type: "CHEST",
     display_name: "Chest",

@@ -13,12 +13,14 @@ import { STATION_RECIPES } from "./recipes/station-recipes";
 import { POTION_RECIPES } from "./recipes/potion-recipes";
 import { DECOR_RECIPES } from "./recipes/decor-recipes";
 import { COOKING_RECIPES } from "./recipes/cooking-recipes";
+import { VILLAGE_RECIPES } from "./recipes/village-recipes";
 
 export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinition> = {
   ...MATERIAL_RECIPES,
   ...TOOL_RECIPES,
   ...BUILDING_RECIPES,
   ...DECOR_RECIPES,
+  ...VILLAGE_RECIPES,
   ...STATION_RECIPES,
   ...COOKING_RECIPES,
   ...POTION_RECIPES,

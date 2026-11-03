@@ -187,6 +187,19 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   WOVEN_RUG: [{ item_type_id: "woven_rug", chance: 1 }],
   FLOWER_POT: [{ item_type_id: "flower_pot", chance: 1 }],
   LANTERN: [{ item_type_id: "lantern", chance: 1 }],
+  // The village blocks come back whole too (see village-block-types.ts);
+  // what a barrel held spills out besides, like a chest's
+  PINE_PLANKS: [{ item_type_id: "pine_planks", chance: 1 }],
+  OAK_STAIRS: [{ item_type_id: "oak_stairs", chance: 1 }],
+  THATCH: [{ item_type_id: "thatch", chance: 1 }],
+  THATCH_STAIRS: [{ item_type_id: "thatch_stairs", chance: 1 }],
+  CLAY_BRICKS: [{ item_type_id: "clay_bricks", chance: 1 }],
+  PLASTER: [{ item_type_id: "plaster", chance: 1 }],
+  TIMBER_FRAME: [{ item_type_id: "timber_frame", chance: 1 }],
+  GLASS_WINDOW: [{ item_type_id: "glass_window", chance: 1 }],
+  BARREL: [{ item_type_id: "barrel", chance: 1 }],
+  OAK_TABLE: [{ item_type_id: "oak_table", chance: 1 }],
+  OAK_CHAIR: [{ item_type_id: "oak_chair", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

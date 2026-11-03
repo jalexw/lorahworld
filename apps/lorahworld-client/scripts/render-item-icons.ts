@@ -8,11 +8,13 @@
 // demonstone stairs and battlement, the drawbridge railing, the carpet, the banner and the throne —
 // and the wands and the grimoires, each drawn from one shared recipe in its own colours — the bird's nest, the torch,
 // and the glass flask and the potions — one flask, empty or filled with each potion's colours —,
-// the lantern and the flower pot, and the campfire's dishes — bread, the berry tart, pumpkin pie
-// and mushroom stew)
+// the lantern and the flower pot, and the campfire's dishes — bread, the berry tart, pumpkin pie,
+// mushroom stew, roast meat and the honey cake —, the stone pickaxe, the oak and thatch stairs cut
+// from their own faces, the glass window, the oak table and the oak chair)
 // and from block face textures
 // (the dirt, sand, stone, snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone, oak plank and wizard totem blocks,
 // the cherry and birch planks, the hay bale, the bookshelf and the woven rug (its top),
+// the pine planks, thatch, clay bricks, plaster, the timber frame and the barrel,
 // the crafting stations — the workbench and the alchemy table, their furniture drawn on their faces —
 // the dungeons' walls and the drawbridge planks, the oak's,
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
@@ -38,6 +40,7 @@ import {
   renderDeadBushSprite,
   renderStonesSprite,
   renderStoneAxeSprite,
+  renderStonePickaxeSprite,
   renderTallGrassSprite,
   type IPixelImage,
 } from "../src/game/world/textures/pixel-textures";
@@ -69,6 +72,7 @@ import { EFFECT_ICON_SPRITES } from "../src/game/world/textures/effect-sprites";
 import { POTION_SPRITES } from "../src/game/world/textures/potion-sprites";
 import { COTTAGE_SPRITES } from "../src/game/world/textures/cottage-sprites";
 import { COOKING_SPRITES } from "../src/game/world/textures/cooking-sprites";
+import { VILLAGE_SPRITES } from "../src/game/world/textures/village-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -184,6 +188,7 @@ const ICONS: Record<string, () => IPixelImage> = {
   berry_bush: renderBerryBushSprite,
   berries: renderBerriesSprite,
   stone_axe: renderStoneAxeSprite,
+  stone_pickaxe: renderStonePickaxeSprite,
   dead_bush: renderDeadBushSprite,
   snow_block: blockFaceIcon("SNOW"),
   ice_block: blockFaceIcon("ICE"),
@@ -245,6 +250,8 @@ const ICONS: Record<string, () => IPixelImage> = {
   // The cottage blocks (the lantern is a light, above) and the campfire's dishes
   ...COTTAGE_SPRITES,
   ...COOKING_SPRITES,
+  // The village blocks
+  ...VILLAGE_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

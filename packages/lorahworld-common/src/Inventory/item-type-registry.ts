@@ -18,6 +18,7 @@ import { CRAFTING_ITEM_TYPES } from "./crafting-item-types";
 import { POTION_ITEM_TYPES } from "./potion-item-types";
 import { COTTAGE_ITEM_TYPES } from "./cottage-item-types";
 import { COOKING_ITEM_TYPES } from "./cooking-item-types";
+import { VILLAGE_ITEM_TYPES } from "./village-item-types";
 import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
@@ -41,6 +42,16 @@ export const MEAT_HEAL_DURATION_SECONDS = 8 as const satisfies number;
 export const STONE_AXE_MINING_SPEED = {
   wood: 4,
   foliage: 2,
+} as const satisfies MiningSpeedTable;
+
+/**
+ * How many times faster than a bare hand the stone pickaxe breaks each
+ * block material it is good for: stone above all — quarrying stone for the
+ * masonry, digging out a cellar — and packed earth a little.
+ */
+export const STONE_PICKAXE_MINING_SPEED = {
+  stone: 4,
+  earth: 2,
 } as const satisfies MiningSpeedTable;
 
 /**
@@ -70,6 +81,16 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
     max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
     use_action: { kind: "melee" },
     mining_speed: STONE_AXE_MINING_SPEED,
+  },
+  stone_pickaxe: {
+    item_type_id: "stone_pickaxe",
+    display_name: "Stone Pickaxe",
+    description:
+      "A pointed flint head lashed crosswise to a stout haft. Swings like a club, and quarries stone — and digs packed earth — far faster than bare hands.",
+    icon_path: "/items/stone_pickaxe.png",
+    max_stack_size: TOOL_ITEM_MAX_STACK_SIZE,
+    use_action: { kind: "melee" },
+    mining_speed: STONE_PICKAXE_MINING_SPEED,
   },
   fire_staff: {
     item_type_id: "fire_staff",
@@ -428,6 +449,8 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // cooking in cooking-item-types.ts.
   ...COTTAGE_ITEM_TYPES,
   ...COOKING_ITEM_TYPES,
+  // The village blocks live in village-item-types.ts.
+  ...VILLAGE_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

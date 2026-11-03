@@ -23,7 +23,8 @@
 // unscaled, so a field's furrows line up, and a hive turns its entrance to
 // one of the four sides. The made things set down on the floor — a flower
 // pot, a lantern — keep their size and turn by quarter turns, so a row of
-// them stands square.
+// them stands square; the furniture — a table, a chair — stands square at
+// its size too, a chair turned by its facing like a stair.
 //
 // The solid shapes that are not cubes — stairs, battlements, chests — stand
 // on the cell floor square in their cell, unscaled. An orientable block (a
@@ -114,6 +115,11 @@ function isOrnamentShape(shape: BlockShape): boolean {
   return shape === "flower_pot" || shape === "lantern";
 }
 
+/** The furniture — a table, a chair — square on the floor, turned by its facing (see the header). */
+function isFurnitureShape(shape: BlockShape): boolean {
+  return shape === "table" || shape === "chair";
+}
+
 /** A growing block's stage as its variant, within its stages. */
 function growthStageVariant(block_type: BlockType, growth_stage: number | undefined): number {
   const stages: number = getBlockVariantCount(block_type);
@@ -164,6 +170,14 @@ export function computeBlockInstancePlacement(
     return {
       position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
       yaw: 0,
+      scale: display_scale,
+      variant: 0,
+    };
+  }
+  if (isFurnitureShape(shape)) {
+    return {
+      position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
+      yaw: facing_yaw ?? 0,
       scale: display_scale,
       variant: 0,
     };

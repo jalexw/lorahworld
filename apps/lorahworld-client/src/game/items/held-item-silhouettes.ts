@@ -132,7 +132,7 @@ const TORCH: IHeldItemSilhouette = {
 /**
  * The carried items whose silhouettes the animation tests check: the
  * weapons exactly, the tools, staves and wands as their shafts
- * (`TreeStickModel`, `StoneAxeModel`, `HoeModel`, the staves, `WandModel`),
+ * (`TreeStickModel`, `StoneAxeModel`, `StonePickaxeModel`, `HoeModel`, the staves, `WandModel`),
  * the torch with its flame, and the grimoires as the book held before the
  * chest.
  */
@@ -141,6 +141,7 @@ export const HELD_ITEM_SILHOUETTES: Partial<Record<ItemTypeId, IHeldItemSilhouet
   iron_battleaxe: BATTLEAXE,
   tree_stick: shaft(0.9, 0.32),
   stone_axe: shaft(0.8, 0.28),
+  stone_pickaxe: shaft(0.8, 0.28),
   hoe: shaft(0.95, 0.3),
   fire_staff: STAFF,
   water_staff: STAFF,

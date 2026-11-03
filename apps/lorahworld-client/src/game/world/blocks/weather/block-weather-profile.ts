@@ -4,8 +4,8 @@
 // the wind (grass and flowers the most, crops a little less, bushes
 // gently, banners flapping, leaf cubes a subtle rustle, everything else
 // not at all) and how much the rain darkens and glosses it (stone, wood
-// and brick fully, foliage less; ice, still water, portals and a burning
-// campfire not at all). A material's profile becomes its own uniforms in the block
+// and brick fully, foliage less, straw like cloth; ice, still water,
+// portals, a burning campfire and a window's glass not at all). A material's profile becomes its own uniforms in the block
 // weather shader patch (`block-weather-shader.ts`), so every block
 // material compiles the same patched program. Pure.
 
@@ -16,6 +16,7 @@ import {
   type BlockType,
 } from "@lorahworld/common/Blocks";
 import { CROP_SOIL_GROUP } from "../farm-block-appearance";
+import { WINDOW_GLASS_GROUP } from "../village-block-appearance";
 
 export interface IBlockWeatherProfile {
   /** How far its top leans downwind in a full wind (world units). */
@@ -128,8 +129,11 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
       return CLOTH_BLOCK_WEATHER;
     case "pumpkin":
       return RIND_BLOCK_WEATHER;
+    case "window":
+      // The oak frame wets; the glass is glossy already
+      return group === WINDOW_GLASS_GROUP ? WEATHERPROOF_BLOCK : SOLID_BLOCK_WEATHER;
     default:
-      if (block_type === "HAY_BALE") {
+      if (block_type === "HAY_BALE" || block_type === "THATCH" || block_type === "THATCH_STAIRS") {
         return CLOTH_BLOCK_WEATHER;
       }
       return block_type === "SNOW" ? SNOW_BLOCK_WEATHER : SOLID_BLOCK_WEATHER;

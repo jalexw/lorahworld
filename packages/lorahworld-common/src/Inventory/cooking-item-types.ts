@@ -3,7 +3,8 @@
 // Home cooking: hearty dishes made over a campfire from what a farm and the
 // woods give (see `@/Crafting/recipes/cooking-recipes.ts`) — a loaf of
 // bread from the wheat harvest, a berry tart sweetened with honey, a whole
-// pumpkin pie and a bowl of mushroom stew. Each mends more than the raw
+// pumpkin pie, a bowl of mushroom stew, a cut of game roasted on a spit
+// and a honey cake. Each mends more than the raw
 // ingredients would alone, which is why it is worth stopping by the fire.
 // Eaten like any food (the `consume` use action, see `apply-consume-item.ts`).
 // Their icons are pixel-art recipes in the client's
@@ -19,6 +20,8 @@ export const COOKING_ITEM_TYPE_IDS = [
   "berry_tart",
   "pumpkin_pie",
   "mushroom_stew",
+  "roast_meat",
+  "honey_cake",
 ] as const satisfies readonly ItemTypeId[];
 
 export type CookingItemTypeId = (typeof COOKING_ITEM_TYPE_IDS)[number];
@@ -38,6 +41,14 @@ export const PUMPKIN_PIE_HEAL_DURATION_SECONDS = 8 as const satisfies number;
 /** A bowl of mushroom stew: warm and filling. */
 export const MUSHROOM_STEW_HEAL_AMOUNT = 40 as const satisfies number;
 export const MUSHROOM_STEW_HEAL_DURATION_SECONDS = 7 as const satisfies number;
+
+/** Roast meat: the hunt's meat, browned over the fire, mends far more than it does raw. */
+export const ROAST_MEAT_HEAL_AMOUNT = 55 as const satisfies number;
+export const ROAST_MEAT_HEAL_DURATION_SECONDS = 6 as const satisfies number;
+
+/** A honey cake: a sweet, quick bite. */
+export const HONEY_CAKE_HEAL_AMOUNT = 35 as const satisfies number;
+export const HONEY_CAKE_HEAL_DURATION_SECONDS = 4 as const satisfies number;
 
 export const COOKING_ITEM_TYPES: Record<CookingItemTypeId, ItemTypeDefinition> = {
   bread: {
@@ -90,6 +101,32 @@ export const COOKING_ITEM_TYPES: Record<CookingItemTypeId, ItemTypeDefinition> =
       kind: "consume",
       heal_amount: MUSHROOM_STEW_HEAL_AMOUNT,
       heal_duration_seconds: MUSHROOM_STEW_HEAL_DURATION_SECONDS,
+    },
+  },
+  roast_meat: {
+    item_type_id: "roast_meat",
+    display_name: "Roast Meat",
+    description:
+      "A cut of wild game roasted on a spit over a campfire until it is brown and crackling. Mends your wounds far better than meat eaten raw.",
+    icon_path: "/items/roast_meat.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: ROAST_MEAT_HEAL_AMOUNT,
+      heal_duration_seconds: ROAST_MEAT_HEAL_DURATION_SECONDS,
+    },
+  },
+  honey_cake: {
+    item_type_id: "honey_cake",
+    display_name: "Honey Cake",
+    description:
+      "A little round cake of wheat and honey, a berry pressed on top, baked golden over a campfire. A sweet, quick bite on the road.",
+    icon_path: "/items/honey_cake.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: HONEY_CAKE_HEAL_AMOUNT,
+      heal_duration_seconds: HONEY_CAKE_HEAL_DURATION_SECONDS,
     },
   },
 };

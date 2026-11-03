@@ -1,0 +1,95 @@
+// cooking-item-types.ts
+//
+// Home cooking: hearty dishes made over a campfire from what a farm and the
+// woods give (see `@/Crafting/recipes/cooking-recipes.ts`) — a loaf of
+// bread from the wheat harvest, a berry tart sweetened with honey, a whole
+// pumpkin pie and a bowl of mushroom stew. Each mends more than the raw
+// ingredients would alone, which is why it is worth stopping by the fire.
+// Eaten like any food (the `consume` use action, see `apply-consume-item.ts`).
+// Their icons are pixel-art recipes in the client's
+// `game/world/textures/cooking-sprites.ts`, rendered by
+// `scripts/render-item-icons.ts`.
+
+import type { ItemTypeDefinition } from "./ItemTypeDefinition";
+import type { ItemTypeId } from "./ItemTypeId";
+import { BULK_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
+
+export const COOKING_ITEM_TYPE_IDS = [
+  "bread",
+  "berry_tart",
+  "pumpkin_pie",
+  "mushroom_stew",
+] as const satisfies readonly ItemTypeId[];
+
+export type CookingItemTypeId = (typeof COOKING_ITEM_TYPE_IDS)[number];
+
+/** A loaf of bread: a little more than a cut of meat's worth, as quickly as berries go down. */
+export const BREAD_HEAL_AMOUNT = 30 as const satisfies number;
+export const BREAD_HEAL_DURATION_SECONDS = 5 as const satisfies number;
+
+/** A berry tart: berries and honey baked together mend more than either. */
+export const BERRY_TART_HEAL_AMOUNT = 50 as const satisfies number;
+export const BERRY_TART_HEAL_DURATION_SECONDS = 5 as const satisfies number;
+
+/** A slice of pumpkin pie: the heartiest dish, and the slowest to eat. */
+export const PUMPKIN_PIE_HEAL_AMOUNT = 55 as const satisfies number;
+export const PUMPKIN_PIE_HEAL_DURATION_SECONDS = 8 as const satisfies number;
+
+/** A bowl of mushroom stew: warm and filling. */
+export const MUSHROOM_STEW_HEAL_AMOUNT = 40 as const satisfies number;
+export const MUSHROOM_STEW_HEAL_DURATION_SECONDS = 7 as const satisfies number;
+
+export const COOKING_ITEM_TYPES: Record<CookingItemTypeId, ItemTypeDefinition> = {
+  bread: {
+    item_type_id: "bread",
+    display_name: "Bread",
+    description:
+      "A crusty golden loaf baked from the wheat harvest over a campfire. Eat it to mend your wounds — a hearty bite, still warm.",
+    icon_path: "/items/bread.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: BREAD_HEAL_AMOUNT,
+      heal_duration_seconds: BREAD_HEAL_DURATION_SECONDS,
+    },
+  },
+  berry_tart: {
+    item_type_id: "berry_tart",
+    display_name: "Berry Tart",
+    description:
+      "A little tart of ripe berries baked in a golden crust and glazed with honey. Sweeter, and far more mending, than a handful of berries.",
+    icon_path: "/items/berry_tart.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: BERRY_TART_HEAL_AMOUNT,
+      heal_duration_seconds: BERRY_TART_HEAL_DURATION_SECONDS,
+    },
+  },
+  pumpkin_pie: {
+    item_type_id: "pumpkin_pie",
+    display_name: "Pumpkin Pie",
+    description:
+      "A slice of spiced pumpkin pie, sweetened with honey, from a pie baked whole over a campfire. The heartiest meal there is — sit down and take your time over it.",
+    icon_path: "/items/pumpkin_pie.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: PUMPKIN_PIE_HEAL_AMOUNT,
+      heal_duration_seconds: PUMPKIN_PIE_HEAL_DURATION_SECONDS,
+    },
+  },
+  mushroom_stew: {
+    item_type_id: "mushroom_stew",
+    display_name: "Mushroom Stew",
+    description:
+      "A wooden bowl of woodland mushrooms simmered slow over a campfire. Warms you right through, and mends your wounds.",
+    icon_path: "/items/mushroom_stew.png",
+    max_stack_size: BULK_ITEM_MAX_STACK_SIZE,
+    use_action: {
+      kind: "consume",
+      heal_amount: MUSHROOM_STEW_HEAL_AMOUNT,
+      heal_duration_seconds: MUSHROOM_STEW_HEAL_DURATION_SECONDS,
+    },
+  },
+};

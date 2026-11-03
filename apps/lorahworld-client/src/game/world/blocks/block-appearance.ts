@@ -75,6 +75,7 @@ import {
   createFenceRailGeometry,
   createFenceSectionGeometry,
 } from "./fence-block-appearance";
+import { createCottageShapeGeometry, createCottageShapeMaterial } from "./cottage-block-appearance";
 import { withBlockWeather } from "./weather/block-material-weather";
 import { setBlockSwayWeights } from "./weather/block-sway-weights";
 
@@ -356,6 +357,11 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "fence":
         geometry = createFencePostGeometry();
         break;
+      // The cottage furnishings live in cottage-block-appearance.ts
+      case "flower_pot":
+      case "lantern":
+        geometry = createCottageShapeGeometry(shape)!;
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -410,8 +416,9 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * growth stage) come from farm-block-appearance.ts, the castle's carpet,
  * banners and throne from castle-block-appearance.ts, the stairs and
  * battlements (stone bricks, cut in cell space) from
- * masonry-block-appearance.ts and the chest's oak, iron and brass from
- * chest-block-appearance.ts.
+ * masonry-block-appearance.ts, the chest's oak, iron and brass from
+ * chest-block-appearance.ts and the flower pot's terracotta and the
+ * lantern's iron and glowing glass from cottage-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -444,6 +451,10 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   }
   if (shape === "fence") {
     return createFenceMaterial();
+  }
+  const cottage = createCottageShapeMaterial(shape);
+  if (cottage) {
+    return cottage;
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

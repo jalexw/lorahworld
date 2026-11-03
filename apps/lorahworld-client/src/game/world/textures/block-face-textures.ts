@@ -11,9 +11,9 @@
 // any way up reads correctly. Every tree kind's log and canopy get their
 // own recipes (in log-face-textures.ts and leaf-face-textures.ts), so a
 // taiga reads dark and needled and a cherry grove pink from a distance.
-// The crafting stations go further: furniture drawn over their wood
-// (crafting-station-face-textures.ts), a workbench's tools, an alchemy
-// table's jars.
+// The painted blocks go further: furniture drawn over their ground
+// (painted-block-faces.ts) — a workbench's tools, an alchemy table's jars,
+// a bookshelf's books, a hay bale's twine, a woven rug's heart.
 
 import type { BlockType } from "@lorahworld/common/Blocks";
 import {
@@ -27,11 +27,13 @@ import { LOG_FACE_TEXTURE_RECIPES } from "./log-face-textures";
 import { LEAF_FACE_TEXTURE_RECIPES } from "./leaf-face-textures";
 import { DUNGEON_FACE_TEXTURE_RECIPES } from "./dungeon-face-textures";
 import { MASONRY_FACE_TEXTURE_RECIPES } from "./masonry-face-textures";
+import { COTTAGE_FACE_TEXTURE_RECIPES } from "./cottage-face-textures";
+import { renderPaintedBlockFace } from "./painted-block-face";
 import {
-  CRAFTING_STATION_FACES,
+  PAINTED_BLOCK_FACES,
+  getPaintedBlockFaces,
   isPaintedBlockType,
-  renderPaintedBlockFace,
-} from "./crafting-station-face-textures";
+} from "./painted-block-faces";
 
 /** The faces of a cube block that can carry their own texture. */
 export const BLOCK_FACES = ["side", "top", "bottom"] as const;
@@ -82,65 +84,64 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   // brick layer's courses doing a carpenter's work.
   OAK_PLANKS: {
     seed: 0x0a4b,
-    base: [176, 130, 80],
+    base: [196, 150, 98],
     contrast: 0.08,
     flecks: [
-      { chance: 0.06, color: [196, 152, 98] }, // pale grain
-      { chance: 0.05, color: [142, 102, 60] }, // dark grain
+      { chance: 0.06, color: [216, 174, 122] }, // pale grain
+      { chance: 0.05, color: [160, 118, 74] }, // dark grain
     ],
-    bricks: { mortar: [92, 62, 36], course: 4, length: 16, shade: 0.08 },
+    bricks: { mortar: [124, 86, 54], course: 4, length: 16, shade: 0.08 },
   },
   // Still water: the sea's ripples and glints, deeper and greener — water
   // standing in a well's shade rather than open to the sky.
   STILL_WATER: {
     seed: 0x5e11,
-    base: [46, 106, 138],
+    base: [58, 124, 154],
     contrast: 0.1,
-    flecks: [{ chance: 0.025, color: [150, 206, 222] }], // glints
-    cracks: { color: [84, 150, 176], width: 0.05 }, // ripples
+    flecks: [{ chance: 0.025, color: [164, 216, 230] }], // glints
+    cracks: { color: [100, 166, 190], width: 0.05 }, // ripples
   },
-  // The crafting stations' wood, face by face; their furniture is drawn
-  // over it by renderBlockFaceTexture (crafting-station-face-textures.ts).
-  WORKBENCH: {
-    side: CRAFTING_STATION_FACES.WORKBENCH.side.recipe,
-    top: CRAFTING_STATION_FACES.WORKBENCH.top.recipe,
-    bottom: CRAFTING_STATION_FACES.WORKBENCH.bottom.recipe,
-  },
-  ALCHEMY_TABLE: {
-    side: CRAFTING_STATION_FACES.ALCHEMY_TABLE.side.recipe,
-    top: CRAFTING_STATION_FACES.ALCHEMY_TABLE.top.recipe,
-    bottom: CRAFTING_STATION_FACES.ALCHEMY_TABLE.bottom.recipe,
-  },
+  // The painted blocks' grounds, face by face — the crafting stations, the
+  // hay bale, the bookshelf, the woven rug; their furniture is drawn over
+  // them by renderBlockFaceTexture (painted-block-faces.ts).
+  ...Object.fromEntries(
+    Object.entries(PAINTED_BLOCK_FACES).map(([block_type, faces]) => [
+      block_type,
+      { side: faces.side.recipe, top: faces.top.recipe, bottom: faces.bottom.recipe },
+    ]),
+  ),
+  // Cherry and birch planks (cottage-face-textures.ts).
+  ...COTTAGE_FACE_TEXTURE_RECIPES,
   // Mossy stone: the stone's grey, green moss speckled over it and
   // creeping along its seams.
   MOSSY_STONE: {
     seed: 0x5055,
-    base: [120, 124, 112],
-    contrast: 0.2,
+    base: [138, 140, 130],
+    contrast: 0.14,
     flecks: [
-      { chance: 0.16, color: [74, 118, 48] }, // moss
-      { chance: 0.08, color: [104, 150, 62] }, // sunlit moss
-      { chance: 0.03, color: [150, 146, 140] }, // bare stone
+      { chance: 0.18, color: [92, 144, 66] }, // moss
+      { chance: 0.08, color: [130, 180, 86] }, // sunlit moss
+      { chance: 0.03, color: [168, 164, 160] }, // bare stone
     ],
-    cracks: { color: [62, 96, 44], width: 0.05 },
+    cracks: { color: [80, 124, 60], width: 0.05 },
   },
   // Sandstone: warm, sandy rock laid down in beds — meandering darker
   // bands on the sides, the smooth face of a bed on top.
   SANDSTONE: {
     side: {
       seed: 0x5a57,
-      base: [218, 192, 132],
-      contrast: 0.1,
-      strata: { color: [182, 150, 96], period: 4 },
-      flecks: [{ chance: 0.04, color: [238, 218, 166] }],
+      base: [232, 206, 150],
+      contrast: 0.08,
+      strata: { color: [200, 168, 114], period: 4 },
+      flecks: [{ chance: 0.04, color: [246, 228, 184] }],
     },
     top: {
       seed: 0x5a58,
-      base: [226, 202, 144],
-      contrast: 0.08,
+      base: [238, 214, 162],
+      contrast: 0.07,
       flecks: [
-        { chance: 0.05, color: [240, 222, 172] },
-        { chance: 0.03, color: [194, 166, 110] },
+        { chance: 0.05, color: [248, 232, 188] },
+        { chance: 0.03, color: [210, 182, 128] },
       ],
     },
   },
@@ -176,12 +177,12 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
     side: TERRAIN_TEXTURE_RECIPES.DIRT,
     top: {
       seed: 0x7111,
-      base: [98, 64, 38],
-      contrast: 0.16,
-      strata: { color: [58, 36, 20], period: 4 },
+      base: [122, 82, 52],
+      contrast: 0.12,
+      strata: { color: [84, 54, 34], period: 4 },
       flecks: [
-        { chance: 0.05, color: [132, 92, 56] }, // clods catching the light
-        { chance: 0.04, color: [70, 44, 24] },
+        { chance: 0.05, color: [154, 112, 76] }, // clods catching the light
+        { chance: 0.04, color: [96, 62, 40] },
       ],
     },
   },
@@ -191,16 +192,16 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   CACTUS: {
     side: {
       seed: 0xcac7,
-      base: [72, 142, 58],
-      contrast: 0.12,
-      bark: { color: [40, 92, 34], period: 4 },
-      flecks: [{ chance: 0.05, color: [226, 232, 190] }],
+      base: [96, 162, 76],
+      contrast: 0.1,
+      bark: { color: [62, 118, 54], period: 4 },
+      flecks: [{ chance: 0.05, color: [238, 240, 204] }],
     },
     top: {
       seed: 0xcac8,
-      base: [110, 170, 86],
-      contrast: 0.08,
-      rings: { color: [66, 126, 52], spacing: 5, wobble: 0.4, rim: [40, 92, 34] },
+      base: [140, 192, 108],
+      contrast: 0.07,
+      rings: { color: [96, 154, 76], spacing: 5, wobble: 0.4, rim: [62, 118, 54] },
     },
   },
 };
@@ -239,7 +240,7 @@ export function renderBlockFaceTexture(
   face: BlockFace = "side",
 ): IPixelImage | null {
   if (isPaintedBlockType(block_type)) {
-    return renderPaintedBlockFace(CRAFTING_STATION_FACES[block_type][face], BLOCK_FACE_TEXTURE_SIZE);
+    return renderPaintedBlockFace(getPaintedBlockFaces(block_type)[face], BLOCK_FACE_TEXTURE_SIZE);
   }
   const recipe = blockFaceTextureRecipe(block_type, face);
   if (!recipe) {

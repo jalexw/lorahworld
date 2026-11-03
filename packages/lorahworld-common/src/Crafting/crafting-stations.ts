@@ -13,14 +13,17 @@ export const CRAFTING_STATIONS: Record<CraftingStationId, ICraftingStationDefini
   workbench: {
     station_id: "workbench",
     display_name: "Workbench",
-    description: "Tools, arrows, chests, dressed stone and the alchemy table are made at a workbench.",
+    description:
+      "Tools, arrows, chests, dressed stone, furniture — a bookshelf, a rug, a lantern — and the alchemy table are made at a workbench.",
     block_types: ["WORKBENCH"],
   },
   campfire: {
     station_id: "campfire",
     display_name: "Campfire",
-    description: "Sand is blown into glass flasks over a campfire's flames — a camp's will do.",
+    description:
+      "Bread, pies and stew are cooked over a campfire's flames, flower pots fired and sand blown into glass flasks — a camp's will do.",
     block_types: ["CAMPFIRE"],
+    opens_on: "cooking",
   },
   alchemy_table: {
     station_id: "alchemy_table",

@@ -9,7 +9,7 @@ import {
   BlocksRenderer,
   BlockPlacementPreview,
   BlockBreakingOverlay,
-  CampfireLights,
+  BlockLights,
   FenceRails,
 } from "./blocks";
 import { BeeSwarms } from "./effects/bees";
@@ -30,7 +30,8 @@ function WorldRenderer(): ReactElement {
       <PrefabPlacementPreview />
       <TerrainBrushPreview />
       <BlockBreakingOverlay />
-      <CampfireLights />
+      {/** The glow of the nearest campfires and lanterns */}
+      <BlockLights />
       <BeeSwarms />
       {/** Whether the camera is under a roof (the atmosphere frame's `sheltered`) */}
       <ShelterProbe />

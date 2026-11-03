@@ -9,43 +9,43 @@ import type { BlockType } from "@lorahworld/common/Blocks";
  * matches the dirt cliff bands, sand matches the beaches, stone the rock.
  */
 export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
-  DIRT: "#7A5230",
-  GRASS_BLOCK: "#3AA02A",
-  SAND: "#E8D8A0",
-  STONE: "#8A8580",
-  WOOD_LOG: "#6E4A24",
-  LEAVES: "#2E8B3D",
+  DIRT: "#9A6C46",
+  GRASS_BLOCK: "#64B046",
+  SAND: "#F0E0B0",
+  STONE: "#969294",
+  WOOD_LOG: "#805836",
+  LEAVES: "#4C9640",
   PORTAL: "#8B3DCF",
-  TALL_GRASS: "#4EA030",
+  TALL_GRASS: "#6CB64A",
   FLOWER: "#D63434",
   ROSE: "#BE1830",
   TULIP: "#EC609A",
   SUNFLOWER: "#F4C428",
   DAISY: "#F0F0E8",
   BLUEBELL: "#5864D2",
-  STONES: "#8A8580",
-  BUSH: "#3E8E2E",
-  BERRY_BUSH: "#3E8E2E",
-  SNOW: "#ECF0F6",
-  ICE: "#A0D0EC",
-  GRAVEL: "#84807A",
-  CACTUS: "#488E3A",
-  DEAD_BUSH: "#92683A",
-  PINE_LOG: "#5C3A22",
-  ACACIA_LOG: "#685C4E",
-  JUNGLE_LOG: "#604E28",
-  CHERRY_LOG: "#4E302C",
-  DEAD_LOG: "#767068",
-  PINE_LEAVES: "#26603E",
-  ACACIA_LEAVES: "#708E36",
-  JUNGLE_LEAVES: "#289634",
-  CHERRY_LEAVES: "#EC9EBE",
+  STONES: "#969294",
+  BUSH: "#50983E",
+  BERRY_BUSH: "#50983E",
+  SNOW: "#F0F4FA",
+  ICE: "#ACD8F0",
+  GRAVEL: "#928C88",
+  CACTUS: "#60A24C",
+  DEAD_BUSH: "#A47848",
+  PINE_LOG: "#6E4830",
+  ACACIA_LOG: "#7A6E60",
+  JUNGLE_LOG: "#705E38",
+  CHERRY_LOG: "#68423E",
+  DEAD_LOG: "#807A74",
+  PINE_LEAVES: "#36764E",
+  ACACIA_LEAVES: "#7E9E42",
+  JUNGLE_LEAVES: "#3CA044",
+  CHERRY_LEAVES: "#F6B2CE",
   CAMPFIRE: "#E07A22",
   WIZARD_TOTEM: "#3E2A5A",
-  BIRCH_LOG: "#DAD6CA",
-  BIRCH_LEAVES: "#68A43A",
-  MOSSY_STONE: "#787C70",
-  SANDSTONE: "#DAC084",
+  BIRCH_LOG: "#EAE6DC",
+  BIRCH_LEAVES: "#7CB448",
+  MOSSY_STONE: "#8A8C82",
+  SANDSTONE: "#E8CE96",
   FERN: "#3C8C34",
   MUSHROOM: "#C8322C",
   POPPY: "#E2301E",
@@ -56,13 +56,13 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   LILY: "#F6F4EC",
   EDELWEISS: "#ECEEE6",
   NIGHTSHADE: "#6A3092",
-  MAPLE_LOG: "#685848",
-  MAPLE_LEAVES: "#CE4024",
-  ASPEN_LOG: "#CED4BE",
-  ASPEN_LEAVES: "#E8B82A",
+  MAPLE_LOG: "#786656",
+  MAPLE_LEAVES: "#DA5836",
+  ASPEN_LOG: "#E0E4D0",
+  ASPEN_LEAVES: "#F0C442",
   PUMPKIN: "#E07A1E",
   BEE_HIVE: "#DAC28C",
-  TILLED_SOIL: "#624026",
+  TILLED_SOIL: "#7A5234",
   WHEAT: "#D6B648",
   DUNGEON_WALL: "#464248",
   BARROW_WALL: "#5E5C4E",
@@ -80,13 +80,13 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   CASTLE_STAIRS: "#3E2428",
   // The drawbridge's railing is its black oak
   DRAWBRIDGE_RAILING: "#5C3E24",
-  // Dressed stone: the bricks' grey a touch cooler and paler than the
-  // living rock's, the cobbles a shade darker for their mortar; the shaped
-  // masonry is stone bricks
-  STONE_BRICKS: "#848482",
-  COBBLESTONE: "#76746F",
-  STONE_STAIRS: "#848482",
-  STONE_BATTLEMENT: "#848482",
+  // Dressed stone: the bricks' soft grey a touch paler than the living
+  // rock's, the cobbles a shade darker for their mortar; the shaped masonry
+  // is stone bricks
+  STONE_BRICKS: "#928E92",
+  COBBLESTONE: "#8E8A8A",
+  STONE_STAIRS: "#928E92",
+  STONE_BATTLEMENT: "#928E92",
   // The oak a chest is built of (its body, see chest-block-appearance.ts)
   CHEST: "#8A5A2E",
   // The woven twigs of a bird's nest (see nest-block-appearance.ts)
@@ -94,12 +94,22 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   // The crafting stations: oak boards, and dark-stained ones
   WORKBENCH: "#A87C4C",
   ALCHEMY_TABLE: "#5C3C2C",
-  OAK_PLANKS: "#B0824F",
+  OAK_PLANKS: "#C49662",
   // The fence's post, a shade darker than the planks it is joined from
   // (its cap and rails, see fence-block-appearance.ts)
-  OAK_FENCE: "#8A5E36",
+  OAK_FENCE: "#A27448",
   // Still water: a well's deep blue-green
-  STILL_WATER: "#2E6A8A",
+  STILL_WATER: "#3A7C9A",
+  // The cottage blocks: rosy cherry and creamy birch boards, golden straw,
+  // the bookshelf's oak, the rug's rose, the pot's terracotta and the
+  // lantern's warm glow
+  CHERRY_PLANKS: "#F0B6B0",
+  BIRCH_PLANKS: "#EAD8B0",
+  HAY_BALE: "#E6C460",
+  BOOKSHELF: "#A87A4E",
+  WOVEN_RUG: "#E89AA0",
+  FLOWER_POT: "#D9825C",
+  LANTERN: "#FFC978",
 };
 
 /**
@@ -108,7 +118,7 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
  * studding a berry bush — the same red as the berries item's icon.
  */
 export const BUSH_FOLIAGE_COLOR = BLOCK_TYPE_COLORS.BUSH;
-export const BERRY_COLOR = "#C8283C" as const satisfies string;
+export const BERRY_COLOR = "#D63E54" as const satisfies string;
 
 /** Leaves (every tree's canopy) render slightly translucent so canopies feel like foliage. */
 export const LEAVES_OPACITY = 0.85 as const satisfies number;

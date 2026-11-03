@@ -1,0 +1,34 @@
+// painted-block-faces.ts
+//
+// Every block drawn from painted faces (painted-block-face.ts): the
+// crafting stations (crafting-station-face-textures.ts) and the painted
+// cottage blocks — the hay bale, the bookshelf and the woven rug
+// (cottage-face-textures.ts). block-face-textures.ts draws these instead
+// of plain recipes, and takes each face's ground recipe as the block's
+// per-face recipe.
+
+import type { BlockType } from "@lorahworld/common/Blocks";
+import type { IPaintedBlockFace, PaintedBlockFace } from "./painted-block-face";
+import { CRAFTING_STATION_FACES } from "./crafting-station-face-textures";
+import { COTTAGE_PAINTED_FACES } from "./cottage-face-textures";
+
+export type PaintedBlockFaces = Readonly<Record<PaintedBlockFace, IPaintedBlockFace>>;
+
+export const PAINTED_BLOCK_FACES: Partial<Record<BlockType, PaintedBlockFaces>> = {
+  ...CRAFTING_STATION_FACES,
+  ...COTTAGE_PAINTED_FACES,
+};
+
+/** Whether a block type is drawn from painted faces (a crafting station, a bookshelf...). */
+export function isPaintedBlockType(block_type: BlockType): boolean {
+  return PAINTED_BLOCK_FACES[block_type] !== undefined;
+}
+
+/** A painted block's faces (it throws for a block that is not painted). */
+export function getPaintedBlockFaces(block_type: BlockType): PaintedBlockFaces {
+  const faces = PAINTED_BLOCK_FACES[block_type];
+  if (!faces) {
+    throw new Error(`Block ${block_type} has no painted faces`);
+  }
+  return faces;
+}

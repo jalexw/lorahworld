@@ -83,7 +83,9 @@ describe("the crafting view", () => {
 
   test("opening at a station lands on its recipes", () => {
     expect(pickCraftingCategory("alchemy_table", "tools")).toBe("potions");
-    expect(pickCraftingCategory("campfire", "tools")).toBe("materials");
+    // The campfire opens on its cooking (the station's opens_on)
+    expect(pickCraftingCategory("campfire", "tools")).toBe("cooking");
+    expect(pickCraftingCategory("workbench", "potions")).toBe("tools");
     expect(pickCraftingCategory(null, "building")).toBe("building");
   });
 

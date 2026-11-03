@@ -1,4 +1,5 @@
 import type { BlockType } from "@/Blocks/BlockType";
+import type { CraftingCategoryId } from "./CraftingCategory";
 import type { CraftingStationId } from "./CraftingStationId";
 
 export interface ICraftingStationDefinition {
@@ -9,4 +10,9 @@ export interface ICraftingStationDefinition {
   readonly description: string;
   /** The blocks that are this station: standing by any one will do. */
   readonly block_types: readonly BlockType[];
+  /**
+   * The tab the crafting dialog opens on when this station is right
+   * clicked; omitted, the category of the station's first recipe.
+   */
+  readonly opens_on?: CraftingCategoryId;
 }

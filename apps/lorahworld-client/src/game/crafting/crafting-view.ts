@@ -188,9 +188,10 @@ export function buildCraftingCategoryViews(
 }
 
 /**
- * The tab the dialog opens on: the first category with a recipe made at
- * the station it was opened at (the alchemy table's potions), else the
- * one it was on.
+ * The tab the dialog opens on: the station's own `opens_on` (the
+ * campfire's cooking), else the first category with a recipe made at the
+ * station it was opened at (the alchemy table's potions), else the one it
+ * was on.
  */
 export function pickCraftingCategory(
   station: CraftingStationId | null,
@@ -200,7 +201,9 @@ export function pickCraftingCategory(
     return current;
   }
   return (
-    listCraftingRecipes().find((recipe) => recipe.station === station)?.category ?? current
+    getCraftingStationDefinition(station).opens_on ??
+    listCraftingRecipes().find((recipe) => recipe.station === station)?.category ??
+    current
   );
 }
 

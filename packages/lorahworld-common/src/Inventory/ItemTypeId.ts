@@ -53,7 +53,11 @@
  * dressed stone in `masonry-item-types.ts`) — and more to wear (grouped
  * with the clothes in `outfit-item-types.ts`): the knit cap, the cloth
  * tunic, the wizard's robe, leather boots, and the iron armour — helmet,
- * cuirass, greaves and boots.
+ * cuirass, greaves and boots — and the cottage blocks (grouped in
+ * `cottage-item-types.ts`): cherry and birch planks, the hay bale, the
+ * bookshelf, the woven rug, the flower pot and the lantern — and home
+ * cooking from the campfire (grouped in `cooking-item-types.ts`): bread,
+ * the berry tart, pumpkin pie and mushroom stew.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -201,6 +205,17 @@ export const itemTypeIds = [
   "iron_cuirass",
   "iron_greaves",
   "iron_boots",
+  "cherry_planks",
+  "birch_planks",
+  "hay_bale",
+  "bookshelf",
+  "woven_rug",
+  "flower_pot",
+  "lantern",
+  "bread",
+  "berry_tart",
+  "pumpkin_pie",
+  "mushroom_stew",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

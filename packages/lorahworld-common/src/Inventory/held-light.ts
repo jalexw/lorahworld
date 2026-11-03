@@ -36,3 +36,16 @@ export const TORCH_LIGHT: IHeldItemLight = {
   decay: 1,
   flicker: 0.15,
 };
+
+/**
+ * A lantern carried in the hand: a steadier, softer gold than a torch —
+ * the flame sits safe behind glass, so it barely wavers — reaching nearly
+ * as far.
+ */
+export const LANTERN_LIGHT: IHeldItemLight = {
+  color: "#ffc978",
+  radius: 10,
+  intensity: 4,
+  decay: 1,
+  flicker: 0.04,
+};

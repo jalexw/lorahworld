@@ -16,6 +16,8 @@ import { BIRD_ITEM_TYPES } from "./bird-item-types";
 import { LIGHT_ITEM_TYPES } from "./light-item-types";
 import { CRAFTING_ITEM_TYPES } from "./crafting-item-types";
 import { POTION_ITEM_TYPES } from "./potion-item-types";
+import { COTTAGE_ITEM_TYPES } from "./cottage-item-types";
+import { COOKING_ITEM_TYPES } from "./cooking-item-types";
 import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
@@ -422,6 +424,10 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // crafting-item-types.ts, the potions in potion-item-types.ts.
   ...CRAFTING_ITEM_TYPES,
   ...POTION_ITEM_TYPES,
+  // The cottage blocks live in cottage-item-types.ts, the campfire's home
+  // cooking in cooking-item-types.ts.
+  ...COTTAGE_ITEM_TYPES,
+  ...COOKING_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

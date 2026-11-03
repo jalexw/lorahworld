@@ -13,22 +13,18 @@
 // block-face-textures.ts draws these instead of its plain recipes.
 
 import type { CraftingStationBlockType } from "@lorahworld/common/Blocks";
-import {
-  renderSurfaceTexture,
-  type IPixelImage,
-  type ISurfaceTextureRecipe,
-} from "./pixel-textures";
-import { rasterizeSprite, type SpritePalette } from "./sprite-raster";
+import type { ISurfaceTextureRecipe } from "./pixel-textures";
+import type { SpritePalette } from "./sprite-raster";
+import type { IPaintedBlockFace, PaintedBlockFace } from "./painted-block-face";
+
+export {
+  compositePixelImage,
+  renderPaintedBlockFace,
+  type IPaintedBlockFace,
+} from "./painted-block-face";
 
 /** The faces a station draws (the cube's face groups). */
-export type CraftingStationFace = "side" | "top" | "bottom";
-
-/** One face: a wood recipe, and the furniture drawn over it (`.` lets the wood show). */
-export interface IPaintedBlockFace {
-  readonly recipe: ISurfaceTextureRecipe;
-  readonly overlay?: readonly string[];
-  readonly palette?: SpritePalette;
-}
+export type CraftingStationFace = PaintedBlockFace;
 
 const OAK_BOARDS: ISurfaceTextureRecipe = {
   seed: 0xbe9c,
@@ -219,39 +215,3 @@ export const CRAFTING_STATION_FACES: Readonly<
     bottom: { recipe: STAINED_BOARDS },
   },
 };
-
-/** Whether a block type is drawn from painted faces (a crafting station). */
-export function isPaintedBlockType(block_type: string): block_type is CraftingStationBlockType {
-  return block_type in CRAFTING_STATION_FACES;
-}
-
-/**
- * Lays an image over another of the same size: every opaque pixel of
- * `overlay` replaces the one beneath it. Returns a new image.
- */
-export function compositePixelImage(base: IPixelImage, overlay: IPixelImage): IPixelImage {
-  if (base.width !== overlay.width || base.height !== overlay.height) {
-    throw new Error(
-      `Cannot lay a ${overlay.width}×${overlay.height} image over a ${base.width}×${base.height} one`,
-    );
-  }
-  const data = new Uint8ClampedArray(base.data);
-  for (let i = 0; i < data.length; i += 4) {
-    if (overlay.data[i + 3]! > 0) {
-      data[i] = overlay.data[i]!;
-      data[i + 1] = overlay.data[i + 1]!;
-      data[i + 2] = overlay.data[i + 2]!;
-      data[i + 3] = 255;
-    }
-  }
-  return { width: base.width, height: base.height, data };
-}
-
-/** One painted face at `size` pixels (the overlay is drawn at that size too). */
-export function renderPaintedBlockFace(face: IPaintedBlockFace, size: number): IPixelImage {
-  const ground: IPixelImage = renderSurfaceTexture(face.recipe, size);
-  if (!face.overlay || !face.palette) {
-    return ground;
-  }
-  return compositePixelImage(ground, rasterizeSprite(face.overlay, face.palette));
-}

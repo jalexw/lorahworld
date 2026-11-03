@@ -44,7 +44,7 @@ export const SOLID_BLOCK_WEATHER: IBlockWeatherProfile = {
   wet: 1,
 };
 
-/** Untouched by the weather: ice and still water (already glossy), portals, a campfire. */
+/** Untouched by the weather: ice and still water (already glossy), portals, a campfire, a lantern. */
 export const WEATHERPROOF_BLOCK: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0 };
 
 /** Tall grass, flowers, ferns: the most give. */
@@ -92,7 +92,7 @@ export const LEAF_BLOCK_WEATHER: IBlockWeatherProfile = {
   wet: 0.7,
 };
 
-/** Cloth and rind, and snow, which only greys a little in the rain. */
+/** Cloth and straw and rind, and snow, which only greys a little in the rain. */
 const CLOTH_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.6 };
 const RIND_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.8 };
 const SNOW_BLOCK_WEATHER: IBlockWeatherProfile = { ...SOLID_BLOCK_WEATHER, wet: 0.25 };
@@ -106,6 +106,7 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
     block_type === "ICE" ||
     block_type === "STILL_WATER" ||
     block_type === "CAMPFIRE" ||
+    block_type === "LANTERN" ||
     isPortalBlockType(block_type)
   ) {
     return WEATHERPROOF_BLOCK;
@@ -128,6 +129,9 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
     case "pumpkin":
       return RIND_BLOCK_WEATHER;
     default:
+      if (block_type === "HAY_BALE") {
+        return CLOTH_BLOCK_WEATHER;
+      }
       return block_type === "SNOW" ? SNOW_BLOCK_WEATHER : SOLID_BLOCK_WEATHER;
   }
 }

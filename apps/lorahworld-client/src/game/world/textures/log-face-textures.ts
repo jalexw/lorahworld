@@ -26,7 +26,7 @@ export function logRecipes(look: ILogLook): IBlockFaceTextureRecipes {
     side: {
       seed: look.seed,
       base: look.bark,
-      contrast: 0.12,
+      contrast: 0.1,
       bark: { color: look.bark_stripe, period: 4 },
       flecks: look.bark_flecks,
     },
@@ -45,92 +45,92 @@ export const LOG_FACE_TEXTURE_RECIPES: Partial<
   // The oak log: warm brown bark, honey-coloured end grain.
   WOOD_LOG: logRecipes({
     seed: 0x0b3c,
-    bark: [110, 74, 36],
-    bark_stripe: [78, 50, 22],
-    bark_flecks: [{ chance: 0.03, color: [136, 96, 52] }],
-    grain: [188, 148, 96],
-    ring: [128, 92, 50],
+    bark: [128, 88, 54],
+    bark_stripe: [96, 64, 40],
+    bark_flecks: [{ chance: 0.03, color: [156, 114, 74] }],
+    grain: [214, 172, 116],
+    ring: [168, 124, 76],
   }),
   // The pine: dark, flaky, reddish bark around pale resinous wood.
   PINE_LOG: logRecipes({
     seed: 0x91e0,
-    bark: [92, 58, 34],
-    bark_stripe: [58, 36, 20],
-    bark_flecks: [{ chance: 0.04, color: [122, 82, 50] }],
-    grain: [206, 172, 120],
-    ring: [150, 110, 66],
+    bark: [110, 72, 48],
+    bark_stripe: [76, 48, 32],
+    bark_flecks: [{ chance: 0.04, color: [140, 98, 66] }],
+    grain: [222, 190, 140],
+    ring: [174, 132, 88],
   }),
   // The acacia: grey bark, orange heartwood.
   ACACIA_LOG: logRecipes({
     seed: 0xaca0,
-    bark: [104, 92, 78],
-    bark_stripe: [70, 62, 52],
-    bark_flecks: [{ chance: 0.03, color: [132, 120, 104] }],
-    grain: [178, 104, 60],
-    ring: [126, 66, 36],
+    bark: [122, 110, 96],
+    bark_stripe: [88, 78, 68],
+    bark_flecks: [{ chance: 0.03, color: [150, 138, 122] }],
+    grain: [206, 130, 82],
+    ring: [158, 92, 58],
   }),
   // The jungle giant: olive bark flecked with moss, tight rings.
   JUNGLE_LOG: logRecipes({
     seed: 0x1a9e,
-    bark: [96, 78, 40],
-    bark_stripe: [62, 50, 26],
+    bark: [112, 94, 56],
+    bark_stripe: [78, 64, 38],
     bark_flecks: [
-      { chance: 0.05, color: [74, 116, 52] }, // moss
-      { chance: 0.02, color: [128, 104, 58] },
+      { chance: 0.05, color: [96, 142, 66] }, // moss
+      { chance: 0.02, color: [144, 120, 74] },
     ],
-    grain: [170, 132, 84],
-    ring: [118, 88, 50],
+    grain: [194, 156, 106],
+    ring: [144, 110, 68],
   }),
   // The cherry: glossy dark bark banded with pale lenticels, rosy heartwood.
   CHERRY_LOG: logRecipes({
     seed: 0xc4e1,
-    bark: [78, 48, 44],
-    bark_stripe: [50, 30, 28],
-    bark_flecks: [{ chance: 0.05, color: [150, 118, 104] }],
-    grain: [206, 150, 136],
-    ring: [150, 92, 84],
+    bark: [104, 66, 62],
+    bark_stripe: [74, 46, 44],
+    bark_flecks: [{ chance: 0.05, color: [172, 138, 126] }],
+    grain: [234, 184, 170],
+    ring: [186, 126, 118],
   }),
   // The dead log: bleached grey bark, dry grey wood, faint rings.
   DEAD_LOG: logRecipes({
     seed: 0xdead,
-    bark: [118, 112, 104],
-    bark_stripe: [78, 72, 66],
-    bark_flecks: [{ chance: 0.04, color: [150, 144, 136] }],
-    grain: [176, 168, 156],
-    ring: [128, 120, 110],
+    bark: [128, 122, 116],
+    bark_stripe: [92, 86, 80],
+    bark_flecks: [{ chance: 0.04, color: [158, 152, 144] }],
+    grain: [190, 182, 170],
+    ring: [144, 136, 126],
   }),
   // The birch: papery white bark scored with black, pale cream wood.
   BIRCH_LOG: logRecipes({
     seed: 0xb1c3,
-    bark: [218, 214, 202],
-    bark_stripe: [180, 174, 164],
+    bark: [234, 230, 220],
+    bark_stripe: [200, 194, 184],
     bark_flecks: [
-      { chance: 0.09, color: [44, 40, 38] }, // the black scores
-      { chance: 0.03, color: [150, 142, 132] },
+      { chance: 0.09, color: [70, 64, 62] }, // the dark scores
+      { chance: 0.03, color: [170, 162, 152] },
     ],
-    grain: [224, 208, 172],
-    ring: [180, 158, 118],
+    grain: [238, 224, 192],
+    ring: [198, 178, 140],
   }),
   // The maple: furrowed grey-brown bark around warm, honey-coloured wood.
   MAPLE_LOG: logRecipes({
     seed: 0x3a91,
-    bark: [104, 88, 72],
-    bark_stripe: [68, 56, 44],
-    bark_flecks: [{ chance: 0.04, color: [134, 118, 100] }],
-    grain: [214, 170, 110],
-    ring: [158, 114, 62],
+    bark: [120, 102, 86],
+    bark_stripe: [86, 72, 60],
+    bark_flecks: [{ chance: 0.04, color: [152, 136, 118] }],
+    grain: [228, 186, 128],
+    ring: [178, 132, 82],
   }),
   // The aspen: smooth greenish-white bark marked with dark knots like
   // eyes, pale wood.
   ASPEN_LOG: logRecipes({
     seed: 0xa59e,
-    bark: [206, 212, 190],
-    bark_stripe: [170, 178, 154],
+    bark: [224, 228, 208],
+    bark_stripe: [190, 198, 174],
     bark_flecks: [
-      { chance: 0.05, color: [52, 48, 44] }, // the dark knots
-      { chance: 0.03, color: [150, 160, 136] },
+      { chance: 0.05, color: [78, 72, 66] }, // the dark knots
+      { chance: 0.03, color: [168, 178, 154] },
     ],
-    grain: [226, 214, 182],
-    ring: [184, 166, 126],
+    grain: [238, 228, 198],
+    ring: [198, 182, 142],
   }),
 };

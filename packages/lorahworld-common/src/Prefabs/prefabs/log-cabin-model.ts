@@ -6,7 +6,8 @@
 // The door is in the south gable, up a stone step between a rose and a
 // tulip, with a window in every other wall; a woodpile is stacked against
 // the east wall under the eaves. Inside, on a planked floor, a chest and a
-// workbench stand against the north wall over a rug. Columns run west to
+// workbench stand against the north wall over a woven rug, and a lantern
+// by the door lights the room. Columns run west to
 // east (x - 1 .. x + 5 of the cabin's own walls), rows north to south.
 
 import type { IVoxelModelSpec } from "../voxel-model";
@@ -29,9 +30,10 @@ export const LOG_CABIN_MODEL: IVoxelModelSpec = {
     s: { block_type: "STONE_STAIRS", facing: "south" },
     X: { block_type: "CHEST", facing: "south" },
     W: { block_type: "WORKBENCH" },
-    r: { block_type: "ROYAL_CARPET" },
+    r: { block_type: "WOVEN_RUG" },
     o: { block_type: "ROSE" },
     t: { block_type: "TULIP" },
+    n: { block_type: "LANTERN" },
   },
   layers: [
     // The footing round a planked floor, the woodpile's bottom course, the
@@ -47,8 +49,8 @@ export const LOG_CABIN_MODEL: IVoxelModelSpec = {
       ".CCCCC.",
       "..ost..",
     ],
-    // The log walls, the chest and the workbench, the rug, the doorway and
-    // the woodpile's top log
+    // The log walls, the chest and the workbench, the rug, the lantern by
+    // the doorway and the woodpile's top log
     [
       EMPTY_ROW,
       ".LLLLL.",
@@ -56,7 +58,7 @@ export const LOG_CABIN_MODEL: IVoxelModelSpec = {
       ".L...L.",
       ".L.r.LL",
       ".L...L.",
-      ".L...L.",
+      ".Ln..L.",
       ".LL.LL.",
       EMPTY_ROW,
     ],

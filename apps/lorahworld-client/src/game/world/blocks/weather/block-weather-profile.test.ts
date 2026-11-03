@@ -47,7 +47,7 @@ describe("block weather profiles", () => {
   });
 
   it("leaves ice, portals and a burning campfire dry", () => {
-    for (const block_type of ["ICE", "PORTAL", "DUNGEON_PORTAL", "CAMPFIRE"] as const) {
+    for (const block_type of ["ICE", "PORTAL", "DUNGEON_PORTAL", "CAMPFIRE", "LANTERN"] as const) {
       expect(blockWeatherProfile(block_type)).toBe(WEATHERPROOF_BLOCK);
     }
   });

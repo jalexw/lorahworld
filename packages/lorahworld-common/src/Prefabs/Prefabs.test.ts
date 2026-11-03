@@ -130,6 +130,20 @@ describe("the cottage", () => {
     expect(blockAt(-2, 1, -3)).toMatchObject({ block_type: "CHEST", facing: "south" });
   });
 
+  it("is a cosy home: lanterns by the step, pots on the front sills, bookshelves by the hearth, a woven rug", () => {
+    // The step is at (0, 0, 5): a lantern either side of it
+    expect(blockAt(-1, 0, 5)?.block_type).toBe("LANTERN");
+    expect(blockAt(1, 0, 5)?.block_type).toBe("LANTERN");
+    // The front windows either side of the door, a pot on each sill
+    expect(blockAt(-2, 2, 4)?.block_type).toBe("FLOWER_POT");
+    expect(blockAt(2, 2, 4)?.block_type).toBe("FLOWER_POT");
+    expect(blockAt(-1, 1, -3)?.block_type).toBe("BOOKSHELF");
+    expect(blockAt(1, 1, -3)?.block_type).toBe("BOOKSHELF");
+    const types = new Set([...blocks.values()].map((block) => block.block_type));
+    expect(types.has("WOVEN_RUG")).toBeTrue();
+    expect(types.has("ROYAL_CARPET")).toBeFalse();
+  });
+
   it("stands on a cobblestone foundation where the ground falls away, but no deeper than it may", () => {
     const deep = getPrefabDefinition("cottage").place(at(0, { groundCellY: () => ay - 100 })).blocks;
     const shallow = getPrefabDefinition("cottage").place(at(0, { groundCellY: (x) => (x < ax ? ay - 2 : ay) })).blocks;

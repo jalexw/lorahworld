@@ -25,6 +25,12 @@ import WandModel from "./WandModel";
 import GrimoireModel from "./GrimoireModel";
 import TorchModel from "./TorchModel";
 import PotionModel from "./PotionModel";
+import {
+  BerryTartModel,
+  BreadModel,
+  MushroomStewModel,
+  PumpkinPieModel,
+} from "./cooking/CookingModels";
 import { FLASK_ITEM_TYPE_IDS, type FlaskItemTypeId } from "./potion-palettes";
 
 /** The glass flask and every potion: one flask, filled with its potion. */
@@ -188,6 +194,20 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   alchemy_table: () => <BlockItemModel block_type="ALCHEMY_TABLE" />,
   // The glass flask and the potions (PotionModel)
   ...FLASK_HELD_ITEM_MODELS,
+  // The cottage blocks, as miniatures of their blocks (the lantern's light
+  // hangs in its glass, see held-light/)
+  cherry_planks: () => <BlockItemModel block_type="CHERRY_PLANKS" />,
+  birch_planks: () => <BlockItemModel block_type="BIRCH_PLANKS" />,
+  hay_bale: () => <BlockItemModel block_type="HAY_BALE" />,
+  bookshelf: () => <BlockItemModel block_type="BOOKSHELF" />,
+  woven_rug: () => <BlockItemModel block_type="WOVEN_RUG" />,
+  flower_pot: () => <BlockItemModel block_type="FLOWER_POT" />,
+  lantern: () => <BlockItemModel block_type="LANTERN" />,
+  // The campfire's home cooking
+  bread: BreadModel,
+  berry_tart: BerryTartModel,
+  pumpkin_pie: PumpkinPieModel,
+  mushroom_stew: MushroomStewModel,
 };
 
 export interface HeldItemModelProps {

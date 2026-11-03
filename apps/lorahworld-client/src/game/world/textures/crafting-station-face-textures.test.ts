@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { CRAFTING_STATION_BLOCK_TYPES } from "@lorahworld/common/Blocks";
+import { isPaintedBlockType } from "./painted-block-faces";
 import {
   CRAFTING_STATION_FACES,
   compositePixelImage,
-  isPaintedBlockType,
   renderPaintedBlockFace,
 } from "./crafting-station-face-textures";
 import { renderBlockFaceTexture } from "./block-face-textures";

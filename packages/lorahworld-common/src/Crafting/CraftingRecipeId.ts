@@ -20,9 +20,22 @@ export const craftingRecipeIds = [
   "stone_stairs",
   "stone_battlement",
   "oak_fence",
+  "cherry_planks",
+  "birch_planks",
+  // Decor
+  "hay_bale",
+  "bookshelf",
+  "woven_rug",
+  "flower_pot",
+  "lantern",
   // Stations
   "workbench",
   "alchemy_table",
+  // Cooking
+  "bread",
+  "berry_tart",
+  "pumpkin_pie",
+  "mushroom_stew",
   // Potions
   "healing_potion",
   "greater_healing_potion",

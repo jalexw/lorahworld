@@ -1,8 +1,10 @@
 // campfire-lights.ts
 //
-// Which campfires get a real light. Point lights are not free, so rather
-// than one per campfire in the loaded chunks the scene lights only the
-// nearest few to the viewer. Pure, so the choice is unit-testable.
+// The campfires near a viewer and their light: the campfire's numbers in
+// the scene's glowing-block lights (block-lights.ts lights campfires and
+// lanterns alike), and the nearest campfires for whatever follows the
+// fires themselves — the crackle in the soundscape, the smoke over them.
+// Pure, so the choice is unit-testable.
 
 import {
   blockCellCenter,

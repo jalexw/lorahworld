@@ -7,7 +7,7 @@ export const STONE_HOUSE_PREFAB = createVoxelPrefab({
   prefab_id: "stone_house",
   display_name: "Stone House",
   description:
-    "A two-storey house: cobblestone below with brick quoins, timber-framed oak above, under a long slate roof. A hearth with its chimney, a workbench and a chest downstairs; a railed flight of stairs up to a bedroom with a chest and an alchemy table. Raised on cobblestone wherever the ground falls away.",
+    "A two-storey house: cobblestone below with brick quoins, timber-framed oak above, under a long slate roof. A hearth with its chimney, a workbench and a chest downstairs; a railed flight of stairs up to a bedroom with a chest, an alchemy table and a bookshelf. Raised on cobblestone wherever the ground falls away.",
   voxels: parseVoxelModel(STONE_HOUSE_MODEL),
   foundation: "COBBLESTONE",
 });

@@ -10,6 +10,7 @@ import { BIRD_NEST_BLOCK_TYPE_DEFINITIONS } from "./bird-nest-block-types";
 import { CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS } from "./crafting-station-block-types";
 import { FENCE_BLOCK_TYPE_DEFINITIONS } from "./fence-block-types";
 import { STILL_WATER_BLOCK_TYPE_DEFINITIONS } from "./still-water-block-types";
+import { COTTAGE_BLOCK_TYPE_DEFINITIONS } from "./cottage-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -28,8 +29,10 @@ import { STILL_WATER_BLOCK_TYPE_DEFINITIONS } from "./still-water-block-types";
  * `masonry-block-types.ts`, the chest in `chest-block-types.ts`, the
  * bird's nest in `bird-nest-block-types.ts`, the crafting stations (the
  * workbench, the alchemy table) in `crafting-station-block-types.ts`, the
- * fence in `fence-block-types.ts` and still water in
- * `still-water-block-types.ts`.
+ * fence in `fence-block-types.ts`, still water in
+ * `still-water-block-types.ts` and the cottage blocks (the cherry and
+ * birch planks, the hay bale, the bookshelf, the woven rug, the flower pot
+ * and the lantern) in `cottage-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -153,6 +156,16 @@ export const BLOCK_TYPES = [
   // still-water-block-types.ts) — the map editor's farms and villages.
   "OAK_FENCE",
   "STILL_WATER",
+  // The cottage blocks (see cottage-block-types.ts): soft-coloured planks,
+  // a hay bale, and the furnishings that make a house a home — a bookshelf,
+  // a woven rug, a flower pot and a lantern.
+  "CHERRY_PLANKS",
+  "BIRCH_PLANKS",
+  "HAY_BALE",
+  "BOOKSHELF",
+  "WOVEN_RUG",
+  "FLOWER_POT",
+  "LANTERN",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -205,6 +218,10 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `fence`: a post in the middle of the cell; its rails run on to the
  *   fence (or the wall) beside it on each side (`fence-joins.ts`), so a
  *   line of them is one fence, corners and all.
+ * - `flower_pot`: a little terracotta pot of soil with a bloom in it,
+ *   sitting on the cell floor.
+ * - `lantern`: a small iron-framed lantern with a glowing glass core and a
+ *   ring handle on its roof, standing on the cell floor.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -234,6 +251,8 @@ export const BLOCK_SHAPES = [
   "railing",
   "nest",
   "fence",
+  "flower_pot",
+  "lantern",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
@@ -392,6 +411,9 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // still-water-block-types.ts.
   ...FENCE_BLOCK_TYPE_DEFINITIONS,
   ...STILL_WATER_BLOCK_TYPE_DEFINITIONS,
+  // The cottage blocks (CHERRY_PLANKS, BIRCH_PLANKS, HAY_BALE, BOOKSHELF,
+  // WOVEN_RUG, FLOWER_POT, LANTERN) in cottage-block-types.ts.
+  ...COTTAGE_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

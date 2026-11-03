@@ -21,7 +21,9 @@
 // crop's stalks, a hive's honey — see @lorahworld/common/Farming); the
 // farming shapes (tilled soil, crops) lie square in their cell, unrotated and
 // unscaled, so a field's furrows line up, and a hive turns its entrance to
-// one of the four sides.
+// one of the four sides. The made things set down on the floor — a flower
+// pot, a lantern — keep their size and turn by quarter turns, so a row of
+// them stands square.
 //
 // The solid shapes that are not cubes — stairs, battlements, chests — stand
 // on the cell floor square in their cell, unscaled. An orientable block (a
@@ -103,6 +105,15 @@ function isSouthFacingShape(shape: BlockShape): boolean {
   return shape === "banner" || shape === "throne";
 }
 
+/**
+ * The made things set down on the floor — a flower pot, a lantern — which
+ * keep their size (no wild plant's variation) and turn by quarter turns,
+ * so a row of them along a path stands square.
+ */
+function isOrnamentShape(shape: BlockShape): boolean {
+  return shape === "flower_pot" || shape === "lantern";
+}
+
 /** A growing block's stage as its variant, within its stages. */
 function growthStageVariant(block_type: BlockType, growth_stage: number | undefined): number {
   const stages: number = getBlockVariantCount(block_type);
@@ -153,6 +164,14 @@ export function computeBlockInstancePlacement(
     return {
       position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
       yaw: 0,
+      scale: display_scale,
+      variant: 0,
+    };
+  }
+  if (isOrnamentShape(shape)) {
+    return {
+      position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
+      yaw: Math.floor(cellHash(cell, 1) * 4) * (Math.PI / 2),
       scale: display_scale,
       variant: 0,
     };

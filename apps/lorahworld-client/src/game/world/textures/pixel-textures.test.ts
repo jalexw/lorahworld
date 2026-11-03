@@ -9,6 +9,7 @@ import {
 import {
   BLOCK_FACE_TEXTURE_SIZE,
   PIXELS_PER_WORLD_UNIT,
+  TERRAIN_TEXTURE_RECIPES,
   TERRAIN_TEXTURE_SIZE,
   TERRAIN_TEXTURE_WORLD_SPAN,
   rasterizeSprite,
@@ -29,7 +30,7 @@ import {
   hasPerFaceTextures,
   renderBlockFaceTexture,
 } from "./block-face-textures";
-import { isPaintedBlockType } from "./crafting-station-face-textures";
+import { isPaintedBlockType } from "./painted-block-faces";
 
 function pixelAt(image: IPixelImage, x: number, y: number): number[] {
   const offset = (y * image.width + x) * 4;
@@ -42,6 +43,32 @@ function distinctColors(image: IPixelImage): number {
     seen.add(image.data.slice(i, i + 4).join(","));
   }
   return seen.size;
+}
+
+/**
+ * How harsh a texture looks up close: the mean colour step between a pixel
+ * and its right and lower neighbours (wrapping), per channel.
+ */
+function harshness(image: IPixelImage): number {
+  const { width, height, data } = image;
+  let total = 0;
+  let steps = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const here = (y * width + x) * 4;
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ] as const) {
+        const there = (((y + dy) % height) * width + ((x + dx) % width)) * 4;
+        for (let channel = 0; channel < 3; channel++) {
+          total += Math.abs(data[here + channel]! - data[there + channel]!);
+        }
+        steps += 3;
+      }
+    }
+  }
+  return total / steps;
 }
 
 describe("tileableValueNoise", () => {
@@ -101,6 +128,28 @@ describe("terrain textures", () => {
     expect(BLOCK_FACE_TEXTURE_SIZE).toBe(PIXELS_PER_WORLD_UNIT);
   });
 
+  it("paints the ground softly: gentle steps between pixels, softer than the same recipe drawn crisp", () => {
+    for (const terrain_type of TERRAIN_TYPES) {
+      const recipe = TERRAIN_TEXTURE_RECIPES[terrain_type];
+      const soft = harshness(renderTerrainTexture(terrain_type));
+      const crisp = harshness(renderSurfaceTexture({ ...recipe, softness: 0 }, TERRAIN_TEXTURE_SIZE));
+      // The old speckled ground stepped 6–15 levels between neighbours
+      expect(soft).toBeLessThan(6.5);
+      expect(soft).toBeLessThan(crisp * 0.85);
+    }
+  });
+
+  it("scatters the meadow's tufts and flowers over the grass", () => {
+    const motifs = TERRAIN_TEXTURE_RECIPES.GRASS.motifs ?? [];
+    expect(motifs.length).toBeGreaterThanOrEqual(2);
+    // A recipe without its motifs is a different, plainer texture
+    const plain = renderSurfaceTexture(
+      { ...TERRAIN_TEXTURE_RECIPES.GRASS, motifs: undefined },
+      TERRAIN_TEXTURE_SIZE,
+    );
+    expect(plain.data).not.toEqual(renderTerrainTexture("GRASS").data);
+  });
+
   it("keeps a recipe's tile seamless: opposite edges continue each other", () => {
     // With a flat contrast-only recipe the two edges must be near-identical
     // (the wrapped noise is continuous across them).
@@ -121,17 +170,17 @@ describe("terrain textures", () => {
 });
 
 describe("block textures", () => {
-  it("textures every cube block except the portals (and the rift) and the hive, and tilled soil's and the carpet's slabs", () => {
+  it("textures every cube block except the portals (and the rift) and the hive, and tilled soil's and the carpets' slabs", () => {
     for (const block_type of BLOCK_TYPES) {
       const definition = getBlockTypeDefinition(block_type);
       const image = renderBlockFaceTexture(block_type);
       // The hive is drawn per fill stage (bee-hive-textures.ts); tilled
-      // soil and the castle's carpet are the non-cubes with a face recipe,
-      // their slabs
+      // soil and the carpets (the castle's, the woven rug) are the
+      // non-cubes with a face recipe, their slabs
       const textured =
         (definition.shape === "cube" && !isPortalBlockType(block_type) && block_type !== "BEE_HIVE") ||
         block_type === "TILLED_SOIL" ||
-        block_type === "ROYAL_CARPET";
+        definition.shape === "carpet";
       if (!textured) {
         expect(image).toBeNull();
         continue;
@@ -147,7 +196,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs, cacti, the wizard totem, sandstone, tilled soil, turf and the crafting stations different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti, the wizard totem, sandstone, tilled soil, turf, the crafting stations and the painted cottage blocks different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -166,6 +215,9 @@ describe("block textures", () => {
       "GRASS_BLOCK",
       "WORKBENCH",
       "ALCHEMY_TABLE",
+      "HAY_BALE",
+      "BOOKSHELF",
+      "WOVEN_RUG",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");
@@ -176,7 +228,8 @@ describe("block textures", () => {
         // Turf is earth underneath, like its sides
         expect(bottom.data).toEqual(image.data);
       } else if (isPaintedBlockType(block_type)) {
-        // A station is plain boards underneath, with nothing drawn on them
+        // A painted block is plain underneath (a station's boards, a
+        // rug's backing), with nothing drawn on them
         expect(bottom.data).not.toEqual(top.data);
         expect(bottom.data).not.toEqual(image.data);
       } else {

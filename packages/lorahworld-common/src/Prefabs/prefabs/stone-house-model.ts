@@ -10,7 +10,8 @@
 // ridge, with a rug before it, a workbench and a chest; a flight of stairs
 // two wide climbs along the north wall, from the east end westwards, to the
 // upper floor — open over it, so nobody climbing knocks their head, and
-// railed off with fences — where a chest, a rug and an alchemy table stand.
+// railed off with fences — where a chest, a rug and an alchemy table stand
+// beside a bookshelf, a little study. The rugs are woven.
 // The doorway and every room are three blocks high, as a player stands. Columns run west to east (the chimney, then
 // x - 4 .. x + 4 of the house's own walls), rows north to south.
 
@@ -41,7 +42,8 @@ export const STONE_HOUSE_MODEL: IVoxelModelSpec = {
     k: { block_type: "CHEST", facing: "east" },
     W: { block_type: "WORKBENCH" },
     A: { block_type: "ALCHEMY_TABLE" },
-    r: { block_type: "ROYAL_CARPET" },
+    r: { block_type: "WOVEN_RUG" },
+    K: { block_type: "BOOKSHELF" },
     f: { block_type: "OAK_FENCE" },
     o: { block_type: "ROSE" },
     t: { block_type: "TULIP" },
@@ -106,7 +108,7 @@ export const STONE_HOUSE_MODEL: IVoxelModelSpec = {
       EMPTY_ROW,
     ],
     // The upper storey's walls: the fences round the stairwell, a rug, a
-    // chest and the alchemy table
+    // chest, and the alchemy table beside a bookshelf
     [
       EMPTY_ROW,
       ".LPPPLPPPL.",
@@ -114,7 +116,7 @@ export const STONE_HOUSE_MODEL: IVoxelModelSpec = {
       ".P.......P.",
       "CL..fffffL.",
       ".P.rr....P.",
-      ".Pk...A..P.",
+      ".Pk...AK.P.",
       ".LPPPLPPPL.",
       EMPTY_ROW,
     ],

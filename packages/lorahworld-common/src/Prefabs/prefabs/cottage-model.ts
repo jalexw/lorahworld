@@ -5,11 +5,12 @@
 // gabled roof of slate-grey stone stairs that overhangs it all round. Oak
 // logs stand at its corners and halfway along its long walls and run round
 // under the eaves; the door is in the south wall, up a stone step, with a
-// window either side, a rose and a tulip by the step and two windows in
-// each long wall. Inside, under the open rafters, a campfire burns in a
-// cobblestone hearth against the north wall, its chimney rising past the
-// ridge, with a chest to one side, a workbench to the other and a red rug
-// on the floor between. Columns run west to east (x - 1 .. x + 7 of the
+// window either side — a flower pot on each sill —, lanterns either side of
+// the step with a rose and a tulip beyond them, and two windows in each
+// long wall. Inside, under the open rafters, a campfire burns in a
+// cobblestone hearth against the north wall between two bookshelves, its
+// chimney rising past the ridge, with a chest to one side, a workbench to
+// the other and a woven rug on the floor between. Columns run west to east (x - 1 .. x + 7 of the
 // house's own walls), rows north to south.
 
 import type { IVoxelModelSpec } from "../voxel-model";
@@ -33,13 +34,17 @@ export const COTTAGE_MODEL: IVoxelModelSpec = {
     F: { block_type: "CAMPFIRE" },
     X: { block_type: "CHEST", facing: "south" },
     W: { block_type: "WORKBENCH" },
-    r: { block_type: "ROYAL_CARPET" },
+    r: { block_type: "WOVEN_RUG" },
     o: { block_type: "ROSE" },
     t: { block_type: "TULIP" },
+    n: { block_type: "LANTERN" },
+    p: { block_type: "FLOWER_POT" },
+    k: { block_type: "BOOKSHELF" },
   },
   layers: [
     // The floor: a cobblestone border round the planks, the chimney's
-    // foot behind the hearth, the step before the door and its flowers
+    // foot behind the hearth, the step before the door, its lanterns and
+    // its flowers
     [
       "....C....",
       ".CCCCCCC.",
@@ -51,13 +56,14 @@ export const COTTAGE_MODEL: IVoxelModelSpec = {
       ".CPPPPPC.",
       ".CPPPPPC.",
       ".CCCCCCC.",
-      "..o.s.t..",
+      "..onsnt..",
     ],
-    // The walls: the hearth, the chest and the workbench, the rug, the door
+    // The walls: the hearth between its bookshelves, the chest and the
+    // workbench, the rug, the door
     [
       "....C....",
       ".LPCFCPL.",
-      ".PX...WP.",
+      ".PXk.kWP.",
       ".P.....P.",
       ".P.....P.",
       ".L.rrr.L.",
@@ -67,7 +73,7 @@ export const COTTAGE_MODEL: IVoxelModelSpec = {
       ".LPP.PPL.",
       EMPTY_ROW,
     ],
-    // ...the windows
+    // ...the windows, a flower pot on each of the front sills
     [
       "....C....",
       ".LPPCPPL.",
@@ -78,7 +84,7 @@ export const COTTAGE_MODEL: IVoxelModelSpec = {
       ".P.....P.",
       ".........",
       ".P.....P.",
-      ".L.P.P.L.",
+      ".LpP.PpL.",
       EMPTY_ROW,
     ],
     // ...and the beam round under the eaves, over the windows and beside

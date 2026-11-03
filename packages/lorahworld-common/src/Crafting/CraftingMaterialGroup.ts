@@ -5,6 +5,7 @@
 // of its items the crafter carries, in any mix.
 
 import type { ItemTypeId } from "@/Inventory/ItemTypeId";
+import { FLOWER_ITEM_TYPE_IDS } from "@/Inventory/flower-item-types";
 
 export const craftingMaterialGroupIds = [
   "logs",
@@ -12,6 +13,7 @@ export const craftingMaterialGroupIds = [
   "stone",
   "red_flowers",
   "blue_flowers",
+  "flowers",
 ] as const satisfies readonly string[];
 
 export type CraftingMaterialGroupId = (typeof craftingMaterialGroupIds)[number];
@@ -58,6 +60,11 @@ export const CRAFTING_MATERIAL_GROUPS: Record<CraftingMaterialGroupId, ICrafting
     group_id: "blue_flowers",
     display_name: "A blue flower (a bluebell or cornflower)",
     item_type_ids: ["bluebell", "cornflower"],
+  },
+  flowers: {
+    group_id: "flowers",
+    display_name: "Any flower",
+    item_type_ids: FLOWER_ITEM_TYPE_IDS,
   },
 };
 

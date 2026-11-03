@@ -21,7 +21,7 @@ export function leafRecipe(look: ILeafLook): ISurfaceTextureRecipe {
   return {
     seed: look.seed,
     base: look.base,
-    contrast: 0.28,
+    contrast: 0.2,
     flecks: [
       { chance: 0.08, color: look.shade },
       { chance: 0.06, color: look.light },
@@ -30,60 +30,60 @@ export function leafRecipe(look: ILeafLook): ISurfaceTextureRecipe {
 }
 
 export const LEAF_FACE_TEXTURE_RECIPES: Record<LeafBlockType, ISurfaceTextureRecipe> = {
-  // The oak's leaves, as they have always been.
+  // The oak's leaves: a soft, warm green, a shade deeper than the meadow.
   LEAVES: leafRecipe({
     seed: 0x1eaf,
-    base: [46, 139, 61],
-    shade: [22, 84, 34],
-    light: [96, 190, 92],
+    base: [76, 150, 64],
+    shade: [48, 112, 50],
+    light: [130, 196, 96],
   }),
   // Pine needles: dark, blue-tinged green.
   PINE_LEAVES: leafRecipe({
     seed: 0x91ee,
-    base: [38, 96, 62],
-    shade: [18, 54, 36],
-    light: [72, 138, 94],
+    base: [54, 118, 78],
+    shade: [32, 82, 58],
+    light: [94, 158, 110],
   }),
   // Acacia: small olive leaves, sun-bleached.
   ACACIA_LEAVES: leafRecipe({
     seed: 0xaca1,
-    base: [112, 142, 54],
-    shade: [66, 90, 30],
-    light: [166, 190, 92],
+    base: [126, 158, 66],
+    shade: [86, 114, 44],
+    light: [178, 202, 108],
   }),
   // Jungle: lush, saturated, broad leaves.
   JUNGLE_LEAVES: leafRecipe({
     seed: 0x1a9f,
-    base: [40, 150, 52],
-    shade: [16, 88, 30],
-    light: [110, 210, 96],
+    base: [60, 160, 68],
+    shade: [34, 110, 48],
+    light: [128, 214, 110],
   }),
   // Cherry blossom: pink petals over a deeper rose.
   CHERRY_LEAVES: leafRecipe({
     seed: 0xc4e2,
-    base: [236, 158, 190],
-    shade: [196, 102, 146],
-    light: [252, 214, 230],
+    base: [246, 178, 206],
+    shade: [216, 130, 168],
+    light: [255, 226, 238],
   }),
   // Birch: small, bright yellow-green leaves.
   BIRCH_LEAVES: leafRecipe({
     seed: 0xb1c4,
-    base: [104, 164, 58],
-    shade: [58, 108, 30],
-    light: [168, 206, 92],
+    base: [124, 180, 72],
+    shade: [84, 132, 50],
+    light: [184, 218, 110],
   }),
   // Maple in autumn: scarlet over deep crimson, flaring orange at the tips.
   MAPLE_LEAVES: leafRecipe({
     seed: 0x3a9e,
-    base: [206, 64, 36],
-    shade: [132, 28, 22],
-    light: [246, 150, 52],
+    base: [218, 88, 54],
+    shade: [160, 52, 38],
+    light: [250, 168, 74],
   }),
   // Aspen in autumn: bright gold over amber, pale yellow where the sun hits.
   ASPEN_LEAVES: leafRecipe({
     seed: 0xa5e1,
-    base: [232, 184, 42],
-    shade: [170, 118, 20],
-    light: [252, 228, 110],
+    base: [240, 196, 66],
+    shade: [192, 140, 42],
+    light: [254, 234, 130],
   }),
 };

@@ -58,6 +58,21 @@ export type { LightItemTypeId } from "./light-item-types";
 export { POTION_MAX_STACK_SIZE } from "./stack-sizes";
 export { CRAFTING_ITEM_TYPE_IDS, CRAFTING_ITEM_TYPES } from "./crafting-item-types";
 export type { CraftingItemTypeId } from "./crafting-item-types";
+export { COTTAGE_ITEM_TYPE_IDS, COTTAGE_ITEM_TYPES } from "./cottage-item-types";
+export type { CottageItemTypeId } from "./cottage-item-types";
+export {
+  BERRY_TART_HEAL_AMOUNT,
+  BERRY_TART_HEAL_DURATION_SECONDS,
+  BREAD_HEAL_AMOUNT,
+  BREAD_HEAL_DURATION_SECONDS,
+  COOKING_ITEM_TYPE_IDS,
+  COOKING_ITEM_TYPES,
+  MUSHROOM_STEW_HEAL_AMOUNT,
+  MUSHROOM_STEW_HEAL_DURATION_SECONDS,
+  PUMPKIN_PIE_HEAL_AMOUNT,
+  PUMPKIN_PIE_HEAL_DURATION_SECONDS,
+} from "./cooking-item-types";
+export type { CookingItemTypeId } from "./cooking-item-types";
 export {
   POTION_ITEM_TYPE_IDS,
   POTION_ITEM_TYPES,
@@ -65,7 +80,7 @@ export {
   isPotionItemType,
 } from "./potion-item-types";
 export type { PotionItemTypeId } from "./potion-item-types";
-export { TORCH_LIGHT } from "./held-light";
+export { LANTERN_LIGHT, TORCH_LIGHT } from "./held-light";
 export type { IHeldItemLight } from "./held-light";
 export {
   TALL_GRASS_SEED_DROP_CHANCE,

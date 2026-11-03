@@ -4,7 +4,8 @@ import { isEquipmentItemType } from "@/Inventory/equipment";
 import { getMobTypeDefinition } from "@/Combat";
 import { getLootTableDefinition } from "@/Structures";
 import { LIGHT_ITEM_TYPE_IDS } from "./light-item-types";
-import { TORCH_LIGHT } from "./held-light";
+import { LANTERN_LIGHT, TORCH_LIGHT } from "./held-light";
+import { rollBlockDrops } from "./block-drops";
 
 describe("the torch", () => {
   test("is a registered item that gives off light while held and does nothing on use", () => {
@@ -44,5 +45,23 @@ describe("the torch", () => {
         (LIGHT_ITEM_TYPE_IDS as readonly string[]).includes(definition.item_type_id),
       ]);
     }
+  });
+});
+
+describe("the lantern", () => {
+  test("lights the way while held, steadier than a torch, and sets down as a lantern block", () => {
+    const lantern = getItemTypeDefinition("lantern");
+    expect(lantern.held_light).toBe(LANTERN_LIGHT);
+    expect(lantern.use_action).toEqual({ kind: "place_block", block_type: "LANTERN" });
+    expect(LANTERN_LIGHT.flicker).toBeLessThan(TORCH_LIGHT.flicker);
+    expect(LANTERN_LIGHT.radius).toBeGreaterThanOrEqual(8);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(LANTERN_LIGHT.color.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(g!);
+    expect(g).toBeGreaterThan(b!);
+  });
+
+  test("is a resource, not gear, and comes back whole when its block is broken", () => {
+    expect(isEquipmentItemType("lantern")).toBe(false);
+    expect(rollBlockDrops("LANTERN", () => 0)).toEqual([{ item_type_id: "lantern", quantity: 1 }]);
   });
 });

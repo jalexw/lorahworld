@@ -179,6 +179,14 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   OAK_PLANKS: [{ item_type_id: "oak_planks", chance: 1 }],
   OAK_FENCE: [{ item_type_id: "oak_fence", chance: 1 }],
   STILL_WATER: [],
+  // The cottage blocks come back whole (see cottage-block-types.ts)
+  CHERRY_PLANKS: [{ item_type_id: "cherry_planks", chance: 1 }],
+  BIRCH_PLANKS: [{ item_type_id: "birch_planks", chance: 1 }],
+  HAY_BALE: [{ item_type_id: "hay_bale", chance: 1 }],
+  BOOKSHELF: [{ item_type_id: "bookshelf", chance: 1 }],
+  WOVEN_RUG: [{ item_type_id: "woven_rug", chance: 1 }],
+  FLOWER_POT: [{ item_type_id: "flower_pot", chance: 1 }],
+  LANTERN: [{ item_type_id: "lantern", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

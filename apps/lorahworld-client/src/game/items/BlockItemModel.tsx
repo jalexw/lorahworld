@@ -11,12 +11,9 @@ import {
   type BlockMaterial,
 } from "@/game/world/blocks/block-appearance";
 
-extend({ Mesh });
+import { heldBlockLift, heldBlockScale } from "./held-block-dimensions";
 
-/** Edge length of the miniature block carried in hand. */
-const HELD_BLOCK_SIZE = 0.28;
-/** Gap between the fist and the miniature. */
-const HELD_BLOCK_LIFT = 0.04;
+extend({ Mesh });
 
 export interface BlockItemModelProps {
   block_type: BlockType;
@@ -45,16 +42,15 @@ export default function BlockItemModel({
     };
   }, [material]);
 
-  // Cube geometry is centred on its origin; the other shapes stand on it.
-  const lift: number =
-    shape === "cube" ? HELD_BLOCK_SIZE / 2 + HELD_BLOCK_LIFT : HELD_BLOCK_LIFT;
-
+  // Cube geometry is centred on its origin; the other shapes stand on it
+  // (see held-block-dimensions.ts — a lantern is carried at a hand
+  // lantern's size)
   return (
     <mesh
       geometry={geometry}
       material={material}
-      position={[0, lift, 0]}
-      scale={HELD_BLOCK_SIZE}
+      position={[0, heldBlockLift(shape), 0]}
+      scale={heldBlockScale(shape)}
     />
   );
 }

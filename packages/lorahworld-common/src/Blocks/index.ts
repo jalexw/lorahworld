@@ -71,3 +71,6 @@ export {
   isGroundHuggingBlockShape,
   isGroundCoverBlockType,
 } from "./ground-cover";
+
+export * from "./cottage-block-types";
+export type * from "./cottage-block-types";

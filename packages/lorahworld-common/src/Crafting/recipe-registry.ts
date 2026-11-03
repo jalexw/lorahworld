@@ -11,12 +11,16 @@ import { TOOL_RECIPES } from "./recipes/tool-recipes";
 import { BUILDING_RECIPES } from "./recipes/building-recipes";
 import { STATION_RECIPES } from "./recipes/station-recipes";
 import { POTION_RECIPES } from "./recipes/potion-recipes";
+import { DECOR_RECIPES } from "./recipes/decor-recipes";
+import { COOKING_RECIPES } from "./recipes/cooking-recipes";
 
 export const CRAFTING_RECIPES: Record<CraftingRecipeId, ICraftingRecipeDefinition> = {
   ...MATERIAL_RECIPES,
   ...TOOL_RECIPES,
   ...BUILDING_RECIPES,
+  ...DECOR_RECIPES,
   ...STATION_RECIPES,
+  ...COOKING_RECIPES,
   ...POTION_RECIPES,
 };
 

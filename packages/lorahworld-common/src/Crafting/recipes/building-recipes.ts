@@ -1,8 +1,9 @@
 // building-recipes.ts
 //
-// Things to build with: a campfire laid and oak planks sawn by hand, and
-// at a workbench the chest, the dressed stone the abandoned castles are
-// built of and the oak fence.
+// Things to build with: a campfire laid and planks sawn by hand — oak from
+// any log, rosy cherry and creamy birch from their own logs — and at a
+// workbench the chest, the dressed stone the abandoned castles are built
+// of and the oak fence.
 
 import type { ICraftingRecipeDefinition } from "../CraftingRecipeDefinition";
 import type { CraftingRecipeId } from "../CraftingRecipeId";
@@ -69,5 +70,19 @@ export const BUILDING_RECIPES = {
       { item_type_id: "tree_stick", quantity: 2 },
     ],
     output: { item_type_id: "oak_fence", quantity: 3 },
+  },
+  cherry_planks: {
+    recipe_id: "cherry_planks",
+    category: "building",
+    station: null,
+    ingredients: [{ item_type_id: "cherry_log", quantity: 1 }],
+    output: { item_type_id: "cherry_planks", quantity: 4 },
+  },
+  birch_planks: {
+    recipe_id: "birch_planks",
+    category: "building",
+    station: null,
+    ingredients: [{ item_type_id: "birch_log", quantity: 1 }],
+    output: { item_type_id: "birch_planks", quantity: 4 },
   },
 } as const satisfies Partial<Record<CraftingRecipeId, ICraftingRecipeDefinition>>;

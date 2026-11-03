@@ -11,6 +11,7 @@ import { CRAFTING_STATION_BLOCK_TYPE_DEFINITIONS } from "./crafting-station-bloc
 import { FENCE_BLOCK_TYPE_DEFINITIONS } from "./fence-block-types";
 import { STILL_WATER_BLOCK_TYPE_DEFINITIONS } from "./still-water-block-types";
 import { COTTAGE_BLOCK_TYPE_DEFINITIONS } from "./cottage-block-types";
+import { VILLAGE_BLOCK_TYPE_DEFINITIONS } from "./village-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -32,7 +33,10 @@ import { COTTAGE_BLOCK_TYPE_DEFINITIONS } from "./cottage-block-types";
  * fence in `fence-block-types.ts`, still water in
  * `still-water-block-types.ts` and the cottage blocks (the cherry and
  * birch planks, the hay bale, the bookshelf, the woven rug, the flower pot
- * and the lantern) in `cottage-block-types.ts`.
+ * and the lantern) in `cottage-block-types.ts`, and the village blocks
+ * (pine planks, oak and thatch stairs, thatch, clay bricks, plaster, the
+ * timber frame, the glass window, the barrel, the oak table and chair) in
+ * `village-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -166,6 +170,20 @@ export const BLOCK_TYPES = [
   "WOVEN_RUG",
   "FLOWER_POT",
   "LANTERN",
+  // The village blocks (see village-block-types.ts): pine planks, oak and
+  // thatch stairs, thatch, clay bricks, plaster and the timber frame, the
+  // glass window, the barrel, and the oak table and chair.
+  "PINE_PLANKS",
+  "OAK_STAIRS",
+  "THATCH",
+  "THATCH_STAIRS",
+  "CLAY_BRICKS",
+  "PLASTER",
+  "TIMBER_FRAME",
+  "GLASS_WINDOW",
+  "BARREL",
+  "OAK_TABLE",
+  "OAK_CHAIR",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -222,6 +240,12 @@ export function isValidBlockType(value: unknown): value is BlockType {
  *   sitting on the cell floor.
  * - `lantern`: a small iron-framed lantern with a glowing glass core and a
  *   ring handle on its roof, standing on the cell floor.
+ * - `window`: an oak frame round four panes of glass, upright across the
+ *   middle of the cell, its glass facing the way the block faces — a
+ *   window glazing a wall's opening.
+ * - `table`: an oak top on four legs, standing on the cell floor.
+ * - `chair`: a ladder-backed chair on the cell floor, its seat facing the
+ *   way the block faces and its back on the other side.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -253,17 +277,20 @@ export const BLOCK_SHAPES = [
   "fence",
   "flower_pot",
   "lantern",
+  "window",
+  "table",
+  "chair",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
 /**
  * The shapes a solid block may have: the cube, the masonry, the chest, the
- * railing and the fence. The battlement, the chest, the railing and the
- * fence collide as their whole cell (a railing or a fence stops a body at
- * its cell's edge, a block high — no monster steps over it); the stair
- * collides as its tread and step. Every other shape is a decoration and
- * never solid.
+ * railing, the fence and the window. The battlement, the chest, the
+ * railing, the fence and the window collide as their whole cell (a railing
+ * or a fence stops a body at its cell's edge, a block high — no monster
+ * steps over it; nobody climbs in through a window); the stair collides as
+ * its tread and step. Every other shape is a decoration and never solid.
  */
 export const SOLID_BLOCK_SHAPES = [
   "cube",
@@ -272,6 +299,7 @@ export const SOLID_BLOCK_SHAPES = [
   "chest",
   "railing",
   "fence",
+  "window",
 ] as const satisfies readonly BlockShape[];
 
 export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];
@@ -414,6 +442,10 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // The cottage blocks (CHERRY_PLANKS, BIRCH_PLANKS, HAY_BALE, BOOKSHELF,
   // WOVEN_RUG, FLOWER_POT, LANTERN) in cottage-block-types.ts.
   ...COTTAGE_BLOCK_TYPE_DEFINITIONS,
+  // The village blocks (PINE_PLANKS, OAK_STAIRS, THATCH, THATCH_STAIRS,
+  // CLAY_BRICKS, PLASTER, TIMBER_FRAME, GLASS_WINDOW, BARREL, OAK_TABLE,
+  // OAK_CHAIR) in village-block-types.ts.
+  ...VILLAGE_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

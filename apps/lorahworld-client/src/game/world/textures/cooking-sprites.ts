@@ -5,7 +5,8 @@
 // palette sprites in the held models' colours (cooking-palette.ts): a
 // crusty loaf with three scores, a fluted berry tart glazed with honey, a
 // slice of pumpkin pie with a dollop of cream, and a wooden bowl of stew
-// with a red mushroom cap in it.
+// with a red mushroom cap in it — and, from hearth-dish-sprites.ts, roast
+// meat on the bone and a honey cake.
 
 import type { IPixelImage, RGBA } from "./pixel-textures";
 import { rasterizeSprite, type SpritePalette } from "./sprite-raster";
@@ -26,6 +27,7 @@ import {
   TART_BERRY_COLOR,
   TART_GLAZE_COLOR,
 } from "./cooking-palette";
+import { HEARTH_DISH_SPRITES } from "./hearth-dish-sprites";
 
 /** An opaque palette colour from a `#rrggbb` hex. */
 function hex(color: string): RGBA {
@@ -152,4 +154,6 @@ export const COOKING_SPRITES = {
   berry_tart: (): IPixelImage => rasterizeSprite(BERRY_TART_SPRITE, BERRY_TART_PALETTE),
   pumpkin_pie: (): IPixelImage => rasterizeSprite(PUMPKIN_PIE_SPRITE, PUMPKIN_PIE_PALETTE),
   mushroom_stew: (): IPixelImage => rasterizeSprite(MUSHROOM_STEW_SPRITE, MUSHROOM_STEW_PALETTE),
+  // Roast meat and the honey cake (hearth-dish-sprites.ts)
+  ...HEARTH_DISH_SPRITES,
 } as const;

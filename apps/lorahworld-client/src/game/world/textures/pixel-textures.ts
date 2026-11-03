@@ -66,4 +66,5 @@ export {
   renderTallGrassSprite,
 } from "./pixel-textures/ground-decoration-sprites";
 export { renderStoneAxeSprite } from "./pixel-textures/stone-axe-sprite";
+export { renderStonePickaxeSprite } from "./pixel-textures/stone-pickaxe-sprite";
 export { rasterizeSprite } from "./sprite-raster";

@@ -10,6 +10,9 @@ import { WATER_WELL_PREFAB } from "./water-well";
 import { WATCHTOWER_PREFAB } from "./watchtower";
 import { ANIMAL_PEN_PREFAB } from "./animal-pen";
 import { WHEAT_FIELD_PREFAB } from "./wheat-field";
+import { THATCHED_COTTAGE_PREFAB } from "./thatched-cottage";
+import { BRICK_HOUSE_PREFAB } from "./brick-house";
+import { TAVERN_PREFAB } from "./tavern";
 import { GOBLIN_CAMP_PREFAB, WIZARD_TOTEM_PREFAB } from "./structure-prefabs";
 import { ABANDONED_CASTLE_PREFAB } from "./abandoned-castle";
 
@@ -22,6 +25,9 @@ export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   watchtower: WATCHTOWER_PREFAB,
   animal_pen: ANIMAL_PEN_PREFAB,
   wheat_field: WHEAT_FIELD_PREFAB,
+  thatched_cottage: THATCHED_COTTAGE_PREFAB,
+  brick_house: BRICK_HOUSE_PREFAB,
+  tavern: TAVERN_PREFAB,
   goblin_camp: GOBLIN_CAMP_PREFAB,
   wizard_totem: WIZARD_TOTEM_PREFAB,
   abandoned_castle: ABANDONED_CASTLE_PREFAB,

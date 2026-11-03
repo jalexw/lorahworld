@@ -13,7 +13,8 @@
 // taiga reads dark and needled and a cherry grove pink from a distance.
 // The painted blocks go further: furniture drawn over their ground
 // (painted-block-faces.ts) — a workbench's tools, an alchemy table's jars,
-// a bookshelf's books, a hay bale's twine, a woven rug's heart.
+// a bookshelf's books, a hay bale's twine, a woven rug's heart, a timber
+// frame's beams, a barrel's hoops.
 
 import type { BlockType } from "@lorahworld/common/Blocks";
 import {
@@ -28,6 +29,7 @@ import { LEAF_FACE_TEXTURE_RECIPES } from "./leaf-face-textures";
 import { DUNGEON_FACE_TEXTURE_RECIPES } from "./dungeon-face-textures";
 import { MASONRY_FACE_TEXTURE_RECIPES } from "./masonry-face-textures";
 import { COTTAGE_FACE_TEXTURE_RECIPES } from "./cottage-face-textures";
+import { VILLAGE_FACE_TEXTURE_RECIPES } from "./village-face-textures";
 import { renderPaintedBlockFace } from "./painted-block-face";
 import {
   PAINTED_BLOCK_FACES,
@@ -112,6 +114,8 @@ export const BLOCK_FACE_TEXTURE_RECIPES: Partial<
   ),
   // Cherry and birch planks (cottage-face-textures.ts).
   ...COTTAGE_FACE_TEXTURE_RECIPES,
+  // Pine planks, thatch, clay bricks and plaster (village-face-textures.ts).
+  ...VILLAGE_FACE_TEXTURE_RECIPES,
   // Mossy stone: the stone's grey, green moss speckled over it and
   // creeping along its seams.
   MOSSY_STONE: {

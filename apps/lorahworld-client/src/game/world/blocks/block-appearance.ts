@@ -76,6 +76,7 @@ import {
   createFenceSectionGeometry,
 } from "./fence-block-appearance";
 import { createCottageShapeGeometry, createCottageShapeMaterial } from "./cottage-block-appearance";
+import { createVillageShapeGeometry, createVillageShapeMaterial } from "./village-block-appearance";
 import { withBlockWeather } from "./weather/block-material-weather";
 import { setBlockSwayWeights } from "./weather/block-sway-weights";
 
@@ -362,6 +363,12 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "lantern":
         geometry = createCottageShapeGeometry(shape)!;
         break;
+      // The village's window and furniture live in village-block-appearance.ts
+      case "window":
+      case "table":
+      case "chair":
+        geometry = createVillageShapeGeometry(shape)!;
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -417,8 +424,10 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * banners and throne from castle-block-appearance.ts, the stairs and
  * battlements (stone bricks, cut in cell space) from
  * masonry-block-appearance.ts, the chest's oak, iron and brass from
- * chest-block-appearance.ts and the flower pot's terracotta and the
- * lantern's iron and glowing glass from cottage-block-appearance.ts.
+ * chest-block-appearance.ts, the flower pot's terracotta and the
+ * lantern's iron and glowing glass from cottage-block-appearance.ts, and
+ * the window's oak and clear glass and the table's and chair's oak from
+ * village-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -455,6 +464,10 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   const cottage = createCottageShapeMaterial(shape);
   if (cottage) {
     return cottage;
+  }
+  const village = createVillageShapeMaterial(shape);
+  if (village) {
+    return village;
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

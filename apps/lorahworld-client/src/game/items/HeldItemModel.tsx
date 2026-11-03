@@ -4,6 +4,7 @@ import type { ComponentType, ReactElement } from "react";
 import type { ItemTypeId } from "@lorahworld/common/Inventory";
 import TreeStickModel from "./TreeStickModel";
 import StoneAxeModel from "./StoneAxeModel";
+import StonePickaxeModel from "./StonePickaxeModel";
 import FireStaffModel from "./FireStaffModel";
 import WaterStaffModel from "./WaterStaffModel";
 import WindStaffModel from "./WindStaffModel";
@@ -31,6 +32,7 @@ import {
   MushroomStewModel,
   PumpkinPieModel,
 } from "./cooking/CookingModels";
+import { HoneyCakeModel, RoastMeatModel } from "./cooking/HearthDishModels";
 import { FLASK_ITEM_TYPE_IDS, type FlaskItemTypeId } from "./potion-palettes";
 
 /** The glass flask and every potion: one flask, filled with its potion. */
@@ -53,6 +55,7 @@ const FLASK_HELD_ITEM_MODELS = Object.fromEntries(
 const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   tree_stick: TreeStickModel,
   stone_axe: StoneAxeModel,
+  stone_pickaxe: StonePickaxeModel,
   fire_staff: FireStaffModel,
   water_staff: WaterStaffModel,
   wind_staff: WindStaffModel,
@@ -208,6 +211,20 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   berry_tart: BerryTartModel,
   pumpkin_pie: PumpkinPieModel,
   mushroom_stew: MushroomStewModel,
+  roast_meat: RoastMeatModel,
+  honey_cake: HoneyCakeModel,
+  // The village blocks, as miniatures of their blocks
+  pine_planks: () => <BlockItemModel block_type="PINE_PLANKS" />,
+  oak_stairs: () => <BlockItemModel block_type="OAK_STAIRS" />,
+  thatch: () => <BlockItemModel block_type="THATCH" />,
+  thatch_stairs: () => <BlockItemModel block_type="THATCH_STAIRS" />,
+  clay_bricks: () => <BlockItemModel block_type="CLAY_BRICKS" />,
+  plaster: () => <BlockItemModel block_type="PLASTER" />,
+  timber_frame: () => <BlockItemModel block_type="TIMBER_FRAME" />,
+  glass_window: () => <BlockItemModel block_type="GLASS_WINDOW" />,
+  barrel: () => <BlockItemModel block_type="BARREL" />,
+  oak_table: () => <BlockItemModel block_type="OAK_TABLE" />,
+  oak_chair: () => <BlockItemModel block_type="OAK_CHAIR" />,
 };
 
 export interface HeldItemModelProps {

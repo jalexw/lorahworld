@@ -74,3 +74,6 @@ export {
 
 export * from "./cottage-block-types";
 export type * from "./cottage-block-types";
+
+export * from "./village-block-types";
+export type * from "./village-block-types";

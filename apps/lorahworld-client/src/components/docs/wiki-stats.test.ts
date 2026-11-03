@@ -24,6 +24,7 @@ import {
   getItemTypeDefinition,
   listItemTypeDefinitions,
   STONE_AXE_MINING_SPEED,
+  STONE_PICKAXE_MINING_SPEED,
 } from "@lorahworld/common/Inventory";
 import {
   buildItemWikiStats,
@@ -203,9 +204,11 @@ describe("buildItemWikiStats", () => {
     expect(statValue(wood, "Best tools")).toBe(
       `Stone Axe (${STONE_AXE_MINING_SPEED.wood}×, ${formatSeconds(getBlockBreakSeconds("WOOD_LOG", "stone_axe"))})`,
     );
-    // Nothing speeds up stone yet, and grass is brushed aside instantly
+    // The pickaxe quarries stone, and grass is brushed aside instantly
     const stone = buildItemWikiStats(getItemTypeDefinition("stone_block"));
-    expect(stone.some((stat) => stat.label === "Best tools")).toBe(false);
+    expect(statValue(stone, "Best tools")).toBe(
+      `Stone Pickaxe (${STONE_PICKAXE_MINING_SPEED.stone}×, ${formatSeconds(getBlockBreakSeconds("STONE", "stone_pickaxe"))})`,
+    );
     const grass = buildItemWikiStats(getItemTypeDefinition("tall_grass"));
     expect(statValue(grass, "Hardness")).toBe("Instant");
     expect(grass.some((stat) => stat.label === "Best tools")).toBe(false);

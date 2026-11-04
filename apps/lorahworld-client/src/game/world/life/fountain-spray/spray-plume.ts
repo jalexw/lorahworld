@@ -5,8 +5,8 @@
 // campfire's smoke. Jet drops leave the top of the jet over the spout, climb
 // and fall back on a ballistic arc (a little downwind), landing in the bowl
 // if they fall short and in the basin's pool if they carry; spill drops
-// slide down the sheet of water falling from the bowl's lip, quickening as
-// they go; splashes hop up off the pool where the spill lands and fade.
+// slide down the streams falling from the bowl's lip, quickening as they
+// go; splashes hop up off the pool where the spill lands and fade.
 // Every drop loops on its own lifetime and turns a new way each round.
 
 import { atmosphereHash01 } from "@/game/world/atmosphere/atmosphere-hash";
@@ -16,6 +16,8 @@ import {
   FOUNTAIN_JET_TOP,
   FOUNTAIN_POOL_HEIGHT,
   FOUNTAIN_POOL_RADIUS,
+  FOUNTAIN_SPILL_STREAM_ANGLE,
+  FOUNTAIN_SPILL_STREAMS,
 } from "@/game/world/blocks/fountain-block-profile";
 import { smoothstep } from "../shared/life-math";
 import type { IFountainSource } from "./fountain-sources";
@@ -123,7 +125,10 @@ export function sampleSpillDrop(
   const u: number = cycle - n;
   // Quickening as it falls
   const s: number = u * u;
-  const heading: number = hash(source, drop, n, 13) * Math.PI * 2;
+  // Down one of the streams, somewhere across its width
+  const stream: number = Math.floor(hash(source, drop, n, 13) * FOUNTAIN_SPILL_STREAMS);
+  const heading: number =
+    (stream / FOUNTAIN_SPILL_STREAMS) * Math.PI * 2 + hash(source, drop, n, 14) * FOUNTAIN_SPILL_STREAM_ANGLE;
   const radius: number = SPILL_FROM[0] + (SPILL_TO[0] - SPILL_FROM[0]) * s;
   out.x = source.x + Math.cos(heading) * radius;
   out.z = source.z + Math.sin(heading) * radius;

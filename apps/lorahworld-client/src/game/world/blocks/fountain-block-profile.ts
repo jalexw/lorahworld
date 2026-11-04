@@ -86,7 +86,15 @@ export const SPOUT_PROFILE: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * The sheet of water spilling over the bowl's lip, falling outward into
+ * How the water spills over the bowl's lip: in this many thin streams round
+ * it, each this wide (radians round the bowl) — a whole sheet up close read
+ * as a glass skirt over the basin.
+ */
+export const FOUNTAIN_SPILL_STREAMS = 8 as const satisfies number;
+export const FOUNTAIN_SPILL_STREAM_ANGLE = 0.16 as const satisfies number;
+
+/**
+ * Each stream spilling over the bowl's lip, falling outward into
  * the basin's pool (an open lathe, seen from both sides).
  */
 export const SPILL_PROFILE: readonly (readonly [number, number])[] = [

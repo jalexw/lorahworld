@@ -46,6 +46,16 @@ describe("the water fountain", () => {
     expect(Math.max(...water.map(([, y]) => y))).toBeGreaterThanOrEqual(FOUNTAIN_JET_TOP);
   });
 
+  it("spills over the bowl's lip in thin streams, not a sheet all round", () => {
+    const water = vertices(createFountainGeometry(), FOUNTAIN_WATER_GROUP);
+    // Between the bowl's rim and the pool, the water is only where a stream falls
+    const falling = water.filter(([, y]) => y > FOUNTAIN_POOL_HEIGHT + 0.05 && y < 0.6);
+    const angles = new Set(falling.map(([x, , z]) => Math.round((Math.atan2(z, x) + Math.PI) * 10)));
+    expect(falling.length).toBeGreaterThan(0);
+    // Eight streams a sixth of a radian wide cover well under half the way round
+    expect(angles.size).toBeLessThan(32);
+  });
+
   it("is drawn with clear, glossy water that never hides what is behind it, dry in the rain", () => {
     const [stone, water] = createFountainMaterial();
     expect(stone!.transparent).toBe(false);

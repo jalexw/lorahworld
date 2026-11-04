@@ -6,7 +6,7 @@
 // floor, its rim rolled and lighter, a fluted pedestal rising from the
 // middle of the basin to a little bowl, and a stone spout on top — with the
 // water in a second geometry group: the pool in the basin, the pool in the
-// bowl, the sheet of water spilling over the bowl's lip into the basin, and
+// bowl, the thin streams spilling over the bowl's lip into the basin, and
 // the jet standing over the spout. Both groups are turned on a lathe, the
 // stone painted by height (moss at its foot, a lighter lip), and stand on
 // the cell floor inside the cell. The water gets its own clear, glossy,
@@ -36,6 +36,8 @@ import {
   FOUNTAIN_POOL_HEIGHT,
   FOUNTAIN_POOL_RADIUS,
   FOUNTAIN_SEGMENTS,
+  FOUNTAIN_SPILL_STREAMS,
+  FOUNTAIN_SPILL_STREAM_ANGLE,
   FOUNTAIN_SPOUT_HEIGHT,
   FOUNTAIN_STONE_GROUP,
   FOUNTAIN_WATER_COLOR,
@@ -50,11 +52,21 @@ import {
 // The measurements are the profile's; the spray and the tests read them here too
 export * from "./fountain-block-profile";
 
-/** A shape turned on a lathe from a profile of (radius, height) points. */
-function lathe(profile: readonly (readonly [number, number])[], segments: number = FOUNTAIN_SEGMENTS): BufferGeometry {
+/**
+ * A shape turned on a lathe from a profile of (radius, height) points —
+ * all the way round, or only `phi_length` of the way from `phi_start`.
+ */
+function lathe(
+  profile: readonly (readonly [number, number])[],
+  segments: number = FOUNTAIN_SEGMENTS,
+  phi_start: number = 0,
+  phi_length: number = Math.PI * 2,
+): BufferGeometry {
   const geometry = new LatheGeometry(
     profile.map(([radius, height]) => new Vector2(radius, height)),
     segments,
+    phi_start,
+    phi_length,
   ).toNonIndexed();
   geometry.deleteAttribute("uv");
   return geometry;
@@ -103,12 +115,18 @@ export function createFountainGeometry(): BufferGeometry {
     "fountain stone",
   );
   stone.computeVertexNormals();
-  const spill = paintGeometry(lathe(SPILL_PROFILE), FOUNTAIN_WATER_COLOR);
+  // Thin streams spilling over the bowl's lip, evenly round it
+  const streams: BufferGeometry[] = Array.from({ length: FOUNTAIN_SPILL_STREAMS }, (_, i) =>
+    paintGeometry(
+      lathe(SPILL_PROFILE, 2, (i / FOUNTAIN_SPILL_STREAMS) * Math.PI * 2, FOUNTAIN_SPILL_STREAM_ANGLE),
+      FOUNTAIN_WATER_COLOR,
+    ),
+  );
   const water: BufferGeometry = merge(
     [
       pool(FOUNTAIN_POOL_RADIUS, FOUNTAIN_POOL_HEIGHT),
       pool(FOUNTAIN_BOWL_RADIUS - 0.04, FOUNTAIN_BOWL_HEIGHT),
-      spill,
+      ...streams,
       jet(),
     ],
     "fountain water",

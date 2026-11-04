@@ -7,7 +7,7 @@ export const WINDMILL_PREFAB = createVoxelPrefab({
   prefab_id: "windmill",
   display_name: "Windmill",
   description:
-    "A tall square windmill to grind the village's wheat: cobblestone below, whitewashed plaster and timber framing above, under a thatched cap, with four great sails of timber-framed cloth on oak lattice arms turning about a log hub high on its front. Inside the door, barrels and a chest of flour, a hay bale and a workbench. Raised on cobblestone wherever the ground falls away.",
+    "A tall square windmill to grind the village's wheat: cobblestone below, whitewashed plaster and timber framing above, under a thatched cap, with four great sails of timber-framed cloth on log stocks turning about a log hub high on its front. Inside the door, barrels and a chest of flour, a hay bale and a workbench. Raised on cobblestone wherever the ground falls away.",
   voxels: parseVoxelModel(WINDMILL_MODEL),
   foundation: "COBBLESTONE",
 });

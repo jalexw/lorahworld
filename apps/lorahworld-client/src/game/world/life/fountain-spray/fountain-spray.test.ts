@@ -6,6 +6,8 @@ import {
   FOUNTAIN_JET_TOP,
   FOUNTAIN_POOL_HEIGHT,
   FOUNTAIN_POOL_RADIUS,
+  FOUNTAIN_SPILL_STREAM_ANGLE,
+  FOUNTAIN_SPILL_STREAMS,
 } from "@/game/world/blocks/fountain-block-profile";
 import { MAX_FOUNTAIN_SPRAY_SOURCES, selectLoadedFountainSources, type IFountainSource } from "./fountain-sources";
 import {
@@ -98,6 +100,19 @@ describe("the spray", () => {
       expect(windy.y).toBeCloseTo(still.y, 9);
     }
     expect(lean).toBeGreaterThan(0);
+  });
+
+  it("slides the spill drops down the streams, never between them", () => {
+    const sample = createSpraySample();
+    const width = FOUNTAIN_SPILL_STREAM_ANGLE;
+    for (let t = 0; t < 10; t += 0.07) {
+      for (let d = 0; d < SPILL_DROPS_PER_FOUNTAIN; d++) {
+        sampleSpillDrop(FOUNTAIN, d, t, sample);
+        const angle = (Math.atan2(sample.z - FOUNTAIN.z, sample.x - FOUNTAIN.x) + Math.PI * 2) % (Math.PI * 2);
+        const into = angle % ((Math.PI * 2) / FOUNTAIN_SPILL_STREAMS);
+        expect(into).toBeLessThanOrEqual(width + 1e-9);
+      }
+    }
   });
 
   it("slides the spill down from the bowl's lip to the pool, and splashes on the pool", () => {

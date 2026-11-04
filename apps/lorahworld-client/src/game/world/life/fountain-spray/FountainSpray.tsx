@@ -17,7 +17,7 @@ import type { Camera } from "three";
 import useBlocksStore from "@/stores/useBlocksStore";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 import { atmosphereFrame } from "@/game/world/atmosphere/atmosphere-frame-instance";
-import { renderEmberSprite } from "@/game/world/textures/life-sprites";
+import { renderWaterDropSprite } from "@/game/world/textures/life-sprites";
 import { edgeFade } from "../shared/life-math";
 import { commitLifePoints, writeLifePoint } from "../shared/life-points-buffer";
 import { createLifePointsLayer, disposeLifePointsLayer } from "../shared/life-points-layer";
@@ -46,11 +46,12 @@ export default function FountainSpray(): ReactElement {
   const layer = useMemo(
     () =>
       createLifePointsLayer(MAX_DROPS, {
-        // The ember's little solid spark makes a good drop, tinted
-        sprite: renderEmberSprite(),
+        // A round drop, tinted; kept small on screen, so the spray stays
+        // a sparkle of drops up close rather than blurry blobs
+        sprite: renderWaterDropSprite(),
         additive: false,
         min_pixels: 1.5,
-        max_pixels: 48,
+        max_pixels: 20,
       }),
     [],
   );

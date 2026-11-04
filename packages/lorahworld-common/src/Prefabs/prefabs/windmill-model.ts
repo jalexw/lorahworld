@@ -4,10 +4,11 @@
 // five blocks a side — cobblestone to the lintel of its door, whitewashed
 // plaster above between bands of timber framing, glazed at the sides and
 // the back — under a thatched cap, and on its front the sails: a log axle
-// out of the wall to a log hub two blocks before it, and four oak lattice
-// arms reaching four blocks up, down and to either side of the hub, each
-// with its sail of timber-framed cloth along it, turned the same way round
-// like a pinwheel (a block clear of the wall, so no fence rail joins it).
+// out of the wall to a log hub two blocks before it, and four log stocks
+// reaching four blocks up, down and to either side of the hub, each with
+// its sail of timber-framed cloth along it, turned the same way round like
+// a pinwheel, a block clear of the wall. (Stocks of oak fence read as a
+// ladder: a fence's rails run into the solid cloth beside it.)
 // The hub stands nine blocks up, so the lowest sail clears the head of
 // anyone on the step before the door beneath it. Inside, on oak boards,
 // barrels and a chest of flour against the back, a hay bale, a workbench
@@ -45,7 +46,6 @@ export const WINDMILL_MODEL: IVoxelModelSpec = {
     X: { block_type: "PLASTER" },
     T: { block_type: "TIMBER_FRAME" },
     L: { block_type: "WOOD_LOG" },
-    f: { block_type: "OAK_FENCE" },
     H: { block_type: "THATCH" },
     n: { block_type: "THATCH_STAIRS", facing: "north" },
     s: { block_type: "THATCH_STAIRS", facing: "south" },
@@ -72,21 +72,21 @@ export const WINDMILL_MODEL: IVoxelModelSpec = {
     // The lintel, timber-framed, and the plastered storeys above, the
     // lowest sail and its cloth hanging before the front
     storey("T", ["...", "...", "..."], "T"),
-    storey("X", ["...", "...", "..."], "X", "...Tf...."),
+    storey("X", ["...", "...", "..."], "X", "...TL...."),
     // ...glazed at the back and the sides
-    storey("X", ["...", "W...X", "..."], "X", "...Tf....").map((row, i) => (i === 0 ? "..XXNXX.." : row)),
-    storey("X", ["...", "X...E", "..."], "X", "...Tf...."),
+    storey("X", ["...", "W...X", "..."], "X", "...TL....").map((row, i) => (i === 0 ? "..XXNXX.." : row)),
+    storey("X", ["...", "X...E", "..."], "X", "...TL...."),
     // ...the eastern sail's cloth below its arm
-    storey("X", ["...", "...", "..."], "X", "....f.TTT"),
+    storey("X", ["...", "...", "..."], "X", "....L.TTT"),
     // The axle out of the wall to the hub, and the arms reaching either side of it
-    storey("T", ["...", "...", "..."], "T", "ffffLffff").map((row, i) => (i === 5 ? "....L...." : row)),
+    storey("T", ["...", "...", "..."], "T", "LLLLLLLLL").map((row, i) => (i === 5 ? "....L...." : row)),
     // ...the western sail's cloth above its arm, the upper arm rising
-    storey("T", ["...", "...", "..."], "T", "TTT.f...."),
+    storey("T", ["...", "...", "..."], "T", "TTT.L...."),
     // The thatched cap, a course of thatch stairs in from its eaves each
     // layer, the upper sail's cloth beside its arm
-    ["..HnnnH..", "..wHHHe..", "..wHHHe..", "..wHHHe..", "..HsssH..", EMPTY_ROW, "....fT..."],
-    [EMPTY_ROW, "...HnH...", "...wHe...", "...HsH...", EMPTY_ROW, EMPTY_ROW, "....fT..."],
-    [EMPTY_ROW, EMPTY_ROW, "....H....", EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, "....fT..."],
+    ["..HnnnH..", "..wHHHe..", "..wHHHe..", "..wHHHe..", "..HsssH..", EMPTY_ROW, "....LT..."],
+    [EMPTY_ROW, "...HnH...", "...wHe...", "...HsH...", EMPTY_ROW, EMPTY_ROW, "....LT..."],
+    [EMPTY_ROW, EMPTY_ROW, "....H....", EMPTY_ROW, EMPTY_ROW, EMPTY_ROW, "....LT..."],
   ],
   // Over the middle of the tower, not of the sails before it
   origin: [4, 2],

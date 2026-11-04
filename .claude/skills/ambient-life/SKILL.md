@@ -120,7 +120,7 @@ times the ambient life's picks as `life`).
   stateless drops (`spray-plume.ts`): jet drops thrown up from the top of
   the jet on ballistic arcs (`SPRAY_GRAVITY`, a little downwind), landing in
   the bowl or carrying on to the pool (`jetDropFlight`), drops sliding down
-  the sheet spilling over the bowl's lip, and splashes hopping off the pool;
+  the eight thin streams spilling over the bowl's lip (`FOUNTAIN_SPILL_STREAMS`), and splashes hopping off the pool, each a round `renderWaterDropSprite` drop kept small on screen;
   sunlit white-blue by day, moonlit blue at night (`sprayShade`); hidden under
   water. Its geometry's heights are `fountain-block-profile.ts`' (see
   `voxel-blocks`).

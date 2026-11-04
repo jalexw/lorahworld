@@ -42,16 +42,16 @@ describe("the windmill", () => {
   /** The sails: every block of the plane two blocks before the tower's front. */
   const sails = (blocks: readonly WorldBlockDefinition[]) => blocks.filter((block) => block.position[2] - az === 4);
 
-  it("turns four lattice arms with their cloth about a hub high on its front, like a pinwheel", () => {
+  it("turns four log stocks with their cloth about a hub high on its front, like a pinwheel", () => {
     const blocks = placed("windmill");
     const blockAt = lookup(blocks);
     expect(blockAt(0, 9, 4)).toBe("WOOD_LOG");
     expect(blockAt(0, 9, 3)).toBe("WOOD_LOG");
     for (let reach = 1; reach <= 4; reach++) {
-      expect(blockAt(0, 9 + reach, 4)).toBe("OAK_FENCE");
-      expect(blockAt(0, 9 - reach, 4)).toBe("OAK_FENCE");
-      expect(blockAt(reach, 9, 4)).toBe("OAK_FENCE");
-      expect(blockAt(-reach, 9, 4)).toBe("OAK_FENCE");
+      expect(blockAt(0, 9 + reach, 4)).toBe("WOOD_LOG");
+      expect(blockAt(0, 9 - reach, 4)).toBe("WOOD_LOG");
+      expect(blockAt(reach, 9, 4)).toBe("WOOD_LOG");
+      expect(blockAt(-reach, 9, 4)).toBe("WOOD_LOG");
     }
     // Each arm's cloth on the same side of it, going round
     for (let reach = 2; reach <= 4; reach++) {

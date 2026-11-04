@@ -19,6 +19,7 @@ import { WINDMILL_PREFAB } from "./windmill";
 import { CHAPEL_PREFAB } from "./chapel";
 import { APIARY_PREFAB } from "./apiary";
 import { GAZEBO_PREFAB } from "./gazebo";
+import { COTTAGE_GARDEN_PREFAB } from "./cottage-garden";
 import { GOBLIN_CAMP_PREFAB, WIZARD_TOTEM_PREFAB } from "./structure-prefabs";
 import { ABANDONED_CASTLE_PREFAB } from "./abandoned-castle";
 
@@ -40,6 +41,7 @@ export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   chapel: CHAPEL_PREFAB,
   apiary: APIARY_PREFAB,
   gazebo: GAZEBO_PREFAB,
+  cottage_garden: COTTAGE_GARDEN_PREFAB,
   goblin_camp: GOBLIN_CAMP_PREFAB,
   wizard_totem: WIZARD_TOTEM_PREFAB,
   abandoned_castle: ABANDONED_CASTLE_PREFAB,

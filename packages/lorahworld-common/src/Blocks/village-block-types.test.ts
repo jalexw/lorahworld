@@ -38,7 +38,7 @@ describe("the village blocks", () => {
       expect(isVillageBlockType(block_type)).toBe(true);
       expect(getBlockTypeDefinition(block_type).block_type).toBe(block_type);
     }
-    const end: number = BLOCK_TYPES.length - FOUNTAIN_BLOCK_TYPES.length;
+    const end: number = BLOCK_TYPES.indexOf(FOUNTAIN_BLOCK_TYPES[0]);
     expect(BLOCK_TYPES.slice(end - VILLAGE_BLOCK_TYPES.length, end)).toEqual([...VILLAGE_BLOCK_TYPES]);
     expect(isVillageBlockType("OAK_PLANKS")).toBe(false);
   });

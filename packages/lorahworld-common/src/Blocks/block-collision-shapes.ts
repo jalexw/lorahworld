@@ -3,7 +3,7 @@
 // The space a solid block fills inside its cell, by shape. Nearly every
 // solid shape fills all of it — the cube, the battlement (its merlons are
 // too slight to stand between), the chest, the railing and the fence (a
-// bridge's edge, a paddock's, is its cell's, a block high), the window
+// bridge's edge, a paddock's, a garden's picket fence, is its cell's, a block high), the window
 // (a wall's opening, glazed, is as closed as the wall) and the fountain (its
 // rim and pedestal stand too close together to step between). A stair fills its lower half
 // and, above that, only the half away from its front: a half-height tread
@@ -82,6 +82,7 @@ export function blockShapeCollisionBoxes(
     case "fence":
     case "window":
     case "fountain":
+    case "picket_fence":
       return null;
   }
 }

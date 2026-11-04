@@ -78,6 +78,12 @@ import {
 import { createCottageShapeGeometry, createCottageShapeMaterial } from "./cottage-block-appearance";
 import { createVillageShapeGeometry, createVillageShapeMaterial } from "./village-block-appearance";
 import { createFountainGeometry, createFountainMaterial } from "./fountain-block-appearance";
+import { createCottageDecorShapeGeometry, createCottageDecorShapeMaterial } from "./cottage-decor/cottage-decor-block-appearance";
+import {
+  createPicketFencePostGeometry,
+  createPicketFenceRailGeometry,
+  createPicketFenceSectionGeometry,
+} from "./picket-fence-appearance";
 import { withBlockWeather } from "./weather/block-material-weather";
 import { setBlockSwayWeights } from "./weather/block-sway-weights";
 
@@ -374,6 +380,17 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "fountain":
         geometry = createFountainGeometry();
         break;
+      // The cottagecore decorations live in cottage-decor/
+      case "candles":
+      case "basket":
+      case "tea_table":
+      case "trellis":
+        geometry = createCottageDecorShapeGeometry(shape)!;
+        break;
+      // The picket fence's post; its rails and pickets are drawn by FenceRails
+      case "picket_fence":
+        geometry = createPicketFencePostGeometry();
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -381,13 +398,22 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
   return geometry;
 }
 
-let fenceRailGeometry: BufferGeometry | null = null;
-let fenceSectionGeometry: BufferGeometry | null = null;
+/** The fence shapes: the oak fence's and the white picket fence's. */
+type FenceShape = Extract<BlockShape, "fence" | "picket_fence">;
 
-/** The fence's rail pair, a block long along +x (see `fence-rails.ts`). */
-export function getFenceRailGeometry(): BufferGeometry {
-  fenceRailGeometry ??= setBlockSwayWeights(createFenceRailGeometry(), "fence");
-  return fenceRailGeometry;
+const fenceRailGeometries: Partial<Record<FenceShape, BufferGeometry>> = {};
+const fenceSectionGeometries: Partial<Record<FenceShape, BufferGeometry>> = {};
+
+/**
+ * A fence shape's run between posts, a block long along +x (see
+ * `fence-rails.ts`): the oak fence's rail pair, the picket fence's rails
+ * with their pickets.
+ */
+export function getFenceRailGeometry(shape: FenceShape = "fence"): BufferGeometry {
+  return (fenceRailGeometries[shape] ??= setBlockSwayWeights(
+    shape === "fence" ? createFenceRailGeometry() : createPicketFenceRailGeometry(),
+    shape,
+  ));
 }
 
 /**
@@ -396,11 +422,13 @@ export function getFenceRailGeometry(): BufferGeometry {
  * a stick — a little section of fence, two posts and their rails.
  */
 export function getBlockItemGeometry(shape: BlockShape): BufferGeometry {
-  if (shape !== "fence") {
+  if (shape !== "fence" && shape !== "picket_fence") {
     return getBlockShapeGeometry(shape);
   }
-  fenceSectionGeometry ??= setBlockSwayWeights(createFenceSectionGeometry(), "fence");
-  return fenceSectionGeometry;
+  return (fenceSectionGeometries[shape] ??= setBlockSwayWeights(
+    shape === "fence" ? createFenceSectionGeometry() : createPicketFenceSectionGeometry(),
+    shape,
+  ));
 }
 
 /**
@@ -477,6 +505,14 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   }
   if (shape === "fountain") {
     return createFountainMaterial();
+  }
+  if (shape === "picket_fence") {
+    // White paint baked into its vertices, flat-shaded like the oak fence
+    return createFenceMaterial();
+  }
+  const decor = createCottageDecorShapeMaterial(shape);
+  if (decor) {
+    return decor;
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

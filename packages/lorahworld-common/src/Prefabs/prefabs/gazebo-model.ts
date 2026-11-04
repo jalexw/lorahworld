@@ -4,8 +4,9 @@
 // garden pavilion seven blocks across. Its floor of pale birch boards stands
 // a block up, an oak stair rising to it from each of the four sides between
 // slender oak posts at its eight corners, and over it a thatch roof steps in
-// to a point with a post at its tip. In the middle an oak table with a chair
-// drawn up to it on each side, and a lantern in each corner between them.
+// to a point with a post at its tip. In the middle a tea table set for tea
+// with a chair drawn up to it on each side, and a lantern in each corner
+// between them.
 // Columns run west to east, rows north to south.
 
 import type { IVoxelModelSpec } from "../voxel-model";
@@ -23,7 +24,7 @@ export const GAZEBO_MODEL: IVoxelModelSpec = {
     w: { block_type: "OAK_STAIRS", facing: "west" },
     e: { block_type: "OAK_STAIRS", facing: "east" },
     f: { block_type: "OAK_FENCE" },
-    "#": { block_type: "OAK_TABLE" },
+    "#": { block_type: "TEA_TABLE" },
     v: { block_type: "OAK_CHAIR", facing: "south" },
     "^": { block_type: "OAK_CHAIR", facing: "north" },
     ">": { block_type: "OAK_CHAIR", facing: "east" },

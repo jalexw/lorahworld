@@ -80,3 +80,6 @@ export type * from "./village-block-types";
 
 export * from "./fountain-block-types";
 export type * from "./fountain-block-types";
+
+export * from "./cottage-decor-block-types";
+export type * from "./cottage-decor-block-types";

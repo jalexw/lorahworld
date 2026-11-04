@@ -62,7 +62,11 @@
  * thatch, clay bricks, plaster, the timber frame, the glass window, the
  * barrel, and the oak table and chair — and the stone pickaxe, the tool for
  * quarrying stone — and two more dishes from the campfire: roast meat and
- * honey cake — and the water fountain (in `fountain-item-types.ts`).
+ * honey cake — and the water fountain (in `fountain-item-types.ts`) — and
+ * the cottagecore decorations (in `cottage-decor-item-types.ts`): the
+ * pantry shelf, the crockery dresser, the patchwork quilt, the picnic
+ * blanket, candles, the picnic basket, the tea table, the rose trellis and
+ * the white picket fence.
  */
 export const itemTypeIds = [
   "tree_stick",
@@ -236,6 +240,15 @@ export const itemTypeIds = [
   "roast_meat",
   "honey_cake",
   "fountain",
+  "pantry_shelf",
+  "crockery_dresser",
+  "patchwork_quilt",
+  "picnic_blanket",
+  "candles",
+  "picnic_basket",
+  "tea_table",
+  "rose_trellis",
+  "white_picket_fence",
 ] as const satisfies readonly string[];
 
 export type ItemTypeId = (typeof itemTypeIds)[number];

@@ -6,7 +6,7 @@
 // pen and a wheat field, and the houses of thatch, plaster and brick (a
 // thatched cottage, a two-storey brick house, a tavern), and what gives a
 // village its character (a fountain for the square, a market stall, a
-// windmill, a chapel, an apiary, a gazebo) — and the
+// windmill, a chapel, an apiary, a gazebo, a picket-fenced cottage garden) — and the
 // structures the world generator builds — a goblin camp, a wizard's totem,
 // an abandoned castle rolled from a seed — as blocks alone (no garrison
 // comes with them). Like every other
@@ -41,6 +41,7 @@ export const prefabIds = [
   "chapel",
   "apiary",
   "gazebo",
+  "cottage_garden",
   "goblin_camp",
   "wizard_totem",
   "abandoned_castle",

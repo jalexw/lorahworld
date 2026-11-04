@@ -7,7 +7,7 @@ export const CHAPEL_PREFAB = createVoxelPrefab({
   prefab_id: "chapel",
   display_name: "Chapel",
   description:
-    "A little stone chapel under a steep stone roof, its tall windows glazed down both sides: a runner up the aisle between rows of oak pews to an altar with a lantern on it, bookshelves and flower pots either side, and over the door an open belfry on the ridge, a lantern glowing in it for a bell, under a stone spire. Raised on cobblestone wherever the ground falls away.",
+    "A little stone chapel under a steep stone roof, its tall windows glazed down both sides: a runner up the aisle between rows of oak pews to an altar with candles on it, bookshelves and flower pots either side, and over the door an open belfry on the ridge, a lantern glowing in it for a bell, under a stone spire. Raised on cobblestone wherever the ground falls away.",
   voxels: parseVoxelModel(CHAPEL_MODEL),
   foundation: "COBBLESTONE",
 });

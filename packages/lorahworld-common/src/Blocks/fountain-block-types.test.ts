@@ -6,6 +6,7 @@ import {
   isSolidBlockShape,
 } from "./BlockType";
 import { FOUNTAIN_BLOCK_TYPES, isFountainBlockType } from "./fountain-block-types";
+import { COTTAGE_DECOR_BLOCK_TYPES } from "./cottage-decor-block-types";
 import { blockShapeCollisionBoxes } from "./block-collision-shapes";
 import { isGroundCoverBlockType } from "./ground-cover";
 import { getItemTypeDefinition, itemTypeIds } from "@/Inventory";
@@ -15,8 +16,9 @@ import { listRecipesMaking } from "@/Crafting";
 import { WATERING_BLOCK_TYPES } from "@/Farming/farm-surroundings";
 
 describe("the water fountain", () => {
-  test("is a registered block type, appended after every earlier block", () => {
-    expect(BLOCK_TYPES.slice(-FOUNTAIN_BLOCK_TYPES.length)).toEqual([...FOUNTAIN_BLOCK_TYPES]);
+  test("is a registered block type, appended after every earlier block (the cottagecore decorations after it)", () => {
+    const end: number = BLOCK_TYPES.indexOf(COTTAGE_DECOR_BLOCK_TYPES[0]);
+    expect(BLOCK_TYPES.slice(end - FOUNTAIN_BLOCK_TYPES.length, end)).toEqual([...FOUNTAIN_BLOCK_TYPES]);
     expect(isFountainBlockType("FOUNTAIN")).toBe(true);
     expect(isFountainBlockType("STILL_WATER")).toBe(false);
     expect(getBlockTypeDefinition("FOUNTAIN").block_type).toBe("FOUNTAIN");

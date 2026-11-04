@@ -11,11 +11,19 @@ import {
 import { CAMPFIRE_LIGHT_HEIGHT, CAMPFIRE_LIGHT_INTENSITY } from "./campfire-lights";
 
 describe("block lights", () => {
-  it("lights campfires and lanterns, and nothing else", () => {
+  it("lights campfires, lanterns and candles, and nothing else", () => {
     const glowing = BLOCK_TYPES.filter((block_type) => getBlockLightProfile(block_type) !== null);
-    expect(glowing).toEqual(["CAMPFIRE", "LANTERN"]);
+    expect(glowing).toEqual(["CAMPFIRE", "LANTERN", "CANDLES"]);
     expect(BLOCK_LIGHT_PROFILES.CAMPFIRE!.height).toBe(CAMPFIRE_LIGHT_HEIGHT);
     expect(BLOCK_LIGHT_PROFILES.CAMPFIRE!.intensity).toBe(CAMPFIRE_LIGHT_INTENSITY);
+  });
+
+  it("gives candles a softer, shorter, more flickering glow than a lantern", () => {
+    const lantern = getBlockLightProfile("LANTERN")!;
+    const candles = getBlockLightProfile("CANDLES")!;
+    expect(candles.distance).toBeLessThan(lantern.distance);
+    expect(candles.intensity).toBeLessThan(lantern.intensity);
+    expect(candles.flicker).toBeGreaterThan(lantern.flicker);
   });
 
   it("gives a lantern a smaller, steadier glow than a campfire", () => {

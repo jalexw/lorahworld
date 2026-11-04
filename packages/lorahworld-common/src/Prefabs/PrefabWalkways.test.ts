@@ -181,6 +181,8 @@ describe("walking into the village's buildings", () => {
     ["market_stall", [[-4, 0], [-2, 0], [0, 0], [0, -1]], 0],
     // In at the gate, between the flowers to the hives
     ["apiary", [[0, 6], [0, 3], [0, 1], [0, -1]], 0],
+    // Under the rose arch and in past the picnic to the tea table
+    ["cottage_garden", [[0, 6], [0, 3], [0, 2], [0, 0], [0, -1]], 0],
   ] as const)("%s: in without a jump or a crouch", (prefab_id, path, floor_y) => {
     const { arrived, feet_y, violations } = walk(prefab_id, path);
     expect(arrived).toBeTrue();

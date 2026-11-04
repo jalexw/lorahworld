@@ -54,14 +54,14 @@ describe("the new village prefabs", () => {
     }
   });
 
-  it("gazebo: every chair is drawn up to the table, at every turn", () => {
+  it("gazebo: every chair is drawn up to the tea table, at every turn", () => {
     for (const rotation of ROTATIONS) {
       const blocks = placed("gazebo", rotation);
       const blockAt = lookup(blocks);
       const chairs = ofType(blocks, "OAK_CHAIR");
       expect(chairs).toHaveLength(4);
       for (const chair of chairs) {
-        expect(blockAt(...inFrontOf(chair))).toBe("OAK_TABLE");
+        expect(blockAt(...inFrontOf(chair))).toBe("TEA_TABLE");
       }
     }
   });
@@ -114,6 +114,41 @@ describe("the market stall", () => {
     expect(ofType(blocks, "PUMPKIN").length).toBeGreaterThanOrEqual(3);
     expect(ofType(blocks, "BARREL").length).toBeGreaterThanOrEqual(4);
     expect(ofType(blocks, "CHEST")).toHaveLength(1);
+  });
+});
+
+describe("the cottage garden", () => {
+  it("is fenced in white pickets all round but for its gate, under a rose arch a player walks beneath", () => {
+    const blocks = placed("cottage_garden");
+    const blockAt = lookup(blocks);
+    for (const [dx, dz] of [[-3, -3], [3, -3], [3, 3], [-3, 3], [0, -3], [-3, 0], [3, 0], [-2, 3], [2, 3]] as const) {
+      expect(blockAt(dx, 0, dz)).toBe("WHITE_PICKET_FENCE");
+    }
+    expect(blockAt(0, 0, 3)).toBeUndefined();
+    for (let up = 1; up <= 2; up++) {
+      expect(blockAt(0, up, 3)).toBeUndefined();
+      expect(blockAt(-1, up, 3)).toBe("ROSE_TRELLIS");
+      expect(blockAt(1, up, 3)).toBe("ROSE_TRELLIS");
+    }
+    expect(blockAt(0, 3, 3)).toBe("ROSE_TRELLIS");
+  });
+
+  it("sets out its tea table with chairs drawn up to it and a picnic on the grass, at every turn", () => {
+    for (const rotation of ROTATIONS) {
+      const blocks = placed("cottage_garden", rotation);
+      const blockAt = lookup(blocks);
+      const chairs = ofType(blocks, "OAK_CHAIR");
+      expect(chairs).toHaveLength(2);
+      for (const chair of chairs) {
+        expect(blockAt(...inFrontOf(chair))).toBe("TEA_TABLE");
+      }
+      expect(ofType(blocks, "PICNIC_BLANKET")).toHaveLength(4);
+      expect(ofType(blocks, "PICNIC_BASKET")).toHaveLength(1);
+      expect(ofType(blocks, "CANDLES")).toHaveLength(1);
+      // The arch's trellises face out of the gate
+      const trellises = ofType(blocks, "ROSE_TRELLIS");
+      expect(new Set(trellises.map((trellis) => trellis.facing)).size).toBe(1);
+    }
   });
 });
 

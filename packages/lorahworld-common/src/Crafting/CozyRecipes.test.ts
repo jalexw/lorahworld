@@ -112,16 +112,24 @@ describe("decor", () => {
     expect(countItemsOfType(crafted.slots, "lantern")).toBe(1);
   });
 
-  test("every decor recipe makes a cottage or village furnishing (the fountain among them)", () => {
+  test("every decor recipe makes a cottage or village furnishing (the fountain and the cottagecore decorations among them)", () => {
     const outputs = listCraftingRecipesInCategory("decor").map((recipe) => recipe.output.item_type_id);
     expect(outputs.sort()).toEqual([
       "bookshelf",
+      "candles",
+      "crockery_dresser",
       "flower_pot",
       "fountain",
       "hay_bale",
       "lantern",
       "oak_chair",
       "oak_table",
+      "pantry_shelf",
+      "patchwork_quilt",
+      "picnic_basket",
+      "picnic_blanket",
+      "rose_trellis",
+      "tea_table",
       "woven_rug",
     ]);
   });

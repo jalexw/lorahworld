@@ -7,7 +7,7 @@
 // windows run down both sides and one looks out behind the altar. Inside,
 // on oak boards, a woven runner leads up the aisle between three rows of
 // oak pews — stairs facing the altar, their backs to the door — to the
-// altar of stone bricks with a lantern on it, bookshelves and flower pots
+// altar of stone bricks with candles on it, bookshelves and flower pots
 // either side. Over the door end a little open belfry stands on the ridge,
 // a lantern hanging in it for a bell, under a stone spire with a post at
 // its tip. The door is in the middle of the south gable, up a stone step
@@ -61,6 +61,7 @@ export const CHAPEL_MODEL: IVoxelModelSpec = {
     N: { block_type: "GLASS_WINDOW", facing: "north" },
     k: { block_type: "BOOKSHELF" },
     l: { block_type: "LANTERN" },
+    c: { block_type: "CANDLES" },
     p: { block_type: "FLOWER_POT" },
     r: { block_type: "WOVEN_RUG" },
     o: { block_type: "ROSE" },
@@ -86,8 +87,8 @@ export const CHAPEL_MODEL: IVoxelModelSpec = {
       "BBB.BBB",
       EMPTY_ROW,
     ],
-    // ...the windows, two blocks tall, and the lantern on the altar
-    ["BBBNBBB", "B..l..B", ...WINDOWED_WALLS.slice(1), "BBB.BBB", EMPTY_ROW],
+    // ...the windows, two blocks tall, and the candles on the altar
+    ["BBBNBBB", "B..c..B", ...WINDOWED_WALLS.slice(1), "BBB.BBB", EMPTY_ROW],
     ["BBBNBBB", ...WINDOWED_WALLS, "BBB.BBB", EMPTY_ROW],
     // The wall's top course, over the door
     ["BBBBBBB", ...repeat("B.....B", 9), "BBBBBBB", EMPTY_ROW],

@@ -97,7 +97,7 @@ describe("the chapel", () => {
       // The altar end is where the window behind the altar looks out
       const [altar_window] = blocks.filter(
         (block) => block.block_type === "GLASS_WINDOW" && block.position[1] - ay === 2 && block.facing !== undefined,
-      ).filter((block) => blocks.some((other) => other.block_type === "LANTERN" && other.position[1] - ay === 2 &&
+      ).filter((block) => blocks.some((other) => other.block_type === "CANDLES" && other.position[1] - ay === 2 &&
         Math.abs(other.position[0] - block.position[0]) + Math.abs(other.position[2] - block.position[2]) === 1));
       expect(altar_window).toBeDefined();
       for (const pew of pews) {
@@ -116,7 +116,7 @@ describe("the chapel", () => {
       }
     }
     expect(blockAt(0, 1, -4)).toBe("STONE_BRICKS");
-    expect(blockAt(0, 2, -4)).toBe("LANTERN");
+    expect(blockAt(0, 2, -4)).toBe("CANDLES");
     expect(blockAt(0, 9, 4)).toBe("LANTERN");
     expect(blockAt(0, 13, 4)).toBe("OAK_FENCE");
   });

@@ -6,7 +6,9 @@
 // once from the fence to its west or north, or half a block into the wall
 // it meets. Worked out over every loaded chunk at once, so a fence line
 // crossing a chunk border joins up whichever chunk streamed in first, and
-// placing or breaking a fence rejoins its neighbours' rails. Pure.
+// placing or breaking a fence rejoins its neighbours' rails. Each rail is
+// the fence's own that draws it — an oak fence's rails, a picket fence's
+// rails and pickets — so a line of both joins up in its two kinds. Pure.
 
 import {
   blockCellCenter,
@@ -15,6 +17,7 @@ import {
   fenceJoinedSides,
   isFenceBlockType,
   type BlockFacing,
+  type FenceBlockType,
   type BlockType,
   type WorldBlockDefinition,
 } from "@lorahworld/common/Blocks";
@@ -23,6 +26,8 @@ import { blockAtCell, createPerChunkBlockFilter, type TBlockChunks } from "@/sto
 
 /** One rail pair: from a post's middle, `length` blocks along `yaw`. */
 export interface IFenceRail {
+  /** The fence that draws it, so the run is drawn in its kind. */
+  readonly block_type: FenceBlockType;
   /** The post's middle on its cell floor. */
   readonly position: readonly [number, number, number];
   /** The yaw that turns +x (the rail geometry's run) to the side it runs out of. */
@@ -58,6 +63,7 @@ export function fenceRailsOf(
         continue;
       }
       rails.push({
+        block_type: fence.block_type as FenceBlockType,
         position: [blockCellCenter(x), blockCellMinCorner(y), blockCellCenter(z)],
         yaw: SIDE_YAW[side],
         length: to_fence ? 1 : 0.5,
@@ -81,6 +87,7 @@ export function sameFenceRails(a: readonly IFenceRail[], b: readonly IFenceRail[
     a.length === b.length &&
     a.every(
       (rail, i) =>
+        rail.block_type === b[i]!.block_type &&
         rail.yaw === b[i]!.yaw &&
         rail.length === b[i]!.length &&
         rail.position.every((value, axis) => value === b[i]!.position[axis]),

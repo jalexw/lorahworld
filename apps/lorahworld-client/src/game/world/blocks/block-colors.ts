@@ -127,6 +127,18 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   OAK_CHAIR: "#A27448",
   // The fountain's pale stone
   FOUNTAIN: "#C9C1B2",
+  // The cottagecore decorations: the pantry's oak, the dresser's sage, the
+  // quilt's rose, the blanket's gingham red, beeswax, wicker, the tea
+  // table's lace, the trellis's roses, and the picket fence's white paint
+  PANTRY_SHELF: "#B0805A",
+  CROCKERY_DRESSER: "#9DB89A",
+  PATCHWORK_QUILT: "#EBA3B4",
+  PICNIC_BLANKET: "#D9585E",
+  CANDLES: "#FBF1D6",
+  PICNIC_BASKET: "#D9B474",
+  TEA_TABLE: "#FBF6EC",
+  ROSE_TRELLIS: "#F48FB1",
+  WHITE_PICKET_FENCE: "#F6F3EC",
 };
 
 /**

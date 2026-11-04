@@ -2,7 +2,8 @@
 //
 // The tutorial vale walked with the shared movement physics: the terrace is
 // only reached by jumping up its steps (never walked up, never jumped onto
-// over its wall), and however a player scrambles up the valley's walls —
+// over its wall — not even from the top of a fence, a lamp post or a door
+// step built near it), and however a player scrambles up the valley's walls —
 // smooth ground is climbed however steep —, the crags on the rim stop them.
 
 import { describe, expect, test } from "bun:test";
@@ -18,11 +19,13 @@ import {
 import type { IWorldCollision } from "@/physics/collision";
 import { getPlayerCollisionBody } from "@/player/character-metrics";
 import { worldCollisionForGameState } from "@/GameState/ground-sampler";
-import { VALLEY_CRAG_BAND, VALLEY_TERRACE } from "./valley/valley-plan";
+import { VALLEY_CRAG_BAND, VALLEY_TERRACE, VALLEY_TERRACE_STEPS } from "./valley/valley-plan";
+import { valleyBlocks } from "./valley/valley-blocks";
+import { getBlockTypeDefinition } from "@/Blocks/BlockType";
 import { valleyEdgeDistance } from "./valley/valley-spine";
 import { valleyGroundHeight } from "./valley/valley-ground";
 import { valleyCragBounds } from "./valley/valley-crags";
-import { blockCellChunkId } from "@/Blocks/Block";
+import { blockCellChunkId, blockCellKey } from "@/Blocks/Block";
 
 const BODY = getPlayerCollisionBody(null);
 const state = tutorialBuilder({ join: false }).exportState();
@@ -80,7 +83,75 @@ describe("the tutorial's terrace, walked", () => {
     expect(highest).toBeLessThan(1.5);
     expect(furthest_x).toBeLessThan(VALLEY_TERRACE.min_x);
   });
+
+  test("cannot be jumped onto from anything built near it on the village's side — a fence, a lamp post, a door step", () => {
+    // Every block a player could hop up onto from the floor near the
+    // terrace (a block high, nothing over it), outside its wall and its
+    // steps, on the sides a player comes to before climbing it — not past
+    // its far end, where the course leaves it for the rift
+    const { min_x, min_z, max_x, max_z, height } = VALLEY_TERRACE;
+    const steps = new Set(VALLEY_TERRACE_STEPS.map(([x, , z]) => `${x},${z}`));
+    const solid = new Set(
+      valleyBlocks()
+        .filter((block) => getBlockTypeDefinition(block.block_type).solid)
+        .map((block) => blockCellKey(...block.position)),
+    );
+    const footholds = valleyBlocks().filter((block) => {
+      const [x, y, z] = block.position;
+      const outside = Math.max(min_x - x, x - max_x, min_z - z, z - max_z);
+      return (
+        y === 0 &&
+        x <= max_x &&
+        outside >= 1 &&
+        outside <= NEAR_TERRACE &&
+        !steps.has(`${x},${z}`) &&
+        solid.has(blockCellKey(x, 0, z)) &&
+        !solid.has(blockCellKey(x, 1, z))
+      );
+    });
+    expect(footholds.length).toBeGreaterThan(0);
+    const onTerrace = (p: readonly number[]): boolean =>
+      p[0]! > min_x + 1 && p[0]! < max_x && p[2]! > min_z + 1 && p[2]! < max_z && p[1]! >= height - 0.01;
+    for (const { position: [x, , z] } of footholds) {
+      // Towards the nearest point of the terrace's top
+      const tx = Math.max(min_x + 1.5, Math.min(max_x - 0.5, x + 0.5));
+      const tz = Math.max(min_z + 1.5, Math.min(max_z - 0.5, z + 0.5));
+      for (const sprint of [false, true]) {
+        for (const delay of [0, 8, 20]) {
+          const reached = leap([x + 0.5, 1, z + 0.5], [tx - x - 0.5, tz - z - 0.5], sprint, delay, onTerrace);
+          expect(reached ? `${x},${z} reaches the terrace` : "").toBe("");
+        }
+      }
+    }
+  });
 });
+
+/** How far out from the terrace's wall nothing built may let a player jump onto it. */
+const NEAR_TERRACE = 6;
+
+/** Jump from `start` towards (dx, dz) after `delay` frames; whether `reached` ever holds. */
+function leap(
+  start: readonly [number, number, number],
+  [dx, dz]: readonly [number, number],
+  sprint: boolean,
+  delay: number,
+  reached: (position: readonly number[]) => boolean,
+): boolean {
+  let step: IPlayerMovementStepState = {
+    position: [...start],
+    velocity: [0, 0, 0],
+    stamina: fullSprintStamina(SPRINT_STAMINA_BASE_MAX),
+  };
+  for (let i = 0; i < 150; i++) {
+    const input = parkourInput({ cameraYaw: headingTowards(dx, dz), jump: i >= delay, sprint });
+    const next = stepPlayerMovement(input, step, { world, body: BODY, maxStamina: SPRINT_STAMINA_BASE_MAX });
+    step = { position: next.position, velocity: next.velocity, stamina: next.stamina };
+    if (reached(step.position)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 describe("the valley's walls, scrambled up", () => {
   test("(the whole ring of crags is streamed in for these walks)", () => {

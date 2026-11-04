@@ -82,11 +82,16 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   the map editor's registry, see `map-editor`: the
   village fountain in the middle of the square with three market stalls
   facing it, two cottages, an apiary, a log cabin, a barn, a wheat field, a
-  pen, the meadow's gazebo by the pond and its well, the windmill below the
-  terrace facing it, the watchtower, and the chapel by the rift, its door
-  towards it; no two footprints touch); the lamp posts beside the road
+  pen, the meadow's gazebo by the pond and its well, a picket-fenced cottage
+  garden beside the log cabin, the windmill below the terrace with its back
+  to it, the watchtower, and the chapel by the rift, its door towards it;
+  no two footprints touch); the lamp posts beside the road
   (`VALLEY_LAMP_POSTS`: an oak fence post with a lantern on it, lighting the
-  way at night); the smithy's terrace (`VALLEY_TERRACE`: two blocks up,
+  way at night). **Nothing a player can hop onto stands within a sprinting
+  jump of the terrace's wall** on the village's side: a sprint jump off a
+  one-block perch carries about five blocks and clears the two-block wall,
+  which would skip the terrace's steps (`tutorial-course-physics.test.ts`
+  leaps at it from every such foothold within six cells); the smithy's terrace (`VALLEY_TERRACE`: two blocks up,
   walled round, `VALLEY_TERRACE_STEPS` before its west end), the armoury
   (`VALLEY_ARMOURY`, the stone house on it), the training yard's fence and
   `VALLEY_DUMMY_POSTS`; the rift's plaza and `VALLEY_RIFT_ANCHOR`; the
@@ -217,7 +222,7 @@ its stalls facing it, the lamp posts beside the road, the rift's clear plaza, ar
 from the meadow that never gets past the crags; steps; generator),
 `Tutorial/tutorial-course-physics.test.ts` (with the shared movement
 physics: the terrace jumped up by its steps, never walked up or jumped onto
-over its wall; the valley's walls scrambled up in every direction, never
+over its wall, nor from any fence, lamp post or door step near it; the valley's walls scrambled up in every direction, never
 past the crags) and `GameState/Tutorial.test.ts` (steps, kit, dummies, credit, rift,
 persistence; builder in `tests/tutorial-test-world.ts`); server
 `world/WorldManager.test.ts` ("WorldManager and the tutorial"),

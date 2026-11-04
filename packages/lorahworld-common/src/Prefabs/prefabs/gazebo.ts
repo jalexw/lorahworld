@@ -7,7 +7,7 @@ export const GAZEBO_PREFAB = createVoxelPrefab({
   prefab_id: "gazebo",
   display_name: "Gazebo",
   description:
-    "An open, eight-sided garden pavilion: a floor of pale birch boards a step up, oak stairs rising to it on all four sides between slender oak posts, a thatch roof stepping in to a point, and in the middle an oak table with four chairs and a lantern in each corner. Raised on cobblestone wherever the ground falls away.",
+    "An open, eight-sided garden pavilion: a floor of pale birch boards a step up, oak stairs rising to it on all four sides between slender oak posts, a thatch roof stepping in to a point, and in the middle a tea table set for tea with four chairs drawn up to it and a lantern in each corner. Raised on cobblestone wherever the ground falls away.",
   voxels: parseVoxelModel(GAZEBO_MODEL),
   foundation: "COBBLESTONE",
 });

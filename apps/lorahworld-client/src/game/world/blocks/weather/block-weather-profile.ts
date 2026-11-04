@@ -109,6 +109,7 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
     block_type === "STILL_WATER" ||
     block_type === "CAMPFIRE" ||
     block_type === "LANTERN" ||
+    block_type === "CANDLES" ||
     isPortalBlockType(block_type)
   ) {
     return WEATHERPROOF_BLOCK;
@@ -127,6 +128,7 @@ export function blockWeatherProfile(block_type: BlockType, group: number = 0): I
     case "banner":
       return BANNER_BLOCK_WEATHER;
     case "carpet":
+    case "basket":
       return CLOTH_BLOCK_WEATHER;
     case "pumpkin":
       return RIND_BLOCK_WEATHER;

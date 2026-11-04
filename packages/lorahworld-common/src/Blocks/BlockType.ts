@@ -13,6 +13,7 @@ import { STILL_WATER_BLOCK_TYPE_DEFINITIONS } from "./still-water-block-types";
 import { COTTAGE_BLOCK_TYPE_DEFINITIONS } from "./cottage-block-types";
 import { VILLAGE_BLOCK_TYPE_DEFINITIONS } from "./village-block-types";
 import { FOUNTAIN_BLOCK_TYPE_DEFINITIONS } from "./fountain-block-types";
+import { COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS } from "./cottage-decor-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -37,8 +38,12 @@ import { FOUNTAIN_BLOCK_TYPE_DEFINITIONS } from "./fountain-block-types";
  * and the lantern) in `cottage-block-types.ts`, and the village blocks
  * (pine planks, oak and thatch stairs, thatch, clay bricks, plaster, the
  * timber frame, the glass window, the barrel, the oak table and chair) in
- * `village-block-types.ts`, and the water fountain in
- * `fountain-block-types.ts`.
+ * `village-block-types.ts`, the water fountain in
+ * `fountain-block-types.ts`, and the cottagecore decorations (the pantry
+ * shelf, the crockery dresser, the patchwork quilt, the picnic blanket,
+ * candles, the picnic basket, the tea table and the rose trellis) in
+ * `cottage-decor-block-types.ts` — the white picket fence with the oak one
+ * in `fence-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -189,6 +194,19 @@ export const BLOCK_TYPES = [
   // The water fountain (see fountain-block-types.ts): a stone basin, a
   // pedestal and a spout playing a jet of water.
   "FOUNTAIN",
+  // The cottagecore decorations (see cottage-decor-block-types.ts): a
+  // pantry shelf and a crockery dresser, a patchwork quilt and a picnic
+  // blanket, candles, a picnic basket, a tea table and a rose trellis...
+  "PANTRY_SHELF",
+  "CROCKERY_DRESSER",
+  "PATCHWORK_QUILT",
+  "PICNIC_BLANKET",
+  "CANDLES",
+  "PICNIC_BASKET",
+  "TEA_TABLE",
+  "ROSE_TRELLIS",
+  // ...and the white picket fence round the garden (see fence-block-types.ts).
+  "WHITE_PICKET_FENCE",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -254,6 +272,16 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `fountain`: a round stone basin of water filling its cell's floor, a
  *   pedestal rising from the middle to a little bowl, and a spout on top
  *   playing a jet of water.
+ * - `candles`: three candles of different heights on a little dish on the
+ *   cell floor, their flames glowing.
+ * - `basket`: a lidded wicker hamper on the cell floor.
+ * - `tea_table`: a little round table under a cloth, set with a teapot and
+ *   cups, on the cell floor.
+ * - `trellis`: a lattice upright across the middle of the cell with a
+ *   climbing rose on it, its blooms on the side the block faces.
+ * - `picket_fence`: a white pointed picket in the middle of the cell; its
+ *   rails and pickets run on to the fence (or the wall) beside it like the
+ *   oak fence's.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -289,15 +317,20 @@ export const BLOCK_SHAPES = [
   "table",
   "chair",
   "fountain",
+  "candles",
+  "basket",
+  "tea_table",
+  "trellis",
+  "picket_fence",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
 /**
  * The shapes a solid block may have: the cube, the masonry, the chest, the
- * railing, the fence, the window and the fountain. The battlement, the
- * chest, the railing, the fence, the window and the fountain collide as
- * their whole cell (a railing or a fence stops a body at its cell's edge, a
+ * railing, the fences (oak and picket), the window and the fountain. The
+ * battlement, the chest, the railing, the fences, the window and the
+ * fountain collide as their whole cell (a railing or a fence stops a body at its cell's edge, a
  * block high — no monster steps over it; nobody climbs in through a window
  * or wades through a fountain); the stair collides as its tread and step.
  * Every other shape is a decoration and never solid.
@@ -311,6 +344,7 @@ export const SOLID_BLOCK_SHAPES = [
   "fence",
   "window",
   "fountain",
+  "picket_fence",
 ] as const satisfies readonly BlockShape[];
 
 export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];
@@ -459,6 +493,9 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   ...VILLAGE_BLOCK_TYPE_DEFINITIONS,
   // The FOUNTAIN in fountain-block-types.ts.
   ...FOUNTAIN_BLOCK_TYPE_DEFINITIONS,
+  // The cottagecore decorations in cottage-decor-block-types.ts (the
+  // WHITE_PICKET_FENCE with the fences, above).
+  ...COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

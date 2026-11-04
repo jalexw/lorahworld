@@ -5,7 +5,7 @@
 // the bare rock), a few to every stretch (a jittered
 // grid, hashed from the cell — the same vale whatever the world's seed);
 // flowers and tall grass dot the level floor. All of it keeps clear of the
-// road, the plazas, the pond, the village's pads and the terrace, and well
+// road, the plazas, the pond, the village's pads, the lamp posts and the terrace, and well
 // away from the crags on the rim (a tall trunk beside them would be a step
 // over them).
 
@@ -15,6 +15,7 @@ import { treeBlocks } from "@/Terrain/ChunkTerrainGenerator/biomes/tree-shapes/t
 import { getTreeKindDefinition } from "@/Terrain/ChunkTerrainGenerator/biomes/tree-shapes/registry";
 import type { TreeKind } from "@/Terrain/ChunkTerrainGenerator/biomes/tree-shapes/TreeKind";
 import {
+  VALLEY_LAMP_POSTS,
   VALLEY_POND,
   VALLEY_RIFT_PLAZA,
   VALLEY_SPAWN_PLAZA,
@@ -55,6 +56,9 @@ export function isValleyColumnKeptClear(x: number, z: number, margin: number): b
     }
   }
   if (Math.hypot(cx - VALLEY_POND.x, cz - VALLEY_POND.z) <= VALLEY_POND.radius + margin) {
+    return true;
+  }
+  if (VALLEY_LAMP_POSTS.some(([px, , pz]) => Math.abs(px - x) <= margin + 1 && Math.abs(pz - z) <= margin + 1)) {
     return true;
   }
   const terrace: IValleyRect = VALLEY_TERRACE;

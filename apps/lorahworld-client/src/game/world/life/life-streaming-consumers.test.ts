@@ -3,7 +3,7 @@ import { createWorldBlock, type WorldBlockDefinition } from "@lorahworld/common/
 import { blockChunksOf, withBlocksSaved } from "@/stores/block-chunks";
 import { createLifeStreamingConsumers } from "./life-streaming-consumers";
 
-/** A strip of chunks along x, each with a rose bed, a maple canopy and every third a campfire. */
+/** A strip of chunks along x, each with a rose bed, a maple canopy, every third a campfire and every fourth a fountain. */
 function strip(from: number, to: number): WorldBlockDefinition[] {
   const blocks: WorldBlockDefinition[] = [];
   for (let chunk = from; chunk < to; chunk++) {
@@ -14,6 +14,9 @@ function strip(from: number, to: number): WorldBlockDefinition[] {
     }
     if (chunk % 3 === 0) {
       blocks.push(createWorldBlock("CAMPFIRE", [x0 + 8, 0, 8]));
+    }
+    if (chunk % 4 === 0) {
+      blocks.push(createWorldBlock("FOUNTAIN", [x0 + 2, 0, 8]));
     }
   }
   return blocks;
@@ -27,6 +30,7 @@ describe("ambient life streaming consumers", () => {
     // No terrain is loaded in the test, so no canopy has known ground under it
     expect(picks.leaf_emitters).toBe(0);
     expect(picks.smoke_sources).toBeGreaterThan(0);
+    expect(picks.fountains).toBeGreaterThan(0);
   });
 
   it("follow the viewer as chunks stream in ahead and the old ones fall behind", () => {
@@ -37,5 +41,6 @@ describe("ambient life streaming consumers", () => {
     const ahead = consumers.update(chunks, 100, 1, 0);
     expect(ahead.butterflies).toBeGreaterThan(0);
     expect(ahead.smoke_sources).toBeGreaterThan(0);
+    expect(ahead.fountains).toBeGreaterThan(0);
   });
 });

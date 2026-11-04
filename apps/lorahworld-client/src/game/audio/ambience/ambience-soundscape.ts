@@ -2,7 +2,7 @@
 //
 // One frame of the soundscape. The bed is built once the audio is running;
 // then every frame: probe the world round the listener on a throttle (the
-// open water near by, the nearest campfire), fill the mixer's inputs from
+// open water near by, the nearest campfire and fountain), fill the mixer's inputs from
 // the atmosphere frame, glide the bed to the mix, roll each kind of
 // occasional call's countdown and play the calls that fall due, and hand
 // out the thunder of strikes the sky is about to flash (scheduled ahead on
@@ -19,7 +19,7 @@ import { playAmbientCall, playThunder, type IAmbienceListener } from "./ambience
 import { createAmbienceInputs, createAmbienceMix, resolveAmbienceMix, type IAmbienceInputs, type IAmbienceMix } from "./ambience-mix";
 import { silenceAmbienceMix } from "./ambience-silence";
 import { advanceAmbientCallTimer, AMBIENT_CALL_KINDS, createAmbientCallTimers, type TAmbientCallTimers } from "./ambient-call-timers";
-import { campfireProximity } from "./campfire-proximity";
+import { campfireProximity, fountainProximity } from "./campfire-proximity";
 import { createNearbyWater, measureNearbyWater, type INearbyWater } from "./nearby-water";
 import { collectThunderStrikes, createThunderTracker, type IThunderTracker } from "./thunder/thunder-schedule";
 
@@ -58,6 +58,8 @@ export interface IAmbienceWorldProbe {
   waterSampler(): TWaterLevelSampler;
   /** The nearest loaded campfire, written into `out`; false when none is loaded. */
   nearestCampfire(x: number, y: number, z: number, out: { x: number; y: number; z: number }): boolean;
+  /** The nearest loaded fountain, written into `out`; false when none is loaded. */
+  nearestFountain(x: number, y: number, z: number, out: { x: number; y: number; z: number }): boolean;
 }
 
 export interface IAmbienceSoundscape {
@@ -67,6 +69,7 @@ export interface IAmbienceSoundscape {
   mix: IAmbienceMix;
   water: INearbyWater;
   campfire: { present: boolean; x: number; y: number; z: number };
+  fountain: { present: boolean; x: number; y: number; z: number };
   probe_in: number;
   timers: TAmbientCallTimers;
   thunder: IThunderTracker;
@@ -84,6 +87,7 @@ export function createAmbienceSoundscape(
     mix: createAmbienceMix(),
     water: createNearbyWater(),
     campfire: { present: false, x: 0, y: 0, z: 0 },
+    fountain: { present: false, x: 0, y: 0, z: 0 },
     probe_in: 0,
     timers: createAmbientCallTimers(),
     thunder: createThunderTracker(),
@@ -94,6 +98,7 @@ export function createAmbienceSoundscape(
 function fillInputs(scape: IAmbienceSoundscape, frame: AmbienceFrameView, listener: IAmbienceListener): void {
   const inputs = scape.inputs;
   const fire = scape.campfire;
+  const fountain = scape.fountain;
   inputs.atmosphere = frame.atmosphere;
   inputs.weather = frame.weather;
   inputs.daylight = frame.daylight;
@@ -108,6 +113,9 @@ function fillInputs(scape: IAmbienceSoundscape, frame: AmbienceFrameView, listen
   inputs.water_expanse = scape.water.expanse;
   inputs.campfire = fire.present
     ? campfireProximity(Math.hypot(fire.x - listener.x, fire.y - listener.y, fire.z - listener.z))
+    : 0;
+  inputs.fountain = fountain.present
+    ? fountainProximity(Math.hypot(fountain.x - listener.x, fountain.y - listener.y, fountain.z - listener.z))
     : 0;
   inputs.ground = frame.camera_ground;
   inputs.ground_height = frame.camera_ground_height;
@@ -128,6 +136,7 @@ export function stepAmbienceSoundscape(
     scape.probe_in = AMBIENCE_PROBE_SECONDS;
     measureNearbyWater(probe.waterSampler(), listener.x, listener.y, listener.z, scape.water);
     scape.campfire.present = probe.nearestCampfire(listener.x, listener.y, listener.z, scape.campfire);
+    scape.fountain.present = probe.nearestFountain(listener.x, listener.y, listener.z, scape.fountain);
   }
 
   if (!frame.has_world_clock) {

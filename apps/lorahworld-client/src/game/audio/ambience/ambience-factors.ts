@@ -107,3 +107,15 @@ export function surfSwell(time: number): number {
   const b: number = 0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 11.9 + 1.3);
   return clamp01(0.65 * a * a + 0.35 * b * b);
 }
+
+/**
+ * A fountain's burble in [0, 1]: three quick, incommensurate wobbles, so
+ * its babble rises and falls in level and pitch like water playing, never
+ * in a steady beat.
+ */
+export function fountainBurble(time: number): number {
+  const t: number = Number.isFinite(time) ? time : 0;
+  const wobble: number =
+    0.5 * Math.sin(t * 7.3) + 0.3 * Math.sin(t * 11.9 + 1.3) + 0.2 * Math.sin(t * 3.1 + 0.4);
+  return clamp01(0.5 + 0.5 * wobble);
+}

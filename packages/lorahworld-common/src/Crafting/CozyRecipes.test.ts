@@ -112,11 +112,12 @@ describe("decor", () => {
     expect(countItemsOfType(crafted.slots, "lantern")).toBe(1);
   });
 
-  test("every decor recipe makes a cottage or village furnishing", () => {
+  test("every decor recipe makes a cottage or village furnishing (the fountain among them)", () => {
     const outputs = listCraftingRecipesInCategory("decor").map((recipe) => recipe.output.item_type_id);
     expect(outputs.sort()).toEqual([
       "bookshelf",
       "flower_pot",
+      "fountain",
       "hay_bale",
       "lantern",
       "oak_chair",

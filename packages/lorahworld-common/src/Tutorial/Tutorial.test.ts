@@ -24,13 +24,16 @@ import {
   VALLEY_CRAG_BAND,
   VALLEY_CRAG_HEIGHT,
   VALLEY_ENTRY_CELLS,
+  VALLEY_LAMP_POSTS,
   VALLEY_RIM_HEIGHT,
+  VALLEY_SQUARE,
   VALLEY_TERRACE,
   VALLEY_TERRACE_STEPS,
   VALLEY_TRAINING_YARD,
   getTutorialLayout,
   getTutorialStepDefinition,
   isValleyCragCell,
+  isValleyRoadCell,
   nextTutorialStepId,
   tutorialAreaAt,
   tutorialAreaIds,
@@ -120,6 +123,55 @@ describe("the tutorial vale's plan", () => {
       }
       // ...not up the walls
       expect(valleyEdgeDistance(building.x, building.z)).toBeLessThan(0);
+    }
+  });
+
+  test("never lets two of the village's buildings stand in one another, a block apart at least", () => {
+    const footprints = VALLEY_BUILDINGS.map((building) =>
+      getPrefabDefinition(building.prefab_id).bounds({
+        anchor: [building.x, 0, building.z],
+        rotation: building.rotation,
+        seed: 0,
+      }),
+    );
+    footprints.forEach((a, i) => {
+      footprints.slice(i + 1).forEach((b) => {
+        const apart: boolean = a.max[0] < b.min[0] || b.max[0] < a.min[0] || a.max[2] < b.min[2] || b.max[2] < a.min[2];
+        expect(apart).toBeTrue();
+      });
+    });
+  });
+
+  test("gives the square a fountain in its middle, ringed by market stalls facing it", () => {
+    const fountain = VALLEY_BUILDINGS.find((building) => building.prefab_id === "village_fountain")!;
+    expect([fountain.x, fountain.z]).toEqual([VALLEY_SQUARE.x, VALLEY_SQUARE.z]);
+    const fountains = blocks.filter((block) => block.block_type === "FOUNTAIN");
+    expect(fountains).toHaveLength(1);
+    expect(fountains[0]!.position).toEqual([VALLEY_SQUARE.x, 2, VALLEY_SQUARE.z]);
+    const stalls = VALLEY_BUILDINGS.filter((building) => building.prefab_id === "market_stall");
+    expect(stalls.length).toBeGreaterThanOrEqual(2);
+    for (const stall of stalls) {
+      // Its front (south, turned) looks towards the fountain
+      const towards = Math.sign(fountain.z - stall.z);
+      expect(stall.rotation).toBe(towards > 0 ? 0 : 2);
+      expect(Math.hypot(stall.x - fountain.x, stall.z - fountain.z)).toBeLessThan(VALLEY_SQUARE.radius + 4);
+    }
+  });
+
+  test("lights the road with lamp posts beside it, never on it", () => {
+    for (const [x, y, z] of VALLEY_LAMP_POSTS) {
+      expect(blockAt.get(blockCellKey(x, y, z))?.block_type).toBe("OAK_FENCE");
+      expect(blockAt.get(blockCellKey(x, y + 1, z))?.block_type).toBe("LANTERN");
+      expect(isValleyRoadCell(x, z)).toBeFalse();
+      expect(valleyEdgeDistance(x + 0.5, z + 0.5)).toBeLessThan(0);
+      // ...but near it
+      let near = false;
+      for (let dx = -3; dx <= 3; dx++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          near ||= isValleyRoadCell(x + dx, z + dz);
+        }
+      }
+      expect(near).toBeTrue();
     }
   });
 

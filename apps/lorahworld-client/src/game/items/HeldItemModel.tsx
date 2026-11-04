@@ -225,6 +225,8 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   barrel: () => <BlockItemModel block_type="BARREL" />,
   oak_table: () => <BlockItemModel block_type="OAK_TABLE" />,
   oak_chair: () => <BlockItemModel block_type="OAK_CHAIR" />,
+  // The water fountain, as a miniature of its block
+  fountain: () => <BlockItemModel block_type="FOUNTAIN" />,
 };
 
 export interface HeldItemModelProps {

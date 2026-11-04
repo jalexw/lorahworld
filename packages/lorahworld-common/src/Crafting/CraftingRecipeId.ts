@@ -40,6 +40,7 @@ export const craftingRecipeIds = [
   "lantern",
   "oak_table",
   "oak_chair",
+  "fountain",
   // Stations
   "workbench",
   "alchemy_table",

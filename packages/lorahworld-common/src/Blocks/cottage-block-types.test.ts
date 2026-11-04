@@ -6,6 +6,7 @@ import {
 } from "./BlockType";
 import { COTTAGE_BLOCK_TYPES, isCottageBlockType } from "./cottage-block-types";
 import { VILLAGE_BLOCK_TYPES } from "./village-block-types";
+import { FOUNTAIN_BLOCK_TYPES } from "./fountain-block-types";
 import { isGroundCoverBlockType } from "./ground-cover";
 import { getItemTypeDefinition, itemTypeIds, type ItemTypeId } from "@/Inventory";
 import { rollBlockDrops } from "@/Inventory/block-drops";
@@ -30,7 +31,7 @@ describe("the cottage blocks", () => {
       expect(isCottageBlockType(block_type)).toBe(true);
       expect(getBlockTypeDefinition(block_type).block_type).toBe(block_type);
     }
-    const end: number = BLOCK_TYPES.length - VILLAGE_BLOCK_TYPES.length;
+    const end: number = BLOCK_TYPES.length - VILLAGE_BLOCK_TYPES.length - FOUNTAIN_BLOCK_TYPES.length;
     expect(BLOCK_TYPES.slice(end - COTTAGE_BLOCK_TYPES.length, end)).toEqual([...COTTAGE_BLOCK_TYPES]);
     expect(isCottageBlockType("OAK_PLANKS")).toBe(false);
   });

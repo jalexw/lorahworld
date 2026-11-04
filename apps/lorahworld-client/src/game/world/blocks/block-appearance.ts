@@ -77,6 +77,7 @@ import {
 } from "./fence-block-appearance";
 import { createCottageShapeGeometry, createCottageShapeMaterial } from "./cottage-block-appearance";
 import { createVillageShapeGeometry, createVillageShapeMaterial } from "./village-block-appearance";
+import { createFountainGeometry, createFountainMaterial } from "./fountain-block-appearance";
 import { withBlockWeather } from "./weather/block-material-weather";
 import { setBlockSwayWeights } from "./weather/block-sway-weights";
 
@@ -369,6 +370,10 @@ export function getBlockShapeGeometry(shape: BlockShape): BufferGeometry {
       case "chair":
         geometry = createVillageShapeGeometry(shape)!;
         break;
+      // The water fountain lives in fountain-block-appearance.ts
+      case "fountain":
+        geometry = createFountainGeometry();
+        break;
     }
     // How far each vertex sways in the wind (see weather/block-sway-weights.ts)
     geometries[shape] = setBlockSwayWeights(geometry, shape);
@@ -427,7 +432,8 @@ export function doesBlockShapeCastShadow(shape: BlockShape): boolean {
  * chest-block-appearance.ts, the flower pot's terracotta and the
  * lantern's iron and glowing glass from cottage-block-appearance.ts, and
  * the window's oak and clear glass and the table's and chair's oak from
- * village-block-appearance.ts.
+ * village-block-appearance.ts, and the fountain's stone and glossy water
+ * from fountain-block-appearance.ts.
  */
 export function createBlockMaterial(
   block_type: BlockType,
@@ -468,6 +474,9 @@ function createUnweatheredBlockMaterial(block_type: BlockType, variant: number):
   const village = createVillageShapeMaterial(shape);
   if (village) {
     return village;
+  }
+  if (shape === "fountain") {
+    return createFountainMaterial();
   }
   if (shape === "cross") {
     return new MeshStandardMaterial({

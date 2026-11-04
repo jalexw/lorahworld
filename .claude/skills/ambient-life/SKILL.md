@@ -1,6 +1,6 @@
 ---
 name: ambient-life
-description: Lorahworld's cosmetic ambient life — birds (flocks of songbirds, swallows, crows and gulls wheeling by day, perched birds that hop, peck and scatter when a player comes near, songbird and crow flocks roosting at nests at dusk, bats at night and in caves), fireflies at dusk, butterflies round the flowers, falling autumn leaves and cherry petals, campfire smoke and embers, and cave dust motes — all client-only, seeded from the world's seed, clock and cells so players together see the same, driven by the shared atmosphere frame, drawn as instanced meshes / point clouds hidden while idle, with throttled per-chunk picks from the loaded blocks. Use when the user mentions birds, flocks, gulls, crows, songbirds, swallows, bats, perched birds, birds scattering, roosting, fireflies, butterflies, falling leaves or petals, campfire smoke or embers, cave dust, ambient life, critters, or making the world feel alive. The bird's nest block itself (registry, generation in trees, appearance) is the `voxel-blocks` / `terrain` skills' business; birdsong is `client-audio`.
+description: Lorahworld's cosmetic ambient life — birds (flocks of songbirds, swallows, crows and gulls wheeling by day, perched birds that hop, peck and scatter when a player comes near, songbird and crow flocks roosting at nests at dusk, bats at night and in caves), fireflies at dusk, butterflies round the flowers, falling autumn leaves and cherry petals, campfire smoke and embers, the spray of the water fountains, and cave dust motes — all client-only, seeded from the world's seed, clock and cells so players together see the same, driven by the shared atmosphere frame, drawn as instanced meshes / point clouds hidden while idle, with throttled per-chunk picks from the loaded blocks. Use when the user mentions birds, flocks, gulls, crows, songbirds, swallows, bats, perched birds, birds scattering, roosting, fireflies, butterflies, falling leaves or petals, campfire smoke or embers, fountain spray, cave dust, ambient life, critters, or making the world feel alive. The bird's nest block itself (registry, generation in trees, appearance) is the `voxel-blocks` / `terrain` skills' business; birdsong is `client-audio`.
 ---
 
 # Ambient life (`apps/lorahworld-client/src/game/world/birds/`, `world/life/`)
@@ -113,6 +113,17 @@ times the ambient life's picks as `life`).
   the nearest 4 campfires within 48 (from `selectLoadedCampfireLights`),
   stateless puffs swelling and leaning downwind, embers popping and cooling
   from yellow to red; pale by day, dark and firelit at night, denser in rain.
+- **Fountain spray** (`fountain-spray/`, `life.spray`, `life.spray.select`):
+  the nearest 6 `FOUNTAIN` blocks within 40 (`fountain-sources.ts`'
+  `selectLoadedFountainSources`, each chunk filtered once — the ambience's
+  fountain babble picks from it too), one blended `Points` layer of
+  stateless drops (`spray-plume.ts`): jet drops thrown up from the top of
+  the jet on ballistic arcs (`SPRAY_GRAVITY`, a little downwind), landing in
+  the bowl or carrying on to the pool (`jetDropFlight`), drops sliding down
+  the sheet spilling over the bowl's lip, and splashes hopping off the pool;
+  sunlit white-blue by day, moonlit blue at night (`sprayShade`); hidden under
+  water. Its geometry's heights are `fountain-block-profile.ts`' (see
+  `voxel-blocks`).
 - **Cave dust** (`cave-dust/`, `life.dust`): 320 world-fixed motes wrapped
   into a 12-unit box round the camera, drifting and glinting, eased in with
   the `cavern` atmosphere.

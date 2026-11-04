@@ -32,7 +32,10 @@ function frame(overrides: Partial<MutableFrame> = {}): MutableFrame {
 
 const listener: IAmbienceListener = { x: 0, y: 3, z: 0, right_x: 1, right_z: 0 };
 
-function probe(campfire: { x: number; y: number; z: number } | null = null): IAmbienceWorldProbe & { water_asks: number } {
+function probe(
+  campfire: { x: number; y: number; z: number } | null = null,
+  fountain: { x: number; y: number; z: number } | null = null,
+): IAmbienceWorldProbe & { water_asks: number } {
   return {
     water_asks: 0,
     waterSampler() {
@@ -46,6 +49,15 @@ function probe(campfire: { x: number; y: number; z: number } | null = null): IAm
       out.x = campfire.x;
       out.y = campfire.y;
       out.z = campfire.z;
+      return true;
+    },
+    nearestFountain(_x, _y, _z, out) {
+      if (!fountain) {
+        return false;
+      }
+      out.x = fountain.x;
+      out.y = fountain.y;
+      out.z = fountain.z;
       return true;
     },
   };
@@ -106,6 +118,20 @@ describe("stepAmbienceSoundscape", () => {
     expect((scape.bed.layers.fire.gain as FakeLiveGain).gain.targets().at(-1)).toBeGreaterThan(0);
     const crackles = oneShotSources(output).filter((source) => source.buffer === FAKE_NOISE.white);
     expect(crackles.length).toBeGreaterThan(10);
+  });
+
+  test("babbles beside a fountain, and falls quiet walking away from it", () => {
+    const output = createFakeLiveOutput();
+    const scape = createAmbienceSoundscape(output, sequenceRandom());
+    const fountainGain = (): number => (scape.bed.layers.fountain.gain as FakeLiveGain).gain.targets().at(-1) ?? 0;
+    for (let i = 0; i < 60; i++) {
+      stepAmbienceSoundscape(scape, frame(), listener, probe(null, { x: 1.5, y: 1, z: 0 }), 1 / 60);
+    }
+    expect(fountainGain()).toBeGreaterThan(0);
+    for (let i = 0; i < 120; i++) {
+      stepAmbienceSoundscape(scape, frame(), listener, probe(null, { x: 60, y: 1, z: 0 }), 1 / 60);
+    }
+    expect(fountainGain()).toBe(0);
   });
 
   // Deterministic with the flash: each strike's rumble starts on the audio

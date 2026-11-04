@@ -19,6 +19,7 @@ import { POTION_ITEM_TYPES } from "./potion-item-types";
 import { COTTAGE_ITEM_TYPES } from "./cottage-item-types";
 import { COOKING_ITEM_TYPES } from "./cooking-item-types";
 import { VILLAGE_ITEM_TYPES } from "./village-item-types";
+import { FOUNTAIN_ITEM_TYPES } from "./fountain-item-types";
 import { STAFF_SPELL_FOCUS } from "./item-spell-focus";
 import { BULK_ITEM_MAX_STACK_SIZE, TOOL_ITEM_MAX_STACK_SIZE } from "./stack-sizes";
 
@@ -449,8 +450,10 @@ export const ITEM_TYPES: Record<ItemTypeId, ItemTypeDefinition> = {
   // cooking in cooking-item-types.ts.
   ...COTTAGE_ITEM_TYPES,
   ...COOKING_ITEM_TYPES,
-  // The village blocks live in village-item-types.ts.
+  // The village blocks live in village-item-types.ts, the fountain in
+  // fountain-item-types.ts.
   ...VILLAGE_ITEM_TYPES,
+  ...FOUNTAIN_ITEM_TYPES,
   berries: {
     item_type_id: "berries",
     display_name: "Berries",

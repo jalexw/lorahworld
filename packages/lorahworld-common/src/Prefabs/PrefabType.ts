@@ -4,7 +4,9 @@
 // the village built for the editor — houses (a cottage, a log cabin, a
 // two-storey stone house), a barn, a well, a watchtower, a fenced animal
 // pen and a wheat field, and the houses of thatch, plaster and brick (a
-// thatched cottage, a two-storey brick house, a tavern) — and the
+// thatched cottage, a two-storey brick house, a tavern), and what gives a
+// village its character (a fountain for the square, a market stall, a
+// windmill, a chapel, an apiary, a gazebo) — and the
 // structures the world generator builds — a goblin camp, a wizard's totem,
 // an abandoned castle rolled from a seed — as blocks alone (no garrison
 // comes with them). Like every other
@@ -33,6 +35,12 @@ export const prefabIds = [
   "thatched_cottage",
   "brick_house",
   "tavern",
+  "village_fountain",
+  "market_stall",
+  "windmill",
+  "chapel",
+  "apiary",
+  "gazebo",
   "goblin_camp",
   "wizard_totem",
   "abandoned_castle",

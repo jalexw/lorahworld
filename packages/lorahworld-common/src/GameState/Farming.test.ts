@@ -168,6 +168,21 @@ describe("growth", () => {
     expect(getWorldBlock(state.blocks, [8, 0, 0])?.growth_stage).toBe(0);
   });
 
+  test("a fountain or a trough of still water waters the wheat beside it", () => {
+    const { builder, state } = farmer();
+    setWorldBlock(state.blocks, createWorldBlock("FOUNTAIN", [0, 0, 0]), config.chunk_size);
+    setWorldBlock(state.blocks, createWorldBlock("STILL_WATER", [40, 0, 40]), config.chunk_size);
+    // Beside the fountain, beside the trough, and out of reach of both
+    for (const [x, z] of [[2, 0], [42, 40], [20, 20]] as const) {
+      setWorldBlock(state.blocks, createWorldBlock("WHEAT", [x, 0, z]), config.chunk_size);
+    }
+    const stage_seconds = FARM_BLOCK_DEFINITIONS.WHEAT.stage_growth_seconds;
+    growFor(builder, state, Math.ceil(stage_seconds / (1 + WHEAT_WATER_BONUS)));
+    expect(getWorldBlock(state.blocks, [2, 0, 0])?.growth_stage).toBe(1);
+    expect(getWorldBlock(state.blocks, [42, 0, 40])?.growth_stage).toBe(1);
+    expect(getWorldBlock(state.blocks, [20, 0, 20])?.growth_stage).toBe(0);
+  });
+
   test("flowers round a hive fill it faster", () => {
     const { builder, state } = farmer();
     setWorldBlock(state.blocks, createWorldBlock("BEE_HIVE", [0, 3, 0]), config.chunk_size);

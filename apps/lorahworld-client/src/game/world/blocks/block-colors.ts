@@ -125,6 +125,8 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   BARREL: "#AE7846",
   OAK_TABLE: "#B88A58",
   OAK_CHAIR: "#A27448",
+  // The fountain's pale stone
+  FOUNTAIN: "#C9C1B2",
 };
 
 /**

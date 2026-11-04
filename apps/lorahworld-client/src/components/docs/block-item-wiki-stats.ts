@@ -55,6 +55,7 @@ const BLOCK_SHAPE_LABELS: Record<BlockShape, string> = {
   window: "Window",
   table: "Table",
   chair: "Chair",
+  fountain: "Fountain",
 };
 
 const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
@@ -81,6 +82,7 @@ const BLOCK_SHAPE_HINTS: Record<BlockShape, string> = {
   window: "An oak frame round four panes of glass, upright across the middle of its cell and facing whoever placed it; solid as its whole cell, so it glazes a wall's opening",
   table: "An oak top on four legs, standing on the cell floor",
   chair: "A ladder-backed chair on the cell floor, its seat towards whoever placed it",
+  fountain: "A round stone basin of water filling its cell's floor, a pedestal and bowl rising from it and a spout playing a jet of spray; solid as its whole cell",
 };
 
 export const BLOCK_MATERIAL_LABELS: Record<BlockMaterial, string> = {

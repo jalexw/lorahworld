@@ -63,6 +63,8 @@ export { COTTAGE_ITEM_TYPE_IDS, COTTAGE_ITEM_TYPES } from "./cottage-item-types"
 export type { CottageItemTypeId } from "./cottage-item-types";
 export { VILLAGE_ITEM_TYPE_IDS, VILLAGE_ITEM_TYPES } from "./village-item-types";
 export type { VillageItemTypeId } from "./village-item-types";
+export { FOUNTAIN_ITEM_TYPE_IDS, FOUNTAIN_ITEM_TYPES } from "./fountain-item-types";
+export type { FountainItemTypeId } from "./fountain-item-types";
 export {
   BERRY_TART_HEAL_AMOUNT,
   BERRY_TART_HEAL_DURATION_SECONDS,

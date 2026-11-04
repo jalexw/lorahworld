@@ -200,6 +200,8 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   BARREL: [{ item_type_id: "barrel", chance: 1 }],
   OAK_TABLE: [{ item_type_id: "oak_table", chance: 1 }],
   OAK_CHAIR: [{ item_type_id: "oak_chair", chance: 1 }],
+  // The fountain comes away whole, its water running off
+  FOUNTAIN: [{ item_type_id: "fountain", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

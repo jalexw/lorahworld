@@ -13,6 +13,12 @@ import { WHEAT_FIELD_PREFAB } from "./wheat-field";
 import { THATCHED_COTTAGE_PREFAB } from "./thatched-cottage";
 import { BRICK_HOUSE_PREFAB } from "./brick-house";
 import { TAVERN_PREFAB } from "./tavern";
+import { VILLAGE_FOUNTAIN_PREFAB } from "./village-fountain";
+import { MARKET_STALL_PREFAB } from "./market-stall";
+import { WINDMILL_PREFAB } from "./windmill";
+import { CHAPEL_PREFAB } from "./chapel";
+import { APIARY_PREFAB } from "./apiary";
+import { GAZEBO_PREFAB } from "./gazebo";
 import { GOBLIN_CAMP_PREFAB, WIZARD_TOTEM_PREFAB } from "./structure-prefabs";
 import { ABANDONED_CASTLE_PREFAB } from "./abandoned-castle";
 
@@ -28,6 +34,12 @@ export const PREFABS: Record<PrefabId, IPrefabDefinition> = {
   thatched_cottage: THATCHED_COTTAGE_PREFAB,
   brick_house: BRICK_HOUSE_PREFAB,
   tavern: TAVERN_PREFAB,
+  village_fountain: VILLAGE_FOUNTAIN_PREFAB,
+  market_stall: MARKET_STALL_PREFAB,
+  windmill: WINDMILL_PREFAB,
+  chapel: CHAPEL_PREFAB,
+  apiary: APIARY_PREFAB,
+  gazebo: GAZEBO_PREFAB,
   goblin_camp: GOBLIN_CAMP_PREFAB,
   wizard_totem: WIZARD_TOTEM_PREFAB,
   abandoned_castle: ABANDONED_CASTLE_PREFAB,

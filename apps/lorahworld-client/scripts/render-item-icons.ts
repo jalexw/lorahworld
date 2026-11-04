@@ -10,7 +10,7 @@
 // and the glass flask and the potions — one flask, empty or filled with each potion's colours —,
 // the lantern and the flower pot, and the campfire's dishes — bread, the berry tart, pumpkin pie,
 // mushroom stew, roast meat and the honey cake —, the stone pickaxe, the oak and thatch stairs cut
-// from their own faces, the glass window, the oak table and the oak chair)
+// from their own faces, the glass window, the oak table and the oak chair, and the water fountain)
 // and from block face textures
 // (the dirt, sand, stone, snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone, oak plank and wizard totem blocks,
 // the cherry and birch planks, the hay bale, the bookshelf and the woven rug (its top),
@@ -73,6 +73,7 @@ import { POTION_SPRITES } from "../src/game/world/textures/potion-sprites";
 import { COTTAGE_SPRITES } from "../src/game/world/textures/cottage-sprites";
 import { COOKING_SPRITES } from "../src/game/world/textures/cooking-sprites";
 import { VILLAGE_SPRITES } from "../src/game/world/textures/village-sprites";
+import { FOUNTAIN_SPRITES } from "../src/game/world/textures/fountain-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -250,8 +251,9 @@ const ICONS: Record<string, () => IPixelImage> = {
   // The cottage blocks (the lantern is a light, above) and the campfire's dishes
   ...COTTAGE_SPRITES,
   ...COOKING_SPRITES,
-  // The village blocks
+  // The village blocks, and the water fountain
   ...VILLAGE_SPRITES,
+  ...FOUNTAIN_SPRITES,
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

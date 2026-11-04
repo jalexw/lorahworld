@@ -6,7 +6,7 @@
 // the atmosphere frame is resolved: nothing until the shared audio is
 // running (the gesture unlock), then the bed is built once and stepped
 // every frame from the atmosphere frame, the camera as the listener, and
-// the loaded world (open water, the nearest campfire) as its probe. When
+// the loaded world (open water, the nearest campfire and fountain) as its probe. When
 // the scene unmounts (leaving the game) the bed fades out and its nodes
 // are disconnected once the last thunder has rolled away. A browser whose
 // Web Audio throws (a missing node type) turns the soundscape off rather
@@ -20,6 +20,8 @@ import useBlocksStore from "@/stores/useBlocksStore";
 import { atmosphereFrame } from "@/game/world/atmosphere/atmosphere-frame-instance";
 import { terrainWaterSampler } from "@/game/world/terrain/terrain-only-sampler";
 import { selectLoadedCampfireLights } from "@/game/world/blocks/campfire-lights";
+import { selectLoadedFountainSources } from "@/game/world/life/fountain-spray/fountain-sources";
+import { FOUNTAIN_EARSHOT } from "./campfire-proximity";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 import { getRunningGameAudio } from "../GameAudioPlayer";
 import { disconnectAmbienceBed, releaseAmbienceBed } from "./ambience-bed";
@@ -45,6 +47,17 @@ const probe: IAmbienceWorldProbe = {
       return false;
     }
     [out.x, out.y, out.z] = nearest.position;
+    return true;
+  },
+  nearestFountain(x, y, z, out): boolean {
+    const [nearest] = selectLoadedFountainSources(useBlocksStore.getState().block_chunks, [x, y, z], 1, FOUNTAIN_EARSHOT);
+    if (!nearest) {
+      return false;
+    }
+    // Heard from its basin, a little above the floor
+    out.x = nearest.x;
+    out.y = nearest.y + 0.5;
+    out.z = nearest.z;
     return true;
   },
 };

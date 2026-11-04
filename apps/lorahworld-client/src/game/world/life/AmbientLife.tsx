@@ -4,7 +4,7 @@
 //
 // The small life and drifting particles that make the world feel lived in:
 // fireflies, butterflies, falling leaves and petals, campfire smoke and
-// embers, cave dust. Cosmetic, client-only and seeded; reads the shared
+// embers, the spray of the fountains, cave dust. Cosmetic, client-only and seeded; reads the shared
 // atmosphere frame (`../atmosphere/atmosphere-frame-instance.ts`). Every
 // effect is one or two instanced meshes or point clouds, always mounted
 // (so the shader warm-up compiles them while loading) and hidden while it
@@ -15,6 +15,7 @@ import Fireflies from "./fireflies/Fireflies";
 import Butterflies from "./butterflies/Butterflies";
 import FallingLeaves from "./falling-leaves/FallingLeaves";
 import CampfireSmoke from "./campfire-smoke/CampfireSmoke";
+import FountainSpray from "./fountain-spray/FountainSpray";
 import CaveDust from "./cave-dust/CaveDust";
 
 function AmbientLife(): ReactElement {
@@ -28,6 +29,8 @@ function AmbientLife(): ReactElement {
       <FallingLeaves />
       {/** A plume and popping embers over each nearby campfire */}
       <CampfireSmoke />
+      {/** Water playing in each nearby fountain */}
+      <FountainSpray />
       {/** Motes hanging in a cavern's air */}
       <CaveDust />
     </>

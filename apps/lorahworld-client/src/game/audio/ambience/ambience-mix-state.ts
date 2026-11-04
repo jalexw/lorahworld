@@ -31,6 +31,8 @@ export interface IAmbienceInputs {
   water_expanse: number;
   /** How close the nearest campfire is, in [0, 1] (1 standing at it). */
   campfire: number;
+  /** How close the nearest fountain is, in [0, 1] (1 standing at it). */
+  fountain: number;
   /** The ground under the camera, and its height. */
   ground: TerrainType | null;
   ground_height: number;
@@ -48,6 +50,9 @@ export interface IAmbienceMix {
   surf_gain: number;
   surf_hz: number;
   fire_gain: number;
+  /** A fountain's babble, and the band it burbles in. */
+  fountain_gain: number;
+  fountain_hz: number;
   drone_gain: number;
   rumble_gain: number;
   /** The low-pass over the ambience and the effects alike. */
@@ -74,6 +79,7 @@ export function createAmbienceInputs(): IAmbienceInputs {
     near_water: 0,
     water_expanse: 0,
     campfire: 0,
+    fountain: 0,
     ground: null,
     ground_height: 0,
     time: 0,
@@ -91,6 +97,8 @@ export function createAmbienceMix(): IAmbienceMix {
     surf_gain: 0,
     surf_hz: 600,
     fire_gain: 0,
+    fountain_gain: 0,
+    fountain_hz: 2000,
     drone_gain: 0,
     rumble_gain: 0,
     muffle_hz: MUFFLE_OPEN_HZ,

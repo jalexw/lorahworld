@@ -26,7 +26,7 @@ function mixFor(overrides: Partial<IAmbienceInputs> = {}): IAmbienceMix {
   });
 }
 
-const GAIN_KEYS = ["wind_gain", "whistle_gain", "rain_gain", "surf_gain", "fire_gain", "drone_gain", "rumble_gain"] as const;
+const GAIN_KEYS = ["wind_gain", "whistle_gain", "rain_gain", "surf_gain", "fire_gain", "fountain_gain", "drone_gain", "rumble_gain"] as const;
 const DENSITY_KEYS = ["birds", "crickets", "crackles", "drips"] as const;
 
 describe("resolveAmbienceMix", () => {
@@ -37,8 +37,8 @@ describe("resolveAmbienceMix", () => {
 
   test("every gain is modest and every density in [0, 1], whatever the inputs", () => {
     const extremes: Partial<IAmbienceInputs>[] = [
-      { precipitation: 1.6, wind_speed: MAX_WIND_SPEED, wind_gust: 1, ground_height: 40, near_water: 1, water_expanse: 1, campfire: 1 },
-      { atmosphere: "cavern", underwater: true, campfire: 1 },
+      { precipitation: 1.6, wind_speed: MAX_WIND_SPEED, wind_gust: 1, ground_height: 40, near_water: 1, water_expanse: 1, campfire: 1, fountain: 1 },
+      { atmosphere: "cavern", underwater: true, campfire: 1, fountain: 1 },
       { precipitation: Number.NaN, wind_speed: Number.POSITIVE_INFINITY, snow: -3, ground_height: Number.NaN },
     ];
     for (const extreme of extremes) {
@@ -169,6 +169,23 @@ describe("resolveAmbienceMix", () => {
     expect(mixFor({ campfire: 0 }).crackles).toBe(0);
     expect(mixFor({ campfire: 1 }).fire_gain).toBeGreaterThan(mixFor({ campfire: 0.3 }).fire_gain);
     expect(mixFor({ campfire: 0.6 }).crackles).toBeCloseTo(0.6, 6);
+  });
+
+  test("a fountain babbles as loud as it is near, burbling up and down in level and pitch", () => {
+    expect(mixFor({ fountain: 0 }).fountain_gain).toBe(0);
+    expect(mixFor({ fountain: 1 }).fountain_gain).toBeGreaterThan(mixFor({ fountain: 0.3 }).fountain_gain);
+    const pitches = new Set<number>();
+    const gains = new Set<number>();
+    for (let time = 0; time < 3; time += 0.1) {
+      const mix = mixFor({ fountain: 1, time });
+      pitches.add(Math.round(mix.fountain_hz / 50));
+      gains.add(Math.round(mix.fountain_gain * 1000));
+      expect(mix.fountain_hz).toBeGreaterThanOrEqual(1500);
+      expect(mix.fountain_hz).toBeLessThanOrEqual(2500);
+    }
+    expect(pitches.size).toBeGreaterThan(5);
+    expect(gains.size).toBeGreaterThan(5);
+    expect(mixFor({ fountain: 1, underwater: true }).fountain_gain).toBeLessThan(mixFor({ fountain: 1 }).fountain_gain);
   });
 
   test("a cavern drones and drips, with no wind, rain, birds or crickets", () => {

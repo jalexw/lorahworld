@@ -30,7 +30,7 @@ describe("the cottage blocks", () => {
       expect(isCottageBlockType(block_type)).toBe(true);
       expect(getBlockTypeDefinition(block_type).block_type).toBe(block_type);
     }
-    const end: number = BLOCK_TYPES.length - VILLAGE_BLOCK_TYPES.length;
+    const end: number = BLOCK_TYPES.indexOf(VILLAGE_BLOCK_TYPES[0]);
     expect(BLOCK_TYPES.slice(end - COTTAGE_BLOCK_TYPES.length, end)).toEqual([...COTTAGE_BLOCK_TYPES]);
     expect(isCottageBlockType("OAK_PLANKS")).toBe(false);
   });

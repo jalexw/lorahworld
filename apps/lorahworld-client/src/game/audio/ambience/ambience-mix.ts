@@ -4,8 +4,8 @@
 // world round the camera (the weather, the wind, the hour, the ground, the
 // water and fires near by, a roof overhead, the plunge under water) to the
 // gain and filter of every continuous layer — wind, a peak's whistle, rain,
-// surf, a campfire's roar, a cave's drone, the rumble under water and the
-// low-pass over everything — and how often each kind of occasional call is
+// surf, a campfire's roar, a fountain's babble, a cave's drone, the rumble
+// under water and the low-pass over everything — and how often each kind of occasional call is
 // heard (birdsong, crickets, crackles, drips). The bed glides its nodes to
 // whatever this returns (`ambience-bed.ts`), so a change of weather is a
 // crossfade. Writes into the mix it is given (no allocation per frame).
@@ -23,6 +23,7 @@ import {
   CRICKET_HABITAT,
   CRICKET_WEATHER,
   cricketsByTimeOfDay,
+  fountainBurble,
   peakExposure,
   STORM_PRECIPITATION,
   surfSwell,
@@ -37,6 +38,7 @@ export const WHISTLE_MAX_GAIN = 0.16 as const satisfies number;
 export const RAIN_MAX_GAIN = 0.45 as const satisfies number;
 export const SURF_MAX_GAIN = 0.26 as const satisfies number;
 export const FIRE_MAX_GAIN = 0.05 as const satisfies number;
+export const FOUNTAIN_MAX_GAIN = 0.12 as const satisfies number;
 export const DRONE_MAX_GAIN = 0.06 as const satisfies number;
 export const RUMBLE_MAX_GAIN = 0.26 as const satisfies number;
 
@@ -92,6 +94,11 @@ export function resolveAmbienceMix(
   // Fires, caves and the deep
   const campfire: number = clamp01(inputs.campfire);
   out.fire_gain = FIRE_MAX_GAIN * campfire;
+  // A fountain's babble: bright water, burbling in level and pitch
+  const fountain: number = clamp01(inputs.fountain);
+  const burble: number = fountainBurble(inputs.time);
+  out.fountain_gain = FOUNTAIN_MAX_GAIN * fountain * (0.7 + 0.3 * burble) * (underwater ? UNDERWATER_SURF : 1);
+  out.fountain_hz = 1500 + 1000 * burble;
   out.drone_gain = DRONE_MAX_GAIN * cavern;
   out.rumble_gain = underwater ? RUMBLE_MAX_GAIN : 0;
   out.muffle_hz = underwater ? MUFFLE_UNDERWATER_HZ : MUFFLE_OPEN_HZ;

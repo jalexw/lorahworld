@@ -225,6 +225,18 @@ const HELD_ITEM_MODELS: Record<ItemTypeId, ComponentType> = {
   barrel: () => <BlockItemModel block_type="BARREL" />,
   oak_table: () => <BlockItemModel block_type="OAK_TABLE" />,
   oak_chair: () => <BlockItemModel block_type="OAK_CHAIR" />,
+  // The water fountain, as a miniature of its block
+  fountain: () => <BlockItemModel block_type="FOUNTAIN" />,
+  // The cottagecore decorations and the picket fence, as miniatures of their blocks
+  pantry_shelf: () => <BlockItemModel block_type="PANTRY_SHELF" />,
+  crockery_dresser: () => <BlockItemModel block_type="CROCKERY_DRESSER" />,
+  patchwork_quilt: () => <BlockItemModel block_type="PATCHWORK_QUILT" />,
+  picnic_blanket: () => <BlockItemModel block_type="PICNIC_BLANKET" />,
+  candles: () => <BlockItemModel block_type="CANDLES" />,
+  picnic_basket: () => <BlockItemModel block_type="PICNIC_BASKET" />,
+  tea_table: () => <BlockItemModel block_type="TEA_TABLE" />,
+  rose_trellis: () => <BlockItemModel block_type="ROSE_TRELLIS" />,
+  white_picket_fence: () => <BlockItemModel block_type="WHITE_PICKET_FENCE" />,
 };
 
 export interface HeldItemModelProps {

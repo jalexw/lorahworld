@@ -3,8 +3,8 @@
 // Which glowing blocks get a real light, and what light: the blocks that
 // give off light are data (`BLOCK_LIGHT_PROFILES`) — a campfire's big,
 // flickering orange blaze (its numbers are campfire-lights.ts's, which the
-// ambience also reads to know where the fires crackle) and a lantern's
-// small, steady gold. Point lights are not free, so rather than one per
+// ambience also reads to know where the fires crackle), a lantern's
+// small, steady gold and a cluster of candles' softer flicker. Point lights are not free, so rather than one per
 // glowing block in the loaded chunks the scene lights only the nearest few
 // to the viewer. Pure, so the choice is unit-testable.
 
@@ -23,6 +23,7 @@ import {
   CAMPFIRE_LIGHT_INTENSITY,
 } from "./campfire-lights";
 import { LANTERN_GLASS_CENTER_Y, LANTERN_GLOW_COLOR } from "./cottage-block-appearance";
+import { CANDLES_LIGHT_HEIGHT, CANDLE_GLOW_COLOR } from "./cottage-decor/candles-geometry";
 
 /** The light a glowing block gives off. */
 export interface IBlockLightProfile {
@@ -54,6 +55,15 @@ export const BLOCK_LIGHT_PROFILES: Partial<Record<BlockType, IBlockLightProfile>
     distance: 10,
     intensity: 6,
     flicker: 0.04,
+  },
+  // Three small open flames: a softer, shorter-reaching gold than a
+  // lantern's, flickering more without the glass round them
+  CANDLES: {
+    height: CANDLES_LIGHT_HEIGHT,
+    color: CANDLE_GLOW_COLOR,
+    distance: 7,
+    intensity: 3.5,
+    flicker: 0.12,
   },
 };
 

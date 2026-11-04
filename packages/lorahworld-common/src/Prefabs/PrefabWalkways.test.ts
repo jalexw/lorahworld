@@ -4,7 +4,8 @@
 // tall as the default character, stepped by the same `stepPlayerMovement`
 // the server simulates with, steered from cell to cell — in at each door,
 // up the stone house's and the brick house's flights, behind the tavern's
-// bar and round the watchtower's spiral — and
+// bar, round the watchtower's spiral, up the chapel's aisle and the
+// gazebo's stairs, and into the market stall and the apiary — and
 // checked never to pass into a block on the way, nor to need a jump.
 
 import { describe, expect, test } from "bun:test";
@@ -167,6 +168,39 @@ describe("walking into the village's buildings", () => {
     expect(arrived).toBeTrue();
     expect(feet_y).toBe(1);
     expect(violations).toEqual([]);
+  });
+
+  test.each([
+    // Up the step, under the lowest sail and in at the door
+    ["windmill", [[0, 7], [0, 3], [0, 2], [0, 0]], 1],
+    // Up the step and the aisle between the pews to the altar
+    ["chapel", [[0, 8], [0, 6], [0, 5], [0, -3]], 1],
+    // Up the south stair onto the floor, to the chair at the table
+    ["gazebo", [[0, 5], [0, 3], [0, 2], [0, 1]], 1],
+    // In at the side, under the awning, to the chest
+    ["market_stall", [[-4, 0], [-2, 0], [0, 0], [0, -1]], 0],
+    // In at the gate, between the flowers to the hives
+    ["apiary", [[0, 6], [0, 3], [0, 1], [0, -1]], 0],
+    // Under the rose arch and in past the picnic to the tea table
+    ["cottage_garden", [[0, 6], [0, 3], [0, 2], [0, 0], [0, -1]], 0],
+  ] as const)("%s: in without a jump or a crouch", (prefab_id, path, floor_y) => {
+    const { arrived, feet_y, violations } = walk(prefab_id, path);
+    expect(arrived).toBeTrue();
+    expect(feet_y).toBe(floor_y);
+    expect(violations).toEqual([]);
+  });
+
+  test("the gazebo: up any of its four stairs", () => {
+    for (const path of [
+      [[0, -5], [0, -3], [0, -2], [0, -1]],
+      [[5, 0], [3, 0], [2, 0], [1, 0]],
+      [[-5, 0], [-3, 0], [-2, 0], [-1, 0]],
+    ] as const) {
+      const { arrived, feet_y, violations } = walk("gazebo", path);
+      expect(arrived).toBeTrue();
+      expect(feet_y).toBe(1);
+      expect(violations).toEqual([]);
+    }
   });
 
   test("the watchtower: round the spiral, eight steps, up onto the lookout", () => {

@@ -14,6 +14,9 @@ export {
   renderEmberSprite,
   renderFireflyGlowSprite,
   renderSteppedGlowSprite,
+  renderWaterDropSprite,
+  WATER_DROP_RINGS,
+  WATER_DROP_SPRITE_SIZE,
   type IGlowRing,
 } from "./life-sprites/glow-sprites";
 export {

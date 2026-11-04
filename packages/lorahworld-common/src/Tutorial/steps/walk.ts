@@ -11,8 +11,8 @@ export const WALK_TUTORIAL_STEP: ITutorialStepDefinition = {
       touch: "Push the stick to walk, and drag anywhere on the screen to look around.",
     },
     {
-      keyboard: "Follow the dirt road east into the village, to the well in its square.",
-      touch: "Follow the dirt road east into the village, to the well in its square.",
+      keyboard: "Follow the dirt road east into the village, to the fountain in its square.",
+      touch: "Follow the dirt road east into the village, to the fountain in its square.",
     },
   ],
   goal: { kind: "reach", area: "village_square" },

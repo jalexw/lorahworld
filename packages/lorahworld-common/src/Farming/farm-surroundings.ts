@@ -67,6 +67,12 @@ export function findBlocksNearCell(
   return found;
 }
 
+/**
+ * The blocks that water a crop beside them like open water does: the still
+ * water of a trough or a well, and a fountain's basin.
+ */
+export const WATERING_BLOCK_TYPES: ReadonlySet<BlockType> = new Set<BlockType>(["STILL_WATER", "FOUNTAIN"]);
+
 /** The terrain types that count as open water for a crop. */
 export const WATER_TERRAIN_TYPES = ["OCEAN"] as const satisfies readonly TerrainType[];
 

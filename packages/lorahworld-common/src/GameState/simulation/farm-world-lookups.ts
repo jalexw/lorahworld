@@ -11,6 +11,7 @@ import {
   isWaterNearCell,
   sampleTerrainSurface,
   surfaceTerrainsNearColumn,
+  WATERING_BLOCK_TYPES,
   type TBlockTypeLookup,
 } from "@/Farming/farm-surroundings";
 import type { IFarmGrowthSurroundings } from "@/Farming/farm-growth";
@@ -37,8 +38,19 @@ export function createFarmGrowthSurroundings(
         radius,
         vertical_radius,
       ),
+    // Open water on the terrain, or a block of water — a trough's, a
+    // fountain's — within reach (up to `max_depth` above or below)
     isWaterNear: (cell, radius, max_depth) =>
-      isWaterNearCell(state.terrain, chunk_size, cell, radius, max_depth),
+      isWaterNearCell(state.terrain, chunk_size, cell, radius, max_depth) ||
+      countBlocksNearCellCached(
+        state.blocks,
+        blockTypeAt,
+        chunk_size,
+        cell,
+        WATERING_BLOCK_TYPES,
+        radius,
+        max_depth,
+      ) > 0,
     weather: state.weather,
   };
 }

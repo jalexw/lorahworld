@@ -2,19 +2,21 @@
 //
 // The tutorial vale, laid out by hand: a deep valley running west to east,
 // walled in by mountains, with a village along its floor. New characters
-// arrive in the meadow at its head (west), by a pond; a dirt road leads
-// east into the village — cottages, a log cabin, a barn, a wheat field and
-// a pen round a square with a well —, on to the smithy's terrace (a walled
-// platform two blocks up, reached by jumping up its steps), where the
-// armoury stands beside the training yard and its dummies, and down off the
-// terrace's far end to the rift at the foot of the mountains. All in world
+// arrive in the meadow at its head (west), by a pond with a gazebo on its
+// shore and a well; a dirt road lit by lamp posts leads east into the
+// village — cottages, a log cabin, an apiary, a barn, a wheat field and a
+// pen round a square with a fountain and market stalls —, past a windmill
+// on to the smithy's terrace (a walled platform two blocks up, reached by
+// jumping up its steps), where the armoury stands beside the training yard
+// and its dummies, and down off the terrace's far end, past a chapel, to
+// the rift at the foot of the mountains. All in world
 // block cells (x east, z south); everything else about the valley — its
 // ground, its blocks, its layout for the simulation — is worked out from
 // this.
 
-import type { PrefabId, PrefabRotation } from "@/Prefabs/PrefabType";
 import type { BlockCellPosition } from "@/Blocks/Block";
 import type { TutorialAreaId } from "../tutorial-areas";
+import type { IValleyBuilding } from "./valley-buildings";
 
 /** A point of the valley's spine and how far its floor spreads either side there. */
 export interface IValleySpinePoint {
@@ -85,7 +87,7 @@ export const VALLEY_POND = { x: 34, z: 21, radius: 5, depth: 1.8 } as const;
 /** The pond's surface (below the valley floor, so the floor stays dry grass). */
 export const VALLEY_WATER_LEVEL = -0.6 as const satisfies number;
 
-/** The village square, round the well. */
+/** The village square, round the fountain. */
 export const VALLEY_SQUARE: IValleyPad = { x: 62, z: 34, radius: 7, y: 0 };
 
 /** The road, west to east: from the meadow through the square to the terrace's steps, and on from its far end to the rift. */
@@ -105,25 +107,8 @@ export const VALLEY_ROADS: readonly (readonly [x: number, z: number])[][] = [
 /** How far either side of its line the road runs. */
 export const VALLEY_ROAD_HALF_WIDTH = 1.25 as const satisfies number;
 
-/** A prefab of the village, as placed. */
-export interface IValleyBuilding {
-  readonly prefab_id: PrefabId;
-  readonly x: number;
-  readonly z: number;
-  readonly rotation: PrefabRotation;
-}
-
-/** The village (on the valley floor, at its level) and the armoury (on the terrace). */
-export const VALLEY_BUILDINGS: readonly IValleyBuilding[] = [
-  { prefab_id: "water_well", x: 62, z: 34, rotation: 0 },
-  { prefab_id: "cottage", x: 47, z: 21, rotation: 0 },
-  { prefab_id: "log_cabin", x: 71, z: 23, rotation: 0 },
-  { prefab_id: "cottage", x: 52, z: 45, rotation: 2 },
-  { prefab_id: "barn", x: 75, z: 45, rotation: 2 },
-  { prefab_id: "wheat_field", x: 36, z: 42, rotation: 0 },
-  { prefab_id: "animal_pen", x: 21, z: 42, rotation: 0 },
-  { prefab_id: "watchtower", x: 117, z: 21, rotation: 0 },
-];
+export type { IValleyBuilding } from "./valley-buildings";
+export { VALLEY_BUILDINGS, VALLEY_LAMP_POSTS } from "./valley-buildings";
 
 /**
  * The smithy's terrace: a platform `height` blocks up, its rim a retaining

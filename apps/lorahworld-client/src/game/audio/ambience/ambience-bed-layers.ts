@@ -9,7 +9,7 @@
 import type { NoiseColor } from "../noise-buffers";
 import type { IAmbienceMix } from "./ambience-mix";
 
-export type AmbienceBedLayerId = "wind" | "whistle" | "rain" | "surf" | "fire" | "drone" | "rumble";
+export type AmbienceBedLayerId = "wind" | "whistle" | "rain" | "surf" | "fire" | "fountain" | "drone" | "rumble";
 
 export type AmbienceBedSource =
   | { kind: "noise"; color: NoiseColor; level?: number }
@@ -78,6 +78,21 @@ export const AMBIENCE_BED_LAYERS: Readonly<Record<AmbienceBedLayerId, IAmbienceB
     filters: [{ type: "lowpass", hz: 600, q: BUTTERWORTH_Q }],
     gain_key: "fire_gain",
     glide_seconds: 0.3,
+  },
+  // A fountain's babble: bright noise with the rumble cut, in a band that
+  // burbles up and down as the water plays
+  fountain: {
+    sources: [
+      { kind: "noise", color: "white", level: 0.55 },
+      { kind: "noise", color: "pink", level: 0.45 },
+    ],
+    filters: [
+      { type: "highpass", hz: 600, q: BUTTERWORTH_Q },
+      { type: "bandpass", hz: 2000, q: 1.1 },
+    ],
+    gain_key: "fountain_gain",
+    hz_key: "fountain_hz",
+    glide_seconds: 0.08,
   },
   // A cave's drone: two low tones beating slowly over a deep breath of noise
   drone: {

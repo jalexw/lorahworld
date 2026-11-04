@@ -1,11 +1,13 @@
 // valley-village.ts
 //
 // The vale's built blocks: the village's prefabs on their level pads (the
-// well in the square, the cottages, the log cabin, the barn, the wheat
-// field, the pen, the watchtower), the smithy's terrace — its retaining
-// wall of stone bricks, two blocks up, and the step before its west end —,
-// the armoury on it with its crafting stations, the training yard's fence
-// round the dummies' posts, and the campfires that light the way at night.
+// fountain and the market stalls in the square, the cottages, the log
+// cabin, the apiary, the barn, the wheat field, the pen, the gazebo and
+// the well in the meadow, the windmill, the watchtower, the chapel), the
+// smithy's terrace — its retaining wall of stone bricks, two blocks up, and
+// the step before its west end —, the armoury on it with its crafting
+// stations, the training yard's fence round the dummies' posts, and the
+// campfires and the lamp posts by the road that light the way at night.
 
 import { createWorldBlock, type BlockCellPosition, type WorldBlockDefinition } from "@/Blocks/Block";
 import { getPrefabDefinition } from "@/Prefabs/prefabs/registry";
@@ -13,6 +15,7 @@ import {
   VALLEY_ARMOURY,
   VALLEY_BUILDINGS,
   VALLEY_CAMPFIRES,
+  VALLEY_LAMP_POSTS,
   VALLEY_STATIONS,
   VALLEY_TERRACE,
   VALLEY_TERRACE_STEPS,
@@ -74,5 +77,9 @@ export function valleyVillageBlocks(): WorldBlockDefinition[] {
     ...VALLEY_STATIONS.map(({ block_type, cell }) => createWorldBlock(block_type, cell)),
     ...trainingYardFence(),
     ...VALLEY_CAMPFIRES.map((cell: BlockCellPosition) => createWorldBlock("CAMPFIRE", cell)),
+    ...VALLEY_LAMP_POSTS.flatMap(([x, y, z]: BlockCellPosition) => [
+      createWorldBlock("OAK_FENCE", [x, y, z]),
+      createWorldBlock("LANTERN", [x, y + 1, z]),
+    ]),
   ];
 }

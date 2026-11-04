@@ -1,7 +1,8 @@
 // glow-sprites.ts
 //
 // The point sprites of the ambient life that shines: a firefly's glow, a
-// campfire's ember and a mote of cave dust. All white, so each point's own
+// campfire's ember and a mote of cave dust — and the round drop of a
+// fountain's spray, stepped the same way. All white, so each point's own
 // colour tints them, with their alpha stepped in rings rather than smooth
 // to match the pixel art (like the sun's glow); the effects draw them added
 // onto the scene (see `world/life/`).
@@ -62,6 +63,18 @@ const EMBER_SPRITE_PALETTE: SpritePalette = {
 
 export function renderEmberSprite(): IPixelImage {
   return rasterizeSprite(EMBER_SPRITE_ROWS, EMBER_SPRITE_PALETTE);
+}
+
+/** A drop of water: round, a solid middle in a soft rim (the fountain's spray). */
+export const WATER_DROP_SPRITE_SIZE = 8 as const satisfies number;
+export const WATER_DROP_RINGS: readonly IGlowRing[] = [
+  { within: 0.45, alpha: 255 },
+  { within: 0.75, alpha: 190 },
+  { within: 1.0, alpha: 70 },
+];
+
+export function renderWaterDropSprite(): IPixelImage {
+  return renderSteppedGlowSprite(WATER_DROP_SPRITE_SIZE, WATER_DROP_RINGS);
 }
 
 /** A mote of dust: a faint speck, softer than the ember. */

@@ -6,7 +6,8 @@
 // campfire; and at a workbench plaster mixed from earth, sand and straw,
 // timber frames, oak and thatch stairs, glass windows from glass flasks
 // and the barrel. To furnish with: the oak table and chair, joined at a
-// workbench.
+// workbench — and the water fountain (see `@/Blocks/fountain-block-types.ts`),
+// carved at a workbench from stone bricks round a glass flask's spout.
 
 import type { ICraftingRecipeDefinition } from "../CraftingRecipeDefinition";
 import type { CraftingRecipeId } from "../CraftingRecipeId";
@@ -107,5 +108,16 @@ export const VILLAGE_RECIPES = {
       { item_type_id: "tree_stick", quantity: 3 },
     ],
     output: { item_type_id: "oak_chair", quantity: 1 },
+  },
+  fountain: {
+    recipe_id: "fountain",
+    category: "decor",
+    station: "workbench",
+    ingredients: [
+      { item_type_id: "stone_bricks", quantity: 4 },
+      { item_type_id: "cobblestone", quantity: 2 },
+      { item_type_id: "glass_flask", quantity: 1 },
+    ],
+    output: { item_type_id: "fountain", quantity: 1 },
   },
 } as const satisfies Partial<Record<CraftingRecipeId, ICraftingRecipeDefinition>>;

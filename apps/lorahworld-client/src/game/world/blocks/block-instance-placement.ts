@@ -22,9 +22,10 @@
 // farming shapes (tilled soil, crops) lie square in their cell, unrotated and
 // unscaled, so a field's furrows line up, and a hive turns its entrance to
 // one of the four sides. The made things set down on the floor — a flower
-// pot, a lantern — keep their size and turn by quarter turns, so a row of
-// them stands square; the furniture — a table, a chair — stands square at
-// its size too, a chair turned by its facing like a stair.
+// pot, a lantern, candles, a basket — keep their size and turn by quarter
+// turns, so a row of them stands square; the furniture — a table, a chair,
+// a tea table, a trellis — stands square at its size too, a chair or a
+// trellis turned by its facing like a stair.
 //
 // The solid shapes that are not cubes — stairs, battlements, chests — stand
 // on the cell floor square in their cell, unscaled. An orientable block (a
@@ -112,12 +113,12 @@ function isSouthFacingShape(shape: BlockShape): boolean {
  * so a row of them along a path stands square.
  */
 function isOrnamentShape(shape: BlockShape): boolean {
-  return shape === "flower_pot" || shape === "lantern";
+  return shape === "flower_pot" || shape === "lantern" || shape === "candles" || shape === "basket";
 }
 
-/** The furniture — a table, a chair — square on the floor, turned by its facing (see the header). */
+/** The furniture — a table, a chair, a tea table, a trellis — square on the floor, turned by its facing (see the header). */
 function isFurnitureShape(shape: BlockShape): boolean {
-  return shape === "table" || shape === "chair";
+  return shape === "table" || shape === "chair" || shape === "tea_table" || shape === "trellis";
 }
 
 /** A growing block's stage as its variant, within its stages. */

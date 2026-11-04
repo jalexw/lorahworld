@@ -1,6 +1,6 @@
 ---
 name: tutorial
-description: Lorahworld's tutorial world — the shared Tutorial Vale every character new to a game server starts in while the server's TUTORIAL_WORLD setting is enabled; its reserved world id and fixed row settings; characters' tutorial status (pending / completed / skipped, `characters.tutorial`) and the WorldManager's join routing; finishing it through the rift out to the default world (for good, with the character's state wiped for a fresh start) and every guard that keeps anyone from going back (admin swaps, portals, world creation, deletion regenerating it); the vale itself — a village in a deep valley on the smooth terrain (the valley's ground, road, pond and peaks, the village's prefabs, the walled terrace and its steps, the training yard, the ring of crags on the rim that keeps everyone in) and its generator; the tutorial step registry (walk, jump, arm, fight, rift — reach / defeat / rift goals, grants, completion lines, keyboard and touch wording); the per-player progress in the game state and the persisted character state; the training yard's stationary training dummies and kill credit; the rift that only takes a player whose training is done; the `tutorialStatus` event; and the client's tutorial panel. Use when the user mentions the tutorial, the tutorial world or vale, onboarding new players or new characters, first-time players, TUTORIAL_WORLD, training dummies, the training yard, the armoury kit, tutorial steps or hints, skipping the tutorial, or a player's stats or inventory being reset on leaving it.
+description: Lorahworld's tutorial world — the shared Tutorial Vale every character new to a game server starts in while the server's TUTORIAL_WORLD setting is enabled; its reserved world id and fixed row settings; characters' tutorial status (pending / completed / skipped, `characters.tutorial`) and the WorldManager's join routing; finishing it through the rift out to the default world (for good, with the character's state wiped for a fresh start) and every guard that keeps anyone from going back (admin swaps, portals, world creation, deletion regenerating it); the vale itself — a village in a deep valley on the smooth terrain (the valley's ground, road, pond and peaks, the village's prefabs — its fountain and market stalls, windmill, chapel, apiary, gazebo —, the lamp posts, the walled terrace and its steps, the training yard, the ring of crags on the rim that keeps everyone in) and its generator; the tutorial step registry (walk, jump, arm, fight, rift — reach / defeat / rift goals, grants, completion lines, keyboard and touch wording); the per-player progress in the game state and the persisted character state; the training yard's stationary training dummies and kill credit; the rift that only takes a player whose training is done; the `tutorialStatus` event; and the client's tutorial panel. Use when the user mentions the tutorial, the tutorial world or vale, onboarding new players or new characters, first-time players, TUTORIAL_WORLD, training dummies, the training yard, the armoury kit, tutorial steps or hints, skipping the tutorial, or a player's stats or inventory being reset on leaving it.
 ---
 
 # The tutorial world
@@ -78,9 +78,20 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   plaza and `VALLEY_ENTRY_CELLS`; the pond (`VALLEY_POND`, water at
   `VALLEY_WATER_LEVEL`, below the floor so the floor never reads as shore);
   the village square; the dirt road (`VALLEY_ROADS`); the village's prefabs
-  (`VALLEY_BUILDINGS`: the well in the square, two cottages, a log cabin, a
-  barn, a wheat field, a pen, a watchtower — the map editor's registry, see
-  `map-editor`); the smithy's terrace (`VALLEY_TERRACE`: two blocks up,
+  (`VALLEY_BUILDINGS`, in `valley-buildings.ts` re-exported by the plan —
+  the map editor's registry, see `map-editor`: the
+  village fountain in the middle of the square with three market stalls
+  facing it, two cottages, an apiary, a log cabin, a barn, a wheat field, a
+  pen, the meadow's gazebo by the pond and its well, a picket-fenced cottage
+  garden beside the log cabin, the windmill below the terrace with its back
+  to it, the watchtower, and the chapel by the rift, its door towards it;
+  no two footprints touch); the lamp posts beside the road
+  (`VALLEY_LAMP_POSTS`: an oak fence post with a lantern on it, lighting the
+  way at night). **Nothing a player can hop onto stands within a sprinting
+  jump of the terrace's wall** on the village's side: a sprint jump off a
+  one-block perch carries about five blocks and clears the two-block wall,
+  which would skip the terrace's steps (`tutorial-course-physics.test.ts`
+  leaps at it from every such foothold within six cells); the smithy's terrace (`VALLEY_TERRACE`: two blocks up,
   walled round, `VALLEY_TERRACE_STEPS` before its west end), the armoury
   (`VALLEY_ARMOURY`, the stone house on it), the training yard's fence and
   `VALLEY_DUMMY_POSTS`; the rift's plaza and `VALLEY_RIFT_ANCHOR`; the
@@ -107,7 +118,7 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   each claiming only cells nothing before it took): `valley-village.ts` (the
   prefabs on their pads with foundations, the terrace's `STONE_BRICKS`
   retaining wall and `COBBLESTONE` step, the armoury, stations, the yard's
-  `OAK_FENCE` with its gate, campfires), `valley-crags.ts` (the ridge of
+  `OAK_FENCE` with its gate, campfires, the lamp posts), `valley-crags.ts` (the ridge of
   `STONE` / `MOSSY_STONE` crags on the rim, `VALLEY_CRAG_BAND`, 4–7 high
   rolling along it — set back from the rim's edge so its lip hides them
   from the valley floor, where a ring right at the edge read as a wall),
@@ -115,7 +126,7 @@ east, z south) in `valley/valley-plan.ts`; the rest is worked out from it:
   the foothills and the cliffs' grassy ledges up to `VALLEY_TREE_LINE`,
   never on bare rock — the biomes' tree builder, see
   `terrain` —, flowers and tall grass on the level floor, all kept clear of
-  the road, plazas, pond, pads and terrace, and far from the crags).
+  the road, plazas, pond, pads, lamp posts and terrace, and far from the crags).
 - **Keeping everyone in.** Smooth ground can be walked up however steep
   (the movement physics only stops a single step's rise), so the valley's
   walls hold nobody; the **crags** do — a band two columns thick all round
@@ -206,11 +217,12 @@ the wiki's mobs page files it under "Training".
 ## Tests
 
 Common `Tutorial/Tutorial.test.ts` (the plan: arrival, terrace, village on
-its pads, the rift's clear plaza, areas, the crags' height, a flood fill
+its pads with no two footprints touching, the fountain in the square with
+its stalls facing it, the lamp posts beside the road, the rift's clear plaza, areas, the crags' height, a flood fill
 from the meadow that never gets past the crags; steps; generator),
 `Tutorial/tutorial-course-physics.test.ts` (with the shared movement
 physics: the terrace jumped up by its steps, never walked up or jumped onto
-over its wall; the valley's walls scrambled up in every direction, never
+over its wall, nor from any fence, lamp post or door step near it; the valley's walls scrambled up in every direction, never
 past the crags) and `GameState/Tutorial.test.ts` (steps, kit, dummies, credit, rift,
 persistence; builder in `tests/tutorial-test-world.ts`); server
 `world/WorldManager.test.ts` ("WorldManager and the tutorial"),

@@ -7,6 +7,7 @@ import {
   isSolidBlockShape,
 } from "./BlockType";
 import { BARREL_CAPACITY, VILLAGE_BLOCK_TYPES, isVillageBlockType } from "./village-block-types";
+import { FOUNTAIN_BLOCK_TYPES } from "./fountain-block-types";
 import { blockShapeCollisionBoxes } from "./block-collision-shapes";
 import { isGroundCoverBlockType } from "./ground-cover";
 import { createWorldBlock } from "./Block";
@@ -31,13 +32,14 @@ const VILLAGE_BLOCK_ITEMS = {
 } as const satisfies Record<(typeof VILLAGE_BLOCK_TYPES)[number], ItemTypeId>;
 
 describe("the village blocks", () => {
-  test("are registered block types, appended after every earlier block", () => {
+  test("are registered block types, appended after every earlier block (the fountain after them)", () => {
     for (const block_type of VILLAGE_BLOCK_TYPES) {
       expect(BLOCK_TYPES).toContain(block_type);
       expect(isVillageBlockType(block_type)).toBe(true);
       expect(getBlockTypeDefinition(block_type).block_type).toBe(block_type);
     }
-    expect(BLOCK_TYPES.slice(-VILLAGE_BLOCK_TYPES.length)).toEqual([...VILLAGE_BLOCK_TYPES]);
+    const end: number = BLOCK_TYPES.indexOf(FOUNTAIN_BLOCK_TYPES[0]);
+    expect(BLOCK_TYPES.slice(end - VILLAGE_BLOCK_TYPES.length, end)).toEqual([...VILLAGE_BLOCK_TYPES]);
     expect(isVillageBlockType("OAK_PLANKS")).toBe(false);
   });
 

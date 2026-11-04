@@ -200,6 +200,19 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   BARREL: [{ item_type_id: "barrel", chance: 1 }],
   OAK_TABLE: [{ item_type_id: "oak_table", chance: 1 }],
   OAK_CHAIR: [{ item_type_id: "oak_chair", chance: 1 }],
+  // The fountain comes away whole, its water running off
+  FOUNTAIN: [{ item_type_id: "fountain", chance: 1 }],
+  // The cottagecore decorations and the picket fence come back whole too;
+  // what a picnic basket held tumbles out besides, like a chest's
+  PANTRY_SHELF: [{ item_type_id: "pantry_shelf", chance: 1 }],
+  CROCKERY_DRESSER: [{ item_type_id: "crockery_dresser", chance: 1 }],
+  PATCHWORK_QUILT: [{ item_type_id: "patchwork_quilt", chance: 1 }],
+  PICNIC_BLANKET: [{ item_type_id: "picnic_blanket", chance: 1 }],
+  CANDLES: [{ item_type_id: "candles", chance: 1 }],
+  PICNIC_BASKET: [{ item_type_id: "picnic_basket", chance: 1 }],
+  TEA_TABLE: [{ item_type_id: "tea_table", chance: 1 }],
+  ROSE_TRELLIS: [{ item_type_id: "rose_trellis", chance: 1 }],
+  WHITE_PICKET_FENCE: [{ item_type_id: "white_picket_fence", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

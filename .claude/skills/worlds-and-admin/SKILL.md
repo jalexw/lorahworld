@@ -167,7 +167,10 @@ resolved from the world's clock after the scene mounts (on join) replaces the
 clear-day connecting placeholder outright (`atmosphereBlendFactor`), so
 joining at night opens on the night sky; everything else eases, so weather
 changes and world swaps fade instead of popping. `scene.background` and
-`scene.fog` take the frame's fog color and distances.
+`scene.fog` take the frame's fog color and distances — after the arrival's
+mist (`world-arrival/arrival-mist.ts`) has drawn them in, for the couple of
+seconds the player is arriving in the world (see `character-and-camera`,
+"Arriving in a world").
 
 **Client: the sky.** Everything in the sky sits on a sphere following the
 camera, drawn in the opaque pass *after* the world, depth-tested against it

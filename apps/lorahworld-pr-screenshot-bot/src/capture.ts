@@ -111,6 +111,8 @@ interface LorahworldGameDebugHandle {
     world?: string,
   ) => Promise<SetMobSpawningAck>;
   getTerrainStreaming: () => TerrainStreamingSnapshot | null;
+  /** Hold the arrival into the world at `seconds` in (null lets it end). */
+  pinWorldArrival: (seconds: number | null) => void;
 }
 
 /** The per-world mob spawning settings (see @lorahworld/common/WorldDefinition). */
@@ -808,11 +810,37 @@ async function captureSpawnArea(page: Page): Promise<void> {
   // Default view: behind-the-back third person.
   await screenshot(page, "spawn-area-third-person");
 
+  // The arrival into the world, held a moment into the camera's swoop
+  await captureArrivalSwoop(page);
+
   // Swap to first person (V key), which starts level at the horizon.
   log("swapping to the first-person view...");
   await page.keyboard.press("KeyV");
   await page.waitForTimeout(UI_SETTLE_MS);
   await screenshot(page, "spawn-area-first-person");
+}
+
+/** How far into the arrival into the world the swoop shot is held, in seconds. */
+const ARRIVAL_SWOOP_SHOT_SECONDS = 0.9;
+
+/**
+ * The arrival into the world (the client's `world-arrival/`): the camera on
+ * its way down from the high shot, the mist lifting and the iris opening,
+ * the HUD still held back. The real arrival is over long before the bot's
+ * settle waits end, and a software-rendered page draws too few frames of it
+ * to catch one, so the debug handle holds it at a moment of it, then lets it
+ * end before the shots that follow.
+ */
+async function captureArrivalSwoop(page: Page): Promise<void> {
+  log("holding the arrival a moment into the camera's swoop...");
+  await page.evaluate(
+    (seconds: number): void => window.__lorahworldDebug?.pinWorldArrival(seconds),
+    ARRIVAL_SWOOP_SHOT_SECONDS,
+  );
+  await page.waitForTimeout(UI_SETTLE_MS);
+  await screenshot(page, "arrival-swoop");
+  await page.evaluate((): void => window.__lorahworldDebug?.pinWorldArrival(null));
+  await page.waitForTimeout(UI_SETTLE_MS);
 }
 
 /**

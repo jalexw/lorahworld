@@ -10,6 +10,7 @@ import PointLightPool from "./world/lights/PointLightPool";
 import ShaderProgramRetainer from "./shaders/ShaderProgramRetainer";
 import ShaderWarmupController from "./shaders/ShaderWarmupController";
 import WorldViewProbe from "./world-view/WorldViewProbe";
+import WorldArrivalDirector from "./world-arrival/WorldArrivalDirector";
 import useAppliedShadowsStore from "@/stores/useAppliedShadowsStore";
 
 function Game(): ReactElement {
@@ -47,6 +48,8 @@ function Game(): ReactElement {
       </Canvas>
       <HeadsUpDisplay />
       <GameMenuDialog />
+      {/* The swoop, mist and iris arriving in the world (see world-arrival/) */}
+      <WorldArrivalDirector />
     </main>
   );
 }

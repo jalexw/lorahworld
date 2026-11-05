@@ -44,6 +44,8 @@ import GameModeBadge from "./GameModeBadge";
 import MapEditorDialog from "./map-editor/MapEditorDialog";
 import MapEditorToolbar from "./map-editor/MapEditorToolbar";
 import { FullscreenPrompt, TouchControls } from "./touch";
+import ArrivalIris from "./ArrivalIris";
+import ArrivalHudReveal from "./ArrivalHudReveal";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -131,93 +133,99 @@ export function HeadsUpDisplay(): ReactElement {
 
   return (
     <>
-      {/* The blue-green murk while the camera is under water */}
-      <UnderwaterOverlay />
+      {/* Arriving in the world: the iris opening over the view */}
+      <ArrivalIris />
 
-      {/* Red edge flash when the local player takes damage */}
-      <DamageVignette />
+      {/* ... and the HUD held back until the camera has come down */}
+      <ArrivalHudReveal>
+        {/* The blue-green murk while the camera is under water */}
+        <UnderwaterOverlay />
 
-      {/* "You died" wash with the respawn countdown, while dead */}
-      <DeathOverlay />
+        {/* Red edge flash when the local player takes damage */}
+        <DamageVignette />
 
-      {/* Aiming dot while the pointer is locked */}
-      <Crosshair />
+        {/* "You died" wash with the respawn countdown, while dead */}
+        <DeathOverlay />
 
-      {/* A crop's or bee hive's stage, and its harvest when ready */}
-      <FarmTargetHint />
+        {/* Aiming dot while the pointer is locked */}
+        <Crosshair />
 
-      {/* "Right click to open" under the crosshair on a chest (or to
-          craft, on a crafting station) */}
-      <ChestTargetHint />
+        {/* A crop's or bee hive's stage, and its harvest when ready */}
+        <FarmTargetHint />
 
-      {/* A bow's draw charge ring and the arrows left, around the crosshair */}
-      <BowDrawIndicator />
+        {/* "Right click to open" under the crosshair on a chest (or to
+            craft, on a crafting station) */}
+        <ChestTargetHint />
 
-      {/* Unspent skill points waiting in the skills dialog */}
-      <SkillPointsNudge />
+        {/* A bow's draw charge ring and the arrows left, around the crosshair */}
+        <BowDrawIndicator />
 
-      {/* In a dungeon: its name and how much of it is cleared */}
-      <DungeonStatusPanel />
+        {/* Unspent skill points waiting in the skills dialog */}
+        <SkillPointsNudge />
 
-      {/* In the tutorial: the step the player is on and what to do */}
-      <TutorialPanel />
+        {/* In a dungeon: its name and how much of it is cleared */}
+        <DungeonStatusPanel />
 
-      {/* Outside survival (a spectator): the mode, and how to fly */}
-      <GameModeBadge />
+        {/* In the tutorial: the step the player is on and what to do */}
+        <TutorialPanel />
 
-      {/* Top-right column: the minimap (wide viewports only) and debug info —
-          under the touch controls' menu row when that is there */}
-      <div
-        className={cn(
-          "absolute right-3 flex flex-col items-end gap-2",
-          touch ? "top-14" : "top-3",
-        )}
-      >
-        <Minimap />
-        {debug && <LocalPlayerMovementDebugPanel />}
-      </div>
+        {/* Outside survival (a spectator): the mode, and how to fly */}
+        <GameModeBadge />
 
-      {/* Character name, headshot, and health */}
-      <PlayerInfoPanel />
+        {/* Top-right column: the minimap (wide viewports only) and debug info —
+            under the touch controls' menu row when that is there */}
+        <div
+          className={cn(
+            "absolute right-3 flex flex-col items-end gap-2",
+            touch ? "top-14" : "top-3",
+          )}
+        >
+          <Minimap />
+          {debug && <LocalPlayerMovementDebugPanel />}
+        </div>
 
-      {/* Inventory hotbar — or, editing the map, the map editor's tools */}
-      {editsMap ? <MapEditorToolbar /> : <Hotbar />}
+        {/* Character name, headshot, and health */}
+        <PlayerInfoPanel />
 
-      {/* The held weapon's abilities (R switches between them) */}
-      {!editsMap && <AbilityBar />}
+        {/* Inventory hotbar — or, editing the map, the map editor's tools */}
+        {editsMap ? <MapEditorToolbar /> : <Hotbar />}
 
-      {/* The map editor's palette, prefabs and terrain brushes (P key) */}
-      {editsMap && <MapEditorDialog />}
+        {/* The held weapon's abilities (R switches between them) */}
+        {!editsMap && <AbilityBar />}
 
-      {/* The full inventory (I key): organize slots, character panel */}
-      <InventoryDialog />
+        {/* The map editor's palette, prefabs and terrain brushes (P key) */}
+        {editsMap && <MapEditorDialog />}
 
-      {/* An open chest (right click on one): its slots over the inventory */}
-      <ChestDialog />
+        {/* The full inventory (I key): organize slots, character panel */}
+        <InventoryDialog />
 
-      {/* The full-screen world map (M key) */}
-      <MapDialog />
+        {/* An open chest (right click on one): its slots over the inventory */}
+        <ChestDialog />
 
-      {/* The skill trees (K key): levels, points, skills to learn */}
-      <SkillsDialog />
+        {/* The full-screen world map (M key) */}
+        <MapDialog />
 
-      {/* Crafting and brewing (B key, or a right click on a station) */}
-      <CraftingDialog />
+        {/* The skill trees (K key): levels, points, skills to learn */}
+        <SkillsDialog />
 
-      {/* Minecraft-style chat (T or Enter to type, / for commands) */}
-      <ChatOverlay />
+        {/* Crafting and brewing (B key, or a right click on a station) */}
+        <CraftingDialog />
 
-      {/* Mouse-look pointer lock hint */}
-      <MouseLookHint />
+        {/* Minecraft-style chat (T or Enter to type, / for commands) */}
+        <ChatOverlay />
 
-      {/* The stick, the action buttons and the menu row, on touch screens */}
-      <TouchControls actions={actions} />
+        {/* Mouse-look pointer lock hint */}
+        <MouseLookHint />
 
-      {/* On a phone-sized screen: the offer to play fullscreen */}
-      <FullscreenPrompt />
+        {/* The stick, the action buttons and the menu row, on touch screens */}
+        <TouchControls actions={actions} />
 
-      {/* Frame timing / hitch attribution (F3) */}
-      <PerfOverlay />
+        {/* On a phone-sized screen: the offer to play fullscreen */}
+        <FullscreenPrompt />
+
+        {/* Frame timing / hitch attribution (F3) */}
+        <PerfOverlay />
+      </ArrivalHudReveal>
     </>
   );
 }

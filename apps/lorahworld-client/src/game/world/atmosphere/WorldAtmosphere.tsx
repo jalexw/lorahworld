@@ -46,6 +46,8 @@ import SunRenderer from "./SunRenderer";
 import StarsRenderer from "./StarsRenderer";
 import NightSky from "./night-sky/NightSky";
 import WeatherEffects from "./weather/WeatherEffects";
+import { applyArrivalMist } from "@/game/world-arrival/arrival-mist";
+import { getWorldArrivalLook } from "@/stores/useWorldArrivalStore";
 
 /** How far the client sees right now: the streamed world's radius in world units. */
 export function currentViewDistance(): number {
@@ -82,6 +84,8 @@ function WorldAtmosphere(): ReactElement {
       delta,
       elapsed: clock.elapsedTime,
     });
+    // Arriving in the world, it is first seen through a lifting mist
+    applyArrivalMist(atmosphereFrame, getWorldArrivalLook().mist);
 
     scene.background = atmosphereFrame.fog_color;
     fog.color.copy(atmosphereFrame.fog_color);

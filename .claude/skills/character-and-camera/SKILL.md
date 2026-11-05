@@ -860,6 +860,71 @@ of every held key when the window loses focus or the tab is hidden, so a
 key released elsewhere (alt-tabbing mid-sprint) never stays held. View mode toggling: `useCameraViewModeStore.ts`
 + `controls/useCameraViewKeyBindings.ts`.
 
+## Arriving in a world (`game/world-arrival/`)
+
+Every time a game view opens on a world — the first join, a world swap or
+portal (they remount the view), a deleted world's rejoin — the player
+arrives in it rather than cutting to it:
+
+- **The clock** (`arrival-timeline.ts`, pure): one arrival clock, started
+  as the loading screen *begins* to fade off the drawn world (the
+  `worldView` loading flag), and a curve per effect read off it —
+  `resolveArrivalLook(seconds, reduced_motion)` → `camera` (0..1, unshaped),
+  `mist` (1..0), `iris` (0..1), `hud`, `done` (`ARRIVAL_SECONDS`, 2.6 s).
+  A fresh key press (not a held key repeating — walking on through a
+  portal), a pointer press or a hit taken **rushes** it: the clock runs
+  `ARRIVAL_RUSH_RATE` (5×) faster from then on. Mouse look never rushes; the
+  swoop lands on wherever the player aims. With `prefers-reduced-motion` the
+  camera never moves and only the fades run.
+- **The store** (`game/stores/useWorldArrivalStore.ts`): `pending` (the view
+  mounted under the loading screen — everything held at its start), `arriving`,
+  `settled` (the default: no arrival applied). `getWorldArrivalLook()` is the
+  per-frame read (a store read and arithmetic, no React). `pin(seconds)` holds
+  it at a moment for screenshots (the debug handle's `pinWorldArrival`).
+- **The director** (`WorldArrivalDirector.tsx`, mounted by `game.tsx`):
+  `prepare`s on mount (and holds the soundscape silent), `begin`s on
+  `worldView` (the `world_arrival` chime with `playSoundEffectNow`, the
+  soundscape swelling up — see `client-audio`), then follows the clock on the
+  animation frame to reveal the HUD and settle, with the rush listeners.
+- **The swoop** (`arrival-camera.ts`, pure, tested): `placeArrivalCamera`
+  blends from a high shot (`ARRIVAL_CAMERA_START_DISTANCE` 16 behind,
+  `ARRIVAL_CAMERA_START_RISE` 10 over the eyes, swung
+  `ARRIVAL_CAMERA_ORBIT_RADIANS` round) into the player's own placement as
+  offsets from the boom anchor — the height coming down a little ahead of
+  the approach, the swing unwinding — watching the character from a little
+  over their head (`watchDirection`, raised `ARRIVAL_CAMERA_LOOK_LIFT_RADIANS`
+  so they sit low in the frame with the land and the horizon above them)
+  and handing over to the aim as it lands, so `progress` 1 is exactly the
+  placement the player would have had. `game/camera.tsx` places it between
+  `calculateCameraPosition` and `clearCameraPlacement`, so the swoop is
+  collision-cleared like any frame: `arrivalCameraClearance` clears it as the
+  third-person boom whichever view it lands in (into first person the
+  elbow's rise shrinks away, so landing is seamless). **Into first person**
+  the swoop is shaped differently (its `mode` input): the view looks along
+  the player's aim all the way down rather than watching the character, and
+  the height comes down *late* (`FIRST_PERSON_DESCENT`), so the camera comes
+  in over the head — kept below the view — and drops into the eyes last;
+  coming in level, the back of the head filled the frame. The character
+  stays drawn until the camera reaches the head
+  (`THIRD_PERSON_HIDE_CHARACTER_DISTANCE`) and the held view model waits
+  `ARRIVAL_VIEW_MODEL_DROP` below the frame, rising in as it lands
+  (`arrivalViewModelRise`).
+- **The mist** (`arrival-mist.ts`): `applyArrivalMist` draws the fog in to
+  `ARRIVAL_MIST_FOG_NEAR`/`FAR` (4 / 34) round the camera and washes the sky
+  (`haze`), applied by `WorldAtmosphere` after the frame is resolved; it
+  only ever draws the fog in (a cavern or the water keep theirs) and hides
+  the edge of the streamed world still filling in.
+- **The iris** (`arrival-iris.ts`, `hud/ArrivalIris.tsx`): a radial gradient
+  in the theme's night blue with a faint gold rim, opening from
+  `ARRIVAL_IRIS_CLOSED_PERCENT` of the way to a corner past the corners, then
+  fading; painted on the animation frame straight onto the element — a DOM
+  overlay, no post-processing pass.
+- **The HUD** (`hud/ArrivalHudReveal.tsx`) is held back until
+  `ARRIVAL_HUD_REVEAL_SECONDS` (1.9 s) and fades in over
+  `ARRIVAL_HUD_FADE_MS`; while hidden or fading it lets every click through
+  to the canvas, then becomes `display: contents`, so the HUD lays out and
+  takes input exactly as before.
+
 ## First-person view model (`game/items/FirstPersonHeldItem.tsx`)
 
 The equipped item plus a fist and forearm (appearance skin/shirt colours) is

@@ -5,8 +5,9 @@
 // The shared audio output for the whole game. One lazily created
 // `AudioContext` (browsers cap how many a page may hold, the same reason the
 // character headshots share one WebGL context) with two buses — the effects
-// (combat, items, footsteps) and the ambience (the soundscape) — feeding a
-// low-pass the ambience closes under water, then a master gain. The buses
+// (combat, items, footsteps) and the ambience (the soundscape, through the
+// arrival's swell: `ambience-arrival.ts`) — feeding a low-pass the ambience
+// closes under water, then a master gain. The buses
 // and the master follow the player's sound settings live
 // (`useAudioSettingsStore`). Every noise layer loops one of three shared
 // noise buffers (white, pink, brown; `noise-buffers.ts`).
@@ -15,6 +16,11 @@ import { resolveAudioBusGains } from "@/lib/AudioSettings";
 import useAudioSettingsStore from "@/stores/useAudioSettingsStore";
 import { applyAudioBusGains } from "./audio-bus-volumes";
 import { MUFFLE_OPEN_HZ } from "./live-audio-api";
+import {
+  AMBIENCE_ARRIVAL_RELEASE_SECONDS,
+  holdAmbience,
+  swellAmbience,
+} from "./ambience-arrival";
 import {
   fillNoiseLoop,
   NOISE_LOOP_CROSSFADE_SECONDS,
@@ -28,6 +34,8 @@ export interface GameAudioGraph {
   muffle: BiquadFilterNode;
   effects: GainNode;
   ambience: GainNode;
+  /** After the ambience bus: held silent while arriving in a world, then swelled up. */
+  arrival: GainNode;
   /**
    * White noise exists from the start (the effects loop it); the pink and
    * brown loops the soundscape needs are filled in idle time just after, so
@@ -37,6 +45,9 @@ export interface GameAudioGraph {
 }
 
 let graph: GameAudioGraph | null = null;
+
+/** Whether an arrival is holding the ambience silent (applied to a graph made meanwhile). */
+let ambienceHeldForArrival: boolean = false;
 
 function createNoiseBuffer(context: AudioContext, color: NoiseColor): AudioBuffer {
   const frameCount: number = Math.floor(context.sampleRate * NOISE_LOOP_SECONDS[color]);
@@ -95,14 +106,18 @@ export function getOrCreateGameAudioGraph(): GameAudioGraph | null {
   muffle.connect(master);
   const effects = context.createGain();
   effects.connect(muffle);
+  const arrival = context.createGain();
+  arrival.gain.value = ambienceHeldForArrival ? 0 : 1;
+  arrival.connect(muffle);
   const ambience = context.createGain();
-  ambience.connect(muffle);
+  ambience.connect(arrival);
   const created: GameAudioGraph = {
     context,
     master,
     muffle,
     effects,
     ambience,
+    arrival,
     noise: { white: createNoiseBuffer(context, "white") },
   };
   graph = created;
@@ -116,4 +131,31 @@ export function getOrCreateGameAudioGraph(): GameAudioGraph | null {
 /** The shared graph if it exists and is producing output, else null (never creates it). */
 export function getRunningGameAudioGraph(): GameAudioGraph | null {
   return graph?.context.state === "running" ? graph : null;
+}
+
+/** A world view mounted under the loading screen: keep the soundscape silent until it is seen. */
+export function holdAmbienceForArrival(): void {
+  ambienceHeldForArrival = true;
+  if (graph) {
+    holdAmbience(graph.arrival.gain, graph.context.currentTime);
+  }
+}
+
+/** The view is opening on the world: bring the soundscape up with it. */
+export function swellAmbienceOnArrival(): void {
+  ambienceHeldForArrival = false;
+  if (graph) {
+    swellAmbience(graph.arrival.gain, graph.context.currentTime);
+  }
+}
+
+/** The arrival was cut off (the view went away): let the soundscape be heard again. */
+export function releaseAmbienceFromArrival(): void {
+  if (!ambienceHeldForArrival) {
+    return;
+  }
+  ambienceHeldForArrival = false;
+  if (graph) {
+    swellAmbience(graph.arrival.gain, graph.context.currentTime, AMBIENCE_ARRIVAL_RELEASE_SECONDS);
+  }
 }

@@ -36,6 +36,7 @@ import {
 } from "@/game/perf/frame-profiler-instance";
 import type { IPerformanceReport } from "@/game/perf/performance-report";
 import usePerfOverlayStore from "@/stores/usePerfOverlayStore";
+import useWorldArrivalStore from "@/stores/useWorldArrivalStore";
 
 /**
  * How long the debug handle's admin commands wait for the server's
@@ -147,6 +148,13 @@ export interface ILorahworldGameDebugHandle {
   resetPerformanceStats: () => void;
   /** Show or hide the performance overlay (it also enables GPU timer queries). */
   setPerformanceOverlayOpen: (open: boolean) => void;
+  /**
+   * Hold the arrival into the world (the camera's swoop, the mist, the
+   * iris, the HUD held back — see `world-arrival/`) at `seconds` in, replaying
+   * it if it is over, so a slow software-rendered page can be shot at a
+   * moment of it; null lets it end.
+   */
+  pinWorldArrival: (seconds: number | null) => void;
 }
 
 declare global {
@@ -270,6 +278,8 @@ export default function useExposeGameDebugHandle(): void {
       resetPerformanceStats: resetFrameProfiler,
       setPerformanceOverlayOpen: (open: boolean): void =>
         usePerfOverlayStore.getState().setOpen(open),
+      pinWorldArrival: (seconds: number | null): void =>
+        useWorldArrivalStore.getState().pin(seconds),
       setWeather: (
         weather: WeatherCondition,
         world?: WorldId,

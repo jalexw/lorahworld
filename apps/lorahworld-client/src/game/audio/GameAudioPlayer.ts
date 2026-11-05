@@ -59,6 +59,44 @@ export function playSoundEffect(sound_effect_id: SoundEffectId): void {
   });
 }
 
+/** How long a "now or never" sound may wait for the context to wake before it is dropped. */
+export const PLAY_NOW_GRACE_MS = 250 as const satisfies number;
+
+/**
+ * Plays a sound effect now or not at all: for a sound tied to a moment no
+ * click caused (the arrival in a world). It wakes the context if the
+ * browser allows it — it usually does, the player having clicked their way
+ * into the game — but never leaves the sound queued on a context that stays
+ * suspended, to go off late at the player's first click.
+ */
+export function playSoundEffectNow(sound_effect_id: SoundEffectId): void {
+  const audio = getOrCreateGameAudioGraph();
+  if (!audio) {
+    return;
+  }
+  const play = (): void => {
+    scheduleSoundEffect({
+      context: audio.context,
+      destination: audio.effects,
+      noise_buffer: audio.noise.white,
+      definition: getSoundEffectDefinition(sound_effect_id),
+    });
+  };
+  if (audio.context.state === "running") {
+    play();
+    return;
+  }
+  const asked_at: number = performance.now();
+  audio.context.resume().then(
+    (): void => {
+      if (audio.context.state === "running" && performance.now() - asked_at <= PLAY_NOW_GRACE_MS) {
+        play();
+      }
+    },
+    (): void => {},
+  );
+}
+
 /**
  * Plays a recipe built on the spot (a footstep varied step by step) through
  * the effects bus — only once the audio is running: it never creates or

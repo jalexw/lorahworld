@@ -17,6 +17,10 @@ import {
   LEAP_SPELL_SOUND_EFFECTS,
   type LeapSpellSoundEffectId,
 } from "./spell-leap-sound-effects";
+import {
+  ARRIVAL_SOUND_EFFECTS,
+  type ArrivalSoundEffectId,
+} from "./arrival-sound-effects";
 
 /** Every sound effect the game can play, named by what happened. */
 export type SoundEffectId =
@@ -38,7 +42,8 @@ export type SoundEffectId =
   | CraftingSoundEffectId
   | StrikeSoundEffectId
   | SpellSoundEffectId
-  | LeapSpellSoundEffectId;
+  | LeapSpellSoundEffectId
+  | ArrivalSoundEffectId;
 
 /**
  * The synth recipe for each sound effect. Frequencies sweep exponentially
@@ -61,6 +66,8 @@ export const SOUND_EFFECTS: Record<SoundEffectId, SoundEffectDefinition> = {
   ...SPELL_SOUND_EFFECTS,
   // ... and the leaping ones (Chain Lightning, Blink) in spell-leap-sound-effects.ts
   ...LEAP_SPELL_SOUND_EFFECTS,
+  // Arriving in a world lives in arrival-sound-effects.ts
+  ...ARRIVAL_SOUND_EFFECTS,
   // A hand or tool knocking on a block, once per mining swing: a short,
   // dull low-passed thump with a low tone underneath — a knock, not a whoosh,
   // since it repeats every swing for as long as the button is held.

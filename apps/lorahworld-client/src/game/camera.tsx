@@ -6,7 +6,7 @@ import Position from "@/lib/Position";
 import { PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type ReactElement } from "react";
-import type { PerspectiveCamera as PerspectiveCameraThree } from "three";
+import type { Group, PerspectiveCamera as PerspectiveCameraThree } from "three";
 import calculateCameraPosition, {
   getCharacterCameraMetrics,
   type CameraPlacement,
@@ -31,6 +31,13 @@ import {
 } from "@/lib/CameraClearance";
 import { THIRD_PERSON_HIDE_CHARACTER_DISTANCE } from "@/lib/CameraCollision";
 import getCameraCollisionWorld from "@/game/world/camera-collision-world";
+import { getWorldArrivalLook } from "@/stores/useWorldArrivalStore";
+import {
+  ARRIVAL_VIEW_MODEL_DROP,
+  arrivalCameraClearance,
+  arrivalViewModelRise,
+  placeArrivalCamera,
+} from "@/game/world-arrival/arrival-camera";
 
 const WORLD_ORIGIN = [0, 0, 0] as const satisfies [number, number, number];
 
@@ -51,6 +58,8 @@ function Camera(): ReactElement {
   // once when a wall comes between it and the character, eased back out
   // once the way clears (null: no frame drawn in this mode yet)
   const clearanceRef = useRef<ICameraClearance | null>(null);
+  // The first-person held item, held below the frame while arriving
+  const viewModelRef = useRef<Group>(null);
   // Eye level, crouch drop and the aim ray's origin ride the character's
   // rig and height (appearances are join-time data, so once per player)
   const cameraMetrics = useMemo(
@@ -150,14 +159,21 @@ function Camera(): ReactElement {
         crouchFractionRef.current,
         cameraMetrics,
       );
+      // Arriving in the world, the camera swoops down from a high shot into
+      // this placement (world-arrival/), kept out of the world on its way
+      const arrival: number = getWorldArrivalLook().camera;
+      const swooping: boolean = arrival < 1;
+      const pass = arrivalCameraClearance(mode, arrival, cameraMetrics.boomPivotRise);
       const { placement: cleared, clearance } = clearCameraPlacement({
-        placement,
+        placement: swooping
+          ? placeArrivalCamera({ settled: placement, anchor, yaw, progress: arrival, mode })
+          : placement,
         anchor,
-        mode,
+        mode: pass.mode,
         world: getCameraCollisionWorld(),
-        pivotRise: cameraMetrics.boomPivotRise,
+        pivotRise: pass.pivotRise,
         previous:
-          mode === "third_person"
+          pass.mode === "third_person"
             ? { clearance: clearanceRef.current, delta }
             : undefined,
       });
@@ -166,11 +182,18 @@ function Camera(): ReactElement {
       if (model) {
         // In first-person the controlled character's own head would fill the
         // frame, so hide the model while this view is active — and likewise
-        // while a wall has pulled the third-person camera right in on them.
+        // while a wall has pulled the third-person camera right in on them,
+        // or the arrival's swoop has come down to their eyes.
         model.visible =
-          mode !== "first_person" &&
+          (mode !== "first_person" || swooping) &&
           cameraDistanceFromAnchor(cleared, anchor) >=
             THIRD_PERSON_HIDE_CHARACTER_DISTANCE;
+      }
+      const viewModel = viewModelRef.current;
+      if (viewModel) {
+        const rise: number = arrivalViewModelRise(arrival);
+        viewModel.visible = rise > 0;
+        viewModel.position.y = -ARRIVAL_VIEW_MODEL_DROP * (1 - rise);
       }
       const { position, lookTarget } = cleared;
       cameraRef.current.position.set(position.x, position.y, position.z);
@@ -187,7 +210,11 @@ function Camera(): ReactElement {
       {/* The first-person view model rides as a child of the camera, so it
           follows every camera move for free; the third-person view shows the
           item in the character's actual hand instead. */}
-      {mode === "first_person" && <FirstPersonHeldItem />}
+      {mode === "first_person" && (
+        <group ref={viewModelRef}>
+          <FirstPersonHeldItem />
+        </group>
+      )}
     </PerspectiveCamera>
   );
 }

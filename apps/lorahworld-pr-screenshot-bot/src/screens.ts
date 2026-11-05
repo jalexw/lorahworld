@@ -31,6 +31,12 @@ export const SCREENS = [
       "`/game/play` — the bot's character at the world spawn from the behind-the-back third-person camera, with terrain streamed from the game server.",
   },
   {
+    id: "arrival-swoop",
+    title: "Arriving in the World",
+    description:
+      "`/game/play` — a moment into the arrival as the loading screen lifts, held there through the debug handle: the camera swooping down from a high shot behind the character into their view, the mist lifting off the land, the iris opening over the corners, the HUD still held back.",
+  },
+  {
     id: "spawn-area-first-person",
     title: "Spawn Area — First Person",
     description:

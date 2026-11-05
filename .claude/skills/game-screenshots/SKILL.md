@@ -55,7 +55,12 @@ the same scene crisp.
    `setTime(0.25)`; `setMobSpawning("no-mobs")`.
 5. **Let it settle.** Wait for `getTerrainStreaming().missing_chunks === 0`,
    then about 6 s: the sky, light and fog ease toward a new weather or time
-   over a couple of seconds.
+   over a couple of seconds. The arrival into the world (the camera's swoop
+   down from a high shot, the lifting mist, the iris, the HUD held back —
+   `character-and-camera`, "Arriving in a world") is over 2.6 s after the
+   loading screen starts to fade, well inside that wait. To shoot the
+   arrival itself on a slow software-rendered page, hold it at a moment with
+   `pinWorldArrival(seconds)` and let it go with `pinWorldArrival(null)`.
 6. **Clear the HUD's way.** Click the canvas once to take the pointer lock.
    That hides the "Click to look around" hint, and the first click only takes
    the lock, never using an item. Check `document.pointerLockElement`. Press

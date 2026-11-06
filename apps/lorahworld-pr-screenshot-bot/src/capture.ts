@@ -315,6 +315,19 @@ function renderDistanceSeed(renderDistance: number): string {
 }
 
 /**
+ * Seed the client's persisted graphics settings with a fixed, full
+ * resolution: on the GPU-less runner the game draws a few frames a second,
+ * so the default "Auto" resolution would soon draw the shots with fewer
+ * pixels. Everything else in the store stays at its default.
+ */
+function graphicsSettingsSeed(): string {
+  return JSON.stringify({
+    state: { resolutionScale: "100" },
+    version: 1,
+  });
+}
+
+/**
  * Seed the client's persisted connection-settings store, exactly as the
  * /connect form would have written it, so /game/* routes can be visited
  * directly without driving the form UI.
@@ -334,7 +347,8 @@ function connectionSettingsSeed(playerUid: string): string {
 
 /**
  * A browser context whose localStorage is pre-seeded for the given player:
- * the connection settings (server url + uid) and the render distance.
+ * the connection settings (server url + uid), the render distance and a
+ * fixed full resolution.
  *
  * It also asks for reduced motion, which holds the title screen's sky still
  * (its glows and twinkling stars stop under `prefers-reduced-motion`). On the
@@ -368,6 +382,7 @@ async function newPlayerContext(
     [
       ["server-connection-settings", connectionSettingsSeed(playerUid)],
       ["render-distance", renderDistanceSeed(RENDER_DISTANCE)],
+      ["graphics-settings", graphicsSettingsSeed()],
     ] as const,
   );
   return context;

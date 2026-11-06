@@ -21,13 +21,13 @@ import {
   cliffFaceCorners,
   terrainSurfaceCornerHeights,
 } from "@lorahworld/common/TerrainGeometry";
-import { TERRAIN_TEXTURE_WORLD_SPAN } from "../../textures/pixel-textures";
+import { TERRAIN_TEXTURE_WORLD_SPAN } from "../../textures/pixel-textures/pixel-image";
 import { buildHeightfieldGeometry } from "../heightfield/heightfield-geometry";
 import {
   terrainCliffMaterialKey,
   terrainSurfaceMaterialKey,
   type TerrainMaterialKey,
-} from "../terrain-materials";
+} from "../terrain-material-keys";
 
 export interface ITerrainGeometryGroup {
   material: TerrainMaterialKey;

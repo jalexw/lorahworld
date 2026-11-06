@@ -16,7 +16,7 @@ import {
   heightfieldVertexHeight,
   hasHeightfieldGrid,
 } from "@lorahworld/common/Terrain";
-import { TERRAIN_TEXTURE_WORLD_SPAN } from "../../textures/pixel-textures";
+import { TERRAIN_TEXTURE_WORLD_SPAN } from "../../textures/pixel-textures/pixel-image";
 
 export interface IHeightfieldMaterialGroup {
   terrain_type: TerrainType;

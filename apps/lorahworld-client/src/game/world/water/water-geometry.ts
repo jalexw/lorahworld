@@ -16,7 +16,7 @@ import {
   hasHeightfieldGrid,
   type HeightfieldTerrainDefinition,
 } from "@lorahworld/common/Terrain";
-import { TERRAIN_TEXTURE_WORLD_SPAN } from "../textures/pixel-textures";
+import { TERRAIN_TEXTURE_WORLD_SPAN } from "../textures/pixel-textures/pixel-image";
 
 export interface IWaterGeometry {
   /** The water's surface height. */

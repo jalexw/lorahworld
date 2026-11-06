@@ -14,17 +14,13 @@ import type { TerrainType } from "@lorahworld/common/Terrain";
 import { getTerrainTexture } from "../textures/texture-factory";
 import { CLIFF_FACE_TINT, TERRAIN_SURFACE_TINT } from "./terrain-colors";
 import { applyTerrainWeatherShading, TERRAIN_WET_RESPONSE } from "./terrain-weather-shading";
+import type { TerrainMaterialKey } from "./terrain-material-keys";
 
-/** Which material a stretch of terrain geometry is drawn with. */
-export type TerrainMaterialKey = `surface:${TerrainType}` | `cliff:${TerrainType}`;
-
-export function terrainSurfaceMaterialKey(terrain_type: TerrainType): TerrainMaterialKey {
-  return `surface:${terrain_type}`;
-}
-
-export function terrainCliffMaterialKey(terrain_type: TerrainType): TerrainMaterialKey {
-  return `cliff:${terrain_type}`;
-}
+export {
+  terrainCliffMaterialKey,
+  terrainSurfaceMaterialKey,
+  type TerrainMaterialKey,
+} from "./terrain-material-keys";
 
 const materials = new Map<TerrainMaterialKey, MeshStandardMaterial>();
 

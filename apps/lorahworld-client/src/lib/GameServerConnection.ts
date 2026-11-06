@@ -130,6 +130,12 @@ class GameServerConnection {
     this.server = io(this.game_server_url, {
       path: "/lorahworld.socket/",
       autoConnect: false,
+      // Open the WebSocket straight away instead of long-polling first and
+      // upgrading (one round of HTTP requests fewer before the handshake);
+      // where the WebSocket cannot open (a proxy that refuses the upgrade),
+      // fall back to long-polling rather than fail.
+      transports: ["websocket", "polling"],
+      tryAllTransports: true,
       // Re-evaluated on every (re)connection: acquire a fresh access token and
       // hand it to the server, which validates it during the handshake (or, in
       // insecure dev mode, hand over the self-declared uid). The optional game

@@ -41,8 +41,11 @@ the same scene crisp.
    `POSTGRES_*` variables at it.
 2. **Seed the client before it loads** (`context.addInitScript`):
    `server-connection-settings` → `{ state: { settings: { game_server_url, game_server_password: "", uid } }, version: 0 }`,
-   `render-distance` → `{ state: { renderDistance: 12 }, version: 1 }`.
-   Use a desktop context (no `hasTouch`) unless the touch controls are the
+   `render-distance` → `{ state: { renderDistance: 12 }, version: 1 }`,
+   `graphics-settings` → `{ state: { resolutionScale: "100" }, version: 1 }`
+   (a software renderer's few frames a second would have the default
+   "Auto" resolution draw the shots with fewer pixels — see
+   `client-performance`, "Resolution"). Use a desktop context (no `hasTouch`) unless the touch controls are the
    subject.
 3. **Wait for the game, not the page.** The loading screen's
    `progressbar` "Loading progress" is not there yet right after a

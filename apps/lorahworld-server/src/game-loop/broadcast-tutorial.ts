@@ -13,7 +13,7 @@ import type { IGameTickStateBroadcaster } from "./IGameTickStateBroadcaster";
 
 /** What a player arriving in the tutorial is told first. */
 export const TUTORIAL_GREETING =
-  "Welcome to the Tutorial Vale! Follow the steps at the top of the screen — once you are through, a rift will take you out into the world." as const satisfies string;
+  "You wake in a meadow in Hollowmere, a hidden vale, where a rift flickered shut last night. The Demon King has woken, and his monsters pour through the rifts — but you are no monster. Follow the steps at the top of the screen: once you are through, a rift will take you out into the world." as const satisfies string;
 
 export interface ITutorialBroadcastOpts {
   broadcaster: IGameTickStateBroadcaster;

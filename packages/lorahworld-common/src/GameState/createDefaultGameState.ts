@@ -21,6 +21,7 @@ import type { WeatherCondition } from "@/Atmosphere/WeatherCondition";
 import type { TerrainGeneratorId } from "@/Terrain/TerrainGeneratorId";
 import type { WorldDungeon } from "@/Dungeons/DungeonState";
 import { createTutorialState } from "@/Tutorial/TutorialState";
+import { tutorialNpcStates } from "@/Tutorial/tutorial-layout";
 
 /**
  * The per-world settings a fresh game state starts from (the world's `worlds`
@@ -131,7 +132,11 @@ export function createDefaultGameState(
         }
       : {}),
     ...(settings.tutorial
-      ? { tutorial: createTutorialState(settings.tutorial.exit_world_id) }
+      ? {
+          tutorial: createTutorialState(settings.tutorial.exit_world_id),
+          // The vale's people stand at their posts from the start
+          npcs: tutorialNpcStates(),
+        }
       : {}),
     ground_friction:
       settings.ground_friction ??

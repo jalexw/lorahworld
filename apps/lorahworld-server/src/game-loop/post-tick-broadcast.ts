@@ -10,6 +10,7 @@ import {
   type ILorahworldServerGameState,
   type TDungeonLogEntry,
   type TTutorialLogEntry,
+  type TNpcLogEntry,
 } from "@lorahworld/common/GameState";
 import {
   getDungeonObjectiveDefinition,
@@ -29,6 +30,7 @@ import type {
 import { getMobTypeDefinition, type TCombatLogEntry } from "@lorahworld/common/Combat";
 import type { TBlockEditLogEntry } from "@lorahworld/common/Blocks";
 import { createTutorialBroadcasts } from "./broadcast-tutorial";
+import { createNpcBroadcasts } from "./broadcast-npcs";
 import type {
   ServerDroppedItemState,
   TInventoryLogEntry,
@@ -96,6 +98,9 @@ export interface IPostTickBroadcastOptions {
   // tutorial happenings this tick (players finishing a step or knocking a
   // training dummy down, lines for their chat); absent = none
   tutorialLog?: readonly TTutorialLogEntry[];
+  // conversations with NPCs this tick (nodes shown, talks ended); absent =
+  // none
+  npcLog?: readonly TNpcLogEntry[];
   // the terrain generator the world is stored with (optional; defaults to
   // config.default_terrain_generator)
   terrain_generator?: string;
@@ -797,6 +802,8 @@ export default function postTickBroadcast({
     timestamp,
   });
 
+  const npcBroadcasts = createNpcBroadcasts({ broadcaster, state, world_id, server_tick });
+
   measurePerfSpan("broadcast.mobs", broadcastMobStates);
   measurePerfSpan("broadcast.logs", (): void => {
     broadcastCombatLog(opts.combatLog);
@@ -804,11 +811,12 @@ export default function postTickBroadcast({
     broadcastInventoryLog(opts.inventoryLog);
     broadcastDungeonLog(opts.dungeonLog ?? []);
     tutorialBroadcasts.broadcastTutorialLog(opts.tutorialLog ?? []);
+    npcBroadcasts.broadcastNpcLog(opts.npcLog ?? []);
   });
 
   // A player who just joined has never heard of the drops already lying
   // around: catch them up with a snapshot of each, to their own room — and
-  // tell them where their own skill trees stand.
+  // tell them where their own skill trees stand, and who stands about.
   for (const uid of opts.justJoinedPlayers) {
     for (const dropped of Object.values(state.dropped_items)) {
       broadcastDroppedItemSnapshot(dropped, uid);
@@ -816,6 +824,7 @@ export default function postTickBroadcast({
     broadcastSkillsSnapshot(uid);
     greetDungeonArrival(uid);
     tutorialBroadcasts.greetTutorialArrival(uid);
+    npcBroadcasts.greetNpcArrival(uid);
   }
 
   for (const playerSpawnedThisTick of opts.justSpawnedPlayers.values()) {

@@ -8,13 +8,25 @@
 // on the `tutorialStatus` event.
 
 import type { z as zod } from "zod";
-import { tutorialStepIds, type TutorialStepId } from "./steps/TutorialStep";
+import {
+  RETIRED_TUTORIAL_STEP_IDS,
+  tutorialStepIds,
+  type TutorialStepId,
+} from "./steps/TutorialStep";
 import { FIRST_TUTORIAL_STEP_ID } from "./steps/registry";
+
+/** A saved step id as it reads now: a retired step's successor, or itself. */
+function currentTutorialStepId(value: unknown): unknown {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(RETIRED_TUTORIAL_STEP_IDS, value)
+    ? RETIRED_TUTORIAL_STEP_IDS[value]
+    : value;
+}
 
 export function createTutorialProgressSchema(z: typeof zod) {
   return z
     .object({
-      step_id: z.enum(tutorialStepIds),
+      // A save made on a step since retired resumes at its successor
+      step_id: z.preprocess(currentTutorialStepId, z.enum(tutorialStepIds)),
       /** Dummies knocked down while on the current step. */
       defeated: z.number().int().nonnegative(),
     })

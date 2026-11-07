@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import type { ServerNpcState } from "@lorahworld/common/Npcs";
+import useNpcsStore from "@/stores/useNpcsStore";
+import useNpcDialogStore from "@/stores/useNpcDialogStore";
+import { findAimedNpc } from "@/game/npcs/npc-controls";
 import useDebug from "@/hooks/useDebug";
 import useInsecureDevUidAuthIsAllowed from "@/hooks/useInsecureDevUidAuthIsAllowed";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
@@ -89,6 +93,12 @@ export interface ILorahworldGameDebugHandle {
    * finger dragged across the canvas) is checked against.
    */
   getCameraOrientation: () => { yaw: number; pitch: number };
+  /** The NPCs standing in the world, as the server announced them (see @lorahworld/common/Npcs). */
+  getNpcs: () => ServerNpcState[];
+  /** The NPC the crosshair rests on within talking reach (what a right click talks to), or null. */
+  getAimedNpcId: () => string | null;
+  /** The conversation shown in the dialog panel (the NPC and node), or null while none is. */
+  getNpcDialog: () => { npc_id: string; node_id: string; choices: number[] } | null;
   /**
    * The current world's atmosphere type and live weather as last announced
    * by the server, or null before the first timeSync. Polling this is how
@@ -191,6 +201,12 @@ export default function useExposeGameDebugHandle(): void {
 
     const handle: ILorahworldGameDebugHandle = {
       uid,
+      getNpcs: (): ServerNpcState[] => Object.values(useNpcsStore.getState().npcs).map((npc) => ({ ...npc })),
+      getAimedNpcId: (): string | null => findAimedNpc(uid)?.npc_id ?? null,
+      getNpcDialog: () => {
+        const shown = useNpcDialogStore.getState().shown;
+        return shown ? { npc_id: shown.npc_id, node_id: shown.node_id, choices: [...shown.choices] } : null;
+      },
       getPlayerPositions: (): Record<string, [number, number, number]> => {
         const { player_positions } = usePlayerMovementsStore.getState();
         const positions: Record<string, [number, number, number]> = {};

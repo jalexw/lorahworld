@@ -34,6 +34,8 @@ import {
   createDungeonStateSchema,
 } from "@/Dungeons/DungeonState";
 import { createTutorialStateSchema } from "@/Tutorial/TutorialState";
+import { createNpcConversationSchema } from "@/Npcs/NpcConversation";
+import { createNpcIdSchema, createServerNpcStateSchema } from "@/Npcs/ServerNpcState";
 
 export function createLorahworldGameStateSchema(z: typeof zod) {
   const validServerTickSchema = z.number().nonnegative().int();
@@ -120,6 +122,12 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // player's place in the tutorial and its training dummies (see
       // @/Tutorial)
       tutorial: createTutorialStateSchema(z).optional(),
+      // npc id => an NPC standing in the world to talk to (see @/Npcs): the
+      // tutorial vale's people, posted as it boots. Absent = nobody.
+      npcs: z.record(createNpcIdSchema(z), createServerNpcStateSchema(z)).optional(),
+      // uid => the NPC a player is talking to and the dialog node they were
+      // last shown; gone once the talk ends, they walk off or leave
+      npc_conversations: z.record(uuidSchema, createNpcConversationSchema(z)).optional(),
       // the world's movement friction (per second, see MovementFriction.ts):
       // what player physics simulates with, and what timeSync announces
       ground_friction: createMovementFrictionCoefficientSchema(z),

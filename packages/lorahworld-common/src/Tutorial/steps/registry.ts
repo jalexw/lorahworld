@@ -3,17 +3,21 @@
 // The tutorial's steps in the order they are taken (see `TutorialStep.ts`).
 
 import type { ITutorialStepDefinition, TutorialStepId } from "./TutorialStep";
-import { WALK_TUTORIAL_STEP } from "./walk";
+import { WAKE_TUTORIAL_STEP } from "./wake";
+import { ELDER_TUTORIAL_STEP } from "./elder";
 import { JUMP_TUTORIAL_STEP } from "./jump";
 import { ARM_TUTORIAL_STEP } from "./arm";
 import { FIGHT_TUTORIAL_STEP } from "./fight";
+import { SEER_TUTORIAL_STEP } from "./seer";
 import { RIFT_TUTORIAL_STEP } from "./rift";
 
 export const TUTORIAL_STEPS: readonly ITutorialStepDefinition[] = [
-  WALK_TUTORIAL_STEP,
+  WAKE_TUTORIAL_STEP,
+  ELDER_TUTORIAL_STEP,
   JUMP_TUTORIAL_STEP,
   ARM_TUTORIAL_STEP,
   FIGHT_TUTORIAL_STEP,
+  SEER_TUTORIAL_STEP,
   RIFT_TUTORIAL_STEP,
 ];
 

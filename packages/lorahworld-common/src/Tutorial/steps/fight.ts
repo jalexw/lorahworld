@@ -22,5 +22,6 @@ export const FIGHT_TUTORIAL_STEP: ITutorialStepDefinition = {
     },
   ],
   goal: { kind: "defeat", mob_type_id: "training_dummy", count: TUTORIAL_DUMMIES_TO_DEFEAT },
-  completion_message: "Well fought! Drop down off the terrace's east end and follow the road to the rift at the end of the valley.",
+  completion_message:
+    "Well fought! Drop down off the terrace's east end and follow the road to the end of the valley, where Ilsa the seer waits by the rift.",
 };

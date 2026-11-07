@@ -10,6 +10,8 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   CraftItemRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   SuicideRequest,
   MoveInventoryItemRequest,
   EquipItemRequest,
@@ -50,6 +52,9 @@ export interface ISetupGameLoopEventListeners {
   consumeInventoryItem: (request: ConsumeInventoryItemRequest) => void;
   /** Queue a player crafting a recipe (the crafting dialog). */
   craftItem: (request: CraftItemRequest) => void;
+  /** Queue a player talking to an NPC, and picking a reply (see @lorahworld/common/Npcs). */
+  talkToNpc: (request: TalkToNpcRequest) => void;
+  chooseDialogOption: (request: ChooseDialogOptionRequest) => void;
   equipItem: (request: EquipItemRequest) => void;
   unequipItem: (request: UnequipItemRequest) => void;
   /** Queue a player holding another hotbar slot (what the world sees in their hand). */

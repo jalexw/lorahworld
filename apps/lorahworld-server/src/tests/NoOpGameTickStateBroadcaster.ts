@@ -33,6 +33,8 @@ export default function createNoOpGameTickStateBroadcaster(overrides: Partial<IG
     serverMessage: () => {},
     dungeonStatus: () => {},
     tutorialStatus: () => {},
+    npcsInWorld: () => {},
+    npcDialog: () => {},
   };
 
   return {

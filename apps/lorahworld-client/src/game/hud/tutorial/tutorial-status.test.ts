@@ -3,13 +3,14 @@ import {
   TUTORIAL_DUMMIES_TO_DEFEAT,
   TUTORIAL_STEPS,
   getTutorialStepDefinition,
+  tutorialStepIndex,
 } from "@lorahworld/common/Tutorial";
 import { describeTutorialStatus } from "./tutorial-status";
 
 describe("describeTutorialStatus", () => {
   test("names the step, its place in the tutorial and its directions", () => {
     const view = describeTutorialStatus({ step_id: "jump", defeated: 0 }, false);
-    expect(view.step_label).toBe(`Tutorial · Step 2 of ${TUTORIAL_STEPS.length}`);
+    expect(view.step_label).toBe(`Tutorial · Step ${tutorialStepIndex("jump") + 1} of ${TUTORIAL_STEPS.length}`);
     expect(view.title).toBe(getTutorialStepDefinition("jump").title);
     expect(view.instructions).toEqual(getTutorialStepDefinition("jump").instructions.map((line) => line.keyboard));
     expect(view.progress_label).toBeNull();
@@ -18,9 +19,10 @@ describe("describeTutorialStatus", () => {
   });
 
   test("words the directions for the touch controls on a touch screen", () => {
-    const view = describeTutorialStatus({ step_id: "walk", defeated: 0 }, true);
-    expect(view.instructions).toEqual(getTutorialStepDefinition("walk").instructions.map((line) => line.touch));
+    const view = describeTutorialStatus({ step_id: "wake", defeated: 0 }, true);
+    expect(view.instructions).toEqual(getTutorialStepDefinition("wake").instructions.map((line) => line.touch));
     expect(view.instructions[0]).toContain("stick");
+    expect(view.instructions.join(" ")).toContain("tap Use to talk");
   });
 
   test("counts the dummies knocked down on the training step, within its count", () => {

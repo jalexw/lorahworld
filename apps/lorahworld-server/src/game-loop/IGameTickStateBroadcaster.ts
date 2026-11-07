@@ -33,6 +33,8 @@ import type {
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
   AnnounceTutorialStatusEvent,
+  AnnounceNpcsInWorldEvent,
+  AnnounceNpcDialogEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { OnLoadTerrainEvent } from "@lorahworld/common/Terrain";
@@ -120,4 +122,8 @@ export interface IGameTickStateBroadcaster {
    * only in the tutorial world.
    */
   tutorialStatus(e: AnnounceTutorialStatusEvent, to_uid: string): void;
+  /** Every NPC in the world (see @lorahworld/common/Npcs): to a player as they arrive. */
+  npcsInWorld(e: AnnounceNpcsInWorldEvent, to_uid: string): void;
+  /** Where a player's conversation with an NPC stands: only ever to that player. */
+  npcDialog(e: AnnounceNpcDialogEvent, to_uid: string): void;
 }

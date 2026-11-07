@@ -5,6 +5,8 @@ import {
   type IPortalContact,
 } from "@lorahworld/common/GameState";
 import type {
+  AnnounceNpcDialogEvent,
+  AnnounceNpcsInWorldEvent,
   AnnounceServerMessageEvent,
   AnnounceTutorialStatusEvent,
   WorldJoinRequest,
@@ -14,14 +16,13 @@ import { DefaultCharacterAppearance } from "@lorahworld/common/player";
 import { countItemsOfType, createEmptyInventorySlots } from "@lorahworld/common/Inventory";
 import { createDefaultPlayerStats } from "@lorahworld/common/PlayerStats";
 import {
-  VALLEY_AREAS,
   TUTORIAL_TERRAIN_GENERATOR_ID,
   TUTORIAL_WORLD_ID,
   TUTORIAL_WORLD_ROW_SETTINGS,
   getTutorialLayout,
   tutorialCellFloorCentre,
-  valleyGroundHeight,
 } from "@lorahworld/common/Tutorial";
+import type { TGameTickInput } from "./TGameTickInput";
 import { TerrainMap } from "@lorahworld/common/Terrain";
 import ChunkCoordinates from "@lorahworld/common/ChunkCoordinates";
 import { resolveTerrainGenerator } from "@lorahworld/common/ChunkTerrainGenerator";
@@ -53,6 +54,8 @@ function joinRequest(extra: Partial<WorldJoinRequest> = {}): WorldJoinRequest {
 interface IRecorded {
   messages: { message: string; to_uid?: string }[];
   statuses: { event: AnnounceTutorialStatusEvent; to_uid: string }[];
+  npcs: { event: AnnounceNpcsInWorldEvent; to_uid: string }[];
+  dialogs: { event: AnnounceNpcDialogEvent; to_uid: string }[];
   contacts: IPortalContact[];
 }
 
@@ -60,7 +63,7 @@ function runTicks(
   initial: ILorahworldServerGameState,
   count: number,
   recorded: IRecorded,
-  first_inputs: WorldJoinRequest[] = [],
+  first_inputs: TGameTickInput[] = [],
 ): ILorahworldServerGameState {
   let state = initial;
   for (let i = 0; i < count; i++) {
@@ -76,6 +79,10 @@ function runTicks(
           recorded.messages.push({ message: event.message, ...(to_uid ? { to_uid } : {}) }),
         tutorialStatus: (event: AnnounceTutorialStatusEvent, to_uid: string) =>
           recorded.statuses.push({ event, to_uid }),
+        npcsInWorld: (event: AnnounceNpcsInWorldEvent, to_uid: string) =>
+          recorded.npcs.push({ event, to_uid }),
+        npcDialog: (event: AnnounceNpcDialogEvent, to_uid: string) =>
+          recorded.dialogs.push({ event, to_uid }),
       }),
       hooks: {
         onPortalContacts: (contacts) => recorded.contacts.push(...contacts),
@@ -107,7 +114,7 @@ function streamAround(state: ILorahworldServerGameState, x: number, z: number): 
 }
 
 function freshRecord(): IRecorded {
-  return { messages: [], statuses: [], contacts: [] };
+  return { messages: [], statuses: [], npcs: [], dialogs: [], contacts: [] };
 }
 
 function tutorialState(): ILorahworldServerGameState {
@@ -122,34 +129,56 @@ function tutorialState(): ILorahworldServerGameState {
 }
 
 describe("Game ticks in the tutorial world", () => {
-  test("a newcomer is greeted with their first step, and walked through the vale", () => {
+  test("a newcomer is greeted with their first step and the vale's people, and armed by talking to Brannoc", () => {
     const recorded = freshRecord();
     let state = runTicks(tutorialState(), server_config.respawn_time + 3, recorded, [joinRequest()]);
 
     expect(recorded.messages[0]).toEqual({ message: TUTORIAL_GREETING, to_uid: UID });
     expect(recorded.statuses[0]).toMatchObject({
       to_uid: UID,
-      event: { type: "tutorialStatus", world: TUTORIAL_WORLD_ID, step_id: "walk", defeated: 0 },
+      event: { type: "tutorialStatus", world: TUTORIAL_WORLD_ID, step_id: "wake", defeated: 0 },
     });
+    // Everyone standing in the vale, to the newcomer alone
+    expect(recorded.npcs).toHaveLength(1);
+    expect(recorded.npcs[0]!.to_uid).toBe(UID);
+    expect(recorded.npcs[0]!.event.npcs.map((npc) => npc.npc_id).sort()).toEqual(
+      getTutorialLayout().npcs.map((npc) => npc.npc_id).sort(),
+    );
     // The training yard is far off down the valley: nobody stands in it yet
     const dummiesIn = (current: ILorahworldServerGameState) =>
       Object.values(current.mobs).filter((mob) => mob.tutorial_spawn_id !== undefined);
     expect(dummiesIn(state)).toHaveLength(0);
 
-    // Arriving at the armoury finishes the steps up to it and hands the kit out
-    const x: number = VALLEY_AREAS.armoury.min_x + 0.5;
-    const z: number = VALLEY_AREAS.armoury.min_z + 0.5;
-    state.player_positions[UID]!.position = [x, valleyGroundHeight(x, z), z];
-    streamAround(state, x, z);
-    const armoury = freshRecord();
-    state = runTicks(state, 10, armoury);
-    expect(armoury.statuses).toEqual([
+    // Sent up to the armoury, they talk to Brannoc beside its door...
+    state.tutorial!.progress[UID] = { step_id: "arm", defeated: 0 };
+    const brannoc = state.npcs!.captain_brannoc!;
+    state.player_positions[UID]!.position = [brannoc.position[0] - 1, brannoc.position[1], brannoc.position[2]];
+    streamAround(state, brannoc.position[0], brannoc.position[2]);
+    const talk = freshRecord();
+    const say = (node_id: string, choice: number): TGameTickInput => ({
+      type: "chooseDialogOption",
+      uid: UID,
+      npc_id: "captain_brannoc",
+      node_id,
+      choice,
+      timestamp: Date.now(),
+    });
+    state = runTicks(state, 1, talk, [{ type: "talkToNpc", uid: UID, npc_id: "captain_brannoc", timestamp: Date.now() }]);
+    state = runTicks(state, 1, talk, [say("greet", 1)]);
+    state = runTicks(state, 10, talk, [say("kit", 0)]);
+    expect(talk.dialogs.map(({ event, to_uid }) => [to_uid, event.node_id])).toEqual([
+      [UID, "greet"],
+      [UID, "kit"],
+      [UID, "armed"],
+    ]);
+    // ...who hands the kit out and sends them on to the yard
+    expect(talk.statuses).toEqual([
       expect.objectContaining({ to_uid: UID, event: expect.objectContaining({ step_id: "fight" }) }),
     ]);
+    expect(talk.messages.some((line) => line.message.includes("Brannoc hands you"))).toBe(true);
+    expect(countItemsOfType(state.player_inventories[UID]!.slots, "iron_sword")).toBe(1);
     // ...and with the terrace streamed in round them, the dummies stand on their posts
     expect(dummiesIn(state)).toHaveLength(getTutorialLayout().dummies.length);
-    expect(armoury.messages.some((line) => line.message.includes("armoury"))).toBe(true);
-    expect(countItemsOfType(state.player_inventories[UID]!.slots, "iron_sword")).toBe(1);
   });
 
   test("the rift out only reports a player whose training is done", () => {

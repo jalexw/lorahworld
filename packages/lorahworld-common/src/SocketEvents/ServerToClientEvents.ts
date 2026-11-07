@@ -45,6 +45,8 @@ import type { AnnounceDroppedItemUpdatedEvent } from "./AnnounceDroppedItemUpdat
 import type { AnnounceDroppedItemRemovedEvent } from "./AnnounceDroppedItemRemovedEvent";
 import type { AnnounceDungeonStatusEvent } from "./AnnounceDungeonStatusEvent";
 import type { AnnounceTutorialStatusEvent } from "./AnnounceTutorialStatusEvent";
+import type { AnnounceNpcsInWorldEvent } from "./AnnounceNpcsInWorldEvent";
+import type { AnnounceNpcDialogEvent } from "./AnnounceNpcDialogEvent";
 import type { IPackedMapEditedEvent } from "./AnnounceMapEditedEvent";
 
 export interface ServerToClientEvents {
@@ -142,6 +144,16 @@ export interface ServerToClientEvents {
    * changes.
    */
   tutorialStatus: (event: AnnounceTutorialStatusEvent) => void;
+  /**
+   * Every NPC standing in the world (see `@/Npcs`): to each player as they
+   * arrive in a world that has any.
+   */
+  npcsInWorld: (event: AnnounceNpcsInWorldEvent) => void;
+  /**
+   * Where the player's conversation with an NPC stands (the node shown and
+   * the replies offered, or null once it is over): to that player only.
+   */
+  npcDialog: (event: AnnounceNpcDialogEvent) => void;
   /**
    * Sent to every socket in a world's room when an admin deletes that world.
    * The world no longer exists, so the client returns the player to the lobby.

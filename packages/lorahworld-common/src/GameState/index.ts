@@ -90,6 +90,7 @@ export {
   advancePlayerTutorial,
   creditTutorialDefeat,
   grantTutorialItems,
+  finishTutorialStepThrough,
   startPlayerTutorial,
   forgetPlayerTutorial,
   tutorialProgressOf,
@@ -100,6 +101,15 @@ export {
   type TTutorialProgressLogEntry,
   type TTutorialMessageLogEntry,
 } from "./simulation/tutorial";
+export {
+  resolveTalkToNpc,
+  resolveChooseDialogOption,
+  forgetNpcConversation,
+  dialogContextFor,
+  type INpcDialogOpts,
+  type TNpcLogEntry,
+  type TNpcDialogLogEntry,
+} from "./simulation/npcs";
 export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingResult,

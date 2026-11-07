@@ -20,6 +20,7 @@ import {
   TUTORIAL_KIT,
   getTutorialLayout,
   getTutorialStepDefinition,
+  type TutorialStepId,
 } from "@/Tutorial";
 import LorahworldServerGameStateBuilder from "./game-state-builder";
 import type { ILorahworldServerGameState } from "./game-state-schema";
@@ -34,6 +35,7 @@ import {
   type TTutorialLogEntry,
 } from "./simulation/tutorial";
 import { flatOverworldBuilder } from "@/tests/dungeon-test-world";
+import { standBesideNpc, talkThrough } from "@/tests/npc-dialog-helpers";
 
 const layout = getTutorialLayout();
 const UID = TUTORIAL_TEST_PLAYER;
@@ -62,7 +64,7 @@ function stepOf(state: ILorahworldServerGameState, uid: string = UID) {
   return state.tutorial!.progress[uid];
 }
 
-function onStep(builder: LorahworldServerGameStateBuilder, step_id: "fight" | "rift" | "arm"): void {
+function onStep(builder: LorahworldServerGameStateBuilder, step_id: TutorialStepId): void {
   stepOf(builder.exportState())!.step_id = step_id;
 }
 
@@ -73,7 +75,7 @@ function messages(entries: readonly TTutorialLogEntry[]): string[] {
 describe("joining the tutorial", () => {
   test("starts a new character on the first step, in the glade", () => {
     const state = tutorialBuilder().exportState();
-    expect(stepOf(state)).toEqual({ step_id: "walk", defeated: 0 });
+    expect(stepOf(state)).toEqual({ step_id: "wake", defeated: 0 });
     const position = state.player_positions[UID]!.position;
     const entry = layout.entry.map((cell) => tutorialCellFloorCentre(cell));
     expect(entry.some(([x, y, z]) => x === position[0] && y === position[1] && z === position[2])).toBe(true);
@@ -117,30 +119,46 @@ describe("joining the tutorial", () => {
   });
 });
 
+/** Hear Wren out and promise to go to the Elder. */
+const WREN_REPLIES = ["I'm fine. What should I do?", "I'll go to the Elder."];
+/** Swear to the Elder to face the Demon King. */
+const ELDER_REPLIES = ["What must I do?", "I will face the Demon King."];
+/** Take Brannoc's gear. */
+const BRANNOC_REPLIES = ["Enough. I need weapons.", "Take the gear."];
+/** Take Ilsa's blessing. */
+const ILSA_REPLIES = ["How do I find the Demon King?", "I'm ready.", "I will conquer the Demon King."];
+
+function talkTo(builder: LorahworldServerGameStateBuilder, npc_id: string, replies: readonly string[]) {
+  standBesideNpc(builder, UID, npc_id);
+  return talkThrough(builder, UID, npc_id, replies);
+}
+
 describe("the tutorial's steps", () => {
-  test("follow the player through the vale: the path, the ledges, the armoury", () => {
+  test("follow the story through the vale: Wren, the Elder, the terrace, Brannoc's armoury", () => {
     const builder = tutorialBuilder();
     const state = builder.exportState();
     builder.advanceTutorial();
-    expect(stepOf(state)!.step_id).toBe("walk");
+    expect(stepOf(state)!.step_id).toBe("wake");
     expect(builder.drainTutorialLog()).toEqual([]);
 
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.village_square));
-    builder.advanceTutorial();
-    expect(stepOf(state)!.step_id).toBe("jump");
+    talkTo(builder, "wren", WREN_REPLIES);
+    expect(stepOf(state)!.step_id).toBe("elder");
     expect(builder.drainTutorialLog()).toEqual([{ kind: "tutorialProgress", uid: UID }]);
+
+    talkTo(builder, "elder_maren", ELDER_REPLIES);
+    expect(stepOf(state)!.step_id).toBe("jump");
+    expect(messages(builder.drainTutorialLog())).toEqual([getTutorialStepDefinition("elder").completion_message!]);
 
     placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.terrace));
     builder.advanceTutorial();
     expect(stepOf(state)!.step_id).toBe("arm");
     builder.drainTutorialLog();
 
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.armoury));
     builder.drainInventoryLog();
-    builder.advanceTutorial();
+    talkTo(builder, "captain_brannoc", BRANNOC_REPLIES);
     expect(stepOf(state)!.step_id).toBe("fight");
     expect(messages(builder.drainTutorialLog())).toEqual([getTutorialStepDefinition("arm").completion_message!]);
-    // ...where the kit is handed out
+    // ...who hands the kit out
     const slots = state.player_inventories[UID]!.slots;
     for (const item of TUTORIAL_KIT) {
       expect(countItemsOfType(slots, item.item_type_id)).toBe(item.quantity);
@@ -148,40 +166,68 @@ describe("the tutorial's steps", () => {
     expect(builder.drainInventoryLog()).toContainEqual({ kind: "inventoryUpdated", uid: UID });
   });
 
-  test("never skip ahead of the player: standing further on finishes only the steps up to there", () => {
+  test("never skip ahead of the player: no step past one that waits on a talk", () => {
     const builder = tutorialBuilder();
     const state = builder.exportState();
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.armoury));
+    // Up on the terrace without a word to anyone: still waking
+    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.terrace));
     builder.advanceTutorial();
-    // A resumed player in the armoury has walked and jumped to get there...
-    expect(stepOf(state)!.step_id).toBe("fight");
-    // ...but has knocked no dummy down
-    builder.advanceTutorial();
+    expect(stepOf(state)!.step_id).toBe("wake");
+    // Brannoc arms nobody the Elder has not sent
+    const brannoc = talkTo(builder, "captain_brannoc", []);
+    expect(brannoc[0]!.node_id).toBe("not_yet");
+    expect(stepOf(state)!.step_id).toBe("wake");
+    expect(countItemsOfType(state.player_inventories[UID]!.slots, "iron_sword")).toBe(0);
+  });
+
+  test("let a player who walked past Wren swear to the Elder all the same", () => {
+    const builder = tutorialBuilder();
+    const state = builder.exportState();
+    talkTo(builder, "elder_maren", ELDER_REPLIES);
+    expect(stepOf(state)!.step_id).toBe("jump");
+  });
+
+  test("never let the yard be skipped: Ilsa's blessing waits on the dummies", () => {
+    const builder = tutorialBuilder();
+    const state = builder.exportState();
+    onStep(builder, "fight");
+    expect(talkTo(builder, "seer_ilsa", [])[0]!.node_id).toBe("not_yet");
     expect(stepOf(state)!.step_id).toBe("fight");
   });
 
-  test("wait for a spectator to come down: flying over the course walks none of it", () => {
+  test("wait for a spectator to come down: flying over the course walks none of it, and they talk to nobody", () => {
     const builder = tutorialBuilder();
     const state = builder.exportState();
+    onStep(builder, "jump");
     state.player_game_modes = { [UID]: "spectator" };
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.armoury));
+    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.terrace));
     builder.advanceTutorial();
-    expect(stepOf(state)!.step_id).toBe("walk");
+    expect(stepOf(state)!.step_id).toBe("jump");
+    standBesideNpc(builder, UID, "captain_brannoc");
+    builder.applyTalkToNpc({ type: "talkToNpc", uid: UID, npc_id: "captain_brannoc", timestamp: 0 });
+    expect(builder.drainNpcLog()).toEqual([]);
     delete state.player_game_modes[UID];
+    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.terrace));
     builder.advanceTutorial();
-    expect(stepOf(state)!.step_id).toBe("fight");
+    expect(stepOf(state)!.step_id).toBe("arm");
   });
 
-  test("hand the kit out once: a player who already carries it is not given another", () => {
+  test("hand the kit out once, and top it up on asking again", () => {
     const builder = tutorialBuilder();
     const state = builder.exportState();
     onStep(builder, "arm");
-    placePlayer(state, UID, tutorialAreaPosition(TUTORIAL_AREAS.armoury));
-    builder.advanceTutorial();
-    onStep(builder, "arm");
-    builder.advanceTutorial();
-    expect(countItemsOfType(state.player_inventories[UID]!.slots, "iron_sword")).toBe(1);
+    talkTo(builder, "captain_brannoc", BRANNOC_REPLIES);
+    expect(stepOf(state)!.step_id).toBe("fight");
+    talkTo(builder, "captain_brannoc", ["I need more gear.", "Take the gear."]);
+    const slots = state.player_inventories[UID]!.slots;
+    expect(countItemsOfType(slots, "iron_sword")).toBe(1);
+    expect(countItemsOfType(slots, "arrow")).toBe(16);
+    // Arrows shot away are made up
+    const arrows = slots.findIndex((slot) => slot?.item_type_id === "arrow");
+    slots[arrows] = { ...slots[arrows]!, quantity: 3 };
+    talkTo(builder, "captain_brannoc", ["I need more gear.", "Take the gear."]);
     expect(countItemsOfType(state.player_inventories[UID]!.slots, "arrow")).toBe(16);
+    expect(stepOf(state)!.step_id).toBe("fight");
   });
 
   test("count the dummies a player knocks down, and send them to the rift after enough", () => {
@@ -198,8 +244,12 @@ describe("the tutorial's steps", () => {
     }
     expect(stepOf(state)!.defeated).toBe(TUTORIAL_DUMMIES_TO_DEFEAT);
     builder.advanceTutorial();
-    expect(stepOf(state)).toEqual({ step_id: "rift", defeated: 0 });
+    expect(stepOf(state)).toEqual({ step_id: "seer", defeated: 0 });
     expect(messages(builder.drainTutorialLog())).toEqual([getTutorialStepDefinition("fight").completion_message!]);
+    // ...where Ilsa's blessing opens the rift to them
+    talkTo(builder, "seer_ilsa", ILSA_REPLIES);
+    expect(stepOf(state)).toEqual({ step_id: "rift", defeated: 0 });
+    expect(messages(builder.drainTutorialLog())).toEqual([getTutorialStepDefinition("seer").completion_message!]);
   });
 
   test("only count a dummy towards the step that asks for it", () => {
@@ -292,7 +342,7 @@ describe("the rift out of the tutorial", () => {
     builder.drainTutorialLog();
     builder.advanceTutorial();
     expect(messages(builder.drainTutorialLog())).toEqual([
-      describeTutorialRiftReminder(getTutorialStepDefinition("walk").title),
+      describeTutorialRiftReminder(getTutorialStepDefinition("wake").title),
     ]);
     builder.advanceTutorial();
     expect(messages(builder.drainTutorialLog())).toEqual([]);
@@ -317,6 +367,6 @@ describe("the rift out of the tutorial", () => {
     placePlayer(state, UID, riftPosition());
     placePlayer(state, other, riftPosition());
     expect(detectPortalContacts(state).map((contact) => contact.uid)).toEqual([UID]);
-    expect(stepOf(state, other)!.step_id).toBe("walk");
+    expect(stepOf(state, other)!.step_id).toBe("wake");
   });
 });

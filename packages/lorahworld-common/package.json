@@ -231,6 +231,16 @@
       "import": "./dist/Tutorial/*.js",
       "require": "./dist/Tutorial/*.js"
     },
+    "./Npcs": {
+      "types": "./dist/Npcs/index.d.ts",
+      "import": "./dist/Npcs/index.js",
+      "require": "./dist/Npcs/index.js"
+    },
+    "./Npcs/*": {
+      "types": "./dist/Npcs/*.d.ts",
+      "import": "./dist/Npcs/*.js",
+      "require": "./dist/Npcs/*.js"
+    },
     "./Dungeons": {
       "types": "./dist/Dungeons/index.d.ts",
       "import": "./dist/Dungeons/index.js",

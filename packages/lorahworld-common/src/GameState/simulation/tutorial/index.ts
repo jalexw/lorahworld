@@ -24,6 +24,7 @@ export {
   advancePlayerTutorial,
   creditTutorialDefeat,
   grantTutorialItems,
+  finishTutorialStepThrough,
   type ITutorialStepsOpts,
 } from "./tutorial-steps";
 export {

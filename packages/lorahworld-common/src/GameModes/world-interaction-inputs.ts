@@ -2,7 +2,8 @@
 //
 // The player inputs that act on the world, which a player whose game mode
 // does not interact (a spectator) never gets to make: the server drops them
-// before the tick resolves them, and the client does not send them. Moving,
+// before the tick resolves them, and the client does not send them (talking
+// to NPCs among them). Moving,
 // sorting their own pockets, dressing, choosing a held slot, spending skill
 // points and `/suicide` are left to everyone. A map editor does not
 // interact either, but keeps the block edits — the map editor's own tools
@@ -24,6 +25,8 @@ export const WORLD_INTERACTION_INPUT_TYPES = [
   "dropInventoryItem",
   "consumeInventoryItem",
   "craftItem",
+  "talkToNpc",
+  "chooseDialogOption",
 ] as const satisfies readonly string[];
 
 export type TWorldInteractionInputType = (typeof WORLD_INTERACTION_INPUT_TYPES)[number];

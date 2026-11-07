@@ -1,7 +1,10 @@
 // Tutorial — the shared world every new character starts in (while the
 // server's TUTORIAL_WORLD setting is enabled): a hand-drawn vale of steps
-// teaching the basics — walking, jumping, gear, fighting — that ends in a
-// rift out to the default world, never to be returned to.
+// teaching the basics — walking, talking, jumping, gear, fighting — told
+// as the start of a story (the Demon King has woken; the new character,
+// who walked out of a rift, is armed, trained and sent out to conquer
+// him), that ends in a rift out to the default world, never to be
+// returned to.
 
 export {
   TUTORIAL_WORLD_ID,
@@ -33,8 +36,9 @@ export {
   getTutorialLayout,
   tutorialAreaAt,
   tutorialCellFloorCentre,
+  tutorialNpcStates,
 } from "./tutorial-layout";
-export type { ITutorialLayout, ITutorialDummyPost } from "./tutorial-layout";
+export type { ITutorialLayout, ITutorialDummyPost, ITutorialNpcPost } from "./tutorial-layout";
 export {
   VALLEY_SPINE,
   VALLEY_RIM_HEIGHT,
@@ -57,8 +61,15 @@ export {
   VALLEY_RIFT_PLAZA,
   VALLEY_RIFT_ANCHOR,
   VALLEY_AREAS,
+  VALLEY_NPC_POSTS,
 } from "./valley/valley-plan";
-export type { IValleyBuilding, IValleyPad, IValleyRect, IValleySpinePoint } from "./valley/valley-plan";
+export type {
+  IValleyBuilding,
+  IValleyNpcPost,
+  IValleyPad,
+  IValleyRect,
+  IValleySpinePoint,
+} from "./valley/valley-plan";
 export { valleyEdgeDistance } from "./valley/valley-spine";
 export { valleyGroundHeight, valleyNaturalHeight, isTerraceTopVertex } from "./valley/valley-ground";
 export { valleyColumnGround, valleyRestingCellY } from "./valley/valley-cells";
@@ -71,7 +82,7 @@ export {
 } from "./tutorial-terrain-generator";
 export { TUTORIAL_KIT } from "./tutorial-kit";
 export { TUTORIAL_DUMMY_RESPAWN_SECONDS } from "./tutorial-training-yard";
-export { tutorialStepIds, isTutorialStepId } from "./steps/TutorialStep";
+export { tutorialStepIds, isTutorialStepId, RETIRED_TUTORIAL_STEP_IDS } from "./steps/TutorialStep";
 export type {
   TutorialStepId,
   TTutorialStepGoal,

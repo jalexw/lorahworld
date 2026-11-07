@@ -7,6 +7,7 @@ import WorldRenderer from "@/game/world/WorldRenderer";
 import SinglePlayerRenderer from "./world/SinglePlayerRenderer";
 import MultiPlayerRenderer from "./world/MultiPlayerRenderer";
 import MobRenderer from "./world/mobs/MobRenderer";
+import NpcsRenderer from "./world/npcs/NpcsRenderer";
 import ProjectileRenderer from "./world/projectiles/ProjectileRenderer";
 import DroppedItemsRenderer from "./world/items/DroppedItemsRenderer";
 import CombatEffectsRenderer from "./world/effects/CombatEffectsRenderer";
@@ -34,6 +35,8 @@ function Scene(): ReactElement {
       <MultiPlayerRenderer />
       {/** Renders server-simulated mobs (NPC monsters) */}
       <MobRenderer />
+      {/* The world's people, to talk to (right click / Use) */}
+      <NpcsRenderer />
       {/** Renders fireballs (and future projectiles) in flight */}
       <ProjectileRenderer />
       {/** Renders item stacks lying on the ground (drops from broken blocks, thrown items) */}

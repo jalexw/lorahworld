@@ -4,7 +4,10 @@
 // Each tick a player is checked against their step's goal: standing in its
 // area for a `reach` step — or in the area of a later `reach` step with
 // nothing else between (a resumed player already further along) —, enough
-// dummies knocked down for a `defeat` step. A finished step hands out its
+// dummies knocked down for a `defeat` step. A `talk` step is finished by
+// the NPC they talk to, through a reply's `finish_tutorial_step`
+// (`finishTutorialStepThrough`, which also finishes the talk and reach
+// steps before it a player walked past). A finished step hands out its
 // grants (topped up: only what the player does not already carry), says
 // its completion line in their chat and moves them on to the next; the
 // last step, the rift, is finished by the server taking them out of the
@@ -14,10 +17,13 @@ import type { ILorahworldServerGameState } from "../../game-state-schema";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { ServerMobState } from "@/Combat/ServerMobState";
-import { addItemToInventory, countItemsOfType } from "@/Inventory/inventory-slots";
 import type { ITutorialLayout } from "@/Tutorial/tutorial-layout";
 import { tutorialAreaAt } from "@/Tutorial/tutorial-layout";
-import type { ITutorialGrantedItem, ITutorialStepDefinition } from "@/Tutorial/steps/TutorialStep";
+import type {
+  ITutorialGrantedItem,
+  ITutorialStepDefinition,
+  TutorialStepId,
+} from "@/Tutorial/steps/TutorialStep";
 import {
   TUTORIAL_STEPS,
   getTutorialStepDefinition,
@@ -28,6 +34,7 @@ import type { TutorialProgress } from "@/Tutorial/TutorialProgress";
 import isPlayerAlive from "../../isPlayerAlive";
 import { getPlayerGameModeDefinition } from "../apply-admin-set-game-mode";
 import type { TTutorialLogEntry } from "./tutorial-log";
+import { topUpPlayerItems } from "../top-up-items";
 
 export interface ITutorialStepsOpts {
   /** Mutated in place. */
@@ -48,23 +55,7 @@ export function grantTutorialItems(
   grants: readonly ITutorialGrantedItem[],
   now: number = Date.now(),
 ): boolean {
-  const inventory = state.player_inventories[uid];
-  if (!inventory) {
-    return false;
-  }
-  let given = false;
-  for (const { item_type_id, quantity } of grants) {
-    const missing: number = quantity - countItemsOfType(inventory.slots, item_type_id);
-    if (missing <= 0) {
-      continue;
-    }
-    const added = addItemToInventory(inventory.slots, item_type_id, missing, now);
-    if (added.changed) {
-      inventory.slots = added.slots;
-      given = true;
-    }
-  }
-  return given;
+  return topUpPlayerItems(state, uid, grants, now);
 }
 
 /**
@@ -98,6 +89,8 @@ function isStepDone(
       return reached_index >= tutorialStepIndex(definition.step_id);
     case "defeat":
       return progress.defeated >= goal.count;
+    // Finished by the NPC (finishTutorialStepThrough), and the rift by the server
+    case "talk":
     case "rift":
       return false;
   }
@@ -105,7 +98,7 @@ function isStepDone(
 
 /** Finish a player's current step: hand out its grants, move them on. */
 function finishStep(
-  opts: ITutorialStepsOpts,
+  opts: Pick<ITutorialStepsOpts, "state" | "log" | "logInventory">,
   uid: string,
   progress: TutorialProgress,
   definition: ITutorialStepDefinition,
@@ -182,5 +175,40 @@ export function creditTutorialDefeat(
     return false;
   }
   progress.defeated += 1;
+  return true;
+}
+
+/**
+ * Finish a player's tutorial step `step_id` for them — the NPC's reply that
+ * a `talk` step waits on (see `@/Npcs`' `finish_tutorial_step`) — and every
+ * step before it they have yet to do, as long as each of those is a talk
+ * or a reach step (someone who walked past Wren to the Elder is not sent
+ * back; nobody skips the training yard). Nothing for a player past the
+ * step, or not in the tutorial. Returns whether their place changed.
+ */
+export function finishTutorialStepThrough(
+  opts: Pick<ITutorialStepsOpts, "state" | "log" | "logInventory">,
+  uid: string,
+  step_id: TutorialStepId,
+): boolean {
+  const progress = opts.state.tutorial?.progress[uid];
+  if (!progress) {
+    return false;
+  }
+  const target: number = tutorialStepIndex(step_id);
+  const current: number = tutorialStepIndex(progress.step_id);
+  if (target < 0 || current > target) {
+    return false;
+  }
+  for (let index = current; index < target; index++) {
+    const kind = TUTORIAL_STEPS[index]!.goal.kind;
+    if (kind !== "talk" && kind !== "reach") {
+      return false;
+    }
+  }
+  for (let index = current; index <= target; index++) {
+    finishStep(opts, uid, progress, getTutorialStepDefinition(progress.step_id));
+  }
+  opts.log({ kind: "tutorialProgress", uid });
   return true;
 }

@@ -8,6 +8,9 @@ import { getBlockAtCell } from "@/stores/useBlocksStore";
 import computeAimedWorldTarget from "@/game/world/blocks/aimed-block-target";
 import { describeChestTarget, type IChestTargetHint } from "@/game/chests/chest-right-click";
 import { describeCraftingStationTarget } from "@/game/crafting/station-right-click";
+import { findAimedNpc } from "@/game/npcs/npc-controls";
+import { describeNpcTarget } from "@/game/npcs/npc-target-hint";
+import useTouchControlsStore from "@/stores/useTouchControlsStore";
 
 /** How often the aim is re-read for the hint: plenty for a label. */
 const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
@@ -15,7 +18,9 @@ const CHEST_TARGET_HINT_INTERVAL_MS = 150 as const satisfies number;
 /**
  * Under the crosshair, while it rests on a chest within reach: its name and
  * "Right click to open" (see chest-right-click.ts) — or on a crafting
- * station, "Right click to craft" (see `game/crafting/station-right-click.ts`).
+ * station, "Right click to craft" (see `game/crafting/station-right-click.ts`),
+ * or on an NPC, their name and "Right click to talk" (`game/npcs/`, which
+ * a right click on them does first).
  * Polled like the farming hint, re-rendering only when the aimed chest or
  * station comes or goes.
  */
@@ -25,6 +30,7 @@ export default function ChestTargetHint(): ReactNode {
   // A spectator opens and harvests nothing, so is offered nothing
   const interacts: boolean = usePlayerGameMode(uid).interacts;
   const [hint, setHint] = useState<IChestTargetHint | null>(null);
+  const touch: boolean = useTouchControlsStore((state) => state.enabled);
 
   useEffect(() => {
     if (!locked) {
@@ -38,7 +44,10 @@ export default function ChestTargetHint(): ReactNode {
         target?.kind === "block"
           ? getBlockAtCell(...target.cell)
           : undefined;
-      const next = describeChestTarget(block) ?? describeCraftingStationTarget(block);
+      const npc = findAimedNpc(uid);
+      const next = npc
+        ? describeNpcTarget(npc.npc_type_id, touch)
+        : (describeChestTarget(block) ?? describeCraftingStationTarget(block));
       if (current?.title !== next?.title || current?.action !== next?.action) {
         current = next;
         setHint(next);
@@ -48,7 +57,7 @@ export default function ChestTargetHint(): ReactNode {
     return (): void => {
       clearInterval(interval);
     };
-  }, [locked, uid]);
+  }, [locked, uid, touch]);
 
   if (!locked || !hint || !interacts) {
     return null;

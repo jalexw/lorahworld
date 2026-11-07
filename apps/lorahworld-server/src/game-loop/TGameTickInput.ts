@@ -10,6 +10,8 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   CraftItemRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   EquipItemRequest,
   UnequipItemRequest,
   SelectHeldItemRequest,
@@ -50,6 +52,9 @@ export type TGameTickInput =
   | ConsumeInventoryItemRequest
   // Crafting a recipe (the crafting dialog)
   | CraftItemRequest
+  // Talking to NPCs: beginning a conversation, picking a reply
+  | TalkToNpcRequest
+  | ChooseDialogOptionRequest
   // Wearing an item out of the inventory / taking one off into it
   | EquipItemRequest
   | UnequipItemRequest

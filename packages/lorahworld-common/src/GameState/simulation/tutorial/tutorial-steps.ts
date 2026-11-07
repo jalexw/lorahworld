@@ -5,9 +5,8 @@
 // area for a `reach` step — or in the area of a later `reach` step with
 // nothing else between (a resumed player already further along) —, enough
 // dummies knocked down for a `defeat` step. A `talk` step is finished by
-// the NPC they talk to, through a reply's `finish_tutorial_step`
-// (`finishTutorialStepThrough`, which also finishes the talk and reach
-// steps before it a player walked past). A finished step hands out its
+// the NPC they talk to, through a reply's `finish_tutorial_step` (see
+// `tutorial-finish-through.ts`). A finished step hands out its
 // grants (topped up: only what the player does not already carry), says
 // its completion line in their chat and moves them on to the next; the
 // last step, the rift, is finished by the server taking them out of the
@@ -19,11 +18,7 @@ import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { ServerMobState } from "@/Combat/ServerMobState";
 import type { ITutorialLayout } from "@/Tutorial/tutorial-layout";
 import { tutorialAreaAt } from "@/Tutorial/tutorial-layout";
-import type {
-  ITutorialGrantedItem,
-  ITutorialStepDefinition,
-  TutorialStepId,
-} from "@/Tutorial/steps/TutorialStep";
+import type { ITutorialGrantedItem, ITutorialStepDefinition } from "@/Tutorial/steps/TutorialStep";
 import {
   TUTORIAL_STEPS,
   getTutorialStepDefinition,
@@ -97,7 +92,7 @@ function isStepDone(
 }
 
 /** Finish a player's current step: hand out its grants, move them on. */
-function finishStep(
+export function finishStep(
   opts: Pick<ITutorialStepsOpts, "state" | "log" | "logInventory">,
   uid: string,
   progress: TutorialProgress,
@@ -175,40 +170,5 @@ export function creditTutorialDefeat(
     return false;
   }
   progress.defeated += 1;
-  return true;
-}
-
-/**
- * Finish a player's tutorial step `step_id` for them — the NPC's reply that
- * a `talk` step waits on (see `@/Npcs`' `finish_tutorial_step`) — and every
- * step before it they have yet to do, as long as each of those is a talk
- * or a reach step (someone who walked past Wren to the Elder is not sent
- * back; nobody skips the training yard). Nothing for a player past the
- * step, or not in the tutorial. Returns whether their place changed.
- */
-export function finishTutorialStepThrough(
-  opts: Pick<ITutorialStepsOpts, "state" | "log" | "logInventory">,
-  uid: string,
-  step_id: TutorialStepId,
-): boolean {
-  const progress = opts.state.tutorial?.progress[uid];
-  if (!progress) {
-    return false;
-  }
-  const target: number = tutorialStepIndex(step_id);
-  const current: number = tutorialStepIndex(progress.step_id);
-  if (target < 0 || current > target) {
-    return false;
-  }
-  for (let index = current; index < target; index++) {
-    const kind = TUTORIAL_STEPS[index]!.goal.kind;
-    if (kind !== "talk" && kind !== "reach") {
-      return false;
-    }
-  }
-  for (let index = current; index <= target; index++) {
-    finishStep(opts, uid, progress, getTutorialStepDefinition(progress.step_id));
-  }
-  opts.log({ kind: "tutorialProgress", uid });
   return true;
 }

@@ -13,6 +13,7 @@ import {
   Sparkles,
   SquareSlash,
   Swords,
+  Users,
   Wheat,
   type LucideIcon,
 } from "lucide-react";
@@ -95,6 +96,13 @@ export const DOCS_NAVIGATION: readonly DocsNavigationEntry[] = [
     description:
       "Every creature that spawns in the world, in 3D, with the stats it fights you with.",
     icon: PawPrint,
+  },
+  {
+    href: "/docs/people",
+    label: "People",
+    description:
+      "The people you meet — the scout, the elder, the quartermaster and the seer of Hollowmere — what they wear, what they give and how to talk to them.",
+    icon: Users,
   },
   {
     href: "/docs/structures",

@@ -301,3 +301,11 @@ export {
   potionWikiAnchorId,
   potionWikiHref,
 } from "./potion-wiki-stats";
+export {
+  buildNpcWikiStats,
+  listNpcGiftLinks,
+  listNpcOutfitLinks,
+  listNpcTutorialSteps,
+  npcWikiAnchorId,
+  PEOPLE_WIKI_HREF,
+} from "./npc-wiki-stats";

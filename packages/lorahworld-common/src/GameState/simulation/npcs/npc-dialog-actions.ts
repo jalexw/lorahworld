@@ -9,7 +9,7 @@ import type { ILorahworldServerGameState } from "../../game-state-schema";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TDialogAction } from "@/Npcs/dialog/DialogDefinition";
 import type { TTutorialLogEntry } from "../tutorial/tutorial-log";
-import { finishTutorialStepThrough } from "../tutorial/tutorial-steps";
+import { finishTutorialStepThrough } from "../tutorial/tutorial-finish-through";
 import { topUpPlayerItems } from "../top-up-items";
 
 export interface INpcDialogActionOpts {

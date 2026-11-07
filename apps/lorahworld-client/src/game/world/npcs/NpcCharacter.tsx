@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, type ReactElement } from "react";
 import { extend, useFrame } from "@react-three/fiber";
-import { Group, Sprite, SpriteMaterial } from "three";
+import { Group, Sprite, SpriteMaterial, Vector3 } from "three";
 import { getNpcTypeDefinition, type ServerNpcState } from "@lorahworld/common/Npcs";
 import CharacterModel from "@/game/character/CharacterModel";
 import MobRigAnimator from "@/game/world/mobs/MobRigAnimator";
@@ -11,6 +11,7 @@ import useShadowCasterRoot from "@/game/world/atmosphere/lights/useShadowCasterR
 import { getDressedRigHealthBarHeight } from "@/game/equipment/rig-headroom";
 import usePlayerMovementsStore from "@/stores/usePlayerMovementsStore";
 import { npcDesiredYaw, turnYawTowards } from "@/game/npcs/npc-facing";
+import { npcTagScale } from "@/game/npcs/npc-tag-scale";
 import {
   NPC_NAME_TAG_PIXELS,
   npcNameTagTexture,
@@ -24,6 +25,9 @@ const NAME_TAG_WIDTH = 2.2 as const satisfies number;
 /** How big the quest marker is, and how far over the name tag it bobs. */
 const QUEST_MARKER_SIZE = 0.62 as const satisfies number;
 const QUEST_MARKER_RISE = 0.75 as const satisfies number;
+
+/** The name tag's height in the world at full size. */
+const NAME_TAG_HEIGHT: number = (NAME_TAG_WIDTH * NPC_NAME_TAG_PIXELS.height) / NPC_NAME_TAG_PIXELS.width;
 
 /** An NPC standing still: their idle clip plays. */
 const STANDING: ICharacterMovementSnapshot = { velocity: [0, 0, 0] };
@@ -48,6 +52,8 @@ export default function NpcCharacter({ npc, uid, quest }: NpcCharacterProps): Re
   const rootRef = useRef<Group | null>(null);
   const modelRef = useRef<Group | null>(null);
   const markerRef = useRef<Sprite | null>(null);
+  const nameTagRef = useRef<Sprite | null>(null);
+  const tagWorldRef = useRef<Vector3>(new Vector3());
   const heldItemCarryWeightRef = useRef<number>(1);
   const movementRef = useRef<ICharacterMovementSnapshot | null>(STANDING);
   const yawRef = useRef<number>(npc.facing_yaw);
@@ -68,8 +74,14 @@ export default function NpcCharacter({ npc, uid, quest }: NpcCharacterProps): Re
     const player = usePlayerMovementsStore.getState().player_positions[uid]?.position ?? null;
     yawRef.current = turnYawTowards(yawRef.current, npcDesiredYaw(npc.position, npc.facing_yaw, player), delta);
     root.rotation.y = yawRef.current;
+    // The tags keep their size on screen up close (npc-tag-scale.ts)
+    const tagWorld = tagWorldRef.current.set(npc.position[0], npc.position[1] + tagHeight, npc.position[2]);
+    const scale: number = npcTagScale(state.camera.position.distanceTo(tagWorld));
+    nameTagRef.current?.scale.set(NAME_TAG_WIDTH * scale, NAME_TAG_HEIGHT * scale, 1);
     if (markerRef.current) {
-      markerRef.current.position.y = tagHeight + QUEST_MARKER_RISE + Math.sin(state.clock.elapsedTime * 2.6) * 0.08;
+      markerRef.current.scale.set(QUEST_MARKER_SIZE * scale, QUEST_MARKER_SIZE * scale, 1);
+      markerRef.current.position.y =
+        tagHeight + (QUEST_MARKER_RISE + Math.sin(state.clock.elapsedTime * 2.6) * 0.08) * scale;
     }
   });
 
@@ -89,10 +101,7 @@ export default function NpcCharacter({ npc, uid, quest }: NpcCharacterProps): Re
         heldItemCarryWeightRef={heldItemCarryWeightRef}
       />
       {nameTag && (
-        <sprite
-          position={[0, tagHeight, 0]}
-          scale={[NAME_TAG_WIDTH, (NAME_TAG_WIDTH * NPC_NAME_TAG_PIXELS.height) / NPC_NAME_TAG_PIXELS.width, 1]}
-        >
+        <sprite ref={nameTagRef} position={[0, tagHeight, 0]} scale={[NAME_TAG_WIDTH, NAME_TAG_HEIGHT, 1]}>
           <spriteMaterial map={nameTag} transparent depthWrite={false} />
         </sprite>
       )}

@@ -84,7 +84,7 @@ The server alone walks a conversation (`state.npc_conversations`: uid →
 | File | Role |
 | --- | --- |
 | `game/hooks/useHandleNpcEvents.ts` | `npcsInWorld` → `stores/useNpcsStore.ts`; `npcDialog` → `stores/useNpcDialogStore.ts` (a node opens the panel and frees the mouse; null closes it). Both cleared with the world-scoped stores. |
-| `game/world/npcs/` | `NpcsRenderer` (in `scene.tsx`) → `NpcCharacter`: `CharacterModel` + `MobRigAnimator` idling, name tag and quest marker as canvas-drawn sprites (`npc-tag-textures.ts`, no font files), turning to look at the local player within `NPC_LOOK_AT_PLAYER_RADIUS` (`game/npcs/npc-facing.ts`, cosmetic). |
+| `game/world/npcs/` | `NpcsRenderer` (in `scene.tsx`) → `NpcCharacter`: `CharacterModel` + `MobRigAnimator` idling, name tag and quest marker as canvas-drawn sprites (`npc-tag-textures.ts`, no font files) that keep their on-screen size within `NPC_TAG_FULL_SIZE_DISTANCE` of the camera (`game/npcs/npc-tag-scale.ts` — up close they would fill the screen), turning to look at the local player within `NPC_LOOK_AT_PLAYER_RADIUS` (`game/npcs/npc-facing.ts`, cosmetic). |
 | `game/npcs/npc-quest-marker.ts` | The NPC the player's tutorial step (`talk` goal) waits on wears the gold "!". |
 | `game/npcs/npc-aim.ts`, `npc-controls.ts` | `pickAimedNpc`: the nearest NPC body the crosshair's sight line (`computeAimSight` in `world/blocks/aimed-block-target.ts`) passes through, within reach and before the first block. `talkToAimedNpc` runs first in the right click / touch Use path (`useCombatControls`), ahead of chests and stations. |
 | `game/hud/chest/ChestTargetHint.tsx` + `game/npcs/npc-target-hint.ts` | "Elder Maren — Right click to talk" (or "Tap Use to talk") under the crosshair. |

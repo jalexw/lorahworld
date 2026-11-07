@@ -186,6 +186,9 @@ try {
     [
       seed("server-connection-settings", { settings: { game_server_url: GAME_SERVER_URL, game_server_password: "", uid: UID } }, 0),
       seed("render-distance", { renderDistance: RENDER_DISTANCE }, 1),
+      // A fixed resolution: at a software renderer's few frames a second,
+      // Auto would change the pixel count under the run
+      seed("graphics-settings", { resolutionScale: "100" }, 1),
     ],
   );
   const page = await context.newPage();

@@ -72,3 +72,64 @@ describe("RegionRebuildQueue", () => {
     expect(queue.rebuilt).toBe(3);
   });
 });
+
+/** A queue whose rebuilds finish when the test says so (the terrain worker's replies). */
+function asyncQueue() {
+  const finish = new Map<string, () => void>();
+  const started: string[] = [];
+  const queue = new RegionRebuildQueue(() => 0);
+  const request = (key: string, x: number) =>
+    queue.request(key, {
+      center: [x, 0],
+      rebuild: () =>
+        new Promise<void>((resolve) => {
+          started.push(key);
+          finish.set(key, resolve);
+        }),
+    });
+  const settle = async (key: string): Promise<void> => {
+    finish.get(key)!();
+    await Promise.resolve();
+  };
+  return { queue, started, request, settle };
+}
+
+describe("RegionRebuildQueue with rebuilds that finish later", () => {
+  it("starts every waiting region at once, nearest first", () => {
+    const { queue, started, request } = asyncQueue();
+    request("far", 200);
+    request("near", 10);
+    request("middle", 50);
+    expect(queue.process(0, 0, 4)).toBe(3);
+    expect(started).toEqual(["near", "middle", "far"]);
+  });
+
+  it("counts a region as waiting until its rebuild settles, and as rebuilt after", async () => {
+    const { queue, request, settle } = asyncQueue();
+    request("a", 0);
+    queue.process(0, 0);
+    expect(queue.size).toBe(1);
+    expect(queue.rebuilt).toBe(0);
+    await settle("a");
+    expect(queue.size).toBe(0);
+    expect(queue.rebuilt).toBe(1);
+  });
+
+  it("holds a region asked again mid-rebuild until that one is back, then rebuilds it once", async () => {
+    const { queue, started, request, settle } = asyncQueue();
+    request("a", 0);
+    queue.process(0, 0);
+    request("a", 0);
+    request("a", 0);
+    expect(queue.size).toBe(1);
+    expect(queue.process(0, 0)).toBe(0);
+    expect(started).toEqual(["a"]);
+    await settle("a");
+    expect(queue.size).toBe(1);
+    expect(queue.process(0, 0)).toBe(1);
+    expect(started).toEqual(["a", "a"]);
+    await settle("a");
+    expect(queue.size).toBe(0);
+    expect(queue.rebuilt).toBe(2);
+  });
+});

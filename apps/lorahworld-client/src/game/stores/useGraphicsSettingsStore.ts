@@ -1,7 +1,8 @@
 // useGraphicsSettingsStore.ts
 //
 // The player's graphics settings from the game menu's "Graphics" rows:
-// shadows on or off, and their quality. Persisted like the render distance;
+// shadows on or off, their quality, and the resolution the canvas draws at
+// (`lib/ResolutionScale.ts`). Persisted like the render distance;
 // the stored values are re-parsed on rehydration so a corrupted entry falls
 // back to the defaults. Turning shadows on or off changes every lit
 // shader, so the game canvas compiles the new set before switching (see
@@ -20,14 +21,22 @@ import {
   shadowQualitySchema,
   type ShadowQuality,
 } from "@/lib/GraphicsSettings";
+import {
+  DEFAULT_RESOLUTION_SCALE,
+  resolutionScaleSchema,
+  type ResolutionScale,
+} from "@/lib/ResolutionScale";
 
 export interface IGraphicsSettingsStore {
   /** Whether the sun and the moon cast shadows. */
   shadows: boolean;
   /** How sharp and how far the shadows are (see `SHADOW_QUALITY_SETTINGS`). */
   shadowQuality: ShadowQuality;
+  /** How many pixels the canvas draws: "auto" follows the frame rate (see `game/resolution/`). */
+  resolutionScale: ResolutionScale;
   setShadows: (shadows: boolean) => void;
   setShadowQuality: (quality: ShadowQuality) => void;
+  setResolutionScale: (scale: ResolutionScale) => void;
 }
 
 /**
@@ -55,11 +64,18 @@ const useGraphicsSettingsStore = create<IGraphicsSettingsStore>()(
     (set) => ({
       shadows: DEFAULT_SHADOWS_ENABLED,
       shadowQuality: DEFAULT_SHADOW_QUALITY,
+      resolutionScale: DEFAULT_RESOLUTION_SCALE,
       setShadows: (shadows: boolean) => set({ shadows: shadows === true }),
       setShadowQuality: (quality: ShadowQuality) => {
         const parsed = shadowQualitySchema.safeParse(quality);
         if (parsed.success) {
           set({ shadowQuality: parsed.data });
+        }
+      },
+      setResolutionScale: (scale: ResolutionScale) => {
+        const parsed = resolutionScaleSchema.safeParse(scale);
+        if (parsed.success) {
+          set({ resolutionScale: parsed.data });
         }
       },
     }),
@@ -70,10 +86,12 @@ const useGraphicsSettingsStore = create<IGraphicsSettingsStore>()(
       merge: (persisted, current) => {
         const stored = persisted as Partial<IGraphicsSettingsStore> | null;
         const quality = shadowQualitySchema.safeParse(stored?.shadowQuality);
+        const resolution = resolutionScaleSchema.safeParse(stored?.resolutionScale);
         return {
           ...current,
           shadows: typeof stored?.shadows === "boolean" ? stored.shadows : current.shadows,
           shadowQuality: quality.success ? quality.data : current.shadowQuality,
+          resolutionScale: resolution.success ? resolution.data : current.resolutionScale,
         };
       },
     },

@@ -39,6 +39,15 @@ export function measurePerf<T>(label: string, fn: () => T): T {
   }
 }
 
+/**
+ * Record work measured off the main thread (a worker's build time): it is
+ * reported under `label` but never blamed for a dropped frame — the frame
+ * did not wait for it.
+ */
+export function recordOffThreadPerf(label: string, ms: number): void {
+  getFrameProfiler().recordSpan(label, ms, false);
+}
+
 /** Count an occurrence (a socket event, a rebuild) without timing it. */
 export function countPerfEvent(label: string, count: number = 1): void {
   getFrameProfiler().countEvent(label, count);

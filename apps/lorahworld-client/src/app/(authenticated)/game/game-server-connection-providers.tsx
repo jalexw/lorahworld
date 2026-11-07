@@ -9,6 +9,7 @@ import GameServerConnectionManager from "./game-server-connection-manager";
 import GameServerCharactersWatcher from "./GameServerCharactersWatcher";
 import GameServerChatWatcher from "./GameServerChatWatcher";
 import GameServerAdminStatusWatcher from "./GameServerAdminStatusWatcher";
+import GameCodePrefetcher from "./GameCodePrefetcher";
 
 export default function GameServerConnectionProviders(
   { children }: PropsWithChildren
@@ -29,6 +30,8 @@ export default function GameServerConnectionProviders(
               {/* Admin status is read once per connection, for the
                   dashboard's admin links and the chat's /help. */}
               <GameServerAdminStatusWatcher />
+              {/* The game's code downloads while the player is still in the lobby */}
+              <GameCodePrefetcher />
             </GameServerConnectionManager>
           </GameServerApiServerIdProvider>
         </ActiveUserUidProvider>

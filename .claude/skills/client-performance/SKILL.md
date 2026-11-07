@@ -1,6 +1,6 @@
 ---
 name: client-performance
-description: Lorahworld's client frame profiler — frame pacing and dropped-frame attribution (the R3F loop's own work, renderer draw calls and shader compiles, per-socket-event handler and React commit time, instrumented spans, browser Long Animation Frames, GPU timer queries), the F3 performance overlay, the debug handle's performance report, adding a span, the known causes of hitches (per-tick re-renders, shader compiles, chunk border crossings), the sprint streaming benchmark and suite (`bun run perf:sprint`) and the headless sprint profile (`bun run profile:sprint`). Use when the user mentions frame drops, stutter, hitches, jank, FPS, frame time, performance, profiling, the performance overlay or F3, a performance report, shader compiles, lag while walking or sprinting, chunk streaming on the client, or making something cheaper per frame.
+description: Lorahworld's client frame profiler — frame pacing and dropped-frame attribution (the R3F loop's own work, renderer draw calls and shader compiles, per-socket-event handler and React commit time, instrumented spans, browser Long Animation Frames, GPU timer queries), the F3 performance overlay, the debug handle's performance report, adding a span, the resolution the canvas draws at (the Resolution setting, the Auto resolution that follows the frame rate, the pixel ratio cap, MSAA only below 2×, the opaque WebGL context), the terrain worker that builds and merges terrain regions off the main thread, the lobby's prefetch of the game's code, the known causes of hitches (per-tick re-renders, shader compiles, chunk border crossings), the sprint streaming benchmark and suite (`bun run perf:sprint`) and the headless sprint profile (`bun run profile:sprint`). Use when the user mentions frame drops, stutter, hitches, jank, FPS, frame time, performance, profiling, resolution, pixel ratio, devicePixelRatio, dpr, antialiasing or MSAA, web workers, the terrain worker, slow joining or load time, the performance overlay or F3, a performance report, shader compiles, lag while walking or sprinting, chunk streaming on the client, or making something cheaper per frame.
 ---
 
 # Client performance (`apps/lorahworld-client/src/game/perf/`)
@@ -62,6 +62,9 @@ mobs) numbers read when the report is taken.
 | `../shaders/ShaderWarmupController.tsx`, `../world/atmosphere/lights/scene-shadows.ts` | Runs the warm-up, and runs it again for a new shadow setting before switching (see "Shadows" below). |
 | `../world/atmosphere/SceneLights.tsx`, `../world/atmosphere/lights/` | The sky light and its shadow camera (`shadow-frustum.ts`, `sky-shadow-config.ts`), the characters' and mobs' shadow flags (`shadow-casters.ts`); no span — a few vector ops a frame, nothing allocated. |
 | `../world/lights/PointLightPool.tsx`, `PooledPointLight.tsx`, `point-light-pool.ts`, `point-light-pool-activity.ts`, `point-light-registry.ts` | The point light pool (see "Shader compiles" below): per-frame work `lights.pool`, resizes `lights.poolSize<n>`. |
+| `../resolution/adaptive-resolution.ts`, `resolution-sample.ts`, `AdaptiveResolutionDriver.tsx`, `useCanvasPixelRatio.ts`, `../stores/useAutoPixelRatioStore.ts`, `lib/ResolutionScale.ts`, `hooks/useDevicePixelRatio.ts` | The canvas resolution (see "Resolution" below): the setting's pixel ratios, the Auto controller (pure, tested) fed by this profiler's one-second windows, the canvas's `dpr`; counts `resolution.changed`. |
+| `../game-canvas-renderer.ts` | The game canvas's renderer on an opaque WebGL2 context of our own settings (see "Resolution"). |
+| `../world/terrain/regions/region-geometry*.ts`, `region-piece-sync.ts`, `bounding-sphere.ts` | The terrain worker (see "Chunk border crossings"): span `worker.terrain.buildRegion` (off the main thread), `terrain.applyRegion` on it, count `terrain.regionsOffThread`. |
 
 ## Adding a measurement
 
@@ -69,14 +72,19 @@ Wrap the work: `measurePerf("area.thing", () => doThing())` (returns the
 result). Measurements nest — only the outermost counts toward a dropped
 frame's attributed time, but every label is reported — so wrapping a
 function that already runs inside a socket event is fine. Count things that
-are cheap but frequent with `countPerfEvent(label, n)`. Name labels
+are cheap but frequent with `countPerfEvent(label, n)`. Work a worker
+timed goes in with `recordOffThreadPerf(label, ms)` (prefix the label
+`worker.`): it is listed, but never counted toward a dropped frame's
+attributed time — the frame did not wait for it. Name labels
 `area.thing` (`blocks.writeInstances` — applying a block group's
 instance layout, counted in `blocks.instancesWritten` —,
 `physics.worldCollision` — syncing the prediction's world collision,
 counted in `physics.chunksIndexed` —, `map.rasterize`, `terrain.evict`,
 `terrain.unpack` — unpacking a binary `terrainLoaded` payload —,
 `terrain.mergeRegion` — re-merging a terrain region's mesh as chunks
-stream in or out, one per region the rebuild queue gets to —,
+stream in or out, one per region the rebuild queue gets to, where there
+is no terrain worker —, `terrain.applyRegion` — wrapping a region the
+worker merged as buffer geometries —,
 `input.movement`, `bees.frame` — the bee swarms' per-frame matrices — and
 `bees.select`, their throttled re-pick of hives and flowers; the
 atmosphere's: `atmosphere.shelter` — the roof probe —, `sky.shootingStars`,
@@ -249,6 +257,35 @@ the loop.
   `blocks.group` 1537 → 103, `socket.playerMoved.commit` 4373 → 62. Eviction and the minimap
   run at idle time (`lib/scheduleIdleTask.ts`); keep new per-crossing
   work off the socket handler's path the same way.
+  - **The terrain worker.** Building a region's new pieces (heightfield
+    columns, quads, water sheets) and merging the region runs in a Web
+    Worker (`world/terrain/regions/region-geometry.worker.ts`), not on the
+    main thread. The geometry code is pure and free of three.js
+    (`region-geometry.ts`, `merge-geometry.ts`, `piece-geometry.ts`, the
+    material keys in `terrain-material-keys.ts` — keep three.js and the
+    texture barrel out of their imports, or the worker bundles them). A
+    rebuild posts the region's pieces by handle, with a definition only
+    for the pieces the worker has not had for that region
+    (`region-piece-sync.ts`: the main thread's `RegionPieceMirror`, the
+    worker's `RegionPieceCache` — posted messages keep their order, so the
+    two stay in step), and the worker posts back the merged arrays and
+    their bounding spheres (`bounding-sphere.ts`, as three.js computes
+    them) as transfers; `region-meshes.ts`'s `regionMeshesFrom` only wraps
+    them. The rebuild queue takes rebuilds that finish later (a promise):
+    the waiting regions are all posted at once, nearest first, a region
+    counts in `size` until its meshes are back (so the loading screen
+    waits for them) and is never rebuilt twice at a time. Where there is
+    no worker — bun test, the sprint streaming suite, a browser that
+    refuses one — or the worker fails, `region-geometry-builder.ts` runs
+    the same code inline (`terrain.mergeRegion`, as before). Turbopack
+    bundles the worker from the literal `new Worker(new URL("./….worker.ts",
+    import.meta.url))`; keep it written out in full. Headless, a 30 s
+    sprint at render distance 8: 98 merges, 102 ms of `terrain.mergeRegion`
+    on the main thread before; 74 merges in the worker (95 ms of
+    `worker.terrain.buildRegion`) and 18 ms of `terrain.applyRegion` on it
+    after. The terrain payload's unpacking stays on the main thread: its
+    output feeds the main thread's stores, and cloning it back from a
+    worker would cost what unpacking does.
   - **Measure it without a browser:** `bun run perf:sprint` (in
     `apps/lorahworld-client`; `perf:sprint:node` runs it under V8, as
     Chrome does — Bun's JavaScriptCore differs) sprints through a
@@ -262,6 +299,46 @@ the loop.
     regions rebuilt per crossing) — a reader that walks every loaded
     block on a change fails it. A new consumer of streaming belongs in
     `StreamingConsumers` (the ambient life's picks run there as `life`).
+- **Resolution** (`lib/ResolutionScale.ts`, `game/resolution/`, the game
+  menu's Graphics "Resolution" row). The GPU's work grows with the pixels
+  drawn: lighting, fog, the shadow lookup and every pooled point light
+  are paid per pixel, and a 2× screen has four times the pixels of 1×.
+  The canvas's `dpr` is the screen's device pixel ratio capped at
+  `MAX_PIXEL_RATIO` (2), times the setting: Full, 75%, 50%, or Auto (the
+  default). Auto (`adaptive-resolution.ts`, pure, tested) reads each of
+  this profiler's one-second windows (`resolution-sample.ts`: fps, the
+  frame loop's own CPU work, and a window with a shader compile or a gap
+  skipped) and steps down `autoPixelRatioSteps` (scales 1 → 0.5 of the
+  capped ratio, never under `AUTO_MIN_PIXEL_RATIO`) after a few seconds
+  under 80% of 60 fps while the frame loop's CPU work leaves most of the
+  frame idle — the GPU's fault. It keeps a step only if the next seconds
+  really run faster: a browser's frame cap (an iPhone in Low Power Mode
+  runs at 30) or a busy main thread does not care about pixels, so a drop
+  that did not help is undone and not retried for a while (doubling). After
+  a long comfortable stretch it tries a step finer, backing off the same
+  way if that turns slow. The pick lives in `useAutoPixelRatioStore` and
+  the canvas's `dpr` prop follows it (`useCanvasPixelRatio.ts`), so
+  react-three-fiber applies it and never resets it on a later render;
+  each change resizes the drawing buffer once (`resolution.changed`), and
+  the menu shows what Auto draws at. The game canvas's WebGL2 context is
+  made by `game-canvas-renderer.ts`, not three.js: three.js always asks
+  for an alpha channel, so the browser blended the whole canvas over the
+  page every frame; ours is opaque (the sky and fog cover every pixel),
+  without a stencil buffer, and asks for MSAA only below 2×, where the
+  pixels are small enough without it. Antialiasing is fixed when the
+  context is made, so it follows the screen, not the Auto step. A
+  software renderer (headless Chromium) runs a few frames a second, so
+  scripted runs seed `graphics-settings` = `{"state":{"resolutionScale":"100"},"version":1}`
+  — the PR screenshot bot and `profile:sprint` do.
+- **Joining** — the play page imports the game (`@/game`) and the
+  prediction's physics lazily; `app/(authenticated)/game/GameCodePrefetcher.tsx`
+  fetches both at an idle moment once connected to a server
+  (`lib/prefetchGameCode.ts`: once per page load, retried after a failed
+  fetch), so the lobby, the welcome flow and the characters page download
+  them before the player presses Play. The socket opens its WebSocket
+  first (`transports: ["websocket", "polling"]` with `tryAllTransports`
+  in `lib/GameServerConnection.ts`) instead of long-polling and
+  upgrading, falling back to polling where the WebSocket cannot open.
 - **Block edits** rewrite only the edited type's instance buffer (see
   `voxel-blocks`); anything that rebuilds all blocks per edit shows up as
   `blocks.instancesWritten` far above the edit count.
@@ -270,7 +347,8 @@ the loop.
 
 The stack runs locally in insecure dev mode (see CLAUDE.md) and Playwright's
 Chromium can drive it (the PR screenshot bot shows how to join): seed
-localStorage (`server-connection-settings`, `render-distance`, and
+localStorage (`server-connection-settings`, `render-distance`,
+`graphics-settings` with a fixed `resolutionScale` (see "Resolution"), and
 `perf-overlay` = `{"state":{"open":true},"version":1}`), join, wait for
 `getTerrainStreaming().missing_chunks === 0`, `resetPerformanceStats()`, act
 (hold W to walk across chunk borders), then read `getPerformanceReport()`.

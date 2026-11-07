@@ -8,7 +8,7 @@
 // (they draw with different materials). Pure (no three.js).
 
 import type { IWaterGeometry } from "../../water/water-geometry";
-import type { TerrainMaterialKey } from "../terrain-materials";
+import type { TerrainMaterialKey } from "../terrain-material-keys";
 import type { ITerrainGeometry, ITerrainGeometryGroup } from "./piece-geometry";
 
 interface IIndexRun {

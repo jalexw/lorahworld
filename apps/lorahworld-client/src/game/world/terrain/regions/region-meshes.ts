@@ -3,34 +3,15 @@
 // One region's meshes (`terrain-regions.ts`): its pieces' ground as one
 // geometry drawing one group per material, and the water over its tiles as
 // one open-water geometry (the shared water shader, `world/water/`) and one
-// sheet of ice — built by merging each piece's cached geometry.
+// sheet of ice. The arrays come merged — from the terrain worker, or built
+// inline (`region-geometry-builder.ts`) — with their bounding spheres, so
+// wrapping them here copies and walks nothing.
 
-import { BufferAttribute, BufferGeometry, type Material } from "three";
-import {
-  isHeightfieldTerrainDefinition,
-  type HeightfieldTerrainDefinition,
-  type TerrainDefinition,
-} from "@lorahworld/common/Terrain";
-import { buildWaterGeometries, type IWaterGeometry } from "../../water/water-geometry";
+import { BufferAttribute, BufferGeometry, Sphere, Vector3, type Material } from "three";
+import type { TerrainDefinition } from "@lorahworld/common/Terrain";
 import { getTerrainMaterial } from "../terrain-materials";
-import { terrainPieceGeometry, type ITerrainGeometry } from "./piece-geometry";
-import {
-  mergeTerrainGeometries,
-  mergeWaterGeometries,
-  type IMergedWaterGeometry,
-} from "./merge-geometry";
-
-const waterGeometries = new WeakMap<HeightfieldTerrainDefinition, IWaterGeometry[]>();
-
-/** A tile's water (its open water and its ice), built once per definition. */
-function tileWaterGeometries(terrain: HeightfieldTerrainDefinition): IWaterGeometry[] {
-  let sheets = waterGeometries.get(terrain);
-  if (!sheets) {
-    sheets = buildWaterGeometries(terrain);
-    waterGeometries.set(terrain, sheets);
-  }
-  return sheets;
-}
+import type { IBoundingSphere } from "./bounding-sphere";
+import { buildRegionGeometry, type IRegionGeometry } from "./region-geometry";
 
 export interface IRegionMeshes {
   ground: { buffer: BufferGeometry; materials: Material[] } | null;
@@ -38,57 +19,50 @@ export interface IRegionMeshes {
   ice: BufferGeometry | null;
 }
 
-function groundBuffer(merged: ITerrainGeometry): BufferGeometry {
+function geometryOf(
+  attributes: Record<string, [Float32Array, number]>,
+  indices: Uint32Array,
+  bounds: IBoundingSphere,
+): BufferGeometry {
   const buffer = new BufferGeometry();
-  buffer.setAttribute("position", new BufferAttribute(merged.positions, 3));
-  buffer.setAttribute("normal", new BufferAttribute(merged.normals, 3));
-  buffer.setAttribute("uv", new BufferAttribute(merged.uvs, 2));
-  buffer.setIndex(new BufferAttribute(merged.indices, 1));
-  merged.groups.forEach((group, index) => buffer.addGroup(group.start, group.count, index));
-  buffer.computeBoundingSphere();
+  for (const [name, [array, size]] of Object.entries(attributes)) {
+    buffer.setAttribute(name, new BufferAttribute(array, size));
+  }
+  buffer.setIndex(new BufferAttribute(indices, 1));
+  buffer.boundingSphere = new Sphere(new Vector3(...bounds.center), bounds.radius);
   return buffer;
 }
 
-function waterBuffer(merged: IMergedWaterGeometry, frozen: boolean): BufferGeometry {
-  const buffer = new BufferGeometry();
-  buffer.setAttribute("position", new BufferAttribute(merged.positions, 3));
-  buffer.setIndex(new BufferAttribute(merged.indices, 1));
-  if (frozen) {
-    // A flat sheet facing up
-    const normals = new Float32Array(merged.positions.length);
-    for (let v = 1; v < normals.length; v += 3) {
-      normals[v] = 1;
-    }
-    buffer.setAttribute("normal", new BufferAttribute(normals, 3));
-    buffer.setAttribute("uv", new BufferAttribute(merged.uvs, 2));
-  } else {
-    buffer.setAttribute("aDepth", new BufferAttribute(merged.depths, 1));
+/** A region's merged geometry as meshes' buffers and materials. */
+export function regionMeshesFrom({ ground, water, ice }: IRegionGeometry): IRegionMeshes {
+  let groundMeshes: IRegionMeshes["ground"] = null;
+  if (ground) {
+    const buffer = geometryOf(
+      { position: [ground.positions, 3], normal: [ground.normals, 3], uv: [ground.uvs, 2] },
+      ground.indices,
+      ground.bounds,
+    );
+    ground.groups.forEach((group, index) => buffer.addGroup(group.start, group.count, index));
+    groundMeshes = { buffer, materials: ground.groups.map((g) => getTerrainMaterial(g.material)) };
   }
-  buffer.computeBoundingSphere();
-  return buffer;
-}
-
-export function buildRegionMeshes(pieces: readonly TerrainDefinition[]): IRegionMeshes {
-  const parts: ITerrainGeometry[] = [];
-  const waters: IWaterGeometry[] = [];
-  for (const piece of pieces) {
-    const geometry = terrainPieceGeometry(piece);
-    if (geometry) {
-      parts.push(geometry);
-    }
-    if (isHeightfieldTerrainDefinition(piece) && piece.water) {
-      waters.push(...tileWaterGeometries(piece));
-    }
-  }
-  const ground = mergeTerrainGeometries(parts);
-  const { open, ice } = mergeWaterGeometries(waters);
   return {
-    ground: ground
-      ? { buffer: groundBuffer(ground), materials: ground.groups.map((g) => getTerrainMaterial(g.material)) }
+    ground: groundMeshes,
+    water: water
+      ? geometryOf({ position: [water.positions, 3], aDepth: [water.depths, 1] }, water.indices, water.bounds)
       : null,
-    water: open ? waterBuffer(open, false) : null,
-    ice: ice ? waterBuffer(ice, true) : null,
+    ice: ice
+      ? geometryOf(
+          { position: [ice.positions, 3], normal: [ice.normals, 3], uv: [ice.uvs, 2] },
+          ice.indices,
+          ice.bounds,
+        )
+      : null,
   };
+}
+
+/** A region's meshes built inline from its definitions (the sprint streaming suite's path). */
+export function buildRegionMeshes(pieces: readonly TerrainDefinition[]): IRegionMeshes {
+  return regionMeshesFrom(buildRegionGeometry(pieces));
 }
 
 /** Release a region's GPU buffers. */

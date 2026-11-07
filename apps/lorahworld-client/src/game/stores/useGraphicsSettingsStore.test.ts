@@ -8,11 +8,20 @@ import {
   shadowQualitySchema,
   type ShadowQuality,
 } from "@/lib/GraphicsSettings";
+import { DEFAULT_RESOLUTION_SCALE, type ResolutionScale } from "@/lib/ResolutionScale";
 
 describe("useGraphicsSettingsStore", () => {
   beforeEach(() => {
     useGraphicsSettingsStore.getState().setShadows(DEFAULT_SHADOWS_ENABLED);
     useGraphicsSettingsStore.getState().setShadowQuality(DEFAULT_SHADOW_QUALITY);
+    useGraphicsSettingsStore.getState().setResolutionScale(DEFAULT_RESOLUTION_SCALE);
+  });
+
+  test("the resolution follows the frame rate by default, and only takes known scales", () => {
+    expect(useGraphicsSettingsStore.getState().resolutionScale).toBe("auto");
+    useGraphicsSettingsStore.getState().setResolutionScale("75");
+    useGraphicsSettingsStore.getState().setResolutionScale("33" as unknown as ResolutionScale);
+    expect(useGraphicsSettingsStore.getState().resolutionScale).toBe("75");
   });
 
   test("shadows are off by default, at medium quality", () => {

@@ -6,10 +6,12 @@
 // mesh drawing one group per material, and the water over its tiles as one
 // open-water mesh (the shared water shader, `world/water/`) and one sheet
 // of ice. Rebuilt only when the region's pieces change — a chunk streaming
-// in or being evicted — by merging each piece's cached geometry, and not in
-// the commit that changed them: the region asks the rebuild queue
-// (`region-rebuild-queue.ts`) and keeps drawing its last meshes until its
-// turn comes, a few frames later at most, nearest regions first.
+// in or being evicted — and not in the commit that changed them: the
+// region asks the rebuild queue (`region-rebuild-queue.ts`) and keeps
+// drawing its last meshes until its turn comes, nearest regions first. Its
+// turn posts the pieces to the terrain worker (`region-geometry-builder.ts`),
+// which builds and merges them off the main thread; the merged arrays come
+// back and are only wrapped here (span `terrain.applyRegion`).
 
 import { memo, useEffect, useRef, useState, type ReactElement } from "react";
 import type { TerrainDefinition } from "@lorahworld/common/Terrain";
@@ -17,7 +19,8 @@ import { DefaultChunkSize } from "@lorahworld/common/LorahworldServerConfig";
 import { measurePerf } from "@/game/perf/frame-profiler-instance";
 import { getWaterMaterial } from "../../water/water-material";
 import { getIceSheetMaterial } from "../terrain-materials";
-import { buildRegionMeshes, disposeRegionMeshes, type IRegionMeshes } from "./region-meshes";
+import { terrainRegionGeometry } from "./region-geometry-builder";
+import { disposeRegionMeshes, regionMeshesFrom, type IRegionMeshes } from "./region-meshes";
 import { terrainRegionRebuilds } from "./region-rebuild-queue";
 import { sameTerrainPieces, terrainRegionCenter, type TerrainRegionKey } from "./terrain-regions";
 
@@ -34,16 +37,28 @@ function TerrainRegionMesh({ regionKey, pieces }: ITerrainRegionMeshProps): Reac
   const piecesRef = useRef<readonly TerrainDefinition[]>(pieces);
   piecesRef.current = pieces;
   const builtRef = useRef<readonly TerrainDefinition[] | null>(null);
+  // A rebuild still out when the region unmounts is dropped on arrival
+  const mountedRef = useRef<boolean>(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return (): void => {
+      mountedRef.current = false;
+      terrainRegionGeometry().release(regionKey);
+    };
+  }, [regionKey]);
   useEffect(() => {
     if (builtRef.current && sameTerrainPieces(builtRef.current, pieces)) {
       return;
     }
     return terrainRegionRebuilds.request(regionKey, {
       center: terrainRegionCenter(regionKey, DefaultChunkSize),
-      rebuild: (): void => {
+      rebuild: async (): Promise<void> => {
         const current = piecesRef.current;
         builtRef.current = current;
-        setMeshes(measurePerf("terrain.mergeRegion", () => buildRegionMeshes(current)));
+        const geometry = await terrainRegionGeometry().build(regionKey, current);
+        if (mountedRef.current) {
+          setMeshes(measurePerf("terrain.applyRegion", () => regionMeshesFrom(geometry)));
+        }
       },
     });
   }, [regionKey, pieces]);

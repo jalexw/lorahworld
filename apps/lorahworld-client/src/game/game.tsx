@@ -12,6 +12,9 @@ import ShaderWarmupController from "./shaders/ShaderWarmupController";
 import WorldViewProbe from "./world-view/WorldViewProbe";
 import WorldArrivalDirector from "./world-arrival/WorldArrivalDirector";
 import useAppliedShadowsStore from "@/stores/useAppliedShadowsStore";
+import AdaptiveResolutionDriver from "./resolution/AdaptiveResolutionDriver";
+import useCanvasPixelRatio from "./resolution/useCanvasPixelRatio";
+import { createGameCanvasRenderer } from "./game-canvas-renderer";
 
 function Game(): ReactElement {
   // The loading screen stays over the view until the warm-up is done too
@@ -23,6 +26,8 @@ function Game(): ReactElement {
   // once the shaders for the choice are compiled (shaders/ShaderWarmupController);
   // the prop only keeps react-three-fiber from switching them back
   const shadows: boolean = useAppliedShadowsStore((store) => store.applied);
+  // How many pixels it draws: the Resolution setting, or the Auto pick (see resolution/)
+  const dpr: number = useCanvasPixelRatio();
 
   return (
     // touch-none / select-none / overscroll-none: on a touch screen every
@@ -30,7 +35,7 @@ function Game(): ReactElement {
     // selection or long-press callout over the canvas and the HUD (the
     // dialogs are portaled outside and keep scrolling).
     <main className="w-screen h-screen fixed left-0 right-0 touch-none select-none overscroll-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]">
-      <Canvas className="w-screen h-screen inset-0" shadows={shadows}>
+      <Canvas className="w-screen h-screen inset-0" shadows={shadows} dpr={dpr} gl={createGameCanvasRenderer}>
         {/* A fixed set of point lights lent to glowing things (see world/lights) */}
         <PointLightPool>
           <Scene />
@@ -45,6 +50,8 @@ function Game(): ReactElement {
         <ShaderProgramRetainer />
         {/* Frame timing for the performance overlay (F3) and debug reports */}
         <FrameProfilerProbe />
+        {/* The Auto resolution, read from that timing */}
+        <AdaptiveResolutionDriver />
       </Canvas>
       <HeadsUpDisplay />
       <GameMenuDialog />

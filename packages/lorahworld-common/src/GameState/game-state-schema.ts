@@ -34,6 +34,7 @@ import {
   createDungeonStateSchema,
 } from "@/Dungeons/DungeonState";
 import { createTutorialStateSchema } from "@/Tutorial/TutorialState";
+import { createClearedDungeonsSchema } from "@/Dungeons/cleared-dungeons";
 import { createNpcConversationSchema } from "@/Npcs/NpcConversation";
 import { createNpcIdSchema, createServerNpcStateSchema } from "@/Npcs/ServerNpcState";
 
@@ -179,6 +180,12 @@ export function createLorahworldGameStateSchema(z: typeof zod) {
       // uid => the hotbar slot the player holds and the item last announced
       // in their hand (see held-item-state.ts); set on join, dropped on leave
       player_held_items: z.record(uuidSchema, createHeldItemStateSchema(z)).optional(),
+      // uid => the dungeon types the player has cleared (see
+      // @/Dungeons/cleared-dungeons): persisted with the character, set on
+      // join for a player who has cleared any, added to as a dungeon falls
+      // with them in it, and read by the overworld's rifts (the Demon
+      // King's Castle only opens to someone who has cleared the rest)
+      player_dungeons_cleared: z.record(uuidSchema, createClearedDungeonsSchema(z)).optional(),
     })
     .required({
       world: true,

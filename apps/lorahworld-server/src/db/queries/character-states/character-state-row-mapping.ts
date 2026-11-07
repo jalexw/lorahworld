@@ -18,6 +18,8 @@ export interface ISelectedCharacterStateRow {
   position: unknown;
   /** Absent in rows selected before the column existed (tests). */
   tutorial?: unknown;
+  /** Absent in rows selected before the column existed (tests). */
+  dungeons_cleared?: unknown;
 }
 
 // node-postgres parses jsonb columns to objects, but accept raw JSON strings
@@ -37,6 +39,7 @@ export function characterStateFromRow(
 ): PersistedCharacterState {
   const position: unknown = parseJsonColumn(row.position);
   const tutorial: unknown = parseJsonColumn(row.tutorial ?? null);
+  const dungeons_cleared: unknown = parseJsonColumn(row.dungeons_cleared ?? null);
   const parsed = persistedCharacterStateSchema.safeParse({
     inventory: parseJsonColumn(row.inventory),
     stats: parseJsonColumn(row.stats),
@@ -51,6 +54,7 @@ export function characterStateFromRow(
         ? { world_id: row.world_id, position }
         : null,
     ...(tutorial !== null ? { tutorial } : {}),
+    ...(dungeons_cleared !== null ? { dungeons_cleared } : {}),
   });
   if (!parsed.success) {
     throw new TypeError(

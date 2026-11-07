@@ -47,8 +47,8 @@ export const SEER_ILSA_DIALOG: IDialogDefinition = {
     },
     castle: {
       lines: [
-        "Out there, rifts open at random. Most lead to his strongholds — crypts and barrows, catacombs, spider warrens, a forge of golems. Clear them, and you will grow strong.",
-        "But one day you will find a rift that opens onto the Demon King's Castle itself: a moat, a drawbridge, ramparts — and his throne room. That is where this ends.",
+        "Out there, rifts open at random, and each leads to one of his strongholds — a crypt, the catacombs, a barrow, a spider warren, a forge of golems. Clear them, and you will grow strong.",
+        "Conquer every one of them, and the rifts will open for you onto the Demon King's Castle itself: a moat, a drawbridge, ramparts — and his throne room. That is where this ends.",
       ],
       choices: [
         { text: "Will my gear come with me?", next: "fresh" },

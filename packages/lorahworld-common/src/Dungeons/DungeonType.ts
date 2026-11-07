@@ -32,6 +32,9 @@ export const dungeonTypeIds = [
 
 export type DungeonTypeId = (typeof dungeonTypeIds)[number];
 
+/** What opens a dungeon to random rifts (see `IDungeonTypeDefinition.portal_unlock`). */
+export type DungeonPortalUnlock = "all_others_cleared";
+
 export function isDungeonTypeId(value: unknown): value is DungeonTypeId {
   return (
     typeof value === "string" &&
@@ -117,6 +120,13 @@ export interface IDungeonTypeDefinition {
   readonly floor_terrain_type: TerrainType;
   /** How often a rift leads here, relative to the other dungeons. */
   readonly portal_weight: number;
+  /**
+   * Who a random rift here opens for (see `dungeon-unlocks.ts`): anyone
+   * when absent; `all_others_cleared` — only near a player who has cleared
+   * every other dungeon a random rift leads to (the Demon King's Castle,
+   * the end of the road).
+   */
+  readonly portal_unlock?: DungeonPortalUnlock;
   /**
    * The loot table of the hoard chest that appears beside the way out once
    * the dungeon is cleared (see `dungeon-hoard.ts`) — where grimoires are

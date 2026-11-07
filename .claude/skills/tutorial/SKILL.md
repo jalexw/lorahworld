@@ -76,8 +76,10 @@ the Demon King's monsters ever walks out of a rift. The Demon King
 tear open across the land. The seer's prophecy: one shall step out of a
 rift unharmed, and through the rift return, and carry the light into the
 Demon King's hall. So the vale arms and trains them and sends them out to
-grow strong in the rifts' dungeons and, one day, storm the Demon King's
-Castle (the `dungeons` skill's `demon_castle`).
+grow strong in the rifts' dungeons and, once they have conquered every one
+of them, storm the Demon King's Castle (the `dungeons` skill's
+`demon_castle`: a rift only leads there near a player who has cleared every
+other dungeon — Ilsa says so).
 
 Its people are NPCs (`npcs-and-dialog`), placed in
 `valley/valley-npcs.ts` (`VALLEY_NPC_POSTS`: a cell and the column each

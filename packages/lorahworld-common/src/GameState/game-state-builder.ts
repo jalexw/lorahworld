@@ -147,6 +147,7 @@ import {
   type TDungeonLogEntry,
   advanceTutorial,
   creditTutorialDefeat,
+  setPlayerDungeonsCleared,
   startPlayerTutorial,
   forgetPlayerTutorial,
   type TTutorialLogEntry,
@@ -450,6 +451,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     setPlayerGameMode(this.state, uid, joinReq.game_mode ?? DEFAULT_GAME_MODE_ID);
     // In the tutorial, they pick up the step they left on (or start it)
     startPlayerTutorial(this.state, uid, restored.tutorial);
+    // The dungeons they have cleared, which the overworld's rifts ask after
+    setPlayerDungeonsCleared(this.state, uid, restored.dungeons_cleared);
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -506,6 +509,7 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     }
     forgetPlayerTutorial(this._state, uid);
     forgetNpcConversation(this._state, uid);
+    setPlayerDungeonsCleared(this._state, uid, []);
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }

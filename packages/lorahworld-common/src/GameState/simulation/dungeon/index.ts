@@ -22,6 +22,7 @@ export {
 } from "./dungeon-gate-blocks";
 export {
   findDungeonPortalSpot,
+  type IDungeonPortalSpot,
   findDungeonPortalSpotNear,
   planDungeonPortalAt,
 } from "./find-dungeon-portal-spot";
@@ -33,9 +34,15 @@ export {
   openDungeonPortalSite,
   spawnDungeonPortalsIfDue,
   type IDungeonPortalSiteOpts,
+  type TDungeonPortalDestination,
 } from "./dungeon-portal-sites";
 export {
   applyDungeonPortalsSetting,
   type IApplyDungeonPortalsSettingResult,
 } from "./apply-set-dungeon-portals";
 export { generateSpawnLocationForWorld } from "./dungeon-spawn-location";
+export {
+  playerDungeonsCleared,
+  setPlayerDungeonsCleared,
+  creditDungeonClear,
+} from "./dungeon-clears";

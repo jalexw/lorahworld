@@ -10,7 +10,8 @@ export interface ISaveCharacterStateOpts {
 /**
  * Upsert what a character carries between visits. The whole row is
  * replaced: a character that left dead loses their stored vitals and
- * location (null) but keeps their inventory, stats, gear and skills, and a
+ * location (null) but keeps their inventory, stats, gear, skills and
+ * cleared dungeons, and a
  * character saved outside the tutorial has no place in it. Idempotent, so the
  * persistence queue may retry it.
  */
@@ -30,6 +31,10 @@ export default async function saveCharacterState(
     world_id: state.location?.world_id ?? null,
     position: state.location ? JSON.stringify(state.location.position) : null,
     tutorial: state.tutorial ? JSON.stringify(state.tutorial) : null,
+    dungeons_cleared:
+      state.dungeons_cleared && state.dungeons_cleared.length > 0
+        ? JSON.stringify(state.dungeons_cleared)
+        : null,
     saved_at: new Date().toISOString(),
   };
   await db

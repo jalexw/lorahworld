@@ -62,7 +62,13 @@ export function resolveOpenDungeonPortal(
     // Throws for an unknown type: the socket layer only lets real ones in
     getDungeonTypeDefinition(command.dungeon_type_id);
   }
-  const dungeon_world_id = openDungeonPortalSite(opts, plan, command.dungeon_type_id);
+  // Named, or rolled like any rift opening near them (the Demon King's
+  // Castle only once they have cleared the rest)
+  const dungeon_world_id = openDungeonPortalSite(
+    opts,
+    plan,
+    command.dungeon_type_id ? { dungeon_type_id: command.dungeon_type_id } : { near_uid: uid },
+  );
   const site = state.dungeon_portal_sites[dungeon_world_id]!;
   return {
     request_id,

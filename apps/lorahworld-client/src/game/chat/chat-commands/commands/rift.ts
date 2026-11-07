@@ -22,7 +22,7 @@ const RIFT_USAGE: string = `/rift [${dungeonTypeIds.join("|")}] [player]`;
 const rift: IChatCommandDefinition = {
   usage: RIFT_USAGE,
   description:
-    "Open a rift to a dungeon right beside you (or a named player): the dungeon named, or one at random. Works whatever the world's dungeon portal setting.",
+    "Open a rift to a dungeon right beside you (or a named player): the dungeon named, or one at random among those open to that player (the Demon King's Castle only once they have cleared every other dungeon). Works whatever the world's dungeon portal setting.",
   adminOnly: true,
   run: (args, { connection, addSystemMessage }): void => {
     // A first word naming a dungeon picks it; the rest names the player

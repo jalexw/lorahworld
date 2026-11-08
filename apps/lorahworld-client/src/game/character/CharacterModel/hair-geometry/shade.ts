@@ -12,7 +12,7 @@ import { BufferAttribute, type BufferGeometry } from "three";
 export const FULL_SHADE: number = 1;
 
 /** The under-layer the locks lie on: in their shadow, so the gaps read as depth. */
-export const UNDERLAYER_SHADE: number = 0.55;
+export const UNDERLAYER_SHADE: number = 0.7;
 
 /** A hair tie: a darker band than the hair it gathers. */
 export const TIE_SHADE: number = 0.6;
@@ -42,7 +42,7 @@ export function smoothRamp(value: number, from: number, to: number): number {
  * and a touch lighter at the ends.
  */
 export function lockShadeAlong(t: number): number {
-  return 0.74 + 0.26 * smoothRamp(t, 0, 0.3) + 0.06 * smoothRamp(t, 0.6, 1);
+  return 0.86 + 0.14 * smoothRamp(t, 0, 0.3) + 0.05 * smoothRamp(t, 0.6, 1);
 }
 
 /**

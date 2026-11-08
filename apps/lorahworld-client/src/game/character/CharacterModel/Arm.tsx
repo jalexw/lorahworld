@@ -20,7 +20,7 @@ import {
   Quaternion,
 } from "three";
 import {
-  createLimbGeometry,
+  createRoundedLimbGeometry,
   forearmRadius,
   upperArmRadius,
 } from "./body/limb-geometry";
@@ -53,6 +53,11 @@ export interface ArmProps {
    */
   heldItemCarryWeightRef?: RefObject<number>;
 }
+
+/** A short sleeve's turned-up cuff: a soft, slim roll rather than a ring. */
+const SLEEVE_CUFF_TUBE: number = 0.011;
+/** A long sleeve's cuff at the wrist. */
+const WRIST_CUFF_TUBE: number = 0.014;
 
 // Helper function to calculate rotation to align a limb (+y) with direction vector
 function calculateCylinderRotation(from: Vector3, to: Vector3): Euler {
@@ -159,17 +164,17 @@ function Arm({
   const deltoid: number = arms.deltoid[bodyType];
   const elbowSphereRadius: number = arms.elbowSphereRadius;
   const handSphereRadius: number = arms.handSphereRadius;
-  const jointSphereSegments: number = 12;
+  const jointSphereSegments: number = 24;
 
   // The segments are turned on a lathe from the near joint toward the far
   // one: a shoulder's bulk easing to the elbow, a forearm full below the
   // elbow and slim at the wrist
   const upperArmGeometry = useMemo(
-    () => createLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii, deltoid)),
+    () => createRoundedLimbGeometry(upperArmLength, upperArmRadius(upperArmRadii, deltoid)),
     [upperArmLength, upperArmRadii, deltoid],
   );
   const forearmGeometry = useMemo(
-    () => createLimbGeometry(forearmLength, forearmRadius(arms.forearm)),
+    () => createRoundedLimbGeometry(forearmLength, forearmRadius(arms.forearm)),
     [forearmLength, arms.forearm],
   );
   useEffect(
@@ -242,7 +247,7 @@ function Arm({
               ]}
             >
               <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[cuffRadius, 0.016, 6, 16]} />
+                <torusGeometry args={[cuffRadius, SLEEVE_CUFF_TUBE, 10, 32]} />
                 <meshStandardMaterial color={shirtColor} />
               </mesh>
             </group>
@@ -282,7 +287,7 @@ function Arm({
                     rotation={[forearmRotation.x, forearmRotation.y, forearmRotation.z]}
                   >
                     <mesh rotation={[Math.PI / 2, 0, 0]}>
-                      <torusGeometry args={[wristCuffRadius + 0.004, 0.02, 6, 16]} />
+                      <torusGeometry args={[wristCuffRadius + 0.004, WRIST_CUFF_TUBE, 10, 32]} />
                       <meshStandardMaterial color={shirtColor} />
                     </mesh>
                   </group>

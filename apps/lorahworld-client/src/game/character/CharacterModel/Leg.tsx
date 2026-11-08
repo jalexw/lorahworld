@@ -90,7 +90,7 @@ function Leg({
   const { legs } = jointPositions.rig;
   const hipSphereRadius: number = legs.hipSphereRadius;
   const kneeSphereRadius: number = legs.kneeSphereRadius;
-  const jointSphereSegments: number = 12;
+  const jointSphereSegments: number = 24;
 
   const lowerLegName = isLeft ? BodyParts.lowerLegLeft : BodyParts.lowerLegRight;
 

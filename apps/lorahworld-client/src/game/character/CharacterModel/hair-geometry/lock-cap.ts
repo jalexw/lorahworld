@@ -55,6 +55,22 @@ const SAMPLE_SPACING: number = 0.06;
 const CURTAIN_SAMPLE_SPACING: number = 0.085;
 const PHI_STEP: number = 0.004;
 
+/**
+ * Hair is drawn in soft, chunky clumps rather than fine strands (the
+ * Animal Crossing / Pokémon look): a style's lock count is thinned by this
+ * share, each lock widening to fill the gap, and thickened by
+ * `LOCK_CHUNK_THICKNESS`.
+ */
+const LOCK_CHUNKINESS: number = 0.72;
+const LOCK_CHUNK_THICKNESS: number = 1.12;
+/**
+ * The widest a lock is drawn over the scalp, and down a curtain of long
+ * hair (narrower, so the locks falling beside the face never spill across
+ * toward the eyes).
+ */
+const MAX_LOCK_WIDTH: number = 0.32;
+const MAX_HANGING_LOCK_WIDTH: number = 0.26;
+
 function arcLength(points: readonly Vector3[]): number {
   let length: number = 0;
   for (let index = 1; index < points.length; index++) {
@@ -119,11 +135,11 @@ function createLock(
 ): BufferGeometry {
   const hangs: boolean = lockHangs(path, phi);
   const lengthScale: number = hangs ? 0.92 + 0.16 * noise(1) : 1;
-  const widthScale: number = 0.85 + 0.3 * noise(2);
-  const shadeScale: number = 0.93 + 0.11 * noise(3);
-  // A short lock stops a little short of the hairline or right on it, so
-  // the tips make a ragged edge (drawn-back hair keeps its hairline clean)
-  const reach: number = hangs || drawnBack ? 1 : 0.95 + 0.05 * noise(5);
+  const widthScale: number = 0.92 + 0.16 * noise(2);
+  const shadeScale: number = 0.97 + 0.05 * noise(3);
+  // A short lock stops a hair short of the hairline or right on it, so the
+  // tips make a soft, uneven edge (drawn-back hair keeps its hairline clean)
+  const reach: number = hangs || drawnBack ? 1 : 0.98 + 0.02 * noise(5);
   // A hanging lock drifts a little to one side and back as it falls, so
   // the lengths cross each other instead of standing in rank like flutes
   const phase: number = noise(4) * Math.PI * 2;
@@ -157,17 +173,18 @@ function createLock(
     // drawn back from the hairline rises at once, edge to edge, for a
     // clean hairline)...
     const rise: number = smoothRamp(lengths[index]!, 0, drawnBack ? ROOT_RISE_LENGTH / 3 : ROOT_RISE_LENGTH);
-    // ...and the tip draws to a point, so a hairline, a fringe or the
-    // ends of long hair are an edge of soft, pointed clumps
-    const thin: number = 1 - 0.8 * smoothRamp(t, hangs ? 0.8 : 0.62, 1);
-    const narrow: number = 1 - 0.78 * smoothRamp(t, hangs ? 0.8 : 0.58, 1);
+    // ...and the tip tapers into a rounded end (see the ribbon's tip dome),
+    // so a hairline, a fringe or the ends of long hair are an edge of soft,
+    // round clumps rather than spikes
+    const thin: number = 1 - 0.45 * smoothRamp(t, hangs ? 0.82 : 0.66, 1);
+    const narrow: number = 1 - 0.5 * smoothRamp(t, hangs ? 0.8 : 0.6, 1);
     const thickness: number = thicknesses[index]!;
     const sink: number = thickness * 0.6 * (1 - rise);
     point.setLength(Math.max(0.701, point.length() - sink));
     return {
       point,
       outward: point.clone().setY(Math.max(0, point.y)),
-      width: Math.min(0.24, Math.max(0.03, widths[index]!)) * ((drawnBack ? 0.85 : 0.45) + (drawnBack ? 0.15 : 0.55) * rise) * narrow,
+      width: Math.min(hangs ? MAX_HANGING_LOCK_WIDTH : MAX_LOCK_WIDTH, Math.max(0.03, widths[index]!)) * ((drawnBack ? 0.85 : 0.45) + (drawnBack ? 0.15 : 0.55) * rise) * narrow,
       thickness: thickness * (0.3 + 0.7 * rise) * thin,
       // Where a cut thins toward stubble, the scalp shows through it
       shade: lockShadeAlong(t) * shadeScale * (0.72 + 0.28 * (thickness / path.thickness)),
@@ -196,15 +213,22 @@ export function createHairLockCapGeometry({
   seed = 1,
   drawnBack = false,
 }: HairLockCapOptions): BufferGeometry {
-  const path: HairLockPath = { radius, hairline, parting, thickness, curtain };
-  const spacing: number = (Math.PI * 2) / locks;
+  const path: HairLockPath = {
+    radius,
+    hairline,
+    parting,
+    thickness: thickness * LOCK_CHUNK_THICKNESS,
+    curtain,
+  };
+  const lockCount: number = Math.max(8, Math.round(locks * LOCK_CHUNKINESS));
+  const spacing: number = (Math.PI * 2) / lockCount;
   const parts: BufferGeometry[] = createLockUnderlayer(path, drawnBack ? 0 : HAIRLINE_TIP_INSET);
   for (let layer = 0; layer < layers; layer++) {
-    for (let index = 0; index < locks; index++) {
-      const lock: number = layer * locks + index;
+    for (let index = 0; index < lockCount; index++) {
+      const lock: number = layer * lockCount + index;
       const noise = (channel: number): number => lockNoise(seed, lock, channel);
       const phi: number = -Math.PI + spacing * (index + 0.5 + layer / layers + 0.3 * (noise(0) - 0.5));
-      parts.push(createLock(path, phi, spacing * overlap, layer * thickness * 0.35, drawnBack, noise));
+      parts.push(createLock(path, phi, spacing * overlap, layer * path.thickness * 0.35, drawnBack, noise));
     }
   }
   return mergeHairParts(parts);

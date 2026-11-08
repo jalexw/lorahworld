@@ -64,7 +64,7 @@ export const CLASSIC_RIG: RigProportions = {
       male: { top: 0.16, bottom: 0.135 },
       female: { top: 0.13, bottom: 0.115 },
     },
-    deltoid: { male: 0.055, female: 0 },
+    deltoid: { male: 0.04, female: 0 },
     forearm: { top: 0.125, bottom: 0.11 },
     elbowSphereRadius: 0.12,
     handSphereRadius: 0.16,

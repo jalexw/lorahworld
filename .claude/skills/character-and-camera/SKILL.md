@@ -50,9 +50,18 @@ round ears and round bean
 shoes. None of it is a separate mode: it is the rig proportions below, the
 face's data (soft chins, full cheeks, small noses, the eye layout) and the
 body's shapes. Keep new content in that spirit: round rather than angular,
-features small and low on the face. Menace is the mobs' business, through
+features small and low on the face, **soft** rather than sharp — Laura
+found the hair, faces and bodies "chopped" (harsh, lumpy) before the hair
+became chunky clumps with rounded ends, noses were pressed back into the
+face, lashes got rounded ends and the limbs stopped showing a ring at
+every joint (see each section). Menace is the mobs' business, through
 their appearances (the goblin's and evil wizard's sculpted cheekbones,
-pointed or roman noses, no blush).
+big pointed or roman noses, no blush): those extremes stay in the schema's
+ranges, but the editor's sliders stop short of them
+(`PLAYER_CHEEKBONES_MAX` 0.5, `PLAYER_NOSE_SIZE_MAX` 1.1 in
+`lib/character-appearance-options.ts`), so a player's face — and every
+randomized one, rolled on those sliders — stays soft while a villain's
+can still look mean.
 
 ### Rig styles
 
@@ -112,7 +121,8 @@ hips, the torso reaching right out to the shoulder joints
 over short hips — the waistband low (`waistband` 0.16 of the torso above
 the hip joints) and the crotch high (`crotch` 0.5 of the thighs' radius
 below them), so the legs read long and the torso human — with big shoulder
-caps and a `deltoid` swelling the top of the upper arm; the `female`
+caps and a `deltoid` swelling the top of the upper arm (broad and low —
+`DELTOID_SPREAD` — so it reads as a round shoulder, not a lump); the `female`
 builds pinch at the waist, slope at the shoulders (`shoulderWidth` 0.92,
 `shoulderSquareness` 0.78), carry a small bust and no deltoid, with the
 waistband at 0.3 and the crotch at 0.8. (After the cute rework the boys
@@ -126,12 +136,18 @@ than the trousers (only when trousers are worn), and the **shirt** from
 just below the belt (its hem hangs over it) to the neck. `bodyScale`
 widens it without changing its height. The limbs are turned on a lathe
 (`limb-geometry.ts`, `createLimbGeometry` from the near joint toward the
-far one): the thigh full at the hip, a calf swelling below the knee (a
+far one; the rig draws them with `createRoundedLimbGeometry`, each end
+rounded off into a shallow dome `ROUNDED_LIMB_END_DEPTH` of its radius past
+the joint instead of closed by a flat disc — a flat end's rim shaded as a
+hard ring round every knee, elbow and sleeve —, so neighbouring segments
+blend into one soft limb and a bent joint stays filled; the joint balls
+are drawn with 24 segments): the thigh full at the hip, a calf swelling below the knee (a
 trouser leg instead hangs straight from the knee and flares at the cuff),
 the upper arm easing from the shoulder (swollen just below it by the
 rig's `deltoid`, `upperArmRadius`), the forearm full below the elbow
 — all chubby and only gently tapered; a worn shirt's sleeve ends in a
-cuff ring (a long sleeve runs to a cuff at the wrist), and the hands are
+slim, soft cuff roll (`SLEEVE_CUFF_TUBE`; a long sleeve runs to a cuff at
+the wrist, `WRIST_CUFF_TUBE`), and the hands are
 big soft mittens (`body/hand-geometry.ts`, `getHandGeometry(radius,
 side)`: a palm `handSphereRadius` round, flatter from the palm to the back,
 with a stubby thumb on the front turned in toward the body — centred on
@@ -271,7 +287,12 @@ so it barely shows, tip, nostrils, a Roman hump — standing out of the
 face, scaled by `noseSize`, blended in so it grows out of the face with no
 seam: `button`, `pointed`, `broad`, `upturned`, `roman`, `dot`; every one a
 small nub low on the face, level with the bottoms of the eyes —
-`NOSE_ANCHOR_Y`); then the **eye sockets**. The primitives and smooth blends are `sdf.ts`; `head-features.ts`
+`NOSE_ANCHOR_Y`; how far it stands out of the face follows
+`noseDepthScale(noseSize)`: pressed back to `NOSE_SOFT_DEPTH` of its
+sculpted depth up to `NOSE_SOFT_SIZE` (a soft, flat nub — every player's
+nose, the slider stopping at 1.1), easing up to the full depth only at
+`NOSE_FULL_DEPTH_SIZE`, where the goblin's and evil wizard's noses are
+drawn); then the **eye sockets**. The primitives and smooth blends are `sdf.ts`; `head-features.ts`
 holds the feature list (`withFeatures` flattens the layers into one loop,
 and every feature has a bounding sphere so far-off samples skip it).
 `head-geometry.ts` meshes it: a latitude/longitude grid packed tightly over
@@ -405,7 +426,8 @@ runs a **lash line** in a soft near-black (`LINER_COLOR` in `Eyes.tsx`,
 covering its edge, tapering in at the inner corner and fuller outward —
 `THIN_LASH_LINE` on the plain eyes, and on the **`lashes`** style the bold
 `BOLD_LASH_LINE` with two lashes flicking up and out from the outer
-corner. The lash line is authored for the eye on the +x side; `Eyes` draws
+corner — soft brush strokes (`lashRadius`: easing in from the root, then
+rounded off over their last stretch), never thorns. The lash line is authored for the eye on the +x side; `Eyes` draws
 it mirrored (`scale.x = -1`) on the other eye so both flick outward. The
 `cat`, `star` and `heart` eyes have no lid.
 `Eyes.tsx` places, turns and scales that whole space by the layout's
@@ -465,7 +487,9 @@ at the roots and on their undersides and a touch lighter at the tips
 (`lockShadeAlong`), each lock a little lighter or darker than the next
 (`lockNoise`, deterministic so a style stays one shared geometry); the
 under-layer is `UNDERLAYER_SHADE`, ties `TIE_SHADE`, a faded cut's clipped
-sides `CLIPPED_SHADE`. Parts with no shading of their own (clumps, spikes,
+sides `CLIPPED_SHADE`. Keep the contrast gentle (the roots at 0.86, the
+undersides at 0.84, the under-layer at 0.7): deep grooves between the
+locks read as cuts, not hair. Parts with no shading of their own (clumps, spikes,
 a bun's coil) take the full shade (`mergeHairParts` / `memoizeGeometry`
 fill it in).
 
@@ -479,7 +503,12 @@ keys them into the record. Likewise `hair-geometry.ts` is a barrel over
 
 - **`createHairLockCapGeometry`** (`lock-cap.ts`) — the workhorse: layers
   (`layers`, default 2, the outer one offset half a lock) of `locks` locks
-  round the head, each `thickness` thick and `overlap` × its share of the
+  round the head — thinned to `LOCK_CHUNKINESS` of that count and
+  thickened by `LOCK_CHUNK_THICKNESS`, each lock widening to fill the gap
+  (up to `MAX_LOCK_WIDTH`; narrower, `MAX_HANGING_LOCK_WIDTH`, down a
+  curtain, so locks falling beside the face never spill toward the eyes),
+  so hair is a few soft, chunky clumps (the Animal Crossing / Pokémon
+  look) rather than fine strands — each `thickness` thick and `overlap` × its share of the
   way round wide, lying under a `ShellRadius` (the hair's outside, what a
   shell's radius was) to a `Hairline`, over `lock-underlayer.ts`'s
   shadowed shell (stopped short of the hairline so the scalp shows between
@@ -491,11 +520,14 @@ keys them into the record. Likewise `hair-geometry.ts` is a barrel over
   little to one side as it falls); `drawnBack` (hair pulled back: the
   locks grow from the hairline and run *to* the parting, tapering into it
   — a ponytail's or bun's tie, or `COMBED_BACK` — so the face is framed by
-  roots, not tips); a `seed`. Lock roots grow out of the scalp, tips draw
-  to soft points; where the radius comes close to the head (a fade) the
-  locks thin to stubble and darken (`lockThicknessAt`). ~5–12k vertices a
-  style — keep new styles in that range (`RADIAL` 6 sides a lock, rings
-  every `SAMPLE_SPACING` / `CURTAIN_SAMPLE_SPACING`).
+  roots, not tips); a `seed`. Lock roots grow out of the scalp, tips taper
+  only by half and end in a rounded dome (the ribbon's `TIP_DOME_RINGS` /
+  `TIP_DOME_LENGTH`, taking the place of the lock's last stretch so a lock
+  ends exactly where its path does — a fringe still clears the eyes); where
+  the radius comes close to the head (a fade) the locks thin to stubble and
+  darken (`lockThicknessAt`). ~6–13k vertices a style — keep new styles in
+  that range (`RADIAL` 8 sides a lock, rings every `SAMPLE_SPACING` /
+  `CURTAIN_SAMPLE_SPACING`).
 - **`HairParting`** (`parting.ts`) — where locks grow from: a line over the
   top from `front` to `back` (`[theta, phi]`), the hair falling away on
   both sides (`CENTRE_PARTING`; the side parting `SIDE_SWEPT_PARTING` in
@@ -510,7 +542,9 @@ keys them into the record. Likewise `hair-geometry.ts` is a barrel over
   1→2 down a curtain.
 - **`createHairTailBundleGeometry`** (`tail-bundle.ts`) — a tail (ponytail,
   pigtail, the half-up's) as `strands` locks wound gently round a shadowed
-  core along a spline, each ending in its own point.
+  core along a spline, each ending in its own rounded end; the tail never
+  thins below `TAIL_END_FULLNESS` of its fullest, so it stays a soft,
+  chunky bunch rather than drawing out to a needle.
 - `createHairShellGeometry` — a solid cap (outer face, buried inner face,
   walled edge) with a `Hairline` (`createSymmetricHairline` /
   `createAsymmetricHairline` from degree keyframes; `NATURAL_HAIRLINE`) and a
@@ -521,8 +555,10 @@ keys them into the record. Likewise `hair-geometry.ts` is a barrel over
 - `createHairSpikeGeometry`, `createHairStrandGeometry`,
   `createHairClumpGeometry`, `createHairTailGeometry` (beads along
   `sampleHairCurve`), `createHairLockGeometry` (one smooth tapered tube,
-  parallel transport) and `forEachRingDirection` — spikes, dreadlocks,
-  curls, the framing locks, the bun's coil.
+  parallel transport) and `forEachRingDirection` — spikes (lathe-turned
+  clumps whose tips are rounded off, `SPIKE_TIP_SHARE` of the base
+  across, never thorns), dreadlocks, curls, the framing locks, the bun's
+  coil.
 
 Styles: `short` (default; locks from the crown whorl), `buzz` (stubble
 shell), the faded cuts `fade`, `combover` (parted on the left, combed

@@ -63,10 +63,18 @@ export const EYE_SIZE_RANGE = {
  * The face sliders' bounds come from the shared schema's (see common's
  * `face-features.ts`), so the editor can never offer a face the server
  * would refuse to save.
+ *
+ * Two stop short of the schema's top: the high, sculpted cheekbones and the
+ * big noses past them are the villains' (the goblin's and evil wizard's
+ * appearances use them to look mean), while a player's face stays soft and
+ * round — and so does every randomized character, rolled on these sliders.
  */
+export const PLAYER_CHEEKBONES_MAX: number = 0.5;
+export const PLAYER_NOSE_SIZE_MAX: number = 1.1;
+
 export const CHEEKBONES_SLIDER = {
   min: CHEEKBONES_RANGE.min,
-  max: CHEEKBONES_RANGE.max,
+  max: Math.min(CHEEKBONES_RANGE.max, PLAYER_CHEEKBONES_MAX),
   step: 0.1,
 } as const satisfies AppearanceNumericRange;
 
@@ -96,7 +104,7 @@ export const SMILE_SLIDER = {
 
 export const NOSE_SIZE_SLIDER = {
   min: NOSE_SIZE_RANGE.min,
-  max: NOSE_SIZE_RANGE.max,
+  max: Math.min(NOSE_SIZE_RANGE.max, PLAYER_NOSE_SIZE_MAX),
   step: 0.1,
 } as const satisfies AppearanceNumericRange;
 

@@ -38,11 +38,30 @@ function taperedRodDistance(
   return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t);
 }
 
+/** Below this nose size a nose is drawn at its flattest ({@link NOSE_SOFT_DEPTH}). */
+export const NOSE_SOFT_SIZE: number = 1;
+/** At and above this nose size a nose stands out at its full depth — a villain's nose. */
+export const NOSE_FULL_DEPTH_SIZE: number = 1.25;
+/** How far a small nose stands out of the face, as a share of its full depth. */
+export const NOSE_SOFT_DEPTH: number = 0.55;
+
+/**
+ * How deep a nose of `size` is drawn, as a share of its sculpted depth: a
+ * player's small nose is pressed back into the face to a soft little nub
+ * (the Animal Crossing / Pokémon look), easing up to the full depth only at
+ * the sizes a goblin's or evil wizard's nose is drawn at.
+ */
+export function noseDepthScale(size: number): number {
+  const t: number = Math.min(1, Math.max(0, (size - NOSE_SOFT_SIZE) / (NOSE_FULL_DEPTH_SIZE - NOSE_SOFT_SIZE)));
+  return NOSE_SOFT_DEPTH + (1 - NOSE_SOFT_DEPTH) * t * t * (3 - 2 * t);
+}
+
 /**
  * The nose of one style and size as a field, seated on the face whose
  * front surface depth is `faceSurfaceZ(x, y)`: each blob stands its `out`
  * in front of the face where it sits, everything scaled by `size` about
- * the nose's anchor height.
+ * the nose's anchor height — and its depth out of the face by
+ * {@link noseDepthScale}.
  */
 export function createNoseField(
   noseStyle: NoseStyle,
@@ -56,13 +75,20 @@ export function createNoseField(
   boundRadius: number;
 } {
   const style = NOSE_STYLE_REGISTRY[noseStyle];
+  const depth: number = noseDepthScale(size);
 
   const place = (blob: NoseBlob, side: 1 | -1 = 1): PlacedBlob => {
     const x: number = blob.x * size * side;
     const y: number = NOSE_ANCHOR_Y + (blob.y - NOSE_ANCHOR_Y) * size;
+    // Pressed back into the face by the depth: a blob standing proud of the
+    // face stands out less (a sunk one stays sunk), and its front-to-back
+    // radius shrinks with it, so a soft nose is a flatter, rounder nub
+    // rather than a smaller pointed one
+    const front: number = blob.out + blob.radii[2];
+    const out: number = (front > 0 ? front * depth : front) - blob.radii[2] * depth;
     return {
-      center: [x, y, faceSurfaceZ(x, y) + blob.out * size],
-      radii: [blob.radii[0] * size, blob.radii[1] * size, blob.radii[2] * size],
+      center: [x, y, faceSurfaceZ(x, y) + out * size],
+      radii: [blob.radii[0] * size, blob.radii[1] * size, blob.radii[2] * depth * size],
     };
   };
 

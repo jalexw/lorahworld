@@ -1,9 +1,10 @@
 import {
   type BufferGeometry,
-  ConeGeometry,
   CylinderGeometry,
+  LatheGeometry,
   Quaternion,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from "three";
 import { angleFromFace, headDirection, UP } from "./head-space";
@@ -60,8 +61,8 @@ export function createHairClumpGeometry(
 }
 
 /**
- * A tapered cone of hair (a spike) rooted at `root`, pointing along
- * `direction` for `length`.
+ * A tapered clump of hair (a spike) rooted at `root`, pointing along
+ * `direction` for `length`, its tip rounded off.
  */
 export function createHairSpikeGeometry(
   root: Vector3,
@@ -70,11 +71,38 @@ export function createHairSpikeGeometry(
   baseRadius: number,
 ): BufferGeometry {
   const unit: Vector3 = direction.clone().normalize();
-  const center: Vector3 = root.clone().addScaledVector(unit, length / 2);
-  const spike: BufferGeometry = new ConeGeometry(baseRadius, length, 7);
-  // Cones point along +y, so rotate each one onto its direction.
+  const spike: BufferGeometry = new LatheGeometry(roundedSpikeProfile(length, baseRadius), 12);
+  // The profile runs up +y from the root, so rotate it onto its direction.
   spike.applyQuaternion(new Quaternion().setFromUnitVectors(UP, unit));
-  return spike.translate(center.x, center.y, center.z);
+  return spike.translate(root.x, root.y, root.z);
+}
+
+/** A spike's tip, rounded off at this share of its base radius: a soft clump, never a thorn. */
+const SPIKE_TIP_SHARE: number = 0.36;
+
+/**
+ * A spike's lathe profile from its root (y 0) to its tip (y `length`):
+ * swelling a little off the root, tapering to a tip rounded off as a
+ * half-dome {@link SPIKE_TIP_SHARE} of the base radius across.
+ */
+function roundedSpikeProfile(length: number, baseRadius: number): Vector2[] {
+  const tip: number = Math.min(baseRadius * SPIKE_TIP_SHARE, length * 0.3);
+  const shaft: number = length - tip;
+  const points: Vector2[] = [new Vector2(0, 0)];
+  const rows: number = 8;
+  for (let row = 0; row <= rows; row++) {
+    const t: number = row / rows;
+    // Full near the root, easing into the tip (slightly convex sides)
+    const radius: number = tip + (baseRadius - tip) * (1 - Math.pow(t, 1.4)) + baseRadius * 0.06 * Math.sin(Math.PI * t);
+    points.push(new Vector2(radius, shaft * t));
+  }
+  const capRings: number = 4;
+  for (let ring = 1; ring < capRings; ring++) {
+    const angle: number = (ring / capRings) * (Math.PI / 2);
+    points.push(new Vector2(tip * Math.cos(angle), shaft + tip * Math.sin(angle)));
+  }
+  points.push(new Vector2(0, length));
+  return points;
 }
 
 /**

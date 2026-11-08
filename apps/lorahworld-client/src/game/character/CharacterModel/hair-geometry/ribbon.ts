@@ -21,12 +21,29 @@ export interface HairRibbonSample {
   readonly shade: number;
 }
 
-/** Sides round each ring of a ribbon. */
-const RADIAL: number = 6;
+/** Sides round each ring of a ribbon: enough that a lock reads round, not faceted. */
+const RADIAL: number = 8;
 /** How far a ribbon's edges bend in toward the head, as a share of its width. */
 const EDGE_BEND: number = 0.12;
-/** How much darker the underside of a lock is than its top. */
-const UNDERSIDE_SHADE: number = 0.72;
+/** How much darker the underside of a lock is than its top: a soft groove, not a cut. */
+const UNDERSIDE_SHADE: number = 0.84;
+/**
+ * Rings the tip is rounded off with: the end of a lock is a soft dome (a
+ * quarter circle of rings closing in), not a cone drawn to a point.
+ */
+const TIP_DOME_RINGS: number = 3;
+/** How long the tip's dome is, as a share of its width (it ends where the lock ends). */
+const TIP_DOME_LENGTH: number = 0.42;
+
+/**
+ * How long the tip's dome is: {@link TIP_DOME_LENGTH} of the tip's width,
+ * but never reaching back past most of the lock's last stretch.
+ */
+function tipDomeLength(samples: readonly HairRibbonSample[]): number {
+  const last: HairRibbonSample = samples[samples.length - 1]!;
+  const stretch: number = last.point.distanceTo(samples[samples.length - 2]!.point);
+  return Math.min(last.width * TIP_DOME_LENGTH, stretch * 0.8);
+}
 
 function tangentAt(samples: readonly HairRibbonSample[], index: number): Vector3 {
   const previous = samples[Math.max(0, index - 1)]!.point;
@@ -37,7 +54,7 @@ function tangentAt(samples: readonly HairRibbonSample[], index: number): Vector3
 
 /**
  * Build a ribbon through `samples` (root first), closed at both ends: the
- * root just behind its first ring, the tip just past its last.
+ * root just behind its first ring, the tip rounded off over its last stretch.
  */
 export function createHairRibbonGeometry(
   samples: readonly HairRibbonSample[],
@@ -70,23 +87,38 @@ export function createHairRibbonGeometry(
       normal.negate();
       across.negate();
     }
-    const halfWidth: number = sample.width / 2;
-    const halfThickness: number = sample.thickness / 2;
+    if (index < samples.length - 1) {
+      pushRing(sample.point, sample, 1);
+      return;
+    }
+    // Round the tip off: the last stretch of the lock becomes a quarter
+    // circle of rings closing in, ending where the lock ends
+    const length: number = tipDomeLength(samples);
+    const domeStart: Vector3 = sample.point.clone().addScaledVector(tangent, -length);
+    for (let ring = 0; ring <= TIP_DOME_RINGS; ring++) {
+      const angle: number = (ring / (TIP_DOME_RINGS + 1)) * (Math.PI / 2);
+      pushRing(domeStart.clone().addScaledVector(tangent, length * Math.sin(angle)), sample, Math.cos(angle));
+    }
+  });
+
+  function pushRing(centre: Vector3, sample: HairRibbonSample, scale: number): void {
+    const halfWidth: number = (sample.width / 2) * scale;
+    const halfThickness: number = (sample.thickness / 2) * scale;
     for (let step = 0; step < RADIAL; step++) {
       const angle: number = (step / RADIAL) * Math.PI * 2;
       const cos: number = Math.cos(angle);
       const sin: number = Math.sin(angle);
-      const bend: number = -EDGE_BEND * sample.width * cos * cos;
-      const point: Vector3 = sample.point
+      const bend: number = -EDGE_BEND * sample.width * scale * cos * cos;
+      const point: Vector3 = centre
         .clone()
         .addScaledVector(across, halfWidth * cos)
         .addScaledVector(normal, halfThickness * sin + bend);
       const topness: number = 0.5 + 0.5 * sin;
       push(point, sample.shade * (UNDERSIDE_SHADE + (1 - UNDERSIDE_SHADE) * topness));
     }
-  });
+  }
 
-  const rings: number = samples.length;
+  const rings: number = samples.length + TIP_DOME_RINGS;
   for (let ring = 0; ring < rings - 1; ring++) {
     for (let step = 0; step < RADIAL; step++) {
       const a: number = ring * RADIAL + step;
@@ -97,15 +129,12 @@ export function createHairRibbonGeometry(
 
   // Close the root and the tip
   const first: HairRibbonSample = samples[0]!;
-  const last: HairRibbonSample = samples[rings - 1]!;
+  const last: HairRibbonSample = samples[samples.length - 1]!;
   const root: number = push(
     first.point.clone().addScaledVector(tangentAt(samples, 0), -Math.min(first.width * 0.35, first.thickness * 1.5)),
     first.shade * UNDERSIDE_SHADE,
   );
-  const tip: number = push(
-    last.point.clone().addScaledVector(tangentAt(samples, rings - 1), last.width * 0.6),
-    last.shade,
-  );
+  const tip: number = push(last.point.clone(), last.shade);
   const lastRing: number = (rings - 1) * RADIAL;
   for (let step = 0; step < RADIAL; step++) {
     const next: number = (step + 1) % RADIAL;

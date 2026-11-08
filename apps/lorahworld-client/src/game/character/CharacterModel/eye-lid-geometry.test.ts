@@ -7,6 +7,7 @@ import {
   createUpperLidGeometry,
   EYE_LID_RADIUS,
   lashLineThickness,
+  lashRadius,
   THIN_LASH_LINE,
 } from "./eye-lid-geometry";
 import {
@@ -101,5 +102,20 @@ describe("eyelids", () => {
     expect(outermost).toBeGreaterThan(-innermost + 0.02);
     expect(Math.max(...points.map((point) => point.y))).toBeGreaterThan(EDGE_Y + 0.03);
     expect(EYE_HIGHLIGHT_LIFT).toBeGreaterThan(0);
+  });
+});
+
+describe("lashes", () => {
+  test("taper from the root and round off at the end, like a brush stroke", () => {
+    let previous: number = Number.POSITIVE_INFINITY;
+    for (let step = 0; step <= 20; step++) {
+      const radius: number = lashRadius(step / 20);
+      expect(radius).toBeLessThanOrEqual(previous + 1e-12);
+      previous = radius;
+    }
+    // Still most of its body just before it rounds off — a soft end, not a thorn...
+    expect(lashRadius(0.7)).toBeGreaterThan(lashRadius(0) * 0.5);
+    // ...closing in over its last stretch
+    expect(lashRadius(1)).toBeLessThan(lashRadius(0.7) * 0.25);
   });
 });

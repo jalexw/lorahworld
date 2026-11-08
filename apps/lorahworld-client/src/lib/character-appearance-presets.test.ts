@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import playerAppearanceDefinitionSchema from "@/lib/PlayerAppearanceDefinition";
 import { DefaultCharacterAppearance } from "@lorahworld/common/player";
+import { EVIL_WIZARD_APPEARANCE, GOBLIN_APPEARANCE } from "@lorahworld/common/Combat";
 import {
   BODY_SCALE_RANGE,
   CHARACTER_HEIGHT_RANGE,
@@ -141,5 +142,14 @@ describe("character appearance presets", () => {
 
   test("Lorah is the default look every new character starts from", () => {
     expect(CHARACTER_APPEARANCE_PRESETS[1]?.appearance).toEqual(DefaultCharacterAppearance);
+  });
+});
+
+describe("player face sliders", () => {
+  test("stop short of the villains' sculpted cheekbones and big noses", () => {
+    for (const villain of [GOBLIN_APPEARANCE, EVIL_WIZARD_APPEARANCE]) {
+      expect(villain.cheekbones).toBeGreaterThan(CHEEKBONES_SLIDER.max);
+      expect(villain.noseSize).toBeGreaterThan(NOSE_SIZE_SLIDER.max);
+    }
   });
 });

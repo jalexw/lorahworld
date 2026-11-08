@@ -31,6 +31,7 @@ import useSyncHeldItemSelection from "@/game/hooks/useSyncHeldItemSelection";
 import useHandleSkillEvents from "@/game/hooks/useHandleSkillEvents";
 import useHandleDungeonStatusEvent from "@/game/hooks/useHandleDungeonStatusEvent";
 import useHandleTutorialStatusEvent from "@/game/hooks/useHandleTutorialStatusEvent";
+import useHandleNpcEvents from "@/game/hooks/useHandleNpcEvents";
 import useGameAudioUnlock from "@/game/hooks/useGameAudioUnlock";
 import useHeldItemSwapSound from "@/game/hooks/useHeldItemSwapSound";
 import TerrainProvider from "@/providers/TerrainProvider";
@@ -77,6 +78,7 @@ function GameLogicAfterControllerConnected({
   useHandleSkillEvents();
   useHandleDungeonStatusEvent();
   useHandleTutorialStatusEvent();
+  useHandleNpcEvents();
   useGameAudioUnlock();
   useHeldItemSwapSound();
 

@@ -14,6 +14,8 @@ import type { TillSoilRequest } from "./TillSoilRequest";
 import type { PlantSeedRequest } from "./PlantSeedRequest";
 import type { HarvestBlockRequest } from "./HarvestBlockRequest";
 import type { CraftItemRequest } from "./CraftItemRequest";
+import type { TalkToNpcRequest } from "./TalkToNpcRequest";
+import type { ChooseDialogOptionRequest } from "./ChooseDialogOptionRequest";
 import type { ChestTransferRequest } from "./ChestTransferRequest";
 import type { StopBreakingBlockRequest } from "./StopBreakingBlockRequest";
 import type { MoveInventoryItemRequest } from "./MoveInventoryItemRequest";
@@ -144,6 +146,19 @@ export interface ClientToServerEvents {
    * made.
    */
   craftItem: (request: CraftItemRequest) => void;
+  /**
+   * Talk to an NPC within earshot (see `@/Npcs`): the conversation begins
+   * at the node of their dialog that fits the player, who hears it as an
+   * `npcDialog`. Ignored for the dead, spectators and NPCs out of reach.
+   */
+  talkToNpc: (request: TalkToNpcRequest) => void;
+  /**
+   * Pick a reply in a conversation with an NPC: its actions are done
+   * (finishing a tutorial step, handing over items) and the player hears
+   * the next node as an `npcDialog` — or the end of the talk. Refused for
+   * a node they were not shown or a reply they were not offered.
+   */
+  chooseDialogOption: (request: ChooseDialogOptionRequest) => void;
   /**
    * Wear the wearable in an inventory slot (swapping out whatever was worn
    * in its equipment slot). Everyone in the world hears the result as a

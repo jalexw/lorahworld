@@ -238,6 +238,15 @@ export default function processInputs({
         state.applyCraftItem(input);
         continue;
 
+      // Talking to an NPC, and picking a reply (see @lorahworld/common/Npcs)
+      case "talkToNpc":
+        state.applyTalkToNpc(input);
+        continue;
+
+      case "chooseDialogOption":
+        state.applyChooseDialogOption(input);
+        continue;
+
       // Wearing an item out of the inventory, and taking one off into it
       case "equipItem":
         state.applyEquipItem(input);

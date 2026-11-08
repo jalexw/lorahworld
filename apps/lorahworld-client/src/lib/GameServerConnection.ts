@@ -17,6 +17,8 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   CraftItemRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   EquipItemRequest,
   UnequipItemRequest,
   SelectHeldItemRequest,
@@ -295,6 +297,18 @@ class GameServerConnection {
   /** Craft a recipe up to a number of times (the crafting dialog). */
   public craftItem(request: CraftItemRequest): void {
     this.io.emit("craftItem", request);
+    return;
+  }
+
+  /** Talk to an NPC within reach (the server answers with an npcDialog). */
+  public talkToNpc(request: TalkToNpcRequest): void {
+    this.io.emit("talkToNpc", request);
+    return;
+  }
+
+  /** Pick a reply in our conversation with an NPC. */
+  public chooseDialogOption(request: ChooseDialogOptionRequest): void {
+    this.io.emit("chooseDialogOption", request);
     return;
   }
 

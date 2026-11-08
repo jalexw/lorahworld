@@ -27,6 +27,8 @@ import {
 } from "@/SkillTrees/SkillTreeProgress";
 import type { TutorialProgress } from "@/Tutorial/TutorialProgress";
 import { tutorialProgressOf } from "./simulation/tutorial/tutorial-players";
+import type { DungeonTypeId } from "@/Dungeons/DungeonType";
+import { normalizeClearedDungeons } from "@/Dungeons/cleared-dungeons";
 
 /** A player's persistable state, addressed to the character they play. */
 export interface IPlayerStateSnapshot {
@@ -38,7 +40,7 @@ export interface IPlayerStateSnapshot {
 /**
  * Snapshot a joined player's persistable state: their inventory, stats,
  * worn gear and skill progress always, their place in the tutorial while
- * they are in it, their vitals and where they stand only while alive (a
+ * they are in it, the dungeons they have cleared, their vitals and where they stand only while alive (a
  * dead or respawning player comes back as a fresh spawn). Null for a uid
  * that is not in the game.
  */
@@ -61,6 +63,7 @@ export function snapshotPlayerState(
   const playerState = state.player_states[uid];
   const movement = state.player_positions[uid];
   const tutorial: TutorialProgress | null = tutorialProgressOf(state, uid);
+  const dungeons_cleared: DungeonTypeId[] = [...(state.player_dungeons_cleared?.[uid] ?? [])];
   return {
     uid,
     character_id,
@@ -78,6 +81,7 @@ export function snapshotPlayerState(
           ? { world_id: state.world, position: [...movement.position] }
           : null,
       ...(tutorial ? { tutorial } : {}),
+      ...(dungeons_cleared.length > 0 ? { dungeons_cleared } : {}),
     },
   };
 }
@@ -108,6 +112,8 @@ export interface IRestoredJoinRecords {
   resume: PlayerResumeState | null;
   /** Their place in the tutorial as saved; null for none (a first visit). */
   tutorial: TutorialProgress | null;
+  /** The dungeon types they have cleared (none on a first visit). */
+  dungeons_cleared: DungeonTypeId[];
 }
 
 /**
@@ -136,6 +142,7 @@ export function restoreJoinRecords(
       skills: {},
       resume: null,
       tutorial: null,
+      dungeons_cleared: [],
     };
   }
   const position: [number, number, number] | undefined =
@@ -157,5 +164,6 @@ export function restoreJoinRecords(
         }
       : null,
     tutorial: persisted.tutorial ? { ...persisted.tutorial } : null,
+    dungeons_cleared: normalizeClearedDungeons(persisted.dungeons_cleared ?? []),
   };
 }

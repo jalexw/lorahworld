@@ -162,7 +162,10 @@ export default function DocsDungeonsPage(): ReactElement {
           >
             /dungeonportals
           </Link>
-          ; a restart closes every rift.
+          ; a restart closes every rift. Clearing a dungeon counts for everyone
+          inside it when it falls, and the Demon King&apos;s Castle waits at
+          the end of that road: a rift only leads there when it opens near
+          someone who has cleared every other dungeon.
         </p>
         <p className="text-sm text-muted-foreground">
           Behind each rift is a dungeon of its own, made the moment the first

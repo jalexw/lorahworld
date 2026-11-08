@@ -45,6 +45,8 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   CraftItemRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   SuicideRequest,
   StartDrawingBowRequest,
   ReleaseBowRequest,
@@ -58,6 +60,8 @@ import type {
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
   AnnounceTutorialStatusEvent,
+  AnnounceNpcsInWorldEvent,
+  AnnounceNpcDialogEvent,
   IPackedMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import type { ClientControlsInput } from "@lorahworld/common/ClientControlsInput";
@@ -174,6 +178,8 @@ export type TWorldInputMessage =
   | { type: "input"; kind: "dropInventoryItem"; request: DropInventoryItemRequest }
   | { type: "input"; kind: "consumeInventoryItem"; request: ConsumeInventoryItemRequest }
   | { type: "input"; kind: "craftItem"; request: CraftItemRequest }
+  | { type: "input"; kind: "talkToNpc"; request: TalkToNpcRequest }
+  | { type: "input"; kind: "chooseDialogOption"; request: ChooseDialogOptionRequest }
   | { type: "input"; kind: "equipItem"; request: EquipItemRequest }
   | { type: "input"; kind: "unequipItem"; request: UnequipItemRequest }
   | { type: "input"; kind: "selectHeldItem"; request: SelectHeldItemRequest }
@@ -330,6 +336,8 @@ export type TWorldBroadcastMessage = { to_uid?: string } & (
   | { type: "broadcast"; event: "serverMessage"; payload: AnnounceServerMessageEvent }
   | { type: "broadcast"; event: "dungeonStatus"; payload: AnnounceDungeonStatusEvent }
   | { type: "broadcast"; event: "tutorialStatus"; payload: AnnounceTutorialStatusEvent }
+  | { type: "broadcast"; event: "npcsInWorld"; payload: AnnounceNpcsInWorldEvent }
+  | { type: "broadcast"; event: "npcDialog"; payload: AnnounceNpcDialogEvent }
 );
 
 /**

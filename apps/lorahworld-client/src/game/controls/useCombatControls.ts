@@ -60,6 +60,7 @@ import {
 } from "./farming-controls";
 import { openAimedChest } from "@/game/chests/chest-controls";
 import { openAimedCraftingStation } from "@/game/crafting/station-controls";
+import { talkToAimedNpc } from "@/game/npcs/npc-controls";
 import { isWorldBuildingEnabled } from "@/stores/useWorldBuildingStore";
 import { readPlayerGameMode } from "@/game/hooks/usePlayerGameMode";
 import createMapEditorControls, {
@@ -144,7 +145,8 @@ export function canItemMine(
  * it has one, opens a grimoire (the skills dialog, on the spell it
  * teaches), tills the ground with a hoe, sows seeds on tilled soil, or
  * lowers a drawn bow without loosing it — it does nothing for anything
- * else. Before any of that, a chest under the crosshair is opened (see
+ * else. Before any of that, an NPC under the crosshair is talked to (see
+ * npcs/npc-controls.ts), a chest is opened (see
  * chests/chest-controls.ts), a crafting station opens the crafting dialog
  * at it (see crafting/station-controls.ts), and a ripe crop or a full bee
  * hive is harvested, whatever is held (see farming-controls.ts). Block,
@@ -346,9 +348,9 @@ export default function useCombatControls(): IGameActions {
           bow.cancel();
           return;
         }
-        // A chest under the crosshair opens, whatever is held — and so
-        // does a crafting station, at its own recipes
-        if (openAimedChest(uid) || openAimedCraftingStation(uid)) {
+        // An NPC under the crosshair is talked to, whatever is held; a
+        // chest opens, and so does a crafting station, at its own recipes
+        if (talkToAimedNpc(uid, connection) || openAimedChest(uid) || openAimedCraftingStation(uid)) {
           return;
         }
         // Farming: a ripe crop or full hive under the crosshair is

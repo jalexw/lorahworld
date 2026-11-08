@@ -4,7 +4,9 @@
 // Each tick a player is checked against their step's goal: standing in its
 // area for a `reach` step — or in the area of a later `reach` step with
 // nothing else between (a resumed player already further along) —, enough
-// dummies knocked down for a `defeat` step. A finished step hands out its
+// dummies knocked down for a `defeat` step. A `talk` step is finished by
+// the NPC they talk to, through a reply's `finish_tutorial_step` (see
+// `tutorial-finish-through.ts`). A finished step hands out its
 // grants (topped up: only what the player does not already carry), says
 // its completion line in their chat and moves them on to the next; the
 // last step, the rift, is finished by the server taking them out of the
@@ -14,7 +16,6 @@ import type { ILorahworldServerGameState } from "../../game-state-schema";
 import type { TInventoryLogEntry } from "@/Inventory/InventoryLogEntry";
 import type { TCombatEntityRef } from "@/Combat/CombatEntityRef";
 import type { ServerMobState } from "@/Combat/ServerMobState";
-import { addItemToInventory, countItemsOfType } from "@/Inventory/inventory-slots";
 import type { ITutorialLayout } from "@/Tutorial/tutorial-layout";
 import { tutorialAreaAt } from "@/Tutorial/tutorial-layout";
 import type { ITutorialGrantedItem, ITutorialStepDefinition } from "@/Tutorial/steps/TutorialStep";
@@ -28,6 +29,7 @@ import type { TutorialProgress } from "@/Tutorial/TutorialProgress";
 import isPlayerAlive from "../../isPlayerAlive";
 import { getPlayerGameModeDefinition } from "../apply-admin-set-game-mode";
 import type { TTutorialLogEntry } from "./tutorial-log";
+import { topUpPlayerItems } from "../top-up-items";
 
 export interface ITutorialStepsOpts {
   /** Mutated in place. */
@@ -48,23 +50,7 @@ export function grantTutorialItems(
   grants: readonly ITutorialGrantedItem[],
   now: number = Date.now(),
 ): boolean {
-  const inventory = state.player_inventories[uid];
-  if (!inventory) {
-    return false;
-  }
-  let given = false;
-  for (const { item_type_id, quantity } of grants) {
-    const missing: number = quantity - countItemsOfType(inventory.slots, item_type_id);
-    if (missing <= 0) {
-      continue;
-    }
-    const added = addItemToInventory(inventory.slots, item_type_id, missing, now);
-    if (added.changed) {
-      inventory.slots = added.slots;
-      given = true;
-    }
-  }
-  return given;
+  return topUpPlayerItems(state, uid, grants, now);
 }
 
 /**
@@ -98,14 +84,16 @@ function isStepDone(
       return reached_index >= tutorialStepIndex(definition.step_id);
     case "defeat":
       return progress.defeated >= goal.count;
+    // Finished by the NPC (finishTutorialStepThrough), and the rift by the server
+    case "talk":
     case "rift":
       return false;
   }
 }
 
 /** Finish a player's current step: hand out its grants, move them on. */
-function finishStep(
-  opts: ITutorialStepsOpts,
+export function finishStep(
+  opts: Pick<ITutorialStepsOpts, "state" | "log" | "logInventory">,
   uid: string,
   progress: TutorialProgress,
   definition: ITutorialStepDefinition,

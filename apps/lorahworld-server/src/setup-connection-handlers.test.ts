@@ -88,6 +88,8 @@ import type {
   SuicideRequest,
   SetItemAbilityRequest,
   ChestTransferRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   QueryWorldsResponse,
   SetTimeResponse,
   SetWeatherResponse,
@@ -336,6 +338,8 @@ function setup(
   setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[];
   /** chestTransfer requests forwarded into the fake WorldManager, with the socket. */
   chestTransferCalls: { socket_id: string; request: ChestTransferRequest }[];
+  /** talkToNpc / chooseDialogOption requests forwarded into the fake WorldManager. */
+  npcCalls: { socket_id: string; request: TalkToNpcRequest | ChooseDialogOptionRequest }[];
   /** Worlds the fake listWorlds resolves with (mutate to seed). */
   storedWorlds: WorldDefinition[];
   /** Live handles the fake WorldManager reports, keyed by world id. */
@@ -357,6 +361,7 @@ function setup(
   const suicideCalls: { socket_id: string; request: SuicideRequest }[] = [];
   const setItemAbilityCalls: { socket_id: string; request: SetItemAbilityRequest }[] = [];
   const chestTransferCalls: { socket_id: string; request: ChestTransferRequest }[] = [];
+  const npcCalls: { socket_id: string; request: TalkToNpcRequest | ChooseDialogOptionRequest }[] = [];
   const worlds = {
     join: (_socket: unknown, req: JoinGameRequest): Promise<void> => {
       joinCalls.push(req);
@@ -376,6 +381,12 @@ function setup(
     },
     chestTransfer: (socket_id: string, request: ChestTransferRequest): void => {
       chestTransferCalls.push({ socket_id, request });
+    },
+    talkToNpc: (socket_id: string, request: TalkToNpcRequest): void => {
+      npcCalls.push({ socket_id, request });
+    },
+    chooseDialogOption: (socket_id: string, request: ChooseDialogOptionRequest): void => {
+      npcCalls.push({ socket_id, request });
     },
   } as unknown as WorldManager;
 
@@ -891,6 +902,7 @@ function setup(
     suicideCalls,
     setItemAbilityCalls,
     chestTransferCalls,
+    npcCalls,
     storedWorlds,
     loadedWorlds,
     worldsListing,
@@ -2382,6 +2394,40 @@ describe("setupConnectionHandlers chestTransfer", () => {
     trigger("chestTransfer", { ...take, uid: "not-a-uuid" });
 
     expect(chestTransferCalls).toHaveLength(0);
+  });
+});
+
+describe("setupConnectionHandlers talkToNpc and chooseDialogOption", () => {
+  const talk: TalkToNpcRequest = { type: "talkToNpc", uid: AUTHED_UID, npc_id: "elder_maren", timestamp: 1 };
+  const reply: ChooseDialogOptionRequest = {
+    type: "chooseDialogOption",
+    uid: AUTHED_UID,
+    npc_id: "elder_maren",
+    node_id: "greet",
+    choice: 2,
+    timestamp: 1,
+  };
+
+  test("forwards a talk and a reply to the socket's world", () => {
+    const { trigger, npcCalls, socket } = setup(AUTHED_UID);
+    trigger("talkToNpc", talk);
+    trigger("chooseDialogOption", reply);
+    expect(npcCalls).toEqual([
+      { socket_id: socket.id, request: talk },
+      { socket_id: socket.id, request: reply },
+    ]);
+  });
+
+  test("drops malformed ones at the schema", () => {
+    const { trigger, npcCalls } = setup(AUTHED_UID);
+    trigger("talkToNpc", { ...talk, npc_id: "Elder Maren!" });
+    trigger("talkToNpc", { ...talk, npc_id: "" });
+    trigger("chooseDialogOption", { ...reply, choice: -1 });
+    trigger("chooseDialogOption", { ...reply, choice: 99 });
+    trigger("chooseDialogOption", { ...reply, choice: 1.5 });
+    trigger("chooseDialogOption", { ...reply, node_id: "" });
+    trigger("chooseDialogOption", { ...reply, uid: "not-a-uuid" });
+    expect(npcCalls).toHaveLength(0);
   });
 });
 

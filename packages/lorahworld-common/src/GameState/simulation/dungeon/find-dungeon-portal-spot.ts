@@ -220,24 +220,32 @@ export function findDungeonPortalSpotNear(
   return null;
 }
 
+/** A spot for a new rift's arch, and the player it was found near. */
+export interface IDungeonPortalSpot {
+  readonly plan: IDungeonGatePlan;
+  /** Whom the rift opens near: its dungeon is rolled among those open to them. */
+  readonly near_uid: string;
+}
+
 /**
- * A spot for a new rift's arch, or null when none of the attempts found
- * one (try again next time). `roll` is a random source in [0, 1),
- * injectable so tests can pin the spot.
+ * A spot for a new rift's arch near one of the living players (picked at
+ * random, attempt by attempt), or null when none of the attempts found one
+ * (try again next time). `roll` is a random source in [0, 1), injectable
+ * so tests can pin the spot.
  */
 export function findDungeonPortalSpot(
   state: ILorahworldServerGameState,
   chunk_size: number,
   livingPlayers: readonly string[],
   roll: () => number = Math.random,
-): IDungeonGatePlan | null {
+): IDungeonPortalSpot | null {
   if (livingPlayers.length === 0) {
     return null;
   }
   for (let attempt = 0; attempt < DUNGEON_PORTAL_PLACEMENT_ATTEMPTS; attempt++) {
     const uid: string | undefined = livingPlayers[Math.floor(roll() * livingPlayers.length)];
     const position = uid ? state.player_positions[uid]?.position : undefined;
-    if (!position) {
+    if (!uid || !position) {
       continue;
     }
     const angle: number = roll() * Math.PI * 2;
@@ -249,7 +257,7 @@ export function findDungeonPortalSpot(
     const axis: IDungeonGatePlan["axis"] = roll() < 0.5 ? "x" : "z";
     const plan = planDungeonPortalAt(state, chunk_size, livingPlayers, x, z, axis);
     if (plan) {
-      return plan;
+      return { plan, near_uid: uid };
     }
   }
   return null;

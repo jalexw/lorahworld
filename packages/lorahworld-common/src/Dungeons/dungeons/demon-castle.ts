@@ -11,7 +11,9 @@
 // them round the keep, dread knights keep every gate, and in the throne room
 // the Demon King holds court before his throne. Unlike every other dungeon
 // it does not have to be emptied: the way out opens the moment the king
-// falls (its objective is `slay_bosses`).
+// falls (its objective is `slay_bosses`). And unlike every other dungeon a
+// random rift leads here only near a player who has already conquered
+// every other one (`portal_unlock`, see `dungeon-unlocks.ts`).
 
 import type { IDungeonTypeDefinition } from "../DungeonType";
 
@@ -71,6 +73,8 @@ export const DEMON_CASTLE: IDungeonTypeDefinition = {
   wall_block_type: "CASTLE_WALL",
   floor_terrain_type: "STONE",
   portal_weight: 1,
+  // A rift here only opens near someone who has conquered every other dungeon
+  portal_unlock: "all_others_cleared",
   hoard_loot: "demon_king_hoard",
 };
 

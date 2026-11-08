@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   CATACOMBS,
   OLD_CRYPT,
+  getDungeonTypeDefinition,
   listDungeonTypeDefinitions,
   parseDungeonMap,
   resolveDungeonLayout,
@@ -39,10 +40,24 @@ describe("dungeon wiki stats", () => {
 
   test("the rifts' shares add up, and every dungeon has its own anchor", () => {
     const definitions = listDungeonTypeDefinitions();
-    expect(definitions.reduce((sum, definition) => sum + dungeonRiftShare(definition), 0)).toBeCloseTo(1);
+    // Among the dungeons open to everyone, the shares make every rift
+    const open = definitions.filter((definition) => !definition.portal_unlock);
+    expect(open.reduce((sum, definition) => sum + dungeonRiftShare(definition), 0)).toBeCloseTo(1);
     expect(new Set(definitions.map((definition) => dungeonWikiAnchorId(definition.dungeon_type_id))).size).toBe(
       definitions.length,
     );
+  });
+
+  test("the Demon King's Castle says it opens only to a player who has cleared every other dungeon", () => {
+    const castle = getDungeonTypeDefinition("demon_castle");
+    const stats = buildDungeonWikiStats(castle);
+    const opensTo = stats.find((stat) => stat.label === "Opens to");
+    expect(String(opensTo?.value)).toContain("The Old Crypt");
+    expect(String(opensTo?.value)).toContain("The Golem Forge");
+    // Its share is among every dungeon, as for a player it is open to
+    const total = listDungeonTypeDefinitions().reduce((sum, definition) => sum + definition.portal_weight, 0);
+    expect(dungeonRiftShare(castle)).toBeCloseTo(castle.portal_weight / total);
+    expect(buildDungeonWikiStats(getDungeonTypeDefinition("barrow")).some((stat) => stat.label === "Opens to")).toBe(false);
   });
 
   test("the map text is the layout, with the entry, the exit and a letter per monster", () => {

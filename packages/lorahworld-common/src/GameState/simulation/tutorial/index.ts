@@ -26,6 +26,7 @@ export {
   grantTutorialItems,
   type ITutorialStepsOpts,
 } from "./tutorial-steps";
+export { finishTutorialStepThrough } from "./tutorial-finish-through";
 export {
   startPlayerTutorial,
   forgetPlayerTutorial,

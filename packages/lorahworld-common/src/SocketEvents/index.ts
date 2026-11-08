@@ -233,6 +233,15 @@ export type { ChestTransferRequest, ChestTransferAction } from './ChestTransferR
 export { createCraftItemRequestSchema } from './CraftItemRequest';
 export type { CraftItemRequest } from './CraftItemRequest';
 
+export { createTalkToNpcRequestSchema } from './TalkToNpcRequest';
+export type { TalkToNpcRequest } from './TalkToNpcRequest';
+export { createChooseDialogOptionRequestSchema } from './ChooseDialogOptionRequest';
+export type { ChooseDialogOptionRequest } from './ChooseDialogOptionRequest';
+export { createAnnounceNpcsInWorldEventSchema } from './AnnounceNpcsInWorldEvent';
+export type { AnnounceNpcsInWorldEvent } from './AnnounceNpcsInWorldEvent';
+export { createAnnounceNpcDialogEventSchema } from './AnnounceNpcDialogEvent';
+export type { AnnounceNpcDialogEvent } from './AnnounceNpcDialogEvent';
+
 export { createAnnounceBlockPlacedEventSchema } from './AnnounceBlockPlacedEvent';
 export type { AnnounceBlockPlacedEvent } from './AnnounceBlockPlacedEvent';
 

@@ -18,6 +18,8 @@ import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemR
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { CraftItemRequest } from "@/SocketEvents/CraftItemRequest";
+import type { TalkToNpcRequest } from "@/SocketEvents/TalkToNpcRequest";
+import type { ChooseDialogOptionRequest } from "@/SocketEvents/ChooseDialogOptionRequest";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
 import {
@@ -145,9 +147,15 @@ import {
   type TDungeonLogEntry,
   advanceTutorial,
   creditTutorialDefeat,
+  setPlayerDungeonsCleared,
   startPlayerTutorial,
   forgetPlayerTutorial,
   type TTutorialLogEntry,
+  resolveTalkToNpc,
+  resolveChooseDialogOption,
+  forgetNpcConversation,
+  type INpcDialogOpts,
+  type TNpcLogEntry,
   type ICombatSimulationOpts,
   type IArcherySimulationOpts,
   type IBlockEditSimulationOpts,
@@ -256,6 +264,11 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
    * for the broadcast.
    */
   private tutorialLog: TTutorialLogEntry[] = [];
+  /**
+   * Where players' conversations with NPCs stand (a node shown, a talk
+   * ended); drained per tick for the broadcast.
+   */
+  private npcLog: TNpcLogEntry[] = [];
 
   public static defaultGameState(
     world: WorldId,
@@ -438,6 +451,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
     setPlayerGameMode(this.state, uid, joinReq.game_mode ?? DEFAULT_GAME_MODE_ID);
     // In the tutorial, they pick up the step they left on (or start it)
     startPlayerTutorial(this.state, uid, restored.tutorial);
+    // The dungeons they have cleared, which the overworld's rifts ask after
+    setPlayerDungeonsCleared(this.state, uid, restored.dungeons_cleared);
     this.inventoryLog.push({ kind: "inventoryUpdated", uid });
     // Everyone in the world dresses the newcomer, and the newcomer dresses
     // everyone already there
@@ -493,6 +508,8 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
       this.playerStateSnapshots.push(snapshot);
     }
     forgetPlayerTutorial(this._state, uid);
+    forgetNpcConversation(this._state, uid);
+    setPlayerDungeonsCleared(this._state, uid, []);
     if (this._state.latest_player_inputs) {
       delete this._state.latest_player_inputs[uid];
     }
@@ -1158,6 +1175,36 @@ export class LorahworldServerGameStateBuilder implements IGameStateBuilder {
 
   public applyCraftItem(request: CraftItemRequest): void {
     resolveCraftItem(this.craftingSimulationOpts(), request);
+  }
+
+  /** See simulation/npcs/: the talk's own log, and the tutorial's and inventory's for what replies do. */
+  protected npcDialogOpts(): INpcDialogOpts {
+    return {
+      state: this._state,
+      log: (entry: TNpcLogEntry): void => {
+        this.npcLog.push(entry);
+      },
+      logTutorial: (entry: TTutorialLogEntry): void => {
+        this.tutorialLog.push(entry);
+      },
+      logInventory: (entry: TInventoryLogEntry): void => {
+        this.inventoryLog.push(entry);
+      },
+    };
+  }
+
+  public applyTalkToNpc(request: TalkToNpcRequest): void {
+    resolveTalkToNpc(this.npcDialogOpts(), request);
+  }
+
+  public applyChooseDialogOption(request: ChooseDialogOptionRequest): void {
+    resolveChooseDialogOption(this.npcDialogOpts(), request);
+  }
+
+  public drainNpcLog(): readonly TNpcLogEntry[] {
+    const entries: TNpcLogEntry[] = this.npcLog;
+    this.npcLog = [];
+    return entries;
   }
 
   /** Fly / land dropped items, then hand collectable ones to nearby players. */

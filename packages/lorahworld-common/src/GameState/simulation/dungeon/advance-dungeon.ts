@@ -52,6 +52,7 @@ import { createSpawnedMob } from "../create-spawned-mob";
 import type { IDungeonSimulationOptsBase } from "./dungeon-log";
 import { isDungeonGateOpen, placeDungeonGate } from "./dungeon-gate-blocks";
 import { placeDungeonHoardIfDue } from "./dungeon-hoard-chest";
+import { creditDungeonClear } from "./dungeon-clears";
 
 export interface IAdvanceDungeonOpts extends IDungeonSimulationOptsBase {
   /** Mutated in place. */
@@ -179,6 +180,8 @@ export function advanceDungeon(opts: IAdvanceDungeonOpts): void {
       kind: "worldMessage",
       message: getDungeonObjectiveDefinition(definition.objective).describeCompletion(name, targets),
     });
+    // Everyone in it has cleared it (and hears how far that takes them)
+    creditDungeonClear(state, definition.dungeon_type_id, opts.log);
   }
   if (changed) {
     opts.log({

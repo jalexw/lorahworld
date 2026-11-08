@@ -14,6 +14,9 @@ import type { MoveInventoryItemRequest } from "@/SocketEvents/MoveInventoryItemR
 import type { DropInventoryItemRequest } from "@/SocketEvents/DropInventoryItemRequest";
 import type { ConsumeInventoryItemRequest } from "@/SocketEvents/ConsumeInventoryItemRequest";
 import type { CraftItemRequest } from "@/SocketEvents/CraftItemRequest";
+import type { TalkToNpcRequest } from "@/SocketEvents/TalkToNpcRequest";
+import type { ChooseDialogOptionRequest } from "@/SocketEvents/ChooseDialogOptionRequest";
+import type { TNpcLogEntry } from "./simulation/npcs/npc-log";
 import type { EquipItemRequest } from "@/SocketEvents/EquipItemRequest";
 import type { UnequipItemRequest } from "@/SocketEvents/UnequipItemRequest";
 import type { SelectHeldItemRequest } from "@/SocketEvents/SelectHeldItemRequest";
@@ -107,6 +110,12 @@ export interface IGameStateBuilder {
   applyConsumeInventoryItem(request: ConsumeInventoryItemRequest): void;
   /** Craft a recipe (see simulation/apply-craft-item.ts). */
   applyCraftItem(request: CraftItemRequest): void;
+  /** Begin talking to an NPC (see simulation/npcs/). */
+  applyTalkToNpc(request: TalkToNpcRequest): void;
+  /** Take a reply in a conversation with an NPC (see simulation/npcs/). */
+  applyChooseDialogOption(request: ChooseDialogOptionRequest): void;
+  /** Where players' conversations with NPCs stand, since the last drain. */
+  drainNpcLog(): readonly TNpcLogEntry[];
   applyEquipItem(request: EquipItemRequest): void;
   applyUnequipItem(request: UnequipItemRequest): void;
   /** The player holds another hotbar slot (see simulation/apply-held-items.ts). */

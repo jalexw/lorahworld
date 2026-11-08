@@ -9,7 +9,9 @@
 // on to the smithy's terrace (a walled platform two blocks up, reached by
 // jumping up its steps), where the armoury stands beside the training yard
 // and its dummies, and down off the terrace's far end, past a chapel, to
-// the rift at the foot of the mountains. All in world
+// the rift at the foot of the mountains. Its people — the scout, the
+// elder, the quartermaster, the seer and a couple of villagers — stand
+// along the way (`valley-npcs.ts`). All in world
 // block cells (x east, z south); everything else about the valley — its
 // ground, its blocks, its layout for the simulation — is worked out from
 // this.
@@ -109,6 +111,8 @@ export const VALLEY_ROAD_HALF_WIDTH = 1.25 as const satisfies number;
 
 export type { IValleyBuilding } from "./valley-buildings";
 export { VALLEY_BUILDINGS, VALLEY_LAMP_POSTS } from "./valley-buildings";
+export type { IValleyNpcPost } from "./valley-npcs";
+export { VALLEY_NPC_POSTS } from "./valley-npcs";
 
 /**
  * The smithy's terrace: a platform `height` blocks up, its rim a retaining

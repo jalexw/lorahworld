@@ -386,6 +386,12 @@ function handleInput(msg: TWorldInputMessage): void {
     case "craftItem":
       listeners.craftItem(msg.request);
       return;
+    case "talkToNpc":
+      listeners.talkToNpc(msg.request);
+      return;
+    case "chooseDialogOption":
+      listeners.chooseDialogOption(msg.request);
+      return;
     case "suicide":
       listeners.suicide(msg.request);
       return;

@@ -27,6 +27,8 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   CraftItemRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
@@ -825,6 +827,32 @@ export class WorldManager {
     this.worlds.get(association.world_id)?.sendInput({
       type: "input",
       kind: "craftItem",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a talk to an NPC into the socket's world (uid stamped, as above). */
+  public talkToNpc(socketId: string, request: TalkToNpcRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "talkToNpc",
+      request: { ...request, uid: association.uid },
+    });
+  }
+
+  /** Forward a reply to an NPC into the socket's world (uid stamped, as above). */
+  public chooseDialogOption(socketId: string, request: ChooseDialogOptionRequest): void {
+    const association = this.sockets.getAssociation(socketId);
+    if (!association) {
+      return;
+    }
+    this.worlds.get(association.world_id)?.sendInput({
+      type: "input",
+      kind: "chooseDialogOption",
       request: { ...request, uid: association.uid },
     });
   }

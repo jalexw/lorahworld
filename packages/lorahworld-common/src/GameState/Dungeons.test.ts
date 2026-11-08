@@ -147,8 +147,11 @@ describe("clearing a dungeon", () => {
     builder.advanceDungeon();
 
     const log: readonly TDungeonLogEntry[] = builder.drainDungeonLog();
-    expect(log.map((entry) => entry.kind)).toEqual(["worldMessage", "dungeonProgress"]);
-    expect(log[1]).toMatchObject({ progress: { cleared: true } });
+    // The world hears the dungeon fall; the adventurer hears how far that takes them (DungeonClears.test.ts)
+    expect(log.map((entry) => entry.kind)).toEqual(["worldMessage", "worldMessage", "dungeonProgress"]);
+    expect(log[0]).not.toHaveProperty("to_uids");
+    expect(log[1]).toMatchObject({ to_uids: [DUNGEON_TEST_PLAYER] });
+    expect(log[2]).toMatchObject({ progress: { cleared: true } });
     expect(state.dungeon!.cleared).toBe(true);
 
     const plan = dungeonExitGatePlan(layoutOf(state));

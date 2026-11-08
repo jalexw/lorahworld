@@ -8,9 +8,9 @@ export const JUMP_TUTORIAL_STEP: ITutorialStepDefinition = {
   instructions: [
     {
       keyboard:
-        "Past the village the road ends at a walled terrace, too tall to climb. Press Space to jump up its steps.",
+        "Past the windmill the road ends at a walled terrace, too tall to climb. Press Space to jump up its steps.",
       touch:
-        "Past the village the road ends at a walled terrace, too tall to climb. Tap Jump to hop up its steps.",
+        "Past the windmill the road ends at a walled terrace, too tall to climb. Tap Jump to hop up its steps.",
     },
     {
       keyboard: "Hold Shift as you walk to sprint, and Ctrl (or C) to crouch.",

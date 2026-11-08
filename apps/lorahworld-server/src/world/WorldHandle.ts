@@ -655,6 +655,12 @@ export class WorldHandle {
       case "tutorialStatus":
         room.emit("tutorialStatus", message.payload);
         return;
+      case "npcsInWorld":
+        room.emit("npcsInWorld", message.payload);
+        return;
+      case "npcDialog":
+        room.emit("npcDialog", message.payload);
+        return;
       default: {
         const _exhaustive: never = message;
         void _exhaustive;

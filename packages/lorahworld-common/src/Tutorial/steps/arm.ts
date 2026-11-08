@@ -1,5 +1,5 @@
-// arm.ts — the third step: go to the armoury's door on the terrace, where
-// the tutorial's kit is handed out.
+// arm.ts — the fourth step: find Captain Brannoc at the armoury's door on
+// the terrace, who hands out the tutorial's kit.
 
 import { TUTORIAL_KIT } from "../tutorial-kit";
 import type { ITutorialStepDefinition } from "./TutorialStep";
@@ -9,16 +9,16 @@ export const ARM_TUTORIAL_STEP: ITutorialStepDefinition = {
   title: "The armoury",
   instructions: [
     {
-      keyboard: "The stone house on the terrace is the armoury. Go round to its door, on its south side.",
-      touch: "The stone house on the terrace is the armoury. Go round to its door, on its south side.",
+      keyboard: "The stone house on the terrace is the armoury. Captain Brannoc waits by its door, on its south side — talk to him.",
+      touch: "The stone house on the terrace is the armoury. Captain Brannoc waits by its door, on its south side — talk to him.",
     },
     {
-      keyboard: "There is gear waiting for you there.",
-      touch: "There is gear waiting for you there.",
+      keyboard: "He has gear waiting for you.",
+      touch: "He has gear waiting for you.",
     },
   ],
-  goal: { kind: "reach", area: "armoury" },
+  goal: { kind: "talk", npc_type_id: "captain_brannoc" },
   grants: TUTORIAL_KIT,
   completion_message:
-    "You take a sword, a hunting bow with a quiver of arrows, a fire staff and a handful of berries from the armoury's racks.",
+    "Brannoc hands you a sword, a hunting bow with a quiver of arrows, a fire staff and a handful of berries.",
 };

@@ -181,6 +181,8 @@ export {
 
 export * from "./dungeon";
 export * from "./tutorial";
+export * from "./npcs";
+export { topUpPlayerItems, type IToppedUpItem } from "./top-up-items";
 export {
   applyInventoryOnDeathSetting,
   type IApplyInventoryOnDeathSettingOpts,

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { z } from "zod";
 import ChunkCoordinates from "@/ChunkCoordinates";
 import MockServerConfig from "@/tests/MockServerConfig";
 import { blockCellKey, type WorldBlockDefinition } from "@/Blocks/Block";
@@ -38,6 +39,10 @@ import {
   tutorialAreaAt,
   tutorialAreaIds,
   tutorialStepIds,
+  isTutorialStepId,
+  RETIRED_TUTORIAL_STEP_IDS,
+  createTutorialProgressSchema,
+  tutorialNpcStates,
   valleyBlocks,
   valleyColumnGround,
   valleyEdgeDistance,
@@ -244,18 +249,36 @@ describe("the tutorial vale's plan", () => {
 });
 
 describe("the tutorial's steps", () => {
-  test("run walk, jump, arm, fight, rift — every id once, the rift last", () => {
+  test("run wake, elder, jump, arm, fight, seer, rift — every id once, the rift last", () => {
     expect(TUTORIAL_STEPS.map((step) => step.step_id)).toEqual([...tutorialStepIds]);
-    expect(FIRST_TUTORIAL_STEP_ID).toBe("walk");
+    expect(FIRST_TUTORIAL_STEP_ID).toBe("wake");
     expect(TUTORIAL_STEPS.at(-1)!.goal.kind).toBe("rift");
     expect(TUTORIAL_STEPS.filter((step) => step.goal.kind === "rift")).toHaveLength(1);
     expect(nextTutorialStepId("rift")).toBeNull();
-    expect(nextTutorialStepId("walk")).toBe("jump");
+    expect(nextTutorialStepId("wake")).toBe("elder");
   });
 
   test("send each reach step to its own area, in the course's order", () => {
     const areas = TUTORIAL_STEPS.flatMap((step) => (step.goal.kind === "reach" ? [step.goal.area] : []));
-    expect(areas).toEqual(["village_square", "terrace", "armoury"]);
+    expect(areas).toEqual(["terrace"]);
+  });
+
+  test("send each talk step to someone standing in the vale, in the course's order", () => {
+    const talks = TUTORIAL_STEPS.flatMap((step) => (step.goal.kind === "talk" ? [step.goal.npc_type_id] : []));
+    expect(talks).toEqual(["wren", "elder_maren", "captain_brannoc", "seer_ilsa"]);
+    for (const npc_type_id of talks) {
+      expect(layout.npcs.filter((npc) => npc.npc_type_id === npc_type_id)).toHaveLength(1);
+    }
+  });
+
+  test("resume a character saved on a retired step at its successor", () => {
+    const schema = createTutorialProgressSchema(z);
+    for (const [retired, successor] of Object.entries(RETIRED_TUTORIAL_STEP_IDS)) {
+      expect(isTutorialStepId(retired)).toBe(false);
+      expect(schema.parse({ step_id: retired, defeated: 0 })).toEqual({ step_id: successor, defeated: 0 });
+    }
+    expect(schema.parse({ step_id: "walk", defeated: 0 }).step_id).toBe("elder");
+    expect(schema.safeParse({ step_id: "nowhere", defeated: 0 }).success).toBe(false);
   });
 
   test("word every direction for a keyboard and a touch screen", () => {
@@ -281,6 +304,39 @@ describe("the tutorial's steps", () => {
       }
     }
     expect(getTutorialStepDefinition("arm").grants?.map((grant) => grant.item_type_id)).toContain("iron_sword");
+  });
+});
+
+describe("the vale's people", () => {
+  test("stand on the ground, off the road, clear of every block — one of each", () => {
+    const blocks = new Set(valleyBlocks().map((block) => blockCellKey(...block.position)));
+    for (const npc of layout.npcs) {
+      const [x, y, z] = npc.position;
+      const cell_x: number = Math.floor(x);
+      const cell_z: number = Math.floor(z);
+      expect(y).toBeCloseTo(valleyGroundHeight(x, z), 6);
+      expect(isValleyRoadCell(cell_x, cell_z)).toBe(false);
+      for (const dy of [0, 1]) {
+        expect(blocks.has(blockCellKey(cell_x, Math.floor(y) + dy, cell_z))).toBe(false);
+      }
+      expect(Number.isFinite(npc.facing_yaw)).toBe(true);
+    }
+    expect(new Set(layout.npcs.map((npc) => npc.npc_type_id)).size).toBe(layout.npcs.length);
+    expect(new Set(layout.npcs.map((npc) => npc.npc_id)).size).toBe(layout.npcs.length);
+  });
+
+  test("face the way the plan says: Wren looks at the arrival cells", () => {
+    const wren = layout.npcs.find((npc) => npc.npc_type_id === "wren")!;
+    const forward: [number, number] = [Math.sin(wren.facing_yaw), Math.cos(wren.facing_yaw)];
+    const [ex, , ez] = VALLEY_ENTRY_CELLS[4]!;
+    const toEntry: [number, number] = [ex + 0.5 - wren.position[0], ez + 0.5 - wren.position[2]];
+    const length: number = Math.hypot(...toEntry);
+    expect(forward[0] * (toEntry[0] / length) + forward[1] * (toEntry[1] / length)).toBeGreaterThan(0.95);
+  });
+
+  test("are a tutorial world's from the start", () => {
+    const states = tutorialNpcStates();
+    expect(Object.keys(states).sort()).toEqual(layout.npcs.map((npc) => npc.npc_id).sort());
   });
 });
 

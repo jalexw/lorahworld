@@ -5,6 +5,7 @@
 export { dungeonTypeIds, isDungeonTypeId } from "./DungeonType";
 export type {
   DungeonTypeId,
+  DungeonPortalUnlock,
   IDungeonTypeDefinition,
   IDungeonRosterEntry,
   IFixedDungeonLayoutSpec,
@@ -24,6 +25,20 @@ export { BARROW } from "./dungeons/barrow";
 export { SPIDER_WARREN } from "./dungeons/spider-warren";
 export { GOLEM_FORGE, GOLEM_FORGE_MAP } from "./dungeons/golem-forge";
 export { DEMON_CASTLE } from "./dungeons/demon-castle";
+export {
+  normalizeClearedDungeons,
+  createClearedDungeonsSchema,
+  withClearedDungeon,
+} from "./cleared-dungeons";
+export {
+  listRiftDungeonTypes,
+  dungeonsToClearForRift,
+  dungeonsLeftToClearForRift,
+  isRiftDungeonUnlocked,
+  listRiftDungeonTypesUnlockedFor,
+  rollRiftDungeonType,
+  describeRiftUnlockProgress,
+} from "./dungeon-unlocks";
 export {
   DUNGEON_ORIGIN_X,
   DUNGEON_ORIGIN_Z,

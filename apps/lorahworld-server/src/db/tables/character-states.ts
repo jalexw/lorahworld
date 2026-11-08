@@ -10,6 +10,7 @@ import type { PlayerStats } from "@lorahworld/common/PlayerStats";
 import type { EquipmentState } from "@lorahworld/common/Equipment";
 import type { PlayerSkills } from "@lorahworld/common/SkillTrees";
 import type { TutorialProgress } from "@lorahworld/common/Tutorial";
+import type { DungeonTypeId } from "@lorahworld/common/Dungeons";
 
 /**
  * One row per character that has left a game world: what they carry back in
@@ -36,6 +37,8 @@ export interface CharacterStatesTable {
   position: JSONColumnType<[number, number, number]> | null;
   /** Their place in the tutorial when they left it partway; null elsewhere. */
   tutorial: JSONColumnType<TutorialProgress> | null;
+  /** The dungeon types the character has cleared; null for none. */
+  dungeons_cleared: JSONColumnType<DungeonTypeId[]> | null;
   saved_at: ColumnType<Date, string | undefined, string | undefined>;
 }
 

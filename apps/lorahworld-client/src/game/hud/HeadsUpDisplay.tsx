@@ -46,6 +46,8 @@ import MapEditorToolbar from "./map-editor/MapEditorToolbar";
 import { FullscreenPrompt, TouchControls } from "./touch";
 import ArrivalIris from "./ArrivalIris";
 import ArrivalHudReveal from "./ArrivalHudReveal";
+import NpcDialogPanel from "./npcs/NpcDialogPanel";
+import useNpcDialogStore from "@/stores/useNpcDialogStore";
 
 function LocalPlayerMovementDebugPanel(): ReactNode {
   const localPlayerMovement = useLocalPlayerPosition();
@@ -82,14 +84,16 @@ function LocalPlayerMovementDebugPanel(): ReactNode {
 function MouseLookHint(): ReactNode {
   const locked = usePointerLockStore((state) => state.locked);
   const touch = useTouchControlsStore((state) => state.enabled);
+  // A conversation has the mouse; its panel says what to press
+  const talking: boolean = useNpcDialogStore((state) => state.open);
 
-  if (locked || touch) {
+  if (locked || touch || talking) {
     return null;
   }
 
   return (
     <div className="absolute bottom-32 left-1/2 -translate-x-1/2 rounded bg-black/50 px-3 py-1 text-xs text-white/90 pointer-events-none select-none">
-      Click to look around · Click again to use your item · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
+      Click to look around · Click again to use your item · Right click someone to talk · Hold to mine a block or draw a bow · R switches a weapon's ability · I opens your inventory · K opens your skills · B opens crafting · M opens the map · Q drops the held item · Shift to sprint · Ctrl to crouch · V swaps view · Esc frees the mouse
     </div>
   );
 }
@@ -219,6 +223,9 @@ export function HeadsUpDisplay(): ReactElement {
 
         {/* The stick, the action buttons and the menu row, on touch screens */}
         <TouchControls actions={actions} />
+
+        {/* A conversation with an NPC (right click / Use on one), over the touch controls */}
+        <NpcDialogPanel />
 
         {/* On a phone-sized screen: the offer to play fullscreen */}
         <FullscreenPrompt />

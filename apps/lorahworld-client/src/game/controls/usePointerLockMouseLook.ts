@@ -9,6 +9,7 @@ import usePointerLockStore from "@/stores/usePointerLockStore";
 import useTouchControlsStore from "@/stores/useTouchControlsStore";
 import { isPlayerDead } from "@/game/hooks/usePlayerAlive";
 import { PointerLockLookDeltaFilter } from "./PointerLockLookDeltaFilter";
+import { registerGameCanvasForPointerLock } from "./game-canvas-pointer-lock";
 
 /**
  * Pointer-locked mouse look for the game camera. Clicking the canvas locks
@@ -98,10 +99,13 @@ export function usePointerLockMouseLook(uid: string): void {
       }
     });
 
+    // So a dialog's last click can hand the mouse straight back (game-canvas-pointer-lock.ts)
+    const unregisterCanvas = registerGameCanvasForPointerLock(canvas);
     canvas.addEventListener("click", handleClick);
     document.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("pointerlockchange", handlePointerLockChange);
     return () => {
+      unregisterCanvas();
       unsubscribeMenu();
       canvas.removeEventListener("click", handleClick);
       document.removeEventListener("mousemove", handleMouseMove);

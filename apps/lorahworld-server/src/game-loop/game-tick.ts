@@ -11,6 +11,7 @@ import StateBuilder, {
   type TAdminPlayerCommandResult,
   type TDungeonLogEntry,
   type TTutorialLogEntry,
+  type TNpcLogEntry,
 } from "@lorahworld/common/GameState";
 import type { TCombatLogEntry } from "@lorahworld/common/Combat";
 import {
@@ -96,6 +97,8 @@ function gameTick({
   // Training dummies knocked down by the inputs' blows (in the tutorial)
   const inputTutorialLog: readonly TTutorialLogEntry[] =
     stateBuilder.drainTutorialLog();
+  // Conversations with NPCs the inputs began or moved on
+  const npcLog: readonly TNpcLogEntry[] = stateBuilder.drainNpcLog();
   // Answers to the admin per-player commands applied while processing
   // inputs; handed to the hook only after the broadcast below
   const adminPlayerCommandResults: readonly TAdminPlayerCommandResult[] =
@@ -215,6 +218,7 @@ function gameTick({
     inventoryLog: [...inputInventoryLog, ...simulateInventoryLog],
     dungeonLog,
     tutorialLog: [...inputTutorialLog, ...simulateTutorialLog],
+    npcLog,
     terrain_generator: opts.terrain_generator,
   }));
 

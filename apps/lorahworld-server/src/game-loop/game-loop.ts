@@ -21,6 +21,8 @@ import type {
   DropInventoryItemRequest,
   ConsumeInventoryItemRequest,
   CraftItemRequest,
+  TalkToNpcRequest,
+  ChooseDialogOptionRequest,
   SuicideRequest,
   MeleeAttackRequest,
   MoveInventoryItemRequest,
@@ -103,6 +105,8 @@ export class GameLoop implements IGameLoop {
     | DropInventoryItemRequest
     | ConsumeInventoryItemRequest
     | CraftItemRequest
+    | TalkToNpcRequest
+    | ChooseDialogOptionRequest
     | EquipItemRequest
     | UnequipItemRequest
     | SelectHeldItemRequest
@@ -223,6 +227,14 @@ export class GameLoop implements IGameLoop {
         return;
       },
       craftItem: (request: CraftItemRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      talkToNpc: (request: TalkToNpcRequest): void => {
+        this.actionInputQueue.push(request);
+        return;
+      },
+      chooseDialogOption: (request: ChooseDialogOptionRequest): void => {
         this.actionInputQueue.push(request);
         return;
       },

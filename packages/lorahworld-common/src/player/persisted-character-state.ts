@@ -1,4 +1,5 @@
 import type { z as zod } from "zod";
+import { createClearedDungeonsSchema } from "@/Dungeons/cleared-dungeons";
 import { createInventoryStateSchema } from "@/Inventory/InventoryItemSchema";
 import { createPlayerStatsSchema } from "@/PlayerStats/PlayerStatsSchema";
 import { createWorldIdSchema } from "@/WorldDefinition";
@@ -37,7 +38,7 @@ export function createPersistedCharacterVitalsSchema(z: typeof zod) {
  * Everything about a character that survives leaving a game server and
  * joining again (or swapping worlds): their inventory, their stat block,
  * what they wear, their skill tree progress, their place in the tutorial
- * while they are still in it, and — when they were alive on
+ * while they are still in it, the dungeons they have cleared, and — when they were alive on
  * the way out — their vitals and where they stood. A character that was dead (or mid-respawn) on the way out keeps
  * their pockets and stats but rejoins as a fresh spawn: `vitals` and
  * `location` are null.
@@ -60,6 +61,9 @@ export function createPersistedCharacterStateSchema(z: typeof zod) {
       // partway through it; absent everywhere else (and once they are
       // through it — finishing it starts them afresh)
       tutorial: createTutorialProgressSchema(z).optional(),
+      // The dungeon types they have cleared; absent for none (and for a
+      // character saved before it was kept)
+      dungeons_cleared: createClearedDungeonsSchema(z).optional(),
     })
     .required({
       inventory: true,

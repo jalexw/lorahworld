@@ -9,6 +9,7 @@ import useChestDialogStore from "./useChestDialogStore";
 import useInventoryOpenStore from "./useInventoryOpenStore";
 import useCraftingDialogStore from "./useCraftingDialogStore";
 import useMapEditorStore from "./useMapEditorStore";
+import useNpcDialogStore from "./useNpcDialogStore";
 
 const closed = { open: false, lastStateModification: 0 };
 const allClosed: MenuDialogStates = {
@@ -18,6 +19,7 @@ const allClosed: MenuDialogStates = {
   chest: closed,
   crafting: closed,
   mapEditor: closed,
+  npcDialog: closed,
 };
 
 afterEach(() => {
@@ -25,6 +27,7 @@ afterEach(() => {
   useInventoryOpenStore.getState().closeInventory();
   useCraftingDialogStore.getState().setOpen(false);
   useMapEditorStore.getState().setOpen(false);
+  useNpcDialogStore.getState().closeDialog();
 });
 
 describe("menu dialogs", () => {
@@ -59,6 +62,26 @@ describe("menu dialogs", () => {
     expect(isMenuDialogOpen("mapEditor")).toBeFalse();
     useMapEditorStore.getState().togglePanel();
     expect(isMenuDialogOpen()).toBeFalse();
+  });
+
+  test("a conversation with an NPC is a menu dialog too: opened by the server's node, moved on without re-toggling", () => {
+    expect(isMenuDialogOpen()).toBeFalse();
+    useNpcDialogStore.getState().showNode({ npc_id: "wren", node_id: "greet", choices: [0, 1, 2] });
+    expect(isMenuDialogOpen()).toBeTrue();
+    expect(isMenuDialogOpen("npcDialog")).toBeFalse();
+    const opened: number = useNpcDialogStore.getState().lastStateModification;
+    useNpcDialogStore.getState().markAwaitingReply();
+    useNpcDialogStore.getState().showNode({ npc_id: "wren", node_id: "where", choices: [0, 1] });
+    expect(useNpcDialogStore.getState()).toMatchObject({
+      awaiting_reply: false,
+      lastStateModification: opened,
+      shown: { node_id: "where" },
+    });
+    // The panel's own open/close only ever closes
+    useNpcDialogStore.getState().setOpen(true);
+    expect(useNpcDialogStore.getState().open).toBeTrue();
+    useNpcDialogStore.getState().setOpen(false);
+    expect(useNpcDialogStore.getState()).toMatchObject({ open: false, shown: null });
   });
 
   test("the live stores feed it: an open chest pauses the game's controls", () => {

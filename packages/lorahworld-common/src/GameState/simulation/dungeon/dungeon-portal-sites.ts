@@ -15,7 +15,6 @@ import type { ILogger } from "@/ILogger";
 import type { TBlockEditLogEntry } from "@/Blocks/BlockEditLogEntry";
 import { blockCellCenter } from "@/Blocks/Block";
 import { secondsToTicks } from "@/Combat/combat-constants";
-import { pickWeighted } from "@/Terrain/ChunkTerrainGenerator/seeded-random";
 import type { WorldId } from "@/WorldDefinition";
 import {
   DUNGEON_PORTAL_LIFETIME_SECONDS,
@@ -26,15 +25,14 @@ import {
 } from "@/Dungeons/dungeon-constants";
 import { dungeonGateArrivalPosition, type IDungeonGatePlan } from "@/Dungeons/dungeon-gate";
 import { createDungeonWorldId } from "@/Dungeons/dungeon-world-id";
-import {
-  getDungeonTypeDefinition,
-  listDungeonTypeDefinitions,
-} from "@/Dungeons/dungeons/registry";
+import { getDungeonTypeDefinition } from "@/Dungeons/dungeons/registry";
+import { rollRiftDungeonType } from "@/Dungeons/dungeon-unlocks";
 import type { DungeonPortalSite } from "@/Dungeons/DungeonState";
 import type { DungeonTypeId } from "@/Dungeons/DungeonType";
 import type { IDungeonSimulationOptsBase } from "./dungeon-log";
 import { placeDungeonGate, removeDungeonGate } from "./dungeon-gate-blocks";
-import { findDungeonPortalSpot } from "./find-dungeon-portal-spot";
+import { findDungeonPortalSpot, type IDungeonPortalSpot } from "./find-dungeon-portal-spot";
+import { playerDungeonsCleared } from "./dungeon-clears";
 
 export interface IDungeonPortalSiteOpts extends IDungeonSimulationOptsBase {
   /** Mutated in place. */
@@ -94,24 +92,29 @@ export function closeExpiredDungeonPortals(opts: IDungeonPortalSiteOpts): void {
   }
 }
 
-/**
- * Open a rift at a planned spot, to a fresh dungeon world — of the given
- * dungeon type, or one rolled by the dungeons' rift weights.
- */
+/** Which dungeon a new rift leads to: the one asked for, or one rolled for whom it opens near. */
+export type TDungeonPortalDestination =
+  | { readonly dungeon_type_id: DungeonTypeId }
+  /**
+   * Rolled by the dungeons' rift weights among those open to this player
+   * (the Demon King's Castle only once they have cleared every other
+   * dungeon — see @/Dungeons/dungeon-unlocks).
+   */
+  | { readonly near_uid: string };
+
+/** Open a rift at a planned spot, to a fresh dungeon world. */
 export function openDungeonPortalSite(
   opts: IDungeonPortalSiteOpts,
   plan: IDungeonGatePlan,
-  dungeon_type_id?: DungeonTypeId,
+  destination: TDungeonPortalDestination,
 ): WorldId {
   const { state, config } = opts;
   const roll = opts.roll ?? Math.random;
   const dungeon_world_id: WorldId = createDungeonWorldId(roll);
-  const definition = dungeon_type_id
-    ? getDungeonTypeDefinition(dungeon_type_id)
-    : pickWeighted(
-        listDungeonTypeDefinitions().map((entry) => ({ entry, weight: entry.portal_weight })),
-        roll(),
-      ).entry;
+  const definition =
+    "dungeon_type_id" in destination
+      ? getDungeonTypeDefinition(destination.dungeon_type_id)
+      : rollRiftDungeonType(playerDungeonsCleared(state, destination.near_uid), roll());
   const site: DungeonPortalSite = {
     dungeon_type_id: definition.dungeon_type_id,
     anchor: [plan.anchor[0], plan.anchor[1], plan.anchor[2]],
@@ -144,8 +147,8 @@ export function openDungeonPortalSite(
 /**
  * The overworld's rift step: close the rifts whose time is up, then — on
  * the interval, in a world that allows rifts, with a living player in it
- * and room for another — maybe open one near a player. Never in a
- * dungeon world.
+ * and room for another — maybe open one near a player, to a dungeon open
+ * to them. Never in a dungeon world.
  */
 export function spawnDungeonPortalsIfDue(opts: IDungeonPortalSiteOpts): void {
   const { state, config, livingPlayers } = opts;
@@ -170,13 +173,13 @@ export function spawnDungeonPortalsIfDue(opts: IDungeonPortalSiteOpts): void {
   ) {
     return;
   }
-  const plan: IDungeonGatePlan | null = findDungeonPortalSpot(
+  const spot: IDungeonPortalSpot | null = findDungeonPortalSpot(
     state,
     config.chunk_size,
     livingPlayers,
     roll,
   );
-  if (plan) {
-    openDungeonPortalSite(opts, plan);
+  if (spot) {
+    openDungeonPortalSite(opts, spot.plan, { near_uid: spot.near_uid });
   }
 }

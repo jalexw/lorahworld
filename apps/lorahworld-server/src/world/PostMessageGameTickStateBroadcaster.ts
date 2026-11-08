@@ -34,6 +34,8 @@ import type {
   AnnounceServerMessageEvent,
   AnnounceDungeonStatusEvent,
   AnnounceTutorialStatusEvent,
+  AnnounceNpcsInWorldEvent,
+  AnnounceNpcDialogEvent,
   AnnounceMapEditedEvent,
 } from "@lorahworld/common/SocketEvents";
 import {
@@ -235,6 +237,16 @@ class PostMessageGameTickStateBroadcaster implements IGameTickStateBroadcaster {
 
   public tutorialStatus(e: AnnounceTutorialStatusEvent, to_uid: string): void {
     this.post({ type: "broadcast", event: "tutorialStatus", payload: e, to_uid });
+    return;
+  }
+
+  public npcsInWorld(e: AnnounceNpcsInWorldEvent, to_uid: string): void {
+    this.post({ type: "broadcast", event: "npcsInWorld", payload: e, to_uid });
+    return;
+  }
+
+  public npcDialog(e: AnnounceNpcDialogEvent, to_uid: string): void {
+    this.post({ type: "broadcast", event: "npcDialog", payload: e, to_uid });
     return;
   }
 }

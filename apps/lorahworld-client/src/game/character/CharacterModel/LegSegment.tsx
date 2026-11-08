@@ -5,7 +5,7 @@ import { extend } from "@react-three/fiber";
 import { Mesh, MeshStandardMaterial, type BufferGeometry } from "three";
 import type { ILimbSegmentRadii } from "@lorahworld/common/player";
 import type { TrouserFit } from "@/game/equipment/legwear-styles";
-import { createLimbGeometry } from "./body/limb-geometry";
+import { createRoundedLimbGeometry } from "./body/limb-geometry";
 import { PLATE_METALNESS, PLATE_ROUGHNESS } from "@/game/equipment/torso-wear-styles";
 import {
   bareLegRadius,
@@ -59,12 +59,12 @@ export default function LegSegment({
   const geometries: LegSegmentGeometries = useMemo(() => {
     if (covered) {
       return {
-        limb: createLimbGeometry(length, trouserLegRadius(segment, fit, radii)),
+        limb: createRoundedLimbGeometry(length, trouserLegRadius(segment, fit, radii)),
         cuff: null,
       };
     }
     return {
-      limb: createLimbGeometry(length, bareLegRadius(segment, radii)),
+      limb: createRoundedLimbGeometry(length, bareLegRadius(segment, radii)),
       cuff:
         cover > 0
           ? createTrouserCuffGeometry(length, trouserLegRadius(segment, fit, radii), cover)

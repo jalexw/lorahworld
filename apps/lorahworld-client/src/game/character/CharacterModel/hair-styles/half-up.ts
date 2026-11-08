@@ -22,14 +22,16 @@ import { CAP_RADIUS } from "./shared";
 /**
  * Curtain bangs: parted high in the middle so the forehead shows, sweeping
  * down and out to either side — above the brows until they are clear of
- * the eyes, then falling to the cheekbones, where the long hair takes over.
+ * the eyes (the soft, wide locks spill a little below their hairline, so
+ * it stays high over the outer brows), then falling to the cheekbones,
+ * where the long hair takes over.
  */
 const CURTAIN_BANGS_HAIRLINE: Hairline = createSymmetricHairline([
   [0, 53],
   [10, 56],
   [22, 64],
-  [34, 67],
-  [44, 81],
+  [34, 65],
+  [44, 77],
   [54, 100],
   [100, 100],
   [130, 108],

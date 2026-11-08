@@ -10,6 +10,8 @@ import {
 import { createTorsoSectionGeometry } from "./torso-geometry";
 import {
   createLimbGeometry,
+  createRoundedLimbGeometry,
+  ROUNDED_LIMB_END_DEPTH,
   shinRadius,
   thighRadius,
   trouserShinRadius,
@@ -129,6 +131,28 @@ describe("lathe-turned limbs", () => {
     expect(defined(0.14)).toBeGreaterThan(defined(0.5));
     // ...and is gone by the elbow
     expect(defined(1) - smooth(1)).toBeLessThan(0.001);
+  });
+
+  test("the rig's limb rounds each end off into a dome past its joint", () => {
+    const radius = thighRadius(radii);
+    const geometry = createRoundedLimbGeometry(0.6, radius);
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.y).toBeCloseTo(-radius(0) * ROUNDED_LIMB_END_DEPTH, 5);
+    expect(geometry.boundingBox!.max.y).toBeCloseTo(0.6 + radius(1) * ROUNDED_LIMB_END_DEPTH, 5);
+    // No flat disc closes an end: past the joint, the limb narrows smoothly
+    const positions = geometry.getAttribute("position");
+    let widestPastEnd: number = 0;
+    for (let index = 0; index < positions.count; index++) {
+      const y: number = positions.getY(index);
+      if (y > 0.6 + 1e-6) {
+        const fromAxis: number = Math.hypot(positions.getX(index), positions.getZ(index));
+        const domeRise: number = (y - 0.6) / (radius(1) * ROUNDED_LIMB_END_DEPTH);
+        expect(fromAxis).toBeLessThanOrEqual(radius(1) * Math.sqrt(Math.max(0, 1 - domeRise * domeRise)) + 1e-6);
+        widestPastEnd = Math.max(widestPastEnd, fromAxis);
+      }
+    }
+    expect(widestPastEnd).toBeLessThan(radius(1));
+    expect(widestPastEnd).toBeGreaterThan(radius(1) * 0.8);
   });
 
   test("a limb runs from its near joint up to its far one", () => {

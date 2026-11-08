@@ -35,8 +35,11 @@ const LASH_LINE_OVERLAP: number = 0.02;
 /** How far round the eye the lash line runs either side of the front (azimuth): on past the eye's visible edge. */
 const LASH_LINE_REACH: number = 1.35;
 const LASH_LINE_STEPS: number = 36;
-const LASH_ROOT_RADIUS: number = 0.016;
-const LASH_TIP_RADIUS: number = 0.004;
+const LASH_ROOT_RADIUS: number = 0.018;
+/** Where a lash starts rounding off into its end. */
+const LASH_ROUND_START: number = 0.7;
+/** A lash's radius just before its rounded end: a soft flick, not a thorn. */
+const LASH_END_RADIUS: number = 0.011;
 
 /** How an eye is squashed (the oval's eyeball is narrow and tall); round is `{ x: 1, y: 1 }`. */
 export interface EyeShape {
@@ -147,7 +150,20 @@ function createLashBandGeometry(edgePolar: number, style: LashLineStyle): Buffer
   return geometry;
 }
 
-/** One lash: rooted on the lash line, curling up and out toward the outer corner. */
+/**
+ * A lash's radius along it (`t` 0 at the root): easing in from the root,
+ * then rounding off over its last stretch like the end of a brush stroke.
+ */
+export function lashRadius(t: number): number {
+  const taper: number = LASH_ROOT_RADIUS + (LASH_END_RADIUS - LASH_ROOT_RADIUS) * Math.min(1, t / LASH_ROUND_START);
+  if (t <= LASH_ROUND_START) {
+    return taper;
+  }
+  const end: number = (t - LASH_ROUND_START) / (1 - LASH_ROUND_START);
+  return taper * Math.sqrt(Math.max(0.04, 1 - end * end));
+}
+
+/** One lash: rooted on the lash line, curling up and out toward the outer corner, its end rounded. */
 function createLashGeometry(edgePolar: number, style: LashLineStyle, at: number, length: number): BufferGeometry {
   const polar: number = edgePolar - lashLineThickness(style, at) / 2;
   const root: Vec3 = onShell(LASH_LINE_RADIUS + LASH_ROOT_RADIUS * 0.6, polar, at);
@@ -158,11 +174,11 @@ function createLashGeometry(edgePolar: number, style: LashLineStyle, at: number,
     root[1] + (outward[1] * 0.5 + 0.55 * share) * length * share * 1.3,
     root[2] + lift,
   ];
-  return createTaperedTubeGeometry([root, point(0.5, 0.008), point(1, 0.012)], {
-    radius: (t: number): number => LASH_ROOT_RADIUS + (LASH_TIP_RADIUS - LASH_ROOT_RADIUS) * t,
+  return createTaperedTubeGeometry([root, point(0.35, 0.005), point(0.7, 0.01), point(1, 0.012)], {
+    radius: lashRadius,
     flatten: 0.6,
-    lengthSegments: 10,
-    radialSegments: 6,
+    lengthSegments: 12,
+    radialSegments: 8,
   });
 }
 

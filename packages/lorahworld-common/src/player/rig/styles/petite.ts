@@ -60,7 +60,7 @@ export const PETITE_RIG: RigProportions = {
       male: { top: 0.14, bottom: 0.12 },
       female: { top: 0.115, bottom: 0.1 },
     },
-    deltoid: { male: 0.046, female: 0 },
+    deltoid: { male: 0.034, female: 0 },
     forearm: { top: 0.11, bottom: 0.095 },
     elbowSphereRadius: 0.105,
     handSphereRadius: 0.145,

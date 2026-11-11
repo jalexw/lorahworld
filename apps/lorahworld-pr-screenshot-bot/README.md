@@ -31,10 +31,7 @@ The `.github/workflows/pr-screenshots.yml` workflow runs on every pull request
    title screen's animated sky still: composited in software, its glows and
    twinkling stars alone kept every core of the runner busy, slowing the dev
    server's page compiles until a navigation timed out, and a still sky shoots
-   the same on every run. It also seeds the sound settings with the music
-   volume at 0, so the game never starts its synthesized soundtrack: nothing
-   is listened to, and the two-page multiplayer shot needs every core. It
-   then visits and screenshots:
+   the same on every run. It then visits and screenshots:
    - `/game/welcome` — the guided first-join flow, on its name step,
    - `/game/characters` — creates (or re-selects) the bot's character, which
      persists as the selected character (a player with no characters is

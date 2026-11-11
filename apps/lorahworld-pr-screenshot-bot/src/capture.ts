@@ -328,22 +328,6 @@ function graphicsSettingsSeed(): string {
 }
 
 /**
- * Seed the client's persisted sound settings with the music turned all the
- * way down, so the game never starts its soundtrack (`isMusicAudible`): its
- * synth voices and convolver hall would otherwise run on every game page
- * for the whole capture. Nothing is listened to here, and on the GPU-less
- * runner the heaviest shot — two software-rendered game pages at once, for
- * the multiplayer scene — needs every core it can get. The other volumes
- * keep their defaults (the ambience runs, as before the music existed).
- */
-function audioSettingsSeed(): string {
-  return JSON.stringify({
-    state: { master_volume: 1, music_volume: 0, ambience_volume: 0.8, effects_volume: 1, muted: false },
-    version: 1,
-  });
-}
-
-/**
  * Seed the client's persisted connection-settings store, exactly as the
  * /connect form would have written it, so /game/* routes can be visited
  * directly without driving the form UI.
@@ -363,8 +347,8 @@ function connectionSettingsSeed(playerUid: string): string {
 
 /**
  * A browser context whose localStorage is pre-seeded for the given player:
- * the connection settings (server url + uid), the render distance, a fixed
- * full resolution and the music turned down.
+ * the connection settings (server url + uid), the render distance and a
+ * fixed full resolution.
  *
  * It also asks for reduced motion, which holds the title screen's sky still
  * (its glows and twinkling stars stop under `prefers-reduced-motion`). On the
@@ -399,7 +383,6 @@ async function newPlayerContext(
       ["server-connection-settings", connectionSettingsSeed(playerUid)],
       ["render-distance", renderDistanceSeed(RENDER_DISTANCE)],
       ["graphics-settings", graphicsSettingsSeed()],
-      ["audio-settings", audioSettingsSeed()],
     ] as const,
   );
   return context;

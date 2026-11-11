@@ -50,7 +50,10 @@ jobs:
     # The GITHUB_TOKEN on fork PRs is read-only: it can neither push to the
     # screenshots branch nor comment, so only run for same-repo branches.
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    # Pinned rather than ubuntu-latest: on the Ubuntu 26.04 image `playwright
+    # install --with-deps` fails fetching Chromium's system packages (fonts)
+    # through apt. Move on once the bot's Playwright supports the newer image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       contents: write # push screenshots to the pr-screenshots branch

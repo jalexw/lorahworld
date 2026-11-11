@@ -4,13 +4,15 @@
 //
 // The shared audio output for the whole game. One lazily created
 // `AudioContext` (browsers cap how many a page may hold, the same reason the
-// character headshots share one WebGL context) with two buses — the effects
-// (combat, items, footsteps) and the ambience (the soundscape, through the
-// arrival's swell: `ambience-arrival.ts`) — feeding a low-pass the ambience
-// closes under water, then a master gain. The buses
-// and the master follow the player's sound settings live
-// (`useAudioSettingsStore`). Every noise layer loops one of three shared
-// noise buffers (white, pink, brown; `noise-buffers.ts`).
+// character headshots share one WebGL context) with three buses — the
+// effects (combat, items, footsteps) and the ambience (the soundscape,
+// through the arrival's swell: `ambience-arrival.ts`) feeding a low-pass the
+// ambience closes under water, and the music (the soundtrack, `music/`,
+// through its own arrival swell but never muffled: it is not a sound of the
+// world) — then a master gain. The buses and the master follow the player's
+// sound settings live (`useAudioSettingsStore`). Every noise layer loops one
+// of three shared noise buffers (white, pink, brown; `noise-buffers.ts`), and
+// the music rings through a made hall (`music/reverb-impulse.ts`).
 
 import { resolveAudioBusGains } from "@/lib/AudioSettings";
 import useAudioSettingsStore from "@/stores/useAudioSettingsStore";
@@ -21,12 +23,8 @@ import {
   holdAmbience,
   swellAmbience,
 } from "./ambience-arrival";
-import {
-  fillNoiseLoop,
-  NOISE_LOOP_CROSSFADE_SECONDS,
-  NOISE_LOOP_SECONDS,
-  type NoiseColor,
-} from "./noise-buffers";
+import type { NoiseColor } from "./noise-buffers";
+import { createNoiseBuffer, createReverbBuffer, eachWhenIdle } from "./audio-buffers";
 
 export interface GameAudioGraph {
   context: AudioContext;
@@ -36,6 +34,12 @@ export interface GameAudioGraph {
   ambience: GainNode;
   /** After the ambience bus: held silent while arriving in a world, then swelled up. */
   arrival: GainNode;
+  /** The soundtrack's bus (its volume setting), straight to the master through `music_arrival`. */
+  music: GainNode;
+  /** After the music bus: held and swelled with the ambience's arrival. */
+  music_arrival: GainNode;
+  /** The music's hall (stereo impulse response), filled in idle time after the noise loops. */
+  reverb?: AudioBuffer;
   /**
    * White noise exists from the start (the effects loop it); the pink and
    * brown loops the soundscape needs are filled in idle time just after, so
@@ -49,35 +53,24 @@ let graph: GameAudioGraph | null = null;
 /** Whether an arrival is holding the ambience silent (applied to a graph made meanwhile). */
 let ambienceHeldForArrival: boolean = false;
 
-function createNoiseBuffer(context: AudioContext, color: NoiseColor): AudioBuffer {
-  const frameCount: number = Math.floor(context.sampleRate * NOISE_LOOP_SECONDS[color]);
-  const buffer = context.createBuffer(1, frameCount, context.sampleRate);
-  fillNoiseLoop(color, buffer.getChannelData(0), context.sampleRate * NOISE_LOOP_CROSSFADE_SECONDS);
-  return buffer;
-}
-
-/** Run `task` when the browser is idle (soon regardless), or on a short timeout without idle callbacks. */
-function whenIdle(task: () => void): void {
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(task, { timeout: 1000 });
-  } else {
-    window.setTimeout(task, 50);
-  }
-}
-
-/** Fill the soundscape's pink and brown loops, one per idle slot (each takes a few milliseconds). */
-function fillColoredNoiseWhenIdle(audio: GameAudioGraph): void {
-  whenIdle(() => {
-    audio.noise.pink = createNoiseBuffer(audio.context, "pink");
-    whenIdle(() => {
+/** Fill the soundscape's pink and brown loops and the music's hall, one per idle slot (each takes a few milliseconds). */
+function fillBuffersWhenIdle(audio: GameAudioGraph): void {
+  eachWhenIdle([
+    (): void => {
+      audio.noise.pink = createNoiseBuffer(audio.context, "pink");
+    },
+    (): void => {
       audio.noise.brown = createNoiseBuffer(audio.context, "brown");
-    });
-  });
+    },
+    (): void => {
+      audio.reverb = createReverbBuffer(audio.context);
+    },
+  ]);
 }
 
 function applySettings(audio: GameAudioGraph, immediate: boolean): void {
   applyAudioBusGains(
-    { master: audio.master.gain, ambience: audio.ambience.gain, effects: audio.effects.gain },
+    { master: audio.master.gain, ambience: audio.ambience.gain, effects: audio.effects.gain, music: audio.music.gain },
     resolveAudioBusGains(useAudioSettingsStore.getState()),
     audio.context.currentTime,
     immediate,
@@ -111,6 +104,11 @@ export function getOrCreateGameAudioGraph(): GameAudioGraph | null {
   arrival.connect(muffle);
   const ambience = context.createGain();
   ambience.connect(arrival);
+  const music_arrival = context.createGain();
+  music_arrival.gain.value = ambienceHeldForArrival ? 0 : 1;
+  music_arrival.connect(master);
+  const music = context.createGain();
+  music.connect(music_arrival);
   const created: GameAudioGraph = {
     context,
     master,
@@ -118,10 +116,12 @@ export function getOrCreateGameAudioGraph(): GameAudioGraph | null {
     effects,
     ambience,
     arrival,
+    music,
+    music_arrival,
     noise: { white: createNoiseBuffer(context, "white") },
   };
   graph = created;
-  fillColoredNoiseWhenIdle(created);
+  fillBuffersWhenIdle(created);
   applySettings(created, true);
   // Every settings change glides the buses to it, menu open or not
   useAudioSettingsStore.subscribe(() => applySettings(created, false));
@@ -133,19 +133,21 @@ export function getRunningGameAudioGraph(): GameAudioGraph | null {
   return graph?.context.state === "running" ? graph : null;
 }
 
-/** A world view mounted under the loading screen: keep the soundscape silent until it is seen. */
+/** A world view mounted under the loading screen: keep the soundscape and the music silent until it is seen. */
 export function holdAmbienceForArrival(): void {
   ambienceHeldForArrival = true;
   if (graph) {
     holdAmbience(graph.arrival.gain, graph.context.currentTime);
+    holdAmbience(graph.music_arrival.gain, graph.context.currentTime);
   }
 }
 
-/** The view is opening on the world: bring the soundscape up with it. */
+/** The view is opening on the world: bring the soundscape and the music up with it. */
 export function swellAmbienceOnArrival(): void {
   ambienceHeldForArrival = false;
   if (graph) {
     swellAmbience(graph.arrival.gain, graph.context.currentTime);
+    swellAmbience(graph.music_arrival.gain, graph.context.currentTime);
   }
 }
 
@@ -157,5 +159,6 @@ export function releaseAmbienceFromArrival(): void {
   ambienceHeldForArrival = false;
   if (graph) {
     swellAmbience(graph.arrival.gain, graph.context.currentTime, AMBIENCE_ARRIVAL_RELEASE_SECONDS);
+    swellAmbience(graph.music_arrival.gain, graph.context.currentTime, AMBIENCE_ARRIVAL_RELEASE_SECONDS);
   }
 }

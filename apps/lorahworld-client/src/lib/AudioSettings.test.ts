@@ -25,6 +25,7 @@ describe("AudioSettings", () => {
       master_volume: 0.5,
       ambience_volume: 1,
       effects_volume: DEFAULT_AUDIO_SETTINGS.effects_volume,
+      music_volume: DEFAULT_AUDIO_SETTINGS.music_volume,
       muted: false,
     });
   });
@@ -42,6 +43,19 @@ describe("AudioSettings", () => {
     expect(gains.effects).toBe(1);
     expect(gains.ambience).toBeGreaterThan(0);
     expect(gains.ambience).toBeLessThan(gains.effects);
+  });
+
+  // A settings entry saved before the soundtrack existed gets the music's default
+  test("an older stored entry without a music volume gets the default one", () => {
+    const settings = sanitizeAudioSettings({ master_volume: 0.9, ambience_volume: 0.5, effects_volume: 0.6, muted: false });
+    expect(settings.music_volume).toBe(DEFAULT_AUDIO_SETTINGS.music_volume);
+    expect(settings.master_volume).toBe(0.9);
+  });
+
+  test("the music plays under the effects by default", () => {
+    const gains = resolveAudioBusGains(DEFAULT_AUDIO_SETTINGS);
+    expect(gains.music).toBeGreaterThan(0);
+    expect(gains.music).toBeLessThan(gains.effects);
   });
 
   test("mute silences the master without moving the sliders", () => {

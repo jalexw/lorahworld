@@ -2,8 +2,8 @@
 //
 // The player's sound settings: a master volume over everything, the
 // ambience's volume (the wind, rain, surf, birdsong, crickets, campfires,
-// caves and thunder) and the effects' (combat, items, footsteps), and a
-// mute. Volumes are stored as slider positions in [0, 1]; the audio graph's
+// caves and thunder), the effects' (combat, items, footsteps), the music's
+// (the soundtrack, `game/audio/music/`), and a mute. Volumes are stored as slider positions in [0, 1]; the audio graph's
 // bus gains follow them on a squared curve, which tracks loudness more
 // evenly along the slider than a straight line does. Pure.
 
@@ -14,20 +14,24 @@ export interface IAudioSettings {
   ambience_volume: number;
   /** Sound effects, in [0, 1]. */
   effects_volume: number;
+  /** The soundtrack, in [0, 1]. */
+  music_volume: number;
   /** Silences everything without moving the sliders. */
   muted: boolean;
 }
 
-export type AudioVolumeKey = "master_volume" | "ambience_volume" | "effects_volume";
+export type AudioVolumeKey = "master_volume" | "music_volume" | "ambience_volume" | "effects_volume";
 
 export const AUDIO_VOLUME_KEYS = [
   "master_volume",
+  "music_volume",
   "ambience_volume",
   "effects_volume",
 ] as const satisfies readonly AudioVolumeKey[];
 
 export const AUDIO_VOLUME_LABELS: Readonly<Record<AudioVolumeKey, string>> = {
   master_volume: "Master volume",
+  music_volume: "Music volume",
   ambience_volume: "Ambience volume",
   effects_volume: "Effects volume",
 };
@@ -36,6 +40,8 @@ export const DEFAULT_AUDIO_SETTINGS: Readonly<IAudioSettings> = {
   master_volume: 1,
   ambience_volume: 0.8,
   effects_volume: 1,
+  // Under the effects and the ambience: a soundtrack to play by, not over
+  music_volume: 0.7,
   muted: false,
 };
 
@@ -56,6 +62,7 @@ export function sanitizeAudioSettings(stored: unknown): IAudioSettings {
     master_volume: clampAudioVolume(record.master_volume, DEFAULT_AUDIO_SETTINGS.master_volume),
     ambience_volume: clampAudioVolume(record.ambience_volume, DEFAULT_AUDIO_SETTINGS.ambience_volume),
     effects_volume: clampAudioVolume(record.effects_volume, DEFAULT_AUDIO_SETTINGS.effects_volume),
+    music_volume: clampAudioVolume(record.music_volume, DEFAULT_AUDIO_SETTINGS.music_volume),
     muted: typeof record.muted === "boolean" ? record.muted : DEFAULT_AUDIO_SETTINGS.muted,
   };
 }
@@ -70,14 +77,16 @@ export interface IAudioBusGains {
   master: number;
   ambience: number;
   effects: number;
+  music: number;
 }
 
-/** The gains the audio graph's master, ambience and effects buses take from the settings. */
+/** The gains the audio graph's master, ambience, effects and music buses take from the settings. */
 export function resolveAudioBusGains(settings: IAudioSettings): IAudioBusGains {
   return {
     master: settings.muted ? 0 : volumeToGain(settings.master_volume),
     ambience: volumeToGain(settings.ambience_volume),
     effects: volumeToGain(settings.effects_volume),
+    music: volumeToGain(settings.music_volume),
   };
 }
 

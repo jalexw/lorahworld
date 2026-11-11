@@ -2,7 +2,7 @@
 //
 // Applying the sound settings to the audio graph's buses: the master gain
 // (over a fixed headroom, so many effects at once stay clear of clipping),
-// the ambience bus and the effects bus. A change glides over a few
+// the ambience bus, the effects bus and the music bus. A change glides over a few
 // hundredths of a second, so dragging a slider is heard smoothly without
 // zipper noise; the first application (building the graph) is immediate.
 // Pure over the structural Web Audio slice.
@@ -20,6 +20,7 @@ export interface IAudioBusParams {
   master: ILiveAudioParam;
   ambience: ILiveAudioParam;
   effects: ILiveAudioParam;
+  music: ILiveAudioParam;
 }
 
 function setGain(param: ILiveAudioParam, value: number, now: number, immediate: boolean): void {
@@ -41,4 +42,5 @@ export function applyAudioBusGains(
   setGain(params.master, MASTER_HEADROOM * gains.master, now, immediate);
   setGain(params.ambience, gains.ambience, now, immediate);
   setGain(params.effects, gains.effects, now, immediate);
+  setGain(params.music, gains.music, now, immediate);
 }

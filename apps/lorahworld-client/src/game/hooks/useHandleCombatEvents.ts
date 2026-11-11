@@ -15,15 +15,28 @@ import useProjectilesStore from "@/stores/useProjectilesStore";
 import useCombatEffectsStore from "@/stores/useCombatEffectsStore";
 import useLocalPlayerCombatStore from "@/stores/useLocalPlayerCombatStore";
 import useActiveUserUid from "@/hooks/useActiveUserUid";
+import { getMobTypeDefinition, type TCombatEntityRef } from "@lorahworld/common/Combat";
 import { playSoundEffect } from "@/game/audio/GameAudioPlayer";
+import { rememberFight } from "@/game/audio/music/fight-memory";
 import { getProjectileModel } from "@/game/world/projectiles/projectile-models";
+
+/** Whether an entity is a hostile monster this client knows of (not an animal, not a training dummy). */
+function isHostileMob(entity: TCombatEntityRef): boolean {
+  if (entity.kind !== "mob") {
+    return false;
+  }
+  const mob = useMobsStore.getState().mobs[entity.mob_id];
+  return mob !== undefined && getMobTypeDefinition(mob.mob_type_id).temperament === "hostile";
+}
 
 /**
  * Subscribes to every combat-related server event: per-tick mob snapshots,
  * mob despawns, projectile spawns/removals, and damage and healing
  * notifications. State flows into the mob/projectile/effect stores, which
  * the scene renders from; damage to the local player additionally plays the
- * take-damage sound, and healing landing on them the heal chime.
+ * take-damage sound, and healing landing on them the heal chime. A blow
+ * traded with a monster (or the local player hurt by another) is noted for
+ * the music (`fight-memory.ts`), which turns to its battle sections.
  */
 export default function useHandleCombatEvents(): void {
   const connectionRef = useGameServerConnectionRef();
@@ -75,6 +88,13 @@ export default function useHandleCombatEvents(): void {
 
     function onEntityDamaged(event: AnnounceEntityDamagedEvent): void {
       if (cancel) return;
+      const hurt_by_another: boolean =
+        event.target.kind === "player" &&
+        event.target.uid === uid &&
+        !(event.source.kind === "player" && event.source.uid === uid);
+      if (hurt_by_another || isHostileMob(event.source) || isHostileMob(event.target)) {
+        rememberFight(event.position);
+      }
       if (event.target.kind === "mob") {
         useMobsStore.getState().markMobDamaged(event.target.mob_id);
       } else if (event.target.uid === uid) {

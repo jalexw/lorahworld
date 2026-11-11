@@ -4,16 +4,18 @@
 //
 // The game's sound output, as the rest of the client sees it: resuming the
 // shared context on a gesture, playing a registered sound effect (or any
-// recipe) through the effects bus, and handing the soundscape the live
-// graph once it is running. The graph itself — the context, the effects and
-// ambience buses, the under-water low-pass, the master gain and the volume
-// settings applied to them — is `game-audio-graph.ts`.
+// recipe) through the effects bus, and handing the soundscape and the
+// soundtrack the live graph once it is running. The graph itself — the
+// context, the effects, ambience and music buses, the under-water low-pass,
+// the master gain and the volume settings applied to them — is
+// `game-audio-graph.ts`.
 
 import type { SoundEffectId } from "./sound-effects";
 import { getSoundEffectDefinition } from "./sound-effects";
 import { scheduleSoundEffect } from "./scheduleSoundEffect";
 import type { SoundEffectDefinition } from "./SoundEffectDefinition";
 import type { ILiveAudioOutput } from "./live-audio-api";
+import type { IMusicAudioOutput } from "./music/music-audio-api";
 import {
   getOrCreateGameAudioGraph,
   getRunningGameAudioGraph,
@@ -143,4 +145,32 @@ export function getRunningGameAudio(): ILiveAudioOutput | null {
     };
   }
   return liveOutput;
+}
+
+/** The music's output handed out, made once per graph (asked for every frame). */
+let musicOutput: IMusicAudioOutput | null = null;
+
+/**
+ * The live graph for the soundtrack (`music/`), or null until the shared
+ * context exists, is running and has its noise loops and its hall — like
+ * the soundscape, the music only starts after the gesture unlock.
+ */
+export function getRunningGameMusic(): IMusicAudioOutput | null {
+  const audio = getRunningGameAudioGraph();
+  if (!audio) {
+    return null;
+  }
+  const { white, pink, brown } = audio.noise;
+  if (!pink || !brown || !audio.reverb) {
+    return null;
+  }
+  if (musicOutput?.context !== audio.context) {
+    musicOutput = {
+      context: audio.context,
+      music: audio.music,
+      noise: { white, pink, brown },
+      reverb: audio.reverb,
+    };
+  }
+  return musicOutput;
 }

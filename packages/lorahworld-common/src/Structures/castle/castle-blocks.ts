@@ -2,8 +2,10 @@
 //
 // An abandoned castle's blocks, from its plan: roll the layout from the
 // site's seed, lay the furniture, the plinth and floor, the stairs before
-// the gate and the walls in layout space, leave out the masonry hidden
-// inside the rest, then turn the lot onto the site.
+// the gate, the walls, the lintels over the gate and the keep's door and
+// the portcullis, pierce the arrow slits and dress it — banners, cobwebs,
+// ivy — in layout space, leave out the masonry hidden inside the rest,
+// then turn the lot onto the site.
 // A castle spans several chunks and each of them asks for its share, so the
 // built castle is cached (by site) with its blocks grouped per chunk; the
 // blocks handed out are copies, so nothing downstream can change the cache.
@@ -24,6 +26,10 @@ import { castleFacingToWorld, castleTileToCell } from "./castle-transform";
 import { furnishAbandonedCastle } from "./castle-furniture";
 import { buildCastleFloor, buildCastleGateStairs } from "./castle-floor";
 import { buildCastleWallBlocks } from "./castle-walls";
+import { buildCastleGateways } from "./castle-gateways";
+import { pierceCastleArrowSlits } from "./castle-arrow-slits";
+import { dressAbandonedCastle } from "./castle-dressing";
+import { CASTLE_MASONRY_CUBES } from "./castle-masonry";
 import type { ICastleBuild, ICastleTileBlock } from "./CastleBuild";
 
 /**
@@ -34,9 +40,7 @@ import type { ICastleBuild, ICastleTileBlock } from "./CastleBuild";
  * into a wall finds it hollow.
  */
 const OPAQUE_CUBES: ReadonlySet<BlockType> = new Set<BlockType>([
-  "STONE_BRICKS",
-  "COBBLESTONE",
-  "MOSSY_STONE",
+  ...CASTLE_MASONRY_CUBES,
   "GRASS_BLOCK",
   "GRAVEL",
 ]);
@@ -124,6 +128,9 @@ function buildCastle(
   buildCastleFloor(build);
   buildCastleGateStairs(build);
   buildCastleWallBlocks(build);
+  buildCastleGateways(build);
+  pierceCastleArrowSlits(build);
+  dressAbandonedCastle(build);
   const isOpaqueAt = (col: number, row: number, y: number): boolean => {
     const block = cells.get(keyOf(col, row, y));
     return block ? OPAQUE_CUBES.has(block.block_type) : y < build.groundY(col, row);

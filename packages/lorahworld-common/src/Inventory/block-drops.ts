@@ -213,6 +213,17 @@ export const BLOCK_DROP_TABLES: Record<BlockType, readonly IBlockDropEntry[]> = 
   TEA_TABLE: [{ item_type_id: "tea_table", chance: 1 }],
   ROSE_TRELLIS: [{ item_type_id: "rose_trellis", chance: 1 }],
   WHITE_PICKET_FENCE: [{ item_type_id: "white_picket_fence", chance: 1 }],
+  // The castle blocks come away whole: quarry a ruin for a castle of your own
+  MOSSY_STONE_BRICKS: [{ item_type_id: "mossy_stone_bricks", chance: 1 }],
+  CRACKED_STONE_BRICKS: [{ item_type_id: "cracked_stone_bricks", chance: 1 }],
+  CHISELED_STONE_BRICKS: [{ item_type_id: "chiseled_stone_bricks", chance: 1 }],
+  ARROW_SLIT: [{ item_type_id: "arrow_slit", chance: 1 }],
+  IRON_PORTCULLIS: [{ item_type_id: "iron_portcullis", chance: 1 }],
+  HERALDIC_BANNER: [{ item_type_id: "heraldic_banner", chance: 1 }],
+  SUIT_OF_ARMOR: [{ item_type_id: "suit_of_armor", chance: 1 }],
+  WEAPON_RACK: [{ item_type_id: "weapon_rack", chance: 1 }],
+  IVY: [{ item_type_id: "ivy", chance: 1 }],
+  COBWEB: [{ item_type_id: "cobweb", chance: 1 }],
 };
 
 export type IRolledBlockDrop = IRolledItemDrop;

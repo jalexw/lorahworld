@@ -12,11 +12,13 @@
 // mushroom stew, roast meat and the honey cake —, the stone pickaxe, the oak and thatch stairs cut
 // from their own faces, the glass window, the oak table and the oak chair, the water fountain, and the
 // cottagecore candles, picnic basket, tea table, rose trellis and white picket fence; the pantry shelf and
-// crockery dresser from their sides and the patchwork quilt and picnic blanket from their tops)
+// crockery dresser from their sides and the patchwork quilt and picnic blanket from their tops; and the
+// castle's portcullis, heraldic banner, suit of armour, weapon rack, ivy and cobweb)
 // and from block face textures
 // (the dirt, sand, stone, snow, ice, gravel, cactus, mossy stone, sandstone, stone brick, cobblestone, oak plank and wizard totem blocks,
 // the cherry and birch planks, the hay bale, the bookshelf and the woven rug (its top),
 // the pine planks, thatch, clay bricks, plaster, the timber frame and the barrel,
+// the mossy, cracked and chiseled stone bricks and the arrow slit,
 // the crafting stations — the workbench and the alchemy table, their furniture drawn on their faces —
 // the dungeons' walls and the drawbridge planks, the oak's,
 // climate trees', the birch's and the autumn trees' logs and leaves — one face of the block, so the icon is
@@ -77,6 +79,7 @@ import { COOKING_SPRITES } from "../src/game/world/textures/cooking-sprites";
 import { VILLAGE_SPRITES } from "../src/game/world/textures/village-sprites";
 import { FOUNTAIN_SPRITES } from "../src/game/world/textures/fountain-sprites";
 import { COTTAGE_DECOR_SPRITES } from "../src/game/world/textures/cottage-decor-sprites";
+import { FORTRESS_SPRITES } from "../src/game/world/textures/fortress-sprites";
 
 const CRC_TABLE: number[] = (() => {
   const table: number[] = [];
@@ -258,6 +261,12 @@ const ICONS: Record<string, () => IPixelImage> = {
   ...VILLAGE_SPRITES,
   ...FOUNTAIN_SPRITES,
   ...COTTAGE_DECOR_SPRITES,
+  // The castle blocks: the shapes drawn, the cubes their own faces
+  ...FORTRESS_SPRITES,
+  mossy_stone_bricks: blockFaceIcon("MOSSY_STONE_BRICKS"),
+  cracked_stone_bricks: blockFaceIcon("CRACKED_STONE_BRICKS"),
+  chiseled_stone_bricks: blockFaceIcon("CHISELED_STONE_BRICKS"),
+  arrow_slit: blockFaceIcon("ARROW_SLIT"),
 };
 
 const here = dirname(fileURLToPath(import.meta.url));

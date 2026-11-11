@@ -11,6 +11,8 @@
 //     plant never slides off its cell;
 //   - a banner's cloth swings from the crossbar it hangs from; the pole,
 //     the crossbar and the foot stay;
+//   - ivy's outer layer of leaves stirs, the inner one against the stone
+//     stays (a heraldic banner flat on a wall hangs still);
 //   - a cube is 1 all over: whether it moves is its material's call (leaves
 //     rustle, stone does not — see `block-weather-profile.ts`);
 //   - every other shape is still.
@@ -20,6 +22,7 @@
 import { Box3, BufferAttribute, type BufferGeometry } from "three";
 import type { BlockShape } from "@lorahworld/common/Blocks";
 import { TILLED_SOIL_HEIGHT } from "../farm-block-appearance";
+import { IVY_INNER_Z, IVY_OUTER_Z } from "../fortress/ivy-geometry";
 
 /** The geometry attribute the shader reads. */
 export const BLOCK_SWAY_ATTRIBUTE = "aBlockSway" as const satisfies string;
@@ -75,6 +78,9 @@ export function blockShapeSwayWeight(
     case "crop":
       // The stalks bend from the soil they rise out of
       return rootedSway(y, Math.max(bottom, TILLED_SOIL_HEIGHT), top);
+    case "ivy":
+      // The outer layer of leaves (see ivy-geometry.ts), not the one on the wall
+      return z > (IVY_INNER_Z + IVY_OUTER_Z) / 2 ? 1 : 0;
     case "banner": {
       const onCloth: boolean =
         z >= BANNER_CLOTH_MIN_Z &&

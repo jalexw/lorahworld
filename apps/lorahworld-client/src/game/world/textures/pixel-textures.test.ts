@@ -196,7 +196,7 @@ describe("block textures", () => {
     }
   });
 
-  it("gives logs, cacti, the wizard totem, sandstone, tilled soil, turf, the crafting stations and the painted cottage, village and cottagecore blocks different textures top and side, and the same all round otherwise", () => {
+  it("gives logs, cacti, the wizard totem, sandstone, tilled soil, turf, the crafting stations and the painted cottage, village, cottagecore and castle blocks different textures top and side, and the same all round otherwise", () => {
     const perFace = BLOCK_TYPES.filter(hasPerFaceTextures);
     expect(perFace).toEqual([
       "WOOD_LOG",
@@ -224,6 +224,9 @@ describe("block textures", () => {
       "CROCKERY_DRESSER",
       "PATCHWORK_QUILT",
       "PICNIC_BLANKET",
+      "CRACKED_STONE_BRICKS",
+      "CHISELED_STONE_BRICKS",
+      "ARROW_SLIT",
     ]);
     for (const block_type of BLOCK_TYPES) {
       const image = renderBlockFaceTexture(block_type, "side");

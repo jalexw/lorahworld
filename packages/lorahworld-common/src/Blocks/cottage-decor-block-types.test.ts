@@ -7,6 +7,7 @@ import {
   isSolidBlockShape,
 } from "./BlockType";
 import { COTTAGE_DECOR_BLOCK_TYPES, PICNIC_BASKET_CAPACITY, isCottageDecorBlockType } from "./cottage-decor-block-types";
+import { FORTRESS_BLOCK_TYPES } from "./fortress-block-types";
 import { blockShapeCollisionBoxes } from "./block-collision-shapes";
 import { isGroundCoverBlockType } from "./ground-cover";
 import { doesFenceJoin, fenceJoinedSides } from "./fence-joins";
@@ -31,12 +32,13 @@ const DECOR_BLOCK_ITEMS = {
 } as const satisfies Record<(typeof COTTAGE_DECOR_BLOCK_TYPES)[number] | "WHITE_PICKET_FENCE", ItemTypeId>;
 
 describe("the cottagecore decorations", () => {
-  test("are registered block types, appended after every earlier block, the picket fence last", () => {
+  test("are registered block types, appended after every earlier block, the picket fence after them (the castle blocks after it)", () => {
     for (const block_type of COTTAGE_DECOR_BLOCK_TYPES) {
       expect(isCottageDecorBlockType(block_type)).toBe(true);
       expect(getBlockTypeDefinition(block_type).block_type).toBe(block_type);
     }
-    expect(BLOCK_TYPES.slice(-COTTAGE_DECOR_BLOCK_TYPES.length - 1)).toEqual([
+    const end: number = BLOCK_TYPES.indexOf(FORTRESS_BLOCK_TYPES[0]);
+    expect(BLOCK_TYPES.slice(end - COTTAGE_DECOR_BLOCK_TYPES.length - 1, end)).toEqual([
       ...COTTAGE_DECOR_BLOCK_TYPES,
       "WHITE_PICKET_FENCE",
     ]);

@@ -139,6 +139,19 @@ export const BLOCK_TYPE_COLORS: Record<BlockType, string> = {
   TEA_TABLE: "#FBF6EC",
   ROSE_TRELLIS: "#F48FB1",
   WHITE_PICKET_FENCE: "#F6F3EC",
+  // The castle blocks: mossy, cracked and pale carved stone, the slit's
+  // bricks, wrought iron, the banner's faded azure, steel, oak, ivy green and
+  // cobweb grey
+  MOSSY_STONE_BRICKS: "#7E8E6C",
+  CRACKED_STONE_BRICKS: "#8A868A",
+  CHISELED_STONE_BRICKS: "#AAA6A2",
+  ARROW_SLIT: "#86828A",
+  IRON_PORTCULLIS: "#5C5E68",
+  HERALDIC_BANNER: "#42628E",
+  SUIT_OF_ARMOR: "#A6AEB8",
+  WEAPON_RACK: "#8E6038",
+  IVY: "#3A7632",
+  COBWEB: "#DCDCE2",
 };
 
 /**

@@ -14,6 +14,7 @@ import { COTTAGE_BLOCK_TYPE_DEFINITIONS } from "./cottage-block-types";
 import { VILLAGE_BLOCK_TYPE_DEFINITIONS } from "./village-block-types";
 import { FOUNTAIN_BLOCK_TYPE_DEFINITIONS } from "./fountain-block-types";
 import { COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS } from "./cottage-decor-block-types";
+import { FORTRESS_BLOCK_TYPE_DEFINITIONS } from "./fortress-block-types";
 
 /**
  * Every kind of voxel block that can exist in the world — either generated
@@ -43,7 +44,10 @@ import { COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS } from "./cottage-decor-block-type
  * shelf, the crockery dresser, the patchwork quilt, the picnic blanket,
  * candles, the picnic basket, the tea table and the rose trellis) in
  * `cottage-decor-block-types.ts` — the white picket fence with the oak one
- * in `fence-block-types.ts`.
+ * in `fence-block-types.ts` —, and what gives an old castle its character
+ * (mossy, cracked and chiseled stone bricks, the arrow slit, the iron
+ * portcullis, the heraldic banner, the suit of armour, the weapon rack, ivy
+ * and cobwebs) in `fortress-block-types.ts`.
  */
 export const BLOCK_TYPES = [
   // The temperate set (the flowers are grouped in flower-block-types.ts)...
@@ -207,6 +211,19 @@ export const BLOCK_TYPES = [
   "ROSE_TRELLIS",
   // ...and the white picket fence round the garden (see fence-block-types.ts).
   "WHITE_PICKET_FENCE",
+  // What gives an old castle its character (see fortress-block-types.ts):
+  // weathered and worked masonry, the portcullis, the hall's banners,
+  // armour and weapons, and the ivy and cobwebs of a ruin
+  "MOSSY_STONE_BRICKS",
+  "CRACKED_STONE_BRICKS",
+  "CHISELED_STONE_BRICKS",
+  "ARROW_SLIT",
+  "IRON_PORTCULLIS",
+  "HERALDIC_BANNER",
+  "SUIT_OF_ARMOR",
+  "WEAPON_RACK",
+  "IVY",
+  "COBWEB",
 ] as const satisfies readonly string[];
 
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -282,6 +299,16 @@ export function isValidBlockType(value: unknown): value is BlockType {
  * - `picket_fence`: a white pointed picket in the middle of the cell; its
  *   rails and pickets run on to the fence (or the wall) beside it like the
  *   oak fence's.
+ * - `portcullis`: a grating of iron bars upright across the middle of the
+ *   cell, spiked at its foot, running across the side the block faces.
+ * - `wall_banner`: a banner hung from an iron rod flat against the back of
+ *   the cell, its face on the side the block faces — hung on the wall behind.
+ * - `armor_stand`: a suit of armour on a wooden stand, standing on the cell
+ *   floor and facing the way the block faces.
+ * - `weapon_rack`: an oak rack of weapons on the cell floor against the
+ *   back of the cell, facing the way the block faces.
+ * - `ivy`: climbing leaves lying flat against the back of the cell — on the
+ *   wall behind — their face on the side the block faces.
  *
  * The client's block renderer picks its geometry from the shape. Whether a
  * block collides at all comes from `solid`; a solid block collides as the
@@ -322,17 +349,24 @@ export const BLOCK_SHAPES = [
   "tea_table",
   "trellis",
   "picket_fence",
+  "portcullis",
+  "wall_banner",
+  "armor_stand",
+  "weapon_rack",
+  "ivy",
 ] as const satisfies readonly string[];
 
 export type BlockShape = (typeof BLOCK_SHAPES)[number];
 
 /**
  * The shapes a solid block may have: the cube, the masonry, the chest, the
- * railing, the fences (oak and picket), the window and the fountain. The
- * battlement, the chest, the railing, the fences, the window and the
- * fountain collide as their whole cell (a railing or a fence stops a body at its cell's edge, a
- * block high — no monster steps over it; nobody climbs in through a window
- * or wades through a fountain); the stair collides as its tread and step.
+ * railing, the fences (oak and picket), the window, the fountain and the
+ * portcullis. The battlement, the chest, the railing, the fences, the
+ * window, the fountain and the portcullis collide as their whole cell (a
+ * railing or a fence stops a body at its cell's edge, a block high — no
+ * monster steps over it; nobody climbs in through a window, wades through
+ * a fountain or squeezes between a portcullis's bars); the stair collides
+ * as its tread and step.
  * Every other shape is a decoration and never solid.
  */
 export const SOLID_BLOCK_SHAPES = [
@@ -345,6 +379,7 @@ export const SOLID_BLOCK_SHAPES = [
   "window",
   "fountain",
   "picket_fence",
+  "portcullis",
 ] as const satisfies readonly BlockShape[];
 
 export type SolidBlockShape = (typeof SOLID_BLOCK_SHAPES)[number];
@@ -496,6 +531,7 @@ export const BLOCK_TYPE_DEFINITIONS: Record<BlockType, IBlockTypeDefinition> = {
   // The cottagecore decorations in cottage-decor-block-types.ts (the
   // WHITE_PICKET_FENCE with the fences, above).
   ...COTTAGE_DECOR_BLOCK_TYPE_DEFINITIONS,
+  ...FORTRESS_BLOCK_TYPE_DEFINITIONS,
   DIRT: {
     block_type: "DIRT",
     display_name: "Dirt Block",

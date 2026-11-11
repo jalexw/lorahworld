@@ -83,3 +83,6 @@ export type * from "./fountain-block-types";
 
 export * from "./cottage-decor-block-types";
 export type * from "./cottage-decor-block-types";
+
+export * from "./fortress-block-types";
+export type * from "./fortress-block-types";

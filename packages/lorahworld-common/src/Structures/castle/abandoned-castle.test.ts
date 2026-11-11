@@ -26,7 +26,18 @@ import { castleEdgeDistance, castleZoneAt, isCastleWallWalkTile } from "./castle
 import { rectTiles } from "@/Dungeons/castle/castle-geometry";
 
 const CHUNK_SIZE = 10;
-const OPAQUE = new Set<string>(["STONE_BRICKS", "COBBLESTONE", "MOSSY_STONE", "GRASS_BLOCK", "GRAVEL"]);
+/** The castle's masonry cubes (one buried among the others is left out). */
+const MASONRY = new Set<string>([
+  "STONE_BRICKS",
+  "COBBLESTONE",
+  "MOSSY_STONE_BRICKS",
+  "CRACKED_STONE_BRICKS",
+  "CHISELED_STONE_BRICKS",
+  "ARROW_SLIT",
+]);
+const OPAQUE = new Set<string>([...MASONRY, "GRASS_BLOCK", "GRAVEL"]);
+/** The blocks hung on a wall, their backs to it. */
+const WALL_HUNG = new Set<string>(["IVY", "HERALDIC_BANNER"]);
 const blockSchema = createWorldBlockDefinitionSchema(z);
 
 /** Ground stepping down a level every other chunk eastward, within the plinth's reach. */
@@ -104,7 +115,7 @@ describe("abandoned castle blocks", () => {
     }
   });
 
-  test("nothing floats: every block stands on the ground or something solid, but a lintel or a roof spanning a gap", () => {
+  test("nothing floats: every block stands on the ground or something solid, but a lintel or a roof spanning a gap, what hangs on a wall or under the lintel, and a cobweb in a corner", () => {
     for (const plan of PLANS) {
       // Every block it is made of, the hidden ones included
       const blocks = abandonedCastleBlocks(ABANDONED_CASTLE, plan, { keep_hidden: true });
@@ -117,7 +128,22 @@ describe("abandoned castle blocks", () => {
       for (const block of blocks) {
         const [x, y, z] = block.position;
         const supported: boolean = y === castleSiteGroundCellY(site, x, z) || solidAt(x, y - 1, z);
-        if (OPAQUE.has(block.block_type)) {
+        const solidSides: number = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].filter(([dx, dz]) => solidAt(x + dx!, y, z + dz!)).length;
+        if (WALL_HUNG.has(block.block_type)) {
+          // Its back to the wall it hangs on
+          const [dx, dz] = blockFacingStep(block.facing!);
+          expect(solidAt(x - dx, y, z - dz)).toBeTrue();
+        } else if (block.block_type === "IRON_PORTCULLIS") {
+          // Hung under the gate's lintel
+          expect(solidAt(x, y + 1, z)).toBeTrue();
+        } else if (block.block_type === "COBWEB") {
+          expect(supported || solidAt(x, y + 1, z) || solidSides >= 2).toBeTrue();
+        } else if (OPAQUE.has(block.block_type)) {
           // The gate's lintel and a tower's roof over the wall walk's passage
           const braced: boolean = [
             [1, 0],
@@ -232,8 +258,10 @@ describe("the wall walk", () => {
         const [x, z] = toCell(col, row);
         const floor = cells.get(blockCellKey(x, site.floor_y + W, z));
         expect(floor && getBlockTypeDefinition(floor.block_type).solid).toBeTrue();
+        // Nothing solid overhead (a cobweb up in a passage's corner is no ceiling)
         for (let up = 1; up <= ABANDONED_CASTLE.castle.wall_walk_headroom; up++) {
-          expect(cells.has(blockCellKey(x, site.floor_y + W + up, z))).toBeFalse();
+          const over = cells.get(blockCellKey(x, site.floor_y + W + up, z));
+          expect(over === undefined || !getBlockTypeDefinition(over.block_type).solid).toBeTrue();
         }
         walkable.add(`${col},${row}`);
       }
@@ -343,7 +371,7 @@ describe("the courtyard", () => {
         if (castleZoneAt(layout, col, row) !== "courtyard") continue;
         const [x, z] = toCell(col, row);
         const block = cells.get(blockCellKey(x, site.floor_y, z));
-        if (!block || block.block_type === "STONE_BRICKS" || block.block_type === "MOSSY_STONE") continue; // a tower's jut
+        if (!block || MASONRY.has(block.block_type)) continue; // a tower's jut
         floor++;
         if (block.block_type === "GRASS_BLOCK") grass++;
       }

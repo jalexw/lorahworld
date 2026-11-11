@@ -3,6 +3,7 @@ import {
   clampAudioVolume,
   DEFAULT_AUDIO_SETTINGS,
   formatAudioVolume,
+  isMusicAudible,
   resolveAudioBusGains,
   sanitizeAudioSettings,
   volumeToGain,
@@ -62,6 +63,12 @@ describe("AudioSettings", () => {
     const gains = resolveAudioBusGains({ ...DEFAULT_AUDIO_SETTINGS, muted: true });
     expect(gains.master).toBe(0);
     expect(gains.ambience).toBeGreaterThan(0);
+  });
+
+  test("the music is only played while it can be heard", () => {
+    expect(isMusicAudible(DEFAULT_AUDIO_SETTINGS)).toBe(true);
+    expect(isMusicAudible({ ...DEFAULT_AUDIO_SETTINGS, music_volume: 0 })).toBe(false);
+    expect(isMusicAudible({ ...DEFAULT_AUDIO_SETTINGS, muted: true })).toBe(false);
   });
 
   test("formats a volume as a percentage", () => {

@@ -90,6 +90,15 @@ export function resolveAudioBusGains(settings: IAudioSettings): IAudioBusGains {
   };
 }
 
+/**
+ * Whether the soundtrack can be heard at all: with the music turned all the
+ * way down, or everything muted, the music is not played (nor its synths
+ * kept busy) until it can be heard again.
+ */
+export function isMusicAudible(settings: Pick<IAudioSettings, "music_volume" | "muted">): boolean {
+  return !settings.muted && settings.music_volume > 0;
+}
+
 /** A volume as the percentage the game menu shows. */
 export function formatAudioVolume(volume: number): string {
   return `${Math.round(clampAudioVolume(volume, 0) * 100)}%`;

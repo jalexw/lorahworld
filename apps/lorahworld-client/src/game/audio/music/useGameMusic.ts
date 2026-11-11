@@ -8,14 +8,19 @@
 // world, its clock, its daylight), the tutorial and dungeon panels' stores
 // — and the danger: the last fight seen (`fight-memory.ts`) and, a few
 // times a second, the hostile monsters round the player (`combat-threat.ts`).
-// When the scene unmounts (leaving the game) the music fades and its nodes
-// are disconnected once it has died away. A browser whose Web Audio throws
+// When the scene unmounts (leaving the game), or the player turns the music
+// all the way down or mutes the game, the music fades and its nodes are
+// disconnected once it has died away — silent music is not played at all,
+// sparing its synths and hall the CPU — and it starts afresh once it can be
+// heard again. A browser whose Web Audio throws
 // turns the music off rather than the render loop. Reads stores'
 // `getState()` and plain module objects only — never re-renders React.
 
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import useMobsStore from "@/stores/useMobsStore";
+import useAudioSettingsStore from "@/stores/useAudioSettingsStore";
+import { isMusicAudible } from "@/lib/AudioSettings";
 import useDungeonStatusStore from "@/stores/useDungeonStatusStore";
 import useTutorialStatusStore from "@/stores/useTutorialStatusStore";
 import usePhysicsEngine from "@/hooks/usePhysicsEngine";
@@ -116,6 +121,16 @@ function failMusic(error: unknown): void {
   console.warn("The music is off: the browser's audio refused it.", error);
 }
 
+/** Fade the director out and disconnect its nodes once it has died away. */
+function letGo(director: IMusicDirector): void {
+  try {
+    const seconds: number = releaseMusicDirector(director, director.output.context.currentTime);
+    setTimeout(() => disconnectMusicDirector(director), seconds * 1000);
+  } catch (error) {
+    failMusic(error);
+  }
+}
+
 export default function useGameMusic(): void {
   const physicsEngine = usePhysicsEngine();
   const uid: string = useActiveUserUid();
@@ -128,18 +143,21 @@ export default function useGameMusic(): void {
       directorRef.current = null;
       frameArgs.director = null;
       if (director) {
-        try {
-          const seconds: number = releaseMusicDirector(director, director.output.context.currentTime);
-          setTimeout(() => disconnectMusicDirector(director), seconds * 1000);
-        } catch (error) {
-          failMusic(error);
-        }
+        letGo(director);
       }
     },
     [],
   );
 
   useFrame(({ camera }, delta) => {
+    if (!isMusicAudible(useAudioSettingsStore.getState())) {
+      if (directorRef.current) {
+        letGo(directorRef.current);
+        directorRef.current = null;
+        frameArgs.director = null;
+      }
+      return;
+    }
     const output = musicFailed ? null : getRunningGameMusic();
     if (!output) {
       return;
